@@ -1,0 +1,686 @@
+- generic [ref=f2e2]:
+  - complementary [ref=f2e3]:
+    - link "Pantara" [ref=f2e4] [cursor=pointer]:
+      - /url: /
+    - navigation [ref=f2e12]:
+      - generic [ref=f2e13]:
+        - generic [ref=f2e14]: Yours
+        - link "My Work 7" [ref=f2e15] [cursor=pointer]:
+          - /url: /work
+          - generic [ref=f2e16]: My Work
+          - generic [ref=f2e17]: "7"
+        - link "My Record" [ref=f2e18] [cursor=pointer]:
+          - /url: /record
+        - link "Money" [ref=f2e20] [cursor=pointer]:
+          - /url: /money
+        - link "The Inbox 22" [ref=f2e22] [cursor=pointer]:
+          - /url: /inbox
+          - generic [ref=f2e23]: The Inbox
+          - generic [ref=f2e24]: "22"
+        - link "The Workroom 1" [ref=f2e25] [cursor=pointer]:
+          - /url: /workroom
+          - generic [ref=f2e26]: The Workroom
+          - generic [ref=f2e27]: "1"
+      - generic [ref=f2e28]:
+        - generic [ref=f2e29]: Market
+        - link "The Market 50" [ref=f2e30] [cursor=pointer]:
+          - /url: /market
+          - generic [ref=f2e32]: The Market
+          - generic [ref=f2e33]: "50"
+        - link "The Consensus" [ref=f2e34] [cursor=pointer]:
+          - /url: /consensus
+        - link "The Network" [ref=f2e36] [cursor=pointer]:
+          - /url: /network
+        - link "The Race" [ref=f2e38] [cursor=pointer]:
+          - /url: /race
+      - generic [ref=f2e40]:
+        - generic [ref=f2e41]: Public
+        - link "The Wire" [ref=f2e42] [cursor=pointer]:
+          - /url: /wire
+        - link "Pantara Life" [ref=f2e44] [cursor=pointer]:
+          - /url: /life
+        - link "The Societies" [ref=f2e46] [cursor=pointer]:
+          - /url: /societies
+      - generic [ref=f2e48]:
+        - generic [ref=f2e49]: System
+        - link "Pantara Analyst" [ref=f2e50] [cursor=pointer]:
+          - /url: /analyst
+        - link "The Clerk" [ref=f2e52] [cursor=pointer]:
+          - /url: /clerk
+        - link "Trust & Safety" [ref=f2e54] [cursor=pointer]:
+          - /url: /trust
+      - generic [ref=f2e56]:
+        - generic [ref=f2e57]: Account
+        - link "Onboarding" [ref=f2e58] [cursor=pointer]:
+          - /url: /onboarding
+        - link "Premium" [ref=f2e60] [cursor=pointer]:
+          - /url: /premium
+    - generic [ref=f2e62]:
+      - link "Ines Okonkwo-Barreto" [ref=f2e63] [cursor=pointer]:
+        - /url: /record/ines
+      - generic [ref=f2e70]: Standard · signed in
+  - generic [ref=f2e71]:
+    - banner [ref=f2e72]:
+      - generic [ref=f2e73]:
+        - generic [ref=f2e74]: The Market
+        - generic [ref=f2e75]: 8 of 211 readable
+      - generic [ref=f2e76]: Record as at 12 Sep 2026
+    - main [ref=f2e78]:
+      - generic [ref=f2e79]:
+        - complementary [ref=f2e80]:
+          - generic [ref=f2e81]:
+            - generic [ref=f2e82]: Domain
+            - link "All domains 42" [ref=f2e83] [cursor=pointer]:
+              - /url: /market
+              - generic [ref=f2e84]: All domains
+              - generic [ref=f2e85]: "42"
+            - link "Protocol Engineering 8" [ref=f2e86] [cursor=pointer]:
+              - /url: /market?d=PR
+              - generic [ref=f2e87]: Protocol Engineering
+              - generic [ref=f2e90]: "8"
+            - link "Security & Audit 4" [ref=f2e91] [cursor=pointer]:
+              - /url: /market?d=SC
+              - generic [ref=f2e92]: Security & Audit
+              - generic [ref=f2e95]: "4"
+            - link "Front End 4" [ref=f2e96] [cursor=pointer]:
+              - /url: /market?d=FE
+              - generic [ref=f2e97]: Front End
+              - generic [ref=f2e100]: "4"
+            - link "Mechanism & Tokenomics 4" [ref=f2e101] [cursor=pointer]:
+              - /url: /market?d=TK
+              - generic [ref=f2e102]: Mechanism & Tokenomics
+              - generic [ref=f2e105]: "4"
+            - link "Infrastructure 5" [ref=f2e106] [cursor=pointer]:
+              - /url: /market?d=IN
+              - generic [ref=f2e107]: Infrastructure
+              - generic [ref=f2e110]: "5"
+            - link "Legal 5" [ref=f2e111] [cursor=pointer]:
+              - /url: /market?d=LE
+              - generic [ref=f2e112]: Legal
+              - generic [ref=f2e115]: "5"
+            - link "Research & Data 1" [ref=f2e116] [cursor=pointer]:
+              - /url: /market?d=RS
+              - generic [ref=f2e117]: Research & Data
+              - generic [ref=f2e120]: "1"
+            - link "Design 4" [ref=f2e121] [cursor=pointer]:
+              - /url: /market?d=DS
+              - generic [ref=f2e122]: Design
+              - generic [ref=f2e125]: "4"
+            - link "Growthclosed 0" [ref=f2e126] [cursor=pointer]:
+              - /url: /market?d=GR
+              - generic [ref=f2e127]: Growthclosed
+              - generic [ref=f2e129]: "0"
+            - link "Complianceclosed 3" [ref=f2e130] [cursor=pointer]:
+              - /url: /market?d=CM
+              - generic [ref=f2e131]: Complianceclosed
+              - generic [ref=f2e134]: "3"
+            - link "Capital 2" [ref=f2e135] [cursor=pointer]:
+              - /url: /market?d=CP
+              - generic [ref=f2e136]: Capital
+              - generic [ref=f2e139]: "2"
+            - link "Introductions 2" [ref=f2e140] [cursor=pointer]:
+              - /url: /market?d=IT
+              - generic [ref=f2e141]: Introductions
+              - generic [ref=f2e144]: "2"
+          - generic [ref=f2e145]:
+            - generic [ref=f2e146]: State
+            - link "Any state 211" [ref=f2e147] [cursor=pointer]:
+              - /url: /market?d=PR&s=all
+              - generic [ref=f2e148]: Any state
+              - generic [ref=f2e149]: "211"
+            - link "Open 8" [ref=f2e150] [cursor=pointer]:
+              - /url: /market?d=PR
+              - generic [ref=f2e151]: Open
+              - generic [ref=f2e155]: "8"
+            - link "Held 6" [ref=f2e156] [cursor=pointer]:
+              - /url: /market?d=PR&s=held
+              - generic [ref=f2e157]: Held
+              - generic [ref=f2e161]: "6"
+            - link "Delivered 2" [ref=f2e162] [cursor=pointer]:
+              - /url: /market?d=PR&s=delivered
+              - generic [ref=f2e163]: Delivered
+              - generic [ref=f2e167]: "2"
+            - link "Verified 8" [ref=f2e168] [cursor=pointer]:
+              - /url: /market?d=PR&s=verified
+              - generic [ref=f2e169]: Verified
+              - generic [ref=f2e173]: "8"
+            - link "Settled 10" [ref=f2e174] [cursor=pointer]:
+              - /url: /market?d=PR&s=settled
+              - generic [ref=f2e175]: Settled
+              - generic [ref=f2e179]: "10"
+            - link "Disputed 2" [ref=f2e180] [cursor=pointer]:
+              - /url: /market?d=PR&s=disputed
+              - generic [ref=f2e181]: Disputed
+              - generic [ref=f2e185]: "2"
+            - link "Expired 1" [ref=f2e186] [cursor=pointer]:
+              - /url: /market?d=PR&s=expired
+              - generic [ref=f2e187]: Expired
+              - generic [ref=f2e191]: "1"
+            - link "Returned 0" [ref=f2e192] [cursor=pointer]:
+              - /url: /market?d=PR&s=returned
+              - generic [ref=f2e193]: Returned
+              - generic [ref=f2e197]: "0"
+          - generic [ref=f2e198]:
+            - generic [ref=f2e199]: Consideration
+            - link "Any structure" [ref=f2e200] [cursor=pointer]:
+              - /url: /market?d=PR
+            - link "Cash 181" [ref=f2e202] [cursor=pointer]:
+              - /url: /market?d=PR&a=cash
+              - generic [ref=f2e203]: Cash
+              - generic [ref=f2e204]: "181"
+            - link "Equity 39" [ref=f2e205] [cursor=pointer]:
+              - /url: /market?d=PR&a=equity
+              - generic [ref=f2e206]: Equity
+              - generic [ref=f2e207]: "39"
+            - link "Token 35" [ref=f2e208] [cursor=pointer]:
+              - /url: /market?d=PR&a=token
+              - generic [ref=f2e209]: Token
+              - generic [ref=f2e210]: "35"
+            - link "Convertible 12" [ref=f2e211] [cursor=pointer]:
+              - /url: /market?d=PR&a=convertible
+              - generic [ref=f2e212]: Convertible
+              - generic [ref=f2e213]: "12"
+            - link "Revenue share 14" [ref=f2e214] [cursor=pointer]:
+              - /url: /market?d=PR&a=revenue-share
+              - generic [ref=f2e215]: Revenue share
+              - generic [ref=f2e216]: "14"
+            - link "Introduction 9" [ref=f2e217] [cursor=pointer]:
+              - /url: /market?d=PR&a=introduction
+              - generic [ref=f2e218]: Introduction
+              - generic [ref=f2e219]: "9"
+            - link "Guarantee 5" [ref=f2e220] [cursor=pointer]:
+              - /url: /market?d=PR&a=guarantee
+              - generic [ref=f2e221]: Guarantee
+              - generic [ref=f2e222]: "5"
+          - generic [ref=f2e223]:
+            - generic [ref=f2e224]: Society lens
+            - link "The whole market" [ref=f2e225] [cursor=pointer]:
+              - /url: /market?d=PR
+            - link "The Bench 4" [ref=f2e227] [cursor=pointer]:
+              - /url: /market?d=PR&room=the-bench
+              - generic [ref=f2e228]: The Bench
+              - generic [ref=f2e229]: "4"
+            - link "The Assurance Room 2" [ref=f2e230] [cursor=pointer]:
+              - /url: /market?d=PR&room=assurance
+              - generic [ref=f2e231]: The Assurance Room
+              - generic [ref=f2e232]: "2"
+            - link "Ostium Core 4" [ref=f2e233] [cursor=pointer]:
+              - /url: /market?d=PR&room=ostium-core
+              - generic [ref=f2e234]: Ostium Core
+              - generic [ref=f2e235]: "4"
+            - link "Reorg 2" [ref=f2e236] [cursor=pointer]:
+              - /url: /market?d=PR&room=reorg
+              - generic [ref=f2e237]: Reorg
+              - generic [ref=f2e238]: "2"
+            - link "First Cheque 7" [ref=f2e239] [cursor=pointer]:
+              - /url: /market?d=PR&room=first-cheque
+              - generic [ref=f2e240]: First Cheque
+              - generic [ref=f2e241]: "7"
+            - generic [ref=f2e242]: Scopes the market to the bricks issued inside one of your rooms, under the same filters and sorting.
+          - generic [ref=f2e243]:
+            - generic [ref=f2e244]: Jurisdiction
+            - link "Anywhere" [ref=f2e245] [cursor=pointer]:
+              - /url: /market?d=PR
+            - link "United Arab Emirates 11" [ref=f2e247] [cursor=pointer]:
+              - /url: /market?d=PR&j=AE
+              - generic [ref=f2e248]: United Arab Emirates
+              - generic [ref=f2e249]: "11"
+            - link "Argentina 11" [ref=f2e250] [cursor=pointer]:
+              - /url: /market?d=PR&j=AR
+              - generic [ref=f2e251]: Argentina
+              - generic [ref=f2e252]: "11"
+            - link "Australia 9" [ref=f2e253] [cursor=pointer]:
+              - /url: /market?d=PR&j=AU
+              - generic [ref=f2e254]: Australia
+              - generic [ref=f2e255]: "9"
+            - link "Brazil 7" [ref=f2e256] [cursor=pointer]:
+              - /url: /market?d=PR&j=BR
+              - generic [ref=f2e257]: Brazil
+              - generic [ref=f2e258]: "7"
+            - link "Canada 10" [ref=f2e259] [cursor=pointer]:
+              - /url: /market?d=PR&j=CA
+              - generic [ref=f2e260]: Canada
+              - generic [ref=f2e261]: "10"
+            - link "Switzerland 15" [ref=f2e262] [cursor=pointer]:
+              - /url: /market?d=PR&j=CH
+              - generic [ref=f2e263]: Switzerland
+              - generic [ref=f2e264]: "15"
+            - link "Germany 14" [ref=f2e265] [cursor=pointer]:
+              - /url: /market?d=PR&j=DE
+              - generic [ref=f2e266]: Germany
+              - generic [ref=f2e267]: "14"
+            - link "Estonia 2" [ref=f2e268] [cursor=pointer]:
+              - /url: /market?d=PR&j=EE
+              - generic [ref=f2e269]: Estonia
+              - generic [ref=f2e270]: "2"
+            - link "France 6" [ref=f2e271] [cursor=pointer]:
+              - /url: /market?d=PR&j=FR
+              - generic [ref=f2e272]: France
+              - generic [ref=f2e273]: "6"
+        - generic [ref=f2e274]:
+          - generic [ref=f2e275]:
+            - generic [ref=f2e276]:
+              - generic [ref=f2e277]:
+                - heading "Protocol Engineering" [level=2] [ref=f2e278]
+                - generic [ref=f2e279]: Contracts, consensus clients, bridges, indexers
+              - generic [ref=f2e280]:
+                - link "Recent" [ref=f2e281] [cursor=pointer]:
+                  - /url: /market?d=PR
+                - link "Price" [ref=f2e282] [cursor=pointer]:
+                  - /url: /market?d=PR&sort=price
+                - link "Due" [ref=f2e283] [cursor=pointer]:
+                  - /url: /market?d=PR&sort=due
+                - link "Opens" [ref=f2e284] [cursor=pointer]:
+                  - /url: /market?d=PR&sort=opens
+            - generic [ref=f2e285]: 15 bricks are not readable from here. A society may hide its deal flow; it may never hide a verified delivery.
+          - generic [ref=f2e286]:
+            - generic [ref=f2e287]: Code
+            - generic [ref=f2e288]: Work
+            - generic [ref=f2e289]: State
+            - generic [ref=f2e290]: Consideration
+            - generic [ref=f2e291]: Counterparty
+            - generic [ref=f2e292]: Due
+          - link "PR-0192 Oracle heartbeat watcher Protocol Engineering Open £24.0k cas tok Esther Nyong'o 41 d" [ref=f2e293] [cursor=pointer]:
+            - /url: /brick/PR-0192
+            - generic [ref=f2e294]:
+              - generic [ref=f2e295]: PR-0192
+              - generic [ref=f2e296]:
+                - generic [ref=f2e297]: Oracle heartbeat watcher
+                - generic [ref=f2e298]: Protocol Engineering
+              - generic [ref=f2e300]: Open
+              - generic "Cash · On acceptance Token · 28,235 OST at £0.34" [ref=f2e303]:
+                - generic [ref=f2e304]: £24.0k
+                - generic [ref=f2e305]:
+                  - generic [ref=f2e306]: cas
+                  - generic [ref=f2e307]: tok
+              - generic [ref=f2e308]: Esther Nyong'o
+              - generic [ref=f2e317]:
+                - generic [ref=f2e318]: "41"
+                - generic [ref=f2e319]: d
+          - link "PR-0143 Rebalance job with private mempool submission Protocol Engineering Open £54.8k con Ines Okonkwo-Barreto 44 d" [ref=f2e320] [cursor=pointer]:
+            - /url: /brick/PR-0143
+            - generic [ref=f2e321]:
+              - generic [ref=f2e322]: PR-0143
+              - generic [ref=f2e323]:
+                - generic [ref=f2e324]: Rebalance job with private mempool submission
+                - generic [ref=f2e325]: Protocol Engineering
+              - generic [ref=f2e327]: Open
+              - generic "Convertible · £250k cap, 20% discount" [ref=f2e330]:
+                - generic [ref=f2e331]: £54.8k
+                - generic [ref=f2e332]: con
+              - generic [ref=f2e334]: Ines Okonkwo-Barreto
+              - generic [ref=f2e342]:
+                - generic [ref=f2e343]: "44"
+                - generic [ref=f2e344]: d
+          - link "PR-0276 Fraud window parameterisation Protocol Engineering Open £41.9k Gustav Lindholm 40 d" [ref=f2e345] [cursor=pointer]:
+            - /url: /brick/PR-0276
+            - generic [ref=f2e346]:
+              - generic [ref=f2e347]: PR-0276
+              - generic [ref=f2e348]:
+                - generic [ref=f2e349]: Fraud window parameterisation
+                - generic [ref=f2e350]: Protocol Engineering
+              - generic [ref=f2e352]: Open
+              - generic "Cash · On acceptance of every criterion" [ref=f2e355]: £41.9k
+              - generic [ref=f2e357]: Gustav Lindholm
+              - generic [ref=f2e366]:
+                - generic [ref=f2e367]: "40"
+                - generic [ref=f2e368]: d
+          - link "PR-0248 MEV policy for the appchain — no registry type fits Protocol Engineering Open £13.7k Arjun Mehta 22 d" [ref=f2e369] [cursor=pointer]:
+            - /url: /brick/PR-0248
+            - generic [ref=f2e370]:
+              - generic [ref=f2e371]: PR-0248
+              - generic [ref=f2e372]:
+                - generic [ref=f2e373]: MEV policy for the appchain — no registry type fits
+                - generic [ref=f2e374]: Protocol Engineering
+              - generic [ref=f2e376]: Open
+              - generic "Cash · On acceptance of every criterion" [ref=f2e379]: £13.7k
+              - generic [ref=f2e381]: Arjun Mehta
+              - generic [ref=f2e390]:
+                - generic [ref=f2e391]: "22"
+                - generic [ref=f2e392]: d
+          - link "PR-0234 Subgraph with reorg depth 128 Protocol Engineering Open £7.1k con Dmitri Volkov 43 d" [ref=f2e393] [cursor=pointer]:
+            - /url: /brick/PR-0234
+            - generic [ref=f2e394]:
+              - generic [ref=f2e395]: PR-0234
+              - generic [ref=f2e396]:
+                - generic [ref=f2e397]: Subgraph with reorg depth 128
+                - generic [ref=f2e398]: Protocol Engineering
+              - generic [ref=f2e400]: Open
+              - generic "Convertible · £250k cap, 20% discount" [ref=f2e403]:
+                - generic [ref=f2e404]: £7.1k
+                - generic [ref=f2e405]: con
+              - generic [ref=f2e407]: Dmitri Volkov
+              - generic [ref=f2e415]:
+                - generic [ref=f2e416]: "43"
+                - generic [ref=f2e417]: d
+          - link "PR-0108 Settlement core with partial-fill accounting Protocol Engineering · room Open £35.8k cas equ Yuki Nakamura 43 d" [ref=f2e418] [cursor=pointer]:
+            - /url: /brick/PR-0108
+            - generic [ref=f2e419]:
+              - generic [ref=f2e420]: PR-0108
+              - generic [ref=f2e421]:
+                - generic [ref=f2e422]: Settlement core with partial-fill accounting
+                - generic [ref=f2e423]:
+                  - generic [ref=f2e424]: Protocol Engineering
+                  - generic [ref=f2e425]: · room
+              - generic [ref=f2e426]: Open
+              - generic "Cash · On acceptance Equity · 0.15% ordinary, on a £6m post" [ref=f2e429]:
+                - generic [ref=f2e430]: £35.8k
+                - generic [ref=f2e431]:
+                  - generic [ref=f2e432]: cas
+                  - generic [ref=f2e433]: equ
+              - generic [ref=f2e434]: Yuki Nakamura
+              - generic [ref=f2e443]:
+                - generic [ref=f2e444]: "43"
+                - generic [ref=f2e445]: d
+          - link "PR-0199 MEV policy for the appchain — no registry type fits Protocol Engineering Open £27.7k Aleksandra Wiśniewska 29 d" [ref=f2e446] [cursor=pointer]:
+            - /url: /brick/PR-0199
+            - generic [ref=f2e447]:
+              - generic [ref=f2e448]: PR-0199
+              - generic [ref=f2e449]:
+                - generic [ref=f2e450]: MEV policy for the appchain — no registry type fits
+                - generic [ref=f2e451]: Protocol Engineering
+              - generic [ref=f2e453]: Open
+              - generic "Cash · On acceptance of every criterion" [ref=f2e456]: £27.7k
+              - generic [ref=f2e458]: Aleksandra Wiśniewska
+              - generic [ref=f2e467]:
+                - generic [ref=f2e468]: "29"
+                - generic [ref=f2e469]: d
+          - link "PR-0318 State pruning under the new spec Protocol Engineering Open £4.2k Priya Raghunathan 6 d over" [ref=f2e470] [cursor=pointer]:
+            - /url: /brick/PR-0318
+            - generic [ref=f2e471]:
+              - generic [ref=f2e472]: PR-0318
+              - generic [ref=f2e473]:
+                - generic [ref=f2e474]: State pruning under the new spec
+                - generic [ref=f2e475]: Protocol Engineering
+              - generic [ref=f2e477]: Open
+              - generic "Cash · On acceptance of every criterion" [ref=f2e480]: £4.2k
+              - generic [ref=f2e482]: Priya Raghunathan
+              - generic [ref=f2e491]:
+                - generic [ref=f2e492]: "6"
+                - generic [ref=f2e493]: d over
+        - complementary [ref=f2e494]:
+          - generic [ref=f2e495]:
+            - generic [ref=f2e497]:
+              - generic [ref=f2e498]: Demand signal
+              - generic [ref=f2e499]: Protocol Engineering
+            - generic [ref=f2e500]:
+              - generic [ref=f2e501]:
+                - generic [ref=f2e502]: "10"
+                - generic [ref=f2e503]: Open now
+              - generic [ref=f2e504]:
+                - generic [ref=f2e505]: "372"
+                - generic [ref=f2e506]: Watching
+              - generic [ref=f2e507]:
+                - generic [ref=f2e508]: "2"
+                - generic [ref=f2e509]: Posted, 30d
+              - generic [ref=f2e510]:
+                - generic [ref=f2e511]: "5"
+                - generic [ref=f2e512]: Days to claim
+                - generic [ref=f2e513]: ▼ 0.5 shortening
+          - generic [ref=f2e514]:
+            - generic [ref=f2e516]:
+              - generic [ref=f2e517]: Price reference
+              - generic [ref=f2e518]: 10 settled
+            - generic [ref=f2e519]:
+              - generic [ref=f2e520]:
+                - generic [ref=f2e521]: £34.0k
+                - generic [ref=f2e522]: median settled
+              - generic [ref=f2e528]:
+                - generic [ref=f2e529]: £5.6k
+                - generic [ref=f2e530]: p25 £15,075 · p75 £46,250
+                - generic [ref=f2e531]: £57.6k
+              - figure "draws · median settled consideration per week, this domain" [ref=f2e532]:
+                - img "median settled consideration per week, this domain" [ref=f2e533]
+                - generic [ref=f2e555]:
+                  - generic [ref=f2e556]: 05-02
+                  - generic [ref=f2e557]: 09-12
+          - generic [ref=f2e560]:
+            - generic [ref=f2e562]:
+              - generic [ref=f2e563]: Comparables
+              - generic [ref=f2e564]: settled, same category
+            - generic [ref=f2e565]:
+              - link "PR-0178 Fraud window parameterisation £5.6k" [ref=f2e566] [cursor=pointer]:
+                - /url: /brick/PR-0178
+                - generic [ref=f2e567]:
+                  - generic [ref=f2e568]: PR-0178
+                  - generic [ref=f2e569]: Fraud window parameterisation
+                  - generic [ref=f2e570]: £5.6k
+              - link "PR-0304 Settlement core with partial-fill accounting £42.3k" [ref=f2e571] [cursor=pointer]:
+                - /url: /brick/PR-0304
+                - generic [ref=f2e572]:
+                  - generic [ref=f2e573]: PR-0304
+                  - generic [ref=f2e574]: Settlement core with partial-fill accounting
+                  - generic [ref=f2e575]: £42.3k
+              - link "PR-0353 Settlement core with partial-fill accounting £22.2k" [ref=f2e576] [cursor=pointer]:
+                - /url: /brick/PR-0353
+                - generic [ref=f2e577]:
+                  - generic [ref=f2e578]: PR-0353
+                  - generic [ref=f2e579]: Settlement core with partial-fill accounting
+                  - generic [ref=f2e580]: £22.2k
+              - link "PR-0220 State pruning under the new spec £12.7k" [ref=f2e581] [cursor=pointer]:
+                - /url: /brick/PR-0220
+                - generic [ref=f2e582]:
+                  - generic [ref=f2e583]: PR-0220
+                  - generic [ref=f2e584]: State pruning under the new spec
+                  - generic [ref=f2e585]: £12.7k
+              - link "PR-0339 Oracle heartbeat watcher £10.0k" [ref=f2e586] [cursor=pointer]:
+                - /url: /brick/PR-0339
+                - generic [ref=f2e587]:
+                  - generic [ref=f2e588]: PR-0339
+                  - generic [ref=f2e589]: Oracle heartbeat watcher
+                  - generic [ref=f2e590]: £10.0k
+              - link "PR-0129 Fraud window parameterisation £45.5k" [ref=f2e591] [cursor=pointer]:
+                - /url: /brick/PR-0129
+                - generic [ref=f2e592]:
+                  - generic [ref=f2e593]: PR-0129
+                  - generic [ref=f2e594]: Fraud window parameterisation
+                  - generic [ref=f2e595]: £45.5k
+              - link "PR-0171 State pruning under the new spec £57.6k" [ref=f2e596] [cursor=pointer]:
+                - /url: /brick/PR-0171
+                - generic [ref=f2e597]:
+                  - generic [ref=f2e598]: PR-0171
+                  - generic [ref=f2e599]: State pruning under the new spec
+                  - generic [ref=f2e600]: £57.6k
+              - link "PR-0136 Subgraph with reorg depth 128 £25.7k" [ref=f2e601] [cursor=pointer]:
+                - /url: /brick/PR-0136
+                - generic [ref=f2e602]:
+                  - generic [ref=f2e603]: PR-0136
+                  - generic [ref=f2e604]: Subgraph with reorg depth 128
+                  - generic [ref=f2e605]: £25.7k
+          - generic [ref=f2e606]:
+            - generic [ref=f2e607]:
+              - generic [ref=f2e608]: Matched to you
+              - generic [ref=f2e610]:
+                - link "manu" [ref=f2e611] [cursor=pointer]:
+                  - /url: /market?d=PR&auto=manual
+                - link "assi" [ref=f2e612] [cursor=pointer]:
+                  - /url: /market?d=PR
+                - link "auto" [ref=f2e613] [cursor=pointer]:
+                  - /url: /market?d=PR&auto=automatic
+            - generic [ref=f2e614]:
+              - generic [ref=f2e615]: "Assisted: shortlisted where at least two reasons hold."
+              - generic [ref=f2e616]:
+                - link "FE-0234 Front End Open Cut bundle by 140kB without losing routes £3.9k 264 opens" [ref=f2e617] [cursor=pointer]:
+                  - /url: /brick/FE-0234
+                  - generic [ref=f2e620]:
+                    - generic [ref=f2e621]:
+                      - generic [ref=f2e622]:
+                        - generic [ref=f2e623]: FE-0234
+                        - generic [ref=f2e624]: Front End
+                      - generic [ref=f2e625]: Open
+                    - generic [ref=f2e627]: Cut bundle by 140kB without losing routes
+                    - generic [ref=f2e628]:
+                      - generic "Cash · On acceptance of every criterion" [ref=f2e629]: £3.9k
+                      - generic [ref=f2e631]: 264 opens
+                - generic [ref=f2e633]:
+                  - generic [ref=f2e634]:
+                    - generic [ref=f2e635]: Category
+                    - generic [ref=f2e636]: You declared FE at onboarding
+                  - generic [ref=f2e637]:
+                    - generic [ref=f2e638]: Completed work
+                    - generic [ref=f2e639]: 4 verified FE deliveries
+                  - generic [ref=f2e640]:
+                    - generic [ref=f2e641]: Counterparty history
+                    - generic [ref=f2e642]: 1 prior brick for yuki
+                  - generic [ref=f2e643]:
+                    - generic [ref=f2e644]: Connection
+                    - generic [ref=f2e645]: Direct edge — you have both been on a confirmed brick
+                  - generic [ref=f2e646]:
+                    - generic [ref=f2e647]: Consideration
+                    - generic [ref=f2e648]: cash — a structure you have settled before
+              - generic [ref=f2e649]:
+                - link "FE-0213 Front End Open WCAG 2.2 AA remediation across the app £34.4k cas rev 265 opens" [ref=f2e650] [cursor=pointer]:
+                  - /url: /brick/FE-0213
+                  - generic [ref=f2e653]:
+                    - generic [ref=f2e654]:
+                      - generic [ref=f2e655]:
+                        - generic [ref=f2e656]: FE-0213
+                        - generic [ref=f2e657]: Front End
+                      - generic [ref=f2e658]: Open
+                    - generic [ref=f2e660]: WCAG 2.2 AA remediation across the app
+                    - generic [ref=f2e661]:
+                      - generic "Cash · On acceptance Revenue share · 4% of protocol fee for 18 months" [ref=f2e662]:
+                        - generic [ref=f2e663]: £34.4k
+                        - generic [ref=f2e664]:
+                          - generic [ref=f2e665]: cas
+                          - generic [ref=f2e666]: rev
+                      - generic [ref=f2e667]: 265 opens
+                - generic [ref=f2e669]:
+                  - generic [ref=f2e670]:
+                    - generic [ref=f2e671]: Category
+                    - generic [ref=f2e672]: You declared FE at onboarding
+                  - generic [ref=f2e673]:
+                    - generic [ref=f2e674]: Completed work
+                    - generic [ref=f2e675]: 4 verified FE deliveries
+                  - generic [ref=f2e676]:
+                    - generic [ref=f2e677]: Counterparty history
+                    - generic [ref=f2e678]: 1 prior brick for meera
+                  - generic [ref=f2e679]:
+                    - generic [ref=f2e680]: Connection
+                    - generic [ref=f2e681]: Direct edge — you have both been on a confirmed brick
+                  - generic [ref=f2e682]:
+                    - generic [ref=f2e683]: Consideration
+                    - generic [ref=f2e684]: cash + revenue-share — you have not settled this structure
+              - generic [ref=f2e685]:
+                - link "DS-0171 Design Open Identity system with usage rules £18.6k cas equ 318 opens" [ref=f2e686] [cursor=pointer]:
+                  - /url: /brick/DS-0171
+                  - generic [ref=f2e689]:
+                    - generic [ref=f2e690]:
+                      - generic [ref=f2e691]:
+                        - generic [ref=f2e692]: DS-0171
+                        - generic [ref=f2e693]: Design
+                      - generic [ref=f2e694]: Open
+                    - generic [ref=f2e696]: Identity system with usage rules
+                    - generic [ref=f2e697]:
+                      - generic "Cash · On acceptance Equity · 0.15% ordinary, on a £6m post" [ref=f2e698]:
+                        - generic [ref=f2e699]: £18.6k
+                        - generic [ref=f2e700]:
+                          - generic [ref=f2e701]: cas
+                          - generic [ref=f2e702]: equ
+                      - generic [ref=f2e703]: 318 opens
+                - generic [ref=f2e705]:
+                  - generic [ref=f2e706]:
+                    - generic [ref=f2e707]: Category
+                    - generic [ref=f2e708]: You declared DS at onboarding
+                  - generic [ref=f2e709]:
+                    - generic [ref=f2e710]: Completed work
+                    - generic [ref=f2e711]: 1 verified DS delivery
+                  - generic [ref=f2e712]:
+                    - generic [ref=f2e713]: Counterparty history
+                    - generic [ref=f2e714]: 1 prior brick for hassan
+                  - generic [ref=f2e715]:
+                    - generic [ref=f2e716]: Connection
+                    - generic [ref=f2e717]: Direct edge — you have both been on a confirmed brick
+                  - generic [ref=f2e718]:
+                    - generic [ref=f2e719]: Consideration
+                    - generic [ref=f2e720]: cash + equity — a structure you have settled before
+              - generic [ref=f2e721]:
+                - link "DS-0136 Design Open Seventeen surfaces on one token set £25.9k cas equ 28 opens" [ref=f2e722] [cursor=pointer]:
+                  - /url: /brick/DS-0136
+                  - generic [ref=f2e725]:
+                    - generic [ref=f2e726]:
+                      - generic [ref=f2e727]:
+                        - generic [ref=f2e728]: DS-0136
+                        - generic [ref=f2e729]: Design
+                      - generic [ref=f2e730]: Open
+                    - generic [ref=f2e732]: Seventeen surfaces on one token set
+                    - generic [ref=f2e733]:
+                      - generic "Cash · On acceptance Equity · 0.15% ordinary, on a £6m post" [ref=f2e734]:
+                        - generic [ref=f2e735]: £25.9k
+                        - generic [ref=f2e736]:
+                          - generic [ref=f2e737]: cas
+                          - generic [ref=f2e738]: equ
+                      - generic [ref=f2e739]: 28 opens
+                - generic [ref=f2e741]:
+                  - generic [ref=f2e742]:
+                    - generic [ref=f2e743]: Category
+                    - generic [ref=f2e744]: You declared DS at onboarding
+                  - generic [ref=f2e745]:
+                    - generic [ref=f2e746]: Completed work
+                    - generic [ref=f2e747]: 1 verified DS delivery
+                  - generic [ref=f2e748]:
+                    - generic [ref=f2e749]: Connection
+                    - generic [ref=f2e750]: Direct edge — you have both been on a confirmed brick
+                  - generic [ref=f2e751]:
+                    - generic [ref=f2e752]: Consideration
+                    - generic [ref=f2e753]: cash + equity — a structure you have settled before
+              - generic [ref=f2e754]:
+                - link "DS-0143 Design Open Documentation for the withdrawal path £8.4k 231 opens" [ref=f2e755] [cursor=pointer]:
+                  - /url: /brick/DS-0143
+                  - generic [ref=f2e758]:
+                    - generic [ref=f2e759]:
+                      - generic [ref=f2e760]:
+                        - generic [ref=f2e761]: DS-0143
+                        - generic [ref=f2e762]: Design
+                      - generic [ref=f2e763]: Open
+                    - generic [ref=f2e765]: Documentation for the withdrawal path
+                    - generic [ref=f2e766]:
+                      - generic "Cash · On acceptance of every criterion" [ref=f2e767]: £8.4k
+                      - generic [ref=f2e769]: 231 opens
+                - generic [ref=f2e771]:
+                  - generic [ref=f2e772]:
+                    - generic [ref=f2e773]: Category
+                    - generic [ref=f2e774]: You declared DS at onboarding
+                  - generic [ref=f2e775]:
+                    - generic [ref=f2e776]: Completed work
+                    - generic [ref=f2e777]: 1 verified DS delivery
+                  - generic [ref=f2e778]:
+                    - generic [ref=f2e779]: Connection
+                    - generic [ref=f2e780]: 1 shared counterparties
+                  - generic [ref=f2e781]:
+                    - generic [ref=f2e782]: Consideration
+                    - generic [ref=f2e783]: cash — a structure you have settled before
+              - generic [ref=f2e784]:
+                - link "FE-0185 Front End Open WCAG 2.2 AA remediation across the app £24.9k cas rev 193 opens" [ref=f2e785] [cursor=pointer]:
+                  - /url: /brick/FE-0185
+                  - generic [ref=f2e788]:
+                    - generic [ref=f2e789]:
+                      - generic [ref=f2e790]:
+                        - generic [ref=f2e791]: FE-0185
+                        - generic [ref=f2e792]: Front End
+                      - generic [ref=f2e793]: Open
+                    - generic [ref=f2e795]: WCAG 2.2 AA remediation across the app
+                    - generic [ref=f2e796]:
+                      - generic "Cash · On acceptance Revenue share · 4% of protocol fee for 18 months" [ref=f2e797]:
+                        - generic [ref=f2e798]: £24.9k
+                        - generic [ref=f2e799]:
+                          - generic [ref=f2e800]: cas
+                          - generic [ref=f2e801]: rev
+                      - generic [ref=f2e802]: 193 opens
+                - generic [ref=f2e804]:
+                  - generic [ref=f2e805]:
+                    - generic [ref=f2e806]: Category
+                    - generic [ref=f2e807]: You declared FE at onboarding
+                  - generic [ref=f2e808]:
+                    - generic [ref=f2e809]: Completed work
+                    - generic [ref=f2e810]: 4 verified FE deliveries
+                  - generic [ref=f2e811]:
+                    - generic [ref=f2e812]: Consideration
+                    - generic [ref=f2e813]: cash + revenue-share — you have not settled this structure
+          - generic [ref=f2e814]:
+            - generic [ref=f2e815]: Post an ask
+            - generic [ref=f2e818]:
+              - generic [ref=f2e819]: You will be shown the demand signal and the settled spread for the category before the brick exists. Both are above.
+              - link "Decompose an objective instead" [ref=f2e820] [cursor=pointer]:
+                - /url: /analyst
+              - generic [ref=f2e821]: New work types are admitted through a governed route, not at posting time. Where nothing fits, the Analyst writes a flagged gap row.

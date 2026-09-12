@@ -372,11 +372,11 @@ const PRICE_BY_DOMAIN: Record<DomainId, [number, number]> = {
 };
 
 const STATE_MIX: BrickState[] = [
-  "open", "open", "open", "open", "open", "open",
-  "held", "held", "held", "held",
+  "open", "open", "open", "open", "open", "open", "open", "open", "open",
+  "held", "held", "held", "held", "held",
   "delivered", "delivered",
-  "verified", "verified", "verified", "verified", "verified",
-  "settled", "settled", "settled", "settled", "settled", "settled", "settled",
+  "verified", "verified", "verified", "verified", "verified", "verified",
+  "settled", "settled", "settled", "settled", "settled", "settled", "settled", "settled",
   "disputed", "expired", "returned",
 ];
 
@@ -388,7 +388,7 @@ function nextCode(domain: DomainId): string {
   return `${domain}-${String(codeCount[domain] * 7 + 101).padStart(4, "0")}`;
 }
 
-const TOTAL_BRICKS = 226;
+const TOTAL_BRICKS = 288;
 for (let i = 0; i < TOTAL_BRICKS; i++) {
   const rr = mulberry(0x9e37 + i * 2654435761);
   const type = REGISTRY[i % REGISTRY.length];

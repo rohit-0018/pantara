@@ -1,0 +1,186 @@
+"use client";
+import * as React from "react";
+import { motion, AnimatePresence, useReducedMotion } from "motion/react";
+import { Micro, Fig, Seal, Btn } from "./prim";
+import { NOW, DAY } from "@/lib/taxonomy";
+import { date, dateLong } from "@/lib/fmt";
+import type { BrickState } from "@/lib/types";
+
+/* ── Authored interaction 1 — the seal strike ─────────────────────────────
+   A brick reaching `verified` draws its seal. It is bound to the transition,
+   so the static mark below plays nothing: a page that was already verified
+   before you arrived does not perform. Only VerifyStrike animates, and only
+   at the moment the row is written. */
+
+export function SealStrike() {
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, height: 24, padding: "0 8px", background: "var(--color-seal-dim)" }}>
+      <Seal size={12} />
+      <Micro as="span" style={{ color: "var(--color-seal)" }}>Verified</Micro>
+    </span>
+  );
+}
+
+export function VerifyStrike({
+  code, holder, disabled, reason,
+}: { code: string; holder: string; disabled?: boolean; reason?: string }) {
+  const [struck, setStruck] = React.useState(false);
+  const reduced = useReducedMotion();
+  if (struck) {
+    return (
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+        <motion.span
+          initial={reduced ? { opacity: 0 } : { scale: 0.8, rotate: -12, opacity: 0 }}
+          animate={{ scale: 1, rotate: 0, opacity: 1 }}
+          transition={reduced ? { duration: 0.12 } : { type: "spring", stiffness: 520, damping: 26 }}
+          style={{ display: "inline-flex" }}
+        >
+          <Seal size={15} />
+        </motion.span>
+        <motion.span
+          initial={{ opacity: 0, x: reduced ? 0 : -4 }} animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: reduced ? 0.12 : 0.2, delay: reduced ? 0 : 0.09, ease: [0, 0, 0.2, 1] }}
+          className="micro" style={{ color: "var(--color-seal)" }}
+        >
+          Verified · row written against {code}
+        </motion.span>
+      </span>
+    );
+  }
+  return (
+    <Btn size="sm" onClick={() => setStruck(true)} disabled={disabled} title={reason}>
+      {disabled ? "Cannot verify" : "Confirm delivery"}
+    </Btn>
+  );
+}
+
+/* ── Authored interaction 4 — the committed future ────────────────────────
+   My Work objective 2: what happens if the member does nothing, and how long
+   remains. It prints in full on the nearest row and sits behind a handle
+   reading "if you do nothing" everywhere else. Fourteen days is the default
+   where agreed terms are absent, and the handle says so. */
+
+export function Committed({
+  brick, viewer, alwaysOpen, compactMode,
+}: {
+  brick: { code: string; deadline: number; state: BrickState; holder: string | null; issuer: string; transferable: boolean };
+  viewer: string;
+  alwaysOpen?: boolean;
+  compactMode?: boolean;
+}) {
+  const [open, setOpen] = React.useState(!!alwaysOpen);
+  const reduced = useReducedMotion();
+  const days = Math.round((brick.deadline - NOW) / DAY);
+  const overdue = days < 0;
+  const held = brick.holder === viewer;
+  const AGREED_TERMS_PRESENT = false;      /* no agreed-terms column on the brick */
+  const grace = AGREED_TERMS_PRESENT ? 0 : 14;
+
+  const consequence =
+    brick.state === "verified" || brick.state === "settled"
+      ? "Nothing. This is finished and the row is on both records."
+      : brick.state === "disputed"
+      ? "Nothing releases. A person decides, and until they do the held consideration stays held."
+      : brick.state === "expired"
+      ? "It already happened: the deadline passed unclaimed and the brick returned to the Market."
+      : held
+      ? overdue
+        ? `It returns to the Market on ${dateLong(brick.deadline + grace * DAY)} and a failure row is written against your record.`
+        : `It returns to the Market on ${dateLong(brick.deadline + grace * DAY)}. Your hold lapses and a failure row is written.`
+      : brick.holder
+      ? `${brick.holder} holds it. If they do nothing it returns to the Market on ${dateLong(brick.deadline + grace * DAY)}.`
+      : `Nobody has taken it. It expires on ${dateLong(brick.deadline)} and the held consideration returns to you.`;
+
+  const arithmetic = [
+    ["Deadline on the brick", dateLong(brick.deadline)],
+    ["The record's present", dateLong(NOW)],
+    [overdue ? "Days past" : "Days remaining", String(Math.abs(days))],
+    ["Grace after the deadline", AGREED_TERMS_PRESENT ? "from the agreed terms" : `${grace} days — the default, because no agreed terms exist on this brick`],
+    ["Returns to the Market", dateLong(brick.deadline + grace * DAY)],
+  ];
+
+  if (alwaysOpen || compactMode === false) {
+    return (
+      <div style={{ display: "grid", gap: 8 }}>
+        <span style={{ fontSize: 12.5, lineHeight: 1.5 }}>{consequence}</span>
+        <Arithmetic rows={arithmetic} />
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ display: "grid", gap: 6 }}>
+      <button
+        onClick={() => setOpen((o) => !o)}
+        style={{ display: "inline-flex", alignItems: "center", gap: 6, width: "fit-content" }}
+        aria-expanded={open}
+      >
+        <motion.span
+          animate={{ rotate: open ? 90 : 0 }}
+          transition={{ duration: reduced ? 0 : 0.12, ease: [0, 0, 0.2, 1] }}
+          style={{ display: "inline-block", width: 7, height: 7, borderRight: "1px solid var(--color-ink-3)", borderBottom: "1px solid var(--color-ink-3)", transform: "rotate(-45deg)" }}
+        />
+        <Micro as="span" style={{ color: "var(--color-ink-2)", textDecoration: "underline", textUnderlineOffset: 3, textDecorationColor: "var(--color-rule)" }}>
+          If you do nothing
+        </Micro>
+        <span className="fig" style={{ fontSize: 11, color: overdue ? "var(--color-ink)" : "var(--color-ink-3)" }}>
+          {overdue ? `${Math.abs(days)}d over` : `${days}d`}
+        </span>
+      </button>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: reduced ? 0 : 0.2, ease: [0.4, 0, 0.2, 1] }}
+            style={{ overflow: "hidden" }}
+          >
+            <div style={{ display: "grid", gap: 8, paddingTop: 2 }}>
+              <span style={{ fontSize: 12.5, lineHeight: 1.5 }}>{consequence}</span>
+              <Arithmetic rows={arithmetic} />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function Arithmetic({ rows }: { rows: string[][] }) {
+  return (
+    <div style={{ border: "1px solid var(--color-rule)", background: "var(--color-recess)" }}>
+      {rows.map(([k, v], i) => (
+        <div key={k} style={{
+          display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 10, alignItems: "baseline",
+          padding: "5px 9px", borderBottom: i < rows.length - 1 ? "1px solid var(--color-rule-2)" : undefined,
+        }}>
+          <Micro as="span" style={{ color: "var(--color-ink-3)" }}>{k}</Micro>
+          <span className="fig" style={{ fontSize: 11, textAlign: "right" }}>{v}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ── Authored interaction 3 — the join flash ──────────────────────────────
+   Wire objective 13. When a settlement row lands that names an instrument a
+   brick on screen already carries, that brick's price cell flashes a hairline
+   underline. The join is exact and fails silently: no keyword matching, and
+   nothing is drawn when the closed set does not contain the instrument. */
+
+export function JoinFlash({
+  children, joined, label,
+}: { children: React.ReactNode; joined: boolean; label?: string }) {
+  const reduced = useReducedMotion();
+  return (
+    <span
+      title={joined ? label : undefined}
+      style={{
+        display: "inline-block", position: "relative",
+        ...(joined && !reduced ? { animation: "join-flash 1800ms cubic-bezier(0.4,0,1,1) 1" } : {}),
+        ...(joined && reduced ? { boxShadow: "inset 0 -2px 0 0 var(--color-seal)" } : {}),
+      }}
+    >{children}</span>
+  );
+}
