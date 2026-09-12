@@ -1,5 +1,178 @@
 @import "tailwindcss";
 
-:root { color-scheme: dark; }
-html, body { height: 100%; }
-body { background: #0a0a0b; color: #e8e8ea; -webkit-font-smoothing: antialiased; }
+/* ============================================================================
+   PANTARA — one token set for seventeen surfaces.
+   Sources are recorded in DESIGN.md. Nothing here is taste without a reference.
+   ========================================================================= */
+
+@theme {
+  /* --- Surfaces. Uniswap Cup's five-level ladder, adapted. ---------------- */
+  --color-canvas:    #f4f4f5;  /* 0 · page ground. cool paper, never cream    */
+  --color-panel:     #ffffff;  /* 1 · panels, table bodies, rows              */
+  --color-recess:    #ebebed;  /* 2 · inputs, wells, column headers           */
+  --color-block:     #0a0a0a;  /* 3 · the inverted instrument. scoped use.    */
+  --color-block-2:   #17171a;  /* 3b · elevation inside the inverted block    */
+
+  /* --- Ink. Achromatic. Hierarchy by value, never by hue. ----------------- */
+  --color-ink:       #121214;
+  --color-ink-2:     #55555c;
+  --color-ink-3:     #83838c;
+  --color-ink-4:     #a8a8b0;
+  --color-rule:      #dededf;  /* the hairline. the primary structural device */
+  --color-rule-2:    #ececed;  /* the quieter hairline                        */
+  --color-rule-hi:   #121214;  /* the emphatic rule                           */
+
+  /* ink on the inverted block */
+  --color-oink:      #f6f6f7;
+  --color-oink-2:    #9a9aa4;
+  --color-oink-3:    #6a6a74;
+  --color-orule:     #26262b;
+
+  /* --- The five authored colours. Each has one job. ----------------------- */
+  --color-seal:      #e5341c;  /* VERIFICATION ONLY. nothing else, ever.      */
+  --color-seal-dim:  #f7ddd8;
+  --color-house:     #1c40f2;  /* PANTARA SPEAKING ONLY. never a state.       */
+  --color-house-dim: #dee3fd;
+  --color-iron:      #3f4a5c;  /* earned face · 75 verified deliveries        */
+  --color-verdigris: #0e6a58;  /* earned face · 125                           */
+  --color-gold:      #9a7b1f;  /* earned face · 200                           */
+
+  /* --- Type. Two families. One is language, one is figures. --------------- */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-jbmono), ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* --- Motion. From the skill's guide. ------------------------------------ */
+  --ease-out:   cubic-bezier(0, 0, 0.2, 1);
+  --ease-in:    cubic-bezier(0.4, 0, 1, 1);
+  --ease-mid:   cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-emph:  cubic-bezier(0.2, 0, 0, 1);
+}
+
+:root {
+  /* type ladder — one ladder, all seventeen surfaces */
+  --t-micro:    10.5px; --lh-micro:   1.2;
+  --t-caption:  11.5px; --lh-caption: 1.45;
+  --t-body-sm:  12.5px; --lh-body-sm: 1.5;
+  --t-body:     13.5px; --lh-body:    1.55;
+  --t-lede:     15px;   --lh-lede:    1.5;
+  --t-h3:       17px;   --lh-h3:      1.35;
+  --t-h2:       21px;   --lh-h2:      1.25;
+  --t-h1:       28px;   --lh-h1:      1.15;
+  --t-display:  40px;   --lh-display: 1.05;
+
+  /* density — 4px base, compact */
+  --row-xs: 28px; --row-sm: 32px; --row: 40px; --row-lg: 48px;
+  --pad:    16px;
+  --gap:     8px;
+  --rhythm: 24px;
+
+  /* radius — 0 is the rule. two exceptions, both earned. */
+  --r-flat:  0px;
+  --r-panel: 2px;
+  --r-chip:  9999px;
+
+  /* motion durations */
+  --d-fast: 120ms; --d: 200ms; --d-slow: 320ms;
+
+  /* shell metrics */
+  --rail: 216px;
+  --rail-collapsed: 56px;
+  --topbar: 44px;
+}
+
+* { box-sizing: border-box; min-width: 0; }
+html { -webkit-text-size-adjust: 100%; }
+
+html, body {
+  height: 100%;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+  letter-spacing: -0.008em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-variant-numeric: tabular-nums;
+  text-rendering: optimizeLegibility;
+}
+
+::selection { background: var(--color-ink); color: var(--color-panel); }
+
+/* Every figure is monospace and tabular. Uniswap Cup / OpenSea rule. */
+.fig, code, kbd, samp, pre {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "zero" 1;
+  letter-spacing: -0.02em;
+}
+
+/* The instrumentation micro-label. mono + GT Planar role. */
+.micro {
+  font-size: var(--t-micro);
+  line-height: var(--lh-micro);
+  letter-spacing: 0.085em;
+  text-transform: uppercase;
+  font-weight: 500;
+  color: var(--color-ink-3);
+}
+
+h1, h2, h3, h4 { font-weight: 520; letter-spacing: -0.018em; text-wrap: balance; }
+p { text-wrap: pretty; }
+
+a { color: inherit; text-decoration: none; }
+
+input, textarea, select, button { font: inherit; letter-spacing: inherit; color: inherit; }
+input, textarea { background: transparent; border: 0; outline: 0; }
+button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+
+/* Focus is a hard ring. No glow, no blur. */
+:focus-visible {
+  outline: 2px solid var(--color-house);
+  outline-offset: 1px;
+}
+
+/* Scrollbars, quiet */
+* { scrollbar-width: thin; scrollbar-color: var(--color-rule) transparent; }
+*::-webkit-scrollbar { width: 9px; height: 9px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb { background: var(--color-rule); border: 3px solid transparent; background-clip: content-box; }
+*::-webkit-scrollbar-thumb:hover { background: var(--color-ink-4); border: 3px solid transparent; background-clip: content-box; }
+
+/* Reduced motion: every transform collapses to opacity. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* --- hairline utilities: structure comes from rules, not cards ----------- */
+.hair    { border-color: var(--color-rule); }
+.hair-t  { border-top:    1px solid var(--color-rule); }
+.hair-b  { border-bottom: 1px solid var(--color-rule); }
+.hair-l  { border-left:   1px solid var(--color-rule); }
+.hair-r  { border-right:  1px solid var(--color-rule); }
+
+/* the row: the atom of this product */
+.row-hover { transition: background-color var(--d-fast) var(--ease-out); }
+.row-hover:hover { background: var(--color-recess); }
+
+/* numbers that must not reflow while counting */
+.slot { font-variant-numeric: tabular-nums; }
+
+@keyframes seal-in {
+  from { opacity: 0; transform: scale(0.86) rotate(-9deg); }
+  60%  { opacity: 1; transform: scale(1.04) rotate(2deg); }
+  to   { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+@keyframes join-flash {
+  0%   { box-shadow: inset 0 -2px 0 0 var(--color-seal); }
+  100% { box-shadow: inset 0 -2px 0 0 transparent; }
+}
+@keyframes rule-draw { from { transform: scaleY(0); } to { transform: scaleY(1); } }

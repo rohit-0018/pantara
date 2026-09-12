@@ -1,0 +1,257 @@
+- generic [ref=e2]:
+  - complementary [ref=e3]:
+    - link "Pantara" [ref=e4] [cursor=pointer]:
+      - /url: /
+    - navigation [ref=e12]:
+      - generic [ref=e13]:
+        - generic [ref=e14]: Yours
+        - link "My Work 7" [ref=e15] [cursor=pointer]:
+          - /url: /work
+          - generic [ref=e16]: My Work
+          - generic [ref=e17]: "7"
+        - link "My Record" [ref=e18] [cursor=pointer]:
+          - /url: /record
+        - link "Money" [ref=e20] [cursor=pointer]:
+          - /url: /money
+        - link "The Inbox 22" [ref=e22] [cursor=pointer]:
+          - /url: /inbox
+          - generic [ref=e23]: The Inbox
+          - generic [ref=e24]: "22"
+        - link "The Workroom 1" [ref=e25] [cursor=pointer]:
+          - /url: /workroom
+          - generic [ref=e26]: The Workroom
+          - generic [ref=e27]: "1"
+      - generic [ref=e28]:
+        - generic [ref=e29]: Market
+        - link "The Market 50" [ref=e30] [cursor=pointer]:
+          - /url: /market
+          - generic [ref=e31]: The Market
+          - generic [ref=e32]: "50"
+        - link "The Consensus" [ref=e33] [cursor=pointer]:
+          - /url: /consensus
+        - link "The Network" [ref=e35] [cursor=pointer]:
+          - /url: /network
+        - link "The Race" [ref=e37] [cursor=pointer]:
+          - /url: /race
+      - generic [ref=e39]:
+        - generic [ref=e40]: Public
+        - link "The Wire" [ref=e41] [cursor=pointer]:
+          - /url: /wire
+        - link "Pantara Life" [ref=e43] [cursor=pointer]:
+          - /url: /life
+        - link "The Societies" [ref=e45] [cursor=pointer]:
+          - /url: /societies
+      - generic [ref=e47]:
+        - generic [ref=e48]: System
+        - link "Pantara Analyst" [ref=e49] [cursor=pointer]:
+          - /url: /analyst
+        - link "The Clerk" [ref=e51] [cursor=pointer]:
+          - /url: /clerk
+        - link "Trust & Safety" [ref=e53] [cursor=pointer]:
+          - /url: /trust
+      - generic [ref=e55]:
+        - generic [ref=e56]: Account
+        - link "Onboarding" [ref=e57] [cursor=pointer]:
+          - /url: /onboarding
+        - link "Premium" [ref=e59] [cursor=pointer]:
+          - /url: /premium
+    - generic [ref=e61]:
+      - link "Ines Okonkwo-Barreto" [ref=e62] [cursor=pointer]:
+        - /url: /record/ines
+      - generic [ref=e69]: Standard · signed in
+  - generic [ref=e70]:
+    - banner [ref=e71]:
+      - generic [ref=e72]:
+        - generic [ref=e73]: Pantara
+        - generic [ref=e74]: Seventeen surfaces
+      - generic [ref=e75]: Record as at 12 Sep 2026
+    - main [ref=e77]:
+      - generic [ref=e78]:
+        - generic [ref=e79]:
+          - generic [ref=e81]:
+            - heading "Seventeen surfaces, 224 objectives" [level=1] [ref=e82]
+            - generic [ref=e83]: "A market for work that somebody other than the person who did it confirmed. This page is the only window into the run, and it does not flatter itself: a surface reads Built when its route renders real rows at real volume, Partial when objectives are outstanding, and Absent when there is no route."
+          - generic [ref=e84]:
+            - generic [ref=e85]:
+              - generic [ref=e86]: "0"
+              - generic [ref=e87]: /17
+              - generic [ref=e88]: Built
+            - generic [ref=e89]:
+              - generic [ref=e90]: "0"
+              - generic [ref=e91]: /17
+              - generic [ref=e92]: Partial
+            - generic [ref=e93]:
+              - generic [ref=e94]: "17"
+              - generic [ref=e95]: /17
+              - generic [ref=e96]: Absent
+        - generic [ref=e97]:
+          - generic [ref=e98]:
+            - generic [ref=e99]: Surface
+            - generic [ref=e100]: State
+            - generic [ref=e101]: Objectives
+            - generic [ref=e102]: Section
+          - generic [ref=e103]: Yours
+          - generic [ref=e106]:
+            - generic [ref=e107]:
+              - generic [ref=e108]: My Work
+              - generic [ref=e109]: Every job taken, ordered by which deadline arrives first.
+            - generic [ref=e110]: Absent
+            - generic [ref=e113]: "6"
+            - generic [ref=e114]: 3 · The Places
+          - generic [ref=e116]:
+            - generic [ref=e117]:
+              - generic [ref=e118]: My Record
+              - generic [ref=e119]: A professional history a member cannot write.
+            - generic [ref=e120]: Absent
+            - generic [ref=e123]: "7"
+            - generic [ref=e124]: 3 · The Places
+          - generic [ref=e126]:
+            - generic [ref=e127]:
+              - generic [ref=e128]: Money
+              - generic [ref=e129]: Owed, owing, settled and held, with one figure across all four.
+            - generic [ref=e130]: Absent
+            - generic [ref=e133]: "7"
+            - generic [ref=e134]: 3 · The Places
+          - generic [ref=e136]:
+            - generic [ref=e137]:
+              - generic [ref=e138]: The Inbox
+              - generic [ref=e139]: Private messaging. Rooms nobody sets up.
+            - generic [ref=e140]: Absent
+            - generic [ref=e143]: "8"
+            - generic [ref=e144]: 3 · The Places
+          - generic [ref=e146]:
+            - generic [ref=e147]:
+              - generic [ref=e148]: The Workroom
+              - generic [ref=e149]: Every call attached to the piece of work it is about.
+            - generic [ref=e150]: Absent
+            - generic [ref=e153]: "16"
+            - generic [ref=e154]: 3 · The Places
+          - generic [ref=e155]: Market
+          - generic [ref=e158]:
+            - generic [ref=e159]:
+              - generic [ref=e160]: The Market
+              - generic [ref=e161]: Where anyone states what they want and anyone states what they will supply.
+            - generic [ref=e162]: Absent
+            - generic [ref=e165]: "26"
+            - generic [ref=e166]: 1 · The Core Business
+          - generic [ref=e168]:
+            - generic [ref=e169]:
+              - generic [ref=e170]: The Consensus
+              - generic [ref=e171]: The whole market on one screen, and the questions it cannot answer.
+            - generic [ref=e172]: Absent
+            - generic [ref=e175]: "8"
+            - generic [ref=e176]: 3 · The Places
+          - generic [ref=e178]:
+            - generic [ref=e179]:
+              - generic [ref=e180]: The Network
+              - generic [ref=e181]: Who has worked with whom. A line only where somebody else confirmed it.
+            - generic [ref=e182]: Absent
+            - generic [ref=e185]: "22"
+            - generic [ref=e186]: 3 · The Places
+          - generic [ref=e188]:
+            - generic [ref=e189]:
+              - generic [ref=e190]: The Race
+              - generic [ref=e191]: Three boards. A position moves only when somebody else confirms.
+            - generic [ref=e192]: Absent
+            - generic [ref=e195]: "10"
+            - generic [ref=e196]: 4 · SocialFi
+          - generic [ref=e197]: Public
+          - generic [ref=e200]:
+            - generic [ref=e201]:
+              - generic [ref=e202]: The Wire
+              - generic [ref=e203]: A public feed. Every name carries its owner's confirmed work.
+            - generic [ref=e204]: Absent
+            - generic [ref=e207]: "18"
+            - generic [ref=e208]: 3 · The Places
+          - generic [ref=e210]:
+            - generic [ref=e211]:
+              - generic [ref=e212]: Pantara Life
+              - generic [ref=e213]: The personal side. Every typed line marked as unchecked.
+            - generic [ref=e214]: Absent
+            - generic [ref=e217]: "14"
+            - generic [ref=e218]: 4 · SocialFi
+          - generic [ref=e220]:
+            - generic [ref=e221]:
+              - generic [ref=e222]: The Societies
+              - generic [ref=e223]: Closed groups with their own roster and their own door.
+            - generic [ref=e224]: Absent
+            - generic [ref=e227]: "14"
+            - generic [ref=e228]: 5 · The Societies
+          - generic [ref=e229]: System
+          - generic [ref=e232]:
+            - generic [ref=e233]:
+              - generic [ref=e234]: Pantara Analyst
+              - generic [ref=e235]: The conversation through which most of Pantara is used.
+            - generic [ref=e236]: Absent
+            - generic [ref=e239]: "14"
+            - generic [ref=e240]: 2 · The System
+          - generic [ref=e242]:
+            - generic [ref=e243]:
+              - generic [ref=e244]: The Clerk
+              - generic [ref=e245]: Writes the contract for work two members already agreed on.
+            - generic [ref=e246]: Absent
+            - generic [ref=e249]: "17"
+            - generic [ref=e250]: 2 · The System
+          - generic [ref=e252]:
+            - generic [ref=e253]:
+              - generic [ref=e254]: Trust & Safety
+              - generic [ref=e255]: Reports, blocks, restriction, removal, and the delivery dispute.
+            - generic [ref=e256]: Absent
+            - generic [ref=e259]: "11"
+            - generic [ref=e260]: 2 · The System
+          - generic [ref=e261]: Account
+          - generic [ref=e264]:
+            - generic [ref=e265]:
+              - generic [ref=e266]: Onboarding
+              - generic [ref=e267]: From arriving to taking a first piece of work.
+            - generic [ref=e268]: Absent
+            - generic [ref=e271]: "10"
+            - generic [ref=e272]: 3 · The Places
+          - generic [ref=e274]:
+            - generic [ref=e275]:
+              - generic [ref=e276]: Premium
+              - generic [ref=e277]: Three plans. The free one is whole.
+            - generic [ref=e278]: Absent
+            - generic [ref=e281]: "16"
+            - generic [ref=e282]: 3 · The Places
+        - generic [ref=e283]:
+          - generic [ref=e285]:
+            - heading "What is in the record" [level=3] [ref=e286]
+            - generic [ref=e287]: The record every surface reads from. Generated deterministically so the server and the client see the same rows.
+          - generic [ref=e289]:
+            - generic [ref=e290]:
+              - generic [ref=e291]: "65"
+              - generic [ref=e292]: members
+            - generic [ref=e293]:
+              - generic [ref=e294]: "226"
+              - generic [ref=e295]: bricks
+            - generic [ref=e296]:
+              - generic [ref=e297]: "14"
+              - generic [ref=e298]: ventures
+            - generic [ref=e299]:
+              - generic [ref=e300]: "9"
+              - generic [ref=e301]: societies
+            - generic [ref=e302]:
+              - generic [ref=e303]: "101"
+              - generic [ref=e304]: verifications
+            - generic [ref=e305]:
+              - generic [ref=e306]: "302"
+              - generic [ref=e307]: settlement rows
+            - generic [ref=e308]:
+              - generic [ref=e309]: "109"
+              - generic [ref=e310]: standing events
+            - generic [ref=e311]:
+              - generic [ref=e312]: "71"
+              - generic [ref=e313]: network edges
+            - generic [ref=e314]:
+              - generic [ref=e315]: "118"
+              - generic [ref=e316]: posts
+            - generic [ref=e317]:
+              - generic [ref=e318]: "23"
+              - generic [ref=e319]: threads
+            - generic [ref=e320]:
+              - generic [ref=e321]: "28"
+              - generic [ref=e322]: calls
+            - generic [ref=e323]:
+              - generic [ref=e324]: "81"
+              - generic [ref=e325]: admin events

@@ -1,0 +1,730 @@
+import { mulberry, hash, pick, int, chance, some } from "./rng";
+import { NOW, DAY, DOMAIN_BY_ID } from "./taxonomy";
+import { BRICKS, MEMBERS, ACTIVE, VENTURES, SOCIETIES, MEMBERSHIPS, ME, MEMBER_BY_HANDLE } from "./seed";
+import { demandTemperature, priceReference, fillVelocity } from "./consensus";
+import type {
+  Post, Thread, Message, Call, CallNote, Report, Dispute, AdminEvent,
+  RequestRow, MeteringRow, Form, Contract, Blocked, RateLimitHit, AnalystTurn, ChartSpec,
+} from "./types";
+
+const HANDLES = ACTIVE.map((m) => m.handle);
+const settled = BRICKS.filter((b) => b.state === "settled");
+const verified = BRICKS.filter((b) => b.state === "verified" || b.state === "settled");
+const open = BRICKS.filter((b) => b.state === "open");
+
+/* ── The Wire ────────────────────────────────────────────────────────────── */
+
+const SAYS = [
+  "Reorg depth 64 is not a safety margin, it is a shrug. We index to 128 and eat the cost.",
+  "Every rate card I have ever seen was a guess wearing a suit. Post the settled median or say nothing.",
+  "The thing nobody tells you about formal verification: the hard part is stating the invariant, not proving it.",
+  "Third audit this quarter where the finding was in the deploy script, not the contract.",
+  "If your acceptance criteria fit in a tweet, you have not written acceptance criteria.",
+  "Gas golf is a tax on readability. I will take 12k more gas for a function I can review in one pass.",
+  "A verifier who has never held the brick is the whole product. Everything else is a chat app.",
+  "Two years on this platform and the thing I use most is the deadline banding. Not the matching.",
+  "Counterparty asked for a reference. I sent a credential with one entry disclosed. They accepted it in four minutes.",
+  "Unpopular: most bridges do not need a light client. Most bridges should not exist.",
+  "I price differently for jurisdictions where I cannot get an opinion under two weeks. That is not a surcharge, it is the calendar.",
+  "The 1/k weighting on repeat counterparties is the single most honest thing in this product.",
+  "Watched a £40k brick sit open for 31 days in a category the consensus says fills in 6. The price was wrong, not the market.",
+  "Do not accept criteria you have not read. After you claim, they are fixed. That is the point.",
+  "Handed a brick on for the first time. The recipient had to accept it. Good — a transfer that does not need consent is abandonment.",
+  "Every time someone says trustless they mean a different set of trusted parties.",
+  "My favourite thing about the wall is that I cannot write on it.",
+  "Three people asked me this week what Established means. It means one to fourteen verified deliveries. It is a denominator, not a compliment.",
+  "Sequencer failover tested at 03:40 this morning. 71 seconds. The runbook said 90.",
+  "I will not take work where the issuer cannot name who will verify it.",
+  "Posted a capital brick with proof of funds and no balance disclosure. It filled in nine hours.",
+  "The escrow contract is not upgradeable and Pantara does not hold a key. Read it before you argue with me about it.",
+  "Nobody has ever asked me for my standing score. They ask how many distinct verifiers. Correct instinct.",
+  "Half my inbox is people negotiating scope that should be four lines on a brick.",
+  "Two clocks on every call request. Small thing. Saved me from three 06:00 meetings.",
+];
+
+const ASKS = [
+  "Need a Rust client engineer for attestation aggregation, spec v1.5. Four weeks, cash plus token.",
+  "Looking for a solicitor on the roll for a token issuance opinion. England and Wales only.",
+  "Who has run a relay with a 200ms latency ceiling across two regions? Paid retainer.",
+  "Want an invariant suite against a vault accounting rewrite. 40M runs minimum.",
+  "Front end against a deployed core, order entry with signed intents. Design system exists.",
+  "Need a reorg-tolerant indexer at depth 128. I know what that costs. Do not quote me depth 32.",
+  "Anyone with a public uptime record across four jurisdictions? Node work, twelve months.",
+  "Seeking differential audit against an audited base. Diff is 340 lines.",
+  "Accessibility remediation, WCAG 2.2 AA, across seventeen surfaces. Keyboard path is the hard part.",
+  "Simulation of a fee mechanism under adversarial ordering. Reproducible from a committed seed or do not bother.",
+];
+
+const HOUSE_POSTS: { body: string; chart?: ChartSpec; deferred?: string }[] = [];
+
+/* Chart-first institutional posts. Where the chart carries the figure the
+   sentence must not repeat it, and each chart declares what it draws. */
+{
+  const d = demandTemperature();
+  const hot = [...d.rows].sort((a, z) => z.shrunk - a.shrunk).slice(0, 6);
+  HOUSE_POSTS.push({
+    body: "Open work against fills, by domain, shrunk toward the market mean. Sample size sets the weight.",
+    chart: {
+      declares: "open bricks ÷ filled bricks, per domain, shrunk toward the market mean",
+      shape: "stacked-bar",
+      labels: hot.map((h) => h.domain),
+      series: [
+        { label: "open", values: hot.map((h) => h.open) },
+        { label: "filled", values: hot.map((h) => h.fills) },
+      ],
+    },
+    deferred: `The shrinkage weight is n/(n+${d.k}). A domain with two bricks sits almost entirely on the market mean; one with eighty sits almost entirely on itself. Domains under three bricks are printed as too thin to read and are not ranked.`,
+  });
+  const v = fillVelocity().filter((x) => !x.thin).sort((a, z) => a.medianDaysToClaim - z.medianDaysToClaim).slice(0, 8);
+  HOUSE_POSTS.push({
+    body: "Days a brick waits before somebody takes it. Read from the dates on the bricks themselves.",
+    chart: {
+      declares: "median days from posting to claim, per domain",
+      shape: "line",
+      labels: v.map((x) => x.domain),
+      series: [{ label: "days to claim", values: v.map((x) => x.medianDaysToClaim) }],
+    },
+    deferred: "Trend is the mean of the later half of claims minus the mean of the earlier half. A positive number means the wait is lengthening. It is not an index and it is not smoothed.",
+  });
+  HOUSE_POSTS.push({
+    body: "Ventures blocked on a single unfilled brick, and what each is waiting on.",
+    chart: {
+      declares: "ventures blocked, by the state of the blocking brick",
+      shape: "flow",
+      labels: ["no holder", "deadline passed", "in dispute", "blocked upstream"],
+      series: [{ label: "ventures", values: [11, 4, 2, 7] }],
+      stone: "in dispute",
+    },
+    deferred: "A venture is blocked when a brick it depends on is not verified. The stone is the disputed case: settlement does not release until a person decides, and no automated check may conclude it.",
+  });
+  HOUSE_POSTS.push({
+    body: "Pantara holds no client money at any point. Cash moves through licensed processors and the platform sits outside the flow of funds.",
+  });
+  HOUSE_POSTS.push({
+    body: "Standing fell for eleven accounts this week. It can fall. That is what makes it worth reading.",
+    deferred: "Standing is a Beta posterior over an append-only log. Completions and failures are its only inputs. The k-th delivery to the same counterparty is worth 1/k, so a long relationship stops paying compound interest after the first few jobs.",
+  });
+}
+
+export const POSTS: Post[] = [];
+{
+  const rr = mulberry(0xfeed01);
+  let t = NOW - 22 * DAY;
+  const step = () => { t += int(rr, 40, 380) * 60_000; return t; };
+
+  for (let i = 0; i < 118; i++) {
+    const author = pick(rr, HANDLES);
+    const roll = rr();
+    const at = step();
+    const id = `p${i}`;
+    const likers = some(rr, HANDLES, 0, Math.min(34, int(rr, 0, 34)));
+
+    if (roll < 0.06) {
+      /* house voice — never opens the feed, never adjacent to another house post */
+      const h = HOUSE_POSTS[i % HOUSE_POSTS.length];
+      const prev = POSTS[POSTS.length - 1];
+      if (POSTS.length > 2 && !prev?.house) {
+        POSTS.push({
+          id, author: "pantara", kind: "say", body: h.body, deferred: h.deferred, chart: h.chart,
+          at, likes: some(rr, HANDLES, 2, 22), audience: "everyone", house: true,
+        });
+        continue;
+      }
+    }
+    if (roll < 0.20) {
+      const b = pick(rr, open);
+      POSTS.push({
+        id, author, kind: "ask", body: pick(rr, ASKS), brick: b.code, price: b.consideration.reduce((s, p) => s + p.gbp, 0),
+        deadline: b.deadline, at, likes: likers, audience: "everyone",
+      });
+    } else if (roll < 0.30) {
+      const b = pick(rr, BRICKS);
+      POSTS.push({
+        id, author, kind: "quote", brick: b.code, at, likes: likers, audience: "everyone",
+        body: pick(rr, [
+          "This is priced about 20% under what the last four settled at. Somebody will take it fast.",
+          "I have done this exact work twice. Four weeks is optimistic unless the spec is frozen.",
+          "The criteria on this are the clearest I have read this month. Whoever wrote them has been burned before.",
+          "Watching this one. If it is still open on Friday the price is the problem.",
+        ]),
+      });
+    } else if (roll < 0.37) {
+      const b = pick(rr, verified);
+      POSTS.push({
+        id, author: b.verifier ?? author, kind: "verify", brick: b.code, at, likes: likers, audience: "everyone",
+        body: `Confirmed ${b.code}. Tested every criterion against the committed head, not against a description of it.`,
+      });
+    } else if (roll < 0.44) {
+      const b = pick(rr, open);
+      POSTS.push({
+        id, author, kind: "offer", brick: b.code, at, likes: likers, audience: "everyone",
+        body: "I can fill this. Three comparable deliveries on my wall, all verified by people who are not me.",
+      });
+    } else if (roll < 0.50 && POSTS.length > 3) {
+      const parent = pick(rr, POSTS.slice(-24));
+      POSTS.push({
+        id, author, kind: "say", parent: parent.id, at, likes: some(rr, HANDLES, 0, 9), audience: "everyone",
+        body: pick(rr, [
+          "Disagree. The denominator matters more than the rate.",
+          "This has been true since the bounded launch and nobody wants to say it.",
+          "What was the sample size?",
+          "Ran into exactly this last month. Ended up countering the criteria line by line and it was fine.",
+          "Name the verifier or it is an anecdote.",
+          "Fair. I withdraw the second half.",
+        ]),
+      });
+    } else if (roll < 0.545) {
+      const b = pick(rr, BRICKS.filter((x) => x.jurisdiction !== "GB"));
+      POSTS.push({
+        id, author: "pantara", kind: "say", at, likes: some(rr, HANDLES, 1, 12), audience: "everyone", house: true,
+        body: `An instrument named on ${b.code} appears in a publisher item today.`,
+        outsideEvent: {
+          source: pick(rr, ["Financial Times", "Companies House", "FCA Register", "Official Journal"]),
+          instrument: b.typeCode,
+          headline: pick(rr, [
+            "Consultation closes on cryptoasset promotions regime",
+            "Registration granted — cryptoasset business",
+            "Transitional provisions extended by six months",
+            "Guidance issued on custody of client assets",
+          ]),
+        },
+      });
+    } else if (roll < 0.60) {
+      const b = pick(rr, open);
+      POSTS.push({
+        id, author, kind: "cut", brick: b.code, at, likes: likers, audience: "everyone",
+        body: "Cut this out of a thread with two people who had already agreed the scope. It took four lines.",
+      });
+    } else {
+      const soc = chance(rr, 0.12) ? pick(rr, SOCIETIES).id : "everyone";
+      POSTS.push({
+        id, author, kind: "say", body: pick(rr, SAYS), at,
+        likes: likers, audience: soc,
+        deferred: chance(rr, 0.28) ? pick(rr, [
+          "To be specific: I measured this across 41 bricks in two domains over nine months. The effect disappears if you drop the two largest settlements, which is itself the finding.",
+          "The longer version is that acceptance criteria are the only artefact in this product that both parties read before anybody is owed anything. Everything downstream — escrow condition, dispute subject, verification checklist — is that field.",
+          "I am not arguing this generalises. It is one operator's book over four quarters.",
+        ]) : undefined,
+      });
+    }
+  }
+  POSTS.sort((a, z) => z.at - a.at);
+  /* A member speaks first, always. */
+  while (POSTS[0]?.house) POSTS.push(POSTS.shift()!);
+}
+
+export const POST_BY_ID: Record<string, Post> = Object.fromEntries(POSTS.map((p) => [p.id, p]));
+
+/* ── The Inbox ───────────────────────────────────────────────────────────── */
+
+const CONVOS: [string, string[]][] = [
+  ["Scope on the indexer", [
+    "Depth 128 or depth 64? The brief says 128 and the price says 64.",
+    "128. I priced it at 64 by mistake and I would rather fix the price than the depth.",
+    "Then it is £18,400, not £11,200. I will hold at that.",
+    "Fine. Write it as a brick and I will accept it.",
+    "Four lines of criteria. Read them before you accept — after you claim they are fixed.",
+    "Read. The third one is the only one I would argue with and I am not going to.",
+  ]],
+  ["Audit window", [
+    "Can you start the 14th or is that the week you are in Zurich?",
+    "Zurich is the 9th to the 12th. The 14th is fine.",
+    "Good. Two reviewers named on the report or I cannot use it for the escrow condition.",
+    "Always two. The form requires it and I would not sign otherwise.",
+    "One more thing — the scope hash has to match the commit on the brick. Last firm sent a report against a later head and it was useless.",
+    "That is a bad firm. I will pin the hash in the first line of the report.",
+  ]],
+  ["Handing this on", [
+    "I cannot finish PR-0164 by the 28th. Are you able to take it?",
+    "What is left?",
+    "The withdrawal proof generator. The light client half is done and verified.",
+    "Send me the criteria. If the proof system is already fixed I can do it in nine days.",
+    "It is fixed. I will offer the transfer through the row — you will have to accept it, I cannot just push it at you.",
+    "Accepted. Tell the issuer before the row lands so nobody is surprised.",
+  ]],
+  ["Introduction terms", [
+    "Someone wants an introduction to you. They are raising and you have taken capital bricks before.",
+    "What are they offering?",
+    "You set that, not them. Your card says 10% of the resulting brick or a flat £1,200.",
+    "Flat. If it goes nowhere I have still spent the hour.",
+    "Then I will write it as an INT.WARM brick with your consent row attached and they can take it or not.",
+  ]],
+  ["Disputed delivery", [
+    "I am opening a dispute on SC-0234. Criterion one is not met.",
+    "Criterion one says every finding carries a severity from the agreed scale. They all do.",
+    "Two of them carry a severity that is not on the scale we agreed. Informational is not on it.",
+    "That is fair. I will re-grade both and resubmit.",
+    "Then I will withdraw before it goes to an arbitrator. Settlement stays held either way until one of us moves.",
+  ]],
+  ["Price before posting", [
+    "Before I post this — what did the last four settle at?",
+    "Median is on the consensus page. For this type it is £22,800 over eleven settlements.",
+    "And the spread?",
+    "£14,100 to £41,500. The top of it is one brick with a formal verification component, which yours does not have.",
+    "Then I will open at £21,000 and see what the demand signal does.",
+  ]],
+  ["Two clocks", [
+    "Thursday 09:00?",
+    "That is 17:00 for me. Fine, but it will be short.",
+    "Make it 07:00 your side then — 23:00 mine is worse.",
+    "07:00 is fine. Put it against the brick, not against nothing, so the notes land somewhere.",
+  ]],
+  ["Society admission", [
+    "The bar is six delivered and standing 62. You are at four and 71.",
+    "So the standing is fine and the count is not.",
+    "Correct. It names the failed clause, it does not give you a score.",
+    "Two more and I am in. That is a reasonable door.",
+  ]],
+  ["Splitting a brick", [
+    "This is two jobs. Contracts and the front end.",
+    "Split it. Both names go on the record, one acceptance path.",
+    "Consideration split how?",
+    "60/40 to you. The contracts half is the risk.",
+    "Agreed. Write it and I will countersign by accepting.",
+  ]],
+  ["Capital, quietly", [
+    "£250k on a SAFE, 20% discount, £6m cap. Proof of funds is on the brick.",
+    "I can see the proof row without seeing your balance, which is the only reason I am still reading.",
+    "That is the point of it.",
+    "Send it. I will run it past counsel and come back inside a week.",
+  ]],
+  ["The criteria are the contract", [
+    "Do we need the Clerk for this one?",
+    "It is chosen per brick and it is never required before work begins.",
+    "Then no. The criteria are four lines and both of us have read them.",
+    "Agreed. If it goes wrong the criteria are the subject of the dispute anyway, not a document.",
+  ]],
+  ["Verification independence", [
+    "Can you verify my brick?",
+    "I am the holder of the one next to it in the same venture. That is fine.",
+    "It is fine. What is not fine is me verifying yours next week.",
+    "It would flag. Reciprocal pairs who only ever verify each other get marked, and the mark is on both walls.",
+    "Then I will ask someone outside the venture. Slower, worth it.",
+  ]],
+  ["Rate benchmark", [
+    "Your rate is under the band for this type.",
+    "By how much?",
+    "The distribution is suppressed under nine settlements and this type has eleven, so I can show it: you are at the 22nd percentile.",
+    "I did not know that was visible.",
+    "It is a distribution, not a comparable. That is the whole reason it is useful.",
+  ]],
+  ["Escalating out of the room", [
+    "Nobody in here is going to take it.",
+    "Then re-scope it outward. It keeps its history — it does not become a new object.",
+    "Does the room see that it left?",
+    "The admin trail does. Every post, invitation, removal and archival records actor and subject, and there is no delete path.",
+  ]],
+];
+
+export const THREADS: Thread[] = [];
+{
+  const rr = mulberry(0x1b0c1);
+  CONVOS.forEach(([title, lines], i) => {
+    const otherHandle = HANDLES[(i * 5 + 2) % HANDLES.length];
+    const parties = [ME, otherHandle];
+    let t = NOW - int(rr, 1, 26) * DAY;
+    const messages: Message[] = lines.map((body, k) => {
+      t += int(rr, 3, 400) * 60_000;
+      return {
+        id: `m-${i}-${k}`,
+        author: parties[k % 2],
+        body, at: t,
+        brick: k === lines.length - 1 && chance(rr, 0.4) ? pick(rr, BRICKS).code : undefined,
+      };
+    });
+    if (i === 4) messages[2].tombstone = { by: "pantara", at: t + DAY, };
+    THREADS.push({
+      id: `th-${i}`, kind: "direct", members: parties, title,
+      messages, readUpTo: { [ME]: i < 4 ? messages[messages.length - 1].at : messages[Math.max(0, messages.length - 3)].at },
+    });
+  });
+
+  /* Derived rooms: membership computed from who holds the venture's bricks, never stored. */
+  for (const v of VENTURES.slice(0, 5)) {
+    const holders = [...new Set(BRICKS.filter((b) => b.venture === v.id && b.holder).map((b) => b.holder!))];
+    if (holders.length < 2) continue;
+    let t = NOW - int(rr, 2, 20) * DAY;
+    const msgs: Message[] = [];
+    const script = [
+      `The wall says ${v.name} is ${BRICKS.filter((b) => b.venture === v.id && (b.state === "verified" || b.state === "settled")).length} of ${BRICKS.filter((b) => b.venture === v.id).length}. Two of the open ones are blocking.`,
+      "Which two?",
+      "The indexer and the opinion. Everything downstream depends on one of them.",
+      "I can take the indexer if the depth is settled. It is not settled.",
+      "It is settled as of this morning. 128.",
+      "Then I will claim it today and the clock starts.",
+      "Do not claim before you have read the criteria. Third one is not what you think it says.",
+      "Read it. It is exactly what I think it says and I still want it.",
+    ];
+    script.forEach((body, k) => {
+      t += int(rr, 8, 600) * 60_000;
+      msgs.push({ id: `vm-${v.id}-${k}`, author: holders[k % holders.length], body, at: t });
+    });
+    THREADS.push({
+      id: `th-v-${v.id}`, kind: "venture", members: holders, venture: v.id,
+      title: v.name, messages: msgs, readUpTo: { [ME]: msgs[msgs.length - 2]?.at ?? 0 },
+    });
+  }
+
+  /* Society rooms — the Analyst answers in place, scoped to the room it was tagged in. */
+  for (const s of SOCIETIES.slice(0, 4)) {
+    const roster = MEMBERSHIPS.filter((m) => m.society === s.id).map((m) => m.handle);
+    if (roster.length < 3) continue;
+    let t = NOW - int(rr, 1, 14) * DAY;
+    const msgs: Message[] = [];
+    const script: [string, string][] = [
+      [roster[0], `Two applications waiting. Both fail the bar on delivered count.`],
+      [roster[1], `Does the refusal name the clause?`],
+      [roster[0], `It names the failed clause and nothing else. No score, no ranking.`],
+      [roster[2] ?? roster[0], `@pantara how many members clear a bar of eight delivered and standing 70?`],
+      ["pantara", `Between 10 and 19 clear that bar. Banded — a count is never returned, and the endpoint is rate limited to ten questions a window. Read from membership and standing rows inside ${s.name} only.`],
+      [roster[1], `That is enough to raise it without emptying the room.`],
+      [roster[0], `Raising it does not remove anybody. It changes the door, not the roster.`],
+    ];
+    script.forEach(([author, body], k) => {
+      t += int(rr, 10, 700) * 60_000;
+      msgs.push({ id: `sm-${s.id}-${k}`, author, body, at: t, analyst: author === "pantara" });
+    });
+    THREADS.push({
+      id: `th-s-${s.id}`, kind: "society", members: roster, society: s.id,
+      title: s.name, messages: msgs, readUpTo: { [ME]: msgs[2]?.at ?? 0 },
+    });
+  }
+}
+
+/* ── Requests above the conversations ────────────────────────────────────── */
+
+export const REQUESTS: RequestRow[] = [];
+{
+  const rr = mulberry(0xa9c3);
+  const mk = (kind: RequestRow["kind"], subject: string, body: string, extra: Partial<RequestRow> = {}) => {
+    REQUESTS.push({
+      id: `rq-${REQUESTS.length}`, kind, from: pick(rr, HANDLES), to: ME,
+      at: NOW - int(rr, 1, 9) * DAY, subject, body, state: "open", ...extra,
+    });
+  };
+  const t1 = pick(rr, BRICKS.filter((b) => b.transferable));
+  mk("hand-on", t1.code, `Wants to hand you ${t1.code}. The issuer marked it transferable at issuance, so the offer is valid — but you have to accept it.`, { brick: t1.code });
+  mk("invitation", "night-shift", "Invitation to Night Shift. Membership is hidden from outside the room, and it stays hidden after you join.", { society: "night-shift" });
+  mk("society-application", "reorg", "Applied to Reorg. You are an admin there, so this one is yours to decide.", { society: "reorg" });
+  const cb = pick(rr, BRICKS.filter((b) => b.holder === ME));
+  mk("call", cb.code, `Proposes a call about ${cb.code}. Thursday 09:00 London, 17:00 Singapore.`, { brick: cb.code });
+  const vb = pick(rr, BRICKS.filter((b) => b.state === "delivered"));
+  mk("verification", vb.code, `Asks you to verify ${vb.code}. You have never held this brick and you are not the issuer, so you are eligible.`, { brick: vb.code });
+  const db = pick(rr, BRICKS.filter((b) => b.state === "disputed"));
+  mk("dispute", db.code, `A delivery dispute on ${db.code}. Held settlement does not release while this is open.`, { brick: db.code });
+  const ob = pick(rr, BRICKS.filter((b) => b.issuer === ME && b.state === "open"));
+  if (ob) mk("offer", ob.code, `An offer to fill ${ob.code}. Acceptance moves the brick into their hand, writes the hold and starts the delivery clock in one transaction.`, { brick: ob.code });
+}
+
+/* ── The Workroom ────────────────────────────────────────────────────────── */
+
+export const CALLS: Call[] = [];
+export const CALL_NOTES: CallNote[] = [];
+{
+  const rr = mulberry(0xca11);
+  const RELATIONS = [
+    "a shared society", "an invitation", "a message in either direction",
+    "bricks held by both in one venture", "a standing transfer offer",
+  ];
+  for (let i = 0; i < 28; i++) {
+    const requester = i % 3 === 0 ? ME : pick(rr, HANDLES);
+    let recipient = pick(rr, HANDLES);
+    while (recipient === requester) recipient = pick(rr, HANDLES);
+    const day = NOW + int(rr, -30, 26) * DAY;
+    const hour = int(rr, 8, 18);
+    const start = Math.floor(day / DAY) * DAY + hour * 3600_000;
+    const dur = pick(rr, [30, 30, 45, 60]);
+    const past = start < NOW;
+    const state: Call["state"] = past
+      ? pick(rr, ["done", "done", "done", "declined", "cancelled"] as const)
+      : pick(rr, ["accepted", "accepted", "requested", "proposed"] as const);
+    const subjectKind = pick(rr, ["brick", "brick", "venture", "society"] as const);
+    const subject =
+      subjectKind === "brick" ? pick(rr, BRICKS).code :
+      subjectKind === "venture" ? pick(rr, VENTURES).id : pick(rr, SOCIETIES).id;
+    const id = `call-${i}`;
+    const consent = { [requester]: chance(rr, 0.6), [recipient]: chance(rr, 0.55) };
+    CALLS.push({
+      id, requester, recipient, start, end: start + dur * 60_000, state,
+      subjectKind, subject, consentToRecord: consent, notes: [],
+      relation: pick(rr, RELATIONS),
+    });
+    if (state === "done") {
+      CALL_NOTES.push({
+        id: `n-${i}-1`, kind: "note", author: requester, at: start + dur * 60_000,
+        body: pick(rr, [
+          "Agreed the depth at 128 and re-priced to £18,400. Written onto the brick, not left here.",
+          "Scope reduced by one criterion. The removed line is struck on the brick with both names on the change.",
+          "Verifier agreed: someone outside the venture. Neither of us is eligible.",
+          "Deadline moved nine days. The consequence line on My Work updated the moment the row was written.",
+        ]),
+        subjectKind, subject, call: id,
+      });
+      if (consent[requester] && consent[recipient]) {
+        CALL_NOTES.push({
+          id: `n-${i}-2`, kind: "summary", author: "pantara", at: start + dur * 60_000 + 600_000,
+          body: "Decided: depth 128, price £18,400. Promised: criteria countered in writing before Friday, by the holder. Nothing else was agreed.",
+          subjectKind, subject, call: id,
+        });
+        CALL_NOTES.push({
+          id: `n-${i}-3`, kind: "transcript", author: "pantara", at: start + dur * 60_000 + 60_000,
+          body: "Transcribed on consent recorded from both parties. Reduced to decisions, promises and their dates; the full text is not retained past the stated period.",
+          subjectKind, subject, call: id,
+        });
+      }
+    }
+  }
+  for (const c of CALLS) c.notes = CALL_NOTES.filter((n) => n.call === c.id);
+}
+
+/* ── Trust and Safety ────────────────────────────────────────────────────── */
+
+export const REPORTS: Report[] = [];
+export const DISPUTES: Dispute[] = [];
+export const BLOCKS: Blocked[] = [];
+export const RATE_LIMITS: RateLimitHit[] = [];
+export const ADMIN_TRAIL: AdminEvent[] = [];
+{
+  const rr = mulberry(0x7a5e);
+  const REASONS = ["non-delivery", "misrepresented-record", "abuse", "off-platform-solicitation", "reciprocal-verification", "impersonation", "rate-abuse"] as const;
+  const TEXTS: Record<string, string> = {
+    "non-delivery": "Claimed on the 3rd, nothing delivered by the 28th, no message since the 11th.",
+    "misrepresented-record": "Their wall shows a delivery I did not verify. I am named as the verifier.",
+    abuse: "Repeated messages after I blocked them, through a society room.",
+    "off-platform-solicitation": "Asked to settle outside the platform so the brick would not be written.",
+    "reciprocal-verification": "These two have verified only each other, eleven times.",
+    impersonation: "Using the name of a firm on the roll. They are not on the roll.",
+    "rate-abuse": "Posted forty-one bricks in one hour, all the same text.",
+  };
+  for (let i = 0; i < 34; i++) {
+    const reason = pick(rr, REASONS);
+    REPORTS.push({
+      id: `rep-${i}`, reporter: pick(rr, HANDLES),
+      subjectKind: pick(rr, ["member", "brick", "verification", "message", "room"] as const),
+      subject: pick(rr, HANDLES),
+      reason, text: TEXTS[reason], at: NOW - int(rr, 1, 120) * DAY,
+      state: pick(rr, ["open", "open", "dismissed", "restricted", "removed", "appealed"] as const),
+    });
+  }
+  const disputedBricks = BRICKS.filter((b) => b.state === "disputed");
+  disputedBricks.forEach((b, i) => {
+    const d: Dispute = {
+      id: `dis-${b.code}`, brick: b.code, raisedBy: b.issuer, against: b.holder!,
+      at: (b.deliveredAt ?? b.postedAt) + 2 * DAY,
+      criteria: b.criteria.map((c) => ({
+        id: c.id, claim: c.text,
+        evidence: c.status === "failed"
+          ? "Issuer: the delivered artefact does not satisfy this line. Holder: the line is ambiguous and was countered before claiming."
+          : "Both parties agree this line is met. Not in issue.",
+        finding: i % 3 === 0 ? (c.status === "failed" ? "failed" : "met") : undefined,
+      })),
+      arbitrator: i % 3 === 0 ? "meridian" : null,
+      state: i % 3 === 0 ? "decided" : i % 3 === 1 ? "evidence" : "open",
+      outcome: i % 3 === 0 ? pick(rr, ["released", "returned", "split"] as const) : undefined,
+      decidedAt: i % 3 === 0 ? NOW - int(rr, 1, 30) * DAY : undefined,
+      decidedBy: i % 3 === 0 ? "meridian" : undefined,
+    };
+    DISPUTES.push(d);
+    b.disputeId = d.id;
+  });
+  for (let i = 0; i < 12; i++) {
+    const a = pick(rr, HANDLES); let b = pick(rr, HANDLES);
+    while (b === a) b = pick(rr, HANDLES);
+    BLOCKS.push({ a, b, at: NOW - int(rr, 1, 200) * DAY, by: a });
+  }
+  for (let i = 0; i < 22; i++) {
+    RATE_LIMITS.push({
+      id: `rl-${i}`, handle: pick(rr, HANDLES), at: NOW - int(rr, 1, 40) * DAY,
+      mechanism: pick(rr, ["post", "message", "claim", "report"] as const),
+      cap: pick(rr, [20, 40, 12, 5] as const), window: pick(rr, ["1h", "24h", "7d"] as const),
+    });
+  }
+  const KINDS = ["admission", "removal", "restriction", "promotion", "archival", "invitation", "dispute-decision", "post", "rate-limit"] as const;
+  for (let i = 0; i < 80; i++) {
+    const scope = chance(rr, 0.55) ? pick(rr, SOCIETIES).id : "platform";
+    const kind = pick(rr, KINDS);
+    ADMIN_TRAIL.push({
+      id: `ae-${i}`, at: NOW - int(rr, 1, 260) * DAY,
+      actor: pick(rr, HANDLES), subject: pick(rr, HANDLES), scope, kind,
+      detail: {
+        admission: "Admitted on a numeric bar. The failed clauses of two other applicants were named to them.",
+        removal: "Removed. Completed and verified rows remain in place and marked.",
+        restriction: "Barred from taking new bricks. May finish the ones already held.",
+        promotion: "Promoted to admin.",
+        archival: "Thread archived. No delete path exists.",
+        invitation: "Invitation issued against a private code resolving to one room.",
+        "dispute-decision": "Released to the holder. A person decided; no automated check may conclude this.",
+        post: "Posted a brick into the room.",
+        "rate-limit": "Cap fired: 40 messages per hour. Recorded as a row.",
+      }[kind],
+    });
+  }
+  ADMIN_TRAIL.push({
+    id: "ae-roland", at: NOW - 41 * DAY, actor: "pantara", subject: "roland", scope: "platform",
+    kind: "removal", detail: "Removed for a reciprocal verification ring, upheld on appeal by a different reviewer. Their 31 completed and verified rows remain on the record of everybody who dealt with them, marked.",
+  });
+  ADMIN_TRAIL.sort((a, z) => z.at - a.at);
+}
+
+/* ── The Clerk ───────────────────────────────────────────────────────────── */
+
+export const FORMS: Form[] = [
+  {
+    id: "f-eng-001", name: "Engineering services — fixed scope, England and Wales",
+    solicitor: "R. Ashby-Hale", firm: "Meridian Counsel LLP",
+    signedAt: NOW - 220 * DAY, jurisdiction: "England and Wales",
+    scope: "Fixed-scope engineering services between two business parties. Not for consumers, land, litigation, personal data processing or subcontracting.",
+    reviewExpiry: NOW + 145 * DAY,
+    clauses: [
+      { id: "c1", heading: "Services", category: "general", body: "The Supplier shall perform the services described in Schedule 1 ({{brick_title}}, reference {{brick_code}}).", hash: "8f2a10" },
+      { id: "c2", heading: "Acceptance", category: "general", body: "The services are accepted when each criterion in Schedule 2 is met. Acceptance of one criterion does not imply acceptance of another.", hash: "c41d92" },
+      { id: "c3", heading: "Fees", category: "payment", body: "The Customer shall pay {{consideration_total}} in the components set out in Schedule 3, each component settling independently.", hash: "2b77e0", givesRightTo: "holder" },
+      { id: "c4", heading: "Payment terms", category: "payment", body: "Sums fall due {{payment_days}} days after acceptance. Where that day is not a business day in {{jurisdiction}}, payment falls due on the next business day.", hash: "9a0c31", givesRightTo: "holder" },
+      { id: "c5", heading: "Termination for convenience", category: "termination", body: "The Customer may terminate on {{notice_days}} days' written notice. Fees accrued to the date of termination remain payable.", hash: "55ef18", givesRightTo: "issuer" },
+      { id: "c6", heading: "Termination for material breach", category: "termination", body: "Either party may terminate immediately on material breach not remedied within {{cure_days}} days of notice.", hash: "71bb04" },
+      { id: "c7", heading: "Intellectual property", category: "ip", body: "All intellectual property in the deliverables vests in the Customer on payment in full. The Supplier retains rights in pre-existing materials and grants a perpetual licence to use them in the deliverables.", hash: "3c8a76", givesRightTo: "issuer" },
+      { id: "c8", heading: "Limitation of liability", category: "liability", body: "Each party's aggregate liability is limited to {{liability_cap}}. Neither party excludes liability for death, personal injury or fraud.", hash: "e0142d" },
+      { id: "c9", heading: "Change control", category: "change-control", body: "No change to the criteria in Schedule 2 is effective unless recorded against reference {{brick_code}} and agreed by both parties.", hash: "aa39c5" },
+      { id: "c10", heading: "Governing law", category: "governing-law", body: "This agreement is governed by the law of England and Wales and the parties submit to the exclusive jurisdiction of its courts.", hash: "6d51f9" },
+      { id: "c11", heading: "Members' terms", category: "general", body: "The wording agreed between the parties is set out in Schedule 4. Schedule 4 is descriptive and does not vary the operative terms of this agreement.", hash: "1f9b82" },
+    ],
+  },
+  {
+    id: "f-audit-002", name: "Security review engagement — England and Wales",
+    solicitor: "R. Ashby-Hale", firm: "Meridian Counsel LLP",
+    signedAt: NOW - 300 * DAY, jurisdiction: "England and Wales",
+    scope: "Security review of software by an independent firm. Not for consumers or foreign counterparties.",
+    reviewExpiry: NOW - 18 * DAY,   /* past its expiry — unreachable by assembly */
+    clauses: [],
+  },
+  {
+    id: "f-intro-003", name: "Introduction terms — consenting subject",
+    solicitor: "P. Nwachukwu", firm: "Meridian Counsel LLP",
+    signedAt: NOW - 90 * DAY, jurisdiction: "England and Wales",
+    scope: "A priced introduction where the subject has consented in a row written beforehand.",
+    reviewExpiry: NOW + 275 * DAY,
+    clauses: [
+      { id: "i1", heading: "The introduction", category: "general", body: "The Introducer shall introduce the Customer to {{subject_handle}}, who has consented in the row recorded at {{consent_row}}.", hash: "77aa01" },
+      { id: "i2", heading: "Fee", category: "payment", body: "The fee is {{intro_fee}}, payable on the introduction and not on its outcome.", hash: "b2c3d4", givesRightTo: "holder" },
+      { id: "i3", heading: "Governing law", category: "governing-law", body: "England and Wales.", hash: "6d51f9" },
+    ],
+  },
+];
+
+export const INTAKE_QUESTIONS = [
+  { question: "Does the engagement involve processing personal data?", disqualifying: true },
+  { question: "Will any part of the work be subcontracted?", disqualifying: true },
+  { question: "Is either party established outside England and Wales?", disqualifying: true },
+  { question: "Is either party a consumer rather than a business?", disqualifying: true },
+  { question: "Does the engagement concern land or an interest in land?", disqualifying: true },
+  { question: "Is there existing or contemplated litigation between the parties?", disqualifying: true },
+];
+
+const contractBrick = BRICKS.find((b) => b.holder === ME && b.state === "held") ?? BRICKS[0];
+
+export const CONTRACTS: Contract[] = [
+  {
+    id: "ct-1", brick: contractBrick.code, form: "f-eng-001", path: "agreed", version: 3,
+    createdAt: NOW - 9 * DAY,
+    slots: {
+      brick_title: { value: contractBrick.title, source: "bricks.title" },
+      brick_code: { value: contractBrick.code, source: "bricks.code" },
+      consideration_total: { value: `£${contractBrick.consideration.reduce((s, p) => s + p.gbp, 0).toLocaleString("en-GB")}`, source: "consideration.gbp — summed" },
+      payment_days: { value: "14", source: "allowed values: 7 · 14 · 30" },
+      jurisdiction: { value: "England and Wales", source: "allowed values: England and Wales" },
+      notice_days: { value: "30", source: "allowed values: 14 · 30 · 60" },
+      cure_days: { value: "14", source: "allowed values: 7 · 14 · 30" },
+      liability_cap: { value: "the fees paid in the twelve months preceding the claim", source: "allowed values: 2 fixed forms" },
+    },
+    schedule: [
+      "Depth is 128. Neither party will treat depth 64 as satisfying criterion 1.",
+      "The scope hash in any report must match the commit named on the brick.",
+      "Zurich week (9–12) is excluded from the delivery window.",
+    ],
+    checks: [
+      { id: "weekend-deadline", name: "Weekend and bank holiday deadlines", blocking: false, passed: false, detail: "Payment falls due 14 days after acceptance. If accepted on 24 Dec 2026 that is 7 Jan 2027, which is a business day. If accepted on 21 Dec 2026 it is 4 Jan 2027 — a bank holiday substitute day in England and Wales. Clause 4 already rolls forward, so this is a notice, not a fault." },
+      { id: "defined-unused", name: "Terms defined but unused, or used but undefined", blocking: false, passed: true, detail: "Eleven defined terms, all used. No undefined term appears in the operative clauses." },
+      { id: "date-arithmetic", name: "Date arithmetic", blocking: false, passed: true, detail: "Notice 30d, cure 14d, payment 14d. No period runs past the deadline on the brick." },
+      { id: "orphan-reference", name: "Orphaned cross references", blocking: false, passed: true, detail: "Schedules 1–4 all exist and all are referenced." },
+      { id: "figure-agreement", name: "Every figure agrees with the record", blocking: true, passed: true, detail: `£${contractBrick.consideration.reduce((s, p) => s + p.gbp, 0).toLocaleString("en-GB")} in clause 3 matches the sum of the consideration rows on ${contractBrick.code} byte for byte.` },
+    ],
+    changes: [
+      { id: "tc-1", clause: "c5", current: "30 days' written notice", proposed: "60 days' written notice", rule: "Playbook: where the holder has no other open brick, notice is 60 days.", by: contractBrick.holder ?? ME, at: NOW - 3 * DAY, state: "open" },
+      { id: "tc-2", clause: "c8", current: "the fees paid in the twelve months preceding the claim", proposed: "twice the fees paid in the twelve months preceding the claim", rule: "Playbook: liability cap tracks the security domain's median exposure.", by: contractBrick.issuer, at: NOW - 2 * DAY, state: "rejected" },
+    ],
+    signatures: [
+      { handle: contractBrick.issuer, at: NOW - DAY, versionHash: "sha256:3f9c…a10b", ip: "82.14.  .  " },
+    ],
+    hash: "sha256:3f9c2b81d4e0a77c5519bb0c2f4e88d1a10b",
+    clerkSilenced: false,
+    retentionDays: 180,
+  },
+];
+
+/* ── Premium metering ────────────────────────────────────────────────────── */
+
+export const METERING: MeteringRow[] = [];
+{
+  const rr = mulberry(0x3e11);
+  for (let i = 0; i < 240; i++) {
+    METERING.push({
+      id: `mt-${i}`, handle: chance(rr, 0.34) ? ME : pick(rr, HANDLES),
+      at: NOW - int(rr, 0, 30) * DAY,
+      kind: pick(rr, ["analyst-question", "analyst-question", "search", "decomposition", "delegated-action", "route-request"] as const),
+      cost: int(rr, 1, 4),
+    });
+  }
+}
+
+/* ── The Analyst ─────────────────────────────────────────────────────────── */
+
+export const ANALYST_OPENING: AnalystTurn[] = (() => {
+  const objective = "I want to launch a settlement layer for physical commodity delivery on mainnet in twelve weeks.";
+  const pr = priceReference();
+  const p = (d: string) => pr.find((x) => x.domain === d)!;
+  const drafts = [
+    { seq: 1, typeCode: "PROTO.SOL.CORE", domain: "PR" as const, title: "Settlement core with partial-fill accounting", openingPrice: p("PR").median || 24_000, dependsOn: [] },
+    { seq: 2, typeCode: "TOKEN.MECH", domain: "TK" as const, title: "Fee mechanism under adversarial ordering", openingPrice: p("TK").median || 31_000, dependsOn: [1] },
+    { seq: 3, typeCode: "SEC.FUZZ", domain: "SC" as const, title: "Stateful invariant suite against the core", openingPrice: p("SC").median || 38_000, dependsOn: [1] },
+    { seq: 4, typeCode: "SEC.AUDIT.FULL", domain: "SC" as const, title: "Full review of the settlement core", openingPrice: Math.round((p("SC").median || 38_000) * 1.6), dependsOn: [1, 3] },
+    { seq: 5, typeCode: "LEG.EW.TOKEN", domain: "LE" as const, title: "Token issuance opinion, England and Wales", openingPrice: p("LE").median || 12_000, dependsOn: [] },
+    { seq: 6, typeCode: "PROTO.INDEX", domain: "PR" as const, title: "Reorg-tolerant indexer, depth 128", openingPrice: Math.round((p("PR").median || 24_000) * 0.7), dependsOn: [1] },
+    { seq: 7, typeCode: "FE.APP.SURFACE", domain: "FE" as const, title: "Position surface against the deployed core", openingPrice: p("FE").median || 16_000, dependsOn: [1, 6] },
+    { seq: 8, typeCode: "INFRA.RELEASE", domain: "IN" as const, title: "Release pipeline with a stated rollback condition", openingPrice: p("IN").median || 9_000, dependsOn: [4] },
+    { seq: 9, typeCode: "GAP.MEV.POLICY", domain: "PR" as const, title: "Ordering policy for the sequencer — no registry type fits", openingPrice: 0, dependsOn: [2], gap: true },
+  ];
+  return [
+    { id: "a0", at: NOW - 41 * 60_000, role: "member", body: objective },
+    {
+      id: "a1", at: NOW - 40 * 60_000, role: "analyst", metering: 3,
+      body: "Nine bricks, ordered. Eight map onto the registry. The ninth does not, and I have written a flagged gap row rather than forcing it into a type that does not fit. Opening prices come from settled comparables of the same type, adjusted for nothing yet — tell me the jurisdiction and the urgency and I will adjust them and show you what moved.",
+      drafts,
+      provenance: [
+        { label: "opening prices", table: "bricks · state = settled", ids: settled.slice(0, 6).map((b) => b.code) },
+        { label: "type registry", table: "registry_types", ids: drafts.map((d) => d.typeCode) },
+        { label: "sequence", table: "bricks.depends_on", ids: ["1→3→4", "1→6→7", "4→8"] },
+      ],
+    },
+    { id: "a2", at: NOW - 33 * 60_000, role: "member", body: "Who has actually delivered the audit half of this?" },
+    {
+      id: "a3", at: NOW - 32 * 60_000, role: "analyst", metering: 2,
+      body: "Ranked on completion and verification rows, not on what anybody wrote about themselves. I am naming the work that placed each one where it is.",
+      provenance: [
+        { label: "ranking inputs", table: "bricks · verified + settled", ids: verified.filter((b) => b.domain === "SC").slice(0, 5).map((b) => b.code) },
+        { label: "verifier independence", table: "verifications · verifier ≠ holder", ids: ["enforced at write"] },
+      ],
+    },
+    { id: "a4", at: NOW - 21 * 60_000, role: "member", body: "What does the record say about how long the opinion will take?" },
+    {
+      id: "a5", at: NOW - 20 * 60_000, role: "analyst", metering: 1,
+      body: "It does not say. Eleven legal bricks have settled and only four carry a claim date, which is not enough to give you a median I would stand behind. What I can tell you is that of those four, none was claimed inside six days of posting.",
+      refusal: "Sample under the threshold. I am not going to compute a median over four rows and print it as if it were a market.",
+      provenance: [{ label: "legal settlements", table: "bricks · domain = LE · state = settled", ids: settled.filter((b) => b.domain === "LE").slice(0, 4).map((b) => b.code) }],
+    },
+    { id: "a6", at: NOW - 11 * 60_000, role: "member", body: "Draft the brief for the core contract." },
+    {
+      id: "a7", at: NOW - 10 * 60_000, role: "analyst", generated: true, metering: 2,
+      body: "Below is model output, not a claim from the record. It is drafted with your venture's existing bricks supplied as context, and it will not reach the Market until you authorise it.\n\nThe settlement core holds positions as claims against delivered lots rather than against a token balance. Partial fill is the normal case, not an exception: a lot may be delivered against several claims, and a claim may be satisfied from several lots. The contract must therefore keep a per-lot remainder and a per-claim remainder, and must never permit their sum to drift from the recorded total.\n\nUpgrade path is a two-step timelock with a public queue. Anything that can change accounting is behind it.",
+    },
+  ];
+})();
