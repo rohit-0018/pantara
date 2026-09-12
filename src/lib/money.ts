@@ -1,0 +1,142 @@
+import { BRICKS, SETTLEMENTS, ME, MEMBER_BY_HANDLE } from "./seed";
+import { DISPUTES } from "./content";
+import { NOW, DAY } from "./taxonomy";
+import type { AssetKind, Brick, ConsiderationPart } from "./types";
+
+/* Money objective 1: the four figures and the net, computed from the settlement
+   rows at read time. Nothing is stored. */
+
+export interface Position {
+  owed: number;      /* work you delivered that has not released to you        */
+  owing: number;     /* work delivered to you that you have not released       */
+  settled: number;   /* released, in either direction, netted                  */
+  held: number;      /* committed against a brick and not yet released         */
+  net: number;
+  byAsset: Record<string, { owed: number; owing: number; settled: number; held: number }>;
+}
+
+export function positionOf(handle: string): Position {
+  const p: Position = { owed: 0, owing: 0, settled: 0, held: 0, net: 0, byAsset: {} };
+  const bump = (k: AssetKind, f: keyof Omit<Position, "net" | "byAsset">, v: number) => {
+    p[f] += v;
+    p.byAsset[k] ??= { owed: 0, owing: 0, settled: 0, held: 0 };
+    p.byAsset[k][f] += v;
+  };
+
+  for (const b of BRICKS) {
+    const iAmHolder = b.holder === handle;
+    const iAmIssuer = b.issuer === handle;
+    const iAmVerifier = b.verifier === handle;
+    if (!iAmHolder && !iAmIssuer && !iAmVerifier) continue;
+
+    for (const part of b.consideration) {
+      const released = !!part.released;
+      if (iAmHolder) {
+        if (b.state === "settled" && released) bump(part.kind, "settled", part.gbp);
+        else if (["delivered", "verified"].includes(b.state)) bump(part.kind, "owed", part.gbp);
+        else if (b.state === "held") bump(part.kind, "held", part.gbp);
+        else if (b.state === "disputed") bump(part.kind, "held", part.gbp);
+        else if (b.state === "settled" && !released) bump(part.kind, "owed", part.gbp);
+      } else if (iAmIssuer) {
+        if (b.state === "settled" && released) bump(part.kind, "settled", -part.gbp);
+        else if (["delivered", "verified"].includes(b.state)) bump(part.kind, "owing", part.gbp);
+        else if (["held", "disputed"].includes(b.state)) bump(part.kind, "held", part.gbp);
+        else if (b.state === "settled" && !released) bump(part.kind, "owing", part.gbp);
+      } else if (iAmVerifier && b.state === "settled") {
+        bump("cash", "settled", Math.round(part.gbp * CASCADE.verifier));
+      }
+    }
+  }
+  p.net = p.settled + p.owed - p.owing;
+  return p;
+}
+
+/* Money objective 3: the cascade. Where one settlement went. The shares are
+   constants — they are stated here rather than hidden, because a share that is
+   a constant should not be dressed up as a computation. */
+export const CASCADE = {
+  doer: 0.915,
+  subBrick: 0.05,     /* only where the brick was split                        */
+  verifier: 0.025,    /* only where a paid verifier attested                   */
+  platform: 0.025,
+};
+
+export interface CascadeSegment { label: string; share: number; gbp: number; to: string | null; link: string | null; why: string }
+
+export function cascadeOf(b: Brick): CascadeSegment[] {
+  const total = b.consideration.reduce((s, x) => s + x.gbp, 0);
+  const split = !!b.splitWith;
+  const paidVerifier = !!b.verifier;
+  const doerShare = CASCADE.doer - (split ? CASCADE.subBrick : 0) - (paidVerifier ? 0 : -CASCADE.verifier * 0);
+  const segs: CascadeSegment[] = [
+    { label: "The holder", share: split ? CASCADE.doer - CASCADE.subBrick : CASCADE.doer, gbp: 0, to: b.holder, link: b.holder ? `/record/${b.holder}` : null, why: "The party who did the work and delivered against the criteria." },
+  ];
+  if (split) segs.push({ label: "Sub-brick holder", share: CASCADE.subBrick, gbp: 0, to: b.splitWith!, link: `/record/${b.splitWith}`, why: "Both names are written to the record; consideration splits with it." });
+  if (paidVerifier) segs.push({ label: "Verifier", share: CASCADE.verifier, gbp: 0, to: b.verifier, link: `/record/${b.verifier}`, why: "A paid third party attested completion where the receiving party could not judge the work." });
+  segs.push({ label: "Platform", share: CASCADE.platform, gbp: 0, to: null, link: null, why: "Pantara's own share. It is outside the flow of funds; this is billed, not withheld from escrow." });
+  const sum = segs.reduce((s, x) => s + x.share, 0);
+  for (const s of segs) { s.share = s.share / sum; s.gbp = Math.round(total * s.share); }
+  return segs;
+}
+
+/* Money objective 5: failure and unwinding, written without anyone intervening. */
+export function unwindings(handle: string) {
+  return BRICKS
+    .filter((b) => (b.issuer === handle || b.holder === handle) && ["expired", "returned"].includes(b.state))
+    .map((b) => ({
+      brick: b,
+      returned: b.consideration.reduce((s, p) => s + p.gbp, 0),
+      at: b.deadline,
+      reason: b.state === "expired"
+        ? "The deadline passed with nobody holding it. The escrow expired and the committed consideration went back to the issuer."
+        : "The holder handed it back. The hold lapsed, the consideration returned, and a row went to both parties' records.",
+    }))
+    .sort((a, z) => z.at - a.at);
+}
+
+/* Money objective 4: the deferred half, with its own release conditions. */
+export function deferredPositions(handle: string) {
+  const out: { brick: Brick; part: ConsiderationPart; idx: number; releasesOn: string; monthsLeft: number | null }[] = [];
+  for (const b of BRICKS) {
+    if (b.holder !== handle) continue;
+    b.consideration.forEach((p, idx) => {
+      if (!p.vesting && !p.milestone) return;
+      if (p.released) return;
+      const start = b.settledAt ?? b.verifiedAt ?? b.claimedAt ?? b.postedAt;
+      const monthsElapsed = Math.floor((NOW - start) / (30 * DAY));
+      const monthsLeft = p.vesting ? Math.max(0, p.vesting.months - monthsElapsed) : null;
+      out.push({
+        brick: b, part: p, idx,
+        releasesOn: p.milestone
+          ? `On: ${p.milestone}`
+          : monthsElapsed < (p.vesting?.cliffMonths ?? 0)
+          ? `Cliff not reached — ${(p.vesting!.cliffMonths - monthsElapsed)} months to go`
+          : `Vesting monthly, ${monthsLeft} of ${p.vesting!.months} remaining`,
+        monthsLeft,
+      });
+    });
+  }
+  return out.sort((a, z) => z.part.gbp - a.part.gbp);
+}
+
+/* Money objective 7: the export, drawn from the hold and release rows. */
+export function exportRows(handle: string) {
+  const rows = SETTLEMENTS.filter((s) => s.from === handle || s.to === handle);
+  const byAsset: Record<string, { held: number; released: number; refunded: number; count: number }> = {};
+  for (const r of rows) {
+    byAsset[r.asset] ??= { held: 0, released: 0, refunded: 0, count: 0 };
+    const sign = r.to === handle ? 1 : -1;
+    if (r.kind === "hold") byAsset[r.asset].held += r.gbp * sign;
+    if (r.kind === "release") byAsset[r.asset].released += r.gbp * sign;
+    if (r.kind === "refund") byAsset[r.asset].refunded += r.gbp;
+    byAsset[r.asset].count++;
+  }
+  return { rows: rows.sort((a, z) => z.at - a.at), byAsset };
+}
+
+export function disputeHolds(handle: string) {
+  return DISPUTES
+    .filter((d) => d.raisedBy === handle || d.against === handle)
+    .map((d) => ({ dispute: d, brick: BRICKS.find((b) => b.code === d.brick)! }))
+    .filter((x) => x.brick);
+}

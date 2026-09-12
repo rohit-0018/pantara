@@ -1,0 +1,140 @@
+"use client";
+import * as React from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { Micro, Fig, Money, Panel, PanelHead, Btn, Chip, Seal } from "./prim";
+import { BRICKS, MEMBER_BY_HANDLE } from "@/lib/seed";
+import { hash } from "@/lib/rng";
+import { date, totalGbp } from "@/lib/fmt";
+import { NOW } from "@/lib/taxonomy";
+import { bandOf } from "./Wall";
+
+/* The portable credential. Market objective 10 and My Record objective 6:
+   verified history exported as something readable off the platform, with
+   selective disclosure of individual entries rather than the whole wall.
+   One delivery can be proven without publishing the record it sits in. */
+
+export function Credential({ handle, isMe }: { handle: string; isMe: boolean }) {
+  const rows = React.useMemo(
+    () => BRICKS.filter((b) => b.holder === handle && (b.state === "verified" || b.state === "settled"))
+      .sort((a, z) => (z.verifiedAt ?? 0) - (a.verifiedAt ?? 0)),
+    [handle],
+  );
+  const [picked, setPicked] = React.useState<string[]>([]);
+  const [open, setOpen] = React.useState(false);
+  const reduced = useReducedMotion();
+  if (!rows.length) return null;
+
+  const toggle = (c: string) =>
+    setPicked((p) => (p.includes(c) ? p.filter((x) => x !== c) : [...p, c]));
+
+  const subject = MEMBER_BY_HANDLE[handle];
+  const digest = `sha256:${hash(handle + picked.join("|")).toString(16).padStart(8, "0")}${hash(picked.join("|") + handle).toString(16).padStart(8, "0")}`;
+
+  return (
+    <Panel pad={false}>
+      <PanelHead title="Portable credential" right={<Micro style={{ color: "var(--color-ink-3)" }}>{picked.length}/{rows.length}</Micro>} />
+      <div style={{ padding: 12, display: "grid", gap: 9 }}>
+        <Micro style={{ color: "var(--color-ink-3)", lineHeight: 1.5 }}>
+          Choose entries. What you do not tick is not in the document — the reader learns nothing about the rest of the wall,
+          including how long it is.
+        </Micro>
+        <div style={{ display: "grid", gap: 1, maxHeight: 172, overflowY: "auto", border: "1px solid var(--color-rule)" }}>
+          {rows.map((b) => {
+            const on = picked.includes(b.code);
+            return (
+              <button key={b.code} onClick={() => toggle(b.code)}
+                style={{
+                  display: "grid", gridTemplateColumns: "13px 62px minmax(0,1fr) auto", gap: 8, alignItems: "center",
+                  padding: "5px 8px", background: on ? "var(--color-recess)" : "transparent",
+                  borderBottom: "1px solid var(--color-rule-2)", textAlign: "left",
+                }}>
+                <span style={{ width: 11, height: 11, border: `1px solid ${on ? "var(--color-ink)" : "var(--color-rule)"}`, background: on ? "var(--color-ink)" : "transparent", display: "block" }} />
+                <Fig value={b.code} size={10.5} />
+                <span style={{ fontSize: 11, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: "var(--color-ink-2)" }}>{b.title}</span>
+                <Money gbp={totalGbp(b.consideration)} size={10.5} weight={400} />
+              </button>
+            );
+          })}
+        </div>
+        <div style={{ display: "flex", gap: 6 }}>
+          <Btn size="sm" onClick={() => setPicked(rows.map((r) => r.code))}>All</Btn>
+          <Btn size="sm" onClick={() => setPicked([])}>None</Btn>
+          <Btn size="sm" tone="solid" disabled={!picked.length} onClick={() => setOpen(true)}>Issue</Btn>
+        </div>
+      </div>
+
+      <AnimatePresence>
+        {open && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              transition={{ duration: reduced ? 0 : 0.2 }}
+              onClick={() => setOpen(false)}
+              style={{ position: "fixed", inset: 0, background: "rgba(10,10,10,.36)", zIndex: 70 }}
+            />
+            <motion.div
+              role="dialog" aria-label="Portable credential"
+              initial={{ opacity: 0, scale: reduced ? 1 : 0.97 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: reduced ? 1 : 0.97 }}
+              transition={{ duration: reduced ? 0.12 : 0.2, ease: [0, 0, 0.2, 1] }}
+              style={{
+                position: "fixed", zIndex: 71, top: "50%", left: "50%", transform: "translate(-50%,-50%)",
+                width: "min(620px, calc(100vw - 32px))", maxHeight: "84dvh", overflowY: "auto",
+                background: "var(--color-panel)", border: "1px solid var(--color-ink)",
+              }}
+            >
+              <div style={{ padding: "12px 16px", borderBottom: "1px solid var(--color-rule)", display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--color-recess)" }}>
+                <Micro style={{ color: "var(--color-ink)" }}>Verifiable credential · selective disclosure</Micro>
+                <button onClick={() => setOpen(false)}><Micro>Close</Micro></button>
+              </div>
+              <div style={{ padding: 16, display: "grid", gap: 14 }}>
+                <div style={{ display: "grid", gap: 4 }}>
+                  <Micro>Subject</Micro>
+                  <span style={{ fontSize: 15, fontWeight: 520 }}>{subject?.name}</span>
+                  <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>pantara:member:{handle}</span>
+                </div>
+                <div style={{ display: "grid", gap: 6 }}>
+                  <Micro>Disclosed entries</Micro>
+                  {picked.map((c) => {
+                    const b = BRICKS.find((x) => x.code === c)!;
+                    return (
+                      <div key={c} style={{ border: "1px solid var(--color-rule)", borderLeft: "2px solid var(--color-seal)", padding: "8px 10px", display: "grid", gap: 4 }}>
+                        <div style={{ display: "flex", gap: 8, alignItems: "center", justifyContent: "space-between" }}>
+                          <span style={{ display: "inline-flex", gap: 7, alignItems: "center" }}>
+                            <Seal size={11} />
+                            <Fig value={b.code} size={11} />
+                          </span>
+                          <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>{date(b.verifiedAt ?? b.deadline)}</span>
+                        </div>
+                        <span style={{ fontSize: 12.5 }}>{b.title}</span>
+                        <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+                          <Micro>Price band {bandOf(totalGbp(b.consideration))}</Micro>
+                          <Micro>Counterparty class · {MEMBER_BY_HANDLE[b.issuer]?.kind}</Micro>
+                          <Micro>Checked by {MEMBER_BY_HANDLE[b.verifier ?? ""]?.name ?? "—"}</Micro>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div style={{ display: "grid", gap: 5, borderTop: "1px solid var(--color-rule)", paddingTop: 12 }}>
+                  <Micro>What this document does not say</Micro>
+                  <span style={{ fontSize: 12, color: "var(--color-ink-2)", lineHeight: 1.55 }}>
+                    It does not state how many other entries exist, the holder's standing, the counterparties by name,
+                    or any figure beyond the band. A reader can confirm each disclosed entry against Pantara without
+                    learning the shape of the record it came from.
+                  </span>
+                </div>
+                <div style={{ display: "grid", gap: 4 }}>
+                  <Micro>Digest</Micro>
+                  <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-2)", wordBreak: "break-all" }}>{digest}</span>
+                  <Micro style={{ color: "var(--color-ink-4)" }}>Issued {date(NOW)} · binds exactly these {picked.length} entries</Micro>
+                </div>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+    </Panel>
+  );
+}
