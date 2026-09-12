@@ -1,0 +1,48 @@
+"use client";
+import * as React from "react";
+import Link from "next/link";
+import { Micro, Fig, Money } from "./prim";
+import { DOMAIN_BY_ID } from "@/lib/taxonomy";
+import { date } from "@/lib/fmt";
+
+/* The price ticker sits on the inverted block — surface level 3, the reference's
+   own instrument surface, used in its own role. Direction is a glyph and a sign.
+   No colour is spent on up and down, because colour on this product means one
+   thing: somebody else confirmed the work. */
+
+export function Ticker({ rows }: { rows: { domain: string; gbp: number; prev: number; brick: string; at: number }[] }) {
+  const strip = [...rows, ...rows];
+  return (
+    <div style={{
+      background: "var(--color-block)", borderBottom: "1px solid var(--color-rule)",
+      overflow: "hidden", position: "relative", height: 30,
+    }}>
+      <div className="tick-strip" style={{ display: "flex", alignItems: "center", height: "100%", width: "max-content" }}>
+        {strip.map((r, i) => {
+          const delta = r.prev ? (r.gbp - r.prev) / r.prev : 0;
+          const up = delta >= 0;
+          return (
+            <Link key={`${r.brick}-${i}`} href={`/brick/${r.brick}`}>
+              <span style={{ display: "inline-flex", alignItems: "baseline", gap: 8, padding: "0 16px", borderRight: "1px solid var(--color-orule)", height: 30, lineHeight: "30px" }}>
+                <span className="fig" style={{ fontSize: 10.5, fontWeight: 600, color: "var(--color-oink)" }}>{r.domain}</span>
+                <span className="fig" style={{ fontSize: 11.5, color: "var(--color-oink)" }}>
+                  £{r.gbp >= 1000 ? `${(r.gbp / 1000).toFixed(1)}k` : r.gbp}
+                </span>
+                <span className="fig" style={{ fontSize: 10.5, color: up ? "var(--color-oink)" : "var(--color-oink-3)" }}>
+                  {up ? "▲" : "▼"}{Math.abs(delta * 100).toFixed(1)}%
+                </span>
+                <span className="fig" style={{ fontSize: 9.5, color: "var(--color-oink-3)" }}>{r.brick}</span>
+              </span>
+            </Link>
+          );
+        })}
+      </div>
+      <style>{`
+        .tick-strip { animation: tick 64s linear infinite; }
+        .tick-strip:hover { animation-play-state: paused; }
+        @keyframes tick { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+        @media (prefers-reduced-motion: reduce) { .tick-strip { animation: none; } }
+      `}</style>
+    </div>
+  );
+}

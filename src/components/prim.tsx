@@ -243,3 +243,13 @@ export function Empty({ title, children }: { title: string; children?: React.Rea
     </div>
   );
 }
+
+/* A chevron that is a shape, not a rotated border. */
+export function Chev({ open, size = 8 }: { open?: boolean; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 8 8" aria-hidden
+      style={{ display: "block", flex: "0 0 auto", transform: open ? "rotate(90deg)" : "none", transition: "transform var(--d-fast) var(--ease-out)" }}>
+      <path d="M2.5 1L6 4L2.5 7" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="square" />
+    </svg>
+  );
+}

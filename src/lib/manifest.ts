@@ -11,7 +11,7 @@ export const SURFACE_STATUS: Record<string, { status: Status; note: string }> = 
   clerk:      { status: "absent", note: "" },
   trust:      { status: "absent", note: "" },
   onboarding: { status: "absent", note: "" },
-  wire:       { status: "absent", note: "" },
+  wire:       { status: "built",   note: "Three lenses with Trending ranked on likes alone, the act-picker composer, the deferred channel and the 20-word fold ceiling, house-voice placement rules, exact outside-event joins, the flank and the ticker." },
   work:       { status: "built",   note: "Consequence banding, the committed future, the issuer's half, the three exits, custody. Capacity cap stated absent, with its reason." },
   record:     { status: "built",   note: "The wall, standing with its denominator and interval, bands, another member's record with a real route, portable credential with selective disclosure." },
   money:      { status: "built",   note: "Four figures and a net at read time, by-asset split, the cascade, hold/release rows, deferred vesting, unwinding, disputes, the export." },

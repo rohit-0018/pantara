@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
-import { Micro, Fig, Seal, Btn } from "./prim";
+import { Micro, Fig, Seal, Btn, Chev } from "./prim";
 import { NOW, DAY } from "@/lib/taxonomy";
 import { date, dateLong } from "@/lib/fmt";
 import type { BrickState } from "@/lib/types";
@@ -115,11 +115,7 @@ export function Committed({
         style={{ display: "inline-flex", alignItems: "center", gap: 6, width: "fit-content" }}
         aria-expanded={open}
       >
-        <motion.span
-          animate={{ rotate: open ? 90 : 0 }}
-          transition={{ duration: reduced ? 0 : 0.12, ease: [0, 0, 0.2, 1] }}
-          style={{ display: "inline-block", width: 7, height: 7, borderRight: "1px solid var(--color-ink-3)", borderBottom: "1px solid var(--color-ink-3)", transform: "rotate(-45deg)" }}
-        />
+        <span style={{ color: "var(--color-ink-3)", display: "inline-flex" }}><Chev open={open} /></span>
         <Micro as="span" style={{ color: "var(--color-ink-2)", textDecoration: "underline", textUnderlineOffset: 3, textDecorationColor: "var(--color-rule)" }}>
           If you do nothing
         </Micro>
