@@ -17,7 +17,7 @@ export const SURFACE_STATUS: Record<string, { status: Status; note: string }> = 
   money:      { status: "built",   note: "Four figures and a net at read time, by-asset split, the cascade, hold/release rows, deferred vesting, unwinding, disputes, the export." },
   inbox:      { status: "absent", note: "" },
   workroom:   { status: "absent", note: "" },
-  consensus:  { status: "absent", note: "" },
+  consensus:  { status: "built",   note: "Price matrix on the inverted block, demand temperature with shrinkage, fill velocity and trend, a grid cartogram whose tiles open onto the work, saved views with live thresholds, and the refusal fold." },
   network:    { status: "absent", note: "" },
   premium:    { status: "absent", note: "" },
   life:       { status: "absent", note: "" },

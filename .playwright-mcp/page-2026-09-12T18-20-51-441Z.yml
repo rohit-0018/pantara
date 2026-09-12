@@ -1,0 +1,394 @@
+- generic [ref=f4e2]:
+  - complementary [ref=f4e3]:
+    - link "Pantara" [ref=f4e4] [cursor=pointer]:
+      - /url: /
+    - navigation [ref=f4e12]:
+      - generic [ref=f4e13]:
+        - generic [ref=f4e14]: Yours
+        - link "My Work 11" [ref=f4e15] [cursor=pointer]:
+          - /url: /work
+          - generic [ref=f4e16]: My Work
+          - generic [ref=f4e17]: "11"
+        - link "My Record" [ref=f4e18] [cursor=pointer]:
+          - /url: /record
+        - link "Money" [ref=f4e20] [cursor=pointer]:
+          - /url: /money
+        - link "The Inbox 20" [ref=f4e22] [cursor=pointer]:
+          - /url: /inbox
+          - generic [ref=f4e23]: The Inbox
+          - generic [ref=f4e24]: "20"
+        - link "The Workroom 1" [ref=f4e25] [cursor=pointer]:
+          - /url: /workroom
+          - generic [ref=f4e26]: The Workroom
+          - generic [ref=f4e27]: "1"
+      - generic [ref=f4e28]:
+        - generic [ref=f4e29]: Market
+        - link "The Market 79" [ref=f4e30] [cursor=pointer]:
+          - /url: /market
+          - generic [ref=f4e31]: The Market
+          - generic [ref=f4e32]: "79"
+        - link "The Consensus" [ref=f4e33] [cursor=pointer]:
+          - /url: /consensus
+        - link "The Network" [ref=f4e36] [cursor=pointer]:
+          - /url: /network
+        - link "The Race" [ref=f4e38] [cursor=pointer]:
+          - /url: /race
+      - generic [ref=f4e40]:
+        - generic [ref=f4e41]: Public
+        - link "The Wire" [ref=f4e42] [cursor=pointer]:
+          - /url: /wire
+        - link "Pantara Life" [ref=f4e44] [cursor=pointer]:
+          - /url: /life
+        - link "The Societies" [ref=f4e46] [cursor=pointer]:
+          - /url: /societies
+      - generic [ref=f4e48]:
+        - generic [ref=f4e49]: System
+        - link "Pantara Analyst" [ref=f4e50] [cursor=pointer]:
+          - /url: /analyst
+        - link "The Clerk" [ref=f4e52] [cursor=pointer]:
+          - /url: /clerk
+        - link "Trust & Safety" [ref=f4e54] [cursor=pointer]:
+          - /url: /trust
+      - generic [ref=f4e56]:
+        - generic [ref=f4e57]: Account
+        - link "Onboarding" [ref=f4e58] [cursor=pointer]:
+          - /url: /onboarding
+        - link "Premium" [ref=f4e60] [cursor=pointer]:
+          - /url: /premium
+    - generic [ref=f4e62]:
+      - link "Ines Okonkwo-Barreto" [ref=f4e63] [cursor=pointer]:
+        - /url: /record/ines
+      - generic [ref=f4e70]: Standard · signed in
+  - generic [ref=f4e71]:
+    - banner [ref=f4e72]:
+      - generic [ref=f4e73]:
+        - generic [ref=f4e74]: The Consensus
+        - generic [ref=f4e75]: Every figure derives from one module
+      - generic [ref=f4e76]: Record as at 12 Sep 2026
+    - main [ref=f4e78]:
+      - generic [ref=f4e80]:
+        - generic [ref=f4e81]:
+          - generic [ref=f4e82]:
+            - heading "The whole market on one screen" [level=1] [ref=f4e83]
+            - generic [ref=f4e84]: Computed from work finished and confirmed here. A settlement conducted outside the platform is written at a lower evidence grade and does not enter these distributions.
+          - generic [ref=f4e85]:
+            - generic [ref=f4e86]:
+              - generic [ref=f4e87]: "69"
+              - generic [ref=f4e88]: settlements in the distribution
+            - generic [ref=f4e89]:
+              - generic [ref=f4e90]: "79"
+              - generic [ref=f4e91]: unclaimed now
+            - generic [ref=f4e92]:
+              - generic [ref=f4e93]: "0"
+              - generic [ref=f4e94]: domains too thin to read
+        - table [ref=f4e96]:
+          - rowgroup [ref=f4e97]:
+            - row [ref=f4e98]:
+              - columnheader "Domain" [ref=f4e99]
+              - columnheader "Median settled" [ref=f4e101]
+              - columnheader "p25 — p75" [ref=f4e103]
+              - columnheader "n" [ref=f4e105]
+              - columnheader "Temp" [ref=f4e107]
+              - columnheader "Days to claim" [ref=f4e109]
+              - columnheader "Trend" [ref=f4e111]
+              - columnheader "13 weeks" [ref=f4e113]
+          - rowgroup [ref=f4e115]:
+            - row [ref=f4e116]:
+              - cell [ref=f4e117]:
+                - link "PR Protocol Engineering" [ref=f4e118] [cursor=pointer]:
+                  - /url: /consensus?d=PR
+                  - generic [ref=f4e119]:
+                    - generic [ref=f4e120]: PR
+                    - generic [ref=f4e121]: Protocol Engineering
+              - cell "£31.3k" [ref=f4e122]
+              - cell "13.8—45.1" [ref=f4e124]
+              - cell "14" [ref=f4e126]
+              - cell "0.52" [ref=f4e127]
+              - cell "5.5" [ref=f4e132]
+              - cell "▲0.9" [ref=f4e133]
+              - cell [ref=f4e134]
+            - row [ref=f4e138]:
+              - cell [ref=f4e139]:
+                - link "SC Security & Audit" [ref=f4e140] [cursor=pointer]:
+                  - /url: /consensus?d=SC
+                  - generic [ref=f4e141]:
+                    - generic [ref=f4e142]: SC
+                    - generic [ref=f4e143]: Security & Audit
+              - cell "£105.2k" [ref=f4e144]
+              - cell "47.5—126.2" [ref=f4e146]
+              - cell "6" [ref=f4e148]
+              - cell "0.36" [ref=f4e149]
+              - cell "4" [ref=f4e154]
+              - cell "▼1.4" [ref=f4e155]
+              - cell [ref=f4e156]
+            - row [ref=f4e160]:
+              - cell [ref=f4e161]:
+                - link "FE Front End" [ref=f4e162] [cursor=pointer]:
+                  - /url: /consensus?d=FE
+                  - generic [ref=f4e163]:
+                    - generic [ref=f4e164]: FE
+                    - generic [ref=f4e165]: Front End
+              - cell "£12.8k" [ref=f4e166]
+              - cell "7.5—30.9" [ref=f4e168]
+              - cell "7" [ref=f4e170]
+              - cell "0.61" [ref=f4e171]
+              - cell "6" [ref=f4e176]
+              - cell "▼1.4" [ref=f4e177]
+              - cell [ref=f4e178]
+            - row [ref=f4e182]:
+              - cell [ref=f4e183]:
+                - link "TK Mechanism & Tokenomics" [ref=f4e184] [cursor=pointer]:
+                  - /url: /consensus?d=TK
+                  - generic [ref=f4e185]:
+                    - generic [ref=f4e186]: TK
+                    - generic [ref=f4e187]: Mechanism & Tokenomics
+              - cell "£24.8k" [ref=f4e188]
+              - cell "12.6—39.8" [ref=f4e190]
+              - cell "10" [ref=f4e192]
+              - cell "0.41" [ref=f4e193]
+              - cell "5.5" [ref=f4e198]
+              - cell "▲0.2" [ref=f4e199]
+              - cell [ref=f4e200]
+            - row [ref=f4e204]:
+              - cell [ref=f4e205]:
+                - link "IN Infrastructure" [ref=f4e206] [cursor=pointer]:
+                  - /url: /consensus?d=IN
+                  - generic [ref=f4e207]:
+                    - generic [ref=f4e208]: IN
+                    - generic [ref=f4e209]: Infrastructure
+              - cell "£8.2k" [ref=f4e210]
+              - cell "7.0—11.6" [ref=f4e212]
+              - cell "4" [ref=f4e214]
+              - cell "0.31" [ref=f4e215]
+              - cell "4" [ref=f4e220]
+              - cell "▲1.4" [ref=f4e221]
+              - cell [ref=f4e222]
+            - row [ref=f4e226]:
+              - cell [ref=f4e227]:
+                - link "LE Legal" [ref=f4e228] [cursor=pointer]:
+                  - /url: /consensus?d=LE
+                  - generic [ref=f4e229]:
+                    - generic [ref=f4e230]: LE
+                    - generic [ref=f4e231]: Legal
+              - cell "£16.1k" [ref=f4e232]
+              - cell "5.7—23.9" [ref=f4e234]
+              - cell "6" [ref=f4e236]
+              - cell "0.51" [ref=f4e237]
+              - cell "5" [ref=f4e242]
+              - cell "▲1.4" [ref=f4e243]
+              - cell [ref=f4e244]
+            - row [ref=f4e248]:
+              - cell [ref=f4e249]:
+                - link "RS Research & Data" [ref=f4e250] [cursor=pointer]:
+                  - /url: /consensus?d=RS
+                  - generic [ref=f4e251]:
+                    - generic [ref=f4e252]: RS
+                    - generic [ref=f4e253]: Research & Data
+              - cell "£35.2k" [ref=f4e254]
+              - cell "31.6—37.9" [ref=f4e256]
+              - cell "6" [ref=f4e258]
+              - cell "0.48" [ref=f4e259]
+              - cell "5.5" [ref=f4e264]
+              - cell "▲3.0" [ref=f4e265]
+              - cell [ref=f4e266]
+            - row [ref=f4e270]:
+              - cell [ref=f4e271]:
+                - link "DS Design" [ref=f4e272] [cursor=pointer]:
+                  - /url: /consensus?d=DS
+                  - generic [ref=f4e273]:
+                    - generic [ref=f4e274]: DS
+                    - generic [ref=f4e275]: Design
+              - cell "too thin — 2 settled, under 3" [ref=f4e276]
+              - cell "0.25" [ref=f4e278]
+              - cell "6" [ref=f4e283]
+              - cell "▲0.3" [ref=f4e284]
+              - cell [ref=f4e285]
+            - row [ref=f4e288]:
+              - cell [ref=f4e289]:
+                - link "GR Growth closed" [ref=f4e290] [cursor=pointer]:
+                  - /url: /consensus?d=GR
+                  - generic [ref=f4e291]:
+                    - generic [ref=f4e292]: GR
+                    - generic [ref=f4e293]: Growth
+                    - generic [ref=f4e294]: closed
+              - cell "too thin — 2 settled, under 3" [ref=f4e295]
+              - cell "0.57" [ref=f4e297]
+              - cell "4" [ref=f4e302]
+              - cell "▼3.5" [ref=f4e303]
+              - cell [ref=f4e304]
+            - row [ref=f4e307]:
+              - cell [ref=f4e308]:
+                - link "CM Compliance closed" [ref=f4e309] [cursor=pointer]:
+                  - /url: /consensus?d=CM
+                  - generic [ref=f4e310]:
+                    - generic [ref=f4e311]: CM
+                    - generic [ref=f4e312]: Compliance
+                    - generic [ref=f4e313]: closed
+              - cell "£49.6k" [ref=f4e314]
+              - cell "41.9—56.5" [ref=f4e316]
+              - cell "4" [ref=f4e318]
+              - cell "0.36" [ref=f4e319]
+              - cell "4" [ref=f4e324]
+              - cell "▲0.5" [ref=f4e325]
+              - cell [ref=f4e326]
+            - row [ref=f4e330]:
+              - cell [ref=f4e331]:
+                - link "CP Capital" [ref=f4e332] [cursor=pointer]:
+                  - /url: /consensus?d=CP
+                  - generic [ref=f4e333]:
+                    - generic [ref=f4e334]: CP
+                    - generic [ref=f4e335]: Capital
+              - cell "£619.8k" [ref=f4e336]
+              - cell "227.1—650.8" [ref=f4e338]
+              - cell "6" [ref=f4e340]
+              - cell "0.48" [ref=f4e341]
+              - cell "5.5" [ref=f4e346]
+              - cell "·0.0" [ref=f4e347]
+              - cell [ref=f4e348]
+            - row [ref=f4e352]:
+              - cell [ref=f4e353]:
+                - link "IT Introductions" [ref=f4e354] [cursor=pointer]:
+                  - /url: /consensus?d=IT
+                  - generic [ref=f4e355]:
+                    - generic [ref=f4e356]: IT
+                    - generic [ref=f4e357]: Introductions
+              - cell "too thin — 2 settled, under 3" [ref=f4e358]
+              - cell "0.32" [ref=f4e360]
+              - cell "5" [ref=f4e365]
+              - cell "▼0.5" [ref=f4e366]
+              - cell [ref=f4e367]
+        - generic [ref=f4e370]:
+          - generic [ref=f4e371]: Temp is open ÷ filled, pulled toward the market mean of 0.43 by n/(n+8).
+          - generic [ref=f4e372]: Trend is the mean of later claims minus the mean of earlier ones. Positive means the wait is lengthening.
+          - generic [ref=f4e373]: Direction is a glyph and a sign. No colour is spent on it.
+        - generic [ref=f4e374]:
+          - generic [ref=f4e375]:
+            - generic [ref=f4e376]: Regulatory reach · unclaimed work by jurisdiction
+            - generic [ref=f4e377]:
+              - figure "draws · unclaimed bricks per jurisdiction, from the jurisdiction each brick's code implies" [ref=f4e378]:
+                - generic [ref=f4e379]:
+                  - button "CA" [ref=f4e380] [cursor=pointer]
+                  - button "US" [ref=f4e382] [cursor=pointer]
+                  - button "GB" [ref=f4e384] [cursor=pointer]
+                  - button "EE" [ref=f4e386] [cursor=pointer]
+                  - button "JP" [ref=f4e388] [cursor=pointer]
+                  - button "KR" [ref=f4e390] [cursor=pointer]
+                  - button "PT" [ref=f4e392] [cursor=pointer]
+                  - button "FR" [ref=f4e394] [cursor=pointer]
+                  - button "NL" [ref=f4e396] [cursor=pointer]
+                  - button "DE" [ref=f4e398] [cursor=pointer]
+                  - button "CH" [ref=f4e400] [cursor=pointer]
+                  - button "IN" [ref=f4e402] [cursor=pointer]
+                  - button "AE" [ref=f4e404] [cursor=pointer]
+                  - button "NG" [ref=f4e406] [cursor=pointer]
+                  - button "ZA" [ref=f4e408] [cursor=pointer]
+                  - button "BR" [ref=f4e410] [cursor=pointer]
+                  - button "AR" [ref=f4e412] [cursor=pointer]
+                  - button "KY" [ref=f4e414] [cursor=pointer]
+                  - button "SG" [ref=f4e416] [cursor=pointer]
+                  - button "AU" [ref=f4e418] [cursor=pointer]
+                - generic [ref=f4e420]:
+                  - generic [ref=f4e421]: "0"
+                  - generic [ref=f4e428]: 7 unclaimed
+              - generic [ref=f4e431]: Every tile opens onto the work it represents. 1 further jurisdictions are drawn empty because the record holds no unclaimed brick there — which is a fact about the record, not about those places.
+          - generic [ref=f4e432]:
+            - generic [ref=f4e433]: Median settled consideration per week · whole market
+            - figure "draws · median settled consideration per week, whole market" [ref=f4e434]:
+              - img "median settled consideration per week, whole market" [ref=f4e435]
+              - generic [ref=f4e463]:
+                - generic [ref=f4e464]: 03-21
+                - generic [ref=f4e465]: 09-12
+            - generic [ref=f4e468]:
+              - generic [ref=f4e469]: Weeks with no settlement draw zero. They are not interpolated.
+              - generic [ref=f4e470]: 9 of 26 weeks are empty.
+      - generic [ref=f4e471]:
+        - generic [ref=f4e472]:
+          - generic [ref=f4e474]:
+            - heading "Saved views" [level=3] [ref=f4e475]
+            - generic [ref=f4e476]: A threshold tested against the same figure the matrix prints. When the record moves past it, the movement is the notification — nothing is sent on a schedule.
+          - generic [ref=f4e477]:
+            - generic [ref=f4e478]:
+              - generic [ref=f4e479]: Notify me when
+              - combobox [ref=f4e480]:
+                - option "Protocol Engineering" [selected]
+                - option "Security & Audit"
+                - option "Front End"
+                - option "Mechanism & Tokenomics"
+                - option "Infrastructure"
+                - option "Legal"
+                - option "Research & Data"
+                - option "Compliance"
+                - option "Capital"
+              - combobox [ref=f4e481]:
+                - option "median settled price" [selected]
+                - option "median days to claim"
+              - combobox [ref=f4e482]:
+                - option "passes above" [selected]
+                - option "falls below"
+              - textbox [ref=f4e483]: "40000"
+              - button "Follow" [ref=f4e484] [cursor=pointer]
+            - generic [ref=f4e486]:
+              - generic [ref=f4e487]: Security & Audit · median settled price passes above £60,000
+              - generic [ref=f4e488]:
+                - generic [ref=f4e489]: now
+                - generic [ref=f4e490]: £105,150
+              - generic [ref=f4e491]: triggered
+            - generic [ref=f4e493]:
+              - generic [ref=f4e494]: Front End · median days to claim passes above 12
+              - generic [ref=f4e495]:
+                - generic [ref=f4e496]: now
+                - generic [ref=f4e497]: "6"
+              - generic [ref=f4e498]: watching
+        - generic [ref=f4e499]:
+          - generic [ref=f4e501]:
+            - heading "The refusal fold" [level=2] [ref=f4e502]
+            - generic [ref=f4e503]: Every question this surface cannot answer, and why. A screen that prints only what it knows is a screen you cannot calibrate.
+          - generic [ref=f4e504]:
+            - generic [ref=f4e505]:
+              - generic [ref=f4e506]: Which policy events moved this category?
+              - generic [ref=f4e507]: The record holds no dated external events to place against the demand series.
+              - generic [ref=f4e508]: events table — absent
+            - generic [ref=f4e509]:
+              - generic [ref=f4e510]: Where do the people who fill these bricks actually sit?
+              - generic [ref=f4e511]: A member's declared jurisdiction is where they say they are. Pantara refuses to infer location from anything else, so this map draws the brick's jurisdiction and not the holder's.
+              - generic [ref=f4e512]: member location — declared, never inferred
+            - generic [ref=f4e513]:
+              - generic [ref=f4e514]: Which of these categories have a conflict of interest between issuer and verifier?
+              - generic [ref=f4e515]: Conflict data is not held. Reciprocal verification pairs are flagged, which is a different and narrower fact.
+              - generic [ref=f4e516]: conflict register — not held
+            - generic [ref=f4e517]:
+              - generic [ref=f4e518]: What does this work cost outside Pantara?
+              - generic [ref=f4e519]: Every figure on this surface comes from bricks settled through the platform. A settlement conducted elsewhere is written at a lower evidence grade and is excluded from the distribution.
+              - generic [ref=f4e520]: off-platform comparables — excluded by design
+            - generic [ref=f4e521]:
+              - generic [ref=f4e522]: Why is Growth and Compliance empty?
+              - generic [ref=f4e523]: Bounded launch. These categories are closed until their deliverables are objectively verifiable and demand exists. They are not absent from the market; they are not open yet.
+              - generic [ref=f4e524]: category — closed, staged expansion
+            - generic [ref=f4e525]:
+              - generic [ref=f4e526]: Can a dated external event be placed against this demand series?
+              - generic [ref=f4e527]: No. The overlay would need an events table with dated policy and regulatory items, and no such table exists. It is drawn nowhere on this page rather than sketched from headlines, because an overlay assembled from keywords would be a claim the record cannot support.
+              - generic [ref=f4e528]: events table — does not exist
+        - generic [ref=f4e529]:
+          - generic [ref=f4e531]:
+            - heading "One computation" [level=3] [ref=f4e532]
+            - generic [ref=f4e533]: Consensus objective 7. A drawing and the sentence beside it cannot disagree, because both read the same module and every chart declares its own figure in the markup.
+          - generic [ref=f4e535]:
+            - generic [ref=f4e536]:
+              - generic [ref=f4e537]: demandTemperature()
+              - generic [ref=f4e538]: open ÷ filled per domain, shrunk toward the market mean by n/(n+k)
+            - generic [ref=f4e539]:
+              - generic [ref=f4e540]: priceReference()
+              - generic [ref=f4e541]: median, p25 and p75 of settled consideration per domain, with n
+            - generic [ref=f4e542]:
+              - generic [ref=f4e543]: fillVelocity()
+              - generic [ref=f4e544]: median days from posting to claim, and the direction of that wait
+            - generic [ref=f4e545]:
+              - generic [ref=f4e546]: regulatoryReach()
+              - generic [ref=f4e547]: unclaimed bricks and committed consideration per jurisdiction
+            - generic [ref=f4e548]:
+              - generic [ref=f4e549]: settledSeries()
+              - generic [ref=f4e550]: median settled consideration per week, optionally per domain
+            - generic [ref=f4e551]:
+              - generic [ref=f4e552]: refusals()
+              - generic [ref=f4e553]: the questions the record cannot answer, and the row that is missing
+            - generic [ref=f4e554]: src/lib/consensus.ts — the Market's price reference and the Analyst's pricing read the same functions.
