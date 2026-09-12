@@ -34,11 +34,20 @@ Non-negotiable traits:
 
 ## Built so far
 `/` · `/market` · `/brick/[code]` · `/work` · `/record` + `/record/[handle]` ·
-`/money` · `/wire` · `/consensus`
+`/money` · `/wire` · `/consensus` · `/race` · `/api/stats` (dev-only depth check)
+
+Record depth now: **1,468 bricks** (913 settled, 309 verified, 79 open),
+64 members (59 with a record, 4 deliberately empty), 803 network edges,
+14 ventures, 9 societies. Top member: 145 verified deliveries / 52 distinct
+verifiers. Earned faces held: Iron 2, Verdigris 1, Gold 0 (nobody has reached 200 —
+keep it that way, the Race states it).
+
+`src/lib/seed.ts` now has three brick passes: the live set (288), the archive
+(1,180, Zipf holders, 86% inside each member's practice), and a post-pass that
+holds NEWCOMERS out of all holder/verifier slots.
 
 ## Still to build, in order
-1. `/race` (10) — three boards: completed, distinct domains, settled cash. No rank without a record. Podium on the inverted block. Earned faces.
-2. `/network` (22) — edges, routes, capability inventory, verticals, blocked ventures, unblocking, concentration, time replay, export.
+1. `/network` (22) — edges, routes, capability inventory, verticals, blocked ventures, unblocking, concentration, time replay, export.
 3. `/inbox` (8) + thread view — direct, derived venture rooms, society rooms, requests card, brick-from-thread, call-from-a-sentence, contract room.
 4. `/workroom` (16) — call rows, relation precondition, two clocks, diary, live call on the inverted block, notes/transcripts, tier boundary.
 5. `/societies` (14) + `/society/[id]` — roles, admission routes, membership probe with bands, two walls, admin trail, escalation, composer.
