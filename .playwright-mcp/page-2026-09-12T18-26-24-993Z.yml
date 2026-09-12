@@ -1,0 +1,763 @@
+- generic [ref=f6e2]:
+  - complementary [ref=f6e3]:
+    - link "Pantara" [ref=f6e4] [cursor=pointer]:
+      - /url: /
+    - navigation [ref=f6e12]:
+      - generic [ref=f6e13]:
+        - generic [ref=f6e14]: Yours
+        - link "My Work 11" [ref=f6e15] [cursor=pointer]:
+          - /url: /work
+          - generic [ref=f6e16]: My Work
+          - generic [ref=f6e17]: "11"
+        - link "My Record" [ref=f6e18] [cursor=pointer]:
+          - /url: /record
+        - link "Money" [ref=f6e20] [cursor=pointer]:
+          - /url: /money
+        - link "The Inbox 21" [ref=f6e22] [cursor=pointer]:
+          - /url: /inbox
+          - generic [ref=f6e23]: The Inbox
+          - generic [ref=f6e24]: "21"
+        - link "The Workroom 1" [ref=f6e25] [cursor=pointer]:
+          - /url: /workroom
+          - generic [ref=f6e26]: The Workroom
+          - generic [ref=f6e27]: "1"
+      - generic [ref=f6e28]:
+        - generic [ref=f6e29]: Market
+        - link "The Market 79" [ref=f6e30] [cursor=pointer]:
+          - /url: /market
+          - generic [ref=f6e31]: The Market
+          - generic [ref=f6e32]: "79"
+        - link "The Consensus" [ref=f6e33] [cursor=pointer]:
+          - /url: /consensus
+        - link "The Network" [ref=f6e35] [cursor=pointer]:
+          - /url: /network
+        - link "The Race" [ref=f6e37] [cursor=pointer]:
+          - /url: /race
+      - generic [ref=f6e40]:
+        - generic [ref=f6e41]: Public
+        - link "The Wire" [ref=f6e42] [cursor=pointer]:
+          - /url: /wire
+        - link "Pantara Life" [ref=f6e44] [cursor=pointer]:
+          - /url: /life
+        - link "The Societies" [ref=f6e46] [cursor=pointer]:
+          - /url: /societies
+      - generic [ref=f6e48]:
+        - generic [ref=f6e49]: System
+        - link "Pantara Analyst" [ref=f6e50] [cursor=pointer]:
+          - /url: /analyst
+        - link "The Clerk" [ref=f6e52] [cursor=pointer]:
+          - /url: /clerk
+        - link "Trust & Safety" [ref=f6e54] [cursor=pointer]:
+          - /url: /trust
+      - generic [ref=f6e56]:
+        - generic [ref=f6e57]: Account
+        - link "Onboarding" [ref=f6e58] [cursor=pointer]:
+          - /url: /onboarding
+        - link "Premium" [ref=f6e60] [cursor=pointer]:
+          - /url: /premium
+    - generic [ref=f6e62]:
+      - link "Ines Okonkwo-Barreto" [ref=f6e63] [cursor=pointer]:
+        - /url: /record/ines
+      - generic [ref=f6e70]: Standard · signed in
+  - generic [ref=f6e71]:
+    - banner [ref=f6e72]:
+      - generic [ref=f6e73]:
+        - generic [ref=f6e74]: The Race
+        - generic [ref=f6e75]: A position moves only when somebody else confirms
+      - generic [ref=f6e76]: Record as at 12 Sep 2026
+    - main [ref=f6e78]:
+      - generic [ref=f6e80]:
+        - generic [ref=f6e81]:
+          - generic [ref=f6e82]:
+            - heading "Three boards, three quantities" [level=1] [ref=f6e83]
+            - generic [ref=f6e84]: They are three shapes rather than one table with three filters, because height, breadth and flow are not the same kind of fact and ranking them in the same rows would suggest they are.
+          - generic [ref=f6e85]:
+            - link "Height Bricks completed" [ref=f6e86] [cursor=pointer]:
+              - /url: /race?b=height
+              - generic [ref=f6e87]:
+                - generic [ref=f6e88]: Height
+                - generic [ref=f6e89]: Bricks completed
+            - link "Breadth Distinct domains" [ref=f6e90] [cursor=pointer]:
+              - /url: /race?b=breadth
+              - generic [ref=f6e91]:
+                - generic [ref=f6e92]: Breadth
+                - generic [ref=f6e93]: Distinct domains
+            - link "Flow Settled cash" [ref=f6e94] [cursor=pointer]:
+              - /url: /race?b=flow
+              - generic [ref=f6e95]:
+                - generic [ref=f6e96]: Flow
+                - generic [ref=f6e97]: Settled cash
+        - generic [ref=f6e98]: How many different fields a member has delivered verified work in.
+        - figure "draws · domains in which each member holds verified work" [ref=f6e99]:
+          - generic [ref=f6e100]:
+            - generic [ref=f6e102]: PR
+            - generic [ref=f6e103]: SC
+            - generic [ref=f6e104]: FE
+            - generic [ref=f6e105]: TK
+            - generic [ref=f6e106]: IN
+            - generic [ref=f6e107]: LE
+            - generic [ref=f6e108]: RS
+            - generic [ref=f6e109]: DS
+            - generic [ref=f6e110]: GR
+            - generic [ref=f6e111]: CM
+            - generic [ref=f6e112]: CP
+            - generic [ref=f6e113]: IT
+            - link "Kasper Mikkelsen" [ref=f6e114] [cursor=pointer]:
+              - /url: /record/kasper
+            - generic "Kasper Mikkelsen · Protocol Engineering" [ref=f6e123]
+            - generic "Kasper Mikkelsen · Security & Audit" [ref=f6e124]
+            - generic "Kasper Mikkelsen · Front End" [ref=f6e125]
+            - generic "Kasper Mikkelsen · Mechanism & Tokenomics" [ref=f6e126]
+            - generic "Kasper Mikkelsen · Infrastructure" [ref=f6e127]
+            - generic "Kasper Mikkelsen · Legal" [ref=f6e128]
+            - generic "Kasper Mikkelsen · Research & Data" [ref=f6e129]
+            - generic "Kasper Mikkelsen · Design" [ref=f6e130]
+            - generic "Kasper Mikkelsen · Growth" [ref=f6e131]
+            - generic "Kasper Mikkelsen · Compliance" [ref=f6e132]
+            - generic "Kasper Mikkelsen · Capital" [ref=f6e133]
+            - generic "Kasper Mikkelsen · Introductions" [ref=f6e134]
+            - link "Ravi Subramanian" [ref=f6e135] [cursor=pointer]:
+              - /url: /record/ravi
+            - generic "Ravi Subramanian · Protocol Engineering" [ref=f6e143]
+            - generic "Ravi Subramanian · Security & Audit" [ref=f6e144]
+            - generic "Ravi Subramanian · Front End" [ref=f6e145]
+            - generic "Ravi Subramanian · Mechanism & Tokenomics" [ref=f6e146]
+            - generic "Ravi Subramanian · Infrastructure" [ref=f6e147]
+            - generic "Ravi Subramanian · Legal" [ref=f6e148]
+            - generic "Ravi Subramanian · Research & Data" [ref=f6e149]
+            - generic "Ravi Subramanian · Design" [ref=f6e150]
+            - generic "Ravi Subramanian · Growth" [ref=f6e151]
+            - generic "Ravi Subramanian · Compliance" [ref=f6e152]
+            - generic "Ravi Subramanian · Capital" [ref=f6e153]
+            - generic "Ravi Subramanian · Introductions" [ref=f6e154]
+            - link "Oscar Bergström" [ref=f6e155] [cursor=pointer]:
+              - /url: /record/oscarb
+            - generic "Oscar Bergström · Protocol Engineering" [ref=f6e162]
+            - generic "Oscar Bergström · Security & Audit" [ref=f6e163]
+            - generic "Oscar Bergström · Front End" [ref=f6e164]
+            - generic "Oscar Bergström · Mechanism & Tokenomics" [ref=f6e165]
+            - generic "Oscar Bergström · Infrastructure" [ref=f6e166]
+            - generic "Oscar Bergström · Legal" [ref=f6e167]
+            - generic "Oscar Bergström · Research & Data" [ref=f6e168]
+            - generic "Oscar Bergström · Design" [ref=f6e169]
+            - generic "Oscar Bergström · Growth" [ref=f6e170]
+            - generic "Oscar Bergström · Compliance" [ref=f6e171]
+            - generic "Oscar Bergström · Capital" [ref=f6e172]
+            - generic "Oscar Bergström · Introductions" [ref=f6e173]
+            - link "Orrery Systems" [ref=f6e174] [cursor=pointer]:
+              - /url: /record/orrery
+            - generic "Orrery Systems · Protocol Engineering" [ref=f6e182]
+            - generic "Orrery Systems · Security & Audit" [ref=f6e183]
+            - generic "Orrery Systems · Front End" [ref=f6e184]
+            - generic "Orrery Systems · Mechanism & Tokenomics" [ref=f6e185]
+            - generic "Orrery Systems · Infrastructure" [ref=f6e186]
+            - generic "Orrery Systems · Legal" [ref=f6e187]
+            - generic "Orrery Systems · Research & Data" [ref=f6e188]
+            - generic "Orrery Systems · Design" [ref=f6e189]
+            - generic "Orrery Systems · Growth" [ref=f6e190]
+            - generic "Orrery Systems · Compliance" [ref=f6e191]
+            - generic "Orrery Systems · Capital" [ref=f6e192]
+            - generic "Orrery Systems · Introductions" [ref=f6e193]
+            - link "Ines Okonkwo-Barreto" [ref=f6e194] [cursor=pointer]:
+              - /url: /record/ines
+            - generic "Ines Okonkwo-Barreto · Protocol Engineering" [ref=f6e201]
+            - generic "Ines Okonkwo-Barreto · Security & Audit" [ref=f6e202]
+            - generic "Ines Okonkwo-Barreto · Front End" [ref=f6e203]
+            - generic "Ines Okonkwo-Barreto · Mechanism & Tokenomics" [ref=f6e204]
+            - generic "Ines Okonkwo-Barreto · Infrastructure" [ref=f6e205]
+            - generic "Ines Okonkwo-Barreto · Legal" [ref=f6e206]
+            - generic "Ines Okonkwo-Barreto · Research & Data" [ref=f6e207]
+            - generic "Ines Okonkwo-Barreto · Design" [ref=f6e208]
+            - generic "Ines Okonkwo-Barreto · Growth" [ref=f6e209]
+            - generic "Ines Okonkwo-Barreto · Compliance" [ref=f6e210]
+            - generic "Ines Okonkwo-Barreto · Capital" [ref=f6e211]
+            - generic "Ines Okonkwo-Barreto · Introductions" [ref=f6e212]
+            - link "Samir Chatterjee" [ref=f6e213] [cursor=pointer]:
+              - /url: /record/samir
+            - generic "Samir Chatterjee · Protocol Engineering" [ref=f6e220]
+            - generic "Samir Chatterjee · Security & Audit" [ref=f6e221]
+            - generic "Samir Chatterjee · Front End" [ref=f6e222]
+            - generic "Samir Chatterjee · Mechanism & Tokenomics" [ref=f6e223]
+            - generic "Samir Chatterjee · Infrastructure" [ref=f6e224]
+            - generic "Samir Chatterjee · Legal" [ref=f6e225]
+            - generic "Samir Chatterjee · Research & Data" [ref=f6e226]
+            - generic "Samir Chatterjee · Design" [ref=f6e227]
+            - generic "Samir Chatterjee · Growth" [ref=f6e228]
+            - generic "Samir Chatterjee · Compliance" [ref=f6e229]
+            - generic "Samir Chatterjee · Capital" [ref=f6e230]
+            - generic "Samir Chatterjee · Introductions" [ref=f6e231]
+            - link "Signe Dahl" [ref=f6e232] [cursor=pointer]:
+              - /url: /record/signe
+            - generic "Signe Dahl · Protocol Engineering" [ref=f6e239]
+            - generic "Signe Dahl · Security & Audit" [ref=f6e240]
+            - generic "Signe Dahl · Front End" [ref=f6e241]
+            - generic "Signe Dahl · Mechanism & Tokenomics" [ref=f6e242]
+            - generic "Signe Dahl · Infrastructure" [ref=f6e243]
+            - generic "Signe Dahl · Legal" [ref=f6e244]
+            - generic "Signe Dahl · Research & Data" [ref=f6e245]
+            - generic "Signe Dahl · Design" [ref=f6e246]
+            - generic "Signe Dahl · Growth" [ref=f6e247]
+            - generic "Signe Dahl · Compliance" [ref=f6e248]
+            - generic "Signe Dahl · Capital" [ref=f6e249]
+            - generic "Signe Dahl · Introductions" [ref=f6e250]
+            - link "Rania Farouk" [ref=f6e251] [cursor=pointer]:
+              - /url: /record/rania
+            - generic "Rania Farouk · Protocol Engineering" [ref=f6e259]
+            - generic "Rania Farouk · Security & Audit" [ref=f6e260]
+            - generic "Rania Farouk · Front End" [ref=f6e261]
+            - generic "Rania Farouk · Mechanism & Tokenomics" [ref=f6e262]
+            - generic "Rania Farouk · Infrastructure" [ref=f6e263]
+            - generic "Rania Farouk · Legal" [ref=f6e264]
+            - generic "Rania Farouk · Research & Data" [ref=f6e265]
+            - generic "Rania Farouk · Design" [ref=f6e266]
+            - generic "Rania Farouk · Growth" [ref=f6e267]
+            - generic "Rania Farouk · Compliance" [ref=f6e268]
+            - generic "Rania Farouk · Capital" [ref=f6e269]
+            - generic "Rania Farouk · Introductions" [ref=f6e270]
+            - link "Tomas Lindqvist" [ref=f6e271] [cursor=pointer]:
+              - /url: /record/tomasl
+            - generic "Tomas Lindqvist · Protocol Engineering" [ref=f6e279]
+            - generic "Tomas Lindqvist · Security & Audit" [ref=f6e280]
+            - generic "Tomas Lindqvist · Front End" [ref=f6e281]
+            - generic "Tomas Lindqvist · Mechanism & Tokenomics" [ref=f6e282]
+            - generic "Tomas Lindqvist · Infrastructure" [ref=f6e283]
+            - generic "Tomas Lindqvist · Legal" [ref=f6e284]
+            - generic "Tomas Lindqvist · Research & Data" [ref=f6e285]
+            - generic "Tomas Lindqvist · Design" [ref=f6e286]
+            - generic "Tomas Lindqvist · Growth" [ref=f6e287]
+            - generic "Tomas Lindqvist · Compliance" [ref=f6e288]
+            - generic "Tomas Lindqvist · Capital" [ref=f6e289]
+            - generic "Tomas Lindqvist · Introductions" [ref=f6e290]
+            - link "Callum Fraser-Mackenzie" [ref=f6e291] [cursor=pointer]:
+              - /url: /record/callum
+            - generic "Callum Fraser-Mackenzie · Protocol Engineering" [ref=f6e298]
+            - generic "Callum Fraser-Mackenzie · Security & Audit" [ref=f6e299]
+            - generic "Callum Fraser-Mackenzie · Front End" [ref=f6e300]
+            - generic "Callum Fraser-Mackenzie · Mechanism & Tokenomics" [ref=f6e301]
+            - generic "Callum Fraser-Mackenzie · Infrastructure" [ref=f6e302]
+            - generic "Callum Fraser-Mackenzie · Legal" [ref=f6e303]
+            - generic "Callum Fraser-Mackenzie · Research & Data" [ref=f6e304]
+            - generic "Callum Fraser-Mackenzie · Design" [ref=f6e305]
+            - generic "Callum Fraser-Mackenzie · Growth" [ref=f6e306]
+            - generic "Callum Fraser-Mackenzie · Compliance" [ref=f6e307]
+            - generic "Callum Fraser-Mackenzie · Capital" [ref=f6e308]
+            - generic "Callum Fraser-Mackenzie · Introductions" [ref=f6e309]
+            - link "Tarek Mansour" [ref=f6e310] [cursor=pointer]:
+              - /url: /record/tarek
+            - generic "Tarek Mansour · Protocol Engineering" [ref=f6e317]
+            - generic "Tarek Mansour · Security & Audit" [ref=f6e318]
+            - generic "Tarek Mansour · Front End" [ref=f6e319]
+            - generic "Tarek Mansour · Mechanism & Tokenomics" [ref=f6e320]
+            - generic "Tarek Mansour · Infrastructure" [ref=f6e321]
+            - generic "Tarek Mansour · Legal" [ref=f6e322]
+            - generic "Tarek Mansour · Research & Data" [ref=f6e323]
+            - generic "Tarek Mansour · Design" [ref=f6e324]
+            - generic "Tarek Mansour · Growth" [ref=f6e325]
+            - generic "Tarek Mansour · Compliance" [ref=f6e326]
+            - generic "Tarek Mansour · Capital" [ref=f6e327]
+            - generic "Tarek Mansour · Introductions" [ref=f6e328]
+            - link "Saltmarsh Studio" [ref=f6e329] [cursor=pointer]:
+              - /url: /record/saltmarsh
+            - generic "Saltmarsh Studio · Protocol Engineering" [ref=f6e337]
+            - generic "Saltmarsh Studio · Security & Audit" [ref=f6e338]
+            - generic "Saltmarsh Studio · Front End" [ref=f6e339]
+            - generic "Saltmarsh Studio · Mechanism & Tokenomics" [ref=f6e340]
+            - generic "Saltmarsh Studio · Infrastructure" [ref=f6e341]
+            - generic "Saltmarsh Studio · Legal" [ref=f6e342]
+            - generic "Saltmarsh Studio · Research & Data" [ref=f6e343]
+            - generic "Saltmarsh Studio · Design" [ref=f6e344]
+            - generic "Saltmarsh Studio · Growth" [ref=f6e345]
+            - generic "Saltmarsh Studio · Compliance" [ref=f6e346]
+            - generic "Saltmarsh Studio · Capital" [ref=f6e347]
+            - generic "Saltmarsh Studio · Introductions" [ref=f6e348]
+            - link "Thameside Assurance" [ref=f6e349] [cursor=pointer]:
+              - /url: /record/thameside
+            - generic "Thameside Assurance · Protocol Engineering" [ref=f6e357]
+            - generic "Thameside Assurance · Security & Audit" [ref=f6e358]
+            - generic "Thameside Assurance · Front End" [ref=f6e359]
+            - generic "Thameside Assurance · Mechanism & Tokenomics" [ref=f6e360]
+            - generic "Thameside Assurance · Infrastructure" [ref=f6e361]
+            - generic "Thameside Assurance · Legal" [ref=f6e362]
+            - generic "Thameside Assurance · Research & Data" [ref=f6e363]
+            - generic "Thameside Assurance · Design" [ref=f6e364]
+            - generic "Thameside Assurance · Growth" [ref=f6e365]
+            - generic "Thameside Assurance · Compliance" [ref=f6e366]
+            - generic "Thameside Assurance · Capital" [ref=f6e367]
+            - generic "Thameside Assurance · Introductions" [ref=f6e368]
+            - link "Bea Whitmore" [ref=f6e369] [cursor=pointer]:
+              - /url: /record/bea
+            - generic "Bea Whitmore · Protocol Engineering" [ref=f6e377]
+            - generic "Bea Whitmore · Security & Audit" [ref=f6e378]
+            - generic "Bea Whitmore · Front End" [ref=f6e379]
+            - generic "Bea Whitmore · Mechanism & Tokenomics" [ref=f6e380]
+            - generic "Bea Whitmore · Infrastructure" [ref=f6e381]
+            - generic "Bea Whitmore · Legal" [ref=f6e382]
+            - generic "Bea Whitmore · Research & Data" [ref=f6e383]
+            - generic "Bea Whitmore · Design" [ref=f6e384]
+            - generic "Bea Whitmore · Growth" [ref=f6e385]
+            - generic "Bea Whitmore · Compliance" [ref=f6e386]
+            - generic "Bea Whitmore · Capital" [ref=f6e387]
+            - generic "Bea Whitmore · Introductions" [ref=f6e388]
+      - generic [ref=f6e392]:
+        - generic [ref=f6e393]:
+          - generic [ref=f6e395]:
+            - heading "The field" [level=3] [ref=f6e396]
+            - generic [ref=f6e397]: Below the top the field is cut at the largest real gaps in the distribution rather than at fixed positions, so a band means something about the field and not about a round number.
+          - generic [ref=f6e398]:
+            - generic [ref=f6e399]:
+              - generic [ref=f6e400]: Rank
+              - generic [ref=f6e401]: Member
+              - generic [ref=f6e402]: Domains
+              - generic [ref=f6e403]: Verifiers
+              - generic [ref=f6e404]: Standing
+              - generic [ref=f6e405]: Evidence width
+            - link "1 Kasper Mikkelsen Verdigris 11 51 92" [ref=f6e407] [cursor=pointer]:
+              - /url: /record/kasper
+              - generic [ref=f6e408]:
+                - generic [ref=f6e409]: "1"
+                - generic [ref=f6e410]:
+                  - generic [ref=f6e417]: Kasper Mikkelsen
+                  - generic [ref=f6e418]: Verdigris
+                - generic [ref=f6e419]: "11"
+                - generic [ref=f6e420]: "51"
+                - generic [ref=f6e421]: "92"
+                - generic "90% credible interval 87–96" [ref=f6e422]
+            - link "2 Ravi Subramanian Iron 10 45 95" [ref=f6e427] [cursor=pointer]:
+              - /url: /record/ravi
+              - generic [ref=f6e428]:
+                - generic [ref=f6e429]: "2"
+                - generic [ref=f6e430]:
+                  - generic [ref=f6e436]: Ravi Subramanian
+                  - generic [ref=f6e437]: Iron
+                - generic [ref=f6e438]: "10"
+                - generic [ref=f6e439]: "45"
+                - generic [ref=f6e440]: "95"
+                - generic "90% credible interval 90–98" [ref=f6e441]
+            - link "3 Oscar Bergström 10 31 93" [ref=f6e446] [cursor=pointer]:
+              - /url: /record/oscarb
+              - generic [ref=f6e447]:
+                - generic [ref=f6e448]: "3"
+                - generic [ref=f6e449]: Oscar Bergström
+                - generic [ref=f6e455]: "10"
+                - generic [ref=f6e456]: "31"
+                - generic [ref=f6e457]: "93"
+                - generic "90% credible interval 86–98" [ref=f6e458]
+            - generic [ref=f6e462]:
+              - generic [ref=f6e463]:
+                - generic [ref=f6e464]: Band 9 — 9
+                - generic [ref=f6e465]: cut at a real gap in the distribution
+              - link "4 Orrery Systems 9 41 94" [ref=f6e466] [cursor=pointer]:
+                - /url: /record/orrery
+                - generic [ref=f6e467]:
+                  - generic [ref=f6e468]: "4"
+                  - generic [ref=f6e469]: Orrery Systems
+                  - generic [ref=f6e476]: "9"
+                  - generic [ref=f6e477]: "41"
+                  - generic [ref=f6e478]: "94"
+                  - generic "90% credible interval 89–98" [ref=f6e479]
+            - link "5 Ines Okonkwo-Barreto 9 24 89" [ref=f6e484] [cursor=pointer]:
+              - /url: /record/ines
+              - generic [ref=f6e485]:
+                - generic [ref=f6e486]: "5"
+                - generic [ref=f6e487]: Ines Okonkwo-Barreto
+                - generic [ref=f6e493]: "9"
+                - generic [ref=f6e494]: "24"
+                - generic [ref=f6e495]: "89"
+                - generic "90% credible interval 78–96" [ref=f6e496]
+            - link "6 Samir Chatterjee 9 14 82" [ref=f6e501] [cursor=pointer]:
+              - /url: /record/samir
+              - generic [ref=f6e502]:
+                - generic [ref=f6e503]: "6"
+                - generic [ref=f6e504]: Samir Chatterjee
+                - generic [ref=f6e510]: "9"
+                - generic [ref=f6e511]: "14"
+                - generic [ref=f6e512]: "82"
+                - generic "90% credible interval 67–94" [ref=f6e513]
+            - generic [ref=f6e517]:
+              - generic [ref=f6e518]:
+                - generic [ref=f6e519]: Band 8 — 8
+                - generic [ref=f6e520]: cut at a real gap in the distribution
+              - link "7 Signe Dahl 8 27 85" [ref=f6e521] [cursor=pointer]:
+                - /url: /record/signe
+                - generic [ref=f6e522]:
+                  - generic [ref=f6e523]: "7"
+                  - generic [ref=f6e524]: Signe Dahl
+                  - generic [ref=f6e530]: "8"
+                  - generic [ref=f6e531]: "27"
+                  - generic [ref=f6e532]: "85"
+                  - generic "90% credible interval 75–93" [ref=f6e533]
+            - link "8 Rania Farouk 8 23 89" [ref=f6e538] [cursor=pointer]:
+              - /url: /record/rania
+              - generic [ref=f6e539]:
+                - generic [ref=f6e540]: "8"
+                - generic [ref=f6e541]: Rania Farouk
+                - generic [ref=f6e548]: "8"
+                - generic [ref=f6e549]: "23"
+                - generic [ref=f6e550]: "89"
+                - generic "90% credible interval 78–97" [ref=f6e551]
+            - link "9 Tomas Lindqvist 8 20 94" [ref=f6e556] [cursor=pointer]:
+              - /url: /record/tomasl
+              - generic [ref=f6e557]:
+                - generic [ref=f6e558]: "9"
+                - generic [ref=f6e559]: Tomas Lindqvist
+                - generic [ref=f6e566]: "8"
+                - generic [ref=f6e567]: "20"
+                - generic [ref=f6e568]: "94"
+                - generic "90% credible interval 86–99" [ref=f6e569]
+            - link "10 Callum Fraser-Mackenzie 8 17 88" [ref=f6e574] [cursor=pointer]:
+              - /url: /record/callum
+              - generic [ref=f6e575]:
+                - generic [ref=f6e576]: "10"
+                - generic [ref=f6e577]: Callum Fraser-Mackenzie
+                - generic [ref=f6e583]: "8"
+                - generic [ref=f6e584]: "17"
+                - generic [ref=f6e585]: "88"
+                - generic "90% credible interval 77–96" [ref=f6e586]
+            - link "11 Tarek Mansour 8 14 90" [ref=f6e591] [cursor=pointer]:
+              - /url: /record/tarek
+              - generic [ref=f6e592]:
+                - generic [ref=f6e593]: "11"
+                - generic [ref=f6e594]: Tarek Mansour
+                - generic [ref=f6e600]: "8"
+                - generic [ref=f6e601]: "14"
+                - generic [ref=f6e602]: "90"
+                - generic "90% credible interval 77–98" [ref=f6e603]
+            - link "12 Saltmarsh Studio 8 12 87" [ref=f6e608] [cursor=pointer]:
+              - /url: /record/saltmarsh
+              - generic [ref=f6e609]:
+                - generic [ref=f6e610]: "12"
+                - generic [ref=f6e611]: Saltmarsh Studio
+                - generic [ref=f6e618]: "8"
+                - generic [ref=f6e619]: "12"
+                - generic [ref=f6e620]: "87"
+                - generic "90% credible interval 71–97" [ref=f6e621]
+            - link "13 Thameside Assurance 8 12 83" [ref=f6e626] [cursor=pointer]:
+              - /url: /record/thameside
+              - generic [ref=f6e627]:
+                - generic [ref=f6e628]: "13"
+                - generic [ref=f6e629]: Thameside Assurance
+                - generic [ref=f6e636]: "8"
+                - generic [ref=f6e637]: "12"
+                - generic [ref=f6e638]: "83"
+                - generic "90% credible interval 67–95" [ref=f6e639]
+            - generic [ref=f6e643]:
+              - generic [ref=f6e644]:
+                - generic [ref=f6e645]: Band 7 — 7
+                - generic [ref=f6e646]: cut at a real gap in the distribution
+              - link "14 Bea Whitmore 7 36 95" [ref=f6e647] [cursor=pointer]:
+                - /url: /record/bea
+                - generic [ref=f6e648]:
+                  - generic [ref=f6e649]: "14"
+                  - generic [ref=f6e650]: Bea Whitmore
+                  - generic [ref=f6e657]: "7"
+                  - generic [ref=f6e658]: "36"
+                  - generic [ref=f6e659]: "95"
+                  - generic "90% credible interval 89–99" [ref=f6e660]
+            - link "15 Henrik Sørensen 7 31 87" [ref=f6e665] [cursor=pointer]:
+              - /url: /record/henrik
+              - generic [ref=f6e666]:
+                - generic [ref=f6e667]: "15"
+                - generic [ref=f6e668]: Henrik Sørensen
+                - generic [ref=f6e675]: "7"
+                - generic [ref=f6e676]: "31"
+                - generic [ref=f6e677]: "87"
+                - generic "90% credible interval 78–94" [ref=f6e678]
+            - link "16 Esther Nyong'o 7 28 89" [ref=f6e683] [cursor=pointer]:
+              - /url: /record/esther
+              - generic [ref=f6e684]:
+                - generic [ref=f6e685]: "16"
+                - generic [ref=f6e686]: Esther Nyong'o
+                - generic [ref=f6e693]: "7"
+                - generic [ref=f6e694]: "28"
+                - generic [ref=f6e695]: "89"
+                - generic "90% credible interval 80–96" [ref=f6e696]
+            - link "17 Vera Novak 7 19 90" [ref=f6e701] [cursor=pointer]:
+              - /url: /record/vera
+              - generic [ref=f6e702]:
+                - generic [ref=f6e703]: "17"
+                - generic [ref=f6e704]: Vera Novak
+                - generic [ref=f6e712]: "7"
+                - generic [ref=f6e713]: "19"
+                - generic [ref=f6e714]: "90"
+                - generic "90% credible interval 79–97" [ref=f6e715]
+            - link "18 Cadence Capital Partners 7 14 91" [ref=f6e720] [cursor=pointer]:
+              - /url: /record/cadence
+              - generic [ref=f6e721]:
+                - generic [ref=f6e722]: "18"
+                - generic [ref=f6e723]: Cadence Capital Partners
+                - generic [ref=f6e729]: "7"
+                - generic [ref=f6e730]: "14"
+                - generic [ref=f6e731]: "91"
+                - generic "90% credible interval 79–98" [ref=f6e732]
+            - link "19 Ferrous Labs 7 14 85" [ref=f6e737] [cursor=pointer]:
+              - /url: /record/ferrous
+              - generic [ref=f6e738]:
+                - generic [ref=f6e739]: "19"
+                - generic [ref=f6e740]: Ferrous Labs
+                - generic [ref=f6e747]: "7"
+                - generic [ref=f6e748]: "14"
+                - generic [ref=f6e749]: "85"
+                - generic "90% credible interval 71–96" [ref=f6e750]
+            - link "20 Ben Okri Adeyemi 7 11 83" [ref=f6e755] [cursor=pointer]:
+              - /url: /record/benadeyemi
+              - generic [ref=f6e756]:
+                - generic [ref=f6e757]: "20"
+                - generic [ref=f6e758]: Ben Okri Adeyemi
+                - generic [ref=f6e765]: "7"
+                - generic [ref=f6e766]: "11"
+                - generic [ref=f6e767]: "83"
+                - generic "90% credible interval 67–95" [ref=f6e768]
+            - link "21 Blackwater Audit Collective 7 9 86" [ref=f6e773] [cursor=pointer]:
+              - /url: /record/blackwater
+              - generic [ref=f6e774]:
+                - generic [ref=f6e775]: "21"
+                - generic [ref=f6e776]: Blackwater Audit Collective
+                - generic [ref=f6e782]: "7"
+                - generic [ref=f6e783]: "9"
+                - generic [ref=f6e784]: "86"
+                - generic "90% credible interval 68–97" [ref=f6e785]
+            - link "22 Elena Petrova 7 9 85" [ref=f6e790] [cursor=pointer]:
+              - /url: /record/elenap
+              - generic [ref=f6e791]:
+                - generic [ref=f6e792]: "22"
+                - generic [ref=f6e793]: Elena Petrova
+                - generic [ref=f6e799]: "7"
+                - generic [ref=f6e800]: "9"
+                - generic [ref=f6e801]: "85"
+                - generic "90% credible interval 66–97" [ref=f6e802]
+            - link "23 Hollow Point Infrastructure 7 8 83" [ref=f6e807] [cursor=pointer]:
+              - /url: /record/hollowpoint
+              - generic [ref=f6e808]:
+                - generic [ref=f6e809]: "23"
+                - generic [ref=f6e810]: Hollow Point Infrastructure
+                - generic [ref=f6e816]: "7"
+                - generic [ref=f6e817]: "8"
+                - generic [ref=f6e818]: "83"
+                - generic "90% credible interval 65–96" [ref=f6e819]
+            - generic [ref=f6e823]:
+              - generic [ref=f6e824]:
+                - generic [ref=f6e825]: Band 6 — 1
+                - generic [ref=f6e826]: cut at a real gap in the distribution
+              - link "24 Yuki Nakamura 6 21 87" [ref=f6e827] [cursor=pointer]:
+                - /url: /record/yuki
+                - generic [ref=f6e828]:
+                  - generic [ref=f6e829]: "24"
+                  - generic [ref=f6e830]: Yuki Nakamura
+                  - generic [ref=f6e837]: "6"
+                  - generic [ref=f6e838]: "21"
+                  - generic [ref=f6e839]: "87"
+                  - generic "90% credible interval 77–95" [ref=f6e840]
+            - link "25 Gustav Lindholm 6 18 80" [ref=f6e845] [cursor=pointer]:
+              - /url: /record/gustav
+              - generic [ref=f6e846]:
+                - generic [ref=f6e847]: "25"
+                - generic [ref=f6e848]: Gustav Lindholm
+                - generic [ref=f6e855]: "6"
+                - generic [ref=f6e856]: "18"
+                - generic [ref=f6e857]: "80"
+                - generic "90% credible interval 66–92" [ref=f6e858]
+            - link "26 Astrid Hagen 6 16 82" [ref=f6e863] [cursor=pointer]:
+              - /url: /record/astrid
+              - generic [ref=f6e864]:
+                - generic [ref=f6e865]: "26"
+                - generic [ref=f6e866]: Astrid Hagen
+                - generic [ref=f6e872]: "6"
+                - generic [ref=f6e873]: "16"
+                - generic [ref=f6e874]: "82"
+                - generic "90% credible interval 68–93" [ref=f6e875]
+            - link "27 Nine Bridges Research 6 15 87" [ref=f6e880] [cursor=pointer]:
+              - /url: /record/ninebridges
+              - generic [ref=f6e881]:
+                - generic [ref=f6e882]: "27"
+                - generic [ref=f6e883]: Nine Bridges Research
+                - generic [ref=f6e890]: "6"
+                - generic [ref=f6e891]: "15"
+                - generic [ref=f6e892]: "87"
+                - generic "90% credible interval 74–97" [ref=f6e893]
+            - link "28 Jonas Reinhardt 6 14 89" [ref=f6e898] [cursor=pointer]:
+              - /url: /record/jonas
+              - generic [ref=f6e899]:
+                - generic [ref=f6e900]: "28"
+                - generic [ref=f6e901]: Jonas Reinhardt
+                - generic [ref=f6e907]: "6"
+                - generic [ref=f6e908]: "14"
+                - generic [ref=f6e909]: "89"
+                - generic "90% credible interval 75–98" [ref=f6e910]
+            - link "29 Meera Pillai 6 14 85" [ref=f6e915] [cursor=pointer]:
+              - /url: /record/meera
+              - generic [ref=f6e916]:
+                - generic [ref=f6e917]: "29"
+                - generic [ref=f6e918]: Meera Pillai
+                - generic [ref=f6e924]: "6"
+                - generic [ref=f6e925]: "14"
+                - generic [ref=f6e926]: "85"
+                - generic "90% credible interval 71–96" [ref=f6e927]
+            - link "30 Hassan Al-Rashid 6 13 88" [ref=f6e932] [cursor=pointer]:
+              - /url: /record/hassan
+              - generic [ref=f6e933]:
+                - generic [ref=f6e934]: "30"
+                - generic [ref=f6e935]: Hassan Al-Rashid
+                - generic [ref=f6e942]: "6"
+                - generic [ref=f6e943]: "13"
+                - generic [ref=f6e944]: "88"
+                - generic "90% credible interval 74–98" [ref=f6e945]
+            - link "31 Priya Raghunathan 6 13 84" [ref=f6e950] [cursor=pointer]:
+              - /url: /record/priya
+              - generic [ref=f6e951]:
+                - generic [ref=f6e952]: "31"
+                - generic [ref=f6e953]: Priya Raghunathan
+                - generic [ref=f6e960]: "6"
+                - generic [ref=f6e961]: "13"
+                - generic [ref=f6e962]: "84"
+                - generic "90% credible interval 68–95" [ref=f6e963]
+            - link "32 Nour El-Sayed 6 12 81" [ref=f6e968] [cursor=pointer]:
+              - /url: /record/nour
+              - generic [ref=f6e969]:
+                - generic [ref=f6e970]: "32"
+                - generic [ref=f6e971]: Nour El-Sayed
+                - generic [ref=f6e978]: "6"
+                - generic [ref=f6e979]: "12"
+                - generic [ref=f6e980]: "81"
+                - generic "90% credible interval 65–93" [ref=f6e981]
+            - link "33 Larissa Kowalczyk 6 11 87" [ref=f6e986] [cursor=pointer]:
+              - /url: /record/larissa
+              - generic [ref=f6e987]:
+                - generic [ref=f6e988]: "33"
+                - generic [ref=f6e989]: Larissa Kowalczyk
+                - generic [ref=f6e995]: "6"
+                - generic [ref=f6e996]: "11"
+                - generic [ref=f6e997]: "87"
+                - generic "90% credible interval 71–97" [ref=f6e998]
+            - link "34 Pieter van der Berg 6 11 85" [ref=f6e1003] [cursor=pointer]:
+              - /url: /record/pieter
+              - generic [ref=f6e1004]:
+                - generic [ref=f6e1005]: "34"
+                - generic [ref=f6e1006]: Pieter van der Berg
+                - generic [ref=f6e1013]: "6"
+                - generic [ref=f6e1014]: "11"
+                - generic [ref=f6e1015]: "85"
+                - generic "90% credible interval 69–96" [ref=f6e1016]
+            - link "35 Lucía Fernández-Ortiz 6 10 86" [ref=f6e1021] [cursor=pointer]:
+              - /url: /record/lucia
+              - generic [ref=f6e1022]:
+                - generic [ref=f6e1023]: "35"
+                - generic [ref=f6e1024]: Lucía Fernández-Ortiz
+                - generic [ref=f6e1031]: "6"
+                - generic [ref=f6e1032]: "10"
+                - generic [ref=f6e1033]: "86"
+                - generic "90% credible interval 68–97" [ref=f6e1034]
+            - link "36 Sofia Marchetti 6 10 86" [ref=f6e1039] [cursor=pointer]:
+              - /url: /record/sofiam
+              - generic [ref=f6e1040]:
+                - generic [ref=f6e1041]: "36"
+                - generic [ref=f6e1042]: Sofia Marchetti
+                - generic [ref=f6e1049]: "6"
+                - generic [ref=f6e1050]: "10"
+                - generic [ref=f6e1051]: "86"
+                - generic "90% credible interval 69–97" [ref=f6e1052]
+            - link "37 Rafael Moreira dos Santos 6 9 76" [ref=f6e1057] [cursor=pointer]:
+              - /url: /record/rafael
+              - generic [ref=f6e1058]:
+                - generic [ref=f6e1059]: "37"
+                - generic [ref=f6e1060]: Rafael Moreira dos Santos
+                - generic [ref=f6e1066]: "6"
+                - generic [ref=f6e1067]: "9"
+                - generic [ref=f6e1068]: "76"
+                - generic "90% credible interval 58–91" [ref=f6e1069]
+            - link "38 Nadia Haddad 6 7 76" [ref=f6e1074] [cursor=pointer]:
+              - /url: /record/nadia
+              - generic [ref=f6e1075]:
+                - generic [ref=f6e1076]: "38"
+                - generic [ref=f6e1077]: Nadia Haddad
+                - generic [ref=f6e1084]: "6"
+                - generic [ref=f6e1085]: "7"
+                - generic [ref=f6e1086]: "76"
+                - generic "90% credible interval 55–92" [ref=f6e1087]
+            - link "39 Olamide Bakare 6 6 82" [ref=f6e1092] [cursor=pointer]:
+              - /url: /record/olamide
+              - generic [ref=f6e1093]:
+                - generic [ref=f6e1094]: "39"
+                - generic [ref=f6e1095]: Olamide Bakare
+                - generic [ref=f6e1101]: "6"
+                - generic [ref=f6e1102]: "6"
+                - generic [ref=f6e1103]: "82"
+                - generic "90% credible interval 61–96" [ref=f6e1104]
+            - link "40 Joon-ho Park 5 16 91" [ref=f6e1109] [cursor=pointer]:
+              - /url: /record/joonho
+              - generic [ref=f6e1110]:
+                - generic [ref=f6e1111]: "40"
+                - generic [ref=f6e1112]: Joon-ho Park
+                - generic [ref=f6e1118]: "5"
+                - generic [ref=f6e1119]: "16"
+                - generic [ref=f6e1120]: "91"
+                - generic "90% credible interval 80–98" [ref=f6e1121]
+          - generic [ref=f6e1125]: Each position carries the width of its own evidence, so a thin record and a thick one do not read alike. The bar is the 90% credible interval of a Beta posterior; the tick is its mean.
+        - complementary [ref=f6e1126]:
+          - generic [ref=f6e1127]:
+            - generic [ref=f6e1129]:
+              - generic [ref=f6e1130]: Earned faces
+              - generic [ref=f6e1131]: verified by other people
+            - generic [ref=f6e1132]:
+              - generic [ref=f6e1134]:
+                - generic [ref=f6e1135]: Iron
+                - generic [ref=f6e1136]: at 75 deliveries
+              - generic [ref=f6e1137]:
+                - text: "2"
+                - generic [ref=f6e1138]: members
+            - generic [ref=f6e1139]:
+              - generic [ref=f6e1141]:
+                - generic [ref=f6e1142]: Verdigris
+                - generic [ref=f6e1143]: at 125 deliveries
+              - generic [ref=f6e1144]:
+                - text: "1"
+                - generic [ref=f6e1145]: member
+            - generic [ref=f6e1146]:
+              - generic [ref=f6e1148]:
+                - generic [ref=f6e1149]: Gold
+                - generic [ref=f6e1150]: at 200 deliveries
+              - generic [ref=f6e1151]:
+                - text: "0"
+                - generic [ref=f6e1152]: members
+            - generic [ref=f6e1153]: A face changes the ink on a member's name wherever it appears. These three colours sit outside the reach of the trust signature — none of them is the seal, and none of them can be bought.
+          - generic [ref=f6e1155]:
+            - generic [ref=f6e1156]: No position without a record
+            - generic [ref=f6e1159]:
+              - generic [ref=f6e1160]:
+                - generic [ref=f6e1161]: "4"
+                - generic [ref=f6e1162]: members hold no rank
+              - generic [ref=f6e1163]: They have zero verified deliveries. They are not ranked last and they are never shown a near miss, because an absent history and a poor one are different facts.
+              - generic [ref=f6e1164]:
+                - link "Arjun Mehta" [ref=f6e1165] [cursor=pointer]:
+                  - /url: /record/arjun
+                - link "Greta Söderberg" [ref=f6e1173] [cursor=pointer]:
+                  - /url: /record/greta
+                - link "Malik Traoré" [ref=f6e1180] [cursor=pointer]:
+                  - /url: /record/malik
+                - link "Junia Alencar" [ref=f6e1189] [cursor=pointer]:
+                  - /url: /record/junia
+          - generic [ref=f6e1197]:
+            - generic [ref=f6e1198]: What no board reads
+            - generic [ref=f6e1201]:
+              - generic [ref=f6e1202]:
+                - generic [ref=f6e1203]: login
+                - generic [ref=f6e1204]: post
+                - generic [ref=f6e1205]: follow
+                - generic [ref=f6e1206]: reply
+                - generic [ref=f6e1207]: message
+                - generic [ref=f6e1208]: like
+                - generic [ref=f6e1209]: day present
+                - generic [ref=f6e1210]: tier
+                - generic [ref=f6e1211]: payment
+              - generic [ref=f6e1212]: A board ranks only on inputs the ranked member cannot produce alone. Tier may enter a queue order; it never enters a score and never changes a position here.
+          - generic [ref=f6e1213]:
+            - generic [ref=f6e1214]: You
+            - generic [ref=f6e1217]:
+              - generic [ref=f6e1218]:
+                - generic [ref=f6e1219]: 5th
+                - generic [ref=f6e1220]: of 59 ranked on breadth
+              - generic "Beta posterior over the append-only event log. Hover for the credible interval." [ref=f6e1221]:
+                - generic [ref=f6e1222]: "89"
+                - generic [ref=f6e1227]:
+                  - generic [ref=f6e1228]: 29 delivered
+                  - generic [ref=f6e1229]: 2 failed
+                  - generic [ref=f6e1230]: 24 verifiers

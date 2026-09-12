@@ -21,6 +21,6 @@ export const SURFACE_STATUS: Record<string, { status: Status; note: string }> = 
   network:    { status: "absent", note: "" },
   premium:    { status: "absent", note: "" },
   life:       { status: "absent", note: "" },
-  race:       { status: "absent", note: "" },
+  race:       { status: "built",   note: "Three boards as three shapes — a column, a coverage matrix, a river. Derived bands cut at real gaps, evidence width on every row, the 1/k weighting as a toggle, earned faces including the tier nobody has reached." },
   societies:  { status: "absent", note: "" },
 };

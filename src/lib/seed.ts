@@ -498,6 +498,116 @@ function brief(rr: () => number, typeCode: string, title: string): string {
   }
 }
 
+
+/* ── The archive ─────────────────────────────────────────────────────────
+   A market that has been running for three years has a settled history, and
+   without one the Race ranks nobody, the wall is two lines long and the network
+   has no edges. These are closed bricks: verified or settled, dated back over
+   1,100 days. Holders follow a power law — a few members have done a great deal
+   of work and most have done a little, which is what a real market looks like
+   and what makes a leaderboard worth reading. */
+{
+  const ar = mulberry(0xa2c17e);
+  /* Five members are held out of the archive entirely, so the product has real
+     members with zero verified deliveries. An empty record has to exist for
+     "no position without a record" to mean anything. */
+  const ranked = [...HANDLES].sort((a, z) => hash(a + "rank") - hash(z + "rank")).slice(0, -5);
+  /* Zipf: the i-th most active member takes ~1/(i+1) of the remaining work. */
+  const weights = ranked.map((_, i) => 1 / Math.pow(i + 1, 0.72));
+  const total = weights.reduce((s, w) => s + w, 0);
+  const cum: number[] = [];
+  let acc = 0;
+  for (const w of weights) { acc += w / total; cum.push(acc); }
+  const pickHolder = () => { const r = ar(); return ranked[cum.findIndex((c) => r <= c)] ?? ranked[0]; };
+
+  /* A practice. Real practitioners specialise: most of a member's history sits in
+     two to four domains, with occasional excursions. Without this every deep
+     record covers every domain and breadth stops distinguishing anybody. */
+  const PRACTICE: Record<string, DomainId[]> = {};
+  for (const h of ranked) {
+    const hr = mulberry(hash(h + "practice"));
+    const declared = MEMBER_BY_HANDLE[h].domains;
+    const extra = some(hr, DOMAINS.map((d) => d.id), 1, 2).filter((d) => !declared.includes(d));
+    PRACTICE[h] = [...declared, ...extra].slice(0, 4);
+  }
+
+  const ARCHIVE = 1180;
+  for (let i = 0; i < ARCHIVE; i++) {
+    const rr = mulberry(0xbeef + i * 2246822519);
+    const holder = pickHolder();
+    /* 86% of a member's archive sits inside their practice. */
+    const practice = PRACTICE[holder] ?? DOMAINS.map((d) => d.id);
+    const domain: DomainId = chance(rr, 0.86)
+      ? practice[i % practice.length]
+      : pick(rr, DOMAINS.map((d) => d.id));
+    const inDomain = REGISTRY.filter((t) => t.domain === domain);
+    const type = inDomain[(i * 7 + 3) % inDomain.length] ?? REGISTRY[0];
+    const titles = TITLES[type.code] ?? [type.name];
+    const title = titles[(i * 3) % titles.length];
+    const [lo, hi] = PRICE_BY_DOMAIN[domain];
+    const base = Math.round((lo + rr() * (hi - lo)) / 100) * 100;
+    let issuer = HANDLES[(hash(`iss${i}`)) % HANDLES.length];
+    if (issuer === holder) issuer = HANDLES[(hash(`iss${i}`) + 1) % HANDLES.length];
+    let verifier = HANDLES[(hash(`ver${i}`)) % HANDLES.length];
+    let guard = 0;
+    while ((verifier === holder || verifier === issuer) && guard++ < 8)
+      verifier = HANDLES[(hash(`ver${i}`) + guard) % HANDLES.length];
+
+    const postedAt = NOW - int(rr, 90, 1180) * DAY;
+    const claimedAt = postedAt + int(rr, 1, 12) * DAY;
+    const deliveredAt = claimedAt + int(rr, 4, 60) * DAY;
+    const verifiedAt = deliveredAt + int(rr, 1, 14) * DAY;
+    const failed = chance(rr, 0.055);
+    const state: BrickState = failed ? "returned" : chance(rr, 0.78) ? "settled" : "verified";
+    const settledAt = state === "settled" ? verifiedAt + int(rr, 0, 5) * DAY : undefined;
+
+    const pool = CRITERIA_POOL[domain];
+    const nCrit = int(rr, 2, 4);
+    const criteria: AcceptanceCriterion[] = some(rr, pool, nCrit, nCrit).map((text, k) => ({
+      id: `a${i}-c${k}`, text, status: failed ? (k === 0 ? "failed" : "met") : "met",
+    }));
+
+    BRICKS.push({
+      code: nextCode(domain), typeCode: type.code, domain, title,
+      brief: brief(rr, type.code, title),
+      state, issuer, holder: failed ? null : holder,
+      verifier: failed ? null : verifier,
+      venture: chance(rr, 0.34) ? VENTURES[(i * 5) % VENTURES.length].id : null,
+      society: chance(rr, 0.12) ? pick(rr, SOCIETIES).id : null,
+      visibility: "public",
+      postedAt, deadline: deliveredAt + int(rr, 0, 10) * DAY,
+      claimedAt, deliveredAt,
+      verifiedAt: failed ? undefined : verifiedAt,
+      settledAt,
+      consideration: makeConsideration(rr, domain, base),
+      criteria,
+      jurisdiction: pick(rr, JURISDICTIONS),
+      transferable: chance(rr, 0.3),
+      opens: int(rr, 0, 240), watchers: int(rr, 0, 30),
+      dependsOn: [],
+      escrow: { locked: false, contract: `0x${hash(`aesc${i}`).toString(16).padStart(8, "0")}${hash(`aesc2${i}`).toString(16).padStart(8, "0")}`, releasedAt: settledAt },
+    });
+    /* a returned brick still has a holder on the record, for the failure row */
+    if (failed) BRICKS[BRICKS.length - 1].holder = holder;
+  }
+}
+
+
+/* Members who have joined and not yet delivered. An empty record must exist in
+   the data for "no position without a record" and "an empty record reads as
+   empty" to be testable rather than asserted. */
+export const NEWCOMERS = ["roland", "junia", "malik", "greta", "arjun"].filter((h) => HANDLES.includes(h));
+{
+  const pool = HANDLES.filter((h) => !NEWCOMERS.includes(h));
+  BRICKS.forEach((b, i) => {
+    if (b.holder && NEWCOMERS.includes(b.holder)) b.holder = pool[(hash(b.code) + i) % pool.length];
+    if (b.verifier && NEWCOMERS.includes(b.verifier)) b.verifier = pool[(hash(b.code) + i + 7) % pool.length];
+    if (b.holder === b.issuer) b.holder = pool[(hash(b.code) + i + 3) % pool.length];
+    if (b.verifier && (b.verifier === b.holder || b.verifier === b.issuer))
+      b.verifier = pool[(hash(b.code) + i + 11) % pool.length];
+  });
+}
+
 export const BRICK_BY_CODE: Record<string, Brick> = Object.fromEntries(BRICKS.map((b) => [b.code, b]));
 
 /* Give the reader a real hand of work, on both sides. */

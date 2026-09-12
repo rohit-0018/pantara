@@ -1,0 +1,86 @@
+import { BRICKS, ACTIVE, MEMBER_BY_HANDLE } from "./seed";
+import { standingOf, settledTo, domainsWorked, earnedFace, type Standing } from "./standing";
+import { DOMAINS } from "./taxonomy";
+import type { DomainId } from "./types";
+
+/* The Race. Height is measured on bricks in the verified state and nothing else.
+   No board reads a login, post, follow, reply, message, like or day present.
+   A board ranks only on inputs the ranked member cannot produce alone. */
+
+export interface Entry {
+  handle: string;
+  name: string;
+  standing: Standing;
+  height: number;          /* verified deliveries                          */
+  weightedHeight: number;  /* the same, with the k-th to one party at 1/k  */
+  breadth: number;         /* distinct domains                             */
+  domains: DomainId[];
+  flow: number;            /* settled cash                                 */
+  verifiers: number;       /* distinct people who checked the work         */
+  face: ReturnType<typeof earnedFace>;
+}
+
+let CACHE: Entry[] | null = null;
+
+export function entries(): Entry[] {
+  if (CACHE) return CACHE;
+  CACHE = ACTIVE.map((m) => {
+    const s = standingOf(m.handle);
+    const ds = domainsWorked(m.handle) as DomainId[];
+    return {
+      handle: m.handle, name: m.name, standing: s,
+      height: s.delivered,
+      weightedHeight: s.weightedDelivered,
+      breadth: ds.length, domains: ds,
+      flow: settledTo(m.handle).gbp,
+      verifiers: s.distinctVerifiers,
+      face: earnedFace(s.delivered),
+    };
+  })
+    /* No position without a record. A member with zero verified deliveries has
+       no rank and is never shown a near miss. */
+    .filter((e) => e.height > 0);
+  return CACHE;
+}
+
+export const unranked = () => ACTIVE.filter((m) => standingOf(m.handle).delivered === 0);
+
+export type BoardId = "height" | "breadth" | "flow";
+
+export function board(id: BoardId, weighted = false): Entry[] {
+  const es = [...entries()];
+  const key = (e: Entry) => id === "height" ? (weighted ? e.weightedHeight : e.height) : id === "breadth" ? e.breadth : e.flow;
+  /* The distinct verifier column breaks ties. */
+  return es.sort((a, z) => key(z) - key(a) || z.verifiers - a.verifiers || a.handle.localeCompare(z.handle));
+}
+
+/* Derived bands: below the top of the board the field is cut at the largest real
+   gaps in the distribution rather than at fixed positions. */
+export function bands(list: Entry[], id: BoardId, topN = 3, cuts = 3) {
+  const key = (e: Entry) => id === "height" ? e.height : id === "breadth" ? e.breadth : e.flow;
+  const tail = list.slice(topN);
+  const gaps = tail.slice(0, -1).map((e, i) => ({ i: i + 1, gap: key(e) - key(tail[i + 1]) }));
+  const picked = gaps.sort((a, z) => z.gap - a.gap).slice(0, cuts).map((g) => g.i).sort((a, z) => a - z);
+  const out: { from: number; to: number; label: string; lo: number; hi: number }[] = [];
+  let start = 0;
+  for (const p of [...picked, tail.length]) {
+    if (p <= start) continue;
+    const slice = tail.slice(start, p);
+    if (!slice.length) continue;
+    out.push({
+      from: topN + start, to: topN + p,
+      label: `${key(slice[0])} — ${key(slice[slice.length - 1])}`,
+      lo: key(slice[slice.length - 1]), hi: key(slice[0]),
+    });
+    start = p;
+  }
+  return out;
+}
+
+export const FACE_LADDER = [
+  { tier: 1, at: 75, ink: "var(--color-iron)", name: "Iron" },
+  { tier: 2, at: 125, ink: "var(--color-verdigris)", name: "Verdigris" },
+  { tier: 3, at: 200, ink: "var(--color-gold)", name: "Gold" },
+];
+
+export const DOMAIN_IDS = DOMAINS.map((d) => d.id);
