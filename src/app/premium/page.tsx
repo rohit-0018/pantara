@@ -77,7 +77,7 @@ export default function Premium() {
             <h1 className="display" style={{ fontSize: "clamp(30px, 5vw, 60px)" }}>
               You cannot buy a better place in anything anybody sees
             </h1>
-            <p style={{ fontSize: 16, opacity: 0.85, lineHeight: 1.5 }}>
+            <p style={{ fontSize: 16, color: "var(--room-ink-2)", lineHeight: 1.5 }}>
               Three plans. The free one is whole: posting, taking, filling, confirming, being paid, holding standing,
               joining rooms and being found never sit behind the paywall. Money buys capacity and the platform's own
               work — never a higher position in a match, a search result or a leaderboard.
@@ -224,7 +224,7 @@ export default function Premium() {
                   </div>
                   <div style={{ display: "grid", gap: 4, padding: 14, borderRadius: "var(--r-sm)", background: STATE_HUE.disputed.room }}>
                     <span style={{ fontSize: 13.5, fontWeight: 650, color: STATE_HUE.disputed.deep }}>It never enters a score</span>
-                    <span style={{ fontSize: 12.5, color: STATE_HUE.disputed.deep, opacity: 0.85, lineHeight: 1.45 }}>
+                    <span style={{ fontSize: 12.5, color: "var(--room-ink-2)", lineHeight: 1.45 }}>
                       Tier changes no position in a match, a search result or a leaderboard, and no category opens
                       because you paid — credential checks read the credential record, never the entitlement record.
                     </span>

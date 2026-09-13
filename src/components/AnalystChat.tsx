@@ -30,10 +30,7 @@ export function AnalystChat({ turns, drafts }: { turns: AnalystTurn[]; drafts: D
   return (
     <div style={{ display: "grid", gap: 18, paddingBottom: 8 }}>
       {all.map((t, i) => (
-        <motion.div key={t.id}
-          initial={{ opacity: 0, y: reduced ? 0 : 10 }} animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: reduced ? 0.16 : 0.4, delay: Math.min(i * 0.04, 0.3), ease: [0.16, 1, 0.3, 1] }}
-        >
+        <div key={t.id} className="arrive" style={{ ["--delay" as string]: `${Math.min(i * 40, 180)}ms` }}>
           {t.role === "member" ? (
             <div style={{ display: "flex", justifyContent: "flex-end" }}>
               <div style={{ maxWidth: "70%", padding: "14px 18px", borderRadius: "22px 22px 6px 22px", background: "var(--color-ink)", color: "var(--color-paper)", fontSize: 15, lineHeight: 1.5 }}>
@@ -92,7 +89,7 @@ export function AnalystChat({ turns, drafts }: { turns: AnalystTurn[]; drafts: D
               </div>
             </div>
           )}
-        </motion.div>
+        </div>
       ))}
 
       <AnimatePresence>
@@ -113,7 +110,7 @@ export function AnalystChat({ turns, drafts }: { turns: AnalystTurn[]; drafts: D
         paddingTop: 26, paddingBottom: 16, marginTop: 6,
       }}>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {SUGGESTIONS.map((s) => <Chip key={s} onClick={() => setInput(s)}>{s}</Chip>)}
+          {SUGGESTIONS.map((s) => <Chip key={s} wrap onClick={() => setInput(s)}>{s}</Chip>)}
         </div>
         <form onSubmit={(e) => { e.preventDefault(); if (input.trim()) { setSent((x) => [...x, input.trim()]); setInput(""); } }}
           style={{ display: "flex", gap: 10, alignItems: "center", padding: 8, borderRadius: 99, background: "var(--color-surface)" }}>

@@ -57,7 +57,7 @@ export default async function Society({ params }: { params: Promise<{ id: string
                 {s.house && <Chip hue={{ solid: "var(--color-brand)", room: "rgba(255,255,255,.6)", deep: "var(--color-brand)" }}>A Pantara room</Chip>}
               </div>
               <h1 className="display" style={{ fontSize: "clamp(28px, 4.2vw, 52px)" }}>{s.name}</h1>
-              <p style={{ fontSize: 15.5, opacity: 0.85, lineHeight: 1.45 }}>{s.blurb}</p>
+              <p style={{ fontSize: 15.5, color: "var(--room-ink-2)", lineHeight: 1.45 }}>{s.blurb}</p>
               <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
                 <Label tone={hue.deep}>Run by</Label>
                 <MemberName handle={s.owner} size={14} squareSize={24} />
@@ -294,7 +294,7 @@ function Fig({ v, l, hue, cap }: { v: number | null; l: string; hue: string; cap
       {v === null
         ? <span className="display" style={{ fontSize: 32, opacity: 0.4 }}>—</span>
         : <SpringNum value={v} size={32} weight={800} display tone={hue} />}
-      <span style={{ fontSize: 12, opacity: 0.76, maxWidth: "14ch", lineHeight: 1.3 }}>{l}{cap ? ` · cap ${cap}` : ""}</span>
+      <span style={{ fontSize: 12, color: "var(--room-ink-2)", maxWidth: "14ch", lineHeight: 1.3 }}>{l}{cap ? ` · cap ${cap}` : ""}</span>
     </div>
   );
 }

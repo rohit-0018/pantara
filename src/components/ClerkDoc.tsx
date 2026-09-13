@@ -66,11 +66,8 @@ export function ClerkDoc({
         </label>
       </div>
 
-      <AnimatePresence mode="wait">
-        <motion.div key={tab}
-          initial={{ opacity: 0, y: reduced ? 0 : 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-          transition={{ duration: reduced ? 0.14 : 0.28, ease: [0.16, 1, 0.3, 1] }}
-        >
+      <div>
+        <div key={tab} className="arrive" style={{ ["--rise" as string]: "8px" }}>
           {tab === "document" && (
             <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.5fr) minmax(0,1fr)", gap: 20, alignItems: "start" }} className="cl-grid">
               <Panel>
@@ -356,8 +353,8 @@ export function ClerkDoc({
               </div>
             </Panel>
           )}
-        </motion.div>
-      </AnimatePresence>
+        </div>
+      </div>
       <style>{`
         @media (max-width: 1040px) { .cl-grid { grid-template-columns: minmax(0,1fr) !important; } }
         @media (max-width: 620px) { .diff-row { grid-template-columns: minmax(0,1fr) !important; } }

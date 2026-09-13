@@ -53,7 +53,7 @@ export default function Trust() {
           <div style={{ display: "flex", justifyContent: "space-between", gap: 30, flexWrap: "wrap", alignItems: "flex-end" }}>
             <div style={{ display: "grid", gap: 12, maxWidth: 600 }}>
               <h1 className="display" style={{ fontSize: "clamp(30px, 4.6vw, 56px)" }}>Two things a machine may never conclude</h1>
-              <p style={{ fontSize: 15.5, opacity: 0.85, lineHeight: 1.45 }}>
+              <p style={{ fontSize: 15.5, color: "var(--room-ink-2)", lineHeight: 1.45 }}>
                 Removing a member, and releasing held money. Automatic checks may restrict, flag and queue — they may
                 not decide either of those. A person does, and the decision is written where nobody can delete it.
               </p>
@@ -284,7 +284,7 @@ function Fig({ v, l, prefix, compact, hue }: { v: number; l: string; prefix?: st
   return (
     <div style={{ display: "grid", gap: 3 }}>
       <SpringNum value={v} prefix={prefix} compact={compact} size={32} weight={800} display tone={hue} />
-      <span style={{ fontSize: 12, opacity: 0.76, maxWidth: "15ch", lineHeight: 1.3 }}>{l}</span>
+      <span style={{ fontSize: 12, color: "var(--room-ink-2)", maxWidth: "15ch", lineHeight: 1.3 }}>{l}</span>
     </div>
   );
 }

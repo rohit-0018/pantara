@@ -25,7 +25,7 @@ export default function Onboarding() {
         <Room tone="hue" hue={hue} style={{ borderRadius: "var(--r-room)" }}>
           <div style={{ display: "grid", gap: 16, maxWidth: 700 }}>
             <h1 className="display" style={{ fontSize: "clamp(30px, 4.8vw, 58px)" }}>Six answers, and none of them are decoration</h1>
-            <p style={{ fontSize: 16, opacity: 0.85, lineHeight: 1.5 }}>
+            <p style={{ fontSize: 16, color: "var(--room-ink-2)", lineHeight: 1.5 }}>
               Every one is a field something later reads: what the Market shows you, which doors you clear, how you
               settle, and who can reach you. That is why you are asked rather than profiled — and why nothing here
               has a default.

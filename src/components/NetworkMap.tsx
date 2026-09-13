@@ -64,14 +64,16 @@ export function NetworkMap({
             if (!a || !b) return null;
             const dim = near ? !(near.has(e.a) && near.has(e.b)) : false;
             return (
-              <motion.line key={`${e.a}-${e.b}`}
+              <line key={`${e.a}-${e.b}`} className="net-line"
                 x1={a.x} y1={a.y} x2={b.x} y2={b.y}
                 stroke={e.named ? "#ffffff" : "#8b7fa8"}
                 strokeWidth={Math.max(0.5, Math.min(3, e.w / 5))}
                 strokeDasharray={e.named ? undefined : "3 4"}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: dim ? 0.05 : e.named ? 0.24 : 0.14 }}
-                transition={{ duration: reduced ? 0 : 0.5, delay: reduced ? 0 : Math.min(i * 0.002, 0.5) }}
+                style={{
+                  opacity: dim ? 0.05 : e.named ? 0.24 : 0.14,
+                  transition: "opacity 260ms cubic-bezier(.16,1,.3,1)",
+                  ["--delay" as string]: `${Math.min(i * 2, 180)}ms`,
+                }}
               />
             );
           })}
@@ -80,11 +82,13 @@ export function NetworkMap({
             const dim = near ? !near.has(n.handle) : false;
             const isMe = n.handle === me;
             return (
-              <motion.g key={n.handle}
-                initial={{ opacity: 0, scale: reduced ? 1 : 0.4 }}
-                animate={{ opacity: dim ? 0.18 : 1, scale: 1 }}
-                transition={{ type: "spring", stiffness: 260, damping: 26, delay: reduced ? 0 : Math.min(i * 0.006, 0.6) }}
-                style={{ cursor: "pointer", transformOrigin: `${n.x}px ${n.y}px` }}
+              <g key={n.handle} className="net-node"
+                style={{
+                  cursor: "pointer", transformOrigin: `${n.x}px ${n.y}px`,
+                  opacity: dim ? 0.18 : 1,
+                  transition: "opacity 240ms cubic-bezier(.16,1,.3,1)",
+                  ["--delay" as string]: `${Math.min(i * 6, 180)}ms`,
+                }}
                 onClick={() => setSel(sel === n.handle ? null : n.handle)}
               >
                 {isMe && <circle cx={n.x} cy={n.y} r={n.r + 8} fill="none" stroke="#ff4d2e" strokeWidth="2" opacity="0.85" />}
@@ -97,7 +101,7 @@ export function NetworkMap({
                     {n.named ? n.name.split(" ")[0] : "unnamed"}
                   </text>
                 )}
-              </motion.g>
+              </g>
             );
           })}
         </svg>
@@ -122,12 +126,10 @@ export function NetworkMap({
         </div>
       </div>
 
-      <AnimatePresence mode="wait">
+      <div>
         {selNode ? (
-          <motion.div key={selNode.handle}
-            initial={{ opacity: 0, y: reduced ? 0 : 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-            transition={{ duration: reduced ? 0.15 : 0.3, ease: [0.16, 1, 0.3, 1] }}
-            style={{ padding: 20, borderRadius: "var(--r-card)", background: "var(--color-surface)", display: "grid", gap: 16 }}
+          <div key={selNode.handle} className="arrive"
+            style={{ ["--rise" as string]: "8px", padding: 20, borderRadius: "var(--r-card)", background: "var(--color-surface)", display: "grid", gap: 16 }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", gap: 14, flexWrap: "wrap", alignItems: "center" }}>
               <MemberName handle={selNode.handle} size={17} squareSize={32} bold />
@@ -171,14 +173,19 @@ export function NetworkMap({
                 })}
               </div>
             </div>
-          </motion.div>
+          </div>
         ) : (
-          <motion.span key="hint" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            style={{ fontSize: 13, color: "var(--color-ink-3)", textAlign: "center" }}>
+          <span style={{ display: "block", fontSize: 13, color: "var(--color-ink-3)", textAlign: "center" }}>
             Tap anybody to see their neighbourhood and the jobs behind each line.
-          </motion.span>
+          </span>
         )}
-      </AnimatePresence>
+      </div>
+      <style>{`
+        .net-line { animation: fade 520ms ease-out both; animation-delay: var(--delay, 0ms); }
+        .net-node { animation: pop 480ms cubic-bezier(.16,1,.3,1) both; animation-delay: var(--delay, 0ms); }
+        @keyframes pop { from { transform: scale(.55); } to { transform: none; } }
+        @media (prefers-reduced-motion: reduce) { .net-node { animation: none; } .net-line { animation: none; } }
+      `}</style>
     </div>
   );
 }

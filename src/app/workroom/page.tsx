@@ -49,7 +49,7 @@ export default function Workroom() {
             <div style={{ display: "flex", justifyContent: "space-between", gap: 30, flexWrap: "wrap", alignItems: "flex-end" }}>
               <div style={{ display: "grid", gap: 12, maxWidth: 560 }}>
                 <h1 className="display" style={{ fontSize: "clamp(30px, 4.6vw, 56px)" }}>Nothing gets retyped</h1>
-                <p style={{ fontSize: 15.5, opacity: 0.84, lineHeight: 1.45 }}>
+                <p style={{ fontSize: 15.5, color: "var(--room-ink-2)", lineHeight: 1.45 }}>
                   Every call points at a job, a venture or a room. A price agreed or a scope changed while you talk
                   is written through the product's own verbs, carrying the id of the call it was decided in.
                 </p>
@@ -314,7 +314,7 @@ function Fig({ v, l, hue }: { v: number; l: string; hue: string }) {
   return (
     <div style={{ display: "grid", gap: 3 }}>
       <SpringNum value={v} size={32} weight={800} display tone={hue} />
-      <span style={{ fontSize: 12, opacity: 0.76, maxWidth: "14ch", lineHeight: 1.3 }}>{l}</span>
+      <span style={{ fontSize: 12, color: "var(--room-ink-2)", maxWidth: "14ch", lineHeight: 1.3 }}>{l}</span>
     </div>
   );
 }

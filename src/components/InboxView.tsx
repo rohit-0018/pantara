@@ -53,21 +53,21 @@ export function InboxView({
           </H>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(304px, 1fr))", gap: 12 }}>
             <AnimatePresence mode="popLayout">
-              {pending.map((r) => {
+              {pending.map((r, i) => {
                 const h = KIND_HUE[r.kind] ?? SURFACE_HUE.inbox;
                 return (
                   <motion.div key={r.id} layout
-                    initial={{ opacity: 0, y: reduced ? 0 : 10 }} animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: reduced ? 1 : 0.96 }}
-                    transition={{ duration: reduced ? 0.15 : 0.32, ease: [0.16, 1, 0.3, 1] }}
+                    initial={false}
+                    exit={{ opacity: 0, scale: reduced ? 1 : 0.94, transition: { duration: reduced ? 0.1 : 0.26 } }}
+                    className="arrive" style={{ ["--delay" as string]: `${Math.min(i * 36, 170)}ms` }}
                   >
                     <div style={{ background: h.room, color: h.deep, borderRadius: "var(--r-card)", padding: 18, display: "grid", gap: 11, height: "100%", alignContent: "start" }}>
                       <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
                         <span style={{ fontSize: 12, fontWeight: 700 }}>{KIND_LABEL[r.kind] ?? r.kind}</span>
-                        {r.brick && <span className="fig" style={{ fontSize: 11, opacity: 0.7 }}>{r.brick}</span>}
+                        {r.brick && <span className="fig" style={{ fontSize: 11, color: "var(--room-ink-2)" }}>{r.brick}</span>}
                       </div>
                       <MemberName handle={r.from} size={13.5} squareSize={22} />
-                      <span style={{ fontSize: 13, lineHeight: 1.45, opacity: 0.86 }}>{r.body}</span>
+                      <span style={{ fontSize: 13, lineHeight: 1.45, color: "var(--room-ink-2)" }}>{r.body}</span>
                       <div style={{ display: "flex", gap: 8, marginTop: 2 }}>
                         <Btn size="sm" tone="brand" onClick={() => setDecided((d) => ({ ...d, [r.id]: "accepted" }))}>Accept</Btn>
                         <Btn size="sm" onClick={() => setDecided((d) => ({ ...d, [r.id]: "declined" }))}>Decline</Btn>
@@ -160,10 +160,8 @@ export function InboxView({
                   );
                 }
                 return (
-                  <motion.div key={msg.id}
-                    initial={{ opacity: 0, y: reduced ? 0 : 8 }} animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: reduced ? 0.14 : 0.34, delay: Math.min(i * 0.03, 0.25), ease: [0.16, 1, 0.3, 1] }}
-                    style={{ display: "flex", justifyContent: mineMsg ? "flex-end" : "flex-start" }}
+                  <div key={msg.id} className="arrive"
+                    style={{ ["--rise" as string]: "8px", ["--delay" as string]: `${Math.min(i * 26, 170)}ms`, display: "flex", justifyContent: mineMsg ? "flex-end" : "flex-start" }}
                   >
                     <div style={{ maxWidth: "78%", display: "grid", gap: 6, justifyItems: mineMsg ? "end" : "start" }}>
                       {!mineMsg && <MemberName handle={msg.author} size={12.5} squareSize={20} />}
@@ -183,7 +181,7 @@ export function InboxView({
                         </Link>
                       )}
                     </div>
-                  </motion.div>
+                  </div>
                 );
               })}
             </div>

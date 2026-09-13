@@ -62,11 +62,8 @@ export function Onboard({
         </div>
       </Panel>
 
-      <AnimatePresence mode="wait">
-        <motion.div key={step}
-          initial={{ opacity: 0, x: reduced ? 0 : 18 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: reduced ? 0 : -18 }}
-          transition={{ duration: reduced ? 0.14 : 0.3, ease: [0.16, 1, 0.3, 1] }}
-        >
+      <div>
+        <div key={step} className="arrive" style={{ ["--rise" as string]: "0px" }}>
           <Panel>
             <div style={{ display: "grid", gap: 20 }}>
               {step === 0 && (
@@ -240,8 +237,8 @@ export function Onboard({
               </div>
             </div>
           </Panel>
-        </motion.div>
-      </AnimatePresence>
+        </div>
+      </div>
 
       {clearsFor.length > 0 && step >= 3 && (
         <Panel hue={SURFACE_HUE.societies}>

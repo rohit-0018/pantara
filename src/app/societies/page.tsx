@@ -43,7 +43,7 @@ export default function Societies() {
           <div style={{ display: "flex", justifyContent: "space-between", gap: 30, flexWrap: "wrap", alignItems: "flex-end" }}>
             <div style={{ display: "grid", gap: 12, maxWidth: 580 }}>
               <h1 className="display" style={{ fontSize: "clamp(30px, 4.6vw, 56px)" }}>Everything private is private because a room holds it</h1>
-              <p style={{ fontSize: 15.5, opacity: 0.84, lineHeight: 1.45 }}>
+              <p style={{ fontSize: 15.5, color: "var(--room-ink-2)", lineHeight: 1.45 }}>
                 A society decides who sees and takes which work. Put a job in front of a chosen audience instead of
                 the whole market, and keep the terms inside the room.
               </p>
@@ -69,11 +69,11 @@ export default function Societies() {
                   <div style={{ display: "flex", gap: 18, alignItems: "baseline" }}>
                     <span style={{ display: "grid", gap: 1 }}>
                       <span className="display" style={{ fontSize: 22 }}>{s.hideMembers ? "—" : roster.length}</span>
-                      <span style={{ fontSize: 11, opacity: 0.7 }}>{s.hideMembers ? "roster hidden" : "members"}</span>
+                      <span style={{ fontSize: 11, color: "var(--room-ink-2)" }}>{s.hideMembers ? "roster hidden" : "members"}</span>
                     </span>
                     <span style={{ display: "grid", gap: 1 }}>
                       <span className="display" style={{ fontSize: 22 }}>{jobs.length}</span>
-                      <span style={{ fontSize: 11, opacity: 0.7 }}>jobs</span>
+                      <span style={{ fontSize: 11, color: "var(--room-ink-2)" }}>jobs</span>
                     </span>
                   </div>
                 }
@@ -196,10 +196,10 @@ export default function Societies() {
               <Tile key={s.id} href={`/society/${s.id}`} hue={hue} title={s.name} sub={s.blurb} wide
                 mark={<Chip>{ROUTES[s.route].label}</Chip>}
                 figure={s.bar ? (
-                  <span style={{ fontSize: 12.5, opacity: 0.8 }}>
+                  <span style={{ fontSize: 12.5, color: "var(--room-ink-2)" }}>
                     Needs {s.bar.minDelivered} confirmed · standing {s.bar.minStanding}
                   </span>
-                ) : <span style={{ fontSize: 12.5, opacity: 0.8 }}>Invitation only</span>}
+                ) : <span style={{ fontSize: 12.5, color: "var(--room-ink-2)" }}>Invitation only</span>}
               />
             ))}
           </Shelf>
@@ -214,7 +214,7 @@ function Fig({ v, l, hue }: { v: number; l: string; hue: string }) {
   return (
     <div style={{ display: "grid", gap: 3 }}>
       <SpringNum value={v} size={32} weight={800} display tone={hue} />
-      <span style={{ fontSize: 12, opacity: 0.76, maxWidth: "14ch", lineHeight: 1.3 }}>{l}</span>
+      <span style={{ fontSize: 12, color: "var(--room-ink-2)", maxWidth: "14ch", lineHeight: 1.3 }}>{l}</span>
     </div>
   );
 }

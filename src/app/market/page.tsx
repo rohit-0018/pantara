@@ -78,7 +78,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
                 <h1 className="display" style={{ fontSize: "clamp(32px, 5vw, 62px)" }}>
                   {fDomain ? DOMAIN_BY_ID[fDomain].name : "Say what you want."}
                 </h1>
-                <p style={{ fontSize: 16, opacity: 0.82, lineHeight: 1.45, maxWidth: "48ch" }}>
+                <p style={{ fontSize: 16, color: "var(--room-ink-2)", lineHeight: 1.45, maxWidth: "48ch" }}>
                   {fDomain
                     ? DOMAIN_BY_ID[fDomain].gloss
                     : "A request and an offer are the same kind of listing here, compared field against field. Payment need not be cash."}
@@ -147,9 +147,9 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
                 </div>
               </div>
             )}
-            <div style={{ display: "grid", gap: 9, marginLeft: "auto" }}>
+            <div style={{ display: "grid", gap: 9, marginLeft: "auto", minWidth: 0 }}>
               <Label>Sort</Label>
-              <div style={{ display: "flex", gap: 8 }}>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 {[["opens", "Most looked at"], ["price", "Highest paid"], ["due", "Soonest"], ["recent", "Newest"]].map(([k, l]) => (
                   <Chip key={k} href={qs({ sort: k })} active={sort === k}>{l}</Chip>
                 ))}
@@ -265,7 +265,7 @@ function RoomFig({ v, l, prefix, compact, hue }: { v: number; l: string; prefix?
   return (
     <div style={{ display: "grid", gap: 3 }}>
       <SpringNum value={v} prefix={prefix} compact={compact} size={34} weight={800} display tone={hue} />
-      <span style={{ fontSize: 12, opacity: 0.74, maxWidth: "16ch", lineHeight: 1.3 }}>{l}</span>
+      <span style={{ fontSize: 12, color: "var(--room-ink-2)", maxWidth: "16ch", lineHeight: 1.3 }}>{l}</span>
     </div>
   );
 }

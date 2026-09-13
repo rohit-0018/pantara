@@ -36,12 +36,30 @@ export function Room({
     : tone === "hue" && hue ? hue.deep
     : "var(--color-ink)";
 
+  /* Secondary text on a coloured ground is an opaque blend of that ground's own
+     ink with the ground itself — never a transparent copy of the primary. A
+     washed-out string cannot be checked for contrast and reads as unfinished. */
+  const ink2 =
+    tone === "dark" ? "var(--color-oink-2)"
+    : tone === "brand" ? "rgba(255,255,255,.86)"
+    : tone === "hue" && hue ? `color-mix(in srgb, ${hue.deep} 74%, ${hue.room})`
+    : "var(--color-ink-2)";
+  const ink3 =
+    tone === "dark" ? "var(--color-oink-3)"
+    : tone === "brand" ? "rgba(255,255,255,.74)"
+    : tone === "hue" && hue ? `color-mix(in srgb, ${hue.deep} 56%, ${hue.room})`
+    : "var(--color-ink-3)";
+
   return (
     <div
       ref={ref}
       onMouseMove={onMove}
       className={`room ${lit ? "lit" : ""} ${className ?? ""}`}
-      style={{ background: bg, color: fg, padding: flush ? 0 : undefined, ...style }}
+      style={{
+        background: bg, color: fg, padding: flush ? 0 : undefined,
+        ["--room-ink-2" as string]: ink2, ["--room-ink-3" as string]: ink3,
+        ...style,
+      }}
     >
       <div style={{ position: "relative" }}>{children}</div>
     </div>
@@ -139,7 +157,7 @@ export function Tile({
         {children ? <React.Fragment key="kids">{children}</React.Fragment> : null}
         <div style={{ display: "grid", gap: 3 }}>
           {figure ? <React.Fragment key="fig">{figure}</React.Fragment> : null}
-          {sub && <span style={{ fontSize: 12, opacity: 0.72, lineHeight: 1.35 }}>{sub}</span>}
+          {sub && <span style={{ fontSize: 12, color: "var(--room-ink-2)", lineHeight: 1.35 }}>{sub}</span>}
         </div>
         <span aria-hidden style={{
           position: "absolute", right: -26, bottom: -26, width: 92, height: 92,

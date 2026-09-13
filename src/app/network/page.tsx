@@ -80,7 +80,7 @@ export default function Network() {
           <div style={{ display: "flex", justifyContent: "space-between", gap: 30, flexWrap: "wrap", alignItems: "flex-end" }}>
             <div style={{ display: "grid", gap: 12, maxWidth: 600 }}>
               <h1 className="display" style={{ fontSize: "clamp(30px, 4.6vw, 58px)" }}>Who has worked with whom</h1>
-              <p style={{ fontSize: 15.5, opacity: 0.84, lineHeight: 1.45 }}>
+              <p style={{ fontSize: 15.5, color: "var(--room-ink-2)", lineHeight: 1.45 }}>
                 A line exists only where a job between two parties was finished and confirmed by a third. No
                 professional graph can say that about its own connections — and every line here opens onto the
                 work behind it.
@@ -345,7 +345,7 @@ function Fig({ v, l, hue }: { v: number; l: string; hue: string }) {
   return (
     <div style={{ display: "grid", gap: 3 }}>
       <SpringNum value={v} size={32} weight={800} display tone={hue} />
-      <span style={{ fontSize: 12, opacity: 0.76, maxWidth: "16ch", lineHeight: 1.3 }}>{l}</span>
+      <span style={{ fontSize: 12, color: "var(--room-ink-2)", maxWidth: "16ch", lineHeight: 1.3 }}>{l}</span>
     </div>
   );
 }

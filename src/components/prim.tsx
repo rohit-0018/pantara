@@ -23,9 +23,9 @@ export function Fig({
 }: { value: string | number; unit?: string; size?: number; weight?: number; dim?: boolean; className?: string; prefix?: string; tone?: string }) {
   return (
     <span className={cx("fig", className)} style={{ fontSize: size, fontWeight: weight, color: tone ?? (dim ? "var(--color-ink-3)" : undefined), whiteSpace: "nowrap", letterSpacing: "-0.03em" }}>
-      {prefix && <span style={{ fontSize: size * 0.74, opacity: 0.62 }}>{prefix}</span>}
+      {prefix && <span style={{ fontSize: size * 0.74, color: "var(--room-ink-3)" }}>{prefix}</span>}
       {value}
-      {unit && <span style={{ fontSize: size * 0.62, opacity: 0.62, marginLeft: 1 }}>{unit}</span>}
+      {unit && <span style={{ fontSize: size * 0.62, color: "var(--room-ink-3)", marginLeft: 1 }}>{unit}</span>}
     </span>
   );
 }
@@ -50,7 +50,7 @@ export function StateMark({ state, size = "md", showMeaning }: { state: BrickSta
     >
       <span style={{ width: 6, height: 6, borderRadius: 99, background: h.solid, flex: "0 0 auto" }} />
       {h.label}
-      {showMeaning && <span style={{ fontWeight: 400, opacity: 0.72 }}>· {STATE_MEANS[state]}</span>}
+      {showMeaning && <span style={{ fontWeight: 400, color: "var(--room-ink-2)" }}>· {STATE_MEANS[state]}</span>}
     </span>
   );
 }
@@ -92,15 +92,20 @@ export function MemberName({
 
 /* ── Chip. Pills are actions; rounded rectangles are content (Spotify). ─── */
 export function Chip({
-  children, active, onClick, count, href, tone, title, hue,
+  children, active, onClick, count, href, tone, title, hue, wrap,
 }: {
   children: React.ReactNode; active?: boolean; onClick?: () => void; count?: number;
-  href?: string; tone?: "quiet" | "solid" | "brand" | "house" | "seal"; title?: string; hue?: { solid: string; room: string; deep: string };
+  href?: string; tone?: "quiet" | "solid" | "brand" | "house" | "seal"; title?: string;
+  hue?: { solid: string; room: string; deep: string }; wrap?: boolean;
 }) {
   const style: React.CSSProperties = {
-    display: "inline-flex", alignItems: "center", gap: 7, height: 32, padding: "0 14px",
-    borderRadius: "var(--r-pill)", fontSize: 13, fontWeight: 600, whiteSpace: "nowrap",
-    flex: "0 0 auto",
+    display: "inline-flex", alignItems: "center", gap: 7,
+    minHeight: 32, padding: wrap ? "7px 14px" : "0 14px",
+    borderRadius: "var(--r-pill)", fontSize: 13, fontWeight: 600,
+    whiteSpace: wrap ? "normal" : "nowrap",
+    textAlign: wrap ? "left" : undefined,
+    flex: wrap ? "0 1 auto" : "0 0 auto",
+    lineHeight: wrap ? 1.35 : undefined,
     transition: "background-color var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out), transform var(--d-fast) var(--ease-out)",
     ...(active || tone === "solid"
       ? { background: "var(--color-ink)", color: "var(--color-paper)" }
@@ -116,7 +121,7 @@ export function Chip({
     <>
       {hue && !active && <span style={{ width: 7, height: 7, borderRadius: 99, background: hue.solid }} />}
       {children}
-      {count !== undefined && <span className="fig" style={{ fontSize: 11.5, opacity: 0.68 }}>{count}</span>}
+      {count !== undefined && <span className="fig" style={{ fontSize: 11.5, color: "var(--room-ink-3)" }}>{count}</span>}
     </>
   );
   if (href) return <Link href={href} style={style} title={title} className="chip">{inner}</Link>;
@@ -138,9 +143,11 @@ export function Btn({
     borderRadius: "var(--r-pill)",
     fontSize: size === "sm" ? 13 : size === "lg" ? 16 : 14, fontWeight: 600, whiteSpace: "nowrap",
     width: full ? "100%" : undefined,
-    opacity: disabled ? 0.38 : 1, cursor: disabled ? "not-allowed" : "pointer",
+    cursor: disabled ? "not-allowed" : "pointer",
     transition: "background-color var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out), transform var(--d-fast) var(--ease-out)",
-    ...(tone === "solid" ? { background: "var(--color-ink)", color: "var(--color-paper)" }
+    ...(disabled
+      ? { background: "var(--color-sunk)", color: "var(--color-ink-3)" }
+      : tone === "solid" ? { background: "var(--color-ink)", color: "var(--color-paper)" }
       : tone === "brand" ? { background: "var(--color-brand)", color: "#fff" }
       : tone === "quiet" ? { background: "transparent", color: "var(--color-ink-2)" }
       : tone === "danger" ? { background: "var(--color-disputed-room)", color: "var(--color-disputed)" }
@@ -153,12 +160,20 @@ export function Btn({
 /* ── Surfaces ────────────────────────────────────────────────────────────── */
 export function Panel({
   children, className, pad = true, style, hue, tone,
-}: { children: React.ReactNode; className?: string; pad?: boolean; style?: React.CSSProperties; hue?: { room: string }; tone?: "paper" | "sunk" | "dark" }) {
+}: {
+  children: React.ReactNode; className?: string; pad?: boolean; style?: React.CSSProperties;
+  hue?: { room: string; deep?: string }; tone?: "paper" | "sunk" | "dark";
+}) {
+  const deep = hue?.deep;
   return (
     <div className={cx("card", className)} style={{
       padding: pad ? "var(--pad)" : 0,
       background: hue ? hue.room : tone === "sunk" ? "var(--color-sunk)" : tone === "dark" ? "var(--color-brand-deep)" : "var(--color-surface)",
       color: tone === "dark" ? "var(--color-oink)" : undefined,
+      ["--room-ink-2" as string]: tone === "dark" ? "var(--color-oink-2)"
+        : hue && deep ? `color-mix(in srgb, ${deep} 74%, ${hue.room})` : "var(--color-ink-2)",
+      ["--room-ink-3" as string]: tone === "dark" ? "var(--color-oink-3)"
+        : hue && deep ? `color-mix(in srgb, ${deep} 56%, ${hue.room})` : "var(--color-ink-3)",
       ...style,
     }}>{children}</div>
   );

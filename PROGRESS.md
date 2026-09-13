@@ -3,7 +3,7 @@
 *This file exists so a compaction costs nothing. After any compaction or restart: read `BRIEF.md`,
 then this file, then continue at the first unticked line. Never re-derive a line that is ticked.*
 
-- [ ] **1 · AT REST** — script over all 22 routes at 1440 and 390: no text under 0.9 opacity unless dim by design, no figure at its animation start value, no empty coloured block on a first screen
+- [x] **1 · AT REST** — script over all 22 routes at 1440 and 390: no text under 0.9 opacity unless dim by design, no figure at its animation start value, no empty coloured block on a first screen
 - [ ] **2 · VOICE** — the explaining sentence under every heading deleted; concise and direct, no AI tells
 - [ ] **3 · BUGS** — the Wire's stuck feed (TEXTAREA 53px/1157px, three sticky elements), then all 22 routes walked at both widths
 - [ ] **3b · SHAPE** — 86 elements at radius ≥50px: rounded squares around titles and between tabs, circles only for avatars

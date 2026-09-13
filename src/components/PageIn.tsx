@@ -1,20 +1,16 @@
 "use client";
 import * as React from "react";
 import { usePathname } from "next/navigation";
-import { motion, useReducedMotion } from "motion/react";
 
-/* Arrival. Every page rises and fades in; the key on the pathname means a route
-   change replays it, so moving between places has a direction. */
+/* Arrival between places. The key on the pathname remounts the element so the
+   CSS animation replays on every route change — and because it is CSS, the
+   served HTML carries no opacity:0 and a page with JavaScript switched off is
+   still fully visible. */
 export function PageIn({ children }: { children: React.ReactNode }) {
   const path = usePathname();
-  const reduced = useReducedMotion();
   return (
-    <motion.div
-      key={path}
-      initial={{ opacity: 0, y: reduced ? 0 : 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: reduced ? 0.16 : 0.42, ease: [0.16, 1, 0.3, 1] }}
-      style={{ minHeight: "100%" }}
-    >{children}</motion.div>
+    <div key={path} className="arrive" style={{ ["--rise" as string]: "10px", minHeight: "100%" }}>
+      {children}
+    </div>
   );
 }

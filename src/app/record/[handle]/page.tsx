@@ -59,7 +59,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                 <div style={{ display: "grid", gap: 6, minWidth: 0 }}>
                   <h1 className="display" style={{ fontSize: "clamp(28px, 3.8vw, 48px)", color: face ? face.ink : undefined }}>{m.name}</h1>
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-                    <span className="fig" style={{ fontSize: 13, opacity: 0.7 }}>@{handle}</span>
+                    <span className="fig" style={{ fontSize: 13, color: "var(--room-ink-2)" }}>@{handle}</span>
                     <Chip hue={{ solid: face ? face.ink : hue.solid, room: "rgba(255,255,255,.55)", deep: hue.deep }}>
                       {s.band === "proven" ? "Proven" : s.band === "established" ? "Established" : "New"}
                     </Chip>
@@ -69,7 +69,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                   </div>
                 </div>
               </div>
-              <p style={{ fontSize: 15.5, opacity: 0.84, lineHeight: 1.5, maxWidth: "52ch" }}>{m.bio}</p>
+              <p style={{ fontSize: 15.5, color: "var(--room-ink-2)", lineHeight: 1.5, maxWidth: "52ch" }}>{m.bio}</p>
               <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
                 <Chip>{m.kind === "person" ? "Person" : "Organisation"}</Chip>
                 <Chip>{m.location}</Chip>
@@ -77,12 +77,12 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                 {m.identityVerified && <Chip hue={STATE_HUE.verified}>Identity checked</Chip>}
                 {m.credentials.map((c) => <Chip key={c} hue={DOMAIN_HUE.LE}>{c}</Chip>)}
               </div>
-              <span style={{ fontSize: 13.5, opacity: 0.8 }}>{s.bandReason}</span>
+              <span style={{ fontSize: 13.5, color: "var(--room-ink-2)" }}>{s.bandReason}</span>
             </div>
 
             <div style={{ display: "grid", justifyItems: "center", gap: 12 }}>
               <Dial score={s.score} lo={s.lo} hi={s.hi} size={176} tone={hue.solid} label="standing" sub={`${s.lo}–${s.hi} at 90%`} empty={s.delivered === 0} />
-              <span style={{ fontSize: 12, opacity: 0.75, textAlign: "center", maxWidth: "26ch", lineHeight: 1.4 }}>
+              <span style={{ fontSize: 12, color: "var(--room-ink-2)", textAlign: "center", maxWidth: "26ch", lineHeight: 1.4 }}>
                 The wide arc is how sure the record is. A thin history draws a wide arc.
               </span>
             </div>

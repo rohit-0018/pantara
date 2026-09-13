@@ -121,10 +121,10 @@ export default function Home() {
                         )}
                       </span>
                       <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-0.022em" }}>{h.label}</span>
-                      <span style={{ fontSize: 12.5, lineHeight: 1.4, opacity: 0.82 }}>{STATE_MEANS[l.state]}</span>
+                      <span style={{ fontSize: 12.5, lineHeight: 1.4, color: "var(--room-ink-2)" }}>{STATE_MEANS[l.state]}</span>
                       <span style={{ marginTop: "auto", display: "flex", alignItems: "baseline", gap: 6 }}>
                         <SpringNum value={n} size={22} weight={700} />
-                        <span style={{ fontSize: 11.5, opacity: 0.7 }}>now</span>
+                        <span style={{ fontSize: 11.5, color: "var(--room-ink-2)" }}>now</span>
                       </span>
                     </div>
                   </Link>
@@ -152,11 +152,11 @@ export default function Home() {
                         <span style={{ display: "flex", alignItems: "baseline", gap: 5 }}>
                           <SpringNum value={Math.abs(u.days)} size={22} weight={800} display
                             tone={u.overdue ? "var(--color-disputed)" : undefined} />
-                          <span style={{ fontSize: 11.5, opacity: 0.75 }}>{u.overdue ? "days over" : "days left"}</span>
+                          <span style={{ fontSize: 11.5, color: "var(--room-ink-2)" }}>{u.overdue ? "days over" : "days left"}</span>
                         </span>
                       </div>
                     ) : (
-                      <span style={{ fontSize: 12, opacity: 0.8, lineHeight: 1.4 }}>
+                      <span style={{ fontSize: 12, color: "var(--room-ink-2)", lineHeight: 1.4 }}>
                         {b.state === "delivered"
                           ? `Waiting on ${b.verifier ? MEMBER_BY_HANDLE[b.verifier]?.name.split(" ")[0] : "a verifier"}`
                           : "Frozen until a person decides"}
@@ -259,7 +259,7 @@ export default function Home() {
                             background: live ? h.solid : "var(--color-ink-4)", color: "#fff",
                             display: "grid", placeItems: "center",
                           }}><Icon name={x.icon as IconName} size={19} /></span>
-                          <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11, fontWeight: 600, opacity: 0.8 }}>
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11, fontWeight: 600, color: "var(--room-ink-2)" }}>
                             <span style={{
                               width: 7, height: 7, borderRadius: 99,
                               background: st === "built" ? "var(--color-verified)" : st === "partial" ? "var(--color-delivered)" : "transparent",
@@ -269,7 +269,7 @@ export default function Home() {
                           </span>
                         </div>
                         <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.022em" }}>{x.name}</span>
-                        <span style={{ fontSize: 12.5, lineHeight: 1.42, opacity: 0.8 }}>{x.plain}</span>
+                        <span style={{ fontSize: 12.5, lineHeight: 1.42, color: "var(--room-ink-2)" }}>{x.plain}</span>
                         <span style={{ marginTop: "auto", display: "flex", gap: 4, alignItems: "center" }}>
                           {(() => {
                             const o = OBJECTIVES[x.slug];
@@ -280,7 +280,7 @@ export default function Home() {
                                   {o.partial > 0 && <span style={{ flex: o.partial, background: "var(--color-delivered)" }} />}
                                   {o.absent > 0 && <span style={{ flex: o.absent, background: "var(--color-ink-4)" }} />}
                                 </span>
-                                <span className="fig" style={{ fontSize: 10.5, opacity: 0.62 }}>{o.built}/{x.objectives}</span>
+                                <span className="fig" style={{ fontSize: 10.5, color: "var(--room-ink-3)" }}>{o.built}/{x.objectives}</span>
                               </>
                             );
                           })()}
@@ -322,7 +322,7 @@ function Mini({ v, l }: { v: number; l: string }) {
   return (
     <span style={{ display: "grid", gap: 1, justifyItems: "center" }}>
       <SpringNum value={v} size={17} weight={700} />
-      <span style={{ fontSize: 11, opacity: 0.72 }}>{l}</span>
+      <span style={{ fontSize: 11, color: "var(--room-ink-2)" }}>{l}</span>
     </span>
   );
 }

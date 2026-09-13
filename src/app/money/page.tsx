@@ -48,7 +48,7 @@ export default function MoneyPage() {
           <div style={{ display: "grid", gap: 28 }}>
             <div style={{ display: "grid", gap: 12, maxWidth: 620 }}>
               <h1 className="display" style={{ fontSize: "clamp(30px, 4.6vw, 56px)" }}>Where it all stands</h1>
-              <p style={{ fontSize: 15.5, opacity: 0.84, lineHeight: 1.45 }}>
+              <p style={{ fontSize: 15.5, color: "var(--room-ink-2)", lineHeight: 1.45 }}>
                 Four figures and a net, computed from the settlement rows every time you look. Payment need not
                 be cash — equity, tokens, a share of what the work earns and introductions all settle here.
               </p>
@@ -58,7 +58,7 @@ export default function MoneyPage() {
                 <div key={f.k} style={{ display: "grid", gap: 4 }}>
                   <SpringNum value={f.v} prefix="£" compact size={38} weight={800} display tone={f.hue} />
                   <span style={{ fontSize: 13.5, fontWeight: 650 }}>{f.label}</span>
-                  <span style={{ fontSize: 12, opacity: 0.72, lineHeight: 1.35 }}>{f.why}</span>
+                  <span style={{ fontSize: 12, color: "var(--room-ink-2)", lineHeight: 1.35 }}>{f.why}</span>
                 </div>
               ))}
             </div>

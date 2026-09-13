@@ -68,7 +68,7 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
                 <h1 className="display" style={{ fontSize: "clamp(30px, 4.6vw, 56px)" }}>
                   Which one bites first
                 </h1>
-                <p style={{ fontSize: 15.5, opacity: 0.82, lineHeight: 1.45 }}>
+                <p style={{ fontSize: 15.5, color: "var(--room-ink-2)", lineHeight: 1.45 }}>
                   Everything you took on, ordered by deadline. Each row carries the date it goes back
                   to the market if you do nothing — and grouping by field or by price is refused, because
                   neither answers that.
@@ -210,7 +210,7 @@ function Big({ v, l, prefix, compact, hue }: { v: number; l: string; prefix?: st
   return (
     <div style={{ display: "grid", gap: 3 }}>
       <SpringNum value={v} prefix={prefix} compact={compact} size={32} weight={800} display tone={hue} />
-      <span style={{ fontSize: 12, opacity: 0.78, maxWidth: "16ch", lineHeight: 1.3 }}>{l}</span>
+      <span style={{ fontSize: 12, color: "var(--room-ink-2)", maxWidth: "16ch", lineHeight: 1.3 }}>{l}</span>
     </div>
   );
 }

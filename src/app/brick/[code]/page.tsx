@@ -70,17 +70,17 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
 
             <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 34, alignItems: "end" }} className="bk-hero">
               <div style={{ display: "grid", gap: 14, minWidth: 0 }}>
-                <span className="fig" style={{ fontSize: 14, fontWeight: 600, opacity: 0.66 }}>{b.code}</span>
+                <span className="fig" style={{ fontSize: 14, fontWeight: 600, color: "var(--room-ink-3)" }}>{b.code}</span>
                 <h1 className="display" style={{ fontSize: "clamp(28px, 4.2vw, 52px)" }}>{b.title}</h1>
-                <p style={{ fontSize: 15.5, opacity: 0.84, lineHeight: 1.5, maxWidth: "58ch" }}>{b.brief}</p>
+                <p style={{ fontSize: 15.5, color: "var(--room-ink-2)", lineHeight: 1.5, maxWidth: "58ch" }}>{b.brief}</p>
               </div>
               <div style={{ display: "grid", gap: 12, justifyItems: "end" }}>
                 <SpringNum value={totalGbp(b.consideration)} prefix="£" compact size={52} weight={800} display tone={hue.solid} />
-                <span style={{ fontSize: 13, opacity: 0.75 }}>{b.consideration.length === 1 ? ASSET_LABEL[b.consideration[0].kind] : `${b.consideration.length} instruments`}</span>
+                <span style={{ fontSize: 13, color: "var(--room-ink-2)" }}>{b.consideration.length === 1 ? ASSET_LABEL[b.consideration[0].kind] : `${b.consideration.length} instruments`}</span>
                 {live && (
                   <div style={{ display: "grid", gap: 7, width: 200 }}>
                     <Deplete elapsed={totalDays - u.days} total={totalDays} overdue={u.overdue} height={8} />
-                    <span style={{ fontSize: 12.5, opacity: 0.8, textAlign: "right" }}>
+                    <span style={{ fontSize: 12.5, color: "var(--room-ink-2)", textAlign: "right" }}>
                       {u.overdue ? `${Math.abs(u.days)} days past the deadline` : `${u.days} days left · due ${dateLong(b.deadline)}`}
                     </span>
                   </div>
@@ -282,7 +282,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                         <Btn size="sm" disabled={!b.transferable} title={b.transferable ? "An offer the recipient has to accept" : "Not marked transferable at issuance"}>Hand it on</Btn>
                       </div>
                       <Btn tone="brand" full>Declare it done</Btn>
-                      <span style={{ fontSize: 12, opacity: 0.78, lineHeight: 1.45 }}>
+                      <span style={{ fontSize: 12, color: "var(--room-ink-2)", lineHeight: 1.45 }}>
                         That writes a delivery row. It releases nothing — somebody who is not you confirms it.
                       </span>
                     </>

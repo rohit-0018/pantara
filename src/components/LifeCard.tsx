@@ -115,9 +115,9 @@ export function LifeCard({
               <div style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap", padding: 16, borderRadius: "var(--r-sm)", background: hue.room }}>
                 <span style={{ display: "grid", gap: 2 }}>
                   <span className="display" style={{ fontSize: 26, color: hue.deep }}>{band}</span>
-                  <span style={{ fontSize: 12, color: hue.deep, opacity: 0.8 }}>members clear this bar</span>
+                  <span style={{ fontSize: 12, color: "var(--room-ink-2)" }}>members clear this bar</span>
                 </span>
-                <span style={{ fontSize: 12.5, color: hue.deep, opacity: 0.85, maxWidth: "40ch", lineHeight: 1.45 }}>
+                <span style={{ fontSize: 12.5, color: "var(--room-ink-2)", maxWidth: "40ch", lineHeight: 1.45 }}>
                   A band, never a figure — and the endpoint is rate limited, because a precise number asked
                   repeatedly is a way of reading the roster one member at a time.
                 </span>

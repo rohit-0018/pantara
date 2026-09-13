@@ -32,7 +32,7 @@ export function LineChart({
   const d = values.map((v, i) => { const [x, y] = pt(v, i); return `${i ? "L" : "M"}${x.toFixed(2)} ${y.toFixed(2)}`; }).join("");
   const rule = dark ? "var(--color-orule)" : "var(--color-rule-2)";
   return (
-    <figure style={{ margin: 0, display: "grid", gap: 6 }} data-figure={declares}>
+    <figure style={{ margin: 0, display: "grid", gap: 6 }} data-draws={declares}>
       <svg viewBox={`0 0 ${w} ${height}`} preserveAspectRatio="none" style={{ width: "100%", height, display: "block", overflow: "visible" }} aria-label={declares}>
         <line x1="0" y1={height - 4} x2={w} y2={height - 4} stroke={rule} strokeWidth="0.5" vectorEffect="non-scaling-stroke" />
         {band && (
@@ -67,7 +67,7 @@ export function StackedBars({
     ? ["var(--color-oink)", "var(--color-oink-3)"]
     : ["var(--color-ink)", "var(--color-ink-4)"];
   return (
-    <figure style={{ margin: 0, display: "grid", gap: 8 }} data-figure={declares}>
+    <figure style={{ margin: 0, display: "grid", gap: 8 }} data-draws={declares}>
       <div style={{ display: "grid", gridTemplateColumns: `repeat(${labels.length}, 1fr)`, gap: 6, alignItems: "end", height }}>
         {labels.map((l, i) => (
           <div key={l} style={{ display: "grid", gap: 4, alignContent: "end", height: "100%" }}>
@@ -101,7 +101,7 @@ export function Flow({
 }: { labels: string[]; values: number[]; stone?: string; declares: string; dark?: boolean }) {
   const total = values.reduce((s, v) => s + v, 0) || 1;
   return (
-    <figure style={{ margin: 0, display: "grid", gap: 8 }} data-figure={declares}>
+    <figure style={{ margin: 0, display: "grid", gap: 8 }} data-draws={declares}>
       <div style={{ display: "flex", height: 26, border: `1px solid ${dark ? "var(--color-orule)" : "var(--color-rule)"}` }}>
         {values.map((v, i) => {
           const isStone = labels[i] === stone;

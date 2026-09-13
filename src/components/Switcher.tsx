@@ -103,7 +103,7 @@ export function Switcher({ open, onClose }: { open: boolean; onClose: () => void
                                 display: "grid", placeItems: "center",
                               }}><Icon name={s.icon as IconName} size={18} /></span>
                               <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.02em" }}>{s.name}</span>
-                              <span style={{ fontSize: 12.5, lineHeight: 1.4, opacity: 0.78 }}>{s.plain}</span>
+                              <span style={{ fontSize: 12.5, lineHeight: 1.4, color: "var(--room-ink-2)" }}>{s.plain}</span>
                             </Link>
                           </motion.div>
                         );

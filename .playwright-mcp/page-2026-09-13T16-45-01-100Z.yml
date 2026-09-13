@@ -1,0 +1,774 @@
+- generic [ref=f25e2]:
+  - complementary [ref=f25e3]:
+    - generic [ref=f25e4]:
+      - link "Pantara home" [ref=f25e5] [cursor=pointer]:
+        - /url: /
+      - navigation [ref=f25e12]:
+        - link "Home" [ref=f25e13] [cursor=pointer]:
+          - /url: /
+        - link "Market" [ref=f25e19] [cursor=pointer]:
+          - /url: /market
+        - link "11 My Work" [ref=f25e27] [cursor=pointer]:
+          - /url: /work
+          - generic [ref=f25e28]: "11"
+          - generic [ref=f25e33]: My Work
+        - link "21 Inbox" [ref=f25e34] [cursor=pointer]:
+          - /url: /inbox
+          - generic [ref=f25e35]: "21"
+          - generic [ref=f25e39]: Inbox
+        - link "Wire" [ref=f25e40] [cursor=pointer]:
+          - /url: /wire
+        - button "All 17" [ref=f25e46] [cursor=pointer]
+    - link "You" [ref=f25e53] [cursor=pointer]:
+      - /url: /record/ines
+  - generic [ref=f25e59]:
+    - banner [ref=f25e60]:
+      - generic [ref=f25e61]:
+        - generic [ref=f25e62]: The Network
+        - generic [ref=f25e65]: A line only where somebody else confirmed it
+      - link "Ask Pantara anything ⌘K" [ref=f25e66] [cursor=pointer]:
+        - /url: /analyst
+        - text: Ask Pantara anything
+        - generic [ref=f25e71]: ⌘K
+    - main [ref=f25e72]:
+      - generic [ref=f25e74]:
+        - generic [ref=f25e77]:
+          - generic [ref=f25e78]:
+            - heading "Who has worked with whom" [level=1] [ref=f25e79]
+            - paragraph [ref=f25e80]: A line exists only where a job between two parties was finished and confirmed by a third. No professional graph can say that about its own connections — and every line here opens onto the work behind it.
+          - generic [ref=f25e81]:
+            - generic [ref=f25e82]:
+              - generic [ref=f25e83]: "36"
+              - generic [ref=f25e84]: people you have confirmed work with
+            - generic [ref=f25e85]:
+              - generic [ref=f25e86]: "23"
+              - generic [ref=f25e87]: one introduction away
+            - generic [ref=f25e88]:
+              - generic [ref=f25e89]: "803"
+              - generic [ref=f25e90]: lines on the whole map
+        - generic [ref=f25e91]:
+          - generic [ref=f25e92]:
+            - img "Map of confirmed working relationships" [ref=f25e93]:
+              - generic [ref=f25e275] [cursor=pointer]: Ravi
+              - generic [ref=f25e277] [cursor=pointer]
+              - generic [ref=f25e279] [cursor=pointer]: Esther
+              - generic [ref=f25e281] [cursor=pointer]
+              - generic [ref=f25e283] [cursor=pointer]: Kasper
+              - generic [ref=f25e285] [cursor=pointer]: Nine
+              - generic [ref=f25e287] [cursor=pointer]
+              - generic [ref=f25e289] [cursor=pointer]
+              - generic [ref=f25e291] [cursor=pointer]
+              - generic [ref=f25e293] [cursor=pointer]
+              - generic [ref=f25e295] [cursor=pointer]: Finn
+              - generic [ref=f25e297] [cursor=pointer]
+              - generic [ref=f25e299] [cursor=pointer]
+              - generic [ref=f25e301] [cursor=pointer]
+              - generic [ref=f25e303] [cursor=pointer]: Henrik
+              - generic [ref=f25e305] [cursor=pointer]
+              - generic [ref=f25e307] [cursor=pointer]: Tomas
+              - generic [ref=f25e309] [cursor=pointer]
+              - generic [ref=f25e311] [cursor=pointer]
+              - generic [ref=f25e313] [cursor=pointer]
+              - generic [ref=f25e315] [cursor=pointer]
+              - generic [ref=f25e317] [cursor=pointer]: Yuki
+              - generic [ref=f25e319] [cursor=pointer]
+              - generic [ref=f25e321] [cursor=pointer]
+              - generic [ref=f25e323] [cursor=pointer]
+              - generic [ref=f25e325] [cursor=pointer]
+              - generic [ref=f25e327] [cursor=pointer]
+              - generic [ref=f25e329] [cursor=pointer]
+              - generic [ref=f25e331] [cursor=pointer]
+              - generic [ref=f25e333] [cursor=pointer]: Joon-ho
+              - generic [ref=f25e335] [cursor=pointer]
+              - generic [ref=f25e337] [cursor=pointer]: Ines
+              - generic [ref=f25e340] [cursor=pointer]
+              - generic [ref=f25e342] [cursor=pointer]
+              - generic [ref=f25e344] [cursor=pointer]
+              - generic [ref=f25e346] [cursor=pointer]
+              - generic [ref=f25e348] [cursor=pointer]
+              - generic [ref=f25e350] [cursor=pointer]
+              - generic [ref=f25e352] [cursor=pointer]
+              - generic [ref=f25e354] [cursor=pointer]
+              - generic [ref=f25e356] [cursor=pointer]
+              - generic [ref=f25e358] [cursor=pointer]
+              - generic [ref=f25e360] [cursor=pointer]
+              - generic [ref=f25e362] [cursor=pointer]
+              - generic [ref=f25e364] [cursor=pointer]: Astrid
+              - generic [ref=f25e366] [cursor=pointer]
+              - generic [ref=f25e368] [cursor=pointer]
+              - generic [ref=f25e370] [cursor=pointer]
+              - generic [ref=f25e372] [cursor=pointer]
+              - generic [ref=f25e374] [cursor=pointer]: Bea
+              - generic [ref=f25e376] [cursor=pointer]
+              - generic [ref=f25e378] [cursor=pointer]
+              - generic [ref=f25e380] [cursor=pointer]
+              - generic [ref=f25e382] [cursor=pointer]
+              - generic [ref=f25e384] [cursor=pointer]
+              - generic [ref=f25e386] [cursor=pointer]
+              - generic [ref=f25e388] [cursor=pointer]
+              - generic [ref=f25e390] [cursor=pointer]
+              - generic [ref=f25e392] [cursor=pointer]
+              - generic [ref=f25e394] [cursor=pointer]
+              - generic [ref=f25e396] [cursor=pointer]
+              - generic [ref=f25e398] [cursor=pointer]
+              - generic [ref=f25e400] [cursor=pointer]
+            - generic [ref=f25e402]:
+              - generic [ref=f25e403]: Showing 180 of 803 lines · 63 people
+              - generic [ref=f25e404]:
+                - generic [ref=f25e405]: named by both sides
+                - generic [ref=f25e407]: work confirmed, attribution withheld
+                - generic [ref=f25e409]: you
+            - generic [ref=f25e411]:
+              - generic [ref=f25e412]: Replay how it formed · relationships of up to 8 jobs
+              - slider "Replay the network forming" [ref=f25e413]: "8"
+          - generic [ref=f25e414]: Tap anybody to see their neighbourhood and the jobs behind each line.
+        - generic [ref=f25e416]:
+          - generic [ref=f25e418]:
+            - heading "What is stuck" [level=2] [ref=f25e419]
+            - generic [ref=f25e420]: Every venture you hold, the jobs blocking it, and who in reach could unblock each one.
+          - generic [ref=f25e421]:
+            - generic [ref=f25e423]:
+              - generic [ref=f25e424]:
+                - generic [ref=f25e425]:
+                  - link "Corvid" [ref=f25e426] [cursor=pointer]:
+                    - /url: /venture/corvid
+                  - generic [ref=f25e427]: Prediction market with a resolution court, not an oracle.
+                - generic [ref=f25e429]:
+                  - generic [ref=f25e430]: confirmed
+                  - generic [ref=f25e431]: 37/43
+              - generic [ref=f25e434]:
+                - generic [ref=f25e435]:
+                  - generic [ref=f25e436]:
+                    - generic [ref=f25e437]:
+                      - generic [ref=f25e438]: RS
+                      - link "Dataset of settled professional rates, 40k rows" [ref=f25e440] [cursor=pointer]:
+                        - /url: /brick/RS-0136
+                    - generic "Nobody has taken this yet" [ref=f25e441]: Open
+                  - generic [ref=f25e443]: No holder. Nobody has taken it.
+                  - generic [ref=f25e444]:
+                    - generic [ref=f25e445]: Who could fill it
+                    - generic [ref=f25e446]:
+                      - link "Cadence Capital Partners 9 confirmed direct" [ref=f25e447] [cursor=pointer]:
+                        - /url: /record/cadence
+                        - generic [ref=f25e448]:
+                          - text: Cadence Capital Partners
+                          - generic [ref=f25e453]: 9 confirmed
+                          - button "direct" [ref=f25e454]
+                      - link "Esther Nyong'o 8 confirmed direct" [ref=f25e456] [cursor=pointer]:
+                        - /url: /record/esther
+                        - generic [ref=f25e457]:
+                          - text: Esther Nyong'o
+                          - generic [ref=f25e463]: 8 confirmed
+                          - button "direct" [ref=f25e464]
+                      - link "Priya Raghunathan 7 confirmed direct" [ref=f25e466] [cursor=pointer]:
+                        - /url: /record/priya
+                        - generic [ref=f25e467]:
+                          - text: Priya Raghunathan
+                          - generic [ref=f25e473]: 7 confirmed
+                          - button "direct" [ref=f25e474]
+                      - generic [ref=f25e476]:
+                        - text: Meridian Counsel LLP
+                        - generic [ref=f25e482]: via Esther
+                      - generic [ref=f25e483]:
+                        - text: Samir Chatterjee
+                        - generic [ref=f25e488]: via Oscar
+                - generic [ref=f25e489]:
+                  - generic [ref=f25e490]:
+                    - generic [ref=f25e491]:
+                      - generic [ref=f25e492]: PR
+                      - link "MEV policy for the appchain — no registry type fits" [ref=f25e494] [cursor=pointer]:
+                        - /url: /brick/PR-0199
+                    - generic "Nobody has taken this yet" [ref=f25e495]: Open
+                  - generic [ref=f25e497]: No holder. Nobody has taken it.
+                  - generic [ref=f25e498]:
+                    - generic [ref=f25e499]: Who could fill it
+                    - generic [ref=f25e500]:
+                      - link "Orrery Systems 29 confirmed direct" [ref=f25e501] [cursor=pointer]:
+                        - /url: /record/orrery
+                        - generic [ref=f25e502]:
+                          - text: Orrery Systems
+                          - generic [ref=f25e508]: 29 confirmed
+                          - button "direct" [ref=f25e509]
+                      - link "Bea Whitmore 17 confirmed direct" [ref=f25e511] [cursor=pointer]:
+                        - /url: /record/bea
+                        - generic [ref=f25e512]:
+                          - text: Bea Whitmore
+                          - generic [ref=f25e518]: 17 confirmed
+                          - button "direct" [ref=f25e519]
+                      - link "Oscar Bergström 12 confirmed direct" [ref=f25e521] [cursor=pointer]:
+                        - /url: /record/oscarb
+                        - generic [ref=f25e522]:
+                          - text: Oscar Bergström
+                          - generic [ref=f25e527]: 12 confirmed
+                          - button "direct" [ref=f25e528]
+                      - generic [ref=f25e530]:
+                        - text: Signe Dahl
+                        - generic [ref=f25e535]: via Oscar
+                      - generic [ref=f25e536]:
+                        - text: Amara Diallo
+                        - generic [ref=f25e542]: via Meera
+                - generic [ref=f25e543]:
+                  - generic [ref=f25e544]:
+                    - generic [ref=f25e545]:
+                      - generic [ref=f25e546]: LE
+                      - link "IP assignment for the contract work" [ref=f25e548] [cursor=pointer]:
+                        - /url: /brick/LE-0185
+                    - generic "Somebody is doing it now" [ref=f25e549]: Held
+                  - generic [ref=f25e551]: Blocked by RS-0136, CP-0178
+                  - generic [ref=f25e552]:
+                    - generic [ref=f25e553]: Who could fill it
+                    - generic [ref=f25e554]:
+                      - link "Ravi Subramanian 18 confirmed direct" [ref=f25e555] [cursor=pointer]:
+                        - /url: /record/ravi
+                        - generic [ref=f25e556]:
+                          - text: Ravi Subramanian
+                          - generic [ref=f25e562]: 18 confirmed
+                          - button "direct" [ref=f25e563]
+                      - link "Henrik Sørensen 16 confirmed direct" [ref=f25e565] [cursor=pointer]:
+                        - /url: /record/henrik
+                        - generic [ref=f25e566]:
+                          - text: Henrik Sørensen
+                          - generic [ref=f25e572]: 16 confirmed
+                          - button "direct" [ref=f25e573]
+                      - link "Oscar Bergström 9 confirmed direct" [ref=f25e575] [cursor=pointer]:
+                        - /url: /record/oscarb
+                        - generic [ref=f25e576]:
+                          - text: Oscar Bergström
+                          - generic [ref=f25e581]: 9 confirmed
+                          - button "direct" [ref=f25e582]
+                      - generic [ref=f25e584]:
+                        - text: Gustav Lindholm
+                        - generic [ref=f25e590]: via Oscar
+                      - generic [ref=f25e591]:
+                        - text: Rania Farouk
+                        - generic [ref=f25e597]: via Oscar
+            - generic [ref=f25e599]:
+              - generic [ref=f25e600]:
+                - generic [ref=f25e601]:
+                  - link "Bittern" [ref=f25e602] [cursor=pointer]:
+                    - /url: /venture/bittern
+                  - generic [ref=f25e603]: Node fleet across four jurisdictions with a public uptime record.
+                - generic [ref=f25e605]:
+                  - generic [ref=f25e606]: confirmed
+                  - generic [ref=f25e607]: 31/42
+              - generic [ref=f25e610]:
+                - generic [ref=f25e611]:
+                  - generic [ref=f25e612]:
+                    - generic [ref=f25e613]:
+                      - generic [ref=f25e614]: SC
+                      - link "Invariant suite for the vault accounting" [ref=f25e616] [cursor=pointer]:
+                        - /url: /brick/SC-0129
+                    - generic "Done, waiting for someone to check it" [ref=f25e617]: Delivered
+                  - generic [ref=f25e619]: Blocked by IN-0150, FE-0276
+                  - generic [ref=f25e620]:
+                    - generic [ref=f25e621]: Who could fill it
+                    - generic [ref=f25e622]:
+                      - link "Ravi Subramanian 19 confirmed direct" [ref=f25e623] [cursor=pointer]:
+                        - /url: /record/ravi
+                        - generic [ref=f25e624]:
+                          - text: Ravi Subramanian
+                          - generic [ref=f25e630]: 19 confirmed
+                          - button "direct" [ref=f25e631]
+                      - link "Bea Whitmore 14 confirmed direct" [ref=f25e633] [cursor=pointer]:
+                        - /url: /record/bea
+                        - generic [ref=f25e634]:
+                          - text: Bea Whitmore
+                          - generic [ref=f25e640]: 14 confirmed
+                          - button "direct" [ref=f25e641]
+                      - link "Henrik Sørensen 10 confirmed direct" [ref=f25e643] [cursor=pointer]:
+                        - /url: /record/henrik
+                        - generic [ref=f25e644]:
+                          - text: Henrik Sørensen
+                          - generic [ref=f25e650]: 10 confirmed
+                          - button "direct" [ref=f25e651]
+                      - generic [ref=f25e653]:
+                        - text: Hollow Point Infrastructure
+                        - generic [ref=f25e658]: via Oscar
+                      - generic [ref=f25e659]:
+                        - text: Olamide Bakare
+                        - generic [ref=f25e664]: via Esther
+                - generic [ref=f25e665]:
+                  - generic [ref=f25e666]:
+                    - generic [ref=f25e667]:
+                      - generic [ref=f25e668]: IN
+                      - link "Alerting that names the row that fired" [ref=f25e670] [cursor=pointer]:
+                        - /url: /brick/IN-0150
+                    - generic "The deadline passed and nobody took it" [ref=f25e671]: Expired
+                  - generic [ref=f25e673]: Deadline passed unclaimed. It returned to the market.
+                  - generic [ref=f25e674]:
+                    - generic [ref=f25e675]: Who could fill it
+                    - generic [ref=f25e676]:
+                      - link "Ravi Subramanian 20 confirmed direct" [ref=f25e677] [cursor=pointer]:
+                        - /url: /record/ravi
+                        - generic [ref=f25e678]:
+                          - text: Ravi Subramanian
+                          - generic [ref=f25e684]: 20 confirmed
+                          - button "direct" [ref=f25e685]
+                      - link "Oscar Bergström 14 confirmed direct" [ref=f25e687] [cursor=pointer]:
+                        - /url: /record/oscarb
+                        - generic [ref=f25e688]:
+                          - text: Oscar Bergström
+                          - generic [ref=f25e693]: 14 confirmed
+                          - button "direct" [ref=f25e694]
+                      - link "Wei Zhang 4 confirmed direct" [ref=f25e696] [cursor=pointer]:
+                        - /url: /record/weizhang
+                        - generic [ref=f25e697]:
+                          - text: Wei Zhang
+                          - generic [ref=f25e702]: 4 confirmed
+                          - button "direct" [ref=f25e703]
+                      - generic [ref=f25e705]:
+                        - text: Mateo Rossi
+                        - generic [ref=f25e711]: via Oscar
+                      - generic [ref=f25e712]:
+                        - text: Larissa Kowalczyk
+                        - generic [ref=f25e717]: via Oscar
+                - generic [ref=f25e718]:
+                  - generic [ref=f25e719]:
+                    - generic [ref=f25e720]:
+                      - generic [ref=f25e721]: CM
+                      - link "Permission variation application" [ref=f25e723] [cursor=pointer]:
+                        - /url: /brick/CM-0129
+                    - generic "Nobody has taken this yet" [ref=f25e724]: Open
+                  - generic [ref=f25e726]: No holder. Nobody has taken it.
+                  - generic [ref=f25e727]:
+                    - generic [ref=f25e728]: Who could fill it
+                    - generic [ref=f25e729]:
+                      - link "Callum Fraser-Mackenzie 6 confirmed direct" [ref=f25e730] [cursor=pointer]:
+                        - /url: /record/callum
+                        - generic [ref=f25e731]:
+                          - text: Callum Fraser-Mackenzie
+                          - generic [ref=f25e736]: 6 confirmed
+                          - button "direct" [ref=f25e737]
+                      - link "Tomas Lindqvist 3 confirmed direct" [ref=f25e739] [cursor=pointer]:
+                        - /url: /record/tomasl
+                        - generic [ref=f25e740]:
+                          - text: Tomas Lindqvist
+                          - generic [ref=f25e746]: 3 confirmed
+                          - button "direct" [ref=f25e747]
+                      - link "Kasper Mikkelsen 3 confirmed direct" [ref=f25e749] [cursor=pointer]:
+                        - /url: /record/kasper
+                        - generic [ref=f25e750]:
+                          - text: Kasper Mikkelsen
+                          - generic [ref=f25e757]: 3 confirmed
+                          - button "direct" [ref=f25e758]
+                      - generic [ref=f25e760]:
+                        - text: Samir Chatterjee
+                        - generic [ref=f25e765]: via Oscar
+                      - generic [ref=f25e766]:
+                        - text: Larissa Kowalczyk
+                        - generic [ref=f25e771]: via Oscar
+            - generic [ref=f25e773]:
+              - generic [ref=f25e774]:
+                - generic [ref=f25e775]:
+                  - link "Halyard" [ref=f25e776] [cursor=pointer]:
+                    - /url: /venture/halyard
+                  - generic [ref=f25e777]: Shipping-document attestation. Bills of lading, not JPEGs.
+                - generic [ref=f25e779]:
+                  - generic [ref=f25e780]: confirmed
+                  - generic [ref=f25e781]: 35/44
+              - generic [ref=f25e784]:
+                - generic [ref=f25e785]:
+                  - generic [ref=f25e786]:
+                    - generic [ref=f25e787]:
+                      - generic [ref=f25e788]: CP
+                      - link "Warrant with milestone release" [ref=f25e790] [cursor=pointer]:
+                        - /url: /brick/CP-0122
+                    - generic "Nobody has taken this yet" [ref=f25e791]: Open
+                  - generic [ref=f25e793]: No holder. Nobody has taken it.
+                  - generic [ref=f25e794]:
+                    - generic [ref=f25e795]: Who could fill it
+                    - generic [ref=f25e796]:
+                      - link "Tomas Lindqvist 15 confirmed direct" [ref=f25e797] [cursor=pointer]:
+                        - /url: /record/tomasl
+                        - generic [ref=f25e798]:
+                          - text: Tomas Lindqvist
+                          - generic [ref=f25e804]: 15 confirmed
+                          - button "direct" [ref=f25e805]
+                      - link "Ravi Subramanian 14 confirmed direct" [ref=f25e807] [cursor=pointer]:
+                        - /url: /record/ravi
+                        - generic [ref=f25e808]:
+                          - text: Ravi Subramanian
+                          - generic [ref=f25e814]: 14 confirmed
+                          - button "direct" [ref=f25e815]
+                      - link "Esther Nyong'o 11 confirmed direct" [ref=f25e817] [cursor=pointer]:
+                        - /url: /record/esther
+                        - generic [ref=f25e818]:
+                          - text: Esther Nyong'o
+                          - generic [ref=f25e824]: 11 confirmed
+                          - button "direct" [ref=f25e825]
+                      - generic [ref=f25e827]:
+                        - text: Jonas Reinhardt
+                        - generic [ref=f25e832]: via Oscar
+                      - generic [ref=f25e833]:
+                        - text: Gustav Lindholm
+                        - generic [ref=f25e839]: via Oscar
+                - generic [ref=f25e840]:
+                  - generic [ref=f25e841]:
+                    - generic [ref=f25e842]:
+                      - generic [ref=f25e843]: SC
+                      - link "Stateful invariants for the collateral engine" [ref=f25e845] [cursor=pointer]:
+                        - /url: /brick/SC-0164
+                    - generic "Nobody has taken this yet" [ref=f25e846]: Open
+                  - generic [ref=f25e848]: No holder. Nobody has taken it.
+                  - generic [ref=f25e849]:
+                    - generic [ref=f25e850]: Who could fill it
+                    - generic [ref=f25e851]:
+                      - link "Ravi Subramanian 19 confirmed direct" [ref=f25e852] [cursor=pointer]:
+                        - /url: /record/ravi
+                        - generic [ref=f25e853]:
+                          - text: Ravi Subramanian
+                          - generic [ref=f25e859]: 19 confirmed
+                          - button "direct" [ref=f25e860]
+                      - link "Bea Whitmore 14 confirmed direct" [ref=f25e862] [cursor=pointer]:
+                        - /url: /record/bea
+                        - generic [ref=f25e863]:
+                          - text: Bea Whitmore
+                          - generic [ref=f25e869]: 14 confirmed
+                          - button "direct" [ref=f25e870]
+                      - link "Henrik Sørensen 10 confirmed direct" [ref=f25e872] [cursor=pointer]:
+                        - /url: /record/henrik
+                        - generic [ref=f25e873]:
+                          - text: Henrik Sørensen
+                          - generic [ref=f25e879]: 10 confirmed
+                          - button "direct" [ref=f25e880]
+                      - generic [ref=f25e882]:
+                        - text: Hollow Point Infrastructure
+                        - generic [ref=f25e887]: via Oscar
+                      - generic [ref=f25e888]:
+                        - text: Olamide Bakare
+                        - generic [ref=f25e893]: via Esther
+                - generic [ref=f25e894]:
+                  - generic [ref=f25e895]:
+                    - generic [ref=f25e896]:
+                      - generic [ref=f25e897]: LE
+                      - link "Opinion on distribution to UK persons" [ref=f25e899] [cursor=pointer]:
+                        - /url: /brick/LE-0136
+                    - generic "Nobody has taken this yet" [ref=f25e900]: Open
+                  - generic [ref=f25e902]: No holder. Nobody has taken it.
+                  - generic [ref=f25e903]:
+                    - generic [ref=f25e904]: Who could fill it
+                    - generic [ref=f25e905]:
+                      - link "Ravi Subramanian 18 confirmed direct" [ref=f25e906] [cursor=pointer]:
+                        - /url: /record/ravi
+                        - generic [ref=f25e907]:
+                          - text: Ravi Subramanian
+                          - generic [ref=f25e913]: 18 confirmed
+                          - button "direct" [ref=f25e914]
+                      - link "Henrik Sørensen 16 confirmed direct" [ref=f25e916] [cursor=pointer]:
+                        - /url: /record/henrik
+                        - generic [ref=f25e917]:
+                          - text: Henrik Sørensen
+                          - generic [ref=f25e923]: 16 confirmed
+                          - button "direct" [ref=f25e924]
+                      - link "Oscar Bergström 9 confirmed direct" [ref=f25e926] [cursor=pointer]:
+                        - /url: /record/oscarb
+                        - generic [ref=f25e927]:
+                          - text: Oscar Bergström
+                          - generic [ref=f25e932]: 9 confirmed
+                          - button "direct" [ref=f25e933]
+                      - generic [ref=f25e935]:
+                        - text: Gustav Lindholm
+                        - generic [ref=f25e941]: via Oscar
+                      - generic [ref=f25e942]:
+                        - text: Rania Farouk
+                        - generic [ref=f25e948]: via Oscar
+        - generic [ref=f25e949]:
+          - generic [ref=f25e950]:
+            - generic [ref=f25e951]:
+              - heading "Pairs neither of you searched for" [level=2] [ref=f25e952]
+              - generic [ref=f25e953]: Read from both sides of the record. Each says why it appeared.
+            - generic [ref=f25e955]:
+              - button "Scroll left" [disabled] [ref=f25e956]
+              - button "Scroll right" [ref=f25e959] [cursor=pointer]
+          - generic [ref=f25e962]:
+            - generic [ref=f25e964]:
+              - generic [ref=f25e965]:
+                - link "Tomas Lindqvist" [ref=f25e966] [cursor=pointer]:
+                  - /url: /record/tomasl
+                - generic [ref=f25e974]: LE
+              - generic [ref=f25e976]:
+                - generic [ref=f25e977]: · 2 verified Legal deliveries
+                - generic [ref=f25e978]: · standing 94 over 32 deliveries
+                - generic [ref=f25e979]: · 21 shared counterparties
+              - generic [ref=f25e980]:
+                - link "LE-0416" [ref=f25e981] [cursor=pointer]:
+                  - /url: /brick/LE-0416
+                - link "LE-0556" [ref=f25e982] [cursor=pointer]:
+                  - /url: /brick/LE-0556
+              - generic [ref=f25e983]:
+                - button "Ask for an introduction" [ref=f25e984] [cursor=pointer]
+                - button "Not relevant" [ref=f25e985] [cursor=pointer]
+            - generic [ref=f25e987]:
+              - generic [ref=f25e988]:
+                - link "Ravi Subramanian" [ref=f25e989] [cursor=pointer]:
+                  - /url: /record/ravi
+                - generic [ref=f25e997]: IN
+              - generic [ref=f25e999]:
+                - generic [ref=f25e1000]: · 20 verified Infrastructure deliveries
+                - generic [ref=f25e1001]: · standing 95 over 85 deliveries
+                - generic [ref=f25e1002]: · 29 shared counterparties
+              - generic [ref=f25e1003]:
+                - link "IN-0227" [ref=f25e1004] [cursor=pointer]:
+                  - /url: /brick/IN-0227
+                - link "IN-0304" [ref=f25e1005] [cursor=pointer]:
+                  - /url: /brick/IN-0304
+                - link "IN-0311" [ref=f25e1006] [cursor=pointer]:
+                  - /url: /brick/IN-0311
+              - generic [ref=f25e1007]:
+                - button "Ask for an introduction" [ref=f25e1008] [cursor=pointer]
+                - button "Not relevant" [ref=f25e1009] [cursor=pointer]
+            - generic [ref=f25e1011]:
+              - generic [ref=f25e1012]:
+                - link "Yuki Nakamura" [ref=f25e1013] [cursor=pointer]:
+                  - /url: /record/yuki
+                - generic [ref=f25e1021]: LE
+              - generic [ref=f25e1023]:
+                - generic [ref=f25e1024]: · 6 verified Legal deliveries
+                - generic [ref=f25e1025]: · standing 87 over 27 deliveries
+                - generic [ref=f25e1026]: · 22 shared counterparties
+              - generic [ref=f25e1027]:
+                - link "LE-0374" [ref=f25e1028] [cursor=pointer]:
+                  - /url: /brick/LE-0374
+                - link "LE-0430" [ref=f25e1029] [cursor=pointer]:
+                  - /url: /brick/LE-0430
+                - link "LE-0668" [ref=f25e1030] [cursor=pointer]:
+                  - /url: /brick/LE-0668
+              - generic [ref=f25e1031]:
+                - button "Ask for an introduction" [ref=f25e1032] [cursor=pointer]
+                - button "Not relevant" [ref=f25e1033] [cursor=pointer]
+            - generic [ref=f25e1035]:
+              - generic [ref=f25e1036]:
+                - link "Aleksandra Wiśniewska" [ref=f25e1037] [cursor=pointer]:
+                  - /url: /record/ola
+                - generic [ref=f25e1045]: IN
+              - generic [ref=f25e1047]:
+                - generic [ref=f25e1048]: · 3 verified Infrastructure deliveries
+                - generic [ref=f25e1049]: · standing 67 over 8 deliveries
+                - generic [ref=f25e1050]: · 16 shared counterparties
+              - generic [ref=f25e1051]:
+                - link "IN-0332" [ref=f25e1052] [cursor=pointer]:
+                  - /url: /brick/IN-0332
+                - link "IN-0423" [ref=f25e1053] [cursor=pointer]:
+                  - /url: /brick/IN-0423
+                - link "IN-0458" [ref=f25e1054] [cursor=pointer]:
+                  - /url: /brick/IN-0458
+              - generic [ref=f25e1055]:
+                - button "Ask for an introduction" [ref=f25e1056] [cursor=pointer]
+                - button "Not relevant" [ref=f25e1057] [cursor=pointer]
+            - generic [ref=f25e1059]:
+              - generic [ref=f25e1060]:
+                - link "Ben Okri Adeyemi" [ref=f25e1061] [cursor=pointer]:
+                  - /url: /record/benadeyemi
+                - generic [ref=f25e1069]: IN
+              - generic [ref=f25e1071]:
+                - generic [ref=f25e1072]: · 3 verified Infrastructure deliveries
+                - generic [ref=f25e1073]: · standing 83 over 13 deliveries
+                - generic [ref=f25e1074]: · 14 shared counterparties
+              - generic [ref=f25e1075]:
+                - link "IN-0388" [ref=f25e1076] [cursor=pointer]:
+                  - /url: /brick/IN-0388
+                - link "IN-0521" [ref=f25e1077] [cursor=pointer]:
+                  - /url: /brick/IN-0521
+                - link "IN-0759" [ref=f25e1078] [cursor=pointer]:
+                  - /url: /brick/IN-0759
+              - generic [ref=f25e1079]:
+                - button "Ask for an introduction" [ref=f25e1080] [cursor=pointer]
+                - button "Not relevant" [ref=f25e1081] [cursor=pointer]
+            - generic [ref=f25e1083]:
+              - generic [ref=f25e1084]:
+                - link "Sofia Marchetti" [ref=f25e1085] [cursor=pointer]:
+                  - /url: /record/sofiam
+                - generic [ref=f25e1093]: IN
+              - generic [ref=f25e1095]:
+                - generic [ref=f25e1096]: · 2 verified Infrastructure deliveries
+                - generic [ref=f25e1097]: · standing 86 over 11 deliveries
+                - generic [ref=f25e1098]: · 14 shared counterparties
+              - generic [ref=f25e1099]:
+                - link "IN-0563" [ref=f25e1100] [cursor=pointer]:
+                  - /url: /brick/IN-0563
+                - link "IN-0822" [ref=f25e1101] [cursor=pointer]:
+                  - /url: /brick/IN-0822
+              - generic [ref=f25e1102]:
+                - button "Ask for an introduction" [ref=f25e1103] [cursor=pointer]
+                - button "Not relevant" [ref=f25e1104] [cursor=pointer]
+            - generic [ref=f25e1106]:
+              - generic [ref=f25e1107]:
+                - link "Dmitri Volkov" [ref=f25e1108] [cursor=pointer]:
+                  - /url: /record/dvolkov
+                - generic [ref=f25e1115]: LE
+              - generic [ref=f25e1117]:
+                - generic [ref=f25e1118]: · 4 verified Legal deliveries
+                - generic [ref=f25e1119]: · standing 87 over 13 deliveries
+                - generic [ref=f25e1120]: · 14 shared counterparties
+              - generic [ref=f25e1121]:
+                - link "LE-0458" [ref=f25e1122] [cursor=pointer]:
+                  - /url: /brick/LE-0458
+                - link "LE-0549" [ref=f25e1123] [cursor=pointer]:
+                  - /url: /brick/LE-0549
+                - link "LE-0871" [ref=f25e1124] [cursor=pointer]:
+                  - /url: /brick/LE-0871
+              - generic [ref=f25e1125]:
+                - button "Ask for an introduction" [ref=f25e1126] [cursor=pointer]
+                - button "Not relevant" [ref=f25e1127] [cursor=pointer]
+            - generic [ref=f25e1129]:
+              - generic [ref=f25e1130]:
+                - link "Callum Fraser-Mackenzie" [ref=f25e1131] [cursor=pointer]:
+                  - /url: /record/callum
+                - generic [ref=f25e1138]: LE
+              - generic [ref=f25e1140]:
+                - generic [ref=f25e1141]: · 3 verified Legal deliveries
+                - generic [ref=f25e1142]: · standing 88 over 25 deliveries
+                - generic [ref=f25e1143]: · 18 shared counterparties
+              - generic [ref=f25e1144]:
+                - link "LE-0283" [ref=f25e1145] [cursor=pointer]:
+                  - /url: /brick/LE-0283
+                - link "LE-0843" [ref=f25e1146] [cursor=pointer]:
+                  - /url: /brick/LE-0843
+                - link "LE-0976" [ref=f25e1147] [cursor=pointer]:
+                  - /url: /brick/LE-0976
+              - generic [ref=f25e1148]:
+                - button "Ask for an introduction" [ref=f25e1149] [cursor=pointer]
+                - button "Not relevant" [ref=f25e1150] [cursor=pointer]
+        - generic [ref=f25e1151]:
+          - generic [ref=f25e1153]:
+            - generic [ref=f25e1154]: What your network can collectively do
+            - generic [ref=f25e1155]:
+              - generic "GR · 97" [ref=f25e1156]: GR
+              - generic "CP · 95" [ref=f25e1160]: CP
+              - generic "PR · 95" [ref=f25e1164]: PR
+              - generic "DS · 92" [ref=f25e1168]: DS
+              - generic "FE · 85" [ref=f25e1171]: FE
+              - generic "LE · 79" [ref=f25e1174]: LE
+              - generic "SC · 79" [ref=f25e1177]: SC
+              - generic "IT · 73" [ref=f25e1180]: IT
+              - generic "TK · 69" [ref=f25e1183]: TK
+            - generic [ref=f25e1186]:
+              - generic [ref=f25e1187]:
+                - strong [ref=f25e1188]: Growth
+                - text: · 15 people, 97 confirmed jobs, 20 jurisdictions
+              - generic [ref=f25e1189]:
+                - strong [ref=f25e1190]: Capital
+                - text: · 23 people, 95 confirmed jobs, 20 jurisdictions
+              - generic [ref=f25e1191]:
+                - strong [ref=f25e1192]: Protocol Engineering
+                - text: · 22 people, 95 confirmed jobs, 20 jurisdictions
+              - generic [ref=f25e1193]:
+                - strong [ref=f25e1194]: Design
+                - text: · 15 people, 92 confirmed jobs, 20 jurisdictions
+          - generic [ref=f25e1196]:
+            - generic [ref=f25e1197]: Reach, by distance
+            - generic [ref=f25e1198]:
+              - generic [ref=f25e1199]:
+                - generic "direct · 36" [ref=f25e1200]
+                - generic "one introduction away · 23" [ref=f25e1201]
+              - generic [ref=f25e1202]:
+                - generic [ref=f25e1203]:
+                  - generic [ref=f25e1205]: direct
+                  - generic [ref=f25e1206]: "36"
+                - generic [ref=f25e1207]:
+                  - generic [ref=f25e1209]: one introduction away
+                  - generic [ref=f25e1210]: "23"
+            - generic [ref=f25e1211]: The second ring only counts people whose own terms allow an introduction at all. Somebody who has set introductions to nobody does not appear in it.
+            - generic [ref=f25e1212]:
+              - generic [ref=f25e1213]: Who would have to make it
+              - generic [ref=f25e1214]:
+                - generic [ref=f25e1215]:
+                  - text: Samir
+                  - generic [ref=f25e1220]: via
+                - generic [ref=f25e1225]:
+                  - text: Rania
+                  - generic [ref=f25e1231]: via
+                - generic [ref=f25e1236]:
+                  - text: Larissa
+                  - generic [ref=f25e1241]: via
+                - generic [ref=f25e1246]:
+                  - text: Hollow
+                  - generic [ref=f25e1251]: via
+                - generic [ref=f25e1256]:
+                  - text: Rafael
+                  - generic [ref=f25e1261]: via
+          - generic [ref=f25e1267]:
+            - generic [ref=f25e1268]: How evenly your reach is spread
+            - generic [ref=f25e1270]:
+              - generic "Oscar Bergström · 783000" [ref=f25e1271]
+              - generic "Meera Pillai · 660600" [ref=f25e1272]
+              - generic "Finn O'Donoghue · 204480"
+              - generic "Joon-ho Park · 152800"
+              - generic "Orrery Systems · 119700"
+              - generic "Thameside Assurance · 95800"
+            - generic [ref=f25e1273]:
+              - generic [ref=f25e1274]:
+                - link "Oscar Bergström" [ref=f25e1275] [cursor=pointer]:
+                  - /url: /record/oscarb
+                - generic [ref=f25e1282]:
+                  - generic [ref=f25e1283]: £783k
+                  - generic [ref=f25e1284]: 28%
+              - generic [ref=f25e1285]:
+                - link "Meera Pillai" [ref=f25e1286] [cursor=pointer]:
+                  - /url: /record/meera
+                - generic [ref=f25e1293]:
+                  - generic [ref=f25e1294]: £661k
+                  - generic [ref=f25e1295]: 23%
+              - generic [ref=f25e1296]:
+                - link "Finn O'Donoghue" [ref=f25e1297] [cursor=pointer]:
+                  - /url: /record/finn
+                - generic [ref=f25e1304]:
+                  - generic [ref=f25e1305]: £204k
+                  - generic [ref=f25e1306]: 7%
+              - generic [ref=f25e1307]:
+                - link "Joon-ho Park" [ref=f25e1308] [cursor=pointer]:
+                  - /url: /record/joonho
+                - generic [ref=f25e1315]:
+                  - generic [ref=f25e1316]: £153k
+                  - generic [ref=f25e1317]: 5%
+          - generic [ref=f25e1319]:
+            - generic [ref=f25e1320]: Capital and permissions within reach
+            - generic [ref=f25e1321]:
+              - generic [ref=f25e1322]:
+                - generic [ref=f25e1323]: Under £50k
+                - generic [ref=f25e1324]: "14"
+              - generic [ref=f25e1346]:
+                - generic [ref=f25e1347]: £50k – £250k
+                - generic [ref=f25e1348]: "11"
+              - generic [ref=f25e1369]:
+                - generic [ref=f25e1370]: Over £10m
+                - generic [ref=f25e1371]: "10"
+              - generic [ref=f25e1392]:
+                - generic [ref=f25e1393]: £250k – £1m
+                - generic [ref=f25e1394]: "10"
+              - generic [ref=f25e1416]:
+                - generic [ref=f25e1417]: £1m – £10m
+                - generic [ref=f25e1418]: "9"
+            - generic [ref=f25e1436]:
+              - generic [ref=f25e1437]: Regulatory permissions
+              - generic [ref=f25e1438]:
+                - button "SRA 6690142 4" [ref=f25e1439] [cursor=pointer]:
+                  - text: SRA 6690142
+                  - generic [ref=f25e1441]: "4"
+                - button "CREST-registered 4" [ref=f25e1442] [cursor=pointer]:
+                  - text: CREST-registered
+                  - generic [ref=f25e1444]: "4"
+                - button "SRA 8241173 3" [ref=f25e1445] [cursor=pointer]:
+                  - text: SRA 8241173
+                  - generic [ref=f25e1447]: "3"
+                - button "FCA 913442 2" [ref=f25e1448] [cursor=pointer]:
+                  - text: FCA 913442
+                  - generic [ref=f25e1450]: "2"
+          - generic [ref=f25e1452]:
+            - generic [ref=f25e1453]: Rooms overlaid on the map
+            - generic [ref=f25e1454]: 5 of your rooms sit inside this graph. A room may hide its conversation, its membership and its deal flow — it may never hide a confirmed delivery, which lands on both public records.
+            - generic [ref=f25e1455]:
+              - link "the-bench" [ref=f25e1456] [cursor=pointer]:
+                - /url: /society/the-bench
+              - link "assurance" [ref=f25e1458] [cursor=pointer]:
+                - /url: /society/assurance
+              - link "ostium-core" [ref=f25e1460] [cursor=pointer]:
+                - /url: /society/ostium-core
+              - link "reorg" [ref=f25e1462] [cursor=pointer]:
+                - /url: /society/reorg
+              - link "first-cheque" [ref=f25e1464] [cursor=pointer]:
+                - /url: /society/first-cheque
+          - generic [ref=f25e1467]:
+            - generic [ref=f25e1468]: Take it with you
+            - generic [ref=f25e1469]: The map, or any part of it, exported as data you own — consistent with the portable credential on your record. 53 events, 36 relationships.
+            - button "Export the subgraph" [ref=f25e1470] [cursor=pointer]

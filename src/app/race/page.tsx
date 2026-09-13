@@ -67,7 +67,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                       transition: "background-color var(--d) var(--ease-out)",
                     }}>
                       <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-0.024em" }}>{b.name}</span>
-                      <span style={{ fontSize: 12, opacity: 0.82 }}>{b.quantity}</span>
+                      <span style={{ fontSize: 12, color: "var(--room-ink-2)" }}>{b.quantity}</span>
                     </div>
                   </Link>
                 ))}

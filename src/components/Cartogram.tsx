@@ -36,7 +36,7 @@ export function Cartogram({
 
   return (
     <div style={{ display: "grid", gap: 12 }}>
-      <figure style={{ margin: 0, display: "grid", gap: 10 }} data-figure="unclaimed bricks per jurisdiction, one equal tile per jurisdiction">
+      <figure style={{ margin: 0, display: "grid", gap: 10 }} data-draws="unclaimed bricks per jurisdiction, one equal tile per jurisdiction">
         <div style={{ display: "grid", gridTemplateColumns: `repeat(${COLS}, 1fr)`, gridTemplateRows: `repeat(${ROWS}, 1fr)`, gap: 3, aspectRatio: `${COLS} / ${ROWS}`, maxWidth: 620 }}>
           {Object.entries(GRID).map(([iso, [c, r]]) => {
             const row = byIso[iso];

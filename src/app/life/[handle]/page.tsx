@@ -38,10 +38,10 @@ export default async function LifePage({ params }: { params: Promise<{ handle: s
                 <IdentitySquare handle={handle} size={54} title />
                 <div style={{ display: "grid", gap: 3 }}>
                   <h1 className="display" style={{ fontSize: "clamp(26px, 3.6vw, 44px)" }}>{m.name}</h1>
-                  <span className="fig" style={{ fontSize: 13, opacity: 0.7 }}>@{handle}</span>
+                  <span className="fig" style={{ fontSize: 13, color: "var(--room-ink-2)" }}>@{handle}</span>
                 </div>
               </div>
-              <p style={{ fontSize: 15.5, opacity: 0.85, lineHeight: 1.5 }}>
+              <p style={{ fontSize: 15.5, color: "var(--room-ink-2)", lineHeight: 1.5 }}>
                 One member, two cards. The business card is assembled from the record and nobody can edit it. This one
                 you write yourself — so every line on it carries a mark saying nobody checked it, and nothing here
                 ever touches your standing.
@@ -56,7 +56,7 @@ export default async function LifePage({ params }: { params: Promise<{ handle: s
                 <span style={{ width: 9, height: 9, borderRadius: 99, background: hue.solid }} />
                 Declared · nobody checked this
               </span>
-              <span style={{ fontSize: 12.5, opacity: 0.8, maxWidth: "28ch", textAlign: "right", lineHeight: 1.4 }}>
+              <span style={{ fontSize: 12.5, color: "var(--room-ink-2)", maxWidth: "28ch", textAlign: "right", lineHeight: 1.4 }}>
                 A declared value never contributes to standing. That is what keeps the other card worth reading.
               </span>
             </div>
@@ -107,7 +107,7 @@ export default async function LifePage({ params }: { params: Promise<{ handle: s
                   <DomainMark id="IT" size={28} />
                   <span style={{ fontSize: 14.5, fontWeight: 650, lineHeight: 1.3 }}>{b.title}</span>
                   <Money gbp={totalGbp(b.consideration)} size={20} />
-                  <span style={{ fontSize: 12, opacity: 0.8, lineHeight: 1.4 }}>
+                  <span style={{ fontSize: 12, color: "var(--room-ink-2)", lineHeight: 1.4 }}>
                     The subject consented in a row written before the introduction existed.
                   </span>
                 </div>
