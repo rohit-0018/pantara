@@ -1,0 +1,243 @@
+"use client";
+import * as React from "react";
+import Link from "next/link";
+import { motion, AnimatePresence, useReducedMotion } from "motion/react";
+import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, StateMark, DomainMark, Money } from "./prim";
+import { IdentitySquare } from "./IdentitySquare";
+import { SpringNum } from "./draw";
+import { Mark } from "./Shell";
+import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
+
+export interface ThreadLite {
+  agoLabel?: string;
+  id: string; kind: "direct" | "venture" | "society" | "contract";
+  title: string; members: string[]; unread: boolean; lastAt: number; preview: string;
+  society?: string; venture?: string;
+  messages: { id: string; author: string; body: string; at: number; brick?: string; analyst?: boolean; tombstone?: { by: string; at: number } }[];
+}
+export interface RequestLite {
+  id: string; kind: string; from: string; subject: string; body: string; brick?: string; society?: string;
+}
+
+const KIND_LABEL: Record<string, string> = {
+  invitation: "Invitation", "hand-on": "Somebody wants to hand you a job",
+  "society-application": "Application to a room you run", call: "Call request",
+  verification: "Asked to confirm a delivery", dispute: "A disagreement", offer: "Offer to fill your job",
+};
+const KIND_HUE: Record<string, { solid: string; room: string; deep: string }> = {
+  invitation: SURFACE_HUE.societies, "hand-on": SURFACE_HUE.work,
+  "society-application": SURFACE_HUE.societies, call: SURFACE_HUE.workroom,
+  verification: STATE_HUE.verified, dispute: STATE_HUE.disputed, offer: SURFACE_HUE.market,
+};
+
+export function InboxView({
+  threads, requests, me,
+}: { threads: ThreadLite[]; requests: RequestLite[]; me: string }) {
+  const [lens, setLens] = React.useState<"direct" | "societies">("direct");
+  const [openId, setOpenId] = React.useState<string>(threads[0]?.id ?? "");
+  const [decided, setDecided] = React.useState<Record<string, string>>({});
+  const reduced = useReducedMotion();
+
+  const list = threads.filter((t) => (lens === "societies" ? t.kind === "society" : t.kind !== "society"));
+  const open = threads.find((t) => t.id === openId) ?? list[0];
+  const unreadDirect = threads.filter((t) => t.kind !== "society" && t.unread).length;
+  const unreadSoc = threads.filter((t) => t.kind === "society" && t.unread).length;
+  const pending = requests.filter((r) => !decided[r.id]);
+
+  return (
+    <div style={{ display: "grid", gap: 20 }}>
+      {pending.length > 0 && (
+        <section style={{ display: "grid", gap: 12 }}>
+          <H level={3} sub="Invitations, hand-ons, applications, call requests, verification asks and disputes all arrive here as one kind of answerable card.">
+            Waiting for an answer
+          </H>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(304px, 1fr))", gap: 12 }}>
+            <AnimatePresence mode="popLayout">
+              {pending.map((r) => {
+                const h = KIND_HUE[r.kind] ?? SURFACE_HUE.inbox;
+                return (
+                  <motion.div key={r.id} layout
+                    initial={{ opacity: 0, y: reduced ? 0 : 10 }} animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: reduced ? 1 : 0.96 }}
+                    transition={{ duration: reduced ? 0.15 : 0.32, ease: [0.16, 1, 0.3, 1] }}
+                  >
+                    <div style={{ background: h.room, color: h.deep, borderRadius: "var(--r-card)", padding: 18, display: "grid", gap: 11, height: "100%", alignContent: "start" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
+                        <span style={{ fontSize: 12, fontWeight: 700 }}>{KIND_LABEL[r.kind] ?? r.kind}</span>
+                        {r.brick && <span className="fig" style={{ fontSize: 11, opacity: 0.7 }}>{r.brick}</span>}
+                      </div>
+                      <MemberName handle={r.from} size={13.5} squareSize={22} />
+                      <span style={{ fontSize: 13, lineHeight: 1.45, opacity: 0.86 }}>{r.body}</span>
+                      <div style={{ display: "flex", gap: 8, marginTop: 2 }}>
+                        <Btn size="sm" tone="brand" onClick={() => setDecided((d) => ({ ...d, [r.id]: "accepted" }))}>Accept</Btn>
+                        <Btn size="sm" onClick={() => setDecided((d) => ({ ...d, [r.id]: "declined" }))}>Decline</Btn>
+                        {r.brick && <Btn size="sm" href={`/brick/${r.brick}`}>Look first</Btn>}
+                      </div>
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </AnimatePresence>
+          </div>
+        </section>
+      )}
+
+      <div style={{ display: "grid", gridTemplateColumns: "330px minmax(0,1fr)", gap: 18, alignItems: "start" }} className="inbox-grid">
+        <div style={{ display: "grid", gap: 12 }}>
+          <div style={{ display: "flex", gap: 8 }}>
+            <Chip active={lens === "direct"} onClick={() => setLens("direct")} count={unreadDirect || undefined}>People</Chip>
+            <Chip active={lens === "societies"} onClick={() => setLens("societies")} count={unreadSoc || undefined}>Rooms</Chip>
+          </div>
+          <div style={{ display: "grid", gap: 8, maxHeight: "68dvh", overflowY: "auto" }} className="noscroll">
+            {list.map((t) => {
+              const on = open?.id === t.id;
+              const other = t.members.find((m) => m !== me) ?? t.members[0];
+              return (
+                <button key={t.id} onClick={() => setOpenId(t.id)} style={{ textAlign: "left" }}>
+                  <div style={{
+                    padding: 14, borderRadius: "var(--r-sm)", display: "grid", gap: 7,
+                    background: on ? "var(--color-ink)" : "var(--color-surface)",
+                    color: on ? "var(--color-paper)" : undefined,
+                    transition: "background-color var(--d-fast) var(--ease-out)",
+                  }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
+                      <span style={{ display: "inline-flex", gap: 8, alignItems: "center", minWidth: 0 }}>
+                        {t.kind === "direct"
+                          ? <IdentitySquare handle={other} size={22} />
+                          : <span style={{ width: 22, height: 22, borderRadius: 7, background: t.kind === "society" ? SURFACE_HUE.societies.solid : SURFACE_HUE.market.solid, color: "#fff", display: "grid", placeItems: "center", fontSize: 10, fontWeight: 700 }}>
+                              {t.kind === "society" ? "R" : "V"}
+                            </span>}
+                        <span style={{ fontSize: 13.5, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.title}</span>
+                      </span>
+                      {t.unread && <span style={{ width: 8, height: 8, borderRadius: 99, background: "var(--color-brand)", flex: "0 0 auto" }} />}
+                    </div>
+                    <span style={{ fontSize: 12.5, opacity: on ? 0.72 : 0.6, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.preview}</span>
+                    <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
+                      <span style={{ fontSize: 11, opacity: 0.55 }}>
+                        {t.kind === "venture" ? `${t.members.length} people, computed from who holds the work` : t.kind === "society" ? "Room" : "Direct"}
+                      </span>
+                      <span style={{ fontSize: 11, opacity: 0.55 }}>{t.agoLabel}</span>
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {open ? (
+          <Panel pad={false}>
+            <div style={{ padding: "18px 22px", display: "flex", justifyContent: "space-between", gap: 14, flexWrap: "wrap", alignItems: "center" }}>
+              <div style={{ display: "grid", gap: 4, minWidth: 0 }}>
+                <span style={{ fontSize: 18, fontWeight: 700, letterSpacing: "-0.024em" }}>{open.title}</span>
+                <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                  {open.members.slice(0, 6).map((m) => <IdentitySquare key={m} handle={m} size={18} />)}
+                  <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>
+                    {open.kind === "venture"
+                      ? "Nobody set this room up. Its members are whoever holds the jobs cut from this venture."
+                      : open.kind === "society" ? "A room's conversation" : `${open.members.length} people`}
+                  </span>
+                </div>
+              </div>
+              <div style={{ display: "flex", gap: 8 }}>
+                <Btn size="sm">Book a call</Btn>
+                <Btn size="sm" tone="brand">Cut a job from this</Btn>
+              </div>
+            </div>
+
+            <div style={{ display: "grid", gap: 14, padding: "8px 22px 20px", maxHeight: "56dvh", overflowY: "auto" }}>
+              {open.messages.map((msg, i) => {
+                const mineMsg = msg.author === me;
+                if (msg.tombstone) {
+                  return (
+                    <div key={msg.id} style={{ padding: "12px 16px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)", display: "grid", gap: 4 }}>
+                      <Label>Removed</Label>
+                      <span style={{ fontSize: 13, color: "var(--color-ink-2)" }}>
+                        A message was removed by {msg.tombstone.by}. The tombstone stays, because silent deletion inside a
+                        two-party room cannot be told apart from tampering.
+                      </span>
+                    </div>
+                  );
+                }
+                return (
+                  <motion.div key={msg.id}
+                    initial={{ opacity: 0, y: reduced ? 0 : 8 }} animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: reduced ? 0.14 : 0.34, delay: Math.min(i * 0.03, 0.25), ease: [0.16, 1, 0.3, 1] }}
+                    style={{ display: "flex", justifyContent: mineMsg ? "flex-end" : "flex-start" }}
+                  >
+                    <div style={{ maxWidth: "78%", display: "grid", gap: 6, justifyItems: mineMsg ? "end" : "start" }}>
+                      {!mineMsg && <MemberName handle={msg.author} size={12.5} squareSize={20} />}
+                      <div style={{
+                        padding: "13px 17px", fontSize: 14.5, lineHeight: 1.5,
+                        borderRadius: mineMsg ? "20px 20px 6px 20px" : "20px 20px 20px 6px",
+                        background: msg.analyst ? SURFACE_HUE.analyst.room : mineMsg ? "var(--color-ink)" : "var(--color-sunk)",
+                        color: msg.analyst ? SURFACE_HUE.analyst.deep : mineMsg ? "var(--color-paper)" : undefined,
+                      }}>
+                        {msg.body}
+                      </div>
+                      {msg.brick && (
+                        <Link href={`/brick/${msg.brick}`}>
+                          <span style={{ display: "inline-flex", gap: 8, alignItems: "center", padding: "8px 13px", borderRadius: 99, background: SURFACE_HUE.market.room, color: SURFACE_HUE.market.deep, fontSize: 12.5, fontWeight: 600 }}>
+                            Job cut from this message · <span className="fig">{msg.brick}</span>
+                          </span>
+                        </Link>
+                      )}
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </div>
+
+            <CutBrick />
+          </Panel>
+        ) : <Panel><Empty title="No conversation selected" /></Panel>}
+      </div>
+      <style>{`@media (max-width: 940px) { .inbox-grid { grid-template-columns: minmax(0,1fr) !important; } }`}</style>
+    </div>
+  );
+}
+
+/* A brick cut from a thread: two fields mint it, and the message that produced
+   it and the link back are written in the same transaction. */
+function CutBrick() {
+  const [openForm, setOpenForm] = React.useState(false);
+  const [what, setWhat] = React.useState("");
+  const [price, setPrice] = React.useState("");
+  const [minted, setMinted] = React.useState(false);
+  const reduced = useReducedMotion();
+  return (
+    <div style={{ borderTop: "1px solid var(--color-line-2)", padding: "16px 22px", display: "grid", gap: 12 }}>
+      {minted ? (
+        <motion.div initial={{ opacity: 0, scale: reduced ? 1 : 0.97 }} animate={{ opacity: 1, scale: 1 }}
+          style={{ display: "grid", gap: 7, padding: 16, borderRadius: "var(--r-sm)", background: STATE_HUE.verified.room }}>
+          <span style={{ display: "inline-flex", gap: 8, alignItems: "center", fontSize: 13.5, fontWeight: 700, color: STATE_HUE.verified.deep }}>
+            <Seal size={17} /> Written in one transaction
+          </span>
+          <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+            The job, the message carrying it, and the link back to this conversation were all written together.
+            Anybody outside this room is refused.
+          </span>
+        </motion.div>
+      ) : openForm ? (
+        <form onSubmit={(e) => { e.preventDefault(); setMinted(true); }} style={{ display: "grid", gap: 10 }}>
+          <Label>Cut a job out of this conversation</Label>
+          <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 140px auto", gap: 10 }} className="cut-form">
+            <input value={what} onChange={(e) => setWhat(e.target.value)} placeholder="What is the work?"
+              style={{ height: 44, padding: "0 16px", borderRadius: 99, background: "var(--color-sunk)", fontSize: 14 }} />
+            <input value={price} onChange={(e) => setPrice(e.target.value.replace(/[^0-9]/g, ""))} placeholder="£"
+              className="fig" style={{ height: 44, padding: "0 16px", borderRadius: 99, background: "var(--color-sunk)", fontSize: 14 }} />
+            <Btn type="submit" tone="brand" disabled={!what.trim() || !price}>Mint it</Btn>
+          </div>
+          <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>Two fields. Criteria, deadline and counterparty come from what you already agreed above.</span>
+        </form>
+      ) : (
+        <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+          <input placeholder="Write a message" style={{ flex: 1, height: 44, padding: "0 18px", borderRadius: 99, background: "var(--color-sunk)", fontSize: 14.5 }} />
+          <Btn onClick={() => setOpenForm(true)}>Cut a job</Btn>
+          <Btn tone="brand">Send</Btn>
+        </div>
+      )}
+      <style>{`@media (max-width: 620px) { .cut-form { grid-template-columns: minmax(0,1fr) !important; } }`}</style>
+    </div>
+  );
+}
