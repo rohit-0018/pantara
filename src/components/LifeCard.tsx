@@ -1,0 +1,243 @@
+"use client";
+import * as React from "react";
+import Link from "next/link";
+import { motion, AnimatePresence, useReducedMotion } from "motion/react";
+import { Label, H, Panel, Chip, Btn, Refusal, Seal, MemberName } from "./prim";
+import { IdentitySquare } from "./IdentitySquare";
+import { SpringNum } from "./draw";
+import { SURFACE_HUE } from "@/lib/palette";
+
+/* The personal card. Every field carries the declared mark, and every field
+   carries its own visibility — private, one room, mutuals, or open. */
+
+const LEVELS = ["private", "society", "mutuals", "open"] as const;
+const LEVEL_LABEL: Record<string, string> = {
+  private: "Only me", society: "One room", mutuals: "People we both know", open: "Anyone",
+};
+
+const BANDS = [
+  { max: 4, label: "Under 5" }, { max: 9, label: "5 to 9" },
+  { max: 19, label: "10 to 19" }, { max: 49, label: "20 to 49" }, { max: Infinity, label: "50 or more" },
+];
+
+export function LifeCard({
+  handle, isMe, personal, consent, workedWith, mutualCount, clearing,
+}: {
+  handle: string; isMe: boolean;
+  personal: {
+    hobbies: string[]; interests: string[]; causes: string[];
+    nationality: string; age: number; industry: string;
+    fieldVisibility: Record<string, string>;
+    bars: { minRungs: number; minStanding: number; capital: string[]; entityKind: string[] | null; domains: string[] };
+  };
+  consent: { introduce: string; price: { kind: string; value: number }; tag: boolean; name: boolean; reference: boolean; contact: string };
+  workedWith: { handle: string; name: string }[];
+  mutualCount: number; clearing: number;
+}) {
+  const hue = SURFACE_HUE.life;
+  const [vis, setVis] = React.useState(personal.fieldVisibility);
+  const [showMutuals, setShowMutuals] = React.useState(false);
+  const reduced = useReducedMotion();
+
+  const FIELDS: { key: string; label: string; value: React.ReactNode }[] = [
+    { key: "hobbies", label: "Hobbies", value: personal.hobbies.join(" · ") },
+    { key: "interests", label: "Interests", value: personal.interests.join(" · ") },
+    { key: "causes", label: "Causes", value: personal.causes.length ? personal.causes.join(" · ") : "None declared" },
+    { key: "nationality", label: "Nationality", value: personal.nationality },
+    { key: "age", label: "Age", value: String(personal.age) },
+    { key: "industry", label: "Industry", value: personal.industry },
+    { key: "workedWith", label: "People worked with", value: `${workedWith.length} — derived from confirmed jobs, not typed` },
+  ];
+
+  const band = BANDS.find((b) => clearing <= b.max)!.label;
+
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.35fr) minmax(0,1fr)", gap: 22, alignItems: "start" }} className="life-grid">
+      <div style={{ display: "grid", gap: 20, minWidth: 0 }}>
+        <section style={{ display: "grid", gap: 14 }}>
+          <H level={2} sub="Each field carries its own visibility. There is no permissive default anywhere on this card.">
+            What this member says about themselves
+          </H>
+          <div style={{ display: "grid", gap: 10 }}>
+            {FIELDS.map((f) => {
+              const derived = f.key === "workedWith";
+              return (
+                <div key={f.key} style={{
+                  display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 16, alignItems: "center",
+                  padding: "15px 18px", borderRadius: "var(--r-sm)", background: "var(--color-surface)",
+                }} className="life-row">
+                  <div style={{ display: "grid", gap: 4, minWidth: 0 }}>
+                    <span style={{ display: "flex", gap: 9, alignItems: "center", flexWrap: "wrap" }}>
+                      <span style={{ fontSize: 12.5, fontWeight: 700, color: "var(--color-ink-3)" }}>{f.label}</span>
+                      {derived
+                        ? <Chip hue={{ solid: "var(--color-verified)", room: "var(--color-verified-room)", deep: "var(--color-verified)" }}>derived from the record</Chip>
+                        : <span style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "2px 9px", borderRadius: 99, background: hue.room, color: hue.deep, fontSize: 11, fontWeight: 650 }}>
+                            <span style={{ width: 6, height: 6, borderRadius: 99, background: hue.solid }} />declared
+                          </span>}
+                    </span>
+                    <span style={{ fontSize: 14.5, lineHeight: 1.45 }}>{f.value}</span>
+                  </div>
+                  {isMe ? (
+                    <select value={vis[f.key] ?? "private"} onChange={(e) => setVis((v) => ({ ...v, [f.key]: e.target.value }))}
+                      aria-label={`Who can see ${f.label}`}
+                      style={{ height: 34, padding: "0 12px", borderRadius: 99, background: "var(--color-sunk)", fontSize: 12.5, fontWeight: 600 }}>
+                      {LEVELS.map((l) => <option key={l} value={l}>{LEVEL_LABEL[l]}</option>)}
+                    </select>
+                  ) : (
+                    <Chip>{LEVEL_LABEL[vis[f.key] ?? "private"]}</Chip>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        <section style={{ display: "grid", gap: 14 }}>
+          <H level={2} sub="Who may reach this member at all, stated in things the record can test rather than in a sentence.">
+            The bar
+          </H>
+          <Panel>
+            <div style={{ display: "grid", gap: 16 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 14 }}>
+                <Bar l="Jobs confirmed" v={personal.bars.minRungs} />
+                <Bar l="Standing" v={personal.bars.minStanding} />
+                <div style={{ display: "grid", gap: 4 }}>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: "var(--color-ink-3)" }}>Entity</span>
+                  <span style={{ fontSize: 14.5, fontWeight: 650 }}>{personal.bars.entityKind ? personal.bars.entityKind.join(" or ") : "Either"}</span>
+                </div>
+              </div>
+              {personal.bars.domains.length > 0 && (
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                  <span style={{ fontSize: 13, color: "var(--color-ink-2)" }}>Fields</span>
+                  {personal.bars.domains.map((d) => <Chip key={d}>{d}</Chip>)}
+                </div>
+              )}
+              <div style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap", padding: 16, borderRadius: "var(--r-sm)", background: hue.room }}>
+                <span style={{ display: "grid", gap: 2 }}>
+                  <span className="display" style={{ fontSize: 26, color: hue.deep }}>{band}</span>
+                  <span style={{ fontSize: 12, color: hue.deep, opacity: 0.8 }}>members clear this bar</span>
+                </span>
+                <span style={{ fontSize: 12.5, color: hue.deep, opacity: 0.85, maxWidth: "40ch", lineHeight: 1.45 }}>
+                  A band, never a figure — and the endpoint is rate limited, because a precise number asked
+                  repeatedly is a way of reading the roster one member at a time.
+                </span>
+              </div>
+            </div>
+          </Panel>
+        </section>
+
+        <section style={{ display: "grid", gap: 14 }}>
+          <H level={2} sub="Each of these defaults to off. Silence is refusal, not permission.">Consent</H>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 12 }}>
+            <Toggle l="May be introduced" on={consent.introduce !== "nobody"} note={consent.introduce === "anyone" ? "by anyone" : consent.introduce === "mutuals" ? "by people we both know" : "by nobody"} />
+            <Toggle l="May be tagged into work" on={consent.tag} />
+            <Toggle l="May be named on a venture" on={consent.name} />
+            <Toggle l="May be listed as a reference" on={consent.reference} />
+          </div>
+          <Panel hue={hue}>
+            <div style={{ display: "grid", gap: 8 }}>
+              <Label tone={hue.deep}>What an introduction costs</Label>
+              <span style={{ fontSize: 17, fontWeight: 700 }}>
+                {consent.price.kind === "share" ? `${consent.price.value}% of the resulting job`
+                  : consent.price.kind === "flat" ? `£${consent.price.value.toLocaleString("en-GB")} flat`
+                  : consent.price.kind === "equity" ? `${consent.price.value}% equity`
+                  : "Nothing"}
+              </span>
+              <span style={{ fontSize: 12.5, lineHeight: 1.45 }}>
+                Set by the person being introduced, not by whoever wants to make the introduction. It attaches to the
+                introduction itself and not to whatever comes of it.
+              </span>
+            </div>
+          </Panel>
+        </section>
+      </div>
+
+      <aside style={{ display: "grid", gap: 16, alignContent: "start" }}>
+        <Panel>
+          <div style={{ display: "grid", gap: 12 }}>
+            <Label>Mutuals — the trust path</Label>
+            <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
+              <SpringNum value={mutualCount} size={34} weight={800} display tone={hue.solid} />
+              <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>people hold confirmed work on both walls</span>
+            </div>
+            <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
+              Read from the graph of confirmed jobs, not from a contacts list — which is why it is worth anything.
+            </span>
+            <Btn size="sm" onClick={() => setShowMutuals((x) => !x)}>{showMutuals ? "Hide the names" : "Show the names"}</Btn>
+            <AnimatePresence initial={false}>
+              {showMutuals && (
+                <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+                  transition={{ duration: reduced ? 0 : 0.28, ease: [0.16, 1, 0.3, 1] }} style={{ overflow: "hidden" }}>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", paddingTop: 6 }}>
+                    {workedWith.slice(0, 10).map((w) => (
+                      <Link key={w.handle} href={`/record/${w.handle}`}>
+                        <span style={{ display: "inline-flex", gap: 7, alignItems: "center", padding: "6px 12px", borderRadius: 99, background: "var(--color-sunk)", fontSize: 12.5 }}>
+                          <IdentitySquare handle={w.handle} size={18} />{w.name.split(" ")[0]}
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </Panel>
+
+        <Panel>
+          <div style={{ display: "grid", gap: 10 }}>
+            <Label>The reason line</Label>
+            <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+              A sentence you attach to a confirmed job or a personal entry. It travels with the fact wherever the
+              fact is shown, so context does not get stripped on the way.
+            </span>
+            <div style={{ padding: "13px 15px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)", fontSize: 13.5, lineHeight: 1.5, fontStyle: "italic" }}>
+              “I took this one because the criteria were the clearest I had read that year.”
+            </div>
+          </div>
+        </Panel>
+
+        <Panel>
+          <div style={{ display: "grid", gap: 10 }}>
+            <Label>Closing this card</Label>
+            <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+              Removes everything declared and touches nothing derived. Your confirmed jobs, your standing and your
+              record are untouched — they were never on this card.
+            </span>
+            {isMe && <Btn size="sm" tone="danger">Close the personal card</Btn>}
+          </div>
+        </Panel>
+      </aside>
+      <style>{`
+        @media (max-width: 1000px) { .life-grid { grid-template-columns: minmax(0,1fr) !important; } }
+        @media (max-width: 520px) { .life-row { grid-template-columns: minmax(0,1fr) !important; } }
+      `}</style>
+    </div>
+  );
+}
+
+function Bar({ l, v }: { l: string; v: number }) {
+  return (
+    <div style={{ display: "grid", gap: 4 }}>
+      <span style={{ fontSize: 12, fontWeight: 700, color: "var(--color-ink-3)" }}>{l}</span>
+      <SpringNum value={v} size={24} weight={800} display />
+    </div>
+  );
+}
+
+function Toggle({ l, on, note }: { l: string; on: boolean; note?: string }) {
+  return (
+    <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", padding: "14px 16px", borderRadius: "var(--r-sm)", background: "var(--color-surface)" }}>
+      <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
+        <span style={{ fontSize: 13.5, fontWeight: 600 }}>{l}</span>
+        {note && <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{note}</span>}
+      </span>
+      <span style={{
+        width: 40, height: 23, borderRadius: 99, padding: 3, flex: "0 0 auto",
+        background: on ? "var(--color-verified)" : "var(--color-sunk)",
+        display: "flex", justifyContent: on ? "flex-end" : "flex-start",
+      }}>
+        <span style={{ width: 17, height: 17, borderRadius: 99, background: "#fff" }} />
+      </span>
+    </div>
+  );
+}

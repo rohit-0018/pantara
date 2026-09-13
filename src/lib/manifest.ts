@@ -19,8 +19,8 @@ export const SURFACE_STATUS: Record<string, { status: Status; note: string }> = 
   workroom:   { status: "built",   note: "Calls attached to their subject, the five relation preconditions named, two clocks on every time, the diary interleaving calls and deadlines, a live room with device controls and the shared job, notes, consent-gated transcripts, the tier boundary." },
   consensus:  { status: "built",   note: "Price matrix on the inverted block, demand temperature with shrinkage, fill velocity and trend, a grid cartogram whose tiles open onto the work, saved views with live thresholds, and the refusal fold." },
   network:    { status: "built",   note: "The map drawn from confirmed work only, consent-bound rendering, neighbourhood selection, replay, routes, capability inventory, reach by degree, concentration, blocked ventures and unblocking routes." },
-  premium:    { status: "absent", note: "" },
-  life:       { status: "absent", note: "" },
+  premium:    { status: "built",   note: "Three tiers as numeric limits, live usage against your caps, the upgrade reason named at the limit, rate distributions from settled rows, downgrade without loss, and where tier may and may not matter." },
+  life:       { status: "built",   note: "Two cards, the declared mark on every typed field, per-field visibility with no permissive default, matching bars answered in bands, consent defaulting to off, introductions as priced work." },
   race:       { status: "built",   note: "Three boards as three shapes — a column, a coverage matrix, a river. Derived bands cut at real gaps, evidence width on every row, the 1/k weighting as a toggle, earned faces including the tier nobody has reached." },
   societies:  { status: "built",   note: "Three doors with the failed clause named, the banded membership probe with its ten-question window, both walls enforced at the read, the append-only trail, escalation, the room lens on the market." },
 };
