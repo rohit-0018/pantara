@@ -62,11 +62,21 @@ export default function MoneyPage() {
             { figure: mfig(p.owed), label: "owed to you" },
             { figure: mfig(p.held), label: "held in escrow" },
           ]}
-          actions={<Btn href="#assets" tone="brand">What it is paid in</Btn>}
+          actions={<Btn href="/money/assets" tone="brand">What it is paid in</Btn>}
           ways={figures.map((f) => ({
-            href: `#${f.k}`, name: f.label, icon: WAY_ICON[f.k],
+            href: `/money/${f.k}`, name: f.label, icon: WAY_ICON[f.k],
             figure: mfig(f.v), label: f.why, accent: f.hue,
           }))}
+          aside={<div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
+            {[["assets", "Paid in what"], ["cascade", "The cascade"], ["pending", "Still to come"]].map(([id, name]) => (
+              <Link key={id} href={`/money/${id}`} className="way" style={{
+                display: "inline-flex", alignItems: "center", height: 34, padding: "0 15px",
+                borderRadius: 10, fontSize: 13, fontWeight: 600,
+                background: `color-mix(in srgb, ${hue.solid} 11%, ${hue.room})`,
+                ["--way-lit" as string]: `color-mix(in srgb, ${hue.solid} 19%, ${hue.room})`,
+              }}>{name}</Link>
+            ))}
+          </div>}
         />
 
 

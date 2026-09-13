@@ -1,0 +1,203 @@
+- generic [ref=f40e2]:
+  - complementary [ref=f40e3]:
+    - generic [ref=f40e4]:
+      - link "Pantara home" [ref=f40e5] [cursor=pointer]:
+        - /url: /
+      - navigation [ref=f40e12]:
+        - link "Home" [ref=f40e13] [cursor=pointer]:
+          - /url: /
+        - link "Market" [ref=f40e19] [cursor=pointer]:
+          - /url: /market
+        - link "11 My Work" [ref=f40e27] [cursor=pointer]:
+          - /url: /work
+          - generic [ref=f40e28]: "11"
+          - generic [ref=f40e33]: My Work
+        - link "21 Inbox" [ref=f40e34] [cursor=pointer]:
+          - /url: /inbox
+          - generic [ref=f40e35]: "21"
+          - generic [ref=f40e39]: Inbox
+        - link "Wire" [ref=f40e40] [cursor=pointer]:
+          - /url: /wire
+        - button "All 17" [ref=f40e46] [cursor=pointer]
+    - link "You" [ref=f40e53] [cursor=pointer]:
+      - /url: /record/ines
+  - generic [ref=f40e59]:
+    - banner [ref=f40e60]:
+      - generic [ref=f40e61]:
+        - generic [ref=f40e62]: Money
+        - generic [ref=f40e65]: Paid in what
+      - link "Ask Pantara anything ⌘K" [ref=f40e66] [cursor=pointer]:
+        - /url: /analyst
+        - text: Ask Pantara anything
+        - generic [ref=f40e71]: ⌘K
+    - main [ref=f40e72]:
+      - generic [ref=f40e74]:
+        - generic [ref=f40e75]:
+          - link "Money" [ref=f40e76] [cursor=pointer]:
+            - /url: /money
+          - generic [aria-hidden] [ref=f40e81]: /
+          - generic [ref=f40e82]: Paid in what
+          - generic [ref=f40e83]:
+            - link "Owed to you 19" [ref=f40e84] [cursor=pointer]:
+              - /url: /money/owed
+              - generic [ref=f40e85]:
+                - text: Owed to you
+                - generic [ref=f40e89]: "19"
+            - link "You owe 11" [ref=f40e90] [cursor=pointer]:
+              - /url: /money/owing
+              - generic [ref=f40e91]:
+                - text: You owe
+                - generic [ref=f40e95]: "11"
+            - link "Held in escrow 16" [ref=f40e96] [cursor=pointer]:
+              - /url: /money/held
+              - generic [ref=f40e97]:
+                - text: Held in escrow
+                - generic [ref=f40e101]: "16"
+            - link "Settled 31" [ref=f40e102] [cursor=pointer]:
+              - /url: /money/settled
+              - generic [ref=f40e103]:
+                - text: Settled
+                - generic [ref=f40e108]: "31"
+            - link "Paid in what 6" [ref=f40e109] [cursor=pointer]:
+              - /url: /money/assets
+              - generic [ref=f40e110]:
+                - text: Paid in what
+                - generic [ref=f40e116]: "6"
+            - link "The cascade 3" [ref=f40e117] [cursor=pointer]:
+              - /url: /money/cascade
+              - generic [ref=f40e118]:
+                - text: The cascade
+                - generic [ref=f40e121]: "3"
+            - link "Still to come 16" [ref=f40e122] [cursor=pointer]:
+              - /url: /money/pending
+              - generic [ref=f40e123]:
+                - text: Still to come
+                - generic [ref=f40e127]: "16"
+        - generic [ref=f40e128]:
+          - generic [ref=f40e129]:
+            - heading "Cash is one of eight things" [level=1] [ref=f40e136]
+            - paragraph [ref=f40e137]: Equity, tokens, convertibles, revenue share, introductions, shelf space and guarantees each settle on their own terms.
+          - generic [ref=f40e138]:
+            - generic [ref=f40e139]: "6"
+            - generic [ref=f40e140]: kinds in your position
+        - generic [ref=f40e141]:
+          - heading "Paid in what" [level=2] [ref=f40e144]
+          - generic [ref=f40e146]:
+            - generic [ref=f40e147]:
+              - generic [ref=f40e148]:
+                - generic "Cash · 778471" [ref=f40e149]
+                - generic "Equity · 1482550" [ref=f40e150]
+                - generic "Token · 103920"
+                - generic "Convertible · 121500"
+                - generic "Revenue share · 49775"
+                - generic "Introduction · 14200"
+              - generic [ref=f40e151]:
+                - generic [ref=f40e152]:
+                  - generic [ref=f40e154]: Cash
+                  - generic [ref=f40e155]: £778k
+                - generic [ref=f40e156]:
+                  - generic [ref=f40e158]: Equity
+                  - generic [ref=f40e159]: £1.5m
+                - generic [ref=f40e160]:
+                  - generic [ref=f40e162]: Token
+                  - generic [ref=f40e163]: £104k
+                - generic [ref=f40e164]:
+                  - generic [ref=f40e166]: Convertible
+                  - generic [ref=f40e167]: £122k
+                - generic [ref=f40e168]:
+                  - generic [ref=f40e170]: Revenue share
+                  - generic [ref=f40e171]: £50k
+                - generic [ref=f40e172]:
+                  - generic [ref=f40e174]: Introduction
+                  - generic [ref=f40e175]: £14k
+            - generic [ref=f40e176]:
+              - generic [ref=f40e177]:
+                - generic [ref=f40e178]: Cash
+                - generic [ref=f40e180]:
+                  - generic [ref=f40e181]:
+                    - generic [ref=f40e182]: owed
+                    - generic [ref=f40e183]: £250k
+                  - generic [ref=f40e184]:
+                    - generic [ref=f40e185]: owing
+                    - generic [ref=f40e186]: £170k
+                  - generic [ref=f40e187]:
+                    - generic [ref=f40e188]: held
+                    - generic [ref=f40e189]: £406k
+                  - generic [ref=f40e190]:
+                    - generic [ref=f40e191]: settled
+                    - generic [ref=f40e192]: −£122k
+              - generic [ref=f40e193]:
+                - generic [ref=f40e194]: Equity
+                - generic [ref=f40e196]:
+                  - generic [ref=f40e197]:
+                    - generic [ref=f40e198]: owed
+                    - generic [ref=f40e199]: £568k
+                  - generic [ref=f40e200]:
+                    - generic [ref=f40e201]: owing
+                    - generic [ref=f40e202]: £1.12m
+                  - generic [ref=f40e203]:
+                    - generic [ref=f40e204]: held
+                    - generic [ref=f40e205]: £848k
+                  - generic [ref=f40e206]:
+                    - generic [ref=f40e207]: settled
+                    - generic [ref=f40e208]: £66.3k
+              - generic [ref=f40e209]:
+                - generic [ref=f40e210]: Token
+                - generic [ref=f40e212]:
+                  - generic [ref=f40e213]:
+                    - generic [ref=f40e214]: owed
+                    - generic [ref=f40e215]: £19.9k
+                  - generic [ref=f40e216]:
+                    - generic [ref=f40e217]: owing
+                    - generic [ref=f40e218]: £16.0k
+                  - generic [ref=f40e219]:
+                    - generic [ref=f40e220]: held
+                    - generic [ref=f40e221]: £72.2k
+                  - generic [ref=f40e222]:
+                    - generic [ref=f40e223]: settled
+                    - generic [ref=f40e224]: £11.8k
+              - generic [ref=f40e225]:
+                - generic [ref=f40e226]: Convertible
+                - generic [ref=f40e228]:
+                  - generic [ref=f40e229]:
+                    - generic [ref=f40e230]: owed
+                    - generic [ref=f40e231]: £37.2k
+                  - generic [ref=f40e232]:
+                    - generic [ref=f40e233]: owing
+                    - generic [ref=f40e234]: £0
+                  - generic [ref=f40e235]:
+                    - generic [ref=f40e236]: held
+                    - generic [ref=f40e237]: £84.3k
+                  - generic [ref=f40e238]:
+                    - generic [ref=f40e239]: settled
+                    - generic [ref=f40e240]: £0
+              - generic [ref=f40e241]:
+                - generic [ref=f40e242]: Revenue share
+                - generic [ref=f40e244]:
+                  - generic [ref=f40e245]:
+                    - generic [ref=f40e246]: owed
+                    - generic [ref=f40e247]: £17.5k
+                  - generic [ref=f40e248]:
+                    - generic [ref=f40e249]: owing
+                    - generic [ref=f40e250]: £10.1k
+                  - generic [ref=f40e251]:
+                    - generic [ref=f40e252]: held
+                    - generic [ref=f40e253]: £24.4k
+                  - generic [ref=f40e254]:
+                    - generic [ref=f40e255]: settled
+                    - generic [ref=f40e256]: −£7.9k
+              - generic [ref=f40e257]:
+                - generic [ref=f40e258]: Introduction
+                - generic [ref=f40e260]:
+                  - generic [ref=f40e261]:
+                    - generic [ref=f40e262]: owed
+                    - generic [ref=f40e263]: £2.5k
+                  - generic [ref=f40e264]:
+                    - generic [ref=f40e265]: owing
+                    - generic [ref=f40e266]: £2.2k
+                  - generic [ref=f40e267]:
+                    - generic [ref=f40e268]: held
+                    - generic [ref=f40e269]: £0
+                  - generic [ref=f40e270]:
+                    - generic [ref=f40e271]: settled
+                    - generic [ref=f40e272]: £11.7k

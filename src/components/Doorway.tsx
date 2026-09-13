@@ -38,7 +38,12 @@ export function Doorway({
   const ground = tone === "dark" ? "var(--color-brand-deep)" : hue.room;
   return (
     <Room tone={tone} hue={hue} lit={lit} style={{ borderRadius: "var(--r-room)" }}>
-      <div style={{ display: "grid", gap: "clamp(22px, 3vw, 34px)", justifyItems: "center", textAlign: "center" }}>
+      {/* The doorway owns the first screen. Everything else on the surface is
+          below it, which is the whole point of ④. */}
+      <div style={{
+        display: "grid", gap: "clamp(22px, 3vw, 34px)", justifyItems: "center", textAlign: "center",
+        minHeight: "calc(100dvh - var(--topbar) - 120px)", alignContent: "center",
+      }}>
         <div className="arrive" style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
           <span style={{
             width: 26, height: 26, borderRadius: 8, background: hue.solid, color: "#fff",
