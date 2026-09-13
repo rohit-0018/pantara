@@ -24,3 +24,30 @@ export const SURFACE_STATUS: Record<string, { status: Status; note: string }> = 
   race:       { status: "built",   note: "Three boards as three shapes — a column, a coverage matrix, a river. Derived bands cut at real gaps, evidence width on every row, the 1/k weighting as a toggle, earned faces including the tier nobody has reached." },
   societies:  { status: "built",   note: "Three doors with the failed clause named, the banded membership probe with its ten-question window, both walls enforced at the read, the append-only trail, escalation, the room lens on the market." },
 };
+
+/* Generated from MANIFEST.tsv by /tmp/gen_manifest.py. The index and the
+   manifest read the same numbers, so they cannot disagree. */
+export const OBJECTIVES: Record<string, { built: number; partial: number; absent: number }> = {
+  market: { built: 21, partial: 5, absent: 0 },
+  analyst: { built: 11, partial: 2, absent: 1 },
+  clerk: { built: 16, partial: 1, absent: 0 },
+  trust: { built: 10, partial: 1, absent: 0 },
+  onboarding: { built: 10, partial: 0, absent: 0 },
+  wire: { built: 17, partial: 1, absent: 0 },
+  work: { built: 5, partial: 0, absent: 1 },
+  record: { built: 7, partial: 0, absent: 0 },
+  money: { built: 7, partial: 0, absent: 0 },
+  inbox: { built: 7, partial: 0, absent: 1 },
+  workroom: { built: 15, partial: 1, absent: 0 },
+  consensus: { built: 7, partial: 0, absent: 1 },
+  network: { built: 19, partial: 3, absent: 0 },
+  premium: { built: 16, partial: 0, absent: 0 },
+  life: { built: 14, partial: 0, absent: 0 },
+  race: { built: 10, partial: 0, absent: 0 },
+  societies: { built: 14, partial: 0, absent: 0 },
+};
+
+export const TOTALS = Object.values(OBJECTIVES).reduce(
+  (t, o) => ({ built: t.built + o.built, partial: t.partial + o.partial, absent: t.absent + o.absent }),
+  { built: 0, partial: 0, absent: 0 },
+);

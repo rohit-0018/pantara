@@ -6,7 +6,7 @@ import { Label, Btn, Chip, H, MemberName, Seal, StateMark, DomainMark, Panel } f
 import { Icon, type IconName } from "@/components/icons";
 import { IdentitySquare } from "@/components/IdentitySquare";
 import { SURFACES, JOBS, TOTAL_OBJECTIVES } from "@/lib/surfaces";
-import { SURFACE_STATUS } from "@/lib/manifest";
+import { SURFACE_STATUS, OBJECTIVES, TOTALS } from "@/lib/manifest";
 import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE, STATE_MEANS } from "@/lib/palette";
 import { BRICKS, ME, MEMBER_BY_HANDLE, VENTURES, SOCIETIES, ACTIVE } from "@/lib/seed";
 import { NOW, DAY, DOMAIN_BY_ID, DOMAINS } from "@/lib/taxonomy";
@@ -224,12 +224,12 @@ export default function Home() {
 
         {/* ── Every place ───────────────────────────────────────────────── */}
         <section style={{ display: "grid", gap: 22 }}>
-          <H level={2} sub={`Seventeen places, ${TOTAL_OBJECTIVES} numbered objectives behind them. This page stays honest about which ones are finished.`}
+          <H level={2} sub={`Seventeen places and ${TOTAL_OBJECTIVES} numbered objectives behind them. Every objective has a line in MANIFEST.tsv, and this page reads the same tallies — so the two cannot disagree.`}
             right={
-              <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                <Chip hue={STATE_HUE.verified} count={built}>Built</Chip>
-                <Chip hue={STATE_HUE.delivered} count={partial}>Partial</Chip>
-                <Chip count={SURFACES.length - built - partial}>Not yet</Chip>
+              <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                <Chip hue={STATE_HUE.verified} count={TOTALS.built}>Built</Chip>
+                <Chip hue={STATE_HUE.delivered} count={TOTALS.partial}>Partial</Chip>
+                <Chip count={TOTALS.absent}>Stated absent</Chip>
               </div>
             }>
             Every place in Pantara
@@ -270,7 +270,21 @@ export default function Home() {
                         </div>
                         <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.022em" }}>{x.name}</span>
                         <span style={{ fontSize: 12.5, lineHeight: 1.42, opacity: 0.8 }}>{x.plain}</span>
-                        <span className="fig" style={{ marginTop: "auto", fontSize: 11, opacity: 0.6 }}>{x.objectives} objectives</span>
+                        <span style={{ marginTop: "auto", display: "flex", gap: 4, alignItems: "center" }}>
+                          {(() => {
+                            const o = OBJECTIVES[x.slug];
+                            return (
+                              <>
+                                <span style={{ display: "flex", height: 5, width: 74, borderRadius: 99, overflow: "hidden", gap: 1.5 }}>
+                                  <span style={{ flex: o.built, background: "var(--color-verified)" }} />
+                                  {o.partial > 0 && <span style={{ flex: o.partial, background: "var(--color-delivered)" }} />}
+                                  {o.absent > 0 && <span style={{ flex: o.absent, background: "var(--color-ink-4)" }} />}
+                                </span>
+                                <span className="fig" style={{ fontSize: 10.5, opacity: 0.62 }}>{o.built}/{x.objectives}</span>
+                              </>
+                            );
+                          })()}
+                        </span>
                       </div>
                     );
                     return (

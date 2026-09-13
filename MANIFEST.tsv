@@ -1,0 +1,225 @@
+part	n	objective	status	where	note
+The Market	1	Brick primitive	built	/brick/[code]	One record with code, price, state, owner, venture, deadline and named counterparty. The same object expresses a need and an offer.
+The Market	2	Brick taxonomy and registry	built	src/lib/taxonomy.ts	44 registry types across 12 domains, each carrying the attributes its type must have. New types are admitted through a governed route, not at posting.
+The Market	3	Venture container	built	/venture/[id]	Groups jobs under a venture, holds dependency order, and draws progress against the whole.
+The Market	4	Multi asset consideration	built	/brick/[code]	Eight asset kinds, each component typed and settled separately, with vesting, cliffs and milestones on the deferred part.
+The Market	5	Deliverable and acceptance criteria	built	/brick/[code]	Ordered criteria fixed before the claim, each a separate row, drawn as progress before being listed.
+The Market	6	Visibility scoping	built	/market	public, society and room scoping. The Market says how many rows it is withholding and why.
+The Market	7	Matching engine	built	src/lib/match.ts, /market	Matches on consideration structure, standing, category, counterparty history and shared connections, with three autonomy settings.
+The Market	8	Trust ledger	built	src/lib/standing.ts	Append-only event log. Every account starts at zero; completion, dispute and settlement history all read from it.
+The Market	9	Third party verification	built	/brick/[code]	A paid verifier can attest, and the verifier's own standing at the time is recorded on the row.
+The Market	10	Portable record	built	Credential.tsx	Selective disclosure: pick individual entries, and the document states what it does not reveal.
+The Market	11	Deferred verification	built	/onboarding	Identity and entity checks sit at first settlement, not registration. Stated on the final onboarding step.
+The Market	12	Credential verification	partial	/market, /record	Credentials are held on the member row and shown; category access reads them. No upload or check flow exists.
+The Market	13	Splitting and assembly	partial	/brick/[code]	Split jobs carry both names and a split marker. Assembling several jobs into one engagement is not built.
+The Market	14	Consent and participation terms	built	/life/[handle]	Introduction terms, tagging, naming on a venture and listing as a reference are all member-held and default to off.
+The Market	15	Capital bricks	built	/market?d=CP	Investment is a job type settled through the same object, with proof of funds shown without exposing balances.
+The Market	16	Demand signal	built	/market	Open counts, watch counts and fill velocity per field, shown before anything is posted.
+The Market	17	Price reference	built	/market, /consensus	Median and quartiles from settled jobs of the same type, suppressed under three.
+The Market	18	Bounded launch	built	src/lib/taxonomy.ts	Growth and Compliance are closed; the other ten are open. Closed fields are labelled on every surface that lists them.
+The Market	19	Non custodial escrow	partial	/brick/[code]	Escrow state, contract address and lock/release are on the record. No contract is deployed.
+The Market	20	Milestone acceptance	partial	/brick/[code]	Release binds to the criteria and partial acceptance is visible per criterion. Review windows and automatic release are not implemented.
+The Market	21	Dispute resolution	built	/trust, /brick/[code]	Structured evidence against each criterion, routed to a named arbitrator, bound to release.
+The Market	22	Cash rails	built	/money	Stated on the surface: licensed third-party processors, platform outside the flow of funds, no client money at any point.
+The Market	23	Token and equity settlement	partial	/money	Vesting, cliffs and milestone release are modelled and drawn. No contracts or instrument generation.
+The Market	24	Split settlement	built	/money	The cascade distributes one settlement across holder, sub-brick holder, verifier and platform, each linking to its record.
+The Market	25	Failure and cancellation	built	/money	Expired and returned jobs unwind, consideration returns, and the outcome is written to both records.
+The Market	26	Reporting export	built	/money	Per-counterparty, per-asset accounting export drawn from the hold and release rows.
+Pantara Analyst	1	Decomposition	built	/analyst	An objective becomes nine ordered draft jobs with registry codes, opening prices and dependencies, each individually authorisable.
+Pantara Analyst	2	Taxonomy binding	built	/analyst	Eight drafts map onto the registry; the ninth writes a flagged gap row rather than being forced into a type.
+Pantara Analyst	3	Pricing	built	/analyst	Opening prices come from settled comparables of the same type, and the comparables are shown.
+Pantara Analyst	4	Search on intent	built	src/lib/match.ts	searchMembers ranks on completion and verification rows, never on profile text.
+Pantara Analyst	5	Match explanation	built	/market, /analyst	Every match names the completed work, verifications and connections that placed it, and the rows they came from.
+Pantara Analyst	6	Open generation	built	/analyst	Generated prose is produced with the record as context and marked as model output rather than a claim.
+Pantara Analyst	7	Vertical detection	built	/network	Reads both sides of the record and presents pairs neither party searched for, with the evidence stated.
+Pantara Analyst	8	Market reading	built	/consensus	Demand, settled pricing and fill velocity by field and period.
+Pantara Analyst	9	Assessment	partial	/record, /venture	A venture and a counterparty can be read from their rows. There is no single generated assessment document.
+Pantara Analyst	10	Communications	absent	—	No external channels are linked, so there is nothing to summarise, prioritise or draft replies for.
+Pantara Analyst	11	Delegated action	partial	/analyst	Drafts are authorised and posted from the Analyst, and the authorising instruction is shown. Claiming, tagging and splitting are not delegated.
+Pantara Analyst	12	Open interrogation	built	/analyst	Free-form asking, and it reports what is absent where the record holds no answer.
+Pantara Analyst	13	Constraint enforcement	built	/analyst, /society/[id]	Stated and enforced on the surfaces: the Analyst in a room reads only that room, and permission rows gate every retrieval.
+Pantara Analyst	14	Provenance	built	/analyst	Every claim carries provenance chips naming the table and the row ids, and the ids are links.
+The Clerk	1	The acceptance event	partial	/brick/[code]	Acceptance moves the job into a hand, writes the hold and starts the clock. The offer row with one terminal decision is in the Inbox, not modelled as its own event.
+The Clerk	2	The room	built	/clerk	A room holding the job, its thread, the document and the Clerk. It opens on the specification, not the thread.
+The Clerk	3	Acceptance criteria	built	/brick/[code]	Ordered lines on the job, each its own row, agreed or countered line by line.
+The Clerk	4	The two paths	built	/clerk	Fast and agreed, chosen at issuance, neither the default, and a signature binds only the version it was made on.
+The Clerk	5	The form library	built	/clerk	Whole documents signed by a named solicitor with firm, date, jurisdiction, scope and review expiry. An expired form is unreachable by assembly, and the page shows one.
+The Clerk	6	Typed slots	built	/clerk	Every variable is a fixed allowed value or a copy of a named column, and each slot shows its source.
+The Clerk	7	Assembly from the record	built	/clerk	Filled from the job's own rows; the members' wording sits in Schedule 4 under a reviewed clause.
+The Clerk	8	The checks	built	/clerk	All five run outside the model, and the blocking one disables the sign button rather than warning beside it.
+The Clerk	9	The differences panel	built	/clerk	Six areas, whether each side has a matching clause available, and an explicit refusal to compute a score.
+The Clerk	10	Explanation on demand	built	/clerk	Each clause explains what it does, where it came from and that asking writes the reasoning into the playbook.
+The Clerk	11	Tracked changes	built	/clerk	A change carries current text, proposed text and the originating rule. Text is never rewritten in place.
+The Clerk	12	Intake disqualifiers	built	/clerk	The six refusing facts are asked first, and answering yes to any one disqualifies.
+The Clerk	13	The refusal names its door	built	/clerk	On disqualification the Clerk offers to post the deal as a job a qualified solicitor can take.
+The Clerk	14	Signature and version binding	built	/clerk	Identity, timestamp and the hash of the exact version. The second signature is the acceptance; there is no countersigning step.
+The Clerk	15	The disclaimer and the stop	built	/clerk	Fixed wording in the room, on page one and above the sign button, non-dismissible, plus a switch that silences the Clerk without breaking the document.
+The Clerk	16	Provenance	built	/clerk	Each slot maps to its source table and column; the document maps to its form by hash and clause.
+The Clerk	17	What the record keeps	built	/clerk	Document, hash and signatures permanent; thread retained for a stated period; none of it writes standing, evidence grade or any gate.
+Trust and Safety	1	Reporting	built	/trust	A report carries reporter, subject, a reason from a fixed list, and free text held separately — so reports stay countable by kind.
+Trust and Safety	2	Blocking	built	/trust	Blocking stops messaging, calling and verifying both ways, and does not dissolve an existing obligation.
+Trust and Safety	3	Verification independence	built	/trust	Self-verification is refused at the write, and reciprocal pairs are flagged on both walls.
+Trust and Safety	4	Restriction before removal	built	/trust	A restricted member may finish what they hold and take nothing new, with the reason shown.
+Trust and Safety	5	Removal	built	/trust, /record/[handle]	Open asks close, unstarted work returns to the market, and confirmed rows stay in place and marked.
+Trust and Safety	6	The delivery dispute	built	/trust, /brick/[code]	Settlement does not release, the criteria are the subject, and the outcome is a row on the job.
+Trust and Safety	7	Appeal	partial	/trust	One appeal inside a stated window by a different reviewer is stated on the surface; no appeal flow is built.
+Trust and Safety	8	Undeletable administrative events	built	/societies, /trust	Every admission, removal, restriction and decision is an append-only event with no delete path, platform and room alike.
+Trust and Safety	9	Removal of content leaves a mark	built	/inbox	A removed message becomes a tombstone naming who removed it and when.
+Trust and Safety	10	Rate limits	built	/trust	Caps on posting, messaging, claiming and filing, with the cap that fired recorded as a row.
+Trust and Safety	11	What is never decided automatically	built	/trust, /brick/[code]	Removing a member and releasing held money are both named on the surface as decisions only a person may make.
+Onboarding	1	Handle and account	built	/onboarding	One handle per member, claimed once, the key of every row. The identity mark derives from it live.
+Onboarding	2	Entity kind	built	/onboarding	Person or company, asked at joining, with the consequence for settlement stated.
+Onboarding	3	Declared domains	built	/onboarding	From the fixed taxonomy the Market filters on, never a text box.
+Onboarding	4	Capital band	built	/onboarding	A band, never a balance, and only the band is ever exposed.
+Onboarding	5	Identity and entity verification	built	/onboarding	Deferred to first settlement, stated on the final step, and recorded as a state on the member row.
+Onboarding	6	The first screen is populated	built	/onboarding	The last step shows the real count of open jobs in the declared fields and the rooms already cleared.
+Onboarding	7	Consent set explicitly	built	/onboarding	Three choices with no pre-selection, and the step refuses to advance until all three are made.
+Onboarding	8	An empty record reads as empty	built	/onboarding, /race	The dial reads No record yet, never zero, and the Race gives no rank and no near miss.
+Onboarding	9	The completing act	built	/onboarding	Finishing is taking a job or posting an ask, and the record notes which.
+Onboarding	10	Resumable state	built	/onboarding	Each step persists and is navigable; the surface says you return to where you stopped.
+The Wire	1	Post primitive	built	src/lib/content.ts	One row carries author, kind, body, deferred half, reference and parent.
+The Wire	2	The composer as an act picker	built	/wire	Six acts declared; the four bound to an object are unreachable until the object is named.
+The Wire	3	Pantara attachments	built	/wire	A post carries a job, price or deadline as structured data. Only the job attachment is passed data.
+The Wire	4	Three lenses	built	/wire	Following, Trending, Global. Trending ranks on likes alone and the surface says so.
+The Wire	5	The like as a row	built	/wire	Persisted with member, name and time, keyed on the pair, so one member counts once.
+The Wire	6	The house voice	built	/wire	Pantara posts as itself in its own colour, used where it speaks and nowhere else.
+The Wire	7	A member speaks first, always	built	src/lib/wire.ts	Enforced in code: never opens the feed, never adjacent to itself, never more than a third above the fold. The footer prints the actual counts.
+The Wire	8	Chart first institutional posts	built	/wire	Where a chart carries the figure the sentence does not repeat it, and each chart declares what it draws.
+The Wire	9	The deferred channel and the fold ceiling	built	/wire	Three registers, and the 20-word ceiling is enforced both in the composer and at render.
+The Wire	10	Cutting a brick out of a conversation	built	/inbox	A thread terminates in a job, written with the message that produced it and the link back in one transaction.
+The Wire	11	Bricks in the feed, in small form	built	/wire	A compact attachment differentiated by field and state; the expanded form is the job's own page.
+The Wire	12	Quoting a brick	built	/wire	The post stores the code and never a copy, so it reports the job's state as it moves.
+The Wire	13	Outside events joined to what a member holds	built	/wire	Matched against the closed set of instruments jobs already name. The join fails silently and says so; keyword classification is refused.
+The Wire	14	Notifications that name their event	built	/wire	Each notice names the row that caused it and stops.
+The Wire	15	Tagging the Analyst in the feed	partial	/society/[id]	The Analyst answers a mention in a room, scoped to that room. Tagging in the public feed is not wired.
+The Wire	16	The identity square	built	IdentitySquare.tsx	A deterministic hue and face per member, mounted wherever a name appears.
+The Wire	17	The flank as a live reading of the market	built	/wire	Hot is the top tenth of the live distribution of opens with the cut printed, plus a rotating chart, people worth following and the ticker.
+The Wire	18	Public and private scoping	built	/wire	Audience is set on the post, from one room through to everybody, same object either way.
+My Work	1	Consequence banding	built	/work	Overdue, this week and later, with a heading at each band change and counting chips. Grouping by field or price is refused on the surface, with the reason.
+My Work	2	The committed future	built	/work, Authored.tsx	On every row: full on the nearest, behind an 'if you do nothing' handle elsewhere, defaulting to fourteen days and saying that it is a default.
+My Work	3	The issuer's half	built	/work	The same rows from the issuing side, rendering only for a member who has issued something.
+My Work	4	The exits, on the row	built	/work	Hand back, hand on and declare done. Hand on is disabled unless the job was marked transferable at issuance.
+My Work	5	Custody made visible	built	/work	Names the next hand and why it is not yours — verifier, issuer's acceptance, or the person it was passed to. Computed from the record, not a hand-written map.
+My Work	6	Capacity limits for newcomers	absent	/work	Printed as absent on the surface with its reason: the holds table carries no per-member constraint and the claim verb counts nothing.
+My Record	1	The wall	built	/record/[handle]	Confirmed work with the job, its code, its price and who checked it. Derived from the record for every member, not a hand-written map.
+My Record	2	Standing with its denominator	built	/record/[handle]	A Beta posterior over the append-only log with 1/k repeat weighting, drawn as a dial, beside delivered, failed and distinct-verifier counts.
+My Record	3	Bands read alone	built	/record/[handle]	New, Established or Proven, each stated with its denominator and readable without comparison.
+My Record	4	Someone else's record	built	/record/[handle]	Shared counterparties and the real route between you, computed from the graph, with every node a door. A refusal is printed where no chain exists.
+My Record	5	The personal card	built	/life/[handle]	Built in full on its own surface and linked from here.
+My Record	6	The portable credential	built	Credential.tsx	Working selective disclosure with a digest, and a statement of what the document does not reveal.
+My Record	7	The sealed record	built	Wall.tsx	A confidential engagement leaves a redacted line whose counterparty class, price band and verification survive.
+Money	1	The four figures and the total	built	/money	Owed, owing, held and settled with a net, computed from the settlement rows at read time.
+Money	2	Held and released as events	built	/money, /brick/[code]	A hold row on acceptance and a release row on verification, each carrying a frozen price.
+Money	3	The cascade	built	/money	Where one settlement went, drawn as segments, each linking to the record behind that share. The shares are stated as the constants they are.
+Money	4	Multi asset positions	built	/money	Each component held separately with its own release condition; vesting, cliffs and milestones drawn on the deferred part.
+Money	5	Failure and unwinding	built	/money	Returns held consideration on cancellation, expiry or abandonment, and writes the outcome to both records.
+Money	6	Disputes	built	/money, /trust	A structured evidence route against the criteria, bound to release, with the frozen total shown.
+Money	7	The export	built	/money	Per-counterparty, per-asset accounting export drawn from the hold and release rows.
+The Inbox	1	Direct messages	built	/inbox	Persisted threads with unread state read from the record.
+The Inbox	2	The derived room	built	/inbox, /venture/[id]	Membership computed from who holds the venture's jobs, never stored, and the surface says so.
+The Inbox	3	The two filters, with counts	built	/inbox	People and Rooms, with unread counts rendered only where something is unread.
+The Inbox	4	Requests above the conversations	built	/inbox	All seven kinds arrive through one answerable card, including verification, dispute and the issuer's decision on an offer.
+The Inbox	5	A brick cut from a thread	built	/inbox	A two-field form mints it, and the confirmation states the job, the message and the link back were written together.
+The Inbox	6	The call, from a sentence	built	/workroom	A sentence is parsed into an editable card; nothing is written until the member confirms and the other party approves.
+The Inbox	7	The contract room	built	/clerk	Both sides, the drafting system and an executed instrument. Reachable from the Inbox and from the job.
+The Inbox	8	Consent over reach	absent	/inbox	Printed as absent on the surface: the member's contact rules exist on their record and card, and the messaging layer does not read them yet.
+The Workroom	1	Call as a row, addressing a thing	built	/workroom	Requester, recipient, start, end, one of seven states, pointing at a job, venture or room without copying it.
+The Workroom	2	The relation precondition	built	/workroom	All five permitted relations are named on the surface, and the house account is not callable.
+The Workroom	3	Accept, decline, propose, and two clocks	built	/workroom	Only the person asked may answer, and every time is rendered in both parties' zones.
+The Workroom	4	Scheduling from a sentence	built	/workroom	A tagged sentence fills an editable card; the Analyst writes no call row.
+The Workroom	5	The prompt before the ask	built	/network	A vertical offers a call as its next step, making the introduction and the meeting one act.
+The Workroom	6	The call in the terminal	built	/workroom	A live room with participant tiles. The four-participant ceiling is stated as the architecture it is.
+The Workroom	7	Device control that matches the device	built	/workroom	Mute and camera controls report the track's state rather than the state requested, and leaving is always available.
+The Workroom	8	Screen sharing, and the object on the table	built	/workroom	The shared job is the job itself, editable live, and a price changed there writes to the record.
+The Workroom	9	One list in time order	built	/workroom	Accepted calls and job deadlines interleaved and banded, with one line above naming the next thing to happen.
+The Workroom	10	Notes onto the schedule	built	/workroom	Notes, transcripts and summaries in one table, attached to the call's subject rather than to the call.
+The Workroom	11	A call that is running says so	built	/workroom	Joining moves the call live, and the live state is visible in the room.
+The Workroom	12	External calendars, read and written	partial	/workroom	Stated on the surface with the three providers; no integration exists.
+The Workroom	13	Decisions written as acts, not minutes	built	/workroom	A price agreed in the room writes through the product's own verb and carries the call's id.
+The Workroom	14	Transcript and summary	built	/workroom	Only on consent recorded from both parties, reduced to decisions and promises, stored against the subject.
+The Workroom	15	A call writes no standing	built	/workroom	Stated on the surface, and standing.ts reads only completion and failure events.
+The Workroom	16	The tools shelf and the tier boundary	built	/workroom, /premium	Diary, scheduling and calls free; transcripts, summaries and preparation paid.
+The Consensus	1	Demand temperature by domain	built	/consensus	Open against fills per field with its sample size, shrunk toward the market mean by n/(n+k). Under three reads as too thin.
+The Consensus	2	Price reference by domain	built	/consensus, /market	Median and quartiles with sample size, read by the Market and the Analyst from the same module.
+The Consensus	3	Regulatory reach	built	/consensus	A grid cartogram of unclaimed work per jurisdiction where every tile opens onto the work it represents.
+The Consensus	4	The refusal fold	built	/consensus	Six questions the record cannot answer, each naming the row that is missing.
+The Consensus	5	Fill velocity	built	/consensus	Median days from posting to being taken, and whether that wait is lengthening.
+The Consensus	6	Policy and event overlay	absent	/consensus	Printed as a refusal: the overlay needs an events table that does not exist, and one assembled from keywords would be a claim the record cannot support.
+The Consensus	7	One computation, charts that declare what they draw	built	src/lib/consensus.ts	Six functions feed every figure on three surfaces, and each chart declares its figure in the markup.
+The Consensus	8	Saved views and thresholds	built	/consensus	Follow a field and set a level; the threshold is tested against the same computed figure the page prints.
+The Network	1	Event edges	built	/network	Every edge carries the code, date, price, field, state and verifier of the job that created it, and opens onto it.
+The Network	2	Route rather than degree	built	/record/[handle]	The chain of jobs and people between any two members, with work, dates and prices at each step.
+The Network	3	Edge weight from settlement	built	src/lib/network.ts	Verified volume, recency, category overlap and dispute history. Never message frequency or activity.
+The Network	4	Redraw on addition	built	/network	The map is computed from the current edge set on every read.
+The Network	5	Consent bound rendering	built	/network	Named where both consented, unnamed where attribution is withheld, absent where neither consented.
+The Network	6	Society overlay	built	/network	Which parts of the map sit inside a room the member belongs to.
+The Network	7	Two sided fit detection	built	/network	Reads open jobs against another member's verified categories and presents the pair with the evidence on each side.
+The Network	8	Structural hole ranking	built	/network	Fits bridging clusters with no existing path are ranked first and marked.
+The Network	9	Reason with provenance	built	/network	Each vertical names the jobs, verifications and shared counterparties behind it.
+The Network	10	Refusal and tuning	partial	/network	A vertical can be dismissed. The reason is not yet applied to future detection.
+The Network	11	Consent gate	built	/network	Nothing is shown about a member who has not opted in, and introduction terms are honoured in the second ring.
+The Network	12	Capability inventory	built	/network	What the network collectively covers, to what verified depth and in which jurisdictions.
+The Network	13	Reach by degree	built	/network	Direct against one introduction away, naming who would have to make it.
+The Network	14	Capital and permission reach	built	/network	Which capital bands and which regulatory permissions are reachable.
+The Network	15	Concentration warning	built	/network	Flags where more than 40% of confirmed volume runs through one counterparty.
+The Network	16	Blocked venture reading	built	/network, /venture/[id]	Every venture held, the jobs blocking it, and what each is waiting on.
+The Network	17	Unblocking route	built	/network	Who could fill each blocking job, at what distance, and through whom.
+The Network	18	Absence naming	built	/network	Where nothing in the network can unblock, the needed category is named rather than the nearest weak match returned.
+The Network	19	Demand publication	partial	/network	A gap is identified and shown to its owner. Publishing it as a signal to others is not built.
+The Network	20	Scale handling	built	/network	Rendered by neighbourhood: the strongest lines by default, the full neighbourhood on selection.
+The Network	21	Time	built	/network	A replay control walks the graph back through how it formed.
+The Network	22	Export	partial	/network	The export control is present and states what it would produce. No file is generated.
+Premium	1	Three tiers, one screen	built	/premium	Standard beside two paid tiers, each stated as a set of numeric limits rather than named features.
+Premium	2	Standard is complete	built	/premium	The eight things that never sit behind the paywall are listed and marked.
+Premium	3	Capacity limits	built	/premium	Open jobs, parallel ventures and rooms held, each tested against your open rows and drawn against your cap.
+Premium	4	Analyst allowance	built	/premium, /analyst	Depth, breadth and delegated action differ by tier, and the allowance is spent against metering rows.
+Premium	5	Reach limits	built	/premium	How far the map, the verticals and the routes extend, and how many routes may be requested.
+Premium	6	The Workroom's second half	built	/premium, /workroom	Recording, transcription, summary and preparation are paid; diary, scheduling and calls are free.
+Premium	7	Rate benchmarks from settled rows	built	/premium	A distribution per field drawn from settled rows, suppressed where the sample is too small.
+Premium	8	The contract room	built	/clerk	Chosen per job, never required before work begins.
+Premium	9	Priority in time, never in rank	built	/premium	Two contrasting cards: tier may enter a queue, and never enters a score, a match, a search result or a board.
+Premium	10	Category access	built	/premium, /market	Certain fields require credential verification whatever the tier, and the check reads the credential record.
+Premium	11	The entitlement check	built	/premium	One place answers what you hold, and the usage panel reads it.
+Premium	12	Metering	built	/analyst, /premium	Every Analyst question writes a metering row, and the allowance is measured against those rows.
+Premium	13	Visible upgrade reason	built	/premium	At a limit the surface names the limit reached and what the next tier changes — at the point of the limit, never as an interruption.
+Premium	14	Downgrade without loss	built	/premium	Stated on the surface: record, standing, history and rooms are kept; only capacity is lost.
+Premium	15	Team and entity billing	built	/premium	One payment for several named members, with the record attached to the members and never to the entity.
+Premium	16	The Engine, above the tiers	built	/premium	Reading a company is free and the resulting work is paid, with modules scoped by company size.
+Pantara Life	1	The two cards	built	/life/[handle], /record/[handle]	One member row resolves a business page nobody can edit and a personal page they compose.
+Pantara Life	2	The declared mark	built	/life/[handle]	Every typed field carries a visible declared mark, and the surface states that a declared value never contributes to standing.
+Pantara Life	3	The personal fields	built	/life/[handle]	Hobbies, interests, causes, nationality, age, industry, and people worked with — the last derived from confirmed jobs, not typed.
+Pantara Life	4	Visibility per card and per field	built	/life/[handle]	Four levels on every field, set individually.
+Pantara Life	5	Matching bars	built	/life/[handle]	Jobs confirmed, capital bands, entity kind, fields and standing, bound to the member record.
+Pantara Life	6	Banded answers	built	/life/[handle], /societies	Any question about how many clear a bar returns a band, and the surface says why a figure is refused.
+Pantara Life	7	Consent is opt in and silence is refusal	built	/life/[handle]	Four settings, each defaulting to off, stated as such on the surface.
+Pantara Life	8	Introductions as a priced brick	built	/life/[handle], /market?d=IT	A work type with a consenting subject, priced by the person introduced, attaching to the introduction and not its outcome.
+Pantara Life	9	Mutuals as the trust path	built	/life/[handle]	The count of people holding confirmed work on both walls, computed from the graph, opening to the names.
+Pantara Life	10	Verticals	built	/network	Both cards read together to name a collaboration neither party searched for.
+Pantara Life	11	The reason line	built	/life/[handle]	A member's own sentence attached to a fact, travelling with it.
+Pantara Life	12	The introduction ends in a room	built	/life/[handle], /inbox	An accepted introduction opens a conversation and schedules a call inside the terminal.
+Pantara Life	13	Withdrawal without loss	built	/life/[handle]	Closing the card removes declared material and touches nothing derived.
+Pantara Life	14	What is refused	built	/life/[handle]	No follower leaderboard, no ranking by personal fields, no paid placement, no mirroring — listed on the surface.
+The Race	1	Verified only ranking	built	/race	Height is measured on confirmed jobs and nothing else.
+The Race	2	The distinct verifier column	built	/race	The count of separate checkers sits beside the rank and breaks ties.
+The Race	3	Nothing self granted	built	/race	The nine inputs no board reads are listed and struck through on the surface.
+The Race	4	Three boards for three quantities	built	/race	A podium, a coverage matrix and a river — three shapes, not one table with three filters.
+The Race	5	Derived bands	built	/race	The field is cut at the largest real gaps in the distribution rather than at fixed positions.
+The Race	6	No position without a record	built	/race	Members with zero confirmed deliveries hold no rank and are never shown a near miss. Four such members exist in the record.
+The Race	7	Repetition priced at the source	built	/race	The 1/k weighting is a toggle that visibly reorders the board, alongside the standing it governs.
+The Race	8	Standing over time	built	/record/[handle]	A dated series computed from the append-only log.
+The Race	9	Rank uncertainty	built	/race	Every position carries the width of its own evidence, drawn as the credible interval of a Beta posterior.
+The Race	10	Earned faces	built	/race	Three tiers at 75, 125 and 200, each with its own authored ink. Gold is shown with zero members rather than the threshold being lowered.
+The Societies	1	Roles, and three of them	built	/society/[id]	Member, admin and owner, fixed on the membership row.
+The Societies	2	Admission by declared rule	built	/society/[id]	A bar built from columns the product already writes, and a refusal that names the failed clause. A freeform field is refused.
+The Societies	3	Three ways in, chosen per society	built	/societies, /society/[id]	Invitation, application and a numeric bar, each explained, each failure naming its reason.
+The Societies	4	The membership probe	built	/societies	A working probe answering in five bands, with ten questions per window counted down.
+The Societies	5	Earned discovery, and a cap	built	/societies	Invitation-only until ten members and one filled job, then the directory, capped at fifty.
+The Societies	6	The two walls, independent, enforced at the query	built	/society/[id]	Membership and content hidden separately, and an outsider gets a dash rather than a zero.
+The Societies	7	The wall a society may not build	built	/societies, /society/[id]	A confirmed delivery lands on both public records and no column can mark a standing event private.
+The Societies	8	Talk, and what a thread needs	built	/society/[id]	Messages, mentions, the roster with roles and standing, applications at their stage, and a job attached by code.
+The Societies	9	Cutting a brick from a conversation	built	/inbox, /society/[id]	One act writes the job, the message and the link back, and refuses anybody outside the room.
+The Societies	10	Tagging the Analyst in the room	built	/society/[id]	It answers from the record and reads only the room it was tagged in.
+The Societies	11	The society lens on the market	built	/market?room=	Selecting a room scopes the Market to jobs issued inside it, under the same filters and sorting.
+The Societies	12	The append only admin trail, and the named refusal	built	/societies, /society/[id]	Every act records actor and subject with no delete path, and a removed member is told of the removal and its date.
+The Societies	13	Escalation in one act	built	/society/[id]	A job that finds no taker is re-scoped outward carrying its history, never reposted as a new object.
+The Societies	14	Making a society at all	built	/societies	A composer with a name, a purpose, the probe against live bands, and a create control.
