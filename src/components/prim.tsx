@@ -1,6 +1,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { IdentitySquare } from "./IdentitySquare";
+import { MarkGrid, MarkRule } from "./Mark";
 import { MEMBER_BY_HANDLE } from "@/lib/seed";
 import { standingOf, earnedFace } from "@/lib/standing";
 import { money } from "@/lib/fmt";
@@ -201,7 +202,8 @@ export function H({
   return (
     <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 20, flexWrap: "wrap" }}>
       <div style={{ minWidth: 0 }}>
-        <Tag className={display ? "display" : undefined} style={{ fontSize: display ? undefined : size, lineHeight: display ? undefined : 1.14 }}>
+        <Tag className={display ? "display" : undefined} style={{ fontSize: display ? undefined : size, lineHeight: display ? undefined : 1.14, display: "flex", alignItems: "center", gap: 10 }}>
+          {level === 2 && <MarkRule tone={onDark ? "var(--color-brand)" : undefined} />}
           {children}
         </Tag>
         {sub && <div style={{ fontSize: 14, color: onDark ? "var(--color-oink-2)" : "var(--color-ink-2)", marginTop: 8, maxWidth: "62ch", lineHeight: 1.5 }}>{sub}</div>}
@@ -227,9 +229,8 @@ export function Refusal({ children, label = "What the record cannot say" }: { ch
 export function Empty({ title, children, hue }: { title: string; children?: React.ReactNode; hue?: { room: string; solid: string } }) {
   return (
     <div style={{ padding: "44px 20px", textAlign: "center", display: "grid", gap: 10, justifyItems: "center" }}>
-      <span style={{ width: 44, height: 44, borderRadius: 12, background: hue?.room ?? "var(--color-sunk)", display: "grid", placeItems: "center" }}>
-        <span style={{ width: 3, height: 18, borderRadius: 2, border: `2px dashed ${hue?.solid ?? "var(--color-ink-4)"}` }} />
-      </span>
+      {/* Nothing placed. The mark's own grid, waiting. */}
+      <MarkGrid size={52} n={2} filled={[]} tint={hue?.room ?? "var(--color-sunk)"} drop />
       <span style={{ fontSize: 15, fontWeight: 650 }}>{title}</span>
       {children && <div style={{ fontSize: 13.5, color: "var(--color-ink-3)", maxWidth: "46ch", lineHeight: 1.5 }}>{children}</div>}
     </div>

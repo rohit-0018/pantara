@@ -79,7 +79,7 @@ head. Where a reference has an animation you could not better, copy it.**
   it. Every interaction answers, every arrival moves, every state transitions.*
 - [ ] **E3 · `"a lot of the sections in the platform are still text heavy"`.** *Draw the figure, delete
   the sentence.*
-- [ ] **E4 · `"think about the logo it has chosen and more it can do with that in terms of the
+- [x] **E4 · `"think about the logo it has chosen and more it can do with that in terms of the
   platform"`.** *The mark and its colours worked into the product deliberately.*
 - [ ] **E5 · `"think more creatively in how certain things should be positioned and why"`.** *Placement
   is a decision with a reason, on every surface.*

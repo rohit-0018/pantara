@@ -322,3 +322,8 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 /* A key figure you can open says so on approach. */
 .keyfig { transition: opacity var(--d-fast) var(--ease-out); }
 .keyfig:hover { opacity: .62; }
+
+/* The confirmation strike draws down the card's edge on arrival. */
+.strike { animation: strike 620ms cubic-bezier(.16,1,.3,1) backwards; animation-delay: 120ms; }
+@keyframes strike { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .strike { animation: none; } }

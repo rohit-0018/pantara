@@ -6,6 +6,7 @@ import { PageIn } from "./PageIn";
 import { MemberName } from "./prim";
 import { IdentitySquare } from "./IdentitySquare";
 import { Icon } from "./icons";
+import { MarkLoop } from "./Mark";
 import { ME, BRICKS, MEMBER_BY_HANDLE } from "@/lib/seed";
 import { THREADS, REQUESTS, CALLS } from "@/lib/content";
 import { NOW } from "@/lib/taxonomy";
@@ -38,7 +39,7 @@ export function Shell({
       }}>
         <div>
           <Link href="/" style={{ display: "grid", placeItems: "center", height: "var(--topbar)" }} aria-label="Pantara home">
-            <Mark />
+            <MarkLoop />
           </Link>
           <Nav counts={c} />
         </div>

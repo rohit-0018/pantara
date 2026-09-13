@@ -81,6 +81,7 @@ export function BrickCard({
   const u = until(b.deadline);
   const who = counterparty ?? (b.holder && b.holder !== b.issuer ? b.holder : b.issuer);
   const live = b.state === "held" || b.state === "open";
+  const confirmed = b.state === "verified" || b.state === "settled";
   const totalDays = Math.max(1, Math.round((b.deadline - b.postedAt) / DAY));
   return (
     <Link href={`/brick/${b.code}`} style={{ display: "block", height: "100%" }}>
@@ -89,7 +90,15 @@ export function BrickCard({
         display: "grid", gap: 13, alignContent: "start", height: "100%",
         position: "relative", overflow: "hidden",
       }}>
-        <span aria-hidden style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 4, background: h.solid }} />
+        {/* THE CONFIRMATION STRIKE. A job somebody else confirmed carries the
+            mark's own passage on its edge — persimmon into confirm green — and
+            draws it from the top on arrival. That gradient appears nowhere else
+            in the product. */}
+        <span aria-hidden className={confirmed ? "strike" : undefined} style={{
+          position: "absolute", left: 0, top: 0, bottom: 0, width: confirmed ? 5 : 4,
+          background: confirmed ? "linear-gradient(180deg, var(--color-brand), var(--color-verified))" : h.solid,
+          transformOrigin: "top center",
+        }} />
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10, paddingLeft: 6 }}>
           <DomainMark id={b.domain} size={28} />
           <StateMark state={b.state} size="sm" />
