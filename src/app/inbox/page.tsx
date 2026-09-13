@@ -1,6 +1,6 @@
 import { Shell } from "@/components/Shell";
 import { Room } from "@/components/Room";
-import { Doorway } from "@/components/Doorway";
+import { Icon } from "@/components/icons";
 import { Label, H, Panel, Chip, Btn, Refusal } from "@/components/prim";
 import { SpringNum } from "@/components/draw";
 import { InboxView, type ThreadLite, type RequestLite } from "@/components/InboxView";
@@ -41,23 +41,39 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<SP
   return (
     <Shell title="The Inbox" sub={`${unread} unread`} hue={hue} wide>
       <div style={{ display: "grid", gap: 26, paddingTop: 6 }}>
-        <Doorway
-          eyebrow="The Inbox"
-          icon="inbox"
-          hue={hue}
-          job="What needs an answer"
-          fact="A room's members are whoever holds the work. Computed when you open it, never stored."
-          state={[
-            { figure: String(unread), label: "unread" },
-            { figure: String(requests.length), label: "waiting for an answer" },
-            { figure: String(derived), label: "rooms that built themselves" },
-          ]}
-          ways={[
-            { href: "/inbox?open=requests", name: "Asks to answer", icon: "request", figure: String(requests.length), label: "open requests", accent: "var(--color-brand)" },
-            { href: "/inbox?open=unread", name: "Rooms with unread", icon: "inbox", figure: String(unread), label: "since you last read" },
-            { href: "/inbox?open=derived", name: "Built themselves", icon: "spark", figure: String(derived), label: "from who holds the work" },
-          ]}
-        />
+        {/* D3 · the conversation is the subject, so it is what you land on. This
+            surface does NOT get the full-height doorway the others do: a place
+            you come to answer something should open on the thing to answer, not
+            on a statement about itself. One compact line carries the purpose and
+            the counts, and the rooms start immediately under it. */}
+        <div style={{
+          display: "flex", alignItems: "flex-end", justifyContent: "space-between",
+          gap: 20, flexWrap: "wrap", padding: "2px 2px 4px",
+        }}>
+          <div style={{ display: "grid", gap: 6 }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
+              <span style={{ width: 24, height: 24, borderRadius: 8, background: hue.solid, color: "#fff", display: "grid", placeItems: "center" }}>
+                <Icon name="inbox" size={14} />
+              </span>
+              <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.16em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
+                The Inbox
+              </span>
+            </span>
+            <h1 className="display" style={{ fontSize: "clamp(26px, 3.2vw, 40px)" }}>What needs an answer</h1>
+          </div>
+          <div style={{ display: "flex", gap: "clamp(18px, 3vw, 34px)", flexWrap: "wrap" }}>
+            {[
+              { v: String(requests.length), l: "waiting on you" },
+              { v: String(unread), l: "unread" },
+              { v: String(derived), l: "rooms that built themselves" },
+            ].map((x) => (
+              <span key={x.l} style={{ display: "grid", gap: 1 }}>
+                <span className="fig" data-figure={x.v} style={{ fontSize: 24, fontWeight: 800, letterSpacing: "-0.035em" }}>{x.v}</span>
+                <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{x.l}</span>
+              </span>
+            ))}
+          </div>
+        </div>
 
         <InboxView threads={threads} requests={requests} me={ME} open={openOn} />
 

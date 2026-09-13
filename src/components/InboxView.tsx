@@ -4,6 +4,7 @@ import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, StateMark, DomainMark, Money } from "./prim";
 import { IdentitySquare } from "./IdentitySquare";
+import { Avatar } from "./Picture";
 import { SpringNum } from "./draw";
 import { Mark } from "./Shell";
 import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
@@ -54,49 +55,13 @@ export function InboxView({
 
   return (
     <div style={{ display: "grid", gap: 20 }}>
-      {pending.length > 0 && (
-        <section ref={askRef} style={{ display: "grid", gap: 12, scrollMarginTop: 76 }}>
-          <H level={3} >
-            Waiting for an answer
-          </H>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(304px, 1fr))", gap: 12 }}>
-            <AnimatePresence mode="popLayout">
-              {pending.map((r, i) => {
-                const h = KIND_HUE[r.kind] ?? SURFACE_HUE.inbox;
-                return (
-                  <motion.div key={r.id} layout
-                    initial={false}
-                    exit={{ opacity: 0, scale: reduced ? 1 : 0.94, transition: { duration: reduced ? 0.1 : 0.26 } }}
-                    className="arrive" style={{ ["--delay" as string]: `${Math.min(i * 36, 170)}ms` }}
-                  >
-                    <div style={{ background: h.room, color: h.deep, borderRadius: "var(--r-card)", padding: 18, display: "grid", gap: 11, height: "100%", alignContent: "start" }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
-                        <span style={{ fontSize: 12, fontWeight: 700 }}>{KIND_LABEL[r.kind] ?? r.kind}</span>
-                        {r.brick && <span className="fig" style={{ fontSize: 11, color: "var(--room-ink-2)" }}>{r.brick}</span>}
-                      </div>
-                      <MemberName handle={r.from} size={13.5} squareSize={22} />
-                      <span style={{ fontSize: 13, lineHeight: 1.45, color: "var(--room-ink-2)" }}>{r.body}</span>
-                      <div style={{ display: "flex", gap: 8, marginTop: 2 }}>
-                        <Btn size="sm" tone="brand" onClick={() => setDecided((d) => ({ ...d, [r.id]: "accepted" }))}>Accept</Btn>
-                        <Btn size="sm" onClick={() => setDecided((d) => ({ ...d, [r.id]: "declined" }))}>Decline</Btn>
-                        {r.brick && <Btn size="sm" href={`/brick/${r.brick}`}>Look first</Btn>}
-                      </div>
-                    </div>
-                  </motion.div>
-                );
-              })}
-            </AnimatePresence>
-          </div>
-        </section>
-      )}
-
-      <div style={{ display: "grid", gridTemplateColumns: "330px minmax(0,1fr)", gap: 18, alignItems: "start" }} className="inbox-grid">
+      <div style={{ display: "grid", gridTemplateColumns: "310px minmax(0,1fr)", gap: 18, alignItems: "start", minHeight: "calc(100dvh - var(--topbar) - 190px)" }} className="inbox-grid">
         <div style={{ display: "grid", gap: 12 }}>
           <div style={{ display: "flex", gap: 8 }}>
             <Chip active={lens === "direct"} onClick={() => setLens("direct")} count={unreadDirect || undefined}>People</Chip>
             <Chip active={lens === "societies"} onClick={() => setLens("societies")} count={unreadSoc || undefined}>Rooms</Chip>
           </div>
-          <div style={{ display: "grid", gap: 8, maxHeight: "68dvh", overflowY: "auto", overscrollBehavior: "contain" }} className="noscroll">
+          <div style={{ display: "grid", gap: 8, maxHeight: "calc(100dvh - var(--topbar) - 300px)", overflowY: "auto", overscrollBehavior: "contain" }} className="noscroll">
             {list.map((t) => {
               const on = open?.id === t.id;
               const other = t.members.find((m) => m !== me) ?? t.members[0];
@@ -111,7 +76,7 @@ export function InboxView({
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
                       <span style={{ display: "inline-flex", gap: 8, alignItems: "center", minWidth: 0 }}>
                         {t.kind === "direct"
-                          ? <IdentitySquare handle={other} size={22} />
+                          ? <Avatar handle={other} size={22} />
                           : <span style={{ width: 22, height: 22, borderRadius: 7, background: t.kind === "society" ? SURFACE_HUE.societies.solid : SURFACE_HUE.market.solid, color: "#fff", display: "grid", placeItems: "center", fontSize: 10, fontWeight: 700 }}>
                               {t.kind === "society" ? "R" : "V"}
                             </span>}
@@ -198,6 +163,43 @@ export function InboxView({
           </Panel>
         ) : <Panel><Empty title="No conversation selected" /></Panel>}
       </div>
+
+      {pending.length > 0 && (
+        <section ref={askRef} style={{ display: "grid", gap: 12, scrollMarginTop: 76 }}>
+          <H level={3} >
+            Waiting for an answer
+          </H>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(304px, 1fr))", gap: 12 }}>
+            <AnimatePresence mode="popLayout">
+              {pending.map((r, i) => {
+                const h = KIND_HUE[r.kind] ?? SURFACE_HUE.inbox;
+                return (
+                  <motion.div key={r.id} layout
+                    initial={false}
+                    exit={{ opacity: 0, scale: reduced ? 1 : 0.94, transition: { duration: reduced ? 0.1 : 0.26 } }}
+                    className="arrive" style={{ ["--delay" as string]: `${Math.min(i * 36, 170)}ms` }}
+                  >
+                    <div style={{ background: h.room, color: h.deep, borderRadius: "var(--r-card)", padding: 18, display: "grid", gap: 11, height: "100%", alignContent: "start" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
+                        <span style={{ fontSize: 12, fontWeight: 700 }}>{KIND_LABEL[r.kind] ?? r.kind}</span>
+                        {r.brick && <span className="fig" style={{ fontSize: 11, color: "var(--room-ink-2)" }}>{r.brick}</span>}
+                      </div>
+                      <MemberName handle={r.from} size={13.5} squareSize={22} />
+                      <span style={{ fontSize: 13, lineHeight: 1.45, color: "var(--room-ink-2)" }}>{r.body}</span>
+                      <div style={{ display: "flex", gap: 8, marginTop: 2 }}>
+                        <Btn size="sm" tone="brand" onClick={() => setDecided((d) => ({ ...d, [r.id]: "accepted" }))}>Accept</Btn>
+                        <Btn size="sm" onClick={() => setDecided((d) => ({ ...d, [r.id]: "declined" }))}>Decline</Btn>
+                        {r.brick && <Btn size="sm" href={`/brick/${r.brick}`}>Look first</Btn>}
+                      </div>
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </AnimatePresence>
+          </div>
+        </section>
+      )}
+
       <style>{`@media (max-width: 940px) { .inbox-grid { grid-template-columns: minmax(0,1fr) !important; } }`}</style>
     </div>
   );

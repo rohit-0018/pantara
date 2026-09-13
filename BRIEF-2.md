@@ -56,7 +56,7 @@ head. Where a reference has an animation you could not better, copy it.**
   surface in the corpus; go and look at the good ones. More motion, less prose, more to look at.*
 - [x] **D2 · THE WIRE — people can set a profile picture from any image, and can post images.** *Both
   are missing and both are ordinary.*
-- [ ] **D3 · THE INBOX — `"the inbox should be the first thing you see centre view, think where the eye
+- [x] **D3 · THE INBOX — `"the inbox should be the first thing you see centre view, think where the eye
   lands and the stuff refero teaches"`.** *The conversation is the subject. Everything else is around it.*
 - [x] **D4 · PANTARA ANALYST — `"the textbox maybe with cool animations centre, with usage and credit on
   some other part which is positioned in the smart manner"`.** *The box you type in is the surface.*

@@ -8627,3 +8627,5 @@ Import trace:
 [ 5638871ms] [LOG] [Fast Refresh] done in 584ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
 [ 5640857ms] [LOG] [Fast Refresh] done in 584ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
 [ 5641340ms] [LOG] [Fast Refresh] done in 584ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[ 6079230ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[ 6079621ms] [LOG] [Fast Refresh] done in 493ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
