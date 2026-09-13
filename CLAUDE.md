@@ -2,7 +2,9 @@
 
 # ⛔ PANTARA — READ THIS FIRST, EVERY SESSION AND AFTER EVERY COMPACTION
 
-**`BRIEF.md` is the work. `PROGRESS.md` is where it stands.** Read both before acting. Continue at the
+**`BRIEF.md` is round one and `PROGRESS.md` is where it stands. `BRIEF-2.md` is round two and carries its own checklist.** Read all three before acting. **Finish `PROGRESS.md` lines 7 to 12 first, then work `BRIEF-2.md` top to bottom.**
+
+Read them before acting. Continue at the
 first unticked line and never re-derive a ticked one. **Tick a line in the same commit as the work.**
 
 **THE FIVE STANDING RULES**
