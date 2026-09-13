@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { Shell } from "@/components/Shell";
 import { Room, Shelf, Tile } from "@/components/Room";
+import { SocietyCard, type SocietyView } from "@/components/SocietyCard";
+import { hash } from "@/lib/rng";
+import type { Society } from "@/lib/types";
 import { Doorway } from "@/components/Doorway";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, Money } from "@/components/prim";
 import { Probe } from "@/components/Probe";
@@ -11,10 +14,32 @@ import { ADMIN_TRAIL } from "@/lib/content";
 import { standingOf } from "@/lib/standing";
 import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
 import { CAPITAL_BAND_LABEL } from "@/lib/types";
-import { DOMAIN_BY_ID } from "@/lib/taxonomy";
+import { DOMAIN_BY_ID, DOMAINS } from "@/lib/taxonomy";
 import { date, totalGbp } from "@/lib/fmt";
 
 export const dynamic = "force-dynamic";
+
+/* Every room gets its own colour, taken from the domain palette in a fixed
+   order, so a directory of rooms is not twelve cards in one blue. */
+const ROOM_HUES = DOMAINS.map((d) => DOMAIN_HUE[d.id]);
+function view(s: Society, mineIds: string[]): SocietyView {
+  const roster = MEMBERSHIPS.filter((m) => m.society === s.id);
+  const jobs = BRICKS.filter((b) => b.society === s.id);
+  const inside = jobs.filter((b) => ["verified", "settled"].includes(b.state));
+  const hidden = s.hideMembers && !mineIds.includes(s.id);
+  return {
+    id: s.id, name: s.name, blurb: s.blurb,
+    hue: ROOM_HUES[hash(s.id) % ROOM_HUES.length],
+    route: s.route,
+    members: hidden ? [] : roster.slice(0, 8).map((m) => m.handle),
+    hidden,
+    counts: hidden
+      ? { members: null, scoped: null, confirmed: null }
+      : { members: roster.length, scoped: jobs.length, confirmed: inside.length },
+    mine: mineIds.includes(s.id),
+  };
+}
+
 
 const ROUTES: Record<string, { label: string; how: string }> = {
   invitation: { label: "By invitation", how: "Somebody inside has to bring you, or you arrive on a private code that resolves to one room." },
@@ -58,31 +83,16 @@ export default function Societies() {
           ]}
         />
 
-        <Shelf id="mine" title="Your rooms" >
-          {mine.map((s) => {
-            const roster = MEMBERSHIPS.filter((m) => m.society === s.id);
-            const role = roster.find((m) => m.handle === ME)?.role ?? "member";
-            const jobs = BRICKS.filter((b) => b.society === s.id);
-            return (
-              <Tile key={s.id} href={`/society/${s.id}`} hue={hue} title={s.name} wide
-                mark={<Chip hue={role === "member" ? undefined : hue}>{role}</Chip>}
-                sub={s.blurb}
-                figure={
-                  <div style={{ display: "flex", gap: 18, alignItems: "baseline" }}>
-                    <span style={{ display: "grid", gap: 1 }}>
-                      <span className="display" style={{ fontSize: 22 }}>{s.hideMembers ? "—" : roster.length}</span>
-                      <span style={{ fontSize: 11, color: "var(--room-ink-2)" }}>{s.hideMembers ? "roster hidden" : "members"}</span>
-                    </span>
-                    <span style={{ display: "grid", gap: 1 }}>
-                      <span className="display" style={{ fontSize: 22 }}>{jobs.length}</span>
-                      <span style={{ fontSize: 11, color: "var(--room-ink-2)" }}>jobs</span>
-                    </span>
-                  </div>
-                }
-              />
-            );
-          })}
-        </Shelf>
+        <section id="mine" style={{ display: "grid", gap: 14, scrollMarginTop: 76 }}>
+          <H level={2} >Your rooms</H>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(304px, 1fr))", gap: 14 }}>
+            {mine.map((s, i) => (
+              <div key={s.id} className="arrive" style={{ ["--delay" as string]: `${Math.min(i * 40, 220)}ms` }}>
+                <SocietyCard s={view(s, myIds)} />
+              </div>
+            ))}
+          </div>
+        </section>
 
         <section id="work" style={{ display: "grid", gap: 16, scrollMarginTop: 76 }}>
           <H level={2} >How doors work</H>
@@ -190,18 +200,16 @@ export default function Societies() {
         </section>
 
         {directory.length > 0 && (
-          <Shelf id="open" title="In the directory" sub="in the directory">
-            {directory.map((s) => (
-              <Tile key={s.id} href={`/society/${s.id}`} hue={hue} title={s.name} sub={s.blurb} wide
-                mark={<Chip>{ROUTES[s.route].label}</Chip>}
-                figure={s.bar ? (
-                  <span style={{ fontSize: 12.5, color: "var(--room-ink-2)" }}>
-                    Needs {s.bar.minDelivered} confirmed · standing {s.bar.minStanding}
-                  </span>
-                ) : <span style={{ fontSize: 12.5, color: "var(--room-ink-2)" }}>Invitation only</span>}
-              />
-            ))}
-          </Shelf>
+          <section id="open" style={{ display: "grid", gap: 14, scrollMarginTop: 76 }}>
+            <H level={2} >In the directory</H>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(304px, 1fr))", gap: 14 }}>
+              {directory.map((s, i) => (
+                <div key={s.id} className="arrive" style={{ ["--delay" as string]: `${Math.min(i * 40, 220)}ms` }}>
+                  <SocietyCard s={view(s, myIds)} />
+                </div>
+              ))}
+            </div>
+          </section>
         )}
       </div>
       <style>{`@media (max-width: 1000px) { .soc-grid { grid-template-columns: minmax(0,1fr) !important; } }`}</style>

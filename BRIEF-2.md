@@ -60,7 +60,7 @@ head. Where a reference has an animation you could not better, copy it.**
   lands and the stuff refero teaches"`.** *The conversation is the subject. Everything else is around it.*
 - [x] **D4 · PANTARA ANALYST — `"the textbox maybe with cool animations centre, with usage and credit on
   some other part which is positioned in the smart manner"`.** *The box you type in is the surface.*
-- [ ] **D5 · THE SOCIETIES — `"ultra high level animated cards for each society"`, and ⛔ some societies
+- [x] **D5 · THE SOCIETIES — `"ultra high level animated cards for each society"`, and ⛔ some societies
   show NO data at all** because everything in them is private. *A private society's card must be
   designed as its own thing, not a card with empty fields.*
 - [ ] **D6 · THE NETWORK GRAPH — `"could still be made cleaner in display and animations"`.**
