@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Shell } from "@/components/Shell";
-import { Doorway } from "@/components/Doorway";
-import type { IconName } from "@/components/icons";
+import { Icon, type IconName } from "@/components/icons";
 import { Micro, Fig, Money, H, Panel, PanelHead, Chip, Btn, Refusal, Empty, MemberName, Seal } from "@/components/prim";
 import { PostCard, type FeedPost } from "@/components/PostCard";
 import { Composer } from "@/components/Composer";
@@ -77,46 +76,47 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
   return (
     <Shell title="The Wire" hue={SURFACE_HUE.wire} wide>
       <div style={{ display: "grid", gap: 18, paddingTop: 6 }}>
-      <Doorway
-        eyebrow="The Wire"
-        icon="wire"
-        hue={SURFACE_HUE.wire}
-        job="What just happened"
-        fact="Every post points at a job, and a post about work you did not do cannot be posted."
-        state={[
-          { figure: String(ordered.length), label: "posts in this lens" },
-          { figure: String(hot.n), label: "jobs moving right now" },
-          { figure: String(tick.length), label: "events on the tape" },
-        ]}
-        ways={LENSES.map((l) => ({
-          href: l.id === "global" ? "/wire" : `/wire?lens=${l.id}`,
-          name: l.name, icon: l.icon, figure: String(applyHouseRules(lensFeed(l.id)).length), label: l.what,
-          active: lens === l.id,
-        }))}
-      />
+      {/* E1 · a feed is not a statement about itself. The Wire opens on the
+          wire — one compact line carries the name, the question and the counts,
+          and the tape and the first post are on the screen immediately. */}
+      <div style={{
+        display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 20, flexWrap: "wrap",
+        position: "sticky", top: "var(--topbar)", zIndex: 20,
+        background: "var(--color-paper)", padding: "6px 2px 10px",
+      }}>
+        <div style={{ display: "grid", gap: 6 }}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
+            <span style={{ width: 24, height: 24, borderRadius: 8, background: SURFACE_HUE.wire.solid, color: "#fff", display: "grid", placeItems: "center" }}>
+              <Icon name="wire" size={14} />
+            </span>
+            <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.16em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>The Wire</span>
+          </span>
+          <h1 className="display" style={{ fontSize: "clamp(26px, 3.2vw, 40px)" }}>What just happened</h1>
+        </div>
+        <div className="noscroll fade-x" data-scroller style={{ display: "flex", gap: 8, overflowX: "auto", paddingRight: 30, paddingBottom: 2 }}>
+          {LENSES.map((l) => (
+            <Link key={l.id} href={l.id === "global" ? "/wire" : `/wire?lens=${l.id}`} style={{ flex: "0 0 auto" }}>
+              <span style={{
+                display: "inline-flex", alignItems: "center", gap: 8, height: 36, padding: "0 14px",
+                borderRadius: 11, fontSize: 13, fontWeight: 650,
+                background: lens === l.id ? SURFACE_HUE.wire.solid : "var(--color-surface)",
+                color: lens === l.id ? "#fff" : "var(--color-ink-2)",
+                transition: "background-color var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out)",
+              }}>
+                <Icon name={l.icon} size={15} />
+                {l.name}
+                <span className="fig" style={{ fontSize: 11, color: lens === l.id ? "rgba(255,255,255,.82)" : "var(--color-ink-3)" }}>
+                  {applyHouseRules(lensFeed(l.id)).length}
+                </span>
+              </span>
+            </Link>
+          ))}
+        </div>
+      </div>
+
       <Ticker rows={tick} />
       <div className="wire" style={{ display: "grid", gridTemplateColumns: "minmax(0,620px) minmax(0,330px)", gap: 22, alignItems: "start", justifyContent: "center" }}>
         <section style={{ background: "var(--color-surface)", borderRadius: "var(--r-room)", minWidth: 0 }}>
-          {/* The doorway is where you choose a lens. This is the same choice kept
-              within reach once the doorway has scrolled away — one slim line, so it
-              reads as the persistent control and not as a second navigation. */}
-          <div style={{
-            display: "flex", position: "sticky", top: "var(--topbar)", zIndex: 6,
-            background: "var(--color-surface)", padding: "0 8px",
-            borderRadius: "var(--r-room) var(--r-room) 0 0",
-          }}>
-            {LENSES.map((l) => (
-              <Link key={l.id} href={l.id === "global" ? "/wire" : `/wire?lens=${l.id}`} style={{ flex: 1 }}>
-                <div style={{
-                  textAlign: "center", padding: "11px 0 9px", fontSize: 13,
-                  fontWeight: lens === l.id ? 700 : 550,
-                  color: lens === l.id ? "var(--color-ink)" : "var(--color-ink-3)",
-                  borderBottom: lens === l.id ? `2px solid ${SURFACE_HUE.wire.solid}` : "2px solid transparent",
-                }}>{l.name}</div>
-              </Link>
-            ))}
-          </div>
-
           {lens === "trending" && (
             <div style={{ padding: "12px 18px", background: SURFACE_HUE.wire.room }}>
               <span style={{ fontSize: 12.5, color: SURFACE_HUE.wire.deep }}>

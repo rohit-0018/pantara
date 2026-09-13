@@ -155,6 +155,34 @@ export default function Trust() {
               <H level={2} >
                 Restriction, then removal
               </H>
+              {/* E3 · the ladder, drawn. Four steps from a flag to a removal,
+                  each carrying what it costs and how many are standing on it
+                  right now. It replaces four sentences that said the same. */}
+              <div style={{ display: "flex", alignItems: "flex-end", gap: 8, paddingBottom: 4 }}>
+                {[
+                  { n: "Flagged", v: reciprocal.length, d: "A mark on both walls", h: "var(--color-held)", k: 0.34 },
+                  { n: "Capped", v: RATE_LIMITS.length, d: "Posting and claiming rate limited", h: "var(--color-delivered)", k: 0.56 },
+                  { n: "Restricted", v: restricted.length, d: "No new work. May finish what is held", h: "var(--color-disputed)", k: 0.78 },
+                  { n: "Removed", v: removed.length, d: "A person decided, on an undeletable row", h: "var(--color-ink)", k: 1 },
+                ].map((step, i) => (
+                  <span key={step.n} className="arrive" style={{
+                    flex: 1, minWidth: 0, display: "grid", gap: 8, alignContent: "end",
+                    ["--delay" as string]: `${i * 70}ms`,
+                  }}>
+                    <span style={{ display: "grid", gap: 3, paddingLeft: 2 }}>
+                      <span className="fig" data-figure={String(step.v)} style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-0.04em", color: step.h }}>{step.v}</span>
+                      <span style={{ fontSize: 12.5, fontWeight: 700 }}>{step.n}</span>
+                      <span style={{ fontSize: 11, color: "var(--color-ink-3)", lineHeight: 1.3 }}>{step.d}</span>
+                    </span>
+                    <span className="grow-y" style={{
+                      display: "block", height: `${step.k * 78}px`, borderRadius: "10px 10px 0 0",
+                      background: step.h, transformOrigin: "bottom center",
+                      ["--delay" as string]: `${i * 70}ms`,
+                    }} />
+                  </span>
+                ))}
+              </div>
+
               <div style={{ display: "grid", gap: 12 }}>
                 {restricted.map((m) => (
                   <Panel key={m.handle} hue={STATE_HUE.delivered}>
@@ -164,9 +192,6 @@ export default function Trust() {
                         <Chip hue={STATE_HUE.delivered}>Restricted {date(m.restricted!.from)}</Chip>
                       </div>
                       <span style={{ fontSize: 13.5, lineHeight: 1.5 }}>{m.restricted!.reason}</span>
-                      <span style={{ fontSize: 12.5, color: "var(--color-ink-2)" }}>
-                        Barred from taking anything new. Still able to finish what they hold.
-                      </span>
                     </div>
                   </Panel>
                 ))}

@@ -72,18 +72,18 @@ head. Where a reference has an animation you could not better, copy it.**
 
 ## E · THE THINGS THAT APPLY TO EVERY SURFACE
 
-- [ ] **E1 · `"the layout of some tabs could be more creative as a lot of them look very similar with
+- [x] **E1 · `"the layout of some tabs could be more creative as a lot of them look very similar with
   the same header"`.** ⛔ **Break the sameness.** *A feed, a map, a ledger, a room and a pricing page
   should not share one template. Each place earns a composition that fits what it is for.*
-- [ ] **E2 · `"we are still lacking many animations throughout"`.** *This is the third time he has said
+- [x] **E2 · `"we are still lacking many animations throughout"`.** *This is the third time he has said
   it. Every interaction answers, every arrival moves, every state transitions.*
-- [ ] **E3 · `"a lot of the sections in the platform are still text heavy"`.** *Draw the figure, delete
+- [x] **E3 · `"a lot of the sections in the platform are still text heavy"`.** *Draw the figure, delete
   the sentence.*
 - [x] **E4 · `"think about the logo it has chosen and more it can do with that in terms of the
   platform"`.** *The mark and its colours worked into the product deliberately.*
-- [ ] **E5 · `"think more creatively in how certain things should be positioned and why"`.** *Placement
+- [x] **E5 · `"think more creatively in how certain things should be positioned and why"`.** *Placement
   is a decision with a reason, on every surface.*
-- [ ] **E6 · `"more visuals and cleaner elements and more unique elements and navigation"`.** *Including
+- [x] **E6 · `"more visuals and cleaner elements and more unique elements and navigation"`.** *Including
   refero's 3D and hyperrealist material, placed where it earns its place.*
 
 ---
