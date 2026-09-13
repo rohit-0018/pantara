@@ -1,18 +1,19 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Shell } from "@/components/Shell";
-import { Micro, Fig, Money, H, Panel, PanelHead, Chip, Btn, Refusal, Empty, MemberName, Seal, StateMark } from "@/components/prim";
-import { StandingFigure, Band, StandingInline } from "@/components/Standing";
-import { Wall, bandOf } from "@/components/Wall";
+import { Room, Shelf } from "@/components/Room";
+import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, Money, Fig, DomainMark, StateMark } from "@/components/prim";
+import { Dial, SpringNum, Columns, StackBar, Area, Reveal, Stagger, StaggerItem } from "@/components/draw";
+import { Wall } from "@/components/Wall";
 import { Credential } from "@/components/Credential";
 import { IdentitySquare } from "@/components/IdentitySquare";
-import { Spark, Bar, LineChart } from "@/components/charts";
-import { BRICKS, MEMBER_BY_HANDLE, ME, VERIFICATIONS, MEMBERSHIPS, SOCIETIES, ACTIVE } from "@/lib/seed";
+import { BRICKS, MEMBER_BY_HANDLE, ME, VERIFICATIONS, MEMBERSHIPS, SOCIETIES } from "@/lib/seed";
 import { standingOf, settledTo, domainsWorked, earnedFace } from "@/lib/standing";
-import { mutuals, route, neighbours, other, sharesRoom } from "@/lib/network";
-import { DOMAIN_BY_ID, NOW, DAY } from "@/lib/taxonomy";
-import { CAPITAL_BAND_LABEL } from "@/lib/types";
-import { date, dateLong, ago, totalGbp, gbp, compact } from "@/lib/fmt";
+import { mutuals, route, neighbours, other } from "@/lib/network";
+import { DOMAIN_BY_ID } from "@/lib/taxonomy";
+import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
+import { date, totalGbp, compact } from "@/lib/fmt";
+import type { DomainId } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -28,260 +29,249 @@ export default async function Record({ params }: { params: Promise<{ handle: str
   const path = isMe ? null : route(ME, handle);
   const rooms = MEMBERSHIPS.filter((x) => x.handle === handle).map((x) => SOCIETIES.find((y) => y.id === x.society)!).filter(Boolean);
   const myRooms = MEMBERSHIPS.filter((x) => x.handle === ME).map((x) => x.society);
-  const domains = domainsWorked(handle);
+  const domains = domainsWorked(handle) as DomainId[];
   const verified = BRICKS.filter((b) => b.holder === handle && (b.state === "verified" || b.state === "settled"));
   const asVerifier = VERIFICATIONS.filter((v) => v.verifier === handle);
+  const hue = SURFACE_HUE.record;
 
-  /* Standing over time — a dated series computed from the append-only log. */
   const series = (() => {
-    const pts: number[] = [];
-    let a = 2, b = 2;
-    const ev = [...s.events].sort((x, y) => x.at - y.at);
-    for (const e of ev) { if (e.kind === "completion") a += e.weight; else b += e.weight; pts.push(Math.round((a / (a + b)) * 100)); }
-    return pts.length > 1 ? pts : [];
+    const pts: number[] = []; let a = 2, b = 2;
+    for (const e of [...s.events].sort((x, y) => x.at - y.at)) {
+      if (e.kind === "completion") a += e.weight; else b += e.weight;
+      pts.push(Math.round((a / (a + b)) * 100));
+    }
+    return pts;
   })();
 
-  const visible = m.consent.recordVisibility === "open"
-    || isMe
+  const visible = isMe || m.consent.recordVisibility === "open"
     || (m.consent.recordVisibility === "mutuals" && shared.length > 0)
     || (m.consent.recordVisibility === "society" && rooms.some((r) => myRooms.includes(r.id)));
 
   return (
-    <Shell title={isMe ? "My Record" : m.name} sub={isMe ? "You cannot write on this" : `@${handle}`}>
-      <div style={{ display: "grid", gap: 20, maxWidth: 1080 }}>
+    <Shell title={isMe ? "My Record" : m.name} sub={isMe ? "You cannot write a word of it" : `@${handle}`} hue={hue} wide>
+      <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
 
-        <header style={{ display: "grid", gap: 14, paddingBottom: 16, borderBottom: "1px solid var(--color-rule)" }}>
-          <div style={{ display: "flex", gap: 14, alignItems: "flex-start", flexWrap: "wrap" }}>
-            <IdentitySquare handle={handle} size={52} title />
-            <div style={{ display: "grid", gap: 5, minWidth: 0, flex: 1 }}>
-              <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
-                <h1 style={{ fontSize: "var(--t-h1)", fontWeight: 520, letterSpacing: "-0.022em", margin: 0, color: face ? face.ink : undefined }}>{m.name}</h1>
-                <span className="fig" style={{ fontSize: 13, color: "var(--color-ink-3)" }}>@{handle}</span>
-                {face && <Chip title={`Earned at ${face.tier === 1 ? 75 : face.tier === 2 ? 125 : 200} deliveries verified by other people`}>{face.name} face</Chip>}
-                {m.removed && <Chip tone="solid">Removed {date(m.removed.at)}</Chip>}
-                {m.restricted && <Chip>Restricted</Chip>}
+        <Room tone="hue" hue={hue} style={{ borderRadius: "var(--r-room)" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 34, alignItems: "center" }} className="rec-hero">
+            <div style={{ display: "grid", gap: 18, minWidth: 0 }}>
+              <div style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
+                <IdentitySquare handle={handle} size={64} title />
+                <div style={{ display: "grid", gap: 6, minWidth: 0 }}>
+                  <h1 className="display" style={{ fontSize: "clamp(28px, 3.8vw, 48px)", color: face ? face.ink : undefined }}>{m.name}</h1>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                    <span className="fig" style={{ fontSize: 13, opacity: 0.7 }}>@{handle}</span>
+                    <Chip hue={{ solid: face ? face.ink : hue.solid, room: "rgba(255,255,255,.55)", deep: hue.deep }}>
+                      {s.band === "proven" ? "Proven" : s.band === "established" ? "Established" : "New"}
+                    </Chip>
+                    {face && <Chip hue={{ solid: face.ink, room: "rgba(255,255,255,.55)", deep: face.ink }}>{face.name} face</Chip>}
+                    {m.removed && <Chip tone="solid">Removed {date(m.removed.at)}</Chip>}
+                    {m.restricted && <Chip hue={STATE_HUE.disputed}>Restricted</Chip>}
+                  </div>
+                </div>
               </div>
-              <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", maxWidth: "68ch" }}>{m.bio}</span>
-              <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center", marginTop: 3 }}>
-                <Micro>{m.kind === "person" ? "Person" : "Organisation"}</Micro>
-                <Micro>{m.location}</Micro>
-                <Micro>Joined {date(m.joinedAt)}</Micro>
-                {m.identityVerified && <Micro style={{ color: "var(--color-ink-2)" }}>Identity checked</Micro>}
-                {m.entityVerified && <Micro style={{ color: "var(--color-ink-2)" }}>Entity checked</Micro>}
-                {m.credentials.map((c) => <Chip key={c}>{c}</Chip>)}
+              <p style={{ fontSize: 15.5, opacity: 0.84, lineHeight: 1.5, maxWidth: "52ch" }}>{m.bio}</p>
+              <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+                <Chip>{m.kind === "person" ? "Person" : "Organisation"}</Chip>
+                <Chip>{m.location}</Chip>
+                <Chip>Joined {date(m.joinedAt)}</Chip>
+                {m.identityVerified && <Chip hue={STATE_HUE.verified}>Identity checked</Chip>}
+                {m.credentials.map((c) => <Chip key={c} hue={DOMAIN_HUE.LE}>{c}</Chip>)}
               </div>
+              <span style={{ fontSize: 13.5, opacity: 0.8 }}>{s.bandReason}</span>
+            </div>
+
+            <div style={{ display: "grid", justifyItems: "center", gap: 12 }}>
+              <Dial score={s.score} lo={s.lo} hi={s.hi} size={176} tone={hue.solid} label="standing" sub={`${s.lo}–${s.hi} at 90%`} empty={s.delivered === 0} />
+              <span style={{ fontSize: 12, opacity: 0.75, textAlign: "center", maxWidth: "26ch", lineHeight: 1.4 }}>
+                The wide arc is how sure the record is. A thin history draws a wide arc.
+              </span>
             </div>
           </div>
+        </Room>
 
-          {m.removed && (
-            <Refusal label="This member was removed">
-              {m.removed.reason} Their completed and verified rows remain in place and marked, because deleting them would
-              rewrite the record of everybody who dealt with them.
-            </Refusal>
-          )}
-
-          <div style={{ display: "grid", gap: 8 }}>
-            <StandingFigure s={s} size={26} />
-            <Band s={s} />
-          </div>
-        </header>
+        {m.removed && (
+          <Panel hue={STATE_HUE.disputed}>
+            <div style={{ display: "grid", gap: 7 }}>
+              <Label tone="var(--color-disputed)">This member was removed</Label>
+              <span style={{ fontSize: 14, lineHeight: 1.5 }}>{m.removed.reason} Their confirmed rows stay in place and stay marked, because deleting them would rewrite the record of everybody who dealt with them.</span>
+            </div>
+          </Panel>
+        )}
 
         {!visible ? (
-          <Refusal label="Not readable by you">
-            This member set their record to {m.consent.recordVisibility}. You do not clear it.
-            The rows exist and they are not hidden from the people who do — consent is a condition on the read, not a deletion.
-          </Refusal>
+          <Panel><Refusal label="Not readable by you">
+            {m.name} set their record to {m.consent.recordVisibility}. The rows exist and are not hidden from the
+            people who clear that — consent is a condition on the read, not a deletion.
+          </Refusal></Panel>
         ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 296px", gap: 20, alignItems: "start" }} className="rec-grid">
-            <div style={{ display: "grid", gap: 18, minWidth: 0 }}>
-              <section style={{ display: "grid", gap: 8 }}>
-                <H level={3} sub="Each row is a job finished and confirmed by somebody other than the person who did it, dated and signed by the party who checked it.">
-                  The wall
-                </H>
-                <Panel pad={false}><Wall handle={handle} sealed={!isMe} /></Panel>
-              </section>
-
-              {asVerifier.length > 0 && (
-                <section style={{ display: "grid", gap: 8 }}>
-                  <H level={3} sub="Attestations this member issued, with their own standing committed to each one.">
-                    Work checked for other people
-                  </H>
-                  <Panel pad={false}>
-                    {asVerifier.slice(0, 10).map((v, i) => (
-                      <Link key={v.id} href={`/brick/${v.brick}`}>
-                        <div className="row-hover" style={{ display: "grid", gridTemplateColumns: "82px minmax(0,1fr) 140px 74px", gap: 14, padding: "0 12px", height: 32, alignItems: "center", borderBottom: "1px solid var(--color-rule-2)" }}>
-                          <Fig value={v.brick} size={11.5} />
-                          <span style={{ fontSize: 12, color: "var(--color-ink-2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{v.note}</span>
-                          <MemberName handle={v.subject} size={11.5} squareSize={13} noLink />
-                          <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)", textAlign: "right" }}>{date(v.at)}</span>
-                        </div>
-                      </Link>
-                    ))}
-                  </Panel>
-                  <Micro style={{ color: "var(--color-ink-4)" }}>
-                    A verification from the holder of the brick is refused at the write. Reciprocal pairs who repeatedly
-                    verify only each other are flagged, and the flag lands on both walls.
-                  </Micro>
-                </section>
-              )}
-
-              {!isMe && (
-                <section style={{ display: "grid", gap: 8 }}>
-                  <H level={3} sub="Computed from the graph of confirmed work, not from a contacts list.">How you and {m.name.split(" ")[0]} are connected</H>
-                  <Panel pad={false}>
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", borderBottom: "1px solid var(--color-rule-2)" }}>
-                      <div style={{ padding: "11px 12px", borderRight: "1px solid var(--color-rule-2)" }}>
-                        <Fig value={shared.length} size={19} weight={560} />
-                        <Micro>shared counterparties</Micro>
-                      </div>
-                      <div style={{ padding: "11px 12px" }}>
-                        <Fig value={path ? path.length : "—"} size={19} weight={560} />
-                        <Micro>{path ? (path.length === 1 ? "step — you have worked together" : "steps between you") : "no route through confirmed work"}</Micro>
-                      </div>
-                    </div>
-                    {path && path.length > 0 ? (
-                      <div style={{ padding: 12, display: "grid", gap: 10 }}>
-                        {path.map((st, i) => (
-                          <div key={i} style={{ display: "grid", gap: 5, borderLeft: "2px solid var(--color-rule)", paddingLeft: 10 }}>
-                            <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                              <MemberName handle={st.from} size={12.5} squareSize={15} />
-                              <Micro as="span" style={{ color: "var(--color-ink-4)" }}>→</Micro>
-                              <MemberName handle={st.to} size={12.5} squareSize={15} />
-                            </div>
-                            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                              {st.edge.bricks.slice(0, 3).map((bb) => (
-                                <Link key={bb.code} href={`/brick/${bb.code}`}>
-                                  <span style={{ display: "inline-flex", gap: 6, alignItems: "baseline" }}>
-                                    <Fig value={bb.code} size={10.5} />
-                                    <Money gbp={bb.gbp} size={10.5} weight={400} />
-                                    <span className="fig" style={{ fontSize: 10, color: "var(--color-ink-3)" }}>{date(bb.at)}</span>
-                                  </span>
-                                </Link>
-                              ))}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <div style={{ padding: 12 }}>
-                        <Refusal label="No route">
-                          Nothing in the map connects you. A line exists only where a job between two parties was finished
-                          and confirmed by a third — there is no such chain between you two, and nothing weaker will be drawn.
-                        </Refusal>
-                      </div>
-                    )}
-                    {shared.length > 0 && (
-                      <div style={{ padding: 12, borderTop: "1px solid var(--color-rule-2)", display: "grid", gap: 7 }}>
-                        <Micro>Every one of these is a door into another record</Micro>
-                        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                          {shared.map((h) => <MemberName key={h} handle={h} size={12} squareSize={14} />)}
-                        </div>
-                      </div>
-                    )}
-                  </Panel>
-                </section>
-              )}
+          <>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 14 }}>
+              <Stat v={s.delivered} l="jobs confirmed" hue="var(--color-verified)" />
+              <Stat v={s.distinctVerifiers} l="different people checked them" hue={hue.solid} />
+              <Stat v={settled.gbp} l="settled to them" prefix="£" compact hue="var(--color-d-cp)" />
+              <Stat v={s.failed} l="failed or handed back" hue="var(--color-disputed)" />
+              <Stat v={domains.length} l="fields worked in" hue="var(--color-d-fe)" />
             </div>
 
-            <aside style={{ display: "grid", gap: 12, alignContent: "start" }}>
-              <Panel pad={false}>
-                <PanelHead title="The denominator" />
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr" }}>
-                  <Cell v={s.delivered} l="delivered" />
-                  <Cell v={s.failed} l="failed" />
-                  <Cell v={s.distinctVerifiers} l="distinct verifiers" />
-                  <Cell v={s.distinctCounterparties} l="counterparties" />
-                  <Cell v={compact(settled.gbp)} l="settled to them" prefix="£" />
-                  <Cell v={domains.length} l="domains worked" />
-                </div>
-                <div style={{ padding: "10px 12px", borderTop: "1px solid var(--color-rule-2)" }}>
-                  <Micro style={{ color: "var(--color-ink-4)", lineHeight: 1.5 }}>
-                    The k-th delivery to the same counterparty is worth 1/k. Weighted total{" "}
-                    <span className="fig">{s.weightedDelivered.toFixed(2)}</span> against {s.delivered} raw.
-                  </Micro>
-                </div>
-              </Panel>
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.5fr) minmax(0,1fr)", gap: 22, alignItems: "start" }} className="rec-grid">
+              <div style={{ display: "grid", gap: 26, minWidth: 0 }}>
+                <section style={{ display: "grid", gap: 14 }}>
+                  <H level={2} sub="Every line is a job the platform watched finish, confirmed by somebody who was not the person who did it.">The wall</H>
+                  <Wall handle={handle} sealed={!isMe} />
+                </section>
 
-              {series.length > 1 && (
-                <Panel pad={false}>
-                  <PanelHead title="Standing over time" />
-                  <div style={{ padding: 12 }}>
-                    <LineChart values={series} labels={[date(s.events[0].at), date(s.events[s.events.length - 1].at)]}
-                      declares="posterior mean after each event in the append-only log" height={48} />
+                {!isMe && (
+                  <section style={{ display: "grid", gap: 14 }}>
+                    <H level={2} sub="Computed from confirmed work, not from a contacts list.">How you two are connected</H>
+                    <Panel pad={false}>
+                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 0 }}>
+                        <div style={{ padding: 20, display: "grid", gap: 4 }}>
+                          <SpringNum value={shared.length} size={30} weight={800} display tone={hue.solid} />
+                          <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>people you have both delivered for</span>
+                        </div>
+                        <div style={{ padding: 20, display: "grid", gap: 4 }}>
+                          <SpringNum value={path ? path.length : 0} size={30} weight={800} display tone={path ? hue.solid : "var(--color-ink-4)"} />
+                          <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>{path ? (path.length === 1 ? "step — you have worked together" : "steps between you") : "no route through confirmed work"}</span>
+                        </div>
+                      </div>
+                      {path && path.length > 0 ? (
+                        <div style={{ padding: "6px 20px 20px", display: "grid", gap: 12 }}>
+                          {path.map((st, i) => (
+                            <div key={i} style={{ display: "grid", gap: 8, padding: "13px 15px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)" }}>
+                              <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+                                <MemberName handle={st.from} size={13} squareSize={20} />
+                                <span style={{ color: "var(--color-ink-4)" }}>→</span>
+                                <MemberName handle={st.to} size={13} squareSize={20} />
+                              </div>
+                              <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                                {st.edge.bricks.slice(0, 3).map((bb) => (
+                                  <Link key={bb.code} href={`/brick/${bb.code}`}>
+                                    <span style={{ display: "inline-flex", gap: 7, alignItems: "center", padding: "4px 10px", borderRadius: 99, background: "var(--color-surface)", fontSize: 12 }}>
+                                      <span style={{ width: 7, height: 7, borderRadius: 99, background: DOMAIN_HUE[bb.domain].solid }} />
+                                      <span className="fig" style={{ fontSize: 11 }}>{bb.code}</span>
+                                      <Money gbp={bb.gbp} size={11.5} />
+                                    </span>
+                                  </Link>
+                                ))}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div style={{ padding: "0 20px 20px" }}>
+                          <Refusal label="No route">
+                            Nothing in the map connects you. A line exists only where a job between two parties was
+                            confirmed by a third, and there is no such chain here. Nothing weaker will be drawn.
+                          </Refusal>
+                        </div>
+                      )}
+                    </Panel>
+                  </section>
+                )}
+
+                {asVerifier.length > 0 && (
+                  <section style={{ display: "grid", gap: 14 }}>
+                    <H level={2} sub="Attestations this member issued, with their own standing committed to each.">Work they checked for other people</H>
+                    <div style={{ display: "grid", gap: 8 }}>
+                      {asVerifier.slice(0, 8).map((v) => (
+                        <Link key={v.id} href={`/brick/${v.brick}`}>
+                          <div className="hoverable" style={{ display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto", gap: 14, alignItems: "center", padding: "13px 16px", borderRadius: "var(--r-sm)", background: "var(--color-surface)" }}>
+                            <Seal size={18} />
+                            <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
+                              <span style={{ fontSize: 13.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{v.note}</span>
+                              <MemberName handle={v.subject} size={12} squareSize={16} noLink />
+                            </span>
+                            <span style={{ fontSize: 12, color: "var(--color-ink-4)" }}>{date(v.at)}</span>
+                          </div>
+                        </Link>
+                      ))}
+                    </div>
+                  </section>
+                )}
+              </div>
+
+              <aside style={{ display: "grid", gap: 16, alignContent: "start" }}>
+                {series.length > 1 && (
+                  <Panel>
+                    <div style={{ display: "grid", gap: 12 }}>
+                      <Label>Standing over time</Label>
+                      <Area values={series} labels={[date(s.events[0].at), date(s.events[s.events.length - 1].at)]} height={70} hue={hue.solid} />
+                      <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>The posterior after every event in the log. It can fall.</span>
+                    </div>
+                  </Panel>
+                )}
+
+                {domains.length > 0 && (
+                  <Panel>
+                    <div style={{ display: "grid", gap: 14 }}>
+                      <Label>Where the work sits</Label>
+                      <Columns height={92} items={domains.map((d) => ({
+                        label: d, value: verified.filter((b) => b.domain === d).length, hue: DOMAIN_HUE[d].solid,
+                      })).sort((a, z) => z.value - a.value).slice(0, 8)} />
+                    </div>
+                  </Panel>
+                )}
+
+                <Panel>
+                  <div style={{ display: "grid", gap: 9 }}>
+                    <Label>The repeat discount</Label>
+                    <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+                      The k-th job for the same client counts for 1/k. {s.delivered} confirmed jobs weigh{" "}
+                      <strong style={{ fontWeight: 700 }}>{s.weightedDelivered.toFixed(1)}</strong> once repeats are discounted,
+                      across {s.distinctCounterparties} different clients.
+                    </span>
                   </div>
                 </Panel>
-              )}
 
-              {domains.length > 0 && (
-                <Panel pad={false}>
-                  <PanelHead title="Breadth" sub={`${domains.length} domains`} />
-                  {domains.map((d) => {
-                    const n = verified.filter((b) => b.domain === d).length;
-                    return (
-                      <div key={d} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 40px 26px", gap: 8, alignItems: "center", padding: "6px 12px", borderBottom: "1px solid var(--color-rule-2)" }}>
-                        <span style={{ fontSize: 11.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{DOMAIN_BY_ID[d as keyof typeof DOMAIN_BY_ID].name}</span>
-                        <Bar value={n} max={Math.max(...domains.map((x) => verified.filter((b) => b.domain === x).length))} width={40} />
-                        <Fig value={n} size={11} dim />
+                <Credential handle={handle} isMe={isMe} />
+
+                {rooms.length > 0 && (
+                  <Panel>
+                    <div style={{ display: "grid", gap: 10 }}>
+                      <Label>Rooms</Label>
+                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                        {rooms.map((r) => {
+                          const hidden = r.hideMembers && !myRooms.includes(r.id);
+                          return hidden
+                            ? <Chip key={r.id}>A room that hides its roster</Chip>
+                            : <Chip key={r.id} href={`/society/${r.id}`} hue={SURFACE_HUE.societies}>{r.name}</Chip>;
+                        })}
                       </div>
-                    );
-                  })}
+                    </div>
+                  </Panel>
+                )}
+
+                <Panel hue={SURFACE_HUE.life}>
+                  <div style={{ display: "grid", gap: 10 }}>
+                    <Label tone={SURFACE_HUE.life.deep}>The personal card</Label>
+                    {m.personal ? (
+                      <>
+                        <span style={{ fontSize: 13.5, lineHeight: 1.5 }}>A second page for what no record can observe.</span>
+                        <Btn href={`/life/${handle}`} size="sm">Open it</Btn>
+                      </>
+                    ) : <span style={{ fontSize: 13.5 }}>{m.name} has not written one. That is a choice, not a gap.</span>}
+                  </div>
                 </Panel>
-              )}
-
-              <Credential handle={handle} isMe={isMe} />
-
-              {rooms.length > 0 && (
-                <Panel pad={false}>
-                  <PanelHead title="Societies" />
-                  {rooms.map((r) => {
-                    const hidden = r.hideMembers && !myRooms.includes(r.id);
-                    return hidden ? (
-                      <div key={r.id} style={{ padding: "8px 12px", borderBottom: "1px solid var(--color-rule-2)" }}>
-                        <Micro style={{ color: "var(--color-ink-4)" }}>A room that hides its membership</Micro>
-                      </div>
-                    ) : (
-                      <Link key={r.id} href={`/society/${r.id}`}>
-                        <div className="row-hover" style={{ padding: "8px 12px", borderBottom: "1px solid var(--color-rule-2)", fontSize: 12 }}>{r.name}</div>
-                      </Link>
-                    );
-                  })}
-                </Panel>
-              )}
-
-              <Panel pad={false}>
-                <PanelHead title="The personal card" />
-                <div style={{ padding: 12, display: "grid", gap: 8 }}>
-                  {m.personal ? (
-                    <>
-                      <Micro style={{ color: "var(--color-ink-3)" }}>
-                        A second page, visible separately from this one, for what no record can observe.
-                      </Micro>
-                      <Btn href={`/life/${handle}`} full>Open the personal card</Btn>
-                    </>
-                  ) : (
-                    <Micro style={{ color: "var(--color-ink-3)" }}>
-                      {m.name} has not composed one. That is a choice, not a gap.
-                    </Micro>
-                  )}
-                </div>
-              </Panel>
-            </aside>
-          </div>
+              </aside>
+            </div>
+          </>
         )}
       </div>
       <style>{`
-        @media (max-width: 1000px) { .rec-grid { grid-template-columns: minmax(0,1fr) !important; } }
-        @media (max-width: 760px) { .wall-row { grid-template-columns: 74px minmax(0,1fr) 70px !important; } .wall-row > :nth-child(4), .wall-row > :nth-child(5) { display: none; } }
+        @media (max-width: 1040px) { .rec-grid { grid-template-columns: minmax(0,1fr) !important; } .rec-hero { grid-template-columns: minmax(0,1fr) !important; } }
+        @media (max-width: 760px) { .wall-row { grid-template-columns: auto minmax(0,1fr) auto !important; } .hide-md { display: none !important; } }
       `}</style>
     </Shell>
   );
 }
 
-function Cell({ v, l, prefix }: { v: number | string; l: string; prefix?: string }) {
+function Stat({ v, l, prefix, compact, hue }: { v: number; l: string; prefix?: string; compact?: boolean; hue: string }) {
   return (
-    <div style={{ padding: "10px 12px", borderRight: "1px solid var(--color-rule-2)", borderBottom: "1px solid var(--color-rule-2)" }}>
-      <Fig value={v} size={17} weight={560} prefix={prefix} />
-      <Micro>{l}</Micro>
-    </div>
+    <Panel>
+      <div style={{ display: "grid", gap: 5 }}>
+        <SpringNum value={v} prefix={prefix} compact={compact} size={30} weight={800} display tone={hue} />
+        <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.35 }}>{l}</span>
+      </div>
+    </Panel>
   );
 }

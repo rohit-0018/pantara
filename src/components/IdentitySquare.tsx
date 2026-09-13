@@ -29,8 +29,8 @@ export function IdentitySquare({
   const m = MEMBER_BY_HANDLE[handle];
   const hue = m?.hue ?? 0;
   const face = m?.face ?? 0;
-  const ground = `hsl(${hue} 26% 92%)`;
-  const ink = `hsl(${hue} 32% 36%)`;
+  const ground = `hsl(${hue} 62% 88%)`;
+  const ink = `hsl(${hue} 58% 34%)`;
   return (
     <svg
       width={size} height={size} viewBox={`0 0 ${size} ${size}`}
@@ -39,7 +39,7 @@ export function IdentitySquare({
       role={title ? "img" : undefined}
     >
       {title && <title>{m?.name ?? handle}</title>}
-      <rect width={size} height={size} fill={ground} />
+      <rect width={size} height={size} rx={Math.max(3, size * 0.24)} fill={ground} />
       <g fill={ink}>{FACES[face % 12](size)}</g>
       {m?.removed && (
         <path d={`M0 ${size}L${size} 0`} stroke="var(--color-ink-3)" strokeWidth={1.5} />
