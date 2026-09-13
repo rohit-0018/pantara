@@ -20,15 +20,13 @@ export default function Onboarding() {
   const clearsFor = SOCIETIES.filter((s) => s.route === "bar" && (s.bar?.minDelivered ?? 0) === 0 && (s.bar?.minStanding ?? 0) === 0).map((s) => s.id);
 
   return (
-    <Shell title="Onboarding" sub="None of it is for display" hue={hue} wide>
+    <Shell title="Onboarding" hue={hue} wide>
       <div style={{ display: "grid", gap: 28, paddingTop: 6 }}>
         <Room tone="hue" hue={hue} style={{ borderRadius: "var(--r-room)" }}>
           <div style={{ display: "grid", gap: 16, maxWidth: 700 }}>
             <h1 className="display" style={{ fontSize: "clamp(30px, 4.8vw, 58px)" }}>Six answers, and none of them are decoration</h1>
             <p style={{ fontSize: 16, color: "var(--room-ink-2)", lineHeight: 1.5 }}>
-              Every one is a field something later reads: what the Market shows you, which doors you clear, how you
-              settle, and who can reach you. That is why you are asked rather than profiled — and why nothing here
-              has a default.
+              Each answer is a field something later reads: what you are shown, which doors you clear, how you settle.
             </p>
           </div>
         </Room>

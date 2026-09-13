@@ -36,7 +36,7 @@ export default function Societies() {
   const trail = ADMIN_TRAIL.filter((e) => e.scope !== "platform").slice(0, 8);
 
   return (
-    <Shell title="The Societies" sub="Closed rooms with their own door" hue={hue} wide>
+    <Shell title="The Societies" hue={hue} wide>
       <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
 
         <Room tone="hue" hue={hue} style={{ borderRadius: "var(--r-room)" }}>
@@ -44,8 +44,7 @@ export default function Societies() {
             <div style={{ display: "grid", gap: 12, maxWidth: 580 }}>
               <h1 className="display" style={{ fontSize: "clamp(30px, 4.6vw, 56px)" }}>Everything private is private because a room holds it</h1>
               <p style={{ fontSize: 15.5, color: "var(--room-ink-2)", lineHeight: 1.45 }}>
-                A society decides who sees and takes which work. Put a job in front of a chosen audience instead of
-                the whole market, and keep the terms inside the room.
+                A room decides who sees and takes which work.
               </p>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, auto)", gap: 26 }}>
@@ -56,7 +55,7 @@ export default function Societies() {
           </div>
         </Room>
 
-        <Shelf title="Your rooms" sub="Scoping the market to one of these shows only the jobs issued inside it">
+        <Shelf title="Your rooms" >
           {mine.map((s) => {
             const roster = MEMBERSHIPS.filter((m) => m.society === s.id);
             const role = roster.find((m) => m.handle === ME)?.role ?? "member";
@@ -83,7 +82,7 @@ export default function Societies() {
         </Shelf>
 
         <section style={{ display: "grid", gap: 16 }}>
-          <H level={2} sub="Three ways in, chosen per room. Each failure names its reason.">How doors work</H>
+          <H level={2} >How doors work</H>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 14 }}>
             {Object.entries(ROUTES).map(([k, r]) => (
               <Panel key={k} hue={k === "bar" ? hue : undefined}>
@@ -101,7 +100,7 @@ export default function Societies() {
 
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: 22, alignItems: "start" }} className="soc-grid">
           <section style={{ display: "grid", gap: 14 }}>
-            <H level={2} sub="A bar is built from columns the product already writes — jobs confirmed, capital band, entity kind, fields and standing. A freeform field is refused, because a door nobody can test is not a door.">
+            <H level={2} >
               Build a room
             </H>
             <Panel>
@@ -126,16 +125,14 @@ export default function Societies() {
               <div style={{ display: "grid", gap: 12 }}>
                 <Label>The wall a room may not build</Label>
                 <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.55 }}>
-                  A room may hide its conversation, its membership and its deal flow — separately, each enforced at
-                  the read rather than in the interface. An outsider gets a null member count, not a zero.
+                  Conversation, membership and deal flow hide separately, each at the read. An outsider gets no count, not a zero.
                 </span>
                 <div style={{ padding: 16, borderRadius: "var(--r-sm)", background: "var(--color-verified-room)", display: "grid", gap: 7 }}>
                   <span style={{ display: "inline-flex", gap: 9, alignItems: "center", fontSize: 13.5, fontWeight: 700, color: "var(--color-verified)" }}>
                     <Seal size={16} /> What it can never hide
                   </span>
                   <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
-                    A confirmed delivery. It lands on both parties' public records, and no column can mark a standing
-                    event private.
+                    A confirmed delivery. It lands on both public records.
                   </span>
                 </div>
               </div>
@@ -145,8 +142,7 @@ export default function Societies() {
               <div style={{ display: "grid", gap: 12 }}>
                 <Label>Earned discovery</Label>
                 <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.55 }}>
-                  At launch only Pantara's own rooms appear in search. A member-made room stays invitation-only until
-                  it holds ten members and one filled job, may then enter the directory, and is capped at fifty.
+                  Invitation-only until ten members and one filled job. Then the directory. Capped at fifty.
                 </span>
                 <StackBar height={14} showLegend parts={[
                   { label: "in the directory", value: SOCIETIES.filter((s) => s.inDirectory).length, hue: hue.solid },
@@ -168,7 +164,7 @@ export default function Societies() {
         </div>
 
         <section style={{ display: "grid", gap: 14 }}>
-          <H level={2} sub="Every post, invitation, removal, promotion and archival records who did it and to whom. There is no delete path, inside a room or on the platform.">
+          <H level={2} >
             The trail
           </H>
           <div style={{ display: "grid", gap: 8 }}>
@@ -191,7 +187,7 @@ export default function Societies() {
         </section>
 
         {directory.length > 0 && (
-          <Shelf title="In the directory" sub="Rooms that earned their way into search">
+          <Shelf title="In the directory" sub="in the directory">
             {directory.map((s) => (
               <Tile key={s.id} href={`/society/${s.id}`} hue={hue} title={s.name} sub={s.blurb} wide
                 mark={<Chip>{ROUTES[s.route].label}</Chip>}

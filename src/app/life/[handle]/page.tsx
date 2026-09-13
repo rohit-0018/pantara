@@ -28,7 +28,7 @@ export default async function LifePage({ params }: { params: Promise<{ handle: s
   const introBricks = BRICKS.filter((b) => b.domain === "IT").slice(0, 3);
 
   return (
-    <Shell title={isMe ? "Pantara Life" : `${m.name} · personal`} sub="Nothing here was checked by anybody" hue={hue} wide>
+    <Shell title={isMe ? "Pantara Life" : `${m.name} · personal`} sub="declared, not confirmed" hue={hue} wide>
       <div style={{ display: "grid", gap: 28, paddingTop: 6 }}>
 
         <Room tone="hue" hue={hue} style={{ borderRadius: "var(--r-room)" }}>
@@ -42,9 +42,7 @@ export default async function LifePage({ params }: { params: Promise<{ handle: s
                 </div>
               </div>
               <p style={{ fontSize: 15.5, color: "var(--room-ink-2)", lineHeight: 1.5 }}>
-                One member, two cards. The business card is assembled from the record and nobody can edit it. This one
-                you write yourself — so every line on it carries a mark saying nobody checked it, and nothing here
-                ever touches your standing.
+                Two cards. One assembled from the record. This one you write, and nothing on it touches your standing.
               </p>
               <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
                 <Btn href={`/record/${handle}`} tone="ghost">The card you cannot write</Btn>
@@ -90,14 +88,13 @@ export default async function LifePage({ params }: { params: Promise<{ handle: s
         ) : (
           <Panel>
             <Empty title={`${m.name} has not written one`} hue={hue}>
-              This card is composed, never derived. An absent one is a choice, and closing it later removes the
-              declared material and touches nothing the record holds.
+              Composed, never derived. An absent card is a choice.
             </Empty>
           </Panel>
         )}
 
         <section style={{ display: "grid", gap: 14 }}>
-          <H level={2} sub="An introduction is a work type with a consenting subject. The person being introduced sets the price, and the price attaches to the introduction rather than to whatever comes of it.">
+          <H level={2} >
             Introductions are priced work
           </H>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 14 }}>
@@ -117,8 +114,7 @@ export default async function LifePage({ params }: { params: Promise<{ handle: s
               <div style={{ display: "grid", gap: 9 }}>
                 <Label tone={hue.deep}>Where an accepted introduction goes</Label>
                 <span style={{ fontSize: 13.5, lineHeight: 1.5 }}>
-                  Straight into a conversation, and then a call inside the terminal. An introduction that ends in an
-                  email address is not an introduction.
+                  Into a conversation, then a call. Not an email address.
                 </span>
                 <Btn size="sm" href="/inbox">Open the Inbox</Btn>
               </div>

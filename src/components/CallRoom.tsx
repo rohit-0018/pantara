@@ -114,8 +114,7 @@ export function CallRoom({
                 </Btn>
               </div>
               <span style={{ fontSize: 12, color: "var(--color-oink-3)", lineHeight: 1.45 }}>
-                This is not a picture of the job. It is the job, editable by whoever holds it — a price changed
-                here changes the record.
+                Not a picture of the job. The job — a price changed here changes the record.
               </span>
               <AnimatePresence>
                 {wrote.map((w, i) => (
@@ -132,12 +131,10 @@ export function CallRoom({
 
       <div style={{ padding: "0 24px 22px", display: "flex", gap: 20, flexWrap: "wrap" }}>
         <span style={{ fontSize: 11.5, color: "var(--color-oink-3)", maxWidth: "40ch", lineHeight: 1.45 }}>
-          Four is the ceiling. Everybody encodes a stream for everybody else, so a fifth participant is refused by
-          a trigger on the participant row.
+          Four is the ceiling. A fifth is refused at the participant row.
         </span>
         <span style={{ fontSize: 11.5, color: "var(--color-oink-3)", maxWidth: "40ch", lineHeight: 1.45 }}>
-          Attendance, punctuality and whether anybody answered write nothing to standing. The database refuses it,
-          so no handler can.
+          Attendance and punctuality write nothing to standing. The database refuses it.
         </span>
       </div>
     </div>

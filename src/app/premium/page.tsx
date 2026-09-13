@@ -69,7 +69,7 @@ export default function Premium() {
   const rates = priceReference().filter((p) => !p.thin).slice(0, 6);
 
   return (
-    <Shell title="Premium" sub="Money buys capacity, never position" hue={hue} wide>
+    <Shell title="Premium" hue={hue} wide>
       <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
 
         <Room tone="hue" hue={hue} style={{ borderRadius: "var(--r-room)" }}>
@@ -78,9 +78,7 @@ export default function Premium() {
               You cannot buy a better place in anything anybody sees
             </h1>
             <p style={{ fontSize: 16, color: "var(--room-ink-2)", lineHeight: 1.5 }}>
-              Three plans. The free one is whole: posting, taking, filling, confirming, being paid, holding standing,
-              joining rooms and being found never sit behind the paywall. Money buys capacity and the platform's own
-              work — never a higher position in a match, a search result or a leaderboard.
+              Three plans. The free one is whole. Money buys capacity, never position.
             </p>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               {FREE_FOREVER.map((f) => (
@@ -108,7 +106,7 @@ export default function Premium() {
         )}
 
         <section style={{ display: "grid", gap: 16 }}>
-          <H level={2} sub="Each plan is a set of numbers, not a list of feature names. A limit is tested against your open rows at the moment you act.">
+          <H level={2} >
             What each plan allows
           </H>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 14 }}>
@@ -147,7 +145,7 @@ export default function Premium() {
 
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: 22, alignItems: "start" }} className="pr-grid">
           <section style={{ display: "grid", gap: 14 }}>
-            <H level={2} sub="One place answers whether you hold a given thing, and every surface reads it.">Where you stand against your caps</H>
+            <H level={2} >Where you stand against your caps</H>
             <Panel>
               <div style={{ display: "grid", gap: 18 }}>
                 {usage.map((u) => (
@@ -174,8 +172,7 @@ export default function Premium() {
               <div style={{ display: "grid", gap: 12 }}>
                 <Label>What a rate looks like from settled rows</Label>
                 <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
-                  Setting a rate shows you a distribution, not a single comparable — and it is suppressed where the
-                  sample is too small to describe.
+                  A distribution, not a single comparable. Suppressed under nine settlements.
                 </span>
                 <div style={{ display: "grid", gap: 9 }}>
                   {rates.map((r) => (
@@ -206,8 +203,7 @@ export default function Premium() {
               <div style={{ display: "grid", gap: 10 }}>
                 <Label tone="var(--color-verified)">If you stop paying</Label>
                 <span style={{ fontSize: 14, lineHeight: 1.55 }}>
-                  You keep your record, your standing, your history and your rooms, and lose only capacity. A lapse
-                  changes your entitlement state and alters no row in the record.
+                  You keep your record, standing, history and rooms. You lose capacity.
                 </span>
               </div>
             </Panel>
@@ -225,8 +221,7 @@ export default function Premium() {
                   <div style={{ display: "grid", gap: 4, padding: 14, borderRadius: "var(--r-sm)", background: STATE_HUE.disputed.room }}>
                     <span style={{ fontSize: 13.5, fontWeight: 650, color: STATE_HUE.disputed.deep }}>It never enters a score</span>
                     <span style={{ fontSize: 12.5, color: "var(--room-ink-2)", lineHeight: 1.45 }}>
-                      Tier changes no position in a match, a search result or a leaderboard, and no category opens
-                      because you paid — credential checks read the credential record, never the entitlement record.
+                      No match, search result or board moves. No category opens because you paid.
                     </span>
                   </div>
                 </div>
@@ -240,8 +235,7 @@ export default function Premium() {
             <div style={{ display: "grid", gap: 9 }}>
               <Label>Paying for a team</Label>
               <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.55 }}>
-                One payment covers several named members under a company. The record stays attached to those members
-                and never to the entity, so somebody who leaves takes their wall with them.
+                One payment, several named members. The record stays with the members, never the entity.
               </span>
             </div>
           </Panel>
@@ -249,9 +243,7 @@ export default function Premium() {
             <div style={{ display: "grid", gap: 10 }}>
               <Label tone="var(--color-oink-2)">The Engine, above the tiers</Label>
               <span style={{ fontSize: 14.5, lineHeight: 1.55 }}>
-                It reads a company from inside the platform against search and generative discovery, creates jobs out
-                of that analysis, sends them to the market and adapts what comes back. Reading a company is free; the
-                work that results is paid, and the modules are scoped by company size rather than by job count.
+                It reads a company, cuts jobs from the analysis and sends them to the market. Reading is free; the work is paid.
               </span>
               <Btn size="sm" tone="brand">Have it read your company</Btn>
             </div>

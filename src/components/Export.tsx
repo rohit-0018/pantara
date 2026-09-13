@@ -33,8 +33,7 @@ export function Export({ handle }: { handle: string }) {
 
   return (
     <section style={{ display: "grid", gap: 8 }}>
-      <H level={3} sub="Per-party records of settled consideration broken down by asset type, in an accounting form. Drawn from the hold and release rows, not from a second store."
-        right={<Btn onClick={() => setOpen((o) => !o)} tone={open ? "solid" : "ghost"}>{open ? "Close the export" : "Produce the export"}</Btn>}>
+      <H level={3}         right={<Btn onClick={() => setOpen((o) => !o)} tone={open ? "solid" : "ghost"}>{open ? "Close the export" : "Produce the export"}</Btn>}>
         The export
       </H>
       <AnimatePresence initial={false}>
@@ -88,8 +87,7 @@ export function Export({ handle }: { handle: string }) {
               </div>
               <div style={{ padding: "10px 12px", borderTop: "1px solid var(--color-rule)" }}>
                 <Micro style={{ color: "var(--color-ink-4)", lineHeight: 1.5 }}>
-                  Release rows only. Holds are not income and are excluded. A non-cash component appears at its
-                  GBP-equivalent, which is an aggregation and not a valuation — the instrument's terms are on its brick.
+                  Release rows only. A non-cash component appears at its GBP-equivalent, which is not a valuation.
                 </Micro>
               </div>
             </Panel>

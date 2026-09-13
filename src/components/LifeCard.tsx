@@ -55,7 +55,7 @@ export function LifeCard({
     <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.35fr) minmax(0,1fr)", gap: 22, alignItems: "start" }} className="life-grid">
       <div style={{ display: "grid", gap: 20, minWidth: 0 }}>
         <section style={{ display: "grid", gap: 14 }}>
-          <H level={2} sub="Each field carries its own visibility. There is no permissive default anywhere on this card.">
+          <H level={2} >
             What this member says about themselves
           </H>
           <div style={{ display: "grid", gap: 10 }}>
@@ -93,7 +93,7 @@ export function LifeCard({
         </section>
 
         <section style={{ display: "grid", gap: 14 }}>
-          <H level={2} sub="Who may reach this member at all, stated in things the record can test rather than in a sentence.">
+          <H level={2} >
             The bar
           </H>
           <Panel>
@@ -118,8 +118,7 @@ export function LifeCard({
                   <span style={{ fontSize: 12, color: "var(--room-ink-2)" }}>members clear this bar</span>
                 </span>
                 <span style={{ fontSize: 12.5, color: "var(--room-ink-2)", maxWidth: "40ch", lineHeight: 1.45 }}>
-                  A band, never a figure — and the endpoint is rate limited, because a precise number asked
-                  repeatedly is a way of reading the roster one member at a time.
+                  A band, never a figure. The endpoint is rate limited.
                 </span>
               </div>
             </div>
@@ -127,7 +126,7 @@ export function LifeCard({
         </section>
 
         <section style={{ display: "grid", gap: 14 }}>
-          <H level={2} sub="Each of these defaults to off. Silence is refusal, not permission.">Consent</H>
+          <H level={2} >Consent</H>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 12 }}>
             <Toggle l="May be introduced" on={consent.introduce !== "nobody"} note={consent.introduce === "anyone" ? "by anyone" : consent.introduce === "mutuals" ? "by people we both know" : "by nobody"} />
             <Toggle l="May be tagged into work" on={consent.tag} />
@@ -144,8 +143,7 @@ export function LifeCard({
                   : "Nothing"}
               </span>
               <span style={{ fontSize: 12.5, lineHeight: 1.45 }}>
-                Set by the person being introduced, not by whoever wants to make the introduction. It attaches to the
-                introduction itself and not to whatever comes of it.
+                Set by the person being introduced. It attaches to the introduction, not its outcome.
               </span>
             </div>
           </Panel>
@@ -187,8 +185,7 @@ export function LifeCard({
           <div style={{ display: "grid", gap: 10 }}>
             <Label>The reason line</Label>
             <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
-              A sentence you attach to a confirmed job or a personal entry. It travels with the fact wherever the
-              fact is shown, so context does not get stripped on the way.
+              A sentence attached to a fact. It travels with the fact wherever it is shown.
             </span>
             <div style={{ padding: "13px 15px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)", fontSize: 13.5, lineHeight: 1.5, fontStyle: "italic" }}>
               “I took this one because the criteria were the clearest I had read that year.”
@@ -200,8 +197,7 @@ export function LifeCard({
           <div style={{ display: "grid", gap: 10 }}>
             <Label>Closing this card</Label>
             <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
-              Removes everything declared and touches nothing derived. Your confirmed jobs, your standing and your
-              record are untouched — they were never on this card.
+              Removes everything declared, touches nothing derived.
             </span>
             {isMe && <Btn size="sm" tone="danger">Close the personal card</Btn>}
           </div>

@@ -217,9 +217,7 @@ export function Onboard({
                       <div style={{ display: "grid", gap: 7 }}>
                         <Label>What is not asked yet</Label>
                         <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
-                          Identity and entity checks happen at your first settlement or first earning — not now. You can
-                          browse, post and claim before anybody has seen a document, and the check itself takes about
-                          two minutes.
+                          Identity and entity checks happen at first settlement, not now. The check takes about two minutes.
                         </span>
                       </div>
                     </Panel>

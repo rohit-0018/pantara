@@ -48,7 +48,7 @@ export function InboxView({
     <div style={{ display: "grid", gap: 20 }}>
       {pending.length > 0 && (
         <section style={{ display: "grid", gap: 12 }}>
-          <H level={3} sub="Invitations, hand-ons, applications, call requests, verification asks and disputes all arrive here as one kind of answerable card.">
+          <H level={3} >
             Waiting for an answer
           </H>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(304px, 1fr))", gap: 12 }}>
@@ -212,8 +212,7 @@ function CutBrick() {
             <Seal size={17} /> Written in one transaction
           </span>
           <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
-            The job, the message carrying it, and the link back to this conversation were all written together.
-            Anybody outside this room is refused.
+            Job, message and link back, written together. Anybody outside this room is refused.
           </span>
         </motion.div>
       ) : openForm ? (

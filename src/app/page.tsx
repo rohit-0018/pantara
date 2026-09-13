@@ -75,8 +75,7 @@ export default function Home() {
               </Reveal>
               <Reveal delay={0.12}>
                 <p style={{ fontSize: "clamp(15px, 1.5vw, 19px)", color: "var(--color-oink-2)", maxWidth: "54ch", lineHeight: 1.45 }}>
-                  A market where every piece of work carries a price, a deadline and a name — and nothing
-                  counts until somebody other than the person who did it says so.
+                  Every job carries a price, a deadline and a name. Nothing counts until somebody else confirms it.
                 </p>
               </Reveal>
               <Reveal delay={0.18}>
@@ -100,7 +99,7 @@ export default function Home() {
 
         {/* ── How it works, drawn ───────────────────────────────────────── */}
         <section style={{ display: "grid", gap: 20 }}>
-          <H level={2} sub="Five states. A job moves right only when somebody else moves it.">How a job travels</H>
+          <H level={2} >How a job travels</H>
           <Stagger className="loop" style={{ display: "grid", gridTemplateColumns: `repeat(${LOOP.length}, minmax(0,1fr))`, gap: 12 }} gap={0.07}>
             {LOOP.map((l, i) => {
               const h = STATE_HUE[l.state];
@@ -136,7 +135,7 @@ export default function Home() {
 
         {/* ── Waiting on you ────────────────────────────────────────────── */}
         {mine.length > 0 && (
-          <Shelf title="Waiting on you" sub={`${mine.length} jobs you took on, soonest first`}
+          <Shelf title="Waiting on you" sub={`${mine.length} jobs, soonest first`}
             right={<Btn href="/work" size="sm">Open My Work</Btn>}>
             {mine.slice(0, 10).map((b) => {
               const h = DOMAIN_HUE[b.domain];
@@ -170,7 +169,7 @@ export default function Home() {
         )}
 
         {/* ── Open right now ────────────────────────────────────────────── */}
-        <Shelf title="Open right now" sub="Most looked at this week"
+        <Shelf title="Open right now" sub="most looked at this week"
           right={<Btn href="/market" size="sm">See all {open.length}</Btn>}>
           {openNow.map((b) => {
             const h = DOMAIN_HUE[b.domain];
@@ -188,7 +187,7 @@ export default function Home() {
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.35fr) minmax(0,1fr)", gap: 20 }} className="home-2">
           <Room tone="paper" style={{ borderRadius: "var(--r-room)" }}>
             <div style={{ display: "grid", gap: 22 }}>
-              <H level={3} sub="Median settled price per week, across every kind of work.">The market, over six months</H>
+              <H level={3} >The market, over six months</H>
               <Area values={series.map((x) => x.value)} labels={series.map((x) => x.label)} height={120} hue="var(--color-brand)" />
               <div style={{ display: "grid", gap: 12 }}>
                 <Label>Open work by field</Label>
@@ -224,7 +223,7 @@ export default function Home() {
 
         {/* ── Every place ───────────────────────────────────────────────── */}
         <section style={{ display: "grid", gap: 22 }}>
-          <H level={2} sub={`Seventeen places and ${TOTAL_OBJECTIVES} numbered objectives behind them. Every objective has a line in MANIFEST.tsv, and this page reads the same tallies — so the two cannot disagree.`}
+          <H level={2} sub={`${TOTAL_OBJECTIVES} objectives, tracked in MANIFEST.tsv`}
             right={
               <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                 <Chip hue={STATE_HUE.verified} count={TOTALS.built}>Built</Chip>

@@ -41,7 +41,7 @@ export default function MoneyPage() {
   ];
 
   return (
-    <Shell title="Money" sub="Owed, owing, held and paid" hue={hue} wide>
+    <Shell title="Money" hue={hue} wide>
       <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
 
         <Room tone="hue" hue={hue} style={{ borderRadius: "var(--r-room)" }}>
@@ -49,8 +49,7 @@ export default function MoneyPage() {
             <div style={{ display: "grid", gap: 12, maxWidth: 620 }}>
               <h1 className="display" style={{ fontSize: "clamp(30px, 4.6vw, 56px)" }}>Where it all stands</h1>
               <p style={{ fontSize: 15.5, color: "var(--room-ink-2)", lineHeight: 1.45 }}>
-                Four figures and a net, computed from the settlement rows every time you look. Payment need not
-                be cash — equity, tokens, a share of what the work earns and introductions all settle here.
+                Four figures and a net, from the settlement rows. Cash, equity, tokens, revenue share and introductions.
               </p>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(188px, 1fr))", gap: 20 }}>
@@ -70,11 +69,14 @@ export default function MoneyPage() {
         </Room>
 
         <section style={{ display: "grid", gap: 14 }}>
-          <H level={2} sub="Each component of a price is its own instrument with its own release condition. A token line and a cash line are not added together without saying so.">Paid in what</H>
+          <H level={2} >Paid in what</H>
           <Panel>
             <div style={{ display: "grid", gap: 20 }}>
               <StackBar height={18} showLegend
-                parts={assets.map((a) => ({ label: ASSET_LABEL[a], value: Math.abs(p.byAsset[a].settled) + p.byAsset[a].owed + p.byAsset[a].held, hue: KIND_HUE[a] }))} />
+                parts={assets.map((a) => {
+                  const v = Math.abs(p.byAsset[a].settled) + p.byAsset[a].owed + p.byAsset[a].held;
+                  return { label: ASSET_LABEL[a], value: v, display: `£${compact(v)}`, hue: KIND_HUE[a] };
+                })} />
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(216px, 1fr))", gap: 12 }}>
                 {assets.map((a) => {
                   const r = p.byAsset[a];
@@ -97,7 +99,7 @@ export default function MoneyPage() {
 
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.2fr) minmax(0,1fr)", gap: 22, alignItems: "start" }} className="money-grid">
           <section style={{ display: "grid", gap: 14 }}>
-            <H level={2} sub={`Where one settlement went. ${cascadeBrick.code}, ${gbp(totalGbp(cascadeBrick.consideration))}. Each share links to the record behind it.`}>The cascade</H>
+            <H level={2} sub={`${cascadeBrick.code} · ${gbp(totalGbp(cascadeBrick.consideration))}`}>The cascade</H>
             <Panel>
               <div style={{ display: "grid", gap: 18 }}>
                 <StackBar height={26} radius={12}
@@ -121,7 +123,7 @@ export default function MoneyPage() {
                   ))}
                 </div>
                 <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
-                  These shares are constants, not a computation. Dressing them up as one would be a lie with a decimal point on it.
+                  These shares are constants, not a computation.
                 </span>
               </div>
             </Panel>
@@ -129,7 +131,7 @@ export default function MoneyPage() {
 
           <div style={{ display: "grid", gap: 18 }}>
             <section style={{ display: "grid", gap: 12 }}>
-              <H level={3} sub="Vesting, cliffs and milestones on the part of a price that has not arrived.">Still to come</H>
+              <H level={3} >Still to come</H>
               {deferred.length === 0 ? <Panel><Empty title="Nothing deferred" hue={hue} /></Panel> : (
                 <div style={{ display: "grid", gap: 10 }}>
                   {deferred.slice(0, 6).map((d) => {
@@ -157,7 +159,7 @@ export default function MoneyPage() {
 
             {disputes.length > 0 && (
               <section style={{ display: "grid", gap: 12 }}>
-                <H level={3} sub="Nothing releases while the two sides disagree.">Frozen</H>
+                <H level={3} >Frozen</H>
                 {disputes.map(({ dispute, brick }) => (
                   <Panel key={dispute.id} hue={STATE_HUE.disputed}>
                     <div style={{ display: "grid", gap: 9 }}>
@@ -177,7 +179,7 @@ export default function MoneyPage() {
 
             {unwound.length > 0 && (
               <section style={{ display: "grid", gap: 12 }}>
-                <H level={3} sub="Held money returns when a job is cancelled, expires or is abandoned. Nobody has to intervene.">Unwound</H>
+                <H level={3} >Unwound</H>
                 <div style={{ display: "grid", gap: 10 }}>
                   {unwound.slice(0, 4).map((u) => (
                     <Panel key={u.brick.code}>
@@ -202,9 +204,7 @@ export default function MoneyPage() {
           <div style={{ display: "grid", gap: 10, maxWidth: "76ch" }}>
             <Label tone="var(--color-oink-2)">Where the money actually sits</Label>
             <span style={{ fontSize: 15, lineHeight: 1.6 }}>
-              Cash moves through licensed third-party processors. Pantara is outside the flow of funds and holds
-              no client money at any point. Tokens settle through contracts the platform cannot reach; equity
-              settles by instrument, executed off the platform.
+              Cash moves through licensed processors. Pantara holds no client money. Tokens settle through contracts it cannot reach.
             </span>
           </div>
         </Panel>

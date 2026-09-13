@@ -108,8 +108,7 @@ export function ClerkDoc({
                                 <span className="fig">{cl.hash}</span>, unchanged since version 1.
                               </span>
                               <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>
-                                Asking this writes the reasoning into your playbook as a rule, so the next document
-                                starts where this conversation ended.
+                                Asking writes the reasoning into your playbook as a rule.
                               </span>
                             </div>
                           </motion.div>
@@ -121,8 +120,7 @@ export function ClerkDoc({
                   <div style={{ display: "grid", gap: 10, paddingTop: 16, borderTop: "1px solid var(--color-line-2)" }}>
                     <span style={{ fontSize: 14.5, fontWeight: 700 }}>Schedule 4 · what the two of you wrote</span>
                     <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
-                      Your own wording sits here, under a reviewed clause, so unreviewed language never gets in among
-                      the operative terms.
+                      Your wording sits under a reviewed clause, never among the operative terms.
                     </span>
                     {contract.schedule.map((s, i) => (
                       <div key={i} style={{ padding: "12px 15px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)", fontSize: 13.5, lineHeight: 1.5 }}>{s}</div>
@@ -160,8 +158,7 @@ export function ClerkDoc({
                         </Btn>
                       )}
                       <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
-                        A signature binds the exact version it was made on. There is no separate countersigning step —
-                        the second signature is the acceptance.
+                        A signature binds the version it was made on. The second signature is the acceptance.
                       </span>
                     </div>
                   </div>
@@ -173,8 +170,7 @@ export function ClerkDoc({
                   <div style={{ display: "grid", gap: 12 }}>
                     <Label>Every variable, and where it came from</Label>
                     <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
-                      No free string reaches the operative terms. Each slot is either one of a fixed list of allowed
-                      values, or a byte-for-byte copy of a named column.
+                      No free string reaches the operative terms. Each slot is a fixed value or a copy of a named column.
                     </span>
                     <div style={{ display: "grid", gap: 8 }}>
                       {Object.entries(contract.slots).map(([k, v]) => (
@@ -209,8 +205,7 @@ export function ClerkDoc({
                   <div style={{ display: "grid", gap: 8 }}>
                     <Label>Provenance</Label>
                     <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
-                      Every character of this render maps to a signed form by hash, clause and offset — or to a slot
-                      with its source table and column. That mapping is produced on every real render, not on request.
+                      Every character maps to a signed form by hash and clause, or to a slot with its column.
                     </span>
                     <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)", wordBreak: "break-all" }}>{contract.hash}</span>
                   </div>
@@ -223,7 +218,7 @@ export function ClerkDoc({
             <Panel>
               <div style={{ display: "grid", gap: 18 }}>
                 <div style={{ display: "grid", gap: 8 }}>
-                  <H level={3} sub="Five checks, run in deterministic code outside the model. The last one is blocking: if any figure disagrees with the record, the document cannot be signed.">
+                  <H level={3} >
                     The checks
                   </H>
                 </div>
@@ -258,7 +253,7 @@ export function ClerkDoc({
           {tab === "differences" && (
             <Panel>
               <div style={{ display: "grid", gap: 18 }}>
-                <H level={3} sub="Across six areas, whether a right given to one side has a matching clause available to the other. It describes the library, not your deal, and it computes no score.">
+                <H level={3} >
                   The differences panel
                 </H>
                 <div style={{ display: "grid", gap: 10 }}>
@@ -278,9 +273,7 @@ export function ClerkDoc({
                   })}
                 </div>
                 <Refusal label="What this panel refuses to do">
-                  It will not tell you whether your deal is fair, and it computes no balance score. Whether a
-                  one-sided term is right depends on facts that are not in the library — who has the leverage, what
-                  was traded for it, what the relationship is. It tells you what exists and stops.
+                  It computes no balance score. It tells you what the library offers each side, and stops.
                 </Refusal>
 
                 {contract.changes.length > 0 && (
@@ -305,8 +298,7 @@ export function ClerkDoc({
                       </div>
                     ))}
                     <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
-                      A tag becomes a change on one clause carrying the current text, the proposed text and the rule
-                      behind it. Text is never rewritten in place.
+                      A change carries the current text, the proposed text and the rule. Nothing is rewritten in place.
                     </span>
                   </div>
                 )}
@@ -317,7 +309,7 @@ export function ClerkDoc({
           {tab === "intake" && (
             <Panel>
               <div style={{ display: "grid", gap: 18 }}>
-                <H level={3} sub="These come first, before anything is drafted. Scope is England and Wales, and German law is excluded.">
+                <H level={3} >
                   The routing questions
                 </H>
                 <div style={{ display: "grid", gap: 10 }}>
@@ -341,9 +333,7 @@ export function ClerkDoc({
                       <div style={{ padding: 20, borderRadius: "var(--r-card)", background: STATE_HUE.disputed.room, display: "grid", gap: 12 }}>
                         <Label tone={STATE_HUE.disputed.deep}>The Clerk refuses — and names its door</Label>
                         <span style={{ fontSize: 15, lineHeight: 1.55, color: STATE_HUE.disputed.deep }}>
-                          One of your answers puts this outside what a machine-assembled document can safely cover.
-                          Rather than drafting something it should not, the Clerk posts your deal to the Market as a
-                          job a qualified solicitor can take.
+                          One answer puts this outside what an assembled document covers. The Clerk posts it as work for a solicitor.
                         </span>
                         <Btn tone="brand">Post it as a job for a solicitor</Btn>
                       </div>

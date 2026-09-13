@@ -48,7 +48,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
     || (m.consent.recordVisibility === "society" && rooms.some((r) => myRooms.includes(r.id)));
 
   return (
-    <Shell title={isMe ? "My Record" : m.name} sub={isMe ? "You cannot write a word of it" : `@${handle}`} hue={hue} wide>
+    <Shell title={isMe ? "My Record" : m.name} sub={`@${handle}`} hue={hue} wide>
       <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
 
         <Room tone="hue" hue={hue} style={{ borderRadius: "var(--r-room)" }}>
@@ -116,13 +116,13 @@ export default async function Record({ params }: { params: Promise<{ handle: str
             <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.5fr) minmax(0,1fr)", gap: 22, alignItems: "start" }} className="rec-grid">
               <div style={{ display: "grid", gap: 26, minWidth: 0 }}>
                 <section style={{ display: "grid", gap: 14 }}>
-                  <H level={2} sub="Every line is a job the platform watched finish, confirmed by somebody who was not the person who did it.">The wall</H>
+                  <H level={2} >The wall</H>
                   <Wall handle={handle} sealed={!isMe} />
                 </section>
 
                 {!isMe && (
                   <section style={{ display: "grid", gap: 14 }}>
-                    <H level={2} sub="Computed from confirmed work, not from a contacts list.">How you two are connected</H>
+                    <H level={2} >How you two are connected</H>
                     <Panel pad={false}>
                       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 0 }}>
                         <div style={{ padding: 20, display: "grid", gap: 4 }}>
@@ -160,8 +160,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                       ) : (
                         <div style={{ padding: "0 20px 20px" }}>
                           <Refusal label="No route">
-                            Nothing in the map connects you. A line exists only where a job between two parties was
-                            confirmed by a third, and there is no such chain here. Nothing weaker will be drawn.
+                            No chain of confirmed work connects you. Nothing weaker is drawn.
                           </Refusal>
                         </div>
                       )}
@@ -171,7 +170,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
 
                 {asVerifier.length > 0 && (
                   <section style={{ display: "grid", gap: 14 }}>
-                    <H level={2} sub="Attestations this member issued, with their own standing committed to each.">Work they checked for other people</H>
+                    <H level={2} >Work they checked for other people</H>
                     <div style={{ display: "grid", gap: 8 }}>
                       {asVerifier.slice(0, 8).map((v) => (
                         <Link key={v.id} href={`/brick/${v.brick}`}>

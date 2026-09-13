@@ -73,7 +73,7 @@ export default function Network() {
   const missingNames = cap.missing.map((d) => DOMAIN_BY_ID[d]);
 
   return (
-    <Shell title="The Network" sub="A line only where somebody else confirmed it" hue={hue} wide>
+    <Shell title="The Network" hue={hue} wide>
       <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
 
         <Room tone="hue" hue={hue} style={{ borderRadius: "var(--r-room)" }}>
@@ -81,9 +81,7 @@ export default function Network() {
             <div style={{ display: "grid", gap: 12, maxWidth: 600 }}>
               <h1 className="display" style={{ fontSize: "clamp(30px, 4.6vw, 58px)" }}>Who has worked with whom</h1>
               <p style={{ fontSize: 15.5, color: "var(--room-ink-2)", lineHeight: 1.45 }}>
-                A line exists only where a job between two parties was finished and confirmed by a third. No
-                professional graph can say that about its own connections — and every line here opens onto the
-                work behind it.
+                A line exists only where a third party confirmed the job. Every line opens onto that work.
               </p>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, auto)", gap: 26 }}>
@@ -99,7 +97,7 @@ export default function Network() {
         {/* Blocked ventures, and the route out */}
         {blocked.length > 0 && (
           <section style={{ display: "grid", gap: 16 }}>
-            <H level={2} sub="Every venture you hold, the jobs blocking it, and who in reach could unblock each one.">What is stuck</H>
+            <H level={2} >What is stuck</H>
             <div style={{ display: "grid", gap: 14 }}>
               {blocked.slice(0, 3).map((bv) => (
                 <Panel key={bv.venture.id}>
@@ -177,7 +175,7 @@ export default function Network() {
 
         {/* Verticals */}
         {verts.length > 0 && (
-          <Shelf title="Pairs neither of you searched for" sub="Read from both sides of the record. Each says why it appeared.">
+          <Shelf title="Pairs neither of you searched for" >
             {verts.slice(0, 8).map((v) => (
               <div key={v.who + v.domain} style={{ width: 300, flex: "0 0 auto", scrollSnapAlign: "start" }}>
                 <div style={{ padding: 18, borderRadius: "var(--r-card)", background: v.bridging ? SURFACE_HUE.analyst.room : "var(--color-surface)", display: "grid", gap: 12, height: "100%", alignContent: "start" }}>
@@ -237,8 +235,7 @@ export default function Network() {
                 { label: "one introduction away", value: r.second.size, hue: "var(--color-d-fe)" },
               ]} />
               <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
-                The second ring only counts people whose own terms allow an introduction at all. Somebody who has
-                set introductions to nobody does not appear in it.
+                The second ring counts only people whose terms allow an introduction.
               </span>
               <div style={{ display: "grid", gap: 8 }}>
                 <Label>Who would have to make it</Label>
@@ -278,8 +275,7 @@ export default function Network() {
               </div>
               {conc.concentrated && (
                 <span style={{ fontSize: 12.5, lineHeight: 1.45 }}>
-                  More than 40% of your confirmed volume runs through one counterparty. That is a fact about your
-                  exposure, not a judgement about them.
+                  More than 40% of your confirmed volume runs through one counterparty.
                 </span>
               )}
             </div>

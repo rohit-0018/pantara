@@ -18,8 +18,7 @@ export function Wall({ handle, limit, sealed }: { handle: string; limit?: number
   if (!rows.length) {
     return (
       <Empty title="No record yet">
-        {MEMBER_BY_HANDLE[handle]?.name} has no confirmed deliveries. That is an absent history, not a poor
-        one — and this page will not blur the two.
+        {MEMBER_BY_HANDLE[handle]?.name} has no confirmed deliveries. An absent history is not a poor one.
       </Empty>
     );
   }

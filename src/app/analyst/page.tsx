@@ -43,7 +43,7 @@ export default function AnalystPage() {
   }));
 
   return (
-    <Shell title="Pantara Analyst" sub="It answers from work that actually finished" hue={hue} wide>
+    <Shell title="Pantara Analyst" hue={hue} wide>
       <div style={{ display: "grid", gap: 28, paddingTop: 6 }}>
 
         <Room tone="dark" lit style={{ borderRadius: "var(--r-room)" }}>
@@ -56,8 +56,7 @@ export default function AnalystPage() {
               Say what you want<br />in a sentence.
             </h1>
             <p style={{ fontSize: 17, color: "var(--color-oink-2)", lineHeight: 1.5, maxWidth: "50ch" }}>
-              It turns an objective into an ordered set of priced jobs, finds people on what they have
-              finished rather than what they claim, and tells you plainly when the record cannot answer.
+              It breaks an objective into priced jobs, and finds people on what they finished.
             </p>
           </div>
         </Room>
@@ -81,8 +80,7 @@ export default function AnalystPage() {
                 ]} />
                 <Columns height={64} items={byKind} showValues />
                 <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
-                  Every question writes a metering row against you. Your tier's allowance is measured against
-                  those rows and nothing else.
+                  Each question writes a metering row. Your allowance is measured against those rows.
                 </span>
                 <Btn href="/premium" size="sm">See what each plan allows</Btn>
               </div>
@@ -116,9 +114,7 @@ export default function AnalystPage() {
               <div style={{ display: "grid", gap: 10 }}>
                 <Label tone="var(--color-delivered)">Gaps it has flagged</Label>
                 <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
-                  Where a request fits no existing work type, it writes a flagged row rather than forcing the
-                  request into a type that does not fit. New types are admitted through a governed route, not
-                  at posting time.
+                  Where nothing in the registry fits, it flags a gap instead of forcing a type.
                 </span>
                 {gaps.map((g) => (
                   <div key={g.code} style={{ padding: "11px 13px", borderRadius: "var(--r-sm)", background: "var(--color-surface)", display: "grid", gap: 3 }}>

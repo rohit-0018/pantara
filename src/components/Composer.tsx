@@ -86,8 +86,7 @@ export function Composer({ me, openBricks }: { me: string; openBricks: { code: s
                     {words} words in the opening paragraph — the ceiling above the fold is {FOLD_WORDS}
                   </Micro>
                   <span style={{ fontSize: 11.5, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
-                    The tail moves to the deferred channel. It is not truncated: a post has three registers — at rest,
-                    on demand, and refused — and it must be whole without its deferred half.
+                    The tail moves to the deferred channel. Nothing is truncated.
                   </span>
                 </div>
               </motion.div>

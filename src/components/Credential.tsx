@@ -38,8 +38,7 @@ export function Credential({ handle, isMe }: { handle: string; isMe: boolean }) 
       <PanelHead title="Portable credential" right={<Micro style={{ color: "var(--color-ink-3)" }}>{picked.length}/{rows.length}</Micro>} />
       <div style={{ padding: 12, display: "grid", gap: 9 }}>
         <Micro style={{ color: "var(--color-ink-3)", lineHeight: 1.5 }}>
-          Choose entries. What you do not tick is not in the document — the reader learns nothing about the rest of the wall,
-          including how long it is.
+          What you do not tick is not in the document, including how long the wall is.
         </Micro>
         <div style={{ display: "grid", gap: 1, maxHeight: 172, overflowY: "auto", border: "1px solid var(--color-rule)" }}>
           {rows.map((b) => {
@@ -124,9 +123,7 @@ export function Credential({ handle, isMe }: { handle: string; isMe: boolean }) 
                 <div style={{ display: "grid", gap: 5, borderTop: "1px solid var(--color-rule)", paddingTop: 12 }}>
                   <Micro>What this document does not say</Micro>
                   <span style={{ fontSize: 12, color: "var(--color-ink-2)", lineHeight: 1.55 }}>
-                    It does not state how many other entries exist, the holder's standing, the counterparties by name,
-                    or any figure beyond the band. A reader can confirm each disclosed entry against Pantara without
-                    learning the shape of the record it came from.
+                    Not how many other entries exist, not the standing, not the counterparties, no figure beyond the band.
                   </span>
                 </div>
                 <div style={{ display: "grid", gap: 4 }}>

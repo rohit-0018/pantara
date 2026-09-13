@@ -95,7 +95,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
 
             {/* Criteria — drawn as progress, then listed */}
             <section style={{ display: "grid", gap: 14 }}>
-              <H level={2} sub="What finished means, fixed before anybody claimed it. Acceptance is tested against these lines and nothing else — and they are the subject of any dispute.">
+              <H level={2} >
                 What counts as done
               </H>
               <Panel>
@@ -141,7 +141,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
             </section>
 
             <section style={{ display: "grid", gap: 14 }}>
-              <H level={2} sub="Each component settles on its own terms. The total is an aggregation for reading, not the instrument.">The price</H>
+              <H level={2} >The price</H>
               <Panel><Consideration parts={b.consideration} compactMode={false} /></Panel>
               {b.escrow && (
                 <Panel tone="sunk">
@@ -163,7 +163,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
 
             {dispute && (
               <section style={{ display: "grid", gap: 14 }}>
-                <H level={2} sub="Held money does not release while this is open. The criteria above are the subject; the outcome is written as a row on this job, not as a message.">The disagreement</H>
+                <H level={2} >The disagreement</H>
                 <Panel hue={STATE_HUE.disputed}>
                   <div style={{ display: "grid", gap: 16 }}>
                     <div style={{ display: "flex", gap: 22, flexWrap: "wrap" }}>
@@ -182,7 +182,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                       </div>
                     ))}
                     <Refusal label="Never decided automatically">
-                      Release of held money is decided by a person. Automatic checks may restrict, flag and queue; they may not conclude this.
+                      A person decides. Automatic checks may restrict, flag and queue — never conclude.
                     </Refusal>
                   </div>
                 </Panel>
@@ -238,7 +238,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
 
             {(deps.length > 0 || blocks.length > 0) && (
               <section style={{ display: "grid", gap: 14 }}>
-                <H level={2} sub="Dependency order inside the venture. The wall reads these rows.">What it is joined to</H>
+                <H level={2} >What it is joined to</H>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(268px, 1fr))", gap: 12 }}>
                   {[...deps, ...blocks].slice(0, 6).map((d) => <BrickCard key={d.code} b={d} />)}
                 </div>

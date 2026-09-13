@@ -21,7 +21,7 @@ export default function Clerk() {
   const usable = FORMS.filter((f) => f.reviewExpiry >= NOW);
 
   return (
-    <Shell title="The Clerk" sub="Nobody types the terms in" hue={hue} wide>
+    <Shell title="The Clerk" hue={hue} wide>
       <div style={{ display: "grid", gap: 28, paddingTop: 6 }}>
 
         <Room tone="hue" hue={hue} style={{ borderRadius: "var(--r-room)" }}>
@@ -29,9 +29,7 @@ export default function Clerk() {
             <div style={{ display: "grid", gap: 14, maxWidth: 600 }}>
               <h1 className="display" style={{ fontSize: "clamp(30px, 4.6vw, 56px)" }}>The contract writes itself from what you already agreed</h1>
               <p style={{ fontSize: 15.5, color: "var(--room-ink-2)", lineHeight: 1.45 }}>
-                The work, what counts as finished, and the payment — which need not be cash — are already on the job.
-                The document is filled from those rows, so a later disagreement has something to point at, and every
-                term is a line the platform can test.
+                The work, the criteria and the payment are already on the job. The document fills from those rows.
               </p>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, auto)", gap: 26 }}>
@@ -53,7 +51,7 @@ export default function Clerk() {
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
               <Btn size="sm" href="/trust">Report a fault in a form</Btn>
               <span style={{ fontSize: 12.5, color: "var(--color-ink-2)" }}>
-                This wording appears in the room, on page one, in the metadata and above the sign button. It is not dismissible.
+                In the room, on page one, in the metadata, above the sign button. Not dismissible.
               </span>
             </div>
           </div>
@@ -79,8 +77,7 @@ export default function Clerk() {
             <div style={{ display: "grid", gap: 12 }}>
               <Label>The form library</Label>
               <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
-                Whole documents, not loose clauses. Each is signed by a named solicitor with a firm, a date, a
-                jurisdiction, a scope and a review expiry.
+                Whole documents, not loose clauses. Each signed by a named solicitor, with a review expiry.
               </span>
               <div style={{ display: "grid", gap: 10 }}>
                 {FORMS.map((f) => {
@@ -119,8 +116,7 @@ export default function Clerk() {
                 <div style={{ padding: 15, borderRadius: "var(--r-sm)", background: hue.room, color: hue.deep, display: "grid", gap: 4 }}>
                   <span style={{ fontSize: 13.5, fontWeight: 650 }}>The agreed path · this one</span>
                   <span style={{ fontSize: 12.5, color: "var(--room-ink-2)", lineHeight: 1.45 }}>
-                    A room opens and the two of you settle the terms line by line. A signature on one version does not
-                    bind the next.
+                    You settle the terms line by line. A signature binds one version only.
                   </span>
                 </div>
               </div>
@@ -139,8 +135,7 @@ export default function Clerk() {
                 <KV k="Standing, evidence grade, any gate" v="Touched by none of this" hue="var(--color-ink-3)" />
               </div>
               <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
-                A contract is a record of what two people agreed. It is not evidence that either of them is any good,
-                and it writes nothing that a match, a door or a board reads.
+                A contract records what two people agreed. It writes nothing a match, a door or a board reads.
               </span>
             </div>
           </Panel>

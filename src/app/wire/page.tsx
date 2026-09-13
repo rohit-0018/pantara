@@ -62,7 +62,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
   const chartDomains = [...demand.rows].filter((r) => !r.thin).sort((a, z) => z.shrunk - a.shrunk).slice(0, 6);
 
   return (
-    <Shell title="The Wire" sub="Every name shows work other people confirmed" hue={SURFACE_HUE.wire} wide>
+    <Shell title="The Wire" hue={SURFACE_HUE.wire} wide>
       <div style={{ display: "grid", gap: 18, paddingTop: 6 }}>
       <Ticker rows={tick} />
       <div className="wire" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 330px", gap: 18, alignItems: "start" }}>
@@ -107,7 +107,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
 
         <aside className="wire-flank" style={{ display: "grid", gap: 14, alignContent: "start" }}>
           <Panel pad={false}>
-            <PanelHead title="Hot" sub={`top tenth of ${hot.n} live · cut at ${hot.cut} opens`} />
+            <PanelHead title="Hot" sub={`cut at ${hot.cut} opens`} />
             <div style={{ padding: 10, display: "grid", gap: 7 }}>
               {hot.bricks.map((b) => (
                 <BrickCompact key={b.code} b={b} />
@@ -116,7 +116,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
           </Panel>
 
           <Panel pad={false}>
-            <PanelHead title="Demand" sub="rotating" />
+            <PanelHead title="Demand" />
             <div style={{ padding: 12 }}>
               <StackedBars
                 labels={chartDomains.map((d) => d.domain)}
@@ -145,13 +145,13 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
             ))}
             <div style={{ padding: "9px 12px" }}>
               <Micro style={{ color: "var(--color-ink-4)" }}>
-                Ordered by how many separate people checked their work, not by followers. There is no follower count on this surface.
+                Ordered by how many separate people checked their work.
               </Micro>
             </div>
           </Panel>
 
           <Panel pad={false}>
-            <PanelHead title="Notifications" sub="each names its row" />
+            <PanelHead title="Notifications" />
             {note.slice(0, 7).map((n) => (
               <div key={n.id} style={{ padding: "8px 12px", borderBottom: "1px solid var(--color-rule-2)", display: "grid", gap: 3 }}>
                 <div style={{ display: "flex", gap: 7, alignItems: "center" }}>
@@ -167,8 +167,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
             ))}
             <div style={{ padding: "9px 12px" }}>
               <Micro style={{ color: "var(--color-ink-4)" }}>
-                A notification names the row that caused it and stops. The reply kind is never constructed, and a like
-                notice hard-codes a name — nothing here is manufactured to bring you back.
+                A notification names the row that caused it and stops.
               </Micro>
             </div>
           </Panel>

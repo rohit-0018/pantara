@@ -41,7 +41,7 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
   const settled = BRICKS.filter((b) => b.state === "settled");
 
   return (
-    <Shell title="The Consensus" sub="Every figure from one computation" hue={hue} wide>
+    <Shell title="The Consensus" hue={hue} wide>
       <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
 
         <Room tone="dark" lit style={{ borderRadius: "var(--r-room)" }}>
@@ -52,8 +52,7 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
                   What everything<br />actually costs
                 </h1>
                 <p style={{ fontSize: 15.5, color: "var(--color-oink-2)", lineHeight: 1.5 }}>
-                  Computed from work finished and confirmed here. A settlement made off the platform is recorded at a
-                  lower evidence grade and never enters these numbers — which is why they are worth reading.
+                  From work finished and confirmed here. Off-platform settlements never enter these numbers.
                 </p>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3, auto)", gap: 26 }}>
@@ -82,8 +81,7 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
         </Room>
 
         <section style={{ display: "grid", gap: 16 }}>
-          <H level={2} sub="Every field, ordered by what it settles for. A field under three settlements says so instead of printing a median."
-            right={focus ? <Btn size="sm" href="/consensus">All fields</Btn> : undefined}>
+          <H level={2}             right={focus ? <Btn size="sm" href="/consensus">All fields</Btn> : undefined}>
             Field by field
           </H>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 14 }}>
@@ -159,7 +157,7 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
         }))} />
 
         <section style={{ display: "grid", gap: 16 }}>
-          <H level={2} sub="A screen that prints only what it knows is a screen you cannot calibrate. These are the questions this one cannot answer, and the row that is missing in each case.">
+          <H level={2} >
             What it cannot tell you
           </H>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))", gap: 14 }}>
@@ -185,9 +183,7 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
           <div style={{ display: "grid", gap: 12 }}>
             <Label>One computation</Label>
             <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.55, maxWidth: "76ch" }}>
-              Every figure on this page, in the Market's price reference and in the Analyst's pricing comes from the
-              same six functions. A drawing and the sentence beside it cannot disagree, because both read the same
-              module — and every chart declares the figure it draws in the markup.
+              This page, the Market's price reference and the Analyst's pricing read the same six functions.
             </span>
             <div style={{ display: "grid", gap: 8 }}>
               {[

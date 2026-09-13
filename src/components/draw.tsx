@@ -16,11 +16,12 @@ const UI_SPRING = { type: "spring" as const, stiffness: 380, damping: 32 };
 const FIG_SPRING = { stiffness: 160, damping: 24, restDelta: 0.01 };
 
 function fmt(v: number, d: number, compact?: boolean) {
+  const n = Math.abs(v), sign = v < 0 ? "−" : "";
   if (compact) {
-    if (Math.abs(v) >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}m`;
-    if (Math.abs(v) >= 1_000) return `${(v / 1_000).toFixed(Math.abs(v) >= 100_000 ? 0 : 1)}k`;
+    if (n >= 1_000_000) return `${sign}${(n / 1_000_000).toFixed(1)}m`;
+    if (n >= 1_000) return `${sign}${(n / 1_000).toFixed(n >= 100_000 ? 0 : 1)}k`;
   }
-  return v.toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
+  return `${sign}${n.toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d })}`;
 }
 
 /** A figure. Always shows its true value; springs to a new one when the record moves. */
@@ -115,7 +116,10 @@ export function Dial({
 /** A split. Segments are at their true width at rest and grow in on arrival. */
 export function StackBar({
   parts, height = 12, radius = 99, showLegend, total,
-}: { parts: { label: string; value: number; hue: string }[]; height?: number; radius?: number; showLegend?: boolean; total?: number }) {
+}: {
+  parts: { label: string; value: number; hue: string; display?: string }[];
+  height?: number; radius?: number; showLegend?: boolean; total?: number;
+}) {
   const sum = (total ?? parts.reduce((s, p) => s + p.value, 0)) || 1;
   return (
     <div style={{ display: "grid", gap: 10 }}>
@@ -134,7 +138,7 @@ export function StackBar({
             <span key={p.label} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12 }}>
               <span style={{ width: 8, height: 8, borderRadius: 99, background: p.hue }} />
               <span className="ink-2">{p.label}</span>
-              <span className="fig" style={{ fontWeight: 600 }}>{p.value}</span>
+              <span className="fig" style={{ fontWeight: 600 }}>{p.display ?? p.value}</span>
             </span>
           ))}
         </div>

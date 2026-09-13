@@ -2,10 +2,14 @@ import { NOW, DAY } from "./taxonomy";
 import type { ConsiderationPart } from "./types";
 
 /** Figures are monospace and split from their unit. Coinbase Trending anatomy. */
-export function money(gbp: number): { figure: string; unit: string } {
-  if (gbp >= 1_000_000) return { figure: (gbp / 1_000_000).toFixed(gbp >= 10_000_000 ? 1 : 2), unit: "m" };
-  if (gbp >= 1_000) return { figure: (gbp / 1000).toFixed(gbp >= 100_000 ? 0 : 1), unit: "k" };
-  return { figure: String(Math.round(gbp)), unit: "" };
+export function money(gbp: number): { figure: string; unit: string; negative: boolean } {
+  /* Scale on magnitude, not on the signed value — otherwise every negative
+     figure falls through to its raw digits. */
+  const n = Math.abs(gbp);
+  const sign = gbp < 0;
+  if (n >= 1_000_000) return { figure: (n / 1_000_000).toFixed(n >= 10_000_000 ? 1 : 2), unit: "m", negative: sign };
+  if (n >= 1_000) return { figure: (n / 1000).toFixed(n >= 100_000 ? 0 : 1), unit: "k", negative: sign };
+  return { figure: String(Math.round(n)), unit: "", negative: sign };
 }
 
 export const gbp = (n: number) => `£${n.toLocaleString("en-GB", { maximumFractionDigits: 0 })}`;

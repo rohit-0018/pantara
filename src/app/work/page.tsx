@@ -69,9 +69,7 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
                   Which one bites first
                 </h1>
                 <p style={{ fontSize: 15.5, color: "var(--room-ink-2)", lineHeight: 1.45 }}>
-                  Everything you took on, ordered by deadline. Each row carries the date it goes back
-                  to the market if you do nothing — and grouping by field or by price is refused, because
-                  neither answers that.
+                  Everything you took on, by deadline. Each row carries the date it goes back to the market.
                 </p>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3, auto)", gap: 26 }}>
@@ -118,7 +116,7 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
 
         {rows.length === 0 ? (
           <Panel><Empty title={side === "held" ? "You are not holding anything" : "You have not issued anything open"} hue={hue}>
-            An empty hand is an empty hand. It is not a low score.
+            An empty hand is not a low score.
           </Empty></Panel>
         ) : (
           BANDS.map((bd) => {
@@ -184,9 +182,7 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
             <div style={{ display: "grid", gap: 9 }}>
               <Label>Why there is no grouping by field or price</Label>
               <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.55 }}>
-                A field grouping tells you what kind of work you hold. A price grouping tells you what it is
-                worth. Only the deadline tells you what it costs to ignore, and that is the question this
-                place exists to answer. Both groupings are refused.
+                A field tells you what kind. A price tells you what it is worth. Only the deadline tells you what ignoring it costs.
               </span>
             </div>
           </Panel>
@@ -194,9 +190,7 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
             <div style={{ display: "grid", gap: 9 }}>
               <Label>A cap on how much a newcomer can hold</Label>
               <Refusal label="Not enforced, and the reason is structural">
-                Nothing limits the open holds an unproven member may carry. The holds table has no per-member
-                constraint and the claim verb counts nothing, so there is nothing for a limit to test against.
-                Printing a cap that nothing enforces would be worse than saying this.
+                Nothing limits how much an unproven member may hold. The holds table has no per-member constraint.
               </Refusal>
             </div>
           </Panel>

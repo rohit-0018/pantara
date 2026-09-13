@@ -46,7 +46,7 @@ export default function Trust() {
     .slice(0, 4);
 
   return (
-    <Shell title="Trust & Safety" sub="What is never decided automatically" hue={hue} wide>
+    <Shell title="Trust & Safety" hue={hue} wide>
       <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
 
         <Room tone="hue" hue={hue} style={{ borderRadius: "var(--r-room)" }}>
@@ -54,8 +54,7 @@ export default function Trust() {
             <div style={{ display: "grid", gap: 12, maxWidth: 600 }}>
               <h1 className="display" style={{ fontSize: "clamp(30px, 4.6vw, 56px)" }}>Two things a machine may never conclude</h1>
               <p style={{ fontSize: 15.5, color: "var(--room-ink-2)", lineHeight: 1.45 }}>
-                Removing a member, and releasing held money. Automatic checks may restrict, flag and queue — they may
-                not decide either of those. A person does, and the decision is written where nobody can delete it.
+                Removing a member, and releasing held money. A person decides both, on an undeletable row.
               </p>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, auto)", gap: 26 }}>
@@ -69,7 +68,7 @@ export default function Trust() {
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.2fr) minmax(0,1fr)", gap: 22, alignItems: "start" }} className="ts-grid">
           <div style={{ display: "grid", gap: 26, minWidth: 0 }}>
             <section style={{ display: "grid", gap: 14 }}>
-              <H level={2} sub="A report carries the reporter, the subject, a reason from a fixed list, and free text held separately from the reason — so reports are countable by kind.">
+              <H level={2} >
                 What people report
               </H>
               <Panel>
@@ -95,7 +94,7 @@ export default function Trust() {
             </section>
 
             <section style={{ display: "grid", gap: 14 }}>
-              <H level={2} sub="When an issuer says work was not delivered, the held money stops. The criteria on the job are the subject, and the outcome is written as a row on the job rather than as a message.">
+              <H level={2} >
                 Disagreements over delivery
               </H>
               <div style={{ display: "grid", gap: 12 }}>
@@ -137,8 +136,7 @@ export default function Trust() {
                         ))}
                         {d.state !== "decided" && (
                           <span style={{ fontSize: 12.5, lineHeight: 1.45 }}>
-                            Nothing releases while this is open, in either direction. There is one appeal, inside a stated
-                            window, decided by a different reviewer.
+                            Nothing releases in either direction. One appeal, decided by a different reviewer.
                           </span>
                         )}
                       </div>
@@ -149,7 +147,7 @@ export default function Trust() {
             </section>
 
             <section style={{ display: "grid", gap: 14 }}>
-              <H level={2} sub="Restriction comes before removal, because taking somebody out mid-obligation moves their loss onto their counterparty.">
+              <H level={2} >
                 Restriction, then removal
               </H>
               <div style={{ display: "grid", gap: 12 }}>
@@ -162,8 +160,7 @@ export default function Trust() {
                       </div>
                       <span style={{ fontSize: 13.5, lineHeight: 1.5 }}>{m.restricted!.reason}</span>
                       <span style={{ fontSize: 12.5, color: "var(--color-ink-2)" }}>
-                        Barred from taking anything new. Still able to finish what they already hold — which is the
-                        whole point of having this step.
+                        Barred from taking anything new. Still able to finish what they hold.
                       </span>
                     </div>
                   </Panel>
@@ -181,9 +178,7 @@ export default function Trust() {
                           <Seal size={15} /> What survives them
                         </span>
                         <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
-                          Their open asks closed and their unstarted work went back to the market. Their confirmed
-                          deliveries stay in place and stay marked — deleting them would rewrite the record of
-                          everybody who dealt with them.
+                          Open asks closed, unstarted work returned. Confirmed deliveries stay, marked.
                         </span>
                       </div>
                     </div>
@@ -204,8 +199,7 @@ export default function Trust() {
                   rows={4} style={{ padding: "14px 16px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)", fontSize: 13.5, resize: "vertical" }} />
                 <Btn tone="brand" full>File it</Btn>
                 <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
-                  The reason comes from a fixed list so reports stay countable by kind. Your text is stored beside it,
-                  never inside it.
+                  The reason comes from a fixed list. Your text is stored beside it, never inside it.
                 </span>
               </div>
             </Panel>
@@ -231,8 +225,7 @@ export default function Trust() {
                   <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>blocks in place</span>
                 </div>
                 <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
-                  Once either side blocks, neither can message, call or confirm the other. A block does not dissolve
-                  an obligation that already exists — that moves to the dispute path instead.
+                  Neither side can message, call or confirm. An existing obligation moves to the dispute path.
                 </span>
               </div>
             </Panel>
@@ -245,8 +238,7 @@ export default function Trust() {
                   hue: [hue.solid, "var(--color-d-fe)", "var(--color-d-tk)", "var(--color-d-it)"][i],
                 }))} />
                 <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
-                  Posting, messaging, claiming and filing are all capped per member per period, and the cap that fired
-                  is recorded as a row — so abusing a mechanism is visible rather than merely prevented.
+                  Posting, messaging, claiming and filing are capped. The cap that fired is a row.
                 </span>
               </div>
             </Panel>
@@ -255,8 +247,7 @@ export default function Trust() {
               <div style={{ display: "grid", gap: 10 }}>
                 <Label tone="var(--color-oink-2)">Removing content leaves a mark</Label>
                 <span style={{ fontSize: 14, lineHeight: 1.55 }}>
-                  A removed message becomes a tombstone showing that removal happened and by whom. Silent deletion
-                  inside a two-party room cannot be told apart from tampering, so it is not available.
+                  A removed message leaves a tombstone naming who removed it. Silent deletion is not available.
                 </span>
               </div>
             </Panel>

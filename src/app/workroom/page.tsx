@@ -41,7 +41,7 @@ export default function Workroom() {
   const consented = mine.filter((c) => Object.values(c.consentToRecord).every(Boolean)).length;
 
   return (
-    <Shell title="The Workroom" sub="Every call attached to the job it is about" hue={hue} wide>
+    <Shell title="The Workroom" hue={hue} wide>
       <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
 
         <Room tone="hue" hue={hue} style={{ borderRadius: "var(--r-room)" }}>
@@ -50,8 +50,7 @@ export default function Workroom() {
               <div style={{ display: "grid", gap: 12, maxWidth: 560 }}>
                 <h1 className="display" style={{ fontSize: "clamp(30px, 4.6vw, 56px)" }}>Nothing gets retyped</h1>
                 <p style={{ fontSize: 15.5, color: "var(--room-ink-2)", lineHeight: 1.45 }}>
-                  Every call points at a job, a venture or a room. A price agreed or a scope changed while you talk
-                  is written through the product's own verbs, carrying the id of the call it was decided in.
+                  Every call points at a job, a venture or a room. What you settle is written to it.
                 </p>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3, auto)", gap: 26 }}>
@@ -92,7 +91,7 @@ export default function Workroom() {
 
         {liveCall && (
           <section style={{ display: "grid", gap: 14 }}>
-            <H level={2} sub="Video and audio pass directly between browsers, negotiated over rows the database forwards. Nobody polls.">In the room</H>
+            <H level={2} >In the room</H>
             <CallRoom
               participants={[
                 { handle: ME, name: MEMBER_BY_HANDLE[ME].name },
@@ -107,7 +106,7 @@ export default function Workroom() {
 
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.25fr) minmax(0,1fr)", gap: 22, alignItems: "start" }} className="wr-grid">
           <section style={{ display: "grid", gap: 14 }}>
-            <H level={2} sub="Accepted calls and job deadlines in one list, in time order, banded by nearness.">The diary</H>
+            <H level={2} >The diary</H>
             <div style={{ display: "grid", gap: 10 }}>
               {diary.map((d, i) => {
                 const days = Math.round((d.at - NOW) / DAY);
@@ -197,8 +196,7 @@ export default function Workroom() {
                   </div>
                 </div>
                 <span style={{ fontSize: 12, lineHeight: 1.45 }}>
-                  Nothing is written until you confirm, and the Analyst never writes the call row itself — the other
-                  party still has to approve it.
+                  Nothing is written until you confirm. The other party still has to approve.
                 </span>
               </div>
             </Panel>
@@ -217,8 +215,7 @@ export default function Workroom() {
                   ))}
                 </div>
                 <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
-                  A refusal names all five so you know which one to go and create. You cannot call yourself, and the
-                  house account is not callable.
+                  A refusal names all five. You cannot call yourself.
                 </span>
               </div>
             </Panel>
@@ -226,7 +223,7 @@ export default function Workroom() {
         </div>
 
         <section style={{ display: "grid", gap: 14 }}>
-          <H level={2} sub="A note attaches to the call's subject — the job, the venture, the room — not to the call. One table holds typed notes, transcripts and summaries.">What came out of the calls</H>
+          <H level={2} >What came out of the calls</H>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 14 }}>
             {notes.slice(0, 6).map((n) => (
               <Panel key={n.id} hue={n.kind === "summary" ? SURFACE_HUE.analyst : n.kind === "transcript" ? { room: "var(--color-sunk)" } : undefined}>
@@ -254,8 +251,7 @@ export default function Workroom() {
                 { label: "not recorded", value: Math.max(0, mine.length - consented), hue: "var(--color-sunk)" },
               ]} />
               <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
-                A call is transcribed only where consent is recorded from both parties. The transcript is reduced to
-                what was decided, what was promised and by when — then stored against the call's subject.
+                Transcribed only on consent from both parties, and reduced to decisions and promises.
               </span>
             </div>
           </Panel>
@@ -266,8 +262,7 @@ export default function Workroom() {
                 {["Google", "Microsoft", "Apple"].map((p) => <Chip key={p}>{p}</Chip>)}
               </div>
               <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
-                Busy time is imported so a proposed slot can be tested against commitments elsewhere, and an accepted
-                call is written back.
+                Busy time is imported. An accepted call is written back.
               </span>
             </div>
           </Panel>
@@ -275,8 +270,7 @@ export default function Workroom() {
             <div style={{ display: "grid", gap: 10 }}>
               <Label tone={SURFACE_HUE.premium.deep}>Where the paywall sits</Label>
               <span style={{ fontSize: 13.5, lineHeight: 1.5 }}>
-                The diary, scheduling and the calls themselves are free for everybody. Transcripts, summaries and the
-                Analyst's preparation are paid — and the paid half ends in drafted jobs with acceptance criteria.
+                Diary, scheduling and calls are free. Transcripts, summaries and preparation are paid.
               </span>
               <Btn size="sm" href="/premium">See the plans</Btn>
             </div>

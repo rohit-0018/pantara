@@ -32,7 +32,7 @@ export function SavedViews({ rows }: { rows: Row[] }) {
 
   return (
     <section style={{ display: "grid", gap: 10 }}>
-      <H level={3} sub="A threshold tested against the same figure the matrix prints. When the record moves past it, the movement is the notification — nothing is sent on a schedule.">
+      <H level={3} >
         Saved views
       </H>
       <Panel pad={false}>

@@ -50,8 +50,7 @@ export function Probe({ counts }: { counts: { delivered: number; standing: numbe
         <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>{LIMIT - asked} questions left</span>
       </div>
       <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
-        The answer is a band, never a count, and the endpoint is rate limited. A precise number, asked repeatedly,
-        is a way of reading the roster one member at a time.
+        A band, never a count. Ten questions a window.
       </span>
     </div>
   );

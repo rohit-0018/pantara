@@ -38,7 +38,7 @@ export default async function Venture({ params }: { params: Promise<{ id: string
     .filter((x) => x.value > 0);
 
   return (
-    <Shell title={v.name} sub="A wall showing progress against the whole" hue={hue} wide>
+    <Shell title={v.name} hue={hue} wide>
       <div style={{ display: "grid", gap: 28, paddingTop: 6 }}>
         <Room tone="dark" lit style={{ borderRadius: "var(--r-room)" }}>
           <div style={{ display: "grid", gap: 26 }}>
@@ -79,7 +79,7 @@ export default async function Venture({ params }: { params: Promise<{ id: string
 
         {blocking.length > 0 && (
           <section style={{ display: "grid", gap: 14 }}>
-            <H level={2} sub="A venture is blocked when something it depends on is not confirmed yet.">
+            <H level={2} >
               {blocking.length} {blocking.length === 1 ? "job is" : "jobs are"} holding it up
             </H>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(268px, 1fr))", gap: 14 }}>
@@ -89,7 +89,7 @@ export default async function Venture({ params }: { params: Promise<{ id: string
         )}
 
         <section style={{ display: "grid", gap: 14 }}>
-          <H level={2} sub="In dependency order. Each one holds the jobs before it.">The wall</H>
+          <H level={2} >The wall</H>
           <div style={{ display: "grid", gap: 10 }}>
             {jobs.map((b, i) => {
               const h = DOMAIN_HUE[b.domain];

@@ -77,14 +77,12 @@ export default async function Society({ params }: { params: Promise<{ id: string
               <Label>The door</Label>
               {s.route === "invitation" ? (
                 <span style={{ fontSize: 14.5, lineHeight: 1.55 }}>
-                  Invitation only. Somebody inside has to bring you, or you arrive on a private code that resolves to
-                  this one room. There is no application form to fill in.
+                  Invitation only. Somebody inside brings you, or a private code resolves to this room.
                 </span>
               ) : s.bar ? (
                 <div style={{ display: "grid", gap: 14 }}>
                   <span style={{ fontSize: 14.5, lineHeight: 1.55 }}>
-                    This room opens to anybody who clears its numbers. The bar is built from columns the product
-                    already writes.
+                    Clear the numbers and you are in.
                   </span>
                   <div style={{ display: "grid", gap: 10 }}>
                     <Clause label="Jobs confirmed" need={s.bar.minDelivered} have={mySt.delivered} />
@@ -125,7 +123,7 @@ export default async function Society({ params }: { params: Promise<{ id: string
               <>
                 {thread && (
                   <section style={{ display: "grid", gap: 14 }}>
-                    <H level={2} sub="A thread needs messages, mentions, the roster with roles and standing, applications at their stage, and a job attached by its code and rendered live.">
+                    <H level={2} >
                       The room's talk
                     </H>
                     <Panel pad={false}>
@@ -161,8 +159,7 @@ export default async function Society({ params }: { params: Promise<{ id: string
 
                 {jobs.length > 0 && (
                   <section style={{ display: "grid", gap: 14 }}>
-                    <H level={2} sub="Jobs issued inside this room. Selecting the room in the Market scopes it to exactly these, under the same filters and sorting."
-                      right={<Btn size="sm" href={`/market?room=${s.id}`}>Scope the market to this room</Btn>}>
+                    <H level={2}                       right={<Btn size="sm" href={`/market?room=${s.id}`}>Scope the market to this room</Btn>}>
                       The room's work
                     </H>
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(268px, 1fr))", gap: 14 }}>
@@ -172,9 +169,7 @@ export default async function Society({ params }: { params: Promise<{ id: string
                       <div style={{ display: "grid", gap: 7 }}>
                         <Label>When nobody inside takes it</Label>
                         <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.55 }}>
-                          A job that finds no taker here is re-scoped outward carrying its history — the same object,
-                          with its opens, its watchers and its thread intact. It is never reposted as a new one, because
-                          a new object would lose the record of how long nobody wanted it.
+                          A job with no taker is re-scoped outward carrying its history. Never reposted as a new one.
                         </span>
                       </div>
                     </Panel>
@@ -217,8 +212,7 @@ export default async function Society({ params }: { params: Promise<{ id: string
                   </>
                 ) : (
                   <Refusal label="Roster withheld">
-                    This room hides its membership. From outside you get no count at all — not a zero, which would
-                    itself be a fact about the room.
+                    This room hides its membership. From outside there is no count at all.
                   </Refusal>
                 )}
               </div>

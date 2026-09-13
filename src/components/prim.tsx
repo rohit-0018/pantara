@@ -31,8 +31,9 @@ export function Fig({
 }
 
 export function Money({ gbp, size = 15, weight = 600, tone }: { gbp: number; size?: number; weight?: number; tone?: string }) {
-  const { figure, unit } = money(gbp);
-  return <Fig value={figure} unit={unit} size={size} weight={weight} prefix="£" tone={tone} />;
+  const { figure, unit, negative } = money(gbp);
+  /* The sign belongs outside the symbol: −£40.1k, never £-40.1k. */
+  return <Fig value={figure} unit={unit} size={size} weight={weight} prefix={negative ? "−£" : "£"} tone={tone} />;
 }
 
 /* ── State. Colour and a word. A stranger reads it without instruction. ─── */

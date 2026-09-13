@@ -42,7 +42,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
     : which === "breadth" ? e.breadth : e.flow;
 
   return (
-    <Shell title="The Race" sub="Only other people can move you" hue={hue} wide>
+    <Shell title="The Race" hue={hue} wide>
       <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
 
         <Room tone="dark" lit style={{ borderRadius: "var(--r-room)" }}>
@@ -53,8 +53,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                   Three boards.<br />Three quantities.
                 </h1>
                 <p style={{ fontSize: 15.5, color: "var(--color-oink-2)", lineHeight: 1.5 }}>
-                  Three shapes rather than one table with three filters, because height, breadth and flow are not the
-                  same kind of fact. A position moves only when somebody other than you confirms the work.
+                  Three shapes, not one table with three filters. Only somebody else moves you.
                 </p>
               </div>
               <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
@@ -153,8 +152,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
 
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.45fr) minmax(0,1fr)", gap: 22, alignItems: "start" }} className="race-grid">
           <section style={{ display: "grid", gap: 14, minWidth: 0 }}>
-            <H level={2} sub="Below the top, the field is cut where the real gaps in the distribution are — not at round numbers."
-              right={which === "height" ? (
+            <H level={2}               right={which === "height" ? (
                 <Chip href={`/race?b=height${weighted ? "" : "&w=1"}`} active={weighted}
                   title="The k-th job for the same client counts for 1/k. Turning it on visibly reorders the board.">
                   Discount repeat clients {weighted ? "on" : "off"}
@@ -230,8 +228,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                   );
                 })}
                 <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
-                  A face changes the ink on a member's name everywhere it appears. Nobody has reached Gold — the tier is
-                  shown empty rather than the threshold being lowered.
+                  A face changes the ink on a name everywhere it appears. Nobody has reached Gold.
                 </span>
               </div>
             </Panel>
@@ -244,8 +241,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                   <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>members hold no rank at all</span>
                 </div>
                 <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
-                  Zero confirmed deliveries. They are not ranked last and they are never shown a near miss, because an
-                  absent history and a poor one are different facts.
+                  Zero confirmed deliveries. Not ranked last, and never shown a near miss.
                 </span>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   {none.slice(0, 5).map((m) => <IdentitySquare key={m.handle} handle={m.handle} size={24} />)}

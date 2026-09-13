@@ -67,7 +67,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
   }));
 
   return (
-    <Shell title="The Market" sub={fDomain ? DOMAIN_BY_ID[fDomain].name : "Everything wanted, everything offered"} hue={hue} wide>
+    <Shell title="The Market" sub={fDomain ? DOMAIN_BY_ID[fDomain].name : undefined} hue={hue} wide>
       <div style={{ display: "grid", gap: 32, paddingTop: 6 }}>
 
         {/* ── The room ───────────────────────────────────────────────────── */}
@@ -213,8 +213,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
 
         {/* ── Matched to you ─────────────────────────────────────────────── */}
         {matches.length > 0 && (
-          <Shelf title="Matched to you" sub="Ranked on work you finished, not on what your profile says"
-            right={
+          <Shelf title="Matched to you"             right={
               <div style={{ display: "flex", gap: 6 }}>
                 {(["manual", "assisted", "automatic"] as const).map((a) => (
                   <Chip key={a} href={qs({ auto: a })} active={autonomy === a}>{a}</Chip>
@@ -238,11 +237,11 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
 
         {/* ── The results ────────────────────────────────────────────────── */}
         <section style={{ display: "grid", gap: 16 }}>
-          <H level={2} sub={withheld > 0 ? `${withheld} more sit inside rooms you are not in. A society may hide its deal flow; it may never hide a confirmed delivery.` : undefined}>
+          <H level={2} sub={withheld > 0 ? `${withheld} more sit inside rooms you are not in` : undefined}>
             {rows.length} {rows.length === 1 ? "job" : "jobs"}
           </H>
           {rows.length === 0 ? (
-            <Panel><Empty title="Nothing matches those filters" hue={hue}>Nothing is hidden from you here — this combination simply has no rows.</Empty></Panel>
+            <Panel><Empty title="Nothing matches those filters" hue={hue}>No rows match this combination.</Empty></Panel>
           ) : (
             <Stagger style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(268px, 1fr))", gap: 14 }} gap={0.02}>
               {rows.slice(0, 60).map((b) => (

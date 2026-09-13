@@ -41,9 +41,7 @@ export default function Inbox() {
             <div style={{ display: "grid", gap: 12, maxWidth: 560 }}>
               <h1 className="display" style={{ fontSize: "clamp(30px, 4.6vw, 56px)" }}>Nobody sets these rooms up</h1>
               <p style={{ fontSize: 15.5, color: "var(--room-ink-2)", lineHeight: 1.45 }}>
-                A room's members are whoever holds the jobs cut from one piece of work — computed when you open it,
-                never stored as a list. What you agree in a thread becomes a priced job, a booked call or a signed
-                contract without leaving it.
+                A room's members are whoever holds the work. Computed when you open it, never stored.
               </p>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, auto)", gap: 26 }}>
@@ -61,9 +59,7 @@ export default function Inbox() {
             <div style={{ display: "grid", gap: 9 }}>
               <Label>Who may reach you</Label>
               <Refusal label="Not built">
-                Consent over reach — who may message you, on what terms and at what price — is a set of member-held
-                settings the product does not yet carry. Your contact rules exist on your record and on your personal
-                card; the messaging layer does not read them yet.
+                Your contact rules sit on your record and your card. The messaging layer does not read them yet.
               </Refusal>
             </div>
           </Panel>
@@ -71,8 +67,7 @@ export default function Inbox() {
             <div style={{ display: "grid", gap: 9 }}>
               <Label>The contract room</Label>
               <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.55 }}>
-                Once both sides accept, a room opens holding the job, its thread, the document and the Clerk. It opens
-                on the specification rather than on the thread, because the specification is what the argument will be about.
+                On acceptance a room opens with the job, the thread, the document and the Clerk. It opens on the specification.
               </span>
               <Btn size="sm" href="/clerk">Open the Clerk</Btn>
             </div>
