@@ -114,7 +114,7 @@ resume at the first unticked line here or in `PROGRESS.md`.**
   suno.com, lovable.dev and portrait.so.* **Open them. Take the code.**
 - [ ] **G2 · A log out control in the bottom left**, in the rail under the account, which takes you to
   the front face. *That is what makes the front face reachable and testable.*
-- [ ] **G3 · A clear follow button on every profile**, and ⛔ **the profile pictures of who follows this
+- [x] **G3 · A clear follow button on every profile**, and ⛔ **the profile pictures of who follows this
   person, the way X shows them.** *`refero_search_styles "social profile follow followers avatars"` →
   **X · Threads · Portrait · Zora · Relate dot App**. `refero_search_screens "profile followers list"` →
   **4,649** screens including twitter.com, x.com and medium.com.*

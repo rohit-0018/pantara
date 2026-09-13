@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Shell } from "@/components/Shell";
 import { Room, Shelf } from "@/components/Room";
+import { Follow, KeyLine } from "@/components/Follow";
+import { followersOf, isFollowing, keyInfoFor } from "@/lib/social";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, Money, Fig, DomainMark, StateMark } from "@/components/prim";
 import { Dial, SpringNum, Columns, StackBar, Area, Reveal, Stagger, StaggerItem } from "@/components/draw";
 import { Wall } from "@/components/Wall";
@@ -22,6 +24,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
   const m = MEMBER_BY_HANDLE[handle];
   if (!m) notFound();
   const isMe = handle === ME;
+  const followers = followersOf(handle);
   const s = standingOf(handle);
   const settled = settledTo(handle);
   const face = earnedFace(s.delivered);
@@ -78,6 +81,10 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                 {m.credentials.map((c) => <Chip key={c} hue={DOMAIN_HUE.LE}>{c}</Chip>)}
               </div>
               <span style={{ fontSize: 13.5, color: "var(--room-ink-2)" }}>{s.bandReason}</span>
+              {!isMe && (
+                <Follow handle={handle} me={ME} initial={isFollowing(ME, handle)}
+                  count={followers.length} followers={followers} />
+              )}
             </div>
 
             <div style={{ display: "grid", justifyItems: "center", gap: 12 }}>
@@ -88,6 +95,11 @@ export default async function Record({ params }: { params: Promise<{ handle: str
             </div>
           </div>
         </Room>
+
+        {/* ── Key info. The figures somebody actually looks for. ──────────── */}
+        <section id="key" style={{ display: "grid", gap: 10, scrollMarginTop: 76 }}>
+          <KeyLine figures={keyInfoFor(handle)} />
+        </section>
 
         {m.removed && (
           <Panel hue={STATE_HUE.disputed}>
@@ -105,12 +117,11 @@ export default async function Record({ params }: { params: Promise<{ handle: str
           </Refusal></Panel>
         ) : (
           <>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 14 }}>
-              <Stat v={s.delivered} l="jobs confirmed" hue="var(--color-verified)" />
-              <Stat v={s.distinctVerifiers} l="different people checked them" hue={hue.solid} />
+            {/* What the key line above cannot carry: money, and what went wrong. */}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 14 }}>
               <Stat v={settled.gbp} l="settled to them" prefix="£" compact hue="var(--color-d-cp)" />
+              <Stat v={s.distinctVerifiers} l="different people checked them" hue={hue.solid} />
               <Stat v={s.failed} l="failed or handed back" hue="var(--color-disputed)" />
-              <Stat v={domains.length} l="fields worked in" hue="var(--color-d-fe)" />
             </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.5fr) minmax(0,1fr)", gap: 22, alignItems: "start" }} className="rec-grid">

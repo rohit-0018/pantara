@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Shell } from "@/components/Shell";
 import { Room } from "@/components/Room";
+import { KeyLine } from "@/components/Follow";
+import { keyInfoSociety } from "@/lib/social";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, Money, StateMark, DomainMark } from "@/components/prim";
 import { BrickCard } from "@/components/brick";
 import { SpringNum, StackBar, Columns } from "@/components/draw";
@@ -70,6 +72,11 @@ export default async function Society({ params }: { params: Promise<{ id: string
             </div>
           </div>
         </Room>
+
+        <section style={{ display: "grid", gap: 10 }}>
+          <KeyLine figures={keyInfoSociety(id)} />
+        </section>
+
 
         {!meIn && (
           <Panel hue={clears && clears.delivered && clears.standing ? STATE_HUE.verified : undefined}>

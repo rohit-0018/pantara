@@ -12,7 +12,7 @@ then this file, then continue at the first unticked line. Never re-derive a line
 - [x] **6 · NETWORK** — rebuilt from its own research: things to do, states to switch, and it moves
 - [x] **7 · PREMIUM** — vivid, the higher tiers feel like more
 - [x] **8 · MOTION** — likes, views, arrivals, rows opening, filters changing a set, figures moving with the record
-- [ ] **9 · KEY INFO** — follower counts and the rest designed into every profile and entity surface
+- [x] **9 · KEY INFO** — follower counts and the rest designed into every profile and entity surface
 - [ ] **10 · LOGO COLOURS** — threaded through as a deliberate accent, smart not loud
 - [ ] **11 · YOUR OWN JUDGEMENT** — pin and remove rail tabs, then the others you find, each under §INVENTED
 - [ ] **12 · MORE REFERO** — including 3D hyperrealist visuals placed in the one or two places that earn them

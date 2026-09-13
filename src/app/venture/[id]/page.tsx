@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Shell } from "@/components/Shell";
+import { KeyLine } from "@/components/Follow";
+import { keyInfoVenture } from "@/lib/social";
 import { Room } from "@/components/Room";
 import { Label, H, Panel, Chip, Btn, MemberName, Seal, Money, StateMark, DomainMark, Refusal } from "@/components/prim";
 import { BrickCard } from "@/components/brick";
@@ -76,6 +78,11 @@ export default async function Venture({ params }: { params: Promise<{ id: string
             </div>
           </div>
         </Room>
+
+        <section style={{ display: "grid", gap: 10 }}>
+          <KeyLine figures={keyInfoVenture(id)} />
+        </section>
+
 
         {blocking.length > 0 && (
           <section style={{ display: "grid", gap: 14 }}>

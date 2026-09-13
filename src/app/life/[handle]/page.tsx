@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Shell } from "@/components/Shell";
 import { Room } from "@/components/Room";
+import { KeyLine } from "@/components/Follow";
+import { keyInfoFor } from "@/lib/social";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, Money, DomainMark } from "@/components/prim";
 import { LifeCard } from "@/components/LifeCard";
 import { SpringNum, Dial, StackBar } from "@/components/draw";
@@ -60,6 +62,11 @@ export default async function LifePage({ params }: { params: Promise<{ handle: s
             </div>
           </div>
         </Room>
+
+        <section style={{ display: "grid", gap: 10 }}>
+          <KeyLine figures={keyInfoFor(handle)} />
+        </section>
+
 
         {m.personal ? (
           <LifeCard

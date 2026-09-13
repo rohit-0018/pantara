@@ -1,0 +1,84 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Shell } from "@/components/Shell";
+import { LayerBar, LayerHead } from "@/components/Layer";
+import { Panel, Empty, Btn } from "@/components/prim";
+import { FollowRow } from "@/components/Follow";
+import { IdentitySquare } from "@/components/IdentitySquare";
+import { followersOf, followingOf, isFollowing, suggestions } from "@/lib/social";
+import { ME, MEMBER_BY_HANDLE, BRICKS } from "@/lib/seed";
+import { standingOf } from "@/lib/standing";
+import { SURFACE_HUE } from "@/lib/palette";
+
+export const dynamic = "force-dynamic";
+
+const LISTS = [
+  { id: "followers", name: "Followers", title: "Who follows them", fact: "Ordered by standing, because on a platform where the work is public that is what a follow is worth." },
+  { id: "following", name: "Following", title: "Who they follow", fact: "Everyone they have finished confirmed work with, and whoever else they chose." },
+] as const;
+
+export function generateStaticParams() { return []; }
+
+export default async function RecordList({ params }: { params: Promise<{ handle: string; list: string }> }) {
+  const { handle, list } = await params;
+  const meta = LISTS.find((l) => l.id === list);
+  const m = MEMBER_BY_HANDLE[handle];
+  if (!meta || !m) notFound();
+
+  const hue = SURFACE_HUE.record;
+  const rows = meta.id === "followers" ? followersOf(handle) : followingOf(handle);
+  const alsoNew = meta.id === "followers" ? suggestions(ME, 4) : [];
+
+  return (
+    <Shell title={m.name} sub={meta.name} hue={hue} wide>
+      <div style={{ display: "grid", gap: 22 }}>
+        <LayerBar home={`/record/${handle}`} homeName={m.name} here={meta.name} hue={hue}
+          siblings={LISTS.map((l) => ({
+            href: `/record/${handle}/${l.id}`, name: l.name,
+            count: (l.id === "followers" ? followersOf(handle) : followingOf(handle)).length,
+            active: l.id === meta.id,
+          }))} />
+
+        <LayerHead title={meta.title} fact={meta.fact} hue={hue} icon="societies"
+          figure={String(rows.length)} label={meta.id === "followers" ? "following them" : "they follow"} />
+
+        {rows.length === 0 ? (
+          <Panel><Empty title={meta.id === "followers" ? "Nobody follows them yet" : "They follow nobody yet"} hue={hue}>
+            A follow costs nothing and says little. The record beside it is the part that counts.
+          </Empty></Panel>
+        ) : (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(290px, 1fr))", gap: 12 }}>
+            {rows.map((h, i) => (
+              <div key={h} className="arrive" style={{ ["--delay" as string]: `${Math.min(i * 18, 220)}ms` }}>
+                <FollowRow handle={h} me={ME} initial={isFollowing(ME, h)}
+                  name={MEMBER_BY_HANDLE[h]?.name ?? h}
+                  bio={MEMBER_BY_HANDLE[h]?.bio ?? ""}
+                  standing={standingOf(h)?.delivered ? String(standingOf(h)!.score) : "no record"}
+                  confirmed={BRICKS.filter((b) => b.holder === h && ["verified", "settled"].includes(b.state)).length}
+                  followers={followersOf(h).length} />
+              </div>
+            ))}
+          </div>
+        )}
+
+        {alsoNew.length > 0 && (
+          <section style={{ display: "grid", gap: 12 }}>
+            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".13em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
+              Strongest records you do not follow
+            </span>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(290px, 1fr))", gap: 12 }}>
+              {alsoNew.map((h) => (
+                <FollowRow key={h} handle={h} me={ME} initial={false}
+                  name={MEMBER_BY_HANDLE[h]?.name ?? h}
+                  bio={MEMBER_BY_HANDLE[h]?.bio ?? ""}
+                  standing={standingOf(h)?.delivered ? String(standingOf(h)!.score) : "no record"}
+                  confirmed={BRICKS.filter((b) => b.holder === h && ["verified", "settled"].includes(b.state)).length}
+                  followers={followersOf(h).length} />
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+    </Shell>
+  );
+}
