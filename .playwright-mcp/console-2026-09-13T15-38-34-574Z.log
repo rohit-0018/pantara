@@ -1,0 +1,29 @@
+[      61ms] [LOG] [Fast Refresh] done in 279ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[     139ms] [LOG] [Fast Refresh] done in 279ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[     215ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[     223ms] [LOG] [HMR] connected @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[  102858ms] [ERROR] ./src/app/wire/page.tsx:179:7
+Error: Expression expected
+  177 |       </div>
+  178 |       </div>
+> 179 |       <style>{`
+      |       ^
+  180 |         @media (max-width: 1100px) { .wire { grid-template-columns: minmax(0,1fr) !import...
+  181 |       `}</style>
+  182 |     </Shell>
+
+Parsing ecmascript source code failed @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[  102912ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[  106568ms] [ERROR] ./src/app/wire/page.tsx:179:7
+Error: Expression expected
+  177 |       </div>
+  178 |       </div>
+> 179 |       <style>{`
+      |       ^
+  180 |         @media (max-width: 1100px) { .wire { grid-template-columns: minmax(0,1fr) !import...
+  181 |       `}</style>
+  182 |     </Shell>
+
+Parsing ecmascript source code failed @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[  117379ms] [LOG] [Fast Refresh] done in 14567ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[  121109ms] [LOG] [Fast Refresh] done in 14567ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776

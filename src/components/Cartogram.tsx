@@ -50,8 +50,8 @@ export function Cartogram({
                 title={`${JURISDICTION_NAME[iso]} · ${v} unclaimed`}
                 style={{
                   gridColumn: c + 1, gridRow: r + 1,
-                  background: v === 0 ? "transparent" : `rgba(246,246,247,${0.10 + t * 0.86})`,
-                  border: `1px solid ${active ? "var(--color-seal)" : v === 0 ? "var(--color-orule)" : "transparent"}`,
+                  background: v === 0 ? "rgba(255,255,255,.05)" : `rgba(246,246,247,${0.12 + t * 0.84})`,
+                  borderRadius: 7, outline: active ? "2px solid var(--color-brand)" : "none", outlineOffset: -1,
                   display: "grid", placeItems: "center", minHeight: 26,
                   transition: "background-color var(--d-fast) var(--ease-out), border-color var(--d-fast) var(--ease-out)",
                 }}
@@ -68,7 +68,7 @@ export function Cartogram({
           <Micro as="span" style={{ color: "var(--color-oink-3)" }}>0</Micro>
           <span style={{ display: "flex", height: 5, width: 120 }}>
             {[0.1, 0.3, 0.5, 0.7, 0.9].map((t) => (
-              <span key={t} style={{ flex: 1, background: `rgba(246,246,247,${t})` }} />
+              <span key={t} style={{ flex: 1, background: `rgba(246,246,247,${t})`, borderRadius: 2 }} />
             ))}
           </span>
           <Micro as="span" style={{ color: "var(--color-oink-3)" }}>{max} unclaimed</Micro>
@@ -81,7 +81,7 @@ export function Cartogram({
       </figure>
 
       {cur ? (
-        <div style={{ border: "1px solid var(--color-orule)", padding: "10px 12px", display: "grid", gap: 7 }}>
+        <div style={{ borderRadius: "var(--r-sm)", background: "rgba(255,255,255,.07)", padding: "14px 16px", display: "grid", gap: 8 }}>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline", flexWrap: "wrap" }}>
             <span style={{ fontSize: 14, fontWeight: 520, color: "var(--color-oink)" }}>{cur.name}</span>
             <span style={{ display: "flex", gap: 14 }}>
@@ -92,7 +92,7 @@ export function Cartogram({
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
             {cur.domains.map((d) => (
               <Link key={d} href={`/market?j=${cur.iso}&d=${d}`}>
-                <span className="micro" style={{ padding: "2px 6px", border: "1px solid var(--color-orule)", color: "var(--color-oink-2)" }}>{d}</span>
+                <span className="micro" style={{ padding: "2px 6px", borderRadius: 99, background: "rgba(255,255,255,.12)", color: "var(--color-oink-2)" }}>{d}</span>
               </Link>
             ))}
           </div>

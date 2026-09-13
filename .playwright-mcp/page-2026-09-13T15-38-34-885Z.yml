@@ -1,0 +1,425 @@
+- generic [ref=f16e2]:
+  - complementary [ref=f16e3]:
+    - generic [ref=f16e4]:
+      - link "Pantara home" [ref=f16e5] [cursor=pointer]:
+        - /url: /
+      - navigation [ref=f16e12]:
+        - link "Home" [ref=f16e13] [cursor=pointer]:
+          - /url: /
+        - link "Market" [ref=f16e19] [cursor=pointer]:
+          - /url: /market
+        - link "11 My Work" [ref=f16e27] [cursor=pointer]:
+          - /url: /work
+          - generic [ref=f16e28]: "11"
+          - generic [ref=f16e33]: My Work
+        - link "21 Inbox" [ref=f16e34] [cursor=pointer]:
+          - /url: /inbox
+          - generic [ref=f16e35]: "21"
+          - generic [ref=f16e39]: Inbox
+        - link "Wire" [ref=f16e40] [cursor=pointer]:
+          - /url: /wire
+        - button "All 17" [ref=f16e46] [cursor=pointer]
+    - link "You" [ref=f16e53] [cursor=pointer]:
+      - /url: /record/ines
+  - generic [ref=f16e59]:
+    - banner [ref=f16e60]:
+      - generic [ref=f16e61]:
+        - generic [ref=f16e62]: The Race
+        - generic [ref=f16e65]: Only other people can move you
+      - link "Ask Pantara anything ⌘K" [ref=f16e66] [cursor=pointer]:
+        - /url: /analyst
+        - text: Ask Pantara anything
+        - generic [ref=f16e71]: ⌘K
+    - main [ref=f16e72]:
+      - generic [ref=f16e74]:
+        - generic [ref=f16e77]:
+          - generic [ref=f16e78]:
+            - generic [ref=f16e79]:
+              - heading "Three boards. Three quantities." [level=1] [ref=f16e80]: Three boards.Three quantities.
+              - paragraph [ref=f16e81]: Three shapes rather than one table with three filters, because height, breadth and flow are not the same kind of fact. A position moves only when somebody other than you confirms the work.
+            - generic [ref=f16e82]:
+              - link "Height Jobs confirmed" [ref=f16e83] [cursor=pointer]:
+                - /url: /race?b=height
+                - generic [ref=f16e84]:
+                  - generic [ref=f16e85]: Height
+                  - generic [ref=f16e86]: Jobs confirmed
+              - link "Breadth Different fields" [ref=f16e87] [cursor=pointer]:
+                - /url: /race?b=breadth
+                - generic [ref=f16e88]:
+                  - generic [ref=f16e89]: Breadth
+                  - generic [ref=f16e90]: Different fields
+              - link "Flow Money settled" [ref=f16e91] [cursor=pointer]:
+                - /url: /race?b=flow
+                - generic [ref=f16e92]:
+                  - generic [ref=f16e93]: Flow
+                  - generic [ref=f16e94]: Money settled
+          - generic [ref=f16e95]: Confirmed deliveries and nothing else. Nothing you can do alone moves this.
+          - generic [ref=f16e96]:
+            - link "Ravi Subramanian 0 2nd 45 different checkers" [ref=f16e97] [cursor=pointer]:
+              - /url: /record/ravi
+              - generic [ref=f16e98]:
+                - generic [ref=f16e104]: Ravi Subramanian
+                - generic [ref=f16e105]: "0"
+                - generic [ref=f16e106]: 2nd
+                - generic [ref=f16e108]: 45 different checkers
+            - link "Kasper Mikkelsen 0 1st 51 different checkers" [ref=f16e109] [cursor=pointer]:
+              - /url: /record/kasper
+              - generic [ref=f16e110]:
+                - generic [ref=f16e117]: Kasper Mikkelsen
+                - generic [ref=f16e118]: "0"
+                - generic [ref=f16e119]: 1st
+                - generic [ref=f16e121]: 51 different checkers
+            - link "Orrery Systems 0 3rd 41 different checkers" [ref=f16e122] [cursor=pointer]:
+              - /url: /record/orrery
+              - generic [ref=f16e123]:
+                - generic [ref=f16e129]: Orrery Systems
+                - generic [ref=f16e130]: "0"
+                - generic [ref=f16e131]: 3rd
+                - generic [ref=f16e133]: 41 different checkers
+        - generic [ref=f16e134]:
+          - generic [ref=f16e135]:
+            - generic [ref=f16e136]:
+              - generic [ref=f16e137]:
+                - heading "The field" [level=2] [ref=f16e138]
+                - generic [ref=f16e139]: Below the top, the field is cut where the real gaps in the distribution are — not at round numbers.
+              - link "Discount repeat clients off" [ref=f16e140] [cursor=pointer]:
+                - /url: /race?b=height&w=1
+            - generic [ref=f16e141]:
+              - link "1 Kasper Mikkelsen Verdigris 51 checkers 0 standing 92, 87–96" [ref=f16e142] [cursor=pointer]:
+                - /url: /record/kasper
+                - generic [ref=f16e143]:
+                  - generic [ref=f16e144]: "1"
+                  - generic [ref=f16e151]:
+                    - generic [ref=f16e152]: Kasper Mikkelsen
+                    - generic [ref=f16e153]:
+                      - generic [ref=f16e154]: Verdigris
+                      - generic [ref=f16e155]: 51 checkers
+                  - generic [ref=f16e156]: "0"
+                  - generic "90% credible interval 87–96" [ref=f16e157]: standing 92, 87–96
+              - link "2 Ravi Subramanian Iron 45 checkers 0 standing 95, 90–98" [ref=f16e162] [cursor=pointer]:
+                - /url: /record/ravi
+                - generic [ref=f16e163]:
+                  - generic [ref=f16e164]: "2"
+                  - generic [ref=f16e170]:
+                    - generic [ref=f16e171]: Ravi Subramanian
+                    - generic [ref=f16e172]:
+                      - generic [ref=f16e173]: Iron
+                      - generic [ref=f16e174]: 45 checkers
+                  - generic [ref=f16e175]: "0"
+                  - generic "90% credible interval 90–98" [ref=f16e176]: standing 95, 90–98
+              - link "3 Orrery Systems 41 checkers 0 standing 94, 89–98" [ref=f16e181] [cursor=pointer]:
+                - /url: /record/orrery
+                - generic [ref=f16e182]:
+                  - generic [ref=f16e183]: "3"
+                  - generic [ref=f16e189]:
+                    - generic [ref=f16e190]: Orrery Systems
+                    - generic [ref=f16e191]: 41 checkers
+                  - generic [ref=f16e193]: "0"
+                  - generic "90% credible interval 89–98" [ref=f16e194]: standing 94, 89–98
+              - generic [ref=f16e199]:
+                - generic [ref=f16e200]: 55 — 55
+                - generic [ref=f16e201]: cut at a real gap in the distribution
+              - link "4 Bea Whitmore 36 checkers 0 standing 95, 89–99" [ref=f16e202] [cursor=pointer]:
+                - /url: /record/bea
+                - generic [ref=f16e203]:
+                  - generic [ref=f16e204]: "4"
+                  - generic [ref=f16e210]:
+                    - generic [ref=f16e211]: Bea Whitmore
+                    - generic [ref=f16e212]: 36 checkers
+                  - generic [ref=f16e214]: "0"
+                  - generic "90% credible interval 89–99" [ref=f16e215]: standing 95, 89–99
+              - generic [ref=f16e220]:
+                - generic [ref=f16e221]: 42 — 39
+                - generic [ref=f16e222]: cut at a real gap in the distribution
+              - link "5 Henrik Sørensen 31 checkers 0 standing 87, 78–94" [ref=f16e223] [cursor=pointer]:
+                - /url: /record/henrik
+                - generic [ref=f16e224]:
+                  - generic [ref=f16e225]: "5"
+                  - generic [ref=f16e231]:
+                    - generic [ref=f16e232]: Henrik Sørensen
+                    - generic [ref=f16e233]: 31 checkers
+                  - generic [ref=f16e235]: "0"
+                  - generic "90% credible interval 78–94" [ref=f16e236]: standing 87, 78–94
+              - link "6 Oscar Bergström 31 checkers 0 standing 93, 86–98" [ref=f16e241] [cursor=pointer]:
+                - /url: /record/oscarb
+                - generic [ref=f16e242]:
+                  - generic [ref=f16e243]: "6"
+                  - generic [ref=f16e248]:
+                    - generic [ref=f16e249]: Oscar Bergström
+                    - generic [ref=f16e250]: 31 checkers
+                  - generic [ref=f16e252]: "0"
+                  - generic "90% credible interval 86–98" [ref=f16e253]: standing 93, 86–98
+              - link "7 Esther Nyong'o 28 checkers 0 standing 89, 80–96" [ref=f16e258] [cursor=pointer]:
+                - /url: /record/esther
+                - generic [ref=f16e259]:
+                  - generic [ref=f16e260]: "7"
+                  - generic [ref=f16e266]:
+                    - generic [ref=f16e267]: Esther Nyong'o
+                    - generic [ref=f16e268]: 28 checkers
+                  - generic [ref=f16e270]: "0"
+                  - generic "90% credible interval 80–96" [ref=f16e271]: standing 89, 80–96
+              - generic [ref=f16e276]:
+                - generic [ref=f16e277]: 34 — 25
+                - generic [ref=f16e278]: cut at a real gap in the distribution
+              - link "8 Signe Dahl 27 checkers 0 standing 85, 75–93" [ref=f16e279] [cursor=pointer]:
+                - /url: /record/signe
+                - generic [ref=f16e280]:
+                  - generic [ref=f16e281]: "8"
+                  - generic [ref=f16e286]:
+                    - generic [ref=f16e287]: Signe Dahl
+                    - generic [ref=f16e288]: 27 checkers
+                  - generic [ref=f16e290]: "0"
+                  - generic "90% credible interval 75–93" [ref=f16e291]: standing 85, 75–93
+              - link "9 Tomas Lindqvist 20 checkers 0 standing 94, 86–99" [ref=f16e296] [cursor=pointer]:
+                - /url: /record/tomasl
+                - generic [ref=f16e297]:
+                  - generic [ref=f16e298]: "9"
+                  - generic [ref=f16e304]:
+                    - generic [ref=f16e305]: Tomas Lindqvist
+                    - generic [ref=f16e306]: 20 checkers
+                  - generic [ref=f16e308]: "0"
+                  - generic "90% credible interval 86–99" [ref=f16e309]: standing 94, 86–99
+              - link "10 Meridian Counsel LLP 24 checkers 0 standing 90, 80–97" [ref=f16e314] [cursor=pointer]:
+                - /url: /record/meridian
+                - generic [ref=f16e315]:
+                  - generic [ref=f16e316]: "10"
+                  - generic [ref=f16e322]:
+                    - generic [ref=f16e323]: Meridian Counsel LLP
+                    - generic [ref=f16e324]: 24 checkers
+                  - generic [ref=f16e326]: "0"
+                  - generic "90% credible interval 80–97" [ref=f16e327]: standing 90, 80–97
+              - link "11 Ines Okonkwo-Barreto 24 checkers 0 standing 89, 78–96" [ref=f16e332] [cursor=pointer]:
+                - /url: /record/ines
+                - generic [ref=f16e333]:
+                  - generic [ref=f16e334]: "11"
+                  - generic [ref=f16e339]:
+                    - generic [ref=f16e340]: Ines Okonkwo-Barreto
+                    - generic [ref=f16e341]: 24 checkers
+                  - generic [ref=f16e343]: "0"
+                  - generic "90% credible interval 78–96" [ref=f16e344]: standing 89, 78–96
+              - link "12 Yuki Nakamura 21 checkers 0 standing 87, 77–95" [ref=f16e349] [cursor=pointer]:
+                - /url: /record/yuki
+                - generic [ref=f16e350]:
+                  - generic [ref=f16e351]: "12"
+                  - generic [ref=f16e357]:
+                    - generic [ref=f16e358]: Yuki Nakamura
+                    - generic [ref=f16e359]: 21 checkers
+                  - generic [ref=f16e361]: "0"
+                  - generic "90% credible interval 77–95" [ref=f16e362]: standing 87, 77–95
+              - link "13 Rania Farouk 23 checkers 0 standing 89, 78–97" [ref=f16e367] [cursor=pointer]:
+                - /url: /record/rania
+                - generic [ref=f16e368]:
+                  - generic [ref=f16e369]: "13"
+                  - generic [ref=f16e375]:
+                    - generic [ref=f16e376]: Rania Farouk
+                    - generic [ref=f16e377]: 23 checkers
+                  - generic [ref=f16e379]: "0"
+                  - generic "90% credible interval 78–97" [ref=f16e380]: standing 89, 78–97
+              - link "14 Vera Novak 19 checkers 0 standing 90, 79–97" [ref=f16e385] [cursor=pointer]:
+                - /url: /record/vera
+                - generic [ref=f16e386]:
+                  - generic [ref=f16e387]: "14"
+                  - generic [ref=f16e394]:
+                    - generic [ref=f16e395]: Vera Novak
+                    - generic [ref=f16e396]: 19 checkers
+                  - generic [ref=f16e398]: "0"
+                  - generic "90% credible interval 79–97" [ref=f16e399]: standing 90, 79–97
+              - link "15 Callum Fraser-Mackenzie 17 checkers 0 standing 88, 77–96" [ref=f16e404] [cursor=pointer]:
+                - /url: /record/callum
+                - generic [ref=f16e405]:
+                  - generic [ref=f16e406]: "15"
+                  - generic [ref=f16e411]:
+                    - generic [ref=f16e412]: Callum Fraser-Mackenzie
+                    - generic [ref=f16e413]: 17 checkers
+                  - generic [ref=f16e415]: "0"
+                  - generic "90% credible interval 77–96" [ref=f16e416]: standing 88, 77–96
+              - generic [ref=f16e421]:
+                - generic [ref=f16e422]: 21 — 1
+                - generic [ref=f16e423]: cut at a real gap in the distribution
+              - link "16 Joon-ho Park 16 checkers 0 standing 91, 80–98" [ref=f16e424] [cursor=pointer]:
+                - /url: /record/joonho
+                - generic [ref=f16e425]:
+                  - generic [ref=f16e426]: "16"
+                  - generic [ref=f16e431]:
+                    - generic [ref=f16e432]: Joon-ho Park
+                    - generic [ref=f16e433]: 16 checkers
+                  - generic [ref=f16e435]: "0"
+                  - generic "90% credible interval 80–98" [ref=f16e436]: standing 91, 80–98
+              - link "17 Astrid Hagen 16 checkers 0 standing 82, 68–93" [ref=f16e441] [cursor=pointer]:
+                - /url: /record/astrid
+                - generic [ref=f16e442]:
+                  - generic [ref=f16e443]: "17"
+                  - generic [ref=f16e448]:
+                    - generic [ref=f16e449]: Astrid Hagen
+                    - generic [ref=f16e450]: 16 checkers
+                  - generic [ref=f16e452]: "0"
+                  - generic "90% credible interval 68–93" [ref=f16e453]: standing 82, 68–93
+              - link "18 Cadence Capital Partners 14 checkers 0 standing 91, 79–98" [ref=f16e458] [cursor=pointer]:
+                - /url: /record/cadence
+                - generic [ref=f16e459]:
+                  - generic [ref=f16e460]: "18"
+                  - generic [ref=f16e465]:
+                    - generic [ref=f16e466]: Cadence Capital Partners
+                    - generic [ref=f16e467]: 14 checkers
+                  - generic [ref=f16e469]: "0"
+                  - generic "90% credible interval 79–98" [ref=f16e470]: standing 91, 79–98
+              - link "19 Gustav Lindholm 18 checkers 0 standing 80, 66–92" [ref=f16e475] [cursor=pointer]:
+                - /url: /record/gustav
+                - generic [ref=f16e476]:
+                  - generic [ref=f16e477]: "19"
+                  - generic [ref=f16e483]:
+                    - generic [ref=f16e484]: Gustav Lindholm
+                    - generic [ref=f16e485]: 18 checkers
+                  - generic [ref=f16e487]: "0"
+                  - generic "90% credible interval 66–92" [ref=f16e488]: standing 80, 66–92
+              - link "20 Nine Bridges Research 15 checkers 0 standing 87, 74–97" [ref=f16e493] [cursor=pointer]:
+                - /url: /record/ninebridges
+                - generic [ref=f16e494]:
+                  - generic [ref=f16e495]: "20"
+                  - generic [ref=f16e501]:
+                    - generic [ref=f16e502]: Nine Bridges Research
+                    - generic [ref=f16e503]: 15 checkers
+                  - generic [ref=f16e505]: "0"
+                  - generic "90% credible interval 74–97" [ref=f16e506]: standing 87, 74–97
+              - link "21 Fiona MacLeod 15 checkers 0 standing 80, 65–93" [ref=f16e511] [cursor=pointer]:
+                - /url: /record/fiona
+                - generic [ref=f16e512]:
+                  - generic [ref=f16e513]: "21"
+                  - generic [ref=f16e519]:
+                    - generic [ref=f16e520]: Fiona MacLeod
+                    - generic [ref=f16e521]: 15 checkers
+                  - generic [ref=f16e523]: "0"
+                  - generic "90% credible interval 65–93" [ref=f16e524]: standing 80, 65–93
+              - link "22 Ferrous Labs 14 checkers 0 standing 85, 71–96" [ref=f16e529] [cursor=pointer]:
+                - /url: /record/ferrous
+                - generic [ref=f16e530]:
+                  - generic [ref=f16e531]: "22"
+                  - generic [ref=f16e537]:
+                    - generic [ref=f16e538]: Ferrous Labs
+                    - generic [ref=f16e539]: 14 checkers
+                  - generic [ref=f16e541]: "0"
+                  - generic "90% credible interval 71–96" [ref=f16e542]: standing 85, 71–96
+              - link "23 Jonas Reinhardt 14 checkers 0 standing 89, 75–98" [ref=f16e547] [cursor=pointer]:
+                - /url: /record/jonas
+                - generic [ref=f16e548]:
+                  - generic [ref=f16e549]: "23"
+                  - generic [ref=f16e554]:
+                    - generic [ref=f16e555]: Jonas Reinhardt
+                    - generic [ref=f16e556]: 14 checkers
+                  - generic [ref=f16e558]: "0"
+                  - generic "90% credible interval 75–98" [ref=f16e559]: standing 89, 75–98
+              - link "24 Nour El-Sayed 12 checkers 0 standing 81, 65–93" [ref=f16e564] [cursor=pointer]:
+                - /url: /record/nour
+                - generic [ref=f16e565]:
+                  - generic [ref=f16e566]: "24"
+                  - generic [ref=f16e572]:
+                    - generic [ref=f16e573]: Nour El-Sayed
+                    - generic [ref=f16e574]: 12 checkers
+                  - generic [ref=f16e576]: "0"
+                  - generic "90% credible interval 65–93" [ref=f16e577]: standing 81, 65–93
+              - link "25 Meera Pillai 14 checkers 0 standing 85, 71–96" [ref=f16e582] [cursor=pointer]:
+                - /url: /record/meera
+                - generic [ref=f16e583]:
+                  - generic [ref=f16e584]: "25"
+                  - generic [ref=f16e589]:
+                    - generic [ref=f16e590]: Meera Pillai
+                    - generic [ref=f16e591]: 14 checkers
+                  - generic [ref=f16e593]: "0"
+                  - generic "90% credible interval 71–96" [ref=f16e594]: standing 85, 71–96
+              - link "26 Tarek Mansour 14 checkers 0 standing 90, 77–98" [ref=f16e599] [cursor=pointer]:
+                - /url: /record/tarek
+                - generic [ref=f16e600]:
+                  - generic [ref=f16e601]: "26"
+                  - generic [ref=f16e606]:
+                    - generic [ref=f16e607]: Tarek Mansour
+                    - generic [ref=f16e608]: 14 checkers
+                  - generic [ref=f16e610]: "0"
+                  - generic "90% credible interval 77–98" [ref=f16e611]: standing 90, 77–98
+              - link "27 Marguerite Devereux-Ashby 13 checkers 0 standing 89, 76–98" [ref=f16e616] [cursor=pointer]:
+                - /url: /record/marguerite
+                - generic [ref=f16e617]:
+                  - generic [ref=f16e618]: "27"
+                  - generic [ref=f16e623]:
+                    - generic [ref=f16e624]: Marguerite Devereux-Ashby
+                    - generic [ref=f16e625]: 13 checkers
+                  - generic [ref=f16e627]: "0"
+                  - generic "90% credible interval 76–98" [ref=f16e628]: standing 89, 76–98
+              - link "28 Samir Chatterjee 14 checkers 0 standing 82, 67–94" [ref=f16e633] [cursor=pointer]:
+                - /url: /record/samir
+                - generic [ref=f16e634]:
+                  - generic [ref=f16e635]: "28"
+                  - generic [ref=f16e640]:
+                    - generic [ref=f16e641]: Samir Chatterjee
+                    - generic [ref=f16e642]: 14 checkers
+                  - generic [ref=f16e644]: "0"
+                  - generic "90% credible interval 67–94" [ref=f16e645]: standing 82, 67–94
+              - link "29 Hassan Al-Rashid 13 checkers 0 standing 88, 74–98" [ref=f16e650] [cursor=pointer]:
+                - /url: /record/hassan
+                - generic [ref=f16e651]:
+                  - generic [ref=f16e652]: "29"
+                  - generic [ref=f16e658]:
+                    - generic [ref=f16e659]: Hassan Al-Rashid
+                    - generic [ref=f16e660]: 13 checkers
+                  - generic [ref=f16e662]: "0"
+                  - generic "90% credible interval 74–98" [ref=f16e663]: standing 88, 74–98
+              - link "30 Priya Raghunathan 13 checkers 0 standing 84, 68–95" [ref=f16e668] [cursor=pointer]:
+                - /url: /record/priya
+                - generic [ref=f16e669]:
+                  - generic [ref=f16e670]: "30"
+                  - generic [ref=f16e676]:
+                    - generic [ref=f16e677]: Priya Raghunathan
+                    - generic [ref=f16e678]: 13 checkers
+                  - generic [ref=f16e680]: "0"
+                  - generic "90% credible interval 68–95" [ref=f16e681]: standing 84, 68–95
+            - generic [ref=f16e686]: Every position carries the width of its own evidence, so a thin record and a thick one cannot read alike.
+          - complementary [ref=f16e687]:
+            - generic [ref=f16e689]:
+              - generic [ref=f16e690]: Earned faces
+              - generic [ref=f16e691]:
+                - generic [ref=f16e693]:
+                  - generic [ref=f16e694]: Iron
+                  - generic [ref=f16e695]: at 75 confirmed
+                - generic [ref=f16e696]:
+                  - generic [ref=f16e697]: "0"
+                  - generic [ref=f16e698]: members
+              - generic [ref=f16e699]:
+                - generic [ref=f16e701]:
+                  - generic [ref=f16e702]: Verdigris
+                  - generic [ref=f16e703]: at 125 confirmed
+                - generic [ref=f16e704]:
+                  - generic [ref=f16e705]: "0"
+                  - generic [ref=f16e706]: member
+              - generic [ref=f16e707]:
+                - generic [ref=f16e709]:
+                  - generic [ref=f16e710]: Gold
+                  - generic [ref=f16e711]: at 200 confirmed
+                - generic [ref=f16e712]:
+                  - generic [ref=f16e713]: "0"
+                  - generic [ref=f16e714]: members
+              - generic [ref=f16e715]: A face changes the ink on a member's name everywhere it appears. Nobody has reached Gold — the tier is shown empty rather than the threshold being lowered.
+            - generic [ref=f16e717]:
+              - generic [ref=f16e718]: No position without a record
+              - generic [ref=f16e719]:
+                - generic [ref=f16e720]: "0"
+                - generic [ref=f16e721]: members hold no rank at all
+              - generic [ref=f16e722]: Zero confirmed deliveries. They are not ranked last and they are never shown a near miss, because an absent history and a poor one are different facts.
+            - generic [ref=f16e745]:
+              - generic [ref=f16e746]: What no board reads
+              - generic [ref=f16e747]:
+                - generic [ref=f16e748]: logins
+                - generic [ref=f16e749]: posts
+                - generic [ref=f16e750]: follows
+                - generic [ref=f16e751]: replies
+                - generic [ref=f16e752]: messages
+                - generic [ref=f16e753]: likes
+                - generic [ref=f16e754]: days present
+                - generic [ref=f16e755]: your tier
+                - generic [ref=f16e756]: payment
+              - generic [ref=f16e757]: A board ranks only on things the ranked member cannot produce alone.
+            - generic [ref=f16e759]:
+              - generic [ref=f16e760]: You, on this board
+              - generic [ref=f16e761]: 11th
+              - generic [ref=f16e762]: of 59 ranked
+              - generic [ref=f16e769]:
+                - generic [ref=f16e770]: "0"
+                - generic [ref=f16e771]: standing

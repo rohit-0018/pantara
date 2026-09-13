@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { Shell } from "@/components/Shell";
-import { Micro, Fig, Money, H, Panel, PanelHead, Chip, Btn, Refusal, Empty } from "@/components/prim";
-import { LineChart, StackedBars, Bar, Spark } from "@/components/charts";
+import { Room, Shelf } from "@/components/Room";
+import { Label, H, Panel, Chip, Btn, Refusal, Empty, Money, DomainMark } from "@/components/prim";
+import { SpringNum, Area, Columns, StackBar } from "@/components/draw";
 import { Cartogram } from "@/components/Cartogram";
 import { SavedViews } from "@/components/SavedViews";
 import { demandTemperature, priceReference, fillVelocity, regulatoryReach, refusals, settledSeries, THIN } from "@/lib/consensus";
-import { DOMAINS, DOMAIN_BY_ID, NOW } from "@/lib/taxonomy";
+import { DOMAINS, DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { BRICKS } from "@/lib/seed";
-import { gbp, date, compact, dateLong } from "@/lib/fmt";
+import { DOMAIN_HUE, SURFACE_HUE } from "@/lib/palette";
+import { gbp, compact } from "@/lib/fmt";
 import type { DomainId } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +20,7 @@ const one = (sp: SP, k: string) => (Array.isArray(sp[k]) ? sp[k]![0] : sp[k]) as
 export default async function Consensus({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
   const focus = one(sp, "d") as DomainId | undefined;
+  const hue = focus ? DOMAIN_HUE[focus] : SURFACE_HUE.consensus;
 
   const demand = demandTemperature();
   const price = priceReference();
@@ -31,220 +34,202 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
     dem: demand.rows.find((x) => x.domain === d.id)!,
     pri: price.find((x) => x.domain === d.id)!,
     vel: velocity.find((x) => x.domain === d.id)!,
-    spark: settledSeries(d.id, 12).map((s) => s.value),
-  }));
-  const maxTemp = Math.max(...demand.rows.filter((r) => !r.thin).map((r) => r.shrunk), 0.01);
-  const maxMedian = Math.max(...price.map((p) => p.median), 1);
+    spark: settledSeries(d.id, 14).map((s) => s.value),
+  })).sort((a, z) => z.pri.median - a.pri.median);
+
+  const thin = price.filter((p) => p.thin).length;
+  const settled = BRICKS.filter((b) => b.state === "settled");
 
   return (
-    <Shell title="The Consensus" sub="Every figure derives from one module" wide flush>
-      {/* The matrix, on the inverted block. Surface level 3, used in its own role. */}
-      <div style={{ background: "var(--color-block)", color: "var(--color-oink)", padding: "18px 16px 22px" }}>
-        <div style={{ maxWidth: 1320, margin: "0 auto", display: "grid", gap: 16 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 16, flexWrap: "wrap" }}>
-            <div style={{ display: "grid", gap: 5 }}>
-              <h1 style={{ fontSize: "var(--t-h1)", fontWeight: 520, letterSpacing: "-0.022em", margin: 0, color: "var(--color-oink)" }}>
-                The whole market on one screen
-              </h1>
-              <span style={{ fontSize: 12.5, color: "var(--color-oink-2)", maxWidth: "76ch" }}>
-                Computed from work finished and confirmed here. A settlement conducted outside the platform is written at a
-                lower evidence grade and does not enter these distributions.
-              </span>
-            </div>
-            <div style={{ display: "flex", gap: 16 }}>
-              <Blk v={BRICKS.filter((b) => b.state === "settled").length} l="settlements in the distribution" />
-              <Blk v={BRICKS.filter((b) => b.state === "open").length} l="unclaimed now" />
-              <Blk v={price.filter((p) => p.thin).length} l="domains too thin to price" />
-            </div>
-          </div>
+    <Shell title="The Consensus" sub="Every figure from one computation" hue={hue} wide>
+      <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
 
-          {/* The price matrix */}
-          <div style={{ border: "1px solid var(--color-orule)", overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 880 }}>
-              <thead>
-                <tr style={{ background: "var(--color-block-2)" }}>
-                  <th style={th}><Micro style={{ color: "var(--color-oink-3)" }}>Domain</Micro></th>
-                  <th style={thr}><Micro style={{ color: "var(--color-oink-3)", textAlign: "right" }}>Median settled</Micro></th>
-                  <th style={thr}><Micro style={{ color: "var(--color-oink-3)", textAlign: "right" }}>p25 — p75</Micro></th>
-                  <th style={thr}><Micro style={{ color: "var(--color-oink-3)", textAlign: "right" }}>n</Micro></th>
-                  <th style={thr}><Micro style={{ color: "var(--color-oink-3)", textAlign: "right" }}>Temp</Micro></th>
-                  <th style={thr}><Micro style={{ color: "var(--color-oink-3)", textAlign: "right" }}>Days to claim</Micro></th>
-                  <th style={thr}><Micro style={{ color: "var(--color-oink-3)", textAlign: "right" }}>Trend</Micro></th>
-                  <th style={thr}><Micro style={{ color: "var(--color-oink-3)", textAlign: "right" }}>13 weeks</Micro></th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map(({ d, dem, pri, vel, spark }) => {
-                  const thin = pri.thin;
-                  return (
-                    <tr key={d.id} style={{ borderTop: "1px solid var(--color-orule)", background: focus === d.id ? "var(--color-block-2)" : undefined }}>
-                      <td style={td}>
-                        <Link href={focus === d.id ? "/consensus" : `/consensus?d=${d.id}`}>
-                          <span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}>
-                            <span className="fig" style={{ fontSize: 10, fontWeight: 600, padding: "1px 4px", background: "var(--color-oink)", color: "var(--color-block)" }}>{d.id}</span>
-                            <span style={{ fontSize: 12.5, color: "var(--color-oink)" }}>{d.name}</span>
-                            {!d.open && <Micro as="span" style={{ color: "var(--color-oink-3)" }}>closed</Micro>}
-                          </span>
-                        </Link>
-                      </td>
-                      {thin ? (
-                        <td style={{ ...td, textAlign: "right" }} colSpan={3}>
-                          <Micro style={{ color: "var(--color-oink-3)", textAlign: "right" }}>
-                            too thin — {pri.n} settled, under {THIN}
-                          </Micro>
-                        </td>
-                      ) : (
-                        <>
-                          <td style={{ ...td, textAlign: "right" }}>
-                            <span className="fig" style={{ fontSize: 13, fontWeight: 560, color: "var(--color-oink)" }}>
-                              £{(pri.median / 1000).toFixed(1)}<span style={{ fontSize: 10, color: "var(--color-oink-3)" }}>k</span>
-                            </span>
-                          </td>
-                          <td style={{ ...td, textAlign: "right" }}>
-                            <span className="fig" style={{ fontSize: 11, color: "var(--color-oink-2)" }}>
-                              {(pri.p25 / 1000).toFixed(1)}—{(pri.p75 / 1000).toFixed(1)}
-                            </span>
-                          </td>
-                          <td style={{ ...td, textAlign: "right" }}>
-                            <span className="fig" style={{ fontSize: 11, color: "var(--color-oink-3)" }}>{pri.n}</span>
-                          </td>
-                        </>
-                      )}
-                      <td style={{ ...td, textAlign: "right" }}>
-                        {dem.thin ? <Micro style={{ color: "var(--color-oink-3)", textAlign: "right" }}>thin</Micro> : (
-                          <span style={{ display: "inline-flex", gap: 7, alignItems: "center", justifyContent: "flex-end" }}>
-                            <Bar value={dem.shrunk} max={maxTemp} dark width={38} />
-                            <span className="fig" style={{ fontSize: 11, color: "var(--color-oink)" }}>{dem.shrunk.toFixed(2)}</span>
-                          </span>
-                        )}
-                      </td>
-                      <td style={{ ...td, textAlign: "right" }}>
-                        <span className="fig" style={{ fontSize: 11.5, color: "var(--color-oink)" }}>{vel.thin ? "—" : vel.medianDaysToClaim}</span>
-                      </td>
-                      <td style={{ ...td, textAlign: "right" }}>
-                        <span className="fig" style={{ fontSize: 11, color: vel.trend > 0 ? "var(--color-oink)" : "var(--color-oink-3)" }}>
-                          {vel.thin ? "—" : vel.trend === 0 ? "flat" : `${vel.trend > 0 ? "▲" : "▼"}${Math.abs(vel.trend).toFixed(1)}`}
-                        </span>
-                      </td>
-                      <td style={{ ...td, textAlign: "right" }}>
-                        <span style={{ display: "inline-block" }}><Spark values={spark} width={64} height={14} stroke="var(--color-oink-2)" /></span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          <div style={{ display: "flex", gap: 20, flexWrap: "wrap" }}>
-            <Micro style={{ color: "var(--color-oink-3)" }}>
-              Temp is open over filled, pulled toward the market mean of {demand.marketMean.toFixed(2)} by n/(n+{demand.k}).
-            </Micro>
-            <Micro style={{ color: "var(--color-oink-3)" }}>
-              Trend is the mean of later claims minus the mean of earlier ones. Positive means the wait is lengthening.
-            </Micro>
-            <Micro style={{ color: "var(--color-oink-3)" }}>
-              Direction is a glyph and a sign. No colour is spent on it.
-            </Micro>
-          </div>
-
-          <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: 20 }} className="cons-2">
-            <div style={{ display: "grid", gap: 10 }}>
-              <Micro style={{ color: "var(--color-oink-2)" }}>Regulatory reach · unclaimed work by jurisdiction</Micro>
-              <Cartogram rows={reach} />
+        <Room tone="dark" lit style={{ borderRadius: "var(--r-room)" }}>
+          <div style={{ display: "grid", gap: 30 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 30, flexWrap: "wrap", alignItems: "flex-end" }}>
+              <div style={{ display: "grid", gap: 14, maxWidth: 600 }}>
+                <h1 className="display display-tight" style={{ fontSize: "clamp(32px, 5.2vw, 68px)" }}>
+                  What everything<br />actually costs
+                </h1>
+                <p style={{ fontSize: 15.5, color: "var(--color-oink-2)", lineHeight: 1.5 }}>
+                  Computed from work finished and confirmed here. A settlement made off the platform is recorded at a
+                  lower evidence grade and never enters these numbers — which is why they are worth reading.
+                </p>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, auto)", gap: 26 }}>
+                <Big v={settled.length} l="settlements in the distribution" hue="var(--color-oink)" />
+                <Big v={BRICKS.filter((b) => b.state === "open").length} l="unclaimed right now" hue="var(--color-brand)" />
+                <Big v={thin} l="fields too thin to price" hue="var(--color-delivered)" />
+              </div>
             </div>
-            <div style={{ display: "grid", gap: 10 }}>
-              <Micro style={{ color: "var(--color-oink-2)" }}>
-                Median settled consideration per week{focus ? ` · ${DOMAIN_BY_ID[focus].name}` : " · whole market"}
-              </Micro>
-              <LineChart
-                values={series.map((s) => s.value)} labels={series.map((s) => s.label)}
-                declares={`median settled consideration per week${focus ? `, ${DOMAIN_BY_ID[focus].name}` : ", whole market"}`}
-                height={128} dark stroke="var(--color-oink)"
-              />
-              <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
-                <Micro style={{ color: "var(--color-oink-3)" }}>
-                  Weeks with no settlement draw zero. They are not interpolated.
-                </Micro>
-                <Micro style={{ color: "var(--color-oink-3)" }}>
-                  {series.filter((s) => s.n === 0).length} of {series.length} weeks are empty.
-                </Micro>
+
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.1fr) minmax(0,1fr)", gap: 30 }} className="cons-2">
+              <div style={{ display: "grid", gap: 12 }}>
+                <Label tone="var(--color-oink-2)">
+                  Median settled per week {focus ? `· ${DOMAIN_BY_ID[focus].name}` : "· whole market"}
+                </Label>
+                <Area values={series.map((x) => x.value)} labels={series.map((x) => x.label)} height={150} hue={focus ? hue.solid : "var(--color-brand)"} />
+                <span style={{ fontSize: 12, color: "var(--color-oink-3)" }}>
+                  {series.filter((s) => s.n === 0).length} of {series.length} weeks had no settlement at all. They draw zero and are not interpolated.
+                </span>
+              </div>
+              <div style={{ display: "grid", gap: 12 }}>
+                <Label tone="var(--color-oink-2)">Unclaimed work, by jurisdiction</Label>
+                <Cartogram rows={reach} />
               </div>
             </div>
           </div>
-        </div>
-      </div>
+        </Room>
 
-      <div style={{ padding: "22px 16px 64px", maxWidth: 1320, margin: "0 auto", display: "grid", gap: 24 }}>
+        <section style={{ display: "grid", gap: 16 }}>
+          <H level={2} sub="Every field, ordered by what it settles for. A field under three settlements says so instead of printing a median."
+            right={focus ? <Btn size="sm" href="/consensus">All fields</Btn> : undefined}>
+            Field by field
+          </H>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 14 }}>
+            {rows.map(({ d, dem, pri, vel, spark }) => {
+              const h = DOMAIN_HUE[d.id];
+              const on = focus === d.id;
+              return (
+                <Link key={d.id} href={on ? "/consensus" : `/consensus?d=${d.id}`}>
+                  <div className="hoverable" style={{
+                    padding: 20, borderRadius: "var(--r-card)", display: "grid", gap: 16, height: "100%", alignContent: "start",
+                    background: on ? h.room : "var(--color-surface)",
+                    outline: on ? `2px solid ${h.solid}` : "none", outlineOffset: -2,
+                  }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "flex-start" }}>
+                      <span style={{ display: "grid", gap: 6, minWidth: 0 }}>
+                        <DomainMark id={d.id} size={30} />
+                        <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.022em" }}>{d.name}</span>
+                      </span>
+                      {!d.open && <Chip>not open yet</Chip>}
+                    </div>
+
+                    {pri.thin ? (
+                      <div style={{ display: "grid", gap: 6 }}>
+                        <span style={{ fontSize: 15, fontWeight: 650, color: "var(--color-ink-3)" }}>Too thin to price</span>
+                        <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
+                          {pri.n} settled, and the floor is {THIN}. A median over that is one opinion with a decimal point.
+                        </span>
+                      </div>
+                    ) : (
+                      <>
+                        <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
+                          <SpringNum value={pri.median} prefix="£" compact size={34} weight={800} display tone={h.solid} />
+                          <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>median of {pri.n}</span>
+                        </div>
+                        <div style={{ display: "grid", gap: 6 }}>
+                          <div style={{ position: "relative", height: 8 }}>
+                            <span style={{ position: "absolute", inset: "2px 0", borderRadius: 99, background: on ? "rgba(255,255,255,.55)" : "var(--color-sunk)" }} />
+                            <span style={{
+                              position: "absolute", top: 0, bottom: 0, borderRadius: 99, background: h.solid, opacity: 0.34,
+                              left: `${((pri.p25 - pri.low) / Math.max(1, pri.high - pri.low)) * 100}%`,
+                              width: `${((pri.p75 - pri.p25) / Math.max(1, pri.high - pri.low)) * 100}%`,
+                            }} />
+                            <span style={{
+                              position: "absolute", top: -2, bottom: -2, width: 4, borderRadius: 99, background: h.solid,
+                              left: `${((pri.median - pri.low) / Math.max(1, pri.high - pri.low)) * 100}%`,
+                            }} />
+                          </div>
+                          <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>
+                            Half land between {gbp(pri.p25)} and {gbp(pri.p75)}
+                          </span>
+                        </div>
+                      </>
+                    )}
+
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, paddingTop: 4 }}>
+                      <Cell l="Open per filled" v={dem.thin ? "—" : dem.shrunk.toFixed(2)}
+                        note={dem.thin ? "too thin" : `pulled toward ${demand.marketMean.toFixed(2)}`} />
+                      <Cell l="Days to be taken" v={vel.thin ? "—" : String(vel.medianDaysToClaim)}
+                        note={vel.thin ? "too thin" : vel.trend > 0 ? `slowing by ${vel.trend}` : vel.trend < 0 ? `speeding up by ${Math.abs(vel.trend)}` : "steady"} />
+                    </div>
+
+                    <Area values={spark} height={40} hue={h.solid} flat />
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+
         <SavedViews rows={price.filter((p) => !p.thin).map((p) => ({
           domain: p.domain, name: DOMAIN_BY_ID[p.domain].name, median: p.median,
           fill: velocity.find((v) => v.domain === p.domain)!.medianDaysToClaim,
         }))} />
 
-        {/* The refusal fold */}
-        <section style={{ display: "grid", gap: 10 }}>
-          <H level={2} sub="Every question this surface cannot answer, and why. A screen that prints only what it knows is a screen you cannot calibrate.">
-            The refusal fold
+        <section style={{ display: "grid", gap: 16 }}>
+          <H level={2} sub="A screen that prints only what it knows is a screen you cannot calibrate. These are the questions this one cannot answer, and the row that is missing in each case.">
+            What it cannot tell you
           </H>
-          <div style={{ display: "grid", gap: 8 }}>
-            {refs.map((r, i) => (
-              <div key={i} style={{ border: "1px solid var(--color-rule)", borderLeft: "2px solid var(--color-ink)", background: "var(--color-panel)", padding: "12px 14px", display: "grid", gap: 5 }}>
-                <span style={{ fontSize: 13.5, fontWeight: 520 }}>{r.question}</span>
-                <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.55, maxWidth: "84ch" }}>{r.why}</span>
-                {r.missing && <Micro style={{ color: "var(--color-ink-3)" }}>{r.missing}</Micro>}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))", gap: 14 }}>
+            {[...refs, {
+              question: "Can a dated policy event be placed against this demand series?",
+              why: "No. The overlay needs an events table with dated regulatory items, and no such table exists. It is drawn nowhere rather than sketched from headlines, because an overlay assembled from keywords would be a claim the record cannot support.",
+              missing: "events table — does not exist",
+            }].map((r, i) => (
+              <div key={i} style={{ padding: 20, borderRadius: "var(--r-card)", background: "var(--color-surface)", display: "grid", gap: 9, alignContent: "start" }}>
+                <span style={{ fontSize: 15.5, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.35 }}>{r.question}</span>
+                <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.55 }}>{r.why}</span>
+                {r.missing && (
+                  <span style={{ display: "inline-flex", width: "fit-content", alignItems: "center", gap: 7, padding: "5px 11px", borderRadius: 99, background: "var(--color-sunk)", fontSize: 11.5, fontWeight: 600, color: "var(--color-ink-3)" }}>
+                    {r.missing}
+                  </span>
+                )}
               </div>
             ))}
-            <div style={{ border: "1px solid var(--color-rule)", borderLeft: "2px solid var(--color-ink)", background: "var(--color-panel)", padding: "12px 14px", display: "grid", gap: 5 }}>
-              <span style={{ fontSize: 13.5, fontWeight: 520 }}>Can a dated external event be placed against this demand series?</span>
-              <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.55, maxWidth: "84ch" }}>
-                No. The overlay would need an events table with dated policy and regulatory items, and no such table exists.
-                It is drawn nowhere on this page rather than sketched from headlines, because an overlay assembled from
-                keywords would be a claim the record cannot support.
-              </span>
-              <Micro style={{ color: "var(--color-ink-3)" }}>events table — does not exist</Micro>
-            </div>
           </div>
         </section>
 
-        <section style={{ display: "grid", gap: 10 }}>
-          <H level={3} sub="Consensus objective 7. A drawing and the sentence beside it cannot disagree, because both read the same module and every chart declares its own figure in the markup.">
-            One computation
-          </H>
-          <Panel>
-            <div style={{ display: "grid", gap: 6 }}>
+        <Panel tone="sunk">
+          <div style={{ display: "grid", gap: 12 }}>
+            <Label>One computation</Label>
+            <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.55, maxWidth: "76ch" }}>
+              Every figure on this page, in the Market's price reference and in the Analyst's pricing comes from the
+              same six functions. A drawing and the sentence beside it cannot disagree, because both read the same
+              module — and every chart declares the figure it draws in the markup.
+            </span>
+            <div style={{ display: "grid", gap: 8 }}>
               {[
-                ["demandTemperature()", "open ÷ filled per domain, shrunk toward the market mean by n/(n+k)"],
-                ["priceReference()", "median, p25 and p75 of settled consideration per domain, with n"],
-                ["fillVelocity()", "median days from posting to claim, and the direction of that wait"],
-                ["regulatoryReach()", "unclaimed bricks and committed consideration per jurisdiction"],
-                ["settledSeries()", "median settled consideration per week, optionally per domain"],
+                ["demandTemperature()", "open ÷ filled per field, pulled toward the market mean by n/(n+k)"],
+                ["priceReference()", "median, quartiles and sample size of settled prices per field"],
+                ["fillVelocity()", "median days from posting to being taken, and whether that is moving"],
+                ["regulatoryReach()", "unclaimed work and committed money per jurisdiction"],
+                ["settledSeries()", "median settled price per week, optionally per field"],
                 ["refusals()", "the questions the record cannot answer, and the row that is missing"],
               ].map(([fn, what]) => (
-                <div key={fn} style={{ display: "grid", gridTemplateColumns: "200px minmax(0,1fr)", gap: 12, alignItems: "baseline" }} className="cons-fn">
-                  <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink)" }}>{fn}</span>
-                  <span style={{ fontSize: 12, color: "var(--color-ink-2)" }}>{what}</span>
+                <div key={fn} style={{ display: "grid", gridTemplateColumns: "210px minmax(0,1fr)", gap: 14, alignItems: "baseline" }} className="cons-fn">
+                  <span className="fig" style={{ fontSize: 12.5, fontWeight: 600 }}>{fn}</span>
+                  <span style={{ fontSize: 13, color: "var(--color-ink-2)" }}>{what}</span>
                 </div>
               ))}
-              <Micro style={{ color: "var(--color-ink-4)", marginTop: 4 }}>src/lib/consensus.ts — the Market's price reference and the Analyst's pricing read the same functions.</Micro>
             </div>
-          </Panel>
-        </section>
+          </div>
+        </Panel>
       </div>
       <style>{`
-        @media (max-width: 900px) { .cons-2 { grid-template-columns: minmax(0,1fr) !important; } .cons-fn { grid-template-columns: minmax(0,1fr) !important; } }
+        @media (max-width: 1000px) { .cons-2 { grid-template-columns: minmax(0,1fr) !important; } }
+        @media (max-width: 620px) { .cons-fn { grid-template-columns: minmax(0,1fr) !important; } }
       `}</style>
     </Shell>
   );
 }
 
-function Blk({ v, l }: { v: number; l: string }) {
+function Big({ v, l, hue }: { v: number; l: string; hue: string }) {
   return (
-    <span style={{ display: "grid", gap: 2 }}>
-      <span className="fig" style={{ fontSize: 21, fontWeight: 560, color: "var(--color-oink)" }}>{v}</span>
-      <Micro style={{ color: "var(--color-oink-3)", maxWidth: 130 }}>{l}</Micro>
-    </span>
+    <div style={{ display: "grid", gap: 3 }}>
+      <SpringNum value={v} size={34} weight={800} display tone={hue} />
+      <span style={{ fontSize: 12, color: "var(--color-oink-2)", maxWidth: "16ch", lineHeight: 1.3 }}>{l}</span>
+    </div>
   );
 }
 
-const th: React.CSSProperties = { padding: "7px 10px", textAlign: "left", whiteSpace: "nowrap" };
-const thr: React.CSSProperties = { ...th, textAlign: "right" };
-const td: React.CSSProperties = { padding: "7px 10px", whiteSpace: "nowrap" };
+function Cell({ l, v, note }: { l: string; v: string; note: string }) {
+  return (
+    <div style={{ display: "grid", gap: 2 }}>
+      <span style={{ fontSize: 11.5, fontWeight: 700, color: "var(--color-ink-3)" }}>{l}</span>
+      <span className="fig" style={{ fontSize: 17, fontWeight: 700 }}>{v}</span>
+      <span style={{ fontSize: 11, color: "var(--color-ink-4)" }}>{note}</span>
+    </div>
+  );
+}

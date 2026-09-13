@@ -14,8 +14,8 @@ export function Ticker({ rows }: { rows: { domain: string; gbp: number; prev: nu
   const strip = [...rows, ...rows];
   return (
     <div style={{
-      background: "var(--color-block)", borderBottom: "1px solid var(--color-rule)",
-      overflow: "hidden", position: "relative", height: 30,
+      background: "var(--color-brand-deep)", borderRadius: "var(--r-card)",
+      overflow: "hidden", position: "relative", height: 44,
     }}>
       <div className="tick-strip" style={{ display: "flex", alignItems: "center", height: "100%", width: "max-content" }}>
         {strip.map((r, i) => {
@@ -23,12 +23,12 @@ export function Ticker({ rows }: { rows: { domain: string; gbp: number; prev: nu
           const up = delta >= 0;
           return (
             <Link key={`${r.brick}-${i}`} href={`/brick/${r.brick}`}>
-              <span style={{ display: "inline-flex", alignItems: "baseline", gap: 8, padding: "0 16px", borderRight: "1px solid var(--color-orule)", height: 30, lineHeight: "30px" }}>
-                <span className="fig" style={{ fontSize: 10.5, fontWeight: 600, color: "var(--color-oink)" }}>{r.domain}</span>
-                <span className="fig" style={{ fontSize: 11.5, color: "var(--color-oink)" }}>
+              <span style={{ display: "inline-flex", alignItems: "baseline", gap: 8, padding: "0 20px", height: 44, lineHeight: "44px" }}>
+                <span className="fig" style={{ fontSize: 10, fontWeight: 700, padding: "3px 7px", borderRadius: 6, background: "rgba(255,255,255,.13)", color: "var(--color-oink)" }}>{r.domain}</span>
+                <span className="fig" style={{ fontSize: 13, fontWeight: 600, color: "var(--color-oink)" }}>
                   £{r.gbp >= 1000 ? `${(r.gbp / 1000).toFixed(1)}k` : r.gbp}
                 </span>
-                <span className="fig" style={{ fontSize: 10.5, color: up ? "var(--color-oink)" : "var(--color-oink-3)" }}>
+                <span className="fig" style={{ fontSize: 10.5, color: up ? "var(--color-verified)" : "var(--color-brand)" }}>
                   {up ? "▲" : "▼"}{Math.abs(delta * 100).toFixed(1)}%
                 </span>
                 <span className="fig" style={{ fontSize: 9.5, color: "var(--color-oink-3)" }}>{r.brick}</span>
