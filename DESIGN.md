@@ -1,140 +1,141 @@
-# Pantara — Design Record
+# Pantara — Design Record (v2)
 
-Every decision below traces to Refero research or to a numbered objective in SPEC.md.
-Nothing here is taste asserted without a source.
+v1 was overruled by the founder's mark: *"It looks like a Bloomberg terminal. Text heavy,
+lacklustre navigation, a new user would be so confused. There is no animation or smooth
+dynamics or hyper high level visuals or colour integration."*
 
-## Research conducted
+The mark is not disputed here. The mechanical cause is recorded so it is not repeated:
+**v1 ran nine searches into one neighbourhood.** All four style angles and all five screen
+angles named dense text-and-table products, so a terminal was the only thing the corpus
+could return. `DESIGN-v1-overruled.md` is kept for the record.
 
-| Layer | Queries | Retrieved |
-|---|---|---|
-| Styles | 4 angles: dense financial terminal / premium fintech restrained / editorial monochrome precise grid / Linear-Attio dark product UI | 5 full styles: Linear Changelog, OpenSea, GT Planar, mono (MONO X7), Uniswap Cup |
-| Screens | 5 queries: trading terminal dense table / marketplace filter sidebar / leaderboard ranking / issue tracker grouped list / social feed with flank | 4 screenshots opened at full size |
+## Research conducted (v2)
 
-Screenshots opened and read (not metadata — the image):
-- `6e2f91c2` Kraken Markets, dark, left filter rail + dense table
-- `7c50574f` Coinbase Trending, light, ranked rows with numeric columns
-- `21d9e964` Linear Inbox, three-column list→detail with metadata chip rail
-- `ab125478` X Home, three-column feed with flank
+Seven style angles, none of which names a terminal, a dashboard, a ledger, a table or a
+fintech product:
+
+| # | Angle |
+|---|---|
+| 1 | animated colourful product interface motion |
+| 2 | spatial interactive app navigation delight |
+| 3 | vivid saturated colour blocks expressive brand system |
+| 4 | gradient depth atmospheric layered surfaces glow |
+| 5 | expressive oversized display typography poster composition |
+| 6 | playful creative tool friendly illustration onboarding |
+| 7 | 3d rendered objects depth shadow tactile interface |
+
+Six full styles pulled: **Wise Design, Streamtime, Prismic, Spotify, Lusion, LottieFiles**.
+Screens searched for the job each surface does; flows searched for how a stranger moves
+through a product they have never used (8 flows, Bezi / Weekrise / Endless / Jasper /
+Netflix / Wrike / Pinterest / untitled).
+Images opened: **Deezer home** (the navigation answer), plus the v1 set.
 
 ## The reference lock
 
-**Primary direction: `mono` (architectural grid on white) + `Uniswap Cup` (fuchsia-accented data panel).**
-A record product is a ledger, not a trading terminal. Pantara's subject is an append-only
-history of work other people confirmed. Paper is the correct metaphor; black-glass fintech
-is the expected one.
+**Primary direction: Wise Design.** A real financial product whose design system is loud.
+It answers four of the five complaints at once: colour is a set of *rooms* rather than a
+rationing exercise, display type is billboard-scale, content sits in very large rounded
+blocks rather than rows, and hierarchy comes from colour and scale instead of hairlines.
 
 Preserve (these traits must survive to the last screen):
-1. **0px radius** on every structural and data element. (`mono`: "0px border-radius for all
-   interactive elements and containers"; `Uniswap Cup`: "sharp 0px corner radii for all
-   structural elements"). Radius exists in exactly two other places: 2px on panels, 9999px on chips.
-2. **1px hairline rules as the primary structural device**, not cards. (`mono`: "structure
-   layouts using visible grid lines or strong horizontal/vertical divisions rather than
-   relying on card elevation or soft shadows")
-3. **Uppercase, positively-tracked micro-labels** for every functional label.
-   (`mono`: "positive letter-spacing 0.1em/0.2em for navigation, tags and small labels";
-   `GT Planar`: "positive letter-spacing for smaller utilitarian text")
-4. **Monospace for every figure without exception** — price, code, date, count, score,
-   handle. (`Uniswap Cup`: "do not use sans for numerical data where monospace provides
-   critical alignment"; `OpenSea`: "gtAmericaMono only for numerical data and technical readouts")
-5. **A single decisive accent, role-locked, never promoted to CTA.**
-   (`Uniswap Cup`: "Fuchsia Flare is the singular brand accent. Do not promote it to the
-   primary CTA color." `GT Planar`: accents are outline roles, "not a status color.")
-6. **No shadows.** Depth is surface change and border only. (`Linear Changelog`: "do not use
-   heavy shadows for visual depth; rely on background layering and subtle borders")
+1. **Colour as rooms.** Each major band picks one background from the palette and fills the
+   full width. Hard cuts between rooms — no gradients between, no tints of a tint.
+   *(Wise: "each color is a distinct 'room', not a subtle tint")*
+2. **Compressed display type.** Display headlines at weight 800–900 with line-height 0.85–0.92
+   and heavy negative tracking, stacked so lines nearly touch. This is the signature.
+   *(Wise: "never increase this on display headlines or the stacked compression effect is lost")*
+3. **Nothing sharp.** Rooms and hero blocks 40px, content cards 20px, small cards 14px,
+   pills 9999px. **0px radius does not exist in this system.** *(Wise: "sharp corners are absent")*
+4. **No shadows.** Depth is colour layering, scale contrast and overlap.
+   *(Wise: "the system uses color contrast and scale for hierarchy, not shadow depth")*
+5. **Never pure black.** Dark grounds are chromatic — ink violet, deep forest, aubergine.
+   *(Wise: "never use pure black anywhere in the system")*
+6. **Inter for all UI.** The display face is display-only and never drops into body sizes.
 
 Borrowed, each with one bounded job:
-- **Linear Changelog** owns *typographic authority*: Inter variable, headlines at weight
-  500–560 and never 700, tracking −0.011em, compact density, 24px section rhythm.
-  ("Do not use standard, bold font weights for large headlines.")
-- **Coinbase Trending (screen)** owns the *ranked-row anatomy*: identity mark, name, then
-  right-aligned numeric columns where the figure and its unit are typographically split
-  (large tabular figure, small muted unit), column headers small and sortable.
-- **OpenSea** owns the *three-surface ladder* and the inset-border card, inverted to light.
-- **Kraken Markets (screen)** owns the *filter-rail + table shell* for The Market and Consensus.
-- **Linear Inbox (screen)** owns *list → detail with a metadata chip rail across the top*,
-  used for every object detail page (brick, venture, society, member).
+- **Deezer home (screen)** owns **navigation**. Three items in the rail, and the content
+  shelves *are* the navigation: labelled rows of coloured tiles with a "see all". This is the
+  direct answer to "a new user would be so confused" — v1 had a seventeen-item rail in five
+  groups and expected a stranger to read it.
+- **Prismic** owns the **tinted accent-card set** used inside a page: flat cards on pale
+  grounds (lavender, mint, peach, powder blue) at a small radius, no shadow.
+- **Streamtime** owns the **section rhythm and graphic accents** — light rooms alternating
+  with off-black rooms, and abstract cut-out shapes as decoration.
+- **Spotify** owns **shape differentiation**: pills are actions, rounded rectangles are
+  content. A reader can tell what is clickable by silhouette alone.
+- **LottieFiles** owns the **motion-native product feel** and friendly card rounding.
+- **Lusion** owns the **big rounded media frame** holding a rendered form — the memorable
+  object on a page.
 
-Reject (the averaging failures this direction must not collapse into):
-dark-by-default canvas · indigo/violet · rounded soft cards floating on gradient ·
-shadows for elevation · cream/ivory + serif + terracotta "calm editorial" · emoji ·
-bold 700 headlines · decorative left accent stripes.
+Reject: hairline-rule tables as the default structure · monochrome · 0px radius ·
+figures written in prose · dense text as a substitute for density of information ·
+the ledger metaphor · a nav rail that must be read.
 
-## Colour: three role-locked inks, everything else achromatic
+## Colour: a system with full coverage, not five inks
 
-The spec demands a specific colour architecture; it is not invented here.
-Wire objective 6 requires a house voice colour spent "where it speaks and nowhere else."
-Race objective 10 requires three authored colours for earned faces, explicitly "outside
-the reach of the trust signature." So the product needs a trust signature, a house voice,
-and three earned inks — five authored colours with fixed, non-overlapping jobs.
+v1 rationed colour to five authored inks used almost nowhere. This palette assigns colour to
+the thing the product is actually made of — **every one of the twelve domains owns a hue** —
+so a brick, a venture wall, a market filter, a chart series, a leaderboard row and a member's
+practice all carry the same colour, and colour becomes information rather than decoration.
 
-| Token | Value | Job — and nothing else |
+### Brand
+| Token | Value | Job |
 |---|---|---|
-| `--seal` | `#e5341c` cinnabar | **Verification only.** The verified mark, a verified row's rule, the distinct-verifier count. A seal on a ledger is the oldest attestation mark there is. Nothing else in the product is this colour. |
-| `--house` | `#1c40f2` ultramarine | **Pantara speaking as itself only.** Analyst replies, house Wire posts, the society-room mark. Never a state, never a CTA. (Wire obj 6) |
-| `--ink-iron` | `#3f4a5c` | Earned face, 75 verified deliveries. (Race obj 10) |
-| `--ink-verdigris` | `#0e6a58` | Earned face, 125 verified deliveries. |
-| `--ink-gold` | `#9a7b1f` | Earned face, 200 verified deliveries. |
+| `--brand` | `#FF4D2E` Persimmon | Pantara's own voice, primary actions, the house room |
+| `--brand-deep` | `#160C27` Ink Violet | The dark room. Chromatic, never pure black |
+| `--brand-soft` | `#FFE9E3` | The light persimmon room |
 
-Consequences accepted deliberately:
-- **There is no green "success" and no red "error" fill.** Cinnabar is spent on verification,
-  so state must be carried by micro-label + left rule weight + ink value, not by hue. This
-  is the `GT Planar` rule ("use as a supporting accent, not as a status color") taken seriously,
-  and it is why the product reads calm at high density.
-- **Market deltas carry direction by glyph and sign, with magnitude drawn as a hairline bar**,
-  not by green/red. Bloomberg's power is monospace alignment and density, not colour.
+### State — legible without reading
+| State | Colour | Why |
+|---|---|---|
+| open | `#5F7392` Steel | Nobody holds it |
+| held | `#FF4D2E` Persimmon | Live, and it is somebody's |
+| delivered | `#F0A020` Amber | Waiting on a person |
+| verified · settled | `#12B76A` Confirm | Somebody else confirmed it |
+| disputed | `#E02B54` Crimson | Stopped |
+| expired · returned | `#98A2B3` Mute | Over |
 
-## Surfaces
+v1 refused a green success colour on the grounds that cinnabar was spent entirely on
+verification. That purism is reversed: a stranger reads a green tick instantly and reads a
+2px rule-weight difference never.
 
-Taken from `Uniswap Cup`'s five-level ladder, which is why level 3 exists at all.
+### The twelve domain hues
+PR Azure `#2F6FED` · SC Crimson `#E02B54` · FE Violet `#8B47E0` · TK Amber `#F0A020` ·
+IN Teal `#0FA8A0` · LE Navy `#27408B` · RS Magenta `#CC2BA8` · DS Peach `#FF9159` ·
+GR Lime `#7BC618` · CM Steel `#5F7392` · CP Gold `#C79A18` · IT Sky `#31B4EE`
 
-| Level | Token | Value | Use |
-|---|---|---|---|
-| 0 | `--canvas` | `#f4f4f5` | Page ground. Cool paper. Not cream. |
-| 1 | `--panel` | `#ffffff` | Content panels, table bodies, rows |
-| 2 | `--recess` | `#ebebed` | Inputs, recessed wells, column headers |
-| 3 | `--block` | `#0a0a0a` | **The inverted data block.** Market instrumentation only: the Consensus matrix, the Wire ticker, the Race podium, the live call. This is the reference's own level-3 surface used in its own role — a scoped instrument, not a second theme. |
-| 4 | `--seal` | `#e5341c` | Verification mark only |
-
-## Motion
-
-Source: the skill's motion guide, and the `motion` MCP for the library idioms.
-Tokens: fast 120ms · default 200ms · slow 320ms.
-Enter `cubic-bezier(0,0,0.2,1)` · exit `cubic-bezier(0.4,0,1,1)` · change `cubic-bezier(0.4,0,0.2,1)`.
-Distances 4 / 8 / 16px. Never `transition: all`. Reduced motion collapses every transform to
-opacity alone. Levels 1–3 of the motion pyramid throughout; level 4 is spent only on the
-four authored interactions below, each bound to a real record event.
-
-## The four authored interactions (brief §5, "invent")
-
-1. **The seal strike.** A brick reaching `verified` draws its cinnabar seal as an SVG stroke
-   and fills the row's left rule. Bound to a real state transition, never played on mount.
-2. **The denominator.** No standing figure is ever shown alone. Hovering one expands its
-   Beta(α,β) credible interval in place as a hairline bar, so a thin record and a thick one
-   cannot read alike. (My Record obj 2, Race obj 9)
-3. **The join flash.** When a settlement row lands that matches a brick currently on screen,
-   that brick's price cell flashes a hairline underline. Bound to a real data join, and it
-   fails silently when nothing matches. (Wire obj 13)
-4. **The committed future.** "If you do nothing" is a handle that expands the deadline
-   arithmetic in place on the row, counting the real remaining interval. (My Work obj 2)
+Each hue ships in three forms: `solid` (the mark), `room` (a pale ground at ~94% L for tinted
+cards, from Prismic) and `deep` (for type on the pale ground).
 
 ## Type
+- **Display: Archivo** (variable, wght to 900, wdth to 62 for compression). Display only,
+  never below 28px. Line-height 0.88, tracking −0.04em.
+- **UI: Inter.** All body, labels, controls. Exactly as Wise uses it.
+- **Figures: JetBrains Mono**, and used far less than in v1 — most figures are now **drawn**.
 
-Inter (variable) for everything that is language. JetBrains Mono for everything that is a
-figure. Two families, no third.
+## Complaint 1 — figures are drawn, not written
+A rate is a ring or a line. A split is a stacked bar. A standing is a dial with its
+confidence arc. A relationship is a mark on a map. A deadline is a depleting bar. Where v1
+wrote a number in a sentence, v2 draws it and deletes the sentence.
 
-| Role | Size | LH | Tracking | Weight |
-|---|---|---|---|---|
-| micro | 10.5px | 1.2 | +0.08em, uppercase | 500 |
-| caption | 11.5px | 1.45 | −0.004em | 400 |
-| body-sm | 12.5px | 1.5 | −0.006em | 400 |
-| body | 13.5px | 1.55 | −0.008em | 400 |
-| lede | 15px | 1.5 | −0.011em | 400 |
-| h3 | 17px | 1.35 | −0.012em | 520 |
-| h2 | 21px | 1.25 | −0.018em | 520 |
-| h1 | 28px | 1.15 | −0.022em | 520 |
-| display | 40px | 1.05 | −0.03em | 520 |
+## Motion — the most-repeated ask
+Sources: the skill's motion guide, the Motion codex (`layout animation`, `useSpring`,
+`AnimatePresence` modes, `usePresenceData`).
+
+| Layer | What moves |
+|---|---|
+| Arrival | Every page rises 12px and fades over 320ms; shelves stagger their tiles by 40ms |
+| Between places | The tile you clicked is the panel you land on — `layoutId` shared element |
+| Figures | Every number springs to its value via `useSpring`, and re-springs when the record changes |
+| Lists | `layout` on filter and sort, so rows move rather than teleport |
+| Pointer | Hero rooms carry a pointer-tracked light; cards lift and tilt on hover |
+| State | The seal strikes; a deadline bar depletes; a room's colour blooms on arrival |
+| Reduced motion | Every transform collapses to opacity. Nothing is load-bearing on movement |
+
+Durations 120 / 200 / 320 / 520ms. Springs: `{ stiffness: 380, damping: 32 }` for UI,
+`{ stiffness: 120, damping: 20 }` for figures.
 
 ## Density
-
-4px base. Row heights 28 / 32 / 40 / 48. Section rhythm 24px (Linear Changelog).
-Panel padding 16px. Element gap 8px.
+Colour rooms are spacious; data inside them stays compact. Section rhythm 64–96px between
+rooms, 24px inside a card. The product is dense in *information* and generous in *space* —
+that is the resolution of "dense and calm" that v1 got wrong by making it dense in *text*.
