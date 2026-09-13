@@ -1,0 +1,476 @@
+- generic [ref=f18e3]:
+  - banner [ref=f18e4]:
+    - generic [ref=f18e5]:
+      - button "Open navigation" [ref=f18e6] [cursor=pointer]
+      - generic [ref=f18e11]: Home
+  - main [ref=f18e13]:
+    - generic [ref=f18e15]:
+      - generic [ref=f18e18]:
+        - generic [ref=f18e19]:
+          - generic [ref=f18e20]: Nobody scores their own work
+          - heading "Say what you want. Take what you can do. Get it confirmed." [level=1] [ref=f18e26]: Say what you want.Take what you can do.Get it confirmed.
+          - paragraph [ref=f18e28]: A market where every piece of work carries a price, a deadline and a name — and nothing counts until somebody other than the person who did it says so.
+          - generic [ref=f18e30]:
+            - link "Browse the market" [ref=f18e31] [cursor=pointer]:
+              - /url: /market
+            - link "Describe what you need" [ref=f18e32] [cursor=pointer]:
+              - /url: /analyst
+        - generic [ref=f18e34]:
+          - generic [ref=f18e35]:
+            - generic [ref=f18e36]: "0"
+            - generic [ref=f18e37]: jobs open right now
+          - generic [ref=f18e38]:
+            - generic [ref=f18e39]: £0
+            - generic [ref=f18e40]: settled and paid
+          - generic [ref=f18e41]:
+            - generic [ref=f18e42]: "0"
+            - generic [ref=f18e43]: people with a record
+          - generic [ref=f18e44]:
+            - generic [ref=f18e45]: "0"
+            - generic [ref=f18e46]: confirmed working relationships
+      - generic [ref=f18e47]:
+        - generic [ref=f18e49]:
+          - heading "How a job travels" [level=2] [ref=f18e50]
+          - generic [ref=f18e51]: Five states. A job moves right only when somebody else moves it.
+        - generic [ref=f18e52]:
+          - link "1 Open Nobody has taken this yet 0 now" [ref=f18e54] [cursor=pointer]:
+            - /url: /market?s=open
+            - generic [ref=f18e55]:
+              - generic [ref=f18e56]: "1"
+              - generic [ref=f18e58]: Open
+              - generic [ref=f18e59]: Nobody has taken this yet
+              - generic [ref=f18e60]:
+                - generic [ref=f18e61]: "0"
+                - generic [ref=f18e62]: now
+          - link "2 Held Somebody is doing it now 0 now" [ref=f18e64] [cursor=pointer]:
+            - /url: /market?s=held
+            - generic [ref=f18e65]:
+              - generic [ref=f18e66]: "2"
+              - generic [ref=f18e68]: Held
+              - generic [ref=f18e69]: Somebody is doing it now
+              - generic [ref=f18e70]:
+                - generic [ref=f18e71]: "0"
+                - generic [ref=f18e72]: now
+          - link "3 Delivered Done, waiting for someone to check it 0 now" [ref=f18e74] [cursor=pointer]:
+            - /url: /market?s=delivered
+            - generic [ref=f18e75]:
+              - generic [ref=f18e76]: "3"
+              - generic [ref=f18e78]: Delivered
+              - generic [ref=f18e79]: Done, waiting for someone to check it
+              - generic [ref=f18e80]:
+                - generic [ref=f18e81]: "0"
+                - generic [ref=f18e82]: now
+          - link "4 Verified Somebody else confirmed it 0 now" [ref=f18e84] [cursor=pointer]:
+            - /url: /market?s=verified
+            - generic [ref=f18e85]:
+              - generic [ref=f18e86]: "4"
+              - generic [ref=f18e88]: Verified
+              - generic [ref=f18e89]: Somebody else confirmed it
+              - generic [ref=f18e90]:
+                - generic [ref=f18e91]: "0"
+                - generic [ref=f18e92]: now
+          - link "5 Settled Confirmed and paid 0 now" [ref=f18e94] [cursor=pointer]:
+            - /url: /market?s=settled
+            - generic [ref=f18e95]:
+              - generic [ref=f18e96]: "5"
+              - generic [ref=f18e98]: Settled
+              - generic [ref=f18e99]: Confirmed and paid
+              - generic [ref=f18e100]:
+                - generic [ref=f18e101]: "0"
+                - generic [ref=f18e102]: now
+      - generic [ref=f18e103]:
+        - generic [ref=f18e104]:
+          - generic [ref=f18e105]:
+            - heading "Waiting on you" [level=2] [ref=f18e106]
+            - generic [ref=f18e107]: 11 jobs you took on, soonest first
+          - generic [ref=f18e108]:
+            - link "Open My Work" [ref=f18e109] [cursor=pointer]:
+              - /url: /work
+            - generic [ref=f18e110]:
+              - button "Scroll left" [disabled] [ref=f18e111]
+              - button "Scroll right" [ref=f18e114] [cursor=pointer]
+        - generic [ref=f18e117]:
+          - link "Seventeen surfaces on one token set Delivered Waiting on a verifier" [ref=f18e119] [cursor=pointer]:
+            - /url: /brick/DS-0199
+            - generic [ref=f18e120]:
+              - generic [ref=f18e121]: Seventeen surfaces on one token set
+              - generic "Done, waiting for someone to check it" [ref=f18e122]: Delivered
+            - generic [ref=f18e124]: Waiting on a verifier
+          - link "Developer relations with a stated denominator Delivered Waiting on a verifier" [ref=f18e128] [cursor=pointer]:
+            - /url: /brick/GR-0136
+            - generic [ref=f18e129]:
+              - generic [ref=f18e130]: Developer relations with a stated denominator
+              - generic "Done, waiting for someone to check it" [ref=f18e131]: Delivered
+            - generic [ref=f18e133]: Waiting on a verifier
+          - link "Interface system from the published tokens Disputed Frozen until a person decides" [ref=f18e137] [cursor=pointer]:
+            - /url: /brick/FE-0199
+            - generic [ref=f18e138]:
+              - generic [ref=f18e139]: Interface system from the published tokens
+              - generic "The two sides disagree. Money is frozen" [ref=f18e140]: Disputed
+            - generic [ref=f18e142]: Frozen until a person decides
+          - link "Invariant suite for the vault accounting Delivered Waiting on a verifier" [ref=f18e146] [cursor=pointer]:
+            - /url: /brick/SC-0129
+            - generic [ref=f18e147]:
+              - generic [ref=f18e148]: Invariant suite for the vault accounting
+              - generic "Done, waiting for someone to check it" [ref=f18e149]: Delivered
+            - generic [ref=f18e151]: Waiting on a verifier
+          - link "Position manager for concentrated ranges Disputed Frozen until a person decides" [ref=f18e155] [cursor=pointer]:
+            - /url: /brick/PR-0164
+            - generic [ref=f18e156]:
+              - generic [ref=f18e157]: Position manager for concentrated ranges
+              - generic "The two sides disagree. Money is frozen" [ref=f18e158]: Disputed
+            - generic [ref=f18e160]: Frozen until a person decides
+          - link "Archive node with public snapshots Held 0 days left" [ref=f18e164] [cursor=pointer]:
+            - /url: /brick/IN-0164
+            - generic [ref=f18e165]:
+              - generic [ref=f18e166]: Archive node with public snapshots
+              - generic "Somebody is doing it now" [ref=f18e167]: Held
+            - generic [ref=f18e172]:
+              - generic [ref=f18e173]: "0"
+              - generic [ref=f18e174]: days left
+          - link "Incident retainer, 30-minute response window Held 0 days left" [ref=f18e177] [cursor=pointer]:
+            - /url: /brick/SC-0171
+            - generic [ref=f18e178]:
+              - generic [ref=f18e179]: Incident retainer, 30-minute response window
+              - generic "Somebody is doing it now" [ref=f18e180]: Held
+            - generic [ref=f18e185]:
+              - generic [ref=f18e186]: "0"
+              - generic [ref=f18e187]: days left
+          - link "IP assignment for the contract work Held 0 days left" [ref=f18e190] [cursor=pointer]:
+            - /url: /brick/LE-0185
+            - generic [ref=f18e191]:
+              - generic [ref=f18e192]: IP assignment for the contract work
+              - generic "Somebody is doing it now" [ref=f18e193]: Held
+            - generic [ref=f18e198]:
+              - generic [ref=f18e199]: "0"
+              - generic [ref=f18e200]: days left
+          - link "Adversarial simulation, 10k runs Held 0 days left" [ref=f18e203] [cursor=pointer]:
+            - /url: /brick/TK-0150
+            - generic [ref=f18e204]:
+              - generic [ref=f18e205]: Adversarial simulation, 10k runs
+              - generic "Somebody is doing it now" [ref=f18e206]: Held
+            - generic [ref=f18e211]:
+              - generic [ref=f18e212]: "0"
+              - generic [ref=f18e213]: days left
+          - link "State pruning under the new spec Held 0 days left" [ref=f18e216] [cursor=pointer]:
+            - /url: /brick/PR-0122
+            - generic [ref=f18e217]:
+              - generic [ref=f18e218]: State pruning under the new spec
+              - generic "Somebody is doing it now" [ref=f18e219]: Held
+            - generic [ref=f18e224]:
+              - generic [ref=f18e225]: "0"
+              - generic [ref=f18e226]: days left
+      - generic [ref=f18e228]:
+        - generic [ref=f18e229]:
+          - generic [ref=f18e230]:
+            - heading "Open right now" [level=2] [ref=f18e231]
+            - generic [ref=f18e232]: Most looked at this week
+          - generic [ref=f18e233]:
+            - link "See all 79" [ref=f18e234] [cursor=pointer]:
+              - /url: /market
+            - generic [ref=f18e235]:
+              - button "Scroll left" [disabled] [ref=f18e236]
+              - button "Scroll right" [ref=f18e239] [cursor=pointer]
+        - generic [ref=f18e242]:
+          - link "IP assignment for the contract work LE £0 Legal · 452 opens" [ref=f18e244] [cursor=pointer]:
+            - /url: /brick/LE-0129
+            - generic [ref=f18e245]:
+              - generic [ref=f18e246]: IP assignment for the contract work
+              - generic [ref=f18e247]: LE
+            - generic [ref=f18e249]:
+              - generic [ref=f18e250]: £0
+              - generic [ref=f18e251]: Legal · 452 opens
+          - link "Review of the bridge withdrawal path SC £0 Security & Audit · 444 opens" [ref=f18e254] [cursor=pointer]:
+            - /url: /brick/SC-0213
+            - generic [ref=f18e255]:
+              - generic [ref=f18e256]: Review of the bridge withdrawal path
+              - generic [ref=f18e257]: SC
+            - generic [ref=f18e259]:
+              - generic [ref=f18e260]: £0
+              - generic [ref=f18e261]: Security & Audit · 444 opens
+          - link "MEV policy for the appchain — no registry type fits PR £0 Protocol Engineering · 435 opens" [ref=f18e264] [cursor=pointer]:
+            - /url: /brick/PR-0346
+            - generic [ref=f18e265]:
+              - generic [ref=f18e266]: MEV policy for the appchain — no registry type fits
+              - generic [ref=f18e267]: PR
+            - generic [ref=f18e269]:
+              - generic [ref=f18e270]: £0
+              - generic [ref=f18e271]: Protocol Engineering · 435 opens
+          - link "Review of the bridge withdrawal path SC £0 Security & Audit · 432 opens" [ref=f18e274] [cursor=pointer]:
+            - /url: /brick/SC-0108
+            - generic [ref=f18e275]:
+              - generic [ref=f18e276]: Review of the bridge withdrawal path
+              - generic [ref=f18e277]: SC
+            - generic [ref=f18e279]:
+              - generic [ref=f18e280]: £0
+              - generic [ref=f18e281]: Security & Audit · 432 opens
+          - link "Release pipeline with a stated rollback condition IN £0 Infrastructure · 425 opens" [ref=f18e284] [cursor=pointer]:
+            - /url: /brick/IN-0157
+            - generic [ref=f18e285]:
+              - generic [ref=f18e286]: Release pipeline with a stated rollback condition
+              - generic [ref=f18e287]: IN
+            - generic [ref=f18e289]:
+              - generic [ref=f18e290]: £0
+              - generic [ref=f18e291]: Infrastructure · 425 opens
+          - link "Liquidation keeper with gas ceiling PR £0 Protocol Engineering · 424 opens" [ref=f18e294] [cursor=pointer]:
+            - /url: /brick/PR-0388
+            - generic [ref=f18e295]:
+              - generic [ref=f18e296]: Liquidation keeper with gas ceiling
+              - generic [ref=f18e297]: PR
+            - generic [ref=f18e299]:
+              - generic [ref=f18e300]: £0
+              - generic [ref=f18e301]: Protocol Engineering · 424 opens
+          - link "Adversarial simulation, 10k runs TK £0 Mechanism & Tokenomics · 423 opens" [ref=f18e304] [cursor=pointer]:
+            - /url: /brick/TK-0262
+            - generic [ref=f18e305]:
+              - generic [ref=f18e306]: Adversarial simulation, 10k runs
+              - generic [ref=f18e307]: TK
+            - generic [ref=f18e309]:
+              - generic [ref=f18e310]: £0
+              - generic [ref=f18e311]: Mechanism & Tokenomics · 423 opens
+          - link "Cliff and unlock model with simulation TK £0 Mechanism & Tokenomics · 393 opens" [ref=f18e314] [cursor=pointer]:
+            - /url: /brick/TK-0220
+            - generic [ref=f18e315]:
+              - generic [ref=f18e316]: Cliff and unlock model with simulation
+              - generic [ref=f18e317]: TK
+            - generic [ref=f18e319]:
+              - generic [ref=f18e320]: £0
+              - generic [ref=f18e321]: Mechanism & Tokenomics · 393 opens
+          - link "Convertible placement with a stated cap CP £0 Capital · 389 opens" [ref=f18e324] [cursor=pointer]:
+            - /url: /brick/CP-0150
+            - generic [ref=f18e325]:
+              - generic [ref=f18e326]: Convertible placement with a stated cap
+              - generic [ref=f18e327]: CP
+            - generic [ref=f18e329]:
+              - generic [ref=f18e330]: £0
+              - generic [ref=f18e331]: Capital · 389 opens
+          - link "Position manager for concentrated ranges PR £0 Protocol Engineering · 383 opens" [ref=f18e334] [cursor=pointer]:
+            - /url: /brick/PR-0262
+            - generic [ref=f18e335]:
+              - generic [ref=f18e336]: Position manager for concentrated ranges
+              - generic [ref=f18e337]: PR
+            - generic [ref=f18e339]:
+              - generic [ref=f18e340]: £0
+              - generic [ref=f18e341]: Protocol Engineering · 383 opens
+      - generic [ref=f18e343]:
+        - generic [ref=f18e346]:
+          - generic [ref=f18e348]:
+            - heading "The market, over six months" [level=3] [ref=f18e349]
+            - generic [ref=f18e350]: Median settled price per week, across every kind of work.
+          - generic [ref=f18e355]:
+            - generic [ref=f18e356]: 04-04
+            - generic [ref=f18e357]: 09-12
+          - generic [ref=f18e358]:
+            - generic [ref=f18e359]: Open work by field
+            - generic [ref=f18e360]:
+              - generic "PR · 16" [ref=f18e361]: PR
+              - generic "FE · 10" [ref=f18e365]: FE
+              - generic "SC · 8" [ref=f18e369]: SC
+              - generic "TK · 8" [ref=f18e373]: TK
+              - generic "LE · 8" [ref=f18e377]: LE
+              - generic "RS · 6" [ref=f18e381]: RS
+              - generic "CP · 6" [ref=f18e385]: CP
+              - generic "IN · 5" [ref=f18e389]: IN
+              - generic "GR · 4" [ref=f18e393]: GR
+              - generic "CM · 4" [ref=f18e397]: CM
+              - generic "DS · 2" [ref=f18e401]: DS
+              - generic "IT · 2" [ref=f18e405]: IT
+        - generic [ref=f18e409]:
+          - generic [ref=f18e412]:
+            - generic [ref=f18e413]: Your standing
+            - generic [ref=f18e414]:
+              - generic [ref=f18e420]:
+                - generic [ref=f18e421]: "0"
+                - generic [ref=f18e422]: out of 100
+              - generic [ref=f18e423]: 78–96 at 90%
+            - generic [ref=f18e424]:
+              - generic [ref=f18e425]:
+                - generic [ref=f18e426]: "0"
+                - generic [ref=f18e427]: delivered
+              - generic [ref=f18e428]:
+                - generic [ref=f18e429]: "0"
+                - generic [ref=f18e430]: verifiers
+              - generic [ref=f18e431]:
+                - generic [ref=f18e432]: "0"
+                - generic [ref=f18e433]: failed
+            - link "Open your record" [ref=f18e434] [cursor=pointer]:
+              - /url: /record
+          - generic [ref=f18e437]:
+            - heading "Every job on Pantara" [level=3] [ref=f18e440]
+            - generic [ref=f18e441]:
+              - generic [ref=f18e442]:
+                - generic "Open · 79" [ref=f18e443]
+                - generic "Held · 44" [ref=f18e444]
+                - generic "Delivered · 18" [ref=f18e445]
+                - generic "Verified · 323" [ref=f18e446]
+                - generic "Settled · 913" [ref=f18e447]
+              - generic [ref=f18e448]:
+                - generic [ref=f18e449]:
+                  - generic [ref=f18e451]: Open
+                  - generic [ref=f18e452]: "79"
+                - generic [ref=f18e453]:
+                  - generic [ref=f18e455]: Held
+                  - generic [ref=f18e456]: "44"
+                - generic [ref=f18e457]:
+                  - generic [ref=f18e459]: Delivered
+                  - generic [ref=f18e460]: "18"
+                - generic [ref=f18e461]:
+                  - generic [ref=f18e463]: Verified
+                  - generic [ref=f18e464]: "323"
+                - generic [ref=f18e465]:
+                  - generic [ref=f18e467]: Settled
+                  - generic [ref=f18e468]: "913"
+      - generic [ref=f18e469]:
+        - generic [ref=f18e470]:
+          - generic [ref=f18e471]:
+            - heading "Every place in Pantara" [level=2] [ref=f18e472]
+            - generic [ref=f18e473]: Seventeen places and 224 numbered objectives behind them. Every objective has a line in MANIFEST.tsv, and this page reads the same tallies — so the two cannot disagree.
+          - generic [ref=f18e474]:
+            - button "Built 206" [ref=f18e475] [cursor=pointer]:
+              - text: Built
+              - generic [ref=f18e477]: "206"
+            - button "Partial 14" [ref=f18e478] [cursor=pointer]:
+              - text: Partial
+              - generic [ref=f18e480]: "14"
+            - button "Stated absent 4" [ref=f18e481] [cursor=pointer]:
+              - text: Stated absent
+              - generic [ref=f18e482]: "4"
+        - generic [ref=f18e483]:
+          - generic [ref=f18e484]: Find work
+          - generic [ref=f18e485]:
+            - link "Built The Market Say what you want, or take what somebody else wants done. 21/26" [ref=f18e487] [cursor=pointer]:
+              - /url: /market
+              - generic [ref=f18e488]:
+                - generic [ref=f18e489]: Built
+                - generic [ref=f18e498]: The Market
+                - generic [ref=f18e499]: Say what you want, or take what somebody else wants done.
+                - generic [ref=f18e500]: 21/26
+            - link "Built Pantara Analyst Ask for anything. It answers from work that was actually finished. 11/14" [ref=f18e506] [cursor=pointer]:
+              - /url: /analyst
+              - generic [ref=f18e507]:
+                - generic [ref=f18e508]: Built
+                - generic [ref=f18e515]: Pantara Analyst
+                - generic [ref=f18e516]: Ask for anything. It answers from work that was actually finished.
+                - generic [ref=f18e517]: 11/14
+        - generic [ref=f18e523]:
+          - generic [ref=f18e524]: Do the work
+          - generic [ref=f18e525]:
+            - link "Built The Clerk Turns what you agreed into a contract both sides sign. 16/17" [ref=f18e527] [cursor=pointer]:
+              - /url: /clerk
+              - generic [ref=f18e528]:
+                - generic [ref=f18e529]: Built
+                - generic [ref=f18e537]: The Clerk
+                - generic [ref=f18e538]: Turns what you agreed into a contract both sides sign.
+                - generic [ref=f18e539]: 16/17
+            - link "Built My Work Everything you took on, soonest deadline first. 5/6" [ref=f18e545] [cursor=pointer]:
+              - /url: /work
+              - generic [ref=f18e546]:
+                - generic [ref=f18e547]: Built
+                - generic [ref=f18e554]: My Work
+                - generic [ref=f18e555]: Everything you took on, soonest deadline first.
+                - generic [ref=f18e556]: 5/6
+            - link "Built My Record Your history. You cannot write a word of it. 7/7" [ref=f18e562] [cursor=pointer]:
+              - /url: /record
+              - generic [ref=f18e563]:
+                - generic [ref=f18e564]: Built
+                - generic [ref=f18e571]: My Record
+                - generic [ref=f18e572]: Your history. You cannot write a word of it.
+                - generic [ref=f18e573]: 7/7
+        - generic [ref=f18e577]:
+          - generic [ref=f18e578]: Get paid
+          - link "Built Money Owed, owing, held and paid — in cash and in everything else. 7/7" [ref=f18e581] [cursor=pointer]:
+            - /url: /money
+            - generic [ref=f18e582]:
+              - generic [ref=f18e583]: Built
+              - generic [ref=f18e590]: Money
+              - generic [ref=f18e591]: Owed, owing, held and paid — in cash and in everything else.
+              - generic [ref=f18e592]: 7/7
+        - generic [ref=f18e596]:
+          - generic [ref=f18e597]: Talk to people
+          - generic [ref=f18e598]:
+            - link "Built The Wire The public feed. Every name shows work other people confirmed. 17/18" [ref=f18e600] [cursor=pointer]:
+              - /url: /wire
+              - generic [ref=f18e601]:
+                - generic [ref=f18e602]: Built
+                - generic [ref=f18e609]: The Wire
+                - generic [ref=f18e610]: The public feed. Every name shows work other people confirmed.
+                - generic [ref=f18e611]: 17/18
+            - link "Built The Inbox Private messages, and the rooms that build themselves. 7/8" [ref=f18e617] [cursor=pointer]:
+              - /url: /inbox
+              - generic [ref=f18e618]:
+                - generic [ref=f18e619]: Built
+                - generic [ref=f18e625]: The Inbox
+                - generic [ref=f18e626]: Private messages, and the rooms that build themselves.
+                - generic [ref=f18e627]: 7/8
+            - link "Built The Workroom Calls attached to the job they are about. 15/16" [ref=f18e633] [cursor=pointer]:
+              - /url: /workroom
+              - generic [ref=f18e634]:
+                - generic [ref=f18e635]: Built
+                - generic [ref=f18e642]: The Workroom
+                - generic [ref=f18e643]: Calls attached to the job they are about.
+                - generic [ref=f18e644]: 15/16
+        - generic [ref=f18e649]:
+          - generic [ref=f18e650]: Know the market
+          - generic [ref=f18e651]:
+            - link "Built The Consensus What every kind of work costs and how fast it fills. 7/8" [ref=f18e653] [cursor=pointer]:
+              - /url: /consensus
+              - generic [ref=f18e654]:
+                - generic [ref=f18e655]: Built
+                - generic [ref=f18e661]: The Consensus
+                - generic [ref=f18e662]: What every kind of work costs and how fast it fills.
+                - generic [ref=f18e663]: 7/8
+            - link "Built The Network Who has worked with whom, and who could unblock you. 19/22" [ref=f18e669] [cursor=pointer]:
+              - /url: /network
+              - generic [ref=f18e670]:
+                - generic [ref=f18e671]: Built
+                - generic [ref=f18e680]: The Network
+                - generic [ref=f18e681]: Who has worked with whom, and who could unblock you.
+                - generic [ref=f18e682]: 19/22
+            - link "Built The Race Three leaderboards. Only other people can move you. 10/10" [ref=f18e688] [cursor=pointer]:
+              - /url: /race
+              - generic [ref=f18e689]:
+                - generic [ref=f18e690]: Built
+                - generic [ref=f18e698]: The Race
+                - generic [ref=f18e699]: Three leaderboards. Only other people can move you.
+                - generic [ref=f18e700]: 10/10
+        - generic [ref=f18e704]:
+          - generic [ref=f18e705]: Belong somewhere
+          - generic [ref=f18e706]:
+            - link "Built Pantara Life The side of you that finished work cannot show. 14/14" [ref=f18e708] [cursor=pointer]:
+              - /url: /life
+              - generic [ref=f18e709]:
+                - generic [ref=f18e710]: Built
+                - generic [ref=f18e716]: Pantara Life
+                - generic [ref=f18e717]: The side of you that finished work cannot show.
+                - generic [ref=f18e718]: 14/14
+            - link "Built The Societies Closed rooms with their own door and their own work. 14/14" [ref=f18e723] [cursor=pointer]:
+              - /url: /societies
+              - generic [ref=f18e724]:
+                - generic [ref=f18e725]: Built
+                - generic [ref=f18e733]: The Societies
+                - generic [ref=f18e734]: Closed rooms with their own door and their own work.
+                - generic [ref=f18e735]: 14/14
+        - generic [ref=f18e739]:
+          - generic [ref=f18e740]: Run your account
+          - generic [ref=f18e741]:
+            - link "Built Trust & Safety Report someone, block someone, or settle a disagreement. 10/11" [ref=f18e743] [cursor=pointer]:
+              - /url: /trust
+              - generic [ref=f18e744]:
+                - generic [ref=f18e745]: Built
+                - generic [ref=f18e752]: Trust & Safety
+                - generic [ref=f18e753]: Report someone, block someone, or settle a disagreement.
+                - generic [ref=f18e754]: 10/11
+            - link "Built Onboarding How you joined, and what you told us. 10/10" [ref=f18e760] [cursor=pointer]:
+              - /url: /onboarding
+              - generic [ref=f18e761]:
+                - generic [ref=f18e762]: Built
+                - generic [ref=f18e769]: Onboarding
+                - generic [ref=f18e770]: How you joined, and what you told us.
+                - generic [ref=f18e771]: 10/10
+            - link "Built Premium Three plans. The free one is whole. 16/16" [ref=f18e776] [cursor=pointer]:
+              - /url: /premium
+              - generic [ref=f18e777]:
+                - generic [ref=f18e778]: Built
+                - generic [ref=f18e784]: Premium
+                - generic [ref=f18e785]: Three plans. The free one is whole.
+                - generic [ref=f18e786]: 16/16
