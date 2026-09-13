@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { Avatar } from "./Picture";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Micro, Fig, Money, Panel, Btn, Chip, MemberName, Seal } from "./prim";
 import { IdentitySquare } from "./IdentitySquare";
@@ -27,12 +28,34 @@ export function Composer({ me, openBricks }: { me: string; openBricks: { code: s
   const [audience, setAudience] = React.useState("everyone");
   const [deferred, setDeferred] = React.useState("");
   const reduced = useReducedMotion();
+  /* The feed is the subject, so the composer is one line until you reach for it.
+     Threads does the same with a floating button; a line reads better here
+     because it also says what you are about to write. */
+  const [open, setOpen] = React.useState(false);
 
   const current = ACTS.find((a) => a.id === act)!;
   const needsObject = current.bound !== null;
   const firstPara = body.split("\n\n")[0] ?? "";
   const words = firstPara.trim() ? firstPara.trim().split(/\s+/).length : 0;
   const overFold = words > FOLD_WORDS;
+
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)}
+        style={{
+          width: "100%", display: "flex", alignItems: "center", gap: 12,
+          padding: "14px 18px", borderBottom: "1px solid var(--color-line)",
+          background: "var(--color-surface)", textAlign: "left",
+        }}>
+        <Avatar handle={me} size={34} />
+        <span style={{ flex: 1, fontSize: 14.5, color: "var(--color-ink-3)" }}>Say something, ask for something, or offer to fill a job</span>
+        <span style={{
+          height: 34, padding: "0 16px", borderRadius: 11, background: "var(--color-brand)", color: "#fff",
+          fontSize: 13, fontWeight: 700, display: "grid", placeItems: "center", flex: "0 0 auto",
+        }}>Post</span>
+      </button>
+    );
+  }
 
   return (
     <div style={{ borderBottom: "1px solid var(--color-line)", background: "var(--color-surface)" }}>

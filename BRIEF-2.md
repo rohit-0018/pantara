@@ -51,10 +51,10 @@ head. Where a reference has an animation you could not better, copy it.**
 
 ## D · SURFACES HE NAMED, EACH WITH ITS OWN INSTRUCTION
 
-- [ ] **D1 · THE WIRE — `"it looks bland… too text heavy… be more creative for how the wire is designed
+- [x] **D1 · THE WIRE — `"it looks bland… too text heavy… be more creative for how the wire is designed
   and how it looks"`.** ⛔ **Redesign it from fresh screen research.** *A feed is the most-studied
   surface in the corpus; go and look at the good ones. More motion, less prose, more to look at.*
-- [ ] **D2 · THE WIRE — people can set a profile picture from any image, and can post images.** *Both
+- [x] **D2 · THE WIRE — people can set a profile picture from any image, and can post images.** *Both
   are missing and both are ordinary.*
 - [ ] **D3 · THE INBOX — `"the inbox should be the first thing you see centre view, think where the eye
   lands and the stuff refero teaches"`.** *The conversation is the subject. Everything else is around it.*

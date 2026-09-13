@@ -16,6 +16,7 @@ import { standingOf } from "@/lib/standing";
 import { neighbours, other, verticals } from "@/lib/network";
 import { demandTemperature, settledSeries } from "@/lib/consensus";
 import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
+import { hash } from "@/lib/rng";
 import { totalGbp, ago, date, compact } from "@/lib/fmt";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
 
@@ -50,6 +51,10 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
         gbp: totalGbp(b.consideration), deadline: b.deadline, opens: b.opens,
         verified: b.state === "verified" || b.state === "settled",
       } : undefined,
+      /* A post that names a job carries a picture of it. Deterministic from the
+         post's id, so the same post always shows the same thing. */
+      image: !!b && hash(post.id) % 5 < 2,
+      imageHue: b ? DOMAIN_HUE[b.domain] : undefined,
     };
   });
 
@@ -90,7 +95,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
         }))}
       />
       <Ticker rows={tick} />
-      <div className="wire" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 330px", gap: 18, alignItems: "start" }}>
+      <div className="wire" style={{ display: "grid", gridTemplateColumns: "minmax(0,620px) minmax(0,330px)", gap: 22, alignItems: "start", justifyContent: "center" }}>
         <section style={{ background: "var(--color-surface)", borderRadius: "var(--r-room)", minWidth: 0 }}>
           {/* The doorway is where you choose a lens. This is the same choice kept
               within reach once the doorway has scrolled away — one slim line, so it

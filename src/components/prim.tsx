@@ -1,6 +1,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { IdentitySquare } from "./IdentitySquare";
+import { Avatar } from "./Picture";
 import { MarkGrid, MarkRule } from "./Mark";
 import { MEMBER_BY_HANDLE } from "@/lib/seed";
 import { standingOf, earnedFace } from "@/lib/standing";
@@ -86,7 +87,7 @@ export function MemberName({
   const house = handle === "pantara";
   const inner = (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 8, minWidth: 0 }}>
-      {square && <IdentitySquare handle={handle} size={squareSize} />}
+      {square && <Avatar handle={handle} size={squareSize} />}
       <span style={{
         fontSize: size, fontWeight: bold ? 650 : 550,
         color: house ? "var(--color-brand)" : face ? face.ink : "var(--color-ink)",

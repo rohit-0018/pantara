@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Shell } from "@/components/Shell";
 import { Room, Shelf } from "@/components/Room";
 import { Follow, KeyLine } from "@/components/Follow";
+import { SetPicture, Avatar } from "@/components/Picture";
 import { followersOf, isFollowing, keyInfoFor } from "@/lib/social";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, Money, Fig, DomainMark, StateMark } from "@/components/prim";
 import { Dial, SpringNum, Columns, StackBar, Area, Reveal, Stagger, StaggerItem } from "@/components/draw";
@@ -58,7 +59,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
           <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 34, alignItems: "center" }} className="rec-hero">
             <div style={{ display: "grid", gap: 18, minWidth: 0 }}>
               <div style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
-                <IdentitySquare handle={handle} size={64} title />
+                <Avatar handle={handle} size={64} title />
                 <div style={{ display: "grid", gap: 6, minWidth: 0 }}>
                   <h1 className="display" style={{ fontSize: "clamp(28px, 3.8vw, 48px)", color: face ? face.ink : undefined }}>{m.name}</h1>
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
@@ -81,10 +82,10 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                 {m.credentials.map((c) => <Chip key={c} hue={DOMAIN_HUE.LE}>{c}</Chip>)}
               </div>
               <span style={{ fontSize: 13.5, color: "var(--room-ink-2)" }}>{s.bandReason}</span>
-              {!isMe && (
-                <Follow handle={handle} me={ME} initial={isFollowing(ME, handle)}
-                  count={followers.length} followers={followers} />
-              )}
+              {isMe
+                ? <SetPicture handle={handle} />
+                : <Follow handle={handle} me={ME} initial={isFollowing(ME, handle)}
+                    count={followers.length} followers={followers} />}
             </div>
 
             <div style={{ display: "grid", justifyItems: "center", gap: 12 }}>

@@ -3,6 +3,8 @@ import * as React from "react";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Tally, Burst, Views, Opener } from "./react";
+import { Avatar } from "./Picture";
+import { PostImage } from "./PostImage";
 import { Micro, Fig, Money, Chip, Seal, MemberName, StateMark, Btn, Chev } from "./prim";
 import { IdentitySquare } from "./IdentitySquare";
 import { LineChart, StackedBars, Flow } from "./charts";
@@ -24,6 +26,8 @@ export interface FeedPost {
   aboveFold: boolean;
   liked: boolean;
   society?: string;
+  image?: boolean;
+  imageHue?: { solid: string; room: string; deep: string };
 }
 
 export function PostCard({ p }: { p: FeedPost }) {
@@ -38,11 +42,18 @@ export function PostCard({ p }: { p: FeedPost }) {
 
   return (
     <article style={{
-      display: "grid", gridTemplateColumns: "28px minmax(0,1fr)", gap: 10,
-      padding: "12px 14px", borderBottom: "1px solid var(--color-line-2)",
+      display: "grid", gridTemplateColumns: "38px minmax(0,1fr)", gap: 12,
+      padding: "16px 18px 14px", borderBottom: "1px solid var(--color-line-2)",
+      position: "relative",
       ...(house ? { borderLeft: "2px solid var(--color-house)", background: "var(--color-surface)" } : {}),
     }}>
-      <IdentitySquare handle={p.post.author} size={28} title />
+      {/* Threads' thread line: the author's mark, and a rule running down from it
+          through everything the post carries. It is what makes a column of posts
+          read as a column rather than a list of boxes. */}
+      <div style={{ display: "grid", gap: 8, justifyItems: "center", minWidth: 0 }}>
+        <Avatar handle={p.post.author} size={38} title />
+        <span aria-hidden style={{ width: 2, flex: 1, borderRadius: 1, background: "var(--color-line-2)", minHeight: 8 }} />
+      </div>
       <div style={{ display: "grid", gap: 7, minWidth: 0 }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
           <MemberName handle={p.post.author} size={13} bold square={false} />
@@ -100,6 +111,8 @@ export function PostCard({ p }: { p: FeedPost }) {
           </div>
         )}
 
+        {p.image && <PostImage seed={p.post.id} height={158} hue={p.imageHue ?? { solid: "var(--color-brand)", room: "var(--color-brand-soft)", deep: "var(--color-brand-deep)" }} />}
+
         {p.brick && <BrickAttachment b={p.brick} kind={p.post.kind} price={p.post.price} deadline={p.post.deadline} />}
 
         <div style={{ display: "flex", gap: 18, alignItems: "center", paddingTop: 2 }}>
@@ -126,11 +139,20 @@ export function PostCard({ p }: { p: FeedPost }) {
   );
 }
 
+const ACT_PATH: Record<string, string> = {
+  reply: "M2.6 5.4a2 2 0 012-2h6.8a2 2 0 012 2v3.8a2 2 0 01-2 2H6.2L3.4 13.4v-2.2a2 2 0 01-.8-1.6z",
+  quote: "M3 5h5v4.6c0 1.6-1 2.8-2.6 3.4M9.4 5h5v4.6c0 1.6-1 2.8-2.6 3.4",
+  "offer to fill": "M8 12.8V3.6M8 3.6L5.4 6.2M8 3.6l2.6 2.6M3.4 11v1.6a1.8 1.8 0 001.8 1.8h5.6a1.8 1.8 0 001.8-1.8V11",
+};
+
 function Act({ label, count }: { label: string; count?: number }) {
   return (
-    <button type="button" style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
-      <Micro as="span" style={{ color: "var(--color-ink-4)" }}>{label}</Micro>
-      {count !== undefined && count > 0 && <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{count}</span>}
+    <button type="button" title={label} aria-label={label}
+      className="act" style={{ display: "inline-flex", gap: 6, alignItems: "center", color: "var(--color-ink-3)" }}>
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden style={{ display: "block" }}>
+        <path d={ACT_PATH[label] ?? ACT_PATH.reply} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      {count !== undefined && count > 0 && <span className="fig" style={{ fontSize: 11.5 }}>{count}</span>}
     </button>
   );
 }

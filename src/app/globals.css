@@ -349,3 +349,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 @media (max-width: 640px) {
   .brickwall > * { grid-column: span 1 !important; }
 }
+
+/* An action on a post answers on approach. */
+.act { transition: color var(--d-fast) var(--ease-out); }
+.act:hover { color: var(--color-ink); }
