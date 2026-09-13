@@ -140,3 +140,40 @@ export function disputeHolds(handle: string) {
     .map((d) => ({ dispute: d, brick: BRICKS.find((b) => b.code === d.brick)! }))
     .filter((x) => x.brick);
 }
+
+/* The four positions, itemised. A figure with no rows behind it is a claim; the
+   rows are what make it checkable, and they are what the four doors open onto. */
+export type Bucket = "owed" | "owing" | "held" | "settled";
+export type Line = { brick: Brick; gbp: number; why: string };
+
+export function linesFor(handle: string): Record<Bucket, Line[]> {
+  const out: Record<Bucket, Line[]> = { owed: [], owing: [], held: [], settled: [] };
+  const push = (k: Bucket, brick: Brick, gbp: number, why: string) => {
+    const row = out[k].find((r) => r.brick.code === brick.code);
+    if (row) row.gbp += gbp; else out[k].push({ brick, gbp, why });
+  };
+
+  for (const b of BRICKS) {
+    const iAmHolder = b.holder === handle;
+    const iAmIssuer = b.issuer === handle;
+    if (!iAmHolder && !iAmIssuer) continue;
+    for (const part of b.consideration) {
+      const released = !!part.released;
+      if (iAmHolder) {
+        if (b.state === "settled" && released) push("settled", b, part.gbp, "You delivered and it was released");
+        else if (["delivered", "verified"].includes(b.state)) push("owed", b, part.gbp, b.state === "verified" ? "Confirmed, awaiting release" : "Delivered, awaiting a confirmation");
+        else if (b.state === "held") push("held", b, part.gbp, "You hold it; the money is locked against the criteria");
+        else if (b.state === "disputed") push("held", b, part.gbp, "Frozen while the dispute runs");
+        else if (b.state === "settled") push("owed", b, part.gbp, "Settled but this component has not moved");
+      } else if (iAmIssuer) {
+        if (b.state === "settled" && released) push("settled", b, -part.gbp, "You issued it and it was paid");
+        else if (["delivered", "verified"].includes(b.state)) push("owing", b, part.gbp, b.state === "verified" ? "Confirmed — yours to release" : "Delivered to you, not yet confirmed");
+        else if (["held", "disputed"].includes(b.state)) push("held", b, part.gbp, b.state === "disputed" ? "Frozen while the dispute runs" : "Committed against the criteria");
+        else if (b.state === "settled") push("owing", b, part.gbp, "Settled but this component has not moved");
+      }
+    }
+  }
+  for (const k of Object.keys(out) as Bucket[])
+    out[k].sort((a, z) => Math.abs(z.gbp) - Math.abs(a.gbp));
+  return out;
+}

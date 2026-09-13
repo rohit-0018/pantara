@@ -1,0 +1,373 @@
+- generic [ref=f37e3]:
+  - banner [ref=f37e4]:
+    - generic [ref=f37e5]:
+      - button "Open navigation" [ref=f37e6] [cursor=pointer]
+      - generic [ref=f37e11]: The Consensus
+  - main [ref=f37e14]:
+    - generic [ref=f37e16]:
+      - generic [ref=f37e19]:
+        - generic [ref=f37e20]: The Consensus
+        - generic [ref=f37e25]:
+          - heading "What everything actually costs" [level=1] [ref=f37e26]: What everythingactually costs
+          - paragraph [ref=f37e27]: From work finished and confirmed here. Off-platform settlements never enter these numbers.
+        - generic [ref=f37e28]:
+          - generic [ref=f37e29]:
+            - generic [ref=f37e30]: "913"
+            - generic [ref=f37e31]: settlements in the distribution
+          - generic [ref=f37e32]:
+            - generic [ref=f37e33]: "79"
+            - generic [ref=f37e34]: unclaimed right now
+          - generic [ref=f37e35]:
+            - generic [ref=f37e36]: "0"
+            - generic [ref=f37e37]: fields too thin to price
+        - generic [ref=f37e38]:
+          - link "What a field pays 12 fields with enough rows" [ref=f37e39] [cursor=pointer]:
+            - /url: "#prices"
+            - generic [ref=f37e44]:
+              - generic [ref=f37e45]: What a field pays
+              - generic [ref=f37e46]:
+                - generic [ref=f37e47]: "12"
+                - generic [ref=f37e48]: fields with enough rows
+          - link "How fast it gets taken 12 fields timed" [ref=f37e49] [cursor=pointer]:
+            - /url: "#prices"
+            - generic [ref=f37e54]:
+              - generic [ref=f37e55]: How fast it gets taken
+              - generic [ref=f37e56]:
+                - generic [ref=f37e57]: "12"
+                - generic [ref=f37e58]: fields timed
+          - link "Your saved views 12 you can pin" [ref=f37e59] [cursor=pointer]:
+            - /url: "#views"
+            - generic [ref=f37e64]:
+              - generic [ref=f37e65]: Your saved views
+              - generic [ref=f37e66]:
+                - generic [ref=f37e67]: "12"
+                - generic [ref=f37e68]: you can pin
+          - link "What it cannot tell you 0 too thin to price" [ref=f37e69] [cursor=pointer]:
+            - /url: "#limits"
+            - generic [ref=f37e73]:
+              - generic [ref=f37e74]: What it cannot tell you
+              - generic [ref=f37e75]:
+                - generic [ref=f37e76]: "0"
+                - generic [ref=f37e77]: too thin to price
+      - generic [ref=f37e78]:
+        - heading "Field by field" [level=2] [ref=f37e81]
+        - generic [ref=f37e82]:
+          - link "CP Capital £441k median of 87 Half land between £204,440 and £668,100 Open per filled 0.05 pulled toward 0.06 Days to be taken 7 speeding up by 0.5" [ref=f37e83] [cursor=pointer]:
+            - /url: /consensus?d=CP
+            - generic [ref=f37e84]:
+              - generic [ref=f37e86]:
+                - generic [ref=f37e87]: CP
+                - generic [ref=f37e89]: Capital
+              - generic [ref=f37e90]:
+                - generic [ref=f37e91]: £441k
+                - generic [ref=f37e92]: median of 87
+              - generic [ref=f37e93]: Half land between £204,440 and £668,100
+              - generic [ref=f37e99]:
+                - generic [ref=f37e100]:
+                  - generic [ref=f37e101]: Open per filled
+                  - generic [ref=f37e102]: "0.05"
+                  - generic [ref=f37e103]: pulled toward 0.06
+                - generic [ref=f37e104]:
+                  - generic [ref=f37e105]: Days to be taken
+                  - generic [ref=f37e106]: "7"
+                  - generic [ref=f37e107]: speeding up by 0.5
+          - link "SC Security & Audit £71.3k median of 67 Half land between £39,800 and £108,000 Open per filled 0.07 pulled toward 0.06 Days to be taken 6 speeding up by 1.5" [ref=f37e111] [cursor=pointer]:
+            - /url: /consensus?d=SC
+            - generic [ref=f37e112]:
+              - generic [ref=f37e114]:
+                - generic [ref=f37e115]: SC
+                - generic [ref=f37e117]: Security & Audit
+              - generic [ref=f37e118]:
+                - generic [ref=f37e119]: £71.3k
+                - generic [ref=f37e120]: median of 67
+              - generic [ref=f37e121]: Half land between £39,800 and £108,000
+              - generic [ref=f37e127]:
+                - generic [ref=f37e128]:
+                  - generic [ref=f37e129]: Open per filled
+                  - generic [ref=f37e130]: "0.07"
+                  - generic [ref=f37e131]: pulled toward 0.06
+                - generic [ref=f37e132]:
+                  - generic [ref=f37e133]: Days to be taken
+                  - generic [ref=f37e134]: "6"
+                  - generic [ref=f37e135]: speeding up by 1.5
+          - link "CM Compliance not open yet £51.7k median of 19 Half land between £37,700 and £70,750 Open per filled 0.10 pulled toward 0.06 Days to be taken 6 speeding up by 0.7" [ref=f37e139] [cursor=pointer]:
+            - /url: /consensus?d=CM
+            - generic [ref=f37e140]:
+              - generic [ref=f37e141]:
+                - generic [ref=f37e142]:
+                  - generic [ref=f37e143]: CM
+                  - generic [ref=f37e145]: Compliance
+                - button "not open yet" [ref=f37e146]
+              - generic [ref=f37e147]:
+                - generic [ref=f37e148]: £51.7k
+                - generic [ref=f37e149]: median of 19
+              - generic [ref=f37e150]: Half land between £37,700 and £70,750
+              - generic [ref=f37e156]:
+                - generic [ref=f37e157]:
+                  - generic [ref=f37e158]: Open per filled
+                  - generic [ref=f37e159]: "0.10"
+                  - generic [ref=f37e160]: pulled toward 0.06
+                - generic [ref=f37e161]:
+                  - generic [ref=f37e162]: Days to be taken
+                  - generic [ref=f37e163]: "6"
+                  - generic [ref=f37e164]: speeding up by 0.7
+          - link "TK Mechanism & Tokenomics £38.2k median of 96 Half land between £26,300 and £53,375 Open per filled 0.06 pulled toward 0.06 Days to be taken 6 speeding up by 1.4" [ref=f37e168] [cursor=pointer]:
+            - /url: /consensus?d=TK
+            - generic [ref=f37e169]:
+              - generic [ref=f37e171]:
+                - generic [ref=f37e172]: TK
+                - generic [ref=f37e174]: Mechanism & Tokenomics
+              - generic [ref=f37e175]:
+                - generic [ref=f37e176]: £38.2k
+                - generic [ref=f37e177]: median of 96
+              - generic [ref=f37e178]: Half land between £26,300 and £53,375
+              - generic [ref=f37e184]:
+                - generic [ref=f37e185]:
+                  - generic [ref=f37e186]: Open per filled
+                  - generic [ref=f37e187]: "0.06"
+                  - generic [ref=f37e188]: pulled toward 0.06
+                - generic [ref=f37e189]:
+                  - generic [ref=f37e190]: Days to be taken
+                  - generic [ref=f37e191]: "6"
+                  - generic [ref=f37e192]: speeding up by 1.4
+          - link "PR Protocol Engineering £34.9k median of 107 Half land between £20,250 and £52,450 Open per filled 0.11 pulled toward 0.06 Days to be taken 7 speeding up by 0.5" [ref=f37e196] [cursor=pointer]:
+            - /url: /consensus?d=PR
+            - generic [ref=f37e197]:
+              - generic [ref=f37e199]:
+                - generic [ref=f37e200]: PR
+                - generic [ref=f37e202]: Protocol Engineering
+              - generic [ref=f37e203]:
+                - generic [ref=f37e204]: £34.9k
+                - generic [ref=f37e205]: median of 107
+              - generic [ref=f37e206]: Half land between £20,250 and £52,450
+              - generic [ref=f37e212]:
+                - generic [ref=f37e213]:
+                  - generic [ref=f37e214]: Open per filled
+                  - generic [ref=f37e215]: "0.11"
+                  - generic [ref=f37e216]: pulled toward 0.06
+                - generic [ref=f37e217]:
+                  - generic [ref=f37e218]: Days to be taken
+                  - generic [ref=f37e219]: "7"
+                  - generic [ref=f37e220]: speeding up by 0.5
+          - link "RS Research & Data £27.1k median of 62 Half land between £13,750 and £37,500 Open per filled 0.07 pulled toward 0.06 Days to be taken 7 slowing by 0.5" [ref=f37e224] [cursor=pointer]:
+            - /url: /consensus?d=RS
+            - generic [ref=f37e225]:
+              - generic [ref=f37e227]:
+                - generic [ref=f37e228]: RS
+                - generic [ref=f37e230]: Research & Data
+              - generic [ref=f37e231]:
+                - generic [ref=f37e232]: £27.1k
+                - generic [ref=f37e233]: median of 62
+              - generic [ref=f37e234]: Half land between £13,750 and £37,500
+              - generic [ref=f37e240]:
+                - generic [ref=f37e241]:
+                  - generic [ref=f37e242]: Open per filled
+                  - generic [ref=f37e243]: "0.07"
+                  - generic [ref=f37e244]: pulled toward 0.06
+                - generic [ref=f37e245]:
+                  - generic [ref=f37e246]: Days to be taken
+                  - generic [ref=f37e247]: "7"
+                  - generic [ref=f37e248]: slowing by 0.5
+          - link "FE Front End £26.1k median of 94 Half land between £12,950 and £32,675 Open per filled 0.08 pulled toward 0.06 Days to be taken 6 speeding up by 0.5" [ref=f37e252] [cursor=pointer]:
+            - /url: /consensus?d=FE
+            - generic [ref=f37e253]:
+              - generic [ref=f37e255]:
+                - generic [ref=f37e256]: FE
+                - generic [ref=f37e258]: Front End
+              - generic [ref=f37e259]:
+                - generic [ref=f37e260]: £26.1k
+                - generic [ref=f37e261]: median of 94
+              - generic [ref=f37e262]: Half land between £12,950 and £32,675
+              - generic [ref=f37e268]:
+                - generic [ref=f37e269]:
+                  - generic [ref=f37e270]: Open per filled
+                  - generic [ref=f37e271]: "0.08"
+                  - generic [ref=f37e272]: pulled toward 0.06
+                - generic [ref=f37e273]:
+                  - generic [ref=f37e274]: Days to be taken
+                  - generic [ref=f37e275]: "6"
+                  - generic [ref=f37e276]: speeding up by 0.5
+          - link "DS Design £19.3k median of 81 Half land between £9,200 and £27,200 Open per filled 0.02 pulled toward 0.06 Days to be taken 6 speeding up by 0.1" [ref=f37e280] [cursor=pointer]:
+            - /url: /consensus?d=DS
+            - generic [ref=f37e281]:
+              - generic [ref=f37e283]:
+                - generic [ref=f37e284]: DS
+                - generic [ref=f37e286]: Design
+              - generic [ref=f37e287]:
+                - generic [ref=f37e288]: £19.3k
+                - generic [ref=f37e289]: median of 81
+              - generic [ref=f37e290]: Half land between £9,200 and £27,200
+              - generic [ref=f37e296]:
+                - generic [ref=f37e297]:
+                  - generic [ref=f37e298]: Open per filled
+                  - generic [ref=f37e299]: "0.02"
+                  - generic [ref=f37e300]: pulled toward 0.06
+                - generic [ref=f37e301]:
+                  - generic [ref=f37e302]: Days to be taken
+                  - generic [ref=f37e303]: "6"
+                  - generic [ref=f37e304]: speeding up by 0.1
+          - link "LE Legal £18.7k median of 91 Half land between £12,500 and £27,700 Open per filled 0.07 pulled toward 0.06 Days to be taken 6 speeding up by 0.7" [ref=f37e308] [cursor=pointer]:
+            - /url: /consensus?d=LE
+            - generic [ref=f37e309]:
+              - generic [ref=f37e311]:
+                - generic [ref=f37e312]: LE
+                - generic [ref=f37e314]: Legal
+              - generic [ref=f37e315]:
+                - generic [ref=f37e316]: £18.7k
+                - generic [ref=f37e317]: median of 91
+              - generic [ref=f37e318]: Half land between £12,500 and £27,700
+              - generic [ref=f37e324]:
+                - generic [ref=f37e325]:
+                  - generic [ref=f37e326]: Open per filled
+                  - generic [ref=f37e327]: "0.07"
+                  - generic [ref=f37e328]: pulled toward 0.06
+                - generic [ref=f37e329]:
+                  - generic [ref=f37e330]: Days to be taken
+                  - generic [ref=f37e331]: "6"
+                  - generic [ref=f37e332]: speeding up by 0.7
+          - link "IN Infrastructure £15.3k median of 61 Half land between £11,600 and £22,100 Open per filled 0.05 pulled toward 0.06 Days to be taken 6 slowing by 0.7" [ref=f37e336] [cursor=pointer]:
+            - /url: /consensus?d=IN
+            - generic [ref=f37e337]:
+              - generic [ref=f37e339]:
+                - generic [ref=f37e340]: IN
+                - generic [ref=f37e342]: Infrastructure
+              - generic [ref=f37e343]:
+                - generic [ref=f37e344]: £15.3k
+                - generic [ref=f37e345]: median of 61
+              - generic [ref=f37e346]: Half land between £11,600 and £22,100
+              - generic [ref=f37e352]:
+                - generic [ref=f37e353]:
+                  - generic [ref=f37e354]: Open per filled
+                  - generic [ref=f37e355]: "0.05"
+                  - generic [ref=f37e356]: pulled toward 0.06
+                - generic [ref=f37e357]:
+                  - generic [ref=f37e358]: Days to be taken
+                  - generic [ref=f37e359]: "6"
+                  - generic [ref=f37e360]: slowing by 0.7
+          - link "GR Growth not open yet £13.0k median of 82 Half land between £8,425 and £18,075 Open per filled 0.04 pulled toward 0.06 Days to be taken 7 steady" [ref=f37e364] [cursor=pointer]:
+            - /url: /consensus?d=GR
+            - generic [ref=f37e365]:
+              - generic [ref=f37e366]:
+                - generic [ref=f37e367]:
+                  - generic [ref=f37e368]: GR
+                  - generic [ref=f37e370]: Growth
+                - button "not open yet" [ref=f37e371]
+              - generic [ref=f37e372]:
+                - generic [ref=f37e373]: £13.0k
+                - generic [ref=f37e374]: median of 82
+              - generic [ref=f37e375]: Half land between £8,425 and £18,075
+              - generic [ref=f37e381]:
+                - generic [ref=f37e382]:
+                  - generic [ref=f37e383]: Open per filled
+                  - generic [ref=f37e384]: "0.04"
+                  - generic [ref=f37e385]: pulled toward 0.06
+                - generic [ref=f37e386]:
+                  - generic [ref=f37e387]: Days to be taken
+                  - generic [ref=f37e388]: "7"
+                  - generic [ref=f37e389]: steady
+          - link "IT Introductions £3.1k median of 66 Half land between £1,600 and £4,600 Open per filled 0.02 pulled toward 0.06 Days to be taken 7 slowing by 0.2" [ref=f37e393] [cursor=pointer]:
+            - /url: /consensus?d=IT
+            - generic [ref=f37e394]:
+              - generic [ref=f37e396]:
+                - generic [ref=f37e397]: IT
+                - generic [ref=f37e399]: Introductions
+              - generic [ref=f37e400]:
+                - generic [ref=f37e401]: £3.1k
+                - generic [ref=f37e402]: median of 66
+              - generic [ref=f37e403]: Half land between £1,600 and £4,600
+              - generic [ref=f37e409]:
+                - generic [ref=f37e410]:
+                  - generic [ref=f37e411]: Open per filled
+                  - generic [ref=f37e412]: "0.02"
+                  - generic [ref=f37e413]: pulled toward 0.06
+                - generic [ref=f37e414]:
+                  - generic [ref=f37e415]: Days to be taken
+                  - generic [ref=f37e416]: "7"
+                  - generic [ref=f37e417]: slowing by 0.2
+      - generic [ref=f37e421]:
+        - heading "Saved views" [level=3] [ref=f37e424]
+        - generic [ref=f37e425]:
+          - generic [ref=f37e426]:
+            - generic [ref=f37e427]: Notify me when
+            - combobox [ref=f37e428]:
+              - option "Protocol Engineering" [selected]
+              - option "Security & Audit"
+              - option "Front End"
+              - option "Mechanism & Tokenomics"
+              - option "Infrastructure"
+              - option "Legal"
+              - option "Research & Data"
+              - option "Design"
+              - option "Growth"
+              - option "Compliance"
+              - option "Capital"
+              - option "Introductions"
+            - combobox [ref=f37e429]:
+              - option "median settled price" [selected]
+              - option "median days to claim"
+            - combobox [ref=f37e430]:
+              - option "passes above" [selected]
+              - option "falls below"
+            - textbox [ref=f37e431]: "40000"
+            - button "Follow" [ref=f37e432] [cursor=pointer]
+          - generic [ref=f37e434]:
+            - generic [ref=f37e435]: Security & Audit · median settled price passes above £60,000
+            - generic [ref=f37e436]:
+              - generic [ref=f37e437]: now
+              - generic [ref=f37e438]: £71,300
+            - generic [ref=f37e439]: triggered
+          - generic [ref=f37e441]:
+            - generic [ref=f37e442]: Front End · median days to claim passes above 12
+            - generic [ref=f37e443]:
+              - generic [ref=f37e444]: now
+              - generic [ref=f37e445]: "6"
+            - generic [ref=f37e446]: watching
+      - generic [ref=f37e447]:
+        - heading "What it cannot tell you" [level=2] [ref=f37e450]
+        - generic [ref=f37e451]:
+          - generic [ref=f37e452]:
+            - generic [ref=f37e453]: Which policy events moved this category?
+            - generic [ref=f37e454]: The record holds no dated external events to place against the demand series.
+            - generic [ref=f37e455]: events table — absent
+          - generic [ref=f37e456]:
+            - generic [ref=f37e457]: Where do the people who fill these bricks actually sit?
+            - generic [ref=f37e458]: A member's declared jurisdiction is where they say they are. Pantara refuses to infer location from anything else, so this map draws the brick's jurisdiction and not the holder's.
+            - generic [ref=f37e459]: member location — declared, never inferred
+          - generic [ref=f37e460]:
+            - generic [ref=f37e461]: Which of these categories have a conflict of interest between issuer and verifier?
+            - generic [ref=f37e462]: Conflict data is not held. Reciprocal verification pairs are flagged, which is a different and narrower fact.
+            - generic [ref=f37e463]: conflict register — not held
+          - generic [ref=f37e464]:
+            - generic [ref=f37e465]: What does this work cost outside Pantara?
+            - generic [ref=f37e466]: Every figure on this surface comes from bricks settled through the platform. A settlement conducted elsewhere is written at a lower evidence grade and is excluded from the distribution.
+            - generic [ref=f37e467]: off-platform comparables — excluded by design
+          - generic [ref=f37e468]:
+            - generic [ref=f37e469]: Why is Growth and Compliance empty?
+            - generic [ref=f37e470]: Bounded launch. These categories are closed until their deliverables are objectively verifiable and demand exists. They are not absent from the market; they are not open yet.
+            - generic [ref=f37e471]: category — closed, staged expansion
+          - generic [ref=f37e472]:
+            - generic [ref=f37e473]: Can a dated policy event be placed against this demand series?
+            - generic [ref=f37e474]: No. The overlay needs an events table with dated regulatory items, and no such table exists. It is drawn nowhere rather than sketched from headlines, because an overlay assembled from keywords would be a claim the record cannot support.
+            - generic [ref=f37e475]: events table — does not exist
+      - generic [ref=f37e477]:
+        - generic [ref=f37e478]: One computation
+        - generic [ref=f37e479]: This page, the Market's price reference and the Analyst's pricing read the same six functions.
+        - generic [ref=f37e480]:
+          - generic [ref=f37e481]:
+            - generic [ref=f37e482]: demandTemperature()
+            - generic [ref=f37e483]: open ÷ filled per field, pulled toward the market mean by n/(n+k)
+          - generic [ref=f37e484]:
+            - generic [ref=f37e485]: priceReference()
+            - generic [ref=f37e486]: median, quartiles and sample size of settled prices per field
+          - generic [ref=f37e487]:
+            - generic [ref=f37e488]: fillVelocity()
+            - generic [ref=f37e489]: median days from posting to being taken, and whether that is moving
+          - generic [ref=f37e490]:
+            - generic [ref=f37e491]: regulatoryReach()
+            - generic [ref=f37e492]: unclaimed work and committed money per jurisdiction
+          - generic [ref=f37e493]:
+            - generic [ref=f37e494]: settledSeries()
+            - generic [ref=f37e495]: median settled price per week, optionally per field
+          - generic [ref=f37e496]:
+            - generic [ref=f37e497]: refusals()
+            - generic [ref=f37e498]: the questions the record cannot answer, and the row that is missing

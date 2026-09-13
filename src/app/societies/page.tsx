@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Shell } from "@/components/Shell";
 import { Room, Shelf, Tile } from "@/components/Room";
+import { Doorway } from "@/components/Doorway";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, Money } from "@/components/prim";
 import { Probe } from "@/components/Probe";
 import { SpringNum, StackBar, Columns } from "@/components/draw";
@@ -39,23 +40,25 @@ export default function Societies() {
     <Shell title="The Societies" hue={hue} wide>
       <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
 
-        <Room tone="hue" hue={hue} style={{ borderRadius: "var(--r-room)" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", gap: 30, flexWrap: "wrap", alignItems: "flex-end" }}>
-            <div style={{ display: "grid", gap: 12, maxWidth: 580 }}>
-              <h1 className="display" style={{ fontSize: "clamp(30px, 4.6vw, 56px)" }}>Everything private is private because a room holds it</h1>
-              <p style={{ fontSize: 15.5, color: "var(--room-ink-2)", lineHeight: 1.45 }}>
-                A room decides who sees and takes which work.
-              </p>
-            </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, auto)", gap: 26 }}>
-              <Fig v={mine.length} l="rooms you are in" hue={hue.solid} />
-              <Fig v={BRICKS.filter((b) => b.society && myIds.includes(b.society)).length} l="jobs scoped to your rooms" hue="var(--color-brand)" />
-              <Fig v={directory.length} l="rooms you could apply to" hue={hue.solid} />
-            </div>
-          </div>
-        </Room>
+        <Doorway
+          eyebrow="The Societies"
+          icon="societies"
+          hue={hue}
+          job="Rooms that decide who gets in"
+          fact="A room decides who sees and takes which work."
+          state={[
+            { figure: String(mine.length), label: "rooms you are in" },
+            { figure: String(BRICKS.filter((b) => b.society && myIds.includes(b.society)).length), label: "jobs scoped to your rooms" },
+            { figure: String(directory.length), label: "rooms you could apply to" },
+          ]}
+          ways={[
+            { href: "#mine", name: "Your rooms", icon: "societies", figure: String(mine.length), label: "you are a member" },
+            { href: "#open", name: "Open to apply", icon: "request", figure: String(directory.length), label: "taking applications", accent: "var(--color-brand)" },
+            { href: "#work", name: "Work behind a door", icon: "escrow", figure: String(BRICKS.filter((b) => b.society && myIds.includes(b.society)).length), label: "scoped to your rooms" },
+          ]}
+        />
 
-        <Shelf title="Your rooms" >
+        <Shelf id="mine" title="Your rooms" >
           {mine.map((s) => {
             const roster = MEMBERSHIPS.filter((m) => m.society === s.id);
             const role = roster.find((m) => m.handle === ME)?.role ?? "member";
@@ -81,7 +84,7 @@ export default function Societies() {
           })}
         </Shelf>
 
-        <section style={{ display: "grid", gap: 16 }}>
+        <section id="work" style={{ display: "grid", gap: 16, scrollMarginTop: 76 }}>
           <H level={2} >How doors work</H>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 14 }}>
             {Object.entries(ROUTES).map(([k, r]) => (
@@ -187,7 +190,7 @@ export default function Societies() {
         </section>
 
         {directory.length > 0 && (
-          <Shelf title="In the directory" sub="in the directory">
+          <Shelf id="open" title="In the directory" sub="in the directory">
             {directory.map((s) => (
               <Tile key={s.id} href={`/society/${s.id}`} hue={hue} title={s.name} sub={s.blurb} wide
                 mark={<Chip>{ROUTES[s.route].label}</Chip>}

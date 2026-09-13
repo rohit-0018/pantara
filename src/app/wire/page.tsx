@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { Shell } from "@/components/Shell";
+import { Doorway } from "@/components/Doorway";
+import type { IconName } from "@/components/icons";
 import { Micro, Fig, Money, H, Panel, PanelHead, Chip, Btn, Refusal, Empty, MemberName, Seal } from "@/components/prim";
 import { PostCard, type FeedPost } from "@/components/PostCard";
 import { Composer } from "@/components/Composer";
@@ -16,6 +18,12 @@ import { demandTemperature, settledSeries } from "@/lib/consensus";
 import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
 import { totalGbp, ago, date, compact } from "@/lib/fmt";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
+
+const LENSES: { id: Lens; name: string; icon: IconName; what: string }[] = [
+  { id: "following", name: "Following", icon: "societies", what: "people you have worked with" },
+  { id: "trending", name: "Trending", icon: "flame", what: "ranked by likes, never by time" },
+  { id: "global", name: "Everything", icon: "wire", what: "every post on the platform" },
+];
 
 export const dynamic = "force-dynamic";
 
@@ -64,23 +72,42 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
   return (
     <Shell title="The Wire" hue={SURFACE_HUE.wire} wide>
       <div style={{ display: "grid", gap: 18, paddingTop: 6 }}>
+      <Doorway
+        eyebrow="The Wire"
+        icon="wire"
+        hue={SURFACE_HUE.wire}
+        job="What just happened"
+        fact="Every post points at a job, and a post about work you did not do cannot be posted."
+        state={[
+          { figure: String(ordered.length), label: "posts in this lens" },
+          { figure: String(hot.n), label: "jobs moving right now" },
+          { figure: String(tick.length), label: "events on the tape" },
+        ]}
+        ways={LENSES.map((l) => ({
+          href: l.id === "global" ? "/wire" : `/wire?lens=${l.id}`,
+          name: l.name, icon: l.icon, figure: String(applyHouseRules(lensFeed(l.id)).length), label: l.what,
+          active: lens === l.id,
+        }))}
+      />
       <Ticker rows={tick} />
       <div className="wire" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 330px", gap: 18, alignItems: "start" }}>
         <section style={{ background: "var(--color-surface)", borderRadius: "var(--r-room)", minWidth: 0 }}>
+          {/* The doorway is where you choose a lens. This is the same choice kept
+              within reach once the doorway has scrolled away — one slim line, so it
+              reads as the persistent control and not as a second navigation. */}
           <div style={{
             display: "flex", position: "sticky", top: "var(--topbar)", zIndex: 6,
-            background: "var(--color-surface)",
+            background: "var(--color-surface)", padding: "0 8px",
             borderRadius: "var(--r-room) var(--r-room) 0 0",
           }}>
-            {(["following", "trending", "global"] as Lens[]).map((l) => (
-              <Link key={l} href={l === "global" ? "/wire" : `/wire?lens=${l}`} style={{ flex: 1 }}>
+            {LENSES.map((l) => (
+              <Link key={l.id} href={l.id === "global" ? "/wire" : `/wire?lens=${l.id}`} style={{ flex: 1 }}>
                 <div style={{
-                  textAlign: "center", padding: "16px 0 14px", fontSize: 14,
-                  fontWeight: lens === l ? 700 : 550,
-                  color: lens === l ? "var(--color-ink)" : "var(--color-ink-3)",
-                  borderBottom: lens === l ? `3px solid ${SURFACE_HUE.wire.solid}` : "3px solid transparent",
-                  textTransform: "capitalize",
-                }}>{l}</div>
+                  textAlign: "center", padding: "11px 0 9px", fontSize: 13,
+                  fontWeight: lens === l.id ? 700 : 550,
+                  color: lens === l.id ? "var(--color-ink)" : "var(--color-ink-3)",
+                  borderBottom: lens === l.id ? `2px solid ${SURFACE_HUE.wire.solid}` : "2px solid transparent",
+                }}>{l.name}</div>
               </Link>
             ))}
           </div>

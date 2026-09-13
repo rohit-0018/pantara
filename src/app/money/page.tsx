@@ -1,14 +1,20 @@
 import Link from "next/link";
 import { Shell } from "@/components/Shell";
 import { Room } from "@/components/Room";
+import { Doorway } from "@/components/Doorway";
+import type { IconName } from "@/components/icons";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Money as M, Fig, StateMark, DomainMark, Seal } from "@/components/prim";
 import { Consideration } from "@/components/brick";
 import { SpringNum, StackBar, Columns, Area, Deplete, Stagger, StaggerItem } from "@/components/draw";
 import { Export } from "@/components/Export";
 import { BRICKS, ME, SETTLEMENTS, MEMBER_BY_HANDLE } from "@/lib/seed";
-import { positionOf, cascadeOf, unwindings, deferredPositions, exportRows, disputeHolds } from "@/lib/money";
+import { positionOf, cascadeOf, unwindings, deferredPositions, exportRows, disputeHolds, linesFor, type Bucket } from "@/lib/money";
 import { SURFACE_HUE, STATE_HUE, DOMAIN_HUE } from "@/lib/palette";
-import { date, gbp, totalGbp, compact } from "@/lib/fmt";
+import { date, gbp, totalGbp, compact, money } from "@/lib/fmt";
+
+const WAY_ICON: Record<string, IconName> = { owed: "request", owing: "offer", held: "escrow", settled: "history" };
+
+const mfig = (v: number) => { const m = money(v); return `${m.negative ? "−" : ""}£${m.figure}${m.unit}`; };
 import { ASSET_LABEL } from "@/lib/types";
 import type { AssetKind } from "@/lib/types";
 
@@ -33,6 +39,8 @@ export default function MoneyPage() {
     ?? BRICKS.filter((b) => b.state === "settled").sort((a, z) => totalGbp(z.consideration) - totalGbp(a.consideration))[0];
   const cascade = cascadeOf(cascadeBrick);
 
+  const lines = linesFor(ME);
+
   const figures = [
     { k: "owed", label: "Owed to you", v: p.owed, why: "Delivered, not yet released", hue: "var(--color-delivered)" },
     { k: "owing", label: "You owe", v: p.owing, why: "Delivered to you, not yet released by you", hue: "var(--color-disputed)" },
@@ -44,31 +52,64 @@ export default function MoneyPage() {
     <Shell title="Money" hue={hue} wide>
       <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
 
-        <Room tone="hue" hue={hue} style={{ borderRadius: "var(--r-room)" }}>
-          <div style={{ display: "grid", gap: 28 }}>
-            <div style={{ display: "grid", gap: 12, maxWidth: 620 }}>
-              <h1 className="display" style={{ fontSize: "clamp(30px, 4.6vw, 56px)" }}>Where it all stands</h1>
-              <p style={{ fontSize: 15.5, color: "var(--room-ink-2)", lineHeight: 1.45 }}>
-                Four figures and a net, from the settlement rows. Cash, equity, tokens, revenue share and introductions.
-              </p>
-            </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(188px, 1fr))", gap: 20 }}>
-              {figures.map((f) => (
-                <div key={f.k} style={{ display: "grid", gap: 4 }}>
-                  <SpringNum value={f.v} prefix="£" compact size={38} weight={800} display tone={f.hue} />
-                  <span style={{ fontSize: 13.5, fontWeight: 650 }}>{f.label}</span>
-                  <span style={{ fontSize: 12, color: "var(--room-ink-2)", lineHeight: 1.35 }}>{f.why}</span>
-                </div>
-              ))}
-            </div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 16, flexWrap: "wrap", paddingTop: 20, borderTop: "1px solid rgba(0,0,0,.09)" }}>
-              <span style={{ fontSize: 14, fontWeight: 650 }}>Net · settled plus owed, minus owing</span>
-              <SpringNum value={p.net} prefix="£" compact size={34} weight={800} display />
-            </div>
-          </div>
-        </Room>
+        <Doorway
+          eyebrow="Money"
+          icon="money"
+          hue={hue}
+          job="Where it all stands"
+          state={[
+            { figure: mfig(p.net), label: "net · settled plus owed, minus owing" },
+            { figure: mfig(p.owed), label: "owed to you" },
+            { figure: mfig(p.held), label: "held in escrow" },
+          ]}
+          actions={<Btn href="#assets" tone="brand">What it is paid in</Btn>}
+          ways={figures.map((f) => ({
+            href: `#${f.k}`, name: f.label, icon: WAY_ICON[f.k],
+            figure: mfig(f.v), label: f.why, accent: f.hue,
+          }))}
+        />
 
-        <section style={{ display: "grid", gap: 14 }}>
+
+        {/* ── The four positions, each with the rows behind it ────────────── */}
+        <div style={{ display: "grid", gap: 16 }}>
+          {figures.map((f) => {
+            const rows = lines[f.k as Bucket];
+            return (
+              <section key={f.k} id={f.k} style={{ display: "grid", gap: 12, scrollMarginTop: 76 }}>
+                <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 14, flexWrap: "wrap" }}>
+                  <H level={2} sub={f.why}>{f.label}</H>
+                  <span style={{ display: "inline-flex", alignItems: "baseline", gap: 9 }}>
+                    <span className="fig" data-figure={mfig(f.v)} style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-0.03em", color: f.hue }}>{mfig(f.v)}</span>
+                    <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>{rows.length} {rows.length === 1 ? "job" : "jobs"}</span>
+                  </span>
+                </div>
+                {rows.length === 0 ? <Panel><Empty title={`Nothing ${f.label.toLowerCase()}`} hue={hue} /></Panel> : (
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 10 }}>
+                    {rows.slice(0, 6).map((r) => (
+                      <Link key={r.brick.code} href={`/brick/${r.brick.code}`}>
+                        <div className="hoverable" style={{ padding: 15, borderRadius: "var(--r-sm)", background: "var(--color-surface)", display: "grid", gap: 8 }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
+                            <span style={{ display: "inline-flex", gap: 9, alignItems: "center", minWidth: 0 }}>
+                              <DomainMark id={r.brick.domain} size={26} />
+                              <span style={{ fontSize: 13.5, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.brick.title}</span>
+                            </span>
+                            <M gbp={Math.abs(r.gbp)} size={15} />
+                          </div>
+                          <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.4 }}>{r.why}</span>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+                {rows.length > 6 && (
+                  <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>and {rows.length - 6} more behind this figure</span>
+                )}
+              </section>
+            );
+          })}
+        </div>
+
+        <section id="assets" style={{ display: "grid", gap: 14, scrollMarginTop: 76 }}>
           <H level={2} >Paid in what</H>
           <Panel>
             <div style={{ display: "grid", gap: 20 }}>

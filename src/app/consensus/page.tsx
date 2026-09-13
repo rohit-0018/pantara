@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Shell } from "@/components/Shell";
+import { Doorway } from "@/components/Doorway";
 import { Room, Shelf } from "@/components/Room";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, Money, DomainMark } from "@/components/prim";
 import { SpringNum, Area, Columns, StackBar } from "@/components/draw";
@@ -44,43 +45,27 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
     <Shell title="The Consensus" hue={hue} wide>
       <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
 
-        <Room tone="dark" lit style={{ borderRadius: "var(--r-room)" }}>
-          <div style={{ display: "grid", gap: 30 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 30, flexWrap: "wrap", alignItems: "flex-end" }}>
-              <div style={{ display: "grid", gap: 14, maxWidth: 600 }}>
-                <h1 className="display display-tight" style={{ fontSize: "clamp(32px, 5.2vw, 68px)" }}>
-                  What everything<br />actually costs
-                </h1>
-                <p style={{ fontSize: 15.5, color: "var(--color-oink-2)", lineHeight: 1.5 }}>
-                  From work finished and confirmed here. Off-platform settlements never enter these numbers.
-                </p>
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, auto)", gap: 26 }}>
-                <Big v={settled.length} l="settlements in the distribution" hue="var(--color-oink)" />
-                <Big v={BRICKS.filter((b) => b.state === "open").length} l="unclaimed right now" hue="var(--color-brand)" />
-                <Big v={thin} l="fields too thin to price" hue="var(--color-delivered)" />
-              </div>
-            </div>
+        <Doorway
+          tone="dark" lit
+          eyebrow="The Consensus"
+          icon="consensus"
+          hue={hue}
+          job={<>What everything<br />actually costs</>}
+          fact="From work finished and confirmed here. Off-platform settlements never enter these numbers."
+          state={[
+            { figure: String(settled.length), label: "settlements in the distribution" },
+            { figure: String(BRICKS.filter((b) => b.state === "open").length), label: "unclaimed right now" },
+            { figure: String(thin), label: "fields too thin to price" },
+          ]}
+          ways={[
+            { href: "#prices", name: "What a field pays", icon: "money", figure: String(price.filter((p) => !p.thin).length), label: "fields with enough rows", accent: "var(--color-brand)" },
+            { href: "#speed", name: "How fast it gets taken", icon: "clock", figure: String(velocity.length), label: "fields timed" },
+            { href: "#views", name: "Your saved views", icon: "eye", figure: String(price.filter((p) => !p.thin).length), label: "you can pin" },
+            { href: "#limits", name: "What it cannot tell you", icon: "close", figure: String(thin), label: "too thin to price", accent: "var(--color-delivered)" },
+          ]}
+        />
 
-            <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.1fr) minmax(0,1fr)", gap: 30 }} className="cons-2">
-              <div style={{ display: "grid", gap: 12 }}>
-                <Label tone="var(--color-oink-2)">
-                  Median settled per week {focus ? `· ${DOMAIN_BY_ID[focus].name}` : "· whole market"}
-                </Label>
-                <Area values={series.map((x) => x.value)} labels={series.map((x) => x.label)} height={150} hue={focus ? hue.solid : "var(--color-brand)"} />
-                <span style={{ fontSize: 12, color: "var(--color-oink-3)" }}>
-                  {series.filter((s) => s.n === 0).length} of {series.length} weeks had no settlement at all. They draw zero and are not interpolated.
-                </span>
-              </div>
-              <div style={{ display: "grid", gap: 12 }}>
-                <Label tone="var(--color-oink-2)">Unclaimed work, by jurisdiction</Label>
-                <Cartogram rows={reach} />
-              </div>
-            </div>
-          </div>
-        </Room>
-
-        <section style={{ display: "grid", gap: 16 }}>
+        <section id="prices" style={{ display: "grid", gap: 16, scrollMarginTop: 76 }}>
           <H level={2}             right={focus ? <Btn size="sm" href="/consensus">All fields</Btn> : undefined}>
             Field by field
           </H>
@@ -151,12 +136,14 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
           </div>
         </section>
 
+        <div id="views" style={{ scrollMarginTop: 76 }} />
+        <div id="speed" style={{ scrollMarginTop: 76 }} />
         <SavedViews rows={price.filter((p) => !p.thin).map((p) => ({
           domain: p.domain, name: DOMAIN_BY_ID[p.domain].name, median: p.median,
           fill: velocity.find((v) => v.domain === p.domain)!.medianDaysToClaim,
         }))} />
 
-        <section style={{ display: "grid", gap: 16 }}>
+        <section id="limits" style={{ display: "grid", gap: 16, scrollMarginTop: 76 }}>
           <H level={2} >
             What it cannot tell you
           </H>

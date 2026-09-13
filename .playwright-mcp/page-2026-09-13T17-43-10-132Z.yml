@@ -1,0 +1,585 @@
+- generic [ref=f34e2]:
+  - complementary [ref=f34e3]:
+    - generic [ref=f34e4]:
+      - link "Pantara home" [ref=f34e5] [cursor=pointer]:
+        - /url: /
+      - navigation [ref=f34e12]:
+        - link "Home" [ref=f34e13] [cursor=pointer]:
+          - /url: /
+        - link "Market" [ref=f34e19] [cursor=pointer]:
+          - /url: /market
+        - link "11 My Work" [ref=f34e27] [cursor=pointer]:
+          - /url: /work
+          - generic [ref=f34e28]: "11"
+          - generic [ref=f34e33]: My Work
+        - link "21 Inbox" [ref=f34e34] [cursor=pointer]:
+          - /url: /inbox
+          - generic [ref=f34e35]: "21"
+          - generic [ref=f34e39]: Inbox
+        - link "Wire" [ref=f34e40] [cursor=pointer]:
+          - /url: /wire
+        - button "All 17" [ref=f34e46] [cursor=pointer]
+    - link "You" [ref=f34e53] [cursor=pointer]:
+      - /url: /record/ines
+  - generic [ref=f34e59]:
+    - banner [ref=f34e60]:
+      - generic [ref=f34e61]: Money
+      - link "Ask Pantara anything ⌘K" [ref=f34e65] [cursor=pointer]:
+        - /url: /analyst
+        - text: Ask Pantara anything
+        - generic [ref=f34e70]: ⌘K
+    - main [ref=f34e71]:
+      - generic [ref=f34e73]:
+        - generic [ref=f34e76]:
+          - generic [ref=f34e77]: Money
+          - heading "Where it all stands" [level=1] [ref=f34e84]
+          - generic [ref=f34e85]:
+            - generic [ref=f34e86]:
+              - generic [ref=f34e87]: −£460k
+              - generic [ref=f34e88]: net · settled plus owed, minus owing
+            - generic [ref=f34e89]:
+              - generic [ref=f34e90]: £895k
+              - generic [ref=f34e91]: owed to you
+            - generic [ref=f34e92]:
+              - generic [ref=f34e93]: £1.44m
+              - generic [ref=f34e94]: held in escrow
+          - link "What it is paid in" [ref=f34e96] [cursor=pointer]:
+            - /url: "#assets"
+          - generic [ref=f34e97]:
+            - link "Owed to you £895k delivered, not yet released" [ref=f34e98] [cursor=pointer]:
+              - /url: "#owed"
+              - generic [ref=f34e103]:
+                - generic [ref=f34e104]: Owed to you
+                - generic [ref=f34e105]:
+                  - generic [ref=f34e106]: £895k
+                  - generic [ref=f34e107]: delivered, not yet released
+            - link "You owe £1.32m delivered to you, not yet released by you" [ref=f34e108] [cursor=pointer]:
+              - /url: "#owing"
+              - generic [ref=f34e113]:
+                - generic [ref=f34e114]: You owe
+                - generic [ref=f34e115]:
+                  - generic [ref=f34e116]: £1.32m
+                  - generic [ref=f34e117]: delivered to you, not yet released by you
+            - link "Held in escrow £1.44m committed, in contracts pantara cannot reach" [ref=f34e118] [cursor=pointer]:
+              - /url: "#held"
+              - generic [ref=f34e123]:
+                - generic [ref=f34e124]: Held in escrow
+                - generic [ref=f34e125]:
+                  - generic [ref=f34e126]: £1.44m
+                  - generic [ref=f34e127]: committed, in contracts pantara cannot reach
+            - link "Settled −£40.1k actually moved, netted both ways" [ref=f34e128] [cursor=pointer]:
+              - /url: "#settled"
+              - generic [ref=f34e134]:
+                - generic [ref=f34e135]: Settled
+                - generic [ref=f34e136]:
+                  - generic [ref=f34e137]: −£40.1k
+                  - generic [ref=f34e138]: actually moved, netted both ways
+        - generic [ref=f34e139]:
+          - generic [ref=f34e140]:
+            - generic [ref=f34e141]:
+              - generic [ref=f34e143]:
+                - heading "Owed to you" [level=2] [ref=f34e144]
+                - generic [ref=f34e145]: Delivered, not yet released
+              - generic [ref=f34e146]:
+                - generic [ref=f34e147]: £895k
+                - generic [ref=f34e148]: 19 jobs
+            - generic [ref=f34e149]:
+              - link "CP Warrant with milestone release £551k Settled but this component has not moved" [ref=f34e150] [cursor=pointer]:
+                - /url: /brick/CP-0143
+                - generic [ref=f34e151]:
+                  - generic [ref=f34e152]:
+                    - generic [ref=f34e153]:
+                      - generic [ref=f34e154]: CP
+                      - generic [ref=f34e156]: Warrant with milestone release
+                    - generic [ref=f34e157]: £551k
+                  - generic [ref=f34e158]: Settled but this component has not moved
+              - link "TK Fee mechanism under adversarial ordering £37.2k Settled but this component has not moved" [ref=f34e159] [cursor=pointer]:
+                - /url: /brick/TK-0843
+                - generic [ref=f34e160]:
+                  - generic [ref=f34e161]:
+                    - generic [ref=f34e162]:
+                      - generic [ref=f34e163]: TK
+                      - generic [ref=f34e165]: Fee mechanism under adversarial ordering
+                    - generic [ref=f34e166]: £37.2k
+                  - generic [ref=f34e167]: Settled but this component has not moved
+              - link "LE Foundation formation and constitutional documents £37.1k Confirmed, awaiting release" [ref=f34e168] [cursor=pointer]:
+                - /url: /brick/LE-0150
+                - generic [ref=f34e169]:
+                  - generic [ref=f34e170]:
+                    - generic [ref=f34e171]:
+                      - generic [ref=f34e172]: LE
+                      - generic [ref=f34e174]: Foundation formation and constitutional documents
+                    - generic [ref=f34e175]: £37.1k
+                  - generic [ref=f34e176]: Confirmed, awaiting release
+              - link "TK Fee mechanism under adversarial ordering £35.1k Confirmed, awaiting release" [ref=f34e177] [cursor=pointer]:
+                - /url: /brick/TK-0318
+                - generic [ref=f34e178]:
+                  - generic [ref=f34e179]:
+                    - generic [ref=f34e180]:
+                      - generic [ref=f34e181]: TK
+                      - generic [ref=f34e183]: Fee mechanism under adversarial ordering
+                    - generic [ref=f34e184]: £35.1k
+                  - generic [ref=f34e185]: Confirmed, awaiting release
+              - link "TK Fee mechanism under adversarial ordering £31.8k Confirmed, awaiting release" [ref=f34e186] [cursor=pointer]:
+                - /url: /brick/TK-0710
+                - generic [ref=f34e187]:
+                  - generic [ref=f34e188]:
+                    - generic [ref=f34e189]:
+                      - generic [ref=f34e190]: TK
+                      - generic [ref=f34e192]: Fee mechanism under adversarial ordering
+                    - generic [ref=f34e193]: £31.8k
+                  - generic [ref=f34e194]: Confirmed, awaiting release
+              - link "DS Seventeen surfaces on one token set £31.6k Delivered, awaiting a confirmation" [ref=f34e195] [cursor=pointer]:
+                - /url: /brick/DS-0199
+                - generic [ref=f34e196]:
+                  - generic [ref=f34e197]:
+                    - generic [ref=f34e198]:
+                      - generic [ref=f34e199]: DS
+                      - generic [ref=f34e201]: Seventeen surfaces on one token set
+                    - generic [ref=f34e202]: £31.6k
+                  - generic [ref=f34e203]: Delivered, awaiting a confirmation
+            - generic [ref=f34e204]: and 13 more behind this figure
+          - generic [ref=f34e205]:
+            - generic [ref=f34e206]:
+              - generic [ref=f34e208]:
+                - heading "You owe" [level=2] [ref=f34e209]
+                - generic [ref=f34e210]: Delivered to you, not yet released by you
+              - generic [ref=f34e211]:
+                - generic [ref=f34e212]: £1.32m
+                - generic [ref=f34e213]: 11 jobs
+            - generic [ref=f34e214]:
+              - link "CP Priced round participation, £400k £783k Confirmed — yours to release" [ref=f34e215] [cursor=pointer]:
+                - /url: /brick/CP-0136
+                - generic [ref=f34e216]:
+                  - generic [ref=f34e217]:
+                    - generic [ref=f34e218]:
+                      - generic [ref=f34e219]: CP
+                      - generic [ref=f34e221]: Priced round participation, £400k
+                    - generic [ref=f34e222]: £783k
+                  - generic [ref=f34e223]: Confirmed — yours to release
+              - link "CP Priced round participation, £400k £170k Settled but this component has not moved" [ref=f34e224] [cursor=pointer]:
+                - /url: /brick/CP-0493
+                - generic [ref=f34e225]:
+                  - generic [ref=f34e226]:
+                    - generic [ref=f34e227]:
+                      - generic [ref=f34e228]: CP
+                      - generic [ref=f34e230]: Priced round participation, £400k
+                    - generic [ref=f34e231]: £170k
+                  - generic [ref=f34e232]: Settled but this component has not moved
+              - link "CP Priced round participation, £400k £153k Settled but this component has not moved" [ref=f34e233] [cursor=pointer]:
+                - /url: /brick/CP-0297
+                - generic [ref=f34e234]:
+                  - generic [ref=f34e235]:
+                    - generic [ref=f34e236]:
+                      - generic [ref=f34e237]: CP
+                      - generic [ref=f34e239]: Priced round participation, £400k
+                    - generic [ref=f34e240]: £153k
+                  - generic [ref=f34e241]: Settled but this component has not moved
+              - link "CM KYC and sanctions programme across four jurisdictions £95.8k Confirmed — yours to release" [ref=f34e242] [cursor=pointer]:
+                - /url: /brick/CM-0115
+                - generic [ref=f34e243]:
+                  - generic [ref=f34e244]:
+                    - generic [ref=f34e245]:
+                      - generic [ref=f34e246]: CM
+                      - generic [ref=f34e248]: KYC and sanctions programme across four jurisdictions
+                    - generic [ref=f34e249]: £95.8k
+                  - generic [ref=f34e250]: Confirmed — yours to release
+              - link "PR Light-client verification of source headers £39.9k Confirmed — yours to release" [ref=f34e251] [cursor=pointer]:
+                - /url: /brick/PR-0640
+                - generic [ref=f34e252]:
+                  - generic [ref=f34e253]:
+                    - generic [ref=f34e254]:
+                      - generic [ref=f34e255]: PR
+                      - generic [ref=f34e257]: Light-client verification of source headers
+                    - generic [ref=f34e258]: £39.9k
+                  - generic [ref=f34e259]: Confirmed — yours to release
+              - link "IN Release pipeline with a stated rollback condition £22.3k Delivered to you, not yet confirmed" [ref=f34e260] [cursor=pointer]:
+                - /url: /brick/IN-0213
+                - generic [ref=f34e261]:
+                  - generic [ref=f34e262]:
+                    - generic [ref=f34e263]:
+                      - generic [ref=f34e264]: IN
+                      - generic [ref=f34e266]: Release pipeline with a stated rollback condition
+                    - generic [ref=f34e267]: £22.3k
+                  - generic [ref=f34e268]: Delivered to you, not yet confirmed
+            - generic [ref=f34e269]: and 5 more behind this figure
+          - generic [ref=f34e270]:
+            - generic [ref=f34e271]:
+              - generic [ref=f34e273]:
+                - heading "Held in escrow" [level=2] [ref=f34e274]
+                - generic [ref=f34e275]: Committed, in contracts Pantara cannot reach
+              - generic [ref=f34e276]:
+                - generic [ref=f34e277]: £1.44m
+                - generic [ref=f34e278]: 16 jobs
+            - generic [ref=f34e279]:
+              - link "CP Warrant with milestone release £669k Committed against the criteria" [ref=f34e280] [cursor=pointer]:
+                - /url: /brick/CP-0164
+                - generic [ref=f34e281]:
+                  - generic [ref=f34e282]:
+                    - generic [ref=f34e283]:
+                      - generic [ref=f34e284]: CP
+                      - generic [ref=f34e286]: Warrant with milestone release
+                    - generic [ref=f34e287]: £669k
+                  - generic [ref=f34e288]: Committed against the criteria
+              - link "CP Convertible placement with a stated cap £157k You hold it; the money is locked against the criteria" [ref=f34e289] [cursor=pointer]:
+                - /url: /brick/CP-0129
+                - generic [ref=f34e290]:
+                  - generic [ref=f34e291]:
+                    - generic [ref=f34e292]:
+                      - generic [ref=f34e293]: CP
+                      - generic [ref=f34e295]: Convertible placement with a stated cap
+                    - generic [ref=f34e296]: £157k
+                  - generic [ref=f34e297]: You hold it; the money is locked against the criteria
+              - link "SC Prove liquidation cannot leave bad debt £131k Committed against the criteria" [ref=f34e298] [cursor=pointer]:
+                - /url: /brick/SC-0227
+                - generic [ref=f34e299]:
+                  - generic [ref=f34e300]:
+                    - generic [ref=f34e301]:
+                      - generic [ref=f34e302]: SC
+                      - generic [ref=f34e304]: Prove liquidation cannot leave bad debt
+                    - generic [ref=f34e305]: £131k
+                  - generic [ref=f34e306]: Committed against the criteria
+              - link "CM Permission variation application £84.3k Committed against the criteria" [ref=f34e307] [cursor=pointer]:
+                - /url: /brick/CM-0171
+                - generic [ref=f34e308]:
+                  - generic [ref=f34e309]:
+                    - generic [ref=f34e310]:
+                      - generic [ref=f34e311]: CM
+                      - generic [ref=f34e313]: Permission variation application
+                    - generic [ref=f34e314]: £84.3k
+                  - generic [ref=f34e315]: Committed against the criteria
+              - link "SC Incident retainer, 30-minute response window £76.3k You hold it; the money is locked against the criteria" [ref=f34e316] [cursor=pointer]:
+                - /url: /brick/SC-0171
+                - generic [ref=f34e317]:
+                  - generic [ref=f34e318]:
+                    - generic [ref=f34e319]:
+                      - generic [ref=f34e320]: SC
+                      - generic [ref=f34e322]: Incident retainer, 30-minute response window
+                    - generic [ref=f34e323]: £76.3k
+                  - generic [ref=f34e324]: You hold it; the money is locked against the criteria
+              - link "TK Adversarial simulation, 10k runs £58.5k You hold it; the money is locked against the criteria" [ref=f34e325] [cursor=pointer]:
+                - /url: /brick/TK-0150
+                - generic [ref=f34e326]:
+                  - generic [ref=f34e327]:
+                    - generic [ref=f34e328]:
+                      - generic [ref=f34e329]: TK
+                      - generic [ref=f34e331]: Adversarial simulation, 10k runs
+                    - generic [ref=f34e332]: £58.5k
+                  - generic [ref=f34e333]: You hold it; the money is locked against the criteria
+            - generic [ref=f34e334]: and 10 more behind this figure
+          - generic [ref=f34e335]:
+            - generic [ref=f34e336]:
+              - generic [ref=f34e338]:
+                - heading "Settled" [level=2] [ref=f34e339]
+                - generic [ref=f34e340]: Actually moved, netted both ways
+              - generic [ref=f34e341]:
+                - generic [ref=f34e342]: −£40.1k
+                - generic [ref=f34e343]: 31 jobs
+            - generic [ref=f34e344]:
+              - link "SC Differential review of the router change £120k You issued it and it was paid" [ref=f34e345] [cursor=pointer]:
+                - /url: /brick/SC-0150
+                - generic [ref=f34e346]:
+                  - generic [ref=f34e347]:
+                    - generic [ref=f34e348]:
+                      - generic [ref=f34e349]: SC
+                      - generic [ref=f34e351]: Differential review of the router change
+                    - generic [ref=f34e352]: £120k
+                  - generic [ref=f34e353]: You issued it and it was paid
+              - link "CP Warrant with milestone release £110k You delivered and it was released" [ref=f34e354] [cursor=pointer]:
+                - /url: /brick/CP-0143
+                - generic [ref=f34e355]:
+                  - generic [ref=f34e356]:
+                    - generic [ref=f34e357]:
+                      - generic [ref=f34e358]: CP
+                      - generic [ref=f34e360]: Warrant with milestone release
+                    - generic [ref=f34e361]: £110k
+                  - generic [ref=f34e362]: You delivered and it was released
+              - link "CP Priced round participation, £400k £68.1k You delivered and it was released" [ref=f34e363] [cursor=pointer]:
+                - /url: /brick/CP-0115
+                - generic [ref=f34e364]:
+                  - generic [ref=f34e365]:
+                    - generic [ref=f34e366]:
+                      - generic [ref=f34e367]: CP
+                      - generic [ref=f34e369]: Priced round participation, £400k
+                    - generic [ref=f34e370]: £68.1k
+                  - generic [ref=f34e371]: You delivered and it was released
+              - link "PR Rebalance job with private mempool submission £54.8k You issued it and it was paid" [ref=f34e372] [cursor=pointer]:
+                - /url: /brick/PR-0143
+                - generic [ref=f34e373]:
+                  - generic [ref=f34e374]:
+                    - generic [ref=f34e375]:
+                      - generic [ref=f34e376]: PR
+                      - generic [ref=f34e378]: Rebalance job with private mempool submission
+                    - generic [ref=f34e379]: £54.8k
+                  - generic [ref=f34e380]: You issued it and it was paid
+              - link "RS Study of reorg depth on the target chain £44.6k You issued it and it was paid" [ref=f34e381] [cursor=pointer]:
+                - /url: /brick/RS-0339
+                - generic [ref=f34e382]:
+                  - generic [ref=f34e383]:
+                    - generic [ref=f34e384]:
+                      - generic [ref=f34e385]: RS
+                      - generic [ref=f34e387]: Study of reorg depth on the target chain
+                    - generic [ref=f34e388]: £44.6k
+                  - generic [ref=f34e389]: You issued it and it was paid
+              - link "TK Launch contract and distribution logic £34.6k You delivered and it was released" [ref=f34e390] [cursor=pointer]:
+                - /url: /brick/TK-0129
+                - generic [ref=f34e391]:
+                  - generic [ref=f34e392]:
+                    - generic [ref=f34e393]:
+                      - generic [ref=f34e394]: TK
+                      - generic [ref=f34e396]: Launch contract and distribution logic
+                    - generic [ref=f34e397]: £34.6k
+                  - generic [ref=f34e398]: You delivered and it was released
+            - generic [ref=f34e399]: and 25 more behind this figure
+        - generic [ref=f34e400]:
+          - heading "Paid in what" [level=2] [ref=f34e403]
+          - generic [ref=f34e405]:
+            - generic [ref=f34e406]:
+              - generic [ref=f34e407]:
+                - generic "Cash · 778471" [ref=f34e408]
+                - generic "Equity · 1482550"
+                - generic "Token · 103920"
+                - generic "Convertible · 121500"
+                - generic "Revenue share · 49775"
+                - generic "Introduction · 14200"
+              - generic [ref=f34e409]:
+                - generic [ref=f34e410]:
+                  - generic [ref=f34e412]: Cash
+                  - generic [ref=f34e413]: £778k
+                - generic [ref=f34e414]:
+                  - generic [ref=f34e416]: Equity
+                  - generic [ref=f34e417]: £1.5m
+                - generic [ref=f34e418]:
+                  - generic [ref=f34e420]: Token
+                  - generic [ref=f34e421]: £104k
+                - generic [ref=f34e422]:
+                  - generic [ref=f34e424]: Convertible
+                  - generic [ref=f34e425]: £122k
+                - generic [ref=f34e426]:
+                  - generic [ref=f34e428]: Revenue share
+                  - generic [ref=f34e429]: £50k
+                - generic [ref=f34e430]:
+                  - generic [ref=f34e432]: Introduction
+                  - generic [ref=f34e433]: £14k
+            - generic [ref=f34e434]:
+              - generic [ref=f34e435]:
+                - generic [ref=f34e436]: Cash
+                - generic [ref=f34e438]:
+                  - generic [ref=f34e439]:
+                    - generic [ref=f34e440]: owed
+                    - generic [ref=f34e441]: £250k
+                  - generic [ref=f34e442]:
+                    - generic [ref=f34e443]: owing
+                    - generic [ref=f34e444]: £170k
+                  - generic [ref=f34e445]:
+                    - generic [ref=f34e446]: held
+                    - generic [ref=f34e447]: £406k
+                  - generic [ref=f34e448]:
+                    - generic [ref=f34e449]: settled
+                    - generic [ref=f34e450]: −£122k
+              - generic [ref=f34e451]:
+                - generic [ref=f34e452]: Equity
+                - generic [ref=f34e454]:
+                  - generic [ref=f34e455]:
+                    - generic [ref=f34e456]: owed
+                    - generic [ref=f34e457]: £568k
+                  - generic [ref=f34e458]:
+                    - generic [ref=f34e459]: owing
+                    - generic [ref=f34e460]: £1.12m
+                  - generic [ref=f34e461]:
+                    - generic [ref=f34e462]: held
+                    - generic [ref=f34e463]: £848k
+                  - generic [ref=f34e464]:
+                    - generic [ref=f34e465]: settled
+                    - generic [ref=f34e466]: £66.3k
+              - generic [ref=f34e467]:
+                - generic [ref=f34e468]: Token
+                - generic [ref=f34e470]:
+                  - generic [ref=f34e471]:
+                    - generic [ref=f34e472]: owed
+                    - generic [ref=f34e473]: £19.9k
+                  - generic [ref=f34e474]:
+                    - generic [ref=f34e475]: owing
+                    - generic [ref=f34e476]: £16.0k
+                  - generic [ref=f34e477]:
+                    - generic [ref=f34e478]: held
+                    - generic [ref=f34e479]: £72.2k
+                  - generic [ref=f34e480]:
+                    - generic [ref=f34e481]: settled
+                    - generic [ref=f34e482]: £11.8k
+              - generic [ref=f34e483]:
+                - generic [ref=f34e484]: Convertible
+                - generic [ref=f34e486]:
+                  - generic [ref=f34e487]:
+                    - generic [ref=f34e488]: owed
+                    - generic [ref=f34e489]: £37.2k
+                  - generic [ref=f34e490]:
+                    - generic [ref=f34e491]: owing
+                    - generic [ref=f34e492]: £0
+                  - generic [ref=f34e493]:
+                    - generic [ref=f34e494]: held
+                    - generic [ref=f34e495]: £84.3k
+                  - generic [ref=f34e496]:
+                    - generic [ref=f34e497]: settled
+                    - generic [ref=f34e498]: £0
+              - generic [ref=f34e499]:
+                - generic [ref=f34e500]: Revenue share
+                - generic [ref=f34e502]:
+                  - generic [ref=f34e503]:
+                    - generic [ref=f34e504]: owed
+                    - generic [ref=f34e505]: £17.5k
+                  - generic [ref=f34e506]:
+                    - generic [ref=f34e507]: owing
+                    - generic [ref=f34e508]: £10.1k
+                  - generic [ref=f34e509]:
+                    - generic [ref=f34e510]: held
+                    - generic [ref=f34e511]: £24.4k
+                  - generic [ref=f34e512]:
+                    - generic [ref=f34e513]: settled
+                    - generic [ref=f34e514]: −£7.9k
+              - generic [ref=f34e515]:
+                - generic [ref=f34e516]: Introduction
+                - generic [ref=f34e518]:
+                  - generic [ref=f34e519]:
+                    - generic [ref=f34e520]: owed
+                    - generic [ref=f34e521]: £2.5k
+                  - generic [ref=f34e522]:
+                    - generic [ref=f34e523]: owing
+                    - generic [ref=f34e524]: £2.2k
+                  - generic [ref=f34e525]:
+                    - generic [ref=f34e526]: held
+                    - generic [ref=f34e527]: £0
+                  - generic [ref=f34e528]:
+                    - generic [ref=f34e529]: settled
+                    - generic [ref=f34e530]: £11.7k
+        - generic [ref=f34e531]:
+          - generic [ref=f34e532]:
+            - generic [ref=f34e534]:
+              - heading "The cascade" [level=2] [ref=f34e535]
+              - generic [ref=f34e536]: CP-0143 · £660,600
+            - generic [ref=f34e538]:
+              - generic [ref=f34e540]:
+                - generic "The holder · 626372" [ref=f34e541]
+                - generic "Verifier · 17114"
+                - generic "Platform · 17114"
+              - generic [ref=f34e542]:
+                - generic [ref=f34e543]:
+                  - generic [ref=f34e545]:
+                    - generic [ref=f34e546]:
+                      - generic [ref=f34e547]: The holder
+                      - link "Ines Okonkwo-Barreto" [ref=f34e548] [cursor=pointer]:
+                        - /url: /record/ines
+                    - generic [ref=f34e555]: The party who did the work and delivered against the criteria.
+                  - generic [ref=f34e556]:
+                    - generic [ref=f34e557]: £626k
+                    - generic [ref=f34e558]: 94.8%
+                - generic [ref=f34e559]:
+                  - generic [ref=f34e561]:
+                    - generic [ref=f34e562]:
+                      - generic [ref=f34e563]: Verifier
+                      - link "Signe Dahl" [ref=f34e564] [cursor=pointer]:
+                        - /url: /record/signe
+                    - generic [ref=f34e571]: A paid third party attested completion where the receiving party could not judge the work.
+                  - generic [ref=f34e572]:
+                    - generic [ref=f34e573]: £17.1k
+                    - generic [ref=f34e574]: 2.6%
+                - generic [ref=f34e575]:
+                  - generic [ref=f34e577]:
+                    - generic [ref=f34e578]: Platform
+                    - generic [ref=f34e580]: Pantara's own share. It is outside the flow of funds; this is billed, not withheld from escrow.
+                  - generic [ref=f34e581]:
+                    - generic [ref=f34e582]: £17.1k
+                    - generic [ref=f34e583]: 2.6%
+              - generic [ref=f34e584]: These shares are constants, not a computation.
+          - generic [ref=f34e585]:
+            - generic [ref=f34e586]:
+              - heading "Still to come" [level=3] [ref=f34e589]
+              - generic [ref=f34e590]:
+                - link "Equity £551k 13.76% on a £22.0m post Cliff not reached — 7 months to go" [ref=f34e591] [cursor=pointer]:
+                  - /url: /brick/CP-0143
+                  - generic [ref=f34e592]:
+                    - generic [ref=f34e593]:
+                      - generic [ref=f34e594]: Equity
+                      - generic [ref=f34e596]: £551k
+                    - generic [ref=f34e597]: 13.76% on a £22.0m post
+                    - generic [ref=f34e600]: Cliff not reached — 7 months to go
+                - link "Equity £157k 3.92% on a £6.3m post Cliff not reached — 12 months to go" [ref=f34e601] [cursor=pointer]:
+                  - /url: /brick/CP-0129
+                  - generic [ref=f34e602]:
+                    - generic [ref=f34e603]:
+                      - generic [ref=f34e604]: Equity
+                      - generic [ref=f34e606]: £157k
+                    - generic [ref=f34e607]: 3.92% on a £6.3m post
+                    - generic [ref=f34e610]: Cliff not reached — 12 months to go
+                - 'link "Convertible £37.2k £250k cap, 20% discount On: Next priced round" [ref=f34e611] [cursor=pointer]':
+                  - /url: /brick/TK-0843
+                  - generic [ref=f34e612]:
+                    - generic [ref=f34e613]:
+                      - generic [ref=f34e614]: Convertible
+                      - generic [ref=f34e616]: £37.2k
+                    - generic [ref=f34e617]: £250k cap, 20% discount
+                    - generic [ref=f34e620]: "On: Next priced round"
+                - link "Equity £21.9k 0.15% ordinary, on a £6m post Cliff not reached — 10 months to go" [ref=f34e621] [cursor=pointer]:
+                  - /url: /brick/PR-0122
+                  - generic [ref=f34e622]:
+                    - generic [ref=f34e623]:
+                      - generic [ref=f34e624]: Equity
+                      - generic [ref=f34e626]: £21.9k
+                    - generic [ref=f34e627]: 0.15% ordinary, on a £6m post
+                    - generic [ref=f34e630]: Cliff not reached — 10 months to go
+                - 'link "Revenue share £17.5k 4% of protocol fee for 18 months On: First fee accrual" [ref=f34e631] [cursor=pointer]':
+                  - /url: /brick/TK-0710
+                  - generic [ref=f34e632]:
+                    - generic [ref=f34e633]:
+                      - generic [ref=f34e634]: Revenue share
+                      - generic [ref=f34e636]: £17.5k
+                    - generic [ref=f34e637]: 4% of protocol fee for 18 months
+                    - generic [ref=f34e640]: "On: First fee accrual"
+                - link "Equity £15.1k 0.15% ordinary, on a £6m post Cliff not reached — 12 months to go" [ref=f34e641] [cursor=pointer]:
+                  - /url: /brick/TK-0115
+                  - generic [ref=f34e642]:
+                    - generic [ref=f34e643]:
+                      - generic [ref=f34e644]: Equity
+                      - generic [ref=f34e646]: £15.1k
+                    - generic [ref=f34e647]: 0.15% ordinary, on a £6m post
+                    - generic [ref=f34e650]: Cliff not reached — 12 months to go
+            - generic [ref=f34e651]:
+              - heading "Frozen" [level=3] [ref=f34e654]
+              - generic [ref=f34e656]:
+                - generic [ref=f34e657]:
+                  - generic [ref=f34e658]: PR-0164
+                  - generic [ref=f34e659]: £29.9k
+                - generic [ref=f34e660]: evidence since 30 May 26
+                - link "Read the evidence" [ref=f34e661] [cursor=pointer]:
+                  - /url: /brick/PR-0164
+              - generic [ref=f34e663]:
+                - generic [ref=f34e664]:
+                  - generic [ref=f34e665]: FE-0199
+                  - generic [ref=f34e666]: £15.2k
+                - generic [ref=f34e667]: evidence since 12 Apr 26
+                - link "Read the evidence" [ref=f34e668] [cursor=pointer]:
+                  - /url: /brick/FE-0199
+            - generic [ref=f34e669]:
+              - heading "Unwound" [level=3] [ref=f34e672]
+              - generic [ref=f34e673]:
+                - generic [ref=f34e675]:
+                  - generic [ref=f34e676]:
+                    - generic "The deadline passed and nobody took it" [ref=f34e677]: Expired
+                    - generic [ref=f34e679]: £46.8k
+                  - generic [ref=f34e680]: The deadline passed with nobody holding it. The escrow expired and the committed consideration went back to the issuer.
+                - generic [ref=f34e682]:
+                  - generic [ref=f34e683]:
+                    - generic "The deadline passed and nobody took it" [ref=f34e684]: Expired
+                    - generic [ref=f34e686]: £90.2k
+                  - generic [ref=f34e687]: The deadline passed with nobody holding it. The escrow expired and the committed consideration went back to the issuer.
+                - generic [ref=f34e689]:
+                  - generic [ref=f34e690]:
+                    - generic "Handed back to the market" [ref=f34e691]: Returned
+                    - generic [ref=f34e693]: £70.7k
+                  - generic [ref=f34e694]: The holder handed it back. The hold lapsed, the consideration returned, and a row went to both parties' records.
+        - generic [ref=f34e696]:
+          - heading "The export" [level=3] [ref=f34e698]
+          - button "Produce the export" [ref=f34e699] [cursor=pointer]
+        - generic [ref=f34e701]:
+          - generic [ref=f34e702]: Where the money actually sits
+          - generic [ref=f34e703]: Cash moves through licensed processors. Pantara holds no client money. Tokens settle through contracts it cannot reach.

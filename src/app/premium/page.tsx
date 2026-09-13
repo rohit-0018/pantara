@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Shell } from "@/components/Shell";
 import { Room } from "@/components/Room";
+import { Doorway } from "@/components/Doorway";
+import type { IconName } from "@/components/icons";
 import { Label, H, Panel, Chip, Btn, Refusal, Seal, Money, MemberName } from "@/components/prim";
 import { SpringNum, StackBar, Columns } from "@/components/draw";
 import { METERING } from "@/lib/content";
@@ -44,6 +46,8 @@ const TIERS: Tier[] = [
   },
 ];
 
+const TIER_ICON: Record<string, IconName> = { standard: "onboarding", operator: "spark", house: "premium" };
+
 const FREE_FOREVER = [
   "Post a job", "Take a job", "Fill a job", "Confirm somebody else's work",
   "Be paid", "Hold standing", "Join a room", "Be found",
@@ -72,23 +76,27 @@ export default function Premium() {
     <Shell title="Premium" hue={hue} wide>
       <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
 
-        <Room tone="hue" hue={hue} style={{ borderRadius: "var(--r-room)" }}>
-          <div style={{ display: "grid", gap: 20, maxWidth: 720 }}>
-            <h1 className="display" style={{ fontSize: "clamp(30px, 5vw, 60px)" }}>
-              You cannot buy a better place in anything anybody sees
-            </h1>
-            <p style={{ fontSize: 16, color: "var(--room-ink-2)", lineHeight: 1.5 }}>
-              Three plans. The free one is whole. Money buys capacity, never position.
-            </p>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              {FREE_FOREVER.map((f) => (
-                <span key={f} style={{ display: "inline-flex", alignItems: "center", gap: 7, padding: "7px 13px", borderRadius: 99, background: "rgba(255,255,255,.62)", fontSize: 12.5, fontWeight: 600 }}>
-                  <Seal size={14} />{f}
-                </span>
-              ))}
-            </div>
-          </div>
-        </Room>
+        <Doorway
+          eyebrow="Premium"
+          icon="premium"
+          hue={hue}
+          job="You cannot buy a better place in anything anybody sees"
+          fact="Three plans. The free one is whole. Money buys capacity, never position."
+          state={[
+            { figure: String(TIERS.length), label: "plans" },
+            { figure: String(atLimit.length), label: atLimit.length === 1 ? "cap you are against" : "caps you are against" },
+            { figure: String(FREE_FOREVER.length), label: "things money can never buy" },
+          ]}
+          actions={<Btn href="#plans" tone="brand">Compare the plans</Btn>}
+          ways={TIERS.map((t) => {
+            const [head, ...rest] = t.price.split(/,\s*|\s(?=a month)/);
+            return {
+              href: `#plan-${t.id}`, name: t.name, icon: TIER_ICON[t.id] ?? "premium",
+              figure: head, label: rest.join(" "),
+              accent: t.hue.solid, active: t.id === tier.id,
+            };
+          })}
+        />
 
         {atLimit.length > 0 && (
           <Panel hue={STATE_HUE.delivered}>
@@ -105,7 +113,7 @@ export default function Premium() {
           </Panel>
         )}
 
-        <section style={{ display: "grid", gap: 16 }}>
+        <section id="plans" style={{ display: "grid", gap: 16, scrollMarginTop: 76 }}>
           <H level={2} >
             What each plan allows
           </H>
@@ -113,12 +121,12 @@ export default function Premium() {
             {TIERS.map((t) => {
               const current = t.id === "standard";
               return (
-                <div key={t.id} style={{
+                <div key={t.id} id={`plan-${t.id}`} style={{ scrollMarginTop: 76, ...{
                   padding: 24, borderRadius: "var(--r-card)",
                   background: current ? t.hue.room : "var(--color-surface)",
                   display: "grid", gap: 18, alignContent: "start",
                   outline: current ? `2px solid ${t.hue.solid}` : "none", outlineOffset: -2,
-                }}>
+                } }}>
                   <div style={{ display: "grid", gap: 6 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
                       <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: "-0.026em" }}>{t.name}</span>

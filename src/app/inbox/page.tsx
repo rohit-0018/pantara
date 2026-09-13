@@ -1,5 +1,6 @@
 import { Shell } from "@/components/Shell";
 import { Room } from "@/components/Room";
+import { Doorway } from "@/components/Doorway";
 import { Label, H, Panel, Chip, Btn, Refusal } from "@/components/prim";
 import { SpringNum } from "@/components/draw";
 import { InboxView, type ThreadLite, type RequestLite } from "@/components/InboxView";
@@ -10,7 +11,11 @@ import { ago } from "@/lib/fmt";
 
 export const dynamic = "force-dynamic";
 
-export default function Inbox() {
+type SP = Record<string, string | string[] | undefined>;
+
+export default async function Inbox({ searchParams }: { searchParams: Promise<SP> }) {
+  const sp = await searchParams;
+  const openOn = (Array.isArray(sp.open) ? sp.open[0] : sp.open) as "requests" | "unread" | "derived" | undefined;
   const hue = SURFACE_HUE.inbox;
 
   const threads: ThreadLite[] = THREADS
@@ -36,23 +41,25 @@ export default function Inbox() {
   return (
     <Shell title="The Inbox" sub={`${unread} unread`} hue={hue} wide>
       <div style={{ display: "grid", gap: 26, paddingTop: 6 }}>
-        <Room tone="hue" hue={hue} style={{ borderRadius: "var(--r-room)" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", gap: 30, flexWrap: "wrap", alignItems: "flex-end" }}>
-            <div style={{ display: "grid", gap: 12, maxWidth: 560 }}>
-              <h1 className="display" style={{ fontSize: "clamp(30px, 4.6vw, 56px)" }}>Nobody sets these rooms up</h1>
-              <p style={{ fontSize: 15.5, color: "var(--room-ink-2)", lineHeight: 1.45 }}>
-                A room's members are whoever holds the work. Computed when you open it, never stored.
-              </p>
-            </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, auto)", gap: 26 }}>
-              <Fig v={unread} l="unread" hue={hue.solid} />
-              <Fig v={requests.length} l="waiting for an answer" hue="var(--color-brand)" />
-              <Fig v={derived} l="rooms that built themselves" hue={hue.solid} />
-            </div>
-          </div>
-        </Room>
+        <Doorway
+          eyebrow="The Inbox"
+          icon="inbox"
+          hue={hue}
+          job="What needs an answer"
+          fact="A room's members are whoever holds the work. Computed when you open it, never stored."
+          state={[
+            { figure: String(unread), label: "unread" },
+            { figure: String(requests.length), label: "waiting for an answer" },
+            { figure: String(derived), label: "rooms that built themselves" },
+          ]}
+          ways={[
+            { href: "/inbox?open=requests", name: "Asks to answer", icon: "request", figure: String(requests.length), label: "open requests", accent: "var(--color-brand)" },
+            { href: "/inbox?open=unread", name: "Rooms with unread", icon: "inbox", figure: String(unread), label: "since you last read" },
+            { href: "/inbox?open=derived", name: "Built themselves", icon: "spark", figure: String(derived), label: "from who holds the work" },
+          ]}
+        />
 
-        <InboxView threads={threads} requests={requests} me={ME} />
+        <InboxView threads={threads} requests={requests} me={ME} open={openOn} />
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 16 }}>
           <Panel>

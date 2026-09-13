@@ -2,13 +2,15 @@ import * as React from "react";
 import Link from "next/link";
 import { Shell } from "@/components/Shell";
 import { Room, Shelf } from "@/components/Room";
+import { Doorway } from "@/components/Doorway";
+import type { IconName } from "@/components/icons";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, Money } from "@/components/prim";
 import { IdentitySquare } from "@/components/IdentitySquare";
 import { SpringNum, Columns, StackBar, Area, Dial } from "@/components/draw";
 import { board, bands, entries, unranked, FACE_LADDER, DOMAIN_IDS, type BoardId } from "@/lib/race";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { DOMAIN_HUE, SURFACE_HUE, STATE_HUE } from "@/lib/palette";
-import { compact, ordinal } from "@/lib/fmt";
+import { compact, ordinal, money } from "@/lib/fmt";
 import { standingOf } from "@/lib/standing";
 import { ME } from "@/lib/seed";
 
@@ -16,6 +18,8 @@ export const dynamic = "force-dynamic";
 
 type SP = Record<string, string | string[] | undefined>;
 const one = (sp: SP, k: string) => (Array.isArray(sp[k]) ? sp[k]![0] : sp[k]) as string | undefined;
+
+const BOARD_ICON: Record<BoardId, IconName> = { height: "race", breadth: "grid", flow: "money" };
 
 const BOARDS: { id: BoardId; name: string; quantity: string; gloss: string; hue: { solid: string; room: string; deep: string } }[] = [
   { id: "height", name: "Height", quantity: "Jobs confirmed", gloss: "Confirmed deliveries and nothing else. Nothing you can do alone moves this.", hue: SURFACE_HUE.race },
@@ -45,34 +49,32 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
     <Shell title="The Race" hue={hue} wide>
       <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
 
-        <Room tone="dark" lit style={{ borderRadius: "var(--r-room)" }}>
-          <div style={{ display: "grid", gap: 30 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 26, flexWrap: "wrap", alignItems: "flex-end" }}>
-              <div style={{ display: "grid", gap: 14, maxWidth: 560 }}>
-                <h1 className="display display-tight" style={{ fontSize: "clamp(32px, 5.4vw, 70px)" }}>
-                  Three boards.<br />Three quantities.
-                </h1>
-                <p style={{ fontSize: 15.5, color: "var(--color-oink-2)", lineHeight: 1.5 }}>
-                  Three shapes, not one table with three filters. Only somebody else moves you.
-                </p>
-              </div>
-              <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                {BOARDS.map((b) => (
-                  <Link key={b.id} href={`/race?b=${b.id}${weighted ? "&w=1" : ""}`}>
-                    <div style={{
-                      padding: "16px 20px", borderRadius: "var(--r-card)", display: "grid", gap: 3, minWidth: 150,
-                      background: which === b.id ? b.hue.solid : "rgba(255,255,255,.07)",
-                      color: which === b.id ? "#fff" : "var(--color-oink-2)",
-                      transition: "background-color var(--d) var(--ease-out)",
-                    }}>
-                      <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-0.024em" }}>{b.name}</span>
-                      <span style={{ fontSize: 12, color: "var(--room-ink-2)" }}>{b.quantity}</span>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </div>
-
+        <Doorway
+          tone="dark" lit
+          eyebrow="The Race"
+          icon="race"
+          hue={hue}
+          job={<>Three boards.<br />Three quantities.</>}
+          fact="Three shapes, not one table with three filters. Only somebody else moves you."
+          state={[
+            { figure: String(all.length), label: "people with a place" },
+            { figure: meRank >= 0 ? ordinal(meRank + 1) : "unranked", label: `you, on ${meta.name.toLowerCase()}` },
+            { figure: String(none.length), label: "nobody has confirmed yet" },
+          ]}
+          ways={BOARDS.map((b) => {
+            const lead = board(b.id, weighted)[0];
+            const v = !lead ? "—"
+              : b.id === "height" ? String(weighted ? lead.weightedHeight.toFixed(1) : lead.height)
+              : b.id === "breadth" ? String(lead.breadth)
+              : (() => { const m = money(lead.flow); return `£${m.figure}${m.unit}`; })();
+            return {
+              href: `/race?b=${b.id}${weighted ? "&w=1" : ""}`,
+              name: b.name, icon: BOARD_ICON[b.id],
+              figure: v, label: `${b.quantity.toLowerCase()} at the top`,
+              accent: b.hue.solid, active: which === b.id,
+            };
+          })}
+          aside={<div style={{ width: "100%", textAlign: "left", display: "grid", gap: 26 }}>
             <span style={{ fontSize: 13.5, color: "var(--color-oink-2)" }}>{meta.gloss}</span>
 
             {/* Shape 1 — height is a podium of columns */}
@@ -147,8 +149,8 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                 ))}
               </div>
             )}
-          </div>
-        </Room>
+          </div>}
+        />
 
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.45fr) minmax(0,1fr)", gap: 22, alignItems: "start" }} className="race-grid">
           <section style={{ display: "grid", gap: 14, minWidth: 0 }}>

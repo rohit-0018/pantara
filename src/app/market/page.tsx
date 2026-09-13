@@ -1,16 +1,17 @@
 import Link from "next/link";
 import { Shell } from "@/components/Shell";
 import { Room, Shelf } from "@/components/Room";
+import { Doorway } from "@/components/Doorway";
 import { Label, Fig, Money, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, StateMark, DomainMark } from "@/components/prim";
 import { BrickCard, Consideration } from "@/components/brick";
 import { SpringNum, Area, Columns, StackBar, Dial, Reveal, Stagger, StaggerItem } from "@/components/draw";
 import { Icon } from "@/components/icons";
 import { BRICKS, ME, SOCIETIES, MEMBERSHIPS } from "@/lib/seed";
-import { DOMAINS, DOMAIN_BY_ID, JURISDICTION_NAME } from "@/lib/taxonomy";
+import { DOMAINS, DOMAIN_BY_ID, JURISDICTION_NAME, NOW } from "@/lib/taxonomy";
 import { DOMAIN_HUE, STATE_HUE, SURFACE_HUE, STATE_MEANS } from "@/lib/palette";
 import { demandSignal, priceReference, comparables, settledSeries } from "@/lib/consensus";
 import { matchesFor } from "@/lib/match";
-import { totalGbp, gbp } from "@/lib/fmt";
+import { totalGbp, gbp, money } from "@/lib/fmt";
 import { BRICK_STATES, ASSET_LABEL } from "@/lib/types";
 import type { AssetKind, BrickState, DomainId } from "@/lib/types";
 
@@ -26,8 +27,11 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
   const fAsset = one(sp, "a") as AssetKind | undefined;
   const fRoom = one(sp, "room");
   const sort = one(sp, "sort") ?? "opens";
+  const lens = one(sp, "for");
   const autonomy = (one(sp, "auto") ?? "assisted") as "manual" | "assisted" | "automatic";
 
+  const WEEK = 7 * 864e5;
+  const matches = matchesFor(ME, autonomy, 8);
   const myRooms = MEMBERSHIPS.filter((m) => m.handle === ME).map((m) => m.society);
   const visible = BRICKS.filter((b) =>
     b.visibility === "public" || (b.society && myRooms.includes(b.society)) || b.issuer === ME || b.holder === ME);
@@ -38,6 +42,9 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
     (fState === "all" || b.state === fState) &&
     (!fAsset || b.consideration.some((p) => p.kind === fAsset)) &&
     (!fRoom || b.society === fRoom));
+  if (lens === "you") { const codes = new Set(matches.map((m) => m.brick.code)); rows = rows.filter((b) => codes.has(b.code)); }
+  if (lens === "soon") rows = rows.filter((b) => b.state === "open" && b.deadline - NOW < WEEK && b.deadline > NOW);
+  if (lens === "barter") rows = rows.filter((b) => b.consideration.some((c) => c.kind !== "cash"));
   rows = rows.sort((a, z) =>
     sort === "price" ? totalGbp(z.consideration) - totalGbp(a.consideration)
     : sort === "due" ? a.deadline - z.deadline
@@ -57,9 +64,10 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
   const sig = fDomain ? demandSignal(fDomain) : null;
   const price = priceReference().find((p) => p.domain === fDomain);
   const comps = fDomain ? comparables(fDomain) : [];
-  const matches = matchesFor(ME, autonomy, 8);
   const series = settledSeries(fDomain ?? null, 20);
   const openAll = visible.filter((b) => b.state === "open");
+  const closingSoon = openAll.filter((b) => b.deadline - NOW < WEEK && b.deadline > NOW).length;
+  const nonCash = openAll.filter((b) => b.consideration.some((c) => c.kind !== "cash")).length;
 
   const byDomain = DOMAINS.map((d) => ({
     d, n: visible.filter((b) => b.domain === d.id && (fState === "all" || b.state === fState)).length,
@@ -70,38 +78,34 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
     <Shell title="The Market" sub={fDomain ? DOMAIN_BY_ID[fDomain].name : undefined} hue={hue} wide>
       <div style={{ display: "grid", gap: 32, paddingTop: 6 }}>
 
-        {/* ── The room ───────────────────────────────────────────────────── */}
-        <Room tone="hue" hue={hue} style={{ borderRadius: "var(--r-room)" }}>
-          <div style={{ display: "grid", gap: 26 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 28, flexWrap: "wrap", alignItems: "flex-end" }}>
-              <div style={{ display: "grid", gap: 14, maxWidth: 640 }}>
-                <h1 className="display" style={{ fontSize: "clamp(32px, 5vw, 62px)" }}>
-                  {fDomain ? DOMAIN_BY_ID[fDomain].name : "Say what you want."}
-                </h1>
-                <p style={{ fontSize: 16, color: "var(--room-ink-2)", lineHeight: 1.45, maxWidth: "48ch" }}>
-                  {fDomain
-                    ? DOMAIN_BY_ID[fDomain].gloss
-                    : "A request and an offer are the same kind of listing here, compared field against field. Payment need not be cash."}
-                </p>
-                <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 4 }}>
-                  <Btn href="/analyst" tone="brand">Describe what you need</Btn>
-                  {fDomain && <Btn href="/market" tone="ghost">All fields</Btn>}
-                </div>
-              </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, auto)", gap: 26 }}>
-                <RoomFig v={rows.length} l="matching now" hue={hue.solid} />
-                <RoomFig v={openAll.length} l="open across the market" hue={hue.solid} />
-                <RoomFig v={visible.reduce((t, b) => t + (b.state === "open" ? totalGbp(b.consideration) : 0), 0)}
-                  l="committed and unclaimed" prefix="£" compact hue={hue.solid} />
-              </div>
-            </div>
-          </div>
-        </Room>
+        {/* ── The doorway: the Market asks what you came for ──────────────── */}
+        <Doorway
+          eyebrow="The Market"
+          icon="market"
+          hue={hue}
+          job={fDomain ? DOMAIN_BY_ID[fDomain].name : "What are you looking for?"}
+          fact={fDomain ? DOMAIN_BY_ID[fDomain].gloss : undefined}
+          state={[
+            { figure: String(rows.length), label: "matching now" },
+            { figure: String(openAll.length), label: "open across the market" },
+            { figure: (() => { const m = money(openAll.reduce((t, b) => t + totalGbp(b.consideration), 0)); return `£${m.figure}${m.unit}`; })(), label: "committed and unclaimed" },
+          ]}
+          actions={<>
+            <Btn href="/analyst" tone="brand">Describe what you need</Btn>
+            {fDomain && <Btn href="/market" tone="ghost">All fields</Btn>}
+          </>}
+          ways={[
+            { href: "/market?for=you", name: "Matched to you", icon: "spark", figure: String(matches.length), label: "on your record" },
+            { href: qs({ s: "open", d: undefined }), name: "Open now", icon: "request", figure: String(openAll.length), label: "unclaimed" },
+            { href: "/market?for=soon", name: "Closing soon", icon: "clock", figure: String(closingSoon), label: "inside a week" },
+            { href: "/market?for=barter", name: "Paid without cash", icon: "offer", figure: String(nonCash), label: "part or whole" },
+            { href: "#fields", name: "By field", icon: "grid", figure: String(DOMAINS.filter((d) => d.open).length), label: "open now" },
+          ]}
+        />
 
         {/* ── Filters as pills. No rail to read. ─────────────────────────── */}
         <div style={{ display: "grid", gap: 14 }}>
-          <div style={{ display: "grid", gap: 9 }}>
+          <div id="fields" style={{ display: "grid", gap: 9, scrollMarginTop: 76 }}>
             <Label>Field</Label>
             <div className="noscroll" style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 2 }}>
               <Chip href={qs({ d: undefined })} active={!fDomain} count={rows.length ? undefined : undefined}>All fields</Chip>

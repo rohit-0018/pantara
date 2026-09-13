@@ -1,5 +1,6 @@
 import { Shell } from "@/components/Shell";
 import { Room } from "@/components/Room";
+import { Doorway } from "@/components/Doorway";
 import { Label, H, Panel, Btn, Chip } from "@/components/prim";
 import { Onboard } from "@/components/Onboard";
 import { SpringNum } from "@/components/draw";
@@ -22,14 +23,18 @@ export default function Onboarding() {
   return (
     <Shell title="Onboarding" hue={hue} wide>
       <div style={{ display: "grid", gap: 28, paddingTop: 6 }}>
-        <Room tone="hue" hue={hue} style={{ borderRadius: "var(--r-room)" }}>
-          <div style={{ display: "grid", gap: 16, maxWidth: 700 }}>
-            <h1 className="display" style={{ fontSize: "clamp(30px, 4.8vw, 58px)" }}>Six answers, and none of them are decoration</h1>
-            <p style={{ fontSize: 16, color: "var(--room-ink-2)", lineHeight: 1.5 }}>
-              Each answer is a field something later reads: what you are shown, which doors you clear, how you settle.
-            </p>
-          </div>
-        </Room>
+        <Doorway
+          eyebrow="Joining"
+          icon="onboarding"
+          hue={hue}
+          job="Six answers, and none of them are decoration"
+          fact="Each answer is a field something later reads: what you are shown, which doors you clear, how you settle."
+          state={[
+            { figure: "6", label: "questions" },
+            { figure: String(DOMAINS.filter((d) => d.open).length), label: "fields open at launch" },
+            { figure: String(clearsFor.length), label: "rooms you clear with no record" },
+          ]}
+        />
 
         <Onboard domains={DOMAINS.map((d) => ({ id: d.id, name: d.name, gloss: d.gloss, open: d.open }))}
           societies={societies} openCounts={openCounts} clearsFor={clearsFor} />

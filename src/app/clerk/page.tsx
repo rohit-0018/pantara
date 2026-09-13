@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Shell } from "@/components/Shell";
 import { Room } from "@/components/Room";
+import { Doorway } from "@/components/Doorway";
 import { Label, H, Panel, Chip, Btn, Refusal, Seal, Money, MemberName, DomainMark } from "@/components/prim";
 import { ClerkDoc } from "@/components/ClerkDoc";
 import { SpringNum, StackBar } from "@/components/draw";
@@ -24,21 +25,23 @@ export default function Clerk() {
     <Shell title="The Clerk" hue={hue} wide>
       <div style={{ display: "grid", gap: 28, paddingTop: 6 }}>
 
-        <Room tone="hue" hue={hue} style={{ borderRadius: "var(--r-room)" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", gap: 30, flexWrap: "wrap", alignItems: "flex-end" }}>
-            <div style={{ display: "grid", gap: 14, maxWidth: 600 }}>
-              <h1 className="display" style={{ fontSize: "clamp(30px, 4.6vw, 56px)" }}>The contract writes itself from what you already agreed</h1>
-              <p style={{ fontSize: 15.5, color: "var(--room-ink-2)", lineHeight: 1.45 }}>
-                The work, the criteria and the payment are already on the job. The document fills from those rows.
-              </p>
-            </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, auto)", gap: 26 }}>
-              <Fig v={usable.length} l="forms a solicitor signed" hue={hue.solid} />
-              <Fig v={form.clauses.length} l="clauses in this one" hue={hue.solid} />
-              <Fig v={c.version} l="versions of this document" hue="var(--color-brand)" />
-            </div>
-          </div>
-        </Room>
+        <Doorway
+          eyebrow="The Clerk"
+          icon="clerk"
+          hue={hue}
+          job="The contract writes itself"
+          fact="The work, the criteria and the payment are already on the job. The document fills from those rows."
+          state={[
+            { figure: String(usable.length), label: "forms a solicitor signed" },
+            { figure: String(form.clauses.length), label: "clauses in this one" },
+            { figure: String(c.version), label: "versions of this document" },
+          ]}
+          ways={[
+            { href: "#document", name: "The form in use", icon: "clerk", figure: String(usable.length), label: "signed off by a solicitor" },
+            { href: "#document", name: "Read the document", icon: "box", figure: String(form.clauses.length), label: "clauses in it" },
+            { href: "#history", name: "What changed, and who signed", icon: "history", figure: String(c.version), label: "versions of this document" },
+          ]}
+        />
 
         <Panel hue={STATE_HUE.delivered}>
           <div style={{ display: "grid", gap: 10 }}>
@@ -57,6 +60,7 @@ export default function Clerk() {
           </div>
         </Panel>
 
+        <div id="document" style={{ scrollMarginTop: 76 }} />
         <ClerkDoc
           contract={{
             id: c.id, version: c.version, path: c.path, hash: c.hash, retentionDays: c.retentionDays,
@@ -72,7 +76,7 @@ export default function Clerk() {
           otherParty={MEMBER_BY_HANDLE[brick.holder === ME ? brick.issuer : brick.holder ?? brick.issuer]?.name ?? ""}
         />
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 16 }}>
+        <div id="history" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 16, scrollMarginTop: 76 }}>
           <Panel>
             <div style={{ display: "grid", gap: 12 }}>
               <Label>The form library</Label>

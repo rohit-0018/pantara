@@ -1,15 +1,18 @@
 import Link from "next/link";
 import { Shell } from "@/components/Shell";
 import { Room } from "@/components/Room";
+import { Doorway } from "@/components/Doorway";
 import { Label, H, Panel, Chip, Btn, Refusal, Seal, Money, MemberName, StateMark, DomainMark } from "@/components/prim";
 import { SpringNum, Columns, StackBar } from "@/components/draw";
 import { IdentitySquare } from "@/components/IdentitySquare";
 import { REPORTS, DISPUTES, BLOCKS, RATE_LIMITS, ADMIN_TRAIL } from "@/lib/content";
 import { BRICKS, BRICK_BY_CODE, MEMBER_BY_HANDLE, ME, VERIFICATIONS } from "@/lib/seed";
 import { SURFACE_HUE, STATE_HUE, DOMAIN_HUE } from "@/lib/palette";
-import { date, dateLong, totalGbp } from "@/lib/fmt";
+import { date, dateLong, totalGbp , money } from "@/lib/fmt";
 import { NOW, DAY } from "@/lib/taxonomy";
 import type { ReportReason } from "@/lib/types";
+
+const tfig = (v: number) => { const m = money(v); return `£${m.figure}${m.unit}`; };
 
 export const dynamic = "force-dynamic";
 
@@ -49,25 +52,27 @@ export default function Trust() {
     <Shell title="Trust & Safety" hue={hue} wide>
       <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
 
-        <Room tone="hue" hue={hue} style={{ borderRadius: "var(--r-room)" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", gap: 30, flexWrap: "wrap", alignItems: "flex-end" }}>
-            <div style={{ display: "grid", gap: 12, maxWidth: 600 }}>
-              <h1 className="display" style={{ fontSize: "clamp(30px, 4.6vw, 56px)" }}>Two things a machine may never conclude</h1>
-              <p style={{ fontSize: 15.5, color: "var(--room-ink-2)", lineHeight: 1.45 }}>
-                Removing a member, and releasing held money. A person decides both, on an undeletable row.
-              </p>
-            </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, auto)", gap: 26 }}>
-              <Fig v={open.length} l="reports waiting on a person" hue={hue.solid} />
-              <Fig v={frozen} l="frozen behind a disagreement" prefix="£" compact hue="var(--color-disputed)" />
-              <Fig v={restricted.length} l="restricted, still finishing" hue="var(--color-delivered)" />
-            </div>
-          </div>
-        </Room>
+        <Doorway
+          eyebrow="Trust"
+          icon="trust"
+          hue={hue}
+          job="Two things a machine may never conclude"
+          fact="Removing a member, and releasing held money. A person decides both, on an undeletable row."
+          state={[
+            { figure: String(open.length), label: "reports waiting on a person" },
+            { figure: tfig(frozen), label: "frozen behind a disagreement" },
+            { figure: String(restricted.length), label: "restricted, still finishing" },
+          ]}
+          ways={[
+            { href: "#reports", name: "Waiting on a person", icon: "request", figure: String(open.length), label: "open reports", accent: "var(--color-brand)" },
+            { href: "#frozen", name: "Frozen money", icon: "escrow", figure: tfig(frozen), label: "behind a disagreement", accent: "var(--color-disputed)" },
+            { href: "#restricted", name: "Restricted members", icon: "close", figure: String(restricted.length), label: "still finishing", accent: "var(--color-delivered)" },
+          ]}
+        />
 
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.2fr) minmax(0,1fr)", gap: 22, alignItems: "start" }} className="ts-grid">
           <div style={{ display: "grid", gap: 26, minWidth: 0 }}>
-            <section style={{ display: "grid", gap: 14 }}>
+            <section id="reports" style={{ display: "grid", gap: 14, scrollMarginTop: 76 }}>
               <H level={2} >
                 What people report
               </H>
@@ -93,7 +98,7 @@ export default function Trust() {
               </Panel>
             </section>
 
-            <section style={{ display: "grid", gap: 14 }}>
+            <section id="frozen" style={{ display: "grid", gap: 14, scrollMarginTop: 76 }}>
               <H level={2} >
                 Disagreements over delivery
               </H>
@@ -146,7 +151,7 @@ export default function Trust() {
               </div>
             </section>
 
-            <section style={{ display: "grid", gap: 14 }}>
+            <section id="restricted" style={{ display: "grid", gap: 14, scrollMarginTop: 76 }}>
               <H level={2} >
                 Restriction, then removal
               </H>

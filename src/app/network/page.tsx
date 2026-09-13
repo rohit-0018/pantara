@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Shell } from "@/components/Shell";
 import { Room, Shelf } from "@/components/Room";
+import { Doorway } from "@/components/Doorway";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, Money, DomainMark, StateMark } from "@/components/prim";
 import { NetworkMap, type Node, type Edge as MapEdge } from "@/components/NetworkMap";
 import { SpringNum, Columns, StackBar, Deplete } from "@/components/draw";
@@ -76,27 +77,32 @@ export default function Network() {
     <Shell title="The Network" hue={hue} wide>
       <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
 
-        <Room tone="hue" hue={hue} style={{ borderRadius: "var(--r-room)" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", gap: 30, flexWrap: "wrap", alignItems: "flex-end" }}>
-            <div style={{ display: "grid", gap: 12, maxWidth: 600 }}>
-              <h1 className="display" style={{ fontSize: "clamp(30px, 4.6vw, 58px)" }}>Who has worked with whom</h1>
-              <p style={{ fontSize: 15.5, color: "var(--room-ink-2)", lineHeight: 1.45 }}>
-                A line exists only where a third party confirmed the job. Every line opens onto that work.
-              </p>
-            </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, auto)", gap: 26 }}>
-              <Fig v={myEdges.length} l="people you have confirmed work with" hue={hue.solid} />
-              <Fig v={r.second.size} l="one introduction away" hue="var(--color-d-fe)" />
-              <Fig v={E.length} l="lines on the whole map" hue="var(--color-brand)" />
-            </div>
-          </div>
-        </Room>
+        <Doorway
+          eyebrow="The Network"
+          icon="network"
+          hue={hue}
+          job="Who has worked with whom"
+          fact="A line exists only where a third party confirmed the job."
+          state={[
+            { figure: String(myEdges.length), label: "people you have confirmed work with" },
+            { figure: String(r.second.size), label: "one introduction away" },
+            { figure: String(E.length), label: "lines on the whole map" },
+          ]}
+          ways={[
+            { href: "#map", name: "The map", icon: "network", figure: String(E.length), label: "confirmed lines" },
+            { href: "#reach", name: "Who you can reach", icon: "spark", figure: String(r.second.size), label: "one introduction away" },
+            { href: "#rooms", name: "Through your rooms", icon: "societies", figure: String(rooms.length), label: "rooms you are in" },
+            { href: "#blocked", name: "What is blocked", icon: "flame", figure: String(blocked.length), label: "ventures short of a skill", accent: "var(--color-disputed)" },
+          ]}
+        />
 
-        <NetworkMap nodes={nodes} edges={mapEdges} me={ME} replayMax={replayMax} />
+        <div id="map" style={{ scrollMarginTop: 76 }}>
+          <NetworkMap nodes={nodes} edges={mapEdges} me={ME} replayMax={replayMax} />
+        </div>
 
         {/* Blocked ventures, and the route out */}
         {blocked.length > 0 && (
-          <section style={{ display: "grid", gap: 16 }}>
+          <section id="blocked" style={{ display: "grid", gap: 16, scrollMarginTop: 76 }}>
             <H level={2} >What is stuck</H>
             <div style={{ display: "grid", gap: 14 }}>
               {blocked.slice(0, 3).map((bv) => (
@@ -175,7 +181,7 @@ export default function Network() {
 
         {/* Verticals */}
         {verts.length > 0 && (
-          <Shelf title="Pairs neither of you searched for" >
+          <Shelf id="rooms" title="Pairs neither of you searched for" >
             {verts.slice(0, 8).map((v) => (
               <div key={v.who + v.domain} style={{ width: 300, flex: "0 0 auto", scrollSnapAlign: "start" }}>
                 <div style={{ padding: 18, borderRadius: "var(--r-card)", background: v.bridging ? SURFACE_HUE.analyst.room : "var(--color-surface)", display: "grid", gap: 12, height: "100%", alignContent: "start" }}>
@@ -204,7 +210,7 @@ export default function Network() {
           </Shelf>
         )}
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(330px, 1fr))", gap: 16 }}>
+        <div id="reach" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(330px, 1fr))", gap: 16, scrollMarginTop: 76 }}>
           <Panel>
             <div style={{ display: "grid", gap: 14 }}>
               <Label>What your network can collectively do</Label>

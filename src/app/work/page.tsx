@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Shell } from "@/components/Shell";
 import { Room, Shelf } from "@/components/Room";
+import { Doorway } from "@/components/Doorway";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, StateMark, DomainMark, Money, Fig } from "@/components/prim";
 import { BrickCard, Consideration } from "@/components/brick";
 import { SpringNum, Deplete, StackBar, Reveal, Stagger, StaggerItem, Columns } from "@/components/draw";
@@ -8,7 +9,9 @@ import { Committed } from "@/components/Authored";
 import { BRICKS, ME, MEMBER_BY_HANDLE } from "@/lib/seed";
 import { NOW, DAY, DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { SURFACE_HUE, STATE_HUE, DOMAIN_HUE, STATE_MEANS } from "@/lib/palette";
-import { date, dateLong, totalGbp, until } from "@/lib/fmt";
+import { date, dateLong, totalGbp, until, money } from "@/lib/fmt";
+
+const mfig = (v: number) => { const m = money(v); return `£${m.figure}${m.unit}`; };
 import type { Brick } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -61,24 +64,29 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
     <Shell title="My Work" sub={`${all.length} open`} hue={hue} wide>
       <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
 
-        <Room tone="hue" hue={hue} style={{ borderRadius: "var(--r-room)" }}>
-          <div style={{ display: "grid", gap: 26 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 30, flexWrap: "wrap", alignItems: "flex-start" }}>
-              <div style={{ display: "grid", gap: 12, maxWidth: 560 }}>
-                <h1 className="display" style={{ fontSize: "clamp(30px, 4.6vw, 56px)" }}>
-                  Which one bites first
-                </h1>
-                <p style={{ fontSize: 15.5, color: "var(--room-ink-2)", lineHeight: 1.45 }}>
-                  Everything you took on, by deadline. Each row carries the date it goes back to the market.
-                </p>
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, auto)", gap: 26 }}>
-                <Big v={counts.overdue} l="overdue" hue="var(--color-disputed)" />
-                <Big v={owed} l="delivered, not yet paid" prefix="£" compact hue={hue.solid} />
-                <Big v={atRisk} l="at risk if you do nothing" prefix="£" compact hue="var(--color-disputed)" />
-              </div>
-            </div>
-
+        <Doorway
+          eyebrow="My Work"
+          icon="work"
+          hue={hue}
+          job="Which one bites first"
+          state={[
+            { figure: String(counts.overdue), label: "overdue" },
+            { figure: mfig(owed), label: "delivered, not yet paid" },
+            { figure: mfig(atRisk), label: "at risk if you do nothing" },
+          ]}
+          actions={<>
+            <Btn href={qs({ side: side === "held" ? "issued" : undefined })} tone="brand">
+              {side === "held" ? "What you issued" : "What you hold"}
+            </Btn>
+            <Btn href="/market" tone="ghost">Take more on</Btn>
+          </>}
+          ways={[
+            { href: qs({ band: "overdue" }), name: "Overdue", icon: "flame", figure: String(counts.overdue), label: "past the date", accent: "var(--color-disputed)" },
+            { href: qs({ band: "week" }), name: "This week", icon: "clock", figure: String(counts.week), label: "inside seven days", accent: "var(--color-delivered)" },
+            { href: qs({ band: "later" }), name: "Later", icon: "history", figure: String(counts.later), label: "beyond seven days" },
+            { href: qs({ band: undefined }), name: "Everything", icon: "box", figure: String(all.length), label: side === "held" ? "you hold" : "you issued" },
+          ]}
+          aside={<div style={{ width: "100%", textAlign: "left" }}>
             {nearest && (
               <Link href={`/brick/${nearest.code}`}>
                 <div className="hoverable" style={{ background: "var(--color-surface)", borderRadius: "var(--r-card)", padding: 22, display: "grid", gap: 16 }}>
@@ -96,8 +104,9 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
                 </div>
               </Link>
             )}
-          </div>
-        </Room>
+          </div>}
+        />
+
 
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "space-between" }}>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>

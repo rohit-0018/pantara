@@ -31,15 +31,23 @@ const KIND_HUE: Record<string, { solid: string; room: string; deep: string }> = 
 };
 
 export function InboxView({
-  threads, requests, me,
-}: { threads: ThreadLite[]; requests: RequestLite[]; me: string }) {
+  threads, requests, me, open: openOn,
+}: { threads: ThreadLite[]; requests: RequestLite[]; me: string; open?: "requests" | "unread" | "derived" }) {
   const [lens, setLens] = React.useState<"direct" | "societies">("direct");
-  const [openId, setOpenId] = React.useState<string>(threads[0]?.id ?? "");
+  /* The doorway names a destination; the view opens on it rather than on
+     whatever happened to be first. */
+  const first =
+    openOn === "unread" ? threads.find((t) => t.unread && t.kind !== "society")
+    : openOn === "derived" ? threads.find((t) => t.kind === "venture")
+    : undefined;
+  const [openId, setOpenId] = React.useState<string>((first ?? threads[0])?.id ?? "");
   const [decided, setDecided] = React.useState<Record<string, string>>({});
   const reduced = useReducedMotion();
 
   const list = threads.filter((t) => (lens === "societies" ? t.kind === "society" : t.kind !== "society"));
   const open = threads.find((t) => t.id === openId) ?? list[0];
+  const askRef = React.useRef<HTMLElement>(null);
+  React.useEffect(() => { if (openOn === "requests") askRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [openOn]);
   const unreadDirect = threads.filter((t) => t.kind !== "society" && t.unread).length;
   const unreadSoc = threads.filter((t) => t.kind === "society" && t.unread).length;
   const pending = requests.filter((r) => !decided[r.id]);
@@ -47,7 +55,7 @@ export function InboxView({
   return (
     <div style={{ display: "grid", gap: 20 }}>
       {pending.length > 0 && (
-        <section style={{ display: "grid", gap: 12 }}>
+        <section ref={askRef} style={{ display: "grid", gap: 12, scrollMarginTop: 76 }}>
           <H level={3} >
             Waiting for an answer
           </H>

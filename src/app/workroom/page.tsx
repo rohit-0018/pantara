@@ -2,6 +2,7 @@ import * as React from "react";
 import Link from "next/link";
 import { Shell } from "@/components/Shell";
 import { Room, Shelf } from "@/components/Room";
+import { Doorway } from "@/components/Doorway";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, Money, DomainMark, StateMark } from "@/components/prim";
 import { CallRoom } from "@/components/CallRoom";
 import { SpringNum, Deplete, StackBar } from "@/components/draw";
@@ -44,22 +45,23 @@ export default function Workroom() {
     <Shell title="The Workroom" hue={hue} wide>
       <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
 
-        <Room tone="hue" hue={hue} style={{ borderRadius: "var(--r-room)" }}>
-          <div style={{ display: "grid", gap: 24 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 30, flexWrap: "wrap", alignItems: "flex-end" }}>
-              <div style={{ display: "grid", gap: 12, maxWidth: 560 }}>
-                <h1 className="display" style={{ fontSize: "clamp(30px, 4.6vw, 56px)" }}>Nothing gets retyped</h1>
-                <p style={{ fontSize: 15.5, color: "var(--room-ink-2)", lineHeight: 1.45 }}>
-                  Every call points at a job, a venture or a room. What you settle is written to it.
-                </p>
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, auto)", gap: 26 }}>
-                <Fig v={upcoming.length} l="coming up" hue={hue.solid} />
-                <Fig v={pending.length} l="waiting on an answer" hue="var(--color-delivered)" />
-                <Fig v={past.length} l="held and recorded" hue="var(--color-verified)" />
-              </div>
-            </div>
-
+        <Doorway
+          eyebrow="The Workroom"
+          icon="workroom"
+          hue={hue}
+          job="Nothing gets retyped"
+          fact="Every call points at a job, a venture or a room. What you settle is written to it."
+          state={[
+            { figure: String(upcoming.length), label: "coming up" },
+            { figure: String(pending.length), label: "waiting on an answer" },
+            { figure: String(past.length), label: "held and recorded" },
+          ]}
+          ways={[
+            { href: "#upcoming", name: "Coming up", icon: "clock", figure: String(upcoming.length), label: "on the calendar" },
+            { href: "#pending", name: "Waiting on an answer", icon: "request", figure: String(pending.length), label: "proposed, unaccepted", accent: "var(--color-delivered)" },
+            { href: "#past", name: "What was decided", icon: "history", figure: String(past.length), label: "held and written down", accent: "var(--color-verified)" },
+          ]}
+          aside={<div style={{ width: "100%", textAlign: "left" }}>
             {next && (
               <div style={{ padding: 20, borderRadius: "var(--r-card)", background: "var(--color-surface)", display: "flex", justifyContent: "space-between", gap: 18, flexWrap: "wrap", alignItems: "center" }}>
                 <div style={{ display: "grid", gap: 5, minWidth: 0 }}>
@@ -86,11 +88,11 @@ export default function Workroom() {
                 </div>
               </div>
             )}
-          </div>
-        </Room>
+          </div>}
+        />
 
         {liveCall && (
-          <section style={{ display: "grid", gap: 14 }}>
+          <section id="live" style={{ display: "grid", gap: 14, scrollMarginTop: 76 }}>
             <H level={2} >In the room</H>
             <CallRoom
               participants={[
@@ -105,7 +107,7 @@ export default function Workroom() {
         )}
 
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.25fr) minmax(0,1fr)", gap: 22, alignItems: "start" }} className="wr-grid">
-          <section style={{ display: "grid", gap: 14 }}>
+          <section id="upcoming" style={{ display: "grid", gap: 14, scrollMarginTop: 76 }}>
             <H level={2} >The diary</H>
             <div style={{ display: "grid", gap: 10 }}>
               {diary.map((d, i) => {
@@ -145,6 +147,7 @@ export default function Workroom() {
 
           <div style={{ display: "grid", gap: 16 }}>
             {pending.length > 0 && (
+              <div id="pending" style={{ scrollMarginTop: 76 }}>
               <Panel>
                 <div style={{ display: "grid", gap: 14 }}>
                   <Label>Waiting on an answer</Label>
@@ -176,6 +179,7 @@ export default function Workroom() {
                   })}
                 </div>
               </Panel>
+              </div>
             )}
 
             <Panel hue={SURFACE_HUE.analyst}>
@@ -222,7 +226,7 @@ export default function Workroom() {
           </div>
         </div>
 
-        <section style={{ display: "grid", gap: 14 }}>
+        <section id="past" style={{ display: "grid", gap: 14, scrollMarginTop: 76 }}>
           <H level={2} >What came out of the calls</H>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 14 }}>
             {notes.slice(0, 6).map((n) => (

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Shell } from "@/components/Shell";
+import { Doorway } from "@/components/Doorway";
 import { Room } from "@/components/Room";
 import { Label, H, Panel, Chip, Btn, Refusal, MemberName, Seal, Money } from "@/components/prim";
 import { AnalystChat } from "@/components/AnalystChat";
@@ -46,21 +47,17 @@ export default function AnalystPage() {
     <Shell title="Pantara Analyst" hue={hue} wide>
       <div style={{ display: "grid", gap: 28, paddingTop: 6 }}>
 
-        <Room tone="dark" lit style={{ borderRadius: "var(--r-room)" }}>
-          <div style={{ display: "grid", gap: 20, maxWidth: 780 }}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 9, width: "fit-content", height: 32, padding: "0 14px", borderRadius: 99, background: "rgba(255,255,255,.1)", fontSize: 13, fontWeight: 600 }}>
-              <span style={{ width: 8, height: 8, borderRadius: 99, background: hue.solid }} />
-              Every claim names the rows behind it
-            </span>
-            <h1 className="display display-tight" style={{ fontSize: "clamp(32px, 5.6vw, 72px)" }}>
-              Say what you want<br />in a sentence.
-            </h1>
-            <p style={{ fontSize: 17, color: "var(--color-oink-2)", lineHeight: 1.5, maxWidth: "50ch" }}>
-              It breaks an objective into priced jobs, and finds people on what they finished.
-            </p>
-          </div>
-        </Room>
+        <Doorway
+          tone="dark" lit
+          eyebrow="The Analyst"
+          icon="analyst"
+          hue={hue}
+          job={<>Say what you want<br />in a sentence.</>}
+          fact="It breaks an objective into priced jobs, and finds people on what they finished."
+          actions={<Btn href="#ask" tone="brand">Ask it something</Btn>}
+        />
 
+        <div id="ask" style={{ scrollMarginTop: 76 }} />
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.6fr) minmax(0,1fr)", gap: 22, alignItems: "start" }} className="an-grid">
           <div style={{ minWidth: 0 }}>
             <AnalystChat turns={ANALYST_OPENING} drafts={drafts} />

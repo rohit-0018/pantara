@@ -289,3 +289,11 @@ input[type="checkbox"] {
 }
 /* A checkbox's label is the real target, so the label carries the height. */
 label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; align-items: center; }
+
+/* A door on a doorway: it lights and lifts, and it does both without JavaScript. */
+.way {
+  transition: transform var(--d-fast) var(--ease-out), background-color var(--d-fast) var(--ease-out);
+}
+.way:hover { transform: translateY(-3px); background: var(--way-lit) !important; }
+.way:active { transform: translateY(-1px); }
+@media (prefers-reduced-motion: reduce) { .way:hover, .way:active { transform: none; } }
