@@ -21,10 +21,10 @@ The Market	19	Non custodial escrow	partial	/brick/[code]	Escrow state, contract 
 The Market	20	Milestone acceptance	partial	/brick/[code]	Release binds to the criteria and partial acceptance is visible per criterion. Review windows and automatic release are not implemented.
 The Market	21	Dispute resolution	built	/trust, /brick/[code]	Structured evidence against each criterion, routed to a named arbitrator, bound to release.
 The Market	22	Cash rails	built	/money	Stated on the surface: licensed third-party processors, platform outside the flow of funds, no client money at any point.
-The Market	23	Token and equity settlement	partial	/money	Vesting, cliffs and milestone release are modelled and drawn. No contracts or instrument generation.
-The Market	24	Split settlement	built	/money	The cascade distributes one settlement across holder, sub-brick holder, verifier and platform, each linking to its record.
+The Market	23	Token and equity settlement	partial	/money/pending	Vesting, cliffs and milestone release are modelled and drawn. No contracts or instrument generation.
+The Market	24	Split settlement	built	/money/cascade	The cascade distributes one settlement across holder, sub-brick holder, verifier and platform, each linking to its record.
 The Market	25	Failure and cancellation	built	/money	Expired and returned jobs unwind, consideration returns, and the outcome is written to both records.
-The Market	26	Reporting export	built	/money	Per-counterparty, per-asset accounting export drawn from the hold and release rows.
+The Market	26	Reporting export	built	/money/assets	Per-counterparty, per-asset accounting export drawn from the hold and release rows.
 Pantara Analyst	1	Decomposition	built	/analyst	An objective becomes nine ordered draft jobs with registry codes, opening prices and dependencies, each individually authorisable.
 Pantara Analyst	2	Taxonomy binding	built	/analyst	Eight drafts map onto the registry; the ninth writes a flagged gap row rather than being forced into a type.
 Pantara Analyst	3	Pricing	built	/analyst	Opening prices come from settled comparables of the same type, and the comparables are shown.
@@ -32,8 +32,8 @@ Pantara Analyst	4	Search on intent	built	src/lib/match.ts	searchMembers ranks on
 Pantara Analyst	5	Match explanation	built	/market, /analyst	Every match names the completed work, verifications and connections that placed it, and the rows they came from.
 Pantara Analyst	6	Open generation	built	/analyst	Generated prose is produced with the record as context and marked as model output rather than a claim.
 Pantara Analyst	7	Vertical detection	built	/network	Reads both sides of the record and presents pairs neither party searched for, with the evidence stated.
-Pantara Analyst	8	Market reading	built	/consensus	Demand, settled pricing and fill velocity by field and period.
-Pantara Analyst	9	Assessment	partial	/record, /venture	A venture and a counterparty can be read from their rows. There is no single generated assessment document.
+Pantara Analyst	8	Market reading	built	/consensus/prices	Demand, settled pricing and fill velocity by field and period.
+Pantara Analyst	9	Assessment	partial	/record/[handle], /venture/[id]	A venture and a counterparty can be read from their rows. There is no single generated assessment document.
 Pantara Analyst	10	Communications	absent	—	No external channels are linked, so there is nothing to summarise, prioritise or draft replies for.
 Pantara Analyst	11	Delegated action	partial	/analyst	Drafts are authorised and posted from the Analyst, and the authorising instruction is shown. Claiming, tagging and splitting are not delegated.
 Pantara Analyst	12	Open interrogation	built	/analyst	Free-form asking, and it reports what is absent where the record holds no answer.
@@ -108,13 +108,13 @@ My Record	4	Someone else's record	built	/record/[handle]	Shared counterparties a
 My Record	5	The personal card	built	/life/[handle]	Built in full on its own surface and linked from here.
 My Record	6	The portable credential	built	Credential.tsx	Working selective disclosure with a digest, and a statement of what the document does not reveal.
 My Record	7	The sealed record	built	Wall.tsx	A confidential engagement leaves a redacted line whose counterparty class, price band and verification survive.
-Money	1	The four figures and the total	built	/money	Owed, owing, held and settled with a net, computed from the settlement rows at read time.
+Money	1	The four figures and the total	built	/money/owed	Owed, owing, held and settled with a net, computed from the settlement rows at read time.
 Money	2	Held and released as events	built	/money, /brick/[code]	A hold row on acceptance and a release row on verification, each carrying a frozen price.
-Money	3	The cascade	built	/money	Where one settlement went, drawn as segments, each linking to the record behind that share. The shares are stated as the constants they are.
-Money	4	Multi asset positions	built	/money	Each component held separately with its own release condition; vesting, cliffs and milestones drawn on the deferred part.
+Money	3	The cascade	built	/money/cascade	Where one settlement went, drawn as segments, each linking to the record behind that share. The shares are stated as the constants they are.
+Money	4	Multi asset positions	built	/money/owed	Each component held separately with its own release condition; vesting, cliffs and milestones drawn on the deferred part.
 Money	5	Failure and unwinding	built	/money	Returns held consideration on cancellation, expiry or abandonment, and writes the outcome to both records.
 Money	6	Disputes	built	/money, /trust	A structured evidence route against the criteria, bound to release, with the frozen total shown.
-Money	7	The export	built	/money	Per-counterparty, per-asset accounting export drawn from the hold and release rows.
+Money	7	The export	built	/money/assets	Per-counterparty, per-asset accounting export drawn from the hold and release rows.
 The Inbox	1	Direct messages	built	/inbox	Persisted threads with unread state read from the record.
 The Inbox	2	The derived room	built	/inbox, /venture/[id]	Membership computed from who holds the venture's jobs, never stored, and the surface says so.
 The Inbox	3	The two filters, with counts	built	/inbox	People and Rooms, with unread counts rendered only where something is unread.
@@ -139,12 +139,12 @@ The Workroom	13	Decisions written as acts, not minutes	built	/workroom	A price a
 The Workroom	14	Transcript and summary	built	/workroom	Only on consent recorded from both parties, reduced to decisions and promises, stored against the subject.
 The Workroom	15	A call writes no standing	built	/workroom	Stated on the surface, and standing.ts reads only completion and failure events.
 The Workroom	16	The tools shelf and the tier boundary	built	/workroom, /premium	Diary, scheduling and calls free; transcripts, summaries and preparation paid.
-The Consensus	1	Demand temperature by domain	built	/consensus	Open against fills per field with its sample size, shrunk toward the market mean by n/(n+k). Under three reads as too thin.
+The Consensus	1	Demand temperature by domain	built	/consensus/prices	Open against fills per field with its sample size, shrunk toward the market mean by n/(n+k). Under three reads as too thin.
 The Consensus	2	Price reference by domain	built	/consensus, /market	Median and quartiles with sample size, read by the Market and the Analyst from the same module.
 The Consensus	3	Regulatory reach	built	/consensus	A grid cartogram of unclaimed work per jurisdiction where every tile opens onto the work it represents.
-The Consensus	4	The refusal fold	built	/consensus	Six questions the record cannot answer, each naming the row that is missing.
-The Consensus	5	Fill velocity	built	/consensus	Median days from posting to being taken, and whether that wait is lengthening.
-The Consensus	6	Policy and event overlay	absent	/consensus	Printed as a refusal: the overlay needs an events table that does not exist, and one assembled from keywords would be a claim the record cannot support.
+The Consensus	4	The refusal fold	built	/consensus/limits	Six questions the record cannot answer, each naming the row that is missing.
+The Consensus	5	Fill velocity	built	/consensus/prices	Median days from posting to being taken, and whether that wait is lengthening.
+The Consensus	6	Policy and event overlay	absent	/consensus/limits	Printed as a refusal: the overlay needs an events table that does not exist, and one assembled from keywords would be a claim the record cannot support.
 The Consensus	7	One computation, charts that declare what they draw	built	src/lib/consensus.ts	Six functions feed every figure on three surfaces, and each chart declares its figure in the markup.
 The Consensus	8	Saved views and thresholds	built	/consensus	Follow a field and set a level; the threshold is tested against the same computed figure the page prints.
 The Network	1	Event edges	built	/network	Every edge carries the code, date, price, field, state and verifier of the job that created it, and opens onto it.

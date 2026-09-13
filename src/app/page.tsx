@@ -18,6 +18,15 @@ import type { BrickState } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
+/* Routes no objective asked for. INVENTED.md says why each exists. */
+const EXTRA = [
+  { href: "/welcome", name: "The front face", n: "1 page", d: "What a stranger sees before they have an account. The bricks assemble into the mark as you scroll." },
+  { href: "/market/cut", name: "The Market's lenses", n: "9 pages", d: "Each a question somebody arrives with, including jobs cut after nobody took them." },
+  { href: "/money/owed", name: "Money's four positions", n: "7 pages", d: "Owed, owing, held and settled, each with the jobs behind the figure." },
+  { href: "/consensus/prices", name: "The Consensus layers", n: "3 pages", d: "What a field pays, the views you keep, and where the record runs out." },
+  { href: "/record/bea/followers", name: "Followers and following", n: "2 pages per person", d: "Who follows somebody, ordered by standing, and who they follow." },
+];
+
 const LOOP: { state: BrickState; who: string }[] = [
   { state: "open", who: "Anyone can take it" },
   { state: "held", who: "One person now owns the clock" },
@@ -290,6 +299,33 @@ export default function Home() {
               </div>
             );
           })}
+        </section>
+
+        {/* ── And what was built that SPEC does not number ────────────────
+            The index has to be honest about everything, not only the parts the
+            specification counts. These are pages with their own routes that no
+            objective asked for. */}
+        <section style={{ display: "grid", gap: 14 }}>
+          <H level={2} sub="Routes with no objective behind them. They exist because somebody would reach for them.">
+            Built beyond the seventeen
+          </H>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(258px, 1fr))", gap: 12 }}>
+            {EXTRA.map((x, i) => (
+              <Link key={x.href} href={x.href} className="arrive" style={{ ["--delay" as string]: `${Math.min(i * 34, 200)}ms` }}>
+                <div className="hoverable" style={{
+                  background: "var(--color-surface)", borderRadius: "var(--r-card)", padding: 17,
+                  display: "grid", gap: 8, alignContent: "start", height: "100%",
+                }}>
+                  <span style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
+                    <span style={{ fontSize: 14.5, fontWeight: 700, letterSpacing: "-0.02em" }}>{x.name}</span>
+                    <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{x.n}</span>
+                  </span>
+                  <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.42 }}>{x.d}</span>
+                  <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-4)", marginTop: "auto" }}>{x.href}</span>
+                </div>
+              </Link>
+            ))}
+          </div>
         </section>
       </div>
 

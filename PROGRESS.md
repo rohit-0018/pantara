@@ -16,4 +16,4 @@ then this file, then continue at the first unticked line. Never re-derive a line
 - [x] **10 · LOGO COLOURS** — threaded through as a deliberate accent, smart not loud
 - [x] **11 · YOUR OWN JUDGEMENT** — pin and remove rail tabs, then the others you find, each under §INVENTED
 - [x] **12 · MORE REFERO** — including 3D hyperrealist visuals placed in the one or two places that earn them
-- [ ] **FINAL** — `MANIFEST.tsv` current, build and types clean, all routes 200, read at 1440 and 390
+- [x] **FINAL** — `MANIFEST.tsv` current, build and types clean, all routes 200, read at 1440 and 390
