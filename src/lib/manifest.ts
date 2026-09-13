@@ -22,5 +22,5 @@ export const SURFACE_STATUS: Record<string, { status: Status; note: string }> = 
   premium:    { status: "absent", note: "" },
   life:       { status: "absent", note: "" },
   race:       { status: "built",   note: "Three boards as three shapes — a column, a coverage matrix, a river. Derived bands cut at real gaps, evidence width on every row, the 1/k weighting as a toggle, earned faces including the tier nobody has reached." },
-  societies:  { status: "absent", note: "" },
+  societies:  { status: "built",   note: "Three doors with the failed clause named, the banded membership probe with its ten-question window, both walls enforced at the read, the append-only trail, escalation, the room lens on the market." },
 };
