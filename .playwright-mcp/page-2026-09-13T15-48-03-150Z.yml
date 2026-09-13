@@ -1,0 +1,1226 @@
+- generic [ref=f21e2]:
+  - complementary [ref=f21e3]:
+    - generic [ref=f21e4]:
+      - link "Pantara home" [ref=f21e5] [cursor=pointer]:
+        - /url: /
+      - navigation [ref=f21e12]:
+        - link "Home" [ref=f21e13] [cursor=pointer]:
+          - /url: /
+        - link "Market" [ref=f21e19] [cursor=pointer]:
+          - /url: /market
+        - link "11 My Work" [ref=f21e27] [cursor=pointer]:
+          - /url: /work
+          - generic [ref=f21e28]: "11"
+          - generic [ref=f21e33]: My Work
+        - link "21 Inbox" [ref=f21e34] [cursor=pointer]:
+          - /url: /inbox
+          - generic [ref=f21e35]: "21"
+          - generic [ref=f21e39]: Inbox
+        - link "Wire" [ref=f21e40] [cursor=pointer]:
+          - /url: /wire
+        - button "All 17" [ref=f21e46] [cursor=pointer]
+    - link "You" [ref=f21e53] [cursor=pointer]:
+      - /url: /record/ines
+  - generic [ref=f21e59]:
+    - banner [ref=f21e60]:
+      - generic [ref=f21e61]:
+        - generic [ref=f21e62]: The Market
+        - generic [ref=f21e65]: Everything wanted, everything offered
+      - link "Ask Pantara anything ⌘K" [ref=f21e66] [cursor=pointer]:
+        - /url: /analyst
+        - text: Ask Pantara anything
+        - generic [ref=f21e71]: ⌘K
+    - main [ref=f21e72]:
+      - generic [ref=f21e74]:
+        - generic [ref=f21e78]:
+          - generic [ref=f21e79]:
+            - heading "Say what you want." [level=1] [ref=f21e80]
+            - paragraph [ref=f21e81]: A request and an offer are the same kind of listing here, compared field against field. Payment need not be cash.
+            - link "Describe what you need" [ref=f21e83] [cursor=pointer]:
+              - /url: /analyst
+          - generic [ref=f21e84]:
+            - generic [ref=f21e85]:
+              - generic [ref=f21e86]: "0"
+              - generic [ref=f21e87]: matching now
+            - generic [ref=f21e88]:
+              - generic [ref=f21e89]: "0"
+              - generic [ref=f21e90]: open across the market
+            - generic [ref=f21e91]:
+              - generic [ref=f21e92]: £0
+              - generic [ref=f21e93]: committed and unclaimed
+        - generic [ref=f21e94]:
+          - generic [ref=f21e95]:
+            - generic [ref=f21e96]: Field
+            - generic [ref=f21e97]:
+              - link "All fields" [ref=f21e98] [cursor=pointer]:
+                - /url: /market
+              - link "Protocol Engineering 15" [ref=f21e99] [cursor=pointer]:
+                - /url: /market?d=PR
+                - text: Protocol Engineering
+                - generic [ref=f21e101]: "15"
+              - link "Security & Audit 7" [ref=f21e102] [cursor=pointer]:
+                - /url: /market?d=SC
+                - text: Security & Audit
+                - generic [ref=f21e104]: "7"
+              - link "Front End 10" [ref=f21e105] [cursor=pointer]:
+                - /url: /market?d=FE
+                - text: Front End
+                - generic [ref=f21e107]: "10"
+              - link "Mechanism & Tokenomics 8" [ref=f21e108] [cursor=pointer]:
+                - /url: /market?d=TK
+                - text: Mechanism & Tokenomics
+                - generic [ref=f21e110]: "8"
+              - link "Infrastructure 5" [ref=f21e111] [cursor=pointer]:
+                - /url: /market?d=IN
+                - text: Infrastructure
+                - generic [ref=f21e113]: "5"
+              - link "Legal 8" [ref=f21e114] [cursor=pointer]:
+                - /url: /market?d=LE
+                - text: Legal
+                - generic [ref=f21e116]: "8"
+              - link "Research & Data 5" [ref=f21e117] [cursor=pointer]:
+                - /url: /market?d=RS
+                - text: Research & Data
+                - generic [ref=f21e119]: "5"
+              - link "Design 1" [ref=f21e120] [cursor=pointer]:
+                - /url: /market?d=DS
+                - text: Design
+                - generic [ref=f21e122]: "1"
+              - link "Growth 3" [ref=f21e123] [cursor=pointer]:
+                - /url: /market?d=GR
+                - text: Growth
+                - generic [ref=f21e125]: "3"
+              - link "Compliance 4" [ref=f21e126] [cursor=pointer]:
+                - /url: /market?d=CM
+                - text: Compliance
+                - generic [ref=f21e128]: "4"
+              - link "Capital 6" [ref=f21e129] [cursor=pointer]:
+                - /url: /market?d=CP
+                - text: Capital
+                - generic [ref=f21e131]: "6"
+              - link "Introductions 1" [ref=f21e132] [cursor=pointer]:
+                - /url: /market?d=IT
+                - text: Introductions
+                - generic [ref=f21e134]: "1"
+          - generic [ref=f21e135]:
+            - generic [ref=f21e136]:
+              - generic [ref=f21e137]: State
+              - generic [ref=f21e138]:
+                - link "Any" [ref=f21e139] [cursor=pointer]:
+                  - /url: /market?s=all
+                - link "Open 73" [ref=f21e140] [cursor=pointer]:
+                  - /url: /market
+                  - text: Open
+                  - generic [ref=f21e141]: "73"
+                - link "Held 44" [ref=f21e142] [cursor=pointer]:
+                  - /url: /market?s=held
+                  - text: Held
+                  - generic [ref=f21e144]: "44"
+                - link "Delivered 16" [ref=f21e145] [cursor=pointer]:
+                  - /url: /market?s=delivered
+                  - text: Delivered
+                  - generic [ref=f21e147]: "16"
+                - link "Verified 317" [ref=f21e148] [cursor=pointer]:
+                  - /url: /market?s=verified
+                  - text: Verified
+                  - generic [ref=f21e150]: "317"
+                - link "Settled 906" [ref=f21e151] [cursor=pointer]:
+                  - /url: /market?s=settled
+                  - text: Settled
+                  - generic [ref=f21e153]: "906"
+                - link "Disputed 9" [ref=f21e154] [cursor=pointer]:
+                  - /url: /market?s=disputed
+                  - text: Disputed
+                  - generic [ref=f21e156]: "9"
+                - link "Expired 8" [ref=f21e157] [cursor=pointer]:
+                  - /url: /market?s=expired
+                  - text: Expired
+                  - generic [ref=f21e159]: "8"
+                - link "Returned 73" [ref=f21e160] [cursor=pointer]:
+                  - /url: /market?s=returned
+                  - text: Returned
+                  - generic [ref=f21e162]: "73"
+            - generic [ref=f21e163]:
+              - generic [ref=f21e164]: Paid in
+              - generic [ref=f21e165]:
+                - link "Anything" [ref=f21e166] [cursor=pointer]:
+                  - /url: /market
+                - link "Cash 1202" [ref=f21e167] [cursor=pointer]:
+                  - /url: /market?a=cash
+                  - text: Cash
+                  - generic [ref=f21e168]: "1202"
+                - link "Equity 245" [ref=f21e169] [cursor=pointer]:
+                  - /url: /market?a=equity
+                  - text: Equity
+                  - generic [ref=f21e170]: "245"
+                - link "Token 213" [ref=f21e171] [cursor=pointer]:
+                  - /url: /market?a=token
+                  - text: Token
+                  - generic [ref=f21e172]: "213"
+                - link "Convertible 71" [ref=f21e173] [cursor=pointer]:
+                  - /url: /market?a=convertible
+                  - text: Convertible
+                  - generic [ref=f21e174]: "71"
+                - link "Revenue share 116" [ref=f21e175] [cursor=pointer]:
+                  - /url: /market?a=revenue-share
+                  - text: Revenue share
+                  - generic [ref=f21e176]: "116"
+                - link "Introduction 113" [ref=f21e177] [cursor=pointer]:
+                  - /url: /market?a=introduction
+                  - text: Introduction
+                  - generic [ref=f21e178]: "113"
+                - link "Guarantee 56" [ref=f21e179] [cursor=pointer]:
+                  - /url: /market?a=guarantee
+                  - text: Guarantee
+                  - generic [ref=f21e180]: "56"
+            - generic [ref=f21e181]:
+              - generic [ref=f21e182]: Your rooms
+              - generic [ref=f21e183]:
+                - link "Whole market" [ref=f21e184] [cursor=pointer]:
+                  - /url: /market
+                - link "The Bench 21" [ref=f21e185] [cursor=pointer]:
+                  - /url: /market?room=the-bench
+                  - text: The Bench
+                  - generic [ref=f21e186]: "21"
+                - link "The Assurance Room 11" [ref=f21e187] [cursor=pointer]:
+                  - /url: /market?room=assurance
+                  - text: The Assurance Room
+                  - generic [ref=f21e188]: "11"
+                - link "Ostium Core 22" [ref=f21e189] [cursor=pointer]:
+                  - /url: /market?room=ostium-core
+                  - text: Ostium Core
+                  - generic [ref=f21e190]: "22"
+                - link "Reorg 22" [ref=f21e191] [cursor=pointer]:
+                  - /url: /market?room=reorg
+                  - text: Reorg
+                  - generic [ref=f21e192]: "22"
+                - link "First Cheque 22" [ref=f21e193] [cursor=pointer]:
+                  - /url: /market?room=first-cheque
+                  - text: First Cheque
+                  - generic [ref=f21e194]: "22"
+            - generic [ref=f21e195]:
+              - generic [ref=f21e196]: Sort
+              - generic [ref=f21e197]:
+                - link "Most looked at" [ref=f21e198] [cursor=pointer]:
+                  - /url: /market
+                - link "Highest paid" [ref=f21e199] [cursor=pointer]:
+                  - /url: /market?sort=price
+                - link "Soonest" [ref=f21e200] [cursor=pointer]:
+                  - /url: /market?sort=due
+                - link "Newest" [ref=f21e201] [cursor=pointer]:
+                  - /url: /market?sort=recent
+        - generic [ref=f21e202]:
+          - generic [ref=f21e203]:
+            - generic [ref=f21e204]:
+              - heading "Matched to you" [level=2] [ref=f21e205]
+              - generic [ref=f21e206]: Ranked on work you finished, not on what your profile says
+            - generic [ref=f21e207]:
+              - generic [ref=f21e208]:
+                - link "manual" [ref=f21e209] [cursor=pointer]:
+                  - /url: /market?auto=manual
+                - link "assisted" [ref=f21e210] [cursor=pointer]:
+                  - /url: /market
+                - link "automatic" [ref=f21e211] [cursor=pointer]:
+                  - /url: /market?auto=automatic
+              - generic [ref=f21e212]:
+                - button "Scroll left" [disabled] [ref=f21e213]
+                - button "Scroll right" [ref=f21e216] [cursor=pointer]
+          - generic [ref=f21e219]:
+            - generic [ref=f21e220]:
+              - link "FE Open Cut bundle by 140kB without losing routes FE-0122 £29.2k 6 days left Fiona MacLeod 336 opens" [ref=f21e221] [cursor=pointer]:
+                - /url: /brick/FE-0122
+                - generic [ref=f21e222]:
+                  - generic [ref=f21e224]:
+                    - generic [ref=f21e225]: FE
+                    - generic "Nobody has taken this yet" [ref=f21e227]: Open
+                  - generic [ref=f21e229]:
+                    - generic [ref=f21e230]: Cut bundle by 140kB without losing routes
+                    - generic [ref=f21e231]: FE-0122
+                  - generic "Cash · On acceptance of every criterion" [ref=f21e233]: £29.2k
+                  - generic [ref=f21e235]: 6 days left
+                  - generic [ref=f21e238]:
+                    - generic [ref=f21e239]: Fiona MacLeod
+                    - generic [ref=f21e246]: 336 opens
+              - generic [ref=f21e247]:
+                - generic [ref=f21e248]: Category · You declared FE at onboarding
+                - generic [ref=f21e249]: Completed work · 6 verified FE deliveries
+                - generic [ref=f21e250]: Counterparty history · 2 prior bricks for fiona
+            - generic [ref=f21e251]:
+              - link "FE Open Component library against the design record FE-0171 £35.0k 13 days left Vera Novak 57 opens" [ref=f21e252] [cursor=pointer]:
+                - /url: /brick/FE-0171
+                - generic [ref=f21e253]:
+                  - generic [ref=f21e255]:
+                    - generic [ref=f21e256]: FE
+                    - generic "Nobody has taken this yet" [ref=f21e258]: Open
+                  - generic [ref=f21e260]:
+                    - generic [ref=f21e261]: Component library against the design record
+                    - generic [ref=f21e262]: FE-0171
+                  - generic "Cash · On acceptance of every criterion" [ref=f21e264]: £35.0k
+                  - generic [ref=f21e266]: 13 days left
+                  - generic [ref=f21e269]:
+                    - generic [ref=f21e270]: Vera Novak
+                    - generic [ref=f21e278]: 57 opens
+              - generic [ref=f21e279]:
+                - generic [ref=f21e280]: Category · You declared FE at onboarding
+                - generic [ref=f21e281]: Completed work · 6 verified FE deliveries
+                - generic [ref=f21e282]: Counterparty history · 1 prior brick for vera
+            - generic [ref=f21e283]:
+              - link "FE Open WCAG 2.2 AA remediation across the app FE-0213 £34.4k 5 days over Meera Pillai 265 opens" [ref=f21e284] [cursor=pointer]:
+                - /url: /brick/FE-0213
+                - generic [ref=f21e285]:
+                  - generic [ref=f21e287]:
+                    - generic [ref=f21e288]: FE
+                    - generic "Nobody has taken this yet" [ref=f21e290]: Open
+                  - generic [ref=f21e292]:
+                    - generic [ref=f21e293]: WCAG 2.2 AA remediation across the app
+                    - generic [ref=f21e294]: FE-0213
+                  - generic "Cash · On acceptance Revenue share · 4% of protocol fee for 18 months" [ref=f21e296]: £34.4k
+                  - generic [ref=f21e301]: 5 days over
+                  - generic [ref=f21e304]:
+                    - generic [ref=f21e305]: Meera Pillai
+                    - generic [ref=f21e311]: 265 opens
+              - generic [ref=f21e312]:
+                - generic [ref=f21e313]: Category · You declared FE at onboarding
+                - generic [ref=f21e314]: Completed work · 6 verified FE deliveries
+                - generic [ref=f21e315]: Counterparty history · 1 prior brick for meera
+            - generic [ref=f21e316]:
+              - link "FE Open Component library against the design record FE-0255 £20.1k 6 days left Finn O'Donoghue 244 opens" [ref=f21e317] [cursor=pointer]:
+                - /url: /brick/FE-0255
+                - generic [ref=f21e318]:
+                  - generic [ref=f21e320]:
+                    - generic [ref=f21e321]: FE
+                    - generic "Nobody has taken this yet" [ref=f21e323]: Open
+                  - generic [ref=f21e325]:
+                    - generic [ref=f21e326]: Component library against the design record
+                    - generic [ref=f21e327]: FE-0255
+                  - generic "Cash · On acceptance of every criterion" [ref=f21e329]: £20.1k
+                  - generic [ref=f21e331]: 6 days left
+                  - generic [ref=f21e334]:
+                    - generic [ref=f21e335]: Finn O'Donoghue
+                    - generic [ref=f21e341]: 244 opens
+              - generic [ref=f21e342]:
+                - generic [ref=f21e343]: Category · You declared FE at onboarding
+                - generic [ref=f21e344]: Completed work · 6 verified FE deliveries
+                - generic [ref=f21e345]: Connection · Direct edge — you have both been on a confirmed brick
+            - generic [ref=f21e346]:
+              - link "FE Open WCAG 2.2 AA remediation across the app FE-0129 £37.6k 37 days left Olamide Bakare 39 opens" [ref=f21e347] [cursor=pointer]:
+                - /url: /brick/FE-0129
+                - generic [ref=f21e348]:
+                  - generic [ref=f21e350]:
+                    - generic [ref=f21e351]: FE
+                    - generic "Nobody has taken this yet" [ref=f21e353]: Open
+                  - generic [ref=f21e355]:
+                    - generic [ref=f21e356]: WCAG 2.2 AA remediation across the app
+                    - generic [ref=f21e357]: FE-0129
+                  - generic "Cash · On acceptance of every criterion" [ref=f21e359]: £37.6k
+                  - generic [ref=f21e361]: 37 days left
+                  - generic [ref=f21e364]:
+                    - generic [ref=f21e365]: Olamide Bakare
+                    - generic [ref=f21e371]: 39 opens
+              - generic [ref=f21e372]:
+                - generic [ref=f21e373]: Category · You declared FE at onboarding
+                - generic [ref=f21e374]: Completed work · 6 verified FE deliveries
+                - generic [ref=f21e375]: Connection · 14 shared counterparties
+            - generic [ref=f21e376]:
+              - link "FE Open Order entry with signed intents FE-0164 £5.5k 41 days left Hassan Al-Rashid 367 opens" [ref=f21e377] [cursor=pointer]:
+                - /url: /brick/FE-0164
+                - generic [ref=f21e378]:
+                  - generic [ref=f21e380]:
+                    - generic [ref=f21e381]: FE
+                    - generic "Nobody has taken this yet" [ref=f21e383]: Open
+                  - generic [ref=f21e385]:
+                    - generic [ref=f21e386]: Order entry with signed intents
+                    - generic [ref=f21e387]: FE-0164
+                  - generic "Cash · On acceptance of every criterion" [ref=f21e389]: £5.5k
+                  - generic [ref=f21e391]: 41 days left
+                  - generic [ref=f21e394]:
+                    - generic [ref=f21e395]: Hassan Al-Rashid
+                    - generic [ref=f21e402]: 367 opens
+              - generic [ref=f21e403]:
+                - generic [ref=f21e404]: Category · You declared FE at onboarding
+                - generic [ref=f21e405]: Completed work · 6 verified FE deliveries
+                - generic [ref=f21e406]: Connection · 16 shared counterparties
+            - generic [ref=f21e407]:
+              - link "FE Open Cut bundle by 140kB without losing routes FE-0206 £22.3k 17 days left Mateo Rossi 137 opens" [ref=f21e408] [cursor=pointer]:
+                - /url: /brick/FE-0206
+                - generic [ref=f21e409]:
+                  - generic [ref=f21e411]:
+                    - generic [ref=f21e412]: FE
+                    - generic "Nobody has taken this yet" [ref=f21e414]: Open
+                  - generic [ref=f21e416]:
+                    - generic [ref=f21e417]: Cut bundle by 140kB without losing routes
+                    - generic [ref=f21e418]: FE-0206
+                  - generic "Cash · On acceptance of every criterion" [ref=f21e420]: £22.3k
+                  - generic [ref=f21e422]: 17 days left
+                  - generic [ref=f21e425]:
+                    - generic [ref=f21e426]: Mateo Rossi
+                    - generic [ref=f21e433]: 137 opens
+              - generic [ref=f21e434]:
+                - generic [ref=f21e435]: Category · You declared FE at onboarding
+                - generic [ref=f21e436]: Completed work · 6 verified FE deliveries
+                - generic [ref=f21e437]: Connection · 12 shared counterparties
+            - generic [ref=f21e438]:
+              - link "FE Open Order entry with signed intents FE-0248 £30.2k 40 days left Zainab Suleiman 185 opens" [ref=f21e439] [cursor=pointer]:
+                - /url: /brick/FE-0248
+                - generic [ref=f21e440]:
+                  - generic [ref=f21e442]:
+                    - generic [ref=f21e443]: FE
+                    - generic "Nobody has taken this yet" [ref=f21e445]: Open
+                  - generic [ref=f21e447]:
+                    - generic [ref=f21e448]: Order entry with signed intents
+                    - generic [ref=f21e449]: FE-0248
+                  - generic "Cash · On acceptance Equity · 0.15% ordinary, on a £6m post" [ref=f21e451]: £30.2k
+                  - generic [ref=f21e456]: 40 days left
+                  - generic [ref=f21e459]:
+                    - generic [ref=f21e460]: Zainab Suleiman
+                    - generic [ref=f21e466]: 185 opens
+              - generic [ref=f21e467]:
+                - generic [ref=f21e468]: Category · You declared FE at onboarding
+                - generic [ref=f21e469]: Completed work · 6 verified FE deliveries
+                - generic [ref=f21e470]: Connection · 10 shared counterparties
+        - generic [ref=f21e471]:
+          - generic [ref=f21e473]:
+            - heading "73 jobs" [level=2] [ref=f21e474]
+            - generic [ref=f21e475]: 22 more sit inside rooms you are not in. A society may hide its deal flow; it may never hide a confirmed delivery.
+          - generic [ref=f21e476]:
+            - link "LE Open IP assignment for the contract work LE-0129 £26.1k 2 days left Samir Chatterjee 452 opens" [ref=f21e478] [cursor=pointer]:
+              - /url: /brick/LE-0129
+              - generic [ref=f21e479]:
+                - generic [ref=f21e481]:
+                  - generic [ref=f21e482]: LE
+                  - generic "Nobody has taken this yet" [ref=f21e484]: Open
+                - generic [ref=f21e486]:
+                  - generic [ref=f21e487]: IP assignment for the contract work
+                  - generic [ref=f21e488]: LE-0129
+                - generic "Cash · On acceptance Revenue share · 4% of protocol fee for 18 months" [ref=f21e490]: £26.1k
+                - generic [ref=f21e495]: 2 days left
+                - generic [ref=f21e498]:
+                  - generic [ref=f21e499]: Samir Chatterjee
+                  - generic [ref=f21e505]: 452 opens
+            - link "PR Open MEV policy for the appchain — no registry type fits PR-0346 £67.6k 25 days left Dmitri Volkov 435 opens" [ref=f21e507] [cursor=pointer]:
+              - /url: /brick/PR-0346
+              - generic [ref=f21e508]:
+                - generic [ref=f21e510]:
+                  - generic [ref=f21e511]: PR
+                  - generic "Nobody has taken this yet" [ref=f21e513]: Open
+                - generic [ref=f21e515]:
+                  - generic [ref=f21e516]: MEV policy for the appchain — no registry type fits
+                  - generic [ref=f21e517]: PR-0346
+                - generic "Cash · On acceptance Equity · 0.15% ordinary, on a £6m post" [ref=f21e519]: £67.6k
+                - generic [ref=f21e524]: 25 days left
+                - generic [ref=f21e527]:
+                  - generic [ref=f21e528]: Dmitri Volkov
+                  - generic [ref=f21e534]: 435 opens
+            - link "SC Open Review of the bridge withdrawal path SC-0108 £98.0k 43 days left Sofia Marchetti 432 opens" [ref=f21e536] [cursor=pointer]:
+              - /url: /brick/SC-0108
+              - generic [ref=f21e537]:
+                - generic [ref=f21e539]:
+                  - generic [ref=f21e540]: SC
+                  - generic "Nobody has taken this yet" [ref=f21e542]: Open
+                - generic [ref=f21e544]:
+                  - generic [ref=f21e545]: Review of the bridge withdrawal path
+                  - generic [ref=f21e546]: SC-0108
+                - generic "Cash · On acceptance of every criterion" [ref=f21e548]: £98.0k
+                - generic [ref=f21e550]: 43 days left
+                - generic [ref=f21e553]:
+                  - generic [ref=f21e554]: Sofia Marchetti
+                  - generic [ref=f21e561]: 432 opens
+            - link "IN Open Release pipeline with a stated rollback condition IN-0157 £16.6k 3 days over Ines Okonkwo-Barreto 425 opens" [ref=f21e563] [cursor=pointer]:
+              - /url: /brick/IN-0157
+              - generic [ref=f21e564]:
+                - generic [ref=f21e566]:
+                  - generic [ref=f21e567]: IN
+                  - generic "Nobody has taken this yet" [ref=f21e569]: Open
+                - generic [ref=f21e571]:
+                  - generic [ref=f21e572]: Release pipeline with a stated rollback condition
+                  - generic [ref=f21e573]: IN-0157
+                - generic "Cash · On acceptance Token · 19,529 OST at £0.34" [ref=f21e575]: £16.6k
+                - generic [ref=f21e580]: 3 days over
+                - generic [ref=f21e583]:
+                  - generic [ref=f21e584]: Ines Okonkwo-Barreto
+                  - generic [ref=f21e590]: 425 opens
+            - link "PR Open Liquidation keeper with gas ceiling PR-0388 £52.3k 24 days left Hassan Al-Rashid 424 opens" [ref=f21e592] [cursor=pointer]:
+              - /url: /brick/PR-0388
+              - generic [ref=f21e593]:
+                - generic [ref=f21e595]:
+                  - generic [ref=f21e596]: PR
+                  - generic "Nobody has taken this yet" [ref=f21e598]: Open
+                - generic [ref=f21e600]:
+                  - generic [ref=f21e601]: Liquidation keeper with gas ceiling
+                  - generic [ref=f21e602]: PR-0388
+                - generic "Cash · On acceptance of every criterion" [ref=f21e604]: £52.3k
+                - generic [ref=f21e606]: 24 days left
+                - generic [ref=f21e609]:
+                  - generic [ref=f21e610]: Hassan Al-Rashid
+                  - generic [ref=f21e617]: 424 opens
+            - link "TK Open Adversarial simulation, 10k runs TK-0262 £20.9k 25 days left Anand Krishnamurthy 423 opens" [ref=f21e619] [cursor=pointer]:
+              - /url: /brick/TK-0262
+              - generic [ref=f21e620]:
+                - generic [ref=f21e622]:
+                  - generic [ref=f21e623]: TK
+                  - generic "Nobody has taken this yet" [ref=f21e625]: Open
+                - generic [ref=f21e627]:
+                  - generic [ref=f21e628]: Adversarial simulation, 10k runs
+                  - generic [ref=f21e629]: TK-0262
+                - generic "Cash · On acceptance of every criterion" [ref=f21e631]: £20.9k
+                - generic [ref=f21e633]: 25 days left
+                - generic [ref=f21e636]:
+                  - generic [ref=f21e637]: Anand Krishnamurthy
+                  - generic [ref=f21e644]: 423 opens
+            - link "TK Open Cliff and unlock model with simulation TK-0220 £17.8k 3 days left Pieter van der Berg 393 opens" [ref=f21e646] [cursor=pointer]:
+              - /url: /brick/TK-0220
+              - generic [ref=f21e647]:
+                - generic [ref=f21e649]:
+                  - generic [ref=f21e650]: TK
+                  - generic "Nobody has taken this yet" [ref=f21e652]: Open
+                - generic [ref=f21e654]:
+                  - generic [ref=f21e655]: Cliff and unlock model with simulation
+                  - generic [ref=f21e656]: TK-0220
+                - generic "Cash · On acceptance Revenue share · 4% of protocol fee for 18 months" [ref=f21e658]: £17.8k
+                - generic [ref=f21e663]: 3 days left
+                - generic [ref=f21e666]:
+                  - generic [ref=f21e667]: Pieter van der Berg
+                  - generic [ref=f21e674]: 393 opens
+            - link "CP Open Convertible placement with a stated cap CP-0150 £791k 4 days over Orrery Systems 389 opens" [ref=f21e676] [cursor=pointer]:
+              - /url: /brick/CP-0150
+              - generic [ref=f21e677]:
+                - generic [ref=f21e679]:
+                  - generic [ref=f21e680]: CP
+                  - generic "Nobody has taken this yet" [ref=f21e682]: Open
+                - generic [ref=f21e684]:
+                  - generic [ref=f21e685]: Convertible placement with a stated cap
+                  - generic [ref=f21e686]: CP-0150
+                - generic "Equity · 19.76% on a £31.6m post" [ref=f21e688]: £791k
+                - generic [ref=f21e690]: 4 days over
+                - generic [ref=f21e693]:
+                  - generic [ref=f21e694]: Orrery Systems
+                  - generic [ref=f21e701]: 389 opens
+            - link "PR Open Position manager for concentrated ranges PR-0262 £46.5k 22 days left Rafael Moreira dos Santos 383 opens" [ref=f21e703] [cursor=pointer]:
+              - /url: /brick/PR-0262
+              - generic [ref=f21e704]:
+                - generic [ref=f21e706]:
+                  - generic [ref=f21e707]: PR
+                  - generic "Nobody has taken this yet" [ref=f21e709]: Open
+                - generic [ref=f21e711]:
+                  - generic [ref=f21e712]: Position manager for concentrated ranges
+                  - generic [ref=f21e713]: PR-0262
+                - generic "Cash · On acceptance Token · 54,706 OST at £0.34" [ref=f21e715]: £46.5k
+                - generic [ref=f21e720]: 22 days left
+                - generic [ref=f21e723]:
+                  - generic [ref=f21e724]: Rafael Moreira dos Santos
+                  - generic [ref=f21e730]: 383 opens
+            - link "PR Open State pruning under the new spec PR-0318 £4.2k 6 days over Priya Raghunathan 382 opens" [ref=f21e732] [cursor=pointer]:
+              - /url: /brick/PR-0318
+              - generic [ref=f21e733]:
+                - generic [ref=f21e735]:
+                  - generic [ref=f21e736]: PR
+                  - generic "Nobody has taken this yet" [ref=f21e738]: Open
+                - generic [ref=f21e740]:
+                  - generic [ref=f21e741]: State pruning under the new spec
+                  - generic [ref=f21e742]: PR-0318
+                - generic "Cash · On acceptance of every criterion" [ref=f21e744]: £4.2k
+                - generic [ref=f21e746]: 6 days over
+                - generic [ref=f21e749]:
+                  - generic [ref=f21e750]: Priya Raghunathan
+                  - generic [ref=f21e757]: 382 opens
+            - link "LE Open Opinion on distribution to UK persons LE-0136 £24.3k 20 days left Arjun Mehta 379 opens" [ref=f21e759] [cursor=pointer]:
+              - /url: /brick/LE-0136
+              - generic [ref=f21e760]:
+                - generic [ref=f21e762]:
+                  - generic [ref=f21e763]: LE
+                  - generic "Nobody has taken this yet" [ref=f21e765]: Open
+                - generic [ref=f21e767]:
+                  - generic [ref=f21e768]: Opinion on distribution to UK persons
+                  - generic [ref=f21e769]: LE-0136
+                - generic "Cash · On acceptance of every criterion" [ref=f21e771]: £24.3k
+                - generic [ref=f21e773]: 20 days left
+                - generic [ref=f21e776]:
+                  - generic [ref=f21e777]: Arjun Mehta
+                  - generic [ref=f21e784]: 379 opens
+            - link "CM Open KYC and sanctions programme across four jurisdictions CM-0136 £33.3k 32 days left Marguerite Devereux-Ashby 370 opens" [ref=f21e786] [cursor=pointer]:
+              - /url: /brick/CM-0136
+              - generic [ref=f21e787]:
+                - generic [ref=f21e789]:
+                  - generic [ref=f21e790]: CM
+                  - generic "Nobody has taken this yet" [ref=f21e792]: Open
+                - generic [ref=f21e794]:
+                  - generic [ref=f21e795]: KYC and sanctions programme across four jurisdictions
+                  - generic [ref=f21e796]: CM-0136
+                - generic "Cash · On acceptance of every criterion" [ref=f21e798]: £33.3k
+                - generic [ref=f21e800]: 32 days left
+                - generic [ref=f21e803]:
+                  - generic [ref=f21e804]: Marguerite Devereux-Ashby
+                  - generic [ref=f21e810]: 370 opens
+            - link "FE Open Order entry with signed intents FE-0164 £5.5k 41 days left Hassan Al-Rashid 367 opens" [ref=f21e812] [cursor=pointer]:
+              - /url: /brick/FE-0164
+              - generic [ref=f21e813]:
+                - generic [ref=f21e815]:
+                  - generic [ref=f21e816]: FE
+                  - generic "Nobody has taken this yet" [ref=f21e818]: Open
+                - generic [ref=f21e820]:
+                  - generic [ref=f21e821]: Order entry with signed intents
+                  - generic [ref=f21e822]: FE-0164
+                - generic "Cash · On acceptance of every criterion" [ref=f21e824]: £5.5k
+                - generic [ref=f21e826]: 41 days left
+                - generic [ref=f21e829]:
+                  - generic [ref=f21e830]: Hassan Al-Rashid
+                  - generic [ref=f21e837]: 367 opens
+            - link "IN Open Relay operation with a 200ms latency ceiling IN-0199 £29.1k 4 days left Samir Chatterjee 363 opens" [ref=f21e839] [cursor=pointer]:
+              - /url: /brick/IN-0199
+              - generic [ref=f21e840]:
+                - generic [ref=f21e842]:
+                  - generic [ref=f21e843]: IN
+                  - generic "Nobody has taken this yet" [ref=f21e845]: Open
+                - generic [ref=f21e847]:
+                  - generic [ref=f21e848]: Relay operation with a 200ms latency ceiling
+                  - generic [ref=f21e849]: IN-0199
+                - generic "Cash · On acceptance Token · 34,235 OST at £0.34" [ref=f21e851]: £29.1k
+                - generic [ref=f21e856]: 4 days left
+                - generic [ref=f21e859]:
+                  - generic [ref=f21e860]: Samir Chatterjee
+                  - generic [ref=f21e866]: 363 opens
+            - link "RS Open Dataset of settled professional rates, 40k rows RS-0199 £29.2k 44 days left Astrid Hagen 362 opens" [ref=f21e868] [cursor=pointer]:
+              - /url: /brick/RS-0199
+              - generic [ref=f21e869]:
+                - generic [ref=f21e871]:
+                  - generic [ref=f21e872]: RS
+                  - generic "Nobody has taken this yet" [ref=f21e874]: Open
+                - generic [ref=f21e876]:
+                  - generic [ref=f21e877]: Dataset of settled professional rates, 40k rows
+                  - generic [ref=f21e878]: RS-0199
+                - generic "Cash · On acceptance Equity · 0.15% ordinary, on a £6m post" [ref=f21e880]: £29.2k
+                - generic [ref=f21e885]: 44 days left
+                - generic [ref=f21e888]:
+                  - generic [ref=f21e889]: Astrid Hagen
+                  - generic [ref=f21e895]: 362 opens
+            - link "CM Open Permission variation application CM-0192 £18.4k 26 days left Blackwater Audit Collective 361 opens" [ref=f21e897] [cursor=pointer]:
+              - /url: /brick/CM-0192
+              - generic [ref=f21e898]:
+                - generic [ref=f21e900]:
+                  - generic [ref=f21e901]: CM
+                  - generic "Nobody has taken this yet" [ref=f21e903]: Open
+                - generic [ref=f21e905]:
+                  - generic [ref=f21e906]: Permission variation application
+                  - generic [ref=f21e907]: CM-0192
+                - generic "Cash · On acceptance Revenue share · 4% of protocol fee for 18 months" [ref=f21e909]: £18.4k
+                - generic [ref=f21e914]: 26 days left
+                - generic [ref=f21e917]:
+                  - generic [ref=f21e918]: Blackwater Audit Collective
+                  - generic [ref=f21e924]: 361 opens
+            - link "PR Open Liquidation keeper with gas ceiling PR-0241 £18.3k 31 days left Elena Petrova 351 opens" [ref=f21e926] [cursor=pointer]:
+              - /url: /brick/PR-0241
+              - generic [ref=f21e927]:
+                - generic [ref=f21e929]:
+                  - generic [ref=f21e930]: PR
+                  - generic "Nobody has taken this yet" [ref=f21e932]: Open
+                - generic [ref=f21e934]:
+                  - generic [ref=f21e935]: Liquidation keeper with gas ceiling
+                  - generic [ref=f21e936]: PR-0241
+                - generic "Cash · On acceptance Guarantee · Parent guarantee against non-payment" [ref=f21e938]: £18.3k
+                - generic [ref=f21e943]: 31 days left
+                - generic [ref=f21e946]:
+                  - generic [ref=f21e947]: Elena Petrova
+                  - generic [ref=f21e953]: 351 opens
+            - link "TK Open Fee mechanism under adversarial ordering TK-0143 £61.2k 18 days left Jonas Reinhardt 350 opens" [ref=f21e955] [cursor=pointer]:
+              - /url: /brick/TK-0143
+              - generic [ref=f21e956]:
+                - generic [ref=f21e958]:
+                  - generic [ref=f21e959]: TK
+                  - generic "Nobody has taken this yet" [ref=f21e961]: Open
+                - generic [ref=f21e963]:
+                  - generic [ref=f21e964]: Fee mechanism under adversarial ordering
+                  - generic [ref=f21e965]: TK-0143
+                - generic "Cash · On acceptance Equity · 0.15% ordinary, on a £6m post" [ref=f21e967]: £61.2k
+                - generic [ref=f21e972]: 18 days left
+                - generic [ref=f21e975]:
+                  - generic [ref=f21e976]: Jonas Reinhardt
+                  - generic [ref=f21e982]: 350 opens
+            - link "FE Open Cut bundle by 140kB without losing routes FE-0122 £29.2k 6 days left Fiona MacLeod 336 opens" [ref=f21e984] [cursor=pointer]:
+              - /url: /brick/FE-0122
+              - generic [ref=f21e985]:
+                - generic [ref=f21e987]:
+                  - generic [ref=f21e988]: FE
+                  - generic "Nobody has taken this yet" [ref=f21e990]: Open
+                - generic [ref=f21e992]:
+                  - generic [ref=f21e993]: Cut bundle by 140kB without losing routes
+                  - generic [ref=f21e994]: FE-0122
+                - generic "Cash · On acceptance of every criterion" [ref=f21e996]: £29.2k
+                - generic [ref=f21e998]: 6 days left
+                - generic [ref=f21e1001]:
+                  - generic [ref=f21e1002]: Fiona MacLeod
+                  - generic [ref=f21e1009]: 336 opens
+            - link "SC Open Diff audit, fee splitter migration SC-0325 £33.0k 32 days left Mateo Rossi 324 opens" [ref=f21e1011] [cursor=pointer]:
+              - /url: /brick/SC-0325
+              - generic [ref=f21e1012]:
+                - generic [ref=f21e1014]:
+                  - generic [ref=f21e1015]: SC
+                  - generic "Nobody has taken this yet" [ref=f21e1017]: Open
+                - generic [ref=f21e1019]:
+                  - generic [ref=f21e1020]: Diff audit, fee splitter migration
+                  - generic [ref=f21e1021]: SC-0325
+                - generic "Cash · On acceptance Revenue share · 4% of protocol fee for 18 months" [ref=f21e1023]: £33.0k
+                - generic [ref=f21e1028]: 32 days left
+                - generic [ref=f21e1031]:
+                  - generic [ref=f21e1032]: Mateo Rossi
+                  - generic [ref=f21e1039]: 324 opens
+            - link "CP Open Convertible placement with a stated cap CP-0213 £878k 22 days left Hollow Point Infrastructure 323 opens" [ref=f21e1041] [cursor=pointer]:
+              - /url: /brick/CP-0213
+              - generic [ref=f21e1042]:
+                - generic [ref=f21e1044]:
+                  - generic [ref=f21e1045]: CP
+                  - generic "Nobody has taken this yet" [ref=f21e1047]: Open
+                - generic [ref=f21e1049]:
+                  - generic [ref=f21e1050]: Convertible placement with a stated cap
+                  - generic [ref=f21e1051]: CP-0213
+                - generic "Equity · 21.95% on a £35.1m post" [ref=f21e1053]: £878k
+                - generic [ref=f21e1055]: 22 days left
+                - generic [ref=f21e1058]:
+                  - generic [ref=f21e1059]: Hollow Point Infrastructure
+                  - generic [ref=f21e1065]: 323 opens
+            - link "PR Open Fraud window parameterisation PR-0325 £15.8k 34 days left Joon-ho Park 312 opens" [ref=f21e1067] [cursor=pointer]:
+              - /url: /brick/PR-0325
+              - generic [ref=f21e1068]:
+                - generic [ref=f21e1070]:
+                  - generic [ref=f21e1071]: PR
+                  - generic "Nobody has taken this yet" [ref=f21e1073]: Open
+                - generic [ref=f21e1075]:
+                  - generic [ref=f21e1076]: Fraud window parameterisation
+                  - generic [ref=f21e1077]: PR-0325
+                - generic "Cash · On acceptance Guarantee · Parent guarantee against non-payment" [ref=f21e1079]: £15.8k
+                - generic [ref=f21e1084]: 34 days left
+                - generic [ref=f21e1087]:
+                  - generic [ref=f21e1088]: Joon-ho Park
+                  - generic [ref=f21e1094]: 312 opens
+            - link "CP Open Warrant with milestone release CP-0122 £554k 26 days left Cadence Capital Partners 275 opens" [ref=f21e1096] [cursor=pointer]:
+              - /url: /brick/CP-0122
+              - generic [ref=f21e1097]:
+                - generic [ref=f21e1099]:
+                  - generic [ref=f21e1100]: CP
+                  - generic "Nobody has taken this yet" [ref=f21e1102]: Open
+                - generic [ref=f21e1104]:
+                  - generic [ref=f21e1105]: Warrant with milestone release
+                  - generic [ref=f21e1106]: CP-0122
+                - generic "Equity · 11.54% on a £18.5m post Cash · Cash component on close" [ref=f21e1108]: £554k
+                - generic [ref=f21e1113]: 26 days left
+                - generic [ref=f21e1116]:
+                  - generic [ref=f21e1117]: Cadence Capital Partners
+                  - generic [ref=f21e1123]: 275 opens
+            - link "FE Open WCAG 2.2 AA remediation across the app FE-0213 £34.4k 5 days over Meera Pillai 265 opens" [ref=f21e1125] [cursor=pointer]:
+              - /url: /brick/FE-0213
+              - generic [ref=f21e1126]:
+                - generic [ref=f21e1128]:
+                  - generic [ref=f21e1129]: FE
+                  - generic "Nobody has taken this yet" [ref=f21e1131]: Open
+                - generic [ref=f21e1133]:
+                  - generic [ref=f21e1134]: WCAG 2.2 AA remediation across the app
+                  - generic [ref=f21e1135]: FE-0213
+                - generic "Cash · On acceptance Revenue share · 4% of protocol fee for 18 months" [ref=f21e1137]: £34.4k
+                - generic [ref=f21e1142]: 5 days over
+                - generic [ref=f21e1145]:
+                  - generic [ref=f21e1146]: Meera Pillai
+                  - generic [ref=f21e1152]: 265 opens
+            - link "CM Open KYC and sanctions programme across four jurisdictions CM-0199 £34.6k 40 days left Aleksandra Wiśniewska 259 opens" [ref=f21e1154] [cursor=pointer]:
+              - /url: /brick/CM-0199
+              - generic [ref=f21e1155]:
+                - generic [ref=f21e1157]:
+                  - generic [ref=f21e1158]: CM
+                  - generic "Nobody has taken this yet" [ref=f21e1160]: Open
+                - generic [ref=f21e1162]:
+                  - generic [ref=f21e1163]: KYC and sanctions programme across four jurisdictions
+                  - generic [ref=f21e1164]: CM-0199
+                - generic "Convertible · £250k cap, 20% discount" [ref=f21e1166]: £34.6k
+                - generic [ref=f21e1168]: 40 days left
+                - generic [ref=f21e1171]:
+                  - generic [ref=f21e1172]: Aleksandra Wiśniewska
+                  - generic [ref=f21e1179]: 259 opens
+            - link "CP Open Priced round participation, £400k CP-0220 £449k 2 days left Sofia Marchetti 253 opens" [ref=f21e1181] [cursor=pointer]:
+              - /url: /brick/CP-0220
+              - generic [ref=f21e1182]:
+                - generic [ref=f21e1184]:
+                  - generic [ref=f21e1185]: CP
+                  - generic "Nobody has taken this yet" [ref=f21e1187]: Open
+                - generic [ref=f21e1189]:
+                  - generic [ref=f21e1190]: Priced round participation, £400k
+                  - generic [ref=f21e1191]: CP-0220
+                - generic "Equity · 11.23% on a £18.0m post" [ref=f21e1193]: £449k
+                - generic [ref=f21e1195]: 2 days left
+                - generic [ref=f21e1198]:
+                  - generic [ref=f21e1199]: Sofia Marchetti
+                  - generic [ref=f21e1206]: 253 opens
+            - link "GR Open Developer relations with a stated denominator GR-0108 £2.7k 37 days left Ferrous Labs 247 opens" [ref=f21e1208] [cursor=pointer]:
+              - /url: /brick/GR-0108
+              - generic [ref=f21e1209]:
+                - generic [ref=f21e1211]:
+                  - generic [ref=f21e1212]: GR
+                  - generic "Nobody has taken this yet" [ref=f21e1214]: Open
+                - generic [ref=f21e1216]:
+                  - generic [ref=f21e1217]: Developer relations with a stated denominator
+                  - generic [ref=f21e1218]: GR-0108
+                - generic "Cash · On acceptance Revenue share · 4% of protocol fee for 18 months" [ref=f21e1220]: £2.7k
+                - generic [ref=f21e1225]: 37 days left
+                - generic [ref=f21e1228]:
+                  - generic [ref=f21e1229]: Ferrous Labs
+                  - generic [ref=f21e1236]: 247 opens
+            - link "FE Open Component library against the design record FE-0255 £20.1k 6 days left Finn O'Donoghue 244 opens" [ref=f21e1238] [cursor=pointer]:
+              - /url: /brick/FE-0255
+              - generic [ref=f21e1239]:
+                - generic [ref=f21e1241]:
+                  - generic [ref=f21e1242]: FE
+                  - generic "Nobody has taken this yet" [ref=f21e1244]: Open
+                - generic [ref=f21e1246]:
+                  - generic [ref=f21e1247]: Component library against the design record
+                  - generic [ref=f21e1248]: FE-0255
+                - generic "Cash · On acceptance of every criterion" [ref=f21e1250]: £20.1k
+                - generic [ref=f21e1252]: 6 days left
+                - generic [ref=f21e1255]:
+                  - generic [ref=f21e1256]: Finn O'Donoghue
+                  - generic [ref=f21e1262]: 244 opens
+            - link "LE Open Foundation formation and constitutional documents LE-0178 £5.5k 10 days left Malik Traoré 239 opens" [ref=f21e1264] [cursor=pointer]:
+              - /url: /brick/LE-0178
+              - generic [ref=f21e1265]:
+                - generic [ref=f21e1267]:
+                  - generic [ref=f21e1268]: LE
+                  - generic "Nobody has taken this yet" [ref=f21e1270]: Open
+                - generic [ref=f21e1272]:
+                  - generic [ref=f21e1273]: Foundation formation and constitutional documents
+                  - generic [ref=f21e1274]: LE-0178
+                - generic "Cash · On acceptance of every criterion" [ref=f21e1276]: £5.5k
+                - generic [ref=f21e1278]: 10 days left
+                - generic [ref=f21e1281]:
+                  - generic [ref=f21e1282]: Malik Traoré
+                  - generic [ref=f21e1290]: 239 opens
+            - link "PR Open Settlement core with partial-fill accounting PR-0108 £35.8k 43 days left Yuki Nakamura 227 opens" [ref=f21e1292] [cursor=pointer]:
+              - /url: /brick/PR-0108
+              - generic [ref=f21e1293]:
+                - generic [ref=f21e1295]:
+                  - generic [ref=f21e1296]: PR
+                  - generic "Nobody has taken this yet" [ref=f21e1298]: Open
+                - generic [ref=f21e1300]:
+                  - generic [ref=f21e1301]: Settlement core with partial-fill accounting
+                  - generic [ref=f21e1302]: PR-0108
+                - generic "Cash · On acceptance Equity · 0.15% ordinary, on a £6m post" [ref=f21e1304]: £35.8k
+                - generic [ref=f21e1309]: 43 days left
+                - generic [ref=f21e1312]:
+                  - generic [ref=f21e1313]: Yuki Nakamura
+                  - generic [ref=f21e1320]: 227 opens
+            - link "GR Open Developer relations with a stated denominator GR-0150 £18.5k 4 days left Cadence Capital Partners 225 opens" [ref=f21e1322] [cursor=pointer]:
+              - /url: /brick/GR-0150
+              - generic [ref=f21e1323]:
+                - generic [ref=f21e1325]:
+                  - generic [ref=f21e1326]: GR
+                  - generic "Nobody has taken this yet" [ref=f21e1328]: Open
+                - generic [ref=f21e1330]:
+                  - generic [ref=f21e1331]: Developer relations with a stated denominator
+                  - generic [ref=f21e1332]: GR-0150
+                - generic "Cash · On acceptance Revenue share · 4% of protocol fee for 18 months" [ref=f21e1334]: £18.5k
+                - generic [ref=f21e1339]: 4 days left
+                - generic [ref=f21e1342]:
+                  - generic [ref=f21e1343]: Cadence Capital Partners
+                  - generic [ref=f21e1349]: 225 opens
+            - link "FE Open WCAG 2.2 AA remediation across the app FE-0297 £8.2k 3 days left Samir Chatterjee 220 opens" [ref=f21e1351] [cursor=pointer]:
+              - /url: /brick/FE-0297
+              - generic [ref=f21e1352]:
+                - generic [ref=f21e1354]:
+                  - generic [ref=f21e1355]: FE
+                  - generic "Nobody has taken this yet" [ref=f21e1357]: Open
+                - generic [ref=f21e1359]:
+                  - generic [ref=f21e1360]: WCAG 2.2 AA remediation across the app
+                  - generic [ref=f21e1361]: FE-0297
+                - generic "Cash · On acceptance Token · 9,647 OST at £0.34" [ref=f21e1363]: £8.2k
+                - generic [ref=f21e1368]: 3 days left
+                - generic [ref=f21e1371]:
+                  - generic [ref=f21e1372]: Samir Chatterjee
+                  - generic [ref=f21e1378]: 220 opens
+            - link "PR Open Position manager for concentrated ranges PR-0409 £56.3k 9 days left Fiona MacLeod 212 opens" [ref=f21e1380] [cursor=pointer]:
+              - /url: /brick/PR-0409
+              - generic [ref=f21e1381]:
+                - generic [ref=f21e1383]:
+                  - generic [ref=f21e1384]: PR
+                  - generic "Nobody has taken this yet" [ref=f21e1386]: Open
+                - generic [ref=f21e1388]:
+                  - generic [ref=f21e1389]: Position manager for concentrated ranges
+                  - generic [ref=f21e1390]: PR-0409
+                - generic "Convertible · £250k cap, 20% discount" [ref=f21e1392]: £56.3k
+                - generic [ref=f21e1394]: 9 days left
+                - generic [ref=f21e1397]:
+                  - generic [ref=f21e1398]: Fiona MacLeod
+                  - generic [ref=f21e1405]: 212 opens
+            - link "LE Open Contributor agreement for eleven contributors LE-0255 £17.7k 23 days left Diego Salazar 208 opens" [ref=f21e1407] [cursor=pointer]:
+              - /url: /brick/LE-0255
+              - generic [ref=f21e1408]:
+                - generic [ref=f21e1410]:
+                  - generic [ref=f21e1411]: LE
+                  - generic "Nobody has taken this yet" [ref=f21e1413]: Open
+                - generic [ref=f21e1415]:
+                  - generic [ref=f21e1416]: Contributor agreement for eleven contributors
+                  - generic [ref=f21e1417]: LE-0255
+                - generic "Cash · On acceptance of every criterion" [ref=f21e1419]: £17.7k
+                - generic [ref=f21e1421]: 23 days left
+                - generic [ref=f21e1424]:
+                  - generic [ref=f21e1425]: Diego Salazar
+                  - generic [ref=f21e1431]: 208 opens
+            - link "DS Open Seventeen surfaces on one token set DS-0220 £21.0k 17 days left Orrery Systems 208 opens" [ref=f21e1433] [cursor=pointer]:
+              - /url: /brick/DS-0220
+              - generic [ref=f21e1434]:
+                - generic [ref=f21e1436]:
+                  - generic [ref=f21e1437]: DS
+                  - generic "Nobody has taken this yet" [ref=f21e1439]: Open
+                - generic [ref=f21e1441]:
+                  - generic [ref=f21e1442]: Seventeen surfaces on one token set
+                  - generic [ref=f21e1443]: DS-0220
+                - generic "Convertible · £250k cap, 20% discount" [ref=f21e1445]: £21.0k
+                - generic [ref=f21e1447]: 17 days left
+                - generic [ref=f21e1450]:
+                  - generic [ref=f21e1451]: Orrery Systems
+                  - generic [ref=f21e1458]: 208 opens
+            - link "SC Open Diff audit, fee splitter migration SC-0115 £127k 20 days left Rafael Moreira dos Santos 205 opens" [ref=f21e1460] [cursor=pointer]:
+              - /url: /brick/SC-0115
+              - generic [ref=f21e1461]:
+                - generic [ref=f21e1463]:
+                  - generic [ref=f21e1464]: SC
+                  - generic "Nobody has taken this yet" [ref=f21e1466]: Open
+                - generic [ref=f21e1468]:
+                  - generic [ref=f21e1469]: Diff audit, fee splitter migration
+                  - generic [ref=f21e1470]: SC-0115
+                - generic "Cash · On acceptance of every criterion" [ref=f21e1472]: £127k
+                - generic [ref=f21e1474]: 20 days left
+                - generic [ref=f21e1477]:
+                  - generic [ref=f21e1478]: Rafael Moreira dos Santos
+                  - generic [ref=f21e1484]: 205 opens
+            - link "SC Open Review of the bridge withdrawal path SC-0318 £46.9k 6 days left Lucía Fernández-Ortiz 200 opens" [ref=f21e1486] [cursor=pointer]:
+              - /url: /brick/SC-0318
+              - generic [ref=f21e1487]:
+                - generic [ref=f21e1489]:
+                  - generic [ref=f21e1490]: SC
+                  - generic "Nobody has taken this yet" [ref=f21e1492]: Open
+                - generic [ref=f21e1494]:
+                  - generic [ref=f21e1495]: Review of the bridge withdrawal path
+                  - generic [ref=f21e1496]: SC-0318
+                - generic "Cash · On acceptance Token · 55,176 OST at £0.34" [ref=f21e1498]: £46.9k
+                - generic [ref=f21e1503]: 6 days left
+                - generic [ref=f21e1506]:
+                  - generic [ref=f21e1507]: Lucía Fernández-Ortiz
+                  - generic [ref=f21e1514]: 200 opens
+            - link "IN Open Relay operation with a 200ms latency ceiling IN-0283 £17.2k 1 days over Rania Farouk 196 opens" [ref=f21e1516] [cursor=pointer]:
+              - /url: /brick/IN-0283
+              - generic [ref=f21e1517]:
+                - generic [ref=f21e1519]:
+                  - generic [ref=f21e1520]: IN
+                  - generic "Nobody has taken this yet" [ref=f21e1522]: Open
+                - generic [ref=f21e1524]:
+                  - generic [ref=f21e1525]: Relay operation with a 200ms latency ceiling
+                  - generic [ref=f21e1526]: IN-0283
+                - generic "Cash · On acceptance of every criterion" [ref=f21e1528]: £17.2k
+                - generic [ref=f21e1530]: 1 days over
+                - generic [ref=f21e1533]:
+                  - generic [ref=f21e1534]: Rania Farouk
+                  - generic [ref=f21e1541]: 196 opens
+            - link "PR Open State pruning under the new spec PR-0171 £57.6k 18 days left Ben Okri Adeyemi 193 opens" [ref=f21e1543] [cursor=pointer]:
+              - /url: /brick/PR-0171
+              - generic [ref=f21e1544]:
+                - generic [ref=f21e1546]:
+                  - generic [ref=f21e1547]: PR
+                  - generic "Nobody has taken this yet" [ref=f21e1549]: Open
+                - generic [ref=f21e1551]:
+                  - generic [ref=f21e1552]: State pruning under the new spec
+                  - generic [ref=f21e1553]: PR-0171
+                - generic "Cash · On acceptance Token · 67,765 OST at £0.34" [ref=f21e1555]: £57.6k
+                - generic [ref=f21e1560]: 18 days left
+                - generic [ref=f21e1563]:
+                  - generic [ref=f21e1564]: Ben Okri Adeyemi
+                  - generic [ref=f21e1571]: 193 opens
+            - link "RS Open Study of reorg depth on the target chain RS-0171 £35.4k 36 days left Ferrous Labs 193 opens" [ref=f21e1573] [cursor=pointer]:
+              - /url: /brick/RS-0171
+              - generic [ref=f21e1574]:
+                - generic [ref=f21e1576]:
+                  - generic [ref=f21e1577]: RS
+                  - generic "Nobody has taken this yet" [ref=f21e1579]: Open
+                - generic [ref=f21e1581]:
+                  - generic [ref=f21e1582]: Study of reorg depth on the target chain
+                  - generic [ref=f21e1583]: RS-0171
+                - generic "Cash · On acceptance of every criterion" [ref=f21e1585]: £35.4k
+                - generic [ref=f21e1587]: 36 days left
+                - generic [ref=f21e1590]:
+                  - generic [ref=f21e1591]: Ferrous Labs
+                  - generic [ref=f21e1598]: 193 opens
+            - link "FE Open Order entry with signed intents FE-0248 £30.2k 40 days left Zainab Suleiman 185 opens" [ref=f21e1600] [cursor=pointer]:
+              - /url: /brick/FE-0248
+              - generic [ref=f21e1601]:
+                - generic [ref=f21e1603]:
+                  - generic [ref=f21e1604]: FE
+                  - generic "Nobody has taken this yet" [ref=f21e1606]: Open
+                - generic [ref=f21e1608]:
+                  - generic [ref=f21e1609]: Order entry with signed intents
+                  - generic [ref=f21e1610]: FE-0248
+                - generic "Cash · On acceptance Equity · 0.15% ordinary, on a £6m post" [ref=f21e1612]: £30.2k
+                - generic [ref=f21e1617]: 40 days left
+                - generic [ref=f21e1620]:
+                  - generic [ref=f21e1621]: Zainab Suleiman
+                  - generic [ref=f21e1627]: 185 opens
+            - link "IN Open Release pipeline with a stated rollback condition IN-0241 £7.6k 8 days left Gustav Lindholm 169 opens" [ref=f21e1629] [cursor=pointer]:
+              - /url: /brick/IN-0241
+              - generic [ref=f21e1630]:
+                - generic [ref=f21e1632]:
+                  - generic [ref=f21e1633]: IN
+                  - generic "Nobody has taken this yet" [ref=f21e1635]: Open
+                - generic [ref=f21e1637]:
+                  - generic [ref=f21e1638]: Release pipeline with a stated rollback condition
+                  - generic [ref=f21e1639]: IN-0241
+                - generic "Cash · On acceptance Token · 8,941 OST at £0.34" [ref=f21e1641]: £7.6k
+                - generic [ref=f21e1646]: 8 days left
+                - generic [ref=f21e1649]:
+                  - generic [ref=f21e1650]: Gustav Lindholm
+                  - generic [ref=f21e1657]: 169 opens
+            - link "IN Open Relay operation with a 200ms latency ceiling IN-0115 £8.2k 31 days left Meera Pillai 168 opens" [ref=f21e1659] [cursor=pointer]:
+              - /url: /brick/IN-0115
+              - generic [ref=f21e1660]:
+                - generic [ref=f21e1662]:
+                  - generic [ref=f21e1663]: IN
+                  - generic "Nobody has taken this yet" [ref=f21e1665]: Open
+                - generic [ref=f21e1667]:
+                  - generic [ref=f21e1668]: Relay operation with a 200ms latency ceiling
+                  - generic [ref=f21e1669]: IN-0115
+                - generic "Cash · On acceptance of every criterion" [ref=f21e1671]: £8.2k
+                - generic [ref=f21e1673]: 31 days left
+                - generic [ref=f21e1676]:
+                  - generic [ref=f21e1677]: Meera Pillai
+                  - generic [ref=f21e1683]: 168 opens
+            - link "PR Open MEV policy for the appchain — no registry type fits PR-0199 £27.7k 29 days left Aleksandra Wiśniewska 168 opens" [ref=f21e1685] [cursor=pointer]:
+              - /url: /brick/PR-0199
+              - generic [ref=f21e1686]:
+                - generic [ref=f21e1688]:
+                  - generic [ref=f21e1689]: PR
+                  - generic "Nobody has taken this yet" [ref=f21e1691]: Open
+                - generic [ref=f21e1693]:
+                  - generic [ref=f21e1694]: MEV policy for the appchain — no registry type fits
+                  - generic [ref=f21e1695]: PR-0199
+                - generic "Cash · On acceptance of every criterion" [ref=f21e1697]: £27.7k
+                - generic [ref=f21e1699]: 29 days left
+                - generic [ref=f21e1702]:
+                  - generic [ref=f21e1703]: Aleksandra Wiśniewska
+                  - generic [ref=f21e1710]: 168 opens
+            - link "FE Open Cut bundle by 140kB without losing routes FE-0290 £7.9k 27 days left Claudia Bianchi 167 opens" [ref=f21e1712] [cursor=pointer]:
+              - /url: /brick/FE-0290
+              - generic [ref=f21e1713]:
+                - generic [ref=f21e1715]:
+                  - generic [ref=f21e1716]: FE
+                  - generic "Nobody has taken this yet" [ref=f21e1718]: Open
+                - generic [ref=f21e1720]:
+                  - generic [ref=f21e1721]: Cut bundle by 140kB without losing routes
+                  - generic [ref=f21e1722]: FE-0290
+                - generic "Cash · On acceptance Guarantee · Parent guarantee against non-payment" [ref=f21e1724]: £7.9k
+                - generic [ref=f21e1729]: 27 days left
+                - generic [ref=f21e1732]:
+                  - generic [ref=f21e1733]: Claudia Bianchi
+                  - generic [ref=f21e1740]: 167 opens
+            - link "TK Open Launch contract and distribution logic TK-0185 £44.6k 20 days left Finn O'Donoghue 165 opens" [ref=f21e1742] [cursor=pointer]:
+              - /url: /brick/TK-0185
+              - generic [ref=f21e1743]:
+                - generic [ref=f21e1745]:
+                  - generic [ref=f21e1746]: TK
+                  - generic "Nobody has taken this yet" [ref=f21e1748]: Open
+                - generic [ref=f21e1750]:
+                  - generic [ref=f21e1751]: Launch contract and distribution logic
+                  - generic [ref=f21e1752]: TK-0185
+                - generic "Cash · On acceptance of every criterion" [ref=f21e1754]: £44.6k
+                - generic [ref=f21e1756]: 20 days left
+                - generic [ref=f21e1759]:
+                  - generic [ref=f21e1760]: Finn O'Donoghue
+                  - generic [ref=f21e1766]: 165 opens
+            - link "TK Open Launch contract and distribution logic TK-0269 £9.2k 2 days over Esther Nyong'o 165 opens" [ref=f21e1768] [cursor=pointer]:
+              - /url: /brick/TK-0269
+              - generic [ref=f21e1769]:
+                - generic [ref=f21e1771]:
+                  - generic [ref=f21e1772]: TK
+                  - generic "Nobody has taken this yet" [ref=f21e1774]: Open
+                - generic [ref=f21e1776]:
+                  - generic [ref=f21e1777]: Launch contract and distribution logic
+                  - generic [ref=f21e1778]: TK-0269
+                - generic "Cash · On acceptance Equity · 0.15% ordinary, on a £6m post" [ref=f21e1780]: £9.2k
+                - generic [ref=f21e1785]: 2 days over
+                - generic [ref=f21e1788]:
+                  - generic [ref=f21e1789]: Esther Nyong'o
+                  - generic [ref=f21e1796]: 165 opens
+            - link "RS Open Dataset of settled professional rates, 40k rows RS-0136 £43.4k 4 days over Gustav Lindholm 162 opens" [ref=f21e1798] [cursor=pointer]:
+              - /url: /brick/RS-0136
+              - generic [ref=f21e1799]:
+                - generic [ref=f21e1801]:
+                  - generic [ref=f21e1802]: RS
+                  - generic "Nobody has taken this yet" [ref=f21e1804]: Open
+                - generic [ref=f21e1806]:
+                  - generic [ref=f21e1807]: Dataset of settled professional rates, 40k rows
+                  - generic [ref=f21e1808]: RS-0136
+                - generic "Convertible · £250k cap, 20% discount" [ref=f21e1810]: £43.4k
+                - generic [ref=f21e1812]: 4 days over
+                - generic [ref=f21e1815]:
+                  - generic [ref=f21e1816]: Gustav Lindholm
+                  - generic [ref=f21e1823]: 162 opens
+            - link "SC Open Stateful invariants for the collateral engine SC-0269 £90.4k 39 days left Ingrid Johansson 142 opens" [ref=f21e1825] [cursor=pointer]:
+              - /url: /brick/SC-0269
+              - generic [ref=f21e1826]:
+                - generic [ref=f21e1828]:
+                  - generic [ref=f21e1829]: SC
+                  - generic "Nobody has taken this yet" [ref=f21e1831]: Open
+                - generic [ref=f21e1833]:
+                  - generic [ref=f21e1834]: Stateful invariants for the collateral engine
+                  - generic [ref=f21e1835]: SC-0269
+                - generic "Cash · On acceptance Token · 106,353 OST at £0.34" [ref=f21e1837]: £90.4k
+                - generic [ref=f21e1842]: 39 days left
+                - generic [ref=f21e1845]:
+                  - generic [ref=f21e1846]: Ingrid Johansson
+                  - generic [ref=f21e1853]: 142 opens
+            - link "FE Open Cut bundle by 140kB without losing routes FE-0206 £22.3k 17 days left Mateo Rossi 137 opens" [ref=f21e1855] [cursor=pointer]:
+              - /url: /brick/FE-0206
+              - generic [ref=f21e1856]:
+                - generic [ref=f21e1858]:
+                  - generic [ref=f21e1859]: FE
+                  - generic "Nobody has taken this yet" [ref=f21e1861]: Open
+                - generic [ref=f21e1863]:
+                  - generic [ref=f21e1864]: Cut bundle by 140kB without losing routes
+                  - generic [ref=f21e1865]: FE-0206
+                - generic "Cash · On acceptance of every criterion" [ref=f21e1867]: £22.3k
+                - generic [ref=f21e1869]: 17 days left
+                - generic [ref=f21e1872]:
+                  - generic [ref=f21e1873]: Mateo Rossi
+                  - generic [ref=f21e1880]: 137 opens
+            - link "RS Open Replicate the liquidation cascade paper RS-0206 £28.2k 41 days left Nine Bridges Research 133 opens" [ref=f21e1882] [cursor=pointer]:
+              - /url: /brick/RS-0206
+              - generic [ref=f21e1883]:
+                - generic [ref=f21e1885]:
+                  - generic [ref=f21e1886]: RS
+                  - generic "Nobody has taken this yet" [ref=f21e1888]: Open
+                - generic [ref=f21e1890]:
+                  - generic [ref=f21e1891]: Replicate the liquidation cascade paper
+                  - generic [ref=f21e1892]: RS-0206
+                - generic "Cash · On acceptance Token · 33,176 OST at £0.34" [ref=f21e1894]: £28.2k
+                - generic [ref=f21e1899]: 41 days left
+                - generic [ref=f21e1902]:
+                  - generic [ref=f21e1903]: Nine Bridges Research
+                  - generic [ref=f21e1910]: 133 opens
+            - link "PR Open Subgraph with reorg depth 128 PR-0381 £65.1k 33 days left Amara Diallo 131 opens" [ref=f21e1912] [cursor=pointer]:
+              - /url: /brick/PR-0381
+              - generic [ref=f21e1913]:
+                - generic [ref=f21e1915]:
+                  - generic [ref=f21e1916]: PR
+                  - generic "Nobody has taken this yet" [ref=f21e1918]: Open
+                - generic [ref=f21e1920]:
+                  - generic [ref=f21e1921]: Subgraph with reorg depth 128
+                  - generic [ref=f21e1922]: PR-0381
+                - generic "Cash · On acceptance Revenue share · 4% of protocol fee for 18 months" [ref=f21e1924]: £65.1k
+                - generic [ref=f21e1929]: 33 days left
+                - generic [ref=f21e1932]:
+                  - generic [ref=f21e1933]: Amara Diallo
+                  - generic [ref=f21e1940]: 131 opens
+            - link "PR Open Position manager for concentrated ranges PR-0115 £14.8k 12 days left Nadia Haddad 117 opens" [ref=f21e1942] [cursor=pointer]:
+              - /url: /brick/PR-0115
+              - generic [ref=f21e1943]:
+                - generic [ref=f21e1945]:
+                  - generic [ref=f21e1946]: PR
+                  - generic "Nobody has taken this yet" [ref=f21e1948]: Open
+                - generic [ref=f21e1950]:
+                  - generic [ref=f21e1951]: Position manager for concentrated ranges
+                  - generic [ref=f21e1952]: PR-0115
+                - generic "Cash · On acceptance Token · 17,412 OST at £0.34" [ref=f21e1954]: £14.8k
+                - generic [ref=f21e1959]: 12 days left
+                - generic [ref=f21e1962]:
+                  - generic [ref=f21e1963]: Nadia Haddad
+                  - generic [ref=f21e1970]: 117 opens
+            - link "RS Open Replicate the liquidation cascade paper RS-0143 £30.2k 5 days left Junia Alencar 107 opens" [ref=f21e1972] [cursor=pointer]:
+              - /url: /brick/RS-0143
+              - generic [ref=f21e1973]:
+                - generic [ref=f21e1975]:
+                  - generic [ref=f21e1976]: RS
+                  - generic "Nobody has taken this yet" [ref=f21e1978]: Open
+                - generic [ref=f21e1980]:
+                  - generic [ref=f21e1981]: Replicate the liquidation cascade paper
+                  - generic [ref=f21e1982]: RS-0143
+                - generic "Cash · On acceptance Token · 35,529 OST at £0.34" [ref=f21e1984]: £30.2k
+                - generic [ref=f21e1989]: 5 days left
+                - generic [ref=f21e1992]:
+                  - generic [ref=f21e1993]: Junia Alencar
+                  - generic [ref=f21e2000]: 107 opens
+            - link "TK Open Adversarial simulation, 10k runs TK-0178 £70.3k 31 days left Zainab Suleiman 103 opens" [ref=f21e2002] [cursor=pointer]:
+              - /url: /brick/TK-0178
+              - generic [ref=f21e2003]:
+                - generic [ref=f21e2005]:
+                  - generic [ref=f21e2006]: TK
+                  - generic "Nobody has taken this yet" [ref=f21e2008]: Open
+                - generic [ref=f21e2010]:
+                  - generic [ref=f21e2011]: Adversarial simulation, 10k runs
+                  - generic [ref=f21e2012]: TK-0178
+                - generic "Convertible · £250k cap, 20% discount" [ref=f21e2014]: £70.3k
+                - generic [ref=f21e2016]: 31 days left
+                - generic [ref=f21e2019]:
+                  - generic [ref=f21e2020]: Zainab Suleiman
+                  - generic [ref=f21e2026]: 103 opens
+            - link "LE Open Opinion on distribution to UK persons LE-0220 £25.6k 14 days left Junia Alencar 99 opens" [ref=f21e2028] [cursor=pointer]:
+              - /url: /brick/LE-0220
+              - generic [ref=f21e2029]:
+                - generic [ref=f21e2031]:
+                  - generic [ref=f21e2032]: LE
+                  - generic "Nobody has taken this yet" [ref=f21e2034]: Open
+                - generic [ref=f21e2036]:
+                  - generic [ref=f21e2037]: Opinion on distribution to UK persons
+                  - generic [ref=f21e2038]: LE-0220
+                - generic "Cash · On acceptance Revenue share · 4% of protocol fee for 18 months" [ref=f21e2040]: £25.6k
+                - generic [ref=f21e2045]: 14 days left
+                - generic [ref=f21e2048]:
+                  - generic [ref=f21e2049]: Junia Alencar
+                  - generic [ref=f21e2056]: 99 opens
+            - link "PR Open Subgraph with reorg depth 128 PR-0234 £7.1k 43 days left Dmitri Volkov 96 opens" [ref=f21e2058] [cursor=pointer]:
+              - /url: /brick/PR-0234
+              - generic [ref=f21e2059]:
+                - generic [ref=f21e2061]:
+                  - generic [ref=f21e2062]: PR
+                  - generic "Nobody has taken this yet" [ref=f21e2064]: Open
+                - generic [ref=f21e2066]:
+                  - generic [ref=f21e2067]: Subgraph with reorg depth 128
+                  - generic [ref=f21e2068]: PR-0234
+                - generic "Convertible · £250k cap, 20% discount" [ref=f21e2070]: £7.1k
+                - generic [ref=f21e2072]: 43 days left
+                - generic [ref=f21e2075]:
+                  - generic [ref=f21e2076]: Dmitri Volkov
+                  - generic [ref=f21e2082]: 96 opens
+            - link "SC Open Diff audit, fee splitter migration SC-0220 £129k 11 days left Fiona MacLeod 93 opens" [ref=f21e2084] [cursor=pointer]:
+              - /url: /brick/SC-0220
+              - generic [ref=f21e2085]:
+                - generic [ref=f21e2087]:
+                  - generic [ref=f21e2088]: SC
+                  - generic "Nobody has taken this yet" [ref=f21e2090]: Open
+                - generic [ref=f21e2092]:
+                  - generic [ref=f21e2093]: Diff audit, fee splitter migration
+                  - generic [ref=f21e2094]: SC-0220
+                - generic "Cash · On acceptance Equity · 0.15% ordinary, on a £6m post" [ref=f21e2096]: £129k
+                - generic [ref=f21e2101]: 11 days left
+                - generic [ref=f21e2104]:
+                  - generic [ref=f21e2105]: Fiona MacLeod
+                  - generic [ref=f21e2112]: 93 opens
+            - link "CP Open Warrant with milestone release CP-0185 £1.03m 39 days left Meridian Counsel LLP 91 opens" [ref=f21e2114] [cursor=pointer]:
+              - /url: /brick/CP-0185
+              - generic [ref=f21e2115]:
+                - generic [ref=f21e2117]:
+                  - generic [ref=f21e2118]: CP
+                  - generic "Nobody has taken this yet" [ref=f21e2120]: Open
+                - generic [ref=f21e2122]:
+                  - generic [ref=f21e2123]: Warrant with milestone release
+                  - generic [ref=f21e2124]: CP-0185
+                - generic "Equity · 21.50% on a £34.4m post Cash · Cash component on close" [ref=f21e2126]: £1.03m
+                - generic [ref=f21e2131]: 39 days left
+                - generic [ref=f21e2134]:
+                  - generic [ref=f21e2135]: Meridian Counsel LLP
+                  - generic [ref=f21e2142]: 91 opens
+            - link "PR Open Settlement core with partial-fill accounting PR-0255 £11.0k 36 days left Sofia Marchetti 84 opens" [ref=f21e2144] [cursor=pointer]:
+              - /url: /brick/PR-0255
+              - generic [ref=f21e2145]:
+                - generic [ref=f21e2147]:
+                  - generic [ref=f21e2148]: PR
+                  - generic "Nobody has taken this yet" [ref=f21e2150]: Open
+                - generic [ref=f21e2152]:
+                  - generic [ref=f21e2153]: Settlement core with partial-fill accounting
+                  - generic [ref=f21e2154]: PR-0255
+                - generic "Cash · On acceptance of every criterion" [ref=f21e2156]: £11.0k
+                - generic [ref=f21e2158]: 36 days left
+                - generic [ref=f21e2161]:
+                  - generic [ref=f21e2162]: Sofia Marchetti
+                  - generic [ref=f21e2169]: 84 opens
+          - generic [ref=f21e2170]: Showing 60 of 73. Narrow the field or the state to see the rest — nothing is being withheld by this page.

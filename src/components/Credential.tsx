@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Micro, Fig, Money, Panel, PanelHead, Btn, Chip, Seal } from "./prim";
 import { BRICKS, MEMBER_BY_HANDLE } from "@/lib/seed";
@@ -14,6 +15,8 @@ import { bandOf } from "./Wall";
    One delivery can be proven without publishing the record it sits in. */
 
 export function Credential({ handle, isMe }: { handle: string; isMe: boolean }) {
+  const [mounted, setMounted] = React.useState(false);
+  React.useEffect(() => setMounted(true), []);
   const rows = React.useMemo(
     () => BRICKS.filter((b) => b.holder === handle && (b.state === "verified" || b.state === "settled"))
       .sort((a, z) => (z.verifiedAt ?? 0) - (a.verifiedAt ?? 0)),
@@ -63,6 +66,7 @@ export function Credential({ handle, isMe }: { handle: string; isMe: boolean }) 
         </div>
       </div>
 
+      {mounted && createPortal(
       <AnimatePresence>
         {open && (
           <>
@@ -70,25 +74,25 @@ export function Credential({ handle, isMe }: { handle: string; isMe: boolean }) 
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               transition={{ duration: reduced ? 0 : 0.2 }}
               onClick={() => setOpen(false)}
-              style={{ position: "fixed", inset: 0, background: "rgba(10,10,10,.36)", zIndex: 70 }}
+              style={{ position: "fixed", inset: 0, background: "rgba(22,12,39,.5)", backdropFilter: "blur(6px)", zIndex: 70 }}
             />
+            <div style={{ position: "fixed", inset: 0, zIndex: 71, display: "grid", placeItems: "center", padding: 16, pointerEvents: "none" }}>
             <motion.div
               role="dialog" aria-label="Portable credential"
-              initial={{ opacity: 0, scale: reduced ? 1 : 0.97 }}
-              animate={{ opacity: 1, scale: 1 }}
+              initial={{ opacity: 0, scale: reduced ? 1 : 0.97, y: reduced ? 0 : 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: reduced ? 1 : 0.97 }}
-              transition={{ duration: reduced ? 0.12 : 0.2, ease: [0, 0, 0.2, 1] }}
+              transition={{ type: "spring", stiffness: 320, damping: 34 }}
               style={{
-                position: "fixed", zIndex: 71, top: "50%", left: "50%", transform: "translate(-50%,-50%)",
-                width: "min(620px, calc(100vw - 32px))", maxHeight: "84dvh", overflowY: "auto",
-                background: "var(--color-panel)", border: "1px solid var(--color-ink)",
+                width: "min(620px, 100%)", maxHeight: "84dvh", overflowY: "auto", pointerEvents: "auto",
+                background: "var(--color-surface)", borderRadius: "var(--r-room)",
               }}
             >
-              <div style={{ padding: "12px 16px", borderBottom: "1px solid var(--color-rule)", display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--color-recess)" }}>
+              <div style={{ padding: "18px 22px", display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--color-sunk)", borderRadius: "var(--r-room) var(--r-room) 0 0" }}>
                 <Micro style={{ color: "var(--color-ink)" }}>Verifiable credential · selective disclosure</Micro>
                 <button onClick={() => setOpen(false)}><Micro>Close</Micro></button>
               </div>
-              <div style={{ padding: 16, display: "grid", gap: 14 }}>
+              <div style={{ padding: 22, display: "grid", gap: 18 }}>
                 <div style={{ display: "grid", gap: 4 }}>
                   <Micro>Subject</Micro>
                   <span style={{ fontSize: 15, fontWeight: 520 }}>{subject?.name}</span>
@@ -99,7 +103,7 @@ export function Credential({ handle, isMe }: { handle: string; isMe: boolean }) 
                   {picked.map((c) => {
                     const b = BRICKS.find((x) => x.code === c)!;
                     return (
-                      <div key={c} style={{ border: "1px solid var(--color-rule)", borderLeft: "2px solid var(--color-seal)", padding: "8px 10px", display: "grid", gap: 4 }}>
+                      <div key={c} style={{ borderRadius: "var(--r-sm)", background: "var(--color-sunk)", borderLeft: "4px solid var(--color-verified)", padding: "12px 14px", display: "grid", gap: 6 }}>
                         <div style={{ display: "flex", gap: 8, alignItems: "center", justifyContent: "space-between" }}>
                           <span style={{ display: "inline-flex", gap: 7, alignItems: "center" }}>
                             <Seal size={11} />
@@ -132,9 +136,10 @@ export function Credential({ handle, isMe }: { handle: string; isMe: boolean }) 
                 </div>
               </div>
             </motion.div>
+            </div>
           </>
         )}
-      </AnimatePresence>
+      </AnimatePresence>, document.body)}
     </Panel>
   );
 }

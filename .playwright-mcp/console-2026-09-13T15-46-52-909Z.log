@@ -1,0 +1,27 @@
+[      76ms] [LOG] [Fast Refresh] done in 62ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[     395ms] [LOG] [Fast Refresh] done in 62ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[     465ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[     474ms] [LOG] [HMR] connected @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[   33163ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[   33193ms] [ERROR] ./src/components/MobileNav.tsx:28:7
+Error: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+  26 |     <AnimatePresence> onClick={() => setOpen(true)} aria-label="Open navigation"
+  27 |         style={{ width: 38, height: 38, borderRadius: 99, background: "var(--color-surface...
+> 28 |       >
+     |       ^
+  29 |         <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden>
+  30 |           <rect y="1.5" width="12" height="1.2" fill="currentColor" />
+  31 |           <rect y="5.4" width="12" height="1.2" fill="currentColor" />
+
+Parsing ecmascript source code failed
+
+Import trace:
+  Server Component:
+    ./src/components/MobileNav.tsx
+    ./src/components/Shell.tsx
+    ./src/app/page.tsx @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[   57996ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[   58272ms] [LOG] [Fast Refresh] done in 301ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[   58358ms] [LOG] [Fast Refresh] done in 301ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[   59043ms] [LOG] [Fast Refresh] done in 301ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[   63239ms] [LOG] [Fast Refresh] done in 301ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776

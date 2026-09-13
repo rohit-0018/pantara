@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { SURFACES, JOBS } from "@/lib/surfaces";
@@ -13,6 +14,8 @@ import { Icon, type IconName } from "./icons";
 export function Switcher({ open, onClose }: { open: boolean; onClose: () => void }) {
   const reduced = useReducedMotion();
   const [q, setQ] = React.useState("");
+  const [mounted, setMounted] = React.useState(false);
+  React.useEffect(() => setMounted(true), []);
 
   React.useEffect(() => {
     const k = (e: KeyboardEvent) => {
@@ -27,7 +30,9 @@ export function Switcher({ open, onClose }: { open: boolean; onClose: () => void
     ? SURFACES.filter((s) => (s.name + s.plain + s.job).toLowerCase().includes(q.toLowerCase()))
     : SURFACES;
 
-  return (
+  /* Portalled to the body: the nav rail is sticky, which creates a stacking
+     context, and an overlay inside it can never rise above the page content. */
+  const tree = (
     <AnimatePresence>
       {open && (
         <>
@@ -37,6 +42,10 @@ export function Switcher({ open, onClose }: { open: boolean; onClose: () => void
             onClick={onClose}
             style={{ position: "fixed", inset: 0, background: "rgba(22,12,39,.5)", backdropFilter: "blur(6px)", zIndex: 90 }}
           />
+          <div style={{
+            position: "fixed", inset: 0, zIndex: 91, display: "grid", placeItems: "center",
+            padding: 16, pointerEvents: "none",
+          }}>
           <motion.div
             role="dialog" aria-label="All places"
             initial={{ opacity: 0, y: reduced ? 0 : 26, scale: reduced ? 1 : 0.985 }}
@@ -44,8 +53,7 @@ export function Switcher({ open, onClose }: { open: boolean; onClose: () => void
             exit={{ opacity: 0, y: reduced ? 0 : 16, scale: reduced ? 1 : 0.99 }}
             transition={{ type: "spring", stiffness: 320, damping: 34 }}
             style={{
-              position: "fixed", zIndex: 91, left: "50%", top: "50%", transform: "translate(-50%,-50%)",
-              width: "min(1080px, calc(100vw - 32px))", maxHeight: "88dvh", overflowY: "auto",
+              width: "min(1080px, 100%)", maxHeight: "88dvh", overflowY: "auto", pointerEvents: "auto",
               background: "var(--color-paper)", borderRadius: "var(--r-room)", padding: "clamp(20px,3vw,34px)",
             }}
           >
@@ -106,8 +114,10 @@ export function Switcher({ open, onClose }: { open: boolean; onClose: () => void
               })}
             </div>
           </motion.div>
+          </div>
         </>
       )}
     </AnimatePresence>
   );
+  return mounted ? createPortal(tree, document.body) : null;
 }
