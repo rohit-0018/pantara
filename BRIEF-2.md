@@ -97,3 +97,46 @@ then say what is left and why in one paragraph.*
 resume at the first unticked line here or in `PROGRESS.md`.**
 
 **Keep 3300 up. Commit per line. Read the rendered screen at 1440 and 390 before ticking anything.**
+
+---
+
+## G · THE FRONT FACE, AND THE THINGS THAT ARE SIMPLY MISSING
+
+- [ ] **G1 · ⛔ BUILD THE FRONT FACE — the landing page a stranger sees BEFORE they have an account.**
+  *His words: "we should be able to see an ultra high level visual front face… think landing page, here
+  we can use refero to the max, and add a lot of super cool ultra realistic animations here."*
+  ⛔ **THIS IS THE ONE SURFACE WHERE SPECTACLE IS THE CORRECT ANSWER.** A landing page is visited once
+  and has to decide somebody. **Nothing about terminal restraint applies here.**
+  **Research it hard.** *Driven and waiting for you: `refero_search_styles "3d hyperrealistic landing
+  page hero animation"` returns **Lusion · OHZI Interactive Studio · Desktop.fm · Krea · Poly ·
+  Anything**, and `"product landing page scroll animation immersive"` returns **Wayfinder · Superlative**.
+  `refero_search_screens "landing page hero sign up" platform:"web"` returns **2,698** screens including
+  suno.com, lovable.dev and portrait.so.* **Open them. Take the code.**
+- [ ] **G2 · A log out control in the bottom left**, in the rail under the account, which takes you to
+  the front face. *That is what makes the front face reachable and testable.*
+- [ ] **G3 · A clear follow button on every profile**, and ⛔ **the profile pictures of who follows this
+  person, the way X shows them.** *`refero_search_styles "social profile follow followers avatars"` →
+  **X · Threads · Portrait · Zora · Relate dot App**. `refero_search_screens "profile followers list"` →
+  **4,649** screens including twitter.com, x.com and medium.com.*
+- [ ] **G4 · Moving elements on the Market and anywhere the record is live.** *His words: "there can be
+  moving elements on some of the tabs like the market." `refero_search_styles "live ticker moving data
+  marketplace"` → **OpenSea · Rarible · Uniswap Cup · Relate dot App**.*
+
+### ⚑ EIGHT MECHANISMS, PROPOSED WITH THEIR EVENT AND THEIR REFERENCE
+
+**Every one is bound to something real happening, which is the only bar. Build these and derive more.**
+
+| the mechanism | the event that fires it | where to look |
+|---|---|---|
+| **The confirmation strike** — the card's edge draws itself in the confirm colour, from the verifier's side toward the holder's, then settles | somebody other than the holder confirms the work | the seal you already built, raised |
+| **The decomposition** — an ask breaks apart and its pieces fly out into the market grid and land as cards | an ask is decomposed into jobs | **Lusion · OHZI** |
+| **The mark-down** — the old price strikes through and the new one springs in beneath it as the card cools | `repriceOf()` fires on a job nobody took | **OpenSea · Rarible** |
+| **The drain** — the deadline bar depletes continuously and the card's edge warms as it empties | time, against a real deadline | already half-built in My Work |
+| **The tape** — settled prices move across the Market as they land | a settlement is written | **Uniswap Cup · OpenSea** |
+| **The follow** — the button morphs to Following and your avatar slides into the front of the follower row | you follow somebody | **X · Threads** |
+| **The pull** — hovering a node brings its edges forward and dims every other path | pointer over a node | your own Network replay, extended |
+| **The assembly** — on the front face, bricks converge out of a field and form the mark, scroll-driven | arrival on the landing page | **Lusion · OHZI · Desktop.fm** |
+
+⛔ **And the empty states are a visual opportunity nobody has taken:**
+`refero_search_screens "empty state illustration" platform:"web"` returns **2,625** screens. *A place
+with nothing in it should still be worth looking at.*
