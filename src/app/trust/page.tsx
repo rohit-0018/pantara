@@ -262,7 +262,7 @@ export default function Trust() {
 function Rule({ t, d, ok }: { t: string; d: string; ok?: boolean }) {
   return (
     <div style={{ display: "grid", gridTemplateColumns: "20px minmax(0,1fr)", gap: 11, alignItems: "start" }}>
-      {ok ? <Seal size={19} /> : <span style={{ width: 19, height: 19, borderRadius: 99, background: STATE_HUE.delivered.solid, color: "#fff", display: "grid", placeItems: "center", fontSize: 12, fontWeight: 800 }}>!</span>}
+      {ok ? <Seal size={19} /> : <span style={{ width: 19, height: 19, borderRadius: 7, background: STATE_HUE.delivered.solid, color: "#fff", display: "grid", placeItems: "center", fontSize: 12, fontWeight: 800 }}>!</span>}
       <span style={{ display: "grid", gap: 2 }}>
         <span style={{ fontSize: 13, fontWeight: 650 }}>{t}</span>
         <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.4 }}>{d}</span>

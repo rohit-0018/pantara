@@ -227,7 +227,7 @@ export function Refusal({ children, label = "What the record cannot say" }: { ch
 export function Empty({ title, children, hue }: { title: string; children?: React.ReactNode; hue?: { room: string; solid: string } }) {
   return (
     <div style={{ padding: "44px 20px", textAlign: "center", display: "grid", gap: 10, justifyItems: "center" }}>
-      <span style={{ width: 44, height: 44, borderRadius: 99, background: hue?.room ?? "var(--color-sunk)", display: "grid", placeItems: "center" }}>
+      <span style={{ width: 44, height: 44, borderRadius: 12, background: hue?.room ?? "var(--color-sunk)", display: "grid", placeItems: "center" }}>
         <span style={{ width: 14, height: 14, borderRadius: 99, border: `2px dashed ${hue?.solid ?? "var(--color-ink-4)"}` }} />
       </span>
       <span style={{ fontSize: 15, fontWeight: 650 }}>{title}</span>

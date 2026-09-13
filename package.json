@@ -8,7 +8,8 @@
     "start": "next start -p 3300",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "at-rest": "node scripts/at-rest.mjs"
+    "at-rest": "node scripts/at-rest.mjs",
+    "walk": "node scripts/walk.mjs"
   },
   "dependencies": {
     "clsx": "2.1.1",

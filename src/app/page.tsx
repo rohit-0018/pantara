@@ -112,7 +112,7 @@ export default function Home() {
                       display: "grid", gap: 10, alignContent: "start", minHeight: 156, position: "relative",
                     }}>
                       <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                        <span style={{ width: 26, height: 26, borderRadius: 99, background: h.solid, color: "#fff", display: "grid", placeItems: "center", fontSize: 12, fontWeight: 700 }} className="fig">{i + 1}</span>
+                        <span style={{ width: 26, height: 26, borderRadius: 8, background: h.solid, color: "#fff", display: "grid", placeItems: "center", fontSize: 12, fontWeight: 700 }} className="fig">{i + 1}</span>
                         {i < LOOP.length - 1 && (
                           <svg width="18" height="12" viewBox="0 0 18 12" aria-hidden className="loop-arrow" style={{ opacity: 0.4 }}>
                             <path d="M1 6h15M11.5 1.5L16.5 6l-5 4.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />

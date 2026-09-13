@@ -6,7 +6,7 @@ then this file, then continue at the first unticked line. Never re-derive a line
 - [x] **1 · AT REST** — script over all 22 routes at 1440 and 390: no text under 0.9 opacity unless dim by design, no figure at its animation start value, no empty coloured block on a first screen
 - [x] **2 · VOICE** — the explaining sentence under every heading deleted; concise and direct, no AI tells
 - [x] **3 · BUGS** — the Wire's stuck feed (TEXTAREA 53px/1157px, three sticky elements), then all 22 routes walked at both widths
-- [ ] **3b · SHAPE** — 86 elements at radius ≥50px: rounded squares around titles and between tabs, circles only for avatars
+- [x] **3b · SHAPE** — 86 elements at radius ≥50px: rounded squares around titles and between tabs, circles only for avatars
 - [ ] **4 · PURPOSE** — every tab opens on what it is for, centre screen, secondary material off the first screen
 - [ ] **5 · LAYERS** — tabs become several pages; the Market asks what you came for; the discounted-after-no-takers view and the others like it
 - [ ] **6 · NETWORK** — rebuilt from its own research: things to do, states to switch, and it moves

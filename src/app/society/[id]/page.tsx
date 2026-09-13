@@ -272,7 +272,7 @@ function Clause({ label, need, have }: { label: string; need: number; have: numb
   return (
     <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", padding: "12px 15px", borderRadius: "var(--r-sm)", background: ok ? "var(--color-verified-room)" : "var(--color-sunk)" }}>
       <span style={{ display: "inline-flex", gap: 9, alignItems: "center", fontSize: 13.5 }}>
-        {ok ? <Seal size={17} /> : <span style={{ width: 17, height: 17, borderRadius: 99, border: "2px solid var(--color-ink-4)" }} />}
+        {ok ? <Seal size={17} /> : <span style={{ width: 17, height: 17, borderRadius: 7, border: "2px solid var(--color-ink-4)" }} />}
         {label}
       </span>
       <span className="fig" style={{ fontSize: 13, fontWeight: 650, color: ok ? "var(--color-verified)" : "var(--color-ink-2)" }}>

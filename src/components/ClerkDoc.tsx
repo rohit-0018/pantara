@@ -235,7 +235,7 @@ export function ClerkDoc({
                     }}>
                       {c.passed
                         ? <Seal size={22} />
-                        : <span style={{ width: 22, height: 22, borderRadius: 99, background: STATE_HUE.delivered.solid, color: "#fff", display: "grid", placeItems: "center", fontSize: 13, fontWeight: 800 }}>!</span>}
+                        : <span style={{ width: 22, height: 22, borderRadius: 7, background: STATE_HUE.delivered.solid, color: "#fff", display: "grid", placeItems: "center", fontSize: 13, fontWeight: 800 }}>!</span>}
                       <div style={{ display: "grid", gap: 5 }}>
                         <span style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
                           <span style={{ fontSize: 14, fontWeight: 650 }}>{c.name}</span>
@@ -357,7 +357,7 @@ function Side({ on, label }: { on: boolean; label: string }) {
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12, color: on ? "var(--color-ink)" : "var(--color-ink-4)" }}>
       <span style={{
-        width: 16, height: 16, borderRadius: 99,
+        width: 16, height: 16, borderRadius: 7,
         background: on ? "var(--color-verified)" : "transparent",
         border: on ? "none" : "2px dashed var(--color-ink-4)",
       }} />

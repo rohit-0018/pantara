@@ -116,7 +116,7 @@ function Arrow({ dir, disabled, onClick }: { dir: 1 | -1; disabled: boolean; onC
   return (
     <button type="button" onClick={onClick} disabled={disabled} aria-label={dir === 1 ? "Scroll right" : "Scroll left"}
       style={{
-        width: 32, height: 32, borderRadius: 99, background: "var(--color-sunk)",
+        width: 32, height: 32, borderRadius: 10, background: "var(--color-sunk)",
         display: "grid", placeItems: "center", opacity: disabled ? 0.3 : 1,
         cursor: disabled ? "default" : "pointer",
         transition: "background-color var(--d-fast) var(--ease-out), opacity var(--d-fast) var(--ease-out)",
@@ -161,7 +161,7 @@ export function Tile({
         </div>
         <span aria-hidden style={{
           position: "absolute", right: -26, bottom: -26, width: 92, height: 92,
-          borderRadius: 99, background: hue.solid, opacity: 0.1,
+          borderRadius: 28, background: hue.solid, opacity: 0.1,
         }} />
       </a>
     </motion.div>

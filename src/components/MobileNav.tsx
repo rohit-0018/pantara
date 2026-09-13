@@ -52,7 +52,7 @@ export function MobileNav() {
                 <span className="display" style={{ fontSize: 17 }}>Pantara</span>
               </span>
               <button type="button" onClick={() => setOpen(false)} aria-label="Close"
-                style={{ width: 34, height: 34, borderRadius: 99, background: "var(--color-surface)", display: "grid", placeItems: "center" }}>
+                style={{ width: 34, height: 34, borderRadius: 10, background: "var(--color-surface)", display: "grid", placeItems: "center" }}>
                 <svg width="13" height="13" viewBox="0 0 13 13" aria-hidden><path d="M2 2l9 9M11 2L2 11" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" /></svg>
               </button>
             </div>
@@ -88,7 +88,7 @@ export function MobileNav() {
     <>
       <button type="button"
         className="mobile-only" onClick={() => setOpen(true)} aria-label="Open navigation"
-        style={{ width: 38, height: 38, borderRadius: 99, background: "var(--color-surface)", display: "none", alignItems: "center", justifyContent: "center" }}
+        style={{ width: 38, height: 38, borderRadius: 12, background: "var(--color-surface)", display: "none", alignItems: "center", justifyContent: "center" }}
       >
         <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
           <rect y="2" width="14" height="1.6" rx="0.8" fill="currentColor" />

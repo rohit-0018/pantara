@@ -120,7 +120,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                         <div key={c.id} style={{ display: "grid", gridTemplateColumns: "22px minmax(0,1fr) auto", gap: 14, alignItems: "start", padding: "14px 16px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)" }}>
                           {c.status === "met"
                             ? <Seal size={20} />
-                            : <span style={{ width: 20, height: 20, borderRadius: 99, border: `2px solid ${tone}`, display: "grid", placeItems: "center" }} className="fig">
+                            : <span style={{ width: 20, height: 20, borderRadius: 7, border: `2px solid ${tone}`, display: "grid", placeItems: "center" }} className="fig">
                                 <span style={{ fontSize: 10, fontWeight: 700, color: tone }}>{i + 1}</span>
                               </span>}
                           <span style={{ display: "grid", gap: 6, minWidth: 0 }}>
@@ -196,7 +196,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                   <div key={t.label} style={{ display: "grid", gridTemplateColumns: "34px minmax(0,1fr)", gap: 16 }}>
                     <div style={{ display: "grid", justifyItems: "center", gap: 0 }}>
                       <span style={{
-                        width: 22, height: 22, borderRadius: 99, marginTop: 4,
+                        width: 22, height: 22, borderRadius: 7, marginTop: 4,
                         background: t.done ? (t.label === "Confirmed" ? "var(--color-verified)" : hue.solid) : "var(--color-sunk)",
                         border: t.done ? "none" : "2px dashed var(--color-ink-4)",
                         display: "grid", placeItems: "center",

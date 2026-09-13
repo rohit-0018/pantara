@@ -69,7 +69,7 @@ export function Switcher({ open, onClose }: { open: boolean; onClose: () => void
                     style={{ width: 150, fontSize: 14 }} />
                 </label>
                 <button type="button" onClick={onClose} aria-label="Close"
-                  style={{ width: 40, height: 40, borderRadius: 99, background: "var(--color-surface)", display: "grid", placeItems: "center" }}>
+                  style={{ width: 40, height: 40, borderRadius: 12, background: "var(--color-surface)", display: "grid", placeItems: "center" }}>
                   <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" /></svg>
                 </button>
               </div>

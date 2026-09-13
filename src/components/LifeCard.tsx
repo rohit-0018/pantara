@@ -232,7 +232,7 @@ function Toggle({ l, on, note }: { l: string; on: boolean; note?: string }) {
         background: on ? "var(--color-verified)" : "var(--color-sunk)",
         display: "flex", justifyContent: on ? "flex-end" : "flex-start",
       }}>
-        <span style={{ width: 17, height: 17, borderRadius: 99, background: "#fff" }} />
+        <span style={{ width: 17, height: 17, borderRadius: 7, background: "#fff" }} />
       </span>
     </div>
   );
