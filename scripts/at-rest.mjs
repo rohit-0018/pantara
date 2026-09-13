@@ -25,6 +25,7 @@ const BASE = process.argv.includes("--base")
 const JSON_OUT = process.argv.includes("--json");
 
 const ROUTES = [
+  "/welcome",
   "/record/bea/followers", "/record/bea/following", "/network?m=rooms", "/network?m=growth",
   "/money/owed", "/money/held", "/money/assets", "/money/cascade", "/money/pending", "/consensus/prices", "/consensus/views", "/consensus/limits",
   "/market/for-you", "/market/open", "/market/cut", "/market/quiet", "/market/soon", "/market/barter", "/market/returned", "/market/rooms", "/market/fields",

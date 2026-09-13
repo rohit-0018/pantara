@@ -44,10 +44,23 @@ export function Shell({
           </Link>
           <Nav counts={c} index={findIndex()} />
         </div>
-        <Link href={`/record/${ME}`} style={{ display: "grid", justifyItems: "center", gap: 5, padding: "12px 6px 16px" }} title={me.name}>
-          <IdentitySquare handle={ME} size={30} />
-          <span style={{ fontSize: 10, fontWeight: 600, color: "var(--color-ink-3)" }}>You</span>
-        </Link>
+        <div style={{ display: "grid", justifyItems: "center", gap: 2, padding: "12px 6px 14px" }}>
+          <Link href={`/record/${ME}`} style={{ display: "grid", justifyItems: "center", gap: 5, padding: "6px 4px" }} title={me.name}>
+            <IdentitySquare handle={ME} size={30} />
+            <span style={{ fontSize: 10, fontWeight: 600, color: "var(--color-ink-3)" }}>You</span>
+          </Link>
+          {/* G2 · the way out, which is also the only way to the front face. */}
+          <Link href="/welcome" title="Log out" className="rail-item"
+            style={{ display: "grid", justifyItems: "center", gap: 4, padding: "8px 4px 6px", borderRadius: 14, color: "var(--color-ink-3)", width: "100%" }}>
+            <svg width="19" height="19" viewBox="0 0 20 20" aria-hidden style={{ display: "block" }}>
+              <path d="M12.4 14.4v1.4a1.8 1.8 0 01-1.8 1.8H4.8A1.8 1.8 0 013 15.8V4.2a1.8 1.8 0 011.8-1.8h5.8a1.8 1.8 0 011.8 1.8v1.4"
+                fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M8.6 10h8.4M17 10l-2.6-2.6M17 10l-2.6 2.6"
+                fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span style={{ fontSize: 9.5, fontWeight: 600 }}>Log out</span>
+          </Link>
+        </div>
       </aside>
 
       <div style={{ minWidth: 0, display: "flex", flexDirection: "column" }}>

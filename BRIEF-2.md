@@ -102,7 +102,7 @@ resume at the first unticked line here or in `PROGRESS.md`.**
 
 ## G · THE FRONT FACE, AND THE THINGS THAT ARE SIMPLY MISSING
 
-- [ ] **G1 · ⛔ BUILD THE FRONT FACE — the landing page a stranger sees BEFORE they have an account.**
+- [x] **G1 · ⛔ BUILD THE FRONT FACE — the landing page a stranger sees BEFORE they have an account.**
   *His words: "we should be able to see an ultra high level visual front face… think landing page, here
   we can use refero to the max, and add a lot of super cool ultra realistic animations here."*
   ⛔ **THIS IS THE ONE SURFACE WHERE SPECTACLE IS THE CORRECT ANSWER.** A landing page is visited once
@@ -112,7 +112,7 @@ resume at the first unticked line here or in `PROGRESS.md`.**
   Anything**, and `"product landing page scroll animation immersive"` returns **Wayfinder · Superlative**.
   `refero_search_screens "landing page hero sign up" platform:"web"` returns **2,698** screens including
   suno.com, lovable.dev and portrait.so.* **Open them. Take the code.**
-- [ ] **G2 · A log out control in the bottom left**, in the rail under the account, which takes you to
+- [x] **G2 · A log out control in the bottom left**, in the rail under the account, which takes you to
   the front face. *That is what makes the front face reachable and testable.*
 - [x] **G3 · A clear follow button on every profile**, and ⛔ **the profile pictures of who follows this
   person, the way X shows them.** *`refero_search_styles "social profile follow followers avatars"` →

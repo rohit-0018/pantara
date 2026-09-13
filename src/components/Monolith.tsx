@@ -37,7 +37,7 @@ function scene(n: number): Brick[] {
       y: r3(50 + Math.sin(a) * r * 0.52),
       z: (i % 5) / 4,
       s: 9 + ((i * 29) % 12),
-      tint: i % 7 === 0 ? 2 : i % 3 === 0 ? 1 : 0,
+      tint: i % 4 === 0 ? 2 : i % 2 === 0 ? 1 : 0,
       spin: ((i * 47) % 40) - 20,
     });
   }
@@ -45,8 +45,13 @@ function scene(n: number): Brick[] {
 }
 
 export function Monolith({
-  size = 520, count = 14, assembled = true, className,
-}: { size?: number; count?: number; assembled?: boolean; className?: string }) {
+  size = 520, count = 14, assembled = true, className, form = 0,
+}: {
+  size?: number; count?: number; assembled?: boolean; className?: string;
+  /* 0 = the scattered field · 1 = converged into the mark's own 2×2 grid.
+     The assembly, scroll-driven, is the front face's one mechanism. */
+  form?: number;
+}) {
   const bricks = React.useMemo(() => scene(count), [count]);
   /* Deterministic id: useId depends on tree position, which is not stable
      across a server render and a hydration inside a conditional wrapper. */
@@ -104,15 +109,24 @@ export function Monolith({
           {bricks.map((b, i) => {
             const fill = b.tint === 2 ? `url(#${id}-b)` : b.tint === 1 ? `url(#${id}-a)` : `url(#${id}-c)`;
             const depth = 0.42 + b.z * 0.58;
-            const tx = assembled ? b.x : 50;
-            const ty = assembled ? b.y : 50;
-            const rot = assembled ? b.spin * 0.35 : 0;
+            /* Where this brick sits when the mark is fully formed: four slots,
+               and everything beyond the fourth folds in behind them. */
+            const slot = i % 4;
+            const gx = 50 + (slot % 2 ? 11 : -11);
+            const gy = 50 + (slot > 1 ? 11 : -11);
+            const k = Math.max(0, Math.min(1, form));
+            const sx = assembled ? b.x : 50;
+            const sy = assembled ? b.y : 50;
+            const tx = r3(sx + (gx - sx) * k);
+            const ty = r3(sy + (gy - sy) * k);
+            const rot = r3((assembled ? b.spin * 0.35 : 0) * (1 - k));
             return (
               /* Position is a plain SVG transform, identical on the server and in
                  the browser. The drift is CSS on an inner group, so the scene is
                  complete at rest and the motion sits on top of it. */
-              <g key={i} transform={`translate(${tx} ${ty}) rotate(${r3(rot)})`} opacity={r3(depth)}
-                style={{ transition: "transform 900ms cubic-bezier(.16,1,.3,1)" }}>
+              <g key={i} transform={`translate(${tx} ${ty}) rotate(${rot})`}
+                opacity={r3(i < 4 ? depth + (1 - depth) * Math.max(0, Math.min(1, form)) : depth * (1 - Math.max(0, Math.min(1, form)) * 0.92))}
+                style={{ transition: form ? "none" : "transform 900ms cubic-bezier(.16,1,.3,1)" }}>
                 <g className="mono-float" style={{ ["--dy" as string]: `${r3(-1.6 - b.z * 1.4)}`, ["--d" as string]: `${r3(5.5 + b.z * 2.4)}s`, animationDelay: `${r3(i * 0.18)}s` }}>
                   <rect x={-b.s / 2} y={-b.s / 2} width={b.s} height={b.s} rx={b.s * 0.28} fill={fill}
                     filter={b.z < 0.3 ? `url(#${id}-soft)` : "none"} />

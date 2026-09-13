@@ -1,0 +1,157 @@
+- generic [ref=f54e2]:
+  - banner [ref=f54e3]:
+    - link "Pantara" [ref=f54e4] [cursor=pointer]:
+      - /url: /welcome
+    - generic [ref=f54e12]:
+      - link "Sign in" [ref=f54e13] [cursor=pointer]:
+        - /url: /
+      - link "Join" [ref=f54e14] [cursor=pointer]:
+        - /url: /onboarding
+  - generic [ref=f54e16]:
+    - generic [ref=f54e118]:
+      - generic [ref=f54e119]: 913 jobs confirmed by somebody who did not do them
+      - heading "Say what you want. Take what you want. Achieve anything you want." [level=1] [ref=f54e121]: Say what you want.Take what you want.Achieve anything you want.
+      - paragraph [ref=f54e122]: A market where every job carries a price, a deadline and a name — and nothing counts until somebody other than you confirms it.
+      - generic [ref=f54e123]:
+        - link "Start with six answers" [ref=f54e124] [cursor=pointer]:
+          - /url: /onboarding
+        - link "Look around first" [ref=f54e126] [cursor=pointer]:
+          - /url: /
+      - generic [ref=f54e128]:
+        - generic [ref=f54e129]:
+          - generic [ref=f54e130]: £62.4m
+          - generic [ref=f54e131]: settled and paid
+        - generic [ref=f54e132]:
+          - generic [ref=f54e133]: "79"
+          - generic [ref=f54e134]: jobs open right now
+        - generic [ref=f54e135]:
+          - generic [ref=f54e136]: "64"
+          - generic [ref=f54e137]: people with a record
+        - generic [ref=f54e138]:
+          - generic [ref=f54e139]: "803"
+          - generic [ref=f54e140]: confirmed working lines
+    - generic [ref=f54e239]:
+      - heading "Separate pieces of work, confirmed, becoming one thing." [level=2] [ref=f54e240]: Separate pieces of work,confirmed, becoming one thing.
+      - paragraph [ref=f54e241]: Every brick is a job with a price, a deadline and a test. Finish it, and somebody else says so. That row is yours for good.
+    - generic [ref=f54e242]:
+      - heading "How a job travels" [level=2] [ref=f54e243]
+      - generic [ref=f54e244]:
+        - generic [ref=f54e245]:
+          - generic [ref=f54e246]: "1"
+          - generic [ref=f54e247]:
+            - generic [ref=f54e248]: Open
+            - generic [ref=f54e249]: 79 right now
+        - generic [ref=f54e250]:
+          - generic [ref=f54e251]: "2"
+          - generic [ref=f54e252]:
+            - generic [ref=f54e253]: Held
+            - generic [ref=f54e254]: 44 right now
+        - generic [ref=f54e255]:
+          - generic [ref=f54e256]: "3"
+          - generic [ref=f54e257]:
+            - generic [ref=f54e258]: Delivered
+            - generic [ref=f54e259]: 18 right now
+        - generic [ref=f54e260]:
+          - generic [ref=f54e261]: "4"
+          - generic [ref=f54e262]:
+            - generic [ref=f54e263]: Verified
+            - generic [ref=f54e264]: 323 right now
+        - generic [ref=f54e265]:
+          - generic [ref=f54e266]: "5"
+          - generic [ref=f54e267]:
+            - generic [ref=f54e268]: Settled
+            - generic [ref=f54e269]: 913 right now
+    - generic [ref=f54e270]:
+      - generic [ref=f54e271]:
+        - heading "What it refuses to do" [level=2] [ref=f54e272]
+        - paragraph [ref=f54e273]: The refusals are the product. Everything else follows from them.
+      - generic [ref=f54e274]:
+        - generic [ref=f54e275]:
+          - generic [ref=f54e279]: You cannot score your own work
+          - generic [ref=f54e280]: A confirmation comes from somebody who is neither the holder nor, if it can be helped, the issuer.
+        - generic [ref=f54e281]:
+          - generic [ref=f54e285]: A machine never concludes
+          - generic [ref=f54e286]: Automatic checks restrict, flag and queue. Removing a member and releasing held money are decisions a person takes, on a row that cannot be deleted.
+        - generic [ref=f54e287]:
+          - generic [ref=f54e291]: Money buys capacity, never position
+          - generic [ref=f54e292]: No match, search result or board moves because somebody paid. No category opens.
+        - generic [ref=f54e293]:
+          - generic [ref=f54e297]: A thin record is not priced
+          - generic [ref=f54e298]: Under nine settlements a field is marked thin and left blank rather than given a number nobody can stand behind.
+    - generic [ref=f54e299]:
+      - heading "Twelve fields, each priced on its own record" [level=2] [ref=f54e300]
+      - generic [ref=f54e301]:
+        - generic [ref=f54e302]:
+          - generic [ref=f54e303]: Protocol Engineering
+          - generic [ref=f54e304]:
+            - generic [ref=f54e305]: "16"
+            - generic [ref=f54e306]: open now
+        - generic [ref=f54e307]:
+          - generic [ref=f54e308]: Security & Audit
+          - generic [ref=f54e309]:
+            - generic [ref=f54e310]: "8"
+            - generic [ref=f54e311]: open now
+        - generic [ref=f54e312]:
+          - generic [ref=f54e313]: Front End
+          - generic [ref=f54e314]:
+            - generic [ref=f54e315]: "10"
+            - generic [ref=f54e316]: open now
+        - generic [ref=f54e317]:
+          - generic [ref=f54e318]: Mechanism & Tokenomics
+          - generic [ref=f54e319]:
+            - generic [ref=f54e320]: "8"
+            - generic [ref=f54e321]: open now
+        - generic [ref=f54e322]:
+          - generic [ref=f54e323]: Infrastructure
+          - generic [ref=f54e324]:
+            - generic [ref=f54e325]: "5"
+            - generic [ref=f54e326]: open now
+        - generic [ref=f54e327]:
+          - generic [ref=f54e328]: Legal
+          - generic [ref=f54e329]:
+            - generic [ref=f54e330]: "8"
+            - generic [ref=f54e331]: open now
+        - generic [ref=f54e332]:
+          - generic [ref=f54e333]: Research & Data
+          - generic [ref=f54e334]:
+            - generic [ref=f54e335]: "6"
+            - generic [ref=f54e336]: open now
+        - generic [ref=f54e337]:
+          - generic [ref=f54e338]: Design
+          - generic [ref=f54e339]:
+            - generic [ref=f54e340]: "2"
+            - generic [ref=f54e341]: open now
+        - generic [ref=f54e342]:
+          - generic [ref=f54e343]: Growth
+          - generic [ref=f54e344]:
+            - generic [ref=f54e345]: "4"
+            - generic [ref=f54e346]: open now
+        - generic [ref=f54e347]:
+          - generic [ref=f54e348]: Compliance
+          - generic [ref=f54e349]:
+            - generic [ref=f54e350]: "4"
+            - generic [ref=f54e351]: open now
+        - generic [ref=f54e352]:
+          - generic [ref=f54e353]: Capital
+          - generic [ref=f54e354]:
+            - generic [ref=f54e355]: "6"
+            - generic [ref=f54e356]: open now
+        - generic [ref=f54e357]:
+          - generic [ref=f54e358]: Introductions
+          - generic [ref=f54e359]:
+            - generic [ref=f54e360]: "2"
+            - generic [ref=f54e361]: open now
+    - generic [ref=f54e438]:
+      - heading "Six answers, and none of them are decoration." [level=2] [ref=f54e439]: Six answers, and noneof them are decoration.
+      - paragraph [ref=f54e440]: "Each one is a field something later reads: what you are shown, which doors you clear, how you settle."
+      - link "Join Pantara" [ref=f54e441] [cursor=pointer]:
+        - /url: /onboarding
+    - contentinfo [ref=f54e443]:
+      - generic [ref=f54e444]: 9 rooms · 10 fields open at launch
+      - generic [ref=f54e452]:
+        - link "Trust & safety" [ref=f54e453] [cursor=pointer]:
+          - /url: /trust
+        - link "What things cost" [ref=f54e454] [cursor=pointer]:
+          - /url: /consensus
+        - link "Plans" [ref=f54e455] [cursor=pointer]:
+          - /url: /premium
