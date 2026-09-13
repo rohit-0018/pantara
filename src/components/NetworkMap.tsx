@@ -91,12 +91,21 @@ export function NetworkMap({
 
   React.useEffect(() => { if (mode === "growth") { setT(0); setPlaying(true); } else { setT(1); setPlaying(false); } }, [mode]);
 
+  /* THE PULL. At rest the whole graph is at full strength — nothing is dimmed
+     until you ask. Touch a node and its edges come forward and every other path
+     falls back, which is the only way a graph this dense can be read. */
   const near = hover ?? sel;
+  const pulling = hover !== null || sel !== me;
   const touching = React.useMemo(() => {
     const s = new Set<string>([near]);
     for (const l of shown) { if (l.a === near) s.add(l.b); if (l.b === near) s.add(l.a); }
     return s;
   }, [near, shown]);
+
+  /* Cleaner display: an edge between two nodes that are BOTH out on the rim says
+     little about you and makes a hairball of everything that does. It is drawn
+     at a whisper until somebody reaches for one of its ends. */
+  const ringOf = React.useCallback((h: string) => byH[h]?.ring ?? 9, [byH]);
 
   const d = details[sel] ?? details[me];
   const dateOf = (ms: number) => new Date(ms).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "2-digit", timeZone: "UTC" });
@@ -159,14 +168,21 @@ export function NetworkMap({
             {shown.map((l) => {
               const A = byH[l.a], B = byH[l.b];
               if (!A || !B) return null;
-              const lit = touching.has(l.a) && touching.has(l.b) && (l.a === near || l.b === near);
+              /* At rest the lines that are YOURS carry their field's colour —
+                 that is the graph's resting statement. Reach for a node and the
+                 statement becomes that node's instead. */
+              const lit = pulling
+                ? touching.has(l.a) && touching.has(l.b) && (l.a === near || l.b === near)
+                : l.a === me || l.b === me;
+              const rim = ringOf(l.a) > 1 && ringOf(l.b) > 1;
               return (
                 <motion.line key={`${l.a}|${l.b}`}
                   initial={false}
                   animate={{ x1: A.x, y1: A.y, x2: B.x, y2: B.y }}
                   transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 120, damping: 22 }}
-                  stroke={lit ? hueOf[l.domain] ?? "var(--color-brand)" : "rgba(255,255,255,.075)"}
-                  strokeWidth={lit ? Math.min(4.5, 1.6 + l.w * 0.55) : Math.min(1.6, 0.6 + l.w * 0.18)}
+                  stroke={lit ? hueOf[l.domain] ?? "var(--color-brand)" : rim ? "rgba(255,255,255,.03)" : "rgba(255,255,255,.1)"}
+                  strokeWidth={lit ? Math.min(4.5, 1.8 + l.w * 0.6) : rim ? 0.6 : Math.min(1.7, 0.7 + l.w * 0.2)}
+                  style={{ transition: "stroke 220ms var(--ease-out), stroke-width 220ms var(--ease-out)" }}
                   strokeLinecap="round"
                 />
               );
@@ -175,13 +191,13 @@ export function NetworkMap({
           <g>
             <AnimatePresence>
               {liveNodes.map((n) => {
-                const lit = touching.has(n.h);
+                const lit = !pulling || touching.has(n.h);
                 const isMe = n.h === me;
                 const isSel = n.h === sel;
                 return (
                   <motion.g key={n.h}
                     initial={mounted && !reduced ? { opacity: 0, scale: 0.4 } : false}
-                    animate={{ x: n.x, y: n.y, opacity: 1, scale: 1 }}
+                    animate={{ x: n.x, y: n.y, opacity: lit ? 1 : 0.3, scale: lit ? 1 : 0.88 }}
                     exit={mounted && !reduced ? { opacity: 0, scale: 0.4 } : { opacity: 0 }}
                     transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 120, damping: 22 }}
                     onMouseEnter={() => setHover(n.h)} onMouseLeave={() => setHover(null)}
@@ -190,9 +206,9 @@ export function NetworkMap({
                   >
                     <circle r={n.r + (isSel ? 7 : 0)} fill={isSel ? "var(--color-brand)" : "none"} opacity={isSel ? 0.3 : 0} />
                     <circle r={n.r}
-                      fill={isMe ? "var(--color-brand)" : isSel ? "#fff" : lit ? "rgba(255,255,255,.92)" : "rgba(255,255,255,.42)"}
+                      fill={isMe ? "var(--color-brand)" : isSel ? "#fff" : "rgba(255,255,255,.82)"}
                       stroke={isSel ? "var(--color-brand)" : "none"} strokeWidth={2.5} />
-                    {(isMe || isSel || (lit && near !== me)) && (
+                    {(isMe || isSel || (pulling && lit)) && (
                       <text y={n.r + 15} textAnchor="middle"
                         style={{ fontSize: 11.5, fontWeight: 600, fill: lit ? "var(--color-oink)" : "var(--color-oink-3)" }}>
                         {isMe ? "You" : n.name.split(" ")[0]}

@@ -63,7 +63,7 @@ head. Where a reference has an animation you could not better, copy it.**
 - [x] **D5 · THE SOCIETIES — `"ultra high level animated cards for each society"`, and ⛔ some societies
   show NO data at all** because everything in them is private. *A private society's card must be
   designed as its own thing, not a card with empty fields.*
-- [ ] **D6 · THE NETWORK GRAPH — `"could still be made cleaner in display and animations"`.**
+- [x] **D6 · THE NETWORK GRAPH — `"could still be made cleaner in display and animations"`.**
 - [x] **D7 · THE CONSENSUS — `"charts… are often not interactive… a lot more animated data display
   options"`.** *Every chart in the product responds to the pointer and tells you the value under it.
   Research chart interaction specifically.*
