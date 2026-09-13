@@ -67,7 +67,7 @@ export default async function Venture({ params }: { params: Promise<{ id: string
                   <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
                     {byState.map((b) => (
                       <span key={b.label} style={{ display: "inline-flex", gap: 6, alignItems: "center", fontSize: 11.5, color: "var(--color-oink-2)" }}>
-                        <span style={{ width: 8, height: 8, borderRadius: 99, background: b.hue }} />{b.label} {b.value}
+                        <span style={{ width: 3, height: 12, borderRadius: 2, background: b.hue }} />{b.label} {b.value}
                       </span>
                     ))}
                   </div>

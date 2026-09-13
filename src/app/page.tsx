@@ -260,7 +260,7 @@ export default function Home() {
                           }}><Icon name={x.icon as IconName} size={19} /></span>
                           <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11, fontWeight: 600, color: "var(--room-ink-2)" }}>
                             <span style={{
-                              width: 7, height: 7, borderRadius: 99,
+                              width: 3, height: 11, borderRadius: 2,
                               background: st === "built" ? "var(--color-verified)" : st === "partial" ? "var(--color-delivered)" : "transparent",
                               boxShadow: st === "absent" ? "inset 0 0 0 1.5px var(--color-ink-4)" : undefined,
                             }} />

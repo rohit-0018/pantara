@@ -147,7 +147,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                                 {st.edge.bricks.slice(0, 3).map((bb) => (
                                   <Link key={bb.code} href={`/brick/${bb.code}`}>
                                     <span style={{ display: "inline-flex", gap: 7, alignItems: "center", padding: "4px 10px", borderRadius: 99, background: "var(--color-surface)", fontSize: 12 }}>
-                                      <span style={{ width: 7, height: 7, borderRadius: 99, background: DOMAIN_HUE[bb.domain].solid }} />
+                                      <span style={{ width: 3, height: 11, borderRadius: 2, background: DOMAIN_HUE[bb.domain].solid }} />
                                       <span className="fig" style={{ fontSize: 11 }}>{bb.code}</span>
                                       <Money gbp={bb.gbp} size={11.5} />
                                     </span>

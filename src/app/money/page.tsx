@@ -134,7 +134,7 @@ export default function MoneyPage() {
                   return (
                     <div key={a} style={{ padding: 16, borderRadius: "var(--r-sm)", background: "var(--color-sunk)", display: "grid", gap: 9 }}>
                       <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13.5, fontWeight: 650 }}>
-                        <span style={{ width: 9, height: 9, borderRadius: 99, background: KIND_HUE[a] }} />{ASSET_LABEL[a]}
+                        <span style={{ width: 3, height: 13, borderRadius: 2, background: KIND_HUE[a] }} />{ASSET_LABEL[a]}
                       </span>
                       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
                         <Small l="owed" v={r.owed} /><Small l="owing" v={r.owing} />
@@ -158,7 +158,7 @@ export default function MoneyPage() {
                 <div style={{ display: "grid", gap: 10 }}>
                   {cascade.map((seg, i) => (
                     <div key={seg.label} style={{ display: "grid", gridTemplateColumns: "10px minmax(0,1fr) auto", gap: 12, alignItems: "start" }}>
-                      <span style={{ width: 10, height: 10, borderRadius: 99, background: [hue.solid, "var(--color-d-fe)", "var(--color-d-it)", "var(--color-ink-4)"][i % 4], marginTop: 5 }} />
+                      <span style={{ width: 3, height: 14, borderRadius: 2, background: [hue.solid, "var(--color-d-fe)", "var(--color-d-it)", "var(--color-ink-4)"][i % 4], marginTop: 5 }} />
                       <span style={{ display: "grid", gap: 3, minWidth: 0 }}>
                         <span style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                           <span style={{ fontSize: 13.5, fontWeight: 650 }}>{seg.label}</span>
@@ -192,7 +192,7 @@ export default function MoneyPage() {
                         <div className="hoverable" style={{ padding: 16, borderRadius: "var(--r-sm)", background: "var(--color-surface)", display: "grid", gap: 9 }}>
                           <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
                             <span style={{ display: "inline-flex", gap: 8, alignItems: "center", fontSize: 13, fontWeight: 650 }}>
-                              <span style={{ width: 9, height: 9, borderRadius: 99, background: KIND_HUE[d.part.kind] }} />
+                              <span style={{ width: 3, height: 13, borderRadius: 2, background: KIND_HUE[d.part.kind] }} />
                               {ASSET_LABEL[d.part.kind]}
                             </span>
                             <M gbp={d.part.gbp} size={15} />

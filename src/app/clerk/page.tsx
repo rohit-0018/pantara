@@ -153,7 +153,7 @@ function KV({ k, v, hue }: { k: string; v: string; hue: string }) {
   return (
     <div style={{ display: "grid", gap: 3 }}>
       <span style={{ display: "inline-flex", gap: 8, alignItems: "center", fontSize: 13, fontWeight: 600 }}>
-        <span style={{ width: 8, height: 8, borderRadius: 99, background: hue }} />{k}
+        <span style={{ width: 3, height: 12, borderRadius: 2, background: hue }} />{k}
       </span>
       <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", paddingLeft: 16 }}>{v}</span>
     </div>

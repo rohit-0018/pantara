@@ -312,3 +312,9 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .tier-sheen { animation: tier-turn 9s linear infinite; }
 @keyframes tier-turn { to { --tier-turn: 360deg; } }
 @media (prefers-reduced-motion: reduce) { .tier-sheen { animation: none; } }
+
+/* A deadline inside its last tenth, or already past, breathes. Nothing else on
+   a card does, so it is the only thing that pulls the eye. */
+.drain-hot { animation: drain-breathe 1.9s var(--ease-out) infinite; }
+@keyframes drain-breathe { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .drain-hot { animation: none; } }

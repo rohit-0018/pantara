@@ -46,7 +46,7 @@ export function Consideration({ parts, compactMode = true }: { parts: Considerat
             display: "grid", gridTemplateColumns: "10px minmax(0,1fr) auto", gap: 12, alignItems: "start",
             padding: "12px 14px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)",
           }}>
-            <span style={{ width: 10, height: 10, borderRadius: 99, background: KIND_HUE[p.kind], marginTop: 5 }} />
+            <span style={{ width: 3, height: 14, borderRadius: 2, background: KIND_HUE[p.kind], marginTop: 5 }} />
             <span style={{ display: "grid", gap: 3, minWidth: 0 }}>
               <span style={{ fontSize: 13.5, fontWeight: 650 }}>{ASSET_LABEL[p.kind]}</span>
               <span style={{ fontSize: 13, color: "var(--color-ink-2)" }}>{p.note}</span>

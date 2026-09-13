@@ -28,7 +28,7 @@ head. Where a reference has an animation you could not better, copy it.**
 
 ## B · THE SMALL CIRCLES AND THE SAMENESS
 
-- [ ] **B1 · `"that small circle is AI generated"` — remove the small status circles.** *He has now said
+- [x] **B1 · `"that small circle is AI generated"` — remove the small status circles.** *He has now said
   it twice. Carry the state some other way: the label alone, a rule, a shape, a weight, the card's own
   edge. No small coloured dot anywhere in the product.*
 - [ ] **B2 · `"a lot of the shapes in the image attached have the same design, and even though their

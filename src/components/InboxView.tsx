@@ -117,7 +117,7 @@ export function InboxView({
                             </span>}
                         <span style={{ fontSize: 13.5, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.title}</span>
                       </span>
-                      {t.unread && <span style={{ width: 8, height: 8, borderRadius: 99, background: "var(--color-brand)", flex: "0 0 auto" }} />}
+                      {t.unread && <span style={{ width: 3, height: 12, borderRadius: 2, background: "var(--color-brand)", flex: "0 0 auto" }} />}
                     </div>
                     <span style={{ fontSize: 12.5, opacity: on ? 0.72 : 0.6, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.preview}</span>
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>

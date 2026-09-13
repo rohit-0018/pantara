@@ -49,7 +49,7 @@ export function StateMark({ state, size = "md", showMeaning }: { state: BrickSta
         fontSize: size === "sm" ? 11 : 12, fontWeight: 600,
       }}
     >
-      <span style={{ width: 6, height: 6, borderRadius: 99, background: h.solid, flex: "0 0 auto" }} />
+      <span style={{ width: 3, height: 10, borderRadius: 2, background: h.solid, flex: "0 0 auto" }} />
       {h.label}
       {showMeaning && <span style={{ fontWeight: 400, color: "var(--room-ink-2)" }}>· {STATE_MEANS[state]}</span>}
     </span>
@@ -120,7 +120,7 @@ export function Chip({
   };
   const inner = (
     <>
-      {hue && !active && <span style={{ width: 7, height: 7, borderRadius: 99, background: hue.solid }} />}
+      {hue && !active && <span style={{ width: 3, height: 11, borderRadius: 2, background: hue.solid }} />}
       {children}
       {count !== undefined && <span className="fig" style={{ fontSize: 11.5, color: "var(--room-ink-3)" }}>{count}</span>}
     </>
@@ -228,7 +228,7 @@ export function Empty({ title, children, hue }: { title: string; children?: Reac
   return (
     <div style={{ padding: "44px 20px", textAlign: "center", display: "grid", gap: 10, justifyItems: "center" }}>
       <span style={{ width: 44, height: 44, borderRadius: 12, background: hue?.room ?? "var(--color-sunk)", display: "grid", placeItems: "center" }}>
-        <span style={{ width: 14, height: 14, borderRadius: 99, border: `2px dashed ${hue?.solid ?? "var(--color-ink-4)"}` }} />
+        <span style={{ width: 3, height: 18, borderRadius: 2, border: `2px dashed ${hue?.solid ?? "var(--color-ink-4)"}` }} />
       </span>
       <span style={{ fontSize: 15, fontWeight: 650 }}>{title}</span>
       {children && <div style={{ fontSize: 13.5, color: "var(--color-ink-3)", maxWidth: "46ch", lineHeight: 1.5 }}>{children}</div>}

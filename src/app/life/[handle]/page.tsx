@@ -51,7 +51,7 @@ export default async function LifePage({ params }: { params: Promise<{ handle: s
             </div>
             <div style={{ display: "grid", gap: 10, justifyItems: "end" }}>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 9, padding: "10px 16px", borderRadius: 99, background: "rgba(255,255,255,.6)", fontSize: 13, fontWeight: 650 }}>
-                <span style={{ width: 9, height: 9, borderRadius: 99, background: hue.solid }} />
+                <span style={{ width: 3, height: 13, borderRadius: 2, background: hue.solid }} />
                 Declared · nobody checked this
               </span>
               <span style={{ fontSize: 12.5, color: "var(--room-ink-2)", maxWidth: "28ch", textAlign: "right", lineHeight: 1.4 }}>

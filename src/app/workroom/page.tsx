@@ -214,7 +214,7 @@ export default function Workroom() {
                 <div style={{ display: "grid", gap: 6 }}>
                   {RELATIONS.map((r) => (
                     <span key={r} style={{ display: "flex", gap: 9, alignItems: "center", fontSize: 13 }}>
-                      <span style={{ width: 6, height: 6, borderRadius: 99, background: hue.solid }} />{r}
+                      <span style={{ width: 3, height: 10, borderRadius: 2, background: hue.solid }} />{r}
                     </span>
                   ))}
                 </div>

@@ -34,7 +34,7 @@ export function CallRoom({
             <motion.span
               animate={reduced ? {} : { opacity: live ? [1, 0.35, 1] : 1 }}
               transition={{ duration: 1.6, repeat: live ? Infinity : 0 }}
-              style={{ width: 9, height: 9, borderRadius: 99, background: live ? "var(--color-brand)" : "var(--color-oink-3)" }} />
+              style={{ width: 3, height: 13, borderRadius: 2, background: live ? "var(--color-brand)" : "var(--color-oink-3)" }} />
             {live ? "Live" : "Not joined"}
           </span>
           <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-0.024em" }}>

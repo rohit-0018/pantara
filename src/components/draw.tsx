@@ -136,7 +136,7 @@ export function StackBar({
         <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
           {parts.filter((p) => p.value > 0).map((p) => (
             <span key={p.label} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12 }}>
-              <span style={{ width: 8, height: 8, borderRadius: 99, background: p.hue }} />
+              <span style={{ width: 3, height: 12, borderRadius: 2, background: p.hue }} />
               <span className="ink-2">{p.label}</span>
               <span className="fig" style={{ fontWeight: 600 }}>{p.display ?? p.value}</span>
             </span>
@@ -154,10 +154,16 @@ export function StackBar({
 /** A deadline, depleting toward the day it bites. */
 export function Deplete({ elapsed, total, overdue, height = 6, hue }: { elapsed: number; total: number; overdue?: boolean; height?: number; hue?: string }) {
   const p = Math.max(0, Math.min(1, 1 - elapsed / Math.max(1, total)));
-  const colour = hue ?? (overdue ? "var(--color-disputed)" : p < 0.25 ? "var(--color-delivered)" : "var(--color-held)");
+  /* THE DRAIN. The bar warms as it empties — held, then delivered-amber under a
+     quarter left, then the dispute red once the date has passed — and the last
+     tenth pulses, because a deadline inside its final tenth is the only state on
+     this surface that wants your eye. */
+  const hot = !overdue && p < 0.1;
+  const colour = hue ?? (overdue ? "var(--color-disputed)" : p < 0.1 ? "var(--color-disputed)" : p < 0.25 ? "var(--color-delivered)" : "var(--color-held)");
   return (
-    <div style={{ height, borderRadius: 99, background: "var(--color-sunk)", overflow: "hidden", width: "100%" }}>
-      <div className="grow-x" style={{ height: "100%", background: colour, borderRadius: 99, width: `${overdue ? 100 : p * 100}%` }} />
+    <div style={{ height, borderRadius: 99, background: "var(--color-sunk)", overflow: "hidden", width: "100%", position: "relative" }}>
+      <div className={`grow-x${hot || overdue ? " drain-hot" : ""}`}
+        style={{ height: "100%", background: colour, borderRadius: 99, width: `${overdue ? 100 : Math.max(p * 100, 1.5)}%` }} />
     </div>
   );
 }

@@ -58,7 +58,7 @@ export function Shell({
             <MobileNav />
             {title && (
               <span style={{ display: "inline-flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-                {hue && <span style={{ width: 10, height: 10, borderRadius: 99, background: hue.solid, flex: "0 0 auto" }} />}
+                {hue && <span style={{ width: 3, height: 14, borderRadius: 2, background: hue.solid, flex: "0 0 auto" }} />}
                 <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.025em", whiteSpace: "nowrap" }}>{title}</span>
               </span>
             )}

@@ -72,7 +72,7 @@ export function LifeCard({
                       {derived
                         ? <Chip hue={{ solid: "var(--color-verified)", room: "var(--color-verified-room)", deep: "var(--color-verified)" }}>derived from the record</Chip>
                         : <span style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "2px 9px", borderRadius: 99, background: hue.room, color: hue.deep, fontSize: 11, fontWeight: 650 }}>
-                            <span style={{ width: 6, height: 6, borderRadius: 99, background: hue.solid }} />declared
+                            <span style={{ width: 3, height: 10, borderRadius: 2, background: hue.solid }} />declared
                           </span>}
                     </span>
                     <span style={{ fontSize: 14.5, lineHeight: 1.45 }}>{f.value}</span>

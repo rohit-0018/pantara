@@ -135,7 +135,7 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
               <section key={bd.id} style={{ display: "grid", gap: 14 }}>
                 <div style={{ display: "flex", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
-                    <span style={{ width: 10, height: 10, borderRadius: 99, background: bd.hue }} />
+                    <span style={{ width: 3, height: 14, borderRadius: 2, background: bd.hue }} />
                     <h2 style={{ fontSize: 20, fontWeight: 700, letterSpacing: "-0.026em" }}>{bd.label}</h2>
                     <SpringNum value={group.length} size={16} weight={700} tone="var(--color-ink-3)" />
                   </span>

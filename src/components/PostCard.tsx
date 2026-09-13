@@ -2,6 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
+import { Tally, Burst, Views, Opener } from "./react";
 import { Micro, Fig, Money, Chip, Seal, MemberName, StateMark, Btn, Chev } from "./prim";
 import { IdentitySquare } from "./IdentitySquare";
 import { LineChart, StackedBars, Flow } from "./charts";
@@ -103,16 +104,22 @@ export function PostCard({ p }: { p: FeedPost }) {
 
         <div style={{ display: "flex", gap: 18, alignItems: "center", paddingTop: 2 }}>
           <Act label="reply" count={p.replies} />
-          <button type="button" onClick={() => setLiked((l) => !l)} style={{ display: "inline-flex", gap: 6, alignItems: "center" }} aria-pressed={liked}>
-            <motion.span
-              animate={reduced ? {} : { scale: liked ? [1, 1.25, 1] : 1 }}
-              transition={{ duration: 0.2, ease: [0, 0, 0.2, 1] }}
-              style={{ width: 9, height: 9, border: "1px solid var(--color-ink-3)", background: liked ? "var(--color-ink)" : "transparent", display: "block" }}
-            />
-            <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{p.post.likes.length + (liked && !p.liked ? 1 : 0)}</span>
+          <button type="button" onClick={() => setLiked((l) => !l)}
+            style={{ display: "inline-flex", gap: 7, alignItems: "center" }} aria-pressed={liked}
+            aria-label={liked ? "Remove your like" : "Like this"}>
+            <Burst on={liked} tint="var(--color-brand)">
+              <span style={{
+                width: 11, height: 11, borderRadius: 3,
+                border: `1.5px solid ${liked ? "var(--color-brand)" : "var(--color-ink-3)"}`,
+                background: liked ? "var(--color-brand)" : "transparent", display: "block",
+                transition: "background-color 160ms var(--ease-out), border-color 160ms var(--ease-out)",
+              }} />
+            </Burst>
+            <Tally value={p.post.likes.length + (liked && !p.liked ? 1 : 0)} tone={liked ? "var(--color-brand)" : "var(--color-ink-3)"} />
           </button>
           <Act label="quote" />
           {p.brick && <Act label="offer to fill" />}
+          <span style={{ marginLeft: "auto" }}><Views start={p.replies * 37 + p.post.likes.length * 11 + 42} /></span>
         </div>
       </div>
     </article>
