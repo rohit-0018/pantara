@@ -21,7 +21,7 @@ head. Where a reference has an animation you could not better, copy it.**
   word: irrelevant.*
 - [ ] **A3 · The home headline becomes exactly three lines, the third in the orange:**
       **`Say what you want.`** / **`Take what you want.`** / **`Achieve anything you want.`**
-- [ ] **A4 · Premium's heading becomes something with his tone, his example:**
+- [x] **A4 · Premium's heading becomes something with his tone, his example:**
       *`"Pay extra to make extra, logical no?"`* **Write it in that register.**
 
 ---

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Shell } from "@/components/Shell";
 import { Room } from "@/components/Room";
+import { Tiers } from "@/components/Tiers";
 import { Doorway } from "@/components/Doorway";
 import type { IconName } from "@/components/icons";
 import { Label, H, Panel, Chip, Btn, Refusal, Seal, Money, MemberName } from "@/components/prim";
@@ -47,6 +48,13 @@ const TIERS: Tier[] = [
 ];
 
 const TIER_ICON: Record<string, IconName> = { standard: "onboarding", operator: "spark", house: "premium" };
+/* Each tier's second colour. The higher the tier, the further the gradient
+   travels — Suno's rule that the brightest object is the one that matters. */
+const TIER_GLOW: Record<string, string> = {
+  standard: "var(--color-open)",
+  operator: "var(--color-brand)",
+  house: "var(--color-d-fe)",
+};
 
 const FREE_FOREVER = [
   "Post a job", "Take a job", "Fill a job", "Confirm somebody else's work",
@@ -80,8 +88,8 @@ export default function Premium() {
           eyebrow="Premium"
           icon="premium"
           hue={hue}
-          job="You cannot buy a better place in anything anybody sees"
-          fact="Three plans. The free one is whole. Money buys capacity, never position."
+          job="Pay extra to make extra. Logical, no?"
+          fact="Money buys capacity. It cannot buy a better place in anything anybody sees."
           state={[
             { figure: String(TIERS.length), label: "plans" },
             { figure: String(atLimit.length), label: atLimit.length === 1 ? "cap you are against" : "caps you are against" },
@@ -113,42 +121,17 @@ export default function Premium() {
           </Panel>
         )}
 
-        <section id="plans" style={{ display: "grid", gap: 16, scrollMarginTop: 76 }}>
-          <H level={2} >
-            What each plan allows
-          </H>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 14 }}>
-            {TIERS.map((t) => {
-              const current = t.id === "standard";
-              return (
-                <div key={t.id} id={`plan-${t.id}`} style={{ scrollMarginTop: 76, ...{
-                  padding: 24, borderRadius: "var(--r-card)",
-                  background: current ? t.hue.room : "var(--color-surface)",
-                  display: "grid", gap: 18, alignContent: "start",
-                  outline: current ? `2px solid ${t.hue.solid}` : "none", outlineOffset: -2,
-                } }}>
-                  <div style={{ display: "grid", gap: 6 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
-                      <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: "-0.026em" }}>{t.name}</span>
-                      {current && <Chip hue={t.hue}>Your plan</Chip>}
-                    </div>
-                    <span style={{ fontSize: 14, color: current ? t.hue.deep : "var(--color-ink-3)" }}>{t.price}</span>
-                  </div>
-                  <div style={{ display: "grid", gap: 10 }}>
-                    {t.limits.map(([k, v]) => (
-                      <div key={k} style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline" }}>
-                        <span style={{ fontSize: 13, color: "var(--color-ink-2)" }}>{k}</span>
-                        <span className="fig" style={{ fontSize: 14, fontWeight: 700 }}>{v}</span>
-                      </div>
-                    ))}
-                  </div>
-                  <Btn full tone={current ? "ghost" : "brand"} disabled={current}>
-                    {current ? "You are here" : `Move to ${t.name}`}
-                  </Btn>
-                </div>
-              );
-            })}
-          </div>
+        <section id="plans" style={{ display: "grid", gap: 18, scrollMarginTop: 76 }}>
+          <H level={2} >What each plan allows</H>
+          <Tiers tiers={TIERS.map((t, i) => ({
+            id: t.id, name: t.name,
+            price: t.price.startsWith("£") ? t.price.split(" ")[0] : "Free",
+            per: t.price.startsWith("£") ? "a month" : "and whole",
+            icon: TIER_ICON[t.id], accent: t.hue.solid, glow: TIER_GLOW[t.id],
+            limits: t.limits.map(([k, v]) => [k, String(v)] as [string, string]),
+            current: t.id === tier.id,
+            heft: i / (TIERS.length - 1),
+          }))} />
         </section>
 
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: 22, alignItems: "start" }} className="pr-grid">

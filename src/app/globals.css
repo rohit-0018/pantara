@@ -304,3 +304,11 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 30px), transparent 100%);
   mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 30px), transparent 100%);
 }
+
+/* The top tier's halo turns. Suno's brightest object never sits still — but it
+   is the GRADIENT that turns, not the box: rotating the element would swing a
+   square out over its neighbours. */
+@property --tier-turn { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.tier-sheen { animation: tier-turn 9s linear infinite; }
+@keyframes tier-turn { to { --tier-turn: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .tier-sheen { animation: none; } }

@@ -10,7 +10,7 @@ then this file, then continue at the first unticked line. Never re-derive a line
 - [x] **4 · PURPOSE** — every tab opens on what it is for, centre screen, secondary material off the first screen
 - [x] **5 · LAYERS** — tabs become several pages; the Market asks what you came for; the discounted-after-no-takers view and the others like it
 - [x] **6 · NETWORK** — rebuilt from its own research: things to do, states to switch, and it moves
-- [ ] **7 · PREMIUM** — vivid, the higher tiers feel like more
+- [x] **7 · PREMIUM** — vivid, the higher tiers feel like more
 - [ ] **8 · MOTION** — likes, views, arrivals, rows opening, filters changing a set, figures moving with the record
 - [ ] **9 · KEY INFO** — follower counts and the rest designed into every profile and entity surface
 - [ ] **10 · LOGO COLOURS** — threaded through as a deliberate accent, smart not loud
