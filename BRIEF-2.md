@@ -42,9 +42,9 @@ head. Where a reference has an animation you could not better, copy it.**
 
 ## C · THE BUGS HE FOUND
 
-- [ ] **C1 · The header's cursor light does not track the cursor.** *`"there is a gap between where the
+- [x] **C1 · The header's cursor light does not track the cursor.** *`"there is a gap between where the
   cursor is and where the effect takes place"`. Fix the offset so the light sits under the pointer.*
-- [ ] **C2 · NETWORK: filtering by Reach, Rooms, Fields or Growth `"pulls me back up to the top of the
+- [x] **C2 · NETWORK: filtering by Reach, Rooms, Fields or Growth `"pulls me back up to the top of the
   screen"`.** *Preserve scroll position across an arrangement change.*
 
 ---

@@ -112,7 +112,7 @@ export function NetworkMap({
         <div style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: 16, flexWrap: "wrap" }}>
           <div className="noscroll" data-scroller style={{ display: "flex", gap: 6, overflowX: "auto", maxWidth: "100%" }}>
             {MODES.map((m) => (
-              <Link key={m.id} href={`/network?m=${m.id}&d=${depth}`} title={m.asks} style={{ flex: "0 0 auto" }}>
+              <Link key={m.id} href={`/network?m=${m.id}&d=${depth}`} scroll={false} title={m.asks} style={{ flex: "0 0 auto" }}>
                 <span style={{
                   display: "inline-flex", alignItems: "center", gap: 7, height: 34, padding: "0 13px",
                   borderRadius: 10, fontSize: 13, fontWeight: 650,
@@ -138,7 +138,7 @@ export function NetworkMap({
               <>
                 <span style={{ fontSize: 12, color: "var(--color-oink-3)", paddingRight: 2 }}>Depth</span>
                 {[1, 2, 3].map((n) => (
-                  <Link key={n} href={`/network?m=${mode}&d=${n}`}>
+                  <Link key={n} href={`/network?m=${mode}&d=${n}`} scroll={false}>
                     <span style={{
                       display: "grid", placeItems: "center", width: 34, height: 34, borderRadius: 10,
                       fontSize: 13, fontWeight: 700,

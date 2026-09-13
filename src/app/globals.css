@@ -201,11 +201,15 @@ button { background: none; border: 0; padding: 0; cursor: pointer; text-align: i
 }
 
 /* The pointer-tracked light on a dark room. */
+/* The light sits under the pointer. --mx and --my are measured from the room's
+   own box, so the layer they paint into must BE that box: inset:-40% put the
+   gradient's origin 40% of the width above and left of where the cursor was
+   measured, which is the gap between the cursor and the light. */
 .lit::before {
   content: "";
   position: absolute;
-  inset: -40%;
-  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 30%), rgba(255,120,80,0.22), transparent 62%);
+  inset: 0;
+  background: radial-gradient(460px circle at var(--mx, 50%) var(--my, 30%), rgba(255,120,80,0.24), transparent 64%);
   pointer-events: none;
   transition: opacity var(--d-slow) var(--ease-out);
 }

@@ -18,11 +18,13 @@ export function Room({
   const reduced = useReducedMotion();
 
   const onMove = React.useCallback((e: React.MouseEvent) => {
-    if (reduced || !lit || !ref.current) return;
+    if (!lit || !ref.current) return;
     const r = ref.current.getBoundingClientRect();
-    ref.current.style.setProperty("--mx", `${e.clientX - r.left}px`);
-    ref.current.style.setProperty("--my", `${e.clientY - r.top}px`);
-  }, [lit, reduced]);
+    /* Measured from the room's own box, which is exactly the box the light
+       paints into. Anything else is a gap between the two. */
+    ref.current.style.setProperty("--mx", `${Math.round(e.clientX - r.left)}px`);
+    ref.current.style.setProperty("--my", `${Math.round(e.clientY - r.top)}px`);
+  }, [lit]);
 
   const bg =
     tone === "dark" ? "var(--color-brand-deep)"
