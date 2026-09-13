@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Shell } from "@/components/Shell";
 import { Room, Shelf } from "@/components/Room";
 import { Doorway } from "@/components/Doorway";
+import type { IconName } from "@/components/icons";
+import { LENSES } from "@/lib/market";
 import { Label, Fig, Money, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, StateMark, DomainMark } from "@/components/prim";
 import { BrickCard, Consideration } from "@/components/brick";
 import { SpringNum, Area, Columns, StackBar, Dial, Reveal, Stagger, StaggerItem } from "@/components/draw";
@@ -94,13 +96,24 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
             <Btn href="/analyst" tone="brand">Describe what you need</Btn>
             {fDomain && <Btn href="/market" tone="ghost">All fields</Btn>}
           </>}
-          ways={[
-            { href: "/market?for=you", name: "Matched to you", icon: "spark", figure: String(matches.length), label: "on your record" },
-            { href: qs({ s: "open", d: undefined }), name: "Open now", icon: "request", figure: String(openAll.length), label: "unclaimed" },
-            { href: "/market?for=soon", name: "Closing soon", icon: "clock", figure: String(closingSoon), label: "inside a week" },
-            { href: "/market?for=barter", name: "Paid without cash", icon: "offer", figure: String(nonCash), label: "part or whole" },
-            { href: "#fields", name: "By field", icon: "grid", figure: String(DOMAINS.filter((d) => d.open).length), label: "open now" },
-          ]}
+          ways={LENSES.filter((l) => l.id !== "open" || true).slice(0, 5).map((l) => ({
+            href: `/market/${l.id}`, name: l.name, icon: l.icon as IconName,
+            figure: String(l.rows().length), label: l.id === "cut" ? "cut after nobody took them" : l.id === "fields" ? "fields open" : "listings",
+            accent: l.accent,
+          }))}
+          aside={<div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
+            {LENSES.slice(5).map((l) => (
+              <Link key={l.id} href={`/market/${l.id}`} className="way" style={{
+                display: "inline-flex", alignItems: "center", gap: 8, height: 34, padding: "0 14px",
+                borderRadius: 10, fontSize: 13, fontWeight: 600,
+                background: `color-mix(in srgb, ${hue.solid} 11%, ${hue.room})`,
+                ["--way-lit" as string]: `color-mix(in srgb, ${hue.solid} 19%, ${hue.room})`,
+              }}>
+                {l.name}
+                <span className="fig" style={{ fontSize: 11.5, color: "var(--room-ink-2)" }}>{l.rows().length}</span>
+              </Link>
+            ))}
+          </div>}
         />
 
         {/* ── Filters as pills. No rail to read. ─────────────────────────── */}

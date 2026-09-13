@@ -1,0 +1,175 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Shell } from "@/components/Shell";
+import { LayerBar, LayerHead } from "@/components/Layer";
+import { Label, H, Panel, Chip, Btn, Empty, DomainMark, StateMark } from "@/components/prim";
+import { BrickCard } from "@/components/brick";
+import { LENSES, LENS_BY_ID, repriceOf, type LensId } from "@/lib/market";
+import { DOMAINS, DOMAIN_BY_ID, NOW, DAY } from "@/lib/taxonomy";
+import { DOMAIN_HUE, SURFACE_HUE } from "@/lib/palette";
+import { totalGbp, money, until, ago } from "@/lib/fmt";
+import { priceReference } from "@/lib/consensus";
+import type { IconName } from "@/components/icons";
+import type { DomainId } from "@/lib/types";
+
+export const dynamic = "force-dynamic";
+
+type SP = Record<string, string | string[] | undefined>;
+const one = (sp: SP, k: string) => (Array.isArray(sp[k]) ? sp[k]![0] : sp[k]) as string | undefined;
+
+export function generateStaticParams() {
+  return LENSES.map((l) => ({ lens: l.id }));
+}
+
+const mfig = (v: number) => { const m = money(v); return `£${m.figure}${m.unit}`; };
+
+export default async function MarketLayer({
+  params, searchParams,
+}: { params: Promise<{ lens: string }>; searchParams: Promise<SP> }) {
+  const { lens: lensId } = await params;
+  const sp = await searchParams;
+  const lens = LENS_BY_ID[lensId as LensId];
+  if (!lens) notFound();
+
+  const fDomain = one(sp, "d") as DomainId | undefined;
+  const all = lens.rows();
+  const rows = fDomain ? all.filter((b) => b.domain === fDomain) : all;
+  const hue = fDomain ? DOMAIN_HUE[fDomain] : SURFACE_HUE.market;
+
+  const siblings = LENSES.map((l) => ({
+    href: `/market/${l.id}`, name: l.name, icon: l.icon as IconName,
+    count: l.rows().length, active: l.id === lens.id,
+  }));
+
+  const committed = rows.reduce((t, b) => t + totalGbp(b.consideration), 0);
+  const byDomain = DOMAINS.map((d) => ({ d, n: all.filter((b) => b.domain === d.id).length })).filter((x) => x.n > 0);
+
+  /* Marked down carries its own figure: what the issuers have taken off in total. */
+  const cutTotal = lens.id === "cut" ? rows.reduce((t, b) => t + (repriceOf(b)?.off ?? 0), 0) : 0;
+  const prices = lens.id === "fields" ? priceReference() : [];
+
+  return (
+    <Shell title="The Market" sub={lens.name} hue={hue} wide>
+      <div style={{ display: "grid", gap: 22 }}>
+        <LayerBar home="/market" homeName="The Market" here={lens.name} siblings={siblings} hue={hue} />
+
+        <LayerHead
+          title={lens.question}
+          fact={lens.fact}
+          hue={hue}
+          icon={lens.icon as IconName}
+          figure={lens.id === "cut" ? mfig(cutTotal) : String(rows.length)}
+          label={lens.id === "cut" ? "taken off these listings" : rows.length === 1 ? "listing" : "listings"}
+          actions={<>
+            <Btn href="/analyst" tone="brand">Describe what you need</Btn>
+            {fDomain && <Btn href={`/market/${lens.id}`} tone="ghost">All fields</Btn>}
+          </>}
+        />
+
+        {byDomain.length > 1 && (
+          <div style={{ display: "grid", gap: 9 }}>
+            <Label>Field</Label>
+            <div className="noscroll" style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 2 }}>
+              <Chip href={`/market/${lens.id}`} active={!fDomain}>All fields</Chip>
+              {byDomain.map(({ d, n }) => (
+                <Chip key={d.id} href={`/market/${lens.id}?d=${d.id}`} active={fDomain === d.id} count={n} hue={DOMAIN_HUE[d.id]}>
+                  {d.name}
+                </Chip>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {lens.id === "fields" ? (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 14 }}>
+            {DOMAINS.map((d, i) => {
+              const n = all.filter((b) => b.domain === d.id).length;
+              const p = prices.find((x) => x.domain === d.id);
+              const h = DOMAIN_HUE[d.id];
+              return (
+                <Link key={d.id} href={`/market/open?d=${d.id}`} className="way arrive" style={{
+                  background: h.room, color: h.deep, borderRadius: "var(--r-card)", padding: 20,
+                  display: "grid", gap: 14, alignContent: "start",
+                  ["--way-lit" as string]: `color-mix(in srgb, ${h.solid} 18%, ${h.room})`,
+                  ["--room-ink-2" as string]: `color-mix(in srgb, ${h.deep} 74%, ${h.room})`,
+                  ["--delay" as string]: `${Math.min(i * 34, 200)}ms`,
+                }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start" }}>
+                    <DomainMark id={d.id} size={34} />
+                    {!d.open && <span style={{ fontSize: 11, fontWeight: 700, padding: "4px 9px", borderRadius: 7, background: h.solid, color: "#fff" }}>NOT OPEN YET</span>}
+                  </div>
+                  <div style={{ display: "grid", gap: 5 }}>
+                    <span style={{ fontSize: 18, fontWeight: 700, letterSpacing: "-0.026em" }}>{d.name}</span>
+                    <span style={{ fontSize: 13, color: "var(--room-ink-2)", lineHeight: 1.4 }}>{d.gloss}</span>
+                  </div>
+                  <div style={{ display: "flex", gap: 20, alignItems: "baseline" }}>
+                    <span style={{ display: "grid", gap: 1 }}>
+                      <span className="fig" data-figure={String(n)} style={{ fontSize: 24, fontWeight: 800, letterSpacing: "-0.035em" }}>{n}</span>
+                      <span style={{ fontSize: 11.5, color: "var(--room-ink-2)" }}>open now</span>
+                    </span>
+                    {p && !p.thin && (
+                      <span style={{ display: "grid", gap: 1 }}>
+                        <span className="fig" data-figure={mfig(p.median)} style={{ fontSize: 24, fontWeight: 800, letterSpacing: "-0.035em" }}>{mfig(p.median)}</span>
+                        <span style={{ fontSize: 11.5, color: "var(--room-ink-2)" }}>median settled</span>
+                      </span>
+                    )}
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        ) : rows.length === 0 ? (
+          <Panel>
+            <Empty title={`Nothing is ${lens.name.toLowerCase()} right now`} hue={hue}>
+              {fDomain ? "Try another field, or the whole market." : "Nothing matches this lens today. It will fill as listings move."}
+            </Empty>
+          </Panel>
+        ) : (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 14 }}>
+            {rows.slice(0, 60).map((b, i) => {
+              const cut = lens.id === "cut" ? repriceOf(b) : null;
+              return (
+                <div key={b.code} className="arrive" style={{ ["--delay" as string]: `${Math.min(i * 22, 220)}ms`, display: "grid", gap: 0 }}>
+                  {cut && (
+                    <div style={{
+                      background: "var(--color-disputed)", color: "#fff",
+                      borderRadius: "var(--r-card) var(--r-card) 0 0", padding: "10px 16px",
+                      display: "flex", justifyContent: "space-between", gap: 10, alignItems: "baseline",
+                    }}>
+                      <span style={{ fontSize: 12.5, fontWeight: 700 }}>
+                        {cut.cuts === 2 ? "Cut twice" : "Cut once"} · {ago(cut.at)}
+                      </span>
+                      <span style={{ display: "inline-flex", gap: 8, alignItems: "baseline" }}>
+                        <span className="fig" style={{ fontSize: 12.5, textDecoration: "line-through", color: "color-mix(in srgb, #fff 76%, var(--color-disputed))" }}>{mfig(cut.from)}</span>
+                        <span className="fig" data-figure={`−${Math.round(cut.pct * 100)}%`} style={{ fontSize: 14, fontWeight: 800 }}>−{Math.round(cut.pct * 100)}%</span>
+                      </span>
+                    </div>
+                  )}
+                  <BrickCard b={b} />
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {rows.length > 60 && (
+          <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
+            Showing 60 of {rows.length}. Narrow it by field above.
+          </span>
+        )}
+
+        {lens.id !== "fields" && rows.length > 0 && (
+          <Panel tone="sunk">
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 18, flexWrap: "wrap", alignItems: "center" }}>
+              <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", maxWidth: "56ch", lineHeight: 1.45 }}>
+                {mfig(committed)} is committed across these {rows.length}. Money on an open listing is not held yet — it is
+                held the moment somebody takes it.
+              </span>
+              <Btn href="/consensus" size="sm">What a field pays</Btn>
+            </div>
+          </Panel>
+        )}
+      </div>
+    </Shell>
+  );
+}

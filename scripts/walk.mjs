@@ -18,6 +18,7 @@ const BASE = process.argv.includes("--base")
   ? process.argv[process.argv.indexOf("--base") + 1] : "http://localhost:3300";
 
 const ROUTES = [
+  "/market/for-you", "/market/open", "/market/cut", "/market/quiet", "/market/soon", "/market/barter", "/market/returned", "/market/rooms", "/market/fields",
   "/", "/market", "/market?d=SC", "/brick/PR-0108", "/work", "/record/ines",
   "/record/kasper", "/money", "/wire", "/consensus", "/race", "/race?b=breadth",
   "/network", "/inbox", "/workroom", "/societies", "/society/assurance",
