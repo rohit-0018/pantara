@@ -100,6 +100,7 @@ export function Chip({
   const style: React.CSSProperties = {
     display: "inline-flex", alignItems: "center", gap: 7, height: 32, padding: "0 14px",
     borderRadius: "var(--r-pill)", fontSize: 13, fontWeight: 600, whiteSpace: "nowrap",
+    flex: "0 0 auto",
     transition: "background-color var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out), transform var(--d-fast) var(--ease-out)",
     ...(active || tone === "solid"
       ? { background: "var(--color-ink)", color: "var(--color-paper)" }

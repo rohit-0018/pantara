@@ -1,15 +1,16 @@
 import Link from "next/link";
 import { Shell } from "@/components/Shell";
-import { Micro, Fig, Money, H, Panel, PanelHead, Chip, Btn, Refusal, Empty, MemberName, Seal, StateMark } from "@/components/prim";
-import { BrickHead, BrickRow, Consideration, DomainTag, BrickCompact } from "@/components/brick";
-import { Bar, LineChart, Spark } from "@/components/charts";
-import { StandingInline } from "@/components/Standing";
-import { BRICKS, ME, SOCIETIES, MEMBERSHIPS, MEMBER_BY_HANDLE } from "@/lib/seed";
-import { DOMAINS, DOMAIN_BY_ID, REGISTRY, JURISDICTION_NAME, NOW, DAY } from "@/lib/taxonomy";
+import { Room, Shelf } from "@/components/Room";
+import { Label, Fig, Money, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, StateMark, DomainMark } from "@/components/prim";
+import { BrickCard, Consideration } from "@/components/brick";
+import { SpringNum, Area, Columns, StackBar, Dial, Reveal, Stagger, StaggerItem } from "@/components/draw";
+import { Icon } from "@/components/icons";
+import { BRICKS, ME, SOCIETIES, MEMBERSHIPS } from "@/lib/seed";
+import { DOMAINS, DOMAIN_BY_ID, JURISDICTION_NAME } from "@/lib/taxonomy";
+import { DOMAIN_HUE, STATE_HUE, SURFACE_HUE, STATE_MEANS } from "@/lib/palette";
 import { demandSignal, priceReference, comparables, settledSeries } from "@/lib/consensus";
 import { matchesFor } from "@/lib/match";
-import { standingOf } from "@/lib/standing";
-import { totalGbp, gbp, ago, date, compact } from "@/lib/fmt";
+import { totalGbp, gbp } from "@/lib/fmt";
 import { BRICK_STATES, ASSET_LABEL } from "@/lib/types";
 import type { AssetKind, BrickState, DomainId } from "@/lib/types";
 
@@ -24,334 +25,268 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
   const fState = (one(sp, "s") ?? "open") as BrickState | "all";
   const fAsset = one(sp, "a") as AssetKind | undefined;
   const fRoom = one(sp, "room");
-  const fJuris = one(sp, "j");
-  const sort = one(sp, "sort") ?? "recent";
+  const sort = one(sp, "sort") ?? "opens";
   const autonomy = (one(sp, "auto") ?? "assisted") as "manual" | "assisted" | "automatic";
 
   const myRooms = MEMBERSHIPS.filter((m) => m.handle === ME).map((m) => m.society);
-
-  /* Visibility scoping: the object and the record are the same either way, so a
-     closed brick still accrues standing — it is simply not readable out here. */
-  const visible = BRICKS.filter((b) => {
-    if (b.visibility === "public") return true;
-    if (b.society && myRooms.includes(b.society)) return true;
-    return b.issuer === ME || b.holder === ME;
-  });
+  const visible = BRICKS.filter((b) =>
+    b.visibility === "public" || (b.society && myRooms.includes(b.society)) || b.issuer === ME || b.holder === ME);
   const withheld = BRICKS.length - visible.length;
 
-  let rows = visible.filter((b) => {
-    if (fDomain && b.domain !== fDomain) return false;
-    if (fState !== "all" && b.state !== fState) return false;
-    if (fAsset && !b.consideration.some((p) => p.kind === fAsset)) return false;
-    if (fRoom && b.society !== fRoom) return false;
-    if (fJuris && b.jurisdiction !== fJuris) return false;
-    return true;
-  });
+  let rows = visible.filter((b) =>
+    (!fDomain || b.domain === fDomain) &&
+    (fState === "all" || b.state === fState) &&
+    (!fAsset || b.consideration.some((p) => p.kind === fAsset)) &&
+    (!fRoom || b.society === fRoom));
   rows = rows.sort((a, z) =>
     sort === "price" ? totalGbp(z.consideration) - totalGbp(a.consideration)
     : sort === "due" ? a.deadline - z.deadline
-    : sort === "opens" ? z.opens - a.opens
-    : z.postedAt - a.postedAt,
-  );
+    : sort === "recent" ? z.postedAt - a.postedAt
+    : z.opens - a.opens);
 
   const qs = (patch: Record<string, string | undefined>) => {
     const p = new URLSearchParams();
-    const cur = { d: fDomain, s: fState, a: fAsset, room: fRoom, j: fJuris, sort, auto: autonomy, ...patch };
-    for (const [k, v] of Object.entries(cur)) if (v && !(k === "s" && v === "open") && !(k === "sort" && v === "recent") && !(k === "auto" && v === "assisted")) p.set(k, v);
+    const cur = { d: fDomain, s: fState, a: fAsset, room: fRoom, sort, auto: autonomy, ...patch };
+    for (const [k, v] of Object.entries(cur))
+      if (v && !(k === "s" && v === "open") && !(k === "sort" && v === "opens") && !(k === "auto" && v === "assisted")) p.set(k, v);
     const s = p.toString();
     return s ? `/market?${s}` : "/market";
   };
 
+  const hue = fDomain ? DOMAIN_HUE[fDomain] : SURFACE_HUE.market;
   const sig = fDomain ? demandSignal(fDomain) : null;
   const price = priceReference().find((p) => p.domain === fDomain);
   const comps = fDomain ? comparables(fDomain) : [];
-  const matches = matchesFor(ME, autonomy, 6);
+  const matches = matchesFor(ME, autonomy, 8);
   const series = settledSeries(fDomain ?? null, 20);
-  const juris = [...new Set(visible.map((b) => b.jurisdiction))].sort();
+  const openAll = visible.filter((b) => b.state === "open");
 
-  const openByDomain = DOMAINS.map((d) => ({
-    d, n: visible.filter((b) => b.domain === d.id && b.state === "open").length,
-    all: visible.filter((b) => b.domain === d.id).length,
+  const byDomain = DOMAINS.map((d) => ({
+    d, n: visible.filter((b) => b.domain === d.id && (fState === "all" || b.state === fState)).length,
+    open: openAll.filter((b) => b.domain === d.id).length,
   }));
-  const maxOpen = Math.max(...openByDomain.map((x) => x.n), 1);
 
   return (
-    <Shell title="The Market" sub={`${rows.length.toLocaleString("en-GB")} of ${visible.length.toLocaleString("en-GB")} readable`} wide flush>
-      <div className="mkt" style={{ display: "grid", gridTemplateColumns: "212px minmax(0,1fr) 300px", minHeight: "calc(100dvh - var(--topbar))" }}>
+    <Shell title="The Market" sub={fDomain ? DOMAIN_BY_ID[fDomain].name : "Everything wanted, everything offered"} hue={hue} wide>
+      <div style={{ display: "grid", gap: 32, paddingTop: 6 }}>
 
-        {/* ── Filter rail. Kraken Markets shell. ─────────────────────────── */}
-        <aside className="mkt-rail" style={{ borderRight: "1px solid var(--color-rule)", background: "var(--color-panel)", padding: "12px 0 40px", display: "grid", gap: 18, alignContent: "start" }}>
-          <FilterGroup label="Domain">
-            <FilterLink href={qs({ d: undefined })} active={!fDomain} label="All domains" count={visible.filter((b) => fState === "all" || b.state === fState).length} />
-            {openByDomain.map(({ d, n, all }) => (
-              <FilterLink key={d.id} href={qs({ d: d.id })} active={fDomain === d.id}
-                label={d.name} count={fState === "all" ? all : n} closed={!d.open}
-                bar={<Bar value={n} max={maxOpen} width={28} />} />
-            ))}
-          </FilterGroup>
-
-          <FilterGroup label="State">
-            <FilterLink href={qs({ s: "all" })} active={fState === "all"} label="Any state" count={visible.length} />
-            {BRICK_STATES.map((s) => (
-              <FilterLink key={s} href={qs({ s })} active={fState === s}
-                label={<StateMark state={s} />} count={visible.filter((b) => b.state === s && (!fDomain || b.domain === fDomain)).length} raw />
-            ))}
-          </FilterGroup>
-
-          <FilterGroup label="Consideration">
-            <FilterLink href={qs({ a: undefined })} active={!fAsset} label="Any structure" />
-            {(Object.keys(ASSET_LABEL) as AssetKind[]).map((k) => {
-              const n = visible.filter((b) => b.consideration.some((p) => p.kind === k)).length;
-              if (!n) return null;
-              return <FilterLink key={k} href={qs({ a: k })} active={fAsset === k} label={ASSET_LABEL[k]} count={n} />;
-            })}
-          </FilterGroup>
-
-          <FilterGroup label="Society lens" note="Scopes the market to the bricks issued inside one of your rooms, under the same filters and sorting.">
-            <FilterLink href={qs({ room: undefined })} active={!fRoom} label="The whole market" />
-            {myRooms.map((id) => {
-              const s = SOCIETIES.find((x) => x.id === id)!;
-              return <FilterLink key={id} href={qs({ room: id })} active={fRoom === id} label={s.name}
-                count={visible.filter((b) => b.society === id).length} />;
-            })}
-          </FilterGroup>
-
-          <FilterGroup label="Jurisdiction">
-            <FilterLink href={qs({ j: undefined })} active={!fJuris} label="Anywhere" />
-            {juris.slice(0, 9).map((j) => (
-              <FilterLink key={j} href={qs({ j })} active={fJuris === j} label={JURISDICTION_NAME[j] ?? j}
-                count={visible.filter((b) => b.jurisdiction === j).length} />
-            ))}
-          </FilterGroup>
-        </aside>
-
-        {/* ── The table ──────────────────────────────────────────────────── */}
-        <section style={{ minWidth: 0, borderRight: "1px solid var(--color-rule)", background: "var(--color-panel)" }}>
-          <div style={{ padding: "14px 12px 12px", display: "grid", gap: 12, borderBottom: "1px solid var(--color-rule)" }}>
-            <H level={2} sub={fDomain ? DOMAIN_BY_ID[fDomain].gloss : "A request and an offer are one kind of listing, compared field against field."}
-              right={
-                <span style={{ display: "flex", gap: 6 }}>
-                  <Chip href={qs({ sort: "recent" })} active={sort === "recent"}>Recent</Chip>
-                  <Chip href={qs({ sort: "price" })} active={sort === "price"}>Price</Chip>
-                  <Chip href={qs({ sort: "due" })} active={sort === "due"}>Due</Chip>
-                  <Chip href={qs({ sort: "opens" })} active={sort === "opens"}>Opens</Chip>
-                </span>
-              }>
-              {fDomain ? DOMAIN_BY_ID[fDomain].name : "Everything on offer and everything wanted"}
-            </H>
-
-            {withheld > 0 && (
-              <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
-                <span className="fig">{withheld}</span> bricks are not readable from here. A society may hide its deal flow; it may never hide a verified delivery.
-              </span>
-            )}
-          </div>
-
-          {rows.length === 0 ? (
-            <Empty title="No brick matches these filters">
-              Nothing here is hidden from you — this combination simply has no rows. Widen the state or clear the domain.
-            </Empty>
-          ) : (
-            <>
-              <BrickHead />
-              {rows.slice(0, 120).map((b) => <BrickRow key={b.code} b={b} />)}
-              {rows.length > 120 && (
-                <div style={{ padding: "12px", borderBottom: "1px solid var(--color-rule-2)" }}>
-                  <Micro style={{ color: "var(--color-ink-3)" }}>
-                    Showing 120 of {rows.length}. The rest are on the record and readable by filtering further — nothing is being withheld by this page.
-                  </Micro>
+        {/* ── The room ───────────────────────────────────────────────────── */}
+        <Room tone="hue" hue={hue} style={{ borderRadius: "var(--r-room)" }}>
+          <div style={{ display: "grid", gap: 26 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 28, flexWrap: "wrap", alignItems: "flex-end" }}>
+              <div style={{ display: "grid", gap: 14, maxWidth: 640 }}>
+                <h1 className="display" style={{ fontSize: "clamp(32px, 5vw, 62px)" }}>
+                  {fDomain ? DOMAIN_BY_ID[fDomain].name : "Say what you want."}
+                </h1>
+                <p style={{ fontSize: 16, opacity: 0.82, lineHeight: 1.45, maxWidth: "48ch" }}>
+                  {fDomain
+                    ? DOMAIN_BY_ID[fDomain].gloss
+                    : "A request and an offer are the same kind of listing here, compared field against field. Payment need not be cash."}
+                </p>
+                <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 4 }}>
+                  <Btn href="/analyst" tone="brand">Describe what you need</Btn>
+                  {fDomain && <Btn href="/market" tone="ghost">All fields</Btn>}
                 </div>
-              )}
-            </>
-          )}
-        </section>
+              </div>
 
-        {/* ── The flank: what you are told before you post ────────────────── */}
-        <aside className="mkt-flank" style={{ background: "var(--color-canvas)", padding: "12px 12px 48px", display: "grid", gap: 14, alignContent: "start" }}>
-          <Panel pad={false}>
-            <PanelHead title="Demand signal" sub={fDomain ? DOMAIN_BY_ID[fDomain].name : "Pick a domain"} />
-            {!fDomain ? (
-              <div style={{ padding: 12 }}>
-                <Micro style={{ color: "var(--color-ink-3)" }}>
-                  Open counts, watch counts and fill velocity are published by category before anything is posted. Choose a domain on the left.
-                </Micro>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, auto)", gap: 26 }}>
+                <RoomFig v={rows.length} l="matching now" hue={hue.solid} />
+                <RoomFig v={openAll.length} l="open across the market" hue={hue.solid} />
+                <RoomFig v={visible.reduce((t, b) => t + (b.state === "open" ? totalGbp(b.consideration) : 0), 0)}
+                  l="committed and unclaimed" prefix="£" compact hue={hue.solid} />
               </div>
-            ) : sig!.thin ? (
-              <div style={{ padding: 12 }}>
-                <Refusal label="Too thin to read">
-                  {sig!.n} {sig!.n === 1 ? "brick" : "bricks"} in this domain. Under three, a ratio is noise. No figure is printed rather than a bad one.
-                </Refusal>
-              </div>
-            ) : (
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", borderTop: "1px solid var(--color-rule-2)" }}>
-                <Stat label="Open now" value={sig!.open} />
-                <Stat label="Watching" value={sig!.watching} />
-                <Stat label="Posted, 30d" value={sig!.opensLast30} />
-                <Stat label="Days to claim" value={sig!.medianDaysToClaim} sub={sig!.trend > 0 ? `▲ ${sig!.trend} lengthening` : sig!.trend < 0 ? `▼ ${Math.abs(sig!.trend)} shortening` : "flat"} />
-              </div>
-            )}
-          </Panel>
-
-          <Panel pad={false}>
-            <PanelHead title="Price reference" sub={price && !price.thin ? `${price.n} settled` : undefined} />
-            <div style={{ padding: 12, display: "grid", gap: 12 }}>
-              {!fDomain ? (
-                <Micro style={{ color: "var(--color-ink-3)" }}>Comparables are drawn from settled bricks in the same category. Pick a domain.</Micro>
-              ) : price!.thin ? (
-                <Refusal label="Sample under three">
-                  {price!.n} settled {price!.n === 1 ? "brick" : "bricks"} here. A median over that is a single opinion wearing a decimal point.
-                </Refusal>
-              ) : (
-                <>
-                  <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
-                    <Money gbp={price!.median} size={22} />
-                    <Micro as="span">median settled</Micro>
-                  </div>
-                  <Spread p25={price!.p25} median={price!.median} p75={price!.p75} low={price!.low} high={price!.high} />
-                  <LineChart values={series.map((s) => s.value)} labels={series.map((s) => s.label)}
-                    declares="median settled consideration per week, this domain" height={44} />
-                </>
-              )}
             </div>
-          </Panel>
+          </div>
+        </Room>
 
-          {comps.length > 0 && (
-            <Panel pad={false}>
-              <PanelHead title="Comparables" sub="settled, same category" />
-              <div>
-                {comps.map((c) => (
-                  <Link key={c.brick} href={`/brick/${c.brick}`}>
-                    <div className="row-hover" style={{ display: "grid", gridTemplateColumns: "62px minmax(0,1fr) auto", gap: 8, alignItems: "center", padding: "7px 12px", borderBottom: "1px solid var(--color-rule-2)" }}>
-                      <Fig value={c.brick} size={10.5} />
-                      <span style={{ fontSize: 11.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: "var(--color-ink-2)" }}>{c.title}</span>
-                      <Money gbp={c.gbp} size={11.5} />
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </Panel>
-          )}
-
-          <Panel pad={false}>
-            <PanelHead title="Matched to you" right={
-              <span style={{ display: "flex", gap: 4 }}>
-                {(["manual", "assisted", "automatic"] as const).map((a) => (
-                  <Link key={a} href={qs({ auto: a })}>
-                    <span className="micro" style={{
-                      padding: "2px 5px", border: "1px solid",
-                      borderColor: autonomy === a ? "var(--color-ink)" : "var(--color-rule)",
-                      background: autonomy === a ? "var(--color-ink)" : "transparent",
-                      color: autonomy === a ? "var(--color-panel)" : "var(--color-ink-3)",
-                    }}>{a.slice(0, 4)}</span>
-                  </Link>
-                ))}
-              </span>
-            } />
-            <div style={{ padding: 10, display: "grid", gap: 8 }}>
-              <Micro style={{ color: "var(--color-ink-4)" }}>
-                {autonomy === "manual" ? "Manual: everything open, ranked but unfiltered."
-                : autonomy === "assisted" ? "Assisted: shortlisted where at least two reasons hold."
-                : "Automatic: only where the match would execute without asking you."}
-              </Micro>
-              {matches.length === 0 ? (
-                <Empty title="Nothing clears this autonomy setting">Loosen it, or widen the domains you declared.</Empty>
-              ) : matches.map((m) => (
-                <div key={m.brick.code} style={{ display: "grid", gap: 5 }}>
-                  <BrickCompact b={m.brick} />
-                  <div style={{ display: "grid", gap: 2, paddingLeft: 4 }}>
-                    {m.reasons.map((r, i) => (
-                      <div key={i} style={{ display: "flex", gap: 6, alignItems: "baseline" }}>
-                        <Micro as="span" style={{ color: "var(--color-ink-4)", flex: "0 0 auto" }}>{r.label}</Micro>
-                        <span style={{ fontSize: 11, color: "var(--color-ink-2)" }}>{r.detail}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+        {/* ── Filters as pills. No rail to read. ─────────────────────────── */}
+        <div style={{ display: "grid", gap: 14 }}>
+          <div style={{ display: "grid", gap: 9 }}>
+            <Label>Field</Label>
+            <div className="noscroll" style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 2 }}>
+              <Chip href={qs({ d: undefined })} active={!fDomain} count={rows.length ? undefined : undefined}>All fields</Chip>
+              {byDomain.map(({ d, n }) => (
+                <Chip key={d.id} href={qs({ d: d.id })} active={fDomain === d.id} count={n} hue={DOMAIN_HUE[d.id]}>
+                  {d.name}
+                </Chip>
               ))}
             </div>
-          </Panel>
-
-          <Panel pad={false}>
-            <PanelHead title="Post an ask" />
-            <div style={{ padding: 12, display: "grid", gap: 10 }}>
-              <span style={{ fontSize: 12.5, color: "var(--color-ink-2)" }}>
-                You will be shown the demand signal and the settled spread for the category before the brick exists. Both are above.
-              </span>
-              <Btn href="/analyst" tone="solid" full>Decompose an objective instead</Btn>
-              <Micro style={{ color: "var(--color-ink-4)" }}>
-                New work types are admitted through a governed route, not at posting time. Where nothing fits, the Analyst writes a flagged gap row.
-              </Micro>
+          </div>
+          <div style={{ display: "flex", gap: 22, flexWrap: "wrap", alignItems: "flex-end" }}>
+            <div style={{ display: "grid", gap: 9 }}>
+              <Label>State</Label>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <Chip href={qs({ s: "all" })} active={fState === "all"}>Any</Chip>
+                {BRICK_STATES.map((st) => {
+                  const n = visible.filter((b) => b.state === st && (!fDomain || b.domain === fDomain)).length;
+                  if (!n) return null;
+                  return <Chip key={st} href={qs({ s: st })} active={fState === st} count={n} hue={STATE_HUE[st]} title={STATE_MEANS[st]}>{STATE_HUE[st].label}</Chip>;
+                })}
+              </div>
             </div>
-          </Panel>
-        </aside>
-      </div>
+            <div style={{ display: "grid", gap: 9 }}>
+              <Label>Paid in</Label>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <Chip href={qs({ a: undefined })} active={!fAsset}>Anything</Chip>
+                {(Object.keys(ASSET_LABEL) as AssetKind[]).map((k) => {
+                  const n = visible.filter((b) => b.consideration.some((p) => p.kind === k)).length;
+                  if (!n) return null;
+                  return <Chip key={k} href={qs({ a: k })} active={fAsset === k} count={n}>{ASSET_LABEL[k]}</Chip>;
+                })}
+              </div>
+            </div>
+            {myRooms.length > 0 && (
+              <div style={{ display: "grid", gap: 9 }}>
+                <Label>Your rooms</Label>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <Chip href={qs({ room: undefined })} active={!fRoom}>Whole market</Chip>
+                  {myRooms.map((id) => {
+                    const s = SOCIETIES.find((x) => x.id === id)!;
+                    return <Chip key={id} href={qs({ room: id })} active={fRoom === id} count={visible.filter((b) => b.society === id).length}>{s.name}</Chip>;
+                  })}
+                </div>
+              </div>
+            )}
+            <div style={{ display: "grid", gap: 9, marginLeft: "auto" }}>
+              <Label>Sort</Label>
+              <div style={{ display: "flex", gap: 8 }}>
+                {[["opens", "Most looked at"], ["price", "Highest paid"], ["due", "Soonest"], ["recent", "Newest"]].map(([k, l]) => (
+                  <Chip key={k} href={qs({ sort: k })} active={sort === k}>{l}</Chip>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
 
-      <style>{`
-        @media (max-width: 1240px) { .mkt { grid-template-columns: 200px minmax(0,1fr) !important; } .mkt-flank { display: none !important; } }
-        @media (max-width: 900px)  { .mkt { grid-template-columns: minmax(0,1fr) !important; } .mkt-rail { display: none !important; } }
-        @media (max-width: 1080px) { .hide-md { display: none !important; } }
-        @media (max-width: 1080px) { .brick-row { grid-template-columns: 80px minmax(0,1fr) 100px 100px 56px !important; } }
-        @media (max-width: 700px)  { .brick-row { grid-template-columns: 72px minmax(0,1fr) 92px 52px !important; } .brick-row > :nth-child(4) { display: none; } }
-      `}</style>
+        {/* ── What you are told before you post ──────────────────────────── */}
+        {fDomain && (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 16 }}>
+            {sig!.thin ? (
+              <Panel><Refusal label="Too thin to read">
+                {sig!.n} {sig!.n === 1 ? "brick" : "bricks"} in this field. Under three, a ratio is noise, so no figure is printed.
+              </Refusal></Panel>
+            ) : (
+              <>
+                <Panel hue={{ room: "var(--color-surface)" }}>
+                  <div style={{ display: "grid", gap: 10 }}>
+                    <Label>Open now · watching</Label>
+                    <div style={{ display: "flex", gap: 22, alignItems: "baseline" }}>
+                      <SpringNum value={sig!.open} size={34} weight={800} display tone={hue.solid} />
+                      <SpringNum value={sig!.watching} size={22} weight={700} tone="var(--color-ink-3)" />
+                    </div>
+                    <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>{sig!.opensLast30} posted in the last 30 days</span>
+                  </div>
+                </Panel>
+                <Panel>
+                  <div style={{ display: "grid", gap: 10 }}>
+                    <Label>Typical wait before somebody takes it</Label>
+                    <div style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
+                      <SpringNum value={sig!.medianDaysToClaim} decimals={1} size={34} weight={800} display />
+                      <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>days</span>
+                    </div>
+                    <span style={{ fontSize: 12.5, color: sig!.trend > 0 ? "var(--color-delivered)" : "var(--color-verified)" }}>
+                      {sig!.trend > 0 ? `↑ getting slower by ${sig!.trend} days` : sig!.trend < 0 ? `↓ getting faster by ${Math.abs(sig!.trend)} days` : "holding steady"}
+                    </span>
+                  </div>
+                </Panel>
+                <Panel>
+                  {price!.thin ? (
+                    <Refusal label="Sample under three">Only {price!.n} settled here. A median over that is one opinion with a decimal point.</Refusal>
+                  ) : (
+                    <div style={{ display: "grid", gap: 12 }}>
+                      <Label>What it settles for</Label>
+                      <SpringNum value={price!.median} prefix="£" compact size={34} weight={800} display tone="var(--color-verified)" />
+                      <Spread p25={price!.p25} median={price!.median} p75={price!.p75} low={price!.low} high={price!.high} hue={hue.solid} />
+                    </div>
+                  )}
+                </Panel>
+                <Panel>
+                  <div style={{ display: "grid", gap: 10 }}>
+                    <Label>Settled per week</Label>
+                    <Area values={series.map((x) => x.value)} labels={series.map((x) => x.label)} height={58} hue={hue.solid} />
+                  </div>
+                </Panel>
+              </>
+            )}
+          </div>
+        )}
+
+        {/* ── Matched to you ─────────────────────────────────────────────── */}
+        {matches.length > 0 && (
+          <Shelf title="Matched to you" sub="Ranked on work you finished, not on what your profile says"
+            right={
+              <div style={{ display: "flex", gap: 6 }}>
+                {(["manual", "assisted", "automatic"] as const).map((a) => (
+                  <Chip key={a} href={qs({ auto: a })} active={autonomy === a}>{a}</Chip>
+                ))}
+              </div>
+            }>
+            {matches.map((m) => (
+              <div key={m.brick.code} style={{ width: 280, flex: "0 0 auto", scrollSnapAlign: "start", display: "grid", gap: 8 }}>
+                <BrickCard b={m.brick} />
+                <div style={{ display: "grid", gap: 5, padding: "10px 14px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)" }}>
+                  {m.reasons.slice(0, 3).map((r, i) => (
+                    <span key={i} style={{ fontSize: 11.5, color: "var(--color-ink-2)", lineHeight: 1.35 }}>
+                      <span style={{ fontWeight: 650 }}>{r.label}</span> · {r.detail}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </Shelf>
+        )}
+
+        {/* ── The results ────────────────────────────────────────────────── */}
+        <section style={{ display: "grid", gap: 16 }}>
+          <H level={2} sub={withheld > 0 ? `${withheld} more sit inside rooms you are not in. A society may hide its deal flow; it may never hide a confirmed delivery.` : undefined}>
+            {rows.length} {rows.length === 1 ? "job" : "jobs"}
+          </H>
+          {rows.length === 0 ? (
+            <Panel><Empty title="Nothing matches those filters" hue={hue}>Nothing is hidden from you here — this combination simply has no rows.</Empty></Panel>
+          ) : (
+            <Stagger style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(268px, 1fr))", gap: 14 }} gap={0.02}>
+              {rows.slice(0, 60).map((b) => (
+                <StaggerItem key={b.code} style={{ height: "100%" }}><BrickCard b={b} /></StaggerItem>
+              ))}
+            </Stagger>
+          )}
+          {rows.length > 60 && (
+            <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
+              Showing 60 of {rows.length}. Narrow the field or the state to see the rest — nothing is being withheld by this page.
+            </span>
+          )}
+        </section>
+      </div>
     </Shell>
   );
 }
 
-function FilterGroup({ label, children, note }: { label: string; children: React.ReactNode; note?: string }) {
+function RoomFig({ v, l, prefix, compact, hue }: { v: number; l: string; prefix?: string; compact?: boolean; hue: string }) {
   return (
-    <div style={{ display: "grid", gap: 1 }}>
-      <Micro style={{ padding: "0 12px 5px", color: "var(--color-ink-4)" }}>{label}</Micro>
-      {children}
-      {note && <div style={{ padding: "6px 12px 0", fontSize: 10.5, lineHeight: 1.4, color: "var(--color-ink-4)" }}>{note}</div>}
+    <div style={{ display: "grid", gap: 3 }}>
+      <SpringNum value={v} prefix={prefix} compact={compact} size={34} weight={800} display tone={hue} />
+      <span style={{ fontSize: 12, opacity: 0.74, maxWidth: "16ch", lineHeight: 1.3 }}>{l}</span>
     </div>
   );
 }
 
-function FilterLink({
-  href, active, label, count, bar, closed, raw,
-}: { href: string; active?: boolean; label: React.ReactNode; count?: number; bar?: React.ReactNode; closed?: boolean; raw?: boolean }) {
-  return (
-    <Link href={href} className="row-hover" style={{
-      display: "grid", gridTemplateColumns: "minmax(0,1fr) auto auto", gap: 8, alignItems: "center",
-      minHeight: 24, padding: "0 12px", fontSize: 12,
-      background: active ? "var(--color-recess)" : undefined,
-      fontWeight: active ? 560 : 450,
-      color: closed ? "var(--color-ink-4)" : active ? "var(--color-ink)" : "var(--color-ink-2)",
-      borderLeft: active ? "2px solid var(--color-ink)" : "2px solid transparent",
-    }}>
-      <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-        {label}{closed && <span className="micro" style={{ marginLeft: 6, color: "var(--color-ink-4)" }}>closed</span>}
-      </span>
-      {bar}
-      {count !== undefined && <Fig value={count} size={10.5} dim />}
-    </Link>
-  );
-}
-
-function Stat({ label, value, sub }: { label: string; value: number | string; sub?: string }) {
-  return (
-    <div style={{ padding: "10px 12px", borderRight: "1px solid var(--color-rule-2)", borderBottom: "1px solid var(--color-rule-2)", display: "grid", gap: 2 }}>
-      <Fig value={value} size={17} weight={560} />
-      <Micro>{label}</Micro>
-      {sub && <Micro style={{ color: "var(--color-ink-3)", fontSize: 9.5 }}>{sub}</Micro>}
-    </div>
-  );
-}
-
-function Spread({ p25, median, p75, low, high }: { p25: number; median: number; p75: number; low: number; high: number }) {
+function Spread({ p25, median, p75, low, high, hue }: { p25: number; median: number; p75: number; low: number; high: number; hue: string }) {
   const span = high - low || 1;
   const x = (v: number) => ((v - low) / span) * 100;
   return (
-    <div style={{ display: "grid", gap: 5 }}>
-      <div style={{ position: "relative", height: 16 }}>
-        <div style={{ position: "absolute", left: 0, right: 0, top: 7, height: 1, background: "var(--color-rule)" }} />
-        <div style={{ position: "absolute", left: `${x(p25)}%`, width: `${x(p75) - x(p25)}%`, top: 3, height: 9, background: "var(--color-recess)", border: "1px solid var(--color-rule)" }} />
-        <div style={{ position: "absolute", left: `${x(median)}%`, top: 0, bottom: 0, width: 2, background: "var(--color-ink)" }} />
+    <div style={{ display: "grid", gap: 7 }}>
+      <div style={{ position: "relative", height: 14 }}>
+        <div style={{ position: "absolute", left: 0, right: 0, top: 5, height: 4, borderRadius: 99, background: "var(--color-sunk)" }} />
+        <div style={{ position: "absolute", left: `${x(p25)}%`, width: `${x(p75) - x(p25)}%`, top: 4, height: 6, borderRadius: 99, background: hue, opacity: 0.32 }} />
+        <div style={{ position: "absolute", left: `calc(${x(median)}% - 2px)`, top: 0, bottom: 0, width: 4, borderRadius: 99, background: hue }} />
       </div>
-      <div style={{ display: "flex", justifyContent: "space-between" }}>
-        <Money gbp={low} size={10.5} weight={400} />
-        <span className="micro">p25 {gbp(p25)} · p75 {gbp(p75)}</span>
-        <Money gbp={high} size={10.5} weight={400} />
+      <div style={{ display: "grid", gap: 3 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11.5, color: "var(--color-ink-4)" }}>
+          <span>{gbp(low)}</span><span>{gbp(high)}</span>
+        </div>
+        <span style={{ fontSize: 12, color: "var(--color-ink-2)" }}>
+          Half land between <strong style={{ fontWeight: 650 }}>{gbp(p25)}</strong> and <strong style={{ fontWeight: 650 }}>{gbp(p75)}</strong>
+        </span>
       </div>
     </div>
   );
