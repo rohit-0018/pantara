@@ -3,54 +3,81 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
-import { SURFACES, GROUPS } from "@/lib/surfaces";
-import { Micro } from "./prim";
+import { SURFACES } from "@/lib/surfaces";
+import { SURFACE_HUE } from "@/lib/palette";
+import { Icon, type IconName } from "./icons";
+import { Switcher } from "./Switcher";
+
+/* Five places you use every day, and one door to the other twelve. A stranger
+   learns this in the time it takes to look at it — which was the complaint. */
+
+const RAIL: { slug: string; name: string; icon: IconName }[] = [
+  { slug: "", name: "Home", icon: "home" },
+  { slug: "market", name: "Market", icon: "market" },
+  { slug: "work", name: "My Work", icon: "work" },
+  { slug: "inbox", name: "Inbox", icon: "inbox" },
+  { slug: "wire", name: "Wire", icon: "wire" },
+];
 
 export function Nav({ counts }: { counts: Record<string, number> }) {
   const path = usePathname();
+  const [open, setOpen] = React.useState(false);
   const reduced = useReducedMotion();
+
+  React.useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "k") { e.preventDefault(); setOpen((o) => !o); }
+    };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, []);
+
   return (
-    <nav style={{ display: "grid", gap: 14, padding: "10px 0 24px" }}>
-      {GROUPS.map((g) => {
-        const items = SURFACES.filter((s) => s.group === g);
-        return (
-          <div key={g} style={{ display: "grid", gap: 1 }}>
-            <Micro style={{ padding: "0 12px 5px", color: "var(--color-ink-4)" }}>{g}</Micro>
-            {items.map((s) => {
-              const href = `/${s.slug}`;
-              const active = path === href || path.startsWith(`${href}/`);
-              const n = counts[s.slug];
-              return (
-                <Link
-                  key={s.slug} href={href}
-                  style={{
-                    position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between",
-                    gap: 8, height: 26, padding: "0 12px", fontSize: 12.5,
-                    fontWeight: active ? 560 : 450,
-                    color: active ? "var(--color-ink)" : "var(--color-ink-2)",
-                    transition: "color var(--d-fast) var(--ease-out), background-color var(--d-fast) var(--ease-out)",
-                    background: active ? "var(--color-recess)" : "transparent",
-                  }}
-                  className="nav-item"
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="nav-rule"
-                      transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 42 }}
-                      style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 2, background: "var(--color-ink)" }}
-                    />
-                  )}
-                  <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.name}</span>
-                  {n !== undefined && n > 0 && (
-                    <span className="fig" style={{ fontSize: 10.5, color: active ? "var(--color-ink-2)" : "var(--color-ink-4)" }}>{n}</span>
-                  )}
-                </Link>
-              );
-            })}
-          </div>
-        );
-      })}
-      <style>{`.nav-item:hover { background: var(--color-recess); color: var(--color-ink); }`}</style>
-    </nav>
+    <>
+      <nav style={{ display: "grid", gap: 4, padding: "10px 8px" }}>
+        {RAIL.map((r) => {
+          const href = `/${r.slug}`;
+          const active = r.slug === "" ? path === "/" : path === href || path.startsWith(`${href}/`);
+          const hue = r.slug ? SURFACE_HUE[r.slug] : { solid: "var(--color-brand)", room: "var(--color-brand-soft)", deep: "var(--color-ink)" };
+          const n = counts[r.slug];
+          return (
+            <Link key={r.slug} href={href} title={r.name}
+              style={{
+                position: "relative", display: "grid", justifyItems: "center", gap: 5,
+                padding: "10px 4px 8px", borderRadius: 16,
+                color: active ? hue.deep : "var(--color-ink-3)",
+                background: active ? hue.room : "transparent",
+                transition: "background-color var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out)",
+              }}
+              className="rail-item"
+            >
+              <span style={{ position: "relative" }}>
+                <Icon name={r.icon} size={21} />
+                {n !== undefined && n > 0 && (
+                  <span className="fig" style={{
+                    position: "absolute", top: -6, right: -11, minWidth: 17, height: 17, padding: "0 4px",
+                    borderRadius: 99, background: active ? hue.solid : "var(--color-brand)", color: "#fff",
+                    fontSize: 10, fontWeight: 700, display: "grid", placeItems: "center", lineHeight: 1,
+                  }}>{n > 99 ? "99+" : n}</span>
+                )}
+              </span>
+              <span style={{ fontSize: 10.5, fontWeight: 600, letterSpacing: "-0.01em" }}>{r.name}</span>
+            </Link>
+          );
+        })}
+
+        <button onClick={() => setOpen(true)} title="All places  ⌘K"
+          style={{
+            display: "grid", justifyItems: "center", gap: 5, padding: "10px 4px 8px",
+            borderRadius: 16, color: "var(--color-ink-3)", marginTop: 6,
+          }}
+          className="rail-item">
+          <Icon name="grid" size={21} />
+          <span style={{ fontSize: 10.5, fontWeight: 600 }}>All 17</span>
+        </button>
+      </nav>
+      <Switcher open={open} onClose={() => setOpen(false)} />
+      <style>{`.rail-item:hover { background: var(--color-sunk); color: var(--color-ink); }`}</style>
+    </>
   );
 }

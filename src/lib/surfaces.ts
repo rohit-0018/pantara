@@ -1,30 +1,44 @@
 export interface Surface {
   slug: string; name: string; group: string; section: string;
   objectives: number; blurb: string;
+  /** What a stranger gets here, in one plain line. */
+  plain: string;
+  /** Where it sits in the switcher, phrased as a job rather than a category. */
+  job: "Find work" | "Do the work" | "Get paid" | "Talk to people" | "Know the market" | "Belong somewhere" | "Run your account";
+  icon: string;
+  primary?: boolean;
 }
 
 /* Seventeen surfaces, 224 objectives. The count on each is the number of
    numbered objectives SPEC.md gives that part. MANIFEST.tsv tracks each one. */
 export const SURFACES: Surface[] = [
-  { slug: "market",     name: "The Market",     group: "Market",  section: "1 · The Core Business", objectives: 26, blurb: "Where anyone states what they want and anyone states what they will supply." },
-  { slug: "analyst",    name: "Pantara Analyst",group: "System",  section: "2 · The System",        objectives: 14, blurb: "The conversation through which most of Pantara is used." },
-  { slug: "clerk",      name: "The Clerk",      group: "System",  section: "2 · The System",        objectives: 17, blurb: "Writes the contract for work two members already agreed on." },
-  { slug: "trust",      name: "Trust & Safety", group: "System",  section: "2 · The System",        objectives: 11, blurb: "Reports, blocks, restriction, removal, and the delivery dispute." },
-  { slug: "onboarding", name: "Onboarding",     group: "Account", section: "3 · The Places",        objectives: 10, blurb: "From arriving to taking a first piece of work." },
-  { slug: "wire",       name: "The Wire",       group: "Public",  section: "3 · The Places",        objectives: 18, blurb: "A public feed. Every name carries its owner's confirmed work." },
-  { slug: "work",       name: "My Work",        group: "Yours",   section: "3 · The Places",        objectives: 6,  blurb: "Every job taken, ordered by which deadline arrives first." },
-  { slug: "record",     name: "My Record",      group: "Yours",   section: "3 · The Places",        objectives: 7,  blurb: "A professional history a member cannot write." },
-  { slug: "money",      name: "Money",          group: "Yours",   section: "3 · The Places",        objectives: 7,  blurb: "Owed, owing, settled and held, with one figure across all four." },
-  { slug: "inbox",      name: "The Inbox",      group: "Yours",   section: "3 · The Places",        objectives: 8,  blurb: "Private messaging. Rooms nobody sets up." },
-  { slug: "workroom",   name: "The Workroom",   group: "Yours",   section: "3 · The Places",        objectives: 16, blurb: "Every call attached to the piece of work it is about." },
-  { slug: "consensus",  name: "The Consensus",  group: "Market",  section: "3 · The Places",        objectives: 8,  blurb: "The whole market on one screen, and the questions it cannot answer." },
-  { slug: "network",    name: "The Network",    group: "Market",  section: "3 · The Places",        objectives: 22, blurb: "Who has worked with whom. A line only where somebody else confirmed it." },
-  { slug: "premium",    name: "Premium",        group: "Account", section: "3 · The Places",        objectives: 16, blurb: "Three plans. The free one is whole." },
-  { slug: "life",       name: "Pantara Life",   group: "Public",  section: "4 · SocialFi",          objectives: 14, blurb: "The personal side. Every typed line marked as unchecked." },
-  { slug: "race",       name: "The Race",       group: "Market",  section: "4 · SocialFi",          objectives: 10, blurb: "Three boards. A position moves only when somebody else confirms." },
-  { slug: "societies",  name: "The Societies",  group: "Public",  section: "5 · The Societies",     objectives: 14, blurb: "Closed groups with their own roster and their own door." },
+  { slug: "market",     name: "The Market",     group: "Market",  section: "1 · The Core Business", objectives: 26, blurb: "Where anyone states what they want and anyone states what they will supply.", plain: "Say what you want, or take what somebody else wants done.", job: "Find work", icon: "market", primary: true },
+  { slug: "analyst",    name: "Pantara Analyst",group: "System",  section: "2 · The System",        objectives: 14, blurb: "The conversation through which most of Pantara is used.", plain: "Ask for anything. It answers from work that was actually finished.", job: "Find work", icon: "analyst" },
+  { slug: "clerk",      name: "The Clerk",      group: "System",  section: "2 · The System",        objectives: 17, blurb: "Writes the contract for work two members already agreed on.", plain: "Turns what you agreed into a contract both sides sign.", job: "Do the work", icon: "clerk" },
+  { slug: "trust",      name: "Trust & Safety", group: "System",  section: "2 · The System",        objectives: 11, blurb: "Reports, blocks, restriction, removal, and the delivery dispute.", plain: "Report someone, block someone, or settle a disagreement.", job: "Run your account", icon: "trust" },
+  { slug: "onboarding", name: "Onboarding",     group: "Account", section: "3 · The Places",        objectives: 10, blurb: "From arriving to taking a first piece of work.", plain: "How you joined, and what you told us.", job: "Run your account", icon: "onboarding" },
+  { slug: "wire",       name: "The Wire",       group: "Public",  section: "3 · The Places",        objectives: 18, blurb: "A public feed. Every name carries its owner's confirmed work.", plain: "The public feed. Every name shows work other people confirmed.", job: "Talk to people", icon: "wire" },
+  { slug: "work",       name: "My Work",        group: "Yours",   section: "3 · The Places",        objectives: 6,  blurb: "Every job taken, ordered by which deadline arrives first.", plain: "Everything you took on, soonest deadline first.", job: "Do the work", icon: "work", primary: true },
+  { slug: "record",     name: "My Record",      group: "Yours",   section: "3 · The Places",        objectives: 7,  blurb: "A professional history a member cannot write.", plain: "Your history. You cannot write a word of it.", job: "Do the work", icon: "record" },
+  { slug: "money",      name: "Money",          group: "Yours",   section: "3 · The Places",        objectives: 7,  blurb: "Owed, owing, settled and held, with one figure across all four.", plain: "Owed, owing, held and paid — in cash and in everything else.", job: "Get paid", icon: "money" },
+  { slug: "inbox",      name: "The Inbox",      group: "Yours",   section: "3 · The Places",        objectives: 8,  blurb: "Private messaging. Rooms nobody sets up.", plain: "Private messages, and the rooms that build themselves.", job: "Talk to people", icon: "inbox", primary: true },
+  { slug: "workroom",   name: "The Workroom",   group: "Yours",   section: "3 · The Places",        objectives: 16, blurb: "Every call attached to the piece of work it is about.", plain: "Calls attached to the job they are about.", job: "Talk to people", icon: "workroom" },
+  { slug: "consensus",  name: "The Consensus",  group: "Market",  section: "3 · The Places",        objectives: 8,  blurb: "The whole market on one screen, and the questions it cannot answer.", plain: "What every kind of work costs and how fast it fills.", job: "Know the market", icon: "consensus" },
+  { slug: "network",    name: "The Network",    group: "Market",  section: "3 · The Places",        objectives: 22, blurb: "Who has worked with whom. A line only where somebody else confirmed it.", plain: "Who has worked with whom, and who could unblock you.", job: "Know the market", icon: "network" },
+  { slug: "premium",    name: "Premium",        group: "Account", section: "3 · The Places",        objectives: 16, blurb: "Three plans. The free one is whole.", plain: "Three plans. The free one is whole.", job: "Run your account", icon: "premium" },
+  { slug: "life",       name: "Pantara Life",   group: "Public",  section: "4 · SocialFi",          objectives: 14, blurb: "The personal side. Every typed line marked as unchecked.", plain: "The side of you that finished work cannot show.", job: "Belong somewhere", icon: "life" },
+  { slug: "race",       name: "The Race",       group: "Market",  section: "4 · SocialFi",          objectives: 10, blurb: "Three boards. A position moves only when somebody else confirms.", plain: "Three leaderboards. Only other people can move you.", job: "Know the market", icon: "race" },
+  { slug: "societies",  name: "The Societies",  group: "Public",  section: "5 · The Societies",     objectives: 14, blurb: "Closed groups with their own roster and their own door.", plain: "Closed rooms with their own door and their own work.", job: "Belong somewhere", icon: "societies" },
 ];
 
 export const GROUPS = ["Yours", "Market", "Public", "System", "Account"] as const;
+
+/** The switcher groups surfaces by the job a person came to do, not by section. */
+export const JOBS = [
+  "Find work", "Do the work", "Get paid", "Talk to people",
+  "Know the market", "Belong somewhere", "Run your account",
+] as const;
+
+export const PRIMARY = SURFACES.filter((s) => s.primary);
 export const SURFACE_BY_SLUG = Object.fromEntries(SURFACES.map((s) => [s.slug, s]));
 export const TOTAL_OBJECTIVES = SURFACES.reduce((s, x) => s + x.objectives, 0);

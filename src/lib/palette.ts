@@ -1,0 +1,72 @@
+import type { BrickState, DomainId } from "./types";
+
+/* Colour with full coverage. Every domain owns a hue, so a brick, a venture wall,
+   a market filter, a chart series and a leaderboard row all carry the same colour
+   and a reader learns the system once. */
+
+export interface Hue { solid: string; room: string; deep: string; name: string }
+
+export const DOMAIN_HUE: Record<DomainId, Hue> = {
+  PR: { solid: "#2f6fed", room: "#e4ecfd", deep: "#1a3f8f", name: "Azure" },
+  SC: { solid: "#e02b54", room: "#fce3e9", deep: "#8c1a34", name: "Crimson" },
+  FE: { solid: "#8b47e0", room: "#eee5fc", deep: "#542a8a", name: "Violet" },
+  TK: { solid: "#f0a020", room: "#fdf0db", deep: "#8f5f13", name: "Amber" },
+  IN: { solid: "#0fa8a0", room: "#dcf4f3", deep: "#09625e", name: "Teal" },
+  LE: { solid: "#27408b", room: "#e2e7f3", deep: "#1a2b5c", name: "Navy" },
+  RS: { solid: "#cc2ba8", room: "#fae1f4", deep: "#7d1a67", name: "Magenta" },
+  DS: { solid: "#ff9159", room: "#ffece2", deep: "#a3522b", name: "Peach" },
+  GR: { solid: "#7bc618", room: "#edf8dd", deep: "#4a760f", name: "Lime" },
+  CM: { solid: "#5f7392", room: "#eaeef5", deep: "#3a475a", name: "Steel" },
+  CP: { solid: "#c79a18", room: "#f8f0d9", deep: "#775c0e", name: "Gold" },
+  IT: { solid: "#31b4ee", room: "#e0f3fd", deep: "#1c6b8f", name: "Sky" },
+};
+
+export const STATE_HUE: Record<BrickState, Hue & { label: string }> = {
+  open:      { solid: "#5f7392", room: "#eaeef5", deep: "#3a475a", name: "Steel",     label: "Open" },
+  held:      { solid: "#ff4d2e", room: "#ffe9e3", deep: "#a32c17", name: "Persimmon", label: "Held" },
+  delivered: { solid: "#f0a020", room: "#fdf0db", deep: "#8f5f13", name: "Amber",     label: "Delivered" },
+  verified:  { solid: "#12b76a", room: "#ddf6ea", deep: "#0a6e40", name: "Confirm",   label: "Verified" },
+  settled:   { solid: "#12b76a", room: "#ddf6ea", deep: "#0a6e40", name: "Confirm",   label: "Settled" },
+  disputed:  { solid: "#e02b54", room: "#fce3e9", deep: "#8c1a34", name: "Crimson",   label: "Disputed" },
+  expired:   { solid: "#98a2b3", room: "#eef0f3", deep: "#5b6472", name: "Mute",      label: "Expired" },
+  returned:  { solid: "#98a2b3", room: "#eef0f3", deep: "#5b6472", name: "Mute",      label: "Returned" },
+};
+
+/* What each state means, in words a stranger has not been taught. */
+export const STATE_MEANS: Record<BrickState, string> = {
+  open: "Nobody has taken this yet",
+  held: "Somebody is doing it now",
+  delivered: "Done, waiting for someone to check it",
+  verified: "Somebody else confirmed it",
+  settled: "Confirmed and paid",
+  disputed: "The two sides disagree. Money is frozen",
+  expired: "The deadline passed and nobody took it",
+  returned: "Handed back to the market",
+};
+
+export const BRAND = {
+  solid: "#ff4d2e", soft: "#ffe9e3", deep: "#160c27", deep2: "#241640",
+};
+
+/** Surface identity: each of the seventeen places gets a hue and a mark. */
+export const SURFACE_HUE: Record<string, Hue> = {
+  market:     DOMAIN_HUE.PR,
+  work:       { solid: "#ff4d2e", room: "#ffe9e3", deep: "#a32c17", name: "Persimmon" },
+  record:     DOMAIN_HUE.IN,
+  money:      DOMAIN_HUE.CP,
+  inbox:      DOMAIN_HUE.FE,
+  workroom:   DOMAIN_HUE.RS,
+  consensus:  DOMAIN_HUE.LE,
+  network:    DOMAIN_HUE.IT,
+  race:       DOMAIN_HUE.TK,
+  wire:       DOMAIN_HUE.SC,
+  societies:  DOMAIN_HUE.GR,
+  life:       DOMAIN_HUE.DS,
+  analyst:    { solid: "#6d4bff", room: "#ebe6ff", deep: "#3d2a99", name: "Iris" },
+  clerk:      DOMAIN_HUE.CM,
+  trust:      { solid: "#e0402b", room: "#fde6e2", deep: "#8a2519", name: "Flare" },
+  premium:    { solid: "#c79a18", room: "#f8f0d9", deep: "#775c0e", name: "Gold" },
+  onboarding: { solid: "#12b76a", room: "#ddf6ea", deep: "#0a6e40", name: "Confirm" },
+};
+
+export const hueOf = (d: DomainId) => DOMAIN_HUE[d];

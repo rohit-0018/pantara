@@ -1,136 +1,314 @@
 import Link from "next/link";
-import { SURFACES, GROUPS, TOTAL_OBJECTIVES } from "@/lib/surfaces";
-import { SURFACE_STATUS } from "@/lib/manifest";
 import { Shell } from "@/components/Shell";
-import { Micro, Fig, H, Panel } from "@/components/prim";
-import { BRICKS, MEMBERS, VERIFICATIONS, SETTLEMENTS, STANDING_LOG, VENTURES, SOCIETIES } from "@/lib/seed";
-import { POSTS, THREADS, CALLS, ADMIN_TRAIL } from "@/lib/content";
+import { Room, Shelf, Tile } from "@/components/Room";
+import { SpringNum, Dial, StackBar, Deplete, Area, Columns, Reveal, Stagger, StaggerItem } from "@/components/draw";
+import { Label, Btn, Chip, H, MemberName, Seal, StateMark, DomainMark, Panel } from "@/components/prim";
+import { Icon, type IconName } from "@/components/icons";
+import { IdentitySquare } from "@/components/IdentitySquare";
+import { SURFACES, JOBS, TOTAL_OBJECTIVES } from "@/lib/surfaces";
+import { SURFACE_STATUS } from "@/lib/manifest";
+import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE, STATE_MEANS } from "@/lib/palette";
+import { BRICKS, ME, MEMBER_BY_HANDLE, VENTURES, SOCIETIES, ACTIVE } from "@/lib/seed";
+import { NOW, DAY, DOMAIN_BY_ID, DOMAINS } from "@/lib/taxonomy";
+import { standingOf } from "@/lib/standing";
 import { edges } from "@/lib/network";
-import { compact } from "@/lib/fmt";
+import { settledSeries, priceReference } from "@/lib/consensus";
+import { totalGbp, until, date } from "@/lib/fmt";
+import type { BrickState } from "@/lib/types";
 
-export const dynamic = "force-static";
+export const dynamic = "force-dynamic";
 
-const DOT: Record<string, { fill: string; label: string }> = {
-  built:   { fill: "var(--color-seal)", label: "Built" },
-  partial: { fill: "var(--color-ink-2)", label: "Partial" },
-  absent:  { fill: "transparent", label: "Absent" },
-};
-
-function Status({ s }: { s: "built" | "partial" | "absent" }) {
-  const d = DOT[s];
-  return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap" }}>
-      <span style={{
-        width: 7, height: 7, background: d.fill, flex: "0 0 auto",
-        border: s === "absent" ? "1px solid var(--color-ink-4)" : undefined,
-        ...(s === "partial" ? { background: "var(--color-panel)", boxShadow: "inset 0 0 0 2px var(--color-ink-2)" } : {}),
-      }} />
-      <Micro as="span" style={{ color: s === "absent" ? "var(--color-ink-4)" : "var(--color-ink-2)" }}>{d.label}</Micro>
-    </span>
-  );
-}
+const LOOP: { state: BrickState; who: string }[] = [
+  { state: "open", who: "Anyone can take it" },
+  { state: "held", who: "One person now owns the clock" },
+  { state: "delivered", who: "They say it is done" },
+  { state: "verified", who: "Somebody who is not them agrees" },
+  { state: "settled", who: "The money moves" },
+];
 
 export default function Home() {
-  const built = SURFACES.filter((s) => SURFACE_STATUS[s.slug].status === "built");
-  const partial = SURFACES.filter((s) => SURFACE_STATUS[s.slug].status === "partial");
-  const rows = [
-    ["members", MEMBERS.length], ["bricks", BRICKS.length], ["ventures", VENTURES.length],
-    ["societies", SOCIETIES.length], ["verifications", VERIFICATIONS.length],
-    ["settlement rows", SETTLEMENTS.length], ["standing events", STANDING_LOG.length],
-    ["network edges", edges().length], ["posts", POSTS.length],
-    ["threads", THREADS.length], ["calls", CALLS.length], ["admin events", ADMIN_TRAIL.length],
-  ] as const;
+  const s = standingOf(ME);
+  const mine = BRICKS.filter((b) => b.holder === ME && ["held", "delivered", "disputed"].includes(b.state))
+    .sort((a, z) => a.deadline - z.deadline);
+  const open = BRICKS.filter((b) => b.state === "open");
+  const openNow = open.sort((a, z) => z.opens - a.opens).slice(0, 10);
+  const settled = BRICKS.filter((b) => b.state === "settled");
+  const settledValue = settled.reduce((t, b) => t + totalGbp(b.consideration), 0);
+  const withRecord = ACTIVE.filter((m) => standingOf(m.handle).delivered > 0).length;
+  const series = settledSeries(null, 24);
+
+  const byState = (["open", "held", "delivered", "verified", "settled"] as BrickState[]).map((st) => ({
+    label: STATE_HUE[st].label,
+    value: BRICKS.filter((b) => b.state === st).length,
+    hue: STATE_HUE[st].solid,
+  }));
+
+  const byDomain = DOMAINS.map((d) => ({
+    label: d.id,
+    value: open.filter((b) => b.domain === d.id).length,
+    hue: DOMAIN_HUE[d.id].solid,
+  })).sort((a, z) => z.value - a.value);
+
+  const built = SURFACES.filter((x) => SURFACE_STATUS[x.slug].status === "built").length;
+  const partial = SURFACES.filter((x) => SURFACE_STATUS[x.slug].status === "partial").length;
 
   return (
-    <Shell title="Pantara" sub="Seventeen surfaces">
-      <div style={{ display: "grid", gap: 28, maxWidth: 1180 }}>
-        <div style={{ display: "grid", gap: 14 }}>
-          <H level={1} sub="A market for work that somebody other than the person who did it confirmed. This page is the only window into the run, and it does not flatter itself: a surface reads Built when its route renders real rows at real volume, Partial when objectives are outstanding, and Absent when there is no route.">
-            Seventeen surfaces, {TOTAL_OBJECTIVES} objectives
-          </H>
-          <div style={{ display: "flex", gap: 24, flexWrap: "wrap", alignItems: "baseline" }}>
-            <Counter label="Built" value={built.length} of={SURFACES.length} />
-            <Counter label="Partial" value={partial.length} of={SURFACES.length} />
-            <Counter label="Absent" value={SURFACES.length - built.length - partial.length} of={SURFACES.length} />
+    <Shell title="Home" wide>
+      <div style={{ display: "grid", gap: "var(--room-y)", paddingTop: 6 }}>
+
+        {/* ── The hero room ─────────────────────────────────────────────── */}
+        <Room tone="dark" lit style={{ borderRadius: "var(--r-room)" }}>
+          <div style={{ display: "grid", gap: 34 }}>
+            <div style={{ display: "grid", gap: 22, maxWidth: 1000 }}>
+              <Reveal>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 9, height: 32, padding: "0 14px", borderRadius: 99, background: "rgba(255,255,255,.09)", fontSize: 13, fontWeight: 600 }}>
+                  <Seal size={15} />
+                  Nobody scores their own work
+                </span>
+              </Reveal>
+              <Reveal delay={0.06}>
+                <h1 className="display display-tight" style={{ fontSize: "clamp(40px, 7.4vw, 104px)" }}>
+                  Say what you want.<br />
+                  Take what you can do.<br />
+                  <span style={{ color: "var(--color-brand)" }}>Get it confirmed.</span>
+                </h1>
+              </Reveal>
+              <Reveal delay={0.12}>
+                <p style={{ fontSize: "clamp(15px, 1.5vw, 19px)", color: "var(--color-oink-2)", maxWidth: "54ch", lineHeight: 1.45 }}>
+                  A market where every piece of work carries a price, a deadline and a name — and nothing
+                  counts until somebody other than the person who did it says so.
+                </p>
+              </Reveal>
+              <Reveal delay={0.18}>
+                <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                  <Btn href="/market" tone="brand" size="lg">Browse the market</Btn>
+                  <Btn href="/analyst" size="lg" tone="ghost">Describe what you need</Btn>
+                </div>
+              </Reveal>
+            </div>
+
+            <Reveal delay={0.24}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 18, borderTop: "1px solid var(--color-oline)", paddingTop: 26 }}>
+                <HeroFig value={open.length} label="jobs open right now" hue="var(--color-brand)" />
+                <HeroFig value={settledValue} label="settled and paid" prefix="£" compact hue="var(--color-verified)" />
+                <HeroFig value={withRecord} label="people with a record" hue="var(--color-d-it)" />
+                <HeroFig value={edges().length} label="confirmed working relationships" hue="var(--color-d-fe)" />
+              </div>
+            </Reveal>
+          </div>
+        </Room>
+
+        {/* ── How it works, drawn ───────────────────────────────────────── */}
+        <section style={{ display: "grid", gap: 20 }}>
+          <H level={2} sub="Five states. A job moves right only when somebody else moves it.">How a job travels</H>
+          <Stagger className="loop" style={{ display: "grid", gridTemplateColumns: `repeat(${LOOP.length}, minmax(0,1fr))`, gap: 12 }} gap={0.07}>
+            {LOOP.map((l, i) => {
+              const h = STATE_HUE[l.state];
+              const n = BRICKS.filter((b) => b.state === l.state).length;
+              return (
+                <StaggerItem key={l.state}>
+                  <Link href={`/market?s=${l.state}`}>
+                    <div className="hoverable" style={{
+                      background: h.room, color: h.deep, borderRadius: "var(--r-card)", padding: 18,
+                      display: "grid", gap: 10, alignContent: "start", minHeight: 156, position: "relative",
+                    }}>
+                      <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                        <span style={{ width: 26, height: 26, borderRadius: 99, background: h.solid, color: "#fff", display: "grid", placeItems: "center", fontSize: 12, fontWeight: 700 }} className="fig">{i + 1}</span>
+                        {i < LOOP.length - 1 && (
+                          <svg width="18" height="12" viewBox="0 0 18 12" aria-hidden className="loop-arrow" style={{ opacity: 0.4 }}>
+                            <path d="M1 6h15M11.5 1.5L16.5 6l-5 4.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                        )}
+                      </span>
+                      <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-0.022em" }}>{h.label}</span>
+                      <span style={{ fontSize: 12.5, lineHeight: 1.4, opacity: 0.82 }}>{STATE_MEANS[l.state]}</span>
+                      <span style={{ marginTop: "auto", display: "flex", alignItems: "baseline", gap: 6 }}>
+                        <SpringNum value={n} size={22} weight={700} />
+                        <span style={{ fontSize: 11.5, opacity: 0.7 }}>now</span>
+                      </span>
+                    </div>
+                  </Link>
+                </StaggerItem>
+              );
+            })}
+          </Stagger>
+        </section>
+
+        {/* ── Waiting on you ────────────────────────────────────────────── */}
+        {mine.length > 0 && (
+          <Shelf title="Waiting on you" sub={`${mine.length} jobs you took on, soonest first`}
+            right={<Btn href="/work" size="sm">Open My Work</Btn>}>
+            {mine.slice(0, 10).map((b) => {
+              const h = DOMAIN_HUE[b.domain];
+              const u = until(b.deadline);
+              const totalDays = Math.max(1, Math.round((b.deadline - (b.claimedAt ?? b.postedAt)) / DAY));
+              return (
+                <Tile key={b.code} href={`/brick/${b.code}`} hue={h} title={b.title}
+                  mark={<StateMark state={b.state} size="sm" />}
+                  figure={
+                    b.state === "held" ? (
+                      <div style={{ display: "grid", gap: 7 }}>
+                        <Deplete elapsed={totalDays - u.days} total={totalDays} overdue={u.overdue} />
+                        <span style={{ display: "flex", alignItems: "baseline", gap: 5 }}>
+                          <SpringNum value={Math.abs(u.days)} size={22} weight={800} display
+                            tone={u.overdue ? "var(--color-disputed)" : undefined} />
+                          <span style={{ fontSize: 11.5, opacity: 0.75 }}>{u.overdue ? "days over" : "days left"}</span>
+                        </span>
+                      </div>
+                    ) : (
+                      <span style={{ fontSize: 12, opacity: 0.8, lineHeight: 1.4 }}>
+                        {b.state === "delivered"
+                          ? `Waiting on ${b.verifier ? MEMBER_BY_HANDLE[b.verifier]?.name.split(" ")[0] : "a verifier"}`
+                          : "Frozen until a person decides"}
+                      </span>
+                    )
+                  }
+                />
+              );
+            })}
+          </Shelf>
+        )}
+
+        {/* ── Open right now ────────────────────────────────────────────── */}
+        <Shelf title="Open right now" sub="Most looked at this week"
+          right={<Btn href="/market" size="sm">See all {open.length}</Btn>}>
+          {openNow.map((b) => {
+            const h = DOMAIN_HUE[b.domain];
+            return (
+              <Tile key={b.code} href={`/brick/${b.code}`} hue={h} title={b.title}
+                mark={<DomainMark id={b.domain} size={26} />}
+                sub={`${DOMAIN_BY_ID[b.domain].name} · ${b.opens} opens`}
+                figure={<SpringNum value={totalGbp(b.consideration)} prefix="£" compact size={30} weight={800} display />}
+              />
+            );
+          })}
+        </Shelf>
+
+        {/* ── What is in the market, drawn ──────────────────────────────── */}
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.35fr) minmax(0,1fr)", gap: 20 }} className="home-2">
+          <Room tone="paper" style={{ borderRadius: "var(--r-room)" }}>
+            <div style={{ display: "grid", gap: 22 }}>
+              <H level={3} sub="Median settled price per week, across every kind of work.">The market, over six months</H>
+              <Area values={series.map((x) => x.value)} labels={series.map((x) => x.label)} height={120} hue="var(--color-brand)" />
+              <div style={{ display: "grid", gap: 12 }}>
+                <Label>Open work by field</Label>
+                <Columns items={byDomain.slice(0, 12)} height={92} />
+              </div>
+            </div>
+          </Room>
+
+          <div style={{ display: "grid", gap: 20, alignContent: "start" }}>
+            <Room tone="hue" hue={SURFACE_HUE.record} style={{ borderRadius: "var(--r-room)" }}>
+              <div style={{ display: "grid", gap: 18, justifyItems: "center", textAlign: "center" }}>
+                <Label tone={SURFACE_HUE.record.deep}>Your standing</Label>
+                <Dial score={s.score} lo={s.lo} hi={s.hi} size={148}
+                  tone={SURFACE_HUE.record.solid} label="out of 100"
+                  sub={`${s.lo}–${s.hi} at 90%`} empty={s.delivered === 0} />
+                <div style={{ display: "flex", gap: 18 }}>
+                  <Mini v={s.delivered} l="delivered" />
+                  <Mini v={s.distinctVerifiers} l="verifiers" />
+                  <Mini v={s.failed} l="failed" />
+                </div>
+                <Btn href="/record" size="sm">Open your record</Btn>
+              </div>
+            </Room>
+
+            <Room tone="paper" style={{ borderRadius: "var(--r-room)" }}>
+              <div style={{ display: "grid", gap: 14 }}>
+                <H level={3}>Every job on Pantara</H>
+                <StackBar showLegend parts={byState} height={16} />
+              </div>
+            </Room>
           </div>
         </div>
 
-        <section style={{ display: "grid", gap: 0, border: "1px solid var(--color-rule)", background: "var(--color-panel)" }}>
-          <div style={{
-            display: "grid", gridTemplateColumns: "minmax(0,2.2fr) 86px 48px minmax(0,3fr)",
-            gap: 18, padding: "0 12px", height: 30, alignItems: "center",
-            background: "var(--color-recess)", borderBottom: "1px solid var(--color-rule)",
-          }} className="idx-row">
-            <Micro>Surface</Micro><Micro>State</Micro>
-            <Micro style={{ textAlign: "right" }}>Obj.</Micro>
-            <Micro className="hide-sm">Section</Micro>
-          </div>
-          {GROUPS.flatMap((g) => {
-            const items = SURFACES.filter((s) => s.group === g);
-            return [
-              <div key={`g-${g}`} style={{ padding: "7px 12px 5px", borderBottom: "1px solid var(--color-rule-2)", background: "var(--color-canvas)" }}>
-                <Micro style={{ color: "var(--color-ink-4)" }}>{g}</Micro>
-              </div>,
-              ...items.map((s) => {
-                const st = SURFACE_STATUS[s.slug];
-                const live = st.status !== "absent";
-                const Row = (
-                  <div className="idx-row row-hover" style={{
-                    display: "grid", gridTemplateColumns: "minmax(0,2.2fr) 86px 48px minmax(0,3fr)",
-                    gap: 18, padding: "0 12px", minHeight: 38, alignItems: "center",
-                    borderBottom: "1px solid var(--color-rule-2)",
-                  }}>
-                    <span style={{ display: "grid", gap: 1, minWidth: 0 }}>
-                      <span style={{ fontSize: 13, fontWeight: 520, color: live ? "var(--color-ink)" : "var(--color-ink-3)" }}>{s.name}</span>
-                      <span className="hide-lg" style={{ fontSize: 11.5, color: "var(--color-ink-3)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.blurb}</span>
-                    </span>
-                    <Status s={st.status} />
-                    <Fig value={s.objectives} size={12} dim className="text-right" />
-                    <span className="hide-sm" style={{ fontSize: 11.5, color: "var(--color-ink-3)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      {st.note || s.section}
-                    </span>
-                  </div>
-                );
-                return live
-                  ? <Link key={s.slug} href={`/${s.slug}`}>{Row}</Link>
-                  : <div key={s.slug}>{Row}</div>;
-              }),
-            ];
+        {/* ── Every place ───────────────────────────────────────────────── */}
+        <section style={{ display: "grid", gap: 22 }}>
+          <H level={2} sub={`Seventeen places, ${TOTAL_OBJECTIVES} numbered objectives behind them. This page stays honest about which ones are finished.`}
+            right={
+              <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                <Chip hue={STATE_HUE.verified} count={built}>Built</Chip>
+                <Chip hue={STATE_HUE.delivered} count={partial}>Partial</Chip>
+                <Chip count={SURFACES.length - built - partial}>Not yet</Chip>
+              </div>
+            }>
+            Every place in Pantara
+          </H>
+          {JOBS.map((job) => {
+            const items = SURFACES.filter((x) => x.job === job);
+            if (!items.length) return null;
+            return (
+              <div key={job} style={{ display: "grid", gap: 12 }}>
+                <Label>{job}</Label>
+                <Stagger style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(236px, 1fr))", gap: 12 }}>
+                  {items.map((x) => {
+                    const h = SURFACE_HUE[x.slug];
+                    const st = SURFACE_STATUS[x.slug].status;
+                    const live = st !== "absent";
+                    const inner = (
+                      <div className={live ? "hoverable" : undefined} style={{
+                        background: live ? h.room : "var(--color-sunk)",
+                        color: live ? h.deep : "var(--color-ink-3)",
+                        borderRadius: "var(--r-card)", padding: 18, display: "grid", gap: 9,
+                        minHeight: 148, alignContent: "start", position: "relative", overflow: "hidden",
+                        opacity: live ? 1 : 0.78,
+                      }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                          <span style={{
+                            width: 36, height: 36, borderRadius: 11,
+                            background: live ? h.solid : "var(--color-ink-4)", color: "#fff",
+                            display: "grid", placeItems: "center",
+                          }}><Icon name={x.icon as IconName} size={19} /></span>
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11, fontWeight: 600, opacity: 0.8 }}>
+                            <span style={{
+                              width: 7, height: 7, borderRadius: 99,
+                              background: st === "built" ? "var(--color-verified)" : st === "partial" ? "var(--color-delivered)" : "transparent",
+                              boxShadow: st === "absent" ? "inset 0 0 0 1.5px var(--color-ink-4)" : undefined,
+                            }} />
+                            {st === "built" ? "Built" : st === "partial" ? "Partial" : "Not yet"}
+                          </span>
+                        </div>
+                        <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.022em" }}>{x.name}</span>
+                        <span style={{ fontSize: 12.5, lineHeight: 1.42, opacity: 0.8 }}>{x.plain}</span>
+                        <span className="fig" style={{ marginTop: "auto", fontSize: 11, opacity: 0.6 }}>{x.objectives} objectives</span>
+                      </div>
+                    );
+                    return (
+                      <StaggerItem key={x.slug}>
+                        {live ? <Link href={`/${x.slug}`}>{inner}</Link> : inner}
+                      </StaggerItem>
+                    );
+                  })}
+                </Stagger>
+              </div>
+            );
           })}
         </section>
-
-        <section style={{ display: "grid", gap: 10 }}>
-          <H level={3} sub="The record every surface reads from. Generated deterministically so the server and the client see the same rows.">What is in the record</H>
-          <Panel pad={false}>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))" }}>
-              {rows.map(([label, n], i) => (
-                <div key={label} style={{
-                  padding: "11px 12px", borderRight: "1px solid var(--color-rule-2)",
-                  borderBottom: "1px solid var(--color-rule-2)", display: "grid", gap: 3,
-                }}>
-                  <Fig value={compact(n as number)} size={17} weight={560} />
-                  <Micro>{label}</Micro>
-                </div>
-              ))}
-            </div>
-          </Panel>
-        </section>
       </div>
+
       <style>{`
-        .text-right { text-align: right; display: block; }
-        @media (max-width: 820px) { .idx-row { grid-template-columns: minmax(0,1fr) 86px 48px !important; } }
-        @media (max-width: 620px) { .hide-lg { display: none; } }
+        @media (max-width: 1000px) { .home-2 { grid-template-columns: minmax(0,1fr) !important; } }
+        @media (max-width: 860px) { .loop { grid-template-columns: repeat(2, minmax(0,1fr)) !important; } .loop-arrow { display: none; } }
+        @media (max-width: 520px) { .loop { grid-template-columns: minmax(0,1fr) !important; } }
       `}</style>
     </Shell>
   );
 }
 
-function Counter({ label, value, of }: { label: string; value: number; of: number }) {
+function HeroFig({ value, label, prefix, compact, hue }: { value: number; label: string; prefix?: string; compact?: boolean; hue: string }) {
   return (
-    <span style={{ display: "inline-flex", alignItems: "baseline", gap: 7 }}>
-      <Fig value={value} size={24} weight={560} />
-      <span className="fig" style={{ fontSize: 12, color: "var(--color-ink-3)" }}>/{of}</span>
-      <Micro as="span">{label}</Micro>
+    <div style={{ display: "grid", gap: 5 }}>
+      <SpringNum value={value} prefix={prefix} compact={compact} size={44} weight={800} tone={hue} display />
+      <span style={{ fontSize: 12.5, color: "var(--color-oink-2)", maxWidth: "22ch", lineHeight: 1.35 }}>{label}</span>
+    </div>
+  );
+}
+
+function Mini({ v, l }: { v: number; l: string }) {
+  return (
+    <span style={{ display: "grid", gap: 1, justifyItems: "center" }}>
+      <SpringNum value={v} size={17} weight={700} />
+      <span style={{ fontSize: 11, opacity: 0.72 }}>{l}</span>
     </span>
   );
 }

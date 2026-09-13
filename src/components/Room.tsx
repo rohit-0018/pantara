@@ -1,0 +1,151 @@
+"use client";
+import * as React from "react";
+import { motion, useReducedMotion } from "motion/react";
+
+/* A room: a full-width band of one colour. Hard cuts between rooms — the
+   primary reference's rule. The dark room carries a pointer-tracked light,
+   which is how the surface answers the pointer. */
+
+export function Room({
+  children, tone = "paper", hue, className, style, lit, flush,
+}: {
+  children: React.ReactNode;
+  tone?: "paper" | "dark" | "brand" | "hue" | "sunk";
+  hue?: { room: string; solid: string; deep: string };
+  className?: string; style?: React.CSSProperties; lit?: boolean; flush?: boolean;
+}) {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion();
+
+  const onMove = React.useCallback((e: React.MouseEvent) => {
+    if (reduced || !lit || !ref.current) return;
+    const r = ref.current.getBoundingClientRect();
+    ref.current.style.setProperty("--mx", `${e.clientX - r.left}px`);
+    ref.current.style.setProperty("--my", `${e.clientY - r.top}px`);
+  }, [lit, reduced]);
+
+  const bg =
+    tone === "dark" ? "var(--color-brand-deep)"
+    : tone === "brand" ? "var(--color-brand)"
+    : tone === "sunk" ? "var(--color-sunk)"
+    : tone === "hue" && hue ? hue.room
+    : "var(--color-surface)";
+  const fg =
+    tone === "dark" ? "var(--color-oink)"
+    : tone === "brand" ? "#fff"
+    : tone === "hue" && hue ? hue.deep
+    : "var(--color-ink)";
+
+  return (
+    <div
+      ref={ref}
+      onMouseMove={onMove}
+      className={`room ${lit ? "lit" : ""} ${className ?? ""}`}
+      style={{ background: bg, color: fg, padding: flush ? 0 : undefined, ...style }}
+    >
+      <div style={{ position: "relative" }}>{children}</div>
+    </div>
+  );
+}
+
+/* A labelled shelf of tiles. This is the navigation model: the content is the
+   navigation, not a list of words in a rail. (Deezer home.) */
+export function Shelf({
+  title, sub, right, children, id,
+}: { title: React.ReactNode; sub?: React.ReactNode; right?: React.ReactNode; children: React.ReactNode; id?: string }) {
+  const scroller = React.useRef<HTMLDivElement>(null);
+  const [atStart, setAtStart] = React.useState(true);
+  const [atEnd, setAtEnd] = React.useState(false);
+
+  const check = React.useCallback(() => {
+    const el = scroller.current;
+    if (!el) return;
+    setAtStart(el.scrollLeft < 8);
+    setAtEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 8);
+  }, []);
+  React.useEffect(() => { check(); }, [check, children]);
+
+  const nudge = (dir: 1 | -1) => {
+    const el = scroller.current;
+    if (!el) return;
+    el.scrollBy({ left: dir * Math.max(280, el.clientWidth * 0.8), behavior: "smooth" });
+  };
+
+  return (
+    <section id={id} style={{ display: "grid", gap: 14 }}>
+      <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
+        <div style={{ display: "grid", gap: 4, minWidth: 0 }}>
+          <h2 style={{ fontSize: 21, fontWeight: 700, letterSpacing: "-0.028em" }}>{title}</h2>
+          {sub && <span style={{ fontSize: 13.5, color: "var(--color-ink-3)" }}>{sub}</span>}
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          {right ? <React.Fragment key="right">{right}</React.Fragment> : null}
+          <div style={{ display: "flex", gap: 6 }} className="shelf-arrows">
+            <Arrow dir={-1} disabled={atStart} onClick={() => nudge(-1)} />
+            <Arrow dir={1} disabled={atEnd} onClick={() => nudge(1)} />
+          </div>
+        </div>
+      </div>
+      <div ref={scroller} onScroll={check} className="noscroll"
+        style={{ display: "flex", gap: 14, overflowX: "auto", scrollSnapType: "x proximity", paddingBottom: 4, margin: "0 -4px", padding: "0 4px 4px" }}>
+        {React.Children.map(children, (c, i) => <React.Fragment key={i}>{c}</React.Fragment>)}
+      </div>
+    </section>
+  );
+}
+
+function Arrow({ dir, disabled, onClick }: { dir: 1 | -1; disabled: boolean; onClick: () => void }) {
+  return (
+    <button onClick={onClick} disabled={disabled} aria-label={dir === 1 ? "Scroll right" : "Scroll left"}
+      style={{
+        width: 32, height: 32, borderRadius: 99, background: "var(--color-sunk)",
+        display: "grid", placeItems: "center", opacity: disabled ? 0.3 : 1,
+        cursor: disabled ? "default" : "pointer",
+        transition: "background-color var(--d-fast) var(--ease-out), opacity var(--d-fast) var(--ease-out)",
+      }}>
+      <svg width="13" height="13" viewBox="0 0 13 13" aria-hidden style={{ transform: dir === -1 ? "rotate(180deg)" : undefined }}>
+        <path d="M4.5 2.5L8.5 6.5L4.5 10.5" fill="none" stroke="var(--color-ink)" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </button>
+  );
+}
+
+/* A tile. Big, coloured, clickable, and it lifts when the pointer arrives. */
+export function Tile({
+  href, hue, title, sub, figure, wide, tall, children, mark,
+}: {
+  href: string; hue: { solid: string; room: string; deep: string };
+  title: string; sub?: string; figure?: React.ReactNode; wide?: boolean; tall?: boolean;
+  children?: React.ReactNode; mark?: React.ReactNode;
+}) {
+  const reduced = useReducedMotion();
+  return (
+    <motion.div
+      whileHover={reduced ? undefined : { y: -4 }}
+      whileTap={reduced ? undefined : { scale: 0.988 }}
+      transition={{ type: "spring", stiffness: 380, damping: 32 }}
+      style={{ scrollSnapAlign: "start", flex: "0 0 auto" }}
+    >
+      <a href={href} style={{
+        display: "grid", gap: 10, alignContent: "space-between",
+        width: wide ? 320 : 212, height: tall ? 240 : 172,
+        background: hue.room, color: hue.deep, borderRadius: "var(--r-card)",
+        padding: 18, position: "relative", overflow: "hidden",
+      }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
+          <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.22, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{title}</span>
+          {mark ? <React.Fragment key="mark">{mark}</React.Fragment> : null}
+        </div>
+        {children ? <React.Fragment key="kids">{children}</React.Fragment> : null}
+        <div style={{ display: "grid", gap: 3 }}>
+          {figure ? <React.Fragment key="fig">{figure}</React.Fragment> : null}
+          {sub && <span style={{ fontSize: 12, opacity: 0.72, lineHeight: 1.35 }}>{sub}</span>}
+        </div>
+        <span aria-hidden style={{
+          position: "absolute", right: -26, bottom: -26, width: 92, height: 92,
+          borderRadius: 99, background: hue.solid, opacity: 0.1,
+        }} />
+      </a>
+    </motion.div>
+  );
+}

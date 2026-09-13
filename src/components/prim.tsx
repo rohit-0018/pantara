@@ -4,252 +4,245 @@ import { IdentitySquare } from "./IdentitySquare";
 import { MEMBER_BY_HANDLE } from "@/lib/seed";
 import { standingOf, earnedFace } from "@/lib/standing";
 import { money } from "@/lib/fmt";
-import type { BrickState } from "@/lib/types";
+import { STATE_HUE, STATE_MEANS, DOMAIN_HUE } from "@/lib/palette";
+import type { BrickState, DomainId } from "@/lib/types";
 
 export const cx = (...xs: (string | false | null | undefined)[]) => xs.filter(Boolean).join(" ");
 
-/* ── Micro-label. The primary labelling device. mono + GT Planar role. ───── */
-export function Micro({
-  children, className, as: As = "div", style,
-}: { children: React.ReactNode; className?: string; as?: React.ElementType; style?: React.CSSProperties }) {
-  return <As className={cx("micro", className)} style={style}>{children}</As>;
+/* ── Label. Sentence case, weight 600. Not a shouty tracked micro-label. ── */
+export function Label({
+  children, className, as: As = "div", style, tone,
+}: { children: React.ReactNode; className?: string; as?: React.ElementType; style?: React.CSSProperties; tone?: string }) {
+  return <As className={cx("label", className)} style={{ ...(tone ? { color: tone } : {}), ...style }}>{children}</As>;
 }
+export const Micro = Label;   /* v1 alias, kept so older surfaces compile */
 
-/* ── Figure. Every number is monospace, tabular, and split from its unit. ── */
+/* ── Figures ─────────────────────────────────────────────────────────────── */
 export function Fig({
-  value, unit, size = 13, weight = 500, dim, className, prefix,
-}: { value: string | number; unit?: string; size?: number; weight?: number; dim?: boolean; className?: string; prefix?: string }) {
+  value, unit, size = 15, weight = 600, dim, className, prefix, tone,
+}: { value: string | number; unit?: string; size?: number; weight?: number; dim?: boolean; className?: string; prefix?: string; tone?: string }) {
   return (
-    <span className={cx("fig", className)} style={{ fontSize: size, fontWeight: weight, color: dim ? "var(--color-ink-3)" : undefined, whiteSpace: "nowrap" }}>
-      {prefix && <span style={{ color: "var(--color-ink-3)", fontSize: size * 0.82 }}>{prefix}</span>}
+    <span className={cx("fig", className)} style={{ fontSize: size, fontWeight: weight, color: tone ?? (dim ? "var(--color-ink-3)" : undefined), whiteSpace: "nowrap", letterSpacing: "-0.03em" }}>
+      {prefix && <span style={{ fontSize: size * 0.74, opacity: 0.62 }}>{prefix}</span>}
       {value}
-      {unit && <span style={{ fontSize: size * 0.72, color: "var(--color-ink-3)", marginLeft: 1 }}>{unit}</span>}
+      {unit && <span style={{ fontSize: size * 0.62, opacity: 0.62, marginLeft: 1 }}>{unit}</span>}
     </span>
   );
 }
 
-export function Money({ gbp, size = 13, weight = 500 }: { gbp: number; size?: number; weight?: number }) {
+export function Money({ gbp, size = 15, weight = 600, tone }: { gbp: number; size?: number; weight?: number; tone?: string }) {
   const { figure, unit } = money(gbp);
-  return <Fig value={figure} unit={unit} size={size} weight={weight} prefix="£" />;
+  return <Fig value={figure} unit={unit} size={size} weight={weight} prefix="£" tone={tone} />;
 }
 
-/* ── State grammar. One across all seventeen surfaces. ────────────────────
-   A state is a micro-label plus a left rule. Only `verified` carries hue,
-   because verification is the only thing in this product that a colour means. */
-
-export const STATE_META: Record<BrickState, { label: string; rule: string; ink: string; weight: number }> = {
-  open:      { label: "Open",      rule: "var(--color-ink-4)",  ink: "var(--color-ink-2)", weight: 2 },
-  held:      { label: "Held",      rule: "var(--color-ink-2)",  ink: "var(--color-ink)",   weight: 2 },
-  delivered: { label: "Delivered", rule: "var(--color-ink)",    ink: "var(--color-ink)",   weight: 3 },
-  verified:  { label: "Verified",  rule: "var(--color-seal)",   ink: "var(--color-seal)",  weight: 3 },
-  settled:   { label: "Settled",   rule: "var(--color-seal)",   ink: "var(--color-ink-2)", weight: 2 },
-  disputed:  { label: "Disputed",  rule: "var(--color-ink)",    ink: "var(--color-ink)",   weight: 4 },
-  expired:   { label: "Expired",   rule: "var(--color-rule)",   ink: "var(--color-ink-3)", weight: 2 },
-  returned:  { label: "Returned",  rule: "var(--color-rule)",   ink: "var(--color-ink-3)", weight: 2 },
-};
-
-export function StateMark({ state, showRule = true }: { state: BrickState; showRule?: boolean }) {
-  const m = STATE_META[state];
+/* ── State. Colour and a word. A stranger reads it without instruction. ─── */
+export function StateMark({ state, size = "md", showMeaning }: { state: BrickState; size?: "sm" | "md"; showMeaning?: boolean; showRule?: boolean }) {
+  const h = STATE_HUE[state];
   return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap" }}>
-      {showRule && (
-        <span style={{
-          width: m.weight, height: 11, background: m.rule, flex: "0 0 auto",
-          ...(state === "settled" ? { opacity: 0.5 } : {}),
-        }} />
-      )}
-      <span className="micro" style={{ color: m.ink, letterSpacing: "0.085em" }}>{m.label}</span>
+    <span
+      title={showMeaning ? undefined : STATE_MEANS[state]}
+      style={{
+        display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap",
+        height: size === "sm" ? 20 : 24, padding: size === "sm" ? "0 8px" : "0 10px",
+        borderRadius: "var(--r-pill)", background: h.room, color: h.deep,
+        fontSize: size === "sm" ? 11 : 12, fontWeight: 600,
+      }}
+    >
+      <span style={{ width: 6, height: 6, borderRadius: 99, background: h.solid, flex: "0 0 auto" }} />
+      {h.label}
+      {showMeaning && <span style={{ fontWeight: 400, opacity: 0.72 }}>· {STATE_MEANS[state]}</span>}
     </span>
   );
 }
 
-/* ── The seal. Verification, and nothing else. ───────────────────────────── */
-export function Seal({ size = 13, struck = false, title }: { size?: number; struck?: boolean; title?: string }) {
+/* ── The confirm mark. Verification, drawn. ──────────────────────────────── */
+export function Seal({ size = 18, title }: { size?: number; title?: string }) {
   return (
-    <svg
-      width={size} height={size} viewBox="0 0 16 16"
-      style={{ display: "block", flex: "0 0 auto", ...(struck ? { animation: "seal-in 320ms cubic-bezier(0.2,0,0,1) both" } : {}) }}
-      role={title ? "img" : undefined} aria-hidden={!title}
-    >
+    <svg width={size} height={size} viewBox="0 0 20 20" style={{ display: "block", flex: "0 0 auto" }} role={title ? "img" : undefined} aria-hidden={!title}>
       {title && <title>{title}</title>}
-      <circle cx="8" cy="8" r="7" fill="none" stroke="var(--color-seal)" strokeWidth="1.5" />
-      <path d="M4.6 8.3l2.3 2.3 4.5-4.9" fill="none" stroke="var(--color-seal)" strokeWidth="1.8" strokeLinecap="square" />
+      <circle cx="10" cy="10" r="10" fill="var(--color-verified)" />
+      <path d="M5.6 10.3l2.9 2.9 5.9-6.2" fill="none" stroke="#fff" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
-/* ── Member name. Carries the identity square and any earned ink. ────────── */
+/* ── Member name, carrying the identity square and any earned ink. ──────── */
 export function MemberName({
-  handle, size = 13, showHandle, square = true, squareSize = 16, bold, noLink,
+  handle, size = 14, showHandle, square = true, squareSize = 22, bold, noLink,
 }: { handle: string; size?: number; showHandle?: boolean; square?: boolean; squareSize?: number; bold?: boolean; noLink?: boolean }) {
   const m = MEMBER_BY_HANDLE[handle];
   if (!m) return <span className="fig" style={{ fontSize: size }}>@{handle}</span>;
-  const s = standingOf(handle);
-  const face = earnedFace(s.delivered);
+  const face = earnedFace(standingOf(handle).delivered);
   const house = handle === "pantara";
   const inner = (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 8, minWidth: 0 }}>
       {square && <IdentitySquare handle={handle} size={squareSize} />}
       <span style={{
-        fontSize: size, fontWeight: bold ? 560 : 500,
-        color: house ? "var(--color-house)" : face ? face.ink : "var(--color-ink)",
+        fontSize: size, fontWeight: bold ? 650 : 550,
+        color: house ? "var(--color-brand)" : face ? face.ink : "var(--color-ink)",
         overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
         textDecoration: m.removed ? "line-through" : undefined,
       }}>{m.name}</span>
-      {showHandle && <span className="fig" style={{ fontSize: size * 0.88, color: "var(--color-ink-3)" }}>@{handle}</span>}
+      {showHandle && <span className="fig" style={{ fontSize: size * 0.85, color: "var(--color-ink-3)" }}>@{handle}</span>}
     </span>
   );
   if (noLink) return inner;
-  return <Link href={`/record/${handle}`} style={{ minWidth: 0 }} className="hover:opacity-70 transition-opacity">{inner}</Link>;
+  return <Link href={`/record/${handle}`} style={{ minWidth: 0 }} className="hoverable">{inner}</Link>;
 }
 
-/* ── Chip. The one place radius is 9999px. Linear Changelog role. ────────── */
+/* ── Chip. Pills are actions; rounded rectangles are content (Spotify). ─── */
 export function Chip({
-  children, active, onClick, count, href, tone = "quiet", title,
+  children, active, onClick, count, href, tone, title, hue,
 }: {
   children: React.ReactNode; active?: boolean; onClick?: () => void; count?: number;
-  href?: string; tone?: "quiet" | "solid" | "seal" | "house"; title?: string;
+  href?: string; tone?: "quiet" | "solid" | "brand" | "house" | "seal"; title?: string; hue?: { solid: string; room: string; deep: string };
 }) {
   const style: React.CSSProperties = {
-    display: "inline-flex", alignItems: "center", gap: 6, height: 24, padding: "0 10px",
-    borderRadius: "var(--r-chip)", fontSize: 12, fontWeight: 500, whiteSpace: "nowrap",
-    border: "1px solid",
-    transition: "background-color var(--d-fast) var(--ease-out), border-color var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out)",
-    ...(tone === "solid" || active
-      ? { background: "var(--color-ink)", color: "var(--color-panel)", borderColor: "var(--color-ink)" }
+    display: "inline-flex", alignItems: "center", gap: 7, height: 32, padding: "0 14px",
+    borderRadius: "var(--r-pill)", fontSize: 13, fontWeight: 600, whiteSpace: "nowrap",
+    transition: "background-color var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out), transform var(--d-fast) var(--ease-out)",
+    ...(active || tone === "solid"
+      ? { background: "var(--color-ink)", color: "var(--color-paper)" }
+      : tone === "brand" || tone === "house"
+      ? { background: "var(--color-brand)", color: "#fff" }
       : tone === "seal"
-      ? { background: "var(--color-seal-dim)", color: "var(--color-seal)", borderColor: "transparent" }
-      : tone === "house"
-      ? { background: "var(--color-house-dim)", color: "var(--color-house)", borderColor: "transparent" }
-      : { background: "transparent", color: "var(--color-ink-2)", borderColor: "var(--color-rule)" }),
+      ? { background: "var(--color-verified-room)", color: "var(--color-verified)" }
+      : hue
+      ? { background: hue.room, color: hue.deep }
+      : { background: "var(--color-sunk)", color: "var(--color-ink-2)" }),
   };
   const inner = (
     <>
+      {hue && !active && <span style={{ width: 7, height: 7, borderRadius: 99, background: hue.solid }} />}
       {children}
-      {count !== undefined && (
-        <span className="fig" style={{ fontSize: 11, opacity: active || tone === "solid" ? 0.7 : 1, color: active || tone === "solid" ? "inherit" : "var(--color-ink-3)" }}>{count}</span>
-      )}
+      {count !== undefined && <span className="fig" style={{ fontSize: 11.5, opacity: 0.68 }}>{count}</span>}
     </>
   );
-  if (href) return <Link href={href} style={style} title={title}>{inner}</Link>;
-  return <button type="button" onClick={onClick} style={style} title={title}>{inner}</button>;
+  if (href) return <Link href={href} style={style} title={title} className="chip">{inner}</Link>;
+  return <button type="button" onClick={onClick} style={style} title={title} className="chip">{inner}</button>;
 }
 
-/* ── Button. Flat, square, no shadow. mono's ghost treatment. ────────────── */
+/* ── Button. Pill, filled, no shadow. ────────────────────────────────────── */
 export function Btn({
   children, onClick, tone = "ghost", size = "md", href, disabled, title, full, type,
 }: {
-  children: React.ReactNode; onClick?: () => void; tone?: "ghost" | "solid" | "quiet" | "danger";
-  size?: "sm" | "md"; href?: string; disabled?: boolean; title?: string; full?: boolean;
+  children: React.ReactNode; onClick?: () => void; tone?: "ghost" | "solid" | "brand" | "quiet" | "danger";
+  size?: "sm" | "md" | "lg"; href?: string; disabled?: boolean; title?: string; full?: boolean;
   type?: "button" | "submit";
 }) {
-  const h = size === "sm" ? 26 : 32;
+  const h = size === "sm" ? 32 : size === "lg" ? 48 : 40;
   const style: React.CSSProperties = {
-    display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6,
-    height: h, padding: size === "sm" ? "0 10px" : "0 14px", borderRadius: 0,
-    fontSize: size === "sm" ? 12 : 13, fontWeight: 500, whiteSpace: "nowrap",
+    display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
+    height: h, padding: size === "sm" ? "0 14px" : size === "lg" ? "0 26px" : "0 18px",
+    borderRadius: "var(--r-pill)",
+    fontSize: size === "sm" ? 13 : size === "lg" ? 16 : 14, fontWeight: 600, whiteSpace: "nowrap",
     width: full ? "100%" : undefined,
-    border: "1px solid",
-    opacity: disabled ? 0.4 : 1, cursor: disabled ? "not-allowed" : "pointer",
-    transition: "background-color var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out), border-color var(--d-fast) var(--ease-out)",
-    ...(tone === "solid"
-      ? { background: "var(--color-ink)", color: "var(--color-panel)", borderColor: "var(--color-ink)" }
-      : tone === "quiet"
-      ? { background: "transparent", color: "var(--color-ink-2)", borderColor: "transparent" }
-      : tone === "danger"
-      ? { background: "transparent", color: "var(--color-ink)", borderColor: "var(--color-ink)" }
-      : { background: "var(--color-panel)", color: "var(--color-ink)", borderColor: "var(--color-rule)" }),
+    opacity: disabled ? 0.38 : 1, cursor: disabled ? "not-allowed" : "pointer",
+    transition: "background-color var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out), transform var(--d-fast) var(--ease-out)",
+    ...(tone === "solid" ? { background: "var(--color-ink)", color: "var(--color-paper)" }
+      : tone === "brand" ? { background: "var(--color-brand)", color: "#fff" }
+      : tone === "quiet" ? { background: "transparent", color: "var(--color-ink-2)" }
+      : tone === "danger" ? { background: "var(--color-disputed-room)", color: "var(--color-disputed)" }
+      : { background: "var(--color-sunk)", color: "var(--color-ink)" }),
   };
-  if (href && !disabled) return <Link href={href} style={style} title={title}>{children}</Link>;
-  return <button type={type ?? "button"} onClick={onClick} disabled={disabled} style={style} title={title}>{children}</button>;
+  if (href && !disabled) return <Link href={href} style={style} title={title} className="btn">{children}</Link>;
+  return <button type={type ?? "button"} onClick={onClick} disabled={disabled} style={style} title={title} className="btn">{children}</button>;
 }
 
-/* ── Panel. 2px radius, hairline border, never a shadow. ─────────────────── */
+/* ── Surfaces ────────────────────────────────────────────────────────────── */
 export function Panel({
-  children, className, pad = true, style,
-}: { children: React.ReactNode; className?: string; pad?: boolean; style?: React.CSSProperties }) {
+  children, className, pad = true, style, hue, tone,
+}: { children: React.ReactNode; className?: string; pad?: boolean; style?: React.CSSProperties; hue?: { room: string }; tone?: "paper" | "sunk" | "dark" }) {
   return (
-    <div
-      className={className}
-      style={{
-        background: "var(--color-panel)", border: "1px solid var(--color-rule)",
-        borderRadius: "var(--r-panel)", padding: pad ? "var(--pad)" : 0, ...style,
-      }}
-    >{children}</div>
+    <div className={cx("card", className)} style={{
+      padding: pad ? "var(--pad)" : 0,
+      background: hue ? hue.room : tone === "sunk" ? "var(--color-sunk)" : tone === "dark" ? "var(--color-brand-deep)" : "var(--color-surface)",
+      color: tone === "dark" ? "var(--color-oink)" : undefined,
+      ...style,
+    }}>{children}</div>
   );
 }
 
-export function PanelHead({
-  title, right, sub,
-}: { title: React.ReactNode; right?: React.ReactNode; sub?: React.ReactNode }) {
+export function PanelHead({ title, right, sub }: { title: React.ReactNode; right?: React.ReactNode; sub?: React.ReactNode }) {
   return (
-    <div style={{
-      display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12,
-      padding: "0 12px", height: 34, borderBottom: "1px solid var(--color-rule)",
-      background: "var(--color-recess)",
-    }}>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 8, minWidth: 0 }}>
-        <Micro as="span" style={{ color: "var(--color-ink-2)" }}>{title}</Micro>
-        {sub && <span style={{ fontSize: 11, color: "var(--color-ink-3)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{sub}</span>}
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, padding: "16px 20px 10px" }}>
+      <div style={{ display: "flex", alignItems: "baseline", gap: 10, minWidth: 0 }}>
+        <span style={{ fontSize: 15, fontWeight: 650, letterSpacing: "-0.02em" }}>{title}</span>
+        {sub && <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{sub}</span>}
       </div>
       {right}
     </div>
   );
 }
 
-/* ── Section heading. Authority from size and tracking, never from weight. ─ */
+/* ── Headings. Display face for h1, Inter for the rest. ──────────────────── */
 export function H({
-  level = 2, children, sub, right,
-}: { level?: 1 | 2 | 3; children: React.ReactNode; sub?: React.ReactNode; right?: React.ReactNode }) {
-  const sizes = { 1: "var(--t-h1)", 2: "var(--t-h2)", 3: "var(--t-h3)" } as const;
-  const lh = { 1: "var(--lh-h1)", 2: "var(--lh-h2)", 3: "var(--lh-h3)" } as const;
-  const tr = { 1: "-0.022em", 2: "-0.018em", 3: "-0.012em" } as const;
+  level = 2, children, sub, right, display, onDark,
+}: { level?: 1 | 2 | 3; children: React.ReactNode; sub?: React.ReactNode; right?: React.ReactNode; display?: boolean; onDark?: boolean }) {
+  const size = level === 1 ? "clamp(30px, 4.4vw, var(--t-h1))" : level === 2 ? "var(--t-h2)" : "var(--t-h3)";
   const Tag = (`h${level}` as unknown) as React.ElementType;
   return (
-    <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
+    <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 20, flexWrap: "wrap" }}>
       <div style={{ minWidth: 0 }}>
-        <Tag style={{ fontSize: sizes[level], lineHeight: lh[level], letterSpacing: tr[level], fontWeight: 520, margin: 0 }}>
+        <Tag className={display ? "display" : undefined} style={{ fontSize: display ? undefined : size, lineHeight: display ? undefined : 1.14 }}>
           {children}
         </Tag>
-        {sub && <div style={{ fontSize: 12.5, color: "var(--color-ink-2)", marginTop: 5, maxWidth: "72ch" }}>{sub}</div>}
+        {sub && <div style={{ fontSize: 14, color: onDark ? "var(--color-oink-2)" : "var(--color-ink-2)", marginTop: 8, maxWidth: "62ch", lineHeight: 1.5 }}>{sub}</div>}
       </div>
       {right}
     </div>
   );
 }
 
-/* ── The refusal. Printed, never hidden. Used wherever the record is silent. */
-export function Refusal({ children, label = "The record does not hold this" }: { children: React.ReactNode; label?: string }) {
+/* ── Refusal. Still printed — but now it is a coloured card, not a rule. ─── */
+export function Refusal({ children, label = "What the record cannot say" }: { children: React.ReactNode; label?: string }) {
   return (
-    <div style={{
-      borderLeft: "2px solid var(--color-ink)", background: "var(--color-recess)",
-      padding: "10px 12px", display: "grid", gap: 4,
-    }}>
-      <Micro style={{ color: "var(--color-ink)" }}>{label}</Micro>
-      <div style={{ fontSize: 12.5, color: "var(--color-ink-2)", maxWidth: "76ch" }}>{children}</div>
+    <div style={{ background: "var(--color-sunk)", borderRadius: "var(--r-sm)", padding: "14px 16px", display: "grid", gap: 6 }}>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12.5, fontWeight: 650, color: "var(--color-ink-2)" }}>
+        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden><circle cx="7" cy="7" r="6.2" fill="none" stroke="currentColor" strokeWidth="1.4" /><path d="M7 4v4M7 10.2v.1" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+        {label}
+      </span>
+      <div style={{ fontSize: 13.5, color: "var(--color-ink-2)", maxWidth: "72ch", lineHeight: 1.55 }}>{children}</div>
     </div>
   );
 }
 
-/* ── An empty case that reads as empty, not as a low score. ──────────────── */
-export function Empty({ title, children }: { title: string; children?: React.ReactNode }) {
+export function Empty({ title, children, hue }: { title: string; children?: React.ReactNode; hue?: { room: string; solid: string } }) {
   return (
-    <div style={{ padding: "36px 16px", textAlign: "center", display: "grid", gap: 6, justifyItems: "center" }}>
-      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden>
-        <rect x="1" y="1" width="20" height="20" fill="none" stroke="var(--color-rule)" strokeDasharray="2 3" />
-      </svg>
-      <Micro style={{ color: "var(--color-ink-2)", marginTop: 4 }}>{title}</Micro>
-      {children && <div style={{ fontSize: 12.5, color: "var(--color-ink-3)", maxWidth: "52ch" }}>{children}</div>}
+    <div style={{ padding: "44px 20px", textAlign: "center", display: "grid", gap: 10, justifyItems: "center" }}>
+      <span style={{ width: 44, height: 44, borderRadius: 99, background: hue?.room ?? "var(--color-sunk)", display: "grid", placeItems: "center" }}>
+        <span style={{ width: 14, height: 14, borderRadius: 99, border: `2px dashed ${hue?.solid ?? "var(--color-ink-4)"}` }} />
+      </span>
+      <span style={{ fontSize: 15, fontWeight: 650 }}>{title}</span>
+      {children && <div style={{ fontSize: 13.5, color: "var(--color-ink-3)", maxWidth: "46ch", lineHeight: 1.5 }}>{children}</div>}
     </div>
   );
 }
 
-/* A chevron that is a shape, not a rotated border. */
-export function Chev({ open, size = 8 }: { open?: boolean; size?: number }) {
+export function Chev({ open, size = 12 }: { open?: boolean; size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 8 8" aria-hidden
+    <svg width={size} height={size} viewBox="0 0 12 12" aria-hidden
       style={{ display: "block", flex: "0 0 auto", transform: open ? "rotate(90deg)" : "none", transition: "transform var(--d-fast) var(--ease-out)" }}>
-      <path d="M2.5 1L6 4L2.5 7" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="square" />
+      <path d="M4 2.5L8 6L4 9.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
+
+/* ── Domain mark: the hue plus the code. Used wherever a brick appears. ─── */
+export function DomainMark({ id, withName, size = 24 }: { id: DomainId; withName?: boolean; size?: number }) {
+  const h = DOMAIN_HUE[id];
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+      <span className="fig" style={{
+        width: size, height: size, borderRadius: 8, background: h.room, color: h.deep,
+        display: "grid", placeItems: "center", fontSize: size * 0.42, fontWeight: 700, flex: "0 0 auto",
+      }}>{id}</span>
+      {withName && <span style={{ fontSize: 13, color: "var(--color-ink-2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{h.name}</span>}
+    </span>
+  );
+}
+
+/* v1 alias so pages not yet re-skinned keep compiling */
+export const STATE_META = Object.fromEntries(
+  Object.entries(STATE_HUE).map(([k, v]) => [k, { label: v.label, rule: v.solid, ink: v.deep, weight: 3 }]),
+) as Record<BrickState, { label: string; rule: string; ink: string; weight: number }>;

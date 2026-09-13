@@ -3,3 +3,146 @@
 [     291ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
 [     300ms] [LOG] [HMR] connected @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
 [ 8729514ms] [LOG] [HMR] connected @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[73791961ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[73792025ms] [ERROR] ./src/app/layout.tsx
+Error: Module not found: Can't resolve 'next/font/google/target.css'
+Axes can only be defined for variable fonts when the weight property is nonexistent or set to `variable`.
+
+Debug info:
+- Execution of <ModuleAssetContext as AssetContext>::resolve_asset failed
+- Execution of resolve failed
+- Execution of resolve_internal failed
+- Execution of NextFontGoogleReplacer::import_map_result failed
+- Execution of *get_font_css_properties failed
+- Execution of font_options_from_query_map failed
+- Axes can only be defined for variable fonts when the weight property is nonexistent or set to `variable`.
+Error while looking up import map: Axes can only be defined for variable fonts when the weight property is nonexistent or set to `variable`.
+
+Debug info:
+- Execution of NextFontGoogleReplacer::import_map_result failed
+- Execution of *get_font_css_properties failed
+- Execution of font_options_from_query_map failed
+- Axes can only be defined for variable fonts when the weight property is nonexistent or set to `variable`.
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[73792208ms] [ERROR] ./src/app/layout.tsx
+Error: Module not found: Can't resolve 'next/font/google/target.css'
+Axes can only be defined for variable fonts when the weight property is nonexistent or set to `variable`.
+
+Debug info:
+- Execution of <ModuleAssetContext as AssetContext>::resolve_asset failed
+- Execution of resolve failed
+- Execution of resolve_internal failed
+- Execution of NextFontGoogleReplacer::import_map_result failed
+- Execution of *get_font_css_properties failed
+- Execution of font_options_from_query_map failed
+- Axes can only be defined for variable fonts when the weight property is nonexistent or set to `variable`.
+Error while looking up import map: Axes can only be defined for variable fonts when the weight property is nonexistent or set to `variable`.
+
+Debug info:
+- Execution of NextFontGoogleReplacer::import_map_result failed
+- Execution of *get_font_css_properties failed
+- Execution of font_options_from_query_map failed
+- Axes can only be defined for variable fonts when the weight property is nonexistent or set to `variable`.
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[73797787ms] [ERROR] ./src/app/layout.tsx
+Error: Module not found: Can't resolve 'next/font/google/target.css'
+Axes can only be defined for variable fonts when the weight property is nonexistent or set to `variable`.
+
+Debug info:
+- Execution of <ModuleAssetContext as AssetContext>::resolve_asset failed
+- Execution of resolve failed
+- Execution of resolve_internal failed
+- Execution of NextFontGoogleReplacer::import_map_result failed
+- Execution of *get_font_css_properties failed
+- Execution of font_options_from_query_map failed
+- Axes can only be defined for variable fonts when the weight property is nonexistent or set to `variable`.
+Error while looking up import map: Axes can only be defined for variable fonts when the weight property is nonexistent or set to `variable`.
+
+Debug info:
+- Execution of NextFontGoogleReplacer::import_map_result failed
+- Execution of *get_font_css_properties failed
+- Execution of font_options_from_query_map failed
+- Axes can only be defined for variable fonts when the weight property is nonexistent or set to `variable`.
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[73797989ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[73797996ms] [ERROR] ./src/app/layout.tsx
+Error: Module not found: Can't resolve 'next/font/google/target.css'
+Axes can only be defined for variable fonts when the weight property is nonexistent or set to `variable`.
+
+Debug info:
+- Execution of <ModuleAssetContext as AssetContext>::resolve_asset failed
+- Execution of resolve failed
+- Execution of resolve_internal failed
+- Execution of NextFontGoogleReplacer::import_map_result failed
+- Execution of *get_font_css_properties failed
+- Execution of font_options_from_query_map failed
+- Axes can only be defined for variable fonts when the weight property is nonexistent or set to `variable`.
+Error while looking up import map: Axes can only be defined for variable fonts when the weight property is nonexistent or set to `variable`.
+
+Debug info:
+- Execution of NextFontGoogleReplacer::import_map_result failed
+- Execution of *get_font_css_properties failed
+- Execution of font_options_from_query_map failed
+- Axes can only be defined for variable fonts when the weight property is nonexistent or set to `variable`.
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[73798104ms] [ERROR] ./src/app/layout.tsx
+Error: Module not found: Can't resolve 'next/font/google/target.css'
+Axes can only be defined for variable fonts when the weight property is nonexistent or set to `variable`.
+
+Debug info:
+- Execution of <ModuleAssetContext as AssetContext>::resolve_asset failed
+- Execution of resolve failed
+- Execution of resolve_internal failed
+- Execution of NextFontGoogleReplacer::import_map_result failed
+- Execution of *get_font_css_properties failed
+- Execution of font_options_from_query_map failed
+- Axes can only be defined for variable fonts when the weight property is nonexistent or set to `variable`.
+Error while looking up import map: Axes can only be defined for variable fonts when the weight property is nonexistent or set to `variable`.
+
+Debug info:
+- Execution of NextFontGoogleReplacer::import_map_result failed
+- Execution of *get_font_css_properties failed
+- Execution of font_options_from_query_map failed
+- Axes can only be defined for variable fonts when the weight property is nonexistent or set to `variable`.
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[73803961ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[73804071ms] [LOG] [Fast Refresh] done in 154ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[73804119ms] [LOG] [Fast Refresh] done in 154ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[73804191ms] [LOG] [Fast Refresh] done in 154ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[73809804ms] [LOG] [Fast Refresh] done in 154ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[73843132ms] [LOG] [Fast Refresh] done in 154ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[73861057ms] [LOG] [Fast Refresh] done in 154ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[73861633ms] [LOG] [Fast Refresh] done in 154ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[73879377ms] [LOG] [Fast Refresh] done in 154ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[73879519ms] [LOG] [Fast Refresh] done in 154ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[73880177ms] [LOG] [Fast Refresh] done in 154ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[73880233ms] [LOG] [Fast Refresh] done in 154ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[73880271ms] [LOG] [Fast Refresh] done in 154ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[73881083ms] [LOG] [Fast Refresh] done in 154ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[73905227ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[73905266ms] [LOG] [Fast Refresh] done in 40ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[73905340ms] [LOG] [Fast Refresh] done in 40ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[73905377ms] [LOG] [Fast Refresh] done in 40ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[73905497ms] [LOG] [Fast Refresh] done in 40ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[73916268ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[73916334ms] [LOG] [Fast Refresh] done in 33ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[73916411ms] [LOG] [Fast Refresh] done in 33ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[73977747ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[73977778ms] [LOG] [Fast Refresh] done in 3ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[74010185ms] [LOG] [Fast Refresh] done in 3ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[74069765ms] [LOG] [Fast Refresh] done in 3ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[74069770ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[74069882ms] [LOG] [Fast Refresh] done in 16ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[74110183ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[74110254ms] [LOG] [Fast Refresh] done in 71ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[74110324ms] [LOG] [Fast Refresh] done in 71ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[74150633ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[74150746ms] [LOG] [Fast Refresh] done in 24ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[74155847ms] [LOG] [Fast Refresh] done in 24ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[74229041ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[74229167ms] [LOG] [Fast Refresh] done in 55ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
