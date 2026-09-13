@@ -338,3 +338,10 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 
 /* A suggestion under the ask field answers on approach. */
 .ask-eg:hover { background: rgba(255,255,255,.16) !important; color: var(--color-oink) !important; }
+
+
+/* A big job takes two columns — but only where there are two to take. Below
+   640px the wall is one column and a span of two would push the page sideways. */
+@media (max-width: 640px) {
+  .brickwall > * { grid-column: span 1 !important; }
+}

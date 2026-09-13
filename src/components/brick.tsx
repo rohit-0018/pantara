@@ -73,7 +73,44 @@ export function Consideration({ parts, compactMode = true }: { parts: Considerat
   );
 }
 
-/* ── The brick card. The unit of the Market, My Work, a venture wall. ───── */
+/* ── The brick card ────────────────────────────────────────────────────────
+   His note: "a lot of the shapes have the same design, and even though their
+   colours are different we could do a lot of stuff with their designs."
+
+   Research: Matter's home (refero b9393287) gets its variety from where the
+   block sits inside the card and how much of it the content field occupies, not
+   from the frame. So the frame carries the state and the block carries the rest.
+
+   A card's SILHOUETTE is now its state, and you can read a wall of them without
+   reading a word:
+
+     open        the top-right corner is cut away — a tab nobody has taken
+     held        that corner is filled by a solid tab carrying the holder
+     delivered   a foot across the bottom, waiting for somebody to confirm it
+     verified    the confirmation strike down the left edge, corners closed
+     settled     the same, and the card sits on the sunk ground: finished
+     disputed    a fracture across the card, hatched: frozen
+     expired     a torn top edge, and the card is shorter
+     returned    the same tear, and it went back
+
+   On top of that: money sets the card's span — a job over £100,000 takes two
+   columns, because the biggest thing on a wall should be the biggest number on
+   it. Age thickens the left rule. A marked-down job wears its cut. */
+
+const CUT = 22;
+
+/* A torn top edge, as a polygon rather than a mask: masks composite differently
+   across engines and this has to be the same shape everywhere. Fourteen teeth,
+   nine pixels deep. */
+const TEAR = (() => {
+  const n = 14, d = 9;
+  const pts: string[] = [];
+  for (let i = 0; i <= n; i++) {
+    pts.push(`${((i / n) * 100).toFixed(2)}% ${i % 2 ? "0px" : `${d}px`}`);
+  }
+  return `polygon(${pts.join(", ")}, 100% 100%, 0 100%)`;
+})();
+
 export function BrickCard({
   b, counterparty, showDeadline = true, wide,
 }: { b: Brick; counterparty?: string; showDeadline?: boolean; wide?: boolean }) {
@@ -82,24 +119,68 @@ export function BrickCard({
   const who = counterparty ?? (b.holder && b.holder !== b.issuer ? b.holder : b.issuer);
   const live = b.state === "held" || b.state === "open";
   const confirmed = b.state === "verified" || b.state === "settled";
+  const torn = b.state === "expired" || b.state === "returned";
+  const frozen = b.state === "disputed";
   const totalDays = Math.max(1, Math.round((b.deadline - b.postedAt) / DAY));
+  const ageDays = Math.max(0, Math.round((NOW - b.postedAt) / DAY));
+  const rule = b.state === "open" ? Math.min(9, 4 + Math.floor(ageDays / 30)) : confirmed ? 5 : 4;
+
+  /* The silhouette. A cut corner for a job nobody has taken; a torn top for one
+     that went back. Everything else keeps its whole rectangle. */
+  const clip =
+    b.state === "open" || b.state === "held"
+      ? `polygon(0 0, calc(100% - ${CUT}px) 0, 100% ${CUT}px, 100% 100%, 0 100%)`
+      : torn ? TEAR
+      : undefined;
+
   return (
     <Link href={`/brick/${b.code}`} style={{ display: "block", height: "100%" }}>
       <div className="hoverable" style={{
-        background: "var(--color-surface)", borderRadius: "var(--r-card)", padding: 18,
+        background: b.state === "settled" ? "var(--color-sunk)" : "var(--color-surface)",
+        borderRadius: "var(--r-card)", padding: 18,
         display: "grid", gap: 13, alignContent: "start", height: "100%",
         position: "relative", overflow: "hidden",
+        clipPath: clip,
+        paddingTop: torn ? 28 : 18,
+        paddingBottom: b.state === "delivered" ? 26 : 18,
       }}>
         {/* THE CONFIRMATION STRIKE. A job somebody else confirmed carries the
             mark's own passage on its edge — persimmon into confirm green — and
-            draws it from the top on arrival. That gradient appears nowhere else
-            in the product. */}
+            draws it from the top on arrival. That gradient appears nowhere else. */}
         <span aria-hidden className={confirmed ? "strike" : undefined} style={{
-          position: "absolute", left: 0, top: 0, bottom: 0, width: confirmed ? 5 : 4,
+          position: "absolute", left: 0, top: 0, bottom: 0, width: rule,
           background: confirmed ? "linear-gradient(180deg, var(--color-brand), var(--color-verified))" : h.solid,
           transformOrigin: "top center",
         }} />
-        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10, paddingLeft: 6 }}>
+
+        {/* The fold. An open job's corner is turned down — the underside shows,
+            in the field's own colour, so a takeable job reads as takeable from
+            across a wall. A held job's fold is filled solid: taken. */}
+        {(b.state === "open" || b.state === "held") && (
+          <span aria-hidden style={{
+            position: "absolute", right: 0, top: 0, width: CUT, height: CUT,
+            background: b.state === "held" ? STATE_HUE.held.solid : h.room,
+            clipPath: "polygon(0 0, 100% 100%, 0 100%)",
+          }} />
+        )}
+
+        {/* delivered: a foot across the bottom, waiting on somebody else */}
+        {b.state === "delivered" && (
+          <span aria-hidden className="grow-x" style={{
+            position: "absolute", left: 0, right: 0, bottom: 0, height: 8,
+            background: STATE_HUE.delivered.solid, transformOrigin: "left center",
+          }} />
+        )}
+
+        {/* disputed: a fracture, hatched. Nothing moves in either direction. */}
+        {frozen && (
+          <span aria-hidden style={{
+            position: "absolute", inset: 0, pointerEvents: "none",
+            background: "repeating-linear-gradient(-38deg, color-mix(in srgb, var(--color-disputed) 12%, transparent) 0 7px, transparent 7px 18px)",
+          }} />
+        )}
+
+        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10, paddingLeft: 6, paddingRight: b.state === "open" || b.state === "held" ? CUT : 0 }}>
           <DomainMark id={b.domain} size={28} />
           <StateMark state={b.state} size="sm" />
         </div>
@@ -131,6 +212,12 @@ export function BrickCard({
       </div>
     </Link>
   );
+}
+
+/** How many columns this job takes. The biggest number on a wall gets the
+    biggest card — over £100,000 spans two. */
+export function brickSpan(b: Brick): number {
+  return b.consideration.reduce((s, p) => s + p.gbp, 0) >= 100_000 ? 2 : 1;
 }
 
 /* A compact row for dense lists, still coloured and still not a table. */

@@ -44,15 +44,23 @@ export function StateMark({ state, size = "md", showMeaning }: { state: BrickSta
     <span
       title={showMeaning ? undefined : STATE_MEANS[state]}
       style={{
-        display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap",
+        /* A nowrap chip in a flex row is the classic overflow: it refuses to
+           shrink and hangs out of its card. It may shrink, it may not exceed its
+           container, and the meaning is what gives way first — never the state. */
+        display: "inline-flex", alignItems: "center", gap: 6,
         height: size === "sm" ? 20 : 24, padding: size === "sm" ? "0 8px" : "0 10px",
         borderRadius: "var(--r-pill)", background: h.room, color: h.deep,
         fontSize: size === "sm" ? 11 : 12, fontWeight: 600,
+        maxWidth: "100%", minWidth: 0, flex: "0 1 auto", overflow: "hidden",
       }}
     >
       <span style={{ width: 3, height: 10, borderRadius: 2, background: h.solid, flex: "0 0 auto" }} />
-      {h.label}
-      {showMeaning && <span style={{ fontWeight: 400, color: "var(--room-ink-2)" }}>· {STATE_MEANS[state]}</span>}
+      <span style={{ whiteSpace: "nowrap", flex: "0 0 auto" }}>{h.label}</span>
+      {showMeaning && (
+        <span style={{ fontWeight: 400, color: "var(--room-ink-2)", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          · {STATE_MEANS[state]}
+        </span>
+      )}
     </span>
   );
 }

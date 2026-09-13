@@ -31,11 +31,11 @@ head. Where a reference has an animation you could not better, copy it.**
 - [x] **B1 · `"that small circle is AI generated"` — remove the small status circles.** *He has now said
   it twice. Carry the state some other way: the label alone, a rule, a shape, a weight, the card's own
   edge. No small coloured dot anywhere in the product.*
-- [ ] **B2 · `"a lot of the shapes in the image attached have the same design, and even though their
+- [x] **B2 · `"a lot of the shapes in the image attached have the same design, and even though their
   colours are different we could do a lot of stuff with their designs"`.** The brick cards are one shape
   in twelve colours. ⛔ **Make the card design itself carry meaning** — state, age, price, urgency,
   whether it is marked down, whether it is frozen. *Different silhouettes, not only different fills.*
-- [ ] **B3 · BUG: on those cards `"the bar which says disputed or delivered lags out of the boxes"`.**
+- [x] **B3 · BUG: on those cards `"the bar which says disputed or delivered lags out of the boxes"`.**
   *The status chip overflows its card. Fix it and add the case to `npm run walk`.*
 
 ---

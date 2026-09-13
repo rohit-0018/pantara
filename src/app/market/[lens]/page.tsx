@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Shell } from "@/components/Shell";
 import { LayerBar, LayerHead } from "@/components/Layer";
 import { Label, H, Panel, Chip, Btn, Empty, DomainMark, StateMark } from "@/components/prim";
-import { BrickCard } from "@/components/brick";
+import { BrickCard, brickSpan } from "@/components/brick";
 import { LENSES, LENS_BY_ID, repriceOf, type LensId } from "@/lib/market";
 import { DOMAINS, DOMAIN_BY_ID, NOW, DAY } from "@/lib/taxonomy";
 import { DOMAIN_HUE, SURFACE_HUE } from "@/lib/palette";
@@ -125,11 +125,14 @@ export default async function MarketLayer({
             </Empty>
           </Panel>
         ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 14 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 14, gridAutoFlow: "dense" }} className="brickwall">
             {rows.slice(0, 60).map((b, i) => {
               const cut = lens.id === "cut" ? repriceOf(b) : null;
               return (
-                <div key={b.code} className="arrive" style={{ ["--delay" as string]: `${Math.min(i * 22, 220)}ms`, display: "grid", gap: 0 }}>
+                <div key={b.code} className="arrive" style={{
+                  ["--delay" as string]: `${Math.min(i * 22, 220)}ms`, display: "grid", gap: 0,
+                  gridColumn: brickSpan(b) > 1 ? "span 2" : undefined,
+                }}>
                   {cut && (
                     <div style={{
                       background: "var(--color-disputed)", color: "#fff",
