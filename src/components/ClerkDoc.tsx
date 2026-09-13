@@ -1,0 +1,390 @@
+"use client";
+import * as React from "react";
+import { motion, AnimatePresence, useReducedMotion } from "motion/react";
+import { Label, H, Panel, Chip, Btn, Refusal, Seal, Money, DomainMark } from "./prim";
+import { SpringNum, StackBar } from "./draw";
+import { SURFACE_HUE, STATE_HUE, DOMAIN_HUE } from "@/lib/palette";
+import type { DomainId } from "@/lib/types";
+
+/* The document, its checks, its differences panel and its signature binding.
+   Every character of a rendered document maps to a signed form by hash, clause
+   and offset, or to a slot with its source table and column. */
+
+interface Clause { id: string; heading: string; body: string; category: string; givesRightTo?: string; hash: string }
+
+const CATEGORIES = ["termination", "payment", "ip", "liability", "change-control", "governing-law"];
+const CAT_LABEL: Record<string, string> = {
+  termination: "Termination", payment: "Payment", ip: "Intellectual property",
+  liability: "Liability", "change-control": "Change control", "governing-law": "Governing law",
+};
+
+export function ClerkDoc({
+  contract, form, brick, intake, otherParty,
+}: {
+  contract: {
+    id: string; version: number; path: string; hash: string; retentionDays: number;
+    slots: Record<string, { value: string; source: string }>;
+    schedule: string[];
+    checks: { id: string; name: string; blocking: boolean; passed: boolean; detail: string }[];
+    changes: { id: string; clause: string; current: string; proposed: string; rule: string; by: string; at: number; state: string }[];
+    signatures: { handle: string; name: string; at: string; versionHash: string; ip: string }[];
+  };
+  form: { id: string; name: string; solicitor: string; firm: string; jurisdiction: string; scope: string; expiry: string; clauses: Clause[] };
+  brick: { code: string; title: string; domain: DomainId; total: number; criteria: string[]; issuer: string; holder: string };
+  intake: { question: string; disqualifying: boolean }[];
+  otherParty: string;
+}) {
+  const hue = SURFACE_HUE.clerk;
+  const [tab, setTab] = React.useState<"document" | "checks" | "differences" | "intake">("document");
+  const [explain, setExplain] = React.useState<string | null>(null);
+  const [silenced, setSilenced] = React.useState(false);
+  const [answers, setAnswers] = React.useState<Record<number, boolean>>({});
+  const [signed, setSigned] = React.useState(false);
+  const reduced = useReducedMotion();
+
+  const blocking = contract.checks.find((c) => c.blocking);
+  const failed = contract.checks.filter((c) => !c.passed);
+  const disqualified = intake.some((q, i) => answers[i] === true && q.disqualifying);
+
+  const fill = (body: string) =>
+    body.replace(/\{\{(\w+)\}\}/g, (_, k) => contract.slots[k]?.value ?? `{{${k}}}`);
+
+  return (
+    <div style={{ display: "grid", gap: 16 }}>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", justifyContent: "space-between" }}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {(["document", "checks", "differences", "intake"] as const).map((t) => (
+            <Chip key={t} active={tab === t} onClick={() => setTab(t)}
+              count={t === "checks" ? failed.length || undefined : undefined}>
+              {t === "differences" ? "Differences" : t[0].toUpperCase() + t.slice(1)}
+            </Chip>
+          ))}
+        </div>
+        <label style={{ display: "inline-flex", alignItems: "center", gap: 9, fontSize: 12.5, color: "var(--color-ink-2)" }}>
+          <input type="checkbox" checked={silenced} onChange={(e) => setSilenced(e.target.checked)} style={{ accentColor: hue.solid }} />
+          Silence the Clerk — the thread, document and signatures still work
+        </label>
+      </div>
+
+      <AnimatePresence mode="wait">
+        <motion.div key={tab}
+          initial={{ opacity: 0, y: reduced ? 0 : 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+          transition={{ duration: reduced ? 0.14 : 0.28, ease: [0.16, 1, 0.3, 1] }}
+        >
+          {tab === "document" && (
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.5fr) minmax(0,1fr)", gap: 20, alignItems: "start" }} className="cl-grid">
+              <Panel>
+                <div style={{ display: "grid", gap: 20 }}>
+                  <div style={{ display: "grid", gap: 6, paddingBottom: 16, borderBottom: "1px solid var(--color-line-2)" }}>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: hue.solid }}>VERSION {contract.version} · {contract.path.toUpperCase()} PATH</span>
+                    <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: "-0.026em" }}>{form.name}</span>
+                    <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
+                      Built on a form signed by {form.solicitor} of {form.firm}. Machine generated. No solicitor has
+                      read this deal. Pantara is not a law firm.
+                    </span>
+                  </div>
+
+                  {form.clauses.map((cl, i) => (
+                    <div key={cl.id} style={{ display: "grid", gap: 8 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline" }}>
+                        <span style={{ fontSize: 14.5, fontWeight: 700 }}>{i + 1}. {cl.heading}</span>
+                        <button onClick={() => setExplain(explain === cl.id ? null : cl.id)}
+                          style={{ fontSize: 12, color: hue.solid, fontWeight: 600 }}>
+                          {explain === cl.id ? "Close" : "Why is this here?"}
+                        </button>
+                      </div>
+                      <p style={{ fontSize: 14, lineHeight: 1.65, color: "var(--color-ink-2)" }}>
+                        {fill(cl.body).split(/(\b(?:£[\d,]+|14 days|30 days|England and Wales)\b)/).map((part, k) =>
+                          /^(£[\d,]+|14 days|30 days|England and Wales)$/.test(part)
+                            ? <mark key={k} style={{ background: hue.room, color: hue.deep, padding: "1px 4px", borderRadius: 5, fontWeight: 600 }}>{part}</mark>
+                            : <React.Fragment key={k}>{part}</React.Fragment>)}
+                      </p>
+                      <AnimatePresence initial={false}>
+                        {explain === cl.id && (
+                          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+                            transition={{ duration: reduced ? 0 : 0.26, ease: [0.16, 1, 0.3, 1] }} style={{ overflow: "hidden" }}>
+                            <div style={{ padding: 15, borderRadius: "var(--r-sm)", background: "var(--color-sunk)", display: "grid", gap: 6 }}>
+                              <Label>What it does, and where it came from</Label>
+                              <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+                                {CLAUSE_EXPLAIN[cl.category] ?? "A standard operative term."} It is clause{" "}
+                                <span className="fig">{cl.id}</span> of form <span className="fig">{form.id}</span>, hash{" "}
+                                <span className="fig">{cl.hash}</span>, unchanged since version 1.
+                              </span>
+                              <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>
+                                Asking this writes the reasoning into your playbook as a rule, so the next document
+                                starts where this conversation ended.
+                              </span>
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  ))}
+
+                  <div style={{ display: "grid", gap: 10, paddingTop: 16, borderTop: "1px solid var(--color-line-2)" }}>
+                    <span style={{ fontSize: 14.5, fontWeight: 700 }}>Schedule 4 · what the two of you wrote</span>
+                    <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
+                      Your own wording sits here, under a reviewed clause, so unreviewed language never gets in among
+                      the operative terms.
+                    </span>
+                    {contract.schedule.map((s, i) => (
+                      <div key={i} style={{ padding: "12px 15px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)", fontSize: 13.5, lineHeight: 1.5 }}>{s}</div>
+                    ))}
+                  </div>
+
+                  <div style={{ display: "grid", gap: 12, paddingTop: 16, borderTop: "1px solid var(--color-line-2)" }}>
+                    <span style={{ fontSize: 15, fontWeight: 700, color: STATE_HUE.delivered.deep }}>
+                      Read the contract before you sign. It is machine generated. No solicitor has read this deal.
+                      Pantara is not a law firm.
+                    </span>
+                    <div style={{ display: "grid", gap: 10 }}>
+                      {contract.signatures.map((s) => (
+                        <div key={s.handle} style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", padding: 15, borderRadius: "var(--r-sm)", background: STATE_HUE.verified.room }}>
+                          <span style={{ display: "grid", gap: 3 }}>
+                            <span style={{ display: "inline-flex", gap: 8, alignItems: "center", fontSize: 13.5, fontWeight: 650 }}><Seal size={16} />{s.name} signed</span>
+                            <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{s.at} · {s.versionHash}</span>
+                          </span>
+                        </div>
+                      ))}
+                      {signed ? (
+                        <motion.div initial={{ opacity: 0, scale: reduced ? 1 : 0.97 }} animate={{ opacity: 1, scale: 1 }}
+                          style={{ display: "flex", gap: 12, alignItems: "center", padding: 15, borderRadius: "var(--r-sm)", background: STATE_HUE.verified.room }}>
+                          <Seal size={18} />
+                          <span style={{ display: "grid", gap: 3 }}>
+                            <span style={{ fontSize: 13.5, fontWeight: 650 }}>You signed version {contract.version}</span>
+                            <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>
+                              identity + timestamp + {contract.hash.slice(0, 22)}… — the second signature is the acceptance itself
+                            </span>
+                          </span>
+                        </motion.div>
+                      ) : (
+                        <Btn tone="brand" size="lg" full disabled={!!blocking && !blocking.passed} onClick={() => setSigned(true)}>
+                          {blocking && !blocking.passed ? "Blocked — a figure disagrees with the record" : `Sign version ${contract.version}`}
+                        </Btn>
+                      )}
+                      <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
+                        A signature binds the exact version it was made on. There is no separate countersigning step —
+                        the second signature is the acceptance.
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </Panel>
+
+              <div style={{ display: "grid", gap: 16 }}>
+                <Panel>
+                  <div style={{ display: "grid", gap: 12 }}>
+                    <Label>Every variable, and where it came from</Label>
+                    <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
+                      No free string reaches the operative terms. Each slot is either one of a fixed list of allowed
+                      values, or a byte-for-byte copy of a named column.
+                    </span>
+                    <div style={{ display: "grid", gap: 8 }}>
+                      {Object.entries(contract.slots).map(([k, v]) => (
+                        <div key={k} style={{ display: "grid", gap: 3, padding: "11px 13px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)" }}>
+                          <span className="fig" style={{ fontSize: 11, color: hue.solid, fontWeight: 600 }}>{`{{${k}}}`}</span>
+                          <span style={{ fontSize: 13, fontWeight: 600 }}>{v.value}</span>
+                          <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{v.source}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </Panel>
+
+                <Panel>
+                  <div style={{ display: "grid", gap: 10 }}>
+                    <Label>Assembled from this job</Label>
+                    <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                      <DomainMark id={brick.domain} size={30} />
+                      <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
+                        <span style={{ fontSize: 13.5, fontWeight: 650 }}>{brick.title}</span>
+                        <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{brick.code}</span>
+                      </span>
+                    </div>
+                    <Money gbp={brick.total} size={22} />
+                    <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
+                      {brick.criteria.length} acceptance criteria became Schedule 2 without anybody retyping them.
+                    </span>
+                  </div>
+                </Panel>
+
+                <Panel tone="sunk">
+                  <div style={{ display: "grid", gap: 8 }}>
+                    <Label>Provenance</Label>
+                    <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+                      Every character of this render maps to a signed form by hash, clause and offset — or to a slot
+                      with its source table and column. That mapping is produced on every real render, not on request.
+                    </span>
+                    <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)", wordBreak: "break-all" }}>{contract.hash}</span>
+                  </div>
+                </Panel>
+              </div>
+            </div>
+          )}
+
+          {tab === "checks" && (
+            <Panel>
+              <div style={{ display: "grid", gap: 18 }}>
+                <div style={{ display: "grid", gap: 8 }}>
+                  <H level={3} sub="Five checks, run in deterministic code outside the model. The last one is blocking: if any figure disagrees with the record, the document cannot be signed.">
+                    The checks
+                  </H>
+                </div>
+                <StackBar height={12} showLegend parts={[
+                  { label: "passed", value: contract.checks.filter((c) => c.passed).length, hue: "var(--color-verified)" },
+                  { label: "flagged", value: failed.length, hue: "var(--color-delivered)" },
+                ]} />
+                <div style={{ display: "grid", gap: 10 }}>
+                  {contract.checks.map((c) => (
+                    <div key={c.id} style={{
+                      display: "grid", gridTemplateColumns: "24px minmax(0,1fr)", gap: 14, alignItems: "start",
+                      padding: 16, borderRadius: "var(--r-sm)",
+                      background: c.passed ? "var(--color-sunk)" : STATE_HUE.delivered.room,
+                    }}>
+                      {c.passed
+                        ? <Seal size={22} />
+                        : <span style={{ width: 22, height: 22, borderRadius: 99, background: STATE_HUE.delivered.solid, color: "#fff", display: "grid", placeItems: "center", fontSize: 13, fontWeight: 800 }}>!</span>}
+                      <div style={{ display: "grid", gap: 5 }}>
+                        <span style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+                          <span style={{ fontSize: 14, fontWeight: 650 }}>{c.name}</span>
+                          {c.blocking && <Chip hue={STATE_HUE.disputed}>blocking</Chip>}
+                        </span>
+                        <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.55 }}>{c.detail}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </Panel>
+          )}
+
+          {tab === "differences" && (
+            <Panel>
+              <div style={{ display: "grid", gap: 18 }}>
+                <H level={3} sub="Across six areas, whether a right given to one side has a matching clause available to the other. It describes the library, not your deal, and it computes no score.">
+                  The differences panel
+                </H>
+                <div style={{ display: "grid", gap: 10 }}>
+                  {CATEGORIES.map((cat) => {
+                    const inCat = form.clauses.filter((c) => c.category === cat);
+                    const toIssuer = inCat.some((c) => c.givesRightTo === "issuer");
+                    const toHolder = inCat.some((c) => c.givesRightTo === "holder");
+                    const mutual = inCat.some((c) => !c.givesRightTo);
+                    return (
+                      <div key={cat} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto auto auto", gap: 14, alignItems: "center", padding: "14px 16px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)" }} className="diff-row">
+                        <span style={{ fontSize: 14, fontWeight: 650 }}>{CAT_LABEL[cat]}</span>
+                        <Side on={toIssuer} label="issuer" />
+                        <Side on={toHolder} label="holder" />
+                        <Side on={mutual} label="both" />
+                      </div>
+                    );
+                  })}
+                </div>
+                <Refusal label="What this panel refuses to do">
+                  It will not tell you whether your deal is fair, and it computes no balance score. Whether a
+                  one-sided term is right depends on facts that are not in the library — who has the leverage, what
+                  was traded for it, what the relationship is. It tells you what exists and stops.
+                </Refusal>
+
+                {contract.changes.length > 0 && (
+                  <div style={{ display: "grid", gap: 12 }}>
+                    <Label>Tracked changes</Label>
+                    {contract.changes.map((ch) => (
+                      <div key={ch.id} style={{ display: "grid", gap: 9, padding: 16, borderRadius: "var(--r-sm)", background: ch.state === "rejected" ? "var(--color-sunk)" : STATE_HUE.delivered.room, opacity: ch.state === "rejected" ? 0.66 : 1 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
+                          <span style={{ fontSize: 13, fontWeight: 650 }}>Clause {ch.clause}</span>
+                          <Chip hue={ch.state === "rejected" ? STATE_HUE.disputed : undefined}>{ch.state}</Chip>
+                        </div>
+                        <div style={{ display: "grid", gap: 6 }}>
+                          <span style={{ fontSize: 13, textDecoration: "line-through", color: "var(--color-ink-3)" }}>{ch.current}</span>
+                          <span style={{ fontSize: 13, fontWeight: 600 }}>{ch.proposed}</span>
+                        </div>
+                        <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>From: {ch.rule}</span>
+                        {ch.state === "open" && (
+                          <div style={{ display: "flex", gap: 8 }}>
+                            <Btn size="sm" tone="brand">Accept</Btn><Btn size="sm">Reject</Btn>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                    <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
+                      A tag becomes a change on one clause carrying the current text, the proposed text and the rule
+                      behind it. Text is never rewritten in place.
+                    </span>
+                  </div>
+                )}
+              </div>
+            </Panel>
+          )}
+
+          {tab === "intake" && (
+            <Panel>
+              <div style={{ display: "grid", gap: 18 }}>
+                <H level={3} sub="These come first, before anything is drafted. Scope is England and Wales, and German law is excluded.">
+                  The routing questions
+                </H>
+                <div style={{ display: "grid", gap: 10 }}>
+                  {intake.map((q, i) => (
+                    <div key={q.question} style={{
+                      display: "flex", justifyContent: "space-between", gap: 14, alignItems: "center", flexWrap: "wrap",
+                      padding: "15px 17px", borderRadius: "var(--r-sm)",
+                      background: answers[i] === true ? STATE_HUE.disputed.room : "var(--color-sunk)",
+                    }}>
+                      <span style={{ fontSize: 14, maxWidth: "54ch", lineHeight: 1.45 }}>{q.question}</span>
+                      <div style={{ display: "flex", gap: 8 }}>
+                        <Chip active={answers[i] === true} onClick={() => setAnswers((a) => ({ ...a, [i]: true }))}>Yes</Chip>
+                        <Chip active={answers[i] === false} onClick={() => setAnswers((a) => ({ ...a, [i]: false }))}>No</Chip>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <AnimatePresence>
+                  {disqualified && (
+                    <motion.div initial={{ opacity: 0, y: reduced ? 0 : 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+                      <div style={{ padding: 20, borderRadius: "var(--r-card)", background: STATE_HUE.disputed.room, display: "grid", gap: 12 }}>
+                        <Label tone={STATE_HUE.disputed.deep}>The Clerk refuses — and names its door</Label>
+                        <span style={{ fontSize: 15, lineHeight: 1.55, color: STATE_HUE.disputed.deep }}>
+                          One of your answers puts this outside what a machine-assembled document can safely cover.
+                          Rather than drafting something it should not, the Clerk posts your deal to the Market as a
+                          job a qualified solicitor can take.
+                        </span>
+                        <Btn tone="brand">Post it as a job for a solicitor</Btn>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            </Panel>
+          )}
+        </motion.div>
+      </AnimatePresence>
+      <style>{`
+        @media (max-width: 1040px) { .cl-grid { grid-template-columns: minmax(0,1fr) !important; } }
+        @media (max-width: 620px) { .diff-row { grid-template-columns: minmax(0,1fr) !important; } }
+      `}</style>
+    </div>
+  );
+}
+
+function Side({ on, label }: { on: boolean; label: string }) {
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12, color: on ? "var(--color-ink)" : "var(--color-ink-4)" }}>
+      <span style={{
+        width: 16, height: 16, borderRadius: 99,
+        background: on ? "var(--color-verified)" : "transparent",
+        border: on ? "none" : "2px dashed var(--color-ink-4)",
+      }} />
+      {label}
+    </span>
+  );
+}
+
+const CLAUSE_EXPLAIN: Record<string, string> = {
+  general: "It fixes what is being supplied and when it counts as accepted, drawn from the job itself.",
+  payment: "It sets what is owed and when, and rolls a due date forward off a non-business day.",
+  termination: "It says how either side gets out, and what is owed at that point.",
+  ip: "It says who ends up owning the work, and when ownership passes.",
+  liability: "It caps exposure, and states what cannot be capped at all.",
+  "change-control": "It stops the criteria being changed by conversation rather than by agreement on the record.",
+  "governing-law": "It fixes the jurisdiction. The Clerk's scope is England and Wales.",
+};

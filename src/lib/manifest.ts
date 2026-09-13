@@ -8,9 +8,9 @@ export type Status = "built" | "partial" | "absent";
 export const SURFACE_STATUS: Record<string, { status: Status; note: string }> = {
   market:     { status: "built",   note: "Colour-led listing, pill filters, demand and settled price drawn before you post, matching with named reasons, brick detail." },
   analyst:    { status: "built",   note: "Decomposition into authorisable drafts, provenance chips on every claim, refusals where the sample is thin, flagged gap rows, live metering against the allowance." },
-  clerk:      { status: "absent", note: "" },
-  trust:      { status: "absent", note: "" },
-  onboarding: { status: "absent", note: "" },
+  clerk:      { status: "built",   note: "Assembly from the job's own rows, typed slots with their source, the five checks with the blocking one enforced on the sign button, the differences panel that computes no score, tracked changes, intake disqualifiers that name their door, signature and version binding, the disclaimer and the stop." },
+  trust:      { status: "built",   note: "Reports countable by kind with free text held separately, blocking, verification independence and the reciprocal flag, restriction before removal, the delivery dispute with money frozen, appeal, tombstones, rate-limit rows." },
+  onboarding: { status: "built",   note: "Six saved steps, the handle as the key with the mark derived live, fields from the fixed taxonomy, a capital band never a balance, consent with no permissive default, a first screen that is already full, and an empty record that reads as empty." },
   wire:       { status: "built",   note: "Three lenses with Trending ranked on likes alone, the act-picker composer, the deferred channel and the 20-word fold ceiling, house-voice placement rules, exact outside-event joins, the flank and the ticker." },
   work:       { status: "built",   note: "Consequence banding, the committed future, the issuer's half, the three exits, custody. Capacity cap stated absent, with its reason." },
   record:     { status: "built",   note: "The wall, standing with its denominator and interval, bands, another member's record with a real route, portable credential with selective disclosure." },
