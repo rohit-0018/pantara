@@ -118,7 +118,7 @@ resume at the first unticked line here or in `PROGRESS.md`.**
   person, the way X shows them.** *`refero_search_styles "social profile follow followers avatars"` →
   **X · Threads · Portrait · Zora · Relate dot App**. `refero_search_screens "profile followers list"` →
   **4,649** screens including twitter.com, x.com and medium.com.*
-- [ ] **G4 · Moving elements on the Market and anywhere the record is live.** *His words: "there can be
+- [x] **G4 · Moving elements on the Market and anywhere the record is live.** *His words: "there can be
   moving elements on some of the tabs like the market." `refero_search_styles "live ticker moving data
   marketplace"` → **OpenSea · Rarible · Uniswap Cup · Relate dot App**.*
 

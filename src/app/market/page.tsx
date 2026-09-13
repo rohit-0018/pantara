@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Shell } from "@/components/Shell";
 import { Room, Shelf } from "@/components/Room";
 import { Doorway } from "@/components/Doorway";
+import { Tape, type TapeRow } from "@/components/Tape";
 import type { IconName } from "@/components/icons";
 import { LENSES } from "@/lib/market";
 import { Label, Fig, Money, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, StateMark, DomainMark } from "@/components/prim";
@@ -68,6 +69,24 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
   const comps = fDomain ? comparables(fDomain) : [];
   const series = settledSeries(fDomain ?? null, 20);
   const openAll = visible.filter((b) => b.state === "open");
+
+  /* Every row on the tape is a real settlement, newest first, and opens onto the
+     job it settled. `tapeLive` is the same record in a different order, so the
+     arrivals at the head are never the row that just scrolled past. */
+  const settledRows = visible.filter((b) => b.state === "settled")
+    .sort((a, z) => (z.settledAt ?? 0) - (a.settledAt ?? 0));
+  const row = (b: typeof settledRows[number]): TapeRow => {
+    const total = totalGbp(b.consideration);
+    const ref = priceReference().find((p) => p.domain === b.domain);
+    const m = money(total);
+    return {
+      code: b.code, domain: b.domain, label: b.title, price: `£${m.figure}${m.unit}`,
+      delta: ref && !ref.thin && ref.median ? (total - ref.median) / ref.median : null,
+      who: b.holder ?? b.issuer, hue: DOMAIN_HUE[b.domain].solid,
+    };
+  };
+  const tape = settledRows.slice(0, 22).map(row);
+  const tapeLive = settledRows.slice(22, 60).map(row);
   const closingSoon = openAll.filter((b) => b.deadline - NOW < WEEK && b.deadline > NOW).length;
   const nonCash = openAll.filter((b) => b.consideration.some((c) => c.kind !== "cash")).length;
 
@@ -114,6 +133,12 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
               </Link>
             ))}
           </div>}
+        />
+
+        {/* ── The tape: what just settled, moving. ───────────────────────── */}
+        <Tape
+          rows={tape}
+          live={tapeLive}
         />
 
         {/* ── Filters as pills. No rail to read. ─────────────────────────── */}
