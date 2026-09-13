@@ -1,1 +1,23 @@
 @AGENTS.md
+
+# ⛔ PANTARA — READ THIS FIRST, EVERY SESSION AND AFTER EVERY COMPACTION
+
+**`BRIEF.md` is the work. `PROGRESS.md` is where it stands.** Read both before acting. Continue at the
+first unticked line and never re-derive a ticked one. **Tick a line in the same commit as the work.**
+
+**THE FIVE STANDING RULES**
+
+1. ⛔ **`refero-design` plus the live Refero MCP is the design authority and the only one.** Fresh
+   research for every surface you touch: styles, screens with the image OPENED, and flows. **`refero_search_screens`
+   and `refero_search_flows` both require `platform: "web"`** or they return only an error.
+2. ⛔ **Every surface is complete, legible and correct AT REST** — before any scroll, hover, click or
+   observer fires. Motion enhances a visible resting state; it never gates one. No figure may display
+   its animation start value.
+3. ⛔ **Look at the rendered screen at 1440 and 390 before calling anything done.** A green build, clean
+   types and a 200 have all been green while the page was invisible.
+4. ⛔ **Do not stop, do not ask, do not report and wait.** A false premise is refuted in one line and you
+   continue. A decision nobody has made is taken, marked `raised`, and you continue.
+5. ⛔ **Keep the dev server up on 3300 and the index honest.** It is the founder's only window.
+
+**THE STANDARD:** a stranger comparing your screen against the reference screen beside it should not be
+able to tell which is the serious product.
