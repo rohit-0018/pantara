@@ -1,0 +1,187 @@
+"use client";
+import * as React from "react";
+import Link from "next/link";
+import { motion, AnimatePresence, useReducedMotion } from "motion/react";
+import { Label, Btn, Chip, Panel, Money, Fig, DomainMark, Seal, MemberName } from "./prim";
+import { SpringNum, Columns, StackBar } from "./draw";
+import { Mark } from "./Shell";
+import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
+import type { AnalystTurn, DraftBrick } from "@/lib/types";
+import { gbp } from "@/lib/fmt";
+
+/* Pantara Analyst. Everything it says is attributed to the rows behind it, and
+   nothing it drafts reaches the Market until the member authorises it. */
+
+const SUGGESTIONS = [
+  "Break this objective into priced jobs",
+  "Who has actually delivered audit work?",
+  "What does a token opinion cost and how long does it take?",
+  "What is my network missing?",
+];
+
+export function AnalystChat({ turns, drafts }: { turns: AnalystTurn[]; drafts: DraftBrick[] }) {
+  const hue = SURFACE_HUE.analyst;
+  const [input, setInput] = React.useState("");
+  const [sent, setSent] = React.useState<string[]>([]);
+  const [authorised, setAuthorised] = React.useState<number[]>([]);
+  const reduced = useReducedMotion();
+  const all = [...turns, ...sent.map((body, i) => ({ id: `s${i}`, at: 0, role: "member" as const, body }))];
+
+  return (
+    <div style={{ display: "grid", gap: 18, paddingBottom: 8 }}>
+      {all.map((t, i) => (
+        <motion.div key={t.id}
+          initial={{ opacity: 0, y: reduced ? 0 : 10 }} animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: reduced ? 0.16 : 0.4, delay: Math.min(i * 0.04, 0.3), ease: [0.16, 1, 0.3, 1] }}
+        >
+          {t.role === "member" ? (
+            <div style={{ display: "flex", justifyContent: "flex-end" }}>
+              <div style={{ maxWidth: "70%", padding: "14px 18px", borderRadius: "22px 22px 6px 22px", background: "var(--color-ink)", color: "var(--color-paper)", fontSize: 15, lineHeight: 1.5 }}>
+                {t.body}
+              </div>
+            </div>
+          ) : (
+            <div style={{ display: "grid", gridTemplateColumns: "36px minmax(0,1fr)", gap: 12 }}>
+              <span style={{ width: 36, height: 36, borderRadius: 12, background: hue.solid, display: "grid", placeItems: "center", marginTop: 2 }}>
+                <Mark size={20} />
+              </span>
+              <div style={{ display: "grid", gap: 12, minWidth: 0 }}>
+                <div style={{ padding: "16px 20px", borderRadius: "6px 22px 22px 22px", background: hue.room, color: hue.deep, fontSize: 15, lineHeight: 1.6, whiteSpace: "pre-wrap" }}>
+                  {"generated" in t && t.generated && (
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 7, marginBottom: 10, padding: "4px 11px", borderRadius: 99, background: "rgba(255,255,255,.65)", fontSize: 12, fontWeight: 650 }}>
+                      Model output — not a claim from the record
+                    </span>
+                  )}
+                  {t.body}
+                </div>
+
+                {"refusal" in t && t.refusal && (
+                  <div style={{ padding: "13px 16px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)", display: "grid", gap: 5 }}>
+                    <Label>What it will not do</Label>
+                    <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>{t.refusal}</span>
+                  </div>
+                )}
+
+                {"drafts" in t && t.drafts && <Drafts drafts={t.drafts} authorised={authorised} setAuthorised={setAuthorised} />}
+
+                {"provenance" in t && t.provenance && (
+                  <div style={{ display: "grid", gap: 8 }}>
+                    <Label>Where that came from</Label>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                      {t.provenance.map((p, k) => (
+                        <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "7px 12px", borderRadius: 99, background: "var(--color-surface)", fontSize: 12 }}>
+                          <span style={{ fontWeight: 650 }}>{p.label}</span>
+                          <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{p.table}</span>
+                          {p.ids.slice(0, 3).map((id) => (
+                            <Link key={id} href={id.match(/^[A-Z]{2}-/) ? `/brick/${id}` : "#"}>
+                              <span className="fig" style={{ fontSize: 11, padding: "2px 7px", borderRadius: 99, background: hue.room, color: hue.deep }}>{id}</span>
+                            </Link>
+                          ))}
+                          {p.ids.length > 3 && <span style={{ fontSize: 11, color: "var(--color-ink-4)" }}>+{p.ids.length - 3}</span>}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {"metering" in t && t.metering ? (
+                  <span style={{ fontSize: 11.5, color: "var(--color-ink-4)" }}>
+                    {t.metering} allowance units · written as a metering row against you
+                  </span>
+                ) : null}
+              </div>
+            </div>
+          )}
+        </motion.div>
+      ))}
+
+      <AnimatePresence>
+        {sent.length > 0 && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            style={{ display: "grid", gridTemplateColumns: "36px minmax(0,1fr)", gap: 12 }}>
+            <span style={{ width: 36, height: 36, borderRadius: 12, background: hue.solid, display: "grid", placeItems: "center" }}><Mark size={20} /></span>
+            <div style={{ padding: "16px 20px", borderRadius: "6px 22px 22px 22px", background: hue.room, color: hue.deep, fontSize: 15 }}>
+              <span className="thinking">Reading the record</span>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <div style={{
+        position: "sticky", bottom: 0, display: "grid", gap: 10, zIndex: 5,
+        background: "linear-gradient(to bottom, transparent, var(--color-paper) 22%)",
+        paddingTop: 26, paddingBottom: 16, marginTop: 6,
+      }}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {SUGGESTIONS.map((s) => <Chip key={s} onClick={() => setInput(s)}>{s}</Chip>)}
+        </div>
+        <form onSubmit={(e) => { e.preventDefault(); if (input.trim()) { setSent((x) => [...x, input.trim()]); setInput(""); } }}
+          style={{ display: "flex", gap: 10, alignItems: "center", padding: 8, borderRadius: 99, background: "var(--color-surface)" }}>
+          <input value={input} onChange={(e) => setInput(e.target.value)}
+            placeholder="Ask anything, or state an objective"
+            style={{ flex: 1, fontSize: 15, padding: "0 14px" }} />
+          <Btn type="submit" tone="brand" disabled={!input.trim()}>Ask</Btn>
+        </form>
+      </div>
+      <style>{`
+        .thinking { opacity: .7; }
+        .thinking::after { content: "…"; animation: dots 1.4s steps(4,end) infinite; }
+        @keyframes dots { 0% { content: "" } 25% { content: "." } 50% { content: ".." } 75% { content: "…" } }
+        @media (prefers-reduced-motion: reduce) { .thinking::after { animation: none; content: "…" } }
+      `}</style>
+    </div>
+  );
+}
+
+function Drafts({ drafts, authorised, setAuthorised }: { drafts: DraftBrick[]; authorised: number[]; setAuthorised: (f: number[]) => void }) {
+  const total = drafts.reduce((t, d) => t + d.openingPrice, 0);
+  const on = (n: number) => authorised.includes(n);
+  return (
+    <div style={{ display: "grid", gap: 14, padding: 20, borderRadius: "var(--r-card)", background: "var(--color-surface)" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 14, flexWrap: "wrap", alignItems: "baseline" }}>
+        <Label>Nine draft jobs, in order</Label>
+        <span style={{ display: "inline-flex", gap: 8, alignItems: "baseline" }}>
+          <SpringNum value={total} prefix="£" compact size={26} weight={800} display />
+          <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>at opening prices</span>
+        </span>
+      </div>
+      <div style={{ display: "grid", gap: 8 }}>
+        {drafts.map((d) => (
+          <div key={d.seq} style={{
+            display: "grid", gridTemplateColumns: "26px auto minmax(0,1fr) auto auto", gap: 12, alignItems: "center",
+            padding: "12px 14px", borderRadius: "var(--r-sm)",
+            background: on(d.seq) ? DOMAIN_HUE[d.domain].room : "var(--color-sunk)",
+          }}>
+            <span className="fig" style={{ fontSize: 12, fontWeight: 700, color: "var(--color-ink-3)" }}>{d.seq}</span>
+            <DomainMark id={d.domain} size={26} />
+            <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
+              <span style={{ fontSize: 13.5, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.title}</span>
+              <span style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-4)" }}>{d.typeCode}</span>
+                {d.dependsOn.length > 0 && <span style={{ fontSize: 10.5, color: "var(--color-ink-4)" }}>after {d.dependsOn.join(", ")}</span>}
+                {d.gap && <span style={{ fontSize: 10.5, fontWeight: 650, color: "var(--color-delivered)" }}>gap row — flagged, not forced</span>}
+              </span>
+            </span>
+            {d.openingPrice > 0 ? <Money gbp={d.openingPrice} size={13.5} /> : <span style={{ fontSize: 12, color: "var(--color-ink-4)" }}>unpriced</span>}
+            <button onClick={() => setAuthorised(on(d.seq) ? authorised.filter((x) => x !== d.seq) : [...authorised, d.seq])}
+              style={{
+                width: 22, height: 22, borderRadius: 7, display: "grid", placeItems: "center",
+                background: on(d.seq) ? "var(--color-verified)" : "var(--color-surface)",
+                border: on(d.seq) ? "none" : "2px solid var(--color-line)",
+              }} aria-pressed={on(d.seq)} aria-label={`Authorise ${d.title}`}>
+              {on(d.seq) && <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden><path d="M2.6 6.2l2.3 2.3 4.5-5" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+            </button>
+          </div>
+        ))}
+      </div>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 14, flexWrap: "wrap", alignItems: "center" }}>
+        <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
+          Nothing here reaches the Market until you authorise it. {authorised.length} of {drafts.length} ticked.
+        </span>
+        <Btn tone="brand" disabled={!authorised.length}>
+          {authorised.length ? `Post ${authorised.length} to the Market` : "Tick what to post"}
+        </Btn>
+      </div>
+    </div>
+  );
+}

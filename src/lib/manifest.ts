@@ -7,7 +7,7 @@ export type Status = "built" | "partial" | "absent";
 
 export const SURFACE_STATUS: Record<string, { status: Status; note: string }> = {
   market:     { status: "built",   note: "Colour-led listing, pill filters, demand and settled price drawn before you post, matching with named reasons, brick detail." },
-  analyst:    { status: "absent", note: "" },
+  analyst:    { status: "built",   note: "Decomposition into authorisable drafts, provenance chips on every claim, refusals where the sample is thin, flagged gap rows, live metering against the allowance." },
   clerk:      { status: "absent", note: "" },
   trust:      { status: "absent", note: "" },
   onboarding: { status: "absent", note: "" },
