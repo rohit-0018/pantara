@@ -327,3 +327,14 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .strike { animation: strike 620ms cubic-bezier(.16,1,.3,1) backwards; animation-delay: 120ms; }
 @keyframes strike { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 @media (prefers-reduced-motion: reduce) { .strike { animation: none; } }
+
+/* The monolith drifts and its sparks breathe. CSS, so the scene is whole in the
+   served HTML and identical once React takes over. */
+.mono-float { animation: mono-float var(--d, 6s) ease-in-out infinite; }
+@keyframes mono-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(calc(var(--dy, -2) * 1px)); } }
+.mono-spark { animation: mono-spark var(--d, 4s) ease-in-out infinite; }
+@keyframes mono-spark { 0%, 100% { opacity: .12; } 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .mono-float, .mono-spark { animation: none; } }
+
+/* A suggestion under the ask field answers on approach. */
+.ask-eg:hover { background: rgba(255,255,255,.16) !important; color: var(--color-oink) !important; }

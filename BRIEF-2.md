@@ -58,7 +58,7 @@ head. Where a reference has an animation you could not better, copy it.**
   are missing and both are ordinary.*
 - [ ] **D3 · THE INBOX — `"the inbox should be the first thing you see centre view, think where the eye
   lands and the stuff refero teaches"`.** *The conversation is the subject. Everything else is around it.*
-- [ ] **D4 · PANTARA ANALYST — `"the textbox maybe with cool animations centre, with usage and credit on
+- [x] **D4 · PANTARA ANALYST — `"the textbox maybe with cool animations centre, with usage and credit on
   some other part which is positioned in the smart manner"`.** *The box you type in is the surface.*
 - [ ] **D5 · THE SOCIETIES — `"ultra high level animated cards for each society"`, and ⛔ some societies
   show NO data at all** because everything in them is private. *A private society's card must be

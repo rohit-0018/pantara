@@ -308,6 +308,12 @@ export interface GraphLink { a: string; b: string; w: number; gbp: number; domai
 
 const W = 1000, H = 620, CX = W / 2, CY = H / 2;
 
+/* Rounded, on purpose. Math.cos and Math.sin need not agree in the last bit
+   between the Node build that renders a position on the server and the V8 that
+   hydrates it in the browser, and React stringifies the whole float — so an
+   unrounded trig result is a hydration mismatch waiting to happen. */
+const r3 = (v: number) => Number(v.toFixed(3));
+
 export function graphFor(me: string, mode: GraphMode, depth: number) {
   const E = edges();
   const adj = new Map<string, Edge[]>();
@@ -377,7 +383,7 @@ export function graphFor(me: string, mode: GraphMode, depth: number) {
       const k = peers.findIndex((p) => p.h === n.h);
       const inner = 44 + (k % 3) * 34;
       const ia = a + ((k - (peers.length - 1) / 2) / Math.max(3, peers.length)) * 0.9;
-      return { ...n, x: CX + Math.cos(ia) * (spread + inner), y: CY + Math.sin(ia) * (spread + inner) * 0.72, r: rOf(n) };
+      return { ...n, x: r3(CX + Math.cos(ia) * (spread + inner)), y: r3(CY + Math.sin(ia) * (spread + inner) * 0.72), r: rOf(n) };
     });
   } else {
     /* rings by distance — the default, and what growth replays into */
@@ -404,7 +410,7 @@ export function graphFor(me: string, mode: GraphMode, depth: number) {
       const rad = radii.get(n.ring)!;
       /* two lanes on a crowded ring, so the labels have somewhere to go */
       const lane = list.length > 16 ? (k % 2 ? 30 : 0) : 0;
-      return { ...n, x: CX + Math.cos(a) * (rad + lane), y: CY + Math.sin(a) * (rad + lane) * 0.8, r: rOf(n) };
+      return { ...n, x: r3(CX + Math.cos(a) * (rad + lane)), y: r3(CY + Math.sin(a) * (rad + lane) * 0.8), r: rOf(n) };
     });
   }
 

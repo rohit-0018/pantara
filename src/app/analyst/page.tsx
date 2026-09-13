@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Shell } from "@/components/Shell";
-import { Doorway } from "@/components/Doorway";
+import { AskBox } from "@/components/AskBox";
 import { Room } from "@/components/Room";
 import { Label, H, Panel, Chip, Btn, Refusal, MemberName, Seal, Money } from "@/components/prim";
 import { AnalystChat } from "@/components/AnalystChat";
@@ -29,7 +29,11 @@ const WONT = [
   ["Compute a figure from too few rows", "Under three settlements it says so instead of printing a median."],
 ];
 
-export default function AnalystPage() {
+type SP = Record<string, string | string[] | undefined>;
+
+export default async function AnalystPage({ searchParams }: { searchParams: Promise<SP> }) {
+  const sp = await searchParams;
+  const q = (Array.isArray(sp.q) ? sp.q[0] : sp.q) ?? "";
   const hue = SURFACE_HUE.analyst;
   const mine = METERING.filter((m) => m.handle === ME);
   const last30 = mine.filter((m) => m.at > NOW - 30 * DAY);
@@ -47,20 +51,18 @@ export default function AnalystPage() {
     <Shell title="Pantara Analyst" hue={hue} wide>
       <div style={{ display: "grid", gap: 28, paddingTop: 6 }}>
 
-        <Doorway
-          tone="dark" lit
-          eyebrow="The Analyst"
-          icon="analyst"
-          hue={hue}
-          job={<>Say what you want<br />in a sentence.</>}
-          fact="It breaks an objective into priced jobs, and finds people on what they finished."
-          actions={<Btn href="#ask" tone="brand">Ask it something</Btn>}
-        />
+        <AskBox allowance={allowance} used={spent} examples={[
+          "Break this objective into priced jobs",
+          "Who has actually delivered audit work?",
+          "What does a token opinion cost, and how long does it take?",
+          "What is my network missing?",
+          "Find me somebody who has settled in three jurisdictions",
+        ]} />
 
         <div id="ask" style={{ scrollMarginTop: 76 }} />
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.6fr) minmax(0,1fr)", gap: 22, alignItems: "start" }} className="an-grid">
           <div style={{ minWidth: 0 }}>
-            <AnalystChat turns={ANALYST_OPENING} drafts={drafts} />
+            <AnalystChat turns={ANALYST_OPENING} drafts={drafts} asked={q} />
           </div>
 
           <aside style={{ display: "grid", gap: 16, alignContent: "start" }}>

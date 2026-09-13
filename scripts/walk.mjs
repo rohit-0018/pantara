@@ -38,6 +38,14 @@ const ctx = await browser.newContext();
 for (const route of ROUTES) {
   for (const { w, h, n } of WIDTHS) {
     const page = await ctx.newPage();
+    /* Rule 7: a console error is a fault, not noise. Hydration mismatches in
+       particular are invisible on the screen and lethal in production — a tree
+       that "won't be patched up" is a tree that can render two different things.
+       They are usually generated geometry: Math.cos and Math.sin need not agree
+       in the last bit between Node and the browser, so round every coordinate. */
+    const shouted = [];
+    page.on("console", (m) => { if (m.type() === "error") shouted.push(m.text().slice(0, 150)); });
+    page.on("pageerror", (e) => shouted.push("uncaught: " + String(e).slice(0, 150)));
     await page.setViewportSize({ width: w, height: h });
     await page.goto(BASE + route, { waitUntil: "networkidle" });
     await page.waitForTimeout(900);
@@ -139,6 +147,7 @@ for (const route of ROUTES) {
     for (const x of r.clipped) add(route, n, "4 · content clipped by a fixed height", `${x.lost}px lost — "${x.txt}"`);
     for (const x of r.small) add(route, n, "5 · target under 32px", `${x.h}px — "${x.txt}"`);
     for (const x of r.circles) add(route, n, "6 · circle where a rounded square belongs", `${x.size}px ${x.tag} "${x.txt}" ${x.cls}`);
+    for (const x of [...new Set(shouted)]) add(route, n, "7 · the console shouted", x);
 
     await page.close();
   }

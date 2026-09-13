@@ -19,10 +19,11 @@ const SUGGESTIONS = [
   "What is my network missing?",
 ];
 
-export function AnalystChat({ turns, drafts }: { turns: AnalystTurn[]; drafts: DraftBrick[] }) {
+export function AnalystChat({ turns, drafts, asked }: { turns: AnalystTurn[]; drafts: DraftBrick[]; asked?: string }) {
   const hue = SURFACE_HUE.analyst;
   const [input, setInput] = React.useState("");
-  const [sent, setSent] = React.useState<string[]>([]);
+  /* A question asked from the box above arrives here already sent. */
+  const [sent, setSent] = React.useState<string[]>(asked ? [asked] : []);
   const [authorised, setAuthorised] = React.useState<number[]>([]);
   const reduced = useReducedMotion();
   const all = [...turns, ...sent.map((body, i) => ({ id: `s${i}`, at: 0, role: "member" as const, body }))];
