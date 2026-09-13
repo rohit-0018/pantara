@@ -12,14 +12,14 @@ head. Where a reference has an animation you could not better, copy it.**
 
 ## A · THE WRITING — IT STILL READS AS AI
 
-- [ ] **A1 · `"the rest of the text in the platform is AI jargon 101, and easy sound like AI"`.** The
+- [x] **A1 · `"the rest of the text in the platform is AI jargon 101, and easy sound like AI"`.** The
   titles are mostly fine. **Everything else is not.** Every caption, every helper line, every empty
   state, every tooltip, every button subtitle, every label that explains a label. **Go through all 41
   routes and cut it to plain, direct, specific English.** *If a line could appear on any product, delete
   it. If it explains what the reader can already see, delete it. If it reassures, delete it.*
-- [ ] **A2 · Delete the small green dot on the home tab reading `"Nobody scores their own work"`.** *His
+- [x] **A2 · Delete the small green dot on the home tab reading `"Nobody scores their own work"`.** *His
   word: irrelevant.*
-- [ ] **A3 · The home headline becomes exactly three lines, the third in the orange:**
+- [x] **A3 · The home headline becomes exactly three lines, the third in the orange:**
       **`Say what you want.`** / **`Take what you want.`** / **`Achieve anything you want.`**
 - [x] **A4 · Premium's heading becomes something with his tone, his example:**
       *`"Pay extra to make extra, logical no?"`* **Write it in that register.**

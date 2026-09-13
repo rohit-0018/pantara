@@ -118,7 +118,7 @@ export function LifeCard({
                   <span style={{ fontSize: 12, color: "var(--room-ink-2)" }}>members clear this bar</span>
                 </span>
                 <span style={{ fontSize: 12.5, color: "var(--room-ink-2)", maxWidth: "40ch", lineHeight: 1.45 }}>
-                  A band, never a figure. The endpoint is rate limited.
+                  A band, not a figure. Rate limited.
                 </span>
               </div>
             </div>
@@ -159,7 +159,7 @@ export function LifeCard({
               <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>people hold confirmed work on both walls</span>
             </div>
             <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
-              Read from the graph of confirmed jobs, not from a contacts list — which is why it is worth anything.
+              Read from the graph of confirmed jobs, not from a contacts list.
             </span>
             <Btn size="sm" onClick={() => setShowMutuals((x) => !x)}>{showMutuals ? "Hide the names" : "Show the names"}</Btn>
             <AnimatePresence initial={false}>
@@ -185,7 +185,7 @@ export function LifeCard({
           <div style={{ display: "grid", gap: 10 }}>
             <Label>The reason line</Label>
             <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
-              A sentence attached to a fact. It travels with the fact wherever it is shown.
+              It travels with the fact wherever the fact is shown.
             </span>
             <div style={{ padding: "13px 15px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)", fontSize: 13.5, lineHeight: 1.5, fontStyle: "italic" }}>
               “I took this one because the criteria were the clearest I had read that year.”

@@ -49,7 +49,7 @@ export function PostCard({ p }: { p: FeedPost }) {
           <span className="fig" style={{ fontSize: 11.5, color: house ? "var(--color-house)" : "var(--color-ink-3)" }}>@{p.post.author}</span>
           {verb && <Micro as="span" style={{ color: "var(--color-ink-4)" }}>{verb}</Micro>}
           <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-4)" }}>{ago(p.post.at)}</span>
-          {p.society && <Chip tone="house" title="This post's audience is one room. Same object, same record.">{p.society}</Chip>}
+          {p.society && <Chip tone="house" title="Posted to one room.">{p.society}</Chip>}
         </div>
 
         <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.55, maxWidth: "68ch" }}>{p.atRest}</p>
@@ -94,7 +94,7 @@ export function PostCard({ p }: { p: FeedPost }) {
               </div>
             ) : (
               <Micro style={{ color: "var(--color-ink-4)" }}>
-                No brick names this instrument. The join failed and nothing was guessed.
+                No job names this instrument, so nothing is drawn.
               </Micro>
             )}
           </div>
@@ -165,7 +165,7 @@ function BrickAttachment({ b, kind, price, deadline }: { b: NonNullable<FeedPost
           </div>
           {kind === "quote" && (
             <Micro style={{ color: "var(--color-ink-4)" }}>
-              The post stores the code, never a copy — this reports the brick's state as it moves.
+              The post stores the code, so this follows the job as it moves.
             </Micro>
           )}
         </div>

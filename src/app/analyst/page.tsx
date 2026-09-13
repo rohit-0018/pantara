@@ -79,7 +79,7 @@ export default async function AnalystPage({ searchParams }: { searchParams: Prom
                 ]} />
                 <Columns height={64} items={byKind} showValues />
                 <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
-                  Each question writes a metering row. Your allowance is measured against those rows.
+                  Each question writes a metering row.
                 </span>
                 <Btn href="/premium" size="sm">See what each plan allows</Btn>
               </div>
@@ -113,7 +113,7 @@ export default async function AnalystPage({ searchParams }: { searchParams: Prom
               <div style={{ display: "grid", gap: 10 }}>
                 <Label tone="var(--color-delivered)">Gaps it has flagged</Label>
                 <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
-                  Where nothing in the registry fits, it flags a gap instead of forcing a type.
+                  Where nothing in the registry fits, it flags a gap.
                 </span>
                 {gaps.map((g) => (
                   <div key={g.code} style={{ padding: "11px 13px", borderRadius: "var(--r-sm)", background: "var(--color-surface)", display: "grid", gap: 3 }}>

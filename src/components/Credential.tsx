@@ -38,7 +38,7 @@ export function Credential({ handle, isMe }: { handle: string; isMe: boolean }) 
       <PanelHead title="Portable credential" right={<Micro style={{ color: "var(--color-ink-3)" }}>{picked.length}/{rows.length}</Micro>} />
       <div style={{ padding: 12, display: "grid", gap: 9 }}>
         <Micro style={{ color: "var(--color-ink-3)", lineHeight: 1.5 }}>
-          What you do not tick is not in the document, including how long the wall is.
+          What you do not tick is not in the document.
         </Micro>
         <div style={{ display: "grid", gap: 1, maxHeight: 172, overflowY: "auto", overscrollBehavior: "contain", border: "1px solid var(--color-line)" }}>
           {rows.map((b) => {
@@ -123,7 +123,7 @@ export function Credential({ handle, isMe }: { handle: string; isMe: boolean }) 
                 <div style={{ display: "grid", gap: 5, borderTop: "1px solid var(--color-line)", paddingTop: 12 }}>
                   <Micro>What this document does not say</Micro>
                   <span style={{ fontSize: 12, color: "var(--color-ink-2)", lineHeight: 1.55 }}>
-                    Not how many other entries exist, not the standing, not the counterparties, no figure beyond the band.
+                    Nothing beyond the band: no count, no standing, no counterparties.
                   </span>
                 </div>
                 <div style={{ display: "grid", gap: 4 }}>

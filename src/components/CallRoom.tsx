@@ -86,7 +86,7 @@ export function CallRoom({
           labelOn="Camera on" labelOff="Camera off" />
         <Ctrl on={sharing} onClick={() => setSharing((s) => !s)} labelOn="Sharing the job" labelOff="Share the job" />
         <span style={{ fontSize: 11.5, color: "var(--color-oink-3)", marginLeft: "auto" }}>
-          Each control reports what the track is actually doing, not what was asked for.
+          Each control reports what the track is doing.
         </span>
       </div>
 
@@ -114,7 +114,7 @@ export function CallRoom({
                 </Btn>
               </div>
               <span style={{ fontSize: 12, color: "var(--color-oink-3)", lineHeight: 1.45 }}>
-                Not a picture of the job. The job — a price changed here changes the record.
+                The job itself. A price changed here changes the record.
               </span>
               <AnimatePresence>
                 {wrote.map((w, i) => (
@@ -131,10 +131,10 @@ export function CallRoom({
 
       <div style={{ padding: "0 24px 22px", display: "flex", gap: 20, flexWrap: "wrap" }}>
         <span style={{ fontSize: 11.5, color: "var(--color-oink-3)", maxWidth: "40ch", lineHeight: 1.45 }}>
-          Four is the ceiling. A fifth is refused at the participant row.
+          Four is the ceiling; a fifth is refused at the participant row.
         </span>
         <span style={{ fontSize: 11.5, color: "var(--color-oink-3)", maxWidth: "40ch", lineHeight: 1.45 }}>
-          Attendance and punctuality write nothing to standing. The database refuses it.
+          Attendance and punctuality write nothing to standing.
         </span>
       </div>
     </div>

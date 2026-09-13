@@ -84,7 +84,7 @@ export default async function Society({ params }: { params: Promise<{ id: string
               <Label>The door</Label>
               {s.route === "invitation" ? (
                 <span style={{ fontSize: 14.5, lineHeight: 1.55 }}>
-                  Invitation only. Somebody inside brings you, or a private code resolves to this room.
+                  Somebody inside brings you, or a private code resolves to this room.
                 </span>
               ) : s.bar ? (
                 <div style={{ display: "grid", gap: 14 }}>
@@ -112,13 +112,13 @@ export default async function Society({ params }: { params: Promise<{ id: string
                       <Label>Refused, and the clause is named</Label>
                       <span style={{ fontSize: 14, fontWeight: 650 }}>{failedClause}</span>
                       <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
-                        No score, no ranking, no near miss — just the clause you did not clear.
+                        The clause you did not clear, and nothing else.
                       </span>
                     </div>
                   ) : <Btn tone="brand">Join — you clear every clause</Btn>}
                 </div>
               ) : (
-                <span style={{ fontSize: 14.5, lineHeight: 1.55 }}>You apply, and an admin decides. A refusal names its reason.</span>
+                <span style={{ fontSize: 14.5, lineHeight: 1.55 }}>You apply and an admin decides. A refusal names its reason.</span>
               )}
             </div>
           </Panel>
@@ -176,7 +176,7 @@ export default async function Society({ params }: { params: Promise<{ id: string
                       <div style={{ display: "grid", gap: 7 }}>
                         <Label>When nobody inside takes it</Label>
                         <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.55 }}>
-                          A job with no taker is re-scoped outward carrying its history. Never reposted as a new one.
+                          A job with no taker is re-scoped outward, carrying its history.
                         </span>
                       </div>
                     </Panel>
@@ -251,7 +251,7 @@ export default async function Society({ params }: { params: Promise<{ id: string
               <div style={{ display: "grid", gap: 12 }}>
                 <Label>The trail</Label>
                 <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
-                  Append only. A removed member is told of the removal and its date, and there is no vouch.
+                  Append only. A removed member is told of the removal and its date.
                 </span>
                 <div style={{ display: "grid", gap: 9 }}>
                   {trail.map((e) => (

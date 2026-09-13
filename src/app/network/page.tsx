@@ -243,7 +243,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
                 { label: "one introduction away", value: r.second.size, hue: "var(--color-d-fe)" },
               ]} />
               <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
-                The second ring counts only people whose terms allow an introduction.
+                Counts only people whose terms allow an introduction.
               </span>
               <div style={{ display: "grid", gap: 8 }}>
                 <Label>Who would have to make it</Label>

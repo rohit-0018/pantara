@@ -66,7 +66,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<SP
             <div style={{ display: "grid", gap: 9 }}>
               <Label>Who may reach you</Label>
               <Refusal label="Not built">
-                Your contact rules sit on your record and your card. The messaging layer does not read them yet.
+                Your contact rules sit on your record. The messaging layer does not read them yet.
               </Refusal>
             </div>
           </Panel>
@@ -74,7 +74,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<SP
             <div style={{ display: "grid", gap: 9 }}>
               <Label>The contract room</Label>
               <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.55 }}>
-                On acceptance a room opens with the job, the thread, the document and the Clerk. It opens on the specification.
+                On acceptance a room opens with the job, the thread, the document and the Clerk.
               </span>
               <Btn size="sm" href="/clerk">Open the Clerk</Btn>
             </div>

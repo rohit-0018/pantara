@@ -205,7 +205,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
               })}
             </div>
             <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
-              Every position carries the width of its own evidence, so a thin record and a thick one cannot read alike.
+              Every position carries the width of its own evidence.
             </span>
           </section>
 
@@ -243,7 +243,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                   <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>members hold no rank at all</span>
                 </div>
                 <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
-                  Zero confirmed deliveries. Not ranked last, and never shown a near miss.
+                  Zero confirmed deliveries. Not ranked last.
                 </span>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   {none.slice(0, 5).map((m) => <IdentitySquare key={m.handle} handle={m.handle} size={24} />)}

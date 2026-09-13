@@ -115,7 +115,7 @@ export default function Premium() {
                 {atLimit.map((u) => TIERS[1].limits.find((l) => String(l[0]).toLowerCase().includes(u.label.split(" ")[0].toLowerCase()))?.[1]).join(", ")}.
               </span>
               <span style={{ fontSize: 12.5, color: "var(--color-ink-2)" }}>
-                This is named at the point of the limit, and never as an interruption somewhere else.
+                Named at the point of the limit.
               </span>
             </div>
           </Panel>
@@ -163,7 +163,7 @@ export default function Premium() {
               <div style={{ display: "grid", gap: 12 }}>
                 <Label>What a rate looks like from settled rows</Label>
                 <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
-                  A distribution, not a single comparable. Suppressed under nine settlements.
+                  A distribution. Suppressed under nine settlements.
                 </span>
                 <div style={{ display: "grid", gap: 9 }}>
                   {rates.map((r) => (
@@ -194,7 +194,7 @@ export default function Premium() {
               <div style={{ display: "grid", gap: 10 }}>
                 <Label tone="var(--color-verified)">If you stop paying</Label>
                 <span style={{ fontSize: 14, lineHeight: 1.55 }}>
-                  You keep your record, standing, history and rooms. You lose capacity.
+                  You keep your record, standing, history and rooms. Only capacity changes.
                 </span>
               </div>
             </Panel>
@@ -226,7 +226,7 @@ export default function Premium() {
             <div style={{ display: "grid", gap: 9 }}>
               <Label>Paying for a team</Label>
               <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.55 }}>
-                One payment, several named members. The record stays with the members, never the entity.
+                One payment, several named members. The record stays with the members.
               </span>
             </div>
           </Panel>
@@ -234,7 +234,7 @@ export default function Premium() {
             <div style={{ display: "grid", gap: 10 }}>
               <Label tone="var(--color-oink-2)">The Engine, above the tiers</Label>
               <span style={{ fontSize: 14.5, lineHeight: 1.55 }}>
-                It reads a company, cuts jobs from the analysis and sends them to the market. Reading is free; the work is paid.
+                It reads a company, cuts jobs from the analysis and sends them to the market.
               </span>
               <Btn size="sm" tone="brand">Have it read your company</Btn>
             </div>

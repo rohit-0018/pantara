@@ -172,7 +172,7 @@ export default function Workroom() {
                             <Btn size="sm">Decline</Btn>
                           </div>
                         ) : (
-                          <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>Only they can answer. Proposing moves the time and leaves the request open.</span>
+                          <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>Proposing a new time leaves the request open.</span>
                         )}
                       </div>
                     );
@@ -200,7 +200,7 @@ export default function Workroom() {
                   </div>
                 </div>
                 <span style={{ fontSize: 12, lineHeight: 1.45 }}>
-                  Nothing is written until you confirm. The other party still has to approve.
+                  The other party still has to approve.
                 </span>
               </div>
             </Panel>
@@ -219,7 +219,7 @@ export default function Workroom() {
                   ))}
                 </div>
                 <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
-                  A refusal names all five. You cannot call yourself.
+                  A refusal names all five.
                 </span>
               </div>
             </Panel>
@@ -255,7 +255,7 @@ export default function Workroom() {
                 { label: "not recorded", value: Math.max(0, mine.length - consented), hue: "var(--color-sunk)" },
               ]} />
               <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
-                Transcribed only on consent from both parties, and reduced to decisions and promises.
+                Transcribed on consent from both parties, and reduced to decisions and promises.
               </span>
             </div>
           </Panel>
@@ -266,7 +266,7 @@ export default function Workroom() {
                 {["Google", "Microsoft", "Apple"].map((p) => <Chip key={p}>{p}</Chip>)}
               </div>
               <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
-                Busy time is imported. An accepted call is written back.
+                Busy time is imported; an accepted call is written back.
               </span>
             </div>
           </Panel>

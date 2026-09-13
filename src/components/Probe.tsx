@@ -50,7 +50,7 @@ export function Probe({ counts }: { counts: { delivered: number; standing: numbe
         <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>{LIMIT - asked} questions left</span>
       </div>
       <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
-        A band, never a count. Ten questions a window.
+        A band, not a count. Ten questions a window.
       </span>
     </div>
   );

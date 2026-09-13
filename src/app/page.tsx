@@ -59,23 +59,17 @@ export default function Home() {
         {/* ── The hero room ─────────────────────────────────────────────── */}
         <Room tone="dark" lit style={{ borderRadius: "var(--r-room)" }}>
           <div style={{ display: "grid", gap: 34 }}>
-            <div style={{ display: "grid", gap: 22, maxWidth: 1000 }}>
-              <Reveal>
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 9, height: 32, padding: "0 14px", borderRadius: 99, background: "rgba(255,255,255,.09)", fontSize: 13, fontWeight: 600 }}>
-                  <Seal size={15} />
-                  Nobody scores their own work
-                </span>
-              </Reveal>
+            <div style={{ display: "grid", gap: 22, maxWidth: 1180 }}>
               <Reveal delay={0.06}>
-                <h1 className="display display-tight" style={{ fontSize: "clamp(40px, 7.4vw, 104px)" }}>
+                <h1 className="display display-tight" style={{ fontSize: "clamp(36px, 6.5vw, 90px)" }}>
                   Say what you want.<br />
-                  Take what you can do.<br />
-                  <span style={{ color: "var(--color-brand)" }}>Get it confirmed.</span>
+                  Take what you want.<br />
+                  <span style={{ color: "var(--color-brand)" }}>Achieve anything you want.</span>
                 </h1>
               </Reveal>
               <Reveal delay={0.12}>
                 <p style={{ fontSize: "clamp(15px, 1.5vw, 19px)", color: "var(--color-oink-2)", maxWidth: "54ch", lineHeight: 1.45 }}>
-                  Every job carries a price, a deadline and a name. Nothing counts until somebody else confirms it.
+                  Every job carries a price, a deadline and a name, and somebody other than you confirms it.
                 </p>
               </Reveal>
               <Reveal delay={0.18}>

@@ -87,7 +87,7 @@ export function Export({ handle }: { handle: string }) {
               </div>
               <div style={{ padding: "10px 12px", borderTop: "1px solid var(--color-line)" }}>
                 <Micro style={{ color: "var(--color-ink-4)", lineHeight: 1.5 }}>
-                  Release rows only. A non-cash component appears at its GBP-equivalent, which is not a valuation.
+                  Release rows only. A non-cash component appears at its GBP-equivalent.
                 </Micro>
               </div>
             </Panel>

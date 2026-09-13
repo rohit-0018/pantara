@@ -174,7 +174,7 @@ export default function MoneyPage() {
                   ))}
                 </div>
                 <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
-                  These shares are constants, not a computation.
+                  Fixed shares, not a computation.
                 </span>
               </div>
             </Panel>
@@ -255,7 +255,7 @@ export default function MoneyPage() {
           <div style={{ display: "grid", gap: 10, maxWidth: "76ch" }}>
             <Label tone="var(--color-oink-2)">Where the money actually sits</Label>
             <span style={{ fontSize: 15, lineHeight: 1.6 }}>
-              Cash moves through licensed processors. Pantara holds no client money. Tokens settle through contracts it cannot reach.
+              Cash moves through licensed processors and tokens through contracts Pantara cannot reach. It holds no client money.
             </span>
           </div>
         </Panel>

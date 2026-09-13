@@ -120,7 +120,7 @@ export function ClerkDoc({
                   <div style={{ display: "grid", gap: 10, paddingTop: 16, borderTop: "1px solid var(--color-line-2)" }}>
                     <span style={{ fontSize: 14.5, fontWeight: 700 }}>Schedule 4 · what the two of you wrote</span>
                     <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
-                      Your wording sits under a reviewed clause, never among the operative terms.
+                      Your wording sits under a reviewed clause.
                     </span>
                     {contract.schedule.map((s, i) => (
                       <div key={i} style={{ padding: "12px 15px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)", fontSize: 13.5, lineHeight: 1.5 }}>{s}</div>
@@ -170,7 +170,7 @@ export function ClerkDoc({
                   <div style={{ display: "grid", gap: 12 }}>
                     <Label>Every variable, and where it came from</Label>
                     <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
-                      No free string reaches the operative terms. Each slot is a fixed value or a copy of a named column.
+                      Each slot is a fixed value or a copy of a named column.
                     </span>
                     <div style={{ display: "grid", gap: 8 }}>
                       {Object.entries(contract.slots).map(([k, v]) => (
@@ -273,7 +273,7 @@ export function ClerkDoc({
                   })}
                 </div>
                 <Refusal label="What this panel refuses to do">
-                  It computes no balance score. It tells you what the library offers each side, and stops.
+                  What the library offers each side. There is no balance score.
                 </Refusal>
 
                 {contract.changes.length > 0 && (
@@ -298,7 +298,7 @@ export function ClerkDoc({
                       </div>
                     ))}
                     <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
-                      A change carries the current text, the proposed text and the rule. Nothing is rewritten in place.
+                      A change carries the current text, the proposed text and the rule.
                     </span>
                   </div>
                 )}

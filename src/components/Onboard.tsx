@@ -46,7 +46,7 @@ export function Onboard({
           <div style={{ display: "flex", justifyContent: "space-between", gap: 14, flexWrap: "wrap", alignItems: "baseline" }}>
             <Label>Step {step + 1} of {STEPS.length} · {STEPS[step]}</Label>
             <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
-              Every step is saved as you go. Leave now and you come back here, not to the start.
+              Leave now and you come back to this step.
             </span>
           </div>
           <StackBar height={8} total={STEPS.length} parts={[
@@ -82,7 +82,7 @@ export function Onboard({
                   </div>
                   {handle.length >= 3 && (
                     <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
-                      Your mark is derived from the handle, so it is yours the moment the handle is.
+                      Derived from the handle.
                     </span>
                   )}
                 </Field>
@@ -166,7 +166,7 @@ export function Onboard({
                     ))}
                     {!Object.values(consent).every(Boolean) && (
                       <Refusal label="Nothing is pre-selected">
-                        Consent that was never given is not consent. Choose all three.
+                        All three are required.
                       </Refusal>
                     )}
                   </div>
@@ -246,7 +246,7 @@ export function Onboard({
               {clearsFor.map((s) => <Chip key={s} href={`/society/${s}`}>{societies.find((x) => x.id === s)?.name ?? s}</Chip>)}
             </div>
             <span style={{ fontSize: 12.5, lineHeight: 1.45 }}>
-              Drawn from admission rules you already satisfy, not from a list of everything that exists.
+              Drawn from admission rules you already satisfy.
             </span>
           </div>
         </Panel>

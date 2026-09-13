@@ -154,7 +154,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                       </Chip>
                     </div>
                     <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
-                      Pantara cannot reach this contract and holds no client money at any point.
+                      Pantara cannot reach this contract and holds no client money.
                     </span>
                   </div>
                 </Panel>
@@ -182,7 +182,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                       </div>
                     ))}
                     <Refusal label="Never decided automatically">
-                      A person decides. Automatic checks may restrict, flag and queue — never conclude.
+                      A person decides. Automatic checks may restrict, flag and queue.
                     </Refusal>
                   </div>
                 </Panel>
@@ -283,7 +283,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                       </div>
                       <Btn tone="brand" full>Declare it done</Btn>
                       <span style={{ fontSize: 12, color: "var(--room-ink-2)", lineHeight: 1.45 }}>
-                        That writes a delivery row. It releases nothing — somebody who is not you confirms it.
+                        This writes a delivery row. Somebody who is not you confirms it.
                       </span>
                     </>
                   ) : (

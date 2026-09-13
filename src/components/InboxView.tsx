@@ -220,7 +220,7 @@ function CutBrick() {
             <Seal size={17} /> Written in one transaction
           </span>
           <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
-            Job, message and link back, written together. Anybody outside this room is refused.
+            Job, message and link back, written together.
           </span>
         </motion.div>
       ) : openForm ? (
@@ -233,7 +233,7 @@ function CutBrick() {
               className="fig" style={{ height: 44, padding: "0 16px", borderRadius: 99, background: "var(--color-sunk)", fontSize: 14 }} />
             <Btn type="submit" tone="brand" disabled={!what.trim() || !price}>Mint it</Btn>
           </div>
-          <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>Two fields. Criteria, deadline and counterparty come from what you already agreed above.</span>
+          <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>Criteria, deadline and counterparty come from what you agreed above.</span>
         </form>
       ) : (
         <div style={{ display: "flex", gap: 10, alignItems: "center" }}>

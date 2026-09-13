@@ -81,7 +81,7 @@ export default function Clerk() {
             <div style={{ display: "grid", gap: 12 }}>
               <Label>The form library</Label>
               <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
-                Whole documents, not loose clauses. Each signed by a named solicitor, with a review expiry.
+                Whole documents, each signed by a named solicitor, with a review expiry.
               </span>
               <div style={{ display: "grid", gap: 10 }}>
                 {FORMS.map((f) => {
@@ -97,7 +97,7 @@ export default function Clerk() {
                       </span>
                       {dead && (
                         <span style={{ fontSize: 12.5, color: STATE_HUE.disputed.deep, fontWeight: 600 }}>
-                          Unreachable by assembly. A form past its review date cannot be used, no matter who asks.
+                          A form past its review date cannot be used.
                         </span>
                       )}
                     </div>
@@ -139,7 +139,7 @@ export default function Clerk() {
                 <KV k="Standing, evidence grade, any gate" v="Touched by none of this" hue="var(--color-ink-3)" />
               </div>
               <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
-                A contract records what two people agreed. It writes nothing a match, a door or a board reads.
+                A contract writes nothing a match, a door or a board reads.
               </span>
             </div>
           </Panel>

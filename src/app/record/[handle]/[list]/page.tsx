@@ -44,7 +44,7 @@ export default async function RecordList({ params }: { params: Promise<{ handle:
 
         {rows.length === 0 ? (
           <Panel><Empty title={meta.id === "followers" ? "Nobody follows them yet" : "They follow nobody yet"} hue={hue}>
-            A follow costs nothing and says little. The record beside it is the part that counts.
+            Nobody here follows themselves.
           </Empty></Panel>
         ) : (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(290px, 1fr))", gap: 12 }}>

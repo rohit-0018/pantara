@@ -116,7 +116,7 @@ export default function Societies() {
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
                   <Btn tone="brand">Create the room</Btn>
                   <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
-                    It stays invitation-only until it holds ten members and one filled job.
+                    Invitation-only until it holds ten members and one filled job.
                   </span>
                 </div>
               </div>
@@ -128,14 +128,14 @@ export default function Societies() {
               <div style={{ display: "grid", gap: 12 }}>
                 <Label>The wall a room may not build</Label>
                 <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.55 }}>
-                  Conversation, membership and deal flow hide separately, each at the read. An outsider gets no count, not a zero.
+                  Conversation, membership and deal flow hide separately. An outsider gets no count, not a zero.
                 </span>
                 <div style={{ padding: 16, borderRadius: "var(--r-sm)", background: "var(--color-verified-room)", display: "grid", gap: 7 }}>
                   <span style={{ display: "inline-flex", gap: 9, alignItems: "center", fontSize: 13.5, fontWeight: 700, color: "var(--color-verified)" }}>
                     <Seal size={16} /> What it can never hide
                   </span>
                   <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
-                    A confirmed delivery. It lands on both public records.
+                    A confirmed delivery, landing on both public records.
                   </span>
                 </div>
               </div>

@@ -141,7 +141,7 @@ export default function Trust() {
                         ))}
                         {d.state !== "decided" && (
                           <span style={{ fontSize: 12.5, lineHeight: 1.45 }}>
-                            Nothing releases in either direction. One appeal, decided by a different reviewer.
+                            Nothing releases in either direction. One appeal, to a different reviewer.
                           </span>
                         )}
                       </div>
@@ -204,7 +204,7 @@ export default function Trust() {
                   rows={4} style={{ padding: "14px 16px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)", fontSize: 13.5, resize: "vertical" }} />
                 <Btn tone="brand" full>File it</Btn>
                 <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
-                  The reason comes from a fixed list. Your text is stored beside it, never inside it.
+                  The reason comes from a fixed list. Your text is stored beside it.
                 </span>
               </div>
             </Panel>
@@ -217,7 +217,7 @@ export default function Trust() {
                   <Rule t="Pairs who only ever confirm each other get flagged" d={`${reciprocal.length} pairs currently carry the mark, and it lands on both walls.`} />
                 </div>
                 <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
-                  A confirmation is worth nothing if two people can issue it to one another.
+                  Two people cannot confirm each other's work.
                 </span>
               </div>
             </Panel>
@@ -230,7 +230,7 @@ export default function Trust() {
                   <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>blocks in place</span>
                 </div>
                 <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
-                  Neither side can message, call or confirm. An existing obligation moves to the dispute path.
+                  Neither side can message, call or confirm.
                 </span>
               </div>
             </Panel>
@@ -243,7 +243,7 @@ export default function Trust() {
                   hue: [hue.solid, "var(--color-d-fe)", "var(--color-d-tk)", "var(--color-d-it)"][i],
                 }))} />
                 <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
-                  Posting, messaging, claiming and filing are capped. The cap that fired is a row.
+                  Posting, messaging, claiming and filing are capped, and the cap that fired is a row.
                 </span>
               </div>
             </Panel>
@@ -252,7 +252,7 @@ export default function Trust() {
               <div style={{ display: "grid", gap: 10 }}>
                 <Label tone="var(--color-oink-2)">Removing content leaves a mark</Label>
                 <span style={{ fontSize: 14, lineHeight: 1.55 }}>
-                  A removed message leaves a tombstone naming who removed it. Silent deletion is not available.
+                  A removed message leaves a tombstone naming who removed it.
                 </span>
               </div>
             </Panel>

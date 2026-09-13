@@ -57,7 +57,7 @@ export default async function LifePage({ params }: { params: Promise<{ handle: s
                 Declared · nobody checked this
               </span>
               <span style={{ fontSize: 12.5, color: "var(--room-ink-2)", maxWidth: "28ch", textAlign: "right", lineHeight: 1.4 }}>
-                A declared value never contributes to standing. That is what keeps the other card worth reading.
+                A declared value never contributes to standing.
               </span>
             </div>
           </div>
@@ -95,7 +95,7 @@ export default async function LifePage({ params }: { params: Promise<{ handle: s
         ) : (
           <Panel>
             <Empty title={`${m.name} has not written one`} hue={hue}>
-              Composed, never derived. An absent card is a choice.
+              You write this one. Nothing on it is derived.
             </Empty>
           </Panel>
         )}
@@ -112,7 +112,7 @@ export default async function LifePage({ params }: { params: Promise<{ handle: s
                   <span style={{ fontSize: 14.5, fontWeight: 650, lineHeight: 1.3 }}>{b.title}</span>
                   <Money gbp={totalGbp(b.consideration)} size={20} />
                   <span style={{ fontSize: 12, color: "var(--room-ink-2)", lineHeight: 1.4 }}>
-                    The subject consented in a row written before the introduction existed.
+                    Consented in a row written before the introduction existed.
                   </span>
                 </div>
               </Link>
@@ -121,7 +121,7 @@ export default async function LifePage({ params }: { params: Promise<{ handle: s
               <div style={{ display: "grid", gap: 9 }}>
                 <Label tone={hue.deep}>Where an accepted introduction goes</Label>
                 <span style={{ fontSize: 13.5, lineHeight: 1.5 }}>
-                  Into a conversation, then a call. Not an email address.
+                  Into a conversation, then a call.
                 </span>
                 <Btn size="sm" href="/inbox">Open the Inbox</Btn>
               </div>

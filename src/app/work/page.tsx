@@ -125,7 +125,7 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
 
         {rows.length === 0 ? (
           <Panel><Empty title={side === "held" ? "You are not holding anything" : "You have not issued anything open"} hue={hue}>
-            An empty hand is not a low score.
+            Nothing held.
           </Empty></Panel>
         ) : (
           BANDS.map((bd) => {
@@ -191,7 +191,7 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
             <div style={{ display: "grid", gap: 9 }}>
               <Label>Why there is no grouping by field or price</Label>
               <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.55 }}>
-                A field tells you what kind. A price tells you what it is worth. Only the deadline tells you what ignoring it costs.
+                Sorted by deadline. The date is what a missed job costs you.
               </span>
             </div>
           </Panel>
@@ -199,7 +199,7 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
             <div style={{ display: "grid", gap: 9 }}>
               <Label>A cap on how much a newcomer can hold</Label>
               <Refusal label="Not enforced, and the reason is structural">
-                Nothing limits how much an unproven member may hold. The holds table has no per-member constraint.
+                Nothing limits how much an unproven member may hold.
               </Refusal>
             </div>
           </Panel>

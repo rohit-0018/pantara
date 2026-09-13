@@ -115,7 +115,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
           {lens === "trending" && (
             <div style={{ padding: "12px 18px", background: SURFACE_HUE.wire.room }}>
               <span style={{ fontSize: 12.5, color: SURFACE_HUE.wire.deep }}>
-                Ranked by likes alone. Never by likes combined with recency — no rank on this surface contains time.
+                Ranked by likes alone. No rank on this surface contains time.
               </span>
             </div>
           )}
@@ -124,7 +124,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
 
           {feed.length === 0 ? (
             <Empty title="Nothing in this lens">
-              Following reads from the people you have confirmed work with. If that is empty, the Global lens is not.
+              Reads from the people you have confirmed work with.
             </Empty>
           ) : feed.map((f) => <PostCard key={f.post.id} p={f} />)}
 
@@ -198,7 +198,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
             ))}
             <div style={{ padding: "9px 12px" }}>
               <Micro style={{ color: "var(--color-ink-4)" }}>
-                A notification names the row that caused it and stops.
+                Every notification names the row that caused it.
               </Micro>
             </div>
           </Panel>

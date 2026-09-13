@@ -90,7 +90,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
             <div style={{ display: "grid", justifyItems: "center", gap: 12 }}>
               <Dial score={s.score} lo={s.lo} hi={s.hi} size={176} tone={hue.solid} label="standing" sub={`${s.lo}–${s.hi} at 90%`} empty={s.delivered === 0} />
               <span style={{ fontSize: 12, color: "var(--room-ink-2)", textAlign: "center", maxWidth: "26ch", lineHeight: 1.4 }}>
-                The wide arc is how sure the record is. A thin history draws a wide arc.
+                The wide arc is the credible interval at 90%.
               </span>
             </div>
           </div>
