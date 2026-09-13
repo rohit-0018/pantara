@@ -169,9 +169,24 @@ export function Deplete({ elapsed, total, overdue, height = 6, hue }: { elapsed:
 }
 
 /** A rate. Drawn at full length at rest; the stroke draws itself on arrival. */
+/* THE READOUT — every chart answers the pointer and names the value under it.
+   Research: Mercury's insights chart (refero 18cf9c6a) puts a soft vertical band
+   under the pointer, a ringed dot on the line at that point, and a small panel
+   beside it listing each series with its value — monospaced, right-aligned, the
+   decimals set smaller. The axis label for the hovered point is emphasised and
+   the rest stay quiet.
+
+   Nothing of this exists at rest. The chart is complete and correct before the
+   pointer arrives; the readout is what it says when asked. */
+
 export function Area({
-  values, height = 70, hue = "var(--color-brand)", labels, flat,
-}: { values: number[]; height?: number; hue?: string; labels?: string[]; flat?: boolean }) {
+  values, height = 70, hue = "var(--color-brand)", labels, flat, money, name,
+}: {
+  values: number[]; height?: number; hue?: string; labels?: string[]; flat?: boolean;
+  /* A flag, not a formatter: a function cannot cross the server/client boundary,
+     and every chart here is drawn on the server. */
+  money?: boolean; name?: string;
+}) {
   const w = 300;
   const max = Math.max(...values, 1), min = Math.min(...values, 0), span = max - min || 1;
   const pt = (v: number, i: number): [number, number] => [
@@ -181,19 +196,59 @@ export function Area({
   const line = values.map((v, i) => { const [x, y] = pt(v, i); return `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`; }).join(" ");
   const area = `${line} L${w} ${height} L0 ${height} Z`;
   const id = React.useId().replace(/:/g, "");
+
+  const box = React.useRef<HTMLDivElement>(null);
+  const [at, setAt] = React.useState<number | null>(null);
+  const onMove = (e: React.PointerEvent) => {
+    const el = box.current; if (!el) return;
+    const r = el.getBoundingClientRect();
+    const k = Math.round(((e.clientX - r.left) / r.width) * (values.length - 1));
+    setAt(Math.max(0, Math.min(values.length - 1, k)));
+  };
+  const fmtv = (v: number) => (money ? `£${fmt(v, 0, true)}` : v.toLocaleString("en-GB"));
+  const px = at === null ? 0 : (at / Math.max(1, values.length - 1)) * 100;
+
   return (
     <div style={{ display: "grid", gap: 6 }}>
-      <svg viewBox={`0 0 ${w} ${height}`} preserveAspectRatio="none" style={{ width: "100%", height, display: "block", overflow: "visible" }} aria-hidden>
-        <defs>
-          <linearGradient id={`g${id}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={hue} stopOpacity="0.26" />
-            <stop offset="100%" stopColor={hue} stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        {!flat && <path d={area} fill={`url(#g${id})`} className="area-fill" />}
-        <path d={line} fill="none" stroke={hue} strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round"
-          vectorEffect="non-scaling-stroke" className="area-line" pathLength={1} />
-      </svg>
+      <div ref={box} onPointerMove={onMove} onPointerLeave={() => setAt(null)}
+        style={{ position: "relative", height, touchAction: "pan-y" }}>
+        <svg viewBox={`0 0 ${w} ${height}`} preserveAspectRatio="none" style={{ width: "100%", height, display: "block", overflow: "visible" }} aria-hidden>
+          <defs>
+            <linearGradient id={`g${id}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={hue} stopOpacity="0.26" />
+              <stop offset="100%" stopColor={hue} stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          {!flat && <path d={area} fill={`url(#g${id})`} className="area-fill" />}
+          <path d={line} fill="none" stroke={hue} strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round"
+            vectorEffect="non-scaling-stroke" className="area-line" pathLength={1} />
+        </svg>
+        {at !== null && (
+          <>
+            <span aria-hidden style={{
+              position: "absolute", top: 0, bottom: 0, left: `${px}%`, width: 1,
+              background: "currentColor", opacity: 0.3, pointerEvents: "none",
+            }} />
+            <span aria-hidden style={{
+              position: "absolute", left: `${px}%`, top: `${((height - ((values[at] - min) / span) * (height - 10) - 5) / height) * 100}%`,
+              width: 9, height: 9, borderRadius: 99, background: hue,
+              outline: "2.5px solid var(--color-paper)", transform: "translate(-50%,-50%)", pointerEvents: "none",
+            }} />
+            <span style={{
+              position: "absolute", left: `${px}%`, bottom: "calc(100% + 8px)",
+              transform: px > 70 ? "translateX(-100%)" : px < 30 ? "none" : "translateX(-50%)",
+              background: "var(--color-ink)", color: "var(--color-paper)",
+              padding: "7px 11px", borderRadius: 10, whiteSpace: "nowrap", pointerEvents: "none", zIndex: 3,
+              display: "grid", gap: 1, justifyItems: px > 70 ? "end" : "start",
+            }}>
+              <span className="fig" style={{ fontSize: 13.5, fontWeight: 700 }}>{fmtv(values[at])}</span>
+              {(labels?.[at] || name) && (
+                <span style={{ fontSize: 10.5, color: "var(--color-oink-3)" }}>{labels?.[at] ?? name}</span>
+              )}
+            </span>
+          </>
+        )}
+      </div>
       {labels && (
         <div style={{ display: "flex", justifyContent: "space-between" }}>
           <span className="fig ink-3" style={{ fontSize: 10.5 }}>{labels[0]}</span>
@@ -212,24 +267,44 @@ export function Area({
 /** A count split by kind. Columns stand at their true height at rest. */
 export function Columns({
   items, height = 110, showValues,
-}: { items: { label: string; value: number; hue: string }[]; height?: number; showValues?: boolean }) {
+}: { items: { label: string; value: number; hue: string; display?: string }[]; height?: number; showValues?: boolean }) {
   const max = Math.max(...items.map((i) => i.value), 1);
+  const [at, setAt] = React.useState<number | null>(null);
   return (
-    <div style={{ display: "grid", gridTemplateColumns: `repeat(${items.length}, minmax(0,1fr))`, gap: 8 }}>
-      {items.map((it, i) => (
-        <div key={it.label + i} style={{ display: "flex", flexDirection: "column", gap: 6 }} title={`${it.label} · ${it.value}`}>
-          {showValues && <span className="fig ink-2" style={{ fontSize: 11, textAlign: "center" }}>{it.value}</span>}
-          <div style={{ height, display: "flex", alignItems: "flex-end" }}>
+    <div style={{ display: "grid", gridTemplateColumns: `repeat(${items.length}, minmax(0,1fr))`, gap: 8 }}
+      onPointerLeave={() => setAt(null)}>
+      {items.map((it, i) => {
+        const lit = at === i;
+        const dim = at !== null && !lit;
+        return (
+        <div key={it.label + i} style={{ display: "flex", flexDirection: "column", gap: 6, position: "relative" }}
+          onPointerEnter={() => setAt(i)}>
+          {showValues && <span className="fig ink-2" style={{ fontSize: 11, textAlign: "center" }}>{it.display ?? it.value}</span>}
+          <div style={{ height, display: "flex", alignItems: "flex-end", position: "relative" }}>
+            {/* the readout: the value under the pointer, named */}
+            {lit && (
+              <span style={{
+                position: "absolute", left: "50%", bottom: "calc(100% + 6px)", transform: "translateX(-50%)",
+                background: "var(--color-ink)", color: "var(--color-paper)", padding: "6px 10px", borderRadius: 9,
+                whiteSpace: "nowrap", zIndex: 3, pointerEvents: "none", display: "grid", gap: 1, justifyItems: "center",
+              }}>
+                <span className="fig" style={{ fontSize: 13, fontWeight: 700 }}>{it.display ?? it.value.toLocaleString("en-GB")}</span>
+                <span style={{ fontSize: 10.5, color: "var(--color-oink-3)" }}>{it.label}</span>
+              </span>
+            )}
             <div className="grow-y"
               style={{
                 background: it.hue, borderRadius: 8, width: "100%", minHeight: 4,
                 height: `${Math.max(3, (it.value / max) * 100)}%`,
                 ["--delay" as string]: `${Math.min(i * 45, 180)}ms`,
+                filter: dim ? "saturate(.5) brightness(1.08)" : undefined,
+                transition: "filter 180ms var(--ease-out)",
               }} />
           </div>
-          <span className="ink-3" style={{ fontSize: 10.5, fontWeight: 600, textAlign: "center" }}>{it.label}</span>
+          <span style={{ fontSize: 10.5, fontWeight: lit ? 700 : 600, textAlign: "center", color: lit ? "var(--color-ink)" : "var(--color-ink-3)", transition: "color 160ms var(--ease-out)" }}>{it.label}</span>
         </div>
-      ))}
+        );
+      })}
       <style>{`
         .grow-y { animation: grow-y 640ms cubic-bezier(.16,1,.3,1) backwards; animation-delay: var(--delay, 0ms); transform-origin: bottom center; }
         @keyframes grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }

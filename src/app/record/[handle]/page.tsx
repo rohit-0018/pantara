@@ -15,7 +15,7 @@ import { standingOf, settledTo, domainsWorked, earnedFace } from "@/lib/standing
 import { mutuals, route, neighbours, other } from "@/lib/network";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
-import { date, totalGbp, compact } from "@/lib/fmt";
+import { date, totalGbp, compact , money } from "@/lib/fmt";
 import type { DomainId } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -206,7 +206,8 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                   <Panel>
                     <div style={{ display: "grid", gap: 12 }}>
                       <Label>Standing over time</Label>
-                      <Area values={series} labels={[date(s.events[0].at), date(s.events[s.events.length - 1].at)]} height={70} hue={hue.solid} />
+                      <Area values={series} labels={[date(s.events[0].at), date(s.events[s.events.length - 1].at)]} height={70} hue={hue.solid}
+                        name="standing after that event" />
                       <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>The posterior after every event in the log. It can fall.</span>
                     </div>
                   </Panel>

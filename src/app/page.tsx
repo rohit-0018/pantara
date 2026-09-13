@@ -13,7 +13,7 @@ import { NOW, DAY, DOMAIN_BY_ID, DOMAINS } from "@/lib/taxonomy";
 import { standingOf } from "@/lib/standing";
 import { edges } from "@/lib/network";
 import { settledSeries, priceReference } from "@/lib/consensus";
-import { totalGbp, until, date } from "@/lib/fmt";
+import { totalGbp, until, date , money } from "@/lib/fmt";
 import type { BrickState } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -182,7 +182,7 @@ export default function Home() {
           <Room tone="paper" style={{ borderRadius: "var(--r-room)" }}>
             <div style={{ display: "grid", gap: 22 }}>
               <H level={3} >The market, over six months</H>
-              <Area values={series.map((x) => x.value)} labels={series.map((x) => x.label)} height={120} hue="var(--color-brand)" />
+              <Area values={series.map((x) => x.value)} labels={series.map((x) => x.label)} height={120} hue="var(--color-brand)" money name="settled that week" />
               <div style={{ display: "grid", gap: 12 }}>
                 <Label>Open work by field</Label>
                 <Columns items={byDomain.slice(0, 12)} height={92} />

@@ -220,7 +220,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
                 <Panel>
                   <div style={{ display: "grid", gap: 10 }}>
                     <Label>Settled per week</Label>
-                    <Area values={series.map((x) => x.value)} labels={series.map((x) => x.label)} height={58} hue={hue.solid} />
+                    <Area values={series.map((x) => x.value)} labels={series.map((x) => x.label)} height={58} hue={hue.solid} money name="settled that week" />
                   </div>
                 </Panel>
               </>

@@ -1,3 +1,4 @@
+"use client";
 import * as React from "react";
 import { Micro } from "./prim";
 
@@ -31,8 +32,19 @@ export function LineChart({
   ];
   const d = values.map((v, i) => { const [x, y] = pt(v, i); return `${i ? "L" : "M"}${x.toFixed(2)} ${y.toFixed(2)}`; }).join("");
   const rule = dark ? "var(--color-orule)" : "var(--color-line-2)";
+  const box = React.useRef<HTMLDivElement>(null);
+  const [at, setAt] = React.useState<number | null>(null);
+  const onMove = (e: React.PointerEvent) => {
+    const el = box.current; if (!el) return;
+    const r = el.getBoundingClientRect();
+    const k = Math.round(((e.clientX - r.left) / r.width) * (values.length - 1));
+    setAt(Math.max(0, Math.min(values.length - 1, k)));
+  };
+  const px = at === null ? 0 : (at / Math.max(1, values.length - 1)) * 100;
+  const py = at === null ? 0 : (pt(values[at], at)[1] / height) * 100;
   return (
     <figure style={{ margin: 0, display: "grid", gap: 6 }} data-draws={declares}>
+      <div ref={box} onPointerMove={onMove} onPointerLeave={() => setAt(null)} style={{ position: "relative", height, touchAction: "pan-y" }}>
       <svg viewBox={`0 0 ${w} ${height}`} preserveAspectRatio="none" style={{ width: "100%", height, display: "block", overflow: "visible" }} aria-label={declares}>
         <line x1="0" y1={height - 4} x2={w} y2={height - 4} stroke={rule} strokeWidth="0.5" vectorEffect="non-scaling-stroke" />
         {band && (
@@ -44,6 +56,22 @@ export function LineChart({
         <path d={d} fill="none" stroke={stroke} strokeWidth="1.25" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
         {values.map((v, i) => { const [x, y] = pt(v, i); return <circle key={i} cx={x} cy={y} r="1.2" fill={stroke} vectorEffect="non-scaling-stroke" />; })}
       </svg>
+      {at !== null && (
+        <>
+          <span aria-hidden style={{ position: "absolute", left: `${px}%`, top: 0, bottom: 4, width: 1, background: stroke, opacity: 0.34, pointerEvents: "none" }} />
+          <span aria-hidden style={{ position: "absolute", left: `${px}%`, top: `${py}%`, width: 8, height: 8, borderRadius: 99, background: stroke, outline: `2.5px solid ${dark ? "var(--color-brand-deep)" : "var(--color-paper)"}`, transform: "translate(-50%,-50%)", pointerEvents: "none" }} />
+          <span style={{
+            position: "absolute", left: `${px}%`, bottom: "calc(100% + 6px)",
+            transform: px > 70 ? "translateX(-100%)" : px < 30 ? "none" : "translateX(-50%)",
+            background: "var(--color-ink)", color: "var(--color-paper)", padding: "6px 10px", borderRadius: 9,
+            whiteSpace: "nowrap", pointerEvents: "none", zIndex: 3, display: "grid", gap: 1,
+          }}>
+            <span className="fig" style={{ fontSize: 12.5, fontWeight: 700 }}>{values[at].toLocaleString("en-GB")}</span>
+            <span style={{ fontSize: 10, color: "var(--color-oink-3)" }}>{labels[at] ?? ""}</span>
+          </span>
+        </>
+      )}
+      </div>
       <div style={{ display: "flex", justifyContent: "space-between" }}>
         <span className="fig" style={{ fontSize: 9.5, color: dark ? "var(--color-oink-3)" : "var(--color-ink-3)" }}>{labels[0]}</span>
         <span className="fig" style={{ fontSize: 9.5, color: dark ? "var(--color-oink-3)" : "var(--color-ink-3)" }}>{labels[labels.length - 1]}</span>

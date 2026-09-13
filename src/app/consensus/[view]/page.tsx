@@ -10,7 +10,7 @@ import { demandTemperature, priceReference, fillVelocity, regulatoryReach, refus
 import { DOMAINS, DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { BRICKS } from "@/lib/seed";
 import { DOMAIN_HUE, SURFACE_HUE } from "@/lib/palette";
-import { gbp, compact } from "@/lib/fmt";
+import { gbp, compact , money } from "@/lib/fmt";
 import type { DomainId } from "@/lib/types";
 
 import { notFound } from "next/navigation";
@@ -138,7 +138,7 @@ export default async function ConsensusLayer({ params, searchParams }: { params:
                         note={vel.thin ? "too thin" : vel.trend > 0 ? `slowing by ${vel.trend}` : vel.trend < 0 ? `speeding up by ${Math.abs(vel.trend)}` : "steady"} />
                     </div>
 
-                    <Area values={spark} height={40} hue={h.solid} flat />
+                    <Area values={spark} height={40} hue={h.solid} flat name={`${d.name} · settled`} money />
                   </div>
                 </Link>
               );
