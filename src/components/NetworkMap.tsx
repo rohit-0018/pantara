@@ -1,202 +1,301 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { motion, AnimatePresence, useReducedMotion } from "motion/react";
-import { Label, Chip, Btn, Money, MemberName, Seal } from "./prim";
+import { motion, useReducedMotion, AnimatePresence } from "motion/react";
+import { Icon, type IconName } from "./icons";
 import { IdentitySquare } from "./IdentitySquare";
-import { SpringNum } from "./draw";
-import { DOMAIN_HUE, SURFACE_HUE } from "@/lib/palette";
 
-export interface Node {
-  handle: string; name: string; hue: number; x: number; y: number; r: number;
-  volume: number; domains: string[]; named: boolean; inRoom: boolean; degree: number;
-}
-export interface Edge {
-  a: string; b: string; w: number; named: boolean; bricks: { code: string; gbp: number; domain: string; at: string }[];
-}
+/* THE NETWORK — rebuilt.
+   Research: Memotron's graph explorer (refero b45d348e) owns its whole canvas —
+   a mode switch top-left, a depth control top-right, an inspector on the right
+   for whatever is selected, labels under the nodes, the selection in the accent
+   and everything else neutral. Register from Mapbox: a near-black void so the
+   graph is the only light source, 24px panels, one electric accent kept for the
+   live state and nothing else.
 
-/* The map. A line exists only where a job between two parties was confirmed by
-   somebody else, so every line opens onto the work behind it. Consent decides
-   whether it is drawn named, drawn unnamed, or not drawn at all. */
+   The founder's complaint was that the old one was a picture. This one is a
+   thing you operate: four arrangements of the same confirmed lines, three
+   depths, a node you select, a route you ask for, and a replay of how the whole
+   graph formed. Every change of state moves every node, with a spring. */
+
+export type GNode = {
+  h: string; name: string; ring: number; x: number; y: number; r: number;
+  jobs: number; gbp: number; since: number; group: string; groupName: string; domains: string[];
+};
+export type GLink = { a: string; b: string; w: number; gbp: number; domain: string; at: number };
+
+export type Detail = {
+  h: string; name: string; handle: string; standing: string; confirmed: number;
+  together: number; gbpTogether: number; firstAt: string; fields: string[];
+  rooms: string[]; route: { via: string; name: string }[] | null; ring: number;
+};
+
+const MODES: { id: string; name: string; icon: IconName; asks: string }[] = [
+  { id: "reach", name: "Reach", icon: "network", asks: "Who you can get to, and how far out" },
+  { id: "rooms", name: "Rooms", icon: "societies", asks: "The same people, grouped by the room that holds them" },
+  { id: "fields", name: "Fields", icon: "grid", asks: "Grouped by the field each line was confirmed in" },
+  { id: "growth", name: "Growth", icon: "clock", asks: "How the whole graph formed, line by line" },
+];
 
 export function NetworkMap({
-  nodes, edges, me, replayMax,
-}: { nodes: Node[]; edges: Edge[]; me: string; replayMax: number }) {
-  const [sel, setSel] = React.useState<string | null>(null);
-  const [replay, setReplay] = React.useState(replayMax);
+  nodes, links, me, mode, depth, details, hueOf, counts,
+}: {
+  nodes: GNode[]; links: GLink[]; me: string;
+  mode: string; depth: number;
+  details: Record<string, Detail>;
+  hueOf: Record<string, string>;
+  counts: { people: number; lines: number; reach: number };
+}) {
   const reduced = useReducedMotion();
-  const W = 1000, H = 560;
+  const [sel, setSel] = React.useState<string>(me);
+  const [hover, setHover] = React.useState<string | null>(null);
+  const [t, setT] = React.useState(1);          /* growth scrub, 0..1 */
+  const [playing, setPlaying] = React.useState(false);
+  /* Nodes are drawn at rest in the served HTML. The pop-in belongs to nodes that
+     ARRIVE — a growth replay, a change of depth — never to the first paint. */
+  const [mounted, setMounted] = React.useState(false);
+  React.useEffect(() => { setMounted(true); }, []);
 
-  /* 800 lines at once is a hairball that says nothing. The map draws the
-     strongest relationships by default and the whole neighbourhood the moment
-     somebody is selected — which is what "render by neighbourhood" means. */
-  const byWeight = React.useMemo(() => [...edges].sort((a, b) => b.w - a.w), [edges]);
-  const shown = React.useMemo(() => {
-    const withinReplay = byWeight.filter((e) => e.bricks.length <= replay);
-    if (!sel) return withinReplay.slice(0, 180);
-    return withinReplay.filter((e) => e.a === sel || e.b === sel || byWeight.indexOf(e) < 90);
-  }, [byWeight, replay, sel]);
-  const active = sel;
-  const near = React.useMemo(() => {
-    if (!active) return null;
-    const s = new Set<string>([active]);
-    for (const e of edges) { if (e.a === active) s.add(e.b); if (e.b === active) s.add(e.a); }
+  const byH = React.useMemo(() => Object.fromEntries(nodes.map((n) => [n.h, n])), [nodes]);
+  const span = React.useMemo(() => {
+    const ats = links.map((l) => l.at);
+    return { min: Math.min(...ats), max: Math.max(...ats) };
+  }, [links]);
+
+  /* In growth, the cut point is a real date from the record. */
+  const cut = span.min + (span.max - span.min) * t;
+  const shown = mode === "growth" ? links.filter((l) => l.at <= cut) : links;
+  const liveNodes = React.useMemo(() => {
+    if (mode !== "growth") return nodes;
+    const on = new Set<string>([me]);
+    for (const l of shown) { on.add(l.a); on.add(l.b); }
+    return nodes.filter((n) => on.has(n.h));
+  }, [mode, nodes, shown, me]);
+
+  React.useEffect(() => {
+    if (!playing) return;
+    if (reduced) { setT(1); setPlaying(false); return; }
+    let raf = 0; let last = performance.now();
+    const tick = (now: number) => {
+      const dt = (now - last) / 1000; last = now;
+      setT((v) => {
+        const next = v + dt / 6;                 /* six seconds end to end */
+        if (next >= 1) { setPlaying(false); return 1; }
+        return next;
+      });
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [playing, reduced]);
+
+  React.useEffect(() => { if (mode === "growth") { setT(0); setPlaying(true); } else { setT(1); setPlaying(false); } }, [mode]);
+
+  const near = hover ?? sel;
+  const touching = React.useMemo(() => {
+    const s = new Set<string>([near]);
+    for (const l of shown) { if (l.a === near) s.add(l.b); if (l.b === near) s.add(l.a); }
     return s;
-  }, [active, edges]);
+  }, [near, shown]);
 
-  const selNode = nodes.find((n) => n.handle === sel);
-  const selEdges = sel ? edges.filter((e) => e.a === sel || e.b === sel).sort((a, z) => z.w - a.w) : [];
+  const d = details[sel] ?? details[me];
+  const dateOf = (ms: number) => new Date(ms).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "2-digit", timeZone: "UTC" });
 
   return (
-    <div style={{ display: "grid", gap: 16 }}>
-      <div style={{ position: "relative", borderRadius: "var(--r-room)", background: "var(--color-brand-deep)", overflow: "hidden" }}>
-        <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", display: "block", height: "auto" }} role="img" aria-label="Map of confirmed working relationships">
-          <defs>
-            <radialGradient id="netglow" cx="50%" cy="40%">
-              <stop offset="0%" stopColor="#ff4d2e" stopOpacity="0.20" />
-              <stop offset="100%" stopColor="#ff4d2e" stopOpacity="0" />
-            </radialGradient>
-          </defs>
-          <rect width={W} height={H} fill="url(#netglow)" />
-
-          {shown.map((e, i) => {
-            const a = nodes.find((n) => n.handle === e.a), b = nodes.find((n) => n.handle === e.b);
-            if (!a || !b) return null;
-            const dim = near ? !(near.has(e.a) && near.has(e.b)) : false;
-            return (
-              <line key={`${e.a}-${e.b}`} className="net-line"
-                x1={a.x} y1={a.y} x2={b.x} y2={b.y}
-                stroke={e.named ? "#ffffff" : "#8b7fa8"}
-                strokeWidth={Math.max(0.5, Math.min(3, e.w / 5))}
-                strokeDasharray={e.named ? undefined : "3 4"}
+    <div style={{
+      background: "var(--color-brand-deep)", color: "var(--color-oink)",
+      borderRadius: "var(--r-room)", overflow: "hidden",
+      display: "grid", gridTemplateColumns: "minmax(0,1fr) 318px",
+    }} className="netmap">
+      {/* ── the canvas ─────────────────────────────────────────────────── */}
+      <div style={{ position: "relative", minWidth: 0 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: 16, flexWrap: "wrap" }}>
+          <div className="noscroll" data-scroller style={{ display: "flex", gap: 6, overflowX: "auto", maxWidth: "100%" }}>
+            {MODES.map((m) => (
+              <Link key={m.id} href={`/network?m=${m.id}&d=${depth}`} title={m.asks} style={{ flex: "0 0 auto" }}>
+                <span style={{
+                  display: "inline-flex", alignItems: "center", gap: 7, height: 34, padding: "0 13px",
+                  borderRadius: 10, fontSize: 13, fontWeight: 650,
+                  background: mode === m.id ? "var(--color-brand)" : "rgba(255,255,255,.08)",
+                  color: mode === m.id ? "#fff" : "var(--color-oink-2)",
+                  transition: "background-color var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out)",
+                }}>
+                  <Icon name={m.icon} size={15} />{m.name}
+                </span>
+              </Link>
+            ))}
+          </div>
+          <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+            {mode === "growth" ? (
+              <button type="button" onClick={() => { if (t >= 1) setT(0); setPlaying((p) => !p); }}
                 style={{
-                  opacity: dim ? 0.05 : e.named ? 0.24 : 0.14,
-                  transition: "opacity 260ms cubic-bezier(.16,1,.3,1)",
-                  ["--delay" as string]: `${Math.min(i * 2, 180)}ms`,
-                }}
-              />
-            );
-          })}
+                  display: "inline-flex", alignItems: "center", gap: 8, height: 34, padding: "0 14px",
+                  borderRadius: 10, fontSize: 13, fontWeight: 650, background: "var(--color-brand)", color: "#fff",
+                }}>
+                {playing ? "Pause" : t >= 1 ? "Replay" : "Play"}
+              </button>
+            ) : (
+              <>
+                <span style={{ fontSize: 12, color: "var(--color-oink-3)", paddingRight: 2 }}>Depth</span>
+                {[1, 2, 3].map((n) => (
+                  <Link key={n} href={`/network?m=${mode}&d=${n}`}>
+                    <span style={{
+                      display: "grid", placeItems: "center", width: 34, height: 34, borderRadius: 10,
+                      fontSize: 13, fontWeight: 700,
+                      background: depth === n ? "var(--color-brand)" : "rgba(255,255,255,.08)",
+                      color: depth === n ? "#fff" : "var(--color-oink-2)",
+                      transition: "background-color var(--d-fast) var(--ease-out)",
+                    }} className="fig">{n}</span>
+                  </Link>
+                ))}
+              </>
+            )}
+          </div>
+        </div>
 
-          {nodes.map((n, i) => {
-            const dim = near ? !near.has(n.handle) : false;
-            const isMe = n.handle === me;
-            return (
-              <g key={n.handle} className="net-node"
-                style={{
-                  cursor: "pointer", transformOrigin: `${n.x}px ${n.y}px`,
-                  opacity: dim ? 0.18 : 1,
-                  transition: "opacity 240ms cubic-bezier(.16,1,.3,1)",
-                  ["--delay" as string]: `${Math.min(i * 6, 180)}ms`,
-                }}
-                onClick={() => setSel(sel === n.handle ? null : n.handle)}
-              >
-                {isMe && <circle cx={n.x} cy={n.y} r={n.r + 8} fill="none" stroke="#ff4d2e" strokeWidth="2" opacity="0.85" />}
-                <circle cx={n.x} cy={n.y} r={n.r}
-                  fill={n.named ? `hsl(${n.hue} 62% 62%)` : "#4b3d66"}
-                  stroke={sel === n.handle ? "#fff" : "none"} strokeWidth="2" />
-                {(n.r > 13 || sel === n.handle || isMe) && (
-                  <text x={n.x} y={n.y + n.r + 13} textAnchor="middle"
-                    style={{ fontSize: 10.5, fill: "#cfc4e0", fontWeight: 600, pointerEvents: "none" }}>
-                    {n.named ? n.name.split(" ")[0] : "unnamed"}
-                  </text>
-                )}
-              </g>
-            );
-          })}
+        <svg viewBox="0 0 1000 620" style={{ display: "block", width: "100%", height: "auto" }} role="img"
+          aria-label={`${counts.people} people and ${counts.lines} confirmed lines, arranged by ${mode}`}>
+          <g>
+            {shown.map((l) => {
+              const A = byH[l.a], B = byH[l.b];
+              if (!A || !B) return null;
+              const lit = touching.has(l.a) && touching.has(l.b) && (l.a === near || l.b === near);
+              return (
+                <motion.line key={`${l.a}|${l.b}`}
+                  initial={false}
+                  animate={{ x1: A.x, y1: A.y, x2: B.x, y2: B.y }}
+                  transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 120, damping: 22 }}
+                  stroke={lit ? hueOf[l.domain] ?? "var(--color-brand)" : "rgba(255,255,255,.075)"}
+                  strokeWidth={lit ? Math.min(4.5, 1.6 + l.w * 0.55) : Math.min(1.6, 0.6 + l.w * 0.18)}
+                  strokeLinecap="round"
+                />
+              );
+            })}
+          </g>
+          <g>
+            <AnimatePresence>
+              {liveNodes.map((n) => {
+                const lit = touching.has(n.h);
+                const isMe = n.h === me;
+                const isSel = n.h === sel;
+                return (
+                  <motion.g key={n.h}
+                    initial={mounted && !reduced ? { opacity: 0, scale: 0.4 } : false}
+                    animate={{ x: n.x, y: n.y, opacity: 1, scale: 1 }}
+                    exit={mounted && !reduced ? { opacity: 0, scale: 0.4 } : { opacity: 0 }}
+                    transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 120, damping: 22 }}
+                    onMouseEnter={() => setHover(n.h)} onMouseLeave={() => setHover(null)}
+                    onClick={() => setSel(n.h)}
+                    style={{ cursor: "pointer" }}
+                  >
+                    <circle r={n.r + (isSel ? 7 : 0)} fill={isSel ? "var(--color-brand)" : "none"} opacity={isSel ? 0.3 : 0} />
+                    <circle r={n.r}
+                      fill={isMe ? "var(--color-brand)" : isSel ? "#fff" : lit ? "rgba(255,255,255,.92)" : "rgba(255,255,255,.42)"}
+                      stroke={isSel ? "var(--color-brand)" : "none"} strokeWidth={2.5} />
+                    {(isMe || isSel || (lit && near !== me)) && (
+                      <text y={n.r + 15} textAnchor="middle"
+                        style={{ fontSize: 11.5, fontWeight: 600, fill: lit ? "var(--color-oink)" : "var(--color-oink-3)" }}>
+                        {isMe ? "You" : n.name.split(" ")[0]}
+                      </text>
+                    )}
+                  </motion.g>
+                );
+              })}
+            </AnimatePresence>
+          </g>
         </svg>
 
-        <div style={{ position: "absolute", left: 18, top: 18, display: "grid", gap: 8 }}>
-          <span style={{ fontSize: 12, color: "var(--color-oink-2)", fontWeight: 600 }}>
-            Showing {shown.length} of {edges.length} lines · {nodes.length} people
+        <div style={{ padding: "0 16px 16px", display: "flex", justifyContent: "space-between", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
+          <span style={{ fontSize: 12.5, color: "var(--color-oink-3)" }}>
+            {MODES.find((m) => m.id === mode)?.asks}
           </span>
-          <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
-            <Key colour="#fff" label="named by both sides" />
-            <Key colour="#8b7fa8" label="work confirmed, attribution withheld" dashed />
-            <Key colour="#ff4d2e" label="you" ring />
-          </div>
-        </div>
-
-        <div style={{ position: "absolute", right: 18, bottom: 18, display: "grid", gap: 7, width: 220 }}>
-          <span style={{ fontSize: 11.5, color: "var(--color-oink-2)" }}>
-            Replay how it formed · relationships of up to {replay} {replay === 1 ? "job" : "jobs"}
-          </span>
-          <input type="range" min={1} max={replayMax} value={replay} onChange={(e) => setReplay(Number(e.target.value))}
-            aria-label="Replay the network forming" style={{ accentColor: "#ff4d2e", width: "100%" }} />
+          {mode === "growth" && (
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 12, minWidth: 240, flex: "1 1 240px", maxWidth: 420 }}>
+              <input type="range" min={0} max={1000} value={Math.round(t * 1000)} aria-label="Replay position"
+                onChange={(e) => { setPlaying(false); setT(Number(e.target.value) / 1000); }}
+                style={{ flex: 1 }} />
+              <span className="fig" data-figure={dateOf(cut)} style={{ fontSize: 12.5, color: "var(--color-oink)", minWidth: 74 }}>{dateOf(cut)}</span>
+            </span>
+          )}
         </div>
       </div>
 
-      <div>
-        {selNode ? (
-          <div key={selNode.handle} className="arrive"
-            style={{ ["--rise" as string]: "8px", padding: 20, borderRadius: "var(--r-card)", background: "var(--color-surface)", display: "grid", gap: 16 }}
-          >
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 14, flexWrap: "wrap", alignItems: "center" }}>
-              <MemberName handle={selNode.handle} size={17} squareSize={32} bold />
-              <div style={{ display: "flex", gap: 20, alignItems: "baseline" }}>
-                <span style={{ display: "grid", gap: 2 }}>
-                  <SpringNum value={selNode.degree} size={22} weight={800} display />
-                  <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>direct lines</span>
-                </span>
-                <span style={{ display: "grid", gap: 2 }}>
-                  <SpringNum value={selNode.volume} prefix="£" compact size={22} weight={800} display />
-                  <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>confirmed together</span>
-                </span>
-                <Btn size="sm" href={`/record/${selNode.handle}`}>Open the record</Btn>
-              </div>
-            </div>
-            <div style={{ display: "grid", gap: 8 }}>
-              <Label>Every line opens onto the work behind it</Label>
-              <div style={{ display: "grid", gap: 8, maxHeight: 220, overflowY: "auto", overscrollBehavior: "contain" }}>
-                {selEdges.slice(0, 8).map((e) => {
-                  const other = e.a === selNode.handle ? e.b : e.a;
-                  return (
-                    <div key={`${e.a}-${e.b}`} style={{ display: "grid", gap: 8, padding: "12px 14px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)" }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
-                        {e.named ? <MemberName handle={other} size={13} squareSize={20} /> : <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>Attribution withheld by one side</span>}
-                        <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>{e.bricks.length} confirmed</span>
-                      </div>
-                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                        {e.bricks.slice(0, 4).map((bb) => (
-                          <Link key={bb.code} href={`/brick/${bb.code}`}>
-                            <span style={{ display: "inline-flex", gap: 7, alignItems: "center", padding: "5px 11px", borderRadius: 99, background: "var(--color-surface)", fontSize: 12 }}>
-                              <span style={{ width: 7, height: 7, borderRadius: 99, background: DOMAIN_HUE[bb.domain as keyof typeof DOMAIN_HUE]?.solid }} />
-                              <span className="fig" style={{ fontSize: 11 }}>{bb.code}</span>
-                              <Money gbp={bb.gbp} size={11.5} />
-                              <span style={{ fontSize: 10.5, color: "var(--color-ink-4)" }}>{bb.at}</span>
-                            </span>
-                          </Link>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+      {/* ── the inspector ──────────────────────────────────────────────── */}
+      <aside style={{ background: "rgba(255,255,255,.05)", padding: 18, display: "grid", gap: 16, alignContent: "start", minWidth: 0 }}>
+        <div style={{ display: "flex", gap: 11, alignItems: "center", minWidth: 0 }}>
+          <IdentitySquare handle={d.handle} size={38} />
+          <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
+            <span style={{ fontSize: 15.5, fontWeight: 700, letterSpacing: "-0.022em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.name}</span>
+            <span className="fig" style={{ fontSize: 11.5, color: "var(--color-oink-3)" }}>
+              {d.ring === 0 ? "you" : d.ring === 1 ? "worked with directly" : `${d.ring} introductions away`}
+            </span>
+          </span>
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+          <Stat v={d.standing} l="standing" />
+          <Stat v={String(d.confirmed)} l="jobs confirmed" />
+          <Stat v={String(d.together)} l={d.ring === 0 ? "people worked with" : "jobs together"} />
+          <Stat v={d.firstAt} l={d.ring === 0 ? "first line drawn" : "first worked together"} />
+        </div>
+
+        {d.fields.length > 0 && (
+          <div style={{ display: "grid", gap: 7 }}>
+            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--color-oink-3)" }}>Fields on the line</span>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              {d.fields.map((f) => (
+                <span key={f} style={{ fontSize: 11.5, fontWeight: 600, padding: "5px 10px", borderRadius: 8, background: "rgba(255,255,255,.09)" }}>{f}</span>
+              ))}
             </div>
           </div>
-        ) : (
-          <span style={{ display: "block", fontSize: 13, color: "var(--color-ink-3)", textAlign: "center" }}>
-            Tap anybody to see their neighbourhood and the jobs behind each line.
-          </span>
         )}
-      </div>
-      <style>{`
-        .net-line { animation: fade 520ms ease-out backwards; animation-delay: var(--delay, 0ms); }
-        .net-node { animation: pop 480ms cubic-bezier(.16,1,.3,1) backwards; animation-delay: var(--delay, 0ms); }
-        @keyframes pop { from { transform: scale(.55); } to { transform: none; } }
-        @media (prefers-reduced-motion: reduce) { .net-node { animation: none; } .net-line { animation: none; } }
-      `}</style>
+
+        {d.rooms.length > 0 && (
+          <div style={{ display: "grid", gap: 7 }}>
+            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--color-oink-3)" }}>Rooms in common</span>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              {d.rooms.map((r) => <span key={r} style={{ fontSize: 11.5, fontWeight: 600, padding: "5px 10px", borderRadius: 8, background: "rgba(255,255,255,.09)" }}>{r}</span>)}
+            </div>
+          </div>
+        )}
+
+        {d.route && d.route.length > 0 && (
+          <div style={{ display: "grid", gap: 8 }}>
+            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--color-oink-3)" }}>How you get to them</span>
+            {d.route.map((s, i) => (
+              <span key={s.via} style={{ display: "flex", gap: 9, alignItems: "center", fontSize: 12.5 }}>
+                <span className="fig" style={{ width: 20, height: 20, borderRadius: 6, background: "rgba(255,255,255,.1)", display: "grid", placeItems: "center", fontSize: 10.5, flex: "0 0 auto" }}>{i + 1}</span>
+                <span style={{ color: "var(--color-oink-2)", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{s.name} introduces you</span>
+              </span>
+            ))}
+          </div>
+        )}
+
+        <div style={{ display: "grid", gap: 8 }}>
+          <Link href={`/record/${d.handle}`}>
+            <span style={{ display: "grid", placeItems: "center", height: 38, borderRadius: 10, background: "var(--color-brand)", color: "#fff", fontSize: 13.5, fontWeight: 650 }}>
+              Read their record
+            </span>
+          </Link>
+          {d.h !== me && (
+            <button type="button" onClick={() => setSel(me)}
+              style={{ height: 34, borderRadius: 10, background: "rgba(255,255,255,.09)", color: "var(--color-oink-2)", fontSize: 12.5, fontWeight: 650 }}>
+              Back to you
+            </button>
+          )}
+        </div>
+      </aside>
+
+      <style>{`@media (max-width: 900px) { .netmap { grid-template-columns: minmax(0,1fr) !important; } }`}</style>
     </div>
   );
 }
 
-function Key({ colour, label, dashed, ring }: { colour: string; label: string; dashed?: boolean; ring?: boolean }) {
+function Stat({ v, l }: { v: string; l: string }) {
   return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 11, color: "var(--color-oink-3)" }}>
-      {ring
-        ? <span style={{ width: 11, height: 11, borderRadius: 99, border: `2px solid ${colour}` }} />
-        : <span style={{ width: 16, height: 2, background: dashed ? "transparent" : colour, borderTop: dashed ? `2px dashed ${colour}` : undefined }} />}
-      {label}
+    <span style={{ display: "grid", gap: 2, padding: "11px 12px", borderRadius: 10, background: "rgba(255,255,255,.06)" }}>
+      <span className="fig" data-figure={v} style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.02em" }}>{v}</span>
+      <span style={{ fontSize: 11, color: "var(--color-oink-3)", lineHeight: 1.3 }}>{l}</span>
     </span>
   );
 }

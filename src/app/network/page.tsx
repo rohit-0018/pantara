@@ -3,12 +3,12 @@ import { Shell } from "@/components/Shell";
 import { Room, Shelf } from "@/components/Room";
 import { Doorway } from "@/components/Doorway";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, Money, DomainMark, StateMark } from "@/components/prim";
-import { NetworkMap, type Node, type Edge as MapEdge } from "@/components/NetworkMap";
+import { NetworkMap, type Detail } from "@/components/NetworkMap";
 import { SpringNum, Columns, StackBar, Deplete } from "@/components/draw";
 import { IdentitySquare } from "@/components/IdentitySquare";
 import { BrickCard } from "@/components/brick";
-import { edges, neighbours, other, reach, capabilityInventory, concentration, reachableCapitalAndPermissions, blockedVentures, unblock, verticals, myRooms, sharesRoom, formationSeries, route } from "@/lib/network";
-import { BRICKS, MEMBER_BY_HANDLE, ME, ACTIVE, VENTURES } from "@/lib/seed";
+import { graphFor, type GraphMode, edges, neighbours, other, reach, capabilityInventory, concentration, reachableCapitalAndPermissions, blockedVentures, unblock, verticals, myRooms, sharesRoom, formationSeries, route } from "@/lib/network";
+import { BRICKS, MEMBER_BY_HANDLE, ME, ACTIVE, VENTURES, SOCIETIES } from "@/lib/seed";
 import { standingOf } from "@/lib/standing";
 import { DOMAINS, DOMAIN_BY_ID, JURISDICTION_NAME } from "@/lib/taxonomy";
 import { DOMAIN_HUE, SURFACE_HUE, STATE_HUE } from "@/lib/palette";
@@ -19,7 +19,15 @@ import type { DomainId } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-export default function Network() {
+type SP = Record<string, string | string[] | undefined>;
+const one = (sp: SP, k: string) => (Array.isArray(sp[k]) ? sp[k]![0] : sp[k]) as string | undefined;
+const MODE_IDS: GraphMode[] = ["reach", "rooms", "fields", "growth"];
+
+export default async function Network({ searchParams }: { searchParams: Promise<SP> }) {
+  const sp = await searchParams;
+  const modeRaw = one(sp, "m") as GraphMode | undefined;
+  const mode: GraphMode = modeRaw && MODE_IDS.includes(modeRaw) ? modeRaw : "reach";
+  const depth = Math.min(3, Math.max(1, Number(one(sp, "d") ?? 2) || 2));
   const hue = SURFACE_HUE.network;
   const E = edges();
   const myEdges = neighbours(ME);
@@ -32,44 +40,36 @@ export default function Network() {
   const rooms = myRooms(ME);
   const formation = formationSeries(ME);
 
-  /* Deterministic layout: a stable angle and radius per handle, pulled toward
-     the centre by how much confirmed volume the person carries. */
-  const vol = new Map<string, number>();
-  const deg = new Map<string, number>();
-  for (const e of E) {
-    vol.set(e.a, (vol.get(e.a) ?? 0) + e.volume);
-    vol.set(e.b, (vol.get(e.b) ?? 0) + e.volume);
-    deg.set(e.a, (deg.get(e.a) ?? 0) + 1);
-    deg.set(e.b, (deg.get(e.b) ?? 0) + 1);
-  }
-  const maxVol = Math.max(...vol.values(), 1);
-  const MAP_W = 1000, MAP_H = 560;
-  const handles = [...new Set(E.flatMap((e) => [e.a, e.b]))];
+  /* The graph, arranged. graphFor() computes positions for the mode and depth
+     asked for; every mode puts the same confirmed lines somewhere different, so
+     switching mode is a real move rather than a re-colour. */
+  const g = graphFor(ME, mode, depth);
 
-  const nodes: Node[] = handles.map((h) => {
-    const m = MEMBER_BY_HANDLE[h];
-    const v = vol.get(h) ?? 0;
-    const pull = Math.sqrt(v / maxVol);
-    const ang = ((hash(h + "ang") % 3600) / 3600) * Math.PI * 2;
-    const rad = (1 - pull * 0.72) * (MAP_H * 0.42) + ((hash(h + "r") % 40) - 20);
-    return {
-      handle: h, name: m?.name ?? h, hue: m?.hue ?? 0,
-      x: MAP_W / 2 + Math.cos(ang) * rad * 1.7,
-      y: MAP_H / 2 + Math.sin(ang) * rad,
-      r: 5 + pull * 13,
-      volume: v, degree: deg.get(h) ?? 0,
-      domains: [], named: !!m?.consent.shownInNetwork,
-      inRoom: !!sharesRoom(ME, h),
-    };
-  });
-  const mine = nodes.find((n) => n.handle === ME);
-  if (mine) { mine.x = MAP_W / 2; mine.y = MAP_H / 2; mine.r = Math.max(mine.r, 12); }
+  const firstOf = (h: string) => {
+    const e = myEdges.find((x) => other(x, ME) === h);
+    if (!e) return "—";
+    return date(Math.min(...e.bricks.map((b) => b.at)));
+  };
 
-  const mapEdges: MapEdge[] = E.map((e) => ({
-    a: e.a, b: e.b, w: e.weight, named: e.render === "named",
-    bricks: e.bricks.slice(0, 5).map((bb) => ({ code: bb.code, gbp: bb.gbp, domain: bb.domain, at: date(bb.at) })),
+  const details: Record<string, Detail> = Object.fromEntries(g.nodes.map((n) => {
+    const st = standingOf(n.h);
+    const e = myEdges.find((x) => other(x, ME) === n.h);
+    const rt = n.h === ME || e ? null : route(ME, n.h);
+    return [n.h, {
+      h: n.h, name: n.h === ME ? "You" : n.name, handle: n.h,
+      standing: st && st.delivered > 0 ? String(st.score) : "no record",
+      confirmed: BRICKS.filter((b) => b.holder === n.h && ["verified", "settled"].includes(b.state)).length,
+      together: n.h === ME ? myEdges.length : e ? e.bricks.length : 0,
+      gbpTogether: e ? e.volume : 0,
+      firstAt: n.h === ME ? (formation[0] ? date(formation[0].at) : "—") : firstOf(n.h),
+      fields: [...new Set((e ? e.domains : n.domains as DomainId[]))].slice(0, 4).map((x) => DOMAIN_BY_ID[x as DomainId]?.name ?? String(x)),
+      rooms: (n.h === ME ? rooms : (sharesRoom(ME, n.h) ? [sharesRoom(ME, n.h)!] : [])).map((id) => SOCIETIES.find((x) => x.id === id)?.name ?? id),
+      route: rt ? rt.slice(0, 3).map((step) => ({ via: step.to, name: MEMBER_BY_HANDLE[step.to]?.name ?? step.to })) : null,
+      ring: n.ring,
+    }];
   }));
-  const replayMax = Math.max(...E.map((e) => e.bricks.length), 1);
+
+  const hueOf: Record<string, string> = Object.fromEntries(DOMAINS.map((d) => [d.id, DOMAIN_HUE[d.id].solid]));
 
   const missingNames = cap.missing.map((d) => DOMAIN_BY_ID[d]);
 
@@ -97,7 +97,9 @@ export default function Network() {
         />
 
         <div id="map" style={{ scrollMarginTop: 76 }}>
-          <NetworkMap nodes={nodes} edges={mapEdges} me={ME} replayMax={replayMax} />
+          <NetworkMap nodes={g.nodes} links={g.links} me={ME} mode={mode} depth={depth}
+            details={details} hueOf={hueOf}
+            counts={{ people: g.nodes.length, lines: g.links.length, reach: r.second.size }} />
         </div>
 
         {/* Blocked ventures, and the route out */}

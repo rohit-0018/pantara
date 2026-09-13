@@ -1,4 +1,4 @@
-import { BRICKS, MEMBER_BY_HANDLE, VENTURES, MEMBERSHIPS, ACTIVE } from "./seed";
+import { BRICKS, MEMBER_BY_HANDLE, VENTURES, MEMBERSHIPS, ACTIVE, SOCIETIES } from "./seed";
 import { standingOf } from "./standing";
 import { DOMAIN_BY_ID, NOW, DAY } from "./taxonomy";
 import type { DomainId } from "./types";
@@ -285,4 +285,132 @@ export function formationSeries(handle: string) {
   ).sort((a, z) => a.at - z.at);
   const seen = new Set<string>();
   return ns.map((x) => { seen.add(x.who); return { ...x, size: seen.size }; });
+}
+
+/* ── The map, laid out ─────────────────────────────────────────────────────
+   Four ways of arranging the same confirmed lines, because the founder's
+   complaint was that a picture with one arrangement is not worth opening. Each
+   mode answers a different question and puts the nodes somewhere different, so
+   switching mode is a real move and not a re-colour.
+
+   Positions are computed here, deterministically, in a 1000 × 620 box. The
+   client springs between them. */
+export type GraphMode = "reach" | "rooms" | "fields" | "growth";
+
+export interface GraphNode {
+  h: string; name: string; ring: number;
+  x: number; y: number; r: number;
+  jobs: number; gbp: number; since: number;
+  group: string; groupName: string;
+  domains: DomainId[];
+}
+export interface GraphLink { a: string; b: string; w: number; gbp: number; domain: DomainId; at: number }
+
+const W = 1000, H = 620, CX = W / 2, CY = H / 2;
+
+export function graphFor(me: string, mode: GraphMode, depth: number) {
+  const E = edges();
+  const adj = new Map<string, Edge[]>();
+  for (const e of E) {
+    (adj.get(e.a) ?? adj.set(e.a, []).get(e.a)!).push(e);
+    (adj.get(e.b) ?? adj.set(e.b, []).get(e.b)!).push(e);
+  }
+
+  /* breadth-first out to `depth`, honouring introduction terms past ring 1 */
+  const ring = new Map<string, number>([[me, 0]]);
+  let frontier = [me];
+  for (let d = 1; d <= depth; d++) {
+    const next: string[] = [];
+    for (const h of frontier) {
+      for (const e of adj.get(h) ?? []) {
+        const o = other(e, h);
+        if (ring.has(o)) continue;
+        if (d > 1 && MEMBER_BY_HANDLE[o]?.consent.mayIntroduce === "nobody") continue;
+        ring.set(o, d); next.push(o);
+      }
+    }
+    frontier = next;
+  }
+
+  const inSet = (h: string) => ring.has(h);
+  const links: GraphLink[] = [];
+  for (const e of E) {
+    if (!inSet(e.a) || !inSet(e.b)) continue;
+    const last = e.bricks[e.bricks.length - 1];
+    links.push({ a: e.a, b: e.b, w: e.bricks.length, gbp: e.volume, domain: last.domain, at: e.lastAt });
+  }
+
+  const rooms = new Map<string, string>();
+  for (const m of MEMBERSHIPS) if (!rooms.has(m.handle)) rooms.set(m.handle, m.society);
+
+  const base = [...ring.keys()].map((h) => {
+    const mine = (adj.get(h) ?? []).filter((e) => inSet(other(e, h)));
+    const jobs = mine.reduce((s, e) => s + e.bricks.length, 0);
+    const gbp = mine.reduce((s, e) => s + e.volume, 0);
+    const since = Math.min(...mine.flatMap((e) => e.bricks.map((b) => b.at)), NOW);
+    const domains = [...new Set(mine.flatMap((e) => e.domains))];
+    const room = rooms.get(h);
+    const top = domains[0];
+    return {
+      h, name: MEMBER_BY_HANDLE[h]?.name ?? h, ring: ring.get(h)!,
+      jobs, gbp, since, domains,
+      group: mode === "rooms" ? (room ?? "none") : mode === "fields" ? (top ?? "none") : String(ring.get(h)!),
+      groupName: mode === "rooms" ? (room ? SOCIETY_NAME(room) : "No room") : mode === "fields" ? (top ? DOMAIN_BY_ID[top].name : "No field yet") : `Ring ${ring.get(h)}`,
+    };
+  });
+
+  /* radius scales with confirmed jobs, floored so nothing vanishes */
+  const maxJobs = Math.max(1, ...base.map((n) => n.jobs));
+  const rOf = (n: { h: string; jobs: number }) => n.h === me ? 26 : 9 + Math.round((n.jobs / maxJobs) * 15);
+
+  let nodes: GraphNode[];
+
+  if (mode === "rooms" || mode === "fields") {
+    /* one cluster per group, laid on a ring of clusters, each a small ring */
+    const groups = [...new Set(base.filter((n) => n.h !== me).map((n) => n.group))].sort();
+    const gAngle = new Map(groups.map((g, i) => [g, (i / Math.max(1, groups.length)) * Math.PI * 2 - Math.PI / 2]));
+    const spread = Math.min(CY - 70, 210);
+    nodes = base.map((n) => {
+      if (n.h === me) return { ...n, x: CX, y: CY, r: rOf(n) };
+      const a = gAngle.get(n.group)!;
+      const peers = base.filter((p) => p.group === n.group && p.h !== me);
+      const k = peers.findIndex((p) => p.h === n.h);
+      const inner = 44 + (k % 3) * 34;
+      const ia = a + ((k - (peers.length - 1) / 2) / Math.max(3, peers.length)) * 0.9;
+      return { ...n, x: CX + Math.cos(ia) * (spread + inner), y: CY + Math.sin(ia) * (spread + inner) * 0.72, r: rOf(n) };
+    });
+  } else {
+    /* rings by distance — the default, and what growth replays into */
+    const byRing = new Map<number, typeof base>();
+    for (const n of base) (byRing.get(n.ring) ?? byRing.set(n.ring, []).get(n.ring)!).push(n);
+    for (const list of byRing.values()) list.sort((a, z) => z.jobs - a.jobs || (a.h < z.h ? -1 : 1));
+    /* Each ring clears the one inside it. Otherwise a crowded first ring pushes
+       out far enough to sit on top of the second and the distance stops meaning
+       anything. */
+    const radii = new Map<number, number>([[0, 0]]);
+    for (let d = 1; d <= depth; d++) {
+      const count = (byRing.get(d) ?? []).length;
+      const need = (count * 40) / (Math.PI * 2);
+      radii.set(d, Math.max((radii.get(d - 1) ?? 0) + 104, need, d === 1 ? 132 : 0));
+    }
+    nodes = base.map((n) => {
+      if (n.ring === 0) return { ...n, x: CX, y: CY, r: rOf(n) };
+      const list = byRing.get(n.ring)!;
+      const k = list.findIndex((p) => p.h === n.h);
+      /* A ring holds as many people as it holds. Its radius is whatever keeps
+         them ~40px apart, so a big first ring pushes out rather than piling up. */
+      const step = (Math.PI * 2) / list.length;
+      const a = k * step - Math.PI / 2 + (n.ring % 2 ? step / 2 : 0);
+      const rad = radii.get(n.ring)!;
+      /* two lanes on a crowded ring, so the labels have somewhere to go */
+      const lane = list.length > 16 ? (k % 2 ? 30 : 0) : 0;
+      return { ...n, x: CX + Math.cos(a) * (rad + lane), y: CY + Math.sin(a) * (rad + lane) * 0.8, r: rOf(n) };
+    });
+  }
+
+  return { nodes, links, me };
+}
+
+function SOCIETY_NAME(id: string): string {
+  return SOCIETIES.find((s) => s.id === id)?.name ?? id;
 }
