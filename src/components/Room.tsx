@@ -114,7 +114,7 @@ export function Shelf({
 
 function Arrow({ dir, disabled, onClick }: { dir: 1 | -1; disabled: boolean; onClick: () => void }) {
   return (
-    <button onClick={onClick} disabled={disabled} aria-label={dir === 1 ? "Scroll right" : "Scroll left"}
+    <button type="button" onClick={onClick} disabled={disabled} aria-label={dir === 1 ? "Scroll right" : "Scroll left"}
       style={{
         width: 32, height: 32, borderRadius: 99, background: "var(--color-sunk)",
         display: "grid", placeItems: "center", opacity: disabled ? 0.3 : 1,
@@ -146,7 +146,7 @@ export function Tile({
     >
       <a href={href} style={{
         display: "grid", gap: 10, alignContent: "space-between",
-        width: wide ? 320 : 212, height: tall ? 240 : 172,
+        width: wide ? 320 : 212, minHeight: tall ? 240 : 172,
         background: hue.room, color: hue.deep, borderRadius: "var(--r-card)",
         padding: 18, position: "relative", overflow: "hidden",
       }}>

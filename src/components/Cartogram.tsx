@@ -37,14 +37,14 @@ export function Cartogram({
   return (
     <div style={{ display: "grid", gap: 12 }}>
       <figure style={{ margin: 0, display: "grid", gap: 10 }} data-draws="unclaimed bricks per jurisdiction, one equal tile per jurisdiction">
-        <div style={{ display: "grid", gridTemplateColumns: `repeat(${COLS}, 1fr)`, gridTemplateRows: `repeat(${ROWS}, 1fr)`, gap: 3, aspectRatio: `${COLS} / ${ROWS}`, maxWidth: 620 }}>
+        <div className="carto" style={{ display: "grid", gridTemplateColumns: `repeat(${COLS}, 1fr)`, gridTemplateRows: `repeat(${ROWS}, 1fr)`, gap: 4, aspectRatio: `${COLS} / ${ROWS}`, maxWidth: 620 }}>
           {Object.entries(GRID).map(([iso, [c, r]]) => {
             const row = byIso[iso];
             const v = row?.open ?? 0;
             const t = v / max;
             const active = sel === iso;
             return (
-              <button
+              <button type="button"
                 key={iso}
                 onClick={() => setSel(active ? null : iso)}
                 title={`${JURISDICTION_NAME[iso]} · ${v} unclaimed`}
@@ -78,6 +78,15 @@ export function Cartogram({
             draws · unclaimed bricks per jurisdiction, from the jurisdiction each brick's code implies
           </Micro>
         </figcaption>
+        <style>{`
+          /* Under 560 the geographic grid collapses to a tappable wrap. The
+             placement is only worth keeping while the cells are big enough
+             to read as a map. */
+          @media (max-width: 560px) {
+            .carto { display: flex !important; flex-wrap: wrap; gap: 6px; aspect-ratio: auto !important; }
+            .carto > button { grid-column: auto !important; grid-row: auto !important; width: 46px; height: 40px; }
+          }
+        `}</style>
       </figure>
 
       {cur ? (

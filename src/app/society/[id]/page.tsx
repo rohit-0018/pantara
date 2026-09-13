@@ -195,7 +195,7 @@ export default async function Society({ params }: { params: Promise<{ id: string
                       { label: "admin", value: roster.filter((r) => r.role === "admin").length, hue: hue.solid },
                       { label: "member", value: roster.filter((r) => r.role === "member").length, hue: "var(--color-ink-4)" },
                     ]} />
-                    <div style={{ display: "grid", gap: 8, maxHeight: 300, overflowY: "auto" }}>
+                    <div style={{ display: "grid", gap: 8, maxHeight: 300, overflowY: "auto", overscrollBehavior: "contain" }}>
                       {roster.slice(0, 14).map((r) => {
                         const st = standingOf(r.handle);
                         return (

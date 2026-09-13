@@ -43,7 +43,7 @@ export function MobileNav() {
             transition={{ type: "spring", stiffness: 330, damping: 34 }}
             style={{
               position: "fixed", left: 0, top: 0, bottom: 0, width: "min(300px, 86vw)", zIndex: 121,
-              background: "var(--color-paper)", overflowY: "auto", padding: "18px 0 32px",
+              background: "var(--color-paper)", overflowY: "auto", overscrollBehavior: "contain", padding: "18px 0 32px",
             }}
           >
             <div style={{ padding: "0 18px 18px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -51,7 +51,7 @@ export function MobileNav() {
                 <Mark size={26} />
                 <span className="display" style={{ fontSize: 17 }}>Pantara</span>
               </span>
-              <button onClick={() => setOpen(false)} aria-label="Close"
+              <button type="button" onClick={() => setOpen(false)} aria-label="Close"
                 style={{ width: 34, height: 34, borderRadius: 99, background: "var(--color-surface)", display: "grid", placeItems: "center" }}>
                 <svg width="13" height="13" viewBox="0 0 13 13" aria-hidden><path d="M2 2l9 9M11 2L2 11" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" /></svg>
               </button>
@@ -86,7 +86,7 @@ export function MobileNav() {
 
   return (
     <>
-      <button
+      <button type="button"
         className="mobile-only" onClick={() => setOpen(true)} aria-label="Open navigation"
         style={{ width: 38, height: 38, borderRadius: 99, background: "var(--color-surface)", display: "none", alignItems: "center", justifyContent: "center" }}
       >

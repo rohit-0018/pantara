@@ -92,7 +92,7 @@ export function Onboard({
                 <Field title="Are you a person or a company?" why="Settlement, entity checks and the company object all record a counterparty differently, so this is asked at the point of joining rather than guessed later.">
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
                     {(["person", "organisation"] as const).map((k) => (
-                      <button key={k} onClick={() => setKind(k)} style={{ textAlign: "left" }}>
+                      <button type="button" key={k} onClick={() => setKind(k)} style={{ textAlign: "left" }}>
                         <div style={{
                           padding: 20, borderRadius: "var(--r-card)", display: "grid", gap: 6,
                           background: kind === k ? hue.room : "var(--color-sunk)",
@@ -133,7 +133,7 @@ export function Onboard({
                 <Field title="What capital is behind you?" why="A band, not a balance — and only the band is ever exposed. Room doors and capital filters test against it.">
                   <div style={{ display: "grid", gap: 10 }}>
                     {["None declared", "Under £50k", "£50k – £250k", "£250k – £1m", "£1m – £10m", "Over £10m"].map((c) => (
-                      <button key={c} onClick={() => setCapital(c)} style={{ textAlign: "left" }}>
+                      <button type="button" key={c} onClick={() => setCapital(c)} style={{ textAlign: "left" }}>
                         <div style={{
                           padding: "15px 18px", borderRadius: "var(--r-sm)", display: "flex", justifyContent: "space-between", alignItems: "center",
                           background: capital === c ? hue.room : "var(--color-sunk)",
@@ -197,7 +197,7 @@ export function Onboard({
                       <Label>Onboarding finishes when you do one of these</Label>
                       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12 }}>
                         {([["took", "Take your first job"], ["posted", "Post your first ask"]] as const).map(([k, l]) => (
-                          <button key={k} onClick={() => setFinishedBy(k)} style={{ textAlign: "left" }}>
+                          <button type="button" key={k} onClick={() => setFinishedBy(k)} style={{ textAlign: "left" }}>
                             <div style={{
                               padding: 20, borderRadius: "var(--r-card)", display: "grid", gap: 6,
                               background: finishedBy === k ? STATE_HUE.verified.room : "var(--color-sunk)",

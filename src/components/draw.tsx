@@ -105,7 +105,7 @@ export function Dial({
         <span className="fig" style={{ position: "absolute", bottom: 2, fontSize: 10.5, color: "var(--color-ink-3)" }}>{sub}</span>
       )}
       <style>{`
-        .dial-arc { animation: dial-draw 1s cubic-bezier(.16,1,.3,1) both; }
+        .dial-arc { animation: dial-draw 1s cubic-bezier(.16,1,.3,1) backwards; }
         .dial-arc-2 { animation-duration: 1.15s; animation-delay: 70ms; }
         @keyframes dial-draw { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
       `}</style>
@@ -144,7 +144,7 @@ export function StackBar({
         </div>
       )}
       <style>{`
-        .grow-x { animation: grow-x 700ms cubic-bezier(.16,1,.3,1) both; animation-delay: var(--delay, 0ms); transform-origin: left center; }
+        .grow-x { animation: grow-x 700ms cubic-bezier(.16,1,.3,1) backwards; animation-delay: var(--delay, 0ms); transform-origin: left center; }
         @keyframes grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
       `}</style>
     </div>
@@ -195,9 +195,9 @@ export function Area({
         </div>
       )}
       <style>{`
-        .area-line { animation: draw-line 1s cubic-bezier(.16,1,.3,1) both; stroke-dasharray: 1; }
+        .area-line { animation: draw-line 1s cubic-bezier(.16,1,.3,1) backwards; stroke-dasharray: 1; }
         @keyframes draw-line { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-        .area-fill { animation: fade 340ms ease-out both; animation-delay: 120ms; }
+        .area-fill { animation: fade 340ms ease-out backwards; animation-delay: 120ms; }
       `}</style>
     </div>
   );
@@ -225,7 +225,7 @@ export function Columns({
         </div>
       ))}
       <style>{`
-        .grow-y { animation: grow-y 640ms cubic-bezier(.16,1,.3,1) both; animation-delay: var(--delay, 0ms); transform-origin: bottom center; }
+        .grow-y { animation: grow-y 640ms cubic-bezier(.16,1,.3,1) backwards; animation-delay: var(--delay, 0ms); transform-origin: bottom center; }
         @keyframes grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
       `}</style>
     </div>

@@ -116,7 +116,7 @@ export function AnalystChat({ turns, drafts }: { turns: AnalystTurn[]; drafts: D
           style={{ display: "flex", gap: 10, alignItems: "center", padding: 8, borderRadius: 99, background: "var(--color-surface)" }}>
           <input value={input} onChange={(e) => setInput(e.target.value)}
             placeholder="Ask anything, or state an objective"
-            style={{ flex: 1, fontSize: 15, padding: "0 14px" }} />
+            style={{ flex: 1, fontSize: 15, padding: "0 14px", minHeight: 40 }} />
           <Btn type="submit" tone="brand" disabled={!input.trim()}>Ask</Btn>
         </form>
       </div>
@@ -160,13 +160,17 @@ function Drafts({ drafts, authorised, setAuthorised }: { drafts: DraftBrick[]; a
               </span>
             </span>
             {d.openingPrice > 0 ? <Money gbp={d.openingPrice} size={13.5} /> : <span style={{ fontSize: 12, color: "var(--color-ink-4)" }}>unpriced</span>}
-            <button onClick={() => setAuthorised(on(d.seq) ? authorised.filter((x) => x !== d.seq) : [...authorised, d.seq])}
-              style={{
+            <button type="button" onClick={() => setAuthorised(on(d.seq) ? authorised.filter((x) => x !== d.seq) : [...authorised, d.seq])}
+              style={{ width: 34, height: 34, display: "grid", placeItems: "center", borderRadius: 10 }}
+              aria-pressed={on(d.seq)} aria-label={`Authorise ${d.title}`}>
+              <span style={{
                 width: 22, height: 22, borderRadius: 7, display: "grid", placeItems: "center",
                 background: on(d.seq) ? "var(--color-verified)" : "var(--color-surface)",
                 border: on(d.seq) ? "none" : "2px solid var(--color-line)",
-              }} aria-pressed={on(d.seq)} aria-label={`Authorise ${d.title}`}>
-              {on(d.seq) && <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden><path d="M2.6 6.2l2.3 2.3 4.5-5" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+                transition: "background-color var(--d-fast) var(--ease-out)",
+              }}>
+                {on(d.seq) && <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden><path d="M2.6 6.2l2.3 2.3 4.5-5" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+              </span>
             </button>
           </div>
         ))}

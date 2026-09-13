@@ -30,7 +30,7 @@ export function LineChart({
     height - ((v - min) / span) * (height - 8) - 4,
   ];
   const d = values.map((v, i) => { const [x, y] = pt(v, i); return `${i ? "L" : "M"}${x.toFixed(2)} ${y.toFixed(2)}`; }).join("");
-  const rule = dark ? "var(--color-orule)" : "var(--color-rule-2)";
+  const rule = dark ? "var(--color-orule)" : "var(--color-line-2)";
   return (
     <figure style={{ margin: 0, display: "grid", gap: 6 }} data-draws={declares}>
       <svg viewBox={`0 0 ${w} ${height}`} preserveAspectRatio="none" style={{ width: "100%", height, display: "block", overflow: "visible" }} aria-label={declares}>
@@ -102,7 +102,7 @@ export function Flow({
   const total = values.reduce((s, v) => s + v, 0) || 1;
   return (
     <figure style={{ margin: 0, display: "grid", gap: 8 }} data-draws={declares}>
-      <div style={{ display: "flex", height: 26, border: `1px solid ${dark ? "var(--color-orule)" : "var(--color-rule)"}` }}>
+      <div style={{ display: "flex", height: 26, border: `1px solid ${dark ? "var(--color-orule)" : "var(--color-line)"}` }}>
         {values.map((v, i) => {
           const isStone = labels[i] === stone;
           return (
@@ -110,11 +110,11 @@ export function Flow({
               title={`${labels[i]} · ${v}`}
               style={{
                 width: `${(v / total) * 100}%`,
-                background: isStone ? "var(--color-ink)" : dark ? "var(--color-block-2)" : "var(--color-recess)",
-                borderRight: i < values.length - 1 ? `1px solid ${dark ? "var(--color-orule)" : "var(--color-rule)"}` : undefined,
+                background: isStone ? "var(--color-ink)" : dark ? "var(--color-block-2)" : "var(--color-sunk)",
+                borderRight: i < values.length - 1 ? `1px solid ${dark ? "var(--color-orule)" : "var(--color-line)"}` : undefined,
                 display: "flex", alignItems: "center", justifyContent: "center",
               }}>
-              <span className="fig" style={{ fontSize: 10, color: isStone ? "var(--color-panel)" : dark ? "var(--color-oink-2)" : "var(--color-ink-2)" }}>{v}</span>
+              <span className="fig" style={{ fontSize: 10, color: isStone ? "var(--color-surface)" : dark ? "var(--color-oink-2)" : "var(--color-ink-2)" }}>{v}</span>
             </div>
           );
         })}
@@ -134,7 +134,7 @@ export function Flow({
 /* A magnitude in a table cell. Not a chart — a rule with a length. */
 export function Bar({ value, max, dark, width = 52 }: { value: number; max: number; dark?: boolean; width?: number }) {
   return (
-    <span style={{ display: "inline-block", width, height: 3, background: dark ? "var(--color-orule)" : "var(--color-rule-2)", verticalAlign: "middle" }}>
+    <span style={{ display: "inline-block", width, height: 3, background: dark ? "var(--color-orule)" : "var(--color-line-2)", verticalAlign: "middle" }}>
       <span style={{ display: "block", height: "100%", width: `${Math.min(100, (value / (max || 1)) * 100)}%`, background: dark ? "var(--color-oink-2)" : "var(--color-ink-2)" }} />
     </span>
   );

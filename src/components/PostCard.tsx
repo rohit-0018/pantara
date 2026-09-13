@@ -38,8 +38,8 @@ export function PostCard({ p }: { p: FeedPost }) {
   return (
     <article style={{
       display: "grid", gridTemplateColumns: "28px minmax(0,1fr)", gap: 10,
-      padding: "12px 14px", borderBottom: "1px solid var(--color-rule-2)",
-      ...(house ? { borderLeft: "2px solid var(--color-house)", background: "var(--color-panel)" } : {}),
+      padding: "12px 14px", borderBottom: "1px solid var(--color-line-2)",
+      ...(house ? { borderLeft: "2px solid var(--color-house)", background: "var(--color-surface)" } : {}),
     }}>
       <IdentitySquare handle={p.post.author} size={28} title />
       <div style={{ display: "grid", gap: 7, minWidth: 0 }}>
@@ -56,7 +56,7 @@ export function PostCard({ p }: { p: FeedPost }) {
         {/* The deferred channel: on demand. The post is whole without it. */}
         {p.onDemand && (
           <div style={{ display: "grid", gap: 5 }}>
-            <button onClick={() => setOpen((o) => !o)} style={{ width: "fit-content", display: "inline-flex", gap: 6, alignItems: "center" }} aria-expanded={open}>
+            <button type="button" onClick={() => setOpen((o) => !o)} style={{ width: "fit-content", display: "inline-flex", gap: 6, alignItems: "center" }} aria-expanded={open}>
               <span style={{ color: "var(--color-ink-3)", display: "inline-flex" }}><Chev open={open} /></span>
               <Micro as="span" style={{ color: "var(--color-ink-2)" }}>{open ? "Less" : "The rest of it"}</Micro>
             </button>
@@ -66,7 +66,7 @@ export function PostCard({ p }: { p: FeedPost }) {
                   initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }}
                   transition={{ duration: reduced ? 0 : 0.2, ease: [0.4, 0, 0.2, 1] }} style={{ overflow: "hidden" }}
                 >
-                  <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.6, color: "var(--color-ink-2)", maxWidth: "70ch", paddingLeft: 10, borderLeft: "1px solid var(--color-rule)" }}>
+                  <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.6, color: "var(--color-ink-2)", maxWidth: "70ch", paddingLeft: 10, borderLeft: "1px solid var(--color-line)" }}>
                     {p.onDemand}
                   </p>
                 </motion.div>
@@ -78,7 +78,7 @@ export function PostCard({ p }: { p: FeedPost }) {
         {p.post.chart && <ChartBlock spec={p.post.chart} />}
 
         {p.post.outsideEvent && (
-          <div style={{ border: "1px solid var(--color-rule)", padding: "9px 11px", display: "grid", gap: 5 }}>
+          <div style={{ border: "1px solid var(--color-line)", padding: "9px 11px", display: "grid", gap: 5 }}>
             <div style={{ display: "flex", gap: 8, alignItems: "baseline", flexWrap: "wrap" }}>
               <Micro>{p.post.outsideEvent.source}</Micro>
               <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>{p.post.outsideEvent.instrument}</span>
@@ -103,7 +103,7 @@ export function PostCard({ p }: { p: FeedPost }) {
 
         <div style={{ display: "flex", gap: 18, alignItems: "center", paddingTop: 2 }}>
           <Act label="reply" count={p.replies} />
-          <button onClick={() => setLiked((l) => !l)} style={{ display: "inline-flex", gap: 6, alignItems: "center" }} aria-pressed={liked}>
+          <button type="button" onClick={() => setLiked((l) => !l)} style={{ display: "inline-flex", gap: 6, alignItems: "center" }} aria-pressed={liked}>
             <motion.span
               animate={reduced ? {} : { scale: liked ? [1, 1.25, 1] : 1 }}
               transition={{ duration: 0.2, ease: [0, 0, 0.2, 1] }}
@@ -121,7 +121,7 @@ export function PostCard({ p }: { p: FeedPost }) {
 
 function Act({ label, count }: { label: string; count?: number }) {
   return (
-    <button style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
+    <button type="button" style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
       <Micro as="span" style={{ color: "var(--color-ink-4)" }}>{label}</Micro>
       {count !== undefined && count > 0 && <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{count}</span>}
     </button>
@@ -133,14 +133,14 @@ function BrickAttachment({ b, kind, price, deadline }: { b: NonNullable<FeedPost
   return (
     <Link href={`/brick/${b.code}`} style={{ display: "block" }}>
       <div className="row-hover" style={{
-        border: "1px solid var(--color-rule)", display: "grid", gridTemplateColumns: "3px minmax(0,1fr)",
+        border: "1px solid var(--color-line)", display: "grid", gridTemplateColumns: "3px minmax(0,1fr)",
       }}>
         <span style={{ background: b.verified ? "var(--color-seal)" : "var(--color-ink-4)" }} />
         <div style={{ padding: "9px 11px", display: "grid", gap: 6, minWidth: 0 }}>
           <div style={{ display: "flex", gap: 8, alignItems: "center", justifyContent: "space-between" }}>
             <span style={{ display: "inline-flex", gap: 8, alignItems: "center", minWidth: 0 }}>
               <Fig value={b.code} size={11} weight={560} />
-              <span className="fig" style={{ fontSize: 9.5, fontWeight: 600, padding: "1px 3px", background: "var(--color-recess)", color: "var(--color-ink-3)" }}>{b.domain}</span>
+              <span className="fig" style={{ fontSize: 9.5, fontWeight: 600, padding: "1px 3px", background: "var(--color-sunk)", color: "var(--color-ink-3)" }}>{b.domain}</span>
             </span>
             <StateMark state={b.state} showRule={false} />
           </div>
@@ -169,7 +169,7 @@ function BrickAttachment({ b, kind, price, deadline }: { b: NonNullable<FeedPost
 
 function ChartBlock({ spec }: { spec: ChartSpec }) {
   return (
-    <div style={{ border: "1px solid var(--color-rule)", padding: 12, background: "var(--color-canvas)" }}>
+    <div style={{ border: "1px solid var(--color-line)", padding: 12, background: "var(--color-paper)" }}>
       {spec.shape === "line" && <LineChart values={spec.series[0].values} labels={spec.labels} declares={spec.declares} height={72} />}
       {spec.shape === "stacked-bar" && <StackedBars labels={spec.labels} series={spec.series} declares={spec.declares} />}
       {spec.shape === "flow" && <Flow labels={spec.labels} values={spec.series[0].values} stone={spec.stone} declares={spec.declares} />}

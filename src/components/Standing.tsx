@@ -37,7 +37,7 @@ export function StandingFigure({
       <Fig value={s.score} size={size} weight={560} />
       <span style={{ display: "grid", gap: 3, minWidth: 96 }}>
         {/* the interval bar — always present, width is the evidence */}
-        <span style={{ position: "relative", height: 4, background: "var(--color-rule-2)", display: "block", width: 96 }}>
+        <span style={{ position: "relative", height: 4, background: "var(--color-line-2)", display: "block", width: 96 }}>
           <motion.span
             initial={false}
             animate={{ opacity: open ? 1 : 0.34 }}

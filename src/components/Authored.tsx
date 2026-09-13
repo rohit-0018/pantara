@@ -110,13 +110,13 @@ export function Committed({
 
   return (
     <div style={{ display: "grid", gap: 6 }}>
-      <button
+      <button type="button"
         onClick={() => setOpen((o) => !o)}
         style={{ display: "inline-flex", alignItems: "center", gap: 6, width: "fit-content" }}
         aria-expanded={open}
       >
         <span style={{ color: "var(--color-ink-3)", display: "inline-flex" }}><Chev open={open} /></span>
-        <Micro as="span" style={{ color: "var(--color-ink-2)", textDecoration: "underline", textUnderlineOffset: 3, textDecorationColor: "var(--color-rule)" }}>
+        <Micro as="span" style={{ color: "var(--color-ink-2)", textDecoration: "underline", textUnderlineOffset: 3, textDecorationColor: "var(--color-line)" }}>
           If you do nothing
         </Micro>
         <span className="fig" style={{ fontSize: 11, color: overdue ? "var(--color-ink)" : "var(--color-ink-3)" }}>
@@ -145,11 +145,11 @@ export function Committed({
 
 function Arithmetic({ rows }: { rows: string[][] }) {
   return (
-    <div style={{ border: "1px solid var(--color-rule)", background: "var(--color-recess)" }}>
+    <div style={{ border: "1px solid var(--color-line)", background: "var(--color-sunk)" }}>
       {rows.map(([k, v], i) => (
         <div key={k} style={{
           display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 10, alignItems: "baseline",
-          padding: "5px 9px", borderBottom: i < rows.length - 1 ? "1px solid var(--color-rule-2)" : undefined,
+          padding: "5px 9px", borderBottom: i < rows.length - 1 ? "1px solid var(--color-line-2)" : undefined,
         }}>
           <Micro as="span" style={{ color: "var(--color-ink-3)" }}>{k}</Micro>
           <span className="fig" style={{ fontSize: 11, textAlign: "right" }}>{v}</span>

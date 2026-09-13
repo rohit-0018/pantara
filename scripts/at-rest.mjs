@@ -156,7 +156,10 @@ for (const route of ROUTES) {
      H measures how long the first screen spends unreadable while it does. */
   const bare = await noJs.newPage();
   await bare.setViewportSize({ width: 1440, height: 900 });
-  await bare.goto(BASE + route, { waitUntil: "domcontentloaded" });
+  /* "At rest" means after the page has loaded — at domcontentloaded the
+     stylesheet may not have applied and there is nothing to wait on yet. */
+  await bare.goto(BASE + route, { waitUntil: "load" });
+  await bare.waitForTimeout(120);
 
   const worstWindow = await bare.evaluate(async () => {
     /* Only animations that actually HIDE something count. A stroke drawing

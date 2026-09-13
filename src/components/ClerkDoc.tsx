@@ -60,7 +60,7 @@ export function ClerkDoc({
             </Chip>
           ))}
         </div>
-        <label style={{ display: "inline-flex", alignItems: "center", gap: 9, fontSize: 12.5, color: "var(--color-ink-2)" }}>
+        <label style={{ display: "inline-flex", alignItems: "center", gap: 10, minHeight: 34, padding: "0 4px", fontSize: 12.5, color: "var(--color-ink-2)", cursor: "pointer" }}>
           <input type="checkbox" checked={silenced} onChange={(e) => setSilenced(e.target.checked)} style={{ accentColor: hue.solid }} />
           Silence the Clerk — the thread, document and signatures still work
         </label>
@@ -85,7 +85,7 @@ export function ClerkDoc({
                     <div key={cl.id} style={{ display: "grid", gap: 8 }}>
                       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline" }}>
                         <span style={{ fontSize: 14.5, fontWeight: 700 }}>{i + 1}. {cl.heading}</span>
-                        <button onClick={() => setExplain(explain === cl.id ? null : cl.id)}
+                        <button type="button" onClick={() => setExplain(explain === cl.id ? null : cl.id)}
                           style={{ fontSize: 12, color: hue.solid, fontWeight: 600 }}>
                           {explain === cl.id ? "Close" : "Why is this here?"}
                         </button>

@@ -35,10 +35,10 @@ export function Composer({ me, openBricks }: { me: string; openBricks: { code: s
   const overFold = words > FOLD_WORDS;
 
   return (
-    <div style={{ borderBottom: "1px solid var(--color-rule)", background: "var(--color-panel)" }}>
-      <div style={{ display: "flex", gap: 0, borderBottom: "1px solid var(--color-rule-2)", overflowX: "auto" }}>
+    <div style={{ borderBottom: "1px solid var(--color-line)", background: "var(--color-surface)" }}>
+      <div style={{ display: "flex", gap: 0, borderBottom: "1px solid var(--color-line-2)", overflowX: "auto" }}>
         {ACTS.map((a) => (
-          <button key={a.id} onClick={() => { setAct(a.id); if (!a.bound) setObject(null); }}
+          <button type="button" key={a.id} onClick={() => { setAct(a.id); if (!a.bound) setObject(null); }}
             title={a.hint}
             style={{
               padding: "8px 12px", fontSize: 12, whiteSpace: "nowrap",
@@ -61,7 +61,7 @@ export function Composer({ me, openBricks }: { me: string; openBricks: { code: s
           {needsObject && (
             <div style={{ display: "grid", gap: 5 }}>
               <select value={object ?? ""} onChange={(e) => setObject(e.target.value || null)}
-                style={{ height: 28, border: "1px solid var(--color-rule)", background: "var(--color-recess)", padding: "0 8px", fontSize: 12, borderRadius: 0 }}>
+                style={{ minHeight: 32, border: 0, background: "var(--color-sunk)", padding: "0 12px", fontSize: 12.5, borderRadius: 99 }}>
                 <option value="">Name the {current.bound} this acts on —</option>
                 {openBricks.map((b) => <option key={b.code} value={b.code}>{b.code} · {b.title}</option>)}
               </select>
@@ -72,7 +72,7 @@ export function Composer({ me, openBricks }: { me: string; openBricks: { code: s
             value={body} onChange={(e) => setBody(e.target.value)}
             placeholder={act === "ask" ? "What do you want, and what will you pay for it?" : "Say it."}
             rows={3}
-            style={{ resize: "vertical", fontSize: 13.5, lineHeight: 1.55, border: "1px solid var(--color-rule)", padding: "8px 10px", background: "var(--color-panel)", minHeight: 60 }}
+            style={{ resize: "vertical", fontSize: 13.5, lineHeight: 1.55, border: "1px solid var(--color-line)", padding: "8px 10px", background: "var(--color-surface)", minHeight: 60 }}
           />
 
           <AnimatePresence initial={false}>
@@ -81,7 +81,7 @@ export function Composer({ me, openBricks }: { me: string; openBricks: { code: s
                 initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}
                 transition={{ duration: reduced ? 0 : 0.2, ease: [0, 0, 0.2, 1] }} style={{ overflow: "hidden" }}
               >
-                <div style={{ borderLeft: "2px solid var(--color-ink)", background: "var(--color-recess)", padding: "8px 10px", display: "grid", gap: 4 }}>
+                <div style={{ borderLeft: "2px solid var(--color-ink)", background: "var(--color-sunk)", padding: "8px 10px", display: "grid", gap: 4 }}>
                   <Micro style={{ color: "var(--color-ink)" }}>
                     {words} words in the opening paragraph — the ceiling above the fold is {FOLD_WORDS}
                   </Micro>
@@ -97,14 +97,14 @@ export function Composer({ me, openBricks }: { me: string; openBricks: { code: s
             value={deferred} onChange={(e) => setDeferred(e.target.value)}
             placeholder="The deferred half — the detail, the caveat, the sample size. Optional."
             rows={2}
-            style={{ resize: "vertical", fontSize: 12.5, lineHeight: 1.55, border: "1px dashed var(--color-rule)", padding: "7px 10px", background: "var(--color-canvas)", color: "var(--color-ink-2)" }}
+            style={{ resize: "vertical", fontSize: 12.5, lineHeight: 1.55, border: "1px dashed var(--color-line)", padding: "7px 10px", background: "var(--color-paper)", color: "var(--color-ink-2)" }}
           />
 
           <div style={{ display: "flex", gap: 8, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
             <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
               <Micro>Audience</Micro>
               <select value={audience} onChange={(e) => setAudience(e.target.value)}
-                style={{ height: 24, border: "1px solid var(--color-rule)", background: "transparent", padding: "0 6px", fontSize: 11.5, borderRadius: 0 }}>
+                style={{ minHeight: 32, border: "1px solid var(--color-line)", background: "transparent", padding: "0 6px", fontSize: 11.5, borderRadius: 0 }}>
                 <option value="everyone">Everybody</option>
                 <option value="assurance">The Assurance Room</option>
                 <option value="the-bench">The Bench</option>

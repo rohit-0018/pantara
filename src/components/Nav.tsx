@@ -66,7 +66,7 @@ export function Nav({ counts }: { counts: Record<string, number> }) {
           );
         })}
 
-        <button onClick={() => setOpen(true)} title="All places  ⌘K"
+        <button type="button" onClick={() => setOpen(true)} title="All places  ⌘K"
           style={{
             display: "grid", justifyItems: "center", gap: 5, padding: "10px 4px 8px",
             borderRadius: 16, color: "var(--color-ink-3)", marginTop: 6,

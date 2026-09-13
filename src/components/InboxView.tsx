@@ -88,12 +88,12 @@ export function InboxView({
             <Chip active={lens === "direct"} onClick={() => setLens("direct")} count={unreadDirect || undefined}>People</Chip>
             <Chip active={lens === "societies"} onClick={() => setLens("societies")} count={unreadSoc || undefined}>Rooms</Chip>
           </div>
-          <div style={{ display: "grid", gap: 8, maxHeight: "68dvh", overflowY: "auto" }} className="noscroll">
+          <div style={{ display: "grid", gap: 8, maxHeight: "68dvh", overflowY: "auto", overscrollBehavior: "contain" }} className="noscroll">
             {list.map((t) => {
               const on = open?.id === t.id;
               const other = t.members.find((m) => m !== me) ?? t.members[0];
               return (
-                <button key={t.id} onClick={() => setOpenId(t.id)} style={{ textAlign: "left" }}>
+                <button type="button" key={t.id} onClick={() => setOpenId(t.id)} style={{ textAlign: "left" }}>
                   <div style={{
                     padding: 14, borderRadius: "var(--r-sm)", display: "grid", gap: 7,
                     background: on ? "var(--color-ink)" : "var(--color-surface)",
@@ -145,7 +145,7 @@ export function InboxView({
               </div>
             </div>
 
-            <div style={{ display: "grid", gap: 14, padding: "8px 22px 20px", maxHeight: "56dvh", overflowY: "auto" }}>
+            <div style={{ display: "grid", gap: 14, padding: "8px 22px 20px", maxHeight: "56dvh", overflowY: "auto", overscrollBehavior: "contain" }}>
               {open.messages.map((msg, i) => {
                 const mineMsg = msg.author === me;
                 if (msg.tombstone) {

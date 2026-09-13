@@ -53,7 +53,7 @@ export function Switcher({ open, onClose }: { open: boolean; onClose: () => void
             exit={{ opacity: 0, y: reduced ? 0 : 16, scale: reduced ? 1 : 0.99 }}
             transition={{ type: "spring", stiffness: 320, damping: 34 }}
             style={{
-              width: "min(1080px, 100%)", maxHeight: "88dvh", overflowY: "auto", pointerEvents: "auto",
+              width: "min(1080px, 100%)", maxHeight: "88dvh", overflowY: "auto", overscrollBehavior: "contain", pointerEvents: "auto",
               background: "var(--color-paper)", borderRadius: "var(--r-room)", padding: "clamp(20px,3vw,34px)",
             }}
           >
@@ -68,7 +68,7 @@ export function Switcher({ open, onClose }: { open: boolean; onClose: () => void
                   <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a place" autoFocus
                     style={{ width: 150, fontSize: 14 }} />
                 </label>
-                <button onClick={onClose} aria-label="Close"
+                <button type="button" onClick={onClose} aria-label="Close"
                   style={{ width: 40, height: 40, borderRadius: 99, background: "var(--color-surface)", display: "grid", placeItems: "center" }}>
                   <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" /></svg>
                 </button>

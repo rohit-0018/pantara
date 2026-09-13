@@ -40,17 +40,17 @@ export function Credential({ handle, isMe }: { handle: string; isMe: boolean }) 
         <Micro style={{ color: "var(--color-ink-3)", lineHeight: 1.5 }}>
           What you do not tick is not in the document, including how long the wall is.
         </Micro>
-        <div style={{ display: "grid", gap: 1, maxHeight: 172, overflowY: "auto", border: "1px solid var(--color-rule)" }}>
+        <div style={{ display: "grid", gap: 1, maxHeight: 172, overflowY: "auto", overscrollBehavior: "contain", border: "1px solid var(--color-line)" }}>
           {rows.map((b) => {
             const on = picked.includes(b.code);
             return (
-              <button key={b.code} onClick={() => toggle(b.code)}
+              <button type="button" key={b.code} onClick={() => toggle(b.code)}
                 style={{
                   display: "grid", gridTemplateColumns: "13px 62px minmax(0,1fr) auto", gap: 8, alignItems: "center",
-                  padding: "5px 8px", background: on ? "var(--color-recess)" : "transparent",
-                  borderBottom: "1px solid var(--color-rule-2)", textAlign: "left",
+                  padding: "5px 8px", background: on ? "var(--color-sunk)" : "transparent",
+                  borderBottom: "1px solid var(--color-line-2)", textAlign: "left",
                 }}>
-                <span style={{ width: 11, height: 11, border: `1px solid ${on ? "var(--color-ink)" : "var(--color-rule)"}`, background: on ? "var(--color-ink)" : "transparent", display: "block" }} />
+                <span style={{ width: 11, height: 11, border: `1px solid ${on ? "var(--color-ink)" : "var(--color-line)"}`, background: on ? "var(--color-ink)" : "transparent", display: "block" }} />
                 <Fig value={b.code} size={10.5} />
                 <span style={{ fontSize: 11, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: "var(--color-ink-2)" }}>{b.title}</span>
                 <Money gbp={totalGbp(b.consideration)} size={10.5} weight={400} />
@@ -83,13 +83,13 @@ export function Credential({ handle, isMe }: { handle: string; isMe: boolean }) 
               exit={{ opacity: 0, scale: reduced ? 1 : 0.97 }}
               transition={{ type: "spring", stiffness: 320, damping: 34 }}
               style={{
-                width: "min(620px, 100%)", maxHeight: "84dvh", overflowY: "auto", pointerEvents: "auto",
+                width: "min(620px, 100%)", maxHeight: "84dvh", overflowY: "auto", overscrollBehavior: "contain", pointerEvents: "auto",
                 background: "var(--color-surface)", borderRadius: "var(--r-room)",
               }}
             >
               <div style={{ padding: "18px 22px", display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--color-sunk)", borderRadius: "var(--r-room) var(--r-room) 0 0" }}>
                 <Micro style={{ color: "var(--color-ink)" }}>Verifiable credential · selective disclosure</Micro>
-                <button onClick={() => setOpen(false)}><Micro>Close</Micro></button>
+                <button type="button" onClick={() => setOpen(false)}><Micro>Close</Micro></button>
               </div>
               <div style={{ padding: 22, display: "grid", gap: 18 }}>
                 <div style={{ display: "grid", gap: 4 }}>
@@ -120,7 +120,7 @@ export function Credential({ handle, isMe }: { handle: string; isMe: boolean }) 
                     );
                   })}
                 </div>
-                <div style={{ display: "grid", gap: 5, borderTop: "1px solid var(--color-rule)", paddingTop: 12 }}>
+                <div style={{ display: "grid", gap: 5, borderTop: "1px solid var(--color-line)", paddingTop: 12 }}>
                   <Micro>What this document does not say</Micro>
                   <span style={{ fontSize: 12, color: "var(--color-ink-2)", lineHeight: 1.55 }}>
                     Not how many other entries exist, not the standing, not the counterparties, no figure beyond the band.

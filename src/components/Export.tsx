@@ -48,7 +48,7 @@ export function Export({ handle }: { handle: string }) {
               <div style={{ overflowX: "auto" }}>
                 <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 560 }}>
                   <thead>
-                    <tr style={{ background: "var(--color-recess)" }}>
+                    <tr style={{ background: "var(--color-sunk)" }}>
                       <th style={th}><Micro>Counterparty</Micro></th>
                       {assets.map((a) => <th key={a} style={{ ...th, textAlign: "right" }}><Micro style={{ textAlign: "right" }}>{ASSET_LABEL[a as keyof typeof ASSET_LABEL]}</Micro></th>)}
                       <th style={{ ...th, textAlign: "right" }}><Micro style={{ textAlign: "right" }}>Total</Micro></th>
@@ -58,7 +58,7 @@ export function Export({ handle }: { handle: string }) {
                     {perParty.slice(0, 18).map(([who, rec]) => {
                       const tot = Object.values(rec).reduce((s, v) => s + v, 0);
                       return (
-                        <tr key={who} style={{ borderBottom: "1px solid var(--color-rule-2)" }}>
+                        <tr key={who} style={{ borderBottom: "1px solid var(--color-line-2)" }}>
                           <td style={td}><span style={{ fontSize: 12 }}>{MEMBER_BY_HANDLE[who]?.name ?? who}</span></td>
                           {assets.map((a) => (
                             <td key={a} style={{ ...td, textAlign: "right" }}>
@@ -71,7 +71,7 @@ export function Export({ handle }: { handle: string }) {
                     })}
                   </tbody>
                   <tfoot>
-                    <tr style={{ background: "var(--color-recess)", borderTop: "1px solid var(--color-rule)" }}>
+                    <tr style={{ background: "var(--color-sunk)", borderTop: "1px solid var(--color-line)" }}>
                       <td style={td}><Micro>Total</Micro></td>
                       {assets.map((a) => (
                         <td key={a} style={{ ...td, textAlign: "right" }}>
@@ -85,7 +85,7 @@ export function Export({ handle }: { handle: string }) {
                   </tfoot>
                 </table>
               </div>
-              <div style={{ padding: "10px 12px", borderTop: "1px solid var(--color-rule)" }}>
+              <div style={{ padding: "10px 12px", borderTop: "1px solid var(--color-line)" }}>
                 <Micro style={{ color: "var(--color-ink-4)", lineHeight: 1.5 }}>
                   Release rows only. A non-cash component appears at its GBP-equivalent, which is not a valuation.
                 </Micro>
@@ -98,5 +98,5 @@ export function Export({ handle }: { handle: string }) {
   );
 }
 
-const th: React.CSSProperties = { padding: "7px 10px", textAlign: "left", borderBottom: "1px solid var(--color-rule)", whiteSpace: "nowrap" };
+const th: React.CSSProperties = { padding: "7px 10px", textAlign: "left", borderBottom: "1px solid var(--color-line)", whiteSpace: "nowrap" };
 const td: React.CSSProperties = { padding: "6px 10px", whiteSpace: "nowrap" };

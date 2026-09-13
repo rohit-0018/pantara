@@ -147,7 +147,7 @@ export function NetworkMap({
             </div>
             <div style={{ display: "grid", gap: 8 }}>
               <Label>Every line opens onto the work behind it</Label>
-              <div style={{ display: "grid", gap: 8, maxHeight: 220, overflowY: "auto" }}>
+              <div style={{ display: "grid", gap: 8, maxHeight: 220, overflowY: "auto", overscrollBehavior: "contain" }}>
                 {selEdges.slice(0, 8).map((e) => {
                   const other = e.a === selNode.handle ? e.b : e.a;
                   return (
@@ -181,8 +181,8 @@ export function NetworkMap({
         )}
       </div>
       <style>{`
-        .net-line { animation: fade 520ms ease-out both; animation-delay: var(--delay, 0ms); }
-        .net-node { animation: pop 480ms cubic-bezier(.16,1,.3,1) both; animation-delay: var(--delay, 0ms); }
+        .net-line { animation: fade 520ms ease-out backwards; animation-delay: var(--delay, 0ms); }
+        .net-node { animation: pop 480ms cubic-bezier(.16,1,.3,1) backwards; animation-delay: var(--delay, 0ms); }
         @keyframes pop { from { transform: scale(.55); } to { transform: none; } }
         @media (prefers-reduced-motion: reduce) { .net-node { animation: none; } .net-line { animation: none; } }
       `}</style>

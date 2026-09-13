@@ -36,7 +36,7 @@ export function SavedViews({ rows }: { rows: Row[] }) {
         Saved views
       </H>
       <Panel pad={false}>
-        <div style={{ padding: "10px 12px", display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", borderBottom: "1px solid var(--color-rule-2)", background: "var(--color-recess)" }}>
+        <div style={{ padding: "10px 12px", display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", borderBottom: "1px solid var(--color-line-2)", background: "var(--color-sunk)" }}>
           <Micro>Notify me when</Micro>
           <select value={domain} onChange={(e) => setDomain(e.target.value)} style={sel}>
             {rows.map((r) => <option key={r.domain} value={r.domain}>{r.name}</option>)}
@@ -67,7 +67,7 @@ export function SavedViews({ rows }: { rows: Row[] }) {
               >
                 <div style={{
                   display: "grid", gridTemplateColumns: "minmax(0,1fr) auto auto", gap: 12, alignItems: "center",
-                  padding: "9px 12px", borderBottom: "1px solid var(--color-rule-2)",
+                  padding: "9px 12px", borderBottom: "1px solid var(--color-line-2)",
                   borderLeft: e.passed ? "2px solid var(--color-ink)" : "2px solid transparent",
                 }}>
                   <span style={{ fontSize: 12.5 }}>
@@ -93,6 +93,6 @@ export function SavedViews({ rows }: { rows: Row[] }) {
 }
 
 const sel: React.CSSProperties = {
-  height: 26, border: "1px solid var(--color-rule)", background: "var(--color-panel)",
-  padding: "0 7px", fontSize: 12, borderRadius: 0,
+  minHeight: 32, border: 0, background: "var(--color-surface)",
+  padding: "0 12px", fontSize: 13, borderRadius: 99,
 };

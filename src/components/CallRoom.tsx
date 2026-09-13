@@ -143,7 +143,7 @@ export function CallRoom({
 
 function Ctrl({ on, onClick, labelOn, labelOff }: { on: boolean; onClick: () => void; labelOn: string; labelOff: string }) {
   return (
-    <button onClick={onClick} style={{
+    <button type="button" onClick={onClick} style={{
       height: 38, padding: "0 16px", borderRadius: 99, fontSize: 13, fontWeight: 600,
       background: on ? "rgba(255,255,255,.14)" : "rgba(255,255,255,.05)",
       color: on ? "var(--color-oink)" : "var(--color-oink-3)",

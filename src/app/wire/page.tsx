@@ -66,8 +66,12 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
       <div style={{ display: "grid", gap: 18, paddingTop: 6 }}>
       <Ticker rows={tick} />
       <div className="wire" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 330px", gap: 18, alignItems: "start" }}>
-        <section style={{ background: "var(--color-surface)", borderRadius: "var(--r-room)", overflow: "hidden", minWidth: 0 }}>
-          <div style={{ display: "flex", position: "sticky", top: "var(--topbar)", background: "var(--color-surface)", zIndex: 6 }}>
+        <section style={{ background: "var(--color-surface)", borderRadius: "var(--r-room)", minWidth: 0 }}>
+          <div style={{
+            display: "flex", position: "sticky", top: "var(--topbar)", zIndex: 6,
+            background: "var(--color-surface)",
+            borderRadius: "var(--r-room) var(--r-room) 0 0",
+          }}>
             {(["following", "trending", "global"] as Lens[]).map((l) => (
               <Link key={l} href={l === "global" ? "/wire" : `/wire?lens=${l}`} style={{ flex: 1 }}>
                 <div style={{
@@ -133,7 +137,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
             <PanelHead title="Worth following" sub="by distinct verifiers" />
             {worthFollowing.map(({ m, s }) => (
               <Link key={m.handle} href={`/record/${m.handle}`}>
-                <div className="row-hover" style={{ display: "grid", gridTemplateColumns: "18px minmax(0,1fr) auto", gap: 9, alignItems: "center", padding: "8px 12px", borderBottom: "1px solid var(--color-rule-2)" }}>
+                <div className="row-hover" style={{ display: "grid", gridTemplateColumns: "18px minmax(0,1fr) auto", gap: 9, alignItems: "center", padding: "8px 12px", borderBottom: "1px solid var(--color-line-2)" }}>
                   <IdentitySquare handle={m.handle} size={18} />
                   <span style={{ display: "grid", gap: 1, minWidth: 0 }}>
                     <span style={{ fontSize: 12, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.name}</span>
@@ -153,7 +157,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
           <Panel pad={false}>
             <PanelHead title="Notifications" />
             {note.slice(0, 7).map((n) => (
-              <div key={n.id} style={{ padding: "8px 12px", borderBottom: "1px solid var(--color-rule-2)", display: "grid", gap: 3 }}>
+              <div key={n.id} style={{ padding: "8px 12px", borderBottom: "1px solid var(--color-line-2)", display: "grid", gap: 3 }}>
                 <div style={{ display: "flex", gap: 7, alignItems: "center" }}>
                   <IdentitySquare handle={n.who} size={14} />
                   <span style={{ fontSize: 11.5 }}>

@@ -167,6 +167,10 @@ button { background: none; border: 0; padding: 0; cursor: pointer; text-align: i
 .noscroll::-webkit-scrollbar { display: none; }
 .noscroll { scrollbar-width: none; }
 
+/* An inner scroller keeps its scroll to itself. Without this, reaching the end
+   of a roster or a thread throws the whole page down the screen. */
+[data-scroller], .noscroll { overscroll-behavior: contain; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -228,17 +232,17 @@ button { background: none; border: 0; padding: 0; cursor: pointer; text-align: i
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 
 .arrive {
-  animation: rise 400ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: rise 400ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
   animation-delay: var(--delay, 0ms);
 }
 .arrive-fade {
-  animation: fade 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: fade 300ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
   animation-delay: var(--delay, 0ms);
 }
 
 /* A staggered set. The index is set inline as a custom property, and the step
    is small enough that the last child is never more than 260ms behind. */
-.stagger > * { animation: rise 400ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.stagger > * { animation: rise 400ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
 
 /* ── Text on a coloured room ──────────────────────────────────────────────
    Secondary text inside a room is an opaque blend of the room's own ink with
@@ -254,3 +258,34 @@ button { background: none; border: 0; padding: 0; cursor: pointer; text-align: i
    a progress track. */
 .squircle { border-radius: var(--r-sm); }
 .squircle-sm { border-radius: var(--r-xs); }
+
+
+/* ── Controls stay tappable ───────────────────────────────────────────────
+   A slider, a select and a native input are all real targets. 32px is the
+   floor, and the slider's thumb is sized so it can be caught with a thumb. */
+input[type="range"] {
+  height: 32px;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px; border-radius: 99px; background: var(--color-sunk);
+}
+input[type="range"]::-webkit-slider-thumb {
+  appearance: none; width: 20px; height: 20px; margin-top: -7px;
+  border-radius: 7px; background: var(--color-brand);
+  border: 2px solid var(--color-surface);
+}
+input[type="range"]::-moz-range-track { height: 6px; border-radius: 99px; background: var(--color-sunk); }
+input[type="range"]::-moz-range-thumb {
+  width: 20px; height: 20px; border-radius: 7px;
+  background: var(--color-brand); border: 2px solid var(--color-surface);
+}
+select, input[type="text"], input:not([type]) { min-height: 32px; }
+input[type="checkbox"] {
+  inline-size: 20px; block-size: 20px; accent-color: var(--color-brand);
+  border-radius: 6px; cursor: pointer; flex: 0 0 auto;
+}
+/* A checkbox's label is the real target, so the label carries the height. */
+label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; align-items: center; }
