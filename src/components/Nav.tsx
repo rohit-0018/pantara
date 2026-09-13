@@ -2,27 +2,38 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { SURFACES } from "@/lib/surfaces";
 import { SURFACE_HUE } from "@/lib/palette";
 import { Icon, type IconName } from "./icons";
 import { Switcher } from "./Switcher";
+import { DEFAULT_RAIL, readRail, writeRail } from "@/lib/rail";
+import type { Hit } from "@/lib/find";
 
 /* Five places you use every day, and one door to the other twelve. A stranger
    learns this in the time it takes to look at it — which was the complaint. */
 
-const RAIL: { slug: string; name: string; icon: IconName }[] = [
-  { slug: "", name: "Home", icon: "home" },
-  { slug: "market", name: "Market", icon: "market" },
-  { slug: "work", name: "My Work", icon: "work" },
-  { slug: "inbox", name: "Inbox", icon: "inbox" },
-  { slug: "wire", name: "Wire", icon: "wire" },
-];
+const HOME = { slug: "", name: "Home", icon: "home" as IconName };
 
-export function Nav({ counts }: { counts: Record<string, number> }) {
+function entry(slug: string): { slug: string; name: string; icon: IconName } {
+  if (slug === "") return HOME;
+  const s = SURFACES.find((x) => x.slug === slug);
+  return { slug, name: s?.name.replace(/^The /, "") ?? slug, icon: (s?.icon ?? "grid") as IconName };
+}
+
+export function Nav({ counts, index }: { counts: Record<string, number>; index?: Hit[] }) {
   const path = usePathname();
   const [open, setOpen] = React.useState(false);
   const reduced = useReducedMotion();
+  /* Server and first paint render the default rail, so the rail is never blank
+     and never jumps for somebody who has not changed it. */
+  const [rail, setRail] = React.useState<string[]>(DEFAULT_RAIL);
+  React.useEffect(() => {
+    setRail(readRail());
+    const on = (e: Event) => setRail((e as CustomEvent<string[]>).detail);
+    window.addEventListener("pantara:rail", on as EventListener);
+    return () => window.removeEventListener("pantara:rail", on as EventListener);
+  }, []);
 
   React.useEffect(() => {
     const k = (e: KeyboardEvent) => {
@@ -35,13 +46,20 @@ export function Nav({ counts }: { counts: Record<string, number> }) {
   return (
     <>
       <nav style={{ display: "grid", gap: 4, padding: "10px 8px" }}>
-        {RAIL.map((r) => {
+        <AnimatePresence initial={false} mode="popLayout">
+        {rail.map(entry).map((r) => {
           const href = `/${r.slug}`;
           const active = r.slug === "" ? path === "/" : path === href || path.startsWith(`${href}/`);
           const hue = r.slug ? SURFACE_HUE[r.slug] : { solid: "var(--color-brand)", room: "var(--color-brand-soft)", deep: "var(--color-ink)" };
           const n = counts[r.slug];
           return (
-            <Link key={r.slug} href={href} title={r.name}
+            <motion.div key={r.slug} layout
+              initial={reduced ? false : { opacity: 0, scale: 0.7 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.7 }}
+              transition={{ type: "spring", stiffness: 420, damping: 32 }}
+            >
+            <Link href={href} title={r.name}
               style={{
                 position: "relative", display: "grid", justifyItems: "center", gap: 5,
                 padding: "10px 4px 8px", borderRadius: 16,
@@ -63,8 +81,10 @@ export function Nav({ counts }: { counts: Record<string, number> }) {
               </span>
               <span style={{ fontSize: 10.5, fontWeight: 600, letterSpacing: "-0.01em" }}>{r.name}</span>
             </Link>
+            </motion.div>
           );
         })}
+        </AnimatePresence>
 
         <button type="button" onClick={() => setOpen(true)} title="All places  ⌘K"
           style={{
@@ -76,7 +96,7 @@ export function Nav({ counts }: { counts: Record<string, number> }) {
           <span style={{ fontSize: 10.5, fontWeight: 600 }}>All 17</span>
         </button>
       </nav>
-      <Switcher open={open} onClose={() => setOpen(false)} />
+      <Switcher open={open} onClose={() => setOpen(false)} rail={rail} onRail={(v) => { setRail(v); writeRail(v); }} index={index} />
       <style>{`.rail-item:hover { background: var(--color-sunk); color: var(--color-ink); }`}</style>
     </>
   );

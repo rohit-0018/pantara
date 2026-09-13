@@ -11,6 +11,7 @@ import { ME, BRICKS, MEMBER_BY_HANDLE } from "@/lib/seed";
 import { THREADS, REQUESTS, CALLS } from "@/lib/content";
 import { NOW } from "@/lib/taxonomy";
 import { SURFACE_HUE } from "@/lib/palette";
+import { findIndex } from "@/lib/find";
 
 function counts(): Record<string, number> {
   const unread = THREADS.filter((t) => {
@@ -41,7 +42,7 @@ export function Shell({
           <Link href="/" style={{ display: "grid", placeItems: "center", height: "var(--topbar)" }} aria-label="Pantara home">
             <MarkLoop />
           </Link>
-          <Nav counts={c} />
+          <Nav counts={c} index={findIndex()} />
         </div>
         <Link href={`/record/${ME}`} style={{ display: "grid", justifyItems: "center", gap: 5, padding: "12px 6px 16px" }} title={me.name}>
           <IdentitySquare handle={ME} size={30} />
