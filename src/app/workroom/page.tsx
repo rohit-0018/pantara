@@ -1,0 +1,320 @@
+import * as React from "react";
+import Link from "next/link";
+import { Shell } from "@/components/Shell";
+import { Room, Shelf } from "@/components/Room";
+import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, Money, DomainMark, StateMark } from "@/components/prim";
+import { CallRoom } from "@/components/CallRoom";
+import { SpringNum, Deplete, StackBar } from "@/components/draw";
+import { IdentitySquare } from "@/components/IdentitySquare";
+import { CALLS, CALL_NOTES } from "@/lib/content";
+import { BRICKS, BRICK_BY_CODE, ME, MEMBER_BY_HANDLE, VENTURES, SOCIETIES } from "@/lib/seed";
+import { NOW, DAY } from "@/lib/taxonomy";
+import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
+import { date, dateLong, clock, TZ, totalGbp, until, ago } from "@/lib/fmt";
+
+export const dynamic = "force-dynamic";
+
+const RELATIONS = [
+  "a room you are both in", "an invitation between you", "a message in either direction",
+  "jobs you both hold in one venture", "a standing offer to hand something on",
+];
+
+export default function Workroom() {
+  const hue = SURFACE_HUE.workroom;
+  const mine = CALLS.filter((c) => c.requester === ME || c.recipient === ME);
+  const upcoming = mine.filter((c) => c.start > NOW && ["accepted", "requested", "proposed"].includes(c.state)).sort((a, z) => a.start - z.start);
+  const pending = mine.filter((c) => c.state === "requested" || c.state === "proposed");
+  const past = mine.filter((c) => c.state === "done").sort((a, z) => z.start - a.start);
+
+  /* One list in time order: accepted calls and job deadlines interleaved. */
+  const deadlines = BRICKS.filter((b) => b.holder === ME && ["held", "delivered"].includes(b.state) && b.deadline > NOW - 3 * DAY)
+    .map((b) => ({ kind: "deadline" as const, at: b.deadline, brick: b }));
+  const callItems = upcoming.filter((c) => c.state === "accepted").map((c) => ({ kind: "call" as const, at: c.start, call: c }));
+  const diary = [...deadlines, ...callItems].sort((a, z) => a.at - z.at).slice(0, 12);
+  const next = diary[0];
+
+  const liveCall = upcoming[0] ?? mine[0];
+  const liveBrick = liveCall?.subjectKind === "brick" ? BRICK_BY_CODE[liveCall.subject] : undefined;
+  const myTz = TZ[MEMBER_BY_HANDLE[ME].jurisdiction] ?? TZ.GB;
+
+  const notes = CALL_NOTES.filter((n) => mine.some((c) => c.id === n.call));
+  const consented = mine.filter((c) => Object.values(c.consentToRecord).every(Boolean)).length;
+
+  return (
+    <Shell title="The Workroom" sub="Every call attached to the job it is about" hue={hue} wide>
+      <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
+
+        <Room tone="hue" hue={hue} style={{ borderRadius: "var(--r-room)" }}>
+          <div style={{ display: "grid", gap: 24 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 30, flexWrap: "wrap", alignItems: "flex-end" }}>
+              <div style={{ display: "grid", gap: 12, maxWidth: 560 }}>
+                <h1 className="display" style={{ fontSize: "clamp(30px, 4.6vw, 56px)" }}>Nothing gets retyped</h1>
+                <p style={{ fontSize: 15.5, opacity: 0.84, lineHeight: 1.45 }}>
+                  Every call points at a job, a venture or a room. A price agreed or a scope changed while you talk
+                  is written through the product's own verbs, carrying the id of the call it was decided in.
+                </p>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, auto)", gap: 26 }}>
+                <Fig v={upcoming.length} l="coming up" hue={hue.solid} />
+                <Fig v={pending.length} l="waiting on an answer" hue="var(--color-delivered)" />
+                <Fig v={past.length} l="held and recorded" hue="var(--color-verified)" />
+              </div>
+            </div>
+
+            {next && (
+              <div style={{ padding: 20, borderRadius: "var(--r-card)", background: "var(--color-surface)", display: "flex", justifyContent: "space-between", gap: 18, flexWrap: "wrap", alignItems: "center" }}>
+                <div style={{ display: "grid", gap: 5, minWidth: 0 }}>
+                  <Label tone={hue.solid}>Next thing to happen</Label>
+                  {next.kind === "call" ? (
+                    <>
+                      <span style={{ fontSize: 18, fontWeight: 700, letterSpacing: "-0.024em" }}>
+                        Call with {MEMBER_BY_HANDLE[next.call.requester === ME ? next.call.recipient : next.call.requester]?.name}
+                      </span>
+                      <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
+                        About {next.call.subjectKind} {next.call.subject} · {dateLong(next.at)}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span style={{ fontSize: 18, fontWeight: 700, letterSpacing: "-0.024em" }}>{next.brick.title} is due</span>
+                      <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>{dateLong(next.at)}</span>
+                    </>
+                  )}
+                </div>
+                <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
+                  <TwoClocks at={next.at} a={myTz} b={next.kind === "call" ? (TZ[MEMBER_BY_HANDLE[next.call.requester === ME ? next.call.recipient : next.call.requester]?.jurisdiction] ?? TZ.US) : myTz} />
+                  {next.kind === "call" ? <Btn tone="brand">Join</Btn> : <Btn href={`/brick/${next.brick.code}`}>Open the job</Btn>}
+                </div>
+              </div>
+            )}
+          </div>
+        </Room>
+
+        {liveCall && (
+          <section style={{ display: "grid", gap: 14 }}>
+            <H level={2} sub="Video and audio pass directly between browsers, negotiated over rows the database forwards. Nobody polls.">In the room</H>
+            <CallRoom
+              participants={[
+                { handle: ME, name: MEMBER_BY_HANDLE[ME].name },
+                { handle: liveCall.requester === ME ? liveCall.recipient : liveCall.requester, name: MEMBER_BY_HANDLE[liveCall.requester === ME ? liveCall.recipient : liveCall.requester]?.name ?? "" },
+              ]}
+              subject={liveCall.subject} subjectKind={liveCall.subjectKind}
+              brickTitle={liveBrick?.title} brickCode={liveBrick?.code}
+              brickPrice={liveBrick ? totalGbp(liveBrick.consideration) : undefined}
+            />
+          </section>
+        )}
+
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.25fr) minmax(0,1fr)", gap: 22, alignItems: "start" }} className="wr-grid">
+          <section style={{ display: "grid", gap: 14 }}>
+            <H level={2} sub="Accepted calls and job deadlines in one list, in time order, banded by nearness.">The diary</H>
+            <div style={{ display: "grid", gap: 10 }}>
+              {diary.map((d, i) => {
+                const days = Math.round((d.at - NOW) / DAY);
+                const band = days <= 1 ? "Today or tomorrow" : days <= 7 ? "This week" : "Later";
+                const prevBand = i === 0 ? null : (() => { const pd = Math.round((diary[i - 1].at - NOW) / DAY); return pd <= 1 ? "Today or tomorrow" : pd <= 7 ? "This week" : "Later"; })();
+                return (
+                  <React.Fragment key={d.kind === "call" ? d.call.id : d.brick.code}>
+                    {band !== prevBand && <Label style={{ marginTop: i ? 10 : 0 }}>{band}</Label>}
+                    <div style={{ display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto", gap: 14, alignItems: "center", padding: "14px 18px", borderRadius: "var(--r-sm)", background: "var(--color-surface)" }}>
+                      <span style={{
+                        width: 40, height: 40, borderRadius: 12, display: "grid", placeItems: "center",
+                        background: d.kind === "call" ? hue.room : DOMAIN_HUE[d.brick.domain].room,
+                        color: d.kind === "call" ? hue.deep : DOMAIN_HUE[d.brick.domain].deep,
+                        fontSize: 11, fontWeight: 700,
+                      }} className="fig">{d.kind === "call" ? "CALL" : d.brick.domain}</span>
+                      <span style={{ display: "grid", gap: 3, minWidth: 0 }}>
+                        <span style={{ fontSize: 14, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          {d.kind === "call"
+                            ? `Call with ${MEMBER_BY_HANDLE[d.call.requester === ME ? d.call.recipient : d.call.requester]?.name}`
+                            : d.brick.title}
+                        </span>
+                        <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>
+                          {d.kind === "call" ? `About ${d.call.subjectKind} ${d.call.subject}` : `Deadline · ${d.brick.code}`}
+                        </span>
+                      </span>
+                      <span style={{ display: "grid", gap: 3, justifyItems: "end" }}>
+                        <span style={{ fontSize: 13, fontWeight: 650 }}>{date(d.at)}</span>
+                        <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{days <= 0 ? "now" : `in ${days}d`}</span>
+                      </span>
+                    </div>
+                  </React.Fragment>
+                );
+              })}
+            </div>
+          </section>
+
+          <div style={{ display: "grid", gap: 16 }}>
+            {pending.length > 0 && (
+              <Panel>
+                <div style={{ display: "grid", gap: 14 }}>
+                  <Label>Waiting on an answer</Label>
+                  {pending.slice(0, 3).map((c) => {
+                    const them = c.requester === ME ? c.recipient : c.requester;
+                    const theirTz = TZ[MEMBER_BY_HANDLE[them]?.jurisdiction] ?? TZ.US;
+                    const iAsked = c.requester === ME;
+                    return (
+                      <div key={c.id} style={{ display: "grid", gap: 10, padding: 16, borderRadius: "var(--r-sm)", background: "var(--color-sunk)" }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
+                          <MemberName handle={them} size={13} squareSize={22} />
+                          <Chip hue={c.state === "proposed" ? STATE_HUE.delivered : STATE_HUE.open}>{c.state}</Chip>
+                        </div>
+                        <TwoClocks at={c.start} a={myTz} b={theirTz} />
+                        <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
+                          Allowed because of {c.relation}.
+                        </span>
+                        {!iAsked ? (
+                          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                            <Btn size="sm" tone="brand">Accept</Btn>
+                            <Btn size="sm">Propose another time</Btn>
+                            <Btn size="sm">Decline</Btn>
+                          </div>
+                        ) : (
+                          <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>Only they can answer. Proposing moves the time and leaves the request open.</span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </Panel>
+            )}
+
+            <Panel hue={SURFACE_HUE.analyst}>
+              <div style={{ display: "grid", gap: 12 }}>
+                <Label tone={SURFACE_HUE.analyst.deep}>Ask for a call in a sentence</Label>
+                <div style={{ padding: "13px 16px", borderRadius: "var(--r-sm)", background: "var(--color-surface)", fontSize: 14, lineHeight: 1.5 }}>
+                  “@pantara set up 30 minutes with Ravi on Thursday morning about PR-0143”
+                </div>
+                <div style={{ display: "grid", gap: 8, padding: 16, borderRadius: "var(--r-sm)", background: "var(--color-surface)" }}>
+                  <Label>Parsed into an editable card</Label>
+                  <Row k="Who" v="Ravi Subramanian" />
+                  <Row k="When" v="Thu 17 Sep, 09:00" />
+                  <Row k="How long" v="30 minutes" />
+                  <Row k="About" v="PR-0143" />
+                  <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
+                    <Btn size="sm" tone="brand">Confirm and ask them</Btn>
+                    <Btn size="sm">Edit</Btn>
+                  </div>
+                </div>
+                <span style={{ fontSize: 12, lineHeight: 1.45 }}>
+                  Nothing is written until you confirm, and the Analyst never writes the call row itself — the other
+                  party still has to approve it.
+                </span>
+              </div>
+            </Panel>
+
+            <Panel>
+              <div style={{ display: "grid", gap: 12 }}>
+                <Label>Who you are allowed to call</Label>
+                <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+                  A call can only be requested where the record already shows a dealing. There are exactly five:
+                </span>
+                <div style={{ display: "grid", gap: 6 }}>
+                  {RELATIONS.map((r) => (
+                    <span key={r} style={{ display: "flex", gap: 9, alignItems: "center", fontSize: 13 }}>
+                      <span style={{ width: 6, height: 6, borderRadius: 99, background: hue.solid }} />{r}
+                    </span>
+                  ))}
+                </div>
+                <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
+                  A refusal names all five so you know which one to go and create. You cannot call yourself, and the
+                  house account is not callable.
+                </span>
+              </div>
+            </Panel>
+          </div>
+        </div>
+
+        <section style={{ display: "grid", gap: 14 }}>
+          <H level={2} sub="A note attaches to the call's subject — the job, the venture, the room — not to the call. One table holds typed notes, transcripts and summaries.">What came out of the calls</H>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 14 }}>
+            {notes.slice(0, 6).map((n) => (
+              <Panel key={n.id} hue={n.kind === "summary" ? SURFACE_HUE.analyst : n.kind === "transcript" ? { room: "var(--color-sunk)" } : undefined}>
+                <div style={{ display: "grid", gap: 9 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
+                    <Chip>{n.kind}</Chip>
+                    <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{date(n.at)}</span>
+                  </div>
+                  <span style={{ fontSize: 13.5, lineHeight: 1.5 }}>{n.body}</span>
+                  <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
+                    Attached to {n.subjectKind} {n.subject}
+                  </span>
+                </div>
+              </Panel>
+            ))}
+          </div>
+        </section>
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 16 }}>
+          <Panel>
+            <div style={{ display: "grid", gap: 10 }}>
+              <Label>Recording, and who agreed to it</Label>
+              <StackBar height={14} showLegend parts={[
+                { label: "both consented", value: consented, hue: "var(--color-verified)" },
+                { label: "not recorded", value: Math.max(0, mine.length - consented), hue: "var(--color-sunk)" },
+              ]} />
+              <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+                A call is transcribed only where consent is recorded from both parties. The transcript is reduced to
+                what was decided, what was promised and by when — then stored against the call's subject.
+              </span>
+            </div>
+          </Panel>
+          <Panel>
+            <div style={{ display: "grid", gap: 10 }}>
+              <Label>Calendars elsewhere</Label>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {["Google", "Microsoft", "Apple"].map((p) => <Chip key={p}>{p}</Chip>)}
+              </div>
+              <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+                Busy time is imported so a proposed slot can be tested against commitments elsewhere, and an accepted
+                call is written back.
+              </span>
+            </div>
+          </Panel>
+          <Panel hue={SURFACE_HUE.premium}>
+            <div style={{ display: "grid", gap: 10 }}>
+              <Label tone={SURFACE_HUE.premium.deep}>Where the paywall sits</Label>
+              <span style={{ fontSize: 13.5, lineHeight: 1.5 }}>
+                The diary, scheduling and the calls themselves are free for everybody. Transcripts, summaries and the
+                Analyst's preparation are paid — and the paid half ends in drafted jobs with acceptance criteria.
+              </span>
+              <Btn size="sm" href="/premium">See the plans</Btn>
+            </div>
+          </Panel>
+        </div>
+      </div>
+      <style>{`@media (max-width: 1040px) { .wr-grid { grid-template-columns: minmax(0,1fr) !important; } }`}</style>
+    </Shell>
+  );
+}
+
+function TwoClocks({ at, a, b }: { at: number; a: { label: string; offset: number }; b: { label: string; offset: number } }) {
+  return (
+    <div style={{ display: "flex", gap: 14 }}>
+      {[a, b].map((z, i) => (
+        <span key={i} style={{ display: "grid", gap: 1 }}>
+          <span className="fig" style={{ fontSize: 16, fontWeight: 700 }}>{clock(at, z.offset)}</span>
+          <span style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{z.label}</span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function Row({ k, v }: { k: string; v: string }) {
+  return (
+    <div style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 13 }}>
+      <span style={{ color: "var(--color-ink-3)" }}>{k}</span>
+      <span style={{ fontWeight: 600 }}>{v}</span>
+    </div>
+  );
+}
+
+function Fig({ v, l, hue }: { v: number; l: string; hue: string }) {
+  return (
+    <div style={{ display: "grid", gap: 3 }}>
+      <SpringNum value={v} size={32} weight={800} display tone={hue} />
+      <span style={{ fontSize: 12, opacity: 0.76, maxWidth: "14ch", lineHeight: 1.3 }}>{l}</span>
+    </div>
+  );
+}

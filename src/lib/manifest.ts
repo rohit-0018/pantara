@@ -16,7 +16,7 @@ export const SURFACE_STATUS: Record<string, { status: Status; note: string }> = 
   record:     { status: "built",   note: "The wall, standing with its denominator and interval, bands, another member's record with a real route, portable credential with selective disclosure." },
   money:      { status: "built",   note: "Four figures and a net at read time, by-asset split, the cascade, hold/release rows, deferred vesting, unwinding, disputes, the export." },
   inbox:      { status: "built",   note: "Direct, derived venture and society rooms, the two lenses with counts, requests as one answerable card, a brick cut from a thread in two fields, tombstones. Consent over reach is stated absent." },
-  workroom:   { status: "absent", note: "" },
+  workroom:   { status: "built",   note: "Calls attached to their subject, the five relation preconditions named, two clocks on every time, the diary interleaving calls and deadlines, a live room with device controls and the shared job, notes, consent-gated transcripts, the tier boundary." },
   consensus:  { status: "built",   note: "Price matrix on the inverted block, demand temperature with shrinkage, fill velocity and trend, a grid cartogram whose tiles open onto the work, saved views with live thresholds, and the refusal fold." },
   network:    { status: "built",   note: "The map drawn from confirmed work only, consent-bound rendering, neighbourhood selection, replay, routes, capability inventory, reach by degree, concentration, blocked ventures and unblocking routes." },
   premium:    { status: "absent", note: "" },

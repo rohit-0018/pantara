@@ -1,0 +1,156 @@
+"use client";
+import * as React from "react";
+import Link from "next/link";
+import { motion, AnimatePresence, useReducedMotion } from "motion/react";
+import { Label, Btn, Chip, Money, MemberName, Seal, DomainMark } from "./prim";
+import { IdentitySquare } from "./IdentitySquare";
+import { SpringNum } from "./draw";
+import { SURFACE_HUE, STATE_HUE } from "@/lib/palette";
+
+/* The call, in the terminal. Streams pass directly between browsers, so each
+   participant encodes one for every other — four is the ceiling and a fifth is
+   refused at the participant row, not in the interface. */
+
+export function CallRoom({
+  participants, subject, subjectKind, brickTitle, brickCode, brickPrice,
+}: {
+  participants: { handle: string; name: string }[];
+  subject: string; subjectKind: string; brickTitle?: string; brickCode?: string; brickPrice?: number;
+}) {
+  const [muted, setMuted] = React.useState<Record<string, boolean>>({});
+  const [camOff, setCamOff] = React.useState<Record<string, boolean>>({ [participants[1]?.handle ?? ""]: true });
+  const [sharing, setSharing] = React.useState(false);
+  const [live, setLive] = React.useState(false);
+  const [price, setPrice] = React.useState(brickPrice ?? 0);
+  const [wrote, setWrote] = React.useState<string[]>([]);
+  const reduced = useReducedMotion();
+  const me = participants[0]?.handle;
+
+  return (
+    <div style={{ borderRadius: "var(--r-room)", background: "var(--color-brand-deep)", color: "var(--color-oink)", overflow: "hidden" }}>
+      <div style={{ padding: "20px 24px", display: "flex", justifyContent: "space-between", gap: 16, flexWrap: "wrap", alignItems: "center" }}>
+        <div style={{ display: "grid", gap: 4 }}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 9, fontSize: 12.5, fontWeight: 650 }}>
+            <motion.span
+              animate={reduced ? {} : { opacity: live ? [1, 0.35, 1] : 1 }}
+              transition={{ duration: 1.6, repeat: live ? Infinity : 0 }}
+              style={{ width: 9, height: 9, borderRadius: 99, background: live ? "var(--color-brand)" : "var(--color-oink-3)" }} />
+            {live ? "Live" : "Not joined"}
+          </span>
+          <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-0.024em" }}>
+            {brickTitle ?? subject}
+          </span>
+          <span style={{ fontSize: 12, color: "var(--color-oink-3)" }}>
+            This call is attached to the {subjectKind} it is about, so what is decided lands on the record.
+          </span>
+        </div>
+        <div style={{ display: "flex", gap: 8 }}>
+          <Btn size="sm" tone={live ? "ghost" : "brand"} onClick={() => setLive((l) => !l)}>
+            {live ? "Leave" : "Join"}
+          </Btn>
+        </div>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: `repeat(${Math.min(participants.length, 2)}, minmax(0,1fr))`, gap: 10, padding: "0 24px" }}>
+        {participants.slice(0, 4).map((p) => {
+          const off = camOff[p.handle];
+          return (
+            <div key={p.handle} style={{
+              aspectRatio: "16/10", borderRadius: "var(--r-card)", background: "var(--color-brand-deep2)",
+              display: "grid", placeItems: "center", position: "relative", overflow: "hidden",
+            }}>
+              {off ? (
+                <div style={{ display: "grid", gap: 10, justifyItems: "center" }}>
+                  <IdentitySquare handle={p.handle} size={54} />
+                  <span style={{ fontSize: 12, color: "var(--color-oink-3)" }}>camera off — audio still going</span>
+                </div>
+              ) : (
+                <motion.div
+                  animate={reduced ? {} : { opacity: live ? [0.55, 0.8, 0.55] : 0.4 }}
+                  transition={{ duration: 3.4, repeat: Infinity }}
+                  style={{ position: "absolute", inset: 0, background: `linear-gradient(140deg, hsl(${(p.handle.charCodeAt(0) * 7) % 360} 45% 34%), var(--color-brand-deep2))` }} />
+              )}
+              <div style={{ position: "absolute", left: 12, bottom: 12, display: "flex", gap: 8, alignItems: "center" }}>
+                <span style={{ padding: "4px 10px", borderRadius: 99, background: "rgba(0,0,0,.42)", fontSize: 12, fontWeight: 600 }}>{p.name.split(" ")[0]}</span>
+                {muted[p.handle] && <span style={{ padding: "4px 9px", borderRadius: 99, background: "rgba(0,0,0,.42)", fontSize: 11 }}>muted</span>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div style={{ display: "flex", gap: 8, padding: "16px 24px", flexWrap: "wrap", alignItems: "center" }}>
+        <Ctrl on={!muted[me]} onClick={() => setMuted((m) => ({ ...m, [me]: !m[me] }))}
+          labelOn="Mic on" labelOff="Mic off" />
+        <Ctrl on={!camOff[me]} onClick={() => setCamOff((c) => ({ ...c, [me]: !c[me] }))}
+          labelOn="Camera on" labelOff="Camera off" />
+        <Ctrl on={sharing} onClick={() => setSharing((s) => !s)} labelOn="Sharing the job" labelOff="Share the job" />
+        <span style={{ fontSize: 11.5, color: "var(--color-oink-3)", marginLeft: "auto" }}>
+          Each control reports what the track is actually doing, not what was asked for.
+        </span>
+      </div>
+
+      <AnimatePresence>
+        {sharing && brickCode && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: reduced ? 0 : 0.32, ease: [0.16, 1, 0.3, 1] }}
+            style={{ overflow: "hidden" }}
+          >
+            <div style={{ margin: "0 24px 20px", padding: 20, borderRadius: "var(--r-card)", background: "var(--color-brand-deep2)", display: "grid", gap: 14 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+                <Label tone="var(--color-oink-2)">The job itself, live for both of you</Label>
+                <span className="fig" style={{ fontSize: 12, color: "var(--color-oink-3)" }}>{brickCode}</span>
+              </div>
+              <span style={{ fontSize: 15, fontWeight: 650 }}>{brickTitle}</span>
+              <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+                <Label tone="var(--color-oink-3)">Price</Label>
+                <input type="range" min={Math.round((brickPrice ?? 10000) * 0.4)} max={Math.round((brickPrice ?? 10000) * 1.8)}
+                  value={price} onChange={(e) => setPrice(Number(e.target.value))}
+                  style={{ accentColor: "var(--color-brand)", flex: 1, minWidth: 160 }} aria-label="Agreed price" />
+                <SpringNum value={price} prefix="£" compact size={24} weight={800} display tone="var(--color-brand)" />
+                <Btn size="sm" tone="brand" onClick={() => setWrote((w) => [...w, `Price changed to £${price.toLocaleString("en-GB")}`])}>
+                  Write it to the job
+                </Btn>
+              </div>
+              <span style={{ fontSize: 12, color: "var(--color-oink-3)", lineHeight: 1.45 }}>
+                This is not a picture of the job. It is the job, editable by whoever holds it — a price changed
+                here changes the record.
+              </span>
+              <AnimatePresence>
+                {wrote.map((w, i) => (
+                  <motion.div key={i} initial={{ opacity: 0, x: reduced ? 0 : -8 }} animate={{ opacity: 1, x: 0 }}
+                    style={{ display: "inline-flex", gap: 9, alignItems: "center", padding: "9px 13px", borderRadius: 99, background: "rgba(18,183,106,.16)", fontSize: 12.5, width: "fit-content" }}>
+                    <Seal size={15} /> {w} — written through the product's own verb, carrying this call's id
+                  </motion.div>
+                ))}
+              </AnimatePresence>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <div style={{ padding: "0 24px 22px", display: "flex", gap: 20, flexWrap: "wrap" }}>
+        <span style={{ fontSize: 11.5, color: "var(--color-oink-3)", maxWidth: "40ch", lineHeight: 1.45 }}>
+          Four is the ceiling. Everybody encodes a stream for everybody else, so a fifth participant is refused by
+          a trigger on the participant row.
+        </span>
+        <span style={{ fontSize: 11.5, color: "var(--color-oink-3)", maxWidth: "40ch", lineHeight: 1.45 }}>
+          Attendance, punctuality and whether anybody answered write nothing to standing. The database refuses it,
+          so no handler can.
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function Ctrl({ on, onClick, labelOn, labelOff }: { on: boolean; onClick: () => void; labelOn: string; labelOff: string }) {
+  return (
+    <button onClick={onClick} style={{
+      height: 38, padding: "0 16px", borderRadius: 99, fontSize: 13, fontWeight: 600,
+      background: on ? "rgba(255,255,255,.14)" : "rgba(255,255,255,.05)",
+      color: on ? "var(--color-oink)" : "var(--color-oink-3)",
+      transition: "background-color var(--d-fast) var(--ease-out)",
+    }}>{on ? labelOn : labelOff}</button>
+  );
+}
