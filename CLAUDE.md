@@ -30,7 +30,11 @@ first unticked line and never re-derive a ticked one. **Tick a line in the same 
     npm run walk                # what is broken right now
     cat H-SWEEP.md 2>/dev/null  # only exists if a verification sweep is part-done — finish it FIRST
 
-**Then continue at the first unticked line in `PROGRESS.md`, `BRIEF-2.md`, `BRIEF-3.md`, in that order.**
+**Then continue at the first unticked line in `PROGRESS.md`, `BRIEF-2.md`, `BRIEF-3.md`, `BRIEF-4.md`, in that order.**
+
+⛔ **`BRIEF-4.md` §T IS A STANDING INSTRUCTION, NOT A TICKABLE LINE. It binds every surface you touch from now on: two decisions of your own per surface, build from the reference FURTHEST from what this product already looks like, sameness is machine-checked by `npm run walk`, never ask, never stop to report, and functionality is yours to add.**
+
+⛔ **AND THE BOUNDARY THAT KEEPS FAILING: TAKE STRUCTURE, COMPOSITION, MOTION AND CODE FROM REFERENCES. TAKE PALETTE AND TYPE FROM PANTARA. A reference may never decide what colour this product is.**
 **Never re-derive a ticked line. Never re-open a surface whose line is ticked unless a later line names it.**
 
 **THE STANDARD:** a stranger comparing your screen against the reference screen beside it should not be
