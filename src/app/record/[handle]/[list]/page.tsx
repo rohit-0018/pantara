@@ -4,7 +4,6 @@ import { Shell } from "@/components/Shell";
 import { LayerBar, LayerHead } from "@/components/Layer";
 import { Panel, Empty, Btn } from "@/components/prim";
 import { FollowRow } from "@/components/Follow";
-import { IdentitySquare } from "@/components/IdentitySquare";
 import { followersOf, followingOf, isFollowing, suggestions } from "@/lib/social";
 import { ME, MEMBER_BY_HANDLE, BRICKS } from "@/lib/seed";
 import { standingOf } from "@/lib/standing";

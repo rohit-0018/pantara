@@ -7,7 +7,7 @@ import { Room } from "@/components/Room";
 import { Label, H, Panel, Chip, Btn, MemberName, Seal, Money, StateMark, DomainMark, Refusal } from "@/components/prim";
 import { BrickCard } from "@/components/brick";
 import { SpringNum, StackBar, Columns, Deplete } from "@/components/draw";
-import { IdentitySquare } from "@/components/IdentitySquare";
+import { Avatar } from "@/components/Picture";
 import { VENTURES, BRICKS, ME, MEMBER_BY_HANDLE } from "@/lib/seed";
 import { THREADS } from "@/lib/content";
 import { DOMAIN_BY_ID, JURISDICTION_NAME } from "@/lib/taxonomy";
@@ -143,7 +143,7 @@ export default async function Venture({ params }: { params: Promise<{ id: string
                 Nobody set it up and its membership is not stored — it is computed from who holds the work.
               </span>
               <div style={{ display: "flex", gap: 7, flexWrap: "wrap" }}>
-                {holders.slice(0, 10).map((h) => <IdentitySquare key={h} handle={h} size={24} />)}
+                {holders.slice(0, 10).map((h) => <Avatar key={h} handle={h} size={24} />)}
               </div>
               <Btn size="sm" href={`/inbox`}>Open the room</Btn>
             </div>

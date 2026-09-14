@@ -8,7 +8,6 @@ import { Doorway } from "@/components/Doorway";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, Money } from "@/components/prim";
 import { Probe } from "@/components/Probe";
 import { SpringNum, StackBar, Columns } from "@/components/draw";
-import { IdentitySquare } from "@/components/IdentitySquare";
 import { SOCIETIES, MEMBERSHIPS, APPLICATIONS, ME, BRICKS, ACTIVE, MEMBER_BY_HANDLE } from "@/lib/seed";
 import { ADMIN_TRAIL } from "@/lib/content";
 import { standingOf } from "@/lib/standing";

@@ -72,11 +72,11 @@ throughout."*
 
 ## K · THE THINGS THAT ARE SIMPLY WRONG
 
-- [ ] **K1 · ⛔ THE INBOX IS PEOPLE AND SOCIETIES, NOT PEOPLE AND ROOMS.**
-- [ ] **K2 · ⛔ BUG: a custom profile picture does not appear anywhere else.** *"It needs to be visible
+- [x] **K1 · ⛔ THE INBOX IS PEOPLE AND SOCIETIES, NOT PEOPLE AND ROOMS.**
+- [x] **K2 · ⛔ BUG: a custom profile picture does not appear anywhere else.** *"It needs to be visible
   throughout the platform as it currently does not work."* **Every avatar in every surface reads the
   same source.**
-- [ ] **K3 · ⛔ BUG: there is an invisible square** on the landing page or the Analyst. *Find it and kill
+- [x] **K3 · ⛔ BUG: there is an invisible square** on the landing page or the Analyst. *Find it and kill
   it, and add the class to `npm run walk`.*
 
 ---

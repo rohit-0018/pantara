@@ -65,7 +65,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<SP
             {[
               { v: String(requests.length), l: "waiting on you" },
               { v: String(unread), l: "unread" },
-              { v: String(derived), l: "rooms that built themselves" },
+              { v: String(derived), l: "conversations that built themselves" },
             ].map((x) => (
               <span key={x.l} style={{ display: "grid", gap: 1 }}>
                 <span className="fig" data-figure={x.v} style={{ fontSize: 24, fontWeight: 800, letterSpacing: "-0.035em" }}>{x.v}</span>

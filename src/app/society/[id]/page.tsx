@@ -7,7 +7,7 @@ import { keyInfoSociety } from "@/lib/social";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, Money, StateMark, DomainMark } from "@/components/prim";
 import { BrickCard } from "@/components/brick";
 import { SpringNum, StackBar, Columns } from "@/components/draw";
-import { IdentitySquare } from "@/components/IdentitySquare";
+import { Avatar } from "@/components/Picture";
 import { SOCIETIES, MEMBERSHIPS, APPLICATIONS, ME, BRICKS, MEMBER_BY_HANDLE } from "@/lib/seed";
 import { ADMIN_TRAIL, THREADS } from "@/lib/content";
 import { standingOf } from "@/lib/standing";
@@ -137,7 +137,7 @@ export default async function Society({ params }: { params: Promise<{ id: string
                       <div style={{ display: "grid", gap: 14, padding: 22 }}>
                         {thread.messages.map((msg) => (
                           <div key={msg.id} style={{ display: "grid", gridTemplateColumns: "26px minmax(0,1fr)", gap: 12 }}>
-                            <IdentitySquare handle={msg.author} size={26} />
+                            <Avatar handle={msg.author} size={26} />
                             <div style={{ display: "grid", gap: 5, minWidth: 0 }}>
                               <span style={{ display: "flex", gap: 9, alignItems: "baseline", flexWrap: "wrap" }}>
                                 <MemberName handle={msg.author} size={13} square={false} bold />

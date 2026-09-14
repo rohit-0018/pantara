@@ -4,7 +4,7 @@ import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Label, H, Panel, Chip, Btn, Refusal, Seal, Money, DomainMark } from "./prim";
 import { SpringNum, StackBar, Dial } from "./draw";
-import { IdentitySquare } from "./IdentitySquare";
+import { Avatar } from "./Picture";
 import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
 import type { DomainId } from "@/lib/types";
 
@@ -76,7 +76,7 @@ export function Onboard({
                     </span>
                     {handle.length >= 3 && (
                       <motion.span initial={{ scale: reduced ? 1 : 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
-                        <IdentitySquare handle={handle} size={52} />
+                        <Avatar handle={handle} size={52} />
                       </motion.span>
                     )}
                   </div>

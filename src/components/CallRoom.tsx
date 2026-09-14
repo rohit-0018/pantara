@@ -3,7 +3,7 @@ import * as React from "react";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Label, Btn, Chip, Money, MemberName, Seal, DomainMark } from "./prim";
-import { IdentitySquare } from "./IdentitySquare";
+import { Avatar } from "./Picture";
 import { SpringNum } from "./draw";
 import { SURFACE_HUE, STATE_HUE } from "@/lib/palette";
 
@@ -61,7 +61,7 @@ export function CallRoom({
             }}>
               {off ? (
                 <div style={{ display: "grid", gap: 10, justifyItems: "center" }}>
-                  <IdentitySquare handle={p.handle} size={54} />
+                  <Avatar handle={p.handle} size={54} />
                   <span style={{ fontSize: 12, color: "var(--color-oink-3)" }}>camera off — audio still going</span>
                 </div>
               ) : (

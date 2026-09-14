@@ -4,7 +4,7 @@ import { Nav } from "./Nav";
 import { MobileNav } from "./MobileNav";
 import { PageIn } from "./PageIn";
 import { MemberName } from "./prim";
-import { IdentitySquare } from "./IdentitySquare";
+import { Avatar } from "./Picture";
 import { Icon } from "./icons";
 import { MarkLoop } from "./Mark";
 import { ME, BRICKS, MEMBER_BY_HANDLE } from "@/lib/seed";
@@ -46,7 +46,7 @@ export function Shell({
         </div>
         <div style={{ display: "grid", justifyItems: "center", gap: 2, padding: "12px 6px 14px" }}>
           <Link href={`/record/${ME}`} style={{ display: "grid", justifyItems: "center", gap: 5, padding: "6px 4px" }} title={me.name}>
-            <IdentitySquare handle={ME} size={30} />
+            <Avatar handle={ME} size={30} />
             <span style={{ fontSize: 10, fontWeight: 600, color: "var(--color-ink-3)" }}>You</span>
           </Link>
           {/* G2 · the way out, which is also the only way to the front face. */}

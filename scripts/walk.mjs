@@ -52,7 +52,7 @@ for (const route of ROUTES) {
     await page.waitForTimeout(900);
 
     const r = await page.evaluate((isNarrow) => {
-      const out = { brokenSticky: [], traps: [], noEscape: [], clipped: [], small: [], circles: [], spill: [], wide: [] };
+      const out = { brokenSticky: [], traps: [], noEscape: [], clipped: [], small: [], circles: [], spill: [], wide: [], ghost: [] };
       const scrolls = (cs) => ["auto", "scroll", "hidden"].includes(cs.overflowY) || ["auto", "scroll", "hidden"].includes(cs.overflowX);
       const scrollParent = (el) => {
         let p = el.parentElement;
@@ -151,6 +151,7 @@ for (const route of ROUTES) {
     for (const x of [...new Set(shouted)]) add(route, n, "7 · the console shouted", x);
     for (const x of r.spill) add(route, n, "8 · a label hangs out of its box", `+${x.over}px "${x.txt}" in .${x.cls}`);
     for (const x of r.wide) add(route, n, "9 · content wider than its box", `+${x.over}px "${x.txt}"`);
+    for (const x of r.ghost) add(route, n, "10 · an outline with nothing in it", `${x.w}x${x.h} .${x.cls}`);
 
     await page.close();
   }

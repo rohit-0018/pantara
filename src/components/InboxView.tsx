@@ -3,7 +3,6 @@ import * as React from "react";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, StateMark, DomainMark, Money } from "./prim";
-import { IdentitySquare } from "./IdentitySquare";
 import { Avatar } from "./Picture";
 import { SpringNum } from "./draw";
 import { Mark } from "./Shell";
@@ -59,7 +58,7 @@ export function InboxView({
         <div style={{ display: "grid", gap: 12 }}>
           <div style={{ display: "flex", gap: 8 }}>
             <Chip active={lens === "direct"} onClick={() => setLens("direct")} count={unreadDirect || undefined}>People</Chip>
-            <Chip active={lens === "societies"} onClick={() => setLens("societies")} count={unreadSoc || undefined}>Rooms</Chip>
+            <Chip active={lens === "societies"} onClick={() => setLens("societies")} count={unreadSoc || undefined}>Societies</Chip>
           </div>
           <div style={{ display: "grid", gap: 8, maxHeight: "calc(100dvh - var(--topbar) - 300px)", overflowY: "auto", overscrollBehavior: "contain" }} className="noscroll">
             {list.map((t) => {
@@ -78,7 +77,7 @@ export function InboxView({
                         {t.kind === "direct"
                           ? <Avatar handle={other} size={22} />
                           : <span style={{ width: 22, height: 22, borderRadius: 7, background: t.kind === "society" ? SURFACE_HUE.societies.solid : SURFACE_HUE.market.solid, color: "#fff", display: "grid", placeItems: "center", fontSize: 10, fontWeight: 700 }}>
-                              {t.kind === "society" ? "R" : "V"}
+                              {t.kind === "society" ? "S" : "V"}
                             </span>}
                         <span style={{ fontSize: 13.5, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.title}</span>
                       </span>
@@ -104,11 +103,11 @@ export function InboxView({
               <div style={{ display: "grid", gap: 4, minWidth: 0 }}>
                 <span style={{ fontSize: 18, fontWeight: 700, letterSpacing: "-0.024em" }}>{open.title}</span>
                 <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                  {open.members.slice(0, 6).map((m) => <IdentitySquare key={m} handle={m} size={18} />)}
+                  {open.members.slice(0, 6).map((m) => <Avatar key={m} handle={m} size={18} />)}
                   <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>
                     {open.kind === "venture"
                       ? "Nobody set this room up. Its members are whoever holds the jobs cut from this venture."
-                      : open.kind === "society" ? "A room's conversation" : `${open.members.length} people`}
+                      : open.kind === "society" ? "A society's conversation" : `${open.members.length} people`}
                   </span>
                 </div>
               </div>

@@ -3,7 +3,6 @@ import * as React from "react";
 import { Avatar } from "./Picture";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Micro, Fig, Money, Panel, Btn, Chip, MemberName, Seal } from "./prim";
-import { IdentitySquare } from "./IdentitySquare";
 import { FOLD_WORDS } from "@/lib/wire";
 
 /* Wire objective 2: the composer is an act picker. Six acts are declared, and
@@ -77,7 +76,7 @@ export function Composer({ me, openBricks }: { me: string; openBricks: { code: s
       </div>
 
       <div style={{ padding: "12px 14px", display: "grid", gridTemplateColumns: "28px minmax(0,1fr)", gap: 10 }}>
-        <IdentitySquare handle={me} size={28} />
+        <Avatar handle={me} size={28} />
         <div style={{ display: "grid", gap: 9, minWidth: 0 }}>
           <Micro style={{ color: "var(--color-ink-3)" }}>{current.hint}</Micro>
 

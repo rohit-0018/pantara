@@ -1,6 +1,5 @@
 import * as React from "react";
 import Link from "next/link";
-import { IdentitySquare } from "./IdentitySquare";
 import { Avatar } from "./Picture";
 import { MarkGrid, MarkRule } from "./Mark";
 import { MEMBER_BY_HANDLE } from "@/lib/seed";

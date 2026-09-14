@@ -3,7 +3,7 @@ import * as React from "react";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Label, H, Panel, Chip, Btn, Refusal, Seal, MemberName } from "./prim";
-import { IdentitySquare } from "./IdentitySquare";
+import { Avatar } from "./Picture";
 import { SpringNum } from "./draw";
 import { SURFACE_HUE } from "@/lib/palette";
 
@@ -170,7 +170,7 @@ export function LifeCard({
                     {workedWith.slice(0, 10).map((w) => (
                       <Link key={w.handle} href={`/record/${w.handle}`}>
                         <span style={{ display: "inline-flex", gap: 7, alignItems: "center", padding: "6px 12px", borderRadius: 99, background: "var(--color-sunk)", fontSize: 12.5 }}>
-                          <IdentitySquare handle={w.handle} size={18} />{w.name.split(" ")[0]}
+                          <Avatar handle={w.handle} size={18} />{w.name.split(" ")[0]}
                         </span>
                       </Link>
                     ))}

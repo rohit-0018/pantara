@@ -7,7 +7,7 @@ import { keyInfoFor } from "@/lib/social";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, Money, DomainMark } from "@/components/prim";
 import { LifeCard } from "@/components/LifeCard";
 import { SpringNum, Dial, StackBar } from "@/components/draw";
-import { IdentitySquare } from "@/components/IdentitySquare";
+import { Avatar } from "@/components/Picture";
 import { MEMBER_BY_HANDLE, ME, BRICKS, ACTIVE } from "@/lib/seed";
 import { standingOf } from "@/lib/standing";
 import { mutuals, neighbours, other } from "@/lib/network";
@@ -37,7 +37,7 @@ export default async function LifePage({ params }: { params: Promise<{ handle: s
           <div style={{ display: "flex", justifyContent: "space-between", gap: 30, flexWrap: "wrap", alignItems: "flex-end" }}>
             <div style={{ display: "grid", gap: 14, maxWidth: 600 }}>
               <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
-                <IdentitySquare handle={handle} size={54} title />
+                <Avatar handle={handle} size={54} title />
                 <div style={{ display: "grid", gap: 3 }}>
                   <h1 className="display" style={{ fontSize: "clamp(26px, 3.6vw, 44px)" }}>{m.name}</h1>
                   <span className="fig" style={{ fontSize: 13, color: "var(--room-ink-2)" }}>@{handle}</span>

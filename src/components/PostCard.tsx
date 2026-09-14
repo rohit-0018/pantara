@@ -6,7 +6,6 @@ import { Tally, Burst, Views, Opener } from "./react";
 import { Avatar } from "./Picture";
 import { PostImage } from "./PostImage";
 import { Micro, Fig, Money, Chip, Seal, MemberName, StateMark, Btn, Chev } from "./prim";
-import { IdentitySquare } from "./IdentitySquare";
 import { LineChart, StackedBars, Flow } from "./charts";
 import { JoinFlash } from "./Authored";
 import { ago, date, totalGbp, until } from "@/lib/fmt";

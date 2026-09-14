@@ -5,7 +5,6 @@ import { Micro, Fig, Money, H, Panel, PanelHead, Chip, Btn, Refusal, Empty, Memb
 import { PostCard, type FeedPost } from "@/components/PostCard";
 import { Composer } from "@/components/Composer";
 import { Ticker } from "@/components/Ticker";
-import { IdentitySquare } from "@/components/IdentitySquare";
 import { BrickCompact } from "@/components/brick";
 import { StandingInline } from "@/components/Standing";
 import { LineChart, StackedBars, Bar } from "@/components/charts";
@@ -192,7 +191,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
             {note.slice(0, 7).map((n) => (
               <div key={n.id} style={{ padding: "8px 12px", borderBottom: "1px solid var(--color-line-2)", display: "grid", gap: 3 }}>
                 <div style={{ display: "flex", gap: 7, alignItems: "center" }}>
-                  <IdentitySquare handle={n.who} size={14} />
+                  <Avatar handle={n.who} size={14} />
                   <span style={{ fontSize: 11.5 }}>
                     {n.kind === "like" ? `${MEMBER_BY_HANDLE[n.who]?.name} liked a post`
                     : n.kind === "verify" ? `${MEMBER_BY_HANDLE[n.who]?.name} confirmed your delivery`

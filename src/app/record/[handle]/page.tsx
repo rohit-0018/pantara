@@ -9,7 +9,6 @@ import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, Money, Fi
 import { Dial, SpringNum, Columns, StackBar, Area, Reveal, Stagger, StaggerItem } from "@/components/draw";
 import { Wall } from "@/components/Wall";
 import { Credential } from "@/components/Credential";
-import { IdentitySquare } from "@/components/IdentitySquare";
 import { BRICKS, MEMBER_BY_HANDLE, ME, APPROVALS, MEMBERSHIPS, SOCIETIES } from "@/lib/seed";
 import { standingOf, settledTo, domainsWorked, earnedFace } from "@/lib/standing";
 import { mutuals, route, neighbours, other } from "@/lib/network";

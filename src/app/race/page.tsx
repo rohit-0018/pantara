@@ -5,7 +5,7 @@ import { Room, Shelf } from "@/components/Room";
 import { Doorway } from "@/components/Doorway";
 import type { IconName } from "@/components/icons";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, Money } from "@/components/prim";
-import { IdentitySquare } from "@/components/IdentitySquare";
+import { Avatar } from "@/components/Picture";
 import { SpringNum, Columns, StackBar, Area, Dial } from "@/components/draw";
 import { board, bands, entries, unranked, FACE_LADDER, DOMAIN_IDS, type BoardId } from "@/lib/race";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
@@ -86,7 +86,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                   return (
                     <Link key={e.handle} href={`/record/${e.handle}`}>
                       <div style={{ display: "grid", gap: 10, justifyItems: "center", alignContent: "end" }}>
-                        <IdentitySquare handle={e.handle} size={place === 1 ? 46 : 36} />
+                        <Avatar handle={e.handle} size={place === 1 ? 46 : 36} />
                         <span style={{ fontSize: 13.5, fontWeight: 650, color: e.face ? e.face.ink : "var(--color-oink)", textAlign: "center" }}>{e.name}</span>
                         <SpringNum value={e.height} size={place === 1 ? 40 : 30} weight={800} display tone={hue.solid} />
                         <div style={{ width: "100%", height: Math.max(20, h), borderRadius: "16px 16px 0 0", background: place === 1 ? hue.solid : "rgba(255,255,255,.16)", display: "grid", placeItems: "start center", paddingTop: 12 }}>
@@ -112,7 +112,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                     <React.Fragment key={e.handle}>
                       <Link href={`/record/${e.handle}`}>
                         <span style={{ display: "inline-flex", gap: 8, alignItems: "center", minWidth: 0, height: 26 }}>
-                          <IdentitySquare handle={e.handle} size={18} />
+                          <Avatar handle={e.handle} size={18} />
                           <span style={{ fontSize: 12.5, color: e.face ? e.face.ink : "var(--color-oink)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.name}</span>
                         </span>
                       </Link>
@@ -135,7 +135,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                   <Link key={e.handle} href={`/record/${e.handle}`}>
                     <div style={{ display: "grid", gridTemplateColumns: "200px minmax(0,1fr) 100px", gap: 14, alignItems: "center" }} className="flow-row">
                       <span style={{ display: "inline-flex", gap: 9, alignItems: "center", minWidth: 0 }}>
-                        <IdentitySquare handle={e.handle} size={22} />
+                        <Avatar handle={e.handle} size={22} />
                         <span style={{ fontSize: 13, color: e.face ? e.face.ink : "var(--color-oink)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.name}</span>
                       </span>
                       <span style={{ height: 22, borderRadius: 99, background: "rgba(255,255,255,.07)", display: "block", overflow: "hidden" }}>
@@ -182,7 +182,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                         background: e.handle === ME ? hue.room : "var(--color-surface)",
                       }}>
                         <span className="fig" style={{ fontSize: 13, fontWeight: 700, color: "var(--color-ink-3)" }}>{i + 1}</span>
-                        <IdentitySquare handle={e.handle} size={26} />
+                        <Avatar handle={e.handle} size={26} />
                         <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
                           <span style={{ fontSize: 14, fontWeight: 650, color: e.face ? e.face.ink : undefined, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.name}</span>
                           <span style={{ display: "flex", gap: 9, alignItems: "center" }}>
@@ -246,7 +246,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                   Zero confirmed deliveries. Not ranked last.
                 </span>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                  {none.slice(0, 5).map((m) => <IdentitySquare key={m.handle} handle={m.handle} size={24} />)}
+                  {none.slice(0, 5).map((m) => <Avatar key={m.handle} handle={m.handle} size={24} />)}
                 </div>
               </div>
             </Panel>

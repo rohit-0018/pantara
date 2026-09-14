@@ -5,7 +5,7 @@ import { Doorway } from "@/components/Doorway";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, Money, DomainMark, StateMark } from "@/components/prim";
 import { NetworkMap, type Detail } from "@/components/NetworkMap";
 import { SpringNum, Columns, StackBar, Deplete } from "@/components/draw";
-import { IdentitySquare } from "@/components/IdentitySquare";
+import { Avatar } from "@/components/Picture";
 import { BrickCard } from "@/components/brick";
 import { graphFor, type GraphMode, edges, neighbours, other, reach, capabilityInventory, concentration, reachableCapitalAndPermissions, blockedVentures, unblock, verticals, myRooms, sharesRoom, formationSeries, route } from "@/lib/network";
 import { BRICKS, MEMBER_BY_HANDLE, ME, ACTIVE, VENTURES, SOCIETIES } from "@/lib/seed";
@@ -153,7 +153,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
                                   {un.direct.slice(0, 3).map((c) => (
                                     <Link key={c.handle} href={`/record/${c.handle}`}>
                                       <span style={{ display: "inline-flex", gap: 8, alignItems: "center", padding: "7px 13px", borderRadius: 99, background: "var(--color-surface)", fontSize: 12.5 }}>
-                                        <IdentitySquare handle={c.handle} size={18} />
+                                        <Avatar handle={c.handle} size={18} />
                                         {MEMBER_BY_HANDLE[c.handle]?.name}
                                         <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{c.verified} confirmed</span>
                                         <Chip hue={STATE_HUE.verified}>direct</Chip>
@@ -162,7 +162,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
                                   ))}
                                   {un.oneIntroduction.slice(0, 2).map((c) => (
                                     <span key={c.handle} style={{ display: "inline-flex", gap: 8, alignItems: "center", padding: "7px 13px", borderRadius: 99, background: "var(--color-surface)", fontSize: 12.5 }}>
-                                      <IdentitySquare handle={c.handle} size={18} />
+                                      <Avatar handle={c.handle} size={18} />
                                       {MEMBER_BY_HANDLE[c.handle]?.name}
                                       <span style={{ fontSize: 11, color: "var(--color-ink-3)" }}>via {MEMBER_BY_HANDLE[c.via[0]]?.name.split(" ")[0]}</span>
                                     </span>
@@ -250,10 +250,10 @@ export default async function Network({ searchParams }: { searchParams: Promise<
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   {[...r.second.entries()].slice(0, 5).map(([who, via]) => (
                     <span key={who} style={{ display: "inline-flex", alignItems: "center", gap: 7, padding: "6px 12px", borderRadius: 99, background: "var(--color-sunk)", fontSize: 12 }}>
-                      <IdentitySquare handle={who} size={17} />
+                      <Avatar handle={who} size={17} />
                       {MEMBER_BY_HANDLE[who]?.name.split(" ")[0]}
                       <span style={{ color: "var(--color-ink-4)" }}>via</span>
-                      <IdentitySquare handle={via[0]} size={17} />
+                      <Avatar handle={via[0]} size={17} />
                     </span>
                   ))}
                 </div>
@@ -297,7 +297,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
                   <div key={band} style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center" }}>
                     <span style={{ fontSize: 13 }}>{CAPITAL_BAND_LABEL[band as keyof typeof CAPITAL_BAND_LABEL]}</span>
                     <span style={{ display: "inline-flex", gap: 5, alignItems: "center" }}>
-                      {who.slice(0, 4).map((h) => <IdentitySquare key={h} handle={h} size={17} />)}
+                      {who.slice(0, 4).map((h) => <Avatar key={h} handle={h} size={17} />)}
                       <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{who.length}</span>
                     </span>
                   </div>

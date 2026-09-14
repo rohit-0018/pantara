@@ -3,7 +3,7 @@ import * as React from "react";
 import Link from "next/link";
 import { motion, useReducedMotion, AnimatePresence } from "motion/react";
 import { Icon, type IconName } from "./icons";
-import { IdentitySquare } from "./IdentitySquare";
+import { Avatar } from "./Picture";
 
 /* THE NETWORK — rebuilt.
    Research: Memotron's graph explorer (refero b45d348e) owns its whole canvas —
@@ -239,7 +239,7 @@ export function NetworkMap({
       {/* ── the inspector ──────────────────────────────────────────────── */}
       <aside style={{ background: "rgba(255,255,255,.05)", padding: 18, display: "grid", gap: 16, alignContent: "start", minWidth: 0 }}>
         <div style={{ display: "flex", gap: 11, alignItems: "center", minWidth: 0 }}>
-          <IdentitySquare handle={d.handle} size={38} />
+          <Avatar handle={d.handle} size={38} />
           <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
             <span style={{ fontSize: 15.5, fontWeight: 700, letterSpacing: "-0.022em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.name}</span>
             <span className="fig" style={{ fontSize: 11.5, color: "var(--color-oink-3)" }}>

@@ -73,9 +73,13 @@ export function Monolith({
             <stop offset="46%" stopColor="#ffb9a8" stopOpacity="0.7" />
             <stop offset="100%" stopColor="#ff4d2e" stopOpacity="0.62" />
           </linearGradient>
+          {/* A face must always BE a face. This ramp used to end at 0.1, which
+              on a dark ground at this scale is nothing — leaving a bare outlined
+              rectangle with no body, which is exactly the invisible square. */}
           <linearGradient id={`${id}-c`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.62" />
-            <stop offset="100%" stopColor="#ffffff" stopOpacity="0.1" />
+            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.7" />
+            <stop offset="58%" stopColor="#c9cff0" stopOpacity="0.46" />
+            <stop offset="100%" stopColor="#8f93c8" stopOpacity="0.34" />
           </linearGradient>
           <radialGradient id={`${id}-bloom`} cx="50%" cy="48%" r="50%">
             <stop offset="0%" stopColor="#4a5bff" stopOpacity="0.42" />
@@ -132,7 +136,7 @@ export function Monolith({
                     filter={b.z < 0.3 ? `url(#${id}-soft)` : "none"} />
                   {/* the refractive edge */}
                   <rect x={-b.s / 2} y={-b.s / 2} width={b.s} height={b.s} rx={b.s * 0.28} fill="none"
-                    stroke="#ffffff" strokeOpacity={r3(0.16 + b.z * 0.3)} strokeWidth={0.4} />
+                    stroke="#ffffff" strokeOpacity={r3(0.1 + b.z * 0.22)} strokeWidth={0.3} />
                 </g>
               </g>
             );

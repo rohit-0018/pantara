@@ -4,7 +4,6 @@ import { Room, Shelf, Tile } from "@/components/Room";
 import { SpringNum, Dial, StackBar, Deplete, Area, Columns, Reveal, Stagger, StaggerItem } from "@/components/draw";
 import { Label, Btn, Chip, H, MemberName, Seal, StateMark, DomainMark, Panel } from "@/components/prim";
 import { Icon, type IconName } from "@/components/icons";
-import { IdentitySquare } from "@/components/IdentitySquare";
 import { SURFACES, JOBS, TOTAL_OBJECTIVES } from "@/lib/surfaces";
 import { SURFACE_STATUS, OBJECTIVES, TOTALS } from "@/lib/manifest";
 import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE, STATE_MEANS } from "@/lib/palette";

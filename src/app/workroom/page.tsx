@@ -7,7 +7,6 @@ import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, Money, Do
 import { CallRoom } from "@/components/CallRoom";
 import { ClerkDoor } from "@/components/ClerkDoor";
 import { SpringNum, Deplete, StackBar } from "@/components/draw";
-import { IdentitySquare } from "@/components/IdentitySquare";
 import { CALLS, CALL_NOTES , CLERK_PRICE } from "@/lib/content";
 import { BRICKS, BRICK_BY_CODE, ME, MEMBER_BY_HANDLE, VENTURES, SOCIETIES } from "@/lib/seed";
 import { NOW, DAY } from "@/lib/taxonomy";

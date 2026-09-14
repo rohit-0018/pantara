@@ -4,7 +4,6 @@ import { Room } from "@/components/Room";
 import { Doorway } from "@/components/Doorway";
 import { Label, H, Panel, Chip, Btn, Refusal, Seal, Money, MemberName, StateMark, DomainMark } from "@/components/prim";
 import { SpringNum, Columns, StackBar } from "@/components/draw";
-import { IdentitySquare } from "@/components/IdentitySquare";
 import { REPORTS, DISPUTES, BLOCKS, RATE_LIMITS, ADMIN_TRAIL } from "@/lib/content";
 import { BRICKS, BRICK_BY_CODE, MEMBER_BY_HANDLE, ME, APPROVALS } from "@/lib/seed";
 import { SURFACE_HUE, STATE_HUE, DOMAIN_HUE } from "@/lib/palette";

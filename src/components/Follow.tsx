@@ -2,7 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { IdentitySquare } from "./IdentitySquare";
+import { Avatar } from "./Picture";
 import { Tally } from "./react";
 
 /* FOLLOW — THE MECHANISM.
@@ -69,7 +69,7 @@ export function Follow({
                 transition={{ type: "spring", stiffness: 420, damping: 32 }}
                 style={{ marginLeft: i ? -9 : 0, zIndex: row.length - i, display: "block", borderRadius: 9, outline: "2px solid var(--color-paper)" }}
               >
-                <IdentitySquare handle={h} size={26} />
+                <Avatar handle={h} size={26} />
               </motion.span>
             ))}
           </AnimatePresence>
@@ -124,7 +124,7 @@ export function FollowRow({
       display: "grid", gap: 12, alignContent: "start", height: "100%",
     }}>
       <Link href={`/record/${handle}`} style={{ display: "flex", gap: 11, alignItems: "center", minWidth: 0 }}>
-        <IdentitySquare handle={handle} size={38} />
+        <Avatar handle={handle} size={38} />
         <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
           <span style={{ fontSize: 14.5, fontWeight: 700, letterSpacing: "-0.02em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name}</span>
           <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>@{handle}</span>
