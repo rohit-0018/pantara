@@ -36,21 +36,21 @@ the shape system with the product it is the door to.** *His words: "the shapes a
 > jobs, a spectrum, a legend, the mark itself. The test is that a stranger arriving cold sees the colour
 > language they will meet inside. It is NOT an instruction to scatter twelve hues across the page.*
 
-- [ ] **Q1 · ⛔ REDESIGN `/welcome` COMPLETELY, AGAIN.** ⛔ **`BRIEF-3.md` §P1 IS TICKED AND THAT TICK IS
+- [x] **Q1 · ⛔ REDESIGN `/welcome` COMPLETELY, AGAIN.** ⛔ **`BRIEF-3.md` §P1 IS TICKED AND THAT TICK IS
   VOID. This supersedes it. Do not skip the landing page on the grounds that P1 is done.** *His words: "redesign the entire landing page
   with the crazy animations and high level UI/UX of refero… use the MCP to the fullest… I want this to
   be stunning."*
-- [ ] **Q2 · ⛔ THE TWELVE DOMAIN HUES MUST BE ON IT.** *They are the product's own signature and the
+- [x] **Q2 · ⛔ THE TWELVE DOMAIN HUES MUST BE ON IT.** *They are the product's own signature and the
   landing page is the one place a stranger meets it. A monochrome door onto a colourful product is a
   lie about what is behind it.*
-- [ ] **Q3 · ⛔ DELETE EVERY REMNANT OF THE ANIMATION HE HAS NOW REJECTED TWICE.** *Nothing invented at
+- [x] **Q3 · ⛔ DELETE EVERY REMNANT OF THE ANIMATION HE HAS NOW REJECTED TWICE.** *Nothing invented at
   this desk survives onto that page. If a motion cannot name the reference it came from, it does not
   ship.*
-- [ ] **Q4 · SEARCH WIDER THAN YOU HAVE.** *At least eight angles for this one surface, and open the
+- [x] **Q4 · SEARCH WIDER THAN YOU HAVE.** *At least eight angles for this one surface, and open the
   images. `Lusion`, `OHZI Interactive Studio`, `Desktop.fm`, `Krea`, `Wayfinder`, `Poly`, `Anything`
   and `Superlative` are named already; find more. **Take the code.** Where a reference has a WebGL or
   scroll-driven sequence you could not better, lift it and re-point it at our content.*
-- [ ] **Q5 · IT IS REACHED BY LOGGING OUT AND THAT IS THE TEST.** *Log out, arrive cold, and judge it as
+- [x] **Q5 · IT IS REACHED BY LOGGING OUT AND THAT IS THE TEST.** *Log out, arrive cold, and judge it as
   a stranger who has never heard of Pantara.*
 
 ---

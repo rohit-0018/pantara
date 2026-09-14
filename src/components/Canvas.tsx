@@ -1,0 +1,216 @@
+import Link from "next/link";
+
+/* THE ALGORITHMIC CANVAS — the front face's hero.
+
+   Reference, image opened: Composer (refero style 5bc5e717, "Algorithmic
+   Canvas"). Its hero is a near-neutral ground carrying saturated colour blocks
+   snapped to an invisible modular grid — clustered top-left, top-right and in a
+   cascade down the right, never tiled evenly. A monumental word runs straight
+   through them and the blocks cross the letterforms, so the type changes colour
+   where a block passes over it. Copy sits lower-left with one pill CTA.
+
+   ⛔ Its palette is NOT taken. The blocks are Pantara's twelve domain hues, the
+   corners are Pantara's radius tokens, the display face is Archivo. The last two
+   attempts at this page failed by inheriting a reference's restraint along with
+   its structure, and a monochrome door onto a twelve-colour product is a lie
+   about what is behind it.
+
+   The colour-crossing is built by clipping rather than by a blend mode: the
+   headline is drawn once in ink, the blocks are laid over it, and each block
+   carries a second copy of the same headline in white, absolutely positioned
+   against the hero and clipped to that block's rectangle. Everything is
+   positioned in PERCENTAGES of the hero so the block and its clip are the same
+   four numbers, which makes the effect exact at every width and free of any
+   measurement at runtime.
+
+   §INVENTED · the slots are ordered by area and the fields are assigned to them
+   by real open volume, so the largest block on the page is the busiest field on
+   the record. The composition is a reading of the market, not an arrangement.
+   Reverse by sorting `fields` by id before it arrives here. */
+
+type Field = { id: string; name: string; n: number; gbp: number; hue: string; room: string; deep: string };
+
+/* percent of the hero: x, y, w, h — ordered largest first, so rank maps to area */
+const SLOT = [
+  { x: 6.5, y: 11, w: 29, h: 21, dir: "x" },
+  { x: 75, y: 11, w: 25, h: 27, dir: "y" },
+  { x: 58, y: 35, w: 17, h: 13, dir: "y" },
+  { x: 75, y: 55, w: 19, h: 12, dir: "x" },
+  { x: 38.5, y: 34, w: 15, h: 11, dir: "x" },
+  { x: 58, y: 49, w: 16, h: 11, dir: "y" },
+  { x: 86, y: 69, w: 14, h: 10, dir: "y" },
+  { x: 66, y: 69, w: 12, h: 10, dir: "x" },
+  { x: 94.5, y: 40, w: 5.5, h: 13, dir: "y" },
+  { x: 78.5, y: 69, w: 6.5, h: 10, dir: "x" },
+  { x: 0, y: 4, w: 4.5, h: 9, dir: "y" },
+  { x: 1.5, y: 37, w: 4, h: 15, dir: "x" },
+];
+
+const HEAD = "Pantara";
+
+export function Canvas({
+  fields, stats,
+}: {
+  fields: Field[];
+  stats: { paid: string; open: number; people: number; edges: number; settled: number };
+}) {
+  const placed = fields.slice(0, SLOT.length).map((f, i) => ({ f, s: SLOT[i], i }));
+
+  return (
+    <section className="canvas" aria-label="Pantara" style={{ position: "relative", overflow: "hidden", padding: "0 clamp(16px, 3.4vw, 44px)" }}>
+
+      {/* ── narrow: the same hero, laid out in flow. The clip trick needs width
+          to read, so below 900 the twelve hues arrive as a spectrum under the
+          word instead — the signature survives, the composition changes. ── */}
+      <div className="cv-narrow" style={{ display: "none", paddingTop: 26, paddingBottom: 30 }}>
+        <div style={{ display: "grid", gap: 20 }}>
+          <div style={{ display: "grid", gap: 2 }}>
+            <span className="display" style={{ fontSize: "clamp(24px, 7vw, 40px)", letterSpacing: "-0.02em", lineHeight: 1 }}>Meet</span>
+            <span className="display" style={{ fontSize: "clamp(54px, 17vw, 96px)", letterSpacing: "-0.055em", lineHeight: 0.88 }}>{HEAD}</span>
+          </div>
+          <div style={{ display: "flex", gap: 3, height: 46 }}>
+            {placed.map(({ f, i }) => (
+              <Link key={f.id} href={`/market?d=${f.id}`} aria-label={`${f.name} — ${f.n} jobs open`}
+                className="cv-bar" style={{
+                  flex: `${1 + i === 1 ? 2 : 1} 1 0`, background: f.hue, display: "block",
+                  borderRadius: i === 0 ? "var(--r-xs) 0 0 var(--r-xs)" : i === placed.length - 1 ? "0 var(--r-xs) var(--r-xs) 0" : 0,
+                  ["--delay" as string]: `${40 + i * 22}ms`,
+                }} />
+            ))}
+          </div>
+          <p style={{ fontSize: 16, lineHeight: 1.45 }}>
+            A market where every job carries a price, a deadline and a name — and nothing counts
+            until the other party ticks it too.
+          </p>
+          <div style={{ display: "grid", gap: 9 }}>
+            <Link href="/onboarding" style={{
+              display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, height: 50, padding: "0 26px",
+              borderRadius: "var(--r-pill)", background: "var(--color-ink)", color: "var(--color-paper)", fontSize: 15.5, fontWeight: 650,
+            }}>Get started <span aria-hidden>→</span></Link>
+            <Link href="/market" style={{
+              display: "inline-flex", alignItems: "center", justifyContent: "center", height: 50, padding: "0 26px",
+              borderRadius: "var(--r-pill)", background: "var(--color-surface)", color: "var(--color-ink)", fontSize: 15.5, fontWeight: 650,
+            }}>Look around first</Link>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, paddingTop: 4 }}>
+            {[[stats.paid, "settled and paid"], [String(stats.open), "open right now"], [String(stats.people), "with a record"], [String(stats.edges), "confirmed lines"]].map(([v, l]) => (
+              <span key={l} style={{ display: "grid", gap: 1 }}>
+                <span className="fig" data-figure={v} style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-0.03em" }}>{v}</span>
+                <span style={{ fontSize: 10.5, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>{l}</span>
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="cv-wide" style={{ position: "relative", maxWidth: 1400, margin: "0 auto", minHeight: "min(86vh, 900px)" }}>
+
+        {/* ── layer 1 · the headline in ink ─────────────────────────────── */}
+        <div aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+          <Head tone="var(--color-ink)" small="var(--color-ink)" />
+        </div>
+
+        {/* ── layer 2 · the blocks, and the same headline clipped inside ── */}
+        {placed.map(({ f, s, i }) => (
+          <Link
+            key={f.id}
+            href={`/market?d=${f.id}`}
+            aria-label={`${f.name} — ${f.n} jobs open`}
+            className="cv-block"
+            style={{
+              position: "absolute",
+              left: `${s.x}%`, top: `${s.y}%`, width: `${s.w}%`, height: `${s.h}%`,
+              background: f.hue,
+              borderRadius: i % 4 === 0 ? "var(--r-sm)" : "var(--r-xs)",
+              overflow: "hidden", display: "block",
+              ["--delay" as string]: `${40 + i * 24}ms`,
+              ["--o" as string]: s.dir === "x" ? "left center" : "center top",
+              ["--sx" as string]: s.dir === "x" ? "0" : "1",
+              ["--sy" as string]: s.dir === "x" ? "1" : "0",
+            }}
+          >
+            {/* the letters, repeated in white and clipped to this block */}
+            <span aria-hidden style={{
+              position: "absolute",
+              left: `${-s.x / s.w * 100}%`, top: `${-s.y / s.h * 100}%`,
+              width: `${100 / s.w * 100}%`, height: `${100 / s.h * 100}%`,
+              pointerEvents: "none",
+            }}>
+              <Head tone="#fff" small="rgba(255,255,255,.9)" />
+            </span>
+
+            {/* the four largest say what they are; the rest are colour */}
+            {i < 4 && (
+              <span style={{
+                position: "absolute", left: 14, bottom: 12, right: 14,
+                display: "grid", gap: 2, color: "#fff",
+              }}>
+                <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: "-0.01em", lineHeight: 1.2 }}>{f.name}</span>
+                <span className="fig" style={{ fontSize: 11.5, color: "rgba(255,255,255,.85)" }}>{f.n} open</span>
+              </span>
+            )}
+          </Link>
+        ))}
+
+        {/* ── layer 3 · the copy, below the word, clear of every block ───── */}
+        <div style={{
+          position: "absolute", left: "6.5%", top: "60%", width: "min(46%, 520px)",
+          display: "grid", gap: 20, zIndex: 4,
+        }}>
+          <p className="arrive" style={{ fontSize: "clamp(15px, 1.5vw, 19px)", lineHeight: 1.45, color: "var(--color-ink)", ["--delay" as string]: "330ms" }}>
+            A market where every job carries a price, a deadline and a name — and nothing counts
+            until the other party ticks it too.
+          </p>
+          <div className="arrive" style={{ display: "flex", gap: 10, flexWrap: "wrap", ["--delay" as string]: "380ms" }}>
+            <Link href="/onboarding" style={{
+              display: "inline-flex", alignItems: "center", gap: 10, height: 52, padding: "0 30px",
+              borderRadius: "var(--r-pill)", background: "var(--color-ink)", color: "var(--color-paper)",
+              fontSize: 15.5, fontWeight: 650,
+            }}>Get started <span aria-hidden>→</span></Link>
+            <Link href="/market" style={{
+              display: "inline-flex", alignItems: "center", height: 52, padding: "0 28px",
+              borderRadius: "var(--r-pill)", background: "var(--color-surface)", color: "var(--color-ink)",
+              fontSize: 15.5, fontWeight: 650,
+            }}>Look around first</Link>
+          </div>
+        </div>
+
+        {/* ── the record, along the foot ─────────────────────────────────── */}
+        <div className="cv-foot" style={{
+          position: "absolute", left: "6.5%", right: "6.5%", bottom: 18, zIndex: 4,
+          display: "flex", gap: "clamp(16px, 3vw, 46px)", flexWrap: "wrap",
+        }}>
+          {[
+            [stats.paid, "settled and paid"],
+            [String(stats.open), "open right now"],
+            [String(stats.people), "with a record"],
+            [String(stats.edges), "confirmed lines"],
+          ].map(([v, l], i) => (
+            <span key={l} className="arrive" style={{ display: "grid", gap: 1, ["--delay" as string]: `${410 + i * 34}ms` }}>
+              <span className="fig" data-figure={v} style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-0.03em" }}>{v}</span>
+              <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>{l}</span>
+            </span>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* One headline, drawn twice: once in ink under the blocks, once in white inside
+   each of them. Both copies are laid out identically, so the clip lines up
+   without a single measurement. */
+function Head({ tone, small }: { tone: string; small: string }) {
+  return (
+    <span style={{ position: "absolute", left: "6.5%", top: "13%", right: 0, display: "block" }}>
+      <span className="display" style={{
+        display: "block", fontSize: "clamp(26px, 3.6vw, 52px)", color: small,
+        letterSpacing: "-0.02em", lineHeight: 1, marginBottom: "0.06em",
+      }}>Meet</span>
+      <span className="display" style={{
+        display: "block", fontSize: "clamp(68px, 15.2vw, 232px)", color: tone,
+        letterSpacing: "-0.055em", lineHeight: 0.86, whiteSpace: "nowrap",
+      }}>{HEAD}</span>
+    </span>
+  );
+}

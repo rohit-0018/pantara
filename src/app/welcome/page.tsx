@@ -1,51 +1,83 @@
 import Link from "next/link";
 import { MarkGrid } from "@/components/Mark";
-import { Icon } from "@/components/icons";
-import { Assembly } from "@/components/Assembly";
-import { BRICKS, MEMBERS, MEMBER_BY_HANDLE, SOCIETIES } from "@/lib/seed";
+import { Canvas } from "@/components/Canvas";
+import { BRICKS, MEMBERS } from "@/lib/seed";
 import { edges } from "@/lib/network";
-import { DOMAINS, DOMAIN_BY_ID, NOW, DAY } from "@/lib/taxonomy";
+import { DOMAINS, DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
-import { totalGbp, money, date } from "@/lib/fmt";
+import { totalGbp, money } from "@/lib/fmt";
 import { BRICK_STATES } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 const mfig = (v: number) => { const m = money(v); return `£${m.figure}${m.unit}`; };
 
-/* ── THE FRONT FACE, REBUILT FROM THE REFERENCES ────────────────────────────
-   He said the last one read as generated and was not built from refero. He was
-   right about the method: I took the STYLE DESCRIPTIONS and approximated a mood
-   in code. This one takes STRUCTURE from screens that were opened.
+/* ── THE FRONT FACE, THIRD BUILD ────────────────────────────────────────────
+   Rejected twice, and the second rejection came with a measurement: the page
+   painted six colours while the platform defines fifty-six, and NOT ONE of the
+   twelve domain hues was on it. That was not a taste failure. I had taken the
+   SYSTEM from Superlative, Superlative's system is monochrome, and inheriting a
+   reference's restraint is inheriting its identity.
 
-     HBO Max (refero screen 1ebc6639) — the whole composition: a full-bleed
-       field tiled from THE PRODUCT'S OWN CONTENT, darkened under a scrim, copy
-       left-aligned and vertically centred over it, one ghost outline button,
-       nav reduced to two corners. Taken directly. The only change is what the
-       tiles are: here every one is a real job from the record.
-     Superlative (style 4ee42a45) — the system: #141414 canvas, #232323 panels,
-       a CONDENSED UPPERCASE display cut with 0.08em tracking, ghost buttons
-       with a 1px border and SQUARE corners, Signal Orange #e66f27 permitted
-       ONLY as an indicator and never as a fill, no gradients anywhere, no
-       shadows, 60px between sections.
-     Elementor (style 86351665) — surface inversion instead of elevation:
-       the page alternates black and off-white bands, and hierarchy comes from
-       flipping the ground rather than lifting a card.
+   ⛔ So the boundary, held this time: STRUCTURE, COMPOSITION, MOTION and CODE
+   come from the references. PALETTE and TYPE come from Pantara.
 
-   Everything the last version had that came from me rather than a reference is
-   gone: the haze, the floating monolith behind the hero, the gradient pills,
-   the centred stack. */
+   Eight angles searched. Four references opened as images.
+
+   PRIMARY — Composer (style 5bc5e717, "Algorithmic Canvas", image opened).
+     A near-neutral canvas overlaid with saturated colour blocks snapped to an
+     invisible modular grid, clustered asymmetrically rather than tiled. A
+     monumental display word runs straight through them, and the blocks sit over
+     the letterforms in MULTIPLY, so the type takes each block's colour where
+     they cross. Copy left, one pill CTA, nav reduced to text links and a single
+     filled pill. Its own rule, kept: "utilise the vibrant accent colours
+     primarily as large, overlapping or scattered geometric blocks, contrasting
+     with the overall neutral canvas" — and "apply pill radius specifically to
+     interactive elements to distinguish them as actionable".
+   SECOND — Raw Materials (3b1f007e, image opened). A fixed rail of NUMBERED,
+     saturated, generously rounded tiles, one per section, each its own hue, plus
+     a status strip reading "you are now entering ( X )". Our rail is the twelve
+     fields, and every tile is a door into that field's market.
+   THIRD — The Pop Manifesto (137e85e2). Flat, high-saturation colour FIELDS used
+     to separate sections, so the page moves THROUGH the palette as you scroll
+     rather than sitting on one ground.
+
+   PANTARA SUPPLIES: the twelve domain hues, the five radius tokens, Archivo for
+   display, Inter for text, JetBrains Mono for figures, and the mark.
+
+   ⛔ DELETED, per the instruction: the monolith, the Assembly, the scrim, the
+   tiled dark field. Nothing invented at this desk survives onto this page.
+
+   §INVENTED, two decisions nobody asked for:
+     · the hero blocks are not decoration. Each one IS a field, and its AREA is
+       set by that field's real open volume, so the colour composition is a
+       live treemap of the market. The biggest block is the busiest field.
+     · the door is navigable without an account. Every block and every rail tile
+       is a link into that field, so a stranger can enter at Security & Audit
+       rather than at the top.
+   Both reversible in one commit: drop `area` from the block map for the first,
+   and swap the Link for a span for the second.
+   ────────────────────────────────────────────────────────────────────────── */
 
 export default function Welcome() {
   const settled = BRICKS.filter((b) => b.state === "settled");
   const open = BRICKS.filter((b) => b.state === "open");
   const paid = settled.reduce((t, b) => t + totalGbp(b.consideration), 0);
-  const E = edges();
   const people = MEMBERS.filter((m) => !m.removed).length;
+  const E = edges();
 
-  /* The field: real jobs, newest first, enough to tile a screen. */
-  const field = [...BRICKS]
-    .sort((a, z) => z.postedAt - a.postedAt)
-    .slice(0, 72);
+  /* Every field, with what is actually open in it. The hero's composition is
+     built from this and from nothing else. */
+  const fields = DOMAINS.map((d) => {
+    const mine = open.filter((b) => b.domain === d.id);
+    return {
+      id: d.id, name: d.name,
+      n: mine.length,
+      gbp: mine.reduce((t, b) => t + totalGbp(b.consideration), 0),
+      hue: DOMAIN_HUE[d.id].solid,
+      room: DOMAIN_HUE[d.id].room,
+      deep: DOMAIN_HUE[d.id].deep,
+    };
+  }).sort((a, z) => z.gbp - a.gbp);
 
   const flow = BRICK_STATES.slice(0, 5).map((st) => ({
     st, hue: STATE_HUE[st], n: BRICKS.filter((b) => b.state === st).length,
@@ -59,225 +91,177 @@ export default function Welcome() {
   ];
 
   return (
-    <div className="front" style={{ background: "#141414", color: "#fff", minHeight: "100dvh" }}>
+    <div style={{ background: "var(--color-paper)", color: "var(--color-ink)", minHeight: "100dvh" }}>
 
-      {/* ── nav: two corners, not a bar (HBO) ──────────────────────────── */}
+      {/* ── nav: text links and one filled pill (Composer) ───────────────── */}
       <header style={{
-        position: "absolute", top: 0, left: 0, right: 0, zIndex: 20,
+        position: "relative", zIndex: 30,
         display: "flex", alignItems: "center", justifyContent: "space-between",
-        padding: "22px clamp(18px, 4vw, 52px)",
+        padding: "20px clamp(16px, 3.4vw, 44px)",
       }}>
         <Link href="/welcome" style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
           <MarkGrid size={26} n={2} filled={[0, 3]} />
-          <span className="sl-label" style={{ fontSize: 14 }}>Pantara</span>
+          <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.02em" }}>Pantara</span>
         </Link>
-        <div style={{ display: "flex", gap: 22, alignItems: "center" }}>
-          <Link href="/" className="sl-label" style={{ fontSize: 12.5, color: "#8c8c8c" }}>Sign in</Link>
-          <Link href="/onboarding" className="sl-ghost" style={{ color: "#fff", padding: "11px 22px" }}>
-            <span className="sl-label" style={{ fontSize: 12.5 }}>Join</span>
-          </Link>
-        </div>
+        <nav style={{ display: "flex", gap: "clamp(12px, 1.8vw, 26px)", alignItems: "center" }}>
+          <Link href="/market" className="nav-wide" style={{ fontSize: 14, fontWeight: 500, color: "var(--color-ink-2)" }}>Market</Link>
+          <Link href="/trust" className="nav-wide" style={{ fontSize: 14, fontWeight: 500, color: "var(--color-ink-2)" }}>How it holds</Link>
+          <Link href="/" style={{ fontSize: 14, fontWeight: 500, color: "var(--color-ink-2)" }}>Sign in</Link>
+          <Link href="/onboarding" style={{
+            display: "inline-flex", alignItems: "center", height: 40, padding: "0 22px",
+            borderRadius: "var(--r-pill)", background: "var(--color-ink)", color: "var(--color-paper)",
+            fontSize: 14, fontWeight: 650,
+          }}>Join</Link>
+        </nav>
       </header>
 
-      {/* ── the hero: the record itself, tiled, under a scrim ───────────── */}
-      <section style={{ position: "relative", minHeight: "100dvh", overflow: "hidden", display: "grid", alignItems: "center" }}>
-        <div aria-hidden className="sl-field" style={{
-          position: "absolute", inset: "-4% -2%",
-          display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))",
-          gap: 10, alignContent: "start",
-        }}>
-          {field.map((b) => {
-            const h = DOMAIN_HUE[b.domain];
-            const gbp = totalGbp(b.consideration);
-            return (
-              <span key={b.code} style={{
-                background: h.room, color: h.deep, borderRadius: 14, padding: 14,
-                display: "grid", gap: 7, alignContent: "start", height: 132,
-              }}>
-                <span className="fig" style={{ fontSize: 10.5, fontWeight: 700, color: `color-mix(in srgb, ${h.deep} 62%, ${h.room})` }}>{b.code}</span>
-                <span style={{ fontSize: 12.5, fontWeight: 650, lineHeight: 1.3, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{b.title}</span>
-                <span className="fig" style={{ fontSize: 13, fontWeight: 800, marginTop: "auto" }}>{mfig(gbp)}</span>
-              </span>
-            );
-          })}
-        </div>
-        <span aria-hidden style={{
-          position: "absolute", inset: 0,
-          background: "linear-gradient(90deg, #141414 0%, rgba(20,20,20,.97) 38%, rgba(20,20,20,.83) 66%, rgba(20,20,20,.9) 100%), linear-gradient(0deg, #141414 0%, rgba(20,20,20,.55) 16%, rgba(20,20,20,0) 34%), linear-gradient(180deg, rgba(20,20,20,.86) 0%, rgba(20,20,20,.4) 6%, rgba(20,20,20,0) 13%)",
-        }} />
+      {/* ── the algorithmic canvas ───────────────────────────────────────── */}
+      <Canvas
+        fields={fields}
+        stats={{ paid: mfig(paid), open: open.length, people, edges: E.length, settled: settled.length }}
+      />
 
-        <div style={{ position: "relative", padding: "0 clamp(18px, 4vw, 52px)", maxWidth: 1330 }}>
-          <span className="sl-label arrive" style={{ fontSize: 12.5, color: "#e66f27", display: "block", marginBottom: 20 }}>
-            {settled.length.toLocaleString("en-GB")} jobs · both parties ticked every one
-          </span>
-          <h1 className="sl-display arrive" style={{ fontSize: "clamp(38px, 6.4vw, 88px)", ["--delay" as string]: "60ms", marginBottom: 26 }}>
-            Say what you want.<br />Take what you want.<br />Achieve anything you want.
-          </h1>
-          <p className="arrive" style={{ fontSize: "clamp(15px, 1.5vw, 18px)", color: "#8c8c8c", lineHeight: 1.5, maxWidth: "46ch", marginBottom: 34, ["--delay" as string]: "100ms" }}>
-            A market where every job carries a price, a deadline and a name — and nothing counts
-            until the other party ticks it too.
-          </p>
-          <div className="arrive" style={{ display: "flex", gap: 14, flexWrap: "wrap", ["--delay" as string]: "140ms" }}>
-            <Link href="/onboarding" className="sl-ghost" style={{ color: "#fff" }}>
-              <span className="sl-label" style={{ fontSize: 15 }}>Start with six answers</span>
-            </Link>
-            <Link href="/" className="sl-ghost" style={{ color: "#8c8c8c" }}>
-              <span className="sl-label" style={{ fontSize: 15 }}>Look around first</span>
-            </Link>
-          </div>
-        </div>
-
-        {/* the indicator strip — Signal Orange doing the one job it is allowed */}
-        <div style={{
-          position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 2,
-          borderTop: "1px solid #232323", background: "#141414",
-          display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
-        }}>
-          {[
-            { v: mfig(paid), l: "settled and paid" },
-            { v: String(open.length), l: "open right now" },
-            { v: String(people), l: "with a record" },
-            { v: String(E.length), l: "confirmed lines" },
-          ].map((x, i) => (
-            <span key={x.l} style={{
-              padding: "18px clamp(18px, 4vw, 52px)", display: "grid", gap: 5,
-              borderLeft: i ? "1px solid #232323" : undefined,
-            }}>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                <span style={{ width: 5, height: 5, background: "#e66f27" }} />
-                <span className="fig" data-figure={x.v} style={{ fontSize: 22, fontWeight: 700, letterSpacing: "-0.02em" }}>{x.v}</span>
-              </span>
-              <span className="sl-label" style={{ fontSize: 10.5, color: "#8c8c8c" }}>{x.l}</span>
+      {/* ── the rail: twelve numbered tiles, each a door (Raw Materials) ─── */}
+      <section style={{ padding: "clamp(40px, 6vw, 88px) clamp(16px, 3.4vw, 44px)" }}>
+        <div style={{ maxWidth: 1280, margin: "0 auto", display: "grid", gap: 26 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 24, flexWrap: "wrap" }}>
+            <h2 className="display" style={{ fontSize: "clamp(28px, 4.2vw, 58px)", letterSpacing: "-0.03em", maxWidth: "15ch" }}>
+              Twelve fields, and a price in each
+            </h2>
+            <span style={{ fontSize: 14, color: "var(--color-ink-2)", maxWidth: "34ch", lineHeight: 1.5 }}>
+              Every colour on this page is a field. Open one and you are in its market — no account, no
+              form, nothing hidden until you sign.
             </span>
-          ))}
-        </div>
-      </section>
-
-      {/* ── the assembly, kept: it is the one mechanism, and it is real ──── */}
-      <Assembly>
-        <div style={{ display: "grid", gap: 18, justifyItems: "center" }}>
-          <h2 className="sl-display" style={{ fontSize: "clamp(26px, 3.8vw, 56px)" }}>
-            Separate pieces of work,<br />confirmed, becoming one thing
-          </h2>
-          <p style={{ fontSize: "clamp(14px, 1.4vw, 17px)", color: "#8c8c8c", lineHeight: 1.5, maxWidth: "44ch" }}>
-            Every brick is a job with a price, a deadline and a test. Finish it, and the person who
-            asked for it ticks that it works. That row is yours for good.
-          </p>
-        </div>
-      </Assembly>
-
-      {/* ── INVERSION: the off-white band (Elementor) ───────────────────── */}
-      <section style={{ background: "#f6f4f2", color: "#141414", padding: "clamp(46px, 7vw, 92px) clamp(18px, 4vw, 52px)" }}>
-        <div style={{ maxWidth: 1240, margin: "0 auto", display: "grid", gap: 44 }}>
-          <div style={{ display: "grid", gap: 14, maxWidth: 720 }}>
-            <span className="sl-label" style={{ fontSize: 12, color: "#8c8c8c" }}>How a job travels</span>
-            <h2 className="sl-display" style={{ fontSize: "clamp(30px, 4.6vw, 64px)" }}>Five states, and no others</h2>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 1, background: "#e4e3e2" }}>
-            {flow.map((f, i) => (
-              <div key={f.st} className="arrive" style={{
-                background: "#f6f4f2", padding: "26px 22px", display: "grid", gap: 16,
-                alignContent: "space-between", minHeight: 190, ["--delay" as string]: `${i * 55}ms`,
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(188px, 1fr))", gap: 12 }}>
+            {fields.map((f, i) => (
+              <Link key={f.id} href={`/market?d=${f.id}`} className="rail-tile" style={{
+                background: f.hue, color: "#fff",
+                borderRadius: "var(--r-card)", padding: "16px 18px 18px",
+                display: "grid", gap: 4, alignContent: "space-between", minHeight: 148,
               }}>
-                <span className="fig" style={{ fontSize: 12, color: "#8c8c8c" }}>0{i + 1}</span>
-                <div style={{ display: "grid", gap: 8 }}>
-                  <span className="sl-display" style={{ fontSize: 26 }}>{f.hue.label}</span>
-                  <span style={{ display: "inline-flex", alignItems: "baseline", gap: 7 }}>
-                    <span style={{ width: 5, height: 5, background: "#e66f27", alignSelf: "center" }} />
-                    <span className="fig" data-figure={String(f.n)} style={{ fontSize: 15, fontWeight: 700 }}>{f.n.toLocaleString("en-GB")}</span>
-                    <span style={{ fontSize: 12, color: "#8c8c8c" }}>right now</span>
+                <span className="fig" style={{ fontSize: 11.5, fontWeight: 700, color: "rgba(255,255,255,.82)" }}>
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <span style={{ display: "grid", gap: 6 }}>
+                  <span className="display" style={{ fontSize: 21, lineHeight: 1.08, letterSpacing: "-0.02em" }}>{f.name}</span>
+                  <span style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
+                    <span className="fig" style={{ fontSize: 15, fontWeight: 700 }}>{mfig(f.gbp)}</span>
+                    <span style={{ fontSize: 12, color: "rgba(255,255,255,.8)" }}>{f.n} open</span>
                   </span>
-                </div>
-              </div>
+                </span>
+              </Link>
             ))}
+          </div>
+
+          {/* the strip Raw Materials runs under its rail, pointed at the record */}
+          <div style={{
+            display: "flex", alignItems: "center", justifyContent: "space-between", gap: 18,
+            background: "var(--color-ink)", color: "var(--color-paper)",
+            borderRadius: "var(--r-pill)", padding: "11px 22px", flexWrap: "wrap",
+          }}>
+            <span style={{ fontSize: 13, fontWeight: 600 }}>
+              You are now entering ( {fields[0].name} ) — the busiest field on the record today
+            </span>
+            <span className="fig" style={{ fontSize: 12, color: "rgba(255,255,255,.7)" }}>
+              {fields.length} / {fields.length}
+            </span>
           </div>
         </div>
       </section>
 
-      {/* ── back to black: the refusals ─────────────────────────────────── */}
-      <section style={{ padding: "clamp(46px, 7vw, 92px) clamp(18px, 4vw, 52px)" }}>
-        <div style={{ maxWidth: 1240, margin: "0 auto", display: "grid", gap: 44 }}>
-          <div style={{ display: "grid", gap: 14, maxWidth: 760 }}>
-            <span className="sl-label" style={{ fontSize: 12, color: "#e66f27" }}>What it refuses to do</span>
-            <h2 className="sl-display" style={{ fontSize: "clamp(30px, 4.6vw, 64px)" }}>The refusals are the product</h2>
-            <p style={{ fontSize: 16, color: "#8c8c8c", lineHeight: 1.5 }}>Everything else follows from them.</p>
+      {/* ── a saturated field, Pop Manifesto: the five states ────────────── */}
+      <section style={{ background: DOMAIN_HUE.TK.solid, color: "var(--color-ink)", padding: "clamp(44px, 6.5vw, 96px) clamp(16px, 3.4vw, 44px)" }}>
+        <div style={{ maxWidth: 1280, margin: "0 auto", display: "grid", gap: 32 }}>
+          <div style={{ display: "grid", gap: 12, maxWidth: 760 }}>
+            <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase" }}>How a job travels</span>
+            <h2 className="display" style={{ fontSize: "clamp(30px, 5vw, 70px)", letterSpacing: "-0.035em", lineHeight: 1 }}>
+              Five states, and no others
+            </h2>
+            <p style={{ fontSize: 16, lineHeight: 1.5, maxWidth: "48ch" }}>
+              A job is posted with a price, a deadline and a test. It is held, delivered, and then both
+              parties tick. Nothing counts until the other side agrees it works.
+            </p>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(270px, 1fr))", gap: 1, background: "#232323" }}>
-            {refusals.map(([t, d], i) => (
-              <div key={t} className="arrive" style={{
-                background: "#141414", padding: "26px 24px", display: "grid", gap: 12,
-                alignContent: "start", ["--delay" as string]: `${i * 55}ms`,
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(178px, 1fr))", gap: 10 }}>
+            {flow.map(({ st, hue, n }, i) => (
+              <div key={st} style={{
+                background: "var(--color-ink)", color: "var(--color-paper)",
+                borderRadius: "var(--r-sm)", padding: "18px 18px 20px",
+                display: "grid", gap: 10, alignContent: "space-between", minHeight: 158,
               }}>
-                <span style={{ width: 22, height: 1, background: "#e66f27" }} />
-                <span className="sl-display" style={{ fontSize: 21, lineHeight: 1.1 }}>{t}</span>
-                <span style={{ fontSize: 13.5, color: "#8c8c8c", lineHeight: 1.55 }}>{d}</span>
+                <span className="fig" style={{ fontSize: 11.5, fontWeight: 700, color: "rgba(255,255,255,.55)" }}>{String(i + 1).padStart(2, "0")}</span>
+                <span style={{ display: "grid", gap: 8 }}>
+                  <span aria-hidden style={{ width: 34, height: 6, borderRadius: "var(--r-pill)", background: hue.solid, display: "block" }} />
+                  <span className="display" style={{ fontSize: 22, letterSpacing: "-0.02em" }}>{hue.label}</span>
+                  <span className="fig" style={{ fontSize: 14, fontWeight: 700, color: hue.solid }}>{n} right now</span>
+                </span>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ── the fields, as a list rather than a card wall ───────────────── */}
-      <section style={{ background: "#f6f4f2", color: "#141414", padding: "clamp(46px, 7vw, 92px) clamp(18px, 4vw, 52px)" }}>
-        <div style={{ maxWidth: 1240, margin: "0 auto", display: "grid", gap: 34 }}>
-          <div style={{ display: "grid", gap: 14, maxWidth: 720 }}>
-            <span className="sl-label" style={{ fontSize: 12, color: "#8c8c8c" }}>Twelve fields</span>
-            <h2 className="sl-display" style={{ fontSize: "clamp(30px, 4.6vw, 64px)" }}>Each priced on its own record</h2>
+      {/* ── the refusals, on ink ─────────────────────────────────────────── */}
+      <section style={{ background: "var(--color-ink)", color: "var(--color-paper)", padding: "clamp(44px, 6.5vw, 96px) clamp(16px, 3.4vw, 44px)" }}>
+        <div style={{ maxWidth: 1280, margin: "0 auto", display: "grid", gap: 32 }}>
+          <div style={{ display: "grid", gap: 12, maxWidth: 780 }}>
+            <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: DOMAIN_HUE.GR.solid }}>
+              What it refuses to do
+            </span>
+            <h2 className="display" style={{ fontSize: "clamp(30px, 5vw, 70px)", letterSpacing: "-0.035em", lineHeight: 1 }}>
+              The refusals are the product
+            </h2>
           </div>
-          <div style={{ display: "grid" }}>
-            {DOMAINS.map((d, i) => {
-              const n = open.filter((b) => b.domain === d.id).length;
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(268px, 1fr))", gap: 12 }}>
+            {refusals.map(([t, d], i) => {
+              const tint = [DOMAIN_HUE.SC, DOMAIN_HUE.IN, DOMAIN_HUE.FE, DOMAIN_HUE.CP][i].solid;
               return (
-                <Link key={d.id} href="/" className="sl-row" style={{
-                  display: "grid", gridTemplateColumns: "44px minmax(0,1fr) auto auto",
-                  gap: 20, alignItems: "center", padding: "17px 4px",
-                  borderTop: i ? "1px solid #e4e3e2" : "1px solid #141414",
+                <div key={t} style={{
+                  borderRadius: "var(--r-sm)", padding: "20px 20px 22px",
+                  background: "rgba(255,255,255,.05)", display: "grid", gap: 10, alignContent: "start",
                 }}>
-                  <span className="fig" style={{ fontSize: 12, color: "#8c8c8c" }}>{d.id}</span>
-                  <span className="sl-display" style={{ fontSize: 22 }}>{d.name}</span>
-                  <span style={{ fontSize: 13, color: "#8c8c8c", textAlign: "right" }} className="hide-sm">{d.open ? "open" : "not yet"}</span>
-                  <span style={{ display: "inline-flex", alignItems: "baseline", gap: 7, minWidth: 96, justifyContent: "flex-end" }}>
-                    <span className="fig" data-figure={String(n)} style={{ fontSize: 18, fontWeight: 800 }}>{n}</span>
-                    <span style={{ fontSize: 11.5, color: "#8c8c8c" }}>live</span>
-                  </span>
-                </Link>
+                  <span aria-hidden style={{ width: 28, height: 28, borderRadius: "var(--r-xs)", background: tint, display: "block" }} />
+                  <span className="display" style={{ fontSize: 19, lineHeight: 1.16, letterSpacing: "-0.015em" }}>{t}</span>
+                  <span style={{ fontSize: 13.5, lineHeight: 1.5, color: "rgba(255,255,255,.66)" }}>{d}</span>
+                </div>
               );
             })}
           </div>
         </div>
       </section>
 
-      {/* ── the close ───────────────────────────────────────────────────── */}
-      <section style={{ padding: "clamp(56px, 9vw, 120px) clamp(18px, 4vw, 52px)", borderTop: "1px solid #232323" }}>
-        <div style={{ maxWidth: 1240, margin: "0 auto", display: "grid", gap: 30, justifyItems: "start" }}>
-          <h2 className="sl-display" style={{ fontSize: "clamp(34px, 6vw, 88px)", maxWidth: "16ch" }}>
-            Six answers, and none of them are decoration
+      {/* ── the close ────────────────────────────────────────────────────── */}
+      <section style={{ padding: "clamp(52px, 8vw, 120px) clamp(16px, 3.4vw, 44px)" }}>
+        <div style={{ maxWidth: 1280, margin: "0 auto", display: "grid", gap: 26, justifyItems: "start" }}>
+          <h2 className="display" style={{ fontSize: "clamp(34px, 6.4vw, 92px)", letterSpacing: "-0.04em", lineHeight: 0.98, maxWidth: "13ch" }}>
+            Say what you want. Take what you want.
           </h2>
-          <p style={{ fontSize: 16.5, color: "#8c8c8c", lineHeight: 1.5, maxWidth: "48ch" }}>
-            Each one is a field something later reads: what you are shown, which doors you clear,
-            how you settle.
+          <p style={{ fontSize: 17, color: "var(--color-ink-2)", lineHeight: 1.5, maxWidth: "46ch" }}>
+            Six answers and you have a record. Everything after that is work other people can see you
+            finished.
           </p>
-          <Link href="/onboarding" className="sl-ghost" style={{ color: "#fff" }}>
-            <span className="sl-label" style={{ fontSize: 16 }}>Join Pantara</span>
-          </Link>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <Link href="/onboarding" style={{
+              display: "inline-flex", alignItems: "center", gap: 10, height: 52, padding: "0 30px",
+              borderRadius: "var(--r-pill)", background: "var(--color-ink)", color: "var(--color-paper)",
+              fontSize: 15.5, fontWeight: 650,
+            }}>Start with six answers <span aria-hidden>→</span></Link>
+            <Link href="/market" style={{
+              display: "inline-flex", alignItems: "center", height: 52, padding: "0 28px",
+              borderRadius: "var(--r-pill)", background: "var(--color-surface)", color: "var(--color-ink)",
+              fontSize: 15.5, fontWeight: 650,
+            }}>Look around first</Link>
+          </div>
         </div>
       </section>
 
-      <footer style={{
-        borderTop: "1px solid #232323", padding: "22px clamp(18px, 4vw, 52px)",
-        display: "flex", justifyContent: "space-between", gap: 20, flexWrap: "wrap", alignItems: "center",
-      }}>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
-          <MarkGrid size={20} n={2} filled={[0, 3]} />
-          <span className="sl-label" style={{ fontSize: 11, color: "#8c8c8c" }}>
-            {SOCIETIES.length} rooms · {DOMAINS.filter((d) => d.open).length} fields open at launch
-          </span>
-        </span>
-        <span style={{ display: "flex", gap: 22 }}>
-          <Link href="/trust" className="sl-label" style={{ fontSize: 11, color: "#8c8c8c" }}>Trust</Link>
-          <Link href="/consensus" className="sl-label" style={{ fontSize: 11, color: "#8c8c8c" }}>What things cost</Link>
-          <Link href="/premium" className="sl-label" style={{ fontSize: 11, color: "#8c8c8c" }}>Plans</Link>
-        </span>
+      <footer style={{ borderTop: "1px solid var(--color-line)", padding: "22px clamp(16px, 3.4vw, 44px)" }}>
+        <div style={{ maxWidth: 1280, margin: "0 auto", display: "flex", justifyContent: "space-between", gap: 18, flexWrap: "wrap" }}>
+          <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>Pantara · a market where the record is the product</span>
+          <span className="fig" style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>{settled.length} settled · {people} members</span>
+        </div>
       </footer>
     </div>
   );

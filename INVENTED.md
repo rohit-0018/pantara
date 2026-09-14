@@ -81,3 +81,35 @@ the dispute red once the date has passed — and inside its final tenth it breat
 **Why the surface is better:** it is the only thing on a card that moves at rest,
 so it is the only thing that pulls the eye, and it pulls it at exactly the moment
 somebody should look.
+
+---
+
+## 7 · The hero reads the market · `SLOT` in `src/components/Canvas.tsx`
+
+The twelve colour blocks on the front face are not decoration and they are not
+arranged. The twelve slots are fixed and ordered by area; the twelve fields are
+assigned to them by real open volume. So the largest block on the page is the
+busiest field on the record today, and the composition changes when the market
+does.
+
+**Why the surface is better:** a landing page that puts the product's own palette
+on the screen is one thing; one where the palette is a reading of the product is
+another. A stranger who learns nothing else has already seen that Protocol
+Engineering is bigger than Design today, and it is true.
+
+**Reverse in one commit:** sort `fields` by id before it reaches `Canvas`.
+
+---
+
+## 8 · The door is navigable without an account · `Canvas`, the rail tiles
+
+Every block in the hero and every tile in the field rail is a link into that
+field's market. A stranger can enter Pantara at Security & Audit rather than at
+the top, with no account and no form.
+
+**Why the surface is better:** the landing page's job is to get somebody into the
+product, and the shortest path into a marketplace is the part of it they already
+care about. Asking them to sign up first so they can then find it is a toll, not
+an onboarding.
+
+**Reverse in one commit:** swap the `Link` for a `span` in both places.
