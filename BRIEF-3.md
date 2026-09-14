@@ -13,6 +13,12 @@ references, it shows, and he can tell which is which.** *He can also tell where 
 
 ## H · THE VERIFICATION MODEL CHANGES — READ THIS BEFORE ANYTHING ELSE
 
+> ⛔ **THIS SECTION IS A PLATFORM-WIDE SWEEP AND IT IS THE ONE PLACE A COMPACTION CAN LEAVE THE PRODUCT
+> HALF-CHANGED.** **Before you start it, commit everything else.** Then either land the whole sweep in
+> ONE commit, or, if it must be split, keep `H-SWEEP.md` at the repo root listing every file touched and
+> every file still to touch, updated as you go. *A half-applied verification model is worse than the old
+> one, because the product would then state two different rules on two different screens.*
+
 ⛔ **REMOVE THE THIRD-PARTY VERIFIER ENTIRELY, EVERYWHERE IN THE PLATFORM.** *"Let's remove the segment
 where a third party verifies, apply that throughout the platform and remove that functionality
 throughout."*
@@ -56,7 +62,9 @@ throughout."*
 - [ ] **J2 · BREAKING NEWS** — a live, rotating section. **Clicking an item takes you to the outlet
   publishing it.** *Updated live and rotated.*
 - [ ] **J3 · ⛔ REMOVE THE DEMAND SECTION from the Wire.** *"It's something which should be only within
-  the Consensus."*
+  the Consensus."* **Confirm it is actually present in the Consensus before deleting it from the Wire,
+  and build it there if it is not.** *Removing it from one place and finding it in neither is the
+  failure.*
 - [ ] **J4 · PEOPLE WORTH FOLLOWING stays, but the people must be RELEVANT TO YOU.** *Derived from your
   own record, fields and connections, not a global list.*
 

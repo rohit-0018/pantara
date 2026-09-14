@@ -23,5 +23,15 @@ first unticked line and never re-derive a ticked one. **Tick a line in the same 
    continue. A decision nobody has made is taken, marked `raised`, and you continue.
 5. ⛔ **Keep the dev server up on 3300 and the index honest.** It is the founder's only window.
 
+## ⛔ AFTER A COMPACTION, ORIENT FROM THE REPO AND NOT FROM THE SUMMARY
+
+    git status --short          # what you were mid-way through
+    git log --oneline -6        # what actually landed
+    npm run walk                # what is broken right now
+    cat H-SWEEP.md 2>/dev/null  # only exists if a verification sweep is part-done — finish it FIRST
+
+**Then continue at the first unticked line in `PROGRESS.md`, `BRIEF-2.md`, `BRIEF-3.md`, in that order.**
+**Never re-derive a ticked line. Never re-open a surface whose line is ticked unless a later line names it.**
+
 **THE STANDARD:** a stranger comparing your screen against the reference screen beside it should not be
 able to tell which is the serious product.
