@@ -31,6 +31,10 @@ the shape system with the product it is the door to.** *His words: "the shapes a
 > ⛔ **THE BAR, AND IT IS TESTABLE RATHER THAN A MATTER OF OPINION:**
 > **`/welcome` paints at least eight of the twelve domain hues, and every corner on it comes from a
 > platform radius token. Put that in `npm run walk` so it cannot regress.**
+>
+> ⚑ **AND READ THAT AS A SIGNATURE, NOT A QUOTA.** *One element may carry all twelve — the field of real
+> jobs, a spectrum, a legend, the mark itself. The test is that a stranger arriving cold sees the colour
+> language they will meet inside. It is NOT an instruction to scatter twelve hues across the page.*
 
 - [ ] **Q1 · ⛔ REDESIGN `/welcome` COMPLETELY, AGAIN.** ⛔ **`BRIEF-3.md` §P1 IS TICKED AND THAT TICK IS
   VOID. This supersedes it. Do not skip the landing page on the grounds that P1 is done.** *His words: "redesign the entire landing page
@@ -79,8 +83,8 @@ some tabs like that can also be redesigned in the manner they work and show info
   uniform grid of tiles is the Bloomberg feeling, and no amount of filtering fixes it. **Research how
   other products present a large heterogeneous set** — and he has given you permission to change the
   manner in which the tab works and shows information, not only how it is styled.*
-- [ ] **S3 · FIX THE LYING DOOR you found: `/market?d=SC` drops "matching now" to 7 and leaves every
-  other figure unfiltered.*
+- [ ] **S3 · FIX THE LYING DOOR YOU FOUND.** *`/market?d=SC` drops "matching now" to 7 and leaves every
+  other figure at its unfiltered value, so the door states something false to the person reading it.*
 
 ---
 
