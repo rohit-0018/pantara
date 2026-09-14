@@ -119,7 +119,7 @@ throughout."*
 
 ## P · THE FACELIFT — AND IT IS DONE THROUGH REFERO, NOT FROM YOUR HEAD
 
-- [ ] ⛔ **P1 · REOPENED AND ITS TICK IS VOID — SEE `BRIEF-4.md` §Q. The redesign you landed was
+- [x] ⛔ **P1 · REOPENED AND ITS TICK IS VOID — SEE `BRIEF-4.md` §Q.**  *Closed by `BRIEF-4.md` §Q1–Q5 in commit `8ad60c4`: the third build, from Composer / Raw Materials / The Pop Manifesto, with the twelve domain hues measured on the page by `npm run walk` rule 12 and every corner a platform radius token. Original reopening text follows.*  ** The redesign you landed was
   REJECTED: it paints six of the platform's fifty-six colours and uses none of its five radius tokens.
   Do NOT skip this line because it was once ticked.** *Original text below.*
 - [x] **P1 · ⛔ THE ENTIRE LANDING PAGE IS REDESIGNED.** *He says the current one reads as AI-generated
