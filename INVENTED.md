@@ -188,3 +188,20 @@ deadline set on a time axis tells you something a card wall cannot.
 
 **Reverse in one commit:** return `<BrickWall bricks={rows} />` from every branch
 in `src/app/market/[lens]/page.tsx`.
+
+---
+
+## 13 · The rail's numbers do something · `Nav`
+
+The rail's tiles are numbered 01–05 because Raw Materials numbers its sections,
+and a number drawn on a thing invites a key. ⌘1 to ⌘5 jump to the numbered
+places, ⌘0 goes Home, and each tile's tooltip names its own shortcut. ⌘K still
+opens the door to all seventeen.
+
+**Why the surface is better:** a seventeen-place product asks somebody to aim at
+a 56px target several dozen times a day. The numbering was going to be drawn
+anyway; making it functional costs one keydown handler and turns the whole rail
+into a keyboard.
+
+**Reverse in one commit:** delete the digit branch from the keydown effect in
+`Nav`.

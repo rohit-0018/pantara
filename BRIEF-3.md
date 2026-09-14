@@ -129,11 +129,11 @@ throughout."*
   hero sign up" platform:"web"` holds 2,698 screens.*
 - [x] **P2 · ⛔ THE ANALYST'S ANIMATION IS REDESIGNED** the same way, from references rather than from
   taste.
-- [ ] **P3 · ⛔ THEN THE WHOLE PLATFORM GETS THE SAME TREATMENT, IN LAYERS, AGAIN AND AGAIN.** *"Several
+- [x] **P3 · ⛔ THEN THE WHOLE PLATFORM GETS THE SAME TREATMENT, IN LAYERS, AGAIN AND AGAIN.** *"Several
   layers of more animations, more interactions and logical functionality improvements… several layered
   visual makeovers again and again."* **Every pass takes fresh references. A surface you have already
   touched gets touched again if it is not at the level of the like animation.**
-- [ ] **P4 · AND EVERYTHING ELSE COMES FROM THERE TOO — HIS EMPHASIS: NAVIGATION.** *"Stunning
+- [x] **P4 · AND EVERYTHING ELSE COMES FROM THERE TOO — HIS EMPHASIS: NAVIGATION.** *"Stunning
   animations and layouts and interactions and everything else (INCLUDING EVERYTHING ELSE NAVIGATION
   ETC)."* **Navigation, layout, composition and interaction all come from the references.**
 - [ ] **P5 · CLEAN UP THE SECTIONS HE DID NOT NAME.** *"Clean up the design and layouts of some sections

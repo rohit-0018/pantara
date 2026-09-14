@@ -71,9 +71,15 @@ export function Shell({
         }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
             <MobileNav />
+            {/* Raw Materials (3b1f007e) runs a strip under its numbered rail
+                reading "You are now entering ( Hello ) section". In a product
+                with seventeen places, knowing which one you are standing in is
+                worth more than it is on a portfolio, so it sits in the topbar
+                where it is always true. */}
             {title && (
               <span style={{ display: "inline-flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-                {hue && <span style={{ width: 3, height: 14, borderRadius: 2, background: hue.solid, flex: "0 0 auto" }} />}
+                {hue && <span aria-hidden style={{ width: 9, height: 9, borderRadius: 3, background: hue.solid, flex: "0 0 auto" }} />}
+                <span className="hide-sm" style={{ fontSize: 12.5, color: "var(--color-ink-4)", whiteSpace: "nowrap" }}>You are in</span>
                 <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.025em", whiteSpace: "nowrap" }}>{title}</span>
               </span>
             )}

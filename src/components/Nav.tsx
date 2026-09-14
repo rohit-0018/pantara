@@ -10,8 +10,28 @@ import { Switcher } from "./Switcher";
 import { DEFAULT_RAIL, readRail, writeRail } from "@/lib/rail";
 import type { Hit } from "@/lib/find";
 
-/* Five places you use every day, and one door to the other twelve. A stranger
-   learns this in the time it takes to look at it — which was the complaint. */
+/* ── THE RAIL, REBUILT FROM A REFERENCE ─────────────────────────────────────
+   His emphasis under P4 was navigation, and what was here was the default any
+   product ships: a grey icon column with a tinted pill under the active one.
+
+   Reference, image opened: Raw Materials (refero style 3b1f007e). Its navigation
+   is a fixed vertical rail of NUMBERED, SATURATED, generously rounded tiles —
+   00 Raw Materials, 01 Hello, 02 Approach, 03 Work — each section in its own
+   colour, the number set small above the name, and a strip underneath reading
+   "You are now entering ( Hello ) section". Nothing about it is grey.
+
+   Taken: the numbering, the colour tile, the generous radius, and the "entering"
+   marker, which is now in the topbar. NOT taken: its palette. Each place wears
+   its own SURFACE_HUE, which is the product's own system and the same language
+   the front face announces.
+
+   The active tile is filled and the indicator TRAVELS — one motion element with
+   a shared layout id, so moving between places slides rather than blinks. That
+   is the like animation's standard applied to the thing you touch most.
+
+   §INVENTED · the numbers are not decoration. ⌘1 to ⌘5 jump to the numbered
+   places and ⌘0 goes Home, which is why a number is drawn on each tile in the
+   first place. Reverse by deleting the digit handler in the keydown effect. */
 
 const HOME = { slug: "", name: "Home", icon: "home" as IconName };
 
@@ -37,17 +57,22 @@ export function Nav({ counts, index }: { counts: Record<string, number>; index?:
 
   React.useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === "k") { e.preventDefault(); setOpen((o) => !o); }
+      if (!(e.metaKey || e.ctrlKey)) return;
+      if (e.key === "k") { e.preventDefault(); setOpen((o) => !o); return; }
+      /* §INVENTED · the tiles are numbered, so the numbers do something */
+      if (e.key === "0") { e.preventDefault(); window.location.href = "/"; return; }
+      const n = Number(e.key);
+      if (n >= 1 && n <= rail.length) { e.preventDefault(); window.location.href = `/${rail[n - 1]}`; }
     };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
-  }, []);
+  }, [rail]);
 
   return (
     <>
-      <nav style={{ display: "grid", gap: 4, padding: "10px 8px" }}>
+      <nav style={{ display: "grid", gap: 5, padding: "10px 8px" }}>
         <AnimatePresence initial={false} mode="popLayout">
-        {rail.map(entry).map((r) => {
+        {rail.map(entry).map((r, i) => {
           const href = `/${r.slug}`;
           const active = r.slug === "" ? path === "/" : path === href || path.startsWith(`${href}/`);
           const hue = r.slug ? SURFACE_HUE[r.slug] : { solid: "var(--color-brand)", room: "var(--color-brand-soft)", deep: "var(--color-ink)" };
@@ -59,27 +84,45 @@ export function Nav({ counts, index }: { counts: Record<string, number>; index?:
               exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.7 }}
               transition={{ type: "spring", stiffness: 420, damping: 32 }}
             >
-            <Link href={href} title={r.name}
+            <Link href={href} title={`${r.name}  ⌘${i + 1}`}
               style={{
-                position: "relative", display: "grid", justifyItems: "center", gap: 5,
-                padding: "10px 4px 8px", borderRadius: 16,
-                color: active ? hue.deep : "var(--color-ink-3)",
-                background: active ? hue.room : "transparent",
-                transition: "background-color var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out)",
+                position: "relative", display: "grid", justifyItems: "center", gap: 4,
+                padding: "9px 4px 8px", borderRadius: "var(--r-sm)",
+                color: active ? "#fff" : "var(--color-ink-2)",
+                transition: "color 220ms var(--ease-out)",
               }}
               className="rail-item"
             >
-              <span style={{ position: "relative" }}>
-                <Icon name={r.icon} size={21} />
+              {/* the indicator travels between places rather than blinking */}
+              {active && (
+                <motion.span layoutId="rail-lit" aria-hidden
+                  transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 40 }}
+                  style={{ position: "absolute", inset: 0, borderRadius: "var(--r-sm)", background: hue.solid, zIndex: 0 }}
+                />
+              )}
+              <span className="fig" style={{
+                position: "relative", zIndex: 1, fontSize: 11, fontWeight: 600, lineHeight: 1, letterSpacing: "0.02em",
+                color: active ? "rgba(255,255,255,.8)" : "var(--color-ink-4)",
+              }}>{String(i + 1).padStart(2, "0")}</span>
+              <span style={{ position: "relative", zIndex: 1 }}>
+                <Icon name={r.icon} size={20} />
                 {n !== undefined && n > 0 && (
                   <span className="fig" style={{
                     position: "absolute", top: -6, right: -11, minWidth: 17, height: 17, padding: "0 4px",
-                    borderRadius: 99, background: active ? hue.solid : "var(--color-brand)", color: "#fff",
+                    borderRadius: 99, background: active ? "#fff" : "var(--color-brand)", color: active ? hue.deep : "#fff",
                     fontSize: 10, fontWeight: 700, display: "grid", placeItems: "center", lineHeight: 1,
                   }}>{n > 99 ? "99+" : n}</span>
                 )}
               </span>
-              <span style={{ fontSize: 10.5, fontWeight: 600, letterSpacing: "-0.01em" }}>{r.name}</span>
+              <span style={{ position: "relative", zIndex: 1, fontSize: 10.5, fontWeight: 600, letterSpacing: "-0.01em" }}>{r.name}</span>
+              {/* not the place you are on: a tick of its own colour, so the rail
+                  carries the palette even where nothing is selected */}
+              {!active && (
+                <span aria-hidden style={{
+                  position: "absolute", left: 5, top: "50%", width: 3, height: 15, marginTop: -7,
+                  borderRadius: "var(--r-pill)", background: hue.solid, opacity: 0.55,
+                }} />
+              )}
             </Link>
             </motion.div>
           );
@@ -88,16 +131,18 @@ export function Nav({ counts, index }: { counts: Record<string, number>; index?:
 
         <button type="button" onClick={() => setOpen(true)} title="All places  ⌘K"
           style={{
-            display: "grid", justifyItems: "center", gap: 5, padding: "10px 4px 8px",
-            borderRadius: 16, color: "var(--color-ink-3)", marginTop: 6,
+            display: "grid", justifyItems: "center", gap: 4, padding: "9px 4px 8px",
+            borderRadius: "var(--r-sm)", color: "var(--color-ink-2)", marginTop: 8,
+            border: "1px dashed var(--color-line)",
           }}
           className="rail-item">
-          <Icon name="grid" size={21} />
+          <span className="fig" style={{ fontSize: 10.5, fontWeight: 600, lineHeight: 1, color: "var(--color-ink-4)" }}>⌘K</span>
+          <Icon name="grid" size={20} />
           <span style={{ fontSize: 10.5, fontWeight: 600 }}>All 17</span>
         </button>
       </nav>
       <Switcher open={open} onClose={() => setOpen(false)} rail={rail} onRail={(v) => { setRail(v); writeRail(v); }} index={index} />
-      <style>{`.rail-item:hover { background: var(--color-sunk); color: var(--color-ink); }`}</style>
+      <style>{`.rail-item:hover { color: var(--color-ink); } .rail-item:hover > span:last-child { opacity: 1 !important; width: 4px; }`}</style>
     </>
   );
 }
