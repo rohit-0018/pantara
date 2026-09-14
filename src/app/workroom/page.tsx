@@ -46,6 +46,7 @@ export default function Workroom() {
       <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
 
         <Doorway
+          shape="state"
           eyebrow="The Workroom"
           icon="workroom"
           hue={hue}

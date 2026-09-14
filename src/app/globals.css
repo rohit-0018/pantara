@@ -500,3 +500,14 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    `span 2` invents a second one that runs off the side of the phone */
 .span2 { grid-column: span 2; }
 @media (max-width: 700px) { .span2 { grid-column: span 1 !important; } }
+
+/* the doctrine door: hairline ways that answer rather than lift */
+.dr-way { transition: padding-left 180ms var(--ease-out), background-color 180ms var(--ease-out); }
+.dr-way:hover { padding-left: 14px; background: color-mix(in srgb, currentColor 5%, transparent); }
+.dr-arrow { transition: transform 180ms var(--ease-out); }
+.dr-way:hover .dr-arrow { transform: translateX(4px); }
+@media (max-width: 860px) { .dr-split { grid-template-columns: minmax(0,1fr) !important; align-items: start !important; } }
+@media (max-width: 560px) {
+  .dr-way { grid-template-columns: 22px minmax(0,1fr) 16px !important; row-gap: 4px !important; }
+  .dr-way > span:nth-child(3) { grid-column: 2 / 3; }
+}

@@ -13,7 +13,33 @@ import { Icon, type IconName } from "./icons";
    set of doors, never an explanation.
 
    So: name, question, live proof, one action, and the ways in. Everything else on
-   the surface lives underneath it. */
+   the surface lives underneath it.
+
+   ── P5, BY JUDGEMENT ─────────────────────────────────────────────────────
+   THIRTEEN SURFACES WERE USING ONE COMPOSITION. Mark centred, headline centred,
+   three figures centred, a row of tinted tiles. Only the hue and the words
+   changed, so the Market, My Work and Trust opened identically while being for
+   completely different things. `npm run walk` rule 11 does not catch it, because
+   what is BELOW the door differs — but a person arriving does not see below the
+   door first.
+
+   Three archetypes now, chosen by what the surface is FOR:
+
+     ask      · you arrive with a question. Centred, the question large, the
+                ways in as tiles. Market, Societies, Life, Network, Clerk.
+                (Netflix Tudum 9a2c4b14, Wiza d01a1fa0 — as before.)
+     state    · you arrive to see where you stand. Left-aligned and FIGURE-LED:
+                the number is the headline and the question is the small line
+                above it, because on My Work the news IS the number. Taken from
+                the newspaper front page (Washington Post screen 78420fe9),
+                where the lead is whatever is largest.
+     doctrine · you arrive to be told something. Editorial: a saturated full-
+                bleed strip carrying the name, a monumental statement set LEFT,
+                a standfirst in a narrow measure, figures separated by rules,
+                and the ways as hairline rows rather than tinted cards. Taken
+                from The Pop Manifesto (style 137e85e2) — flat colour fields
+                separating sections, oversized type, no card chrome anywhere.
+   ─────────────────────────────────────────────────────────────────────── */
 
 export type Way = {
   href: string; name: string; icon: IconName;
@@ -21,7 +47,7 @@ export type Way = {
 };
 
 export function Doorway({
-  eyebrow, icon, job, fact, hue, state, actions, ways, aside, tone = "hue", lit,
+  eyebrow, icon, job, fact, hue, state, actions, ways, aside, tone = "hue", lit, shape = "ask",
 }: {
   eyebrow: string;
   icon: IconName;
@@ -34,8 +60,13 @@ export function Doorway({
   aside?: React.ReactNode;
   tone?: "hue" | "dark";
   lit?: boolean;
+  shape?: "ask" | "state" | "doctrine";
 }) {
   const ground = tone === "dark" ? "var(--color-brand-deep)" : hue.room;
+
+  if (shape === "state") return <StateDoor {...{ eyebrow, icon, job, fact, hue, state, actions, ways, aside, tone, lit, ground }} />;
+  if (shape === "doctrine") return <DoctrineDoor {...{ eyebrow, icon, job, fact, hue, state, actions, ways, aside, tone, lit, ground }} />;
+
   return (
     <Room tone={tone} hue={hue} lit={lit} style={{ borderRadius: "var(--r-room)" }}>
       {/* The doorway owns the first screen. Everything else on the surface is
@@ -117,6 +148,164 @@ export function Doorway({
           </div>
         )}
 
+        {aside}
+      </div>
+    </Room>
+  );
+}
+
+type DoorProps = {
+  eyebrow: string; icon: IconName; job: React.ReactNode; fact?: string;
+  hue: { solid: string; room: string; deep: string };
+  state?: { figure: string; label: string }[];
+  actions?: React.ReactNode; ways?: Way[]; aside?: React.ReactNode;
+  tone?: "hue" | "dark"; lit?: boolean; ground: string;
+};
+
+/* ── STATE · the number is the news ─────────────────────────────────────── */
+function StateDoor({ eyebrow, icon, job, fact, hue, state, actions, ways, aside, tone, lit }: DoorProps) {
+  const [lead, ...rest] = state ?? [];
+  return (
+    <Room tone={tone} hue={hue} lit={lit} style={{ borderRadius: "var(--r-room)" }}>
+      <div style={{ display: "grid", gap: "clamp(22px, 3vw, 32px)", alignContent: "center", minHeight: "calc(100dvh - var(--topbar) - 160px)" }}>
+        <div className="arrive" style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
+          <span style={{ width: 26, height: 26, borderRadius: 8, background: hue.solid, color: "#fff", display: "grid", placeItems: "center" }}>
+            <Icon name={icon} size={15} />
+          </span>
+          <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.17em", textTransform: "uppercase", color: "var(--room-ink-2)" }}>{eyebrow}</span>
+        </div>
+
+        <div style={{ display: "grid", gap: 10, maxWidth: 940 }}>
+          <span className="arrive" style={{ fontSize: "clamp(17px, 2vw, 24px)", fontWeight: 600, color: "var(--room-ink-2)", letterSpacing: "-0.02em", ["--delay" as string]: "50ms" }}>
+            {job}
+          </span>
+          {lead && (
+            <span className="arrive" style={{ display: "flex", alignItems: "baseline", gap: 16, flexWrap: "wrap", ["--delay" as string]: "80ms" }}>
+              <span className="fig display" data-figure={lead.figure} style={{ fontSize: "clamp(56px, 8.4vw, 108px)", fontWeight: 800, letterSpacing: "-0.05em", lineHeight: 0.9 }}>
+                {lead.figure}
+              </span>
+              <span style={{ fontSize: "clamp(15px, 1.7vw, 20px)", color: "var(--room-ink-2)", fontWeight: 600 }}>{lead.label}</span>
+            </span>
+          )}
+          {fact && (
+            <p className="arrive" style={{ fontSize: 15.5, color: "var(--room-ink-2)", lineHeight: 1.45, maxWidth: "52ch", ["--delay" as string]: "110ms" }}>{fact}</p>
+          )}
+        </div>
+
+        {rest.length > 0 && (
+          <div className="arrive" style={{ display: "flex", flexWrap: "wrap", ["--delay" as string]: "140ms" }}>
+            {rest.map((sx, i) => (
+              <span key={sx.label} style={{
+                display: "grid", gap: 3, padding: "0 clamp(18px, 2.6vw, 34px)",
+                borderLeft: i ? "1px solid color-mix(in srgb, currentColor 16%, transparent)" : undefined,
+                paddingLeft: i ? undefined : 0,
+              }}>
+                <span className="fig" data-figure={sx.figure} style={{ fontSize: "clamp(22px, 2.4vw, 30px)", fontWeight: 750, letterSpacing: "-0.035em", lineHeight: 1 }}>{sx.figure}</span>
+                <span style={{ fontSize: 12, color: "var(--room-ink-2)" }}>{sx.label}</span>
+              </span>
+            ))}
+          </div>
+        )}
+
+        {actions && <div className="arrive" style={{ display: "flex", gap: 10, flexWrap: "wrap", ["--delay" as string]: "170ms" }}>{actions}</div>}
+
+        {ways && ways.length > 0 && (
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {ways.map((w, i) => (
+              <Link key={`${i}-${w.href}`} href={w.href} className="way arrive" style={{
+                display: "inline-flex", alignItems: "center", gap: 11, padding: "11px 16px", borderRadius: "var(--r-pill)",
+                background: w.active ? (w.accent ?? hue.solid) : `color-mix(in srgb, ${w.accent ?? hue.solid} 13%, ${hue.room})`,
+                color: w.active ? "#fff" : undefined,
+                ["--way-lit" as string]: w.active ? (w.accent ?? hue.solid) : `color-mix(in srgb, ${w.accent ?? hue.solid} 22%, ${hue.room})`,
+                ["--delay" as string]: `${200 + i * 40}ms`,
+              }}>
+                <Icon name={w.icon} size={16} />
+                <span style={{ fontSize: 13.5, fontWeight: 650 }}>{w.name}</span>
+                {w.figure !== undefined && (
+                  <span className="fig" data-figure={w.figure} style={{ fontSize: 14, fontWeight: 800, letterSpacing: "-0.03em" }}>{w.figure}</span>
+                )}
+              </Link>
+            ))}
+          </div>
+        )}
+        {aside}
+      </div>
+    </Room>
+  );
+}
+
+/* ── DOCTRINE · a statement, set the way a leader column is set ─────────── */
+function DoctrineDoor({ eyebrow, icon, job, fact, hue, state, actions, ways, aside, tone, lit }: DoorProps) {
+  return (
+    <Room tone={tone} hue={hue} lit={lit} flush style={{ borderRadius: "var(--r-room)", overflow: "hidden" }}>
+      {/* the saturated field, full bleed across the top (Pop Manifesto) */}
+      <div style={{
+        background: hue.solid, color: "#fff", padding: "13px clamp(20px, 3vw, 38px)",
+        display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap",
+      }}>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+          <Icon name={icon} size={17} />
+          <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.17em", textTransform: "uppercase" }}>{eyebrow}</span>
+        </span>
+        {state && state.length > 0 && (
+          <span className="fig" style={{ fontSize: 12, color: "rgba(255,255,255,.82)" }}>
+            {state.map((sx) => `${sx.figure} ${sx.label}`).join("   ·   ")}
+          </span>
+        )}
+      </div>
+
+      <div style={{ padding: "clamp(28px, 4vw, 54px) clamp(20px, 3vw, 38px)", display: "grid", gap: "clamp(24px, 3vw, 36px)", alignContent: "center", minHeight: "calc(100dvh - var(--topbar) - 220px)" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.35fr) minmax(0, 1fr)", gap: "clamp(22px, 4vw, 56px)", alignItems: "end" }} className="dr-split">
+          <h1 className="display arrive" style={{ fontSize: "clamp(34px, 5.4vw, 78px)", letterSpacing: "-0.04em", lineHeight: 0.98, textWrap: "balance" }}>
+            {job}
+          </h1>
+          {fact && (
+            <p className="arrive" style={{ fontSize: "clamp(15px, 1.5vw, 18px)", color: "var(--room-ink-2)", lineHeight: 1.5, maxWidth: "40ch", ["--delay" as string]: "70ms" }}>
+              {fact}
+            </p>
+          )}
+        </div>
+
+        {state && state.length > 0 && (
+          <div className="arrive" style={{
+            display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(160px, 1fr))`,
+            borderTop: "1px solid color-mix(in srgb, currentColor 18%, transparent)",
+            ["--delay" as string]: "110ms",
+          }}>
+            {state.map((sx, i) => (
+              <span key={sx.label} style={{
+                display: "grid", gap: 4, padding: "16px clamp(12px, 2vw, 24px) 4px",
+                borderLeft: i ? "1px solid color-mix(in srgb, currentColor 14%, transparent)" : undefined,
+                paddingLeft: i ? undefined : 0,
+              }}>
+                <span className="fig" data-figure={sx.figure} style={{ fontSize: "clamp(26px, 3vw, 40px)", fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1 }}>{sx.figure}</span>
+                <span style={{ fontSize: 12.5, color: "var(--room-ink-2)", lineHeight: 1.35 }}>{sx.label}</span>
+              </span>
+            ))}
+          </div>
+        )}
+
+        {actions && <div className="arrive" style={{ display: "flex", gap: 10, flexWrap: "wrap", ["--delay" as string]: "150ms" }}>{actions}</div>}
+
+        {ways && ways.length > 0 && (
+          <div style={{ display: "grid" }}>
+            {ways.map((w, i) => (
+              <Link key={`${i}-${w.href}`} href={w.href} className="dr-way arrive" style={{
+                display: "grid", gridTemplateColumns: "26px minmax(0,1fr) auto 18px", gap: 14, alignItems: "center",
+                padding: "15px 6px", borderTop: "1px solid color-mix(in srgb, currentColor 14%, transparent)",
+                ["--delay" as string]: `${180 + i * 40}ms`,
+              }}>
+                <span style={{ color: w.accent ?? hue.solid, display: "grid", placeItems: "center" }}><Icon name={w.icon} size={19} /></span>
+                <span style={{ fontSize: 15.5, fontWeight: 650, letterSpacing: "-0.02em" }}>{w.name}</span>
+                <span style={{ display: "inline-flex", alignItems: "baseline", gap: 8 }}>
+                  {w.figure !== undefined && <span className="fig" data-figure={w.figure} style={{ fontSize: 17, fontWeight: 800, letterSpacing: "-0.03em" }}>{w.figure}</span>}
+                  {w.label && <span style={{ fontSize: 12.5, color: "var(--room-ink-2)" }}>{w.label}</span>}
+                </span>
+                <span aria-hidden className="dr-arrow" style={{ fontSize: 16, color: "var(--room-ink-2)" }}>→</span>
+              </Link>
+            ))}
+          </div>
+        )}
         {aside}
       </div>
     </Room>

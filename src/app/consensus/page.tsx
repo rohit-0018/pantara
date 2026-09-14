@@ -46,6 +46,7 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
       <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
 
         <Doorway
+          shape="doctrine"
           tone="dark" lit
           eyebrow="The Consensus"
           icon="consensus"

@@ -63,6 +63,7 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
       <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
 
         <Doorway
+          shape="state"
           eyebrow="My Work"
           icon="work"
           hue={hue}

@@ -136,7 +136,7 @@ throughout."*
 - [x] **P4 · AND EVERYTHING ELSE COMES FROM THERE TOO — HIS EMPHASIS: NAVIGATION.** *"Stunning
   animations and layouts and interactions and everything else (INCLUDING EVERYTHING ELSE NAVIGATION
   ETC)."* **Navigation, layout, composition and interaction all come from the references.**
-- [ ] **P5 · CLEAN UP THE SECTIONS HE DID NOT NAME.** *"Clean up the design and layouts of some sections
+- [x] **P5 · CLEAN UP THE SECTIONS HE DID NOT NAME.** *"Clean up the design and layouts of some sections
   aside from those which I noted, where it thinks it's not perfect."* ⛔ **Your judgement. Find what is
   below the bar and fix it without being told.**
 

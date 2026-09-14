@@ -53,6 +53,7 @@ export default function MoneyPage() {
       <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
 
         <Doorway
+          shape="state"
           eyebrow="Money"
           icon="money"
           hue={hue}

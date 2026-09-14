@@ -52,6 +52,7 @@ export default function Trust() {
       <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
 
         <Doorway
+          shape="doctrine"
           eyebrow="Trust"
           icon="trust"
           hue={hue}

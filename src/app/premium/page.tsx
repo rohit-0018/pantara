@@ -86,6 +86,7 @@ export default function Premium() {
       <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
 
         <Doorway
+          shape="doctrine"
           eyebrow="Premium"
           icon="premium"
           hue={hue}

@@ -205,3 +205,34 @@ into a keyboard.
 
 **Reverse in one commit:** delete the digit branch from the keydown effect in
 `Nav`.
+
+---
+
+## 14 · Three doorways, not one · `Doorway` shape
+
+Thirteen surfaces were opening with the same composition — mark centred, headline
+centred, three figures centred, a row of tinted tiles — so the Market, My Work and
+Trust looked identical while being for completely different things. Rule 11 does
+not catch it, because what is BELOW the door differs; a person arriving does not
+see below the door first.
+
+The door now has a shape, chosen by what the surface is for:
+
+- **ask** — you arrive with a question. Centred, the question large, the ways as
+  tiles. Market, Societies, Life, Network, Clerk, Onboarding.
+- **state** — you arrive to see where you stand, so the NUMBER is the headline
+  and the question is the small line above it. On My Work the news is "17
+  overdue", not "Which one bites first". The other figures sit rule-separated
+  beneath. My Work, Money, the Workroom.
+- **doctrine** — you arrive to be told something. A saturated full-bleed strip
+  carries the name and the live figures, the statement is set left and
+  monumental, the standfirst sits in a narrow measure beside it, and the ways
+  are hairline rows with an arrow rather than tinted cards. Trust, Premium,
+  Consensus, the Race.
+
+**Why the surface is better:** a consistent door is not the same as a good one.
+Fourteen places sharing one first screen is the complaint he has made three
+times, at the one place in the product where a person always looks.
+
+**Reverse in one commit:** delete the `shape` prop from the seven pages that
+pass it.

@@ -50,6 +50,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
       <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
 
         <Doorway
+          shape="doctrine"
           tone="dark" lit
           eyebrow="The Race"
           icon="race"
