@@ -1,3 +1,189 @@
-import { redirect } from "next/navigation";
-import { ME } from "@/lib/seed";
-export default function Life() { redirect(`/life/${ME}`); }
+import Link from "next/link";
+import { Shell } from "@/components/Shell";
+import { Doorway } from "@/components/Doorway";
+import { H, Panel, Btn, Chip, Empty } from "@/components/prim";
+import { Avatar } from "@/components/Picture";
+import { Icon, type IconName } from "@/components/icons";
+import { LifeMatches } from "@/components/LifeMatches";
+import { INTENTS, INTENT_BY_ID, lifeProfile, matchesFor, reasonFor, type IntentId } from "@/lib/life";
+import { ME, MEMBER_BY_HANDLE } from "@/lib/seed";
+import { standingOf } from "@/lib/standing";
+import { DOMAIN_BY_ID } from "@/lib/taxonomy";
+import { SURFACE_HUE } from "@/lib/palette";
+import { PAID } from "@/lib/escalation";
+
+export const dynamic = "force-dynamic";
+
+type SP = Record<string, string | string[] | undefined>;
+
+/* L2 · THE TAB IS OPERATOR. The two profile cards are free and always will be —
+   a person's own description of themselves is not a feature to sell. What
+   Operator buys is the PLACE: the matching, which costs something to run and is
+   worth something to be in. */
+export default async function Life({ searchParams }: { searchParams: Promise<SP> }) {
+  const sp = await searchParams;
+  const want = (Array.isArray(sp.want) ? sp.want[0] : sp.want) as IntentId | undefined;
+  /* The gate is real: the reader is on Standard and the place is Operator. A
+     preview is offered anyway, labelled as one on every screen of it, because
+     refusing to show somebody what they would be buying is a worse product than
+     showing it honestly. Nothing here is actionable in preview. */
+  const preview = (Array.isArray(sp.preview) ? sp.preview[0] : sp.preview) === "1";
+  const hue = SURFACE_HUE.life;
+  const me = MEMBER_BY_HANDLE[ME];
+  const paid = PAID.includes((me?.tier ?? "standard") as never);
+  const mine = lifeProfile(ME);
+
+  if (!paid && !preview) {
+    return (
+      <Shell title="Pantara Life" hue={hue} wide>
+        <div style={{ display: "grid", gap: 26, paddingTop: 6 }}>
+          <Doorway
+            eyebrow="Pantara Life"
+            icon="life"
+            hue={hue}
+            job="Find a person, not a job"
+            fact="The Market matches a brief to whoever can fill it. This matches two people to each other — what you are looking for against what somebody else is offering."
+            actions={<>
+              <Btn href="/premium" tone="brand">Open it with Operator</Btn>
+              <Btn href="/life?preview=1" tone="ghost">Look at it first</Btn>
+              <Btn href={`/life/${ME}`} tone="ghost">Your two cards, free</Btn>
+            </>}
+            ways={INTENTS.slice(0, 5).map((i) => ({
+              href: "/premium", name: i.want, icon: "life" as IconName,
+              label: i.blurb, accent: i.hue,
+            }))}
+          />
+
+          <Panel>
+            <div style={{ display: "grid", gap: 12, maxWidth: "70ch" }}>
+              <H level={2} >What is free, and what is not</H>
+              <div style={{ display: "grid", gap: 10 }}>
+                <Line ok t="Both of your cards" d="The general one and the life one. Write them, change them, hide any field from anybody. This costs nothing and it never will — a person's own description of themselves is not a feature to sell." />
+                <Line ok t="Being found" d="Somebody on Operator can match with you and ask for an introduction whether or not you pay." />
+                <Line t="Doing the matching yourself" d="Seeing who fits what you are looking for, and asking. That is the place, and the place is Operator." />
+              </div>
+              <Btn href="/premium" tone="brand">What Operator covers</Btn>
+            </div>
+          </Panel>
+        </div>
+      </Shell>
+    );
+  }
+
+  const rows = matchesFor(ME, want).slice(0, 24).map((m) => {
+    const p = lifeProfile(m.handle)!;
+    const mem = MEMBER_BY_HANDLE[m.handle]!;
+    const st = standingOf(m.handle);
+    return {
+      handle: m.handle,
+      name: mem.name,
+      place: p.place,
+      line: p.line,
+      reason: reasonFor(m),
+      mutual: m.mutual,
+      offers: p.offers.map((o) => ({ id: o, label: INTENT_BY_ID[o].offer, hue: INTENT_BY_ID[o].hue })),
+      wants: p.wants.map((o) => ({ id: o, label: INTENT_BY_ID[o].want, hue: INTENT_BY_ID[o].hue })),
+      fields: p.fields.map((f) => DOMAIN_BY_ID[f].name),
+      via: m.via.slice(0, 3).map((h) => ({ handle: h, name: MEMBER_BY_HANDLE[h]?.name.split(" ")[0] ?? h })),
+      direct: m.direct,
+      confirmed: st?.delivered ?? 0,
+    };
+  });
+
+  return (
+    <Shell title="Pantara Life" sub={`${rows.length} people fit`} hue={hue} wide>
+      <div style={{ display: "grid", gap: 22, paddingTop: 6 }}>
+        {!paid && (
+          <div style={{
+            display: "flex", justifyContent: "space-between", gap: 14, alignItems: "center", flexWrap: "wrap",
+            padding: "12px 16px", borderRadius: "var(--r-card)", background: "var(--color-ink)", color: "var(--color-paper)",
+          }}>
+            <span style={{ display: "grid", gap: 2 }}>
+              <span style={{ fontSize: 13.5, fontWeight: 700 }}>You are looking at a preview</span>
+              <span style={{ fontSize: 12, color: "var(--color-oink-2)" }}>
+                These are real matches against your real record. Asking for an introduction is the part Operator opens.
+              </span>
+            </span>
+            <Btn href="/premium" tone="brand" size="sm">Open it</Btn>
+          </div>
+        )}
+
+        {/* Delphi's register: warm, centred, human — deliberately not the
+            Market's instrument. A place about people should not look like a
+            ledger with different rows. */}
+        <div style={{
+          background: "var(--color-life-room, #f6efe6)", borderRadius: "var(--r-room)",
+          padding: "clamp(28px, 4.4vw, 56px) clamp(20px, 3.4vw, 44px)",
+          display: "grid", gap: 20, justifyItems: "center", textAlign: "center",
+        }}>
+          <span className="arrive" style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
+            <span style={{ width: 26, height: 26, borderRadius: 8, background: hue.solid, color: "#fff", display: "grid", placeItems: "center" }}>
+              <Icon name="life" size={15} />
+            </span>
+            <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: ".17em", textTransform: "uppercase", color: "#7a6a55" }}>Pantara Life</span>
+          </span>
+          <h1 className="display arrive" style={{ fontSize: "clamp(32px, 5vw, 62px)", color: "#3a3026", textWrap: "balance", ["--delay" as string]: "50ms" }}>
+            Who are you looking for?
+          </h1>
+          <p className="arrive" style={{ fontSize: 16, color: "#6b5c48", lineHeight: 1.45, maxWidth: "48ch", ["--delay" as string]: "90ms" }}>
+            You say what you want and what you are open to. So does everybody else. A match is where
+            one answers the other — and you get there through somebody you have both worked with.
+          </p>
+
+          <div className="arrive noscroll fade-x" data-scroller style={{ display: "flex", gap: 8, overflowX: "auto", maxWidth: "100%", paddingBottom: 4, paddingRight: 30, ["--delay" as string]: "130ms" }}>
+            <Link href="/life" style={{ flex: "0 0 auto" }}>
+              <span style={{
+                display: "inline-flex", alignItems: "center", height: 36, padding: "0 15px", borderRadius: 11,
+                fontSize: 13, fontWeight: 650,
+                background: !want ? "#3a3026" : "rgba(255,255,255,.66)", color: !want ? "#f6efe6" : "#6b5c48",
+              }}>Anything</span>
+            </Link>
+            {INTENTS.map((i) => (
+              <Link key={i.id} href={`/life?want=${i.id}`} title={i.blurb} style={{ flex: "0 0 auto" }}>
+                <span style={{
+                  display: "inline-flex", alignItems: "center", height: 36, padding: "0 15px", borderRadius: 11,
+                  fontSize: 13, fontWeight: 650,
+                  background: want === i.id ? "#3a3026" : "rgba(255,255,255,.66)", color: want === i.id ? "#f6efe6" : "#6b5c48",
+                }}>{i.want}</span>
+              </Link>
+            ))}
+          </div>
+
+          {mine && (
+            <span className="arrive" style={{ fontSize: 12.5, color: "#7a6a55", ["--delay" as string]: "170ms" }}>
+              You are listed as wanting {mine.wants.map((w) => INTENT_BY_ID[w].want.toLowerCase()).join(" and ")} ·{" "}
+              <Link href={`/life/${ME}`} style={{ textDecoration: "underline" }}>change it</Link>
+            </span>
+          )}
+        </div>
+
+        {rows.length === 0 ? (
+          <Panel><Empty title="Nobody fits that yet" hue={hue}>
+            A match needs somebody whose offer answers your want. Widen it, or change what you are looking for on your own card.
+          </Empty></Panel>
+        ) : (
+          <LifeMatches rows={rows} />
+        )}
+      </div>
+    </Shell>
+  );
+}
+
+function Line({ ok, t, d }: { ok?: boolean; t: string; d: string }) {
+  return (
+    <span style={{ display: "grid", gridTemplateColumns: "20px minmax(0,1fr)", gap: 11, alignItems: "start" }}>
+      <span style={{
+        width: 20, height: 20, borderRadius: 6, display: "grid", placeItems: "center", marginTop: 2,
+        background: ok ? "var(--color-verified)" : "var(--color-brand)", color: "#fff",
+      }}>
+        {ok
+          ? <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden><path d="M2.4 6.2l2.5 2.5L9.6 3.4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          : <Icon name="premium" size={11} />}
+      </span>
+      <span style={{ display: "grid", gap: 3 }}>
+        <span style={{ fontSize: 14, fontWeight: 700 }}>{t}</span>
+        <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>{d}</span>
+      </span>
+    </span>
+  );
+}

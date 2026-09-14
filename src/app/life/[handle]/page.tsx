@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Shell } from "@/components/Shell";
 import { Room } from "@/components/Room";
+import { TwoCards } from "@/components/TwoCards";
+import { lifeProfile, INTENT_BY_ID } from "@/lib/life";
 import { KeyLine } from "@/components/Follow";
 import { keyInfoFor } from "@/lib/social";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, Money, DomainMark } from "@/components/prim";
@@ -28,6 +30,7 @@ export default async function LifePage({ params }: { params: Promise<{ handle: s
   const shared = isMe ? [] : mutuals(ME, handle);
   const workedWith = [...new Set(neighbours(handle).map((e) => other(e, handle)))].slice(0, 12);
   const introBricks = BRICKS.filter((b) => b.domain === "IT").slice(0, 3);
+  const lp = lifeProfile(handle);
 
   return (
     <Shell title={isMe ? "Pantara Life" : `${m.name} · personal`} sub="declared, not confirmed" hue={hue} wide>
@@ -44,11 +47,11 @@ export default async function LifePage({ params }: { params: Promise<{ handle: s
                 </div>
               </div>
               <p style={{ fontSize: 15.5, color: "var(--room-ink-2)", lineHeight: 1.5 }}>
-                Two cards. One assembled from the record. This one you write, and nothing on it touches your standing.
+                Two cards you write, and a third assembled from the record that you cannot touch.
               </p>
               <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
                 <Btn href={`/record/${handle}`} tone="ghost">The card you cannot write</Btn>
-                {isMe && <Btn tone="brand">Edit this one</Btn>}
+                <Btn href="/life" tone="brand">The matching place</Btn>
               </div>
             </div>
             <div style={{ display: "grid", gap: 10, justifyItems: "end" }}>
@@ -65,6 +68,26 @@ export default async function LifePage({ params }: { params: Promise<{ handle: s
 
         <section style={{ display: "grid", gap: 10 }}>
           <KeyLine figures={keyInfoFor(handle)} />
+        </section>
+
+        {/* L1 · two cards, both free to write and both free to change. */}
+        <section style={{ display: "grid", gap: 14 }}>
+          <H level={2} sub="Both free, and always will be. What Operator opens is the place they are used in, not the cards.">
+            Your two cards
+          </H>
+          <TwoCards handle={handle} mine={isMe} seed={{
+            general: {
+              headline: m.bio,
+              about: `${m.kind === "person" ? "Person" : "Organisation"} in ${m.location}. ${lp ? `Confirmed work in ${lp.fields.length} ${lp.fields.length === 1 ? "field" : "fields"}.` : ""}`.trim(),
+              open: lp ? lp.offers.map((o) => INTENT_BY_ID[o].offer).join(", ") : "",
+            },
+            life: {
+              line: lp?.line ?? "",
+              hobbies: m.personal?.hobbies.join(", ") ?? "",
+              causes: m.personal?.causes.join(", ") ?? "",
+              place: m.location,
+            },
+          }} />
         </section>
 
 

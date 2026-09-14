@@ -83,11 +83,11 @@ throughout."*
 
 ## L · PANTARA LIFE, REDESIGNED
 
-- [ ] **L1 · Two cards on your profile: GENERAL PROFILE and LIFE PROFILE.** **Both customisable and
+- [x] **L1 · Two cards on your profile: GENERAL PROFILE and LIFE PROFILE.** **Both customisable and
   editable FOR FREE.** *The profile halves cost nothing.*
-- [ ] **L2 · ⛔ The Pantara Life TAB unlocks only on the OPERATOR tier.** *The cards are free; the place
+- [x] **L2 · ⛔ The Pantara Life TAB unlocks only on the OPERATOR tier.** *The cards are free; the place
   is paid.*
-- [ ] **L3 · The tab is a MATCHING place** — *"similar to the market in what it does, but designed in a
+- [x] **L3 · The tab is a MATCHING place** — *"similar to the market in what it does, but designed in a
   manner which matches the purpose of Pantara Life."* ⛔ **Answer his two questions in the design: what
   should you be able to do there, and how does it work?** *Research matching products specifically. It
   is not the Market with different rows.*
