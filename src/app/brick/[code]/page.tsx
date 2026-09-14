@@ -13,7 +13,7 @@ import { DOMAIN_BY_ID, TYPE_BY_CODE, JURISDICTION_NAME, NOW, DAY } from "@/lib/t
 import { DOMAIN_HUE, STATE_HUE, STATE_MEANS, SURFACE_HUE } from "@/lib/palette";
 import { comparables } from "@/lib/consensus";
 import { standingOf } from "@/lib/standing";
-import { gateFor, waitingOn } from "@/lib/escalation";
+import { gateFor, waitingOn, takeRefusals } from "@/lib/escalation";
 import { Approve } from "@/components/Approve";
 import { totalGbp, gbp, date, dateLong, until } from "@/lib/fmt";
 import { ASSET_LABEL } from "@/lib/types";
@@ -33,6 +33,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
   const ticks = APPROVALS.filter((a) => a.brick === b.code);
   const wait = waitingOn(b);
   const gate = gateFor(ME, b);
+  const refusals = takeRefusals(ME, b);
   const settles = SETTLEMENTS.filter((x) => x.brick === b.code).sort((a, z) => a.at - z.at);
   const dispute = DISPUTES.find((d) => d.brick === b.code);
   const contract = CONTRACTS.find((c) => c.brick === b.code);
@@ -301,12 +302,36 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
               </Panel>
             )}
 
-            {b.state === "delivered" && !mine && !issuedByMe && (
-              <Panel hue={STATE_HUE.verified}>
-                <div style={{ display: "grid", gap: 10 }}>
-                  <Label tone="var(--color-verified)">You can confirm this</Label>
-                  <span style={{ fontSize: 13, lineHeight: 1.5 }}>You have never held it and you did not issue it, so you are eligible.</span>
-                  <VerifyStrike code={b.code} holder={b.holder ?? ""} />
+            {/* O1 · every reason this job cannot be taken, at the point of
+                taking it, each with what clears it. A control that is simply
+                missing teaches nothing. */}
+            {!mine && !issuedByMe && b.state === "open" && (
+              <Panel hue={refusals.length ? STATE_HUE.delivered : SURFACE_HUE.market}>
+                <div style={{ display: "grid", gap: 11 }}>
+                  <Label tone={refusals.length ? "var(--color-delivered)" : SURFACE_HUE.market.deep}>
+                    {refusals.length ? "You cannot take this yet" : "You can take this"}
+                  </Label>
+                  {refusals.length === 0 ? (
+                    <>
+                      <span style={{ fontSize: 13, lineHeight: 1.5 }}>
+                        Taking it holds the money and starts the clock, in one transaction.
+                      </span>
+                      <Btn tone="brand" full>Take it</Btn>
+                    </>
+                  ) : (
+                    <div style={{ display: "grid", gap: 9 }}>
+                      {refusals.map((r) => (
+                        <div key={r.rule} style={{ display: "grid", gap: 4, padding: 12, borderRadius: "var(--r-sm)", background: "var(--color-surface)" }}>
+                          <span style={{ fontSize: 12.5, fontWeight: 700 }}>{r.rule}</span>
+                          <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.45 }}>{r.why}</span>
+                          <span style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", paddingTop: 2 }}>
+                            <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{r.clears}</span>
+                            {r.href && <Btn size="sm" href={r.href}>Go</Btn>}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </Panel>
             )}

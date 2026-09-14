@@ -111,7 +111,7 @@ throughout."*
 
 ## O · THE LOGICAL SCAN
 
-- [ ] **O1 · Walk the whole platform for functionality that does not make sense**, and fix it. **His
+- [x] **O1 · Walk the whole platform for functionality that does not make sense**, and fix it. **His
   example: you cannot take on more work while you have something overdue, until that is resolved.**
   *Find the rest yourself — the rules a real marketplace would enforce and this one does not.*
 

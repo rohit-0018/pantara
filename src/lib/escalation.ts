@@ -1,4 +1,4 @@
-import { BRICKS, MEMBER_BY_HANDLE, APPROVALS } from "./seed";
+import { BRICKS, MEMBER_BY_HANDLE, MEMBERSHIPS, APPROVALS } from "./seed";
 import { NOW, DAY } from "./taxonomy";
 import type { Brick } from "./types";
 
@@ -91,4 +91,100 @@ export function canTakeWork(handle: string): TakeBlock {
     overdue,
     worstDays: overdue.length ? Math.floor((NOW - overdue[0].deadline) / DAY) : 0,
   };
+}
+
+/* ── O1 · THE LOGICAL SCAN ─────────────────────────────────────────────────
+   Rules a real marketplace would enforce and this one did not. Each is refused
+   AT THE POINT OF ACTION, with its reason and what clears it — a control that
+   is simply missing teaches nothing. */
+
+export type Refusal = { rule: string; why: string; clears: string; href?: string };
+
+const CAPS: Record<Tier, { open: number; ventures: number; rooms: number }> = {
+  standard: { open: 12, ventures: 2, rooms: 3 },
+  operator: { open: 60, ventures: 10, rooms: 15 },
+  house: { open: Infinity, ventures: Infinity, rooms: 50 },
+};
+
+/** Everything standing between this member and taking this job. */
+export function takeRefusals(handle: string, b: Brick): Refusal[] {
+  const out: Refusal[] = [];
+  const m = MEMBER_BY_HANDLE[handle];
+  const tier = (m?.tier ?? "standard") as Tier;
+
+  /* HIS EXAMPLE. One person's backlog must not become several other people's
+     problem, and the market is the only thing in a position to stop it. */
+  const late = overdueHeldBy(handle);
+  if (late.length) {
+    out.push({
+      rule: `${late.length} overdue`,
+      why: `You are holding ${late.length} ${late.length === 1 ? "job past its date" : "jobs past their date"}. Nothing new can be taken until ${late.length === 1 ? "it is" : "they are"} resolved.`,
+      clears: "Deliver it, hand it back, or hand it on",
+      href: "/work",
+    });
+  }
+
+  if (b.state !== "open") {
+    out.push({ rule: "Not open", why: `This job is ${b.state}. Only an open job can be taken.`, clears: "Nothing — find another" });
+  }
+
+  /* A job whose date has already passed cannot honestly be started. */
+  if (b.state === "open" && b.deadline < NOW) {
+    out.push({
+      rule: "Past its date",
+      why: "The deadline has already passed, so taking it would put you overdue on the first day.",
+      clears: "The issuer has to move the date before anybody can take it",
+    });
+  }
+
+  if (b.issuer === handle) {
+    out.push({ rule: "Your own job", why: "You issued this one. You cannot also hold it.", clears: "Nothing — that is the rule" });
+  }
+
+  /* The caps Premium sells are meaningless if nothing enforces them. */
+  const open = BRICKS.filter((x) => x.holder === handle && ["held", "delivered"].includes(x.state)).length;
+  const cap = CAPS[tier].open;
+  if (open >= cap) {
+    out.push({
+      rule: `${open} of ${cap} held`,
+      why: `Your plan allows ${cap} jobs open at once and you are at the cap.`,
+      clears: "Finish one, or move up a plan",
+      href: "/premium",
+    });
+  }
+
+  /* A room-scoped job is not takeable from outside the room. */
+  if (b.society && b.visibility !== "public") {
+    const inRoom = MEMBERSHIPS.some((x) => x.handle === handle && x.society === b.society);
+    if (!inRoom) out.push({
+      rule: "Behind a door",
+      why: "This job is scoped to a society you are not in.",
+      clears: "Join the room first",
+      href: `/society/${b.society}`,
+    });
+  }
+
+  return out;
+}
+
+/** Everything standing between this member and issuing a new job. */
+export function issueRefusals(handle: string): Refusal[] {
+  const out: Refusal[] = [];
+  const tier = (MEMBER_BY_HANDLE[handle]?.tier ?? "standard") as Tier;
+  const late = overdueHeldBy(handle);
+  if (late.length) out.push({
+    rule: `${late.length} overdue`,
+    why: "You are overdue on work you hold. Posting more before clearing it is how a backlog spreads.",
+    clears: "Deliver it, hand it back, or hand it on",
+    href: "/work",
+  });
+  const mineOpen = BRICKS.filter((b) => b.issuer === handle && b.state === "open").length;
+  const cap = CAPS[tier].open;
+  if (mineOpen >= cap) out.push({
+    rule: `${mineOpen} of ${cap} open`,
+    why: `Your plan allows ${cap} jobs open at once.`,
+    clears: "Let one fill, or move up a plan",
+    href: "/premium",
+  });
+  return out;
 }

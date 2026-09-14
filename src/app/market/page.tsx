@@ -5,6 +5,7 @@ import { Doorway } from "@/components/Doorway";
 import { Tape, type TapeRow } from "@/components/Tape";
 import type { IconName } from "@/components/icons";
 import { LENSES } from "@/lib/market";
+import { canTakeWork } from "@/lib/escalation";
 import { Label, Fig, Money, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, StateMark, DomainMark } from "@/components/prim";
 import { BrickCard, Consideration } from "@/components/brick";
 import { SpringNum, Area, Columns, StackBar, Dial, Reveal, Stagger, StaggerItem } from "@/components/draw";
@@ -34,6 +35,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
   const autonomy = (one(sp, "auto") ?? "assisted") as "manual" | "assisted" | "automatic";
 
   const WEEK = 7 * 864e5;
+  const block = canTakeWork(ME);
   const matches = matchesFor(ME, autonomy, 8);
   const myRooms = MEMBERSHIPS.filter((m) => m.handle === ME).map((m) => m.society);
   const visible = BRICKS.filter((b) =>
@@ -134,6 +136,28 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
             ))}
           </div>}
         />
+
+        {/* O1 · the overdue block is stated on the Market, not discovered one
+            job later. A rule you only meet at the moment it stops you is a rule
+            the product kept to itself. */}
+        {block.blocked && (
+          <div style={{
+            display: "flex", justifyContent: "space-between", gap: 14, alignItems: "center", flexWrap: "wrap",
+            padding: "13px 17px", borderRadius: "var(--r-card)",
+            background: "var(--color-delivered-room)", color: "var(--color-delivered)",
+          }}>
+            <span style={{ display: "grid", gap: 3 }}>
+              <span style={{ fontSize: 13.5, fontWeight: 700 }}>
+                You cannot take on more work yet
+              </span>
+              <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
+                {block.overdue.length} {block.overdue.length === 1 ? "job you hold is" : "jobs you hold are"} past{" "}
+                {block.overdue.length === 1 ? "its" : "their"} date, the oldest by {block.worstDays} days. Browsing is fine; taking is not.
+              </span>
+            </span>
+            <Btn href="/work" size="sm">Clear them</Btn>
+          </div>
+        )}
 
         {/* ── The tape: what just settled, moving. ───────────────────────── */}
         <Tape
