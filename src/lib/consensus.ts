@@ -213,3 +213,44 @@ export function settledSeries(domain: DomainId | null, weeks = 26) {
   }
   return out;
 }
+
+/* ── THE SPREAD ───────────────────────────────────────────────────────────
+   Every settled price in a field, not a summary of them. The Consensus was a
+   door with nothing behind it — a surface called "What everything actually
+   costs" that printed no cost — so this is the thing a person arriving there
+   reaches for and could not find. */
+export interface SpreadRow {
+  domain: DomainId;
+  points: { gbp: number; code: string; at: number }[];
+  median: number;
+  p25: number;
+  p75: number;
+  low: number;
+  high: number;
+  n: number;
+  thin: boolean;
+}
+
+export function spread(): { rows: SpreadRow[]; low: number; high: number } {
+  const rows = DOMAINS.map((d) => {
+    const pts = BRICKS
+      .filter((b) => b.domain === d.id && b.state === "settled")
+      .map((b) => ({ gbp: gbpOf(b), code: b.code, at: b.settledAt ?? b.deadline }))
+      .sort((a, z) => a.gbp - z.gbp);
+    const vals = pts.map((p) => p.gbp);
+    return {
+      domain: d.id,
+      points: pts,
+      median: Math.round(quantile(vals, 0.5)),
+      p25: Math.round(quantile(vals, 0.25)),
+      p75: Math.round(quantile(vals, 0.75)),
+      low: vals[0] ?? 0,
+      high: vals[vals.length - 1] ?? 0,
+      n: vals.length,
+      thin: vals.length < THIN,
+    };
+  }).sort((a, z) => z.median - a.median);
+
+  const all = rows.flatMap((r) => r.points.map((p) => p.gbp)).filter((v) => v > 0);
+  return { rows, low: Math.min(...all), high: Math.max(...all) };
+}

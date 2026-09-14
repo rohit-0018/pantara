@@ -6,11 +6,12 @@ import { Label, H, Panel, Chip, Btn, Refusal, Empty, Money, DomainMark } from "@
 import { SpringNum, Area, Columns, StackBar } from "@/components/draw";
 import { Cartogram } from "@/components/Cartogram";
 import { SavedViews } from "@/components/SavedViews";
-import { demandTemperature, priceReference, fillVelocity, regulatoryReach, refusals, settledSeries, THIN } from "@/lib/consensus";
+import { demandTemperature, priceReference, fillVelocity, regulatoryReach, refusals, settledSeries, spread, THIN } from "@/lib/consensus";
+import { Spread } from "@/components/Spread";
 import { DOMAINS, DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { BRICKS } from "@/lib/seed";
 import { DOMAIN_HUE, SURFACE_HUE } from "@/lib/palette";
-import { gbp, compact } from "@/lib/fmt";
+import { gbp, compact, money } from "@/lib/fmt";
 import type { DomainId } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -29,6 +30,7 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
   const reach = regulatoryReach();
   const refs = refusals();
   const series = settledSeries(focus ?? null, 26);
+  const sp2 = spread();
 
   const rows = DOMAINS.map((d) => ({
     d,
@@ -65,6 +67,30 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
             { href: "/consensus/limits", name: "What it cannot tell you", icon: "close", figure: String(refs.length + 1), label: "questions it refuses to answer", accent: "var(--color-delivered)" },
           ]}
         />
+
+        {/* ── the thing the page is named after ────────────────────────────
+            §T5 · if a person would reach for it and not find it, build it.
+            The Consensus was four links and no prices. */}
+        <section style={{ display: "grid", gap: 20 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 22, alignItems: "flex-end", flexWrap: "wrap" }}>
+            <div style={{ display: "grid", gap: 8, maxWidth: 620 }}>
+              <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
+                Every settlement, plotted
+              </span>
+              <h2 className="display" style={{ fontSize: "clamp(24px, 3vw, 38px)", letterSpacing: "-0.03em" }}>
+                Where the money actually landed
+              </h2>
+              <p style={{ fontSize: 14.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+                One outlined circle per settled job, on a log axis because this market settles at
+                {" "}{`£${money(sp2.low).figure}${money(sp2.low).unit}`} and at {`£${money(sp2.high).figure}${money(sp2.high).unit}`}. The filled marker is the median
+                and the band behind it is the middle half of the field. A field under three settlements is
+                left blank rather than given a number nobody can stand behind.
+              </p>
+            </div>
+            <Btn href="/consensus/prices" tone="ghost">The figures as a table</Btn>
+          </div>
+          <Spread rows={sp2.rows} low={sp2.low} high={sp2.high} />
+        </section>
       </div>
       <style>{`
         @media (max-width: 1000px) { .cons-2 { grid-template-columns: minmax(0,1fr) !important; } }

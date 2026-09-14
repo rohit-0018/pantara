@@ -236,3 +236,30 @@ times, at the one place in the product where a person always looks.
 
 **Reverse in one commit:** delete the `shape` prop from the seven pages that
 pass it.
+
+---
+
+## 15 · The Consensus shows a price · `Spread`, `spread()` in `src/lib/consensus.ts`
+
+`/consensus` was titled "What everything actually costs" and its entire content
+was four links. Somebody arriving at it reaches for prices and found a menu.
+
+It now plots every settlement in the platform: 913 outlined circles, one per
+settled job, each in its field's hue, on a log axis because this market settles
+at £400 and at £1.03m and a linear axis would hide eleven of the twelve fields.
+The filled marker is the median, the band behind it is the middle half of the
+field, and a field under three settlements is left blank rather than given a
+number nobody can stand behind.
+
+Reference, image opened: Operate (style a0f473eb) — "a dense abstract data
+landscape made from scattered outlined circles, a flowing band, and a trail of
+light markers, all floating inside a faint ruled grid with an almost hand-plotted
+quality", with bracketed end-caps on its axis. Taken: the dotted rules running
+full height, the outlined circles as the data, the soft band for density, the
+filled marker for the one value that matters, the end-caps. Not taken: its green.
+
+**Why the surface is better:** you can now read the whole market in one look —
+Capital settles around £441k, Security & Audit at £71.3k, Introductions at £3.1k
+— which is the product's central claim made visible on the page that claims it.
+
+**Reverse in one commit:** delete the section from `src/app/consensus/page.tsx`.

@@ -511,3 +511,17 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   .dr-way { grid-template-columns: 22px minmax(0,1fr) 16px !important; row-gap: 4px !important; }
   .dr-way > span:nth-child(3) { grid-column: 2 / 3; }
 }
+
+/* the spread: rows arrive, and the band answers */
+.sp-row > div { animation: rise 420ms var(--ease-out) backwards; animation-delay: var(--delay, 0ms); }
+.sp-row .sp-band { transition: transform 220ms var(--ease-out), background-color 220ms var(--ease-out); }
+.sp-row:hover .sp-band { transform: scaleY(1.35); }
+.sp-row:hover > div { background: color-mix(in srgb, var(--color-sunk) 60%, transparent); }
+@media (prefers-reduced-motion: reduce) { .sp-row > div { animation: none; } }
+.sp-cell { height: 46px; }
+@media (max-width: 760px) {
+  .sp-minor { display: none !important; }
+  .sp-cell { height: 64px; }
+  .sp-cell > span:first-child { position: static !important; display: flex !important; padding: 5px 0 0 !important; }
+  .sp-cell > span:not(:first-child) { margin-top: 18px; }
+}
