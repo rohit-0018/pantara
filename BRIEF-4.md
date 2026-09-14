@@ -22,7 +22,18 @@ reference's restraint is inheriting its identity.*
 > REFERENCES. TAKE PALETTE AND TYPE FROM PANTARA. A reference may never decide what colour this product
 > is.**
 
-- [ ] **Q1 · ⛔ REDESIGN `/welcome` COMPLETELY, AGAIN.** *His words: "redesign the entire landing page
+⛔ **AND THE SHAPES ARE A SECOND SYSTEM, MEASURED THE SAME WAY: `/welcome` USES ZERO OF THE PLATFORM'S
+FIVE RADIUS TOKENS.** *The platform is built on `--r-card: 20px`, `--r-room: 40px`, `--r-sm: 14px`,
+`--r-xs: 10px`, `--r-pill: 9999px`. The landing page hardcodes `borderRadius: 14` once and is otherwise
+square, because Superlative's buttons are square-cornered.* **So it shares neither the colour system nor
+the shape system with the product it is the door to.** *His words: "the shapes and everything also."*
+
+> ⛔ **THE BAR, AND IT IS TESTABLE RATHER THAN A MATTER OF OPINION:**
+> **`/welcome` paints at least eight of the twelve domain hues, and every corner on it comes from a
+> platform radius token. Put that in `npm run walk` so it cannot regress.**
+
+- [ ] **Q1 · ⛔ REDESIGN `/welcome` COMPLETELY, AGAIN.** ⛔ **`BRIEF-3.md` §P1 IS TICKED AND THAT TICK IS
+  VOID. This supersedes it. Do not skip the landing page on the grounds that P1 is done.** *His words: "redesign the entire landing page
   with the crazy animations and high level UI/UX of refero… use the MCP to the fullest… I want this to
   be stunning."*
 - [ ] **Q2 · ⛔ THE TWELVE DOMAIN HUES MUST BE ON IT.** *They are the product's own signature and the

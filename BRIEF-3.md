@@ -119,6 +119,9 @@ throughout."*
 
 ## P · THE FACELIFT — AND IT IS DONE THROUGH REFERO, NOT FROM YOUR HEAD
 
+- [ ] ⛔ **P1 · REOPENED AND ITS TICK IS VOID — SEE `BRIEF-4.md` §Q. The redesign you landed was
+  REJECTED: it paints six of the platform's fifty-six colours and uses none of its five radius tokens.
+  Do NOT skip this line because it was once ticked.** *Original text below.*
 - [x] **P1 · ⛔ THE ENTIRE LANDING PAGE IS REDESIGNED.** *He says the current one reads as AI-generated
   and was not built from the references. **Do it again through the skill and the MCP**: styles, screens
   with the images opened, flows. Take the code. `Lusion`, `OHZI Interactive Studio`, `Desktop.fm`,

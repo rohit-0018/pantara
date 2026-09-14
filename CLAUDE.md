@@ -34,6 +34,8 @@ first unticked line and never re-derive a ticked one. **Tick a line in the same 
 
 ⛔ **`BRIEF-4.md` §T IS A STANDING INSTRUCTION, NOT A TICKABLE LINE. It binds every surface you touch from now on: two decisions of your own per surface, build from the reference FURTHEST from what this product already looks like, sameness is machine-checked by `npm run walk`, never ask, never stop to report, and functionality is yours to add.**
 
+⛔ **PRECEDENCE, SO FIVE FILES CANNOT CONTRADICT EACH OTHER: A LATER BRIEF ALWAYS OVERRIDES AN EARLIER ONE. A TICKED LINE MAY BE REOPENED BY A LATER BRIEF, AND WHEN IT IS, THE LATER BRIEF SAYS SO BY NAME — obey the later one and ignore the tick.**
+
 ⛔ **AND THE BOUNDARY THAT KEEPS FAILING: TAKE STRUCTURE, COMPOSITION, MOTION AND CODE FROM REFERENCES. TAKE PALETTE AND TYPE FROM PANTARA. A reference may never decide what colour this product is.**
 **Never re-derive a ticked line. Never re-open a surface whose line is ticked unless a later line names it.**
 
