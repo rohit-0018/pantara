@@ -136,12 +136,14 @@ export function Doorway({
                 }}><Icon name={w.icon} size={18} /></span>
                 <span style={{ display: "grid", gap: 3 }}>
                   <span style={{ fontSize: 14.5, fontWeight: 700, letterSpacing: "-0.02em" }}>{w.name}</span>
-                  {w.figure !== undefined && (
-                    <span style={{ display: "grid", gap: 1 }}>
+                  <span style={{ display: "grid", gap: 1 }}>
+                    {w.figure !== undefined && (
                       <span className="fig" data-figure={w.figure} style={{ fontSize: 19, fontWeight: 700, letterSpacing: "-0.03em", lineHeight: 1.15 }}>{w.figure}</span>
-                      {w.label && <span style={{ fontSize: 11.5, color: w.active ? "rgba(255,255,255,.86)" : "var(--room-ink-2)", lineHeight: 1.3 }}>{w.label}</span>}
-                    </span>
-                  )}
+                    )}
+                    {/* a label with no figure used to render nothing at all, so a
+                        door could pass a sentence and show a bare word */}
+                    {w.label && <span style={{ fontSize: 11.5, color: w.active ? "rgba(255,255,255,.86)" : "var(--room-ink-2)", lineHeight: 1.35 }}>{w.label}</span>}
+                  </span>
                 </span>
               </Link>
             ))}

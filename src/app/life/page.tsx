@@ -5,7 +5,7 @@ import { H, Panel, Btn, Chip, Empty } from "@/components/prim";
 import { Avatar } from "@/components/Picture";
 import { Icon, type IconName } from "@/components/icons";
 import { LifeMatches } from "@/components/LifeMatches";
-import { INTENTS, INTENT_BY_ID, lifeProfile, matchesFor, reasonFor, type IntentId } from "@/lib/life";
+import { INTENTS, intentSupply, INTENT_BY_ID, lifeProfile, matchesFor, reasonFor, type IntentId } from "@/lib/life";
 import { ME, MEMBER_BY_HANDLE } from "@/lib/seed";
 import { standingOf } from "@/lib/standing";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
@@ -14,6 +14,13 @@ import { PAID } from "@/lib/escalation";
 
 export const dynamic = "force-dynamic";
 
+/* Each want its own mark. Five hearts said nothing about the difference between
+   looking for a co-founder and looking for an investor. */
+const INTENT_ICON: Record<IntentId, IconName> = {
+  cofounder: "societies", mentor: "record", advise: "life", invest: "money",
+  hire: "work", join: "offer", collaborate: "workroom", introduce: "network", learn: "consensus",
+};
+
 type SP = Record<string, string | string[] | undefined>;
 
 /* L2 · THE TAB IS OPERATOR. The two profile cards are free and always will be —
@@ -21,6 +28,7 @@ type SP = Record<string, string | string[] | undefined>;
    Operator buys is the PLACE: the matching, which costs something to run and is
    worth something to be in. */
 export default async function Life({ searchParams }: { searchParams: Promise<SP> }) {
+  const supply = intentSupply();
   const sp = await searchParams;
   const want = (Array.isArray(sp.want) ? sp.want[0] : sp.want) as IntentId | undefined;
   /* The gate is real: the reader is on Standard and the place is Operator. A
@@ -48,9 +56,13 @@ export default async function Life({ searchParams }: { searchParams: Promise<SP>
               <Btn href="/life?preview=1" tone="ghost">Look at it first</Btn>
               <Btn href={`/life/${ME}`} tone="ghost">Your two cards, free</Btn>
             </>}
+            /* five identical hearts and no figure became five icons and a live
+               count of who is actually offering the other side of each */
             ways={INTENTS.slice(0, 5).map((i) => ({
-              href: "/premium", name: i.want, icon: "life" as IconName,
-              label: i.blurb, accent: i.hue,
+              href: "/premium", name: i.want, icon: INTENT_ICON[i.id],
+              figure: String(supply[i.id] ?? 0),
+              label: supply[i.id] === 1 ? "person offering it" : "people offering it",
+              accent: i.hue,
             }))}
           />
 

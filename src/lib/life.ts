@@ -162,3 +162,22 @@ export function reasonFor(m: LifeMatch): string {
   if (m.samePlace) bits.push("same place");
   return bits.join(" · ");
 }
+
+/* How many people are actually offering the mirror of each want, right now.
+   The Life door showed five identical hearts and no figure, so it made a claim
+   ("a co-founder") with nothing behind it. Every other door on the platform
+   carries a live count; this one should too. */
+export function intentSupply(): Record<IntentId, number> {
+  const out = Object.fromEntries(INTENTS.map((i) => [i.id, 0])) as Record<IntentId, number>;
+  for (const m of MEMBERS) {
+    if (m.removed) continue;
+    const p = lifeProfile(m.handle);
+    if (!p) continue;
+    for (const o of p.offers) {
+      /* somebody offering X supplies whoever wants X's mirror */
+      const want = INTENTS.find((i) => i.mirror === o)?.id ?? o;
+      out[want] = (out[want] ?? 0) + 1;
+    }
+  }
+  return out;
+}
