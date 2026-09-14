@@ -16,7 +16,7 @@ export function SealStrike() {
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 6, height: 24, padding: "0 8px", background: "var(--color-seal-dim)" }}>
       <Seal size={12} />
-      <Micro as="span" style={{ color: "var(--color-seal)" }}>Verified</Micro>
+      <Micro as="span" style={{ color: "var(--color-seal)" }}>Both ticked</Micro>
     </span>
   );
 }
@@ -42,7 +42,7 @@ export function VerifyStrike({
           transition={{ duration: reduced ? 0.12 : 0.2, delay: reduced ? 0 : 0.09, ease: [0, 0, 0.2, 1] }}
           className="micro" style={{ color: "var(--color-seal)" }}
         >
-          Verified · row written against {code}
+          Ticked · row written against {code}
         </motion.span>
       </span>
     );

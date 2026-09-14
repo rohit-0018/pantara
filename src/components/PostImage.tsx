@@ -1,43 +1,71 @@
 import * as React from "react";
 
-/* A picture on a post where no file was attached: drawn from the post's own
-   code, so it is the same image every time and says nothing it cannot support.
-   Bands, a horizon and a form — enough to look at, honest about being a figure
-   rather than a photograph. */
+/* THE PICTURE ON A POST, AND IT IS NOW THE JOB.
+
+   What was here was a gradient sky with a floating orb and some banded haze:
+   decoration invented at this desk, of exactly the kind he has rejected twice.
+   It looked like something; it meant nothing.
+
+   This one is the front face's own composition at card scale. Composer (refero
+   style 5bc5e717, "Algorithmic Canvas") sets a monumental word on a neutral
+   ground and runs saturated blocks across it so the letters change colour where
+   a block crosses. Here the word is the FIELD'S TWO LETTERS, the blocks are laid
+   out from the post's own code so the same post always draws the same picture,
+   and the whole thing is clipped the same way the landing page clips it — one
+   copy of the letters in ink, one in white inside each block.
+
+   It says nothing it cannot support: two letters that name the field, and a
+   composition seeded by a row that exists. */
 
 function h32(s: string) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
-const r3 = (v: number) => Number(v.toFixed(3));
+const r1 = (v: number) => Number(v.toFixed(1));
 
-export function PostImage({ seed, hue, height = 190 }: { seed: string; hue: { solid: string; room: string; deep: string }; height?: number }) {
+/* percent slots, largest first, so a seed picks a composition rather than noise */
+const SLOTS = [
+  [{ x: 4, y: 8, w: 40, h: 34 }, { x: 62, y: 38, w: 30, h: 40 }, { x: 46, y: 6, w: 16, h: 22 }, { x: 8, y: 62, w: 20, h: 26 }],
+  [{ x: 56, y: 6, w: 38, h: 38 }, { x: 6, y: 34, w: 28, h: 42 }, { x: 38, y: 58, w: 24, h: 30 }, { x: 0, y: 4, w: 12, h: 20 }],
+  [{ x: 18, y: 4, w: 46, h: 28 }, { x: 70, y: 30, w: 26, h: 46 }, { x: 4, y: 48, w: 26, h: 34 }, { x: 40, y: 70, w: 22, h: 22 }],
+];
+
+export function PostImage({
+  seed, hue, height = 190, letters = "",
+}: { seed: string; hue: { solid: string; room: string; deep: string }; height?: number; letters?: string }) {
   const n = h32(seed);
-  const bands = 5 + (n % 4);
-  const skew = ((n >> 5) % 30) - 15;
-  const horizon = 34 + ((n >> 9) % 32);
-  const orb = 16 + ((n >> 13) % 14);
-  const ox = 22 + ((n >> 17) % 56);
-  const id = `pi${n.toString(36)}`;
+  const slots = SLOTS[n % SLOTS.length];
+  const word = (letters || "PANTARA").slice(0, 2).toUpperCase();
+
+  const Word = ({ tone }: { tone: string }) => (
+    <span aria-hidden style={{
+      position: "absolute", inset: 0, display: "grid", placeItems: "center", pointerEvents: "none",
+    }}>
+      <span className="display" style={{
+        fontSize: r1(height * 0.86), lineHeight: 0.8, letterSpacing: "-0.06em", color: tone, whiteSpace: "nowrap",
+      }}>{word}</span>
+    </span>
+  );
+
   return (
-    <span style={{ display: "block", borderRadius: 14, overflow: "hidden", height, background: hue.room }}>
-      <svg viewBox="0 0 300 190" preserveAspectRatio="xMidYMid slice" style={{ display: "block", width: "100%", height: "100%" }} aria-hidden>
-        <defs>
-          <linearGradient id={id} x1="0" y1="0" x2="0.4" y2="1">
-            <stop offset="0%" stopColor={hue.solid} stopOpacity="0.92" />
-            <stop offset="100%" stopColor={hue.deep} stopOpacity="0.96" />
-          </linearGradient>
-          <linearGradient id={`${id}o`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.92" />
-            <stop offset="100%" stopColor="#ffffff" stopOpacity="0.22" />
-          </linearGradient>
-        </defs>
-        <rect width="300" height="190" fill={`url(#${id})`} />
-        {Array.from({ length: bands }, (_, i) => (
-          <rect key={i} x={-40} y={r3(horizon + i * (150 / bands))} width={380} height={r3(150 / bands / 2.4)}
-            fill="#ffffff" opacity={r3(0.05 + (i % 3) * 0.035)}
-            transform={`rotate(${r3(skew / 3)} 150 95)`} />
-        ))}
-        <circle cx={r3(ox * 3)} cy={r3(horizon + 12)} r={orb} fill={`url(#${id}o)`} opacity="0.9" />
-        <rect x={r3(ox * 3 - orb * 2.2)} y={r3(horizon + 12 + orb * 1.5)} width={r3(orb * 4.4)} height="2" fill="#ffffff" opacity="0.34" />
-      </svg>
+    <span style={{
+      position: "relative", display: "block", borderRadius: "var(--r-sm)", overflow: "hidden",
+      height, background: hue.room,
+    }}>
+      <Word tone={`color-mix(in srgb, ${hue.deep} 82%, ${hue.room})`} />
+      {slots.map((s, i) => (
+        <span key={i} aria-hidden style={{
+          position: "absolute", left: `${s.x}%`, top: `${s.y}%`, width: `${s.w}%`, height: `${s.h}%`,
+          background: i % 3 === 0 ? hue.solid : i % 3 === 1 ? hue.deep : `color-mix(in srgb, ${hue.solid} 62%, #fff)`,
+          borderRadius: i % 2 === 0 ? "var(--r-xs)" : 4,
+          overflow: "hidden",
+        }}>
+          <span style={{
+            position: "absolute",
+            left: `${-s.x / s.w * 100}%`, top: `${-s.y / s.h * 100}%`,
+            width: `${100 / s.w * 100}%`, height: `${100 / s.h * 100}%`,
+          }}>
+            <Word tone={i % 3 === 2 ? hue.deep : "#fff"} />
+          </span>
+        </span>
+      ))}
     </span>
   );
 }

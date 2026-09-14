@@ -86,8 +86,9 @@ export function StandingInline({ s }: { s: Standing }) {
   return (
     <span style={{ display: "inline-flex", alignItems: "baseline", gap: 5, whiteSpace: "nowrap" }}>
       <Fig value={s.score} size={12.5} weight={560} />
-      <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>
-        /{s.delivered}·{s.acceptedBy}v
+      <span className="fig" title={`${s.delivered} delivered, accepted by ${s.acceptedBy} different counterparties`}
+        style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>
+        {s.delivered} done
       </span>
     </span>
   );

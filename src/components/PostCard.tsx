@@ -35,7 +35,7 @@ export function PostCard({ p }: { p: FeedPost }) {
   const reduced = useReducedMotion();
   const house = !!p.post.house;
   const KIND_VERB: Record<Post["kind"], string | null> = {
-    say: null, ask: "asked", cut: "cut a brick", quote: "quoted", offer: "offered to fill", verify: "verified",
+    say: null, ask: "asked", cut: "cut a brick", quote: "quoted", offer: "offered to fill", verify: "ticked it off",
   };
   const verb = KIND_VERB[p.post.kind];
 
@@ -110,7 +110,7 @@ export function PostCard({ p }: { p: FeedPost }) {
           </div>
         )}
 
-        {p.image && <PostImage seed={p.post.id} height={158} hue={p.imageHue ?? { solid: "var(--color-brand)", room: "var(--color-brand-soft)", deep: "var(--color-brand-deep)" }} />}
+        {p.image && <PostImage seed={p.post.id} height={158} letters={p.brick?.domain ?? ""} hue={p.imageHue ?? { solid: "var(--color-brand)", room: "var(--color-brand-soft)", deep: "var(--color-brand-deep)" }} />}
 
         {p.brick && <BrickAttachment b={p.brick} kind={p.post.kind} price={p.post.price} deadline={p.post.deadline} />}
 
