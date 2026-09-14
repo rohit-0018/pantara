@@ -9,14 +9,16 @@ import { IdentitySquare } from "@/components/IdentitySquare";
 import { BrickCompact } from "@/components/brick";
 import { StandingInline } from "@/components/Standing";
 import { LineChart, StackedBars, Bar } from "@/components/charts";
-import { lensFeed, applyHouseRules, foldSplit, FOLD, hotBricks, ticker, joinOutsideEvent, notices, repliesTo, type Lens } from "@/lib/wire";
+import { lensFeed, applyHouseRules, foldSplit, FOLD, hotBricks, HOT_WINDOWS, breaking, worthFollowing, ticker, joinOutsideEvent, notices, repliesTo, type Lens } from "@/lib/wire";
+import { Hot, Breaking } from "@/components/WireFlank";
+import { Avatar } from "@/components/Picture";
 import { BRICKS, BRICK_BY_CODE, ME, MEMBER_BY_HANDLE, SOCIETIES, ACTIVE } from "@/lib/seed";
 import { standingOf } from "@/lib/standing";
 import { neighbours, other, verticals } from "@/lib/network";
 import { demandTemperature, settledSeries } from "@/lib/consensus";
 import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
 import { hash } from "@/lib/rng";
-import { totalGbp, ago, date, compact } from "@/lib/fmt";
+import { totalGbp, ago, date, compact, money } from "@/lib/fmt";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
 
 const LENSES: { id: Lens; name: string; icon: IconName; what: string }[] = [
@@ -57,17 +59,23 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
     };
   });
 
-  const hot = hotBricks();
+  const hotSets = HOT_WINDOWS.map((w) => {
+    const h = hotBricks(w.id);
+    return {
+      id: w.id, label: w.label, says: w.says, quiet: h.quiet,
+      rows: h.rows.map(({ b, refs }) => {
+        const m = money(totalGbp(b.consideration));
+        return { code: b.code, title: b.title, domain: b.domain, refs, gbp: `£${m.figure}${m.unit}`, hue: DOMAIN_HUE[b.domain].solid };
+      }),
+    };
+  });
+  const breakRows = breaking().map((x) => ({ id: x.id, headline: x.headline, detail: x.detail, href: x.href, hue: x.hue, ago: ago(x.at) }));
+  const follow = worthFollowing(ME, 4).map((x) => ({
+    handle: x.handle, name: MEMBER_BY_HANDLE[x.handle]?.name ?? x.handle, why: x.why, short: x.short, s: standingOf(x.handle),
+  }));
   const tick = ticker();
   const note = notices();
   const demand = demandTemperature();
-  const worthFollowing = ACTIVE
-    .filter((m) => m.handle !== ME && m.consent.shownInNetwork)
-    .map((m) => ({ m, s: standingOf(m.handle) }))
-    .filter((x) => x.s.delivered >= 6)
-    .sort((a, z) => z.s.acceptedBy - a.s.acceptedBy)
-    .slice(0, 5);
-
   const houseAbove = feed.slice(0, FOLD).filter((f) => f.post.house).length;
   const openBricks = BRICKS.filter((b) => b.state === "open").slice(0, 40).map((b) => ({ code: b.code, title: b.title }));
 
@@ -142,48 +150,41 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
         </section>
 
         <aside className="wire-flank" style={{ display: "grid", gap: 14, alignContent: "start" }}>
+          {/* J2 · breaking, rotating, every item from the record */}
+          <Breaking rows={breakRows} />
+
+          {/* J1 · hot bricks over fifteen minutes, four hours, twenty-four */}
           <Panel pad={false}>
-            <PanelHead title="Hot" sub={`cut at ${hot.cut} opens`} />
-            <div style={{ padding: 10, display: "grid", gap: 7 }}>
-              {hot.bricks.map((b) => (
-                <BrickCompact key={b.code} b={b} />
-              ))}
-            </div>
+            <Hot sets={hotSets} />
           </Panel>
 
-          <Panel pad={false}>
-            <PanelHead title="Demand" />
-            <div style={{ padding: 12 }}>
-              <StackedBars
-                labels={chartDomains.map((d) => d.domain)}
-                series={[
-                  { label: "open", values: chartDomains.map((d) => d.open) },
-                  { label: "filled", values: chartDomains.map((d) => d.fills) },
-                ]}
-                declares="open bricks and filled bricks per domain, counted from the record"
-              />
-            </div>
-          </Panel>
+          {/* J3 · demand is gone from here. It lives in the Consensus, where he
+              said it belongs, as "Open per filled" on every field — confirmed
+              present at /consensus/prices before it was taken out of this one. */}
 
+          {/* J4 · relevant to YOU: a shared field, or one introduction away, and
+              the card says which. A suggestion that cannot say why it was made
+              is an advertisement. */}
           <Panel pad={false}>
-            <PanelHead title="Worth following" sub="relevant to your record" />
-            {worthFollowing.map(({ m, s }) => (
-              <Link key={m.handle} href={`/record/${m.handle}`}>
-                <div className="row-hover" style={{ display: "grid", gridTemplateColumns: "18px minmax(0,1fr) auto", gap: 9, alignItems: "center", padding: "8px 12px", borderBottom: "1px solid var(--color-line-2)" }}>
-                  <IdentitySquare handle={m.handle} size={18} />
-                  <span style={{ display: "grid", gap: 1, minWidth: 0 }}>
-                    <span style={{ fontSize: 12, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.name}</span>
-                    <span className="fig" style={{ fontSize: 10, color: "var(--color-ink-4)" }}>@{m.handle}</span>
+            <PanelHead title="Worth following" sub="from your fields and your connections" />
+            {follow.length === 0 ? (
+              <div style={{ padding: 14 }}>
+                <Micro style={{ color: "var(--color-ink-3)" }}>
+                  Nobody yet. This fills from the people your counterparties have worked with.
+                </Micro>
+              </div>
+            ) : follow.map((f) => (
+              <Link key={f.handle} href={`/record/${f.handle}`}>
+                <div className="row-hover" title={f.why} style={{ display: "grid", gridTemplateColumns: "26px minmax(0,1fr) auto", gap: 10, alignItems: "center", padding: "10px 12px", borderBottom: "1px solid var(--color-line-2)" }}>
+                  <Avatar handle={f.handle} size={26} />
+                  <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
+                    <span style={{ fontSize: 12.5, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{f.name}</span>
+                    <span style={{ fontSize: 10.5, color: "var(--color-ink-3)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{f.short}</span>
                   </span>
-                  <StandingInline s={s} />
+                  <StandingInline s={f.s} />
                 </div>
               </Link>
             ))}
-            <div style={{ padding: "9px 12px" }}>
-              <Micro style={{ color: "var(--color-ink-4)" }}>
-                Ordered by how many separate people checked their work.
-              </Micro>
-            </div>
           </Panel>
 
           <Panel pad={false}>

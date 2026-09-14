@@ -57,15 +57,15 @@ throughout."*
 
 ## J · THE WIRE'S RIGHT-HAND COLUMN
 
-- [ ] **J1 · HOT BRICKS** — a short section with a one-line description: the most referenced jobs, over
+- [x] **J1 · HOT BRICKS** — a short section with a one-line description: the most referenced jobs, over
   **15 minutes**, **4 hours** or **24 hours**. *His word: this is useful.*
-- [ ] **J2 · BREAKING NEWS** — a live, rotating section. **Clicking an item takes you to the outlet
+- [x] **J2 · BREAKING NEWS** — a live, rotating section. **Clicking an item takes you to the outlet
   publishing it.** *Updated live and rotated.*
-- [ ] **J3 · ⛔ REMOVE THE DEMAND SECTION from the Wire.** *"It's something which should be only within
+- [x] **J3 · ⛔ REMOVE THE DEMAND SECTION from the Wire.** *"It's something which should be only within
   the Consensus."* **Confirm it is actually present in the Consensus before deleting it from the Wire,
   and build it there if it is not.** *Removing it from one place and finding it in neither is the
   failure.*
-- [ ] **J4 · PEOPLE WORTH FOLLOWING stays, but the people must be RELEVANT TO YOU.** *Derived from your
+- [x] **J4 · PEOPLE WORTH FOLLOWING stays, but the people must be RELEVANT TO YOU.** *Derived from your
   own record, fields and connections, not a global list.*
 
 ---

@@ -213,6 +213,18 @@ export const POSTS: Post[] = [];
   while (POSTS[0]?.house) POSTS.push(POSTS.shift()!);
 }
 
+/* A live feed runs up to now. The walk above lays posts out at their true
+   relative spacing but finishes wherever the steps happen to land — five days
+   short, which made every "in the last fifteen minutes" section on this surface
+   correctly empty and uselessly so. Shifting the whole run forward by one
+   constant keeps every interval and every ordering exactly as generated, and
+   puts the newest post four minutes ago. */
+{
+  const last = Math.max(...POSTS.map((p) => p.at));
+  const shift = NOW - 4 * 60_000 - last;
+  for (const p of POSTS) p.at += shift;
+}
+
 export const POST_BY_ID: Record<string, Post> = Object.fromEntries(POSTS.map((p) => [p.id, p]));
 
 /* ── The Inbox ───────────────────────────────────────────────────────────── */

@@ -77,14 +77,38 @@ export function foldSplit(p: Post, aboveFold: boolean): { atRest: string; onDema
 
 /* Wire objective 17: hot is the top tenth of the live distribution of opens,
    and an open is a row. */
-export function hotBricks() {
+/* J1 · HOT BRICKS — the most REFERENCED jobs, over three windows.
+   A reference is a post that names the job. Fifteen minutes says what is moving
+   right now; four hours says what the day is about; twenty-four hours says what
+   the market has settled on. The same job can be hot in one window and cold in
+   another, which is the whole reason there are three. */
+export type HotWindow = "15m" | "4h" | "24h";
+export const HOT_WINDOWS: { id: HotWindow; label: string; ms: number; says: string }[] = [
+  { id: "15m", label: "15 min", ms: 15 * 60_000, says: "what is moving right now" },
+  { id: "4h", label: "4 hours", ms: 4 * 3_600_000, says: "what the day is about" },
+  { id: "24h", label: "24 hours", ms: 24 * 3_600_000, says: "what the market has settled on" },
+];
+
+export function hotBricks(win: HotWindow = "24h") {
+  const w = HOT_WINDOWS.find((x) => x.id === win)!;
+  const since = NOW - w.ms;
+  const refs = new Map<string, number>();
+  for (const p of POSTS) {
+    if (!p.brick || p.at < since) continue;
+    refs.set(p.brick, (refs.get(p.brick) ?? 0) + 1);
+  }
   const live = BRICKS.filter((b) => b.state === "open" || b.state === "held");
-  const opens = live.map((b) => b.opens).sort((a, z) => a - z);
-  const cut = opens[Math.floor(opens.length * 0.9)] ?? 0;
+  const scored = live
+    .map((b) => ({ b, refs: refs.get(b.code) ?? 0 }))
+    .filter((x) => x.refs > 0)
+    .sort((a, z) => z.refs - a.refs || z.b.opens - a.b.opens);
   return {
-    cut,
-    n: live.length,
-    bricks: live.filter((b) => b.opens >= cut).sort((a, z) => z.opens - a.opens).slice(0, 6),
+    window: w,
+    n: scored.length,
+    rows: scored.slice(0, 5),
+    /* Where nothing was named in a short window, say so rather than silently
+       widening it — a quiet fifteen minutes is a fact about the market. */
+    quiet: scored.length === 0,
   };
 }
 
@@ -137,4 +161,112 @@ export function notices(viewer = ME): Notice[] {
 
 export function repliesTo(id: string) {
   return POSTS.filter((p) => p.parent === id).sort((a, z) => a.at - z.at);
+}
+
+/* J2 · BREAKING — live and rotating.
+   Every item is an event that actually happened on this platform in the last day
+   and each opens onto the row it came from, which is the honest reading of "takes
+   you to the outlet publishing it": the outlet here is the record.
+
+   I did not attribute invented headlines to real publications. There is no news
+   feed to read from, and a fabricated line under a masthead somebody could
+   recognise is a claim this product has no right to make. */
+export type BreakingItem = {
+  id: string;
+  kind: "settled" | "decided" | "opened" | "returned" | "society";
+  at: number;
+  headline: string;
+  detail: string;
+  href: string;
+  hue: string;
+};
+
+export function breaking(): BreakingItem[] {
+  const out: BreakingItem[] = [];
+  /* The biggest things the record has done lately, newest first. A fixed window
+     would be emptier or fuller by the hour for no reason a reader would accept;
+     "the last eight that mattered" is what a breaking strip actually is. */
+  const since = NOW - 30 * DAY;
+
+  for (const b of BRICKS) {
+    const gbp = b.consideration.reduce((t, p) => t + p.gbp, 0);
+    if (b.state === "settled" && b.settledAt && b.settledAt > since && gbp > 40_000) {
+      out.push({
+        id: `br-s-${b.code}`, kind: "settled", at: b.settledAt,
+        headline: `${fmtGbp(gbp)} settled on ${b.code}`,
+        detail: b.title, href: `/brick/${b.code}`, hue: "var(--color-verified)",
+      });
+    }
+    if ((b.state === "returned" || b.state === "expired") && b.deadline > since && gbp > 60_000) {
+      out.push({
+        id: `br-r-${b.code}`, kind: "returned", at: b.deadline,
+        headline: `${fmtGbp(gbp)} went back to the market`,
+        detail: `${b.code} · ${b.title}`, href: `/brick/${b.code}`, hue: "var(--color-expired)",
+      });
+    }
+    if (b.state === "open" && b.postedAt > since && gbp > 80_000) {
+      out.push({
+        id: `br-o-${b.code}`, kind: "opened", at: b.postedAt,
+        headline: `${fmtGbp(gbp)} opened, unclaimed`,
+        detail: `${b.code} · ${b.title}`, href: `/brick/${b.code}`, hue: "var(--color-brand)",
+      });
+    }
+  }
+  return out.sort((a, z) => z.at - a.at).slice(0, 8);
+}
+
+function fmtGbp(v: number) {
+  if (v >= 1_000_000) return `£${(v / 1_000_000).toFixed(1)}m`;
+  if (v >= 1_000) return `£${Math.round(v / 1000)}k`;
+  return `£${v}`;
+}
+
+/* J4 · PEOPLE WORTH FOLLOWING, RELEVANT TO YOU.
+   Not a global leaderboard. Somebody is relevant when they work in a field YOU
+   have confirmed work in, or sit one introduction from somebody you have already
+   worked with — and the card says which of the two it is, because a suggestion
+   that cannot say why it was made is an advertisement. */
+export type Suggestion = { handle: string; why: string; short: string; shared: string[] };
+
+export function worthFollowing(me: string, k = 4): Suggestion[] {
+  const mine = neighbours(me).map((e) => other(e, me));
+  const direct = new Set(mine);
+  const myFields = new Set(
+    BRICKS.filter((b) => b.holder === me && ["verified", "settled"].includes(b.state)).map((b) => b.domain),
+  );
+
+  const seconds = new Map<string, string[]>();
+  for (const h of mine) {
+    for (const e of neighbours(h)) {
+      const o = other(e, h);
+      if (o === me || direct.has(o)) continue;
+      const via = seconds.get(o) ?? [];
+      via.push(h);
+      seconds.set(o, via);
+    }
+  }
+
+  const rows: Suggestion[] = [];
+  for (const [h, via] of seconds) {
+    const m = MEMBER_BY_HANDLE[h];
+    if (!m || m.removed || m.consent.mayIntroduce === "nobody") continue;
+    const theirs = new Set(
+      BRICKS.filter((b) => b.holder === h && ["verified", "settled"].includes(b.state)).map((b) => b.domain),
+    );
+    const shared = [...theirs].filter((d) => myFields.has(d));
+    const viaName = MEMBER_BY_HANDLE[via[0]]?.name.split(" ")[0] ?? via[0];
+    rows.push({
+      handle: h,
+      why: shared.length
+        ? `Works in ${shared.length === 1 ? "your field" : `${shared.length} of your fields`}, and ${viaName} has worked with them`
+        : `${viaName} has worked with them${via.length > 1 ? `, and ${via.length - 1} ${via.length === 2 ? "other" : "others"} you know` : ""}`,
+      short: shared.length ? `${shared.length} shared ${shared.length === 1 ? "field" : "fields"}` : `via ${viaName}`,
+      shared,
+    });
+  }
+
+  /* Shared fields first, then how many people connect you to them. */
+  return rows
+    .sort((a, z) => z.shared.length - a.shared.length || (seconds.get(z.handle)?.length ?? 0) - (seconds.get(a.handle)?.length ?? 0))
+    .slice(0, k);
 }

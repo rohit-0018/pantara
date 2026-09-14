@@ -1,0 +1,133 @@
+"use client";
+import * as React from "react";
+import Link from "next/link";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { Avatar } from "./Picture";
+import { Icon } from "./icons";
+
+/* J1 and J2 · the Wire's right column.
+   Hot bricks over three windows, and a breaking strip that rotates. Both are
+   read from the record and both open onto the row they came from. */
+
+export type HotRow = { code: string; title: string; domain: string; refs: number; gbp: string; hue: string };
+export type HotSet = { id: string; label: string; says: string; rows: HotRow[]; quiet: boolean };
+export type BreakRow = { id: string; headline: string; detail: string; href: string; hue: string; ago: string };
+
+export function Hot({ sets }: { sets: HotSet[] }) {
+  const [w, setW] = React.useState(sets[sets.length - 1]?.id ?? "24h");
+  const reduced = useReducedMotion();
+  const set = sets.find((s) => s.id === w) ?? sets[0];
+
+  return (
+    <div style={{ display: "grid", gap: 0 }}>
+      <div style={{ padding: "13px 14px 10px", display: "grid", gap: 9 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "baseline", flexWrap: "wrap" }}>
+          <span style={{ fontSize: 14.5, fontWeight: 700, letterSpacing: "-0.02em" }}>Hot bricks</span>
+          <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>most referenced</span>
+        </div>
+        <div style={{ display: "flex", gap: 5 }}>
+          {sets.map((s) => (
+            <button key={s.id} type="button" onClick={() => setW(s.id)}
+              style={{
+                flex: 1, height: 28, borderRadius: 8, fontSize: 11.5, fontWeight: 700,
+                background: w === s.id ? "var(--color-ink)" : "var(--color-sunk)",
+                color: w === s.id ? "var(--color-paper)" : "var(--color-ink-3)",
+                transition: "background-color 180ms var(--ease-out), color 180ms var(--ease-out)",
+              }}>{s.label}</button>
+          ))}
+        </div>
+        <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{set.says}</span>
+      </div>
+
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.div key={set.id}
+          initial={reduced ? false : { opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
+          transition={{ duration: 0.24, ease: [0.26, 0.02, 0.23, 0.94] }}
+        >
+          {set.quiet ? (
+            <div style={{ padding: "14px", borderTop: "1px solid var(--color-line-2)" }}>
+              <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
+                Nothing was named in the last {set.label.toLowerCase()}. A quiet window is a fact about the market, not a gap.
+              </span>
+            </div>
+          ) : set.rows.map((r, i) => (
+            <Link key={r.code} href={`/brick/${r.code}`}>
+              <div className="row-hover" style={{
+                display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto", gap: 10, alignItems: "center",
+                padding: "10px 14px", borderTop: "1px solid var(--color-line-2)",
+              }}>
+                <span className="fig" style={{
+                  width: 22, height: 22, borderRadius: 7, display: "grid", placeItems: "center",
+                  background: "var(--color-sunk)", fontSize: 10.5, fontWeight: 700, color: "var(--color-ink-3)",
+                }}>{i + 1}</span>
+                <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
+                  <span style={{ fontSize: 12.5, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.title}</span>
+                  <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-4)" }}>{r.code} · {r.gbp}</span>
+                </span>
+                <span style={{ display: "grid", gap: 1, justifyItems: "end" }}>
+                  <span className="fig" data-figure={String(r.refs)} style={{ fontSize: 14, fontWeight: 800, color: r.hue }}>{r.refs}</span>
+                  <span style={{ fontSize: 9.5, color: "var(--color-ink-4)" }}>{r.refs === 1 ? "mention" : "mentions"}</span>
+                </span>
+              </div>
+            </Link>
+          ))}
+        </motion.div>
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/** J2 · one item at a time, rotating, each opening onto the row it came from. */
+export function Breaking({ rows }: { rows: BreakRow[] }) {
+  const reduced = useReducedMotion();
+  const [i, setI] = React.useState(0);
+  const [held, setHeld] = React.useState(false);
+
+  React.useEffect(() => {
+    if (reduced || held || rows.length < 2) return;
+    const t = setInterval(() => setI((k) => (k + 1) % rows.length), 5200);
+    return () => clearInterval(t);
+  }, [reduced, held, rows.length]);
+
+  if (!rows.length) return null;
+  const r = rows[i];
+
+  return (
+    <div onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)}
+      style={{ background: "var(--color-brand-deep)", color: "var(--color-oink)", borderRadius: "var(--r-card)", overflow: "hidden" }}>
+      <div style={{ padding: "11px 14px 8px", display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+          <span className="tape-pulse" style={{ width: 6, height: 6, borderRadius: 99, background: "var(--color-brand)" }} />
+          <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: ".15em", textTransform: "uppercase", color: "var(--color-oink-2)" }}>Breaking</span>
+        </span>
+        <span style={{ display: "flex", gap: 3 }}>
+          {rows.slice(0, 8).map((x, k) => (
+            <button key={x.id} type="button" aria-label={`Item ${k + 1}`} onClick={() => setI(k)}
+              style={{
+                width: k === i ? 14 : 5, height: 5, borderRadius: 3,
+                background: k === i ? "var(--color-brand)" : "rgba(255,255,255,.24)",
+                transition: "width 260ms var(--ease-out), background-color 260ms var(--ease-out)",
+              }} />
+          ))}
+        </span>
+      </div>
+      <Link href={r.href}>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div key={r.id}
+            initial={reduced ? false : { opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduced ? { opacity: 0 } : { opacity: 0, y: -12 }}
+            transition={{ duration: 0.3, ease: [0.26, 0.02, 0.23, 0.94] }}
+            style={{ padding: "0 14px 14px", display: "grid", gap: 5 }}
+          >
+            <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.022em", lineHeight: 1.25, color: r.hue }}>{r.headline}</span>
+            <span style={{ fontSize: 12.5, color: "var(--color-oink-2)", lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{r.detail}</span>
+            <span style={{ fontSize: 11, color: "var(--color-oink-3)" }}>from the record · {r.ago}</span>
+          </motion.div>
+        </AnimatePresence>
+      </Link>
+    </div>
+  );
+}
