@@ -58,7 +58,7 @@ const TIER_GLOW: Record<string, string> = {
 };
 
 const FREE_FOREVER = [
-  "Post a job", "Take a job", "Fill a job", "Confirm somebody else's work",
+  "Post a job", "Take a job", "Fill a job", "Tick a delivery you received",
   "Be paid", "Hold standing", "Join a room", "Be found",
 ];
 

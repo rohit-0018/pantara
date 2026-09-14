@@ -21,7 +21,7 @@ const jbmono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: "Pantara",
-  description: "State what you want. Take what you can do. Get it confirmed by somebody else.",
+  description: "State what you want. Take what you can do. Get it confirmed by the other party.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

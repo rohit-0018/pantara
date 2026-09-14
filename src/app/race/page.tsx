@@ -56,7 +56,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
           icon="race"
           hue={hue}
           job={<>Three boards.<br />Three quantities.</>}
-          fact="Three shapes, not one table with three filters. Only somebody else moves you."
+          fact="Three shapes, not one table with three filters. Only the other party moves you."
           state={[
             { figure: String(all.length), label: "people with a place" },
             { figure: meRank >= 0 ? ordinal(meRank + 1) : "unranked", label: `you, on ${meta.name.toLowerCase()}` },

@@ -144,7 +144,7 @@ export function BrickCard({
         paddingTop: torn ? 28 : 18,
         paddingBottom: b.state === "delivered" ? 26 : 18,
       }}>
-        {/* THE CONFIRMATION STRIKE. A job somebody else confirmed carries the
+        {/* THE CONFIRMATION STRIKE. A job both parties ticked carries the
             mark's own passage on its edge — persimmon into confirm green — and
             draws it from the top on arrival. That gradient appears nowhere else. */}
         <span aria-hidden className={confirmed ? "strike" : undefined} style={{
@@ -164,7 +164,7 @@ export function BrickCard({
           }} />
         )}
 
-        {/* delivered: a foot across the bottom, waiting on somebody else */}
+        {/* delivered: a foot across the bottom, waiting on the other party */}
         {b.state === "delivered" && (
           <span aria-hidden className="grow-x" style={{
             position: "absolute", left: 0, right: 0, bottom: 0, height: 8,

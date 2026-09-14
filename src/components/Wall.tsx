@@ -6,7 +6,7 @@ import { DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { DOMAIN_HUE } from "@/lib/palette";
 import { totalGbp, date } from "@/lib/fmt";
 
-/* The wall. Every line is work somebody else confirmed. The member cannot
+/* The wall. Every line is work both parties ticked. The member cannot
    write a word of it — which is the whole point of the surface. */
 
 export function Wall({ handle, limit, sealed }: { handle: string; limit?: number; sealed?: boolean }) {

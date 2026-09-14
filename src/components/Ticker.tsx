@@ -8,7 +8,7 @@ import { date } from "@/lib/fmt";
 /* The price ticker sits on the inverted block — surface level 3, the reference's
    own instrument surface, used in its own role. Direction is a glyph and a sign.
    No colour is spent on up and down, because colour on this product means one
-   thing: somebody else confirmed the work. */
+   thing: both parties ticked the work. */
 
 export function Ticker({ rows }: { rows: { domain: string; gbp: number; prev: number; brick: string; at: number }[] }) {
   const strip = [...rows, ...rows];

@@ -16,7 +16,7 @@ import { motion, useReducedMotion } from "motion/react";
 
    And the colours become a stated system rather than a coincidence:
      persimmon    the one thing to do
-     confirm      somebody else said it was done
+     confirm      both parties said it was done
      ink-violet   the ground everything sits on
      the gradient between persimmon and confirm is reserved for one thing only —
      the passage from asked to confirmed. It appears nowhere else. */
