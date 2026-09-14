@@ -9,6 +9,12 @@
      4. content clipped by a fixed height it exceeds
      5. an interactive target under 32px on the 390 pass
      6. a circle where a rounded square belongs (radius ≥ 50% on a non-circular box)
+    11. SAMENESS — every route is fingerprinted and more than three routes sharing
+        one fingerprint is a failure. He has said "they all look the same" three
+        times; this is the script agreeing or disagreeing with him in public.
+    12. THE DOOR — /welcome must paint at least eight of the twelve domain hues
+        and take every corner from a platform radius token. Measured, because the
+        last two attempts at that page were argued about rather than counted.
 
    Usage: node scripts/walk.mjs [--base URL] [--rule N]
    ──────────────────────────────────────────────────────────────────────────── */
@@ -32,6 +38,15 @@ const ROUTES = [
 const WIDTHS = [{ w: 1440, h: 900, n: "1440" }, { w: 390, h: 844, n: "390" }];
 
 const findings = [];
+const prints = [];
+
+/* the product's own signature, measured rather than described */
+const DOMAIN_RGB = [
+  ["PR", "47,111,237"], ["SC", "224,43,84"], ["FE", "139,71,224"], ["TK", "240,160,32"],
+  ["IN", "15,168,160"], ["LE", "39,64,139"], ["RS", "204,43,168"], ["DS", "255,145,89"],
+  ["GR", "123,198,24"], ["CM", "95,115,146"], ["CP", "199,154,24"], ["IT", "49,180,238"],
+];
+const RADIUS_TOKENS = [40, 20, 14, 10, 9999];
 const add = (route, width, rule, detail) => findings.push({ route, width, rule, detail });
 
 const browser = await chromium.launch();
@@ -53,7 +68,8 @@ for (const route of ROUTES) {
     await page.waitForTimeout(900);
 
     const r = await page.evaluate((isNarrow) => {
-      const out = { brokenSticky: [], traps: [], noEscape: [], clipped: [], small: [], circles: [], spill: [], wide: [], ghost: [] };
+      const out = { brokenSticky: [], traps: [], noEscape: [], clipped: [], small: [], circles: [], spill: [], wide: [], ghost: [],
+                    paints: [], radii: [], shape: null };
       const scrolls = (cs) => ["auto", "scroll", "hidden"].includes(cs.overflowY) || ["auto", "scroll", "hidden"].includes(cs.overflowX);
       const scrollParent = (el) => {
         let p = el.parentElement;
@@ -140,6 +156,56 @@ for (const route of ROUTES) {
             txt: (el.textContent ?? "").trim().slice(0, 20),
           });
       }
+      /* ── 11 · the fingerprint ──────────────────────────────────────────
+         Not a hash of the DOM — a description of what KIND of page this is, so
+         two routes only collide when they really are the same design. */
+      {
+        const painted = new Set();
+        const area = new Map();
+        const radiiSeen = new Set();
+        let charts = 0, feeds = 0, forms = 0, tiles = 0, figures = 0;
+        const all = document.querySelectorAll("*");
+        for (const el of all) {
+          const cs = getComputedStyle(el);
+          const r = el.getBoundingClientRect();
+          if (r.width < 4 || r.height < 4) continue;
+          for (const v of [cs.backgroundColor, cs.color, cs.borderTopColor, cs.fill]) {
+            if (!v || v === "none") continue;
+            const m = v.match(/rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)/);
+            if (!m) continue;
+            if (m[4] !== undefined && Number(m[4]) < 0.25) continue;
+            const key = `${m[1]},${m[2]},${m[3]}`;
+            painted.add(key);
+            area.set(key, (area.get(key) ?? 0) + r.width * r.height);
+          }
+          const rad = parseFloat(cs.borderTopLeftRadius) || 0;
+          if (rad > 0 && r.width >= 24 && r.height >= 24) radiiSeen.add(Math.round(rad));
+          if (el.tagName === "SVG" || el.tagName === "svg") charts++;
+          if (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT") forms++;
+          if (cs.display === "grid" && (cs.gridTemplateColumns.split(" ").length > 1)) tiles++;
+          if (el.matches("[data-figure], .fig")) figures++;
+        }
+        feeds = document.querySelectorAll("article, [data-post]").length;
+        const main = document.querySelector("main") ?? document.body;
+        const first = main.firstElementChild;
+        const firstH = first ? Math.round(first.getBoundingClientRect().height / 100) * 100 : 0;
+        const sections = main.querySelectorAll("section").length;
+        out.paints = [...painted];
+        out.area = [...area.entries()];
+        out.radii = [...radiiSeen];
+        out.shape = {
+          /* buckets, so near-identical pages collide and merely similar ones do not */
+          hero: firstH >= 400 ? "hero" : firstH >= 200 ? "band" : "none",
+          sections: sections === 0 ? "0" : sections <= 2 ? "1-2" : sections <= 5 ? "3-5" : "6+",
+          colours: painted.size <= 12 ? "few" : painted.size <= 26 ? "some" : "many",
+          chart: charts > 6 ? "charts" : charts > 0 ? "icons" : "none",
+          feed: feeds > 3 ? "feed" : "none",
+          form: forms > 2 ? "form" : forms > 0 ? "field" : "none",
+          grid: tiles > 14 ? "grid" : tiles > 4 ? "some-grid" : "none",
+          figures: figures > 24 ? "figures" : figures > 6 ? "some-figures" : "none",
+        };
+      }
+
       return out;
     }, w <= 430);
 
@@ -154,10 +220,40 @@ for (const route of ROUTES) {
     for (const x of r.wide) add(route, n, "9 · content wider than its box", `+${x.over}px "${x.txt}"`);
     for (const x of r.ghost) add(route, n, "10 · an outline with nothing in it", `${x.w}x${x.h} .${x.cls}`);
 
+    if (n === "1440") {
+      prints.push({ route, print: Object.values(r.shape).join("·"), shape: r.shape });
+
+      /* 12 · the door. Its own bar, because it is the one page a stranger meets
+         cold and the only one that has twice shipped in a reference's palette
+         rather than ours. */
+      if (route === "/welcome") {
+        /* painted, and painted at a size somebody can see — a hue that covers
+           one pixel is not on the page in any sense that matters */
+        const areaOf = new Map(r.area);
+        const hit = DOMAIN_RGB.filter(([, rgb]) => (areaOf.get(rgb) ?? 0) >= 200).map(([name]) => name);
+        if (hit.length < 8)
+          add(route, n, "12 · the door does not paint the product", `${hit.length}/12 domain hues — has ${hit.join(", ") || "none"}`);
+        const stray = r.radii.filter((x) => x > 0 && !RADIUS_TOKENS.includes(x));
+        if (stray.length)
+          add(route, n, "12 · a corner that is not a platform radius", `${stray.sort((a, z) => a - z).join("px, ")}px — tokens are ${RADIUS_TOKENS.join("px, ")}px`);
+      }
+    }
+
     await page.close();
   }
 }
 await browser.close();
+
+/* 11 · more than three routes wearing one fingerprint is the sameness he keeps
+   naming. Reported as a group, because the fix is to differentiate the group. */
+{
+  const by = {};
+  for (const p of prints) (by[p.print] ??= []).push(p.route);
+  for (const [print, routes] of Object.entries(by)) {
+    if (routes.length > 3)
+      add(routes.join(" "), "1440", "11 · too many routes share one design", `${routes.length} routes — ${print}`);
+  }
+}
 
 const only = process.argv.includes("--rule") ? process.argv[process.argv.indexOf("--rule") + 1] : null;
 const shown = only ? findings.filter((f) => f.rule.startsWith(only)) : findings;
