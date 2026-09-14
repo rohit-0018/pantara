@@ -1,0 +1,497 @@
+- generic [ref=f55e2]:
+  - banner [ref=f55e3]:
+    - link "Pantara" [ref=f55e4] [cursor=pointer]:
+      - /url: /welcome
+    - generic [ref=f55e12]:
+      - link "Sign in" [ref=f55e13] [cursor=pointer]:
+        - /url: /
+      - link "Join" [ref=f55e14] [cursor=pointer]:
+        - /url: /onboarding
+  - generic [ref=f55e16]:
+    - generic [aria-hidden] [ref=f55e17]:
+      - generic [ref=f55e18]:
+        - generic [ref=f55e19]: FE-0157
+        - generic [ref=f55e20]: WCAG 2.2 AA remediation across the app
+        - generic [ref=f55e21]: £10.6k
+      - generic [ref=f55e22]:
+        - generic [ref=f55e23]: SC-0283
+        - generic [ref=f55e24]: Review of the bridge withdrawal path
+        - generic [ref=f55e25]: £17.4k
+      - generic [ref=f55e26]:
+        - generic [ref=f55e27]: TK-0213
+        - generic [ref=f55e28]: Launch contract and distribution logic
+        - generic [ref=f55e29]: £6.5k
+      - generic [ref=f55e30]:
+        - generic [ref=f55e31]: IT-0143
+        - generic [ref=f55e32]: Diligence call, two prior counterparties
+        - generic [ref=f55e33]: £5.2k
+      - generic [ref=f55e34]:
+        - generic [ref=f55e35]: SC-0290
+        - generic [ref=f55e36]: Differential review against the audited base
+        - generic [ref=f55e37]: £22.6k
+      - generic [ref=f55e38]:
+        - generic [ref=f55e39]: FE-0185
+        - generic [ref=f55e40]: WCAG 2.2 AA remediation across the app
+        - generic [ref=f55e41]: £24.9k
+      - generic [ref=f55e42]:
+        - generic [ref=f55e43]: FE-0213
+        - generic [ref=f55e44]: WCAG 2.2 AA remediation across the app
+        - generic [ref=f55e45]: £34.4k
+      - generic [ref=f55e46]:
+        - generic [ref=f55e47]: IT-0164
+        - generic [ref=f55e48]: Introduction to a named relay operator
+        - generic [ref=f55e49]: £3.1k
+      - generic [ref=f55e50]:
+        - generic [ref=f55e51]: RS-0164
+        - generic [ref=f55e52]: Replicate the liquidation cascade paper
+        - generic [ref=f55e53]: £38.4k
+      - generic [ref=f55e54]:
+        - generic [ref=f55e55]: IN-0157
+        - generic [ref=f55e56]: Release pipeline with a stated rollback condition
+        - generic [ref=f55e57]: £16.6k
+      - generic [ref=f55e58]:
+        - generic [ref=f55e59]: DS-0178
+        - generic [ref=f55e60]: Seventeen surfaces on one token set
+        - generic [ref=f55e61]: £10.4k
+      - generic [ref=f55e62]:
+        - generic [ref=f55e63]: RS-0150
+        - generic [ref=f55e64]: Study of reorg depth on the target chain
+        - generic [ref=f55e65]: £27.1k
+      - generic [ref=f55e66]:
+        - generic [ref=f55e67]: IN-0290
+        - generic [ref=f55e68]: Alerting that names the row that fired
+        - generic [ref=f55e69]: £25.4k
+      - generic [ref=f55e70]:
+        - generic [ref=f55e71]: DS-0136
+        - generic [ref=f55e72]: Seventeen surfaces on one token set
+        - generic [ref=f55e73]: £25.9k
+      - generic [ref=f55e74]:
+        - generic [ref=f55e75]: PR-0192
+        - generic [ref=f55e76]: Oracle heartbeat watcher
+        - generic [ref=f55e77]: £24.0k
+      - generic [ref=f55e78]:
+        - generic [ref=f55e79]: PR-0311
+        - generic [ref=f55e80]: Position manager for concentrated ranges
+        - generic [ref=f55e81]: £12.0k
+      - generic [ref=f55e82]:
+        - generic [ref=f55e83]: IN-0269
+        - generic [ref=f55e84]: Release pipeline with a stated rollback condition
+        - generic [ref=f55e85]: £7.9k
+      - generic [ref=f55e86]:
+        - generic [ref=f55e87]: TK-0129
+        - generic [ref=f55e88]: Launch contract and distribution logic
+        - generic [ref=f55e89]: £34.6k
+      - generic [ref=f55e90]:
+        - generic [ref=f55e91]: CP-0129
+        - generic [ref=f55e92]: Convertible placement with a stated cap
+        - generic [ref=f55e93]: £157k
+      - generic [ref=f55e94]:
+        - generic [ref=f55e95]: IT-0185
+        - generic [ref=f55e96]: Diligence call, two prior counterparties
+        - generic [ref=f55e97]: £700
+      - generic [ref=f55e98]:
+        - generic [ref=f55e99]: PR-0255
+        - generic [ref=f55e100]: Settlement core with partial-fill accounting
+        - generic [ref=f55e101]: £11.0k
+      - generic [ref=f55e102]:
+        - generic [ref=f55e103]: LE-0248
+        - generic [ref=f55e104]: Opinion on distribution to UK persons
+        - generic [ref=f55e105]: £33.2k
+      - generic [ref=f55e106]:
+        - generic [ref=f55e107]: LE-0143
+        - generic [ref=f55e108]: Contributor agreement for eleven contributors
+        - generic [ref=f55e109]: £29.8k
+      - generic [ref=f55e110]:
+        - generic [ref=f55e111]: IN-0234
+        - generic [ref=f55e112]: Alerting that names the row that fired
+        - generic [ref=f55e113]: £8.2k
+      - generic [ref=f55e114]:
+        - generic [ref=f55e115]: SC-0192
+        - generic [ref=f55e116]: Prove total supply is conserved across settlement
+        - generic [ref=f55e117]: £23.4k
+      - generic [ref=f55e118]:
+        - generic [ref=f55e119]: SC-0136
+        - generic [ref=f55e120]: Incident retainer, 30-minute response window
+        - generic [ref=f55e121]: £18.6k
+      - generic [ref=f55e122]:
+        - generic [ref=f55e123]: CP-0115
+        - generic [ref=f55e124]: Priced round participation, £400k
+        - generic [ref=f55e125]: £68.1k
+      - generic [ref=f55e126]:
+        - generic [ref=f55e127]: TK-0234
+        - generic [ref=f55e128]: Adversarial simulation, 10k runs
+        - generic [ref=f55e129]: £23.4k
+      - generic [ref=f55e130]:
+        - generic [ref=f55e131]: FE-0248
+        - generic [ref=f55e132]: Order entry with signed intents
+        - generic [ref=f55e133]: £30.2k
+      - generic [ref=f55e134]:
+        - generic [ref=f55e135]: FE-0143
+        - generic [ref=f55e136]: Chart primitives with declared figures
+        - generic [ref=f55e137]: £15.7k
+      - generic [ref=f55e138]:
+        - generic [ref=f55e139]: SC-0332
+        - generic [ref=f55e140]: Prove liquidation cannot leave bad debt
+        - generic [ref=f55e141]: £84.5k
+      - generic [ref=f55e142]:
+        - generic [ref=f55e143]: FE-0283
+        - generic [ref=f55e144]: Interface system from the published tokens
+        - generic [ref=f55e145]: £27.9k
+      - generic [ref=f55e146]:
+        - generic [ref=f55e147]: TK-0297
+        - generic [ref=f55e148]: Launch contract and distribution logic
+        - generic [ref=f55e149]: £59.5k
+      - generic [ref=f55e150]:
+        - generic [ref=f55e151]: GR-0143
+        - generic [ref=f55e152]: Technical writing on the proof system
+        - generic [ref=f55e153]: £16.2k
+      - generic [ref=f55e154]:
+        - generic [ref=f55e155]: PR-0332
+        - generic [ref=f55e156]: Subgraph with reorg depth 128
+        - generic [ref=f55e157]: £44.4k
+      - generic [ref=f55e158]:
+        - generic [ref=f55e159]: SC-0171
+        - generic [ref=f55e160]: Incident retainer, 30-minute response window
+        - generic [ref=f55e161]: £76.3k
+      - generic [ref=f55e162]:
+        - generic [ref=f55e163]: SC-0178
+        - generic [ref=f55e164]: Review of the bridge withdrawal path
+        - generic [ref=f55e165]: £139k
+      - generic [ref=f55e166]:
+        - generic [ref=f55e167]: LE-0108
+        - generic [ref=f55e168]: Opinion on distribution to UK persons
+        - generic [ref=f55e169]: £7.5k
+      - generic [ref=f55e170]:
+        - generic [ref=f55e171]: CP-0136
+        - generic [ref=f55e172]: Priced round participation, £400k
+        - generic [ref=f55e173]: £783k
+      - generic [ref=f55e174]:
+        - generic [ref=f55e175]: TK-0115
+        - generic [ref=f55e176]: Incentive design for relay operators
+        - generic [ref=f55e177]: £30.2k
+      - generic [ref=f55e178]:
+        - generic [ref=f55e179]: PR-0178
+        - generic [ref=f55e180]: Fraud window parameterisation
+        - generic [ref=f55e181]: £5.6k
+      - generic [ref=f55e182]:
+        - generic [ref=f55e183]: SC-0206
+        - generic [ref=f55e184]: Incident retainer, 30-minute response window
+        - generic [ref=f55e185]: £90.2k
+      - generic [ref=f55e186]:
+        - generic [ref=f55e187]: TK-0290
+        - generic [ref=f55e188]: Adversarial simulation, 10k runs
+        - generic [ref=f55e189]: £11.9k
+      - generic [ref=f55e190]:
+        - generic [ref=f55e191]: PR-0122
+        - generic [ref=f55e192]: State pruning under the new spec
+        - generic [ref=f55e193]: £43.8k
+      - generic [ref=f55e194]:
+        - generic [ref=f55e195]: CM-0192
+        - generic [ref=f55e196]: Permission variation application
+        - generic [ref=f55e197]: £18.4k
+      - generic [ref=f55e198]:
+        - generic [ref=f55e199]: DS-0220
+        - generic [ref=f55e200]: Seventeen surfaces on one token set
+        - generic [ref=f55e201]: £21.0k
+      - generic [ref=f55e202]:
+        - generic [ref=f55e203]: CP-0150
+        - generic [ref=f55e204]: Convertible placement with a stated cap
+        - generic [ref=f55e205]: £791k
+      - generic [ref=f55e206]:
+        - generic [ref=f55e207]: IT-0136
+        - generic [ref=f55e208]: Introduction to a named relay operator
+        - generic [ref=f55e209]: £5.4k
+      - generic [ref=f55e210]:
+        - generic [ref=f55e211]: LE-0241
+        - generic [ref=f55e212]: IP assignment for the contract work
+        - generic [ref=f55e213]: £20.6k
+      - generic [ref=f55e214]:
+        - generic [ref=f55e215]: DS-0143
+        - generic [ref=f55e216]: Documentation for the withdrawal path
+        - generic [ref=f55e217]: £8.4k
+      - generic [ref=f55e218]:
+        - generic [ref=f55e219]: FE-0129
+        - generic [ref=f55e220]: WCAG 2.2 AA remediation across the app
+        - generic [ref=f55e221]: £37.6k
+      - generic [ref=f55e222]:
+        - generic [ref=f55e223]: CP-0108
+        - generic [ref=f55e224]: Convertible placement with a stated cap
+        - generic [ref=f55e225]: £618k
+      - generic [ref=f55e226]:
+        - generic [ref=f55e227]: TK-0199
+        - generic [ref=f55e228]: Incentive design for relay operators
+        - generic [ref=f55e229]: £51.8k
+      - generic [ref=f55e230]:
+        - generic [ref=f55e231]: SC-0339
+        - generic [ref=f55e232]: Invariant suite for the vault accounting
+        - generic [ref=f55e233]: £106k
+      - generic [ref=f55e234]:
+        - generic [ref=f55e235]: LE-0136
+        - generic [ref=f55e236]: Opinion on distribution to UK persons
+        - generic [ref=f55e237]: £24.3k
+      - generic [ref=f55e238]:
+        - generic [ref=f55e239]: CP-0213
+        - generic [ref=f55e240]: Convertible placement with a stated cap
+        - generic [ref=f55e241]: £878k
+      - generic [ref=f55e242]:
+        - generic [ref=f55e243]: LE-0129
+        - generic [ref=f55e244]: IP assignment for the contract work
+        - generic [ref=f55e245]: £26.1k
+      - generic [ref=f55e246]:
+        - generic [ref=f55e247]: PR-0143
+        - generic [ref=f55e248]: Rebalance job with private mempool submission
+        - generic [ref=f55e249]: £54.8k
+      - generic [ref=f55e250]:
+        - generic [ref=f55e251]: PR-0304
+        - generic [ref=f55e252]: Settlement core with partial-fill accounting
+        - generic [ref=f55e253]: £42.3k
+      - generic [ref=f55e254]:
+        - generic [ref=f55e255]: FE-0220
+        - generic [ref=f55e256]: Order entry with signed intents
+        - generic [ref=f55e257]: £40.7k
+      - generic [ref=f55e258]:
+        - generic [ref=f55e259]: FE-0311
+        - generic [ref=f55e260]: Cut bundle by 140kB without losing routes
+        - generic [ref=f55e261]: £31.8k
+      - generic [ref=f55e262]:
+        - generic [ref=f55e263]: IT-0451
+        - generic [ref=f55e264]: Introduction to an audit firm with capacity
+        - generic [ref=f55e265]: £3.4k
+      - generic [ref=f55e266]:
+        - generic [ref=f55e267]: SC-0640
+        - generic [ref=f55e268]: Prove total supply is conserved across settlement
+        - generic [ref=f55e269]: £100k
+      - generic [ref=f55e270]:
+        - generic [ref=f55e271]: TK-0920
+        - generic [ref=f55e272]: Adversarial simulation, 10k runs
+        - generic [ref=f55e273]: £43.7k
+      - generic [ref=f55e274]:
+        - generic [ref=f55e275]: RS-0129
+        - generic [ref=f55e276]: Study of reorg depth on the target chain
+        - generic [ref=f55e277]: £36.4k
+      - generic [ref=f55e278]:
+        - generic [ref=f55e279]: PR-0668
+        - generic [ref=f55e280]: Fraud window parameterisation
+        - generic [ref=f55e281]: £4.6k
+      - generic [ref=f55e282]:
+        - generic [ref=f55e283]: IT-0899
+        - generic [ref=f55e284]: Introduction to an audit firm with capacity
+        - generic [ref=f55e285]: £1.1k
+      - generic [ref=f55e286]:
+        - generic [ref=f55e287]: FE-0136
+        - generic [ref=f55e288]: Order entry with signed intents
+        - generic [ref=f55e289]: £4.1k
+      - generic [ref=f55e290]:
+        - generic [ref=f55e291]: CP-0199
+        - generic [ref=f55e292]: Priced round participation, £400k
+        - generic [ref=f55e293]: £304k
+      - generic [ref=f55e294]:
+        - generic [ref=f55e295]: TK-0661
+        - generic [ref=f55e296]: Supply schedule with four-year unlock
+        - generic [ref=f55e297]: £63.9k
+      - generic [ref=f55e298]:
+        - generic [ref=f55e299]: DS-0892
+        - generic [ref=f55e300]: Identity system with usage rules
+        - generic [ref=f55e301]: £23.0k
+      - generic [ref=f55e302]:
+        - generic [ref=f55e303]: GR-0556
+        - generic [ref=f55e304]: Developer relations with a stated denominator
+        - generic [ref=f55e305]: £22.9k
+    - generic [ref=f55e307]:
+      - generic [ref=f55e308]: 913 jobs · both parties ticked every one
+      - heading "Say what you want. Take what you want. Achieve anything you want." [level=1] [ref=f55e309]: Say what you want.Take what you want.Achieve anything you want.
+      - paragraph [ref=f55e310]: A market where every job carries a price, a deadline and a name — and nothing counts until the other party ticks it too.
+      - generic [ref=f55e311]:
+        - link "Start with six answers" [ref=f55e312] [cursor=pointer]:
+          - /url: /onboarding
+        - link "Look around first" [ref=f55e314] [cursor=pointer]:
+          - /url: /
+    - generic [ref=f55e316]:
+      - generic [ref=f55e317]:
+        - generic [ref=f55e318]: £62.4m
+        - generic [ref=f55e321]: settled and paid
+      - generic [ref=f55e322]:
+        - generic [ref=f55e323]: "79"
+        - generic [ref=f55e326]: open right now
+      - generic [ref=f55e327]:
+        - generic [ref=f55e328]: "64"
+        - generic [ref=f55e331]: with a record
+      - generic [ref=f55e332]:
+        - generic [ref=f55e333]: "803"
+        - generic [ref=f55e336]: confirmed lines
+  - generic [ref=f55e435]:
+    - heading "Separate pieces of work, confirmed, becoming one thing" [level=2] [ref=f55e436]: Separate pieces of work,confirmed, becoming one thing
+    - paragraph [ref=f55e437]: Every brick is a job with a price, a deadline and a test. Finish it, and the person who asked for it ticks that it works. That row is yours for good.
+  - generic [ref=f55e439]:
+    - generic [ref=f55e440]:
+      - generic [ref=f55e441]: How a job travels
+      - heading "Five states, and no others" [level=2] [ref=f55e442]
+    - generic [ref=f55e443]:
+      - generic [ref=f55e444]:
+        - generic [ref=f55e445]: "01"
+        - generic [ref=f55e446]:
+          - generic [ref=f55e447]: Open
+          - generic [ref=f55e448]:
+            - generic [ref=f55e450]: "79"
+            - generic [ref=f55e451]: right now
+      - generic [ref=f55e452]:
+        - generic [ref=f55e453]: "02"
+        - generic [ref=f55e454]:
+          - generic [ref=f55e455]: Held
+          - generic [ref=f55e456]:
+            - generic [ref=f55e458]: "44"
+            - generic [ref=f55e459]: right now
+      - generic [ref=f55e460]:
+        - generic [ref=f55e461]: "03"
+        - generic [ref=f55e462]:
+          - generic [ref=f55e463]: Delivered
+          - generic [ref=f55e464]:
+            - generic [ref=f55e466]: "18"
+            - generic [ref=f55e467]: right now
+      - generic [ref=f55e468]:
+        - generic [ref=f55e469]: "04"
+        - generic [ref=f55e470]:
+          - generic [ref=f55e471]: Verified
+          - generic [ref=f55e472]:
+            - generic [ref=f55e474]: "323"
+            - generic [ref=f55e475]: right now
+      - generic [ref=f55e476]:
+        - generic [ref=f55e477]: "05"
+        - generic [ref=f55e478]:
+          - generic [ref=f55e479]: Settled
+          - generic [ref=f55e480]:
+            - generic [ref=f55e482]: "913"
+            - generic [ref=f55e483]: right now
+  - generic [ref=f55e485]:
+    - generic [ref=f55e486]:
+      - generic [ref=f55e487]: What it refuses to do
+      - heading "The refusals are the product" [level=2] [ref=f55e488]
+      - paragraph [ref=f55e489]: Everything else follows from them.
+    - generic [ref=f55e490]:
+      - generic [ref=f55e491]:
+        - generic [ref=f55e493]: You cannot close a job alone
+        - generic [ref=f55e494]: Two ticks close it — the holder that the work was handed over as agreed, the issuer that it works. Neither side can tick for the other, and there is no third party to appeal to.
+      - generic [ref=f55e495]:
+        - generic [ref=f55e497]: A machine never concludes
+        - generic [ref=f55e498]: Automatic checks restrict, flag and queue. Removing a member and releasing held money are decisions a person takes, on a row that cannot be deleted.
+      - generic [ref=f55e499]:
+        - generic [ref=f55e501]: Money buys capacity, never position
+        - generic [ref=f55e502]: No match, search result or board moves because somebody paid. No category opens.
+      - generic [ref=f55e503]:
+        - generic [ref=f55e505]: A thin record is not priced
+        - generic [ref=f55e506]: Under nine settlements a field is marked thin and left blank rather than given a number nobody can stand behind.
+  - generic [ref=f55e508]:
+    - generic [ref=f55e509]:
+      - generic [ref=f55e510]: Twelve fields
+      - heading "Each priced on its own record" [level=2] [ref=f55e511]
+    - generic [ref=f55e512]:
+      - link "PR Protocol Engineering open 16 live" [ref=f55e513] [cursor=pointer]:
+        - /url: /
+        - generic [ref=f55e514]: PR
+        - generic [ref=f55e515]: Protocol Engineering
+        - generic [ref=f55e516]: open
+        - generic [ref=f55e517]:
+          - generic [ref=f55e518]: "16"
+          - generic [ref=f55e519]: live
+      - link "SC Security & Audit open 8 live" [ref=f55e520] [cursor=pointer]:
+        - /url: /
+        - generic [ref=f55e521]: SC
+        - generic [ref=f55e522]: Security & Audit
+        - generic [ref=f55e523]: open
+        - generic [ref=f55e524]:
+          - generic [ref=f55e525]: "8"
+          - generic [ref=f55e526]: live
+      - link "FE Front End open 10 live" [ref=f55e527] [cursor=pointer]:
+        - /url: /
+        - generic [ref=f55e528]: FE
+        - generic [ref=f55e529]: Front End
+        - generic [ref=f55e530]: open
+        - generic [ref=f55e531]:
+          - generic [ref=f55e532]: "10"
+          - generic [ref=f55e533]: live
+      - link "TK Mechanism & Tokenomics open 8 live" [ref=f55e534] [cursor=pointer]:
+        - /url: /
+        - generic [ref=f55e535]: TK
+        - generic [ref=f55e536]: Mechanism & Tokenomics
+        - generic [ref=f55e537]: open
+        - generic [ref=f55e538]:
+          - generic [ref=f55e539]: "8"
+          - generic [ref=f55e540]: live
+      - link "IN Infrastructure open 5 live" [ref=f55e541] [cursor=pointer]:
+        - /url: /
+        - generic [ref=f55e542]: IN
+        - generic [ref=f55e543]: Infrastructure
+        - generic [ref=f55e544]: open
+        - generic [ref=f55e545]:
+          - generic [ref=f55e546]: "5"
+          - generic [ref=f55e547]: live
+      - link "LE Legal open 8 live" [ref=f55e548] [cursor=pointer]:
+        - /url: /
+        - generic [ref=f55e549]: LE
+        - generic [ref=f55e550]: Legal
+        - generic [ref=f55e551]: open
+        - generic [ref=f55e552]:
+          - generic [ref=f55e553]: "8"
+          - generic [ref=f55e554]: live
+      - link "RS Research & Data open 6 live" [ref=f55e555] [cursor=pointer]:
+        - /url: /
+        - generic [ref=f55e556]: RS
+        - generic [ref=f55e557]: Research & Data
+        - generic [ref=f55e558]: open
+        - generic [ref=f55e559]:
+          - generic [ref=f55e560]: "6"
+          - generic [ref=f55e561]: live
+      - link "DS Design open 2 live" [ref=f55e562] [cursor=pointer]:
+        - /url: /
+        - generic [ref=f55e563]: DS
+        - generic [ref=f55e564]: Design
+        - generic [ref=f55e565]: open
+        - generic [ref=f55e566]:
+          - generic [ref=f55e567]: "2"
+          - generic [ref=f55e568]: live
+      - link "GR Growth not yet 4 live" [ref=f55e569] [cursor=pointer]:
+        - /url: /
+        - generic [ref=f55e570]: GR
+        - generic [ref=f55e571]: Growth
+        - generic [ref=f55e572]: not yet
+        - generic [ref=f55e573]:
+          - generic [ref=f55e574]: "4"
+          - generic [ref=f55e575]: live
+      - link "CM Compliance not yet 4 live" [ref=f55e576] [cursor=pointer]:
+        - /url: /
+        - generic [ref=f55e577]: CM
+        - generic [ref=f55e578]: Compliance
+        - generic [ref=f55e579]: not yet
+        - generic [ref=f55e580]:
+          - generic [ref=f55e581]: "4"
+          - generic [ref=f55e582]: live
+      - link "CP Capital open 6 live" [ref=f55e583] [cursor=pointer]:
+        - /url: /
+        - generic [ref=f55e584]: CP
+        - generic [ref=f55e585]: Capital
+        - generic [ref=f55e586]: open
+        - generic [ref=f55e587]:
+          - generic [ref=f55e588]: "6"
+          - generic [ref=f55e589]: live
+      - link "IT Introductions open 2 live" [ref=f55e590] [cursor=pointer]:
+        - /url: /
+        - generic [ref=f55e591]: IT
+        - generic [ref=f55e592]: Introductions
+        - generic [ref=f55e593]: open
+        - generic [ref=f55e594]:
+          - generic [ref=f55e595]: "2"
+          - generic [ref=f55e596]: live
+  - generic [ref=f55e598]:
+    - heading "Six answers, and none of them are decoration" [level=2] [ref=f55e599]
+    - paragraph [ref=f55e600]: "Each one is a field something later reads: what you are shown, which doors you clear, how you settle."
+    - link "Join Pantara" [ref=f55e601] [cursor=pointer]:
+      - /url: /onboarding
+  - contentinfo [ref=f55e603]:
+    - generic [ref=f55e604]: 9 rooms · 10 fields open at launch
+    - generic [ref=f55e612]:
+      - link "Trust" [ref=f55e613] [cursor=pointer]:
+        - /url: /trust
+      - link "What things cost" [ref=f55e614] [cursor=pointer]:
+        - /url: /consensus
+      - link "Plans" [ref=f55e615] [cursor=pointer]:
+        - /url: /premium

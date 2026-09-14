@@ -389,3 +389,44 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 @media (prefers-reduced-motion: reduce) {
   .fr::before, .fr::after { animation: none !important; }
 }
+
+/* ── P1 · THE FRONT FACE'S OWN SYSTEM ───────────────────────────────────────
+   Superlative (refero style 4ee42a45), taken as a system rather than a mood:
+   a #141414 canvas, a CONDENSED UPPERCASE display cut with 0.08em tracking,
+   ghost buttons with a 1px border and square corners, Signal Orange used only
+   as an indicator and never as a fill, no gradients, no shadows, 60px between
+   sections. It is deliberately not the product's inside voice. */
+.front { --sl-black: #141414; --sl-panel: #232323; --sl-gray: #8c8c8c; --sl-orange: #e66f27; --sl-paper: #f6f4f2; }
+
+.sl-display {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-stretch: 62%;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  line-height: 0.94;
+}
+.sl-label {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-stretch: 70%;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+/* Superlative's ghost button: transparent, one hairline, square corners, and
+   the padding it actually specifies. No fill exists in that system. */
+.sl-ghost {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  padding: 17px 44px; border: 1px solid currentColor; border-radius: 0;
+  background: transparent;
+  transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out);
+}
+.sl-ghost:hover { background: currentColor; }
+.sl-ghost:hover > * { color: var(--sl-black); }
+.sl-ghost-dark:hover > * { color: #fff; }
+
+/* The tiled field, from the HBO Max hero (refero 1ebc6639): the product's own
+   content, edge to edge, under a scrim. Nothing is invented for it. */
+.sl-field { filter: grayscale(0.34) contrast(0.92); }
+.sl-row { transition: background-color 180ms var(--ease-out), padding-left 180ms var(--ease-out); }
+.sl-row:hover { background: #e4e3e2; padding-left: 14px; }
