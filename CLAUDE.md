@@ -2,7 +2,9 @@
 
 # ⛔ PANTARA — READ THIS FIRST, EVERY SESSION AND AFTER EVERY COMPACTION
 
-**`BRIEF.md` is round one and `PROGRESS.md` is where it stands. `BRIEF-2.md` is round two and carries its own checklist.** Read all three before acting. **Finish `PROGRESS.md` lines 7 to 12 first, then work `BRIEF-2.md` top to bottom.**
+**`BRIEF.md` is round one and `PROGRESS.md` is where it stands. `BRIEF-2.md` is round two and carries its own checklist.** Read all three before acting. **`BRIEF-3.md` is round three.** ⛔ **Order: anything unticked in `PROGRESS.md`, then `BRIEF-2.md`, then `BRIEF-3.md` top to bottom.**
+
+⛔ **ROUND THREE CHANGES THE PRODUCT, NOT ONLY ITS LOOK: third-party verification is REMOVED everywhere and replaced by both parties ticking, with escalation gated on Operator tier plus a signed contract. `SPEC.md` and `MANIFEST.tsv` are updated in the same pass.**
 
 Read them before acting. Continue at the
 first unticked line and never re-derive a ticked one. **Tick a line in the same commit as the work.**
