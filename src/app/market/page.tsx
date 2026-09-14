@@ -4,7 +4,9 @@ import { Room, Shelf } from "@/components/Room";
 import { Doorway } from "@/components/Doorway";
 import { Tape, type TapeRow } from "@/components/Tape";
 import type { IconName } from "@/components/icons";
-import { LENSES } from "@/lib/market";
+import { LENSES, lensCount } from "@/lib/market";
+import { FilterBar, type Group } from "@/components/FilterBar";
+import { BrickWall } from "@/components/BrickWall";
 import { canTakeWork } from "@/lib/escalation";
 import { Label, Fig, Money, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, StateMark, DomainMark } from "@/components/prim";
 import { BrickCard, Consideration } from "@/components/brick";
@@ -70,7 +72,11 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
   const price = priceReference().find((p) => p.domain === fDomain);
   const comps = fDomain ? comparables(fDomain) : [];
   const series = settledSeries(fDomain ?? null, 20);
-  const openAll = visible.filter((b) => b.state === "open");
+  /* S3 · everything on the door is counted INSIDE the field you are standing
+     in. `openAll` was the whole market whatever you had picked, and every
+     figure downstream inherited that lie. */
+  const inField = <T extends { domain: DomainId }>(xs: T[]) => (fDomain ? xs.filter((x) => x.domain === fDomain) : xs);
+  const openAll = inField(visible.filter((b) => b.state === "open"));
 
   /* Every row on the tape is a real settlement, newest first, and opens onto the
      job it settled. `tapeLive` is the same record in a different order, so the
@@ -91,6 +97,54 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
   const tapeLive = settledRows.slice(22, 60).map(row);
   const closingSoon = openAll.filter((b) => b.deadline - NOW < WEEK && b.deadline > NOW).length;
   const nonCash = openAll.filter((b) => b.consideration.some((c) => c.kind !== "cash")).length;
+
+  /* The bar renders on the client and builds no URLs of its own — the server
+     hands it one href per option, which keeps every filter a real link. */
+  const SORTS = [
+    { id: "opens", label: "Most looked at" }, { id: "price", label: "Highest paid" },
+    { id: "due", label: "Soonest" }, { id: "recent", label: "Newest" },
+  ];
+  const fbGroups: Group[] = [
+    {
+      key: "d", label: "Field", all: "All fields",
+      opts: [{ id: "__clear", label: "All fields" }, ...DOMAINS.map((d) => ({
+        id: d.id, label: d.name, hue: DOMAIN_HUE[d.id].solid,
+        count: visible.filter((b) => b.domain === d.id && (fState === "all" || b.state === fState)).length,
+      }))],
+    },
+    {
+      key: "s", label: "State", all: "Any state", none: "open",
+      opts: [{ id: "all", label: "Any state" }, ...BRICK_STATES.filter((st) =>
+        visible.some((b) => b.state === st && (!fDomain || b.domain === fDomain))).map((st) => ({
+        id: st, label: STATE_HUE[st].label, hue: STATE_HUE[st].solid,
+        count: visible.filter((b) => b.state === st && (!fDomain || b.domain === fDomain)).length,
+      }))],
+    },
+    {
+      key: "a", label: "Paid in", all: "Anything",
+      opts: [{ id: "__clear", label: "Anything" }, ...(Object.keys(ASSET_LABEL) as AssetKind[])
+        .filter((k) => visible.some((b) => b.consideration.some((p) => p.kind === k)))
+        .map((k) => ({ id: k, label: ASSET_LABEL[k], count: visible.filter((b) => b.consideration.some((p) => p.kind === k) && (!fDomain || b.domain === fDomain)).length }))],
+    },
+    ...(myRooms.length ? [{
+      key: "room", label: "Your rooms", all: "Whole market",
+      opts: [{ id: "__clear", label: "Whole market" }, ...myRooms.map((id) => ({
+        id, label: SOCIETIES.find((x) => x.id === id)!.name,
+        count: visible.filter((b) => b.society === id).length,
+      }))],
+    } as Group] : []),
+  ];
+  const fbHref: Record<string, Record<string, string>> = {
+    d: Object.fromEntries(fbGroups[0].opts.map((o) => [o.id, qs({ d: o.id === "__clear" ? undefined : o.id })])),
+    s: Object.fromEntries(fbGroups[1].opts.map((o) => [o.id, qs({ s: o.id })])),
+    a: Object.fromEntries(fbGroups[2].opts.map((o) => [o.id, qs({ a: o.id === "__clear" ? undefined : o.id })])),
+    room: Object.fromEntries((fbGroups[3]?.opts ?? []).map((o) => [o.id, qs({ room: o.id === "__clear" ? undefined : o.id })])),
+    sort: Object.fromEntries(SORTS.map((o) => [o.id, qs({ sort: o.id })])),
+  };
+  fbHref.d.__clear = qs({ d: undefined });
+  fbHref.a.__clear = qs({ a: undefined });
+  fbHref.room.__clear = qs({ room: undefined });
+  fbHref.s.open = qs({ s: "open" });
 
   const byDomain = DOMAINS.map((d) => ({
     d, n: visible.filter((b) => b.domain === d.id && (fState === "all" || b.state === fState)).length,
@@ -119,7 +173,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
           </>}
           ways={LENSES.filter((l) => l.id !== "open" || true).slice(0, 5).map((l) => ({
             href: `/market/${l.id}`, name: l.name, icon: l.icon as IconName,
-            figure: String(l.rows().length), label: l.id === "cut" ? "cut after nobody took them" : l.id === "fields" ? "fields open" : "listings",
+            figure: String(lensCount(l.id, fDomain)), label: l.id === "cut" ? "cut after nobody took them" : l.id === "fields" ? "fields open" : "listings",
             accent: l.accent,
           }))}
           aside={<div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
@@ -131,7 +185,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
                 ["--way-lit" as string]: `color-mix(in srgb, ${hue.solid} 19%, ${hue.room})`,
               }}>
                 {l.name}
-                <span className="fig" style={{ fontSize: 11.5, color: "var(--room-ink-2)" }}>{l.rows().length}</span>
+                <span className="fig" style={{ fontSize: 11.5, color: "var(--room-ink-2)" }}>{lensCount(l.id, fDomain)}</span>
               </Link>
             ))}
           </div>}
@@ -165,63 +219,16 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
           live={tapeLive}
         />
 
-        {/* ── Filters as pills. No rail to read. ─────────────────────────── */}
-        <div style={{ display: "grid", gap: 14 }}>
-          <div id="fields" style={{ display: "grid", gap: 9, scrollMarginTop: 76 }}>
-            <Label>Field</Label>
-            <div className="noscroll" style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 2 }}>
-              <Chip href={qs({ d: undefined })} active={!fDomain} count={rows.length ? undefined : undefined}>All fields</Chip>
-              {byDomain.map(({ d, n }) => (
-                <Chip key={d.id} href={qs({ d: d.id })} active={fDomain === d.id} count={n} hue={DOMAIN_HUE[d.id]}>
-                  {d.name}
-                </Chip>
-              ))}
-            </div>
-          </div>
-          <div style={{ display: "flex", gap: 22, flexWrap: "wrap", alignItems: "flex-end" }}>
-            <div style={{ display: "grid", gap: 9 }}>
-              <Label>State</Label>
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <Chip href={qs({ s: "all" })} active={fState === "all"}>Any</Chip>
-                {BRICK_STATES.map((st) => {
-                  const n = visible.filter((b) => b.state === st && (!fDomain || b.domain === fDomain)).length;
-                  if (!n) return null;
-                  return <Chip key={st} href={qs({ s: st })} active={fState === st} count={n} hue={STATE_HUE[st]} title={STATE_MEANS[st]}>{STATE_HUE[st].label}</Chip>;
-                })}
-              </div>
-            </div>
-            <div style={{ display: "grid", gap: 9 }}>
-              <Label>Paid in</Label>
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <Chip href={qs({ a: undefined })} active={!fAsset}>Anything</Chip>
-                {(Object.keys(ASSET_LABEL) as AssetKind[]).map((k) => {
-                  const n = visible.filter((b) => b.consideration.some((p) => p.kind === k)).length;
-                  if (!n) return null;
-                  return <Chip key={k} href={qs({ a: k })} active={fAsset === k} count={n}>{ASSET_LABEL[k]}</Chip>;
-                })}
-              </div>
-            </div>
-            {myRooms.length > 0 && (
-              <div style={{ display: "grid", gap: 9 }}>
-                <Label>Your rooms</Label>
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                  <Chip href={qs({ room: undefined })} active={!fRoom}>Whole market</Chip>
-                  {myRooms.map((id) => {
-                    const s = SOCIETIES.find((x) => x.id === id)!;
-                    return <Chip key={id} href={qs({ room: id })} active={fRoom === id} count={visible.filter((b) => b.society === id).length}>{s.name}</Chip>;
-                  })}
-                </div>
-              </div>
-            )}
-            <div style={{ display: "grid", gap: 9, marginLeft: "auto", minWidth: 0 }}>
-              <Label>Sort</Label>
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                {[["opens", "Most looked at"], ["price", "Highest paid"], ["due", "Soonest"], ["recent", "Newest"]].map(([k, l]) => (
-                  <Chip key={k} href={qs({ sort: k })} active={sort === k}>{l}</Chip>
-                ))}
-              </div>
-            </div>
-          </div>
+        {/* ── S1 · ONE ROW. Care.com's filter bar, and the rest behind it. ─ */}
+        <div style={{ position: "sticky", top: "var(--topbar)", zIndex: 25, background: "var(--color-paper)", padding: "8px 0 10px" }}>
+          <FilterBar
+            groups={fbGroups}
+            active={{ d: fDomain, s: fState === "open" ? undefined : fState, a: fAsset, room: fRoom }}
+            hrefFor={fbHref}
+            sort={sort}
+            sortOpts={SORTS}
+            total={rows.length}
+          />
         </div>
 
         {/* ── What you are told before you post ──────────────────────────── */}
@@ -289,10 +296,20 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
             {matches.map((m) => (
               <div key={m.brick.code} style={{ width: 280, flex: "0 0 auto", scrollSnapAlign: "start", display: "grid", gap: 8 }}>
                 <BrickCard b={m.brick} />
-                <div style={{ display: "grid", gap: 5, padding: "10px 14px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)" }}>
+                {/* Care.com puts a compact row of TICK ECHOES under each result
+                    naming what it satisfied, rather than repeating the same
+                    three-line explanation on every card. The full reasoning is
+                    on the job itself; this is the summary. */}
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                   {m.reasons.slice(0, 3).map((r, i) => (
-                    <span key={i} style={{ fontSize: 11.5, color: "var(--color-ink-2)", lineHeight: 1.35 }}>
-                      <span style={{ fontWeight: 650 }}>{r.label}</span> · {r.detail}
+                    <span key={i} title={r.detail} style={{
+                      display: "inline-flex", alignItems: "center", gap: 5,
+                      height: 24, padding: "0 9px", borderRadius: "var(--r-pill)",
+                      background: "var(--color-verified-room)", color: "var(--color-verified)",
+                      fontSize: 11, fontWeight: 650, whiteSpace: "nowrap", maxWidth: "100%", overflow: "hidden",
+                    }}>
+                      <span aria-hidden>✓</span>
+                      <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{r.label}</span>
                     </span>
                   ))}
                 </div>
@@ -309,11 +326,9 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
           {rows.length === 0 ? (
             <Panel><Empty title="Nothing matches those filters" hue={hue}>No rows match this combination.</Empty></Panel>
           ) : (
-            <Stagger style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(268px, 1fr))", gap: 14 }} gap={0.02}>
-              {rows.slice(0, 60).map((b) => (
-                <StaggerItem key={b.code} style={{ height: "100%" }}><BrickCard b={b} /></StaggerItem>
-              ))}
-            </Stagger>
+            /* S2 · not a uniform grid any more. Three densities from the
+               newspaper front page, sized by money and by time. */
+            <BrickWall bricks={rows.slice(0, 60)} take={!block.blocked} />
           )}
           {rows.length > 60 && (
             <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>

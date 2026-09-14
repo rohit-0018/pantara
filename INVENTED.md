@@ -113,3 +113,50 @@ care about. Asking them to sign up first so they can then find it is a toll, not
 an onboarding.
 
 **Reverse in one commit:** swap the `Link` for a `span` in both places.
+
+---
+
+## 9 · A wall of work has a silhouette · `shapeOf` in `src/components/BrickWall.tsx`
+
+A card's WIDTH comes from its money and its HEIGHT from its time. Forty thousand
+and over spans two columns; under a week left spans three row units instead of
+two. So scanning a wall tells you the shape of the market before you read a
+single title: the tall narrow things are about to expire, the wide ones are worth
+the most, and the ruled lines at the foot are the small change.
+
+**Why the surface is better:** he said three times that the bricks are "the same
+shapes with different colours". They were, because the silhouette carried no
+information. Now it carries the two facts a person scanning a marketplace
+actually wants.
+
+**Reverse in one commit:** return `{ c: 1, r: 2 }` from `shapeOf` for every card.
+
+---
+
+## 10 · Take a job from the wall · `bw-take`
+
+A job you are eligible for grows a Take control on hover, inside the card, so
+claiming does not require opening the job first. It respects the overdue block —
+when you are barred from taking work the control is absent everywhere, not
+disabled, because a control you cannot use is a question you have to answer twice.
+
+**Why the surface is better:** the most common act on a marketplace was three
+clicks away behind a page load. Now it is one, and the rule that stops it is
+stated on the same screen.
+
+**Reverse in one commit:** drop the `take` prop from `BrickWall`.
+
+---
+
+## 11 · The lead carries its own comparables · `BrickLead`
+
+A newspaper's lead story is the only item on the page with a picture; that is how
+the reader knows it is the lead. Ours has no picture, so the lead carries
+something no other tile does: the last three real settlements of its own type,
+with their codes. `CAP.SAFE has settled at £618k · £209k · £621k`.
+
+**Why the surface is better:** the extra space a lead takes has to be earned, and
+filling it with larger type would only be louder. Filling it with evidence makes
+the biggest object on the wall the most informative one.
+
+**Reverse in one commit:** delete the `comps` block from `BrickLead`.

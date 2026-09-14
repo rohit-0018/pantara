@@ -3,6 +3,7 @@ import { NOW, DAY } from "./taxonomy";
 import { totalGbp } from "./fmt";
 import { hash, mulberry, int } from "./rng";
 import { matchesFor } from "./match";
+import type { DomainId } from "./types";
 import type { Brick } from "./types";
 
 /* ── The reprice ───────────────────────────────────────────────────────────
@@ -105,6 +106,22 @@ export const LENSES: {
 
 export const LENS_BY_ID = Object.fromEntries(LENSES.map((l) => [l.id, l])) as Record<LensId, typeof LENSES[number]>;
 
-export function lensCount(id: LensId): number {
-  return LENS_BY_ID[id].rows().length;
+/* ── S3 · THE DOOR STOPS LYING ────────────────────────────────────────────
+   /market?d=SC dropped "matching now" to 7 and left every other figure on the
+   door at its whole-market value — Open now 73, Marked down 15, Nobody has
+   looked 3, Closing soon 13, Paid without cash 45, Came back 81, In your rooms
+   98, By field 73, all unchanged whichever field you picked. A door that shows
+   the same numbers for every field is stating something false to the person
+   reading it, and it was doing that on the surface he had already told me was
+   too heavy.
+
+   Every count on the door now goes through here, and the field is not optional
+   to pass — it is the first argument. */
+export function lensRows(id: LensId, d?: DomainId): Brick[] {
+  const rows = LENS_BY_ID[id].rows();
+  return d ? rows.filter((b) => b.domain === d) : rows;
+}
+
+export function lensCount(id: LensId, d?: DomainId): number {
+  return lensRows(id, d).length;
 }

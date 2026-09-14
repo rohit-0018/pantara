@@ -103,7 +103,7 @@ throughout."*
 
 ## N · THE MARKET, AGAIN
 
-- [ ] **N1 · ⛔ Still too heavy with information.** *"I want the market tab rethought… more layered, and
+- [x] **N1 · ⛔ Still too heavy with information.** *"I want the market tab rethought… more layered, and
   think of a way it can be redesigned to make it clean."* **The nine lenses were the right instinct and
   the surface is still dense. Research it again and cut what a person does not need in the first look.**
 

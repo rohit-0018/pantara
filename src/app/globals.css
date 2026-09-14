@@ -466,3 +466,24 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 @media (max-width: 700px) {
   .nav-wide { display: none !important; }
 }
+
+/* ── the wall: three densities, and motion that says what happened ─────────
+   Arrival is a rise, never a fade from nothing — the served HTML is final.
+   Hover lifts the tile and floats the take control in from under it. */
+.bw-cell { animation: rise 420ms var(--ease-out) backwards; animation-delay: var(--delay, 0ms); }
+.bw-lead > div, .bw-cell .hoverable { transition: transform 260ms var(--ease-out), box-shadow 260ms var(--ease-out); }
+.bw-lead:hover > div, .bw-cell a:hover .hoverable { transform: translateY(-3px); }
+.bw-take {
+  max-height: 0; opacity: 0; overflow: hidden; margin-top: -8px;
+  transition: max-height 240ms var(--ease-out), opacity 200ms var(--ease-out), margin-top 240ms var(--ease-out);
+}
+.bw-lead:hover .bw-take, .bw-cell a:hover .bw-take { max-height: 40px; opacity: 1; margin-top: 0; }
+.bw-brief > div { transition: background-color 180ms var(--ease-out), padding-left 180ms var(--ease-out); }
+.bw-brief:hover > div { background: var(--color-sunk); padding-left: 8px; }
+@media (prefers-reduced-motion: reduce) { .bw-cell { animation: none; } }
+
+/* the one-row filter bar (Care.com) */
+.fb-opt:hover { background: var(--color-sunk); }
+.fb-on:hover { filter: brightness(1.4); }
+.fb-pop { animation: pop-in 160ms var(--ease-out); transform-origin: top center; }
+@keyframes pop-in { from { opacity: 0; transform: translateY(-6px) scale(.97); } to { opacity: 1; transform: none; } }

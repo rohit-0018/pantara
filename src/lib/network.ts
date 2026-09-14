@@ -258,7 +258,7 @@ export function verticals(handle: string) {
       out.push({
         who: m.handle, domain: b.domain,
         evidence: [
-          `${fit.length} verified ${DOMAIN_BY_ID[b.domain].name} deliveries`,
+          `${fit.length} accepted ${DOMAIN_BY_ID[b.domain].name} deliveries`,
           `standing ${standingOf(m.handle).score} over ${standingOf(m.handle).delivered} deliveries`,
           shared.length ? `${shared.length} shared counterparties` : "no shared counterparty — this bridges two clusters",
         ],

@@ -111,7 +111,7 @@ export function standingOf(handle: string): Standing {
 
   /* Bands read alone — properties of one member, no comparison. */
   let band: Standing["band"] = "new";
-  let bandReason = "No verified deliveries yet";
+  let bandReason = "No accepted deliveries yet";
   if (delivered >= 15 && accepters.size >= 5) {
     band = "proven";
     bandReason = `${delivered} deliveries accepted by ${accepters.size} different counterparties`;

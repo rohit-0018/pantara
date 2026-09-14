@@ -19,7 +19,7 @@ export function StandingFigure({
     return (
       <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
         <Micro style={{ color: "var(--color-ink-3)" }}>No record yet</Micro>
-        <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>0 verified deliveries</span>
+        <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>0 accepted deliveries</span>
       </span>
     );
   }

@@ -32,7 +32,7 @@ const SAYS = [
   "Handed a brick on for the first time. The recipient had to accept it. Good — a transfer that does not need consent is abandonment.",
   "Every time someone says trustless they mean a different set of trusted parties.",
   "My favourite thing about the wall is that I cannot write on it.",
-  "Three people asked me this week what Established means. It means one to fourteen verified deliveries. It is a denominator, not a compliment.",
+  "Three people asked me this week what Established means. It means one to fourteen accepted deliveries. It is a denominator, not a compliment.",
   "Sequencer failover tested at 03:40 this morning. 71 seconds. The runbook said 90.",
   "I will not take work where the issuer cannot name who will verify it.",
   "Posted a capital brick with proof of funds and no balance disclosure. It filled in nine hours.",

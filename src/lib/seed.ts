@@ -513,7 +513,7 @@ function brief(rr: () => number, typeCode: string, title: string): string {
 {
   const ar = mulberry(0xa2c17e);
   /* Five members are held out of the archive entirely, so the product has real
-     members with zero verified deliveries. An empty record has to exist for
+     members with zero accepted deliveries. An empty record has to exist for
      "no position without a record" to mean anything. */
   const ranked = [...HANDLES].sort((a, z) => hash(a + "rank") - hash(z + "rank")).slice(0, -5);
   /* Zipf: the i-th most active member takes ~1/(i+1) of the remaining work. */

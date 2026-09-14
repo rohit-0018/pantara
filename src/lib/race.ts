@@ -11,7 +11,7 @@ export interface Entry {
   handle: string;
   name: string;
   standing: Standing;
-  height: number;          /* verified deliveries                          */
+  height: number;          /* deliveries both parties ticked               */
   weightedHeight: number;  /* the same, with the k-th to one party at 1/k  */
   breadth: number;         /* distinct domains                             */
   domains: DomainId[];
@@ -37,7 +37,7 @@ export function entries(): Entry[] {
       face: earnedFace(s.delivered),
     };
   })
-    /* No position without a record. A member with zero verified deliveries has
+    /* No position without a record. A member with zero accepted deliveries has
        no rank and is never shown a near miss. */
     .filter((e) => e.height > 0);
   return CACHE;

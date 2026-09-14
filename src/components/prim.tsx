@@ -256,12 +256,13 @@ export function Chev({ open, size = 12 }: { open?: boolean; size?: number }) {
 }
 
 /* ── Domain mark: the hue plus the code. Used wherever a brick appears. ─── */
-export function DomainMark({ id, withName, size = 24 }: { id: DomainId; withName?: boolean; size?: number }) {
+export function DomainMark({ id, withName, size = 24, onSolid }: { id: DomainId; withName?: boolean; size?: number; onSolid?: boolean }) {
   const h = DOMAIN_HUE[id];
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 8, minWidth: 0 }}>
       <span className="fig" style={{
-        width: size, height: size, borderRadius: 8, background: h.room, color: h.deep,
+        width: size, height: size, borderRadius: 8,
+        background: onSolid ? "rgba(255,255,255,.22)" : h.room, color: onSolid ? "#fff" : h.deep,
         display: "grid", placeItems: "center", fontSize: size * 0.42, fontWeight: 700, flex: "0 0 auto",
       }}>{id}</span>
       {withName && <span style={{ fontSize: 13, color: "var(--color-ink-2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{h.name}</span>}

@@ -60,14 +60,14 @@ the shape system with the product it is the door to.** *His words: "the shapes a
 *"There is still a lack of variety in designs of the bricks, and they all look plain… even when you
 scroll down it's just a field of the same shapes with different colours."*
 
-- [ ] **R1 · ⛔ THE BRICK CARD IS NOT ONE SHAPE IN TWELVE COLOURS.** *You gave the silhouette a state
+- [x] **R1 · ⛔ THE BRICK CARD IS NOT ONE SHAPE IN TWELVE COLOURS.** *You gave the silhouette a state
   language and he still sees a field of identical tiles, so it is not reading. **Go further: size,
   proportion, internal composition, what is drawn on it, what moves on it.** A job worth £200k and a
   job worth £200 should not be the same rectangle.*
-- [ ] **R2 · ⛔ ANIMATE THEM.** *"There could be a lot of animations, which I want it to design using
+- [x] **R2 · ⛔ ANIMATE THEM.** *"There could be a lot of animations, which I want it to design using
   refero." Arrival, hover, price change, state change, age, a card being taken while you are looking at
   it.*
-- [ ] **R3 · ⛔ AND KEEP THE IDENTITY: *"whilst sticking with the brand board the AI has chosen."***
+- [x] **R3 · ⛔ AND KEEP THE IDENTITY: *"whilst sticking with the brand board the AI has chosen."***
   *Your palette and your mark are settled. This is variety WITHIN them, never a second look.*
 
 ---
@@ -77,13 +77,13 @@ scroll down it's just a field of the same shapes with different colours."*
 *"The market still looks like Bloomberg, let's find some solutions whilst keeping the functionality…
 some tabs like that can also be redesigned in the manner they work and show info."*
 
-- [ ] **S1 · BUILD `N1-MARKET.md`.** *You specified it and measured it — 38 controls in five rows
+- [x] **S1 · BUILD `N1-MARKET.md`.** *You specified it and measured it — 38 controls in five rows
   between the door and the first job, and Care.com's one row as the reference. Land it.*
-- [ ] **S2 · ⛔ THEN GO FURTHER THAN THE CONTROLS: CHANGE HOW THE MARKET PRESENTS WORK AT ALL.** *A
+- [x] **S2 · ⛔ THEN GO FURTHER THAN THE CONTROLS: CHANGE HOW THE MARKET PRESENTS WORK AT ALL.** *A
   uniform grid of tiles is the Bloomberg feeling, and no amount of filtering fixes it. **Research how
   other products present a large heterogeneous set** — and he has given you permission to change the
   manner in which the tab works and shows information, not only how it is styled.*
-- [ ] **S3 · FIX THE LYING DOOR YOU FOUND.** *`/market?d=SC` drops "matching now" to 7 and leaves every
+- [x] **S3 · FIX THE LYING DOOR YOU FOUND.** *`/market?d=SC` drops "matching now" to 7 and leaves every
   other figure at its unfiltered value, so the door states something false to the person reading it.*
 
 ---

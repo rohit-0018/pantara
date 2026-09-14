@@ -112,8 +112,8 @@ const TEAR = (() => {
 })();
 
 export function BrickCard({
-  b, counterparty, showDeadline = true, wide,
-}: { b: Brick; counterparty?: string; showDeadline?: boolean; wide?: boolean }) {
+  b, counterparty, showDeadline = true, wide, take, tall,
+}: { b: Brick; counterparty?: string; showDeadline?: boolean; wide?: boolean; take?: boolean; tall?: boolean }) {
   const h = DOMAIN_HUE[b.domain];
   const u = until(b.deadline);
   const who = counterparty ?? (b.holder && b.holder !== b.issuer ? b.holder : b.issuer);
@@ -138,7 +138,7 @@ export function BrickCard({
       <div className="hoverable" style={{
         background: b.state === "settled" ? "var(--color-sunk)" : "var(--color-surface)",
         borderRadius: "var(--r-card)", padding: 18,
-        display: "grid", gap: 13, alignContent: "start", height: "100%",
+        display: "grid", gap: 13, alignContent: tall ? "space-between" : "start", height: "100%",
         position: "relative", overflow: "hidden",
         clipPath: clip,
         paddingTop: torn ? 28 : 18,
@@ -209,6 +209,14 @@ export function BrickCard({
             <span className="fig">{b.opens}</span> opens
           </span>
         </div>
+        {/* §INVENTED · claim from the wall. Only where it is actually takeable,
+            and the caller has already asked whether this member is barred. */}
+        {take && (
+          <span className="bw-take" style={{
+            marginLeft: 6, display: "inline-flex", alignItems: "center", justifyContent: "center", height: 34,
+            borderRadius: "var(--r-xs)", background: h.room, color: h.deep, fontSize: 13, fontWeight: 650,
+          }}>Take this</span>
+        )}
       </div>
     </Link>
   );
