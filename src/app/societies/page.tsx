@@ -70,10 +70,13 @@ export default function Societies() {
           hue={hue}
           job="Rooms that decide who gets in"
           fact="A room decides who sees and takes which work."
+          /* the three figures here used to be the same three the ways carry
+             eight pixels below them. The state row is now about the PLATFORM
+             and the ways are about YOU, which is the difference between them. */
           state={[
-            { figure: String(mine.length), label: "rooms you are in" },
-            { figure: String(BRICKS.filter((b) => b.society && myIds.includes(b.society)).length), label: "jobs scoped to your rooms" },
-            { figure: String(directory.length), label: "rooms you could apply to" },
+            { figure: String(SOCIETIES.length), label: "rooms on the platform" },
+            { figure: String(MEMBERSHIPS.length), label: "memberships held" },
+            { figure: String(BRICKS.filter((b) => b.society).length), label: "jobs that never reached the open market" },
           ]}
           ways={[
             { href: "#mine", name: "Your rooms", icon: "societies", figure: String(mine.length), label: "you are a member" },

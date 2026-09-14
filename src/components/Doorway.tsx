@@ -249,11 +249,11 @@ function DoctrineDoor({ eyebrow, icon, job, fact, hue, state, actions, ways, asi
           <Icon name={icon} size={17} />
           <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.17em", textTransform: "uppercase" }}>{eyebrow}</span>
         </span>
-        {state && state.length > 0 && (
-          <span className="fig" style={{ fontSize: 12, color: "rgba(255,255,255,.82)" }}>
-            {state.map((sx) => `${sx.figure} ${sx.label}`).join("   ·   ")}
-          </span>
-        )}
+        {/* the strip used to list the same figures that sit in the rule row
+            eighteen pixels below it, so the door said everything twice */}
+        <span className="fig" style={{ fontSize: 11.5, color: "rgba(255,255,255,.78)" }}>
+          read from the record, live
+        </span>
       </div>
 
       <div style={{ padding: "clamp(28px, 4vw, 54px) clamp(20px, 3vw, 38px)", display: "grid", gap: "clamp(24px, 3vw, 36px)", alignContent: "center", minHeight: "calc(100dvh - var(--topbar) - 220px)" }}>
