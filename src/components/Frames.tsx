@@ -1,0 +1,66 @@
+"use client";
+import * as React from "react";
+import Link from "next/link";
+import { motion, useReducedMotion } from "motion/react";
+import { FRAMES, Framed, readFrame, writeFrame, type FrameId } from "./Frame";
+import { Avatar } from "./Picture";
+import { Icon } from "./icons";
+
+const ORDER = { standard: 0, operator: 1, house: 2 } as const;
+
+export function Frames({ handle, tier }: { handle: string; tier: "standard" | "operator" | "house" }) {
+  const reduced = useReducedMotion();
+  const [on, setOn] = React.useState<FrameId>("none");
+  React.useEffect(() => { setOn(readFrame(handle)); }, [handle]);
+
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(176px, 1fr))", gap: 12 }}>
+      {FRAMES.map((f, i) => {
+        const locked = ORDER[f.tier] > ORDER[tier];
+        const equipped = on === f.id;
+        return (
+          <motion.div key={f.id}
+            animate={reduced ? {} : { y: equipped ? -4 : 0 }}
+            transition={{ type: "spring", stiffness: 320, damping: 26 }}
+            className="arrive"
+            style={{
+              ["--delay" as string]: `${i * 45}ms`,
+              background: "var(--color-surface)", borderRadius: 20, padding: 18,
+              display: "grid", gap: 13, justifyItems: "center", textAlign: "center",
+              outline: equipped ? "2px solid var(--color-brand)" : "none", outlineOffset: -2,
+            }}>
+            <span style={{ height: 78, display: "grid", placeItems: "center", opacity: locked ? 0.42 : 1 }}>
+              <Framed frame={f.id} size={54}><Avatar handle={handle} size={54} /></Framed>
+            </span>
+            <span style={{ display: "grid", gap: 3 }}>
+              <span style={{ fontSize: 14, fontWeight: 700, letterSpacing: "-0.02em" }}>{f.name}</span>
+              <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.4 }}>{f.blurb}</span>
+            </span>
+            {locked ? (
+              <Link href="#plans" style={{ width: "100%" }}>
+                <span style={{
+                  display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7, width: "100%",
+                  height: 34, borderRadius: 10, fontSize: 12, fontWeight: 700,
+                  background: "var(--color-sunk)", color: "var(--color-ink-3)",
+                }}>
+                  <Icon name="escrow" size={13} />
+                  {f.tier === "house" ? "House" : "Operator"}
+                </span>
+              </Link>
+            ) : (
+              <button type="button" onClick={() => { const next = equipped ? "none" : f.id; setOn(next); writeFrame(handle, next); }}
+                style={{
+                  width: "100%", height: 34, borderRadius: 10, fontSize: 12.5, fontWeight: 700,
+                  background: equipped ? "var(--color-brand)" : "var(--color-ink)",
+                  color: equipped ? "#fff" : "var(--color-paper)",
+                  transition: "background-color 200ms var(--ease-out)",
+                }}>
+                {equipped ? "Equipped" : "Equip"}
+              </button>
+            )}
+          </motion.div>
+        );
+      })}
+    </div>
+  );
+}

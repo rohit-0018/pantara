@@ -353,3 +353,39 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 /* An action on a post answers on approach. */
 .act { transition: color var(--d-fast) var(--ease-out); }
 .act:hover { color: var(--color-ink); }
+
+/* M1 · the frames. Cosmetic, cheap, and still for anybody who asks for less
+   motion — a frame says nothing about the record, which is why it is safe. */
+.fr::before, .fr::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+.fr-halo::before { border: 2px solid var(--color-brand); opacity: .55; animation: fr-breathe 2.8s ease-in-out infinite; }
+@keyframes fr-breathe { 0%, 100% { opacity: .3; transform: scale(1); } 50% { opacity: .75; transform: scale(1.05); } }
+
+.fr-orbit::before { border: 1.5px solid color-mix(in srgb, var(--color-brand) 34%, transparent); }
+.fr-orbit::after {
+  width: 6px; height: 6px; inset: auto; border-radius: 99px; background: var(--color-brand);
+  top: -3px; left: calc(50% - 3px);
+  transform-origin: 3px calc(var(--fr-size) / 2 + 3px);
+  animation: fr-orbit 3.4s linear infinite;
+}
+@keyframes fr-orbit { to { transform: rotate(360deg); } }
+
+.fr-pulse::before { border: 2px solid var(--color-verified); opacity: .6; }
+.fr-pulse::after { border: 2px solid var(--color-verified); animation: fr-pulse 2.4s ease-out infinite; }
+@keyframes fr-pulse { 0% { opacity: .5; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(1.5); } }
+
+.fr-prism::before, .fr-crown::before {
+  padding: 2px;
+  background: conic-gradient(from var(--tier-turn, 0deg), var(--color-brand), var(--color-d-fe), var(--color-verified), var(--color-d-tk), var(--color-brand));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: tier-turn 6s linear infinite;
+}
+.fr-crown::after {
+  width: 12px; height: 8px; inset: auto; top: -7px; left: calc(50% - 6px); border-radius: 2px;
+  background: linear-gradient(180deg, var(--color-d-fe), var(--color-brand));
+  clip-path: polygon(0 100%, 16% 22%, 34% 66%, 50% 0, 66% 66%, 84% 22%, 100% 100%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fr::before, .fr::after { animation: none !important; }
+}

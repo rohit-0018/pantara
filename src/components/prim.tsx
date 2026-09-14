@@ -1,6 +1,6 @@
 import * as React from "react";
 import Link from "next/link";
-import { Avatar } from "./Picture";
+import { Avatar, PremiumMark } from "./Picture";
 import { MarkGrid, MarkRule } from "./Mark";
 import { MEMBER_BY_HANDLE } from "@/lib/seed";
 import { standingOf, earnedFace } from "@/lib/standing";
@@ -93,6 +93,7 @@ export function MemberName({
         overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
         textDecoration: m.removed ? "line-through" : undefined,
       }}>{m.name}</span>
+      <PremiumMark handle={handle} size={Math.max(12, Math.round(size * 0.86))} />
       {showHandle && <span className="fig" style={{ fontSize: size * 0.85, color: "var(--color-ink-3)" }}>@{handle}</span>}
     </span>
   );

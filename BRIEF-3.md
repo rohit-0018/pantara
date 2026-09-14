@@ -96,8 +96,8 @@ throughout."*
 
 ## M · PREMIUM
 
-- [ ] **M1 · Animated profile pictures you can equip when you buy a tier.**
-- [ ] **M2 · A mark beside the profile showing the person is premium.**
+- [x] **M1 · Animated profile pictures you can equip when you buy a tier.**
+- [x] **M2 · A mark beside the profile showing the person is premium.**
 
 ---
 

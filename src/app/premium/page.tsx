@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Shell } from "@/components/Shell";
 import { Room } from "@/components/Room";
 import { Tiers } from "@/components/Tiers";
+import { Frames } from "@/components/Frames";
 import { Doorway } from "@/components/Doorway";
 import type { IconName } from "@/components/icons";
 import { Label, H, Panel, Chip, Btn, Refusal, Seal, Money, MemberName } from "@/components/prim";
@@ -158,6 +159,14 @@ export default function Premium() {
               </div>
             ))}
           </div>
+        </section>
+
+        {/* M1 · the frames, and what each tier opens. */}
+        <section style={{ display: "grid", gap: 16 }}>
+          <H level={2} sub="A frame is cosmetic and says nothing about the record, which is exactly why it is safe to sell.">
+            Frames you can equip
+          </H>
+          <Frames handle={ME} tier={(me?.tier ?? "standard") as "standard" | "operator" | "house"} />
         </section>
 
         <section id="plans" style={{ display: "grid", gap: 18, scrollMarginTop: 76 }}>

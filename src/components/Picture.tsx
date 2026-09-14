@@ -1,6 +1,8 @@
 "use client";
 import * as React from "react";
 import { IdentitySquare } from "./IdentitySquare";
+import { Framed, readFrame, type FrameId } from "./Frame";
+import { MEMBER_BY_HANDLE } from "@/lib/seed";
 
 /* D2 · PICTURES.
    Two things were missing and both are ordinary: a person can set a profile
@@ -27,21 +29,56 @@ export function writePicture(handle: string, data: string | null) {
   window.dispatchEvent(new CustomEvent("pantara:picture", { detail: handle }));
 }
 
-/** The identity square, replaced by a picture once somebody sets one. */
+/** The identity square, replaced by a picture once somebody sets one, inside the
+    frame they have equipped. Every avatar in the product comes through here. */
 export function Avatar({ handle, size = 28, title }: { handle: string; size?: number; title?: boolean }) {
   const [pic, setPic] = React.useState<string | null>(null);
+  const [frame, setFrame] = React.useState<FrameId>("none");
+
   React.useEffect(() => {
-    const read = () => setPic(readPicture(handle));
+    const read = () => { setPic(readPicture(handle)); setFrame(readFrame(handle)); };
     read();
     window.addEventListener("pantara:picture", read);
-    return () => window.removeEventListener("pantara:picture", read);
+    window.addEventListener("pantara:frame", read);
+    return () => {
+      window.removeEventListener("pantara:picture", read);
+      window.removeEventListener("pantara:frame", read);
+    };
   }, [handle]);
 
-  if (!pic) return <IdentitySquare handle={handle} size={size} title={title} />;
-  return (
+  const inner = pic ? (
     /* eslint-disable-next-line @next/next/no-img-element */
     <img src={pic} alt="" width={size} height={size}
       style={{ width: size, height: size, borderRadius: Math.round(size * 0.3), objectFit: "cover", display: "block", flex: "0 0 auto" }} />
+  ) : <IdentitySquare handle={handle} size={size} title={title} />;
+
+  /* A frame on a 16px mark in a table row is noise; frames appear at the sizes
+     where somebody is actually being looked at. */
+  if (frame === "none" || size < 26) return inner;
+  return <Framed frame={frame} size={size}>{inner}</Framed>;
+}
+
+/* M2 · THE PREMIUM MARK. A small badge beside the name saying the person pays.
+   It is deliberately NOT near the standing figure and deliberately not the
+   confirm colour: nothing bought may be mistaken for something earned. */
+export function PremiumMark({ handle, size = 14 }: { handle: string; size?: number }) {
+  const tier = MEMBER_BY_HANDLE[handle]?.tier;
+  if (tier !== "operator" && tier !== "house") return null;
+  const house = tier === "house";
+  return (
+    <span title={house ? "House" : "Operator"} aria-label={house ? "House member" : "Operator member"}
+      style={{
+        display: "inline-grid", placeItems: "center", flex: "0 0 auto",
+        width: size, height: size, borderRadius: Math.round(size * 0.29),
+        background: house
+          ? "linear-gradient(135deg, var(--color-d-fe), var(--color-brand))"
+          : "color-mix(in srgb, var(--color-premium, #c79a18) 82%, #fff)",
+        color: "#fff",
+      }}>
+      <svg width={Math.round(size * 0.66)} height={Math.round(size * 0.66)} viewBox="0 0 20 20" aria-hidden>
+        <path d="M3 7l3.4 2.4L10 4l3.6 5.4L17 7l-1.4 8.2H4.4z" fill="currentColor" />
+      </svg>
+    </span>
   );
 }
 
