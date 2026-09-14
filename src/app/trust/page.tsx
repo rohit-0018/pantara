@@ -6,7 +6,7 @@ import { Label, H, Panel, Chip, Btn, Refusal, Seal, Money, MemberName, StateMark
 import { SpringNum, Columns, StackBar } from "@/components/draw";
 import { IdentitySquare } from "@/components/IdentitySquare";
 import { REPORTS, DISPUTES, BLOCKS, RATE_LIMITS, ADMIN_TRAIL } from "@/lib/content";
-import { BRICKS, BRICK_BY_CODE, MEMBER_BY_HANDLE, ME, VERIFICATIONS } from "@/lib/seed";
+import { BRICKS, BRICK_BY_CODE, MEMBER_BY_HANDLE, ME, APPROVALS } from "@/lib/seed";
 import { SURFACE_HUE, STATE_HUE, DOMAIN_HUE } from "@/lib/palette";
 import { date, dateLong, totalGbp , money } from "@/lib/fmt";
 import { NOW, DAY } from "@/lib/taxonomy";
@@ -40,8 +40,8 @@ export default function Trust() {
 
   /* Reciprocal pairs: two members who verify only each other, repeatedly. */
   const pairCount = new Map<string, number>();
-  for (const v of VERIFICATIONS) {
-    const k = [v.verifier, v.subject].sort().join("|");
+  for (const v of APPROVALS) {
+    const k = [v.handle, v.counterparty].sort().join("|");
     pairCount.set(k, (pairCount.get(k) ?? 0) + 1);
   }
   const reciprocal = [...pairCount.entries()]
@@ -231,6 +231,19 @@ export default function Trust() {
                 <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
                   The reason comes from a fixed list. Your text is stored beside it.
                 </span>
+                {/* H3 · what a report will and will not do, before it is filed. */}
+                <div style={{ display: "grid", gap: 7, padding: 13, borderRadius: "var(--r-sm)", background: "var(--color-sunk)" }}>
+                  <span style={{ fontSize: 12, fontWeight: 700 }}>What this does</span>
+                  <span style={{ fontSize: 12, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+                    It is recorded and read by a person. On a pattern it can restrict a member, and then remove them.
+                  </span>
+                  <span style={{ fontSize: 12, fontWeight: 700, paddingTop: 2 }}>What it does not do</span>
+                  <span style={{ fontSize: 12, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+                    It does not move money and it does not decide who was right about the work. That needs Operator
+                    and a signed contract on the job.
+                  </span>
+                  <Btn size="sm" href="/premium">What escalation needs</Btn>
+                </div>
               </div>
             </Panel>
 

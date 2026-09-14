@@ -82,7 +82,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
           icon="network"
           hue={hue}
           job="Who has worked with whom"
-          fact="A line exists only where a third party confirmed the job."
+          fact="A line exists only where both parties ticked the job."
           state={[
             { figure: String(myEdges.length), label: "people you have confirmed work with" },
             { figure: String(r.second.size), label: "one introduction away" },

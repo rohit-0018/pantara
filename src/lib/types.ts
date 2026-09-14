@@ -17,7 +17,7 @@ export type BrickState =
   | "open"        /* posted, nobody holds it                */
   | "held"        /* claimed, delivery clock running          */
   | "delivered"   /* holder says done, awaiting verification  */
-  | "verified"    /* a third party confirmed it              */
+  | "verified"    /* both parties ticked it                  */
   | "settled"     /* consideration released                  */
   | "disputed"    /* issuer says not delivered               */
   | "expired"     /* deadline passed unclaimed               */
@@ -73,7 +73,11 @@ export interface Brick {
   state: BrickState;
   issuer: string;          /* handle                                        */
   holder: string | null;   /* handle                                        */
-  verifier: string | null; /* handle — never the holder                     */
+  /* BOTH PARTIES TICK. A job closes when the issuer and the holder have each
+     approved it. Neither can approve alone and neither can approve for the
+     other. There is no third party: the person who receives the work is the
+     person who says it is done. */
+  approvals: { issuer?: number; holder?: number };
   venture: string | null;  /* venture id                                    */
   society: string | null;  /* society id — scoping                          */
   visibility: Visibility;
@@ -236,15 +240,18 @@ export interface StandingEvent {
   k: number;
 }
 
-export interface Verification {
+/** One side's tick. Two of these — one from each party — close a job. */
+export interface Approval {
   id: string;
   brick: string;
-  verifier: string;
-  subject: string;      /* the holder whose work was checked */
+  by: "issuer" | "holder";
+  handle: string;       /* whoever ticked                                     */
+  counterparty: string; /* the other side, who must also tick                 */
   at: number;
   note: string;
-  paid: boolean;        /* a paid third-party verifier      */
-  verifierStandingAtTime: number;
+  /** Was a Clerk contract signed on this job when the tick landed? It decides
+      whether either party may escalate. */
+  underContract: boolean;
 }
 
 export interface SettlementRow {

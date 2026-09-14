@@ -10,7 +10,7 @@ import { Dial, SpringNum, Columns, StackBar, Area, Reveal, Stagger, StaggerItem 
 import { Wall } from "@/components/Wall";
 import { Credential } from "@/components/Credential";
 import { IdentitySquare } from "@/components/IdentitySquare";
-import { BRICKS, MEMBER_BY_HANDLE, ME, VERIFICATIONS, MEMBERSHIPS, SOCIETIES } from "@/lib/seed";
+import { BRICKS, MEMBER_BY_HANDLE, ME, APPROVALS, MEMBERSHIPS, SOCIETIES } from "@/lib/seed";
 import { standingOf, settledTo, domainsWorked, earnedFace } from "@/lib/standing";
 import { mutuals, route, neighbours, other } from "@/lib/network";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
@@ -35,7 +35,10 @@ export default async function Record({ params }: { params: Promise<{ handle: str
   const myRooms = MEMBERSHIPS.filter((x) => x.handle === ME).map((x) => x.society);
   const domains = domainsWorked(handle) as DomainId[];
   const verified = BRICKS.filter((b) => b.holder === handle && (b.state === "verified" || b.state === "settled"));
-  const asVerifier = VERIFICATIONS.filter((v) => v.verifier === handle);
+  /* What they have ACCEPTED from other people. Under the new model this is the
+     other half of somebody's record: not only what they delivered, but what they
+     signed off — and a signature carries weight because it closes a job. */
+  const accepted = APPROVALS.filter((v) => v.by === "issuer" && v.handle === handle);
   const hue = SURFACE_HUE.record;
 
   const series = (() => {
@@ -121,7 +124,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
             {/* What the key line above cannot carry: money, and what went wrong. */}
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 14 }}>
               <Stat v={settled.gbp} l="settled to them" prefix="£" compact hue="var(--color-d-cp)" />
-              <Stat v={s.distinctVerifiers} l="different people checked them" hue={hue.solid} />
+              <Stat v={s.acceptedBy} l="different people accepted their work" hue={hue.solid} />
               <Stat v={s.failed} l="failed or handed back" hue="var(--color-disputed)" />
             </div>
 
@@ -180,17 +183,17 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                   </section>
                 )}
 
-                {asVerifier.length > 0 && (
+                {accepted.length > 0 && (
                   <section style={{ display: "grid", gap: 14 }}>
-                    <H level={2} >Work they checked for other people</H>
+                    <H level={2} >Work they accepted from other people</H>
                     <div style={{ display: "grid", gap: 8 }}>
-                      {asVerifier.slice(0, 8).map((v) => (
+                      {accepted.slice(0, 8).map((v) => (
                         <Link key={v.id} href={`/brick/${v.brick}`}>
                           <div className="hoverable" style={{ display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto", gap: 14, alignItems: "center", padding: "13px 16px", borderRadius: "var(--r-sm)", background: "var(--color-surface)" }}>
                             <Seal size={18} />
                             <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
                               <span style={{ fontSize: 13.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{v.note}</span>
-                              <MemberName handle={v.subject} size={12} squareSize={16} noLink />
+                              <MemberName handle={v.counterparty} size={12} squareSize={16} noLink />
                             </span>
                             <span style={{ fontSize: 12, color: "var(--color-ink-4)" }}>{date(v.at)}</span>
                           </div>
@@ -230,7 +233,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                     <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
                       The k-th job for the same client counts for 1/k. {s.delivered} confirmed jobs weigh{" "}
                       <strong style={{ fontWeight: 700 }}>{s.weightedDelivered.toFixed(1)}</strong> once repeats are discounted,
-                      across {s.distinctCounterparties} different clients.
+                      across {s.acceptedBy} different clients.
                     </span>
                   </div>
                 </Panel>

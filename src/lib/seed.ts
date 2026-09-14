@@ -2,7 +2,7 @@ import { mulberry, hash, pick, int, chance, some } from "./rng";
 import { NOW, DAY, DOMAINS, REGISTRY, JURISDICTIONS, TYPE_BY_CODE } from "./taxonomy";
 import { PEOPLE, ORGS, BIOS_PERSON, BIOS_ORG } from "./names";
 import type {
-  Member, Brick, Venture, Society, Membership, Application, Verification,
+  Member, Brick, Venture, Society, Membership, Application, Approval,
   SettlementRow, StandingEvent, DomainId, BrickState, ConsiderationPart,
   AcceptanceCriterion, CapitalBand, Consent, PersonalCard, AssetKind,
 } from "./types";
@@ -408,12 +408,6 @@ for (let i = 0; i < TOTAL_BRICKS; i++) {
   }
   if (state === "returned") holder = null;
 
-  let verifier: string | null = null;
-  if (state === "verified" || state === "settled") {
-    let j = (i * 23 + 13) % HANDLES.length;
-    while (HANDLES[j] === issuer || HANDLES[j] === holder) j = (j + 1) % HANDLES.length;
-    verifier = HANDLES[j];
-  }
 
   const postedAt = NOW - int(rr, 3, 420) * DAY;
   const windowDays = int(rr, 7, 75);
@@ -424,7 +418,17 @@ for (let i = 0; i < TOTAL_BRICKS; i++) {
   const claimedAt = holder ? postedAt + int(rr, 1, 9) * DAY : undefined;
   const deliveredAt = ["delivered", "verified", "settled", "disputed"].includes(state)
     ? (claimedAt ?? postedAt) + int(rr, 3, 40) * DAY : undefined;
-  const verifiedAt = verifier ? (deliveredAt ?? postedAt) + int(rr, 1, 11) * DAY : undefined;
+  /* BOTH PARTIES TICK. The holder ticks when they hand it over; the issuer
+     ticks when they accept it. The job closes on the SECOND tick, which is what
+     verifiedAt now means. A delivered job is one where only one side has ticked. */
+  const closed = state === "verified" || state === "settled";
+  const holderTick = ["delivered", "verified", "settled", "disputed"].includes(state)
+    ? (deliveredAt ?? postedAt) : undefined;
+  const issuerTick = closed ? (deliveredAt ?? postedAt) + int(rr, 1, 11) * DAY : undefined;
+  const approvals: Brick["approvals"] = {};
+  if (holderTick) approvals.holder = holderTick;
+  if (issuerTick) approvals.issuer = issuerTick;
+  const verifiedAt = closed ? issuerTick : undefined;
   const settledAt = state === "settled" ? (verifiedAt ?? postedAt) + int(rr, 0, 4) * DAY : undefined;
 
   const pool = CRITERIA_POOL[domain];
@@ -448,7 +452,7 @@ for (let i = 0; i < TOTAL_BRICKS; i++) {
     domain, title,
     brief: brief(rr, type.code, title),
     state,
-    issuer, holder, verifier,
+    issuer, holder, approvals,
     venture: chance(rr, 0.68) ? VENTURES[(i * 3) % VENTURES.length].id : null,
     society: societyPick,
     visibility,
@@ -478,7 +482,7 @@ function brief(rr: () => number, typeCode: string, title: string): string {
   ];
   const closers = [
     `Handover is source, not exports. Questions in the room, decisions on the brick.`,
-    `A third party who is not the holder confirms this. That is written into the escrow condition.`,
+    `Both parties tick this before anything releases. That is written into the escrow condition.`,
     `If the criteria are ambiguous, counter them line by line before claiming. After claiming they are fixed.`,
     `This type requires ${t?.requires.slice(0, 2).join(" and ") ?? "the registry attributes"} on the record.`,
   ];
@@ -548,10 +552,6 @@ function brief(rr: () => number, typeCode: string, title: string): string {
     const base = Math.round((lo + rr() * (hi - lo)) / 100) * 100;
     let issuer = HANDLES[(hash(`iss${i}`)) % HANDLES.length];
     if (issuer === holder) issuer = HANDLES[(hash(`iss${i}`) + 1) % HANDLES.length];
-    let verifier = HANDLES[(hash(`ver${i}`)) % HANDLES.length];
-    let guard = 0;
-    while ((verifier === holder || verifier === issuer) && guard++ < 8)
-      verifier = HANDLES[(hash(`ver${i}`) + guard) % HANDLES.length];
 
     const postedAt = NOW - int(rr, 90, 1180) * DAY;
     const claimedAt = postedAt + int(rr, 1, 12) * DAY;
@@ -571,7 +571,7 @@ function brief(rr: () => number, typeCode: string, title: string): string {
       code: nextCode(domain), typeCode: type.code, domain, title,
       brief: brief(rr, type.code, title),
       state, issuer, holder: failed ? null : holder,
-      verifier: failed ? null : verifier,
+      approvals: failed ? {} : { holder: deliveredAt, issuer: verifiedAt },
       venture: chance(rr, 0.34) ? VENTURES[(i * 5) % VENTURES.length].id : null,
       society: chance(rr, 0.12) ? pick(rr, SOCIETIES).id : null,
       visibility: "public",
@@ -601,10 +601,7 @@ export const NEWCOMERS = ["roland", "junia", "malik", "greta", "arjun"].filter((
   const pool = HANDLES.filter((h) => !NEWCOMERS.includes(h));
   BRICKS.forEach((b, i) => {
     if (b.holder && NEWCOMERS.includes(b.holder)) b.holder = pool[(hash(b.code) + i) % pool.length];
-    if (b.verifier && NEWCOMERS.includes(b.verifier)) b.verifier = pool[(hash(b.code) + i + 7) % pool.length];
     if (b.holder === b.issuer) b.holder = pool[(hash(b.code) + i + 3) % pool.length];
-    if (b.verifier && (b.verifier === b.holder || b.verifier === b.issuer))
-      b.verifier = pool[(hash(b.code) + i + 11) % pool.length];
   });
 }
 
@@ -617,28 +614,40 @@ export const BRICK_BY_CODE: Record<string, Brick> = Object.fromEntries(BRICKS.ma
   const issued = BRICKS.filter((b) => b.holder !== ME);
   for (let i = 0; i < 14; i++) { const b = issued[(i * 13 + 4) % issued.length]; if (b.holder !== ME) b.issuer = ME; }
   for (const b of BRICKS) if (b.holder === ME && b.issuer === ME) b.issuer = HANDLES[(hash(b.code)) % HANDLES.length];
-  for (const b of BRICKS) if (b.verifier === ME && b.holder === ME) b.verifier = HANDLES[(hash(b.code) + 3) % HANDLES.length];
 }
 
-/* ── Verification rows ───────────────────────────────────────────────────── */
+/* ── Approval rows ───────────────────────────────────────────────────────────
+   Two per closed job, one from each side. The holder's tick says the work is
+   handed over as agreed; the issuer's says it is accepted. Neither side may tick
+   for the other and neither closes a job alone. */
 
-export const VERIFICATIONS: Verification[] = [];
-BRICKS.forEach((b, i) => {
-  if (!b.verifier || !b.holder || !b.verifiedAt) return;
+export const APPROVALS: Approval[] = [];
+BRICKS.forEach((b) => {
+  if (!b.holder) return;
   const rr = mulberry(hash(b.code));
-  VERIFICATIONS.push({
-    id: `v-${b.code}`,
-    brick: b.code, verifier: b.verifier, subject: b.holder, at: b.verifiedAt,
-    note: pick(rr, [
-      "Every criterion tested against the committed head. Gas figure measured, not quoted.",
-      "Report matches the scope hash on the brick. Two reviewers named.",
-      "Ran the replication package from a clean checkout. It reproduces.",
-      "Checked at 1440 and at 390. Keyboard path completes.",
-      "Uptime read from the public record across the whole window.",
-      "Opinion signed, SRA number stated, within the form's review expiry.",
-    ]),
-    paid: chance(rr, 0.22),
-    verifierStandingAtTime: int(rr, 40, 96),
+  const underContract = chance(rr, 0.41);
+  const HOLDER_NOTE = [
+    "Handed over against every criterion on the job, nothing outside it.",
+    "Delivered from a clean checkout. The replication package is attached.",
+    "Measured rather than quoted. The figures are in the artefact.",
+    "Every line in the scope is covered. Nothing was added that was not asked for.",
+  ];
+  const ISSUER_NOTE = [
+    "Tested each criterion against what was committed. It does what it says.",
+    "Accepted. The figures reproduce on our side at the stated throttle.",
+    "Read at 1440 and at 390. The keyboard path completes. Accepted.",
+    "Matches the scope hash. Accepted and released.",
+    "Checked against the signed form. Within scope and within the review date.",
+  ];
+  if (b.approvals.holder) APPROVALS.push({
+    id: `a-${b.code}-h`, brick: b.code, by: "holder", handle: b.holder,
+    counterparty: b.issuer, at: b.approvals.holder,
+    note: pick(rr, HOLDER_NOTE), underContract,
+  });
+  if (b.approvals.issuer) APPROVALS.push({
+    id: `a-${b.code}-i`, brick: b.code, by: "issuer", handle: b.issuer,
+    counterparty: b.holder, at: b.approvals.issuer,
+    note: pick(rr, ISSUER_NOTE), underContract,
   });
 });
 

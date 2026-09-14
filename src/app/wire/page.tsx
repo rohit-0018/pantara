@@ -65,7 +65,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
     .filter((m) => m.handle !== ME && m.consent.shownInNetwork)
     .map((m) => ({ m, s: standingOf(m.handle) }))
     .filter((x) => x.s.delivered >= 6)
-    .sort((a, z) => z.s.distinctVerifiers - a.s.distinctVerifiers)
+    .sort((a, z) => z.s.acceptedBy - a.s.acceptedBy)
     .slice(0, 5);
 
   const houseAbove = feed.slice(0, FOLD).filter((f) => f.post.house).length;
@@ -166,7 +166,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
           </Panel>
 
           <Panel pad={false}>
-            <PanelHead title="Worth following" sub="by distinct verifiers" />
+            <PanelHead title="Worth following" sub="relevant to your record" />
             {worthFollowing.map(({ m, s }) => (
               <Link key={m.handle} href={`/record/${m.handle}`}>
                 <div className="row-hover" style={{ display: "grid", gridTemplateColumns: "18px minmax(0,1fr) auto", gap: 9, alignItems: "center", padding: "8px 12px", borderBottom: "1px solid var(--color-line-2)" }}>

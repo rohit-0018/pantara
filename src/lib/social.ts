@@ -76,7 +76,7 @@ export function keyInfoFor(handle: string): KeyFigure[] {
   if (!m) return [];
   const st = standingOf(handle);
   const confirmed = BRICKS.filter((b) => b.holder === handle && ["verified", "settled"].includes(b.state)).length;
-  const gave = BRICKS.filter((b) => b.verifier === handle && ["verified", "settled"].includes(b.state)).length;
+  const gave = BRICKS.filter((b) => b.issuer === handle && !!b.approvals.issuer && !!b.approvals.holder).length;
   const issued = BRICKS.filter((b) => b.issuer === handle).length;
   const rooms = MEMBERSHIPS.filter((x) => x.handle === handle).length;
   const worked = neighbours(handle).length;
@@ -87,7 +87,7 @@ export function keyInfoFor(handle: string): KeyFigure[] {
     { value: n(followersOf(handle).length), label: "followers", href: `/record/${handle}/followers` },
     { value: n(followingOf(handle).length), label: "following", href: `/record/${handle}/following` },
     { value: n(confirmed), label: "work confirmed" },
-    { value: n(gave), label: "confirmations given" },
+    { value: n(gave), label: "jobs accepted" },
     { value: n(issued), label: "jobs issued" },
     { value: n(worked), label: "people worked with" },
     { value: n(rooms), label: rooms === 1 ? "room" : "rooms" },

@@ -72,7 +72,7 @@ export function StandingFigure({
           <span className="fig">{s.failed}</span> failed
         </span>
         <span style={{ fontSize: 11.5, color: "var(--color-ink-2)" }}>
-          <span className="fig">{s.distinctVerifiers}</span> verifiers
+          <span className="fig">{s.acceptedBy}</span> accepted their work
         </span>
       </span>
     </span>
@@ -87,7 +87,7 @@ export function StandingInline({ s }: { s: Standing }) {
     <span style={{ display: "inline-flex", alignItems: "baseline", gap: 5, whiteSpace: "nowrap" }}>
       <Fig value={s.score} size={12.5} weight={560} />
       <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>
-        /{s.delivered}·{s.distinctVerifiers}v
+        /{s.delivered}·{s.acceptedBy}v
       </span>
     </span>
   );

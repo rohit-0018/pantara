@@ -25,9 +25,9 @@ A member takes work confirmed by someone other than themselves, building a track
 
 7. **Matching engine.** Matches bricks on consideration structure, standing, category, counterparty history and shared connections. Each user sets autonomy across manual browsing, assisted shortlisting and automatic execution.
 
-8. **Trust ledger.** Builds standing from executed bricks verified by the party that received them, carries completion, dispute and settlement history, and starts every account at zero.
+8. **Trust ledger.** Builds standing from executed bricks accepted by the party that received them, carries completion, dispute and settlement history, and starts every account at zero.
 
-9. **Third party verification.** Allows a paid verifier to attest completion where the receiving party cannot judge the work, with the verifier's own standing committed to the attestation.
+9. **Mutual approval, and gated escalation.** Closes a job only when both parties tick it: the holder that the work was handed over as agreed, and the issuer that it works against what was agreed. Neither side may tick for the other and neither closes a job alone; there is no third party. Where they disagree, either may escalate to Pantara only if BOTH conditions hold — the escalating member is on Operator or above, and a Clerk contract was signed on that job. Without both there is no arbitration: there is a report, which is recorded and read by a person, can restrict or remove a member on a pattern, and will not move money.
 
 10. **Portable record.** Exports verified history as a credential presentable outside the platform, with selective disclosure of individual entries rather than the whole record.
 
@@ -79,9 +79,9 @@ A member turns an intention into posted work without naming the parts, and gets 
 
 3. **Pricing.** It sets each brick's opening price from settled comparables of the same type, adjusted for scope, jurisdiction, urgency and standing, and shows those comparables.
 
-4. **Search on intent.** It finds members, companies, bricks, ventures and societies from a description of what is wanted, ranking on completion and verification rows rather than profile text.
+4. **Search on intent.** It finds members, companies, bricks, ventures and societies from a description of what is wanted, ranking on completion and approval rows rather than profile text.
 
-5. **Match explanation.** It names the completed work, verifications and connections that placed each result at its rank, and identifies the rows they came from.
+5. **Match explanation.** It names the completed work, approvals and connections that placed each result at its rank, and identifies the rows they came from.
 
 6. **Open generation.** It produces briefs, specifications, documents, tokenomics, artwork and other material on request, with relevant rows supplied as context. Such material is model output and is marked as such rather than as a claim from the record.
 
@@ -89,7 +89,7 @@ A member turns an intention into posted work without naming the parts, and gets 
 
 8. **Market reading.** It reports movements in demand, settled pricing and fill velocity by category, aggregating posting, settlement and fill time rows by type and period.
 
-9. **Assessment.** It summarises a venture, a counterparty or a society from its bricks, verifications, membership and settlements, stating what is proven, what is open, who is attached and what the record does not hold.
+9. **Assessment.** It summarises a venture, a counterparty or a society from its bricks, approvals, membership and settlements, stating what is proven, what is open, who is attached and what the record does not hold.
 
 10. **Communications.** It works across the channels a member has linked, summarising and prioritising what arrives and drafting replies. It sends nothing without authorisation.
 
@@ -147,11 +147,11 @@ Trust and Safety is how a member reports somebody, blocks them, and is restricte
 
 A member gets a counterparty who can be held to the job, and keeps finished work when the other party is removed. Pantara gets confirmations worth reading, since nobody may confirm their own. Money holds a disputed payment until a person decides, and societies read the same removals.
 
-1. **Reporting.** Writes a report row against a member, message, room, brick or verification, carrying the reporter, the subject, a reason from a fixed list and free text held separately from that reason, so that reports are countable by kind.
+1. **Reporting.** Writes a report row against a member, message, room, brick or approval, carrying the reporter, the subject, a reason from a fixed list and free text held separately from that reason, so that reports are countable by kind.
 
-2. **Blocking.** Prevents two members from messaging, calling or verifying each other once either blocks the other. A block does not dissolve an existing obligation, which moves to the dispute path instead.
+2. **Blocking.** Prevents two members from messaging, calling or approving each other's work once either blocks the other. A block does not dissolve an existing obligation, which moves to the dispute path instead.
 
-3. **Verification independence.** Refuses a verification from the holder of the brick, and flags reciprocal pairs who repeatedly verify only each other, since a verification is worth nothing if the two parties can issue it to one another.
+3. **Approval independence.** Refuses an approval made by one party on the other's behalf, and flags reciprocal pairs who only ever close jobs with each other, since a closed job is worth nothing if the same two people can manufacture them.
 
 4. **Restriction before removal.** Allows a member to be barred from taking new bricks while still completing the ones they hold, because removing somebody mid obligation transfers the loss to their counterparty.
 
@@ -179,7 +179,7 @@ Onboarding runs from arriving to taking a first piece of work. It asks for a han
 
 A member arrives in a Market filtered to what they declared, and in societies whose admission rules they meet. Their track record starts blank rather than low. Pantara gets the fields its filters and admission tests run on, and an explicit answer about who may see them and make contact.
 
-1. **Handle and account.** Creates one handle per member, used as the key of every row the member later appears on. A handle is claimed once and cannot be transferred, since standing, verifications and settlements all point at it.
+1. **Handle and account.** Creates one handle per member, used as the key of every row the member later appears on. A handle is claimed once and cannot be transferred, since standing, approvals and settlements all point at it.
 
 2. **Entity kind.** Records whether the member is a person or an organisation at the point of joining, because settlement, entity verification and the organisation object record a counterparty differently in each case.
 
@@ -255,7 +255,7 @@ For the member it answers which obligation bites first and what it costs to igno
 
 4. **The exits, on the row.** Puts three verbs on the row, so a member can hand the brick back, hand it on, or declare it done. The hand on is an offer the named recipient must accept, and it appears only where the issuer marked the brick transferable at issuance.
 
-5. **Custody made visible.** Names the next hand and why it is not the member's, whether a verifier, an issuer's acceptance or the person the brick was passed to. The name comes from a hand written map of three brick codes rather than from the record.
+5. **Custody made visible.** Names the next hand and why it is not the member's — whose tick the job is waiting on, or the person the brick was passed to.
 
 6. **Capacity limits for newcomers.** Caps the open holds an unproven member may carry. This is absent, since the holds table carries no per member constraint and the claim verb counts nothing.
 
@@ -267,7 +267,7 @@ For the member it makes past work count with somebody who has never met them, so
 
 1. **The wall.** Lists verified work, each row carrying the brick, its code, its price and the names of whoever checked it. A member's own wall is derived from the record, while another member's falls back to a hand written map where the record holds no rows.
 
-2. **Standing with its denominator.** Gives a score from 1 to 100 that can fall, shown beside the delivered and failed counts and the number of distinct verifiers. It is computed as a Beta posterior over an append only event log in which the k-th delivery to the same counterparty is worth 1/k, and completions and failures are its only inputs today.
+2. **Standing with its denominator.** Gives a score from 1 to 100 that can fall, shown beside the delivered and failed counts and the number of different people who have accepted the member's work. It is computed as a Beta posterior over an append only event log in which the k-th delivery to the same counterparty is worth 1/k, and completions and failures are its only inputs today.
 
 3. **Bands read alone.** Marks a member New, Established or Proven, as properties of one member readable without comparison, ranking being left to the Race. A new member is labelled by their denominator, such as zero verified deliveries. The bands are built.
 
@@ -287,9 +287,9 @@ A member knows whether finished work has been paid for and can hold a position t
 
 1. **The four figures and the total.** Owed, owing, settled and held render with a net, computed from the settlement rows at read time. The figures come from a fixture array.
 
-2. **Held and released as events.** Consideration committed against a brick is written as a row on acceptance and released as a second row on third party verification. Each row carries a frozen price, and one hold and one release per brick are enforced by the database.
+2. **Held and released as events.** Consideration committed against a brick is written as a row on acceptance and released as a second row when both parties have ticked. Each row carries a frozen price, and one hold and one release per brick are enforced by the database.
 
-3. **The cascade.** Draws where a single settlement went, to the doer, the holder of any sub brick, the verifier and the platform, each segment linking to the record behind that share. Its shares are constants.
+3. **The cascade.** Draws where a single settlement went, to the doer, the holder of any sub brick and the platform, each segment linking to the record behind that share. Its shares are constants. There is no verifier share, because there is no verifier.
 
 4. **Multi asset positions.** Holds each component of a price as structured data with its own release conditions, and applies vesting, cliffs and milestone release to the deferred part. The price is free form text.
 
@@ -387,7 +387,7 @@ The Network is a map of who has worked with whom, drawn as people and the lines 
 
 A member can see who within reach of their finished work could take a job that is holding something up, and who would introduce them. Where nobody can, the missing skill is named. Pantara learns where work is stuck, and the map fills only from jobs settled through the Market.
 
-1. **Event edges.** Carries on every edge the code, date, price, category, state and verifier of the brick that created it, and opens onto that work when followed.
+1. **Event edges.** Carries on every edge the code, date, price, category and state of the brick that created it, and opens onto that work when followed. An edge exists only where both parties ticked the job.
 
 2. **Route rather than degree.** Returns, for any two members, the chain of bricks and people standing between them, with the work, dates and prices named at each step, in place of a hop count.
 
@@ -515,7 +515,7 @@ A member who finishes work stops reading like one who starts a great deal of it.
 
 1. **Verified only ranking.** Height is measured on bricks in the verified state and nothing else. The ranking is built.
 
-2. **The distinct verifier column.** The count of separate people who checked the work sits beside the rank and breaks ties. The column is built.
+2. **The distinct accepter column.** The count of separate people who accepted the work sits beside the rank and breaks ties. One client accepting eleven jobs counts once.
 
 3. **Nothing self granted.** No board reads a login, post, follow, reply, message, like or day present. A board ranks only on inputs the ranked member cannot produce alone.
 
@@ -581,7 +581,7 @@ This section states the dependencies between the elements specified above. For e
 
 1. **The record makes matching possible.** A brick carries a code, price, state, holder, deadline and named counterparty on both sides, so a need and an offer are compared by machine.
 2. **Matching produces work.** A match becomes a hold, which binds one member to a dated obligation that both parties read on the same object.
-3. **Work produces settlement.** A third party who is never the holder confirms the obligation against the stated acceptance criteria, and the settlement row moves from held to released.
+3. **Work produces settlement.** Both parties tick the obligation against the stated acceptance criteria, and the settlement row moves from held to released on the second tick.
 4. **Settlement produces standing.** Verification writes a weighted event to an append-only log. The k-th delivery to one counterparty is worth 1/k, and the figure carries its own denominator.
 5. **Standing makes the next match better.** The Market ranks on it, a society's door tests against it, the Race positions on it, and a counterparty checks it before a hand-on.
 6. **The loop closes on price.** Every settled brick adds a comparable, which the Consensus computes into a distribution, the Analyst spends and the Market shows to a member before posting.

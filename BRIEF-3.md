@@ -25,16 +25,16 @@ throughout."*
 
 **IT IS REPLACED BY LAYERED MECHANISMS:**
 
-- [ ] **H1 · BOTH PARTIES TICK.** *"Similar to Fiverr, both parties have a tick of approval, which means
+- [x] **H1 · BOTH PARTIES TICK.** *"Similar to Fiverr, both parties have a tick of approval, which means
   that both parties are happy with the result delivered and that it works with the contract or verbal
   reason which they agreed to."* **Two approvals close a job. Neither party can approve alone.**
-- [ ] **H2 · ESCALATION IS GATED AND IT IS A PRODUCT REASON TO PAY.** *"They can only escalate with
+- [x] **H2 · ESCALATION IS GATED AND IT IS A PRODUCT REASON TO PAY.** *"They can only escalate with
   Pantara if they have Operator tier **and** have signed a contract with the other party."* **Both
   conditions, not either.** *"So for safety people are more likely incentivised to purchase the
   Operator. Think of it as protection."* **Design it as protection, and say so on the surface.**
-- [ ] **H3 · WITHOUT THAT, THEY REPORT.** *"Otherwise they need to report if there is a conflict and deal
+- [x] **H3 · WITHOUT THAT, THEY REPORT.** *"Otherwise they need to report if there is a conflict and deal
   with that element themselves."* **A report path that is honest about what Pantara will and will not do.**
-- [ ] **H4 · ⛔ THE BLAST RADIUS, AND IT IS LARGE — HANDLE IT IN ONE PASS.** *Third-party verification is
+- [x] **H4 · ⛔ THE BLAST RADIUS, AND IT IS LARGE — HANDLE IT IN ONE PASS.** *Third-party verification is
   written into the spec, the manifest, the copy, standing, the Race, My Record and the Network's own
   definition of an edge.* **Every one of those changes meaning: a confirmation is now MUTUAL rather than
   third-party.** *The product's sentence still holds — nothing counts until the other party agrees — but

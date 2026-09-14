@@ -26,8 +26,7 @@ export function positionOf(handle: string): Position {
   for (const b of BRICKS) {
     const iAmHolder = b.holder === handle;
     const iAmIssuer = b.issuer === handle;
-    const iAmVerifier = b.verifier === handle;
-    if (!iAmHolder && !iAmIssuer && !iAmVerifier) continue;
+    if (!iAmHolder && !iAmIssuer) continue;
 
     for (const part of b.consideration) {
       const released = !!part.released;
@@ -42,8 +41,6 @@ export function positionOf(handle: string): Position {
         else if (["delivered", "verified"].includes(b.state)) bump(part.kind, "owing", part.gbp);
         else if (["held", "disputed"].includes(b.state)) bump(part.kind, "held", part.gbp);
         else if (b.state === "settled" && !released) bump(part.kind, "owing", part.gbp);
-      } else if (iAmVerifier && b.state === "settled") {
-        bump("cash", "settled", Math.round(part.gbp * CASCADE.verifier));
       }
     }
   }
@@ -54,10 +51,12 @@ export function positionOf(handle: string): Position {
 /* Money objective 3: the cascade. Where one settlement went. The shares are
    constants — they are stated here rather than hidden, because a share that is
    a constant should not be dressed up as a computation. */
+/* There is no verifier share any more, because there is no verifier. What was
+   paid to a third party for attesting now stays with the person who did the
+   work. The shares are constants, stated rather than computed. */
 export const CASCADE = {
-  doer: 0.915,
+  doer: 0.94,
   subBrick: 0.05,     /* only where the brick was split                        */
-  verifier: 0.025,    /* only where a paid verifier attested                   */
   platform: 0.025,
 };
 
@@ -66,13 +65,11 @@ export interface CascadeSegment { label: string; share: number; gbp: number; to:
 export function cascadeOf(b: Brick): CascadeSegment[] {
   const total = b.consideration.reduce((s, x) => s + x.gbp, 0);
   const split = !!b.splitWith;
-  const paidVerifier = !!b.verifier;
-  const doerShare = CASCADE.doer - (split ? CASCADE.subBrick : 0) - (paidVerifier ? 0 : -CASCADE.verifier * 0);
+  const doerShare = CASCADE.doer - (split ? CASCADE.subBrick : 0);
   const segs: CascadeSegment[] = [
     { label: "The holder", share: split ? CASCADE.doer - CASCADE.subBrick : CASCADE.doer, gbp: 0, to: b.holder, link: b.holder ? `/record/${b.holder}` : null, why: "The party who did the work and delivered against the criteria." },
   ];
   if (split) segs.push({ label: "Sub-brick holder", share: CASCADE.subBrick, gbp: 0, to: b.splitWith!, link: `/record/${b.splitWith}`, why: "Both names are written to the record; consideration splits with it." });
-  if (paidVerifier) segs.push({ label: "Verifier", share: CASCADE.verifier, gbp: 0, to: b.verifier, link: `/record/${b.verifier}`, why: "A paid third party attested completion where the receiving party could not judge the work." });
   segs.push({ label: "Platform", share: CASCADE.platform, gbp: 0, to: null, link: null, why: "Pantara's own share. It is outside the flow of funds; this is billed, not withheld from escrow." });
   const sum = segs.reduce((s, x) => s + x.share, 0);
   for (const s of segs) { s.share = s.share / sum; s.gbp = Math.round(total * s.share); }

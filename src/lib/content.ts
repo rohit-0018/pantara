@@ -21,7 +21,7 @@ const SAYS = [
   "Third audit this quarter where the finding was in the deploy script, not the contract.",
   "If your acceptance criteria fit in a tweet, you have not written acceptance criteria.",
   "Gas golf is a tax on readability. I will take 12k more gas for a function I can review in one pass.",
-  "A verifier who has never held the brick is the whole product. Everything else is a chat app.",
+  "Both sides ticking is the whole product. Everything else is a chat app.",
   "Two years on this platform and the thing I use most is the deadline banding. Not the matching.",
   "Counterparty asked for a reference. I sent a credential with one entry disclosed. They accepted it in four minutes.",
   "Unpopular: most bridges do not need a light client. Most bridges should not exist.",
@@ -37,7 +37,7 @@ const SAYS = [
   "I will not take work where the issuer cannot name who will verify it.",
   "Posted a capital brick with proof of funds and no balance disclosure. It filled in nine hours.",
   "The escrow contract is not upgradeable and Pantara does not hold a key. Read it before you argue with me about it.",
-  "Nobody has ever asked me for my standing score. They ask how many distinct verifiers. Correct instinct.",
+  "Nobody has ever asked me for my standing score. They ask how many different clients accepted the work. Correct instinct.",
   "Half my inbox is people negotiating scope that should be four lines on a brick.",
   "Two clocks on every call request. Small thing. Saved me from three 06:00 meetings.",
 ];
@@ -151,7 +151,7 @@ export const POSTS: Post[] = [];
     } else if (roll < 0.37) {
       const b = pick(rr, verified);
       POSTS.push({
-        id, author: b.verifier ?? author, kind: "verify", brick: b.code, at, likes: likers, audience: "everyone",
+        id, author: b.issuer, kind: "verify", brick: b.code, at, likes: likers, audience: "everyone",
         body: `Confirmed ${b.code}. Tested every criterion against the committed head, not against a description of it.`,
       });
     } else if (roll < 0.44) {
@@ -169,7 +169,7 @@ export const POSTS: Post[] = [];
           "This has been true since the bounded launch and nobody wants to say it.",
           "What was the sample size?",
           "Ran into exactly this last month. Ended up countering the criteria line by line and it was fine.",
-          "Name the verifier or it is an anecdote.",
+          "Name who accepted it or it is an anecdote.",
           "Fair. I withdraw the second half.",
         ]),
       });
@@ -455,7 +455,7 @@ export const CALL_NOTES: CallNote[] = [];
         body: pick(rr, [
           "Agreed the depth at 128 and re-priced to £18,400. Written onto the brick, not left here.",
           "Scope reduced by one criterion. The removed line is struck on the brick with both names on the change.",
-          "Verifier agreed: someone outside the venture. Neither of us is eligible.",
+          "Both of us tick it at handover. Neither side can close it alone.",
           "Deadline moved nine days. The consequence line on My Work updated the moment the row was written.",
         ]),
         subjectKind, subject, call: id,
@@ -489,7 +489,7 @@ export const ADMIN_TRAIL: AdminEvent[] = [];
   const REASONS = ["non-delivery", "misrepresented-record", "abuse", "off-platform-solicitation", "reciprocal-verification", "impersonation", "rate-abuse"] as const;
   const TEXTS: Record<string, string> = {
     "non-delivery": "Claimed on the 3rd, nothing delivered by the 28th, no message since the 11th.",
-    "misrepresented-record": "Their wall shows a delivery I did not verify. I am named as the verifier.",
+    "misrepresented-record": "Their wall shows a delivery I never accepted. I am named as the party who ticked it.",
     abuse: "Repeated messages after I blocked them, through a society room.",
     "off-platform-solicitation": "Asked to settle outside the platform so the brick would not be written.",
     "reciprocal-verification": "These two have verified only each other, eleven times.",
@@ -711,7 +711,7 @@ export const ANALYST_OPENING: AnalystTurn[] = (() => {
       body: "Ranked on completion and verification rows, not on what anybody wrote about themselves. I am naming the work that placed each one where it is.",
       provenance: [
         { label: "ranking inputs", table: "bricks · verified + settled", ids: verified.filter((b) => b.domain === "SC").slice(0, 5).map((b) => b.code) },
-        { label: "verifier independence", table: "verifications · verifier ≠ holder", ids: ["enforced at write"] },
+        { label: "both parties ticked", table: "approvals · one row per side, issuer ≠ holder", ids: ["enforced at write"] },
       ],
     },
     { id: "a4", at: NOW - 21 * 60_000, role: "member", body: "What does the record say about how long the opinion will take?" },

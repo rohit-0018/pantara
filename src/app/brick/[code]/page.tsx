@@ -7,12 +7,14 @@ import { Consideration, BrickCard } from "@/components/brick";
 import { SpringNum, Deplete, StackBar, Reveal, Stagger, StaggerItem } from "@/components/draw";
 import { Committed, VerifyStrike } from "@/components/Authored";
 import { Dial } from "@/components/draw";
-import { BRICKS, BRICK_BY_CODE, VERIFICATIONS, SETTLEMENTS, VENTURES, SOCIETIES, ME, MEMBER_BY_HANDLE } from "@/lib/seed";
+import { BRICKS, BRICK_BY_CODE, APPROVALS, SETTLEMENTS, VENTURES, SOCIETIES, ME, MEMBER_BY_HANDLE } from "@/lib/seed";
 import { DISPUTES, CONTRACTS, CALLS, THREADS } from "@/lib/content";
 import { DOMAIN_BY_ID, TYPE_BY_CODE, JURISDICTION_NAME, NOW, DAY } from "@/lib/taxonomy";
 import { DOMAIN_HUE, STATE_HUE, STATE_MEANS, SURFACE_HUE } from "@/lib/palette";
 import { comparables } from "@/lib/consensus";
 import { standingOf } from "@/lib/standing";
+import { gateFor, waitingOn } from "@/lib/escalation";
+import { Approve } from "@/components/Approve";
 import { totalGbp, gbp, date, dateLong, until } from "@/lib/fmt";
 import { ASSET_LABEL } from "@/lib/types";
 
@@ -28,7 +30,9 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
   const type = TYPE_BY_CODE[b.typeCode];
   const venture = b.venture ? VENTURES.find((v) => v.id === b.venture) : null;
   const society = b.society ? SOCIETIES.find((x) => x.id === b.society) : null;
-  const verification = VERIFICATIONS.find((v) => v.brick === b.code);
+  const ticks = APPROVALS.filter((a) => a.brick === b.code);
+  const wait = waitingOn(b);
+  const gate = gateFor(ME, b);
   const settles = SETTLEMENTS.filter((x) => x.brick === b.code).sort((a, z) => a.at - z.at);
   const dispute = DISPUTES.find((d) => d.brick === b.code);
   const contract = CONTRACTS.find((c) => c.brick === b.code);
@@ -46,8 +50,8 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
   const steps = [
     { at: b.postedAt, label: "Posted", who: b.issuer, note: `Visible to ${b.visibility === "public" ? "everybody" : b.visibility === "society" ? society?.name ?? "a room" : "named parties only"}`, done: true },
     { at: b.claimedAt, label: "Taken", who: b.holder, note: "Money was held and the clock started, in one transaction.", done: !!b.claimedAt },
-    { at: b.deliveredAt, label: "Delivered", who: b.holder, note: "The holder says it is done. This releases nothing.", done: !!b.deliveredAt },
-    { at: b.verifiedAt, label: "Confirmed", who: b.verifier, note: "Somebody who is not the holder checked it. This is the row that writes standing.", done: !!b.verifiedAt },
+    { at: b.approvals.holder, label: "Handed over", who: b.holder, note: "The holder ticks that it is done as agreed. This releases nothing on its own.", done: !!b.approvals.holder },
+    { at: b.approvals.issuer, label: "Accepted", who: b.issuer, note: "The issuer ticks that it works. Two ticks close the job, and that is the row that writes standing.", done: !!b.approvals.issuer },
     { at: b.settledAt, label: "Paid", who: b.issuer, note: "Held money released against the criteria.", done: !!b.settledAt },
   ];
 
@@ -218,22 +222,16 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                 ))}
               </div>
 
-              {verification && (
-                <Panel hue={STATE_HUE.verified}>
-                  <div style={{ display: "grid", gap: 10 }}>
-                    <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-                      <Seal size={20} />
-                      <Label tone="var(--color-verified)">What the checker said</Label>
-                      {verification.paid && <Chip>Paid verifier</Chip>}
-                    </div>
-                    <span style={{ fontSize: 15, lineHeight: 1.55 }}>{verification.note}</span>
-                    <span style={{ fontSize: 12.5, color: "var(--color-ink-2)" }}>
-                      {MEMBER_BY_HANDLE[verification.verifier]?.name} put their own standing behind this. It stood at{" "}
-                      <strong style={{ fontWeight: 700 }}>{verification.verifierStandingAtTime}</strong> on {date(verification.at)}.
-                    </span>
-                  </div>
-                </Panel>
-              )}
+              {/* H1 · both ticks, shown side by side, and what is missing said
+                  plainly. Neither party can tick for the other. */}
+              <Approve
+                code={b.code}
+                waiting={wait}
+                holder={b.holder ? { handle: b.holder, name: MEMBER_BY_HANDLE[b.holder]?.name ?? b.holder, at: b.approvals.holder ? date(b.approvals.holder) : null, note: ticks.find((a) => a.by === "holder")?.note ?? null } : null}
+                issuer={{ handle: b.issuer, name: MEMBER_BY_HANDLE[b.issuer]?.name ?? b.issuer, at: b.approvals.issuer ? date(b.approvals.issuer) : null, note: ticks.find((a) => a.by === "issuer")?.note ?? null }}
+                me={ME}
+                gate={{ ...gate, tierLabel: gate.tier === "standard" ? "Standard" : gate.tier === "operator" ? "Operator" : "House" }}
+              />
             </section>
 
             {(deps.length > 0 || blocks.length > 0) && (
@@ -255,10 +253,17 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                   <div style={{ display: "grid", gap: 5 }}><Label>Held by</Label><span style={{ fontSize: 13.5, color: "var(--color-ink-3)" }}>Nobody has taken it</span></div>
                 )}
                 {b.splitWith && <Party label="Split with" handle={b.splitWith} standing />}
-                {b.verifier ? <Party label="Checked by" handle={b.verifier} standing /> : (
+                {wait.closed ? (
                   <div style={{ display: "grid", gap: 5 }}>
-                    <Label>Checked by</Label>
-                    <span style={{ fontSize: 13.5, color: "var(--color-ink-3)" }}>Nobody yet. It may not be the holder.</span>
+                    <Label>Closed by</Label>
+                    <span style={{ fontSize: 13.5, color: "var(--color-verified)" }}>Both parties ticked it</span>
+                  </div>
+                ) : (
+                  <div style={{ display: "grid", gap: 5 }}>
+                    <Label>Waiting on</Label>
+                    <span style={{ fontSize: 13.5, color: "var(--color-ink-3)" }}>
+                      {wait.waitingOn === "issuer" ? "The issuer's tick" : wait.waitingOn === "holder" ? "The holder's tick" : "Nobody"}
+                    </span>
                   </div>
                 )}
               </div>
@@ -283,12 +288,12 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                       </div>
                       <Btn tone="brand" full>Declare it done</Btn>
                       <span style={{ fontSize: 12, color: "var(--room-ink-2)", lineHeight: 1.45 }}>
-                        This writes a delivery row. Somebody who is not you confirms it.
+                        This is your tick. It closes when the issuer ticks it too.
                       </span>
                     </>
                   ) : (
                     <div style={{ display: "grid", gap: 8 }}>
-                      <Btn size="sm" full>Name a verifier</Btn>
+                      <Btn size="sm" full>Tick that it is done</Btn>
                       <Btn size="sm" full>Re-scope it outward</Btn>
                     </div>
                   )}

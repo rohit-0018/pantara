@@ -148,11 +148,14 @@ function Arithmetic({ rows }: { rows: string[][] }) {
     <div style={{ border: "1px solid var(--color-line)", background: "var(--color-sunk)" }}>
       {rows.map(([k, v], i) => (
         <div key={k} style={{
-          display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 10, alignItems: "baseline",
+          /* An `auto` value track does not shrink, so a long value walks out of
+             the box and over its own label. Both sides may shrink; the value
+             takes what is left and wraps. */
+          display: "flex", gap: 12, alignItems: "baseline", justifyContent: "space-between",
           padding: "5px 9px", borderBottom: i < rows.length - 1 ? "1px solid var(--color-line-2)" : undefined,
         }}>
-          <Micro as="span" style={{ color: "var(--color-ink-3)" }}>{k}</Micro>
-          <span className="fig" style={{ fontSize: 11, textAlign: "right" }}>{v}</span>
+          <Micro as="span" style={{ color: "var(--color-ink-3)", flex: "0 1 auto", minWidth: 0 }}>{k}</Micro>
+          <span className="fig" style={{ fontSize: 11, textAlign: "right", flex: "1 1 auto", minWidth: 0 }}>{v}</span>
         </div>
       ))}
     </div>

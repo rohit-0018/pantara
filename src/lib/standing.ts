@@ -1,4 +1,4 @@
-import { STANDING_LOG, VERIFICATIONS, BRICKS, MEMBER_BY_HANDLE } from "./seed";
+import { STANDING_LOG, APPROVALS, BRICKS, MEMBER_BY_HANDLE } from "./seed";
 import type { StandingEvent } from "./types";
 
 /* ── Beta posterior ───────────────────────────────────────────────────────
@@ -69,7 +69,11 @@ export interface Standing {
   /** the denominator, always shown beside the score */
   delivered: number;
   failed: number;
-  distinctVerifiers: number;
+  /** How many different people have ACCEPTED this member’s work. Under the
+      mutual model this is the confidence signal: one person accepting eleven
+      jobs is one accepter, not eleven. */
+  acceptedBy: number;
+  /** How many different people this member has worked with at all. */
   distinctCounterparties: number;
   /** 90% credible interval, as a width in score points */
   lo: number;
@@ -95,8 +99,10 @@ export function standingOf(handle: string): Standing {
     if (e.kind === "completion") { a += e.weight; delivered++; weighted += e.weight; }
     else { b += e.weight; failed++; }
   }
-  const verifiers = new Set(
-    VERIFICATIONS.filter((v) => v.subject === handle).map((v) => v.verifier),
+  /* Who has ACCEPTED this member's work. One person accepting eleven jobs is one
+     counterparty, not eleven — which is the whole reason the column exists. */
+  const accepters = new Set(
+    APPROVALS.filter((a) => a.by === "issuer" && a.counterparty === handle).map((a) => a.handle),
   );
 
   const mean = a / (a + b);
@@ -106,12 +112,12 @@ export function standingOf(handle: string): Standing {
   /* Bands read alone — properties of one member, no comparison. */
   let band: Standing["band"] = "new";
   let bandReason = "No verified deliveries yet";
-  if (delivered >= 15 && verifiers.size >= 5) {
+  if (delivered >= 15 && accepters.size >= 5) {
     band = "proven";
-    bandReason = `${delivered} verified deliveries across ${verifiers.size} distinct verifiers`;
+    bandReason = `${delivered} deliveries accepted by ${accepters.size} different counterparties`;
   } else if (delivered >= 1) {
     band = "established";
-    bandReason = `${delivered} verified ${delivered === 1 ? "delivery" : "deliveries"} across ${verifiers.size} distinct ${verifiers.size === 1 ? "verifier" : "verifiers"}`;
+    bandReason = `${delivered} ${delivered === 1 ? "delivery" : "deliveries"} accepted by ${accepters.size} different ${accepters.size === 1 ? "counterparty" : "counterparties"}`;
   }
 
   const s: Standing = {
@@ -119,7 +125,7 @@ export function standingOf(handle: string): Standing {
     score: delivered + failed === 0 ? 0 : Math.round(mean * 100),
     alpha: a, beta: b,
     delivered, failed,
-    distinctVerifiers: verifiers.size,
+    acceptedBy: accepters.size,
     distinctCounterparties: counterparties.size,
     lo: Math.round(lo), hi: Math.round(hi), width: Math.round(hi - lo),
     band, bandReason,

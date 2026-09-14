@@ -7,7 +7,7 @@ The Market	5	Deliverable and acceptance criteria	built	/brick/[code]	Ordered cri
 The Market	6	Visibility scoping	built	/market	public, society and room scoping. The Market says how many rows it is withholding and why.
 The Market	7	Matching engine	built	src/lib/match.ts, /market	Matches on consideration structure, standing, category, counterparty history and shared connections, with three autonomy settings.
 The Market	8	Trust ledger	built	src/lib/standing.ts	Append-only event log. Every account starts at zero; completion, dispute and settlement history all read from it.
-The Market	9	Third party verification	built	/brick/[code]	A paid verifier can attest, and the verifier's own standing at the time is recorded on the row.
+The Market	9	Mutual approval, and gated escalation	built	/brick/[code]	Two ticks close a job — the holder that it was handed over as agreed, the issuer that it works. Neither side can tick for the other. Escalation needs Operator AND a signed Clerk contract; without both it is a report, and the surface says what a report will and will not do.
 The Market	10	Portable record	built	Credential.tsx	Selective disclosure: pick individual entries, and the document states what it does not reveal.
 The Market	11	Deferred verification	built	/onboarding	Identity and entity checks sit at first settlement, not registration. Stated on the final onboarding step.
 The Market	12	Credential verification	partial	/market, /record	Credentials are held on the member row and shown; category access reads them. No upload or check flow exists.
@@ -20,9 +20,9 @@ The Market	18	Bounded launch	built	src/lib/taxonomy.ts	Growth and Compliance are
 The Market	19	Non custodial escrow	partial	/brick/[code]	Escrow state, contract address and lock/release are on the record. No contract is deployed.
 The Market	20	Milestone acceptance	partial	/brick/[code]	Release binds to the criteria and partial acceptance is visible per criterion. Review windows and automatic release are not implemented.
 The Market	21	Dispute resolution	built	/trust, /brick/[code]	Structured evidence against each criterion, routed to a named arbitrator, bound to release.
-The Market	22	Cash rails	built	/money	Stated on the surface: licensed third-party processors, platform outside the flow of funds, no client money at any point.
+The Market	22	Cash rails	built	/money	Stated on the surface: licensed mutual processors, platform outside the flow of funds, no client money at any point.
 The Market	23	Token and equity settlement	partial	/money/pending	Vesting, cliffs and milestone release are modelled and drawn. No contracts or instrument generation.
-The Market	24	Split settlement	built	/money/cascade	The cascade distributes one settlement across holder, sub-brick holder, verifier and platform, each linking to its record.
+The Market	24	Split settlement	built	/money/cascade	The cascade distributes one settlement across holder, sub-brick holder, accepter and platform, each linking to its record.
 The Market	25	Failure and cancellation	built	/money	Expired and returned jobs unwind, consideration returns, and the outcome is written to both records.
 The Market	26	Reporting export	built	/money/assets	Per-counterparty, per-asset accounting export drawn from the hold and release rows.
 Pantara Analyst	1	Decomposition	built	/analyst	An objective becomes nine ordered draft jobs with registry codes, opening prices and dependencies, each individually authorisable.
@@ -58,7 +58,7 @@ The Clerk	16	Provenance	built	/clerk	Each slot maps to its source table and colu
 The Clerk	17	What the record keeps	built	/clerk	Document, hash and signatures permanent; thread retained for a stated period; none of it writes standing, evidence grade or any gate.
 Trust and Safety	1	Reporting	built	/trust	A report carries reporter, subject, a reason from a fixed list, and free text held separately — so reports stay countable by kind.
 Trust and Safety	2	Blocking	built	/trust	Blocking stops messaging, calling and verifying both ways, and does not dissolve an existing obligation.
-Trust and Safety	3	Verification independence	built	/trust	Self-verification is refused at the write, and reciprocal pairs are flagged on both walls.
+Trust and Safety	3	Approval independence	built	/trust	An approval made by one party on the other's behalf is refused at the write. Reciprocal pairs who only ever close jobs with each other are flagged, and the mark lands on both walls.
 Trust and Safety	4	Restriction before removal	built	/trust	A restricted member may finish what they hold and take nothing new, with the reason shown.
 Trust and Safety	5	Removal	built	/trust, /record/[handle]	Open asks close, unstarted work returns to the market, and confirmed rows stay in place and marked.
 Trust and Safety	6	The delivery dispute	built	/trust, /brick/[code]	Settlement does not release, the criteria are the subject, and the outcome is a row on the job.
@@ -99,10 +99,10 @@ My Work	1	Consequence banding	built	/work	Overdue, this week and later, with a h
 My Work	2	The committed future	built	/work, Authored.tsx	On every row: full on the nearest, behind an 'if you do nothing' handle elsewhere, defaulting to fourteen days and saying that it is a default.
 My Work	3	The issuer's half	built	/work	The same rows from the issuing side, rendering only for a member who has issued something.
 My Work	4	The exits, on the row	built	/work	Hand back, hand on and declare done. Hand on is disabled unless the job was marked transferable at issuance.
-My Work	5	Custody made visible	built	/work	Names the next hand and why it is not yours — verifier, issuer's acceptance, or the person it was passed to. Computed from the record, not a hand-written map.
+My Work	5	Custody made visible	built	/work	Names whose tick the job is waiting on, or the person it was passed to, and why it is not yours.
 My Work	6	Capacity limits for newcomers	absent	/work	Printed as absent on the surface with its reason: the holds table carries no per-member constraint and the claim verb counts nothing.
 My Record	1	The wall	built	/record/[handle]	Confirmed work with the job, its code, its price and who checked it. Derived from the record for every member, not a hand-written map.
-My Record	2	Standing with its denominator	built	/record/[handle]	A Beta posterior over the append-only log with 1/k repeat weighting, drawn as a dial, beside delivered, failed and distinct-verifier counts.
+My Record	2	Standing with its denominator	built	/record/[handle]	A score from 1 to 100 that can fall, beside delivered and failed counts and how many DIFFERENT people have accepted the work. Beta posterior over an append-only log, with the k-th job for the same counterparty worth 1/k.
 My Record	3	Bands read alone	built	/record/[handle]	New, Established or Proven, each stated with its denominator and readable without comparison.
 My Record	4	Someone else's record	built	/record/[handle]	Shared counterparties and the real route between you, computed from the graph, with every node a door. A refusal is printed where no chain exists.
 My Record	5	The personal card	built	/life/[handle]	Built in full on its own surface and linked from here.
@@ -147,7 +147,7 @@ The Consensus	5	Fill velocity	built	/consensus/prices	Median days from posting t
 The Consensus	6	Policy and event overlay	absent	/consensus/limits	Printed as a refusal: the overlay needs an events table that does not exist, and one assembled from keywords would be a claim the record cannot support.
 The Consensus	7	One computation, charts that declare what they draw	built	src/lib/consensus.ts	Six functions feed every figure on three surfaces, and each chart declares its figure in the markup.
 The Consensus	8	Saved views and thresholds	built	/consensus	Follow a field and set a level; the threshold is tested against the same computed figure the page prints.
-The Network	1	Event edges	built	/network	Every edge carries the code, date, price, field, state and verifier of the job that created it, and opens onto it.
+The Network	1	Event edges	built	/network	Every edge carries the code, date, price, field and state of the job that created it and opens onto it. An edge exists only where both parties ticked.
 The Network	2	Route rather than degree	built	/record/[handle]	The chain of jobs and people between any two members, with work, dates and prices at each step.
 The Network	3	Edge weight from settlement	built	src/lib/network.ts	Verified volume, recency, category overlap and dispute history. Never message frequency or activity.
 The Network	4	Redraw on addition	built	/network	The map is computed from the current edge set on every read.
@@ -199,8 +199,8 @@ Pantara Life	11	The reason line	built	/life/[handle]	A member's own sentence att
 Pantara Life	12	The introduction ends in a room	built	/life/[handle], /inbox	An accepted introduction opens a conversation and schedules a call inside the terminal.
 Pantara Life	13	Withdrawal without loss	built	/life/[handle]	Closing the card removes declared material and touches nothing derived.
 Pantara Life	14	What is refused	built	/life/[handle]	No follower leaderboard, no ranking by personal fields, no paid placement, no mirroring — listed on the surface.
-The Race	1	Verified only ranking	built	/race	Height is measured on confirmed jobs and nothing else.
-The Race	2	The distinct verifier column	built	/race	The count of separate checkers sits beside the rank and breaks ties.
+The Race	1	Confirmed-only ranking	built	/race	Only jobs both parties ticked count toward a position. Nothing a member can do alone moves them.
+The Race	2	The distinct accepter column	built	/race	The count of separate people who accepted the work sits beside the rank and breaks ties. One client accepting eleven jobs counts once.
 The Race	3	Nothing self granted	built	/race	The nine inputs no board reads are listed and struck through on the surface.
 The Race	4	Three boards for three quantities	built	/race	A podium, a coverage matrix and a river — three shapes, not one table with three filters.
 The Race	5	Derived bands	built	/race	The field is cut at the largest real gaps in the distribution rather than at fixed positions.

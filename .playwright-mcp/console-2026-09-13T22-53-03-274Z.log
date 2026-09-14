@@ -256,3 +256,907 @@
 [ 1736127ms] [LOG] [Fast Refresh] done in 33ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
 [ 2896212ms] [LOG] [HMR] connected @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
 [51330945ms] [LOG] [HMR] connected @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55111347ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55111367ms] [LOG] [Fast Refresh] done in 121ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55151499ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55151814ms] [ERROR] ./src/lib/standing.ts:1:1
+Error: Export VERIFICATIONS doesn't exist in target module
+> 1 | import { STANDING_LOG, VERIFICATIONS, BRICKS, MEMBER_BY_HANDLE } from "./seed";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  2 | import type { StandingEvent } from "./types";
+  3 |
+  4 | /* ── Beta posterior ───────────────────────────────────────────────────────
+
+The export VERIFICATIONS was not found in module [project]/src/lib/seed.ts [app-client] (ecmascript).
+Did you mean to import APPLICATIONS?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Server Component:
+    ./src/lib/standing.ts
+    ./src/app/page.tsx
+
+  Client Component Browser:
+    ./src/lib/standing.ts [Client Component Browser]
+    ./src/components/prim.tsx [Client Component Browser]
+    ./src/components/MobileNav.tsx [Client Component Browser]
+    ./src/components/MobileNav.tsx [Server Component]
+    ./src/components/Shell.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/lib/standing.ts [Client Component SSR]
+    ./src/components/prim.tsx [Client Component SSR]
+    ./src/components/MobileNav.tsx [Client Component SSR]
+    ./src/components/MobileNav.tsx [Server Component]
+    ./src/components/Shell.tsx [Server Component]
+    ./src/app/page.tsx [Server Component] @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[55151814ms] [ERROR] ./src/lib/standing.ts:1:1
+Error: Export VERIFICATIONS doesn't exist in target module
+> 1 | import { STANDING_LOG, VERIFICATIONS, BRICKS, MEMBER_BY_HANDLE } from "./seed";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  2 | import type { StandingEvent } from "./types";
+  3 |
+  4 | /* ── Beta posterior ───────────────────────────────────────────────────────
+
+The export VERIFICATIONS was not found in module [project]/src/lib/seed.ts [app-rsc] (ecmascript).
+Did you mean to import APPLICATIONS?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Server Component:
+    ./src/lib/standing.ts
+    ./src/app/page.tsx
+
+  Client Component Browser:
+    ./src/lib/standing.ts [Client Component Browser]
+    ./src/components/prim.tsx [Client Component Browser]
+    ./src/components/MobileNav.tsx [Client Component Browser]
+    ./src/components/MobileNav.tsx [Server Component]
+    ./src/components/Shell.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/lib/standing.ts [Client Component SSR]
+    ./src/components/prim.tsx [Client Component SSR]
+    ./src/components/MobileNav.tsx [Client Component SSR]
+    ./src/components/MobileNav.tsx [Server Component]
+    ./src/components/Shell.tsx [Server Component]
+    ./src/app/page.tsx [Server Component] @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[55151814ms] [ERROR] ./src/lib/standing.ts:1:1
+Error: Export VERIFICATIONS doesn't exist in target module
+> 1 | import { STANDING_LOG, VERIFICATIONS, BRICKS, MEMBER_BY_HANDLE } from "./seed";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  2 | import type { StandingEvent } from "./types";
+  3 |
+  4 | /* ── Beta posterior ───────────────────────────────────────────────────────
+
+The export VERIFICATIONS was not found in module [project]/src/lib/seed.ts [app-ssr] (ecmascript).
+Did you mean to import APPLICATIONS?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Server Component:
+    ./src/lib/standing.ts
+    ./src/app/page.tsx
+
+  Client Component Browser:
+    ./src/lib/standing.ts [Client Component Browser]
+    ./src/components/prim.tsx [Client Component Browser]
+    ./src/components/MobileNav.tsx [Client Component Browser]
+    ./src/components/MobileNav.tsx [Server Component]
+    ./src/components/Shell.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/lib/standing.ts [Client Component SSR]
+    ./src/components/prim.tsx [Client Component SSR]
+    ./src/components/MobileNav.tsx [Client Component SSR]
+    ./src/components/MobileNav.tsx [Server Component]
+    ./src/components/Shell.tsx [Server Component]
+    ./src/app/page.tsx [Server Component] @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[55151814ms] [ERROR] ./src/app/brick/[code]/page.tsx:10:1
+Error: Export VERIFICATIONS doesn't exist in target module
+   8 | ..., VerifyStrike } from "@/components/Authored";
+   9 | ...om "@/components/draw";
+> 10 | ...RICK_BY_CODE, VERIFICATIONS, SETTLEMENTS, VENTURES, SOCIETIES, ME, MEMBER_BY_HANDLE } f...
+     |    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  11 | ... CONTRACTS, CALLS, THREADS } from "@/lib/content";
+  12 | ..._ID, TYPE_BY_CODE, JURISDICTION_NAME, NOW, DAY } from "@/lib/taxonomy";
+  13 | ...E, STATE_HUE, STATE_MEANS, SURFACE_HUE } from "@/lib/palette";
+
+The export VERIFICATIONS was not found in module [project]/src/lib/seed.ts [app-rsc] (ecmascript).
+Did you mean to import APPLICATIONS?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist. @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[55151815ms] [ERROR] ./src/app/record/[handle]/page.tsx:13:1
+Error: Export VERIFICATIONS doesn't exist in target module
+  11 | ...t { Credential } from "@/components/Credential";
+  12 | ...t { IdentitySquare } from "@/components/IdentitySquare";
+> 13 | ...t { BRICKS, MEMBER_BY_HANDLE, ME, VERIFICATIONS, MEMBERSHIPS, SOCIETIES } from "@/lib/s...
+     |    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  14 | ...t { standingOf, settledTo, domainsWorked, earnedFace } from "@/lib/standing";
+  15 | ...t { mutuals, route, neighbours, other } from "@/lib/network";
+  16 | ...t { DOMAIN_BY_ID } from "@/lib/taxonomy";
+
+The export VERIFICATIONS was not found in module [project]/src/lib/seed.ts [app-rsc] (ecmascript).
+Did you mean to import APPLICATIONS?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist. @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[55151815ms] [ERROR] ./src/components/Wall.tsx:4:1
+Error: Export VERIFICATIONS doesn't exist in target module
+  2 | import { Label, Money, Panel, Seal, MemberName, Empty, DomainMark } from "./prim";
+  3 | import { SpringNum } from "./draw";
+> 4 | import { BRICKS, VERIFICATIONS, MEMBER_BY_HANDLE } from "@/lib/seed";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  5 | import { DOMAIN_BY_ID } from "@/lib/taxonomy";
+  6 | import { DOMAIN_HUE } from "@/lib/palette";
+  7 | import { totalGbp, date } from "@/lib/fmt";
+
+The export VERIFICATIONS was not found in module [project]/src/lib/seed.ts [app-client] (ecmascript).
+Did you mean to import APPLICATIONS?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Server Component:
+    ./src/components/Wall.tsx
+    ./src/app/record/[handle]/page.tsx
+
+  Client Component Browser:
+    ./src/components/Wall.tsx [Client Component Browser]
+    ./src/components/Credential.tsx [Client Component Browser]
+    ./src/components/Credential.tsx [Server Component]
+    ./src/app/record/[handle]/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/Wall.tsx [Client Component SSR]
+    ./src/components/Credential.tsx [Client Component SSR]
+    ./src/components/Credential.tsx [Server Component]
+    ./src/app/record/[handle]/page.tsx [Server Component] @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[55151815ms] [ERROR] ./src/components/Wall.tsx:4:1
+Error: Export VERIFICATIONS doesn't exist in target module
+  2 | import { Label, Money, Panel, Seal, MemberName, Empty, DomainMark } from "./prim";
+  3 | import { SpringNum } from "./draw";
+> 4 | import { BRICKS, VERIFICATIONS, MEMBER_BY_HANDLE } from "@/lib/seed";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  5 | import { DOMAIN_BY_ID } from "@/lib/taxonomy";
+  6 | import { DOMAIN_HUE } from "@/lib/palette";
+  7 | import { totalGbp, date } from "@/lib/fmt";
+
+The export VERIFICATIONS was not found in module [project]/src/lib/seed.ts [app-rsc] (ecmascript).
+Did you mean to import APPLICATIONS?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Server Component:
+    ./src/components/Wall.tsx
+    ./src/app/record/[handle]/page.tsx
+
+  Client Component Browser:
+    ./src/components/Wall.tsx [Client Component Browser]
+    ./src/components/Credential.tsx [Client Component Browser]
+    ./src/components/Credential.tsx [Server Component]
+    ./src/app/record/[handle]/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/Wall.tsx [Client Component SSR]
+    ./src/components/Credential.tsx [Client Component SSR]
+    ./src/components/Credential.tsx [Server Component]
+    ./src/app/record/[handle]/page.tsx [Server Component] @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[55151815ms] [ERROR] ./src/components/Wall.tsx:4:1
+Error: Export VERIFICATIONS doesn't exist in target module
+  2 | import { Label, Money, Panel, Seal, MemberName, Empty, DomainMark } from "./prim";
+  3 | import { SpringNum } from "./draw";
+> 4 | import { BRICKS, VERIFICATIONS, MEMBER_BY_HANDLE } from "@/lib/seed";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  5 | import { DOMAIN_BY_ID } from "@/lib/taxonomy";
+  6 | import { DOMAIN_HUE } from "@/lib/palette";
+  7 | import { totalGbp, date } from "@/lib/fmt";
+
+The export VERIFICATIONS was not found in module [project]/src/lib/seed.ts [app-ssr] (ecmascript).
+Did you mean to import APPLICATIONS?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Server Component:
+    ./src/components/Wall.tsx
+    ./src/app/record/[handle]/page.tsx
+
+  Client Component Browser:
+    ./src/components/Wall.tsx [Client Component Browser]
+    ./src/components/Credential.tsx [Client Component Browser]
+    ./src/components/Credential.tsx [Server Component]
+    ./src/app/record/[handle]/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/Wall.tsx [Client Component SSR]
+    ./src/components/Credential.tsx [Client Component SSR]
+    ./src/components/Credential.tsx [Server Component]
+    ./src/app/record/[handle]/page.tsx [Server Component] @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[55151815ms] [ERROR] ./src/app/trust/page.tsx:9:1
+Error: Export VERIFICATIONS doesn't exist in target module
+   7 | import { IdentitySquare } from "@/components/IdentitySquare";
+   8 | import { REPORTS, DISPUTES, BLOCKS, RATE_LIMITS, ADMIN_TRAIL } from "@/lib/content";
+>  9 | import { BRICKS, BRICK_BY_CODE, MEMBER_BY_HANDLE, ME, VERIFICATIONS } from "@/lib/seed";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  10 | import { SURFACE_HUE, STATE_HUE, DOMAIN_HUE } from "@/lib/palette";
+  11 | import { date, dateLong, totalGbp , money } from "@/lib/fmt";
+  12 | import { NOW, DAY } from "@/lib/taxonomy";
+
+The export VERIFICATIONS was not found in module [project]/src/lib/seed.ts [app-rsc] (ecmascript).
+Did you mean to import APPLICATIONS?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist. @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[55172122ms] [ERROR] ./src/lib/standing.ts:1:1
+Error: Export VERIFICATIONS doesn't exist in target module
+> 1 | import { STANDING_LOG, VERIFICATIONS, BRICKS, MEMBER_BY_HANDLE } from "./seed";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  2 | import type { StandingEvent } from "./types";
+  3 |
+  4 | /* ── Beta posterior ───────────────────────────────────────────────────────
+
+The export VERIFICATIONS was not found in module [project]/src/lib/seed.ts [app-client] (ecmascript).
+Did you mean to import APPLICATIONS?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Server Component:
+    ./src/lib/standing.ts
+    ./src/app/page.tsx
+
+  Client Component Browser:
+    ./src/lib/standing.ts [Client Component Browser]
+    ./src/components/prim.tsx [Client Component Browser]
+    ./src/components/MobileNav.tsx [Client Component Browser]
+    ./src/components/MobileNav.tsx [Server Component]
+    ./src/components/Shell.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/lib/standing.ts [Client Component SSR]
+    ./src/components/prim.tsx [Client Component SSR]
+    ./src/components/MobileNav.tsx [Client Component SSR]
+    ./src/components/MobileNav.tsx [Server Component]
+    ./src/components/Shell.tsx [Server Component]
+    ./src/app/page.tsx [Server Component] @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[55172123ms] [ERROR] ./src/lib/standing.ts:1:1
+Error: Export VERIFICATIONS doesn't exist in target module
+> 1 | import { STANDING_LOG, VERIFICATIONS, BRICKS, MEMBER_BY_HANDLE } from "./seed";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  2 | import type { StandingEvent } from "./types";
+  3 |
+  4 | /* ── Beta posterior ───────────────────────────────────────────────────────
+
+The export VERIFICATIONS was not found in module [project]/src/lib/seed.ts [app-rsc] (ecmascript).
+Did you mean to import APPLICATIONS?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Server Component:
+    ./src/lib/standing.ts
+    ./src/app/page.tsx
+
+  Client Component Browser:
+    ./src/lib/standing.ts [Client Component Browser]
+    ./src/components/prim.tsx [Client Component Browser]
+    ./src/components/MobileNav.tsx [Client Component Browser]
+    ./src/components/MobileNav.tsx [Server Component]
+    ./src/components/Shell.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/lib/standing.ts [Client Component SSR]
+    ./src/components/prim.tsx [Client Component SSR]
+    ./src/components/MobileNav.tsx [Client Component SSR]
+    ./src/components/MobileNav.tsx [Server Component]
+    ./src/components/Shell.tsx [Server Component]
+    ./src/app/page.tsx [Server Component] @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[55172123ms] [ERROR] ./src/lib/standing.ts:1:1
+Error: Export VERIFICATIONS doesn't exist in target module
+> 1 | import { STANDING_LOG, VERIFICATIONS, BRICKS, MEMBER_BY_HANDLE } from "./seed";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  2 | import type { StandingEvent } from "./types";
+  3 |
+  4 | /* ── Beta posterior ───────────────────────────────────────────────────────
+
+The export VERIFICATIONS was not found in module [project]/src/lib/seed.ts [app-ssr] (ecmascript).
+Did you mean to import APPLICATIONS?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Server Component:
+    ./src/lib/standing.ts
+    ./src/app/page.tsx
+
+  Client Component Browser:
+    ./src/lib/standing.ts [Client Component Browser]
+    ./src/components/prim.tsx [Client Component Browser]
+    ./src/components/MobileNav.tsx [Client Component Browser]
+    ./src/components/MobileNav.tsx [Server Component]
+    ./src/components/Shell.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/lib/standing.ts [Client Component SSR]
+    ./src/components/prim.tsx [Client Component SSR]
+    ./src/components/MobileNav.tsx [Client Component SSR]
+    ./src/components/MobileNav.tsx [Server Component]
+    ./src/components/Shell.tsx [Server Component]
+    ./src/app/page.tsx [Server Component] @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[55172123ms] [ERROR] ./src/app/brick/[code]/page.tsx:10:1
+Error: Export VERIFICATIONS doesn't exist in target module
+   8 | ..., VerifyStrike } from "@/components/Authored";
+   9 | ...om "@/components/draw";
+> 10 | ...RICK_BY_CODE, VERIFICATIONS, SETTLEMENTS, VENTURES, SOCIETIES, ME, MEMBER_BY_HANDLE } f...
+     |    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  11 | ... CONTRACTS, CALLS, THREADS } from "@/lib/content";
+  12 | ..._ID, TYPE_BY_CODE, JURISDICTION_NAME, NOW, DAY } from "@/lib/taxonomy";
+  13 | ...E, STATE_HUE, STATE_MEANS, SURFACE_HUE } from "@/lib/palette";
+
+The export VERIFICATIONS was not found in module [project]/src/lib/seed.ts [app-rsc] (ecmascript).
+Did you mean to import APPLICATIONS?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist. @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[55172123ms] [ERROR] ./src/app/record/[handle]/page.tsx:13:1
+Error: Export VERIFICATIONS doesn't exist in target module
+  11 | ...t { Credential } from "@/components/Credential";
+  12 | ...t { IdentitySquare } from "@/components/IdentitySquare";
+> 13 | ...t { BRICKS, MEMBER_BY_HANDLE, ME, VERIFICATIONS, MEMBERSHIPS, SOCIETIES } from "@/lib/s...
+     |    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  14 | ...t { standingOf, settledTo, domainsWorked, earnedFace } from "@/lib/standing";
+  15 | ...t { mutuals, route, neighbours, other } from "@/lib/network";
+  16 | ...t { DOMAIN_BY_ID } from "@/lib/taxonomy";
+
+The export VERIFICATIONS was not found in module [project]/src/lib/seed.ts [app-rsc] (ecmascript).
+Did you mean to import APPLICATIONS?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist. @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[55172123ms] [ERROR] ./src/components/Wall.tsx:4:1
+Error: Export VERIFICATIONS doesn't exist in target module
+  2 | import { Label, Money, Panel, Seal, MemberName, Empty, DomainMark } from "./prim";
+  3 | import { SpringNum } from "./draw";
+> 4 | import { BRICKS, VERIFICATIONS, MEMBER_BY_HANDLE } from "@/lib/seed";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  5 | import { DOMAIN_BY_ID } from "@/lib/taxonomy";
+  6 | import { DOMAIN_HUE } from "@/lib/palette";
+  7 | import { totalGbp, date } from "@/lib/fmt";
+
+The export VERIFICATIONS was not found in module [project]/src/lib/seed.ts [app-client] (ecmascript).
+Did you mean to import APPLICATIONS?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Server Component:
+    ./src/components/Wall.tsx
+    ./src/app/record/[handle]/page.tsx
+
+  Client Component Browser:
+    ./src/components/Wall.tsx [Client Component Browser]
+    ./src/components/Credential.tsx [Client Component Browser]
+    ./src/components/Credential.tsx [Server Component]
+    ./src/app/record/[handle]/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/Wall.tsx [Client Component SSR]
+    ./src/components/Credential.tsx [Client Component SSR]
+    ./src/components/Credential.tsx [Server Component]
+    ./src/app/record/[handle]/page.tsx [Server Component] @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[55172123ms] [ERROR] ./src/components/Wall.tsx:4:1
+Error: Export VERIFICATIONS doesn't exist in target module
+  2 | import { Label, Money, Panel, Seal, MemberName, Empty, DomainMark } from "./prim";
+  3 | import { SpringNum } from "./draw";
+> 4 | import { BRICKS, VERIFICATIONS, MEMBER_BY_HANDLE } from "@/lib/seed";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  5 | import { DOMAIN_BY_ID } from "@/lib/taxonomy";
+  6 | import { DOMAIN_HUE } from "@/lib/palette";
+  7 | import { totalGbp, date } from "@/lib/fmt";
+
+The export VERIFICATIONS was not found in module [project]/src/lib/seed.ts [app-rsc] (ecmascript).
+Did you mean to import APPLICATIONS?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Server Component:
+    ./src/components/Wall.tsx
+    ./src/app/record/[handle]/page.tsx
+
+  Client Component Browser:
+    ./src/components/Wall.tsx [Client Component Browser]
+    ./src/components/Credential.tsx [Client Component Browser]
+    ./src/components/Credential.tsx [Server Component]
+    ./src/app/record/[handle]/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/Wall.tsx [Client Component SSR]
+    ./src/components/Credential.tsx [Client Component SSR]
+    ./src/components/Credential.tsx [Server Component]
+    ./src/app/record/[handle]/page.tsx [Server Component] @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[55172123ms] [ERROR] ./src/components/Wall.tsx:4:1
+Error: Export VERIFICATIONS doesn't exist in target module
+  2 | import { Label, Money, Panel, Seal, MemberName, Empty, DomainMark } from "./prim";
+  3 | import { SpringNum } from "./draw";
+> 4 | import { BRICKS, VERIFICATIONS, MEMBER_BY_HANDLE } from "@/lib/seed";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  5 | import { DOMAIN_BY_ID } from "@/lib/taxonomy";
+  6 | import { DOMAIN_HUE } from "@/lib/palette";
+  7 | import { totalGbp, date } from "@/lib/fmt";
+
+The export VERIFICATIONS was not found in module [project]/src/lib/seed.ts [app-ssr] (ecmascript).
+Did you mean to import APPLICATIONS?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Server Component:
+    ./src/components/Wall.tsx
+    ./src/app/record/[handle]/page.tsx
+
+  Client Component Browser:
+    ./src/components/Wall.tsx [Client Component Browser]
+    ./src/components/Credential.tsx [Client Component Browser]
+    ./src/components/Credential.tsx [Server Component]
+    ./src/app/record/[handle]/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/Wall.tsx [Client Component SSR]
+    ./src/components/Credential.tsx [Client Component SSR]
+    ./src/components/Credential.tsx [Server Component]
+    ./src/app/record/[handle]/page.tsx [Server Component] @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[55172123ms] [ERROR] ./src/app/trust/page.tsx:9:1
+Error: Export VERIFICATIONS doesn't exist in target module
+   7 | import { IdentitySquare } from "@/components/IdentitySquare";
+   8 | import { REPORTS, DISPUTES, BLOCKS, RATE_LIMITS, ADMIN_TRAIL } from "@/lib/content";
+>  9 | import { BRICKS, BRICK_BY_CODE, MEMBER_BY_HANDLE, ME, VERIFICATIONS } from "@/lib/seed";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  10 | import { SURFACE_HUE, STATE_HUE, DOMAIN_HUE } from "@/lib/palette";
+  11 | import { date, dateLong, totalGbp , money } from "@/lib/fmt";
+  12 | import { NOW, DAY } from "@/lib/taxonomy";
+
+The export VERIFICATIONS was not found in module [project]/src/lib/seed.ts [app-rsc] (ecmascript).
+Did you mean to import APPLICATIONS?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist. @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[55172218ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55211531ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55211542ms] [ERROR] ./src/app/brick/[code]/page.tsx:10:1
+Error: Export VERIFICATIONS doesn't exist in target module
+   8 | ..., VerifyStrike } from "@/components/Authored";
+   9 | ...om "@/components/draw";
+> 10 | ...RICK_BY_CODE, VERIFICATIONS, SETTLEMENTS, VENTURES, SOCIETIES, ME, MEMBER_BY_HANDLE } f...
+     |    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  11 | ... CONTRACTS, CALLS, THREADS } from "@/lib/content";
+  12 | ..._ID, TYPE_BY_CODE, JURISDICTION_NAME, NOW, DAY } from "@/lib/taxonomy";
+  13 | ...E, STATE_HUE, STATE_MEANS, SURFACE_HUE } from "@/lib/palette";
+
+The export VERIFICATIONS was not found in module [project]/src/lib/seed.ts [app-rsc] (ecmascript).
+Did you mean to import APPLICATIONS?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist. @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[55211542ms] [ERROR] ./src/app/record/[handle]/page.tsx:13:1
+Error: Export VERIFICATIONS doesn't exist in target module
+  11 | ...t { Credential } from "@/components/Credential";
+  12 | ...t { IdentitySquare } from "@/components/IdentitySquare";
+> 13 | ...t { BRICKS, MEMBER_BY_HANDLE, ME, VERIFICATIONS, MEMBERSHIPS, SOCIETIES } from "@/lib/s...
+     |    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  14 | ...t { standingOf, settledTo, domainsWorked, earnedFace } from "@/lib/standing";
+  15 | ...t { mutuals, route, neighbours, other } from "@/lib/network";
+  16 | ...t { DOMAIN_BY_ID } from "@/lib/taxonomy";
+
+The export VERIFICATIONS was not found in module [project]/src/lib/seed.ts [app-rsc] (ecmascript).
+Did you mean to import APPLICATIONS?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist. @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[55211542ms] [ERROR] ./src/components/Wall.tsx:4:1
+Error: Export VERIFICATIONS doesn't exist in target module
+  2 | import { Label, Money, Panel, Seal, MemberName, Empty, DomainMark } from "./prim";
+  3 | import { SpringNum } from "./draw";
+> 4 | import { BRICKS, VERIFICATIONS, MEMBER_BY_HANDLE } from "@/lib/seed";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  5 | import { DOMAIN_BY_ID } from "@/lib/taxonomy";
+  6 | import { DOMAIN_HUE } from "@/lib/palette";
+  7 | import { totalGbp, date } from "@/lib/fmt";
+
+The export VERIFICATIONS was not found in module [project]/src/lib/seed.ts [app-client] (ecmascript).
+Did you mean to import APPLICATIONS?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Server Component:
+    ./src/components/Wall.tsx
+    ./src/app/record/[handle]/page.tsx
+
+  Client Component Browser:
+    ./src/components/Wall.tsx [Client Component Browser]
+    ./src/components/Credential.tsx [Client Component Browser]
+    ./src/components/Credential.tsx [Server Component]
+    ./src/app/record/[handle]/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/Wall.tsx [Client Component SSR]
+    ./src/components/Credential.tsx [Client Component SSR]
+    ./src/components/Credential.tsx [Server Component]
+    ./src/app/record/[handle]/page.tsx [Server Component] @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[55211542ms] [ERROR] ./src/components/Wall.tsx:4:1
+Error: Export VERIFICATIONS doesn't exist in target module
+  2 | import { Label, Money, Panel, Seal, MemberName, Empty, DomainMark } from "./prim";
+  3 | import { SpringNum } from "./draw";
+> 4 | import { BRICKS, VERIFICATIONS, MEMBER_BY_HANDLE } from "@/lib/seed";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  5 | import { DOMAIN_BY_ID } from "@/lib/taxonomy";
+  6 | import { DOMAIN_HUE } from "@/lib/palette";
+  7 | import { totalGbp, date } from "@/lib/fmt";
+
+The export VERIFICATIONS was not found in module [project]/src/lib/seed.ts [app-rsc] (ecmascript).
+Did you mean to import APPLICATIONS?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Server Component:
+    ./src/components/Wall.tsx
+    ./src/app/record/[handle]/page.tsx
+
+  Client Component Browser:
+    ./src/components/Wall.tsx [Client Component Browser]
+    ./src/components/Credential.tsx [Client Component Browser]
+    ./src/components/Credential.tsx [Server Component]
+    ./src/app/record/[handle]/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/Wall.tsx [Client Component SSR]
+    ./src/components/Credential.tsx [Client Component SSR]
+    ./src/components/Credential.tsx [Server Component]
+    ./src/app/record/[handle]/page.tsx [Server Component] @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[55211542ms] [ERROR] ./src/components/Wall.tsx:4:1
+Error: Export VERIFICATIONS doesn't exist in target module
+  2 | import { Label, Money, Panel, Seal, MemberName, Empty, DomainMark } from "./prim";
+  3 | import { SpringNum } from "./draw";
+> 4 | import { BRICKS, VERIFICATIONS, MEMBER_BY_HANDLE } from "@/lib/seed";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  5 | import { DOMAIN_BY_ID } from "@/lib/taxonomy";
+  6 | import { DOMAIN_HUE } from "@/lib/palette";
+  7 | import { totalGbp, date } from "@/lib/fmt";
+
+The export VERIFICATIONS was not found in module [project]/src/lib/seed.ts [app-ssr] (ecmascript).
+Did you mean to import APPLICATIONS?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Server Component:
+    ./src/components/Wall.tsx
+    ./src/app/record/[handle]/page.tsx
+
+  Client Component Browser:
+    ./src/components/Wall.tsx [Client Component Browser]
+    ./src/components/Credential.tsx [Client Component Browser]
+    ./src/components/Credential.tsx [Server Component]
+    ./src/app/record/[handle]/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/Wall.tsx [Client Component SSR]
+    ./src/components/Credential.tsx [Client Component SSR]
+    ./src/components/Credential.tsx [Server Component]
+    ./src/app/record/[handle]/page.tsx [Server Component] @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[55211542ms] [ERROR] ./src/app/trust/page.tsx:9:1
+Error: Export VERIFICATIONS doesn't exist in target module
+   7 | import { IdentitySquare } from "@/components/IdentitySquare";
+   8 | import { REPORTS, DISPUTES, BLOCKS, RATE_LIMITS, ADMIN_TRAIL } from "@/lib/content";
+>  9 | import { BRICKS, BRICK_BY_CODE, MEMBER_BY_HANDLE, ME, VERIFICATIONS } from "@/lib/seed";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  10 | import { SURFACE_HUE, STATE_HUE, DOMAIN_HUE } from "@/lib/palette";
+  11 | import { date, dateLong, totalGbp , money } from "@/lib/fmt";
+  12 | import { NOW, DAY } from "@/lib/taxonomy";
+
+The export VERIFICATIONS was not found in module [project]/src/lib/seed.ts [app-rsc] (ecmascript).
+Did you mean to import APPLICATIONS?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist. @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[55237762ms] [ERROR] ./src/app/brick/[code]/page.tsx:10:1
+Error: Export VERIFICATIONS doesn't exist in target module
+   8 | ..., VerifyStrike } from "@/components/Authored";
+   9 | ...om "@/components/draw";
+> 10 | ...RICK_BY_CODE, VERIFICATIONS, SETTLEMENTS, VENTURES, SOCIETIES, ME, MEMBER_BY_HANDLE } f...
+     |    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  11 | ... CONTRACTS, CALLS, THREADS } from "@/lib/content";
+  12 | ..._ID, TYPE_BY_CODE, JURISDICTION_NAME, NOW, DAY } from "@/lib/taxonomy";
+  13 | ...E, STATE_HUE, STATE_MEANS, SURFACE_HUE } from "@/lib/palette";
+
+The export VERIFICATIONS was not found in module [project]/src/lib/seed.ts [app-rsc] (ecmascript).
+Did you mean to import APPLICATIONS?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist. @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[55237762ms] [ERROR] ./src/app/record/[handle]/page.tsx:13:1
+Error: Export VERIFICATIONS doesn't exist in target module
+  11 | ...t { Credential } from "@/components/Credential";
+  12 | ...t { IdentitySquare } from "@/components/IdentitySquare";
+> 13 | ...t { BRICKS, MEMBER_BY_HANDLE, ME, VERIFICATIONS, MEMBERSHIPS, SOCIETIES } from "@/lib/s...
+     |    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  14 | ...t { standingOf, settledTo, domainsWorked, earnedFace } from "@/lib/standing";
+  15 | ...t { mutuals, route, neighbours, other } from "@/lib/network";
+  16 | ...t { DOMAIN_BY_ID } from "@/lib/taxonomy";
+
+The export VERIFICATIONS was not found in module [project]/src/lib/seed.ts [app-rsc] (ecmascript).
+Did you mean to import APPLICATIONS?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist. @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[55237762ms] [ERROR] ./src/components/Wall.tsx:4:1
+Error: Export VERIFICATIONS doesn't exist in target module
+  2 | import { Label, Money, Panel, Seal, MemberName, Empty, DomainMark } from "./prim";
+  3 | import { SpringNum } from "./draw";
+> 4 | import { BRICKS, VERIFICATIONS, MEMBER_BY_HANDLE } from "@/lib/seed";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  5 | import { DOMAIN_BY_ID } from "@/lib/taxonomy";
+  6 | import { DOMAIN_HUE } from "@/lib/palette";
+  7 | import { totalGbp, date } from "@/lib/fmt";
+
+The export VERIFICATIONS was not found in module [project]/src/lib/seed.ts [app-client] (ecmascript).
+Did you mean to import APPLICATIONS?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Server Component:
+    ./src/components/Wall.tsx
+    ./src/app/record/[handle]/page.tsx
+
+  Client Component Browser:
+    ./src/components/Wall.tsx [Client Component Browser]
+    ./src/components/Credential.tsx [Client Component Browser]
+    ./src/components/Credential.tsx [Server Component]
+    ./src/app/record/[handle]/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/Wall.tsx [Client Component SSR]
+    ./src/components/Credential.tsx [Client Component SSR]
+    ./src/components/Credential.tsx [Server Component]
+    ./src/app/record/[handle]/page.tsx [Server Component] @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[55237762ms] [ERROR] ./src/components/Wall.tsx:4:1
+Error: Export VERIFICATIONS doesn't exist in target module
+  2 | import { Label, Money, Panel, Seal, MemberName, Empty, DomainMark } from "./prim";
+  3 | import { SpringNum } from "./draw";
+> 4 | import { BRICKS, VERIFICATIONS, MEMBER_BY_HANDLE } from "@/lib/seed";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  5 | import { DOMAIN_BY_ID } from "@/lib/taxonomy";
+  6 | import { DOMAIN_HUE } from "@/lib/palette";
+  7 | import { totalGbp, date } from "@/lib/fmt";
+
+The export VERIFICATIONS was not found in module [project]/src/lib/seed.ts [app-rsc] (ecmascript).
+Did you mean to import APPLICATIONS?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Server Component:
+    ./src/components/Wall.tsx
+    ./src/app/record/[handle]/page.tsx
+
+  Client Component Browser:
+    ./src/components/Wall.tsx [Client Component Browser]
+    ./src/components/Credential.tsx [Client Component Browser]
+    ./src/components/Credential.tsx [Server Component]
+    ./src/app/record/[handle]/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/Wall.tsx [Client Component SSR]
+    ./src/components/Credential.tsx [Client Component SSR]
+    ./src/components/Credential.tsx [Server Component]
+    ./src/app/record/[handle]/page.tsx [Server Component] @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[55237762ms] [ERROR] ./src/components/Wall.tsx:4:1
+Error: Export VERIFICATIONS doesn't exist in target module
+  2 | import { Label, Money, Panel, Seal, MemberName, Empty, DomainMark } from "./prim";
+  3 | import { SpringNum } from "./draw";
+> 4 | import { BRICKS, VERIFICATIONS, MEMBER_BY_HANDLE } from "@/lib/seed";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  5 | import { DOMAIN_BY_ID } from "@/lib/taxonomy";
+  6 | import { DOMAIN_HUE } from "@/lib/palette";
+  7 | import { totalGbp, date } from "@/lib/fmt";
+
+The export VERIFICATIONS was not found in module [project]/src/lib/seed.ts [app-ssr] (ecmascript).
+Did you mean to import APPLICATIONS?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Server Component:
+    ./src/components/Wall.tsx
+    ./src/app/record/[handle]/page.tsx
+
+  Client Component Browser:
+    ./src/components/Wall.tsx [Client Component Browser]
+    ./src/components/Credential.tsx [Client Component Browser]
+    ./src/components/Credential.tsx [Server Component]
+    ./src/app/record/[handle]/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/Wall.tsx [Client Component SSR]
+    ./src/components/Credential.tsx [Client Component SSR]
+    ./src/components/Credential.tsx [Server Component]
+    ./src/app/record/[handle]/page.tsx [Server Component] @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[55237762ms] [ERROR] ./src/app/trust/page.tsx:9:1
+Error: Export VERIFICATIONS doesn't exist in target module
+   7 | import { IdentitySquare } from "@/components/IdentitySquare";
+   8 | import { REPORTS, DISPUTES, BLOCKS, RATE_LIMITS, ADMIN_TRAIL } from "@/lib/content";
+>  9 | import { BRICKS, BRICK_BY_CODE, MEMBER_BY_HANDLE, ME, VERIFICATIONS } from "@/lib/seed";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  10 | import { SURFACE_HUE, STATE_HUE, DOMAIN_HUE } from "@/lib/palette";
+  11 | import { date, dateLong, totalGbp , money } from "@/lib/fmt";
+  12 | import { NOW, DAY } from "@/lib/taxonomy";
+
+The export VERIFICATIONS was not found in module [project]/src/lib/seed.ts [app-rsc] (ecmascript).
+Did you mean to import APPLICATIONS?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist. @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[55253204ms] [LOG] [Fast Refresh] done in 41773ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55278008ms] [LOG] [Fast Refresh] done in 24544ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55287321ms] [LOG] [Fast Refresh] done in 33845ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55349501ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55349575ms] [LOG] [Fast Refresh] done in 8ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55371414ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55371494ms] [LOG] [Fast Refresh] done in 95ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55392554ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55392742ms] [LOG] [Fast Refresh] done in 205ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55392847ms] [LOG] [Fast Refresh] done in 205ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55420114ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55420264ms] [LOG] [Fast Refresh] done in 50ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55432613ms] [LOG] [Fast Refresh] done in 50ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55450127ms] [LOG] [Fast Refresh] done in 50ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55450244ms] [LOG] [Fast Refresh] done in 50ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55450695ms] [LOG] [Fast Refresh] done in 50ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55450875ms] [LOG] [Fast Refresh] done in 50ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55450956ms] [LOG] [Fast Refresh] done in 50ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55451108ms] [LOG] [Fast Refresh] done in 50ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55474229ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55474748ms] [LOG] [Fast Refresh] done in 603ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55474836ms] [LOG] [Fast Refresh] done in 603ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55474943ms] [LOG] [Fast Refresh] done in 603ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55489233ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55489358ms] [LOG] [Fast Refresh] done in 131ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55489423ms] [LOG] [Fast Refresh] done in 131ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55499483ms] [LOG] [Fast Refresh] done in 10179ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55506630ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55510882ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55511011ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55511164ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55513108ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55513200ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55515164ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55515926ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55516009ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55516147ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55518125ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55518258ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55520239ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55520966ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55521047ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55521178ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55523150ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55523267ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55525261ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55525975ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55526384ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55526693ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55528692ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55528985ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55531014ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55531965ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55532300ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55532615ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55534618ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55534920ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55536924ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55538811ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55538909ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55539045ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55541000ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55541106ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55543066ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55543772ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55543859ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55543973ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55545936ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55546041ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55548014ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55548709ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55548800ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55548905ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55550867ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55550970ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55552933ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55553409ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55553481ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55553577ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55555550ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55555642ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55557619ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55558078ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55558157ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55558259ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55560226ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55560333ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55562299ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55562826ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55562951ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55563071ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55565092ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55565203ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55567207ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55567675ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55567751ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55567855ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55569816ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55569915ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55571886ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55572366ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55572448ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55572572ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55574555ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55574662ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55576635ms] [LOG] [Fast Refresh] done in 17341ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56050870ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56050879ms] [LOG] [Fast Refresh] done in 110ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56262894ms] [LOG] [Fast Refresh] done in 14450ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56287155ms] [LOG] [Fast Refresh] done in 38707ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56291935ms] [LOG] [Fast Refresh] done in 38707ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56308521ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56308575ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56313604ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56313725ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56313871ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56315817ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56315922ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56317875ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56318613ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56318698ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56318828ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56320802ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56320919ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56322896ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56323609ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56323699ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56323816ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56325780ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56325898ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56327869ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56328577ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56328918ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56329245ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56331259ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56331562ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56333575ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56334525ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56334866ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56335153ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56337168ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56337456ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56339455ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56340725ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56340822ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56340954ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56342908ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56343024ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56345003ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56345700ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56345793ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56345905ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56347860ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56347966ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56349925ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56350638ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56350718ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56350822ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56352796ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56352899ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56354875ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56355344ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56355418ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56355519ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56357461ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56357555ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56359508ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56359985ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56360071ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56360175ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56362151ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56362252ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56364217ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56364698ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56364883ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56364999ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56367002ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56367124ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56369131ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56369611ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56369713ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56369828ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56371793ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56371895ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56373856ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56374342ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56374423ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56374537ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56376497ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56376604ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[56378559ms] [LOG] [Fast Refresh] done in 60066ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776

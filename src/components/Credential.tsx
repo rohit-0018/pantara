@@ -114,7 +114,7 @@ export function Credential({ handle, isMe }: { handle: string; isMe: boolean }) 
                         <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
                           <Micro>Price band {bandOf(totalGbp(b.consideration))}</Micro>
                           <Micro>Counterparty class · {MEMBER_BY_HANDLE[b.issuer]?.kind}</Micro>
-                          <Micro>Checked by {MEMBER_BY_HANDLE[b.verifier ?? ""]?.name ?? "—"}</Micro>
+                          <Micro>Accepted by {MEMBER_BY_HANDLE[b.issuer]?.name ?? "—"}</Micro>
                         </div>
                       </div>
                     );

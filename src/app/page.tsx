@@ -78,7 +78,7 @@ export default function Home() {
               </Reveal>
               <Reveal delay={0.12}>
                 <p style={{ fontSize: "clamp(15px, 1.5vw, 19px)", color: "var(--color-oink-2)", maxWidth: "54ch", lineHeight: 1.45 }}>
-                  Every job carries a price, a deadline and a name, and somebody other than you confirms it.
+                  Every job carries a price, a deadline and a name, and it closes only when both sides tick it.
                 </p>
               </Reveal>
               <Reveal delay={0.18}>
@@ -160,7 +160,7 @@ export default function Home() {
                     ) : (
                       <span style={{ fontSize: 12, color: "var(--room-ink-2)", lineHeight: 1.4 }}>
                         {b.state === "delivered"
-                          ? `Waiting on ${b.verifier ? MEMBER_BY_HANDLE[b.verifier]?.name.split(" ")[0] : "a verifier"}`
+                          ? `Waiting on ${MEMBER_BY_HANDLE[b.issuer]?.name.split(" ")[0] ?? "the issuer"} to tick it`
                           : "Frozen until a person decides"}
                       </span>
                     )
@@ -208,7 +208,7 @@ export default function Home() {
                   sub={`${s.lo}–${s.hi} at 90%`} empty={s.delivered === 0} />
                 <div style={{ display: "flex", gap: 18 }}>
                   <Mini v={s.delivered} l="delivered" />
-                  <Mini v={s.distinctVerifiers} l="verifiers" />
+                  <Mini v={s.acceptedBy} l="accepted their work" />
                   <Mini v={s.failed} l="failed" />
                 </div>
                 <Btn href="/record" size="sm">Open your record</Btn>

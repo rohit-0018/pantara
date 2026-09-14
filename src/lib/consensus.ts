@@ -162,7 +162,7 @@ export function refusals(): Refusal[] {
       missing: "member location — declared, never inferred",
     },
     {
-      question: "Which of these categories have a conflict of interest between issuer and verifier?",
+      question: "Which of these categories have a conflict of interest between the two parties?",
       why: "Conflict data is not held. Reciprocal verification pairs are flagged, which is a different and narrower fact.",
       missing: "conflict register — not held",
     },

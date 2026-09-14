@@ -97,7 +97,7 @@ export function searchMembers(query: string, limit = 12) {
       const done = BRICKS.filter((b) => b.holder === m.handle && (b.state === "verified" || b.state === "settled"));
       const domainHit = m.domains.some((d) => q.includes(d.toLowerCase()));
       const workHit = done.filter((b) => q.split(/\s+/).some((w) => w.length > 3 && b.title.toLowerCase().includes(w)));
-      const score = workHit.length * 12 + (domainHit ? 20 : 0) + s.delivered * 1.4 + s.distinctVerifiers * 2;
+      const score = workHit.length * 12 + (domainHit ? 20 : 0) + s.delivered * 1.4 + s.distinctCounterparties * 2;
       return { member: m, standing: s, score, evidence: workHit.slice(0, 3), delivered: done.length };
     })
     .filter((x) => x.score > 0)

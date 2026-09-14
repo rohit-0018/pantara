@@ -193,7 +193,7 @@ export function BrickCard({
         </div>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, paddingLeft: 6 }}>
           <Consideration parts={b.consideration} />
-          {b.verifier && <Seal size={17} title="Confirmed by a third party" />}
+          {confirmed && <Seal size={17} title="Both parties ticked it" />}
         </div>
         {showDeadline && live && (
           <div style={{ display: "grid", gap: 6, paddingLeft: 6 }}>

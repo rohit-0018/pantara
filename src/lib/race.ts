@@ -16,7 +16,7 @@ export interface Entry {
   breadth: number;         /* distinct domains                             */
   domains: DomainId[];
   flow: number;            /* settled cash                                 */
-  verifiers: number;       /* distinct people who checked the work         */
+  accepters: number;       /* distinct people who accepted the work        */
   face: ReturnType<typeof earnedFace>;
 }
 
@@ -33,7 +33,7 @@ export function entries(): Entry[] {
       weightedHeight: s.weightedDelivered,
       breadth: ds.length, domains: ds,
       flow: settledTo(m.handle).gbp,
-      verifiers: s.distinctVerifiers,
+      accepters: s.acceptedBy,
       face: earnedFace(s.delivered),
     };
   })
@@ -50,8 +50,9 @@ export type BoardId = "height" | "breadth" | "flow";
 export function board(id: BoardId, weighted = false): Entry[] {
   const es = [...entries()];
   const key = (e: Entry) => id === "height" ? (weighted ? e.weightedHeight : e.height) : id === "breadth" ? e.breadth : e.flow;
-  /* The distinct verifier column breaks ties. */
-  return es.sort((a, z) => key(z) - key(a) || z.verifiers - a.verifiers || a.handle.localeCompare(z.handle));
+  /* The distinct-accepter column breaks ties: one client accepting eleven
+     jobs is one accepter, and a wide record outranks a deep one. */
+  return es.sort((a, z) => key(z) - key(a) || z.accepters - a.accepters || a.handle.localeCompare(z.handle));
 }
 
 /* Derived bands: below the top of the board the field is cut at the largest real

@@ -27,10 +27,8 @@ const BANDS: { id: BandId; label: string; test: (b: Brick) => boolean; gloss: st
 ];
 
 function custody(b: Brick, viewer: string): { hand: string; why: string } | null {
-  if (b.state === "delivered") return b.verifier
-    ? { hand: b.verifier, why: "They confirm it against the criteria. You cannot confirm your own work." }
-    : { hand: b.issuer, why: "No verifier is named yet, so it sits with the issuer." };
-  if (b.state === "verified") return { hand: b.issuer, why: "Confirmed. The held money is the issuer's to release." };
+  if (b.state === "delivered") return { hand: b.issuer, why: "You ticked it. It closes when they tick it too." };
+  if (b.state === "verified") return { hand: b.issuer, why: "Both of you ticked it. The held money is the issuer's to release." };
   if (b.state === "disputed") return { hand: "—", why: "A person decides. No automatic check may conclude this." };
   if (b.state === "returned") return { hand: b.issuer, why: "It went back to them." };
   if (b.holder && b.holder !== viewer) return { hand: b.holder, why: "You passed it on and they accepted." };

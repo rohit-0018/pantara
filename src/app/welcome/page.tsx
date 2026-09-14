@@ -48,7 +48,7 @@ export default function Welcome() {
   }));
 
   const refusals = [
-    { t: "You cannot score your own work", d: "A confirmation comes from somebody who is neither the holder nor, if it can be helped, the issuer." },
+    { t: "You cannot close a job alone", d: "Two ticks close it — the holder that it was handed over as agreed, the issuer that it works. Neither side can tick for the other." },
     { t: "A machine never concludes", d: "Automatic checks restrict, flag and queue. Removing a member and releasing held money are decisions a person takes, on a row that cannot be deleted." },
     { t: "Money buys capacity, never position", d: "No match, search result or board moves because somebody paid. No category opens." },
     { t: "A thin record is not priced", d: "Under nine settlements a field is marked thin and left blank rather than given a number nobody can stand behind." },
@@ -100,7 +100,7 @@ export default function Welcome() {
               borderRadius: 10, background: "rgba(255,255,255,.1)", fontSize: 12.5, fontWeight: 650,
             }}>
               <span style={{ width: 5, height: 5, borderRadius: 2, background: "var(--color-verified)" }} />
-              {settled.length.toLocaleString("en-GB")} jobs confirmed by somebody who did not do them
+              {settled.length.toLocaleString("en-GB")} jobs both parties ticked
             </span>
 
             <h1 className="display display-tight arrive" style={{ fontSize: "clamp(40px, 7.4vw, 108px)", ["--delay" as string]: "60ms" }}>
@@ -111,7 +111,7 @@ export default function Welcome() {
 
             <p className="arrive" style={{ fontSize: "clamp(16px, 1.7vw, 20px)", color: "var(--color-oink-2)", lineHeight: 1.45, maxWidth: "52ch", ["--delay" as string]: "110ms" }}>
               A market where every job carries a price, a deadline and a name — and nothing counts
-              until somebody other than you confirms it.
+              until the other party ticks it too.
             </p>
 
             <div className="arrive" style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "center", ["--delay" as string]: "150ms" }}>
@@ -154,8 +154,8 @@ export default function Welcome() {
               Separate pieces of work,<br />confirmed, becoming one thing.
             </h2>
             <p style={{ fontSize: "clamp(15px, 1.5vw, 18px)", color: "var(--color-oink-2)", lineHeight: 1.45, maxWidth: "46ch" }}>
-              Every brick is a job with a price, a deadline and a test. Finish it, and somebody else
-              says so. That row is yours for good.
+              Every brick is a job with a price, a deadline and a test. Finish it, and the person who
+              asked for it ticks that it works. That row is yours for good.
             </p>
           </div>
         </Assembly>

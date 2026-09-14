@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Label, Money, Panel, Seal, MemberName, Empty, DomainMark } from "./prim";
 import { SpringNum } from "./draw";
-import { BRICKS, VERIFICATIONS, MEMBER_BY_HANDLE } from "@/lib/seed";
+import { BRICKS, APPROVALS, MEMBER_BY_HANDLE } from "@/lib/seed";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { DOMAIN_HUE } from "@/lib/palette";
 import { totalGbp, date } from "@/lib/fmt";
@@ -28,7 +28,7 @@ export function Wall({ handle, limit, sealed }: { handle: string; limit?: number
       {shown.map((b) => {
         const h = DOMAIN_HUE[b.domain];
         const redact = sealed && b.visibility !== "public";
-        const v = VERIFICATIONS.find((x) => x.brick === b.code);
+        const v = APPROVALS.find((x) => x.brick === b.code);
         const inner = (
           <div className="wall-row hoverable" style={{
             display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto auto",
@@ -44,9 +44,9 @@ export function Wall({ handle, limit, sealed }: { handle: string; limit?: number
               </span>
               <span style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
                 {!redact && <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-4)" }}>{b.code}</span>}
-                {b.verifier && (
+                {b.approvals.issuer && b.approvals.holder && (
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--color-ink-3)" }}>
-                    <Seal size={13} /> checked by <MemberName handle={b.verifier} size={12} squareSize={16} noLink />
+                    <Seal size={13} /> accepted by <MemberName handle={b.issuer} size={12} squareSize={16} noLink />
                   </span>
                 )}
               </span>

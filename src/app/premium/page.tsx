@@ -121,6 +121,45 @@ export default function Premium() {
           </Panel>
         )}
 
+        {/* H2 · the reason to pay, stated as protection rather than capacity. */}
+        <section style={{
+          background: "var(--color-brand-deep)", color: "var(--color-oink)",
+          borderRadius: "var(--r-room)", padding: "clamp(26px, 4vw, 48px)",
+          display: "grid", gap: 20,
+        }}>
+          <div style={{ display: "grid", gap: 10, maxWidth: 640 }}>
+            <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: ".16em", textTransform: "uppercase", color: "var(--color-oink-3)" }}>
+              What Operator actually covers
+            </span>
+            <h2 className="display" style={{ fontSize: "clamp(26px, 3.6vw, 46px)" }}>
+              Protection you buy before you need it
+            </h2>
+            <p style={{ fontSize: 15.5, color: "var(--color-oink-2)", lineHeight: 1.5 }}>
+              A job closes when both parties tick it. When they disagree, Pantara will read the contract and decide
+              — but only for members on Operator or above, and only where a Clerk contract was signed on that job.
+              Both conditions, not either.
+            </p>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12 }}>
+            {[
+              { t: "Standard, no contract", d: "You report it. A person reads the report and can restrict or remove on a pattern. No money moves.", ok: false },
+              { t: "Standard, contract signed", d: "Still a report. The document exists but the cover does not.", ok: false },
+              { t: "Operator, no contract", d: "Still a report. There is no agreed test to decide against.", ok: false },
+              { t: "Operator, contract signed", d: "Escalation. Nothing releases either way while it runs, a person decides against the signed criteria, and there is one appeal to a different reviewer.", ok: true },
+            ].map((x, i) => (
+              <div key={x.t} className="arrive" style={{
+                padding: 18, borderRadius: "var(--r-card)", display: "grid", gap: 8, alignContent: "start",
+                background: x.ok ? "var(--color-verified)" : "rgba(255,255,255,.07)",
+                color: x.ok ? "#fff" : "var(--color-oink)",
+                ["--delay" as string]: `${i * 60}ms`,
+              }}>
+                <span style={{ fontSize: 13.5, fontWeight: 700 }}>{x.t}</span>
+                <span style={{ fontSize: 12.5, lineHeight: 1.5, color: x.ok ? "rgba(255,255,255,.88)" : "var(--color-oink-2)" }}>{x.d}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+
         <section id="plans" style={{ display: "grid", gap: 18, scrollMarginTop: 76 }}>
           <H level={2} >What each plan allows</H>
           <Tiers tiers={TIERS.map((t, i) => ({

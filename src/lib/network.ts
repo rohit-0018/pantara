@@ -4,13 +4,16 @@ import { DOMAIN_BY_ID, NOW, DAY } from "./taxonomy";
 import type { DomainId } from "./types";
 
 /* ── The map ──────────────────────────────────────────────────────────────
-   A line exists only where a job between two parties was finished and confirmed
-   by somebody else. Every edge opens onto the work behind it. Nothing here reads
-   message frequency or profile activity.                                       */
+   A line exists only where a job between two parties was finished and BOTH OF
+   THEM ticked it — the holder handing it over and the issuer accepting it. That
+   is what a confirmed working relationship now means, and it is stronger than
+   the old third-party rule because the two people who have to live with the work
+   are the two who signed it off. Every edge opens onto the work behind it.
+   Nothing here reads message frequency or profile activity.                    */
 
 export interface Edge {
   a: string; b: string;
-  bricks: { code: string; at: number; gbp: number; domain: DomainId; state: string; verifier: string }[];
+  bricks: { code: string; at: number; gbp: number; domain: DomainId; state: string; mutual: boolean }[];
   volume: number;
   lastAt: number;
   domains: DomainId[];
@@ -29,7 +32,8 @@ export function edges(): Edge[] {
   if (EDGES) return EDGES;
   const map = new Map<string, Edge>();
   for (const b of BRICKS) {
-    if (!b.holder || !b.verifier) continue;                     /* confirmed by a third party only */
+    /* both ticks, or there is no line */
+    if (!b.holder || !b.approvals.issuer || !b.approvals.holder) continue;
     if (b.state !== "verified" && b.state !== "settled" && b.state !== "disputed") continue;
     const k = key(b.issuer, b.holder);
     const [x, y] = k.split("|");
@@ -39,7 +43,7 @@ export function edges(): Edge[] {
     };
     e.bricks.push({
       code: b.code, at: b.verifiedAt ?? b.deadline, gbp: gbpOf(b),
-      domain: b.domain, state: b.state, verifier: b.verifier,
+      domain: b.domain, state: b.state, mutual: true,
     });
     e.volume += gbpOf(b);
     e.lastAt = Math.max(e.lastAt, b.verifiedAt ?? 0);

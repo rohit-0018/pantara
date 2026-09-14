@@ -92,7 +92,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                         <div style={{ width: "100%", height: Math.max(20, h), borderRadius: "16px 16px 0 0", background: place === 1 ? hue.solid : "rgba(255,255,255,.16)", display: "grid", placeItems: "start center", paddingTop: 12 }}>
                           <span className="display" style={{ fontSize: 20, color: place === 1 ? "#fff" : "var(--color-oink-2)" }}>{ordinal(place)}</span>
                         </div>
-                        <span style={{ fontSize: 11.5, color: "var(--color-oink-3)" }}>{e.verifiers} different checkers</span>
+                        <span style={{ fontSize: 11.5, color: "var(--color-oink-3)" }}>{e.accepters} accepted their work</span>
                       </div>
                     </Link>
                   );
@@ -187,7 +187,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                           <span style={{ fontSize: 14, fontWeight: 650, color: e.face ? e.face.ink : undefined, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.name}</span>
                           <span style={{ display: "flex", gap: 9, alignItems: "center" }}>
                             {e.face && <span style={{ fontSize: 11, fontWeight: 700, color: e.face.ink }}>{e.face.name}</span>}
-                            <span style={{ fontSize: 11.5, color: "var(--color-ink-4)" }}>{e.verifiers} checkers</span>
+                            <span style={{ fontSize: 11.5, color: "var(--color-ink-4)" }}>{e.accepters} accepted</span>
                           </span>
                         </span>
                         <SpringNum value={val(e)} prefix={which === "flow" ? "£" : undefined} compact={which === "flow"} size={20} weight={800} display />
