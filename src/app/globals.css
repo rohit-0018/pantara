@@ -487,3 +487,16 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .fb-on:hover { filter: brightness(1.4); }
 .fb-pop { animation: pop-in 160ms var(--ease-out); transform-origin: top center; }
 @keyframes pop-in { from { opacity: 0; transform: translateY(-6px) scale(.97); } to { opacity: 1; transform: none; } }
+
+/* the lens objects: rows and slots arrive, and answer on hover */
+.ln-slot > span, .ln-row > div { animation: rise 380ms var(--ease-out) backwards; animation-delay: var(--delay, 0ms); }
+.ln-slot { transition: transform 200ms var(--ease-out), filter 200ms var(--ease-out); }
+.ln-slot:hover { transform: translateX(2px); filter: brightness(1.04); }
+.ln-row > div { transition: background-color 170ms var(--ease-out); }
+.ln-row:hover > div { background: var(--color-sunk); }
+@media (prefers-reduced-motion: reduce) { .ln-slot > span, .ln-row > div { animation: none; } }
+
+/* a two-column span is a wide-screen idea; at 390 there is only one column and
+   `span 2` invents a second one that runs off the side of the phone */
+.span2 { grid-column: span 2; }
+@media (max-width: 700px) { .span2 { grid-column: span 1 !important; } }

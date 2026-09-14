@@ -4,7 +4,12 @@ import { Shell } from "@/components/Shell";
 import { LayerBar, LayerHead } from "@/components/Layer";
 import { Label, H, Panel, Chip, Btn, Empty, DomainMark, StateMark } from "@/components/prim";
 import { BrickCard, brickSpan } from "@/components/brick";
+import { BrickWall } from "@/components/BrickWall";
+import { Deadlines, Ignored, Banded, Ledger, Ranked } from "@/components/lenses";
+import { canTakeWork } from "@/lib/escalation";
+import { ME, BRICKS } from "@/lib/seed";
 import { LENSES, LENS_BY_ID, repriceOf, type LensId } from "@/lib/market";
+import { matchesFor } from "@/lib/match";
 import { DOMAINS, DOMAIN_BY_ID, NOW, DAY } from "@/lib/taxonomy";
 import { DOMAIN_HUE, SURFACE_HUE } from "@/lib/palette";
 import { totalGbp, money, until, ago } from "@/lib/fmt";
@@ -47,6 +52,14 @@ export default async function MarketLayer({
   /* Marked down carries its own figure: what the issuers have taken off in total. */
   const cutTotal = lens.id === "cut" ? rows.reduce((t, b) => t + (repriceOf(b)?.off ?? 0), 0) : 0;
   const prices = lens.id === "fields" ? priceReference() : [];
+  const block = canTakeWork(ME);
+
+  /* the market's own median attention, so "nobody has looked" is measured
+     against what a job normally gets rather than against nothing */
+  const medianOpens = (() => {
+    const o = BRICKS.filter((b) => b.state === "open").map((b) => b.opens).sort((a, z) => a - z);
+    return o.length ? o[Math.floor(o.length / 2)] : 0;
+  })();
 
   return (
     <Shell title="The Market" sub={lens.name} hue={hue} wide>
@@ -124,14 +137,28 @@ export default async function MarketLayer({
               {fDomain ? "Try another field, or the whole market." : "Nothing matches this lens today. It will fill as listings move."}
             </Empty>
           </Panel>
-        ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 14, gridAutoFlow: "dense" }} className="brickwall">
+        ) : lens.id === "for-you" ? (
+          /* the question is WHY, so the reasons are in the row rather than under it */
+          <Ranked matches={matchesFor(ME, "assisted", 40).filter((m) => rows.some((b) => b.code === m.brick.code)).slice(0, 24)} take={!block.blocked} />
+        ) : lens.id === "soon" ? (
+          /* a deadline set belongs on a time axis (Rise Calendar 220cb346) */
+          <Deadlines bricks={rows} />
+        ) : lens.id === "quiet" ? (
+          /* the question is how ignored a job is, so draw the attention */
+          <Ignored bricks={rows.slice(0, 40)} median={medianOpens} />
+        ) : lens.id === "barter" ? (
+          <Banded bricks={rows} by="asset" />
+        ) : lens.id === "rooms" ? (
+          <Banded bricks={rows} by="room" />
+        ) : lens.id === "returned" ? (
+          <Ledger bricks={rows.slice(0, 40)} />
+        ) : lens.id === "cut" ? (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(300px, 100%), 1fr))", gap: 14, gridAutoFlow: "dense" }}>
             {rows.slice(0, 60).map((b, i) => {
-              const cut = lens.id === "cut" ? repriceOf(b) : null;
+              const cut = repriceOf(b);
               return (
-                <div key={b.code} className="arrive" style={{
-                  ["--delay" as string]: `${Math.min(i * 22, 220)}ms`, display: "grid", gap: 0,
-                  gridColumn: brickSpan(b) > 1 ? "span 2" : undefined,
+                <div key={b.code} className={brickSpan(b) > 1 ? "arrive span2" : "arrive"} style={{
+                  ["--delay" as string]: `${Math.min(i * 22, 220)}ms`, display: "grid", gap: 0, minWidth: 0,
                 }}>
                   {cut && (
                     <div style={{
@@ -153,6 +180,8 @@ export default async function MarketLayer({
               );
             })}
           </div>
+        ) : (
+          <BrickWall bricks={rows.slice(0, 60)} take={!block.blocked} />
         )}
 
         {rows.length > 60 && (

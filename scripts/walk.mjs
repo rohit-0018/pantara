@@ -189,20 +189,50 @@ for (const route of ROUTES) {
         const main = document.querySelector("main") ?? document.body;
         const first = main.firstElementChild;
         const firstH = first ? Math.round(first.getBoundingClientRect().height / 100) * 100 : 0;
-        const sections = main.querySelectorAll("section").length;
+
+        /* Bands, not <section> tags. Most of this product is built from divs, so
+           counting the tag said "0 sections" about pages with six visible bands
+           and made genuinely different surfaces look identical. A band is a
+           full-width child of the content column tall enough to read as one. */
+        /* walk down while there is exactly one child — the Shell wraps the page
+           in two or three of those before the real bands begin */
+        let col = main;
+        while (col.children.length === 1 && col.firstElementChild) col = col.firstElementChild;
+        const colW = col.getBoundingClientRect().width;
+        const sections = [...col.children].filter((el) => {
+          const r = el.getBoundingClientRect();
+          return r.height >= 60 && r.width >= colW * 0.6;
+        }).length;
+
+        /* A repeated multi-column row IS a table to the eye, whatever the tag. */
+        let table = 0, timeline = 0;
+        {
+          const tmpl = {};
+          for (const el of all) {
+            const cs = getComputedStyle(el);
+            if (cs.display !== "grid") continue;
+            const t = cs.gridTemplateColumns;
+            if (!t || t === "none" || t.split(" ").length < 3) continue;
+            tmpl[t] = (tmpl[t] ?? 0) + 1;
+          }
+          table = Math.max(0, ...Object.values(tmpl));
+          timeline = document.querySelectorAll("[data-scroller]").length;
+        }
         out.paints = [...painted];
         out.area = [...area.entries()];
         out.radii = [...radiiSeen];
         out.shape = {
           /* buckets, so near-identical pages collide and merely similar ones do not */
           hero: firstH >= 400 ? "hero" : firstH >= 200 ? "band" : "none",
-          sections: sections === 0 ? "0" : sections <= 2 ? "1-2" : sections <= 5 ? "3-5" : "6+",
-          colours: painted.size <= 12 ? "few" : painted.size <= 26 ? "some" : "many",
+          sections: sections <= 1 ? "1" : sections <= 3 ? "2-3" : sections <= 5 ? "4-5" : sections <= 8 ? "6-8" : "9+",
+          colours: painted.size <= 12 ? "few" : painted.size <= 26 ? "some" : painted.size <= 44 ? "many" : "lots",
           chart: charts > 6 ? "charts" : charts > 0 ? "icons" : "none",
           feed: feeds > 3 ? "feed" : "none",
           form: forms > 2 ? "form" : forms > 0 ? "field" : "none",
           grid: tiles > 14 ? "grid" : tiles > 4 ? "some-grid" : "none",
           figures: figures > 24 ? "figures" : figures > 6 ? "some-figures" : "none",
+          table: table >= 6 ? "table" : "none",
+          rail: timeline > 0 ? "rail" : "none",
         };
       }
 

@@ -160,3 +160,31 @@ filling it with larger type would only be louder. Filling it with evidence makes
 the biggest object on the wall the most informative one.
 
 **Reverse in one commit:** delete the `comps` block from `BrickLead`.
+
+---
+
+## 12 · Nine lenses, nine objects · `src/components/lenses.tsx`
+
+The Market's nine lenses asked nine different questions and drew one grid nine
+times. Each now presents its set the way that lens is about:
+
+- **Closing soon** is a deadline grid — day columns, hairline rules, coloured
+  slots, and Overdue collected in its own red column that says "none past its
+  date" when it is empty. Taken from Rise Calendar (refero screen 220cb346).
+- **Nobody has looked** draws the attention itself: a bar per job against the
+  market's median opens, with the median as a black tick, sorted most-ignored
+  first. Five opens against a median of 205 is a picture, not a number.
+- **Paid without cash** and **In your rooms** are banded groups, because the
+  grouping is the answer to the question. Each row in the barter bands carries
+  what share of it is not cash.
+- **Came back** is a ledger with a header rule: row, what it was, who held it,
+  what happened, price.
+- **Matched to you** is a ranked list carrying its reasons in the row rather
+  than under it, with a score bar per rank and the top match tinted.
+
+**Why the surface is better:** `npm run walk` rule 11 found this before anybody
+had to argue about it, and it is the difference between a filter and a view. A
+deadline set on a time axis tells you something a card wall cannot.
+
+**Reverse in one commit:** return `<BrickWall bricks={rows} />` from every branch
+in `src/app/market/[lens]/page.tsx`.

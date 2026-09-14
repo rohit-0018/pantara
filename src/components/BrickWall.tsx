@@ -175,8 +175,8 @@ export function BrickWall({ bricks, take = false }: { bricks: Brick[]; take?: bo
         gridAutoRows: 139, gridAutoFlow: "dense", gap: 12,
       }}>
         {tiles.map(({ b, s }, i) => (
-          <div key={b.code} className="bw-cell" style={{
-            gridColumn: `span ${s.c}`, gridRow: `span ${s.r}`, minWidth: 0,
+          <div key={b.code} className={s.c > 1 ? "bw-cell span2" : "bw-cell"} style={{
+            gridRow: `span ${s.r}`, minWidth: 0,
             ["--delay" as string]: `${Math.min(340, i * 26)}ms`,
           }}>
             {s.kind === "lead" ? <BrickLead b={b} take={take} /> : <BrickCard b={b} take={take && b.state === "open"} tall={s.r > 1} />}
