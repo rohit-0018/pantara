@@ -5,7 +5,7 @@ import { Room } from "@/components/Room";
 import { Label, H, Panel, Chip, Btn, Refusal, MemberName, Seal, Money } from "@/components/prim";
 import { AnalystChat } from "@/components/AnalystChat";
 import { SpringNum, Columns, StackBar } from "@/components/draw";
-import { ANALYST_OPENING, METERING } from "@/lib/content";
+import { ANALYST_OPENING, METERING, CLERK_PRICE } from "@/lib/content";
 import { ME, MEMBER_BY_HANDLE, BRICKS } from "@/lib/seed";
 import { REGISTRY } from "@/lib/taxonomy";
 import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
@@ -37,8 +37,13 @@ export default async function AnalystPage({ searchParams }: { searchParams: Prom
   const hue = SURFACE_HUE.analyst;
   const mine = METERING.filter((m) => m.handle === ME);
   const last30 = mine.filter((m) => m.at > NOW - 30 * DAY);
-  const spent = last30.reduce((t, m) => t + m.cost, 0);
+  /* I4 · two meters, never pooled. The Analyst spends the Analyst's allowance
+     and nothing else; the Clerk's calls are counted on their own row. */
+  const spent = last30.filter((m) => m.meter === "analyst").reduce((t, m) => t + m.cost, 0);
+  const clerkSpent = last30.filter((m) => m.meter === "clerk").reduce((t, m) => t + m.cost, 0);
+  const clerkCalls = last30.filter((m) => m.kind === "clerk-call").length;
   const allowance = 240;
+  const clerkAllowance = 120;
   const gaps = REGISTRY.filter((t) => t.gap);
   const drafts = (ANALYST_OPENING.find((t) => t.drafts)?.drafts) ?? [];
 
@@ -81,6 +86,26 @@ export default async function AnalystPage({ searchParams }: { searchParams: Prom
                 <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
                   Each question writes a metering row.
                 </span>
+
+                {/* I4 · the Clerk's meter sits beside it and is never added to
+                    it. A month of questions must not silently eat the cover you
+                    were relying on for a call. */}
+                <div style={{ display: "grid", gap: 9, paddingTop: 12, borderTop: "1px solid var(--color-line-2)" }}>
+                  <Label tone={SURFACE_HUE.clerk.solid}>The Clerk, counted separately</Label>
+                  <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
+                    <SpringNum value={clerkSpent} size={26} weight={800} display tone={SURFACE_HUE.clerk.solid} />
+                    <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>of {clerkAllowance} units</span>
+                  </div>
+                  <StackBar height={8} total={clerkAllowance} parts={[
+                    { label: "spent", value: clerkSpent, hue: SURFACE_HUE.clerk.solid },
+                    { label: "left", value: Math.max(0, clerkAllowance - clerkSpent), hue: "var(--color-sunk)" },
+                  ]} />
+                  <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
+                    {clerkCalls} {clerkCalls === 1 ? "call" : "calls"} this month · {CLERK_PRICE.perCall} on opening, {CLERK_PRICE.perMinute} a minute after.
+                    Never taken from the allowance above.
+                  </span>
+                </div>
+
                 <Btn href="/premium" size="sm">See what each plan allows</Btn>
               </div>
             </Panel>

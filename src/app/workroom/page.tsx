@@ -5,9 +5,10 @@ import { Room, Shelf } from "@/components/Room";
 import { Doorway } from "@/components/Doorway";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, Money, DomainMark, StateMark } from "@/components/prim";
 import { CallRoom } from "@/components/CallRoom";
+import { ClerkDoor } from "@/components/ClerkDoor";
 import { SpringNum, Deplete, StackBar } from "@/components/draw";
 import { IdentitySquare } from "@/components/IdentitySquare";
-import { CALLS, CALL_NOTES } from "@/lib/content";
+import { CALLS, CALL_NOTES , CLERK_PRICE } from "@/lib/content";
 import { BRICKS, BRICK_BY_CODE, ME, MEMBER_BY_HANDLE, VENTURES, SOCIETIES } from "@/lib/seed";
 import { NOW, DAY } from "@/lib/taxonomy";
 import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
@@ -88,6 +89,21 @@ export default function Workroom() {
                 </div>
               </div>
             )}
+
+            {/* I2 · the choice is made HERE, at the door, before the call opens. */}
+            {next?.kind === "call" && (
+              <div style={{ marginTop: 14 }}>
+                <ClerkDoor
+                  callId={next.call.id}
+                  minutes={Math.max(1, Math.round((next.call.end - next.call.start) / 60_000))}
+                  perCall={CLERK_PRICE.perCall}
+                  perMinute={CLERK_PRICE.perMinute}
+                  them={MEMBER_BY_HANDLE[next.call.requester === ME ? next.call.recipient : next.call.requester]?.name.split(" ")[0] ?? "them"}
+                  theyAgreed={!!next.call.clerk.agreed[next.call.requester === ME ? next.call.recipient : next.call.requester]}
+                  initial={next.call.clerk.on}
+                />
+              </div>
+            )}
           </div>}
         />
 
@@ -139,6 +155,19 @@ export default function Workroom() {
                         <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{days <= 0 ? "now" : `in ${days}d`}</span>
                       </span>
                     </div>
+                    {/* I2 · every upcoming call carries its door. The choice is
+                        made here, before the call, never inside it. */}
+                    {d.kind === "call" && d.at >= NOW && (
+                      <ClerkDoor
+                        callId={d.call.id}
+                        minutes={Math.max(1, Math.round((d.call.end - d.call.start) / 60_000))}
+                        perCall={CLERK_PRICE.perCall}
+                        perMinute={CLERK_PRICE.perMinute}
+                        them={MEMBER_BY_HANDLE[d.call.requester === ME ? d.call.recipient : d.call.requester]?.name.split(" ")[0] ?? "them"}
+                        theyAgreed={!!d.call.clerk.agreed[d.call.requester === ME ? d.call.recipient : d.call.requester]}
+                        initial={d.call.clerk.on}
+                      />
+                    )}
                   </React.Fragment>
                 );
               })}

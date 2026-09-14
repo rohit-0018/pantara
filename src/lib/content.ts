@@ -444,9 +444,18 @@ export const CALL_NOTES: CallNote[] = [];
       subjectKind === "venture" ? pick(rr, VENTURES).id : pick(rr, SOCIETIES).id;
     const id = `call-${i}`;
     const consent = { [requester]: chance(rr, 0.6), [recipient]: chance(rr, 0.55) };
+    /* Both sides answer at the door. Where either said no, the Clerk is off and
+       nothing was taken down. */
+    const wants: Record<string, boolean> = { [requester]: chance(rr, 0.62), [recipient]: chance(rr, 0.55) };
+    const clerkOn = wants[requester] && wants[recipient];
     CALLS.push({
       id, requester, recipient, start, end: start + dur * 60_000, state,
       subjectKind, subject, consentToRecord: consent, notes: [],
+      clerk: {
+        on: clerkOn,
+        agreed: wants,
+        produce: pick(rr, ["summary", "contract-basis", "both"] as const),
+      },
       relation: pick(rr, RELATIONS),
     });
     if (state === "done") {
@@ -663,6 +672,9 @@ export const CONTRACTS: Contract[] = [
 
 /* ── Premium metering ────────────────────────────────────────────────────── */
 
+/* Stated rather than computed, like every other constant in this product. */
+export const CLERK_PRICE = { perCall: 8, perMinute: 1 };
+
 export const METERING: MeteringRow[] = [];
 {
   const rr = mulberry(0x3e11);
@@ -670,11 +682,30 @@ export const METERING: MeteringRow[] = [];
     METERING.push({
       id: `mt-${i}`, handle: chance(rr, 0.34) ? ME : pick(rr, HANDLES),
       at: NOW - int(rr, 0, 30) * DAY,
+      meter: "analyst",
       kind: pick(rr, ["analyst-question", "analyst-question", "search", "decomposition", "delegated-action", "route-request"] as const),
       cost: int(rr, 1, 4),
     });
   }
+
+  /* I3 · A CALL COSTS A FIXED AMOUNT PLUS A PER-MINUTE AMOUNT, and both are
+     written as their own rows so a bill can be read back line by line. The
+     fixed part is charged when the call opens; the minutes when it ends. */
+  for (const c of CALLS) {
+    if (!c.clerk.on || c.state !== "done") continue;
+    const minutes = Math.max(1, Math.round((c.end - c.start) / 60_000));
+    METERING.push({
+      id: `mtc-${c.id}-f`, handle: c.requester, at: c.start,
+      meter: "clerk", kind: "clerk-call", cost: CLERK_PRICE.perCall, call: c.id,
+    });
+    METERING.push({
+      id: `mtc-${c.id}-m`, handle: c.requester, at: c.end,
+      meter: "clerk", kind: "clerk-minute", cost: minutes * CLERK_PRICE.perMinute,
+      call: c.id, minutes,
+    });
+  }
 }
+
 
 /* ── The Analyst ─────────────────────────────────────────────────────────── */
 

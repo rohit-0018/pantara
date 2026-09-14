@@ -346,6 +346,17 @@ export interface Call {
   consentToRecord: Record<string, boolean>;
   notes: CallNote[];
   relation: string;       /* which of the five preconditions permitted it */
+  /* I2 · THE CLERK IS A CHOICE MADE AT THE DOOR. It cannot be switched on
+     mid-call and it is never on by default, because a person who joins a call
+     without agreeing to notes has not agreed to notes. Both sides must have
+     said yes before the call opens. */
+  clerk: {
+    on: boolean;
+    /** What each side answered before joining. Both must be true for `on`. */
+    agreed: Record<string, boolean>;
+    /** What the Clerk was asked to produce from it. */
+    produce: "summary" | "contract-basis" | "both";
+  };
 }
 
 export interface CallNote {
@@ -399,12 +410,22 @@ export interface AdminEvent {
   detail: string;
 }
 
+/* I4 · TWO METERS, NEVER POOLED. The Analyst's allowance and the Clerk's are
+   separate amounts and are shown separately: a month spent asking the Analyst
+   questions must not silently eat the cover you were relying on for a call. */
+export type Meter = "analyst" | "clerk";
+
 export interface MeteringRow {
   id: string;
   handle: string;
   at: number;
-  kind: "analyst-question" | "decomposition" | "search" | "delegated-action" | "route-request";
+  meter: Meter;
+  kind: "analyst-question" | "decomposition" | "search" | "delegated-action" | "route-request"
+      | "clerk-call" | "clerk-minute";
   cost: number;
+  /** For clerk rows: which call, and how long it ran. */
+  call?: string;
+  minutes?: number;
 }
 
 export interface Blocked { a: string; b: string; at: number; by: string }

@@ -45,12 +45,12 @@ throughout."*
 
 ## I · THE CLERK BECOMES A CALL PRODUCT
 
-- [ ] **I1 · The Clerk takes notes within meetings**, and can produce a summary, or a basis for contract
+- [x] **I1 · The Clerk takes notes within meetings**, and can produce a summary, or a basis for contract
   formation, from what was discussed on the call.
-- [ ] **I2 · It is optional and configured BEFORE you join the call.** *Not started mid-call, not on by
+- [x] **I2 · It is optional and configured BEFORE you join the call.** *Not started mid-call, not on by
   default. A choice made at the door.*
-- [ ] **I3 · Usage is a fixed amount per call PLUS a per-minute amount.**
-- [ ] **I4 · ⛔ The Clerk and the Analyst have SEPARATE usage amounts.** *Two meters, shown separately,
+- [x] **I3 · Usage is a fixed amount per call PLUS a per-minute amount.**
+- [x] **I4 · ⛔ The Clerk and the Analyst have SEPARATE usage amounts.** *Two meters, shown separately,
   never pooled.*
 
 ---
