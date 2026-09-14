@@ -6,6 +6,7 @@ import { Label, H, Panel, Chip, Btn, Refusal, MemberName, Seal, Money } from "@/
 import { AnalystChat } from "@/components/AnalystChat";
 import { SpringNum, Columns, StackBar } from "@/components/draw";
 import { ANALYST_OPENING, METERING, CLERK_PRICE } from "@/lib/content";
+import { working, evidenceCount } from "@/lib/working";
 import { ME, MEMBER_BY_HANDLE, BRICKS } from "@/lib/seed";
 import { REGISTRY } from "@/lib/taxonomy";
 import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
@@ -56,7 +57,7 @@ export default async function AnalystPage({ searchParams }: { searchParams: Prom
     <Shell title="Pantara Analyst" hue={hue} wide>
       <div style={{ display: "grid", gap: 28, paddingTop: 6 }}>
 
-        <AskBox allowance={allowance} used={spent} examples={[
+        <AskBox allowance={allowance} used={spent} steps={working()} rows={evidenceCount()} examples={[
           "Break this objective into priced jobs",
           "Who has actually delivered audit work?",
           "What does a token opinion cost, and how long does it take?",

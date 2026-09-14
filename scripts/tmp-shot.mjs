@@ -3,7 +3,7 @@ const [route, y, out, w, h] = [process.argv[2], Number(process.argv[3] ?? 0), pr
 const b = await chromium.launch(); const p = await b.newPage();
 await p.setViewportSize({ width: w, height: h });
 await p.goto("http://localhost:3300" + route, { waitUntil: "networkidle" });
-await p.waitForTimeout(1200);
+await p.waitForTimeout(2600);
 if (y) { await p.evaluate((v) => window.scrollTo(0, v), y); await p.waitForTimeout(700); }
 await p.screenshot({ path: `/private/tmp/claude-501/-Users-kirillpovarenkin-pantara-live/5d246f29-2638-4613-b4e8-262ea51098ce/scratchpad/${out}.png` });
 await b.close();

@@ -430,3 +430,10 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .sl-field { filter: grayscale(0.34) contrast(0.92); }
 .sl-row { transition: background-color 180ms var(--ease-out), padding-left 180ms var(--ease-out); }
 .sl-row:hover { background: #e4e3e2; padding-left: 14px; }
+
+/* the Analyst's ask room: the trail drops under the field before it is squeezed */
+@media (max-width: 1000px) {
+  .ask-room { grid-template-columns: minmax(0, 1fr) !important; }
+  .ask-trail { border-left: 0 !important; padding-left: 0 !important; border-top: 1px solid rgba(255,255,255,.1); padding-top: 26px; }
+}
+.chip-open:hover .fig { color: var(--color-oink); }

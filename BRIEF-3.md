@@ -124,7 +124,7 @@ throughout."*
   with the images opened, flows. Take the code. `Lusion`, `OHZI Interactive Studio`, `Desktop.fm`,
   `Krea`, `Wayfinder`, `Superlative` are already named for you, and `refero_search_screens "landing page
   hero sign up" platform:"web"` holds 2,698 screens.*
-- [ ] **P2 · ⛔ THE ANALYST'S ANIMATION IS REDESIGNED** the same way, from references rather than from
+- [x] **P2 · ⛔ THE ANALYST'S ANIMATION IS REDESIGNED** the same way, from references rather than from
   taste.
 - [ ] **P3 · ⛔ THEN THE WHOLE PLATFORM GETS THE SAME TREATMENT, IN LAYERS, AGAIN AND AGAIN.** *"Several
   layers of more animations, more interactions and logical functionality improvements… several layered
