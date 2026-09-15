@@ -7,6 +7,7 @@ import { AnalystChat } from "@/components/AnalystChat";
 import { SpringNum, Columns, StackBar } from "@/components/draw";
 import { ANALYST_OPENING, METERING, CLERK_PRICE } from "@/lib/content";
 import { working, evidenceCount } from "@/lib/working";
+import { creditsOf } from "@/lib/credits";
 import { ME, MEMBER_BY_HANDLE, BRICKS } from "@/lib/seed";
 import { REGISTRY } from "@/lib/taxonomy";
 import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
@@ -38,13 +39,16 @@ export default async function AnalystPage({ searchParams }: { searchParams: Prom
   const hue = SURFACE_HUE.analyst;
   const mine = METERING.filter((m) => m.handle === ME);
   const last30 = mine.filter((m) => m.at > NOW - 30 * DAY);
-  /* I4 · two meters, never pooled. The Analyst spends the Analyst's allowance
-     and nothing else; the Clerk's calls are counted on their own row. */
-  const spent = last30.filter((m) => m.meter === "analyst").reduce((t, m) => t + m.cost, 0);
-  const clerkSpent = last30.filter((m) => m.meter === "clerk").reduce((t, m) => t + m.cost, 0);
+  /* ⛔ §X2 SUPERSEDES BRIEF-3 §I4. That line said the two meters are never
+     pooled; this one says they are one pool. Both still write their own rows —
+     which half you spent is the point of showing a breakdown — but there is one
+     balance and one allowance, and it is the same number the rail shows. */
+  const cr = creditsOf();
+  const spent = cr.spent;
+  const clerkSpent = cr.byMeter.find((m) => m.meter === "clerk")?.spent ?? 0;
+  const analystSpent = cr.byMeter.find((m) => m.meter === "analyst")?.spent ?? 0;
   const clerkCalls = last30.filter((m) => m.kind === "clerk-call").length;
-  const allowance = 240;
-  const clerkAllowance = 120;
+  const allowance = cr.allowance;
   const gaps = REGISTRY.filter((t) => t.gap);
   const drafts = (ANALYST_OPENING.find((t) => t.drafts)?.drafts) ?? [];
 
@@ -74,36 +78,43 @@ export default async function AnalystPage({ searchParams }: { searchParams: Prom
           <aside style={{ display: "grid", gap: 16, alignContent: "start" }}>
             <Panel>
               <div style={{ display: "grid", gap: 14 }}>
-                <Label>Your allowance this month</Label>
+                <Label>One pool, and what has come out of it</Label>
                 <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-                  <SpringNum value={spent} size={32} weight={800} display tone={hue.solid} />
-                  <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>of {allowance} units</span>
+                  <SpringNum value={cr.left} size={32} weight={800} display tone={hue.solid} />
+                  <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>credits left of {allowance}</span>
                 </div>
+                {/* one bar, two spenders — the Clerk and the Analyst draw on the
+                    same balance, and the bar is the only place that is visible */}
                 <StackBar height={10} total={allowance} parts={[
-                  { label: "spent", value: spent, hue: hue.solid },
-                  { label: "left", value: Math.max(0, allowance - spent), hue: "var(--color-sunk)" },
+                  { label: "the Analyst", value: analystSpent, hue: hue.solid },
+                  { label: "the Clerk", value: clerkSpent, hue: SURFACE_HUE.clerk.solid },
+                  { label: "left", value: cr.left, hue: "var(--color-sunk)" },
                 ]} />
                 <Columns height={64} items={byKind} showValues />
                 <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
                   Each question writes a metering row.
                 </span>
 
-                {/* I4 · the Clerk's meter sits beside it and is never added to
-                    it. A month of questions must not silently eat the cover you
-                    were relying on for a call. */}
+                {/* §X2 · one balance, and what each side of it took */}
                 <div style={{ display: "grid", gap: 9, paddingTop: 12, borderTop: "1px solid var(--color-line-2)" }}>
-                  <Label tone={SURFACE_HUE.clerk.solid}>The Clerk, counted separately</Label>
-                  <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-                    <SpringNum value={clerkSpent} size={26} weight={800} display tone={SURFACE_HUE.clerk.solid} />
-                    <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>of {clerkAllowance} units</span>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+                    {[
+                      { n: analystSpent, l: "the Analyst", t: hue.solid, note: "questions, searches, decompositions" },
+                      { n: clerkSpent, l: "the Clerk", t: SURFACE_HUE.clerk.solid, note: `${clerkCalls} ${clerkCalls === 1 ? "call" : "calls"}, ${CLERK_PRICE.perCall} to open and ${CLERK_PRICE.perMinute} a minute` },
+                    ].map((x) => (
+                      <div key={x.l} style={{ display: "grid", gap: 3 }}>
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+                          <span aria-hidden style={{ width: 8, height: 8, borderRadius: 2, background: x.t }} />
+                          <span style={{ fontSize: 12, fontWeight: 650 }}>{x.l}</span>
+                        </span>
+                        <span className="fig" data-figure={String(x.n)} style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-0.035em" }}>{x.n}</span>
+                        <span style={{ fontSize: 11, color: "var(--color-ink-4)", lineHeight: 1.35 }}>{x.note}</span>
+                      </div>
+                    ))}
                   </div>
-                  <StackBar height={8} total={clerkAllowance} parts={[
-                    { label: "spent", value: clerkSpent, hue: SURFACE_HUE.clerk.solid },
-                    { label: "left", value: Math.max(0, clerkAllowance - clerkSpent), hue: "var(--color-sunk)" },
-                  ]} />
                   <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
-                    {clerkCalls} {clerkCalls === 1 ? "call" : "calls"} this month · {CLERK_PRICE.perCall} on opening, {CLERK_PRICE.perMinute} a minute after.
-                    Never taken from the allowance above.
+                    One pool. Anything you set to run on its own draws on it too, and every surface that
+                    can be automated says what it costs before you turn it on.
                   </span>
                 </div>
 

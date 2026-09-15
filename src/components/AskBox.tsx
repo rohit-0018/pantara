@@ -107,7 +107,7 @@ export function AskBox({
         <div className="arrive" style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", ["--delay" as string]: "200ms" }}>
           <span style={{ display: "inline-flex", alignItems: "baseline", gap: 7 }}>
             <span className="fig" data-figure={String(left)} style={{ fontSize: 18, fontWeight: 700, letterSpacing: "-0.03em" }}>{left}</span>
-            <span style={{ fontSize: 12, color: "var(--color-oink-3)" }}>units left this month</span>
+            <span style={{ fontSize: 12, color: "var(--color-oink-3)" }}>credits left — one pool, shared with the Clerk</span>
           </span>
           <span style={{ width: 118, height: 3, borderRadius: 99, background: "rgba(255,255,255,.14)", display: "block", overflow: "hidden" }}>
             <span className="grow-x" style={{ display: "block", height: "100%", width: `${pct * 100}%`, background: "var(--color-brand)", borderRadius: 99 }} />

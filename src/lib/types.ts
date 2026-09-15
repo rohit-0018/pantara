@@ -355,7 +355,9 @@ export interface Call {
     /** What each side answered before joining. Both must be true for `on`. */
     agreed: Record<string, boolean>;
     /** What the Clerk was asked to produce from it. */
-    produce: "summary" | "contract-basis" | "both";
+    produce: "summary" | "contract-basis" | "both" | "custom";
+    /* §Y1 · the fourth mode is an instruction, so it has to be carried */
+    task?: string;
   };
 }
 

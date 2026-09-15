@@ -263,3 +263,23 @@ Capital settles around £441k, Security & Audit at £71.3k, Introductions at £3
 — which is the product's central claim made visible on the page that claims it.
 
 **Reverse in one commit:** delete the section from `src/app/consensus/page.tsx`.
+
+---
+
+## 16 · The credit ring is also the breakdown · `CreditMeter`
+
+The balance sits bottom-left on every screen as a ring with the number inside it.
+The ring is not one arc — it is two, laid end to end: the Analyst's iris and the
+Clerk's steel, each sized by what it actually spent. So the thing that tells you
+how much is left also tells you where it went, without being opened.
+
+Hovering opens the rest: the two spenders with their own bars, and what a top-up
+is called. It turns amber and reads "low" under 15%, and nothing about it behaves
+like an alert before that, because a number somebody passes forty times a day
+must not shout.
+
+**Why the surface is better:** §X2 pooled two meters into one, and the obvious
+cost of pooling is that you stop being able to see which half you used. The ring
+gives that back for free.
+
+**Reverse in one commit:** render a single arc from `c.pct` in `CreditMeter`.

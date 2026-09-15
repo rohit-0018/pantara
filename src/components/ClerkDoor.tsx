@@ -11,8 +11,17 @@ import { Icon } from "./icons";
    to notes has not agreed to notes. Both sides answer before the door opens.
 
    The price is two parts and both are shown before you commit to either: a fixed
-   amount when the call opens, and a per-minute amount after. It is counted on
-   the Clerk's own meter and never taken from the Analyst's. */
+   amount when the call opens, and a per-minute amount after. ⛔ §X2 · it comes
+   out of the SAME pool the Analyst spends, not a separate one — the rail's
+   balance is the balance.
+
+   §Y1 · four choices, not three. The fourth is CUSTOM: you write the task and
+   the Clerk carries it out for the whole call. It is the one option that cannot
+   be a pill with a tooltip, because the instruction IS the configuration — so
+   choosing it opens a field, and the estimate below updates to say a custom
+   watch costs the same as both. */
+
+type Produce = "summary" | "contract-basis" | "both" | "custom";
 
 export function ClerkDoor({
   callId, minutes, perCall, perMinute, them, theyAgreed, initial,
@@ -22,14 +31,17 @@ export function ClerkDoor({
 }) {
   const reduced = useReducedMotion();
   const [on, setOn] = React.useState(!!initial);
-  const [produce, setProduce] = React.useState<"summary" | "contract-basis" | "both">("summary");
+  const [produce, setProduce] = React.useState<Produce>("summary");
+  const [task, setTask] = React.useState("");
+  const customReady = produce !== "custom" || task.trim().length > 3;
   const both = on && theyAgreed;
   const estimate = perCall + minutes * perMinute;
 
-  const OPTIONS: { id: typeof produce; t: string; d: string }[] = [
+  const OPTIONS: { id: Produce; t: string; d: string }[] = [
     { id: "summary", t: "A summary", d: "What was decided and what each side promised." },
     { id: "contract-basis", t: "A basis for a contract", d: "The terms as spoken, laid out for the Clerk to draft from." },
     { id: "both", t: "Both", d: "The summary, and the terms pulled out of it." },
+    { id: "custom", t: "Something else", d: "You write the task and it carries that out for the whole call, alongside nothing else." },
   ];
 
   return (
@@ -95,6 +107,39 @@ export function ClerkDoor({
                 <span style={{ fontSize: 12, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
                   {OPTIONS.find((o) => o.id === produce)!.d}
                 </span>
+
+                {/* §Y1 · the fourth choice is the instruction itself */}
+                <AnimatePresence initial={false}>
+                  {produce === "custom" && (
+                    <motion.div
+                      initial={reduced ? { height: "auto" } : { height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={reduced ? { height: 0 } : { height: 0, opacity: 0 }}
+                      transition={{ duration: 0.26, ease: [0.26, 0.02, 0.23, 0.94] }}
+                      style={{ overflow: "hidden" }}
+                    >
+                      <div style={{ display: "grid", gap: 7, paddingTop: 4 }}>
+                        <textarea
+                          value={task} onChange={(e) => setTask(e.target.value)}
+                          rows={2} aria-label="What the Clerk should do throughout this call"
+                          placeholder="Watch for anything that changes the price or the date, and say so at the end."
+                          style={{
+                            width: "100%", resize: "vertical", minHeight: 62, padding: "11px 13px",
+                            borderRadius: "var(--r-xs)", background: "var(--color-sunk)",
+                            fontSize: 13, lineHeight: 1.45, color: "var(--color-ink)",
+                            outline: task.trim() ? "1.5px solid var(--color-d-le)" : "1.5px solid var(--color-line)",
+                            outlineOffset: -1, transition: "outline-color 180ms var(--ease-out)",
+                          }}
+                        />
+                        <span style={{ fontSize: 11.5, color: customReady ? "var(--color-verified)" : "var(--color-ink-3)", lineHeight: 1.4 }}>
+                          {customReady
+                            ? `${them} sees this instruction before the call opens, word for word.`
+                            : "Write the task. Both of you see it before the call opens, and it cannot change once it has."}
+                        </span>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
 
               {/* I3 · both halves of the price, before you commit to either */}
@@ -112,7 +157,7 @@ export function ClerkDoor({
                   <span className="fig" style={{ fontWeight: 800 }}>{estimate} units</span>
                 </div>
                 <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
-                  On the Clerk's meter. Never taken from the Analyst's allowance.
+                  Out of the one pool the Analyst also spends — the balance in the corner is the balance.
                 </span>
               </div>
 
@@ -123,10 +168,11 @@ export function ClerkDoor({
                   background: theyAgreed ? "var(--color-verified-room)" : "var(--color-delivered-room)",
                   color: theyAgreed ? "var(--color-verified)" : "var(--color-delivered)",
                 }}>
-                  {theyAgreed ? `${them} agreed too` : `Waiting on ${them}`}
+                  {!customReady ? "Waiting on your instruction" : theyAgreed ? `${them} agreed too` : `Waiting on ${them}`}
                 </span>
                 <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
-                  {theyAgreed ? "It will be on when the call opens." : "It stays off unless both of you say yes."}
+                  {!customReady ? "A custom watch needs a task before anybody can agree to it."
+                    : theyAgreed ? "It will be on when the call opens." : "It stays off unless both of you say yes."}
                 </span>
                 <Link href="/clerk" style={{ marginLeft: "auto", fontSize: 12, color: "var(--color-ink-3)" }}>What it writes</Link>
               </div>

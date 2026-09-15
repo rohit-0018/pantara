@@ -48,8 +48,8 @@ commit. Do not stop.**
 
 ## X · CREDITS
 
-- [ ] **X1 · ⛔ BOTTOM LEFT SHOWS HOW MANY PANTARA CREDITS YOU HAVE.**
-- [ ] **X2 · ⛔ ONE POOL, SPENT BY BOTH THE CLERK AND THE ANALYST.** **THIS SUPERSEDES `BRIEF-3.md` §I4,
+- [x] **X1 · ⛔ BOTTOM LEFT SHOWS HOW MANY PANTARA CREDITS YOU HAVE.**
+- [x] **X2 · ⛔ ONE POOL, SPENT BY BOTH THE CLERK AND THE ANALYST.** **THIS SUPERSEDES `BRIEF-3.md` §I4,
   which said their meters were separate. One balance now.** *Everything set to run automatically spends
   credits, and the surface should make that legible before somebody turns it on.*
 
@@ -57,7 +57,7 @@ commit. Do not stop.**
 
 ## Y · THE CLERK ON A CALL
 
-- [ ] **Y1 · FOUR CHOICES WHEN YOU PUT THE CLERK ON A CALL: a summary · a basis for a contract · BOTH ·
+- [x] **Y1 · FOUR CHOICES WHEN YOU PUT THE CLERK ON A CALL: a summary · a basis for a contract · BOTH ·
   or CUSTOM, where you tell it a specific task to carry out throughout the call.** *Still configured
   before you join.*
 

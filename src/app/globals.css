@@ -525,3 +525,5 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   .sp-cell > span:first-child { position: static !important; display: flex !important; padding: 5px 0 0 !important; }
   .sp-cell > span:not(:first-child) { margin-top: 18px; }
 }
+.cr { transition: background-color 180ms var(--ease-out); }
+.cr:hover { background: var(--color-sunk) !important; }

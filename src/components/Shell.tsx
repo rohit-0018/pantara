@@ -7,6 +7,8 @@ import { MemberName } from "./prim";
 import { Avatar } from "./Picture";
 import { Icon } from "./icons";
 import { MarkLoop } from "./Mark";
+import { CreditMeter } from "./Credits";
+import { creditsOf } from "@/lib/credits";
 import { ME, BRICKS, MEMBER_BY_HANDLE } from "@/lib/seed";
 import { THREADS, REQUESTS, CALLS } from "@/lib/content";
 import { NOW } from "@/lib/taxonomy";
@@ -45,6 +47,8 @@ export function Shell({
           <Nav counts={c} index={findIndex()} />
         </div>
         <div style={{ display: "grid", justifyItems: "center", gap: 2, padding: "12px 6px 14px" }}>
+          {/* §X1 · what you have left, bottom left, on every screen */}
+          <CreditMeter c={creditsOf()} />
           <Link href={`/record/${ME}`} style={{ display: "grid", justifyItems: "center", gap: 5, padding: "6px 4px" }} title={me.name}>
             <Avatar handle={ME} size={30} />
             <span style={{ fontSize: 10, fontWeight: 600, color: "var(--color-ink-3)" }}>You</span>
