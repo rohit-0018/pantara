@@ -31,6 +31,13 @@ export const dynamic = "force-dynamic";
 type SP = Record<string, string | string[] | undefined>;
 const one = (sp: SP, k: string) => (Array.isArray(sp[k]) ? sp[k]![0] : sp[k]) as string | undefined;
 
+function rowWords(row: string): string {
+  const m = row.match(/^([a-z]+)\.([a-z]+)\[([^,\]]+)(?:,([^\]]+))?\]/i);
+  if (!m) return row;
+  const [, table, field, a] = m;
+  return `on the ${field} row of ${table.replace(/s$/, "")} ${a}`;
+}
+
 export default async function Wire({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
   const lens = (one(sp, "lens") ?? "global") as Lens;
@@ -205,7 +212,10 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
                     : `${MEMBER_BY_HANDLE[n.who]?.name} offered to fill your brick`}
                   </span>
                 </div>
-                <span className="fig" style={{ fontSize: 10, color: "var(--color-ink-4)" }}>{n.row}</span>
+                {/* §AA4 · this printed the storage path — posts.likes[p105,ferrous]
+                    — to the person reading it. Every notification should name the
+                    row that caused it, in words. */}
+                <span className="fig" style={{ fontSize: 10, color: "var(--color-ink-4)" }}>{rowWords(n.row)}</span>
               </div>
             ))}
             <div style={{ padding: "9px 12px" }}>

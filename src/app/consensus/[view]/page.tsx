@@ -26,7 +26,10 @@ const VIEWS = [
   { id: "prices", name: "What a field pays", icon: "money" as IconName,
     title: "What a field actually pays", fact: "The median of what settled, per field, with the spread around it. Never an asking price." },
   { id: "views", name: "Your saved views", icon: "eye" as IconName,
-    title: "The comparisons you keep coming back to", fact: "Pin a field and it stays on this page with its median and its fill speed." },
+    /* §AA4 · this promised a pin control the page does not have. What it has is
+       saved CONDITIONS — "Security & Audit median above £60k" — which either hold
+       or do not, every time you open it. */
+    title: "The comparisons you keep coming back to", fact: "Write a condition once — a field, a measure and a number — and it is answered against the record every time you open this." },
   { id: "limits", name: "What it cannot tell you", icon: "close" as IconName,
     title: "Where the record runs out", fact: "A field with too few settlements is not priced. It is marked thin and left blank." },
 ];

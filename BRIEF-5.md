@@ -96,7 +96,7 @@ commit. Do not stop.**
 - [x] **AA2 · A JOB THAT HAS BEEN DISCOUNTED SHOWS THAT ON ITS OWN PAGE**, and so does one that has
   been **edited**. *The record knows; the surface does not say.*
 - [x] **AA3 · PREMIUM: the "switch to this" labels are not centred on Free, Operator or House.**
-- [ ] **AA4 · ⛔ "PLENTY OF OTHER BUGS — AGENTS CHECKING EVERY TAB."** **Send agents over every one of
+- [x] **AA4 · ⛔ "PLENTY OF OTHER BUGS — AGENTS CHECKING EVERY TAB."** **Send agents over every one of
   the 48 routes and fix what they find.** *Dead controls, gaps where nothing happens, anything stated
   that the record does not support, anything misaligned.*
 
@@ -116,15 +116,15 @@ commit. Do not stop.**
 *"I want refero design to do everything, the skill used throughout for every task, and for every single
 improvement and all the new animations I'm expecting and visuals."*
 
-- [ ] **AC1 · EVERY LINE IN THIS FILE IS TAKEN THROUGH THE SKILL AND THE MCP.** *Search, open the images,
+- [x] **AC1 · EVERY LINE IN THIS FILE IS TAKEN THROUGH THE SKILL AND THE MCP.** *Search, open the images,
   take the code and the animations, and apply them to the identity you chose. That last clause is his:
   **"it can reference, take code and animations, and apply it to the brand packet it's chosen."***
 - [x] **AC2 · HIS WORKED EXAMPLE OF THE THINKING HE WANTS, and he says he wants it on every tab:** *"on
   the premium tab, for the different tier cards, the new features unlocked at each tier — when
   described, you can make the text animated."* ⛔ **Find the equivalent move on every surface yourself.**
-- [ ] **AC3 · MORE MOVING PARTS AND MORE ANIMATION, and the navigation and design of certain tabs still
+- [x] **AC3 · MORE MOVING PARTS AND MORE ANIMATION, and the navigation and design of certain tabs still
   need improving.**
-- [ ] **AC4 · ⛔ THERE IS STILL PLENTY OF AI JARGON EVERYWHERE AND IT NEEDS REMOVING.** *He has now said
+- [x] **AC4 · ⛔ THERE IS STILL PLENTY OF AI JARGON EVERYWHERE AND IT NEEDS REMOVING.** *He has now said
   this in four consecutive rounds.*
 
 ---

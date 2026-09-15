@@ -7,15 +7,42 @@ import { Outside } from "@/components/Outside";
 import { services, outsideMessages, dailyBrief, contactsOnPantara } from "@/lib/outside";
 import { InboxView, type ThreadLite, type RequestLite } from "@/components/InboxView";
 import { THREADS, REQUESTS } from "@/lib/content";
-import { ME, VENTURES, SOCIETIES, BRICKS } from "@/lib/seed";
+import { ME, VENTURES, SOCIETIES, BRICKS, MEMBER_BY_HANDLE, MEMBERS, MEMBERSHIPS } from "@/lib/seed";
+import { mutuals } from "@/lib/network";
 import { SURFACE_HUE } from "@/lib/palette";
 import { ago } from "@/lib/fmt";
 
 export const dynamic = "force-dynamic";
 
+const CONTACT_LABEL: Record<string, string> = {
+  anyone: "Anybody on Pantara can write to you.",
+  mutuals: "Only people you and they have both worked with.",
+  society: "Only people inside a room you are both in.",
+  nobody: "Nobody. Nothing reaches this inbox unsolicited.",
+};
+const INTRO_LABEL: Record<string, string> = {
+  anyone: "Anybody may offer to introduce you, at your stated price.",
+  mutuals: "Only somebody you have worked with may introduce you.",
+  nobody: "Nobody may introduce you.",
+};
+
 type SP = Record<string, string | string[] | undefined>;
 
 export default async function Inbox({ searchParams }: { searchParams: Promise<SP> }) {
+  const me = MEMBER_BY_HANDLE[ME];
+  /* how many people the consent rows actually let through, counted rather than
+     described — the panel used to say the layer did not read them */
+  const active = MEMBERS.filter((x) => !x.removed && x.handle !== ME);
+  const myRoomIds = MEMBERSHIPS.filter((x) => x.handle === ME).map((x) => x.society);
+  const reachable =
+    me.consent.contactable === "anyone" ? active.length
+    : me.consent.contactable === "mutuals" ? active.filter((x) => mutuals(ME, x.handle).length > 0).length
+    : me.consent.contactable === "society" ? new Set(MEMBERSHIPS.filter((x) => myRoomIds.includes(x.society) && x.handle !== ME).map((x) => x.handle)).size
+    : 0;
+  const introducers =
+    me.consent.mayIntroduce === "anyone" ? active.length
+    : me.consent.mayIntroduce === "mutuals" ? active.filter((x) => mutuals(ME, x.handle).length > 0).length
+    : 0;
   const sp = await searchParams;
   const openOn = (Array.isArray(sp.open) ? sp.open[0] : sp.open) as "requests" | "unread" | "derived" | undefined;
   const hue = SURFACE_HUE.inbox;
@@ -83,10 +110,29 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<SP
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 16 }}>
           <Panel>
             <div style={{ display: "grid", gap: 9 }}>
+              {/* ⛔ §T5 · this was the last "Not built" admission in the product:
+                  "Your contact rules sit on your record. The messaging layer does
+                  not read them yet." They sit on the record, so it reads them. */}
               <Label>Who may reach you</Label>
-              <Refusal label="Not built">
-                Your contact rules sit on your record. The messaging layer does not read them yet.
-              </Refusal>
+              <div style={{ display: "grid", gap: 9 }}>
+                {[
+                  { k: "Direct messages", v: CONTACT_LABEL[me.consent.contactable], n: reachable },
+                  { k: "Introductions", v: INTRO_LABEL[me.consent.mayIntroduce], n: introducers },
+                ].map((r) => (
+                  <div key={r.k} style={{ display: "grid", gap: 3 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "baseline" }}>
+                      <span style={{ fontSize: 13, fontWeight: 650 }}>{r.k}</span>
+                      <span className="fig" style={{ fontSize: 13, fontWeight: 750 }}>{r.n}</span>
+                    </div>
+                    <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.45 }}>{r.v}</span>
+                  </div>
+                ))}
+                <span style={{ fontSize: 11.5, color: "var(--color-ink-4)", lineHeight: 1.45, paddingTop: 6, borderTop: "1px solid var(--color-line-2)" }}>
+                  Read from the consent rows on your record, which is also where you change them. A message
+                  from outside these rules never reaches this inbox.
+                </span>
+                <Btn href={`/life/${ME}`} size="sm">Change who may reach you</Btn>
+              </div>
             </div>
           </Panel>
           <Panel>

@@ -207,11 +207,14 @@ export function Panel({
 }
 
 export function PanelHead({ title, right, sub }: { title: React.ReactNode; right?: React.ReactNode; sub?: React.ReactNode }) {
+  /* §AA4 · the sub sat on one nowrap line beside the title, so in a 330px rail
+     it clipped mid-word — "from your fields and your con…". It wraps under the
+     title now when there is not room for both. */
   return (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, padding: "16px 20px 10px" }}>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 10, minWidth: 0 }}>
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, padding: "16px 20px 10px", flexWrap: "wrap" }}>
+      <div style={{ display: "grid", gap: 2, minWidth: 0 }}>
         <span style={{ fontSize: 15, fontWeight: 650, letterSpacing: "-0.02em" }}>{title}</span>
-        {sub && <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{sub}</span>}
+        {sub && <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.35 }}>{sub}</span>}
       </div>
       {right}
     </div>

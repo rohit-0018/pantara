@@ -51,7 +51,7 @@ export function Composer({ me, openBricks }: { me: string; openBricks: { code: s
         <span style={{
           height: 34, padding: "0 16px", borderRadius: 11, background: "var(--color-brand)", color: "#fff",
           fontSize: 13, fontWeight: 700, display: "grid", placeItems: "center", flex: "0 0 auto",
-        }}>Post</span>
+        }}>Say something</span>
       </button>
     );
   }

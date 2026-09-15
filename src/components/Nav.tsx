@@ -129,7 +129,7 @@ export function Nav({ counts, index }: { counts: Record<string, number>; index?:
         })}
         </AnimatePresence>
 
-        <button type="button" onClick={() => setOpen(true)} title="All places  ⌘K"
+        <button type="button" onClick={() => setOpen(true)} title={`All ${SURFACES.length} places  ⌘K`}
           style={{
             display: "grid", justifyItems: "center", gap: 4, padding: "9px 4px 8px",
             borderRadius: "var(--r-sm)", color: "var(--color-ink-2)", marginTop: 8,
@@ -138,7 +138,7 @@ export function Nav({ counts, index }: { counts: Record<string, number>; index?:
           className="rail-item">
           <span className="fig" style={{ fontSize: 10.5, fontWeight: 600, lineHeight: 1, color: "var(--color-ink-4)" }}>⌘K</span>
           <Icon name="grid" size={20} />
-          <span style={{ fontSize: 10.5, fontWeight: 600 }}>All 17</span>
+          <span style={{ fontSize: 10.5, fontWeight: 600 }}>All {SURFACES.length}</span>
         </button>
       </nav>
       <Switcher open={open} onClose={() => setOpen(false)} rail={rail} onRail={(v) => { setRail(v); writeRail(v); }} index={index} />

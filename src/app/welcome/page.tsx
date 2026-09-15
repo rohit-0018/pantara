@@ -4,6 +4,7 @@ import { Canvas } from "@/components/Canvas";
 import { Statement } from "@/components/Statement";
 import { BRICKS, MEMBERS } from "@/lib/seed";
 import { edges } from "@/lib/network";
+import { standingOf } from "@/lib/standing";
 import { DOMAINS, DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
 import { totalGbp, money } from "@/lib/fmt";
@@ -63,7 +64,10 @@ export default function Welcome() {
   const settled = BRICKS.filter((b) => b.state === "settled");
   const open = BRICKS.filter((b) => b.state === "open");
   const paid = settled.reduce((t, b) => t + totalGbp(b.consideration), 0);
-  const people = MEMBERS.filter((m) => !m.removed).length;
+  /* §AA4 · this was every member and was labelled "with a record", while the
+     home page said 59 and meant people who have actually delivered something.
+     A record is deliveries. */
+  const people = MEMBERS.filter((m) => !m.removed && standingOf(m.handle).delivered > 0).length;
   const E = edges();
 
   /* Every field, with what is actually open in it. The hero's composition is
