@@ -3,6 +3,8 @@ import { Room } from "@/components/Room";
 import { Icon } from "@/components/icons";
 import { Label, H, Panel, Chip, Btn, Refusal } from "@/components/prim";
 import { SpringNum } from "@/components/draw";
+import { Outside } from "@/components/Outside";
+import { services, outsideMessages, dailyBrief, contactsOnPantara } from "@/lib/outside";
 import { InboxView, type ThreadLite, type RequestLite } from "@/components/InboxView";
 import { THREADS, REQUESTS } from "@/lib/content";
 import { ME, VENTURES, SOCIETIES, BRICKS } from "@/lib/seed";
@@ -75,7 +77,8 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<SP
           </div>
         </div>
 
-        <InboxView threads={threads} requests={requests} me={ME} open={openOn} />
+        <InboxView
+          outside={<Outside services={services()} messages={outsideMessages()} brief={dailyBrief()} contacts={contactsOnPantara()} />} threads={threads} requests={requests} me={ME} open={openOn} />
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 16 }}>
           <Panel>

@@ -31,9 +31,16 @@ const KIND_HUE: Record<string, { solid: string; room: string; deep: string }> = 
 };
 
 export function InboxView({
-  threads, requests, me, open: openOn,
-}: { threads: ThreadLite[]; requests: RequestLite[]; me: string; open?: "requests" | "unread" | "derived" }) {
-  const [lens, setLens] = React.useState<"direct" | "societies">("direct");
+  threads, requests, me, open: openOn, outside,
+}: {
+  threads: ThreadLite[]; requests: RequestLite[]; me: string;
+  open?: "requests" | "unread" | "derived";
+  /* §Z2 · the third choice. It is deliberately NOT a fourth folder per service —
+     see the note at the top of src/lib/outside.ts. */
+  outside?: React.ReactNode;
+  outsideCount?: number;
+}) {
+  const [lens, setLens] = React.useState<"direct" | "societies" | "outside">("direct");
   /* The doorway names a destination; the view opens on it rather than on
      whatever happened to be first. */
   const first =
@@ -52,6 +59,21 @@ export function InboxView({
   const unreadSoc = threads.filter((t) => t.kind === "society" && t.unread).length;
   const pending = requests.filter((r) => !decided[r.id]);
 
+  /* Outside takes the whole width, because the brief is the page and a
+     310px column beside it would be a list nobody reads. */
+  if (lens === "outside" && outside) {
+    return (
+      <div style={{ display: "grid", gap: 16 }}>
+        <div style={{ display: "flex", gap: 8 }}>
+          <Chip active={false} onClick={() => setLens("direct")} count={unreadDirect || undefined}>People</Chip>
+          <Chip active={false} onClick={() => setLens("societies")} count={unreadSoc || undefined}>Societies</Chip>
+          <Chip active onClick={() => setLens("outside")}>Outside</Chip>
+        </div>
+        {outside}
+      </div>
+    );
+  }
+
   return (
     <div style={{ display: "grid", gap: 20 }}>
       <div style={{ display: "grid", gridTemplateColumns: "310px minmax(0,1fr)", gap: 18, alignItems: "start", minHeight: "calc(100dvh - var(--topbar) - 190px)" }} className="inbox-grid">
@@ -59,6 +81,7 @@ export function InboxView({
           <div style={{ display: "flex", gap: 8 }}>
             <Chip active={lens === "direct"} onClick={() => setLens("direct")} count={unreadDirect || undefined}>People</Chip>
             <Chip active={lens === "societies"} onClick={() => setLens("societies")} count={unreadSoc || undefined}>Societies</Chip>
+            {outside && <Chip active={lens === "outside"} onClick={() => setLens("outside")}>Outside</Chip>}
           </div>
           <div style={{ display: "grid", gap: 8, maxHeight: "calc(100dvh - var(--topbar) - 300px)", overflowY: "auto", overscrollBehavior: "contain" }} className="noscroll">
             {list.map((t) => {

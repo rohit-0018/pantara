@@ -65,24 +65,24 @@ commit. Do not stop.**
 
 ## Z · THE INBOX CONNECTS TO THE OUTSIDE WORLD
 
-- [ ] **Z1 · CONNECT TELEGRAM, WHATSAPP, TWITTER AND GMAIL.**
-- [ ] **Z2 · THOSE MESSAGES ARRIVE IN THE INBOX AS A THIRD CHOICE BESIDE PEOPLE AND SOCIETIES.**
+- [x] **Z1 · CONNECT TELEGRAM, WHATSAPP, TWITTER AND GMAIL.**
+- [x] **Z2 · THOSE MESSAGES ARRIVE IN THE INBOX AS A THIRD CHOICE BESIDE PEOPLE AND SOCIETIES.**
   ⛔ **"Think about navigation and how this can be done properly"** — *that is his instruction to you,
   not a specification. Design it.*
-- [ ] **Z3 · THE ANALYST ACTS ON ALL OF IT. What must be true:** *summarise your emails · tell you who
+- [x] **Z3 · THE ANALYST ACTS ON ALL OF IT. What must be true:** *summarise your emails · tell you who
   from your contacts is already on Pantara · give you a **daily brief of what happened on your socials,
   with suggestions you can act on**.*
-- [ ] **Z4 · AND THE SUGGESTIONS GO FURTHER THAN THE MESSAGE.** *"This person could be useful for
+- [x] **Z4 · AND THE SUGGESTIONS GO FURTHER THAN THE MESSAGE.** *"This person could be useful for
   this" — the Analyst checks a name online or in registries and suggests a follow-up, or how that person
   could be useful to the business.*
-- [ ] **Z5 · ANYTHING SET TO AUTOMATIC COSTS CREDITS.**
-- [ ] **Z6 · THE CLERK IS AVAILABLE HERE TOO, for when somebody wants a legal view rather than a
+- [x] **Z5 · ANYTHING SET TO AUTOMATIC COSTS CREDITS.**
+- [x] **Z6 · THE CLERK IS AVAILABLE HERE TOO, for when somebody wants a legal view rather than a
   commercial one.**
-- [ ] **Z8 · ⛔ AND HE SAID IT ABOUT THIS SECTION SPECIFICALLY: *"think about how all of this can be
+- [x] **Z8 · ⛔ AND HE SAID IT ABOUT THIS SECTION SPECIFICALLY: *"think about how all of this can be
   designed in a smart manner and how the visuals will look like for this."*** **A connected inbox is
   four external services, a message list, a daily brief, a suggestion engine and a credit meter in one
   place. Research it as its own problem before drawing anything.**
-- [ ] **Z7 · ⛔ AND FLOWS REACH IN HERE.** *"Automatically draft a Gmail response to this person, whether
+- [x] **Z7 · ⛔ AND FLOWS REACH IN HERE.** *"Automatically draft a Gmail response to this person, whether
   that person is on Pantara or not" · "if a job like this comes up which they could benefit from" · **or
   any other combination.*** **Which is why the workflow customisation surface has to be designed
   properly rather than bolted on.**

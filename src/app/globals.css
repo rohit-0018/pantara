@@ -550,3 +550,12 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .seo-post { transition: filter 180ms var(--ease-out), transform 180ms var(--ease-out); }
 .seo-post:hover { filter: brightness(1.1); transform: translateY(-1px); }
 @media (prefers-reduced-motion: reduce) { .seo-row, .seo-gap { animation: none; } }
+
+/* the outside world */
+.os-msg { animation: rise 380ms var(--ease-out) backwards; animation-delay: var(--delay, 0ms); transition: outline-color 180ms var(--ease-out); }
+.os-msg:hover { background: var(--color-sunk); }
+.os-svc { transition: transform 180ms var(--ease-out); }
+.os-svc:hover { transform: translateY(-2px); }
+.os-chip, .os-act, .os-f { transition: filter 170ms var(--ease-out), transform 170ms var(--ease-out); }
+.os-chip:hover, .os-act:hover { filter: brightness(1.06); transform: translateY(-1px); }
+@media (prefers-reduced-motion: reduce) { .os-msg { animation: none; } }

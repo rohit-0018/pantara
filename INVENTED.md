@@ -340,3 +340,42 @@ follows the rule the product already had rather than inventing a second one.
 
 **Reverse in one commit:** return `notFound()` from both House routes when
 `isHouse()` is false.
+
+---
+
+## 20 · An inbox is organised by person, not by service · `src/lib/outside.ts`
+
+§Z2 said the outside messages arrive "as a third choice beside People and
+Societies", and then: *think about navigation and how this can be done properly*.
+
+**Raised, and taken:** the service a message arrived on is an ATTRIBUTE OF THE
+MESSAGE, not a folder to put it in. So if somebody who emails you is on Pantara,
+their email lands in their existing thread marked Gmail — you do not keep two
+conversations with one person because they used two apps. The third tab holds
+only the people who are NOT on Pantara, which is exactly the list §Z3 asks for
+read from the other end, and the four services are a FILTER inside it.
+
+**Why the surface is better:** a folder per service is what every product does
+and it is why nobody reads three of the four. And it makes the brief's second
+line true rather than decorative: "4 of the people who wrote to you this week are
+already on Pantara. Their messages are in their own threads rather than here."
+
+**Reverse in one commit:** drop the `handle` filter from `Outside`'s `outsiders`.
+
+---
+
+## 21 · The brief is the page · `Outside`
+
+§Z8 asks how four external services, a message list, a daily brief, a suggestion
+engine and a credit meter live in one place without becoming a control panel.
+
+Nobody needs a fifth inbox. What they need is the READING — four lines saying
+what happened — and then the two or three messages actually worth an action. So
+the brief is the top of the page with the every-morning switch and its price
+beside it, the four services are one plain strip under it, and the list is last.
+
+Every suggestion names its SOURCE before its suggestion — "Read from the Indian
+company register, not from the message" — which is the same rule the Analyst's
+own working uses: a claim with no row behind it is not shown.
+
+**Reverse in one commit:** move `<section>` order in `Outside`.
