@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { MarkGrid } from "@/components/Mark";
 import { Canvas } from "@/components/Canvas";
+import { Statement } from "@/components/Statement";
 import { BRICKS, MEMBERS } from "@/lib/seed";
 import { edges } from "@/lib/network";
 import { DOMAINS, DOMAIN_BY_ID } from "@/lib/taxonomy";
@@ -119,6 +120,15 @@ export default function Welcome() {
       <Canvas
         fields={fields}
         stats={{ paid: mfig(paid), open: open.length, people, edges: E.length, settled: settled.length }}
+      />
+
+      {/* ── §AB2 · what Pantara is, read by scrolling ────────────────────
+          He said the copy after the title was not relevant. This is the whole
+          product in one sentence, and the way you read it IS the animation. */}
+      <Statement
+        kicker="What this is"
+        accentWords={["ticks", "both", "record"]}
+        text="Pantara is a market for work where every job is one row — a price, a deadline, a test and two names. You post what you need or take what somebody else posted. When it is done you both tick, and that row is on your record for good, where anyone can read it."
       />
 
       {/* ── the rail: twelve numbered tiles, each a door (Raw Materials) ─── */}

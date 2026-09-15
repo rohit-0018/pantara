@@ -104,9 +104,9 @@ commit. Do not stop.**
 
 ## AB · THE LANDING PAGE, AGAIN — CLOSER, NOT FINISHED
 
-- [ ] **AB1 · ⛔ IT NEEDS TO BE ANIMATED.** *"Although better, and clearly using refero now, it needs to
+- [x] **AB1 · ⛔ IT NEEDS TO BE ANIMATED.** *"Although better, and clearly using refero now, it needs to
   be animated now."* **It is currently still.**
-- [ ] **AB2 · THE COPY AFTER THE TITLE IS NOT RELEVANT.** *"The text display should summarise what
+- [x] **AB2 · THE COPY AFTER THE TITLE IS NOT RELEVANT.** *"The text display should summarise what
   Pantara is."* **Write it so a stranger understands the product from that block alone.**
 
 ---

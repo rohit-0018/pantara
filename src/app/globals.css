@@ -559,3 +559,4 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .os-chip, .os-act, .os-f { transition: filter 170ms var(--ease-out), transform 170ms var(--ease-out); }
 .os-chip:hover, .os-act:hover { filter: brightness(1.06); transform: translateY(-1px); }
 @media (prefers-reduced-motion: reduce) { .os-msg { animation: none; } }
+@media (max-width: 600px) { .st-grid { grid-template-columns: minmax(0,1fr) !important; } .st-rule { display: none !important; } }

@@ -1,4 +1,7 @@
+"use client";
+import * as React from "react";
 import Link from "next/link";
+import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 
 /* THE ALGORITHMIC CANVAS — the front face's hero.
 
@@ -26,7 +29,16 @@ import Link from "next/link";
    §INVENTED · the slots are ordered by area and the fields are assigned to them
    by real open volume, so the largest block on the page is the busiest field on
    the record. The composition is a reading of the market, not an arrangement.
-   Reverse by sorting `fields` by id before it arrives here. */
+   Reverse by sorting `fields` by id before it arrives here.
+
+   §AB1 · AND IT MOVES. He said the page was still. Composer's blocks sit on an
+   invisible modular grid, so the honest motion for them is DEPTH: each block
+   drifts at its own rate as you scroll, from Motion's parallax pattern
+   (useScroll + useTransform, MotionScore A). The rate is set by the block's
+   AREA — the big ones barely move and the small ones travel furthest, which is
+   how parallax works in the world and means the composition is still a reading
+   of the market while it is moving. The letters underneath stay put, so the
+   crossing between type and colour changes as you descend. */
 
 type Field = { id: string; name: string; n: number; gbp: number; hue: string; room: string; deep: string };
 
@@ -55,9 +67,12 @@ export function Canvas({
   stats: { paid: string; open: number; people: number; edges: number; settled: number };
 }) {
   const placed = fields.slice(0, SLOT.length).map((f, i) => ({ f, s: SLOT[i], i }));
+  const ref = React.useRef<HTMLElement>(null);
+  const reduced = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
 
   return (
-    <section className="canvas" aria-label="Pantara" style={{ position: "relative", overflow: "hidden", padding: "0 clamp(16px, 3.4vw, 44px)" }}>
+    <section ref={ref} className="canvas" aria-label="Pantara" style={{ position: "relative", overflow: "hidden", padding: "0 clamp(16px, 3.4vw, 44px)" }}>
 
       {/* ── narrow: the same hero, laid out in flow. The clip trick needs width
           to read, so below 900 the twelve hues arrive as a spectrum under the
@@ -79,8 +94,8 @@ export function Canvas({
             ))}
           </div>
           <p style={{ fontSize: 16, lineHeight: 1.45 }}>
-            A market where every job carries a price, a deadline and a name — and nothing counts
-            until the other party ticks it too.
+            A market for work. Every job is a row with a price, a deadline and two names, and nothing
+            counts until both of you tick it.
           </p>
           <div style={{ display: "grid", gap: 9 }}>
             <Link href="/onboarding" style={{
@@ -112,14 +127,14 @@ export function Canvas({
 
         {/* ── layer 2 · the blocks, and the same headline clipped inside ── */}
         {placed.map(({ f, s, i }) => (
+          <Drift key={f.id} p={scrollYProgress} area={s.w * s.h} reduced={!!reduced}
+            box={{ left: `${s.x}%`, top: `${s.y}%`, width: `${s.w}%`, height: `${s.h}%` }}>
           <Link
-            key={f.id}
             href={`/market?d=${f.id}`}
             aria-label={`${f.name} — ${f.n} jobs open`}
             className="cv-block"
             style={{
-              position: "absolute",
-              left: `${s.x}%`, top: `${s.y}%`, width: `${s.w}%`, height: `${s.h}%`,
+              position: "absolute", inset: 0,
               background: f.hue,
               borderRadius: i % 4 === 0 ? "var(--r-sm)" : "var(--r-xs)",
               overflow: "hidden", display: "block",
@@ -150,6 +165,7 @@ export function Canvas({
               </span>
             )}
           </Link>
+          </Drift>
         ))}
 
         {/* ── layer 3 · the copy, below the word, clear of every block ───── */}
@@ -158,8 +174,8 @@ export function Canvas({
           display: "grid", gap: 20, zIndex: 4,
         }}>
           <p className="arrive" style={{ fontSize: "clamp(15px, 1.5vw, 19px)", lineHeight: 1.45, color: "var(--color-ink)", ["--delay" as string]: "330ms" }}>
-            A market where every job carries a price, a deadline and a name — and nothing counts
-            until the other party ticks it too.
+            A market for work. Every job is a row with a price, a deadline and two names, and nothing
+            counts until both of you tick it.
           </p>
           <div className="arrive" style={{ display: "flex", gap: 10, flexWrap: "wrap", ["--delay" as string]: "380ms" }}>
             <Link href="/onboarding" style={{
@@ -212,5 +228,24 @@ function Head({ tone, small }: { tone: string; small: string }) {
         letterSpacing: "-0.055em", lineHeight: 0.86, whiteSpace: "nowrap",
       }}>{HEAD}</span>
     </span>
+  );
+}
+
+/* Motion's parallax pattern: one scroll progress, many rates. A big block is
+   near the eye and barely moves; a small one is far away and travels. The rate
+   comes from the block's own area, so nothing here is a magic number. */
+function Drift({
+  p, area, reduced, box, children,
+}: {
+  p: import("motion/react").MotionValue<number>; area: number; reduced: boolean;
+  box: React.CSSProperties; children: React.ReactNode;
+}) {
+  const big = 29 * 21;                       /* the largest slot */
+  const rate = 1 - Math.min(1, area / big);  /* 0 for the biggest, → 1 for the smallest */
+  const y = useTransform(p, [0, 1], [0, -40 - rate * 150]);
+  return (
+    <motion.div style={{ position: "absolute", ...box, ...(reduced ? {} : { y }) }}>
+      {children}
+    </motion.div>
   );
 }
