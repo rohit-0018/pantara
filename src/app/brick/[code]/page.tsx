@@ -4,6 +4,7 @@ import { Shell } from "@/components/Shell";
 import { Room } from "@/components/Room";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, StateMark, DomainMark, Money as M, Fig } from "@/components/prim";
 import { Consideration, BrickCard } from "@/components/brick";
+import { changesOf } from "@/lib/market";
 import { SpringNum, Deplete, StackBar, Reveal, Stagger, StaggerItem } from "@/components/draw";
 import { Committed, VerifyStrike } from "@/components/Authored";
 import { Dial } from "@/components/draw";
@@ -23,6 +24,7 @@ export const dynamic = "force-dynamic";
 export default async function BrickPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
   const b = BRICK_BY_CODE[decodeURIComponent(code)];
+  const changes = b ? changesOf(b) : [];
   if (!b) notFound();
 
   const hue = DOMAIN_HUE[b.domain];
@@ -148,6 +150,38 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
             <section style={{ display: "grid", gap: 14 }}>
               <H level={2} >The price</H>
               <Panel><Consideration parts={b.consideration} compactMode={false} /></Panel>
+
+              {/* ⛔ §AA2 · the record knew this job had been cut, or its date
+                  moved, and the job's own page never said so. */}
+              <Panel tone={changes.length ? undefined : "sunk"}>
+                <div style={{ display: "grid", gap: changes.length ? 12 : 6 }}>
+                  <Label tone={changes.length ? "var(--color-disputed)" : undefined}>
+                    {changes.length ? "The terms have moved since it was posted" : "The terms have not moved"}
+                  </Label>
+                  {changes.length === 0 ? (
+                    <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
+                      Posted {date(b.postedAt)} at this price and this date, and neither has been changed since.
+                    </span>
+                  ) : changes.map((c, i) => (
+                    <div key={i} style={{ display: "grid", gridTemplateColumns: "auto minmax(0,1fr)", gap: 13, alignItems: "start" }}>
+                      <span style={{
+                        display: "inline-flex", alignItems: "center", height: 24, padding: "0 10px",
+                        borderRadius: "var(--r-pill)", fontSize: 11, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase",
+                        background: "var(--color-disputed-room)", color: "var(--color-disputed)",
+                      }}>{c.what === "price" ? "price cut" : "date moved"}</span>
+                      <span style={{ display: "grid", gap: 4, minWidth: 0 }}>
+                        <span style={{ display: "inline-flex", alignItems: "baseline", gap: 9, flexWrap: "wrap" }}>
+                          <span className="fig" style={{ fontSize: 14, textDecoration: "line-through", color: "var(--color-ink-4)" }}>{c.from}</span>
+                          <span aria-hidden style={{ color: "var(--color-ink-4)" }}>→</span>
+                          <span className="fig" style={{ fontSize: 15, fontWeight: 800, letterSpacing: "-0.03em" }}>{c.to}</span>
+                          <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-4)" }}>{date(c.at)}</span>
+                        </span>
+                        <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.45 }}>{c.note}</span>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </Panel>
               {b.escrow && (
                 <Panel tone="sunk">
                   <div style={{ display: "grid", gap: 8 }}>

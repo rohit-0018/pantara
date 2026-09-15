@@ -91,11 +91,11 @@ commit. Do not stop.**
 
 ## AA · A FULL BUG AND INTERACTION ROUND
 
-- [ ] **AA1 · ⛔ THERE ARE CONTROLS THAT DO NOTHING.** *His example: in the Wire, **quote** and
+- [x] **AA1 · ⛔ THERE ARE CONTROLS THAT DO NOTHING.** *His example: in the Wire, **quote** and
   **reference** are dead.* **Walk every tab and make every control do what it says.**
-- [ ] **AA2 · A JOB THAT HAS BEEN DISCOUNTED SHOWS THAT ON ITS OWN PAGE**, and so does one that has
+- [x] **AA2 · A JOB THAT HAS BEEN DISCOUNTED SHOWS THAT ON ITS OWN PAGE**, and so does one that has
   been **edited**. *The record knows; the surface does not say.*
-- [ ] **AA3 · PREMIUM: the "switch to this" labels are not centred on Free, Operator or House.**
+- [x] **AA3 · PREMIUM: the "switch to this" labels are not centred on Free, Operator or House.**
 - [ ] **AA4 · ⛔ "PLENTY OF OTHER BUGS — AGENTS CHECKING EVERY TAB."** **Send agents over every one of
   the 48 routes and fix what they find.** *Dead controls, gaps where nothing happens, anything stated
   that the record does not support, anything misaligned.*
@@ -119,7 +119,7 @@ improvement and all the new animations I'm expecting and visuals."*
 - [ ] **AC1 · EVERY LINE IN THIS FILE IS TAKEN THROUGH THE SKILL AND THE MCP.** *Search, open the images,
   take the code and the animations, and apply them to the identity you chose. That last clause is his:
   **"it can reference, take code and animations, and apply it to the brand packet it's chosen."***
-- [ ] **AC2 · HIS WORKED EXAMPLE OF THE THINKING HE WANTS, and he says he wants it on every tab:** *"on
+- [x] **AC2 · HIS WORKED EXAMPLE OF THE THINKING HE WANTS, and he says he wants it on every tab:** *"on
   the premium tab, for the different tier cards, the new features unlocked at each tier — when
   described, you can make the text animated."* ⛔ **Find the equivalent move on every surface yourself.**
 - [ ] **AC3 · MORE MOVING PARTS AND MORE ANIMATION, and the navigation and design of certain tabs still

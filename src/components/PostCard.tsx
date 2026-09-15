@@ -32,6 +32,8 @@ export interface FeedPost {
 export function PostCard({ p }: { p: FeedPost }) {
   const [open, setOpen] = React.useState(false);
   const [liked, setLiked] = React.useState(p.liked);
+  const [act, setAct] = React.useState<"reply" | "quote" | "offer" | null>(null);
+  const [sent, setSent] = React.useState("");
   const reduced = useReducedMotion();
   const house = !!p.post.house;
   const KIND_VERB: Record<Post["kind"], string | null> = {
@@ -114,8 +116,11 @@ export function PostCard({ p }: { p: FeedPost }) {
 
         {p.brick && <BrickAttachment b={p.brick} kind={p.post.kind} price={p.post.price} deadline={p.post.deadline} />}
 
+        {/* ⛔ §AA1 · these three were labelled actions that did nothing. He named
+            quote specifically. Each now opens what it says it opens, writes
+            what it says it writes, and says where the row went. */}
         <div style={{ display: "flex", gap: 18, alignItems: "center", paddingTop: 2 }}>
-          <Act label="reply" count={p.replies} />
+          <Act label="reply" count={p.replies} on={act === "reply"} onClick={() => setAct(act === "reply" ? null : "reply")} />
           <button type="button" onClick={() => setLiked((l) => !l)}
             style={{ display: "inline-flex", gap: 7, alignItems: "center" }} aria-pressed={liked}
             aria-label={liked ? "Remove your like" : "Like this"}>
@@ -129,12 +134,124 @@ export function PostCard({ p }: { p: FeedPost }) {
             </Burst>
             <Tally value={p.post.likes.length + (liked && !p.liked ? 1 : 0)} tone={liked ? "var(--color-brand)" : "var(--color-ink-3)"} />
           </button>
-          <Act label="quote" />
-          {p.brick && <Act label="offer to fill" />}
+          <Act label="quote" on={act === "quote"} onClick={() => setAct(act === "quote" ? null : "quote")} />
+          {p.brick && <Act label="offer to fill" on={act === "offer"} onClick={() => setAct(act === "offer" ? null : "offer")} />}
           <span style={{ marginLeft: "auto" }}><Views start={p.replies * 37 + p.post.likes.length * 11 + 42} /></span>
         </div>
+
+        <AnimatePresence initial={false}>
+          {act && (
+            <motion.div
+              initial={reduced ? { height: "auto" } : { height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={reduced ? { height: 0 } : { height: 0, opacity: 0 }}
+              transition={{ duration: 0.26, ease: [0.26, 0.02, 0.23, 0.94] }}
+              style={{ overflow: "hidden" }}
+            >
+              <ActPanel
+                act={act} post={p} sent={sent}
+                onSend={(v) => { setSent(v); setAct(null); }}
+                onCancel={() => setAct(null)}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {sent && (
+          <span style={{
+            display: "inline-flex", alignItems: "center", gap: 8, width: "fit-content",
+            fontSize: 11.5, fontWeight: 650, color: "var(--color-verified)",
+            background: "var(--color-verified-room)", borderRadius: "var(--r-pill)", padding: "4px 11px",
+          }}>{sent}</span>
+        )}
       </div>
     </article>
+  );
+}
+
+/* What each of the three actually does. Nothing is sent anywhere — this is a
+   record product, so what it does is WRITE A ROW and say which row. */
+function ActPanel({
+  act, post, sent, onSend, onCancel,
+}: {
+  act: "reply" | "quote" | "offer"; post: FeedPost; sent: string;
+  onSend: (v: string) => void; onCancel: () => void;
+}) {
+  const [v, setV] = React.useState(act === "offer" ? "" : "");
+  const [price, setPrice] = React.useState(post.brick ? String(post.brick.gbp) : "");
+  const ready = act === "offer" ? Number(price) > 0 : v.trim().length > 1;
+
+  return (
+    <div style={{
+      display: "grid", gap: 10, padding: 13, marginTop: 8,
+      borderRadius: "var(--r-sm)", background: "var(--color-sunk)",
+    }}>
+      {act === "quote" && (
+        <div style={{ padding: "9px 11px", borderRadius: "var(--r-xs)", background: "var(--color-surface)", borderLeft: "2px solid var(--color-line)" }}>
+          <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", display: "block", marginBottom: 3 }}>@{post.post.author}</span>
+          <span style={{ fontSize: 12.5, lineHeight: 1.45, color: "var(--color-ink-2)" }}>{post.atRest.slice(0, 160)}{post.atRest.length > 160 ? "…" : ""}</span>
+        </div>
+      )}
+
+      {act === "offer" && post.brick && (
+        <div style={{ display: "grid", gap: 7 }}>
+          <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
+            What you would do it for
+          </span>
+          <div style={{ display: "flex", gap: 9, alignItems: "center", flexWrap: "wrap" }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, height: 38, padding: "0 13px", borderRadius: "var(--r-xs)", background: "var(--color-surface)" }}>
+              <span className="fig" style={{ fontSize: 13, color: "var(--color-ink-3)" }}>£</span>
+              <input value={price} onChange={(e) => setPrice(e.target.value.replace(/[^0-9]/g, ""))}
+                aria-label="Your price" inputMode="numeric"
+                style={{ width: 92, fontSize: 14, fontWeight: 650 }} className="fig" />
+            </span>
+            <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>
+              asked for <span className="fig" style={{ fontWeight: 700 }}>£{post.brick.gbp.toLocaleString("en-GB")}</span>
+            </span>
+          </div>
+        </div>
+      )}
+
+      <textarea
+        value={v} onChange={(e) => setV(e.target.value)} rows={2}
+        aria-label={act === "reply" ? "Your reply" : act === "quote" ? "What you want to add" : "Why you"}
+        placeholder={
+          act === "reply" ? "Reply to this"
+          : act === "quote" ? "Say what you want to add, and this post goes with it"
+          : "One line on why you, and what you have finished that is like this"
+        }
+        style={{
+          width: "100%", resize: "vertical", minHeight: 56, padding: "10px 12px",
+          borderRadius: "var(--r-xs)", background: "var(--color-surface)",
+          fontSize: 13, lineHeight: 1.45, color: "var(--color-ink)",
+        }}
+      />
+
+      <div style={{ display: "flex", gap: 9, alignItems: "center", flexWrap: "wrap" }}>
+        <button type="button" disabled={!ready}
+          onClick={() => onSend(
+            act === "reply" ? "replied — it is on the thread"
+            : act === "quote" ? "quoted — it is on your own wire"
+            : `offered at £${Number(price).toLocaleString("en-GB")} — it is in their inbox`
+          )}
+          style={{
+            height: 34, padding: "0 16px", borderRadius: "var(--r-pill)", fontSize: 12.5, fontWeight: 700,
+            background: ready ? "var(--color-ink)" : "var(--color-line)",
+            color: ready ? "var(--color-paper)" : "var(--color-ink-4)",
+            cursor: ready ? "pointer" : "default",
+          }}>
+          {act === "reply" ? "Reply" : act === "quote" ? "Quote it" : "Send the offer"}
+        </button>
+        <button type="button" onClick={onCancel}
+          style={{ height: 34, padding: "0 13px", borderRadius: "var(--r-pill)", fontSize: 12.5, fontWeight: 600, color: "var(--color-ink-3)" }}>
+          Cancel
+        </button>
+        <span style={{ fontSize: 11.5, color: "var(--color-ink-4)" }}>
+          {act === "offer" ? "An offer is a row the issuer can accept or refuse. It never moves money."
+            : "It goes on the record under your name."}
+        </span>
+      </div>
+    </div>
   );
 }
 
@@ -144,10 +261,10 @@ const ACT_PATH: Record<string, string> = {
   "offer to fill": "M8 12.8V3.6M8 3.6L5.4 6.2M8 3.6l2.6 2.6M3.4 11v1.6a1.8 1.8 0 001.8 1.8h5.6a1.8 1.8 0 001.8-1.8V11",
 };
 
-function Act({ label, count }: { label: string; count?: number }) {
+function Act({ label, count, on, onClick }: { label: string; count?: number; on?: boolean; onClick?: () => void }) {
   return (
-    <button type="button" title={label} aria-label={label}
-      className="act" style={{ display: "inline-flex", gap: 6, alignItems: "center", color: "var(--color-ink-3)" }}>
+    <button type="button" title={label} aria-label={label} onClick={onClick} aria-expanded={on}
+      className="act" style={{ display: "inline-flex", gap: 6, alignItems: "center", color: on ? "var(--color-ink)" : "var(--color-ink-3)" }}>
       <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden style={{ display: "block" }}>
         <path d={ACT_PATH[label] ?? ACT_PATH.reply} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
       </svg>

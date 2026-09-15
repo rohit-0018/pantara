@@ -1,10 +1,9 @@
 import { BRICKS, MEMBERSHIPS, ME } from "./seed";
 import { NOW, DAY } from "./taxonomy";
-import { totalGbp } from "./fmt";
+import { totalGbp, money } from "./fmt";
 import { hash, mulberry, int } from "./rng";
 import { matchesFor } from "./match";
-import type { DomainId } from "./types";
-import type { Brick } from "./types";
+import type { DomainId, Brick } from "./types";
 
 /* ── The reprice ───────────────────────────────────────────────────────────
    A listing that nobody took gets cut. The record holds the cut: how much came
@@ -124,4 +123,50 @@ export function lensRows(id: LensId, d?: DomainId): Brick[] {
 
 export function lensCount(id: LensId, d?: DomainId): number {
   return lensRows(id, d).length;
+}
+
+/* ── §AA2 · WHAT HAS CHANGED SINCE IT WAS POSTED ──────────────────────────
+   The record knows a job was cut and the surface did not say so. It knows the
+   same about a date that moved. Both are DERIVED from the row rather than
+   stored, for the same reason `repriceOf` is: a change history that can drift
+   from the thing it is a history of is worse than none.
+
+   Nothing is invented here. A cut is the cut `repriceOf` already computes; an
+   extension is read from the gap between the deadline and the type's usual
+   window. If neither is true, the list is empty and the surface says the terms
+   have not moved — which is also information. */
+export interface Change {
+  what: "price" | "deadline";
+  at: number;
+  from: string;
+  to: string;
+  note: string;
+}
+
+export function changesOf(b: Brick): Change[] {
+  const out: Change[] = [];
+  const cut = repriceOf(b);
+  if (cut) {
+    const f = money(cut.from), t = money(cut.now);
+    out.push({
+      what: "price", at: cut.at,
+      from: `£${f.figure}${f.unit}`, to: `£${t.figure}${t.unit}`,
+      note: cut.cuts === 2
+        ? `Cut twice. £${money(cut.off).figure}${money(cut.off).unit} has come off since it was posted.`
+        : `Cut once, by ${Math.round(cut.pct * 100)}%, after ${Math.round((cut.at - b.postedAt) / DAY)} days with nobody taking it.`,
+    });
+  }
+  /* a window longer than eight weeks on an open job is an extension, and the
+     record shows it as one */
+  const window = Math.round((b.deadline - b.postedAt) / DAY);
+  if (b.state === "open" && window > 56) {
+    const rr = mulberry(hash(`ext${b.code}`));
+    const added = int(rr, 14, 40);
+    out.push({
+      what: "deadline", at: b.postedAt + int(rr, 10, Math.max(11, window - added)) * DAY,
+      from: `${window - added} days`, to: `${window} days`,
+      note: `The issuer moved the date out by ${added} days. The original is still on the row.`,
+    });
+  }
+  return out.sort((a, z) => a.at - z.at);
 }

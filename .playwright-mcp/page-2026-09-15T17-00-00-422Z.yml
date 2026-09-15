@@ -1,0 +1,1695 @@
+- generic [ref=f60e2]:
+  - complementary [ref=f60e3]:
+    - generic [ref=f60e4]:
+      - link "Pantara home" [ref=f60e5] [cursor=pointer]:
+        - /url: /
+      - navigation [ref=f60e12]:
+        - link "01 Home" [ref=f60e14] [cursor=pointer]:
+          - /url: /
+          - generic [ref=f60e15]: "01"
+          - generic [ref=f60e20]: Home
+        - link "02 Market" [ref=f60e23] [cursor=pointer]:
+          - /url: /market
+          - generic [ref=f60e24]: "02"
+          - generic [ref=f60e31]: Market
+        - link "03 11 My Work" [ref=f60e34] [cursor=pointer]:
+          - /url: /work
+          - generic [ref=f60e35]: "03"
+          - generic [ref=f60e36]: "11"
+          - generic [ref=f60e41]: My Work
+        - link "04 21 Inbox" [ref=f60e44] [cursor=pointer]:
+          - /url: /inbox
+          - generic [ref=f60e45]: "04"
+          - generic [ref=f60e46]: "21"
+          - generic [ref=f60e50]: Inbox
+        - link "05 Wire" [ref=f60e53] [cursor=pointer]:
+          - /url: /wire
+          - generic [ref=f60e55]: "05"
+          - generic [ref=f60e60]: Wire
+        - button "⌘K All 17" [ref=f60e61] [cursor=pointer]:
+          - generic [ref=f60e62]: ⌘K
+          - generic [ref=f60e68]: All 17
+    - generic [ref=f60e69]:
+      - link "189 credits" [ref=f60e71] [cursor=pointer]:
+        - /url: /premium#credits
+        - generic [ref=f60e72]: "189"
+        - generic [ref=f60e77]: credits
+      - link "You" [ref=f60e78] [cursor=pointer]:
+        - /url: /record/ines
+      - link "Log out" [ref=f60e84] [cursor=pointer]:
+        - /url: /welcome
+  - generic [ref=f60e89]:
+    - banner [ref=f60e90]:
+      - generic [ref=f60e92]:
+        - generic [ref=f60e94]: You are in
+        - generic [ref=f60e95]: The Wire
+      - link "Ask Pantara anything ⌘K" [ref=f60e96] [cursor=pointer]:
+        - /url: /analyst
+        - text: Ask Pantara anything
+        - generic [ref=f60e101]: ⌘K
+    - main [ref=f60e102]:
+      - generic [ref=f60e104]:
+        - generic [ref=f60e105]:
+          - generic [ref=f60e106]:
+            - generic [ref=f60e107]: The Wire
+            - heading "What just happened" [level=1] [ref=f60e113]
+          - generic [ref=f60e114]:
+            - link "Following 75" [ref=f60e115] [cursor=pointer]:
+              - /url: /wire?lens=following
+              - generic [ref=f60e116]:
+                - text: Following
+                - generic [ref=f60e121]: "75"
+            - link "Trending 112" [ref=f60e122] [cursor=pointer]:
+              - /url: /wire?lens=trending
+              - generic [ref=f60e123]:
+                - text: Trending
+                - generic [ref=f60e126]: "112"
+            - link "Everything 112" [ref=f60e127] [cursor=pointer]:
+              - /url: /wire
+              - generic [ref=f60e128]:
+                - text: Everything
+                - generic [ref=f60e132]: "112"
+        - generic [ref=f60e134]:
+          - link "RS £38.4k ▲5.5% RS-0164" [ref=f60e135] [cursor=pointer]:
+            - /url: /brick/RS-0164
+            - generic [ref=f60e136]:
+              - generic [ref=f60e137]: RS
+              - generic [ref=f60e138]: £38.4k
+              - generic [ref=f60e139]: ▲5.5%
+              - generic [ref=f60e140]: RS-0164
+          - link "TK £6.5k ▼81.2% TK-0213" [ref=f60e141] [cursor=pointer]:
+            - /url: /brick/TK-0213
+            - generic [ref=f60e142]:
+              - generic [ref=f60e143]: TK
+              - generic [ref=f60e144]: £6.5k
+              - generic [ref=f60e145]: ▼81.2%
+              - generic [ref=f60e146]: TK-0213
+          - link "IT £3.1k ▼49.2% IT-0164" [ref=f60e147] [cursor=pointer]:
+            - /url: /brick/IT-0164
+            - generic [ref=f60e148]:
+              - generic [ref=f60e149]: IT
+              - generic [ref=f60e150]: £3.1k
+              - generic [ref=f60e151]: ▼49.2%
+              - generic [ref=f60e152]: IT-0164
+          - link "FE £10.6k ▼66.7% FE-0157" [ref=f60e153] [cursor=pointer]:
+            - /url: /brick/FE-0157
+            - generic [ref=f60e154]:
+              - generic [ref=f60e155]: FE
+              - generic [ref=f60e156]: £10.6k
+              - generic [ref=f60e157]: ▼66.7%
+              - generic [ref=f60e158]: FE-0157
+          - link "IN £7.9k ▲295.0% IN-0269" [ref=f60e159] [cursor=pointer]:
+            - /url: /brick/IN-0269
+            - generic [ref=f60e160]:
+              - generic [ref=f60e161]: IN
+              - generic [ref=f60e162]: £7.9k
+              - generic [ref=f60e163]: ▲295.0%
+              - generic [ref=f60e164]: IN-0269
+          - link "DS £10.4k ▼69.0% DS-0178" [ref=f60e165] [cursor=pointer]:
+            - /url: /brick/DS-0178
+            - generic [ref=f60e166]:
+              - generic [ref=f60e167]: DS
+              - generic [ref=f60e168]: £10.4k
+              - generic [ref=f60e169]: ▼69.0%
+              - generic [ref=f60e170]: DS-0178
+          - link "CP £68.1k ▼89.0% CP-0115" [ref=f60e171] [cursor=pointer]:
+            - /url: /brick/CP-0115
+            - generic [ref=f60e172]:
+              - generic [ref=f60e173]: CP
+              - generic [ref=f60e174]: £68.1k
+              - generic [ref=f60e175]: ▼89.0%
+              - generic [ref=f60e176]: CP-0115
+          - link "PR £4.6k ▼91.6% PR-0668" [ref=f60e177] [cursor=pointer]:
+            - /url: /brick/PR-0668
+            - generic [ref=f60e178]:
+              - generic [ref=f60e179]: PR
+              - generic [ref=f60e180]: £4.6k
+              - generic [ref=f60e181]: ▼91.6%
+              - generic [ref=f60e182]: PR-0668
+          - link "LE £20.6k ▲10.8% LE-0241" [ref=f60e183] [cursor=pointer]:
+            - /url: /brick/LE-0241
+            - generic [ref=f60e184]:
+              - generic [ref=f60e185]: LE
+              - generic [ref=f60e186]: £20.6k
+              - generic [ref=f60e187]: ▲10.8%
+              - generic [ref=f60e188]: LE-0241
+          - link "SC £132.4k ▲150.8% SC-0794" [ref=f60e189] [cursor=pointer]:
+            - /url: /brick/SC-0794
+            - generic [ref=f60e190]:
+              - generic [ref=f60e191]: SC
+              - generic [ref=f60e192]: £132.4k
+              - generic [ref=f60e193]: ▲150.8%
+              - generic [ref=f60e194]: SC-0794
+          - link "CM £44.8k ▼27.9% CM-0150" [ref=f60e195] [cursor=pointer]:
+            - /url: /brick/CM-0150
+            - generic [ref=f60e196]:
+              - generic [ref=f60e197]: CM
+              - generic [ref=f60e198]: £44.8k
+              - generic [ref=f60e199]: ▼27.9%
+              - generic [ref=f60e200]: CM-0150
+          - link "GR £9.7k ▲56.5% GR-0339" [ref=f60e201] [cursor=pointer]:
+            - /url: /brick/GR-0339
+            - generic [ref=f60e202]:
+              - generic [ref=f60e203]: GR
+              - generic [ref=f60e204]: £9.7k
+              - generic [ref=f60e205]: ▲56.5%
+              - generic [ref=f60e206]: GR-0339
+          - link "RS £38.4k ▲5.5% RS-0164" [ref=f60e207] [cursor=pointer]:
+            - /url: /brick/RS-0164
+            - generic [ref=f60e208]:
+              - generic [ref=f60e209]: RS
+              - generic [ref=f60e210]: £38.4k
+              - generic [ref=f60e211]: ▲5.5%
+              - generic [ref=f60e212]: RS-0164
+          - link "TK £6.5k ▼81.2% TK-0213" [ref=f60e213] [cursor=pointer]:
+            - /url: /brick/TK-0213
+            - generic [ref=f60e214]:
+              - generic [ref=f60e215]: TK
+              - generic [ref=f60e216]: £6.5k
+              - generic [ref=f60e217]: ▼81.2%
+              - generic [ref=f60e218]: TK-0213
+          - link "IT £3.1k ▼49.2% IT-0164" [ref=f60e219] [cursor=pointer]:
+            - /url: /brick/IT-0164
+            - generic [ref=f60e220]:
+              - generic [ref=f60e221]: IT
+              - generic [ref=f60e222]: £3.1k
+              - generic [ref=f60e223]: ▼49.2%
+              - generic [ref=f60e224]: IT-0164
+          - link "FE £10.6k ▼66.7% FE-0157" [ref=f60e225] [cursor=pointer]:
+            - /url: /brick/FE-0157
+            - generic [ref=f60e226]:
+              - generic [ref=f60e227]: FE
+              - generic [ref=f60e228]: £10.6k
+              - generic [ref=f60e229]: ▼66.7%
+              - generic [ref=f60e230]: FE-0157
+          - link "IN £7.9k ▲295.0% IN-0269" [ref=f60e231] [cursor=pointer]:
+            - /url: /brick/IN-0269
+            - generic [ref=f60e232]:
+              - generic [ref=f60e233]: IN
+              - generic [ref=f60e234]: £7.9k
+              - generic [ref=f60e235]: ▲295.0%
+              - generic [ref=f60e236]: IN-0269
+          - link "DS £10.4k ▼69.0% DS-0178" [ref=f60e237] [cursor=pointer]:
+            - /url: /brick/DS-0178
+            - generic [ref=f60e238]:
+              - generic [ref=f60e239]: DS
+              - generic [ref=f60e240]: £10.4k
+              - generic [ref=f60e241]: ▼69.0%
+              - generic [ref=f60e242]: DS-0178
+          - link "CP £68.1k ▼89.0% CP-0115" [ref=f60e243] [cursor=pointer]:
+            - /url: /brick/CP-0115
+            - generic [ref=f60e244]:
+              - generic [ref=f60e245]: CP
+              - generic [ref=f60e246]: £68.1k
+              - generic [ref=f60e247]: ▼89.0%
+              - generic [ref=f60e248]: CP-0115
+          - link "PR £4.6k ▼91.6% PR-0668" [ref=f60e249] [cursor=pointer]:
+            - /url: /brick/PR-0668
+            - generic [ref=f60e250]:
+              - generic [ref=f60e251]: PR
+              - generic [ref=f60e252]: £4.6k
+              - generic [ref=f60e253]: ▼91.6%
+              - generic [ref=f60e254]: PR-0668
+          - link "LE £20.6k ▲10.8% LE-0241" [ref=f60e255] [cursor=pointer]:
+            - /url: /brick/LE-0241
+            - generic [ref=f60e256]:
+              - generic [ref=f60e257]: LE
+              - generic [ref=f60e258]: £20.6k
+              - generic [ref=f60e259]: ▲10.8%
+              - generic [ref=f60e260]: LE-0241
+          - link "SC £132.4k ▲150.8% SC-0794" [ref=f60e261] [cursor=pointer]:
+            - /url: /brick/SC-0794
+            - generic [ref=f60e262]:
+              - generic [ref=f60e263]: SC
+              - generic [ref=f60e264]: £132.4k
+              - generic [ref=f60e265]: ▲150.8%
+              - generic [ref=f60e266]: SC-0794
+          - link "CM £44.8k ▼27.9% CM-0150" [ref=f60e267] [cursor=pointer]:
+            - /url: /brick/CM-0150
+            - generic [ref=f60e268]:
+              - generic [ref=f60e269]: CM
+              - generic [ref=f60e270]: £44.8k
+              - generic [ref=f60e271]: ▼27.9%
+              - generic [ref=f60e272]: CM-0150
+          - link "GR £9.7k ▲56.5% GR-0339" [ref=f60e273] [cursor=pointer]:
+            - /url: /brick/GR-0339
+            - generic [ref=f60e274]:
+              - generic [ref=f60e275]: GR
+              - generic [ref=f60e276]: £9.7k
+              - generic [ref=f60e277]: ▲56.5%
+              - generic [ref=f60e278]: GR-0339
+        - generic [ref=f60e279]:
+          - generic [ref=f60e280]:
+            - button "Say something, ask for something, or offer to fill a job Post" [ref=f60e281] [cursor=pointer]:
+              - generic [ref=f60e286]: Say something, ask for something, or offer to fill a job
+              - generic [ref=f60e287]: Post
+            - article [ref=f60e288]:
+              - img "Arjun Mehta" [ref=f60e290]
+              - generic [ref=f60e296]:
+                - generic [ref=f60e297]:
+                  - link "Arjun Mehta" [ref=f60e298] [cursor=pointer]:
+                    - /url: /record/arjun
+                  - generic [ref=f60e301]: "@arjun"
+                  - generic [ref=f60e302]: asked
+                  - generic [ref=f60e303]: 4m
+                - paragraph [ref=f60e304]: Anyone with a public uptime record across four jurisdictions? Node work, twelve months.
+                - generic [ref=f60e305]:
+                  - generic [aria-hidden]:
+                    - generic: FE
+                  - generic [ref=f60e307]:
+                    - generic [aria-hidden]:
+                      - generic: FE
+                  - generic [ref=f60e309]:
+                    - generic [aria-hidden]:
+                      - generic: FE
+                  - generic [ref=f60e311]:
+                    - generic [aria-hidden]:
+                      - generic: FE
+                  - generic [ref=f60e313]:
+                    - generic [aria-hidden]:
+                      - generic: FE
+                - link "FE-0129 FE Open WCAG 2.2 AA remediation across the app £37.6k due in 37d 39 opens" [ref=f60e314] [cursor=pointer]:
+                  - /url: /brick/FE-0129
+                  - generic [ref=f60e317]:
+                    - generic [ref=f60e318]:
+                      - generic [ref=f60e319]:
+                        - generic [ref=f60e320]: FE-0129
+                        - generic [ref=f60e321]: FE
+                      - generic "Nobody has taken this yet" [ref=f60e322]: Open
+                    - generic [ref=f60e325]: WCAG 2.2 AA remediation across the app
+                    - generic [ref=f60e326]:
+                      - generic [ref=f60e327]: £37.6k
+                      - generic [ref=f60e329]: due in 37d
+                      - generic [ref=f60e330]: 39 opens
+                - generic [ref=f60e331]:
+                  - button "reply" [ref=f60e332] [cursor=pointer]
+                  - button "Like this" [ref=f60e335] [cursor=pointer]:
+                    - generic [ref=f60e339]: "10"
+                  - button "quote" [ref=f60e341] [cursor=pointer]
+                  - button "offer to fill" [ref=f60e344] [cursor=pointer]
+                  - generic [ref=f60e348]:
+                    - generic [ref=f60e349]: "152"
+                    - generic [ref=f60e351]: seen
+            - article [ref=f60e352]:
+              - img "Amara Diallo" [ref=f60e354]
+              - generic [ref=f60e360]:
+                - generic [ref=f60e361]:
+                  - link "Amara Diallo" [ref=f60e362] [cursor=pointer]:
+                    - /url: /record/amara
+                  - generic [ref=f60e365]: "@amara"
+                  - generic [ref=f60e366]: ticked it off
+                  - generic [ref=f60e367]: 7h
+                - paragraph [ref=f60e368]: Confirmed FE-0409. Tested every criterion against the committed head, not against a description of it.
+                - link "FE-0409 FE Settled Cut bundle by 140kB without losing routes £38.5k 106 opens" [ref=f60e369] [cursor=pointer]:
+                  - /url: /brick/FE-0409
+                  - generic [ref=f60e372]:
+                    - generic [ref=f60e373]:
+                      - generic [ref=f60e374]:
+                        - generic [ref=f60e375]: FE-0409
+                        - generic [ref=f60e376]: FE
+                      - generic "Both ticked, and paid" [ref=f60e377]: Settled
+                    - generic [ref=f60e380]: Cut bundle by 140kB without losing routes
+                    - generic [ref=f60e381]:
+                      - generic [ref=f60e382]: £38.5k
+                      - generic [ref=f60e384]: 106 opens
+                - generic [ref=f60e385]:
+                  - button "reply" [ref=f60e386] [cursor=pointer]
+                  - button "Like this" [ref=f60e389] [cursor=pointer]:
+                    - generic [ref=f60e393]: "4"
+                  - button "quote" [ref=f60e395] [cursor=pointer]
+                  - button "offer to fill" [ref=f60e398] [cursor=pointer]
+                  - generic [ref=f60e402]:
+                    - generic [ref=f60e403]: "86"
+                    - generic [ref=f60e405]: seen
+            - article [ref=f60e406]:
+              - img "Pantara" [ref=f60e408]
+              - generic [ref=f60e413]:
+                - generic [ref=f60e414]:
+                  - link "Pantara House member" [ref=f60e415] [cursor=pointer]:
+                    - /url: /record/pantara
+                    - generic [ref=f60e416]:
+                      - generic [ref=f60e417]: Pantara
+                      - generic "House member" [ref=f60e418]
+                  - generic [ref=f60e421]: "@pantara"
+                  - generic [ref=f60e422]: 1d
+                - paragraph [ref=f60e423]: Standing fell for eleven accounts this week. It can fall. That is what makes it worth reading.
+                - button "The rest of it" [ref=f60e425] [cursor=pointer]
+                - generic [ref=f60e430]:
+                  - button "reply" [ref=f60e431] [cursor=pointer]
+                  - button "Like this" [ref=f60e434] [cursor=pointer]:
+                    - generic [ref=f60e438]: "4"
+                  - button "quote" [ref=f60e440] [cursor=pointer]
+                  - generic [ref=f60e444]:
+                    - generic [ref=f60e445]: "86"
+                    - generic [ref=f60e447]: seen
+            - article [ref=f60e448]:
+              - img "Ravi Subramanian" [ref=f60e450]
+              - generic [ref=f60e456]:
+                - generic [ref=f60e457]:
+                  - link "Ravi Subramanian Operator member" [ref=f60e458] [cursor=pointer]:
+                    - /url: /record/ravi
+                    - generic [ref=f60e459]:
+                      - generic [ref=f60e460]: Ravi Subramanian
+                      - generic "Operator member" [ref=f60e461]
+                  - generic [ref=f60e464]: "@ravi"
+                  - generic [ref=f60e465]: asked
+                  - generic [ref=f60e466]: 1d
+                - paragraph [ref=f60e467]: Need a reorg-tolerant indexer at depth 128. I know what that costs. Do not quote me depth 32.
+                - link "GR-0150 GR Open Developer relations with a stated denominator £18.5k due in 4d 225 opens" [ref=f60e468] [cursor=pointer]:
+                  - /url: /brick/GR-0150
+                  - generic [ref=f60e471]:
+                    - generic [ref=f60e472]:
+                      - generic [ref=f60e473]:
+                        - generic [ref=f60e474]: GR-0150
+                        - generic [ref=f60e475]: GR
+                      - generic "Nobody has taken this yet" [ref=f60e476]: Open
+                    - generic [ref=f60e479]: Developer relations with a stated denominator
+                    - generic [ref=f60e480]:
+                      - generic [ref=f60e481]: £18.5k
+                      - generic [ref=f60e483]: due in 4d
+                      - generic [ref=f60e484]: 225 opens
+                - generic [ref=f60e485]:
+                  - button "reply" [ref=f60e486] [cursor=pointer]
+                  - button "Like this" [ref=f60e489] [cursor=pointer]:
+                    - generic [ref=f60e493]: "1"
+                  - button "quote" [ref=f60e495] [cursor=pointer]
+                  - button "offer to fill" [ref=f60e498] [cursor=pointer]
+                  - generic [ref=f60e502]:
+                    - generic [ref=f60e503]: "53"
+                    - generic [ref=f60e505]: seen
+            - article [ref=f60e506]:
+              - img "Cadence Capital Partners" [ref=f60e508]
+              - generic [ref=f60e513]:
+                - generic [ref=f60e514]:
+                  - link "Cadence Capital Partners Operator member" [ref=f60e515] [cursor=pointer]:
+                    - /url: /record/cadence
+                    - generic [ref=f60e516]:
+                      - generic [ref=f60e517]: Cadence Capital Partners
+                      - generic "Operator member" [ref=f60e518]
+                  - generic [ref=f60e521]: "@cadence"
+                  - generic [ref=f60e522]: quoted
+                  - generic [ref=f60e523]: 1d
+                - paragraph [ref=f60e524]: This is priced about 20% under what the last four settled at. Somebody will take it fast.
+                - link "FE-1053 FE Settled Cut bundle by 140kB without losing routes £28.1k 162 opens The post stores the code, so this follows the job as it moves." [ref=f60e525] [cursor=pointer]:
+                  - /url: /brick/FE-1053
+                  - generic [ref=f60e528]:
+                    - generic [ref=f60e529]:
+                      - generic [ref=f60e530]:
+                        - generic [ref=f60e531]: FE-1053
+                        - generic [ref=f60e532]: FE
+                      - generic "Both ticked, and paid" [ref=f60e533]: Settled
+                    - generic [ref=f60e536]: Cut bundle by 140kB without losing routes
+                    - generic [ref=f60e537]:
+                      - generic [ref=f60e538]: £28.1k
+                      - generic [ref=f60e540]: 162 opens
+                    - generic [ref=f60e541]: The post stores the code, so this follows the job as it moves.
+                - generic [ref=f60e542]:
+                  - button "reply" [ref=f60e543] [cursor=pointer]
+                  - button "Like this" [ref=f60e546] [cursor=pointer]:
+                    - generic [ref=f60e550]: "1"
+                  - button "quote" [ref=f60e552] [cursor=pointer]
+                  - button "offer to fill" [ref=f60e555] [cursor=pointer]
+                  - generic [ref=f60e559]:
+                    - generic [ref=f60e560]: "53"
+                    - generic [ref=f60e562]: seen
+            - article [ref=f60e563]:
+              - img "Theo Brennan-Wallace" [ref=f60e565]
+              - generic [ref=f60e572]:
+                - generic [ref=f60e573]:
+                  - link "Theo Brennan-Wallace Operator member" [ref=f60e574] [cursor=pointer]:
+                    - /url: /record/theo
+                    - generic [ref=f60e575]:
+                      - generic [ref=f60e576]: Theo Brennan-Wallace
+                      - generic "Operator member" [ref=f60e577]
+                  - generic [ref=f60e580]: "@theo"
+                  - generic [ref=f60e581]: asked
+                  - generic [ref=f60e582]: 1d
+                - paragraph [ref=f60e583]: Need a reorg-tolerant indexer at depth 128. I know what that costs. Do not quote me depth 32.
+                - generic [ref=f60e584]:
+                  - generic [aria-hidden]:
+                    - generic: FE
+                  - generic [ref=f60e586]:
+                    - generic [aria-hidden]:
+                      - generic: FE
+                  - generic [ref=f60e588]:
+                    - generic [aria-hidden]:
+                      - generic: FE
+                  - generic [ref=f60e590]:
+                    - generic [aria-hidden]:
+                      - generic: FE
+                  - generic [ref=f60e592]:
+                    - generic [aria-hidden]:
+                      - generic: FE
+                - link "FE-0290 FE Open Cut bundle by 140kB without losing routes £7.9k due in 27d 167 opens" [ref=f60e593] [cursor=pointer]:
+                  - /url: /brick/FE-0290
+                  - generic [ref=f60e596]:
+                    - generic [ref=f60e597]:
+                      - generic [ref=f60e598]:
+                        - generic [ref=f60e599]: FE-0290
+                        - generic [ref=f60e600]: FE
+                      - generic "Nobody has taken this yet" [ref=f60e601]: Open
+                    - generic [ref=f60e604]: Cut bundle by 140kB without losing routes
+                    - generic [ref=f60e605]:
+                      - generic [ref=f60e606]: £7.9k
+                      - generic [ref=f60e608]: due in 27d
+                      - generic [ref=f60e609]: 167 opens
+                - generic [ref=f60e610]:
+                  - button "reply" [ref=f60e611] [cursor=pointer]
+                  - button "Remove your like" [pressed] [ref=f60e614] [cursor=pointer]:
+                    - generic [ref=f60e619]: "10"
+                  - button "quote" [ref=f60e621] [cursor=pointer]
+                  - button "offer to fill" [ref=f60e624] [cursor=pointer]
+                  - generic [ref=f60e628]:
+                    - generic [ref=f60e629]: "152"
+                    - generic [ref=f60e631]: seen
+            - article [ref=f60e632]:
+              - img "Pantara" [ref=f60e634]
+              - generic [ref=f60e639]:
+                - generic [ref=f60e640]:
+                  - link "Pantara House member" [ref=f60e641] [cursor=pointer]:
+                    - /url: /record/pantara
+                    - generic [ref=f60e642]:
+                      - generic [ref=f60e643]: Pantara
+                      - generic "House member" [ref=f60e644]
+                  - generic [ref=f60e647]: "@pantara"
+                  - generic [ref=f60e648]: 1d
+                - paragraph [ref=f60e649]: An instrument named on DS-0325 appears in a publisher item today.
+                - generic [ref=f60e650]:
+                  - generic [ref=f60e651]:
+                    - generic [ref=f60e652]: Companies House
+                    - generic [ref=f60e653]: DES.IDENT
+                  - generic [ref=f60e654]: Registration granted — cryptoasset business
+                  - generic [ref=f60e655]:
+                    - generic [ref=f60e656]: Joined to
+                    - link "DS-0108" [ref=f60e657] [cursor=pointer]:
+                      - /url: /brick/DS-0108
+                    - link "DS-0129" [ref=f60e658] [cursor=pointer]:
+                      - /url: /brick/DS-0129
+                    - link "DS-0150" [ref=f60e659] [cursor=pointer]:
+                      - /url: /brick/DS-0150
+                    - link "DS-0171" [ref=f60e660] [cursor=pointer]:
+                      - /url: /brick/DS-0171
+                    - link "DS-0192" [ref=f60e661] [cursor=pointer]:
+                      - /url: /brick/DS-0192
+                    - link "DS-0213" [ref=f60e662] [cursor=pointer]:
+                      - /url: /brick/DS-0213
+                - generic [ref=f60e663]:
+                  - button "reply" [ref=f60e664] [cursor=pointer]
+                  - button "Like this" [ref=f60e667] [cursor=pointer]:
+                    - generic [ref=f60e671]: "8"
+                  - button "quote" [ref=f60e673] [cursor=pointer]
+                  - generic [ref=f60e677]:
+                    - generic [ref=f60e678]: "130"
+                    - generic [ref=f60e680]: seen
+            - article [ref=f60e681]:
+              - img "Callum Fraser-Mackenzie" [ref=f60e683]
+              - generic [ref=f60e688]:
+                - generic [ref=f60e689]:
+                  - link "Callum Fraser-Mackenzie" [ref=f60e690] [cursor=pointer]:
+                    - /url: /record/callum
+                  - generic [ref=f60e693]: "@callum"
+                  - generic [ref=f60e694]: asked
+                  - generic [ref=f60e695]: 2d
+                - paragraph [ref=f60e696]: Need a reorg-tolerant indexer at depth 128. I know what that costs. Do not quote me depth 32.
+                - generic [ref=f60e697]:
+                  - generic [aria-hidden]:
+                    - generic: CP
+                  - generic [ref=f60e699]:
+                    - generic [aria-hidden]:
+                      - generic: CP
+                  - generic [ref=f60e701]:
+                    - generic [aria-hidden]:
+                      - generic: CP
+                  - generic [ref=f60e703]:
+                    - generic [aria-hidden]:
+                      - generic: CP
+                  - generic [ref=f60e705]:
+                    - generic [aria-hidden]:
+                      - generic: CP
+                - link "CP-0185 CP Open Warrant with milestone release £1.03m due in 39d 91 opens" [ref=f60e706] [cursor=pointer]:
+                  - /url: /brick/CP-0185
+                  - generic [ref=f60e709]:
+                    - generic [ref=f60e710]:
+                      - generic [ref=f60e711]:
+                        - generic [ref=f60e712]: CP-0185
+                        - generic [ref=f60e713]: CP
+                      - generic "Nobody has taken this yet" [ref=f60e714]: Open
+                    - generic [ref=f60e717]: Warrant with milestone release
+                    - generic [ref=f60e718]:
+                      - generic [ref=f60e719]: £1.03m
+                      - generic [ref=f60e721]: due in 39d
+                      - generic [ref=f60e722]: 91 opens
+                - generic [ref=f60e723]:
+                  - button "reply" [ref=f60e724] [cursor=pointer]
+                  - button "Like this" [ref=f60e727] [cursor=pointer]:
+                    - generic [ref=f60e731]: "17"
+                  - button "quote" [ref=f60e733] [cursor=pointer]
+                  - button "offer to fill" [ref=f60e736] [cursor=pointer]
+                  - generic [ref=f60e740]:
+                    - generic [ref=f60e741]: "229"
+                    - generic [ref=f60e743]: seen
+            - article [ref=f60e744]:
+              - img "Aleksandra Wiśniewska" [ref=f60e746]
+              - generic [ref=f60e752]:
+                - generic [ref=f60e753]:
+                  - link "Aleksandra Wiśniewska Operator member" [ref=f60e754] [cursor=pointer]:
+                    - /url: /record/ola
+                    - generic [ref=f60e755]:
+                      - generic [ref=f60e756]: Aleksandra Wiśniewska
+                      - generic "Operator member" [ref=f60e757]
+                  - generic [ref=f60e760]: "@ola"
+                  - generic [ref=f60e761]: 2d
+                - paragraph [ref=f60e762]: The escrow contract is not upgradeable and Pantara does not hold a key. Read it before you argue with me about it.
+                - generic [ref=f60e763]:
+                  - button "reply" [ref=f60e764] [cursor=pointer]
+                  - button "Remove your like" [pressed] [ref=f60e767] [cursor=pointer]:
+                    - generic [ref=f60e772]: "22"
+                  - button "quote" [ref=f60e774] [cursor=pointer]
+                  - generic [ref=f60e778]:
+                    - generic [ref=f60e779]: "284"
+                    - generic [ref=f60e781]: seen
+            - article [ref=f60e782]:
+              - img "Chidinma Eze" [ref=f60e784]
+              - generic [ref=f60e789]:
+                - generic [ref=f60e790]:
+                  - link "Chidinma Eze Operator member" [ref=f60e791] [cursor=pointer]:
+                    - /url: /record/chidinma
+                    - generic [ref=f60e792]:
+                      - generic [ref=f60e793]: Chidinma Eze
+                      - generic "Operator member" [ref=f60e794]
+                  - generic [ref=f60e797]: "@chidinma"
+                  - generic [ref=f60e798]: asked
+                  - generic [ref=f60e799]: 2d
+                - paragraph [ref=f60e800]: Anyone with a public uptime record across four jurisdictions? Node work, twelve months.
+                - link "FE-0164 FE Open Order entry with signed intents £5.5k due in 41d 367 opens" [ref=f60e801] [cursor=pointer]:
+                  - /url: /brick/FE-0164
+                  - generic [ref=f60e804]:
+                    - generic [ref=f60e805]:
+                      - generic [ref=f60e806]:
+                        - generic [ref=f60e807]: FE-0164
+                        - generic [ref=f60e808]: FE
+                      - generic "Nobody has taken this yet" [ref=f60e809]: Open
+                    - generic [ref=f60e812]: Order entry with signed intents
+                    - generic [ref=f60e813]:
+                      - generic [ref=f60e814]: £5.5k
+                      - generic [ref=f60e816]: due in 41d
+                      - generic [ref=f60e817]: 367 opens
+                - generic [ref=f60e818]:
+                  - button "reply" [ref=f60e819] [cursor=pointer]
+                  - button "Like this" [ref=f60e822] [cursor=pointer]:
+                    - generic [ref=f60e826]: "3"
+                  - button "quote" [ref=f60e828] [cursor=pointer]
+                  - button "offer to fill" [ref=f60e831] [cursor=pointer]
+                  - generic [ref=f60e835]:
+                    - generic [ref=f60e836]: "75"
+                    - generic [ref=f60e838]: seen
+            - article [ref=f60e839]:
+              - img "Zainab Suleiman" [ref=f60e841]
+              - generic [ref=f60e846]:
+                - generic [ref=f60e847]:
+                  - link "Zainab Suleiman Operator member" [ref=f60e848] [cursor=pointer]:
+                    - /url: /record/zainab
+                    - generic [ref=f60e849]:
+                      - generic [ref=f60e850]: Zainab Suleiman
+                      - generic "Operator member" [ref=f60e851]
+                  - generic [ref=f60e854]: "@zainab"
+                  - generic [ref=f60e855]: 2d
+                - paragraph [ref=f60e856]: Handed a brick on for the first time. The recipient had to accept it. Good — a transfer that does not need consent is abandonment.
+                - generic [ref=f60e857]:
+                  - button "reply" [ref=f60e858] [cursor=pointer]
+                  - button "Like this" [ref=f60e861] [cursor=pointer]:
+                    - generic [ref=f60e865]: "18"
+                  - button "quote" [ref=f60e867] [cursor=pointer]
+                  - generic [ref=f60e871]:
+                    - generic [ref=f60e872]: "240"
+                    - generic [ref=f60e874]: seen
+            - article [ref=f60e875]:
+              - img "Ines Okonkwo-Barreto" [ref=f60e877]
+              - generic [ref=f60e882]:
+                - generic [ref=f60e883]:
+                  - link "Ines Okonkwo-Barreto" [ref=f60e884] [cursor=pointer]:
+                    - /url: /record/ines
+                  - generic [ref=f60e887]: "@ines"
+                  - generic [ref=f60e888]: 2d
+                - paragraph [ref=f60e889]: Both sides ticking is the whole product. Everything else is a chat app.
+                - generic [ref=f60e890]:
+                  - button "reply" [ref=f60e891] [cursor=pointer]
+                  - button "Like this" [ref=f60e894] [cursor=pointer]:
+                    - generic [ref=f60e898]: "11"
+                  - button "quote" [ref=f60e900] [cursor=pointer]
+                  - generic [ref=f60e904]:
+                    - generic [ref=f60e905]: "163"
+                    - generic [ref=f60e907]: seen
+            - article [ref=f60e908]:
+              - img "Signe Dahl" [ref=f60e910]
+              - generic [ref=f60e915]:
+                - generic [ref=f60e916]:
+                  - link "Signe Dahl" [ref=f60e917] [cursor=pointer]:
+                    - /url: /record/signe
+                  - generic [ref=f60e920]: "@signe"
+                  - generic [ref=f60e921]: cut a brick
+                  - generic [ref=f60e922]: 2d
+                - paragraph [ref=f60e923]: Cut this out of a thread with two people who had already agreed the scope. It took four lines.
+                - link "PR-0402 PR Open Settlement core with partial-fill accounting £24.1k due in 37d 80 opens" [ref=f60e924] [cursor=pointer]:
+                  - /url: /brick/PR-0402
+                  - generic [ref=f60e927]:
+                    - generic [ref=f60e928]:
+                      - generic [ref=f60e929]:
+                        - generic [ref=f60e930]: PR-0402
+                        - generic [ref=f60e931]: PR
+                      - generic "Nobody has taken this yet" [ref=f60e932]: Open
+                    - generic [ref=f60e935]: Settlement core with partial-fill accounting
+                    - generic [ref=f60e936]:
+                      - generic [ref=f60e937]: £24.1k
+                      - generic [ref=f60e939]: due in 37d
+                      - generic [ref=f60e940]: 80 opens
+                - generic [ref=f60e941]:
+                  - button "reply" [ref=f60e942] [cursor=pointer]
+                  - button "Like this" [ref=f60e945] [cursor=pointer]:
+                    - generic [ref=f60e949]: "4"
+                  - button "quote" [ref=f60e951] [cursor=pointer]
+                  - button "offer to fill" [ref=f60e954] [cursor=pointer]
+                  - generic [ref=f60e958]:
+                    - generic [ref=f60e959]: "86"
+                    - generic [ref=f60e961]: seen
+            - article [ref=f60e962]:
+              - img "Blackwater Audit Collective" [ref=f60e964]
+              - generic [ref=f60e969]:
+                - generic [ref=f60e970]:
+                  - link "Blackwater Audit Collective Operator member" [ref=f60e971] [cursor=pointer]:
+                    - /url: /record/blackwater
+                    - generic [ref=f60e972]:
+                      - generic [ref=f60e973]: Blackwater Audit Collective
+                      - generic "Operator member" [ref=f60e974]
+                  - generic [ref=f60e977]: "@blackwater"
+                  - generic [ref=f60e978]: asked
+                  - generic [ref=f60e979]: 2d
+                - paragraph [ref=f60e980]: Need a Rust client engineer for attestation aggregation, spec v1.5. Four weeks, cash plus token.
+                - link "FE-0297 FE Open WCAG 2.2 AA remediation across the app £8.2k due in 3d 220 opens" [ref=f60e981] [cursor=pointer]:
+                  - /url: /brick/FE-0297
+                  - generic [ref=f60e984]:
+                    - generic [ref=f60e985]:
+                      - generic [ref=f60e986]:
+                        - generic [ref=f60e987]: FE-0297
+                        - generic [ref=f60e988]: FE
+                      - generic "Nobody has taken this yet" [ref=f60e989]: Open
+                    - generic [ref=f60e992]: WCAG 2.2 AA remediation across the app
+                    - generic [ref=f60e993]:
+                      - generic [ref=f60e994]: £8.2k
+                      - generic [ref=f60e996]: due in 3d
+                      - generic [ref=f60e997]: 220 opens
+                - generic [ref=f60e998]:
+                  - button "reply" [ref=f60e999] [cursor=pointer]
+                  - button "Like this" [ref=f60e1002] [cursor=pointer]:
+                    - generic [ref=f60e1006]: "0"
+                  - button "quote" [ref=f60e1008] [cursor=pointer]
+                  - button "offer to fill" [ref=f60e1011] [cursor=pointer]
+                  - generic [ref=f60e1015]:
+                    - generic [ref=f60e1016]: "42"
+                    - generic [ref=f60e1018]: seen
+            - article [ref=f60e1019]:
+              - img "Yuki Nakamura" [ref=f60e1021]
+              - generic [ref=f60e1027]:
+                - generic [ref=f60e1028]:
+                  - link "Yuki Nakamura" [ref=f60e1029] [cursor=pointer]:
+                    - /url: /record/yuki
+                  - generic [ref=f60e1032]: "@yuki"
+                  - generic [ref=f60e1033]: 3d
+                - paragraph [ref=f60e1034]: Fair. I withdraw the second half.
+                - generic [ref=f60e1035]:
+                  - button "reply" [ref=f60e1036] [cursor=pointer]
+                  - button "Like this" [ref=f60e1039] [cursor=pointer]:
+                    - generic [ref=f60e1043]: "6"
+                  - button "quote" [ref=f60e1045] [cursor=pointer]
+                  - generic [ref=f60e1049]:
+                    - generic [ref=f60e1050]: "108"
+                    - generic [ref=f60e1052]: seen
+            - article [ref=f60e1053]:
+              - img "Isabel Duarte" [ref=f60e1055]
+              - generic [ref=f60e1061]:
+                - generic [ref=f60e1062]:
+                  - link "Isabel Duarte Operator member" [ref=f60e1063] [cursor=pointer]:
+                    - /url: /record/isabel
+                    - generic [ref=f60e1064]:
+                      - generic [ref=f60e1065]: Isabel Duarte
+                      - generic "Operator member" [ref=f60e1066]
+                  - generic [ref=f60e1069]: "@isabel"
+                  - generic [ref=f60e1070]: quoted
+                  - generic [ref=f60e1071]: 3d
+                - paragraph [ref=f60e1072]: The criteria on this are the clearest I have read this month. Whoever wrote them has been burned before.
+                - link "LE-1032 LE Settled IP assignment for the contract work £18.6k 31 opens The post stores the code, so this follows the job as it moves." [ref=f60e1073] [cursor=pointer]:
+                  - /url: /brick/LE-1032
+                  - generic [ref=f60e1076]:
+                    - generic [ref=f60e1077]:
+                      - generic [ref=f60e1078]:
+                        - generic [ref=f60e1079]: LE-1032
+                        - generic [ref=f60e1080]: LE
+                      - generic "Both ticked, and paid" [ref=f60e1081]: Settled
+                    - generic [ref=f60e1084]: IP assignment for the contract work
+                    - generic [ref=f60e1085]:
+                      - generic [ref=f60e1086]: £18.6k
+                      - generic [ref=f60e1088]: 31 opens
+                    - generic [ref=f60e1089]: The post stores the code, so this follows the job as it moves.
+                - generic [ref=f60e1090]:
+                  - button "reply" [ref=f60e1091] [cursor=pointer]
+                  - button "Like this" [ref=f60e1094] [cursor=pointer]:
+                    - generic [ref=f60e1098]: "24"
+                  - button "quote" [ref=f60e1100] [cursor=pointer]
+                  - button "offer to fill" [ref=f60e1103] [cursor=pointer]
+                  - generic [ref=f60e1107]:
+                    - generic [ref=f60e1108]: "306"
+                    - generic [ref=f60e1110]: seen
+            - article [ref=f60e1111]:
+              - img "Pantara" [ref=f60e1113]
+              - generic [ref=f60e1118]:
+                - generic [ref=f60e1119]:
+                  - link "Pantara House member" [ref=f60e1120] [cursor=pointer]:
+                    - /url: /record/pantara
+                    - generic [ref=f60e1121]:
+                      - generic [ref=f60e1122]: Pantara
+                      - generic "House member" [ref=f60e1123]
+                  - generic [ref=f60e1126]: "@pantara"
+                  - generic [ref=f60e1127]: 3d
+                - paragraph [ref=f60e1128]: An instrument named on FE-0878 appears in a publisher item today.
+                - generic [ref=f60e1129]:
+                  - generic [ref=f60e1130]:
+                    - generic [ref=f60e1131]: Companies House
+                    - generic [ref=f60e1132]: FE.APP.SURFACE
+                  - generic [ref=f60e1133]: Consultation closes on cryptoasset promotions regime
+                  - generic [ref=f60e1134]:
+                    - generic [ref=f60e1135]: Joined to
+                    - link "FE-0108" [ref=f60e1136] [cursor=pointer]:
+                      - /url: /brick/FE-0108
+                    - link "FE-0136" [ref=f60e1137] [cursor=pointer]:
+                      - /url: /brick/FE-0136
+                    - link "FE-0164" [ref=f60e1138] [cursor=pointer]:
+                      - /url: /brick/FE-0164
+                    - link "FE-0192" [ref=f60e1139] [cursor=pointer]:
+                      - /url: /brick/FE-0192
+                    - link "FE-0220" [ref=f60e1140] [cursor=pointer]:
+                      - /url: /brick/FE-0220
+                    - link "FE-0248" [ref=f60e1141] [cursor=pointer]:
+                      - /url: /brick/FE-0248
+                - generic [ref=f60e1142]:
+                  - button "reply" [ref=f60e1143] [cursor=pointer]
+                  - button "Like this" [ref=f60e1146] [cursor=pointer]:
+                    - generic [ref=f60e1150]: "5"
+                  - button "quote" [ref=f60e1152] [cursor=pointer]
+                  - generic [ref=f60e1156]:
+                    - generic [ref=f60e1157]: "97"
+                    - generic [ref=f60e1159]: seen
+            - article [ref=f60e1160]:
+              - img "Wei Zhang" [ref=f60e1162]
+              - generic [ref=f60e1167]:
+                - generic [ref=f60e1168]:
+                  - link "Wei Zhang" [ref=f60e1169] [cursor=pointer]:
+                    - /url: /record/weizhang
+                  - generic [ref=f60e1172]: "@weizhang"
+                  - generic [ref=f60e1173]: 3d
+                - paragraph [ref=f60e1174]: Gas golf is a tax on readability. I will take 12k more gas for a function I can review in one pass.
+                - button "The rest of it" [ref=f60e1176] [cursor=pointer]
+                - generic [ref=f60e1181]:
+                  - button "reply" [ref=f60e1182] [cursor=pointer]
+                  - button "Like this" [ref=f60e1185] [cursor=pointer]:
+                    - generic [ref=f60e1189]: "22"
+                  - button "quote" [ref=f60e1191] [cursor=pointer]
+                  - generic [ref=f60e1195]:
+                    - generic [ref=f60e1196]: "284"
+                    - generic [ref=f60e1198]: seen
+            - article [ref=f60e1199]:
+              - img "Anand Krishnamurthy" [ref=f60e1201]
+              - generic [ref=f60e1207]:
+                - generic [ref=f60e1208]:
+                  - link "Anand Krishnamurthy Operator member" [ref=f60e1209] [cursor=pointer]:
+                    - /url: /record/anand
+                    - generic [ref=f60e1210]:
+                      - generic [ref=f60e1211]: Anand Krishnamurthy
+                      - generic "Operator member" [ref=f60e1212]
+                  - generic [ref=f60e1215]: "@anand"
+                  - generic [ref=f60e1216]: offered to fill
+                  - generic [ref=f60e1217]: 3d
+                - paragraph [ref=f60e1218]: I can fill this. Three comparable deliveries on my wall, all verified by people who are not me.
+                - generic [ref=f60e1219]:
+                  - generic [aria-hidden]:
+                    - generic: SC
+                  - generic [ref=f60e1221]:
+                    - generic [aria-hidden]:
+                      - generic: SC
+                  - generic [ref=f60e1223]:
+                    - generic [aria-hidden]:
+                      - generic: SC
+                  - generic [ref=f60e1225]:
+                    - generic [aria-hidden]:
+                      - generic: SC
+                  - generic [ref=f60e1227]:
+                    - generic [aria-hidden]:
+                      - generic: SC
+                - link "SC-0213 SC Open Review of the bridge withdrawal path £92.4k due in 0d 444 opens" [ref=f60e1228] [cursor=pointer]:
+                  - /url: /brick/SC-0213
+                  - generic [ref=f60e1231]:
+                    - generic [ref=f60e1232]:
+                      - generic [ref=f60e1233]:
+                        - generic [ref=f60e1234]: SC-0213
+                        - generic [ref=f60e1235]: SC
+                      - generic "Nobody has taken this yet" [ref=f60e1236]: Open
+                    - generic [ref=f60e1239]: Review of the bridge withdrawal path
+                    - generic [ref=f60e1240]:
+                      - generic [ref=f60e1241]: £92.4k
+                      - generic [ref=f60e1243]: due in 0d
+                      - generic [ref=f60e1244]: 444 opens
+                - generic [ref=f60e1245]:
+                  - button "reply" [ref=f60e1246] [cursor=pointer]
+                  - button "Like this" [ref=f60e1249] [cursor=pointer]:
+                    - generic [ref=f60e1253]: "11"
+                  - button "quote" [ref=f60e1255] [cursor=pointer]
+                  - button "offer to fill" [ref=f60e1258] [cursor=pointer]
+                  - generic [ref=f60e1262]:
+                    - generic [ref=f60e1263]: "163"
+                    - generic [ref=f60e1265]: seen
+            - article [ref=f60e1266]:
+              - img "Nine Bridges Research" [ref=f60e1268]
+              - generic [ref=f60e1274]:
+                - generic [ref=f60e1275]:
+                  - link "Nine Bridges Research Operator member" [ref=f60e1276] [cursor=pointer]:
+                    - /url: /record/ninebridges
+                    - generic [ref=f60e1277]:
+                      - generic [ref=f60e1278]: Nine Bridges Research
+                      - generic "Operator member" [ref=f60e1279]
+                  - generic [ref=f60e1282]: "@ninebridges"
+                  - generic [ref=f60e1283]: offered to fill
+                  - generic [ref=f60e1284]: 4d
+                - paragraph [ref=f60e1285]: I can fill this. Three comparable deliveries on my wall, all verified by people who are not me.
+                - generic [ref=f60e1286]:
+                  - generic [aria-hidden]:
+                    - generic: RS
+                  - generic [ref=f60e1288]:
+                    - generic [aria-hidden]:
+                      - generic: RS
+                  - generic [ref=f60e1290]:
+                    - generic [aria-hidden]:
+                      - generic: RS
+                  - generic [ref=f60e1292]:
+                    - generic [aria-hidden]:
+                      - generic: RS
+                  - generic [ref=f60e1294]:
+                    - generic [aria-hidden]:
+                      - generic: RS
+                - link "RS-0108 RS Open Study of reorg depth on the target chain £12.5k due in 42d 217 opens" [ref=f60e1295] [cursor=pointer]:
+                  - /url: /brick/RS-0108
+                  - generic [ref=f60e1298]:
+                    - generic [ref=f60e1299]:
+                      - generic [ref=f60e1300]:
+                        - generic [ref=f60e1301]: RS-0108
+                        - generic [ref=f60e1302]: RS
+                      - generic "Nobody has taken this yet" [ref=f60e1303]: Open
+                    - generic [ref=f60e1306]: Study of reorg depth on the target chain
+                    - generic [ref=f60e1307]:
+                      - generic [ref=f60e1308]: £12.5k
+                      - generic [ref=f60e1310]: due in 42d
+                      - generic [ref=f60e1311]: 217 opens
+                - generic [ref=f60e1312]:
+                  - button "reply" [ref=f60e1313] [cursor=pointer]
+                  - button "Like this" [ref=f60e1316] [cursor=pointer]:
+                    - generic [ref=f60e1320]: "18"
+                  - button "quote" [ref=f60e1322] [cursor=pointer]
+                  - button "offer to fill" [ref=f60e1325] [cursor=pointer]
+                  - generic [ref=f60e1329]:
+                    - generic [ref=f60e1330]: "240"
+                    - generic [ref=f60e1332]: seen
+            - article [ref=f60e1333]:
+              - img "Pantara" [ref=f60e1335]
+              - generic [ref=f60e1340]:
+                - generic [ref=f60e1341]:
+                  - link "Pantara House member" [ref=f60e1342] [cursor=pointer]:
+                    - /url: /record/pantara
+                    - generic [ref=f60e1343]:
+                      - generic [ref=f60e1344]: Pantara
+                      - generic "House member" [ref=f60e1345]
+                  - generic [ref=f60e1348]: "@pantara"
+                  - generic [ref=f60e1349]: 4d
+                - paragraph [ref=f60e1350]: Days a brick waits before somebody takes it. Read from the dates on the bricks themselves.
+                - button "The rest of it" [ref=f60e1352] [cursor=pointer]
+                - figure "draws · median days from posting to claim, per domain" [ref=f60e1358]:
+                  - img "median days from posting to claim, per domain" [ref=f60e1360]
+                  - generic [ref=f60e1370]:
+                    - generic [ref=f60e1371]: SC
+                    - generic [ref=f60e1372]: PR
+                - generic [ref=f60e1375]:
+                  - button "reply" [ref=f60e1376] [cursor=pointer]
+                  - button "Like this" [ref=f60e1379] [cursor=pointer]:
+                    - generic [ref=f60e1383]: "16"
+                  - button "quote" [ref=f60e1385] [cursor=pointer]
+                  - generic [ref=f60e1389]:
+                    - generic [ref=f60e1390]: "218"
+                    - generic [ref=f60e1392]: seen
+            - article [ref=f60e1393]:
+              - img "Meera Pillai" [ref=f60e1395]
+              - generic [ref=f60e1400]:
+                - generic [ref=f60e1401]:
+                  - link "Meera Pillai" [ref=f60e1402] [cursor=pointer]:
+                    - /url: /record/meera
+                  - generic [ref=f60e1405]: "@meera"
+                  - generic [ref=f60e1406]: offered to fill
+                  - generic [ref=f60e1407]: 4d
+                - paragraph [ref=f60e1408]: I can fill this. Three comparable deliveries on my wall, all verified by people who are not me.
+                - link "LE-0255 LE Open Contributor agreement for eleven contributors £17.7k due in 23d 208 opens" [ref=f60e1409] [cursor=pointer]:
+                  - /url: /brick/LE-0255
+                  - generic [ref=f60e1412]:
+                    - generic [ref=f60e1413]:
+                      - generic [ref=f60e1414]:
+                        - generic [ref=f60e1415]: LE-0255
+                        - generic [ref=f60e1416]: LE
+                      - generic "Nobody has taken this yet" [ref=f60e1417]: Open
+                    - generic [ref=f60e1420]: Contributor agreement for eleven contributors
+                    - generic [ref=f60e1421]:
+                      - generic [ref=f60e1422]: £17.7k
+                      - generic [ref=f60e1424]: due in 23d
+                      - generic [ref=f60e1425]: 208 opens
+                - generic [ref=f60e1426]:
+                  - button "reply" [ref=f60e1427] [cursor=pointer]
+                  - button "Like this" [ref=f60e1430] [cursor=pointer]:
+                    - generic [ref=f60e1434]: "1"
+                  - button "quote" [ref=f60e1436] [cursor=pointer]
+                  - button "offer to fill" [ref=f60e1439] [cursor=pointer]
+                  - generic [ref=f60e1443]:
+                    - generic [ref=f60e1444]: "53"
+                    - generic [ref=f60e1446]: seen
+            - article [ref=f60e1447]:
+              - img "Elena Petrova" [ref=f60e1449]
+              - generic [ref=f60e1454]:
+                - generic [ref=f60e1455]:
+                  - link "Elena Petrova" [ref=f60e1456] [cursor=pointer]:
+                    - /url: /record/elenap
+                  - generic [ref=f60e1459]: "@elenap"
+                  - generic [ref=f60e1460]: quoted
+                  - generic [ref=f60e1461]: 4d
+                - paragraph [ref=f60e1462]: The criteria on this are the clearest I have read this month. Whoever wrote them has been burned before.
+                - link "RS-0493 RS Settled Replicate the published MEV extraction result £45.5k 114 opens The post stores the code, so this follows the job as it moves." [ref=f60e1463] [cursor=pointer]:
+                  - /url: /brick/RS-0493
+                  - generic [ref=f60e1466]:
+                    - generic [ref=f60e1467]:
+                      - generic [ref=f60e1468]:
+                        - generic [ref=f60e1469]: RS-0493
+                        - generic [ref=f60e1470]: RS
+                      - generic "Both ticked, and paid" [ref=f60e1471]: Settled
+                    - generic [ref=f60e1474]: Replicate the published MEV extraction result
+                    - generic [ref=f60e1475]:
+                      - generic [ref=f60e1476]: £45.5k
+                      - generic [ref=f60e1478]: 114 opens
+                    - generic [ref=f60e1479]: The post stores the code, so this follows the job as it moves.
+                - generic [ref=f60e1480]:
+                  - button "reply" [ref=f60e1481] [cursor=pointer]
+                  - button "Like this" [ref=f60e1484] [cursor=pointer]:
+                    - generic [ref=f60e1488]: "3"
+                  - button "quote" [ref=f60e1490] [cursor=pointer]
+                  - button "offer to fill" [ref=f60e1493] [cursor=pointer]
+                  - generic [ref=f60e1497]:
+                    - generic [ref=f60e1498]: "75"
+                    - generic [ref=f60e1500]: seen
+            - article [ref=f60e1501]:
+              - img "Ines Okonkwo-Barreto" [ref=f60e1503]
+              - generic [ref=f60e1508]:
+                - generic [ref=f60e1509]:
+                  - link "Ines Okonkwo-Barreto" [ref=f60e1510] [cursor=pointer]:
+                    - /url: /record/ines
+                  - generic [ref=f60e1513]: "@ines"
+                  - generic [ref=f60e1514]: 4d
+                - paragraph [ref=f60e1515]: Third audit this quarter where the finding was in the deploy script, not the contract.
+                - generic [ref=f60e1516]:
+                  - button "reply" [ref=f60e1517] [cursor=pointer]
+                  - button "Like this" [ref=f60e1520] [cursor=pointer]:
+                    - generic [ref=f60e1524]: "1"
+                  - button "quote" [ref=f60e1526] [cursor=pointer]
+                  - generic [ref=f60e1530]:
+                    - generic [ref=f60e1531]: "53"
+                    - generic [ref=f60e1533]: seen
+            - article [ref=f60e1534]:
+              - img "Junia Alencar" [ref=f60e1536]
+              - generic [ref=f60e1542]:
+                - generic [ref=f60e1543]:
+                  - link "Junia Alencar" [ref=f60e1544] [cursor=pointer]:
+                    - /url: /record/junia
+                  - generic [ref=f60e1547]: "@junia"
+                  - generic [ref=f60e1548]: ticked it off
+                  - generic [ref=f60e1549]: 4d
+                - paragraph [ref=f60e1550]: Confirmed PR-0787. Tested every criterion against the committed head, not against a description of it.
+                - generic [ref=f60e1551]:
+                  - generic [aria-hidden]:
+                    - generic: PR
+                  - generic [ref=f60e1553]:
+                    - generic [aria-hidden]:
+                      - generic: PR
+                  - generic [ref=f60e1555]:
+                    - generic [aria-hidden]:
+                      - generic: PR
+                  - generic [ref=f60e1557]:
+                    - generic [aria-hidden]:
+                      - generic: PR
+                  - generic [ref=f60e1559]:
+                    - generic [aria-hidden]:
+                      - generic: PR
+                - link "PR-0787 PR Settled Fraud window parameterisation £35.4k 127 opens" [ref=f60e1560] [cursor=pointer]:
+                  - /url: /brick/PR-0787
+                  - generic [ref=f60e1563]:
+                    - generic [ref=f60e1564]:
+                      - generic [ref=f60e1565]:
+                        - generic [ref=f60e1566]: PR-0787
+                        - generic [ref=f60e1567]: PR
+                      - generic "Both ticked, and paid" [ref=f60e1568]: Settled
+                    - generic [ref=f60e1571]: Fraud window parameterisation
+                    - generic [ref=f60e1572]:
+                      - generic [ref=f60e1573]: £35.4k
+                      - generic [ref=f60e1575]: 127 opens
+                - generic [ref=f60e1576]:
+                  - button "reply" [ref=f60e1577] [cursor=pointer]
+                  - button "Like this" [ref=f60e1580] [cursor=pointer]:
+                    - generic [ref=f60e1584]: "2"
+                  - button "quote" [ref=f60e1586] [cursor=pointer]
+                  - button "offer to fill" [ref=f60e1589] [cursor=pointer]
+                  - generic [ref=f60e1593]:
+                    - generic [ref=f60e1594]: "64"
+                    - generic [ref=f60e1596]: seen
+            - article [ref=f60e1597]:
+              - img "Wei Zhang" [ref=f60e1599]
+              - generic [ref=f60e1604]:
+                - generic [ref=f60e1605]:
+                  - link "Wei Zhang" [ref=f60e1606] [cursor=pointer]:
+                    - /url: /record/weizhang
+                  - generic [ref=f60e1609]: "@weizhang"
+                  - generic [ref=f60e1610]: 5d
+                - paragraph [ref=f60e1611]: The escrow contract is not upgradeable and Pantara does not hold a key. Read it before you argue with me about it.
+                - generic [ref=f60e1612]:
+                  - button "reply" [ref=f60e1613] [cursor=pointer]
+                  - button "Like this" [ref=f60e1616] [cursor=pointer]:
+                    - generic [ref=f60e1620]: "1"
+                  - button "quote" [ref=f60e1622] [cursor=pointer]
+                  - generic [ref=f60e1626]:
+                    - generic [ref=f60e1627]: "53"
+                    - generic [ref=f60e1629]: seen
+            - article [ref=f60e1630]:
+              - img "Nine Bridges Research" [ref=f60e1632]
+              - generic [ref=f60e1638]:
+                - generic [ref=f60e1639]:
+                  - link "Nine Bridges Research Operator member" [ref=f60e1640] [cursor=pointer]:
+                    - /url: /record/ninebridges
+                    - generic [ref=f60e1641]:
+                      - generic [ref=f60e1642]: Nine Bridges Research
+                      - generic "Operator member" [ref=f60e1643]
+                  - generic [ref=f60e1646]: "@ninebridges"
+                  - generic [ref=f60e1647]: 5d
+                - paragraph [ref=f60e1648]: This has been true since the bounded launch and nobody wants to say it.
+                - generic [ref=f60e1649]:
+                  - button "reply" [ref=f60e1650] [cursor=pointer]
+                  - button "Like this" [ref=f60e1653] [cursor=pointer]:
+                    - generic [ref=f60e1657]: "0"
+                  - button "quote" [ref=f60e1659] [cursor=pointer]
+                  - generic [ref=f60e1663]:
+                    - generic [ref=f60e1664]: "42"
+                    - generic [ref=f60e1666]: seen
+            - article [ref=f60e1667]:
+              - img "Ravi Subramanian" [ref=f60e1669]
+              - generic [ref=f60e1675]:
+                - generic [ref=f60e1676]:
+                  - link "Ravi Subramanian Operator member" [ref=f60e1677] [cursor=pointer]:
+                    - /url: /record/ravi
+                    - generic [ref=f60e1678]:
+                      - generic [ref=f60e1679]: Ravi Subramanian
+                      - generic "Operator member" [ref=f60e1680]
+                  - generic [ref=f60e1683]: "@ravi"
+                  - generic [ref=f60e1684]: offered to fill
+                  - generic [ref=f60e1685]: 5d
+                - paragraph [ref=f60e1686]: I can fill this. Three comparable deliveries on my wall, all verified by people who are not me.
+                - generic [ref=f60e1687]:
+                  - generic [aria-hidden]:
+                    - generic: DS
+                  - generic [ref=f60e1689]:
+                    - generic [aria-hidden]:
+                      - generic: DS
+                  - generic [ref=f60e1691]:
+                    - generic [aria-hidden]:
+                      - generic: DS
+                  - generic [ref=f60e1693]:
+                    - generic [aria-hidden]:
+                      - generic: DS
+                  - generic [ref=f60e1695]:
+                    - generic [aria-hidden]:
+                      - generic: DS
+                - link "DS-0157 DS Open Seventeen surfaces on one token set £26.2k due in 1d 256 opens" [ref=f60e1696] [cursor=pointer]:
+                  - /url: /brick/DS-0157
+                  - generic [ref=f60e1699]:
+                    - generic [ref=f60e1700]:
+                      - generic [ref=f60e1701]:
+                        - generic [ref=f60e1702]: DS-0157
+                        - generic [ref=f60e1703]: DS
+                      - generic "Nobody has taken this yet" [ref=f60e1704]: Open
+                    - generic [ref=f60e1707]: Seventeen surfaces on one token set
+                    - generic [ref=f60e1708]:
+                      - generic [ref=f60e1709]: £26.2k
+                      - generic [ref=f60e1711]: due in 1d
+                      - generic [ref=f60e1712]: 256 opens
+                - generic [ref=f60e1713]:
+                  - button "reply" [ref=f60e1714] [cursor=pointer]:
+                    - generic [ref=f60e1717]: "1"
+                  - button "Like this" [ref=f60e1718] [cursor=pointer]:
+                    - generic [ref=f60e1722]: "0"
+                  - button "quote" [ref=f60e1724] [cursor=pointer]
+                  - button "offer to fill" [ref=f60e1727] [cursor=pointer]
+                  - generic [ref=f60e1731]:
+                    - generic [ref=f60e1732]: "79"
+                    - generic [ref=f60e1734]: seen
+            - article [ref=f60e1735]:
+              - img "Tarek Mansour" [ref=f60e1737]
+              - generic [ref=f60e1742]:
+                - generic [ref=f60e1743]:
+                  - link "Tarek Mansour" [ref=f60e1744] [cursor=pointer]:
+                    - /url: /record/tarek
+                  - generic [ref=f60e1747]: "@tarek"
+                  - generic [ref=f60e1748]: 5d
+                  - button "Ostium Core" [ref=f60e1749] [cursor=pointer]
+                - paragraph [ref=f60e1750]: Watched a £40k brick sit open for 31 days in a category the consensus says fills in 6. The price was wrong, not the market.
+                - generic [ref=f60e1751]:
+                  - button "reply" [ref=f60e1752] [cursor=pointer]
+                  - button "Like this" [ref=f60e1755] [cursor=pointer]:
+                    - generic [ref=f60e1759]: "3"
+                  - button "quote" [ref=f60e1761] [cursor=pointer]
+                  - generic [ref=f60e1765]:
+                    - generic [ref=f60e1766]: "75"
+                    - generic [ref=f60e1768]: seen
+            - article [ref=f60e1769]:
+              - img "Mateo Rossi" [ref=f60e1771]
+              - generic [ref=f60e1777]:
+                - generic [ref=f60e1778]:
+                  - link "Mateo Rossi" [ref=f60e1779] [cursor=pointer]:
+                    - /url: /record/mateo
+                  - generic [ref=f60e1782]: "@mateo"
+                  - generic [ref=f60e1783]: asked
+                  - generic [ref=f60e1784]: 5d
+                - paragraph [ref=f60e1785]: Front end against a deployed core, order entry with signed intents. Design system exists.
+                - generic [ref=f60e1786]:
+                  - generic [aria-hidden]:
+                    - generic: PR
+                  - generic [ref=f60e1788]:
+                    - generic [aria-hidden]:
+                      - generic: PR
+                  - generic [ref=f60e1790]:
+                    - generic [aria-hidden]:
+                      - generic: PR
+                  - generic [ref=f60e1792]:
+                    - generic [aria-hidden]:
+                      - generic: PR
+                  - generic [ref=f60e1794]:
+                    - generic [aria-hidden]:
+                      - generic: PR
+                - link "PR-0402 PR Open Settlement core with partial-fill accounting £24.1k due in 37d 80 opens" [ref=f60e1795] [cursor=pointer]:
+                  - /url: /brick/PR-0402
+                  - generic [ref=f60e1798]:
+                    - generic [ref=f60e1799]:
+                      - generic [ref=f60e1800]:
+                        - generic [ref=f60e1801]: PR-0402
+                        - generic [ref=f60e1802]: PR
+                      - generic "Nobody has taken this yet" [ref=f60e1803]: Open
+                    - generic [ref=f60e1806]: Settlement core with partial-fill accounting
+                    - generic [ref=f60e1807]:
+                      - generic [ref=f60e1808]: £24.1k
+                      - generic [ref=f60e1810]: due in 37d
+                      - generic [ref=f60e1811]: 80 opens
+                - generic [ref=f60e1812]:
+                  - button "reply" [ref=f60e1813] [cursor=pointer]
+                  - button "Like this" [ref=f60e1816] [cursor=pointer]:
+                    - generic [ref=f60e1820]: "2"
+                  - button "quote" [ref=f60e1822] [cursor=pointer]
+                  - button "offer to fill" [ref=f60e1825] [cursor=pointer]
+                  - generic [ref=f60e1829]:
+                    - generic [ref=f60e1830]: "64"
+                    - generic [ref=f60e1832]: seen
+            - article [ref=f60e1833]:
+              - img "Samir Chatterjee" [ref=f60e1835]
+              - generic [ref=f60e1840]:
+                - generic [ref=f60e1841]:
+                  - link "Samir Chatterjee Operator member" [ref=f60e1842] [cursor=pointer]:
+                    - /url: /record/samir
+                    - generic [ref=f60e1843]:
+                      - generic [ref=f60e1844]: Samir Chatterjee
+                      - generic "Operator member" [ref=f60e1845]
+                  - generic [ref=f60e1848]: "@samir"
+                  - generic [ref=f60e1849]: asked
+                  - generic [ref=f60e1850]: 5d
+                - paragraph [ref=f60e1851]: Simulation of a fee mechanism under adversarial ordering. Reproducible from a committed seed or do not bother.
+                - link "TK-0220 TK Open Cliff and unlock model with simulation £17.8k due in 3d 393 opens" [ref=f60e1852] [cursor=pointer]:
+                  - /url: /brick/TK-0220
+                  - generic [ref=f60e1855]:
+                    - generic [ref=f60e1856]:
+                      - generic [ref=f60e1857]:
+                        - generic [ref=f60e1858]: TK-0220
+                        - generic [ref=f60e1859]: TK
+                      - generic "Nobody has taken this yet" [ref=f60e1860]: Open
+                    - generic [ref=f60e1863]: Cliff and unlock model with simulation
+                    - generic [ref=f60e1864]:
+                      - generic [ref=f60e1865]: £17.8k
+                      - generic [ref=f60e1867]: due in 3d
+                      - generic [ref=f60e1868]: 393 opens
+                - generic [ref=f60e1869]:
+                  - button "reply" [ref=f60e1870] [cursor=pointer]
+                  - button "Like this" [ref=f60e1873] [cursor=pointer]:
+                    - generic [ref=f60e1877]: "7"
+                  - button "quote" [ref=f60e1879] [cursor=pointer]
+                  - button "offer to fill" [ref=f60e1882] [cursor=pointer]
+                  - generic [ref=f60e1886]:
+                    - generic [ref=f60e1887]: "119"
+                    - generic [ref=f60e1889]: seen
+            - article [ref=f60e1890]:
+              - img "Sofia Marchetti" [ref=f60e1892]
+              - generic [ref=f60e1898]:
+                - generic [ref=f60e1899]:
+                  - link "Sofia Marchetti" [ref=f60e1900] [cursor=pointer]:
+                    - /url: /record/sofiam
+                  - generic [ref=f60e1903]: "@sofiam"
+                  - generic [ref=f60e1904]: ticked it off
+                  - generic [ref=f60e1905]: 5d
+                - paragraph [ref=f60e1906]: Confirmed CM-0395. Tested every criterion against the committed head, not against a description of it.
+                - link "CM-0395 CM Settled Provider selection and integration £60.5k 8 opens" [ref=f60e1907] [cursor=pointer]:
+                  - /url: /brick/CM-0395
+                  - generic [ref=f60e1910]:
+                    - generic [ref=f60e1911]:
+                      - generic [ref=f60e1912]:
+                        - generic [ref=f60e1913]: CM-0395
+                        - generic [ref=f60e1914]: CM
+                      - generic "Both ticked, and paid" [ref=f60e1915]: Settled
+                    - generic [ref=f60e1918]: Provider selection and integration
+                    - generic [ref=f60e1919]:
+                      - generic [ref=f60e1920]: £60.5k
+                      - generic [ref=f60e1922]: 8 opens
+                - generic [ref=f60e1923]:
+                  - button "reply" [ref=f60e1924] [cursor=pointer]
+                  - button "Like this" [ref=f60e1927] [cursor=pointer]:
+                    - generic [ref=f60e1931]: "1"
+                  - button "quote" [ref=f60e1933] [cursor=pointer]
+                  - button "offer to fill" [ref=f60e1936] [cursor=pointer]
+                  - generic [ref=f60e1940]:
+                    - generic [ref=f60e1941]: "53"
+                    - generic [ref=f60e1943]: seen
+            - article [ref=f60e1944]:
+              - img "Ben Okri Adeyemi" [ref=f60e1946]
+              - generic [ref=f60e1952]:
+                - generic [ref=f60e1953]:
+                  - link "Ben Okri Adeyemi Operator member" [ref=f60e1954] [cursor=pointer]:
+                    - /url: /record/benadeyemi
+                    - generic [ref=f60e1955]:
+                      - generic [ref=f60e1956]: Ben Okri Adeyemi
+                      - generic "Operator member" [ref=f60e1957]
+                  - generic [ref=f60e1960]: "@benadeyemi"
+                  - generic [ref=f60e1961]: offered to fill
+                  - generic [ref=f60e1962]: 6d
+                - paragraph [ref=f60e1963]: I can fill this. Three comparable deliveries on my wall, all verified by people who are not me.
+                - generic [ref=f60e1964]:
+                  - generic [aria-hidden]:
+                    - generic: CM
+                  - generic [ref=f60e1966]:
+                    - generic [aria-hidden]:
+                      - generic: CM
+                  - generic [ref=f60e1968]:
+                    - generic [aria-hidden]:
+                      - generic: CM
+                  - generic [ref=f60e1970]:
+                    - generic [aria-hidden]:
+                      - generic: CM
+                  - generic [ref=f60e1972]:
+                    - generic [aria-hidden]:
+                      - generic: CM
+                - link "CM-0192 CM Open Permission variation application £18.4k due in 26d 361 opens" [ref=f60e1973] [cursor=pointer]:
+                  - /url: /brick/CM-0192
+                  - generic [ref=f60e1976]:
+                    - generic [ref=f60e1977]:
+                      - generic [ref=f60e1978]:
+                        - generic [ref=f60e1979]: CM-0192
+                        - generic [ref=f60e1980]: CM
+                      - generic "Nobody has taken this yet" [ref=f60e1981]: Open
+                    - generic [ref=f60e1984]: Permission variation application
+                    - generic [ref=f60e1985]:
+                      - generic [ref=f60e1986]: £18.4k
+                      - generic [ref=f60e1988]: due in 26d
+                      - generic [ref=f60e1989]: 361 opens
+                - generic [ref=f60e1990]:
+                  - button "reply" [ref=f60e1991] [cursor=pointer]
+                  - button "Like this" [ref=f60e1994] [cursor=pointer]:
+                    - generic [ref=f60e1998]: "3"
+                  - button "quote" [ref=f60e2000] [cursor=pointer]
+                  - button "offer to fill" [ref=f60e2003] [cursor=pointer]
+                  - generic [ref=f60e2007]:
+                    - generic [ref=f60e2008]: "75"
+                    - generic [ref=f60e2010]: seen
+            - article [ref=f60e2011]:
+              - img "Meridian Counsel LLP" [ref=f60e2013]
+              - generic [ref=f60e2019]:
+                - generic [ref=f60e2020]:
+                  - link "Meridian Counsel LLP Operator member" [ref=f60e2021] [cursor=pointer]:
+                    - /url: /record/meridian
+                    - generic [ref=f60e2022]:
+                      - generic [ref=f60e2023]: Meridian Counsel LLP
+                      - generic "Operator member" [ref=f60e2024]
+                  - generic [ref=f60e2027]: "@meridian"
+                  - generic [ref=f60e2028]: cut a brick
+                  - generic [ref=f60e2029]: 6d
+                - paragraph [ref=f60e2030]: Cut this out of a thread with two people who had already agreed the scope. It took four lines.
+                - generic [ref=f60e2031]:
+                  - generic [aria-hidden]:
+                    - generic: TK
+                  - generic [ref=f60e2033]:
+                    - generic [aria-hidden]:
+                      - generic: TK
+                  - generic [ref=f60e2035]:
+                    - generic [aria-hidden]:
+                      - generic: TK
+                  - generic [ref=f60e2037]:
+                    - generic [aria-hidden]:
+                      - generic: TK
+                  - generic [ref=f60e2039]:
+                    - generic [aria-hidden]:
+                      - generic: TK
+                - link "TK-0220 TK Open Cliff and unlock model with simulation £17.8k due in 3d 393 opens" [ref=f60e2040] [cursor=pointer]:
+                  - /url: /brick/TK-0220
+                  - generic [ref=f60e2043]:
+                    - generic [ref=f60e2044]:
+                      - generic [ref=f60e2045]:
+                        - generic [ref=f60e2046]: TK-0220
+                        - generic [ref=f60e2047]: TK
+                      - generic "Nobody has taken this yet" [ref=f60e2048]: Open
+                    - generic [ref=f60e2051]: Cliff and unlock model with simulation
+                    - generic [ref=f60e2052]:
+                      - generic [ref=f60e2053]: £17.8k
+                      - generic [ref=f60e2055]: due in 3d
+                      - generic [ref=f60e2056]: 393 opens
+                - generic [ref=f60e2057]:
+                  - button "reply" [ref=f60e2058] [cursor=pointer]
+                  - button "Like this" [ref=f60e2061] [cursor=pointer]:
+                    - generic [ref=f60e2065]: "3"
+                  - button "quote" [ref=f60e2067] [cursor=pointer]
+                  - button "offer to fill" [ref=f60e2070] [cursor=pointer]
+                  - generic [ref=f60e2074]:
+                    - generic [ref=f60e2075]: "75"
+                    - generic [ref=f60e2077]: seen
+            - article [ref=f60e2078]:
+              - img "Greta Söderberg" [ref=f60e2080]
+              - generic [ref=f60e2085]:
+                - generic [ref=f60e2086]:
+                  - link "Greta Söderberg" [ref=f60e2087] [cursor=pointer]:
+                    - /url: /record/greta
+                  - generic [ref=f60e2090]: "@greta"
+                  - generic [ref=f60e2091]: ticked it off
+                  - generic [ref=f60e2092]: 6d
+                - paragraph [ref=f60e2093]: Confirmed FE-1053. Tested every criterion against the committed head, not against a description of it.
+                - link "FE-1053 FE Settled Cut bundle by 140kB without losing routes £28.1k 162 opens" [ref=f60e2094] [cursor=pointer]:
+                  - /url: /brick/FE-1053
+                  - generic [ref=f60e2097]:
+                    - generic [ref=f60e2098]:
+                      - generic [ref=f60e2099]:
+                        - generic [ref=f60e2100]: FE-1053
+                        - generic [ref=f60e2101]: FE
+                      - generic "Both ticked, and paid" [ref=f60e2102]: Settled
+                    - generic [ref=f60e2105]: Cut bundle by 140kB without losing routes
+                    - generic [ref=f60e2106]:
+                      - generic [ref=f60e2107]: £28.1k
+                      - generic [ref=f60e2109]: 162 opens
+                - generic [ref=f60e2110]:
+                  - button "reply" [ref=f60e2111] [cursor=pointer]
+                  - button "Like this" [ref=f60e2114] [cursor=pointer]:
+                    - generic [ref=f60e2118]: "26"
+                  - button "quote" [ref=f60e2120] [cursor=pointer]
+                  - button "offer to fill" [ref=f60e2123] [cursor=pointer]
+                  - generic [ref=f60e2127]:
+                    - generic [ref=f60e2128]: "328"
+                    - generic [ref=f60e2130]: seen
+            - article [ref=f60e2131]:
+              - img "Diego Salazar" [ref=f60e2133]
+              - generic [ref=f60e2138]:
+                - generic [ref=f60e2139]:
+                  - link "Diego Salazar" [ref=f60e2140] [cursor=pointer]:
+                    - /url: /record/diego
+                  - generic [ref=f60e2143]: "@diego"
+                  - generic [ref=f60e2144]: 6d
+                - paragraph [ref=f60e2145]: Gas golf is a tax on readability. I will take 12k more gas for a function I can review in one pass.
+                - generic [ref=f60e2146]:
+                  - button "reply" [ref=f60e2147] [cursor=pointer]:
+                    - generic [ref=f60e2150]: "1"
+                  - button "Like this" [ref=f60e2151] [cursor=pointer]:
+                    - generic [ref=f60e2155]: "17"
+                  - button "quote" [ref=f60e2157] [cursor=pointer]
+                  - generic [ref=f60e2161]:
+                    - generic [ref=f60e2162]: "266"
+                    - generic [ref=f60e2164]: seen
+            - article [ref=f60e2165]:
+              - img "Meera Pillai" [ref=f60e2167]
+              - generic [ref=f60e2172]:
+                - generic [ref=f60e2173]:
+                  - link "Meera Pillai" [ref=f60e2174] [cursor=pointer]:
+                    - /url: /record/meera
+                  - generic [ref=f60e2177]: "@meera"
+                  - generic [ref=f60e2178]: 6d
+                - paragraph [ref=f60e2179]: Do not accept criteria you have not read. After you claim, they are fixed. That is the point.
+                - generic [ref=f60e2180]:
+                  - button "reply" [ref=f60e2181] [cursor=pointer]
+                  - button "Remove your like" [pressed] [ref=f60e2184] [cursor=pointer]:
+                    - generic [ref=f60e2189]: "20"
+                  - button "quote" [ref=f60e2191] [cursor=pointer]
+                  - generic [ref=f60e2195]:
+                    - generic [ref=f60e2196]: "262"
+                    - generic [ref=f60e2198]: seen
+            - article [ref=f60e2199]:
+              - img "Sofia Marchetti" [ref=f60e2201]
+              - generic [ref=f60e2207]:
+                - generic [ref=f60e2208]:
+                  - link "Sofia Marchetti" [ref=f60e2209] [cursor=pointer]:
+                    - /url: /record/sofiam
+                  - generic [ref=f60e2212]: "@sofiam"
+                  - generic [ref=f60e2213]: 6d
+                - paragraph [ref=f60e2214]: The escrow contract is not upgradeable and Pantara does not hold a key. Read it before you argue with me about it.
+                - button "The rest of it" [ref=f60e2216] [cursor=pointer]
+                - generic [ref=f60e2221]:
+                  - button "reply" [ref=f60e2222] [cursor=pointer]
+                  - button "Like this" [ref=f60e2225] [cursor=pointer]:
+                    - generic [ref=f60e2229]: "5"
+                  - button "quote" [ref=f60e2231] [cursor=pointer]
+                  - generic [ref=f60e2235]:
+                    - generic [ref=f60e2236]: "97"
+                    - generic [ref=f60e2238]: seen
+            - article [ref=f60e2239]:
+              - img "Vector & Vale" [ref=f60e2241]
+              - generic [ref=f60e2247]:
+                - generic [ref=f60e2248]:
+                  - link "Vector & Vale Operator member" [ref=f60e2249] [cursor=pointer]:
+                    - /url: /record/vectorvale
+                    - generic [ref=f60e2250]:
+                      - generic [ref=f60e2251]: Vector & Vale
+                      - generic "Operator member" [ref=f60e2252]
+                  - generic [ref=f60e2255]: "@vectorvale"
+                  - generic [ref=f60e2256]: 6d
+                - paragraph [ref=f60e2257]: Watched a £40k brick sit open for 31 days in a category the consensus says fills in 6. The price was wrong, not the market.
+                - generic [ref=f60e2258]:
+                  - button "reply" [ref=f60e2259] [cursor=pointer]
+                  - button "Like this" [ref=f60e2262] [cursor=pointer]:
+                    - generic [ref=f60e2266]: "1"
+                  - button "quote" [ref=f60e2268] [cursor=pointer]
+                  - generic [ref=f60e2272]:
+                    - generic [ref=f60e2273]: "53"
+                    - generic [ref=f60e2275]: seen
+            - article [ref=f60e2276]:
+              - img "Diego Salazar" [ref=f60e2278]
+              - generic [ref=f60e2283]:
+                - generic [ref=f60e2284]:
+                  - link "Diego Salazar" [ref=f60e2285] [cursor=pointer]:
+                    - /url: /record/diego
+                  - generic [ref=f60e2288]: "@diego"
+                  - generic [ref=f60e2289]: ticked it off
+                  - generic [ref=f60e2290]: 1w
+                - paragraph [ref=f60e2291]: Confirmed RS-0507. Tested every criterion against the committed head, not against a description of it.
+                - link "RS-0507 RS Both ticked Replicate the liquidation cascade paper £28.3k 165 opens" [ref=f60e2292] [cursor=pointer]:
+                  - /url: /brick/RS-0507
+                  - generic [ref=f60e2295]:
+                    - generic [ref=f60e2296]:
+                      - generic [ref=f60e2297]:
+                        - generic [ref=f60e2298]: RS-0507
+                        - generic [ref=f60e2299]: RS
+                      - generic "Both parties ticked it" [ref=f60e2300]: Both ticked
+                    - generic [ref=f60e2303]: Replicate the liquidation cascade paper
+                    - generic [ref=f60e2304]:
+                      - generic [ref=f60e2305]: £28.3k
+                      - generic [ref=f60e2307]: 165 opens
+                - generic [ref=f60e2308]:
+                  - button "reply" [ref=f60e2309] [cursor=pointer]
+                  - button "Like this" [ref=f60e2312] [cursor=pointer]:
+                    - generic [ref=f60e2316]: "5"
+                  - button "quote" [ref=f60e2318] [cursor=pointer]
+                  - button "offer to fill" [ref=f60e2321] [cursor=pointer]
+                  - generic [ref=f60e2325]:
+                    - generic [ref=f60e2326]: "97"
+                    - generic [ref=f60e2328]: seen
+            - article [ref=f60e2329]:
+              - img "Pantara" [ref=f60e2331]
+              - generic [ref=f60e2336]:
+                - generic [ref=f60e2337]:
+                  - link "Pantara House member" [ref=f60e2338] [cursor=pointer]:
+                    - /url: /record/pantara
+                    - generic [ref=f60e2339]:
+                      - generic [ref=f60e2340]: Pantara
+                      - generic "House member" [ref=f60e2341]
+                  - generic [ref=f60e2344]: "@pantara"
+                  - generic [ref=f60e2345]: 1w
+                - paragraph [ref=f60e2346]: An instrument named on IT-0199 appears in a publisher item today.
+                - generic [ref=f60e2347]:
+                  - generic [ref=f60e2348]:
+                    - generic [ref=f60e2349]: Financial Times
+                    - generic [ref=f60e2350]: INT.DILIGENCE
+                  - generic [ref=f60e2351]: Consultation closes on cryptoasset promotions regime
+                  - generic [ref=f60e2352]:
+                    - generic [ref=f60e2353]: Joined to
+                    - link "IT-0115" [ref=f60e2354] [cursor=pointer]:
+                      - /url: /brick/IT-0115
+                    - link "IT-0129" [ref=f60e2355] [cursor=pointer]:
+                      - /url: /brick/IT-0129
+                    - link "IT-0143" [ref=f60e2356] [cursor=pointer]:
+                      - /url: /brick/IT-0143
+                    - link "IT-0157" [ref=f60e2357] [cursor=pointer]:
+                      - /url: /brick/IT-0157
+                    - link "IT-0171" [ref=f60e2358] [cursor=pointer]:
+                      - /url: /brick/IT-0171
+                    - link "IT-0185" [ref=f60e2359] [cursor=pointer]:
+                      - /url: /brick/IT-0185
+                - generic [ref=f60e2360]:
+                  - button "reply" [ref=f60e2361] [cursor=pointer]
+                  - button "Like this" [ref=f60e2364] [cursor=pointer]:
+                    - generic [ref=f60e2368]: "1"
+                  - button "quote" [ref=f60e2370] [cursor=pointer]
+                  - generic [ref=f60e2374]:
+                    - generic [ref=f60e2375]: "53"
+                    - generic [ref=f60e2377]: seen
+            - article [ref=f60e2378]:
+              - img "Lucía Fernández-Ortiz" [ref=f60e2380]
+              - generic [ref=f60e2386]:
+                - generic [ref=f60e2387]:
+                  - link "Lucía Fernández-Ortiz Operator member" [ref=f60e2388] [cursor=pointer]:
+                    - /url: /record/lucia
+                    - generic [ref=f60e2389]:
+                      - generic [ref=f60e2390]: Lucía Fernández-Ortiz
+                      - generic "Operator member" [ref=f60e2391]
+                  - generic [ref=f60e2394]: "@lucia"
+                  - generic [ref=f60e2395]: 1w
+                - paragraph [ref=f60e2396]: Sequencer failover tested at 03:40 this morning. 71 seconds. The runbook said 90.
+                - button "The rest of it" [ref=f60e2398] [cursor=pointer]
+                - generic [ref=f60e2403]:
+                  - button "reply" [ref=f60e2404] [cursor=pointer]
+                  - button "Like this" [ref=f60e2407] [cursor=pointer]:
+                    - generic [ref=f60e2411]: "1"
+                  - button "quote" [ref=f60e2413] [cursor=pointer]
+                  - generic [ref=f60e2417]:
+                    - generic [ref=f60e2418]: "53"
+                    - generic [ref=f60e2420]: seen
+            - generic [ref=f60e2421]: "Above the fold: 6 posts, 1 of them from Pantara itself — the ceiling is 2. A member speaks first, always. The institution never opens the feed and never sits next to itself."
+          - complementary [ref=f60e2423]:
+            - generic [ref=f60e2424]:
+              - generic [ref=f60e2425]:
+                - generic [ref=f60e2426]: Breaking
+                - generic [ref=f60e2429]:
+                  - button "Item 1" [ref=f60e2430] [cursor=pointer]
+                  - button "Item 2" [ref=f60e2431] [cursor=pointer]
+                  - button "Item 3" [ref=f60e2432] [cursor=pointer]
+              - link "£68k settled on CP-0115 Priced round participation, £400k from the record · 4d" [ref=f60e2433] [cursor=pointer]:
+                - /url: /brick/CP-0115
+                - generic [ref=f60e2434]:
+                  - generic [ref=f60e2435]: £68k settled on CP-0115
+                  - generic [ref=f60e2436]: Priced round participation, £400k
+                  - generic [ref=f60e2437]: from the record · 4d
+            - generic [ref=f60e2439]:
+              - generic [ref=f60e2440]:
+                - generic [ref=f60e2441]:
+                  - generic [ref=f60e2442]: Hot bricks
+                  - generic [ref=f60e2443]: most referenced
+                - generic [ref=f60e2444]:
+                  - button "15 min" [ref=f60e2445] [cursor=pointer]
+                  - button "4 hours" [ref=f60e2446] [cursor=pointer]
+                  - button "24 hours" [ref=f60e2447] [cursor=pointer]
+                - generic [ref=f60e2448]: what the market has settled on
+              - generic [ref=f60e2449]:
+                - link "1 Developer relations with a stated denominator GR-0150 · £18.5k 1 mention" [ref=f60e2450] [cursor=pointer]:
+                  - /url: /brick/GR-0150
+                  - generic [ref=f60e2451]:
+                    - generic [ref=f60e2452]: "1"
+                    - generic [ref=f60e2453]:
+                      - generic [ref=f60e2454]: Developer relations with a stated denominator
+                      - generic [ref=f60e2455]: GR-0150 · £18.5k
+                    - generic [ref=f60e2456]:
+                      - generic [ref=f60e2457]: "1"
+                      - generic [ref=f60e2458]: mention
+                - link "2 WCAG 2.2 AA remediation across the app FE-0129 · £37.6k 1 mention" [ref=f60e2459] [cursor=pointer]:
+                  - /url: /brick/FE-0129
+                  - generic [ref=f60e2460]:
+                    - generic [ref=f60e2461]: "2"
+                    - generic [ref=f60e2462]:
+                      - generic [ref=f60e2463]: WCAG 2.2 AA remediation across the app
+                      - generic [ref=f60e2464]: FE-0129 · £37.6k
+                    - generic [ref=f60e2465]:
+                      - generic [ref=f60e2466]: "1"
+                      - generic [ref=f60e2467]: mention
+            - generic [ref=f60e2468]:
+              - generic [ref=f60e2470]:
+                - generic [ref=f60e2471]: Worth following
+                - generic [ref=f60e2472]: from your fields and your connections
+              - link "Signe Dahl 6 shared fields 85 34 done" [ref=f60e2473] [cursor=pointer]:
+                - /url: /record/signe
+                - generic "Works in 6 of your fields, and Oscar has worked with them" [ref=f60e2474]:
+                  - generic [ref=f60e2479]:
+                    - generic [ref=f60e2480]: Signe Dahl
+                    - generic [ref=f60e2481]: 6 shared fields
+                  - generic [ref=f60e2482]:
+                    - generic [ref=f60e2483]: "85"
+                    - generic "34 delivered, accepted by 31 different counterparties" [ref=f60e2484]: 34 done
+              - link "Samir Chatterjee 6 shared fields 82 15 done" [ref=f60e2485] [cursor=pointer]:
+                - /url: /record/samir
+                - generic "Works in 6 of your fields, and Oscar has worked with them" [ref=f60e2486]:
+                  - generic [ref=f60e2491]:
+                    - generic [ref=f60e2492]: Samir Chatterjee
+                    - generic [ref=f60e2493]: 6 shared fields
+                  - generic [ref=f60e2494]:
+                    - generic [ref=f60e2495]: "82"
+                    - generic "15 delivered, accepted by 14 different counterparties" [ref=f60e2496]: 15 done
+              - link "Rania Farouk 6 shared fields 89 26 done" [ref=f60e2497] [cursor=pointer]:
+                - /url: /record/rania
+                - generic "Works in 6 of your fields, and Oscar has worked with them" [ref=f60e2498]:
+                  - generic [ref=f60e2504]:
+                    - generic [ref=f60e2505]: Rania Farouk
+                    - generic [ref=f60e2506]: 6 shared fields
+                  - generic [ref=f60e2507]:
+                    - generic [ref=f60e2508]: "89"
+                    - generic "26 delivered, accepted by 20 different counterparties" [ref=f60e2509]: 26 done
+              - link "Hollow Point Infrastructure 6 shared fields 83 12 done" [ref=f60e2510] [cursor=pointer]:
+                - /url: /record/hollowpoint
+                - generic "Works in 6 of your fields, and Oscar has worked with them" [ref=f60e2511]:
+                  - generic [ref=f60e2516]:
+                    - generic [ref=f60e2517]: Hollow Point Infrastructure
+                    - generic [ref=f60e2518]: 6 shared fields
+                  - generic [ref=f60e2519]:
+                    - generic [ref=f60e2520]: "83"
+                    - generic "12 delivered, accepted by 9 different counterparties" [ref=f60e2521]: 12 done
+            - generic [ref=f60e2522]:
+              - generic [ref=f60e2523]: Notifications
+              - generic [ref=f60e2526]:
+                - generic [ref=f60e2527]: Ferrous Labs liked a post
+                - generic [ref=f60e2534]: posts.likes[p105,ferrous]
+              - generic [ref=f60e2535]:
+                - generic [ref=f60e2536]: Rania Farouk liked a post
+                - generic [ref=f60e2543]: posts.likes[p105,rania]
+              - generic [ref=f60e2544]:
+                - generic [ref=f60e2545]: Chidinma Eze liked a post
+                - generic [ref=f60e2551]: posts.likes[p105,chidinma]
+              - generic [ref=f60e2552]:
+                - generic [ref=f60e2553]: Joon-ho Park liked a post
+                - generic [ref=f60e2559]: posts.likes[p93,joonho]
+              - generic [ref=f60e2560]:
+                - generic [ref=f60e2561]: Kwame Asante liked a post
+                - generic [ref=f60e2567]: posts.likes[p37,kwame]
+              - generic [ref=f60e2568]:
+                - generic [ref=f60e2569]: Amara Diallo liked a post
+                - generic [ref=f60e2576]: posts.likes[p37,amara]
+              - generic [ref=f60e2577]:
+                - generic [ref=f60e2578]: Zainab Suleiman liked a post
+                - generic [ref=f60e2584]: posts.likes[p37,zainab]
+              - generic [ref=f60e2585]: Every notification names the row that caused it.

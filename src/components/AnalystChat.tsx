@@ -84,7 +84,7 @@ export function AnalystChat({ turns, drafts, asked }: { turns: AnalystTurn[]; dr
 
                 {"metering" in t && t.metering ? (
                   <span style={{ fontSize: 11.5, color: "var(--color-ink-4)" }}>
-                    {t.metering} allowance units · written as a metering row against you
+                    {t.metering} credits · written as a metering row against you, out of the one pool
                   </span>
                 ) : null}
               </div>

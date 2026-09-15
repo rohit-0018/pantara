@@ -14,6 +14,10 @@ import { SURFACE_HUE, STATE_HUE, DOMAIN_HUE } from "@/lib/palette";
 import { priceReference } from "@/lib/consensus";
 import { gbp } from "@/lib/fmt";
 
+import { STAGES } from "@/lib/progression";
+import { creditsOf } from "@/lib/credits";
+import { SURFACE_BY_SLUG } from "@/lib/surfaces";
+
 export const dynamic = "force-dynamic";
 
 interface Tier { id: string; name: string; price: string; limits: [string, string | number][]; hue: { solid: string; room: string; deep: string } }
@@ -24,7 +28,7 @@ const TIERS: Tier[] = [
     hue: STATE_HUE.verified,
     limits: [
       ["Jobs open at once", 12], ["Ventures running in parallel", 2], ["Rooms held", 3],
-      ["Analyst units a month", 240], ["Network reach", "direct only"],
+      ["Credits a month, for the Analyst and the Clerk together", 360], ["Network reach", "direct only"],
       ["Routes requested a month", 10], ["Decomposition depth", "9 jobs"],
     ],
   },
@@ -33,7 +37,7 @@ const TIERS: Tier[] = [
     hue: SURFACE_HUE.premium,
     limits: [
       ["Jobs open at once", 60], ["Ventures running in parallel", 10], ["Rooms held", 15],
-      ["Analyst units a month", 2000], ["Network reach", "one introduction out"],
+      ["Credits a month, for the Analyst and the Clerk together", 2000], ["Network reach", "one introduction out"],
       ["Routes requested a month", 200], ["Decomposition depth", "40 jobs"],
     ],
   },
@@ -42,7 +46,7 @@ const TIERS: Tier[] = [
     hue: SURFACE_HUE.analyst,
     limits: [
       ["Jobs open at once", "no cap"], ["Ventures running in parallel", "no cap"], ["Rooms held", 50],
-      ["Analyst units a month", 12000], ["Network reach", "two introductions out"],
+      ["Credits a month, for the Analyst and the Clerk together", 12000], ["Network reach", "two introductions out"],
       ["Routes requested a month", "no cap"], ["Decomposition depth", "no cap"],
     ],
   },
@@ -69,13 +73,16 @@ export default function Premium() {
   const openJobs = BRICKS.filter((b) => b.issuer === ME && b.state === "open").length;
   const myVentures = [...new Set(BRICKS.filter((b) => b.holder === ME || b.issuer === ME).map((b) => b.venture).filter(Boolean))].length;
   const myRooms = MEMBERSHIPS.filter((m) => m.handle === ME).length;
-  const units = METERING.filter((m) => m.handle === ME && m.at > NOW - 30 * DAY).reduce((t, m) => t + m.cost, 0);
+  /* §X2 · one pool. The tier cards were still selling "Analyst units" and a
+     different number from the one the rail shows. */
+  const cr = creditsOf();
+  const units = cr.spent;
 
   const usage = [
     { label: "Jobs open", used: openJobs, cap: 12, hue: SURFACE_HUE.market.solid },
     { label: "Ventures", used: myVentures, cap: 2, hue: SURFACE_HUE.work.solid },
     { label: "Rooms", used: myRooms, cap: 3, hue: SURFACE_HUE.societies.solid },
-    { label: "Analyst units", used: units, cap: 240, hue: SURFACE_HUE.analyst.solid },
+    { label: "Credits", used: cr.spent, cap: cr.allowance, hue: SURFACE_HUE.analyst.solid },
   ];
   const atLimit = usage.filter((u) => u.used >= u.cap);
 
@@ -178,6 +185,10 @@ export default function Premium() {
             per: t.price.startsWith("£") ? "a month" : "and whole",
             icon: TIER_ICON[t.id], accent: t.hue.solid, glow: TIER_GLOW[t.id],
             limits: t.limits.map(([k, v]) => [k, String(v)] as [string, string]),
+            /* §AC2 · the places that open at this tier, read from the same
+               progression the switcher draws, so the two can never disagree */
+            opens: (STAGES.find((st) => st.paid === t.id) ?? (t.id === "standard" ? STAGES[3] : undefined))
+              ?.places.map((pl) => `${SURFACE_BY_SLUG[pl.slug]?.name ?? pl.slug} — ${pl.note}`) ?? [],
             current: t.id === tier.id,
             heft: i / (TIERS.length - 1),
           }))} />

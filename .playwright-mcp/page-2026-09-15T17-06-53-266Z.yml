@@ -1,0 +1,284 @@
+- generic [ref=f130e2]:
+  - complementary [ref=f130e3]:
+    - generic [ref=f130e4]:
+      - link "Pantara home" [ref=f130e5] [cursor=pointer]:
+        - /url: /
+      - navigation [ref=f130e12]:
+        - link "01 Home" [ref=f130e14] [cursor=pointer]:
+          - /url: /
+          - generic [ref=f130e15]: "01"
+          - generic [ref=f130e20]: Home
+        - link "02 Market" [ref=f130e23] [cursor=pointer]:
+          - /url: /market
+          - generic [ref=f130e24]: "02"
+          - generic [ref=f130e31]: Market
+        - link "03 11 My Work" [ref=f130e34] [cursor=pointer]:
+          - /url: /work
+          - generic [ref=f130e35]: "03"
+          - generic [ref=f130e36]: "11"
+          - generic [ref=f130e41]: My Work
+        - link "04 21 Inbox" [ref=f130e44] [cursor=pointer]:
+          - /url: /inbox
+          - generic [ref=f130e45]: "04"
+          - generic [ref=f130e46]: "21"
+          - generic [ref=f130e50]: Inbox
+        - link "05 Wire" [ref=f130e53] [cursor=pointer]:
+          - /url: /wire
+          - generic [ref=f130e54]: "05"
+          - generic [ref=f130e59]: Wire
+        - button "⌘K All 17" [ref=f130e61] [cursor=pointer]:
+          - generic [ref=f130e62]: ⌘K
+          - generic [ref=f130e68]: All 17
+    - generic [ref=f130e69]:
+      - link "189 credits" [ref=f130e71] [cursor=pointer]:
+        - /url: /premium#credits
+        - generic [ref=f130e72]: "189"
+        - generic [ref=f130e77]: credits
+      - link "You" [ref=f130e78] [cursor=pointer]:
+        - /url: /record/ines
+      - link "Log out" [ref=f130e84] [cursor=pointer]:
+        - /url: /welcome
+  - generic [ref=f130e89]:
+    - banner [ref=f130e90]:
+      - generic [ref=f130e91]:
+        - generic [ref=f130e92]:
+          - generic [ref=f130e94]: You are in
+          - generic [ref=f130e95]: PR-0108
+        - generic [ref=f130e96]: Settlement core with partial-fill accounting
+      - link "Ask Pantara anything ⌘K" [ref=f130e97] [cursor=pointer]:
+        - /url: /analyst
+        - text: Ask Pantara anything
+        - generic [ref=f130e102]: ⌘K
+    - main [ref=f130e103]:
+      - generic [ref=f130e105]:
+        - generic [ref=f130e108]:
+          - generic [ref=f130e109]:
+            - generic [ref=f130e110]:
+              - generic [ref=f130e112]: Open
+              - generic [ref=f130e113]: · Nobody has taken this yet
+            - link "Protocol Engineering" [ref=f130e114] [cursor=pointer]:
+              - /url: /market?d=PR
+            - button "PROTO.SOL.CORE" [ref=f130e116] [cursor=pointer]
+            - button "Japan" [ref=f130e118] [cursor=pointer]
+            - link "The Bench" [ref=f130e119] [cursor=pointer]:
+              - /url: /society/the-bench
+          - generic [ref=f130e121]:
+            - generic [ref=f130e122]:
+              - generic [ref=f130e123]: PR-0108
+              - heading "Settlement core with partial-fill accounting" [level=1] [ref=f130e124]
+              - paragraph [ref=f130e125]: Settlement core with partial-fill accounting. The holder works against the criteria, not against a conversation. If the criteria are ambiguous, counter them line by line before claiming. After claiming they are fixed.
+            - generic [ref=f130e126]:
+              - generic [ref=f130e127]: £35.8k
+              - generic [ref=f130e128]: 2 instruments
+              - generic [ref=f130e129]: 43 days left · due 25 Oct 2026
+        - generic [ref=f130e133]:
+          - generic [ref=f130e134]:
+            - generic [ref=f130e135]:
+              - heading "What counts as done" [level=2] [ref=f130e138]
+              - generic [ref=f130e143]:
+                - generic [ref=f130e144]:
+                  - generic [ref=f130e145]:
+                    - generic [ref=f130e146]: "0"
+                    - generic [ref=f130e147]: of 3 met
+                  - generic [ref=f130e150]:
+                    - generic "met · 0"
+                    - generic "failed · 0"
+                    - generic "open · 3" [ref=f130e151]
+                - generic [ref=f130e152]:
+                  - generic [ref=f130e153]:
+                    - generic [ref=f130e154]: "1"
+                    - generic [ref=f130e156]:
+                      - generic [ref=f130e157]: Coverage at or above 95% on statements and branches.
+                      - generic [ref=f130e158]:
+                        - strong [ref=f130e159]: Countered ·
+                        - text: Holder proposes the stated block be the deployment block rather than the fork block.
+                    - generic [ref=f130e160]: proposed
+                  - generic [ref=f130e161]:
+                    - generic [ref=f130e162]: "2"
+                    - generic [ref=f130e164]: Gas cost per settlement under 180,000 at the stated calldata size.
+                    - generic [ref=f130e166]: proposed
+                  - generic [ref=f130e167]:
+                    - generic [ref=f130e168]: "3"
+                    - generic [ref=f130e170]: All tests pass on the target chain fork at the named block.
+                    - generic [ref=f130e172]: proposed
+            - generic [ref=f130e173]:
+              - heading "The price" [level=2] [ref=f130e176]
+              - generic [ref=f130e181]:
+                - generic [ref=f130e182]:
+                  - generic "Cash · On acceptance" [ref=f130e183]
+                  - generic "Equity · 0.15% ordinary, on a £6m post" [ref=f130e184]
+                - generic [ref=f130e185]:
+                  - generic [ref=f130e186]:
+                    - generic [ref=f130e188]:
+                      - generic [ref=f130e189]: Cash
+                      - generic [ref=f130e190]: On acceptance
+                    - generic [ref=f130e191]:
+                      - generic [ref=f130e192]: £17.9k
+                      - generic [ref=f130e193]: Held
+                  - generic [ref=f130e194]:
+                    - generic [ref=f130e196]:
+                      - generic [ref=f130e197]: Equity
+                      - generic [ref=f130e198]: 0.15% ordinary, on a £6m post
+                      - generic [ref=f130e199]: 48-month vest · 12-month cliff
+                    - generic [ref=f130e200]:
+                      - generic [ref=f130e201]: £17.9k
+                      - generic [ref=f130e202]: Held
+              - generic [ref=f130e204]:
+                - generic [ref=f130e205]: The terms have moved since it was posted
+                - generic [ref=f130e206]:
+                  - generic [ref=f130e207]: date moved
+                  - generic [ref=f130e208]:
+                    - generic [ref=f130e209]:
+                      - generic [ref=f130e210]: 273 days
+                      - generic [aria-hidden] [ref=f130e211]: →
+                      - generic [ref=f130e212]: 289 days
+                      - generic [ref=f130e213]: 28 Jan 26
+                    - generic [ref=f130e214]: The issuer moved the date out by 16 days. The original is still on the row.
+            - generic [ref=f130e215]:
+              - heading "What happened, and when" [level=2] [ref=f130e218]
+              - generic [ref=f130e222]:
+                - generic [ref=f130e227]:
+                  - generic [ref=f130e228]:
+                    - generic [ref=f130e229]: Posted
+                    - generic [ref=f130e230]: 9 Jan 2026
+                  - link "Yuki Nakamura" [ref=f130e231] [cursor=pointer]:
+                    - /url: /record/yuki
+                  - generic [ref=f130e239]: Visible to The Bench
+                - generic [ref=f130e244]:
+                  - generic [ref=f130e245]:
+                    - generic [ref=f130e246]: Taken
+                    - generic [ref=f130e247]: not yet
+                  - generic [ref=f130e248]: Money was held and the clock started, in one transaction.
+                - generic [ref=f130e253]:
+                  - generic [ref=f130e254]:
+                    - generic [ref=f130e255]: Handed over
+                    - generic [ref=f130e256]: not yet
+                  - generic [ref=f130e257]: The holder ticks that it is done as agreed. This releases nothing on its own.
+                - generic [ref=f130e262]:
+                  - generic [ref=f130e263]:
+                    - generic [ref=f130e264]: Accepted
+                    - generic [ref=f130e265]: not yet
+                  - generic [ref=f130e266]: The issuer ticks that it works. Two ticks close the job, and that is the row that writes standing.
+                - generic [ref=f130e270]:
+                  - generic [ref=f130e271]:
+                    - generic [ref=f130e272]: Paid
+                    - generic [ref=f130e273]: not yet
+                  - generic [ref=f130e274]: Held money released against the criteria.
+              - generic [ref=f130e275]:
+                - generic [ref=f130e276]:
+                  - generic [ref=f130e277]: Two ticks close this
+                  - generic [ref=f130e283]: 0 of 2
+                - generic [ref=f130e284]:
+                  - generic [ref=f130e285]:
+                    - generic [ref=f130e288]:
+                      - generic [ref=f130e289]:
+                        - text: Nobody has taken it
+                        - generic [ref=f130e290]: · the holder
+                      - generic [ref=f130e291]: Has not ticked that they handed it over as agreed
+                    - generic [ref=f130e292]: Waiting
+                  - generic [ref=f130e298]:
+                    - generic [ref=f130e305]:
+                      - generic [ref=f130e306]:
+                        - text: Yuki Nakamura
+                        - generic [ref=f130e307]: · the issuer
+                      - generic [ref=f130e308]: Has not ticked that they accepted it
+                    - generic [ref=f130e309]: Waiting
+                - button [ref=f130e316] [cursor=pointer]
+            - generic [ref=f130e320]:
+              - heading "What it is joined to" [level=2] [ref=f130e323]
+              - link "CM Both ticked KYC and sanctions programme across four jurisdictions CM-0178 £38.5k Both parties ticked it Bea Whitmore 293 opens" [ref=f130e328] [cursor=pointer]:
+                - /url: /brick/CM-0178
+                - generic [ref=f130e329]:
+                  - generic [ref=f130e330]:
+                    - generic [ref=f130e331]: CM
+                    - generic "Both parties ticked it" [ref=f130e333]: Both ticked
+                  - generic [ref=f130e336]:
+                    - generic [ref=f130e337]: KYC and sanctions programme across four jurisdictions
+                    - generic [ref=f130e338]: CM-0178
+                  - generic [ref=f130e339]:
+                    - generic "Cash · On acceptance Token · 45,294 OST at £0.34" [ref=f130e340]: £38.5k
+                    - img "Both parties ticked it" [ref=f130e345]
+                  - generic [ref=f130e348]:
+                    - generic [ref=f130e349]: Bea Whitmore
+                    - generic [ref=f130e356]: 293 opens
+          - complementary [ref=f130e357]:
+            - generic [ref=f130e359]:
+              - generic [ref=f130e360]: Who is on it
+              - generic [ref=f130e361]:
+                - generic [ref=f130e362]: Issued by
+                - link "Yuki Nakamura" [ref=f130e363] [cursor=pointer]:
+                  - /url: /record/yuki
+                - generic [ref=f130e371]: 87 · 27 confirmed
+              - generic [ref=f130e374]:
+                - generic [ref=f130e375]: Held by
+                - generic [ref=f130e376]: Nobody has taken it
+              - generic [ref=f130e377]:
+                - generic [ref=f130e378]: Waiting on
+                - generic [ref=f130e379]: The holder's tick
+            - generic [ref=f130e381]:
+              - generic [ref=f130e382]: If nothing happens
+              - generic [ref=f130e383]:
+                - generic [ref=f130e384]: Nobody has taken it. It expires on 25 Oct 2026 and the held consideration returns to you.
+                - generic [ref=f130e385]:
+                  - generic [ref=f130e386]:
+                    - generic [ref=f130e387]: Deadline on the brick
+                    - generic [ref=f130e388]: 25 Oct 2026
+                  - generic [ref=f130e389]:
+                    - generic [ref=f130e390]: The record's present
+                    - generic [ref=f130e391]: 12 Sep 2026
+                  - generic [ref=f130e392]:
+                    - generic [ref=f130e393]: Days remaining
+                    - generic [ref=f130e394]: "43"
+                  - generic [ref=f130e395]:
+                    - generic [ref=f130e396]: Grace after the deadline
+                    - generic [ref=f130e397]: 14 days — the default, because no agreed terms exist on this brick
+                  - generic [ref=f130e398]:
+                    - generic [ref=f130e399]: Returns to the Market
+                    - generic [ref=f130e400]: 8 Nov 2026
+            - generic [ref=f130e402]:
+              - generic [ref=f130e403]: You cannot take this yet
+              - generic [ref=f130e405]:
+                - generic [ref=f130e406]: 3 overdue
+                - generic [ref=f130e407]: You are holding 3 jobs past their date. Nothing new can be taken until they are resolved.
+                - generic [ref=f130e408]:
+                  - generic [ref=f130e409]: Deliver it, hand it back, or hand it on
+                  - link "Go" [ref=f130e410] [cursor=pointer]:
+                    - /url: /work
+            - generic [ref=f130e412]:
+              - generic [ref=f130e413]:
+                - generic [ref=f130e414]: "227"
+                - generic [ref=f130e415]: opens
+              - generic [ref=f130e416]:
+                - generic [ref=f130e417]: "15"
+                - generic [ref=f130e418]: watching
+            - generic [ref=f130e419]:
+              - generic [ref=f130e420]: Read next
+              - generic [ref=f130e422]:
+                - link "Venture Ostium" [ref=f130e423] [cursor=pointer]:
+                  - /url: /venture/ostium
+                  - generic [ref=f130e424]:
+                    - generic [ref=f130e425]: Venture
+                    - generic [ref=f130e426]: Ostium
+                - link "Society The Bench" [ref=f130e427] [cursor=pointer]:
+                  - /url: /society/the-bench
+                  - generic [ref=f130e428]:
+                    - generic [ref=f130e429]: Society
+                    - generic [ref=f130e430]: The Bench
+                - link "What this costs Protocol Engineering" [ref=f130e431] [cursor=pointer]:
+                  - /url: /consensus?d=PR
+                  - generic [ref=f130e432]:
+                    - generic [ref=f130e433]: What this costs
+                    - generic [ref=f130e434]: Protocol Engineering
+            - generic [ref=f130e435]:
+              - generic [ref=f130e436]: What this type settles for
+              - generic [ref=f130e438]:
+                - link "PR-0304 £42.3k" [ref=f130e439] [cursor=pointer]:
+                  - /url: /brick/PR-0304
+                  - generic [ref=f130e440]:
+                    - generic [ref=f130e441]: PR-0304
+                    - generic [ref=f130e442]: £42.3k
+                - link "PR-0157 £46.0k" [ref=f130e443] [cursor=pointer]:
+                  - /url: /brick/PR-0157
+                  - generic [ref=f130e444]:
+                    - generic [ref=f130e445]: PR-0157
+                    - generic [ref=f130e446]: £46.0k

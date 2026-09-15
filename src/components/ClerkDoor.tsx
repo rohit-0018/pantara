@@ -146,15 +146,15 @@ export function ClerkDoor({
               <div style={{ display: "grid", gap: 8, padding: 13, borderRadius: "var(--r-sm)", background: "var(--color-sunk)" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 12.5 }}>
                   <span style={{ color: "var(--color-ink-2)" }}>When the call opens</span>
-                  <span className="fig" style={{ fontWeight: 700 }}>{perCall} units</span>
+                  <span className="fig" style={{ fontWeight: 700 }}>{perCall} credits</span>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 12.5 }}>
                   <span style={{ color: "var(--color-ink-2)" }}>Every minute after</span>
-                  <span className="fig" style={{ fontWeight: 700 }}>{perMinute} unit</span>
+                  <span className="fig" style={{ fontWeight: 700 }}>{perMinute} credit</span>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 13, paddingTop: 7, borderTop: "1px solid var(--color-line-2)" }}>
                   <span style={{ fontWeight: 700 }}>This call, at {minutes} minutes</span>
-                  <span className="fig" style={{ fontWeight: 800 }}>{estimate} units</span>
+                  <span className="fig" style={{ fontWeight: 800 }}>{estimate} credits</span>
                 </div>
                 <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
                   Out of the one pool the Analyst also spends — the balance in the corner is the balance.

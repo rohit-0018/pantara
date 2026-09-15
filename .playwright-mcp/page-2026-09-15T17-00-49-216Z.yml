@@ -1,0 +1,328 @@
+- generic [ref=f63e2]:
+  - complementary [ref=f63e3]:
+    - generic [ref=f63e4]:
+      - link "Pantara home" [ref=f63e5] [cursor=pointer]:
+        - /url: /
+      - navigation [ref=f63e12]:
+        - link "01 Home" [ref=f63e14] [cursor=pointer]:
+          - /url: /
+          - generic [ref=f63e15]: "01"
+          - generic [ref=f63e20]: Home
+        - link "02 Market" [ref=f63e23] [cursor=pointer]:
+          - /url: /market
+          - generic [ref=f63e24]: "02"
+          - generic [ref=f63e31]: Market
+        - link "03 11 My Work" [ref=f63e34] [cursor=pointer]:
+          - /url: /work
+          - generic [ref=f63e35]: "03"
+          - generic [ref=f63e36]: "11"
+          - generic [ref=f63e41]: My Work
+        - link "04 21 Inbox" [ref=f63e44] [cursor=pointer]:
+          - /url: /inbox
+          - generic [ref=f63e45]: "04"
+          - generic [ref=f63e46]: "21"
+          - generic [ref=f63e50]: Inbox
+        - link "05 Wire" [ref=f63e53] [cursor=pointer]:
+          - /url: /wire
+          - generic [ref=f63e54]: "05"
+          - generic [ref=f63e59]: Wire
+        - button "⌘K All 17" [ref=f63e61] [cursor=pointer]:
+          - generic [ref=f63e62]: ⌘K
+          - generic [ref=f63e68]: All 17
+    - generic [ref=f63e69]:
+      - link "189 credits" [ref=f63e71] [cursor=pointer]:
+        - /url: /premium#credits
+        - generic [ref=f63e72]: "189"
+        - generic [ref=f63e77]: credits
+      - link "You" [ref=f63e78] [cursor=pointer]:
+        - /url: /record/ines
+      - link "Log out" [ref=f63e84] [cursor=pointer]:
+        - /url: /welcome
+  - generic [ref=f63e89]:
+    - banner [ref=f63e90]:
+      - generic [ref=f63e92]:
+        - generic [ref=f63e94]: You are in
+        - generic [ref=f63e95]: Premium
+      - link "Ask Pantara anything ⌘K" [ref=f63e96] [cursor=pointer]:
+        - /url: /analyst
+        - text: Ask Pantara anything
+        - generic [ref=f63e101]: ⌘K
+    - main [ref=f63e102]:
+      - generic [ref=f63e104]:
+        - generic [ref=f63e106]:
+          - generic [ref=f63e107]:
+            - generic [ref=f63e108]: Premium
+            - generic [ref=f63e112]: read from the record, live
+          - generic [ref=f63e113]:
+            - generic [ref=f63e114]:
+              - heading "Pay extra to make extra. Logical, no?" [level=1] [ref=f63e115]
+              - paragraph [ref=f63e116]: Money buys capacity. It cannot buy a better place in anything anybody sees.
+            - generic [ref=f63e117]:
+              - generic [ref=f63e118]:
+                - generic [ref=f63e119]: "3"
+                - generic [ref=f63e120]: plans
+              - generic [ref=f63e121]:
+                - generic [ref=f63e122]: "2"
+                - generic [ref=f63e123]: caps you are against
+              - generic [ref=f63e124]:
+                - generic [ref=f63e125]: "8"
+                - generic [ref=f63e126]: things money can never buy
+            - link "Compare the plans" [ref=f63e128] [cursor=pointer]:
+              - /url: "#plans"
+            - generic [ref=f63e129]:
+              - link "Standard Free and whole" [ref=f63e130] [cursor=pointer]:
+                - /url: "#plan-standard"
+                - generic [ref=f63e135]: Standard
+                - generic [ref=f63e136]:
+                  - generic [ref=f63e137]: Free
+                  - generic [ref=f63e138]: and whole
+                - generic [aria-hidden] [ref=f63e139]: →
+              - link "Operator £34 a month" [ref=f63e140] [cursor=pointer]:
+                - /url: "#plan-operator"
+                - generic [ref=f63e145]: Operator
+                - generic [ref=f63e146]:
+                  - generic [ref=f63e147]: £34
+                  - generic [ref=f63e148]: a month
+                - generic [aria-hidden] [ref=f63e149]: →
+              - link "House £180 a month" [ref=f63e150] [cursor=pointer]:
+                - /url: "#plan-house"
+                - generic [ref=f63e154]: House
+                - generic [ref=f63e155]:
+                  - generic [ref=f63e156]: £180
+                  - generic [ref=f63e157]: a month
+                - generic [aria-hidden] [ref=f63e158]: →
+        - generic [ref=f63e160]:
+          - generic [ref=f63e161]: You have reached a limit
+          - generic [ref=f63e162]: Ventures is at 12 of 2, Rooms is at 5 of 3. Operator raises it to 10, 15.
+          - generic [ref=f63e163]: Named at the point of the limit.
+        - generic [ref=f63e164]:
+          - generic [ref=f63e165]:
+            - generic [ref=f63e166]: What Operator actually covers
+            - heading "Protection you buy before you need it" [level=2] [ref=f63e167]
+            - paragraph [ref=f63e168]: A job closes when both parties tick it. When they disagree, Pantara will read the contract and decide — but only for members on Operator or above, and only where a Clerk contract was signed on that job. Both conditions, not either.
+          - generic [ref=f63e169]:
+            - generic [ref=f63e170]:
+              - generic [ref=f63e171]: Standard, no contract
+              - generic [ref=f63e172]: You report it. A person reads the report and can restrict or remove on a pattern. No money moves.
+            - generic [ref=f63e173]:
+              - generic [ref=f63e174]: Standard, contract signed
+              - generic [ref=f63e175]: Still a report. The document exists but the cover does not.
+            - generic [ref=f63e176]:
+              - generic [ref=f63e177]: Operator, no contract
+              - generic [ref=f63e178]: Still a report. There is no agreed test to decide against.
+            - generic [ref=f63e179]:
+              - generic [ref=f63e180]: Operator, contract signed
+              - generic [ref=f63e181]: Escalation. Nothing releases either way while it runs, a person decides against the signed criteria, and there is one appeal to a different reviewer.
+        - generic [ref=f63e182]:
+          - generic [ref=f63e184]:
+            - heading "Frames you can equip" [level=2] [ref=f63e185]
+            - generic [ref=f63e189]: A frame is cosmetic and says nothing about the record, which is exactly why it is safe to sell.
+          - generic [ref=f63e190]:
+            - generic [ref=f63e191]:
+              - generic [ref=f63e197]:
+                - generic [ref=f63e198]: No frame
+                - generic [ref=f63e199]: The mark on its own.
+              - button "Equipped" [ref=f63e200] [cursor=pointer]
+            - generic [ref=f63e201]:
+              - generic [ref=f63e209]:
+                - generic [ref=f63e210]: Halo
+                - generic [ref=f63e211]: A soft ring that breathes.
+              - link "Operator" [ref=f63e212] [cursor=pointer]:
+                - /url: "#plans"
+            - generic [ref=f63e217]:
+              - generic [ref=f63e225]:
+                - generic [ref=f63e226]: Orbit
+                - generic [ref=f63e227]: One point travelling the edge.
+              - link "Operator" [ref=f63e228] [cursor=pointer]:
+                - /url: "#plans"
+            - generic [ref=f63e233]:
+              - generic [ref=f63e241]:
+                - generic [ref=f63e242]: Pulse
+                - generic [ref=f63e243]: A ring that leaves, every few seconds.
+              - link "Operator" [ref=f63e244] [cursor=pointer]:
+                - /url: "#plans"
+            - generic [ref=f63e249]:
+              - generic [ref=f63e257]:
+                - generic [ref=f63e258]: Prism
+                - generic [ref=f63e259]: A turning gradient edge.
+              - link "House" [ref=f63e260] [cursor=pointer]:
+                - /url: "#plans"
+            - generic [ref=f63e265]:
+              - generic [ref=f63e273]:
+                - generic [ref=f63e274]: Crown
+                - generic [ref=f63e275]: The prism, and a mark above it.
+              - link "House" [ref=f63e276] [cursor=pointer]:
+                - /url: "#plans"
+        - generic [ref=f63e281]:
+          - heading "What each plan allows" [level=2] [ref=f63e284]
+          - generic [ref=f63e288]:
+            - generic [ref=f63e291]:
+              - generic [ref=f63e297]:
+                - generic [ref=f63e298]: Standard
+                - generic [ref=f63e299]:
+                  - generic [ref=f63e300]: Free
+                  - generic [ref=f63e301]: and whole
+              - generic [ref=f63e302]:
+                - generic [ref=f63e304]:
+                  - generic [ref=f63e305]: Jobs open at once
+                  - generic [ref=f63e306]: "12"
+                - generic [ref=f63e310]:
+                  - generic [ref=f63e311]: Ventures running in parallel
+                  - generic [ref=f63e312]: "2"
+                - generic [ref=f63e316]:
+                  - generic [ref=f63e317]: Rooms held
+                  - generic [ref=f63e318]: "3"
+                - generic [ref=f63e322]:
+                  - generic [ref=f63e323]: Analyst units a month
+                  - generic [ref=f63e324]: "240"
+                - generic [ref=f63e328]:
+                  - generic [ref=f63e329]: Network reach
+                  - generic [ref=f63e330]: direct only
+                - generic [ref=f63e334]:
+                  - generic [ref=f63e335]: Routes requested a month
+                  - generic [ref=f63e336]: "10"
+                - generic [ref=f63e340]:
+                  - generic [ref=f63e341]: Decomposition depth
+                  - generic [ref=f63e342]: 9 jobs
+              - button "You are here" [disabled] [ref=f63e345]
+            - generic [ref=f63e348]:
+              - generic [ref=f63e354]:
+                - generic [ref=f63e355]: Operator
+                - generic [ref=f63e356]:
+                  - generic [ref=f63e357]: £34
+                  - generic [ref=f63e358]: a month
+              - generic [ref=f63e359]:
+                - generic [ref=f63e361]:
+                  - generic [ref=f63e362]: Jobs open at once
+                  - generic [ref=f63e363]: "60"
+                - generic [ref=f63e367]:
+                  - generic [ref=f63e368]: Ventures running in parallel
+                  - generic [ref=f63e369]: "10"
+                - generic [ref=f63e373]:
+                  - generic [ref=f63e374]: Rooms held
+                  - generic [ref=f63e375]: "15"
+                - generic [ref=f63e379]:
+                  - generic [ref=f63e380]: Analyst units a month
+                  - generic [ref=f63e381]: "2000"
+                - generic [ref=f63e385]:
+                  - generic [ref=f63e386]: Network reach
+                  - generic [ref=f63e387]: one introduction out
+                - generic [ref=f63e391]:
+                  - generic [ref=f63e392]: Routes requested a month
+                  - generic [ref=f63e393]: "200"
+                - generic [ref=f63e397]:
+                  - generic [ref=f63e398]: Decomposition depth
+                  - generic [ref=f63e399]: 40 jobs
+              - button "Move to Operator" [ref=f63e402] [cursor=pointer]
+            - generic [ref=f63e405]:
+              - generic [ref=f63e410]:
+                - generic [ref=f63e411]: House
+                - generic [ref=f63e412]:
+                  - generic [ref=f63e413]: £180
+                  - generic [ref=f63e414]: a month
+              - generic [ref=f63e415]:
+                - generic [ref=f63e417]:
+                  - generic [ref=f63e418]: Jobs open at once
+                  - generic [ref=f63e419]: no cap
+                - generic [ref=f63e423]:
+                  - generic [ref=f63e424]: Ventures running in parallel
+                  - generic [ref=f63e425]: no cap
+                - generic [ref=f63e429]:
+                  - generic [ref=f63e430]: Rooms held
+                  - generic [ref=f63e431]: "50"
+                - generic [ref=f63e435]:
+                  - generic [ref=f63e436]: Analyst units a month
+                  - generic [ref=f63e437]: "12000"
+                - generic [ref=f63e441]:
+                  - generic [ref=f63e442]: Network reach
+                  - generic [ref=f63e443]: two introductions out
+                - generic [ref=f63e447]:
+                  - generic [ref=f63e448]: Routes requested a month
+                  - generic [ref=f63e449]: no cap
+                - generic [ref=f63e453]:
+                  - generic [ref=f63e454]: Decomposition depth
+                  - generic [ref=f63e455]: no cap
+              - button "Move to House" [ref=f63e458] [cursor=pointer]
+        - generic [ref=f63e459]:
+          - generic [ref=f63e460]:
+            - heading "Where you stand against your caps" [level=2] [ref=f63e463]
+            - generic [ref=f63e468]:
+              - generic [ref=f63e469]:
+                - generic [ref=f63e470]:
+                  - generic [ref=f63e471]: Jobs open
+                  - generic [ref=f63e472]:
+                    - generic [ref=f63e473]: "2"
+                    - generic [ref=f63e474]: / 12
+                - generic [ref=f63e476]:
+                  - generic "used · 2" [ref=f63e477]
+                  - generic "left · 10" [ref=f63e478]
+              - generic [ref=f63e479]:
+                - generic [ref=f63e480]:
+                  - generic [ref=f63e481]: Ventures
+                  - generic [ref=f63e482]:
+                    - generic [ref=f63e483]: "12"
+                    - generic [ref=f63e484]: / 2
+                - generic [ref=f63e486]:
+                  - generic "used · 2" [ref=f63e487]
+                  - generic "left · 0"
+              - generic [ref=f63e488]:
+                - generic [ref=f63e489]:
+                  - generic [ref=f63e490]: Rooms
+                  - generic [ref=f63e491]:
+                    - generic [ref=f63e492]: "5"
+                    - generic [ref=f63e493]: / 3
+                - generic [ref=f63e495]:
+                  - generic "used · 3" [ref=f63e496]
+                  - generic "left · 0"
+              - generic [ref=f63e497]:
+                - generic [ref=f63e498]:
+                  - generic [ref=f63e499]: Analyst units
+                  - generic [ref=f63e500]:
+                    - generic [ref=f63e501]: "171"
+                    - generic [ref=f63e502]: / 240
+                - generic [ref=f63e504]:
+                  - generic "used · 171" [ref=f63e505]
+                  - generic "left · 69" [ref=f63e506]
+          - generic [ref=f63e507]:
+            - generic [ref=f63e509]:
+              - generic [ref=f63e510]: What a rate looks like from settled rows
+              - generic [ref=f63e511]: A distribution. Suppressed under nine settlements.
+              - generic [ref=f63e512]:
+                - generic [ref=f63e514]:
+                  - generic [ref=f63e515]: Protocol Engineering
+                  - generic [ref=f63e516]: £34,900
+                - generic [ref=f63e522]:
+                  - generic [ref=f63e523]: Security & Audit
+                  - generic [ref=f63e524]: £71,300
+                - generic [ref=f63e530]:
+                  - generic [ref=f63e531]: Front End
+                  - generic [ref=f63e532]: £26,100
+                - generic [ref=f63e538]:
+                  - generic [ref=f63e539]: Mechanism & Tokenomics
+                  - generic [ref=f63e540]: £38,200
+                - generic [ref=f63e546]:
+                  - generic [ref=f63e547]: Infrastructure
+                  - generic [ref=f63e548]: £15,300
+                - generic [ref=f63e554]:
+                  - generic [ref=f63e555]: Legal
+                  - generic [ref=f63e556]: £18,700
+            - generic [ref=f63e562]:
+              - generic [ref=f63e563]: If you stop paying
+              - generic [ref=f63e564]: You keep your record, standing, history and rooms. Only capacity changes.
+            - generic [ref=f63e566]:
+              - generic [ref=f63e567]: Where tier is allowed to matter, and where it is not
+              - generic [ref=f63e568]:
+                - generic [ref=f63e569]:
+                  - generic [ref=f63e570]: It may enter a queue
+                  - generic [ref=f63e571]: A paying member can be answered, verified or supported sooner.
+                - generic [ref=f63e572]:
+                  - generic [ref=f63e573]: It never enters a score
+                  - generic [ref=f63e574]: No match, search result or board moves. No category opens because you paid.
+        - generic [ref=f63e575]:
+          - generic [ref=f63e577]:
+            - generic [ref=f63e578]: Paying for a team
+            - generic [ref=f63e579]: One payment, several named members. The record stays with the members.
+          - generic [ref=f63e581]:
+            - generic [ref=f63e582]: The Engine, above the tiers
+            - generic [ref=f63e583]: It reads a company, cuts jobs from the analysis and sends them to the market.
+            - button "Have it read your company" [ref=f63e584] [cursor=pointer]

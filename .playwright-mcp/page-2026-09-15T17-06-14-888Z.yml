@@ -1,0 +1,578 @@
+- generic [ref=f123e2]:
+  - complementary [ref=f123e3]:
+    - generic [ref=f123e4]:
+      - link "Pantara home" [ref=f123e5] [cursor=pointer]:
+        - /url: /
+      - navigation [ref=f123e12]:
+        - link "01 Home" [ref=f123e14] [cursor=pointer]:
+          - /url: /
+          - generic [ref=f123e15]: "01"
+          - generic [ref=f123e20]: Home
+        - link "02 Market" [ref=f123e23] [cursor=pointer]:
+          - /url: /market
+          - generic [ref=f123e24]: "02"
+          - generic [ref=f123e31]: Market
+        - link "03 11 My Work" [ref=f123e34] [cursor=pointer]:
+          - /url: /work
+          - generic [ref=f123e36]: "03"
+          - generic [ref=f123e37]: "11"
+          - generic [ref=f123e42]: My Work
+        - link "04 21 Inbox" [ref=f123e44] [cursor=pointer]:
+          - /url: /inbox
+          - generic [ref=f123e45]: "04"
+          - generic [ref=f123e46]: "21"
+          - generic [ref=f123e50]: Inbox
+        - link "05 Wire" [ref=f123e53] [cursor=pointer]:
+          - /url: /wire
+          - generic [ref=f123e54]: "05"
+          - generic [ref=f123e59]: Wire
+        - button "⌘K All 17" [ref=f123e61] [cursor=pointer]:
+          - generic [ref=f123e62]: ⌘K
+          - generic [ref=f123e68]: All 17
+    - generic [ref=f123e69]:
+      - link "189 credits" [ref=f123e71] [cursor=pointer]:
+        - /url: /premium#credits
+        - generic [ref=f123e72]: "189"
+        - generic [ref=f123e77]: credits
+      - link "You" [ref=f123e78] [cursor=pointer]:
+        - /url: /record/ines
+      - link "Log out" [ref=f123e84] [cursor=pointer]:
+        - /url: /welcome
+  - generic [ref=f123e89]:
+    - banner [ref=f123e90]:
+      - generic [ref=f123e91]:
+        - generic [ref=f123e92]:
+          - generic [ref=f123e94]: You are in
+          - generic [ref=f123e95]: My Work
+        - generic [ref=f123e96]: 24 open
+      - link "Ask Pantara anything ⌘K" [ref=f123e97] [cursor=pointer]:
+        - /url: /analyst
+        - text: Ask Pantara anything
+        - generic [ref=f123e102]: ⌘K
+    - main [ref=f123e103]:
+      - generic [ref=f123e105]:
+        - generic [ref=f123e108]:
+          - generic [ref=f123e109]: My Work
+          - generic [ref=f123e115]:
+            - generic [ref=f123e116]: Which one bites first
+            - generic [ref=f123e117]:
+              - generic [ref=f123e118]: "17"
+              - generic [ref=f123e119]: overdue
+          - generic [ref=f123e120]:
+            - generic [ref=f123e121]:
+              - generic [ref=f123e122]: £305k
+              - generic [ref=f123e123]: delivered, not yet paid
+            - generic [ref=f123e124]:
+              - generic [ref=f123e125]: £320k
+              - generic [ref=f123e126]: at risk if you do nothing
+          - generic [ref=f123e127]:
+            - link "What you issued" [ref=f123e128] [cursor=pointer]:
+              - /url: /work?side=issued
+            - link "Take more on" [ref=f123e129] [cursor=pointer]:
+              - /url: /market
+          - generic [ref=f123e130]:
+            - link "Overdue 17" [ref=f123e131] [cursor=pointer]:
+              - /url: /work?band=overdue
+              - generic [ref=f123e134]: Overdue
+              - generic [ref=f123e135]: "17"
+            - link "This week 3" [ref=f123e136] [cursor=pointer]:
+              - /url: /work?band=week
+              - generic [ref=f123e140]: This week
+              - generic [ref=f123e141]: "3"
+            - link "Later 4" [ref=f123e142] [cursor=pointer]:
+              - /url: /work?band=later
+              - generic [ref=f123e147]: Later
+              - generic [ref=f123e148]: "4"
+            - link "Everything 24" [ref=f123e149] [cursor=pointer]:
+              - /url: /work
+              - generic [ref=f123e153]: Everything
+              - generic [ref=f123e154]: "24"
+          - link "IN NEXT UP Archive node with public snapshots Held · Somebody is doing it now 0 days left Back on the market 26 Sep 2026 if nothing happens £26.5k" [ref=f123e156] [cursor=pointer]:
+            - /url: /brick/IN-0164
+            - generic [ref=f123e157]:
+              - generic [ref=f123e158]:
+                - generic [ref=f123e159]:
+                  - generic [ref=f123e160]: IN
+                  - generic [ref=f123e162]:
+                    - generic [ref=f123e163]: NEXT UP
+                    - generic [ref=f123e164]: Archive node with public snapshots
+                - generic [ref=f123e165]:
+                  - generic [ref=f123e167]: Held
+                  - generic [ref=f123e168]: · Somebody is doing it now
+              - generic [ref=f123e172]:
+                - generic [ref=f123e173]:
+                  - generic [ref=f123e174]: "0"
+                  - generic [ref=f123e175]: days left
+                - generic [ref=f123e176]: Back on the market 26 Sep 2026 if nothing happens
+                - generic [ref=f123e177]: £26.5k
+        - generic [ref=f123e178]:
+          - generic [ref=f123e179]:
+            - link "Overdue 17" [ref=f123e180] [cursor=pointer]:
+              - /url: /work?band=overdue
+              - text: Overdue
+              - generic [ref=f123e182]: "17"
+            - link "This week 3" [ref=f123e183] [cursor=pointer]:
+              - /url: /work?band=week
+              - text: This week
+              - generic [ref=f123e185]: "3"
+            - link "Later 4" [ref=f123e186] [cursor=pointer]:
+              - /url: /work?band=later
+              - text: Later
+              - generic [ref=f123e188]: "4"
+          - generic [ref=f123e189]:
+            - link "You are doing 24" [ref=f123e190] [cursor=pointer]:
+              - /url: /work
+              - text: You are doing
+              - generic [ref=f123e191]: "24"
+            - link "You are waiting on 21" [ref=f123e192] [cursor=pointer]:
+              - /url: /work?side=issued
+              - text: You are waiting on
+              - generic [ref=f123e193]: "21"
+        - generic [ref=f123e194]:
+          - generic [ref=f123e195]:
+            - generic [ref=f123e196]:
+              - heading "Overdue" [level=2] [ref=f123e198]
+              - generic [ref=f123e199]: "17"
+            - generic [ref=f123e200]: The deadline has passed. Each of these is writing a consequence now, not later.
+          - generic [ref=f123e201]:
+            - generic [ref=f123e203]:
+              - generic [ref=f123e205]:
+                - generic [ref=f123e206]: DS
+                - generic "Both parties ticked it" [ref=f123e208]: Both ticked
+              - link "Interface design for the settlement surface" [ref=f123e211] [cursor=pointer]:
+                - /url: /brick/DS-0969
+              - generic "Cash · On acceptance of every criterion" [ref=f123e213]: £8.8k
+              - button "If you do nothing 1002d over" [ref=f123e217] [cursor=pointer]:
+                - generic [ref=f123e221]: If you do nothing
+                - generic [ref=f123e222]: 1002d over
+              - generic [ref=f123e223]:
+                - generic [ref=f123e224]: Next hand
+                - generic [ref=f123e225]: Wei Zhang
+                - generic [ref=f123e231]: Both of you ticked it. The held money is the issuer's to release.
+              - generic [ref=f123e232]:
+                - button "Hand back" [ref=f123e233] [cursor=pointer]
+                - button "Hand on" [disabled] [ref=f123e234]
+                - button "Declare done" [ref=f123e235] [cursor=pointer]
+            - generic [ref=f123e237]:
+              - generic [ref=f123e239]:
+                - generic [ref=f123e240]: FE
+                - generic "Both parties ticked it" [ref=f123e242]: Both ticked
+              - link "Cut bundle by 140kB without losing routes" [ref=f123e245] [cursor=pointer]:
+                - /url: /brick/FE-0493
+              - generic "Cash · On acceptance Token · 29,412 OST at £0.34" [ref=f123e247]: £25.0k
+              - button "If you do nothing 946d over" [ref=f123e254] [cursor=pointer]:
+                - generic [ref=f123e258]: If you do nothing
+                - generic [ref=f123e259]: 946d over
+              - generic [ref=f123e260]:
+                - generic [ref=f123e261]: Next hand
+                - generic [ref=f123e262]: Fiona MacLeod
+                - generic [ref=f123e269]: Both of you ticked it. The held money is the issuer's to release.
+              - generic [ref=f123e270]:
+                - button "Hand back" [ref=f123e271] [cursor=pointer]
+                - button "Hand on" [disabled] [ref=f123e272]
+                - button "Declare done" [ref=f123e273] [cursor=pointer]
+            - generic [ref=f123e275]:
+              - generic [ref=f123e277]:
+                - generic [ref=f123e278]: FE
+                - generic "Both parties ticked it" [ref=f123e280]: Both ticked
+              - link "Cut bundle by 140kB without losing routes" [ref=f123e283] [cursor=pointer]:
+                - /url: /brick/FE-0423
+              - generic "Cash · On acceptance of every criterion" [ref=f123e285]: £10.0k
+              - button "If you do nothing 570d over" [ref=f123e289] [cursor=pointer]:
+                - generic [ref=f123e293]: If you do nothing
+                - generic [ref=f123e294]: 570d over
+              - generic [ref=f123e295]:
+                - generic [ref=f123e296]: Next hand
+                - generic [ref=f123e297]:
+                  - generic [ref=f123e302]: Cadence Capital Partners
+                  - generic "Operator member" [ref=f123e303]
+                - generic [ref=f123e306]: Both of you ticked it. The held money is the issuer's to release.
+              - generic [ref=f123e307]:
+                - button "Hand back" [ref=f123e308] [cursor=pointer]
+                - button "Hand on" [ref=f123e309] [cursor=pointer]
+                - button "Declare done" [ref=f123e310] [cursor=pointer]
+            - generic [ref=f123e312]:
+              - generic [ref=f123e314]:
+                - generic [ref=f123e315]: TK
+                - generic "Both parties ticked it" [ref=f123e317]: Both ticked
+              - link "Fee mechanism under adversarial ordering" [ref=f123e320] [cursor=pointer]:
+                - /url: /brick/TK-0318
+              - generic "Cash · On acceptance of every criterion" [ref=f123e322]: £35.1k
+              - button "If you do nothing 557d over" [ref=f123e326] [cursor=pointer]:
+                - generic [ref=f123e330]: If you do nothing
+                - generic [ref=f123e331]: 557d over
+              - generic [ref=f123e332]:
+                - generic [ref=f123e333]: Next hand
+                - generic [ref=f123e334]: Junia Alencar
+                - generic [ref=f123e341]: Both of you ticked it. The held money is the issuer's to release.
+              - generic [ref=f123e342]:
+                - button "Hand back" [ref=f123e343] [cursor=pointer]
+                - button "Hand on" [disabled] [ref=f123e344]
+                - button "Declare done" [ref=f123e345] [cursor=pointer]
+            - generic [ref=f123e347]:
+              - generic [ref=f123e349]:
+                - generic [ref=f123e350]: TK
+                - generic "Both parties ticked it" [ref=f123e352]: Both ticked
+              - link "Fee mechanism under adversarial ordering" [ref=f123e355] [cursor=pointer]:
+                - /url: /brick/TK-0710
+              - generic "Cash · On acceptance Revenue share · 4% of protocol fee for 18 months" [ref=f123e357]: £31.8k
+              - button "If you do nothing 524d over" [ref=f123e364] [cursor=pointer]:
+                - generic [ref=f123e368]: If you do nothing
+                - generic [ref=f123e369]: 524d over
+              - generic [ref=f123e370]:
+                - generic [ref=f123e371]: Next hand
+                - generic [ref=f123e372]: Henrik Sørensen
+                - generic [ref=f123e379]: Both of you ticked it. The held money is the issuer's to release.
+              - generic [ref=f123e380]:
+                - button "Hand back" [ref=f123e381] [cursor=pointer]
+                - button "Hand on" [disabled] [ref=f123e382]
+                - button "Declare done" [ref=f123e383] [cursor=pointer]
+            - generic [ref=f123e385]:
+              - generic [ref=f123e387]:
+                - generic [ref=f123e388]: IT
+                - generic "Both parties ticked it" [ref=f123e390]: Both ticked
+              - link "Introduction to an audit firm with capacity" [ref=f123e393] [cursor=pointer]:
+                - /url: /brick/IT-0570
+              - generic "Introduction · Priced by the person introduced, not the introducer" [ref=f123e395]: £2.5k
+              - button "If you do nothing 425d over" [ref=f123e399] [cursor=pointer]:
+                - generic [ref=f123e403]: If you do nothing
+                - generic [ref=f123e404]: 425d over
+              - generic [ref=f123e405]:
+                - generic [ref=f123e406]: Next hand
+                - generic [ref=f123e407]:
+                  - generic [ref=f123e413]: Ravi Subramanian
+                  - generic "Operator member" [ref=f123e414]
+                - generic [ref=f123e417]: Both of you ticked it. The held money is the issuer's to release.
+              - generic [ref=f123e418]:
+                - button "Hand back" [ref=f123e419] [cursor=pointer]
+                - button "Hand on" [disabled] [ref=f123e420]
+                - button "Declare done" [ref=f123e421] [cursor=pointer]
+            - generic [ref=f123e423]:
+              - generic [ref=f123e425]:
+                - generic [ref=f123e426]: CM
+                - generic "Both parties ticked it" [ref=f123e428]: Both ticked
+              - link "FCA registration support, cryptoasset business" [ref=f123e431] [cursor=pointer]:
+                - /url: /brick/CM-0353
+              - generic "Cash · On acceptance of every criterion" [ref=f123e433]: £17.6k
+              - button "If you do nothing 313d over" [ref=f123e437] [cursor=pointer]:
+                - generic [ref=f123e441]: If you do nothing
+                - generic [ref=f123e442]: 313d over
+              - generic [ref=f123e443]:
+                - generic [ref=f123e444]: Next hand
+                - generic [ref=f123e445]: Greta Söderberg
+                - generic [ref=f123e451]: Both of you ticked it. The held money is the issuer's to release.
+              - generic [ref=f123e452]:
+                - button "Hand back" [ref=f123e453] [cursor=pointer]
+                - button "Hand on" [disabled] [ref=f123e454]
+                - button "Declare done" [ref=f123e455] [cursor=pointer]
+            - generic [ref=f123e457]:
+              - generic [ref=f123e459]:
+                - generic [ref=f123e460]: DS
+                - generic "Both parties ticked it" [ref=f123e462]: Both ticked
+              - link "Identity system with usage rules" [ref=f123e465] [cursor=pointer]:
+                - /url: /brick/DS-0108
+              - generic "Cash · On acceptance of every criterion" [ref=f123e467]: £25.7k
+              - button "If you do nothing 267d over" [ref=f123e471] [cursor=pointer]:
+                - generic [ref=f123e475]: If you do nothing
+                - generic [ref=f123e476]: 267d over
+              - generic [ref=f123e477]:
+                - generic [ref=f123e478]: Next hand
+                - generic [ref=f123e479]: Elena Petrova
+                - generic [ref=f123e485]: Both of you ticked it. The held money is the issuer's to release.
+              - generic [ref=f123e486]:
+                - button "Hand back" [ref=f123e487] [cursor=pointer]
+                - button "Hand on" [disabled] [ref=f123e488]
+                - button "Declare done" [ref=f123e489] [cursor=pointer]
+            - generic [ref=f123e491]:
+              - generic [ref=f123e493]:
+                - generic [ref=f123e494]: DS
+                - generic "Done, waiting on the other party's tick" [ref=f123e496]: Delivered
+              - link "Seventeen surfaces on one token set" [ref=f123e499] [cursor=pointer]:
+                - /url: /brick/DS-0199
+              - generic "Cash · On acceptance of every criterion" [ref=f123e501]: £31.6k
+              - button "If you do nothing 250d over" [ref=f123e505] [cursor=pointer]:
+                - generic [ref=f123e509]: If you do nothing
+                - generic [ref=f123e510]: 250d over
+              - generic [ref=f123e511]:
+                - generic [ref=f123e512]: Next hand
+                - generic [ref=f123e513]:
+                  - generic [ref=f123e519]: Lucía Fernández-Ortiz
+                  - generic "Operator member" [ref=f123e520]
+                - generic [ref=f123e523]: You ticked it. It closes when they tick it too.
+              - generic [ref=f123e524]:
+                - button "Hand back" [ref=f123e525] [cursor=pointer]
+                - button "Hand on" [ref=f123e526] [cursor=pointer]
+                - button "Declare done" [ref=f123e527] [cursor=pointer]
+            - generic [ref=f123e529]:
+              - generic [ref=f123e531]:
+                - generic [ref=f123e532]: LE
+                - generic "Both parties ticked it" [ref=f123e534]: Both ticked
+              - link "Foundation formation and constitutional documents" [ref=f123e537] [cursor=pointer]:
+                - /url: /brick/LE-0150
+              - generic "Cash · On acceptance of every criterion" [ref=f123e539]: £37.1k
+              - button "If you do nothing 197d over" [ref=f123e543] [cursor=pointer]:
+                - generic [ref=f123e547]: If you do nothing
+                - generic [ref=f123e548]: 197d over
+              - generic [ref=f123e549]:
+                - generic [ref=f123e550]: Next hand
+                - generic [ref=f123e551]: Sofia Marchetti
+                - generic [ref=f123e558]: Both of you ticked it. The held money is the issuer's to release.
+              - generic [ref=f123e559]:
+                - button "Hand back" [ref=f123e560] [cursor=pointer]
+                - button "Hand on" [ref=f123e561] [cursor=pointer]
+                - button "Declare done" [ref=f123e562] [cursor=pointer]
+            - generic [ref=f123e564]:
+              - generic [ref=f123e566]:
+                - generic [ref=f123e567]: GR
+                - generic "Done, waiting on the other party's tick" [ref=f123e569]: Delivered
+              - link "Developer relations with a stated denominator" [ref=f123e572] [cursor=pointer]:
+                - /url: /brick/GR-0136
+              - generic "Cash · On acceptance of every criterion" [ref=f123e574]: £9.8k
+              - button "If you do nothing 191d over" [ref=f123e578] [cursor=pointer]:
+                - generic [ref=f123e582]: If you do nothing
+                - generic [ref=f123e583]: 191d over
+              - generic [ref=f123e584]:
+                - generic [ref=f123e585]: Next hand
+                - generic [ref=f123e586]: Henrik Sørensen
+                - generic [ref=f123e593]: You ticked it. It closes when they tick it too.
+              - generic [ref=f123e594]:
+                - button "Hand back" [ref=f123e595] [cursor=pointer]
+                - button "Hand on" [ref=f123e596] [cursor=pointer]
+                - button "Declare done" [ref=f123e597] [cursor=pointer]
+            - generic [ref=f123e599]:
+              - generic [ref=f123e601]:
+                - generic [ref=f123e602]: DS
+                - generic "Both parties ticked it" [ref=f123e604]: Both ticked
+              - link "Interface design for the settlement surface" [ref=f123e607] [cursor=pointer]:
+                - /url: /brick/DS-0703
+              - generic "Cash · On acceptance Equity · 0.15% ordinary, on a £6m post" [ref=f123e609]: £5.7k
+              - button "If you do nothing 175d over" [ref=f123e616] [cursor=pointer]:
+                - generic [ref=f123e620]: If you do nothing
+                - generic [ref=f123e621]: 175d over
+              - generic [ref=f123e622]:
+                - generic [ref=f123e623]: Next hand
+                - generic [ref=f123e624]: Vera Novak
+                - generic [ref=f123e632]: Both of you ticked it. The held money is the issuer's to release.
+              - generic [ref=f123e633]:
+                - button "Hand back" [ref=f123e634] [cursor=pointer]
+                - button "Hand on" [ref=f123e635] [cursor=pointer]
+                - button "Declare done" [ref=f123e636] [cursor=pointer]
+            - generic [ref=f123e638]:
+              - generic [ref=f123e640]:
+                - generic [ref=f123e641]: FE
+                - generic "The two sides disagree. Money is frozen" [ref=f123e643]: Disputed
+              - link "Interface system from the published tokens" [ref=f123e646] [cursor=pointer]:
+                - /url: /brick/FE-0199
+              - generic "Cash · On acceptance of every criterion" [ref=f123e648]: £15.2k
+              - button "If you do nothing 148d over" [ref=f123e652] [cursor=pointer]:
+                - generic [ref=f123e656]: If you do nothing
+                - generic [ref=f123e657]: 148d over
+              - generic [ref=f123e658]:
+                - generic [ref=f123e659]: Next hand
+                - generic [ref=f123e660]: A person
+                - generic [ref=f123e661]: A person decides. No automatic check may conclude this.
+              - generic [ref=f123e662]:
+                - button "Hand back" [ref=f123e663] [cursor=pointer]
+                - button "Hand on" [ref=f123e664] [cursor=pointer]
+                - button "Declare done" [ref=f123e665] [cursor=pointer]
+            - generic [ref=f123e667]:
+              - generic [ref=f123e669]:
+                - generic [ref=f123e670]: SC
+                - generic "Done, waiting on the other party's tick" [ref=f123e672]: Delivered
+              - link "Invariant suite for the vault accounting" [ref=f123e675] [cursor=pointer]:
+                - /url: /brick/SC-0129
+              - generic "Cash · On acceptance Token · 21,647 OST at £0.34" [ref=f123e677]: £18.4k
+              - button "If you do nothing 140d over" [ref=f123e684] [cursor=pointer]:
+                - generic [ref=f123e688]: If you do nothing
+                - generic [ref=f123e689]: 140d over
+              - generic [ref=f123e690]:
+                - generic [ref=f123e691]: Next hand
+                - generic [ref=f123e692]: Gustav Lindholm
+                - generic [ref=f123e699]: You ticked it. It closes when they tick it too.
+              - generic [ref=f123e700]:
+                - button "Hand back" [ref=f123e701] [cursor=pointer]
+                - button "Hand on" [disabled] [ref=f123e702]
+                - button "Declare done" [ref=f123e703] [cursor=pointer]
+            - generic [ref=f123e705]:
+              - generic [ref=f123e707]:
+                - generic [ref=f123e708]: PR
+                - generic "The two sides disagree. Money is frozen" [ref=f123e710]: Disputed
+              - link "Position manager for concentrated ranges" [ref=f123e713] [cursor=pointer]:
+                - /url: /brick/PR-0164
+              - generic "Cash · On acceptance of every criterion" [ref=f123e715]: £29.9k
+              - button "If you do nothing 82d over" [ref=f123e719] [cursor=pointer]:
+                - generic [ref=f123e723]: If you do nothing
+                - generic [ref=f123e724]: 82d over
+              - generic [ref=f123e725]:
+                - generic [ref=f123e726]: Next hand
+                - generic [ref=f123e727]: A person
+                - generic [ref=f123e728]: A person decides. No automatic check may conclude this.
+              - generic [ref=f123e729]:
+                - button "Hand back" [ref=f123e730] [cursor=pointer]
+                - button "Hand on" [ref=f123e731] [cursor=pointer]
+                - button "Declare done" [ref=f123e732] [cursor=pointer]
+            - generic [ref=f123e734]:
+              - generic [ref=f123e736]:
+                - generic [ref=f123e737]: LE
+                - generic "Both parties ticked it" [ref=f123e739]: Both ticked
+              - link "Opinion on distribution to UK persons" [ref=f123e742] [cursor=pointer]:
+                - /url: /brick/LE-0108
+              - generic "Cash · On acceptance of every criterion" [ref=f123e744]: £7.5k
+              - button "If you do nothing 26d over" [ref=f123e748] [cursor=pointer]:
+                - generic [ref=f123e752]: If you do nothing
+                - generic [ref=f123e753]: 26d over
+              - generic [ref=f123e754]:
+                - generic [ref=f123e755]: Next hand
+                - generic [ref=f123e756]:
+                  - generic [ref=f123e762]: Aleksandra Wiśniewska
+                  - generic "Operator member" [ref=f123e763]
+                - generic [ref=f123e766]: Both of you ticked it. The held money is the issuer's to release.
+              - generic [ref=f123e767]:
+                - button "Hand back" [ref=f123e768] [cursor=pointer]
+                - button "Hand on" [ref=f123e769] [cursor=pointer]
+                - button "Declare done" [ref=f123e770] [cursor=pointer]
+            - generic [ref=f123e772]:
+              - generic [ref=f123e774]:
+                - generic [ref=f123e775]: DS
+                - generic "Both parties ticked it" [ref=f123e777]: Both ticked
+              - link "Documentation for the withdrawal path" [ref=f123e780] [cursor=pointer]:
+                - /url: /brick/DS-0143
+              - generic "Cash · On acceptance of every criterion" [ref=f123e782]: £8.4k
+              - button "If you do nothing 12d over" [ref=f123e786] [cursor=pointer]:
+                - generic [ref=f123e790]: If you do nothing
+                - generic [ref=f123e791]: 12d over
+              - generic [ref=f123e792]:
+                - generic [ref=f123e793]: Next hand
+                - generic [ref=f123e794]: Fiona MacLeod
+                - generic [ref=f123e801]: Both of you ticked it. The held money is the issuer's to release.
+              - generic [ref=f123e802]:
+                - button "Hand back" [ref=f123e803] [cursor=pointer]
+                - button "Hand on" [disabled] [ref=f123e804]
+                - button "Declare done" [ref=f123e805] [cursor=pointer]
+        - generic [ref=f123e806]:
+          - generic [ref=f123e807]:
+            - generic [ref=f123e808]:
+              - heading "This week" [level=2] [ref=f123e810]
+              - generic [ref=f123e811]: "3"
+            - generic [ref=f123e812]: Inside seven days.
+          - generic [ref=f123e813]:
+            - generic [ref=f123e815]:
+              - generic [ref=f123e817]:
+                - generic [ref=f123e818]: IN
+                - generic "Somebody is doing it now" [ref=f123e820]: Held
+              - link "Archive node with public snapshots" [ref=f123e823] [cursor=pointer]:
+                - /url: /brick/IN-0164
+              - generic "Cash · On acceptance Token · 31,176 OST at £0.34" [ref=f123e825]: £26.5k
+              - button "If you do nothing 0d" [ref=f123e832] [cursor=pointer]:
+                - generic [ref=f123e836]: If you do nothing
+                - generic [ref=f123e837]: 0d
+              - generic [ref=f123e838]:
+                - button "Hand back" [ref=f123e839] [cursor=pointer]
+                - button "Hand on" [disabled] [ref=f123e840]
+                - button "Declare done" [ref=f123e841] [cursor=pointer]
+            - generic [ref=f123e843]:
+              - generic [ref=f123e845]:
+                - generic [ref=f123e846]: SC
+                - generic "Somebody is doing it now" [ref=f123e848]: Held
+              - link "Incident retainer, 30-minute response window" [ref=f123e851] [cursor=pointer]:
+                - /url: /brick/SC-0171
+              - generic "Cash · On acceptance of every criterion" [ref=f123e853]: £76.3k
+              - button "If you do nothing 3d" [ref=f123e857] [cursor=pointer]:
+                - generic [ref=f123e861]: If you do nothing
+                - generic [ref=f123e862]: 3d
+              - generic [ref=f123e863]:
+                - button "Hand back" [ref=f123e864] [cursor=pointer]
+                - button "Hand on" [disabled] [ref=f123e865]
+                - button "Declare done" [ref=f123e866] [cursor=pointer]
+            - generic [ref=f123e868]:
+              - generic [ref=f123e870]:
+                - generic [ref=f123e871]: LE
+                - generic "Somebody is doing it now" [ref=f123e873]: Held
+              - link "IP assignment for the contract work" [ref=f123e876] [cursor=pointer]:
+                - /url: /brick/LE-0185
+              - generic "Cash · On acceptance of every criterion" [ref=f123e878]: £12.4k
+              - button "If you do nothing 6d" [ref=f123e882] [cursor=pointer]:
+                - generic [ref=f123e886]: If you do nothing
+                - generic [ref=f123e887]: 6d
+              - generic [ref=f123e888]:
+                - button "Hand back" [ref=f123e889] [cursor=pointer]
+                - button "Hand on" [disabled] [ref=f123e890]
+                - button "Declare done" [ref=f123e891] [cursor=pointer]
+        - generic [ref=f123e892]:
+          - generic [ref=f123e893]:
+            - generic [ref=f123e894]:
+              - heading "Later" [level=2] [ref=f123e896]
+              - generic [ref=f123e897]: "4"
+            - generic [ref=f123e898]: Beyond seven days.
+          - generic [ref=f123e899]:
+            - generic [ref=f123e901]:
+              - generic [ref=f123e903]:
+                - generic [ref=f123e904]: TK
+                - generic "Somebody is doing it now" [ref=f123e906]: Held
+              - link "Adversarial simulation, 10k runs" [ref=f123e909] [cursor=pointer]:
+                - /url: /brick/TK-0150
+              - generic "Cash · On acceptance of every criterion" [ref=f123e911]: £58.5k
+              - button "If you do nothing 7d" [ref=f123e915] [cursor=pointer]:
+                - generic [ref=f123e919]: If you do nothing
+                - generic [ref=f123e920]: 7d
+              - generic [ref=f123e921]:
+                - button "Hand back" [ref=f123e922] [cursor=pointer]
+                - button "Hand on" [disabled] [ref=f123e923]
+                - button "Declare done" [ref=f123e924] [cursor=pointer]
+            - generic [ref=f123e926]:
+              - generic [ref=f123e928]:
+                - generic [ref=f123e929]: TK
+                - generic "Both parties ticked it" [ref=f123e931]: Both ticked
+              - link "Incentive design for relay operators" [ref=f123e934] [cursor=pointer]:
+                - /url: /brick/TK-0115
+              - generic "Cash · On acceptance Equity · 0.15% ordinary, on a £6m post" [ref=f123e936]: £30.2k
+              - button "If you do nothing 14d" [ref=f123e943] [cursor=pointer]:
+                - generic [ref=f123e947]: If you do nothing
+                - generic [ref=f123e948]: 14d
+              - generic [ref=f123e949]:
+                - generic [ref=f123e950]: Next hand
+                - generic [ref=f123e951]:
+                  - generic [ref=f123e957]: Nine Bridges Research
+                  - generic "Operator member" [ref=f123e958]
+                - generic [ref=f123e961]: Both of you ticked it. The held money is the issuer's to release.
+              - generic [ref=f123e962]:
+                - button "Hand back" [ref=f123e963] [cursor=pointer]
+                - button "Hand on" [disabled] [ref=f123e964]
+                - button "Declare done" [ref=f123e965] [cursor=pointer]
+            - generic [ref=f123e967]:
+              - generic [ref=f123e969]:
+                - generic [ref=f123e970]: PR
+                - generic "Somebody is doing it now" [ref=f123e972]: Held
+              - link "State pruning under the new spec" [ref=f123e975] [cursor=pointer]:
+                - /url: /brick/PR-0122
+              - generic "Cash · On acceptance Equity · 0.15% ordinary, on a £6m post" [ref=f123e977]: £43.8k
+              - button "If you do nothing 28d" [ref=f123e984] [cursor=pointer]:
+                - generic [ref=f123e988]: If you do nothing
+                - generic [ref=f123e989]: 28d
+              - generic [ref=f123e990]:
+                - button "Hand back" [ref=f123e991] [cursor=pointer]
+                - button "Hand on" [disabled] [ref=f123e992]
+                - button "Declare done" [ref=f123e993] [cursor=pointer]
+            - generic [ref=f123e995]:
+              - generic [ref=f123e997]:
+                - generic [ref=f123e998]: CP
+                - generic "Somebody is doing it now" [ref=f123e1000]: Held
+              - link "Convertible placement with a stated cap" [ref=f123e1003] [cursor=pointer]:
+                - /url: /brick/CP-0129
+              - generic "Equity · 3.92% on a £6.3m post" [ref=f123e1005]: £157k
+              - button "If you do nothing 37d" [ref=f123e1009] [cursor=pointer]:
+                - generic [ref=f123e1013]: If you do nothing
+                - generic [ref=f123e1014]: 37d
+              - generic [ref=f123e1015]:
+                - button "Hand back" [ref=f123e1016] [cursor=pointer]
+                - button "Hand on" [disabled] [ref=f123e1017]
+                - button "Declare done" [ref=f123e1018] [cursor=pointer]
+        - generic [ref=f123e1019]:
+          - generic [ref=f123e1021]:
+            - generic [ref=f123e1022]: Why there is no grouping by field or price
+            - generic [ref=f123e1023]: Sorted by deadline. The date is what a missed job costs you.
+          - generic [ref=f123e1025]:
+            - generic [ref=f123e1026]: A cap on how much a newcomer can hold
+            - generic [ref=f123e1027]:
+              - generic [ref=f123e1028]: Not enforced, and the reason is structural
+              - generic [ref=f123e1031]: Nothing limits how much an unproven member may hold.

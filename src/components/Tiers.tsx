@@ -21,6 +21,8 @@ export type TierView = {
   id: string; name: string; price: string; per: string;
   icon: IconName; accent: string; glow: string;
   limits: [string, string][];
+  /* §AC2 · what OPENS at this tier, described — and the description moves */
+  opens?: string[];
   current: boolean;
   /* 0..1 — how far this tier sits along the range of what any tier allows */
   heft: number;
@@ -106,12 +108,31 @@ export function Tiers({ tiers }: { tiers: TierView[] }) {
                 ))}
               </div>
 
+              {/* ⛔ §AA3 · the label was not centred on any of the three. The
+                  button had an explicit height and no centring, so the text sat
+                  wherever the global reset left it. It is centred on both axes
+                  now, and the fill is solid — a gradient on a button is the one
+                  place this product had left one. */}
+              {t.opens && t.opens.length > 0 && (
+                <div style={{ display: "grid", gap: 8, position: "relative", paddingTop: 4, borderTop: "1px solid rgba(255,255,255,.1)" }}>
+                  <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".13em", textTransform: "uppercase", color: t.accent }}>
+                    What opens here
+                  </span>
+                  {t.opens.map((line, k) => (
+                    <Unlock key={line} line={line} accent={t.accent} delay={k * 0.11} reduced={!!reduced} />
+                  ))}
+                </div>
+              )}
+
               <button type="button" disabled={t.current} style={{
-                height: 44, borderRadius: 14, fontSize: 14, fontWeight: 700,
-                background: t.current ? "rgba(255,255,255,.09)" : `linear-gradient(100deg, ${t.accent}, ${t.glow})`,
-                color: t.current ? "var(--color-oink-3)" : "#fff",
+                height: 46, borderRadius: "var(--r-sm)", fontSize: 14, fontWeight: 700,
+                display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center",
+                padding: "0 16px", width: "100%",
+                background: t.current ? "rgba(255,255,255,.1)" : t.accent,
+                color: t.current ? "var(--color-oink-2)" : "#fff",
                 cursor: t.current ? "default" : "pointer",
-              }}>
+                transition: "filter 180ms var(--ease-out)",
+              }} className={t.current ? undefined : "tier-cta"}>
                 {t.current ? "You are here" : `Move to ${t.name}`}
               </button>
             </div>
@@ -119,5 +140,41 @@ export function Tiers({ tiers }: { tiers: TierView[] }) {
         );
       })}
     </div>
+  );
+}
+
+/* §AC2 · HIS WORKED EXAMPLE, BUILT.
+   "On the premium tab, for the different tier cards, the new features unlocked
+   at each tier — when described, you can make the text animated."
+
+   So the description writes itself in when the card comes into view, word by
+   word, the way the landing page's statement resolves — and for the same
+   reason it resolves in COLOUR rather than opacity: at rest every word is
+   already legible, which is this product's first rule. Coming into view
+   sharpens the sentence from the card's muted ink to full, left to right, and
+   the accent square fills at the end of it. */
+function Unlock({
+  line, accent, delay, reduced,
+}: { line: string; accent: string; delay: number; reduced: boolean }) {
+  const words = line.split(" ");
+  return (
+    <motion.span
+      initial="rest" whileInView="lit" viewport={{ once: true, amount: 0.6 }}
+      style={{ display: "grid", gridTemplateColumns: "14px minmax(0,1fr)", gap: 9, alignItems: "start" }}
+    >
+      <motion.span aria-hidden
+        variants={{ rest: { background: "rgba(255,255,255,.18)" }, lit: { background: accent } }}
+        transition={{ duration: reduced ? 0 : 0.3, delay: reduced ? 0 : delay + words.length * 0.028 }}
+        style={{ width: 8, height: 8, borderRadius: 2, marginTop: 5 }}
+      />
+      <span style={{ fontSize: 12.5, lineHeight: 1.45 }}>
+        {words.map((w, i) => (
+          <motion.span key={`${w}-${i}`}
+            variants={{ rest: { color: "var(--color-oink-3)" }, lit: { color: "var(--color-oink)" } }}
+            transition={{ duration: reduced ? 0 : 0.26, delay: reduced ? 0 : delay + i * 0.028 }}
+          >{w}{i < words.length - 1 ? " " : ""}</motion.span>
+        ))}
+      </span>
+    </motion.span>
   );
 }
