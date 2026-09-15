@@ -30,7 +30,9 @@ first unticked line and never re-derive a ticked one. **Tick a line in the same 
     npm run walk                # what is broken right now
     cat H-SWEEP.md 2>/dev/null  # only exists if a verification sweep is part-done — finish it FIRST
 
-**Then continue at the first unticked line in `PROGRESS.md`, `BRIEF-2.md`, `BRIEF-3.md`, `BRIEF-4.md`, in that order.**
+**Then continue at the first unticked line in `PROGRESS.md`, `BRIEF-2.md`, `BRIEF-3.md`, `BRIEF-4.md`, `BRIEF-5.md`, in that order. **Rounds one to four are fully ticked; `BRIEF-5.md` is the live work.**
+
+⛔ **`BRIEF-5.md` STATES WHAT MUST BE TRUE AND NEVER HOW IT SHOULD LOOK. Every design and navigation decision in it is YOURS, taken through the refero skill and MCP. Do not ask which option to take — take one, mark it `raised`, and continue.**
 
 ⛔ **`BRIEF-4.md` §T IS A STANDING INSTRUCTION, NOT A TICKABLE LINE. It binds every surface you touch from now on: two decisions of your own per surface, build from the reference FURTHEST from what this product already looks like, sameness is machine-checked by `npm run walk`, never ask, never stop to report, and functionality is yours to add.**
 
