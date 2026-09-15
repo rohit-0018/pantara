@@ -15,7 +15,7 @@ const ACTS = [
   { id: "cut", label: "Cut a brick", bound: "thread", hint: "Terminates a conversation in a piece of work, written in one transaction with the message that produced it." },
   { id: "quote", label: "Quote a brick", bound: "brick", hint: "A priced statement about work the reader can see. Stores the code, never a copy." },
   { id: "offer", label: "Offer to fill", bound: "brick", hint: "Against an open brick. The issuer gets one terminal decision." },
-  { id: "verify", label: "Verify", bound: "brick", hint: "Against a delivered brick you do not hold. Commits your own standing." },
+  { id: "verify", label: "Tick a delivery", bound: "brick", hint: "Against a job you issued and somebody has delivered. Your tick is half of what closes it." },
 ] as const;
 
 type ActId = (typeof ACTS)[number]["id"];

@@ -15,6 +15,12 @@
     12. THE DOOR — /welcome must paint at least eight of the twelve domain hues
         and take every corner from a platform radius token. Measured, because the
         last two attempts at that page were argued about rather than counted.
+    13. A DEAD CONTROL — a <button> with a label and no handler. Agents walking
+        every route found these by the dozen: My Work's three actions, the room
+        composer's Send, the two buttons that take the money. `Btn` and `Chip`
+        render a <button> whether or not anything was passed to them, so a
+        decorative control is the DEFAULT and looks identical to a live one.
+        Read from React's own props, the way the agents did.
 
    Usage: node scripts/walk.mjs [--base URL] [--rule N]
    ──────────────────────────────────────────────────────────────────────────── */
@@ -64,12 +70,16 @@ for (const route of ROUTES) {
     page.on("console", (m) => { if (m.type() === "error") shouted.push(m.text().slice(0, 150)); });
     page.on("pageerror", (e) => shouted.push("uncaught: " + String(e).slice(0, 150)));
     await page.setViewportSize({ width: w, height: h });
-    await page.goto(BASE + route, { waitUntil: "networkidle" });
+    /* ⛔ A 500 IS A FAULT AND THE WALK WAS NOT CATCHING IT. Six routes were
+       returning 500 while this reported clean, because goto() resolves on an
+       error page and Next's overlay does not always reach the console. */
+    const resp = await page.goto(BASE + route, { waitUntil: "networkidle" });
+    if (resp && resp.status() >= 400) add(route, n, "0 · the route did not load", `HTTP ${resp.status()}`);
     await page.waitForTimeout(900);
 
     const r = await page.evaluate((isNarrow) => {
       const out = { brokenSticky: [], traps: [], noEscape: [], clipped: [], small: [], circles: [], spill: [], wide: [], ghost: [],
-                    paints: [], radii: [], shape: null };
+                    paints: [], radii: [], shape: null, dead: [] };
       const scrolls = (cs) => ["auto", "scroll", "hidden"].includes(cs.overflowY) || ["auto", "scroll", "hidden"].includes(cs.overflowX);
       const scrollParent = (el) => {
         let p = el.parentElement;
@@ -156,6 +166,28 @@ for (const route of ROUTES) {
             txt: (el.textContent ?? "").trim().slice(0, 20),
           });
       }
+      /* ── 13 · controls that do nothing ────────────────────────────────
+         A <button> is dead when React has attached no onClick and no onKeyDown
+         to it, it is not a submit, and it does not toggle anything a screen
+         reader would notice. Anything with a label is meant to do something. */
+      for (const el of document.querySelectorAll("button")) {
+        const r = el.getBoundingClientRect();
+        if (r.width < 6 || r.height < 6) continue;
+        if (el.disabled) continue;
+        if (el.getAttribute("type") === "submit") continue;
+        if (el.hasAttribute("aria-expanded") || el.hasAttribute("aria-pressed") || el.hasAttribute("aria-checked")) continue;
+        if (el.closest("nextjs-portal")) continue;
+        const k = Object.keys(el).find((x) => x.startsWith("__reactProps"));
+        const props = k ? el[k] : null;
+        if (props && (props.onClick || props.onKeyDown || props.onPointerDown)) continue;
+        /* a button inside a link is the link's affordance, not its own */
+        if (el.closest("a[href]")) continue;
+        const label = (el.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 34)
+          || el.getAttribute("aria-label") || el.getAttribute("title") || "";
+        if (!label) continue;
+        out.dead.push(label);
+      }
+
       /* ── 11 · the fingerprint ──────────────────────────────────────────
          Not a hash of the DOM — a description of what KIND of page this is, so
          two routes only collide when they really are the same design. */
@@ -249,6 +281,8 @@ for (const route of ROUTES) {
     for (const x of r.spill) add(route, n, "8 · a label hangs out of its box", `+${x.over}px "${x.txt}" in .${x.cls}`);
     for (const x of r.wide) add(route, n, "9 · content wider than its box", `+${x.over}px "${x.txt}"`);
     for (const x of r.ghost) add(route, n, "10 · an outline with nothing in it", `${x.w}x${x.h} .${x.cls}`);
+
+    for (const x of [...new Set(r.dead)]) add(route, n, "13 · a control that does nothing", `"${x}"`);
 
     if (n === "1440") {
       prints.push({ route, print: Object.values(r.shape).join("·"), shape: r.shape });

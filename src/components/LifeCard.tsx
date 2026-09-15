@@ -1,4 +1,5 @@
 "use client";
+import { ActBtn } from "./ActBtn";
 import * as React from "react";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
@@ -199,7 +200,7 @@ export function LifeCard({
             <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
               Removes everything declared, touches nothing derived.
             </span>
-            {isMe && <Btn size="sm" tone="danger">Close the personal card</Btn>}
+            {isMe && <ActBtn label="Close the personal card" tone="danger" kind="decides" ask="Everything you declared here is removed. Nothing derived from the record is touched, and your work stays exactly where it is." done="Closed — nothing derived was touched" />}
           </div>
         </Panel>
       </aside>

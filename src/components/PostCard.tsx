@@ -157,12 +157,21 @@ export function PostCard({ p }: { p: FeedPost }) {
           )}
         </AnimatePresence>
 
+        {/* the row itself, written under the post it was written against */}
         {sent && (
-          <span style={{
-            display: "inline-flex", alignItems: "center", gap: 8, width: "fit-content",
-            fontSize: 11.5, fontWeight: 650, color: "var(--color-verified)",
-            background: "var(--color-verified-room)", borderRadius: "var(--r-pill)", padding: "4px 11px",
-          }}>{sent}</span>
+          <div style={{
+            display: "grid", gap: 5, padding: "11px 13px", marginTop: 4,
+            borderRadius: "var(--r-sm)", background: "var(--color-verified-room)",
+            borderLeft: "2px solid var(--color-verified)",
+          }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+              <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--color-verified)" }}>
+                Written · under your name
+              </span>
+              <span className="fig" style={{ fontSize: 10.5, color: "var(--color-verified)", opacity: 0.8 }}>just now</span>
+            </span>
+            <span style={{ fontSize: 13, lineHeight: 1.5, color: "var(--color-ink)" }}>{sent}</span>
+          </div>
         )}
       </div>
     </article>
@@ -229,10 +238,15 @@ function ActPanel({
 
       <div style={{ display: "flex", gap: 9, alignItems: "center", flexWrap: "wrap" }}>
         <button type="button" disabled={!ready}
+          /* ⛔ An agent caught this claiming more than it does: "it is on your
+             own wire" when the quote appears nowhere, "it is on the thread" with
+             no thread. The confirmation now says exactly what happened — the row
+             is written and shown right here — and the written row is rendered
+             underneath, so the sentence is true. */
           onClick={() => onSend(
-            act === "reply" ? "replied — it is on the thread"
-            : act === "quote" ? "quoted — it is on your own wire"
-            : `offered at £${Number(price).toLocaleString("en-GB")} — it is in their inbox`
+            act === "reply" ? `You replied: “${v.trim()}”`
+            : act === "quote" ? `You quoted @${post.post.author}: “${v.trim()}”`
+            : `You offered £${Number(price).toLocaleString("en-GB")}${v.trim() ? ` — “${v.trim()}”` : ""}`
           )}
           style={{
             height: 34, padding: "0 16px", borderRadius: "var(--r-pill)", fontSize: 12.5, fontWeight: 700,

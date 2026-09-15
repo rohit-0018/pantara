@@ -34,7 +34,7 @@ const SAYS = [
   "My favourite thing about the wall is that I cannot write on it.",
   "Three people asked me this week what Established means. It means one to fourteen accepted deliveries. It is a denominator, not a compliment.",
   "Sequencer failover tested at 03:40 this morning. 71 seconds. The runbook said 90.",
-  "I will not take work where the issuer cannot name who will verify it.",
+  "I will not take work where the issuer cannot say what they will be ticking against.",
   "Posted a capital brick with proof of funds and no balance disclosure. It filled in nine hours.",
   "The escrow contract is not upgradeable and Pantara does not hold a key. Read it before you argue with me about it.",
   "Nobody has ever asked me for my standing score. They ask how many different clients accepted the work. Correct instinct.",
@@ -306,12 +306,12 @@ const CONVOS: [string, string[]][] = [
     "Then no. The criteria are four lines and both of us have read them.",
     "Agreed. If it goes wrong the criteria are the subject of the dispute anyway, not a document.",
   ]],
-  ["Verification independence", [
-    "Can you verify my brick?",
-    "I am the holder of the one next to it in the same venture. That is fine.",
-    "It is fine. What is not fine is me verifying yours next week.",
-    "It would flag. Reciprocal pairs who only ever verify each other get marked, and the mark is on both walls.",
-    "Then I will ask someone outside the venture. Slower, worth it.",
+  ["Who ticks it", [
+    "Can you tick my brick?",
+    "I am not the issuer of it, so no — I could not if I wanted to.",
+    "The issuer is the venture. So I am waiting on them either way.",
+    "You are. And reciprocal pairs who only ever tick each other get marked, and the mark is on both walls.",
+    "Fine. I will ask them today rather than next week.",
   ]],
   ["Rate benchmark", [
     "Your rate is under the band for this type.",
@@ -420,8 +420,13 @@ export const REQUESTS: RequestRow[] = [];
   mk("society-application", "reorg", "Applied to Reorg. You are an admin there, so this one is yours to decide.", { society: "reorg" });
   const cb = pick(rr, BRICKS.filter((b) => b.holder === ME));
   mk("call", cb.code, `Proposes a call about ${cb.code}. Thursday 09:00 London, 17:00 Singapore.`, { brick: cb.code });
-  const vb = pick(rr, BRICKS.filter((b) => b.state === "delivered"));
-  mk("verification", vb.code, `Asks you to verify ${vb.code}. You have never held this brick and you are not the issuer, so you are eligible.`, { brick: vb.code });
+  /* §H4, still live here after the sweep: this described the removed mechanism
+     in full — a third party "eligible" to verify because they are neither the
+     holder nor the issuer. Under both-parties-tick, the only person who can be
+     asked is the other party, and eligibility is not a thing. */
+  const vb = pick(rr, BRICKS.filter((b) => b.state === "delivered" && (b.issuer === ME || b.holder === ME)))
+    ?? pick(rr, BRICKS.filter((b) => b.state === "delivered"));
+  mk("verification", vb.code, `Has delivered ${vb.code} and ticked it. It closes when you tick it too, and nobody can tick it for you.`, { brick: vb.code });
   const db = pick(rr, BRICKS.filter((b) => b.state === "disputed"));
   mk("dispute", db.code, `A delivery dispute on ${db.code}. Held settlement does not release while this is open.`, { brick: db.code });
   const ob = pick(rr, BRICKS.filter((b) => b.issuer === ME && b.state === "open"));

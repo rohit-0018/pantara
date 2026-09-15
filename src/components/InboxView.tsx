@@ -1,4 +1,5 @@
 "use client";
+import { ActBtn } from "./ActBtn";
 import * as React from "react";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
@@ -135,8 +136,8 @@ export function InboxView({
                 </div>
               </div>
               <div style={{ display: "flex", gap: 8 }}>
-                <Btn size="sm">Book a call</Btn>
-                <Btn size="sm" tone="brand">Cut a job from this</Btn>
+                <ActBtn label="Book a call" kind="asks" placeholder="When suits you?" done="Proposed — it is in the Workroom" />
+                <ActBtn label="Cut a job from this" tone="brand" kind="decides" ask="It drafts a job from what was agreed in this thread. Nothing reaches the Market until you post it." done="Drafted — it is waiting in My Work" />
               </div>
             </div>
 
@@ -263,7 +264,7 @@ function CutBrick() {
         <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
           <input placeholder="Write a message" style={{ flex: 1, height: 44, padding: "0 18px", borderRadius: 99, background: "var(--color-sunk)", fontSize: 14.5 }} />
           <Btn onClick={() => setOpenForm(true)}>Cut a job</Btn>
-          <Btn tone="brand">Send</Btn>
+          <ActBtn label="Send" tone="brand" size="md" kind="asks" placeholder="Write your message" done="Sent" />
         </div>
       )}
       <style>{`@media (max-width: 620px) { .cut-form { grid-template-columns: minmax(0,1fr) !important; } }`}</style>

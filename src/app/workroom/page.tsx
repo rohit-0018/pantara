@@ -1,5 +1,6 @@
 import * as React from "react";
 import Link from "next/link";
+import { ActBtn } from "@/components/ActBtn";
 import { Shell } from "@/components/Shell";
 import { Room, Shelf } from "@/components/Room";
 import { Doorway } from "@/components/Doorway";
@@ -196,9 +197,9 @@ export default function Workroom() {
                         </span>
                         {!iAsked ? (
                           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                            <Btn size="sm" tone="brand">Accept</Btn>
-                            <Btn size="sm">Propose another time</Btn>
-                            <Btn size="sm">Decline</Btn>
+                            <ActBtn label="Accept" tone="brand" kind="decides" ask="It goes in both calendars and the room opens at that time." done="Accepted — it is in both calendars" />
+                            <ActBtn label="Propose another time" kind="asks" placeholder="Which time suits you?" done="Proposed — the request stays open until they answer" />
+                            <ActBtn label="Decline" kind="decides" ask="They see that you declined. Nothing is written against either record." done="Declined" />
                           </div>
                         ) : (
                           <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>Proposing a new time leaves the request open.</span>
@@ -224,8 +225,8 @@ export default function Workroom() {
                   <Row k="How long" v="30 minutes" />
                   <Row k="About" v="PR-0143" />
                   <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
-                    <Btn size="sm" tone="brand">Confirm and ask them</Btn>
-                    <Btn size="sm">Edit</Btn>
+                    <ActBtn label="Confirm and ask them" tone="brand" kind="decides" ask="This sends the request as it is parsed above. They can accept, propose another time, or decline." done="Asked — waiting on them" />
+                    <ActBtn label="Edit" kind="asks" placeholder="Say it again, differently" done="Re-read — the card above is parsed from this" />
                   </div>
                 </div>
                 <span style={{ fontSize: 12, lineHeight: 1.45 }}>

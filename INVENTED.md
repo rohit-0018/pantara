@@ -379,3 +379,31 @@ company register, not from the message" — which is the same rule the Analyst's
 own working uses: a claim with no row behind it is not shown.
 
 **Reverse in one commit:** move `<section>` order in `Outside`.
+
+---
+
+## 22 · A control that does nothing cannot be shipped · walk rule 13, `Btn`, `Chip`
+
+Three agents walking every route found dead controls by the dozen — My Work's
+three actions, the room composer's Send, the two buttons that take the money. The
+cause was one line in two components: `Btn` and `Chip` fall back to rendering a
+`<button>` when given neither an href nor an onClick, so a decorative control was
+the DEFAULT and looked identical to a live one.
+
+Two changes, and between them the class is closed:
+
+- **Walk rule 13** reads React's own props off every button on all 52 routes and
+  fails any that has a label, no handler, no submit and no ARIA state. It found
+  180.
+- **`Chip` with nothing to do renders a `<span>`**, because "Proven", "Person",
+  "Paris", "PROTO.SOL.CORE" and "Japan" are facts, not actions — they were taking
+  keyboard focus and being offered to screen readers as buttons.
+- **`Btn` with nothing to do throws in development**, so it never reaches a page
+  at all. It immediately 500'd seven routes that were shipping dead buttons.
+
+**And it exposed a gate gap:** walk reported clean while six routes returned 500,
+because `goto()` resolves on an error page and Next's overlay does not always
+reach the console. Rule 0 now fails any non-200.
+
+**Reverse in one commit:** delete rule 13 and rule 0 from `scripts/walk.mjs` and
+restore the `<button>` fallbacks in `prim.tsx`.

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ActBtn } from "@/components/ActBtn";
 import { Shell } from "@/components/Shell";
 import { Room } from "@/components/Room";
 import { Tiers } from "@/components/Tiers";
@@ -303,7 +304,7 @@ export default function Premium() {
               <span style={{ fontSize: 14.5, lineHeight: 1.55 }}>
                 It reads a company, cuts jobs from the analysis and sends them to the market.
               </span>
-              <Btn size="sm" tone="brand">Have it read your company</Btn>
+              <ActBtn label="Have it read your company" tone="brand" kind="asks" placeholder="Your site, or what you sell" done="Reading — the first figures land in SEO &amp; GEO" />
             </div>
           </Panel>
         </div>

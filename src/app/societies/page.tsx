@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ActBtn } from "@/components/ActBtn";
 import { Shell } from "@/components/Shell";
 import { Room, Shelf, Tile } from "@/components/Room";
 import { SocietyCard, type SocietyView } from "@/components/SocietyCard";
@@ -126,7 +127,7 @@ export default function Societies() {
                 </div>
                 <Probe counts={counts} />
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-                  <Btn tone="brand">Create the room</Btn>
+                  <ActBtn label="Create the room" tone="brand" size="md" kind="asks" placeholder="What is the room for?" done="Room opened — the bar you set is on it" />
                   <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
                     Invitation-only until it holds ten members and one filled job.
                   </span>

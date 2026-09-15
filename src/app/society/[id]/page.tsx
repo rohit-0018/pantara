@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ActBtn } from "@/components/ActBtn";
 import { Shell } from "@/components/Shell";
 import { Room } from "@/components/Room";
 import { KeyLine } from "@/components/Follow";
@@ -115,7 +116,7 @@ export default async function Society({ params }: { params: Promise<{ id: string
                         The clause you did not clear, and nothing else.
                       </span>
                     </div>
-                  ) : <Btn tone="brand">Join — you clear every clause</Btn>}
+                  ) : <ActBtn label="Join — you clear every clause" tone="brand" size="md" kind="decides" ask="Joining puts your handle on the roster, which members can read." done="Joined — you are on the roster" />}
                 </div>
               ) : (
                 <span style={{ fontSize: 14.5, lineHeight: 1.55 }}>You apply and an admin decides. A refusal names its reason.</span>
@@ -157,8 +158,8 @@ export default async function Society({ params }: { params: Promise<{ id: string
                       </div>
                       <div style={{ padding: "16px 22px", borderTop: "1px solid var(--color-line-2)", display: "flex", gap: 10, alignItems: "center" }}>
                         <input placeholder="Say something, or tag @pantara" style={{ flex: 1, height: 44, padding: "0 18px", borderRadius: 99, background: "var(--color-sunk)", fontSize: 14.5 }} />
-                        <Btn>Cut a job</Btn>
-                        <Btn tone="brand">Send</Btn>
+                        <ActBtn label="Cut a job" kind="decides" ask="It opens a draft scoped to this room." done="Drafted — scoped to this room" />
+                        <ActBtn label="Send" tone="brand" kind="asks" placeholder="Say something to the room" done="Sent to the room" />
                       </div>
                     </Panel>
                   </section>
@@ -238,7 +239,7 @@ export default async function Society({ params }: { params: Promise<{ id: string
                       {a.stage === "refused" && <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>Failed: {a.refusedClause}</span>}
                       {a.stage === "waiting" && (
                         <div style={{ display: "flex", gap: 8 }}>
-                          <Btn size="sm" tone="brand">Admit</Btn><Btn size="sm">Refuse</Btn>
+                          <ActBtn label="Admit" tone="brand" kind="decides" ask="They go on the roster and can read the room." done="Admitted" /><ActBtn label="Refuse" kind="decides" ask="They are told, and may apply again." done="Refused" />
                         </div>
                       )}
                     </div>

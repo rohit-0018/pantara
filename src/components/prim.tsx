@@ -136,7 +136,14 @@ export function Chip({
     </>
   );
   if (href) return <Link href={href} style={style} title={title} className="chip">{inner}</Link>;
-  return <button type="button" onClick={onClick} style={style} title={title} className="chip">{inner}</button>;
+  if (onClick) return <button type="button" onClick={onClick} style={style} title={title} className="chip">{inner}</button>;
+  /* ⛔ A CHIP WITH NOWHERE TO GO AND NOTHING TO DO IS NOT A CONTROL.
+     Walk rule 13 counted 180 dead controls across the product and most of them
+     were this: "Proven", "Person", "Paris", "PROTO.SOL.CORE", "Japan" — facts
+     rendered as buttons because <button> was the fallback. They look identical
+     to the live chips beside them, they take keyboard focus, and a screen
+     reader offers them as actions. They are labels, so they are spans. */
+  return <span style={style} title={title} className="chip">{inner}</span>;
 }
 
 /* ── Button. Pill, filled, no shadow. ────────────────────────────────────── */
@@ -165,6 +172,15 @@ export function Btn({
       : { background: "var(--color-sunk)", color: "var(--color-ink)" }),
   };
   if (href && !disabled) return <Link href={href} style={style} title={title} className="btn">{children}</Link>;
+  /* ⛔ A BUTTON WITH NOTHING BEHIND IT IS A LIE THE WHOLE PRODUCT WAS TELLING.
+     Agents found My Work's three actions, the room composer's Send and the two
+     buttons that take the money all rendering as live controls with no handler,
+     because <button> was the fallback here too. A Btn with no href, no onClick
+     and no submit now throws in development rather than shipping — walk rule 13
+     catches what reaches a page, and this catches it before it does. */
+  if (!onClick && type !== "submit" && !disabled && process.env.NODE_ENV !== "production") {
+    throw new Error(`Btn "${String(children)}" has no href, no onClick and is not a submit — it would render as a control that does nothing.`);
+  }
   return <button type={type ?? "button"} onClick={onClick} disabled={disabled} style={style} title={title} className="btn">{children}</button>;
 }
 
