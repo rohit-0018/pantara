@@ -78,6 +78,10 @@ commit. Do not stop.**
 - [ ] **Z5 · ANYTHING SET TO AUTOMATIC COSTS CREDITS.**
 - [ ] **Z6 · THE CLERK IS AVAILABLE HERE TOO, for when somebody wants a legal view rather than a
   commercial one.**
+- [ ] **Z8 · ⛔ AND HE SAID IT ABOUT THIS SECTION SPECIFICALLY: *"think about how all of this can be
+  designed in a smart manner and how the visuals will look like for this."*** **A connected inbox is
+  four external services, a message list, a daily brief, a suggestion engine and a credit meter in one
+  place. Research it as its own problem before drawing anything.**
 - [ ] **Z7 · ⛔ AND FLOWS REACH IN HERE.** *"Automatically draft a Gmail response to this person, whether
   that person is on Pantara or not" · "if a job like this comes up which they could benefit from" · **or
   any other combination.*** **Which is why the workflow customisation surface has to be designed
