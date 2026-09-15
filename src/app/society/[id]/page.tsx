@@ -186,7 +186,7 @@ export default async function Society({ params }: { params: Promise<{ id: string
             ) : (
               <Panel><Refusal label="This room's content is closed">
                 {s.contentWall === "admins" ? "Only admins read this room's conversation and deal flow." : "Only members read this room."} The
-                wall is a condition on the read, not something the interface is hiding from you — the query returns nothing.
+                wall is a condition on the read, not something the interface is hiding from you — the read returns nothing.
               </Refusal></Panel>
             )}
           </div>

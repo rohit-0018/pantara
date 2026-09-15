@@ -158,7 +158,7 @@ export const POSTS: Post[] = [];
       const b = pick(rr, open);
       POSTS.push({
         id, author, kind: "offer", brick: b.code, at, likes: likers, audience: "everyone",
-        body: "I can fill this. Three comparable deliveries on my wall, all verified by people who are not me.",
+        body: "I can fill this. Three comparable deliveries on my wall, and the people who asked for them ticked all three.",
       });
     } else if (roll < 0.50 && POSTS.length > 3) {
       const parent = pick(rr, POSTS.slice(-24));
@@ -767,7 +767,7 @@ export const ANALYST_OPENING: AnalystTurn[] = (() => {
     { id: "a6", at: NOW - 11 * 60_000, role: "member", body: "Draft the brief for the core contract." },
     {
       id: "a7", at: NOW - 10 * 60_000, role: "analyst", generated: true, metering: 2,
-      body: "Below is model output, not a claim from the record. It is drafted with your venture's existing bricks supplied as context, and it will not reach the Market until you authorise it.\n\nThe settlement core holds positions as claims against delivered lots rather than against a token balance. Partial fill is the normal case, not an exception: a lot may be delivered against several claims, and a claim may be satisfied from several lots. The contract must therefore keep a per-lot remainder and a per-claim remainder, and must never permit their sum to drift from the recorded total.\n\nUpgrade path is a two-step timelock with a public queue. Anything that can change accounting is behind it.",
+      body: "Below is writing, not a claim from the record. It was drafted against the jobs your venture already has, and it will not reach the Market until you authorise it.\n\nThe settlement core holds positions as claims against delivered lots rather than against a token balance. Partial fill is the normal case, not an exception: a lot may be delivered against several claims, and a claim may be satisfied from several lots. The contract must therefore keep a per-lot remainder and a per-claim remainder, and must never permit their sum to drift from the recorded total.\n\nUpgrade path is a two-step timelock with a public queue. Anything that can change accounting is behind it.",
     },
   ];
 })();

@@ -53,6 +53,17 @@ export default async function MarketLayer({
   const cutTotal = lens.id === "cut" ? rows.reduce((t, b) => t + (repriceOf(b)?.off ?? 0), 0) : 0;
   const prices = lens.id === "fields" ? priceReference() : [];
   const block = canTakeWork(ME);
+  /* how many rows the branch below will actually draw */
+  const overdueOpen = (fDomain
+    ? BRICKS.filter((b) => b.domain === fDomain)
+    : BRICKS
+  ).filter((b) => b.state === "open" && b.deadline < NOW);
+  const shownCount =
+    lens.id === "fields" ? null
+    : lens.id === "for-you" ? Math.min(24, rows.length)
+    : lens.id === "quiet" || lens.id === "returned" ? Math.min(40, rows.length)
+    : lens.id === "soon" || lens.id === "barter" || lens.id === "rooms" ? null
+    : Math.min(60, rows.length);
 
   /* the market's own median attention, so "nobody has looked" is measured
      against what a job normally gets rather than against nothing */
@@ -109,7 +120,10 @@ export default async function MarketLayer({
                 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start" }}>
                     <DomainMark id={d.id} size={34} />
-                    {!d.open && <span style={{ fontSize: 11, fontWeight: 700, padding: "4px 9px", borderRadius: 7, background: h.solid, color: "#fff" }}>NOT OPEN YET</span>}
+                    {/* §AA4 · this read the taxonomy's `open` flag, which means something else
+                        entirely, and stamped NOT OPEN YET on Growth and Compliance
+                        directly above "3 open now". A field with listings in it is open. */}
+                    {n === 0 && <span style={{ fontSize: 11, fontWeight: 700, padding: "4px 9px", borderRadius: 7, background: h.solid, color: "#fff" }}>NOTHING OPEN</span>}
                   </div>
                   <div style={{ display: "grid", gap: 5 }}>
                     <span style={{ fontSize: 18, fontWeight: 700, letterSpacing: "-0.026em" }}>{d.name}</span>
@@ -141,8 +155,12 @@ export default async function MarketLayer({
           /* the question is WHY, so the reasons are in the row rather than under it */
           <Ranked matches={matchesFor(ME, "assisted", 40).filter((m) => rows.some((b) => b.code === m.brick.code)).slice(0, 24)} take={!block.blocked} />
         ) : lens.id === "soon" ? (
-          /* a deadline set belongs on a time axis (Rise Calendar 220cb346) */
-          <Deadlines bricks={rows} />
+          /* a deadline set belongs on a time axis (Rise Calendar 220cb346).
+             §AA4 · the lens filters `deadline > NOW`, so its Overdue column was
+             structurally always empty and then asserted the market had none —
+             which is false, and the Market itself shows otherwise. It is fed
+             the overdue rows explicitly now. */
+          <Deadlines bricks={rows} overdue={overdueOpen} />
         ) : lens.id === "quiet" ? (
           /* the question is how ignored a job is, so draw the attention */
           <Ignored bricks={rows.slice(0, 40)} median={medianOpens} />
@@ -184,9 +202,14 @@ export default async function MarketLayer({
           <BrickWall bricks={rows.slice(0, 60)} take={!block.blocked} />
         )}
 
-        {rows.length > 60 && (
+        {/* §AA4 · this said "Showing 60 of 81" under a table of 40, "Showing 60
+            of 98" under 40, and "Showing 60 of 73" under a page with no
+            listings on it at all. Each branch renders a different number, so the
+            line is derived from the branch rather than from a constant — and it
+            is absent where the lens shows everything. */}
+        {shownCount !== null && shownCount < rows.length && (
           <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
-            Showing 60 of {rows.length}. Narrow it by field above.
+            Showing {shownCount} of {rows.length}. Narrow it by field above — nothing is being withheld by this page.
           </span>
         )}
 

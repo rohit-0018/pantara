@@ -10,7 +10,16 @@ import type { Brick, ConsiderationPart } from "@/lib/types";
 import { MEMBER_BY_HANDLE } from "@/lib/seed";
 
 /* ── Consideration. Drawn as a proportioned bar, not written as a list. ─── */
-export function Consideration({ parts, compactMode = true }: { parts: ConsiderationPart[]; compactMode?: boolean }) {
+export function Consideration({
+  parts, compactMode = true, held = true,
+}: {
+  parts: ConsiderationPart[]; compactMode?: boolean;
+  /* §AA4 · money on a listing NOBODY HAS TAKEN is not held — every market
+     footer in this product says so — and this pill said "Held" regardless of
+     the job's state. It is held the moment somebody takes it, and committed
+     until then. */
+  held?: boolean;
+}) {
   const total = totalGbp(parts);
   const KIND_HUE: Record<string, string> = {
     cash: "var(--color-verified)", equity: "var(--color-d-fe)", token: "var(--color-d-it)",
@@ -64,7 +73,7 @@ export function Consideration({ parts, compactMode = true }: { parts: Considerat
                 fontSize: 11, fontWeight: 600, padding: "2px 8px", borderRadius: 99,
                 background: p.released ? "var(--color-verified-room)" : "var(--color-open-room)",
                 color: p.released ? "var(--color-verified)" : "var(--color-open)",
-              }}>{p.released ? "Released" : "Held"}</span>
+              }}>{p.released ? "Released" : held ? "Held" : "Committed"}</span>
             </span>
           </div>
         ))}

@@ -6,7 +6,9 @@ import { DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
 import { DOMAIN_BY_ID, NOW, DAY } from "@/lib/taxonomy";
 import { totalGbp, money, ago, date } from "@/lib/fmt";
 import { ASSET_LABEL } from "@/lib/types";
-import { SOCIETIES } from "@/lib/seed";
+import { SOCIETIES, MEMBER_BY_HANDLE } from "@/lib/seed";
+
+const MEMBER_NAME = (h: string) => MEMBER_BY_HANDLE[h]?.name ?? h;
 import type { Brick, AssetKind } from "@/lib/types";
 
 /* ⛔ NINE LENSES, NINE OBJECTS.
@@ -35,7 +37,7 @@ import type { Brick, AssetKind } from "@/lib/types";
 const mfig = (v: number) => { const m = money(v); return `£${m.figure}${m.unit}`; };
 
 /* ── CLOSING SOON · the deadline grid ───────────────────────────────────── */
-export function Deadlines({ bricks }: { bricks: Brick[] }) {
+export function Deadlines({ bricks, overdue = [] }: { bricks: Brick[]; overdue?: Brick[] }) {
   const today = Math.floor(NOW / DAY);
   const cols = [
     { key: "over", label: "Overdue", sub: "past their date" },
@@ -52,7 +54,7 @@ export function Deadlines({ bricks }: { bricks: Brick[] }) {
     return d - today <= 6 ? String(d) : "later";
   };
   const byCol: Record<string, Brick[]> = {};
-  for (const b of bricks) (byCol[bucket(b)] ??= []).push(b);
+  for (const b of [...bricks, ...overdue]) (byCol[bucket(b)] ??= []).push(b);
   if (!(byCol.later ?? []).length) cols.pop();
   for (const k of Object.keys(byCol)) byCol[k].sort((a, z) => a.deadline - z.deadline);
   const tallest = Math.max(1, ...Object.values(byCol).map((x) => x.length));
@@ -258,7 +260,7 @@ export function Ledger({ bricks }: { bricks: Brick[] }) {
   return (
     <div style={{ display: "grid", gap: 0, borderRadius: "var(--r-card)", overflow: "hidden", background: "var(--color-surface)" }}>
       <div style={{
-        display: "grid", gridTemplateColumns: "104px minmax(0,1fr) 150px 116px 92px", gap: 14,
+        display: "grid", gridTemplateColumns: "96px minmax(0,1.3fr) minmax(0,1fr) 128px 92px", gap: 14,
         padding: "11px 18px", background: "var(--color-ink)", color: "var(--color-paper)",
         fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase",
       }}>
@@ -269,7 +271,7 @@ export function Ledger({ bricks }: { bricks: Brick[] }) {
         return (
           <Link key={b.code} href={`/brick/${b.code}`} className="ln-row" style={{ display: "block" }}>
             <div style={{
-              display: "grid", gridTemplateColumns: "104px minmax(0,1fr) 150px 116px 92px", gap: 14, alignItems: "center",
+              display: "grid", gridTemplateColumns: "96px minmax(0,1.3fr) minmax(0,1fr) 128px 92px", gap: 14, alignItems: "center",
               padding: "12px 18px", borderTop: i ? "1px solid var(--color-line-2)" : undefined,
               ["--delay" as string]: `${Math.min(280, i * 20)}ms`,
             }}>
@@ -278,10 +280,17 @@ export function Ledger({ bricks }: { bricks: Brick[] }) {
                 <span style={{ fontSize: 13.5, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.title}</span>
                 <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-4)" }}>posted {date(b.postedAt)} · due {date(b.deadline)}</span>
               </span>
-              <span style={{ minWidth: 0 }}>
-                {b.holder ? <MemberName handle={b.holder} size={12.5} squareSize={20} noLink /> : <span style={{ fontSize: 12.5, color: "var(--color-ink-4)" }}>nobody took it</span>}
+              {/* §AA4 · a 150px cell held names needing 202px, so "Callum
+                  Fraser-Mackenzie" clipped mid-word and pushed the pill out of
+                  its column. The cell shrinks and the name ellipsises inside it. */}
+              <span style={{ minWidth: 0, overflow: "hidden" }}>
+                {b.holder
+                  ? <span style={{ display: "block", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={MEMBER_NAME(b.holder)}>
+                      <MemberName handle={b.holder} size={12.5} squareSize={20} noLink />
+                    </span>
+                  : <span style={{ fontSize: 12.5, color: "var(--color-ink-4)" }}>nobody took it</span>}
               </span>
-              <span style={{ fontSize: 12, fontWeight: 650, color: s.deep, background: s.room, borderRadius: "var(--r-pill)", padding: "4px 10px", justifySelf: "start" }}>
+              <span style={{ fontSize: 12, fontWeight: 650, color: s.deep, background: s.room, borderRadius: "var(--r-pill)", padding: "4px 10px", justifySelf: "start", whiteSpace: "nowrap" }}>
                 {b.state === "returned" ? "handed back" : "ran out of time"}
               </span>
               <span className="fig" style={{ fontSize: 14, fontWeight: 750, textAlign: "right", letterSpacing: "-0.02em" }}>{mfig(totalGbp(b.consideration))}</span>

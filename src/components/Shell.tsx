@@ -21,7 +21,10 @@ function counts(): Record<string, number> {
     return last && (t.readUpTo[ME] ?? 0) < last.at && t.members.includes(ME);
   }).length;
   return {
-    work: BRICKS.filter((b) => b.holder === ME && ["held", "delivered", "disputed"].includes(b.state)).length,
+    /* §AA4 · the rail said 11, the page said 24 and the hero said 17, because
+       three files each had their own idea of what "my work" is. One definition
+       now: everything you hold that has not finished. */
+    work: BRICKS.filter((b) => b.holder === ME && !["settled", "returned", "expired"].includes(b.state)).length,
     inbox: unread + REQUESTS.filter((r) => r.state === "open").length,
   };
 }

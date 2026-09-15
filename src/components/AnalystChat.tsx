@@ -47,7 +47,7 @@ export function AnalystChat({ turns, drafts, asked }: { turns: AnalystTurn[]; dr
                 <div style={{ padding: "16px 20px", borderRadius: "6px 22px 22px 22px", background: hue.room, color: hue.deep, fontSize: 15, lineHeight: 1.6, whiteSpace: "pre-wrap" }}>
                   {"generated" in t && t.generated && (
                     <span style={{ display: "inline-flex", alignItems: "center", gap: 7, marginBottom: 10, padding: "4px 11px", borderRadius: 99, background: "rgba(255,255,255,.65)", fontSize: 12, fontWeight: 650 }}>
-                      Model output — not a claim from the record
+                      Written by the Analyst — not a claim from the record
                     </span>
                   )}
                   {t.body}

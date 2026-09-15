@@ -149,7 +149,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
 
             <section style={{ display: "grid", gap: 14 }}>
               <H level={2} >The price</H>
-              <Panel><Consideration parts={b.consideration} compactMode={false} /></Panel>
+              <Panel><Consideration parts={b.consideration} compactMode={false} held={b.state !== "open" && b.state !== "expired"} /></Panel>
 
               {/* ⛔ §AA2 · the record knew this job had been cut, or its date
                   moved, and the job's own page never said so. */}
@@ -296,8 +296,12 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                 ) : (
                   <div style={{ display: "grid", gap: 5 }}>
                     <Label>Waiting on</Label>
+                    {/* §AA4 · this read "The holder's tick" on a job with no
+                        holder, which is a tick nobody can give. */}
                     <span style={{ fontSize: 13.5, color: "var(--color-ink-3)" }}>
-                      {wait.waitingOn === "issuer" ? "The issuer's tick" : wait.waitingOn === "holder" ? "The holder's tick" : "Nobody"}
+                      {!b.holder ? "Nobody has taken it, so there is no tick to wait for"
+                        : wait.waitingOn === "issuer" ? "The issuer's tick"
+                        : wait.waitingOn === "holder" ? "The holder's tick" : "Nobody"}
                     </span>
                   </div>
                 )}

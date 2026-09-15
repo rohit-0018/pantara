@@ -89,7 +89,12 @@ export function Committed({
         : `It returns to the Market on ${dateLong(brick.deadline + grace * DAY)}. Your hold lapses and a failure row is written.`
       : brick.holder
       ? `${brick.holder} holds it. If they do nothing it returns to the Market on ${dateLong(brick.deadline + grace * DAY)}.`
-      : `Nobody has taken it. It expires on ${dateLong(brick.deadline)} and the held consideration returns to you.`;
+      /* §AA4 · this said "returns to you" on every unclaimed job, including
+         ones somebody else issued, and called the money held on a listing
+         nobody has taken. Both are now conditioned on who is reading it. */
+      : brick.issuer === viewer
+      ? `Nobody has taken it. It expires on ${dateLong(brick.deadline)} and the consideration you committed is released back to you.`
+      : `Nobody has taken it. It expires on ${dateLong(brick.deadline)} and the consideration returns to ${brick.issuer}.`;
 
   const arithmetic = [
     ["Deadline on the brick", dateLong(brick.deadline)],

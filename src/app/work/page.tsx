@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Shell } from "@/components/Shell";
+import { WorkActs } from "@/components/WorkActs";
 import { Room, Shelf } from "@/components/Room";
 import { Doorway } from "@/components/Doorway";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, StateMark, DomainMark, Money, Fig } from "@/components/prim";
@@ -21,7 +22,11 @@ const one = (sp: SP, k: string) => (Array.isArray(sp[k]) ? sp[k]![0] : sp[k]) as
 
 type BandId = "overdue" | "week" | "later";
 const BANDS: { id: BandId; label: string; test: (b: Brick) => boolean; gloss: string; hue: string }[] = [
-  { id: "overdue", label: "Overdue", test: (b) => b.deadline < NOW, gloss: "The deadline has passed. Each of these is writing a consequence now, not later.", hue: "var(--color-disputed)" },
+  /* §AA4 · ONE DEFINITION OF OVERDUE. This counted anything past its date
+     including jobs already ticked, so My Work said 17 overdue while the Market
+     and the brick page said 3 — and 3 is the number that actually blocks you
+     from taking more work. A finished job cannot be late. */
+  { id: "overdue", label: "Overdue", test: (b) => b.deadline < NOW && (b.state === "held" || b.state === "delivered"), gloss: "The deadline has passed. Each of these is writing a consequence now, not later.", hue: "var(--color-disputed)" },
   { id: "week", label: "This week", test: (b) => b.deadline >= NOW && b.deadline < NOW + 7 * DAY, gloss: "Inside seven days.", hue: "var(--color-delivered)" },
   { id: "later", label: "Later", test: (b) => b.deadline >= NOW + 7 * DAY, gloss: "Beyond seven days.", hue: "var(--color-open)" },
 ];
@@ -165,16 +170,15 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
                               <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.4 }}>{c.why}</span>
                             </div>
                           )}
-                          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", paddingLeft: 6 }}>
-                            {b.holder === ME ? (
-                              <>
-                                <Btn size="sm">Hand back</Btn>
-                                <Btn size="sm" disabled={!b.transferable} title={b.transferable ? "An offer the recipient has to accept" : "Not marked transferable when it was issued"}>Hand on</Btn>
-                                <Btn size="sm" tone="brand">Declare done</Btn>
-                              </>
-                            ) : b.state === "delivered" ? <Btn size="sm" tone="brand">Decide on delivery</Btn>
-                            : <Btn size="sm" href={`/brick/${b.code}`}>Open it</Btn>}
-                          </div>
+                          {b.holder === ME ? (
+                            <WorkActs code={b.code} transferable={!!b.transferable} />
+                          ) : (
+                            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", paddingLeft: 6 }}>
+                              {b.state === "delivered"
+                                ? <Btn size="sm" tone="brand" href={`/brick/${b.code}#approve`}>Decide on delivery</Btn>
+                                : <Btn size="sm" href={`/brick/${b.code}`}>Open it</Btn>}
+                            </div>
+                          )}
                         </div>
                       </StaggerItem>
                     );

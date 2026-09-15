@@ -83,7 +83,7 @@ export const LENSES: {
     rows: () => visibleBricks().filter((b) => b.state === "open" && b.consideration.some((c) => c.kind !== "cash")),
   },
   {
-    id: "returned", name: "Came back", question: "Somebody took these and they returned",
+    id: "returned", name: "Came back", question: "Handed back, or nobody came",
     fact: "Returned or expired. The record says who held them and what happened.",
     icon: "history", accent: "var(--color-expired)",
     rows: () => visibleBricks().filter((b) => ["returned", "expired"].includes(b.state))

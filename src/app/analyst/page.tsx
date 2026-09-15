@@ -21,7 +21,7 @@ const CAN = [
   ["Read the market", "Movements in demand, settled pricing and fill speed, by field and by period."],
   ["Assess a venture or a counterparty", "What is proven, what is open, who is attached — and what the record does not hold."],
   ["Act on your instruction", "Post, filter, claim, tag, split, prepare settlement. Every act writes the rows your own would, plus the instruction that authorised it."],
-  ["Write things", "Briefs, specifications, tokenomics, artwork. Marked as model output, never as a claim from the record."],
+  ["Write things", "Briefs, specifications, tokenomics, artwork. Marked as writing, never as something the record says."],
 ];
 
 const WONT = [

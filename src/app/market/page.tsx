@@ -81,7 +81,11 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
   /* Every row on the tape is a real settlement, newest first, and opens onto the
      job it settled. `tapeLive` is the same record in a different order, so the
      arrivals at the head are never the row that just scrolled past. */
-  const settledRows = visible.filter((b) => b.state === "settled")
+  /* S3, again: the tape was the whole market whatever field you had picked, so
+     /market?d=SC showed a Security & Audit heading over ten rows containing no
+     Security & Audit at all. The comment above openAll named this exact fault
+     and the tape five lines below it was still doing it. */
+  const settledRows = inField(visible.filter((b) => b.state === "settled"))
     .sort((a, z) => (z.settledAt ?? 0) - (a.settledAt ?? 0));
   const row = (b: typeof settledRows[number]): TapeRow => {
     const total = totalGbp(b.consideration);
