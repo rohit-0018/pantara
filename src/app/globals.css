@@ -537,3 +537,16 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .sw-locked:hover { background: var(--color-line) !important; }
 .sw-buy { transition: transform 200ms var(--ease-out), filter 200ms var(--ease-out); }
 .sw-buy:hover { transform: translateY(-2px); filter: brightness(1.08); }
+
+/* the flow builder */
+.fl-canvas { background-image: radial-gradient(var(--color-line) 1px, transparent 1px); background-size: 22px 22px; }
+.fl-node { transition: outline-color 200ms var(--ease-out); user-select: none; }
+.fl-node:hover { outline-color: var(--color-ink-3) !important; }
+.fl-pal { transition: transform 170ms var(--ease-out), filter 170ms var(--ease-out); }
+.fl-pal:hover { transform: translateY(-2px); filter: brightness(1.04); }
+.seo-row, .seo-gap { animation: rise 420ms var(--ease-out) backwards; animation-delay: var(--delay, 0ms); }
+.seo-row { transition: background-color 170ms var(--ease-out); }
+.seo-row:hover { background: var(--color-sunk); }
+.seo-post { transition: filter 180ms var(--ease-out), transform 180ms var(--ease-out); }
+.seo-post:hover { filter: brightness(1.1); transform: translateY(-1px); }
+@media (prefers-reduced-motion: reduce) { .seo-row, .seo-gap { animation: none; } }

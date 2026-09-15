@@ -301,3 +301,42 @@ progression, it is a list with padlocks on it. And the back-fill is not a
 cosmetic fix: it is true. Holding work IS proof the check happened.
 
 **Reverse in one commit:** delete the back-fill loop at the end of `progressFor`.
+
+---
+
+## 18 · A flow is a path through the product, not a diagram · `FlowCanvas`
+
+Every block in Pantara Flows wears the colour of the part of the platform it
+reaches into. A "Post a job" block is the Market's blue, "Draft a reply" is the
+Inbox's violet, "Read your figures" is the SEO jade, "Hold for you" is Trust's
+flare. The connectors light in the colour of the block they leave.
+
+So a run is legible before it runs: you can see which places it will touch, and
+watching it execute is watching a coloured path travel across the product rather
+than a token crossing an abstract graph.
+
+**Why the surface is better:** every node-based builder in the world looks the
+same because its nodes are generic. Ours cannot be generic — each block IS a
+function of a specific surface — so the colour is free information that nothing
+else on a canvas gives you.
+
+**Reverse in one commit:** use `SURFACE_HUE.flows` for every node in
+`FlowCanvas` instead of `SURFACE_HUE[b.surface]`.
+
+---
+
+## 19 · A House place you have not bought is shown, not hidden · `HouseGate`
+
+W1 says SEO & GEO "does not appear at all otherwise", and the switcher's whole
+argument is the opposite: a progression you cannot see is a wall. Both are
+satisfied by withholding the DATA rather than the description — the route
+answers with a locked page that says exactly what the place does, and
+`?preview=1` shows the surface fully with a standing bar reading "You are looking
+at House without being on it. Nothing here will run."
+
+**Raised, and taken:** a member on Standard sees the shape of what they would
+buy and none of its numbers. Pantara Life already worked this way, so House
+follows the rule the product already had rather than inventing a second one.
+
+**Reverse in one commit:** return `notFound()` from both House routes when
+`isHouse()` is false.

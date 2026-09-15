@@ -32,13 +32,13 @@ commit. Do not stop.**
 
 ## W · TWO NEW TABS
 
-- [ ] **W1 · ⛔ SEO / GEO ANALYSIS — HOUSE TIER ONLY, and it does not appear at all otherwise.**
+- [x] **W1 · ⛔ SEO / GEO ANALYSIS — HOUSE TIER ONLY, and it does not appear at all otherwise.**
   **What must be true:** *analytics of your own business · the Analyst identifies issues in them by
   itself · and it **creates jobs automatically** from what it finds.* **His worked example, keep it
   as the test:** *a company selling sports drinks has no visibility in the Indian market, so it creates
   several jobs for marketologists and athletes — either from a conversation you had with the Analyst,
   or automatically without you asking.*
-- [ ] **W2 · ⛔ PANTARA FLOWS — HOUSE TIER ONLY.** **What must be true:** *you design automatic agentic
+- [x] **W2 · ⛔ PANTARA FLOWS — HOUSE TIER ONLY.** **What must be true:** *you design automatic agentic
   workflows · **you watch them execute** · you customise them by drag and drop and assemble them.*
   **They can act on any function anywhere in Pantara** — *automatically requesting certain job types,
   creating jobs from your business figures, linked to the SEO/GEO tab, or anything else.*

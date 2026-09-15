@@ -1,0 +1,218 @@
+import Link from "next/link";
+import { Shell } from "@/components/Shell";
+import { Doorway } from "@/components/Doorway";
+import { Panel, Label, H, Btn, Refusal, DomainMark } from "@/components/prim";
+import { HouseGate } from "@/components/HouseGate";
+import { markets, gaps, BUSINESS, isHouse } from "@/lib/house";
+import { creditsOf, PRICE } from "@/lib/credits";
+import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
+import { DOMAIN_BY_ID } from "@/lib/taxonomy";
+import { money, ago, compact } from "@/lib/fmt";
+
+export const dynamic = "force-dynamic";
+
+type SP = Record<string, string | string[] | undefined>;
+const one = (sp: SP, k: string) => (Array.isArray(sp[k]) ? sp[k]![0] : sp[k]) as string | undefined;
+const mfig = (v: number) => { const m = money(v); return `£${m.figure}${m.unit}`; };
+
+const MEDIAN = 0.38;
+
+export default async function SeoPage({ searchParams }: { searchParams: Promise<SP> }) {
+  const sp = await searchParams;
+  const hue = SURFACE_HUE.seo;
+  const preview = one(sp, "preview") === "1";
+  if (!isHouse() && !preview) return <HouseGate name="SEO & GEO" hue={hue} what="read your own figures and turn what is missing into work" />;
+
+  const ms = markets();
+  const gs = gaps();
+  const cr = creditsOf();
+  const drafts = gs.flatMap((g) => g.drafts);
+  const unposted = drafts.filter((d) => !d.posted);
+  const worst = ms[0];
+  const lostTotal = gs.reduce((t, g) => t + g.lost, 0);
+
+  return (
+    <Shell title="SEO & GEO" sub={BUSINESS.name} hue={hue} wide>
+      <div style={{ display: "grid", gap: 26, paddingTop: 6 }}>
+        {preview && !isHouse() && (
+          <div style={{
+            display: "flex", justifyContent: "space-between", gap: 14, alignItems: "center", flexWrap: "wrap",
+            padding: "12px 17px", borderRadius: "var(--r-card)", background: hue.room, color: hue.deep,
+          }}>
+            <span style={{ fontSize: 13.5, fontWeight: 650 }}>You are looking at House without being on it. These are a worked example, not your figures.</span>
+            <Btn href="/premium" size="sm" tone="brand">See what House opens</Btn>
+          </div>
+        )}
+
+        <Doorway
+          shape="doctrine"
+          eyebrow="SEO & GEO"
+          icon="consensus"
+          hue={hue}
+          job="Where nobody can find you"
+          fact={`Search and answer engines, read against what ${BUSINESS.name} sells. The Analyst looks at this
+                 on its own, and what it finds it writes up as work rather than as a chart.`}
+          state={[
+            { figure: `${Math.round(worst.visibility * 100)}%`, label: `visibility in ${worst.name}, your worst market` },
+            { figure: compact(lostTotal), label: "monthly searches you never appear in" },
+            { figure: String(gs.length), label: "gaps the Analyst found" },
+            { figure: String(unposted.length), label: "jobs drafted and waiting on you" },
+          ]}
+          actions={<>
+            <Btn href="/flows" tone="ghost">What runs on these figures</Btn>
+            <Btn href="/analyst" tone="brand">Ask it about a market</Btn>
+          </>}
+        />
+
+        {/* ── where you are visible ──────────────────────────────────────── */}
+        <section style={{ display: "grid", gap: 16 }}>
+          <H level={2} sub={`Each market against the median competitor at ${Math.round(MEDIAN * 100)}%. Worst first, because that is the order the work is in.`}>
+            Every market, read this month
+          </H>
+          <div style={{ display: "grid", gap: 0 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(0,220px) minmax(0,1fr) 108px 96px", gap: 16, padding: "0 4px 8px" }}>
+              {["Market", `Visibility against the ${Math.round(MEDIAN * 100)}% median`, "Searches", "Month on month"].map((h2, i) => (
+                <span key={h2} style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-ink-3)", textAlign: i >= 2 ? "right" : "left" }}>{h2}</span>
+              ))}
+            </div>
+            {ms.map((m, i) => {
+              const short = m.visibility < MEDIAN;
+              const tint = m.visibility < 0.12 ? "var(--color-disputed)" : short ? "var(--color-delivered)" : hue.solid;
+              return (
+                <div key={m.id} className="seo-row" style={{
+                  display: "grid", gridTemplateColumns: "minmax(0,220px) minmax(0,1fr) 108px 96px", gap: 16, alignItems: "center",
+                  padding: "13px 4px", borderTop: "1px solid var(--color-line-2)",
+                  ["--delay" as string]: `${Math.min(280, i * 30)}ms`,
+                }}>
+                  <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
+                    <span style={{ fontSize: 13.5, fontWeight: 650 }}>{m.name}</span>
+                    <span style={{ fontSize: 10.5, color: "var(--color-ink-4)" }}>{m.region}</span>
+                  </span>
+                  <span style={{ position: "relative", display: "block", height: 22 }}>
+                    <span aria-hidden style={{ position: "absolute", inset: "8px 0", borderRadius: "var(--r-pill)", background: "var(--color-sunk)" }} />
+                    <span aria-hidden className="grow-x" style={{
+                      position: "absolute", left: 0, top: 8, bottom: 8, width: `${m.visibility * 100 / 0.9 * 0.9}%`,
+                      borderRadius: "var(--r-pill)", background: tint, transformOrigin: "left center",
+                    }} />
+                    <span aria-hidden title={`the median competitor, ${Math.round(MEDIAN * 100)}%`} style={{
+                      position: "absolute", left: `${MEDIAN * 100}%`, top: 0, bottom: 0, width: 2, background: "var(--color-ink)",
+                    }} />
+                    {/* the label sits over the median tick at 34-37%, so it
+                        carries the page's own ground rather than colliding */}
+                    <span className="fig" style={{
+                      position: "absolute", left: `calc(${m.visibility * 100}% + 7px)`, top: 2,
+                      fontSize: 11.5, fontWeight: 750, color: tint, zIndex: 2,
+                      background: "var(--color-paper)", padding: "0 4px", borderRadius: 4,
+                    }}>{Math.round(m.visibility * 100)}%</span>
+                  </span>
+                  <span className="fig" style={{ fontSize: 13, textAlign: "right", color: "var(--color-ink-2)" }}>{compact(m.searches)}</span>
+                  <span className="fig" style={{ fontSize: 13, fontWeight: 700, textAlign: "right", color: m.trend >= 0 ? "var(--color-verified)" : "var(--color-disputed)" }}>
+                    {m.trend >= 0 ? "▲" : "▼"} {Math.abs(Math.round(m.trend * 100))}%
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* ── what it found, and what it wrote ───────────────────────────── */}
+        <section style={{ display: "grid", gap: 16 }}>
+          <H level={2} sub="Every finding names the number it was read from. Nothing here is a recommendation without a measurement behind it.">
+            What the Analyst found, and the work it wrote
+          </H>
+
+          <div style={{ display: "grid", gap: 14 }}>
+            {gs.map((g, gi) => (
+              <div key={g.id} className="seo-gap" style={{
+                borderRadius: "var(--r-card)", overflow: "hidden", background: "var(--color-surface)",
+                ["--delay" as string]: `${Math.min(240, gi * 60)}ms`,
+              }}>
+                <div style={{
+                  padding: "14px 18px", display: "flex", gap: 14, alignItems: "baseline", flexWrap: "wrap",
+                  background: g.severity === "wide" ? "var(--color-disputed)" : g.severity === "open" ? "var(--color-delivered)" : hue.solid,
+                  color: "#fff",
+                }}>
+                  <span style={{ fontSize: 15.5, fontWeight: 700, letterSpacing: "-0.02em" }}>{g.headline}</span>
+                  <span className="fig" style={{
+                    fontSize: 10.5, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase",
+                    padding: "3px 8px", borderRadius: "var(--r-pill)", background: "rgba(255,255,255,.22)",
+                  }}>{g.auto ? "found on its own" : "found in a conversation"}</span>
+                  <span className="fig" style={{ marginLeft: "auto", fontSize: 12, color: "rgba(255,255,255,.85)" }}>{ago(g.found)}</span>
+                </div>
+
+                <div style={{ padding: "15px 18px 18px", display: "grid", gap: 14 }}>
+                  <div style={{ display: "flex", gap: 20, flexWrap: "wrap", alignItems: "baseline" }}>
+                    <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5, maxWidth: "62ch" }}>
+                      Read from {g.measure}.
+                    </span>
+                    <span style={{ display: "grid", gap: 1, marginLeft: "auto" }}>
+                      <span className="fig" data-figure={compact(g.lost)} style={{ fontSize: 20, fontWeight: 800, letterSpacing: "-0.035em" }}>{compact(g.lost)}</span>
+                      <span style={{ fontSize: 11, color: "var(--color-ink-4)" }}>searches a month you miss</span>
+                    </span>
+                  </div>
+
+                  <div style={{ display: "grid", gap: 8 }}>
+                    <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
+                      It wrote {g.drafts.length} {g.drafts.length === 1 ? "job" : "jobs"} from this
+                    </span>
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(268px, 1fr))", gap: 10 }}>
+                      {g.drafts.map((d) => {
+                        const dh = DOMAIN_HUE[d.domain];
+                        return (
+                          <div key={d.code} style={{
+                            borderRadius: "var(--r-sm)", padding: 14, display: "grid", gap: 8, alignContent: "start",
+                            background: d.posted ? "var(--color-sunk)" : dh.room, color: d.posted ? "var(--color-ink-2)" : dh.deep,
+                          }}>
+                            <span style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
+                              <DomainMark id={d.domain} size={24} />
+                              <span className="fig" style={{ fontSize: 15, fontWeight: 800, letterSpacing: "-0.03em" }}>{mfig(d.gbp)}</span>
+                            </span>
+                            <span style={{ fontSize: 13.5, fontWeight: 650, lineHeight: 1.3 }}>{d.title}</span>
+                            <span style={{ fontSize: 11.5, lineHeight: 1.4, color: d.posted ? "var(--color-ink-3)" : "var(--room-ink-2)" }}>{d.why}</span>
+                            {d.posted ? (
+                              <span style={{ fontSize: 11.5, fontWeight: 650, color: "var(--color-verified)" }}>Posted · it is in the Market</span>
+                            ) : (
+                              <Link href="/market" className="seo-post" style={{
+                                display: "inline-flex", alignItems: "center", justifyContent: "center", height: 34,
+                                borderRadius: "var(--r-xs)", background: dh.solid, color: "#fff", fontSize: 12.5, fontWeight: 650,
+                              }}>Post it at {mfig(d.gbp)}</Link>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 14 }}>
+          <Panel hue={hue}>
+            <div style={{ display: "grid", gap: 10 }}>
+              <Label tone={hue.deep}>What a scan costs</Label>
+              <span style={{ fontSize: 13.5, lineHeight: 1.5 }}>
+                A full read of every market is <span className="fig" style={{ fontWeight: 750 }}>{PRICE.seoScan} credits</span>, out of the
+                same pool the Analyst and the Clerk spend. You have <span className="fig" style={{ fontWeight: 750 }}>{cr.left}</span> left.
+                A flow that reads these figures every morning costs that every morning, and the flow says so
+                before you switch it on.
+              </span>
+              <Btn href="/flows" size="sm">See the flow that reads them</Btn>
+            </div>
+          </Panel>
+          <Panel tone="sunk">
+            <div style={{ display: "grid", gap: 12 }}>
+              <Label>What it will not tell you</Label>
+              {[
+                ["Why a competitor ranks", "It can read where you are absent. It cannot read somebody else's decisions, and it will not guess at them."],
+                ["A number from too little", "A market under a thousand monthly searches in your categories is left unread rather than given a percentage."],
+                ["Anything it did not measure", "Every line above names the figure behind it. A finding with no measurement is not written."],
+              ].map(([t, d]) => <Refusal key={t} label={t}>{d}</Refusal>)}
+            </div>
+          </Panel>
+        </section>
+      </div>
+    </Shell>
+  );
+}
