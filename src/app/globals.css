@@ -561,3 +561,5 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 @media (prefers-reduced-motion: reduce) { .os-msg { animation: none; } }
 @media (max-width: 600px) { .st-grid { grid-template-columns: minmax(0,1fr) !important; } .st-rule { display: none !important; } }
 .tier-cta:hover { filter: brightness(1.12); }
+.mm-pool { transition: transform 200ms var(--ease-out), background-color 200ms var(--ease-out); }
+.mm-pool:hover { transform: translateY(-3px); background: var(--color-sunk); }

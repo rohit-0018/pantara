@@ -1,22 +1,41 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono, Archivo } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const inter = Inter({
-  subsets: ["latin"], variable: "--font-inter", display: "swap",
-  weight: ["400", "500", "600", "700"],
+/* ⛔ THE FONTS ARE SELF-HOSTED, AND THIS IS NOT A PREFERENCE.
+
+   An agent walking every route found the thing that had been quietly distorting
+   every judgement in this project: `next/font/google` COULD NOT REACH
+   fonts.googleapis.com from the build, so Archivo — the display face, every
+   heading in the product and the monumental word on the landing page — had
+   never once downloaded. Next generated a metric-matched "Archivo Fallback"
+   from the system stack, so the layout was right and the letterforms were not,
+   and nothing in the console said so on the page.
+
+   dev.log: "Failed to download Archivo from Google Fonts. Using a fallback font
+   instead." Every screenshot read this session was reading a substitute face.
+
+   Self-hosted, it cannot happen again: the files are in the repo, they are
+   served from this origin, and a missing one is a build error rather than a
+   silent substitution. The fallback stacks are kept underneath anyway. */
+const inter = localFont({
+  src: "./fonts/Inter.woff2",
+  variable: "--font-inter", display: "swap", weight: "100 900",
+  fallback: ["ui-sans-serif", "system-ui", "sans-serif"],
 });
 
 /* The display face. Variable width lets headlines compress to billboard
    proportions — the signature trait of the primary reference. */
-const archivo = Archivo({
-  subsets: ["latin"], variable: "--font-archivo", display: "swap",
-  axes: ["wdth"], weight: "variable",
+const archivo = localFont({
+  src: "./fonts/Archivo.woff2",
+  variable: "--font-archivo", display: "swap", weight: "100 900",
+  fallback: ["ui-sans-serif", "system-ui", "sans-serif"],
 });
 
-const jbmono = JetBrains_Mono({
-  subsets: ["latin"], variable: "--font-jbmono", display: "swap",
-  weight: ["400", "500", "700"],
+const jbmono = localFont({
+  src: "./fonts/JetBrainsMono.woff2",
+  variable: "--font-jbmono", display: "swap", weight: "100 800",
+  fallback: ["ui-monospace", "SFMono-Regular", "monospace"],
 });
 
 export const metadata: Metadata = {

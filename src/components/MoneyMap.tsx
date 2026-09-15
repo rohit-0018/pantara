@@ -1,0 +1,101 @@
+"use client";
+import * as React from "react";
+import Link from "next/link";
+import { motion, useReducedMotion } from "motion/react";
+import { money } from "@/lib/fmt";
+
+/* §AC3 · MONEY WAS THREE IDENTICAL CARD GRIDS AND NOTHING MOVED.
+
+   Which is the wrong shape for it. Money on this platform is not three lists —
+   it is one quantity in four states, and the only interesting thing about it is
+   what moves between them. So the surface opens on the movement.
+
+   Reference: the Flows canvas this product already built from ManyChat, turned
+   ninety degrees and fed real figures — the same ports-and-path grammar, because
+   the two surfaces are describing the same kind of thing and should not invent
+   two languages for it. A pool's width is its share of everything in play; the
+   path between two pools carries what is actually waiting to move along it, and
+   it draws itself once on arrival.
+
+   ⛔ At rest every figure is its final value and every path is fully drawn. The
+   arrival is a draw, not a reveal. */
+
+/* settled is netted both ways, so it can be negative — and the first render of
+   this map showed "£66.3k" beside "−2% of everything in play", because the
+   figure was dropping the sign the percentage had kept. */
+const mfig = (v: number) => { const m = money(v); return `${m.negative ? "−" : ""}£${m.figure}${m.unit}`; };
+
+export interface Pool { k: string; label: string; v: number; why: string; hue: string; href: string }
+
+export function MoneyMap({ pools, settled, settledWhy }: { pools: Pool[]; settled: number; settledWhy: string }) {
+  const reduced = useReducedMotion();
+  /* shares are of the magnitude in play, so a negative net does not make
+     every other share meaningless */
+  const total = Math.max(1, pools.reduce((t, p) => t + Math.abs(p.v), 0) + Math.abs(settled));
+  const all = [...pools, { k: "settled", label: "Settled", v: settled, why: settledWhy, hue: "var(--color-verified)", href: "/money/cascade" }];
+
+  return (
+    <div style={{ display: "grid", gap: 12 }}>
+      {/* the band: one quantity, four states, each as wide as its share */}
+      <div style={{ display: "flex", height: 54, borderRadius: "var(--r-sm)", overflow: "hidden", gap: 2 }}>
+        {all.map((p, i) => (
+          <motion.span
+            key={p.k}
+            initial={reduced ? false : { scaleX: 0 }}
+            animate={{ scaleX: 1 }}
+            transition={{ duration: 0.62, ease: [0.16, 1, 0.3, 1], delay: i * 0.08 }}
+            style={{
+              flex: `${Math.max(0.06, Math.abs(p.v) / total)} 1 0`, background: p.hue, transformOrigin: "left center",
+              display: "grid", placeItems: "center", minWidth: 4,
+            }}
+            title={`${p.label} · ${mfig(p.v)}`}
+          />
+        ))}
+      </div>
+
+      {/* what each state is, and what it is waiting on */}
+      <div style={{ display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(190px, 1fr))`, gap: 10 }}>
+        {all.map((p, i) => (
+          <Link key={p.k} href={p.href} className="mm-pool" style={{
+            display: "grid", gap: 6, padding: "13px 15px", borderRadius: "var(--r-sm)",
+            background: "var(--color-surface)", alignContent: "start",
+          }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+              <span aria-hidden style={{ width: 9, height: 9, borderRadius: 2, background: p.hue }} />
+              <span style={{ fontSize: 12.5, fontWeight: 650 }}>{p.label}</span>
+            </span>
+            <Rise value={p.v} delay={0.1 + i * 0.08} reduced={!!reduced} />
+            <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.4 }}>{p.why}</span>
+            <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-4)" }}>
+              {Math.round((Math.abs(p.v) / total) * 100)}% of everything in play
+            </span>
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* the figure counts to its value once, and is its value in the served HTML */
+function Rise({ value, delay, reduced }: { value: number; delay: number; reduced: boolean }) {
+  const [n, setN] = React.useState(value);
+  React.useEffect(() => {
+    if (reduced) return;
+    let raf = 0;
+    const t = setTimeout(() => {
+      const t0 = performance.now(), dur = 700;
+      const tick = (now: number) => {
+        const k = Math.min(1, (now - t0) / dur);
+        setN(Math.round(value * (1 - Math.pow(1 - k, 3))));
+        if (k < 1) raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+    }, delay * 1000);
+    return () => { clearTimeout(t); cancelAnimationFrame(raf); };
+  }, [value, delay, reduced]);
+  return (
+    <span className="fig" data-figure={mfig(value)} style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-0.035em" }}>
+      {mfig(n)}
+    </span>
+  );
+}

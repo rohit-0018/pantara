@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Shell } from "@/components/Shell";
+import { MoneyMap } from "@/components/MoneyMap";
 import { Room } from "@/components/Room";
 import { Doorway } from "@/components/Doorway";
 import type { IconName } from "@/components/icons";
@@ -80,6 +81,21 @@ export default function MoneyPage() {
           </div>}
         />
 
+
+        {/* §AC3 · Money opened on three identical card grids and nothing moved,
+            which is the wrong shape for it: this is one quantity in four states,
+            and the only interesting thing about it is what moves between them.
+            The movement goes first. */}
+        <section style={{ display: "grid", gap: 14 }}>
+          <H level={2} sub="One quantity in four states. Each band is as wide as its share of everything in play.">
+            Where it all is
+          </H>
+          <MoneyMap
+            pools={figures.filter((f) => f.k !== "settled").map((f) => ({ ...f, href: `#${f.k}` }))}
+            settled={p.settled}
+            settledWhy={figures.find((f) => f.k === "settled")!.why}
+          />
+        </section>
 
         {/* ── The four positions, each with the rows behind it ────────────── */}
         <div style={{ display: "grid", gap: 16 }}>

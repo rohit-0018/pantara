@@ -154,8 +154,12 @@ export function Canvas({
               <Head tone="#fff" small="rgba(255,255,255,.9)" />
             </span>
 
-            {/* the four largest say what they are; the rest are colour */}
-            {i < 4 && (
+            {/* The four largest said what they are — but the largest is the one
+                the headline is set across, so its label sat under the glyphs of
+                "Pan" and only "…tal" and "…en" survived. It is the first thing a
+                stranger sees. The word owns that block; the labels start at the
+                one after it. */}
+            {s.x >= 55 && s.w >= 9 && (
               <span style={{
                 position: "absolute", left: 14, bottom: 12, right: 14,
                 display: "grid", gap: 2, color: "#fff",
