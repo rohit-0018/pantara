@@ -1,6 +1,7 @@
 import { MEMBER_BY_HANDLE, BRICKS, ME } from "./seed";
 import { standingOf } from "./standing";
 import type { Tier } from "./escalation";
+import { PRICE_OF } from "./pricing";
 
 /* ⛔ §V · THE SEVENTEEN PLACES ARE A PROGRESSION, NOT A FILING SYSTEM.
 
@@ -76,7 +77,7 @@ export const STAGES: Stage[] = [
   {
     id: "operator", tag: "05 · OPERATOR", name: "Operator",
     how: "Escalation when a job goes wrong, and the places that match people rather than work.",
-    hue: "var(--color-brand)", paid: "operator", price: "£48 a month",
+    hue: "var(--color-brand)", paid: "operator", price: PRICE_OF.operator.label,
     places: [
       { slug: "clerk", note: "on your calls, and drafting from them" },
       { slug: "life", note: "the matching place" },
@@ -85,7 +86,7 @@ export const STAGES: Stage[] = [
   {
     id: "house", tag: "06 · HOUSE", name: "House",
     how: "The two places that act on your business without being asked.",
-    hue: "var(--color-d-cp)", paid: "house", price: "£320 a month",
+    hue: "var(--color-d-cp)", paid: "house", price: PRICE_OF.house.label,
     places: [
       { slug: "seo", note: "your own figures, read and turned into jobs" },
       { slug: "flows", note: "build it once, watch it run" },

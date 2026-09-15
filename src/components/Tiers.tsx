@@ -2,6 +2,8 @@
 import * as React from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Icon, type IconName } from "./icons";
+import { SwitchTier } from "./Switch";
+import type { PaidTier } from "@/lib/pricing";
 
 /* PREMIUM — vivid, and more as the tier rises.
    Research: Suno (refero style 9844e7bf) sits everything on a deep black-brown
@@ -23,6 +25,8 @@ export type TierView = {
   limits: [string, string][];
   /* §AC2 · what OPENS at this tier, described — and the description moves */
   opens?: string[];
+  /** what a move DOWN to this tier would take away */
+  losing?: string[];
   current: boolean;
   /* 0..1 — how far this tier sits along the range of what any tier allows */
   heft: number;
@@ -124,17 +128,12 @@ export function Tiers({ tiers }: { tiers: TierView[] }) {
                 </div>
               )}
 
-              <button type="button" disabled={t.current} style={{
-                height: 46, borderRadius: "var(--r-sm)", fontSize: 14, fontWeight: 700,
-                display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center",
-                padding: "0 16px", width: "100%",
-                background: t.current ? "rgba(255,255,255,.1)" : t.accent,
-                color: t.current ? "var(--color-oink-2)" : "#fff",
-                cursor: t.current ? "default" : "pointer",
-                transition: "filter 180ms var(--ease-out)",
-              }} className={t.current ? undefined : "tier-cta"}>
-                {t.current ? "You are here" : `Move to ${t.name}`}
-              </button>
+              {/* §AA3 · the label was not centred on any of the three — and the
+                  button did nothing at all. See Switch.tsx. */}
+              <span style={{ display: "grid", ["--tier-accent" as string]: t.accent }}>
+                <SwitchTier to={t.id as PaidTier} name={t.name} current={t.current}
+                  opens={t.opens ?? []} losing={t.losing} />
+              </span>
             </div>
           </motion.div>
         );

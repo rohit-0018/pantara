@@ -16,6 +16,7 @@ import { gbp } from "@/lib/fmt";
 
 import { STAGES } from "@/lib/progression";
 import { creditsOf } from "@/lib/credits";
+import { PRICE_OF } from "@/lib/pricing";
 import { SURFACE_BY_SLUG } from "@/lib/surfaces";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +25,7 @@ interface Tier { id: string; name: string; price: string; limits: [string, strin
 
 const TIERS: Tier[] = [
   {
-    id: "standard", name: "Standard", price: "Free, and whole",
+    id: "standard", name: "Standard", price: PRICE_OF.standard.label,
     hue: STATE_HUE.verified,
     limits: [
       ["Jobs open at once", 12], ["Ventures running in parallel", 2], ["Rooms held", 3],
@@ -33,7 +34,7 @@ const TIERS: Tier[] = [
     ],
   },
   {
-    id: "operator", name: "Operator", price: "£34 a month",
+    id: "operator", name: "Operator", price: PRICE_OF.operator.label,
     hue: SURFACE_HUE.premium,
     limits: [
       ["Jobs open at once", 60], ["Ventures running in parallel", 10], ["Rooms held", 15],
@@ -42,7 +43,7 @@ const TIERS: Tier[] = [
     ],
   },
   {
-    id: "house", name: "House", price: "£180 a month",
+    id: "house", name: "House", price: PRICE_OF.house.label,
     hue: SURFACE_HUE.analyst,
     limits: [
       ["Jobs open at once", "no cap"], ["Ventures running in parallel", "no cap"], ["Rooms held", 50],
@@ -189,6 +190,12 @@ export default function Premium() {
                progression the switcher draws, so the two can never disagree */
             opens: (STAGES.find((st) => st.paid === t.id) ?? (t.id === "standard" ? STAGES[3] : undefined))
               ?.places.map((pl) => `${SURFACE_BY_SLUG[pl.slug]?.name ?? pl.slug} — ${pl.note}`) ?? [],
+            /* a move DOWN takes things away, and the confirmation says so
+               before it says anything else */
+            losing: TIERS.findIndex((x) => x.id === t.id) < TIERS.findIndex((x) => x.id === tier.id)
+              ? (STAGES.filter((st) => st.paid && TIERS.findIndex((x) => x.id === st.paid) > TIERS.findIndex((x) => x.id === t.id))
+                  .flatMap((st) => st.places.map((pl) => SURFACE_BY_SLUG[pl.slug]?.name ?? pl.slug)))
+              : undefined,
             current: t.id === tier.id,
             heft: i / (TIERS.length - 1),
           }))} />

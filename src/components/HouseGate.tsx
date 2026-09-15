@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Shell } from "./Shell";
 import { Icon } from "./icons";
+import { PRICE_OF } from "@/lib/pricing";
 
 /* §W · a House place a member has not bought is not hidden — it is shown
    locked, for the same reason the switcher draws its locked stages: a
@@ -16,7 +17,7 @@ export function HouseGate({
           <div style={{ background: hue.solid, color: "#fff", padding: "13px clamp(20px, 3vw, 38px)", display: "flex", gap: 12, alignItems: "center" }}>
             <Icon name="premium" size={17} />
             <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.17em", textTransform: "uppercase" }}>House only</span>
-            <span className="fig" style={{ marginLeft: "auto", fontSize: 11.5, color: "rgba(255,255,255,.8)" }}>£320 a month</span>
+            <span className="fig" style={{ marginLeft: "auto", fontSize: 11.5, color: "rgba(255,255,255,.8)" }}>{PRICE_OF.house.label}</span>
           </div>
           <div style={{ padding: "clamp(30px, 5vw, 62px) clamp(20px, 3vw, 38px)", display: "grid", gap: 22, maxWidth: 780 }}>
             <h1 className="display" style={{ fontSize: "clamp(32px, 5vw, 64px)", letterSpacing: "-0.04em", lineHeight: 1 }}>
