@@ -23,6 +23,8 @@ export const SURFACE_STATUS: Record<string, { status: Status; note: string }> = 
   life:       { status: "built",   note: "Two cards, the declared mark on every typed field, per-field visibility with no permissive default, matching bars answered in bands, consent defaulting to off, introductions as priced work." },
   race:       { status: "built",   note: "Three boards as three shapes — a column, a coverage matrix, a river. Derived bands cut at real gaps, evidence width on every row, the 1/k weighting as a toggle, earned faces including the tier nobody has reached." },
   societies:  { status: "built",   note: "Three doors with the failed clause named, the banded membership probe with its ten-question window, both walls enforced at the read, the append-only trail, escalation, the room lens on the market." },
+  seo:        { status: "built",   note: "House only. Your own figures read against where you are invisible, the Analyst's findings as ranked gaps, and jobs drafted from them — either from a conversation or on its own." },
+  flows:      { status: "built",   note: "House only. A run built from blocks, watched while it executes, and changed by dragging. Every block is a real function of the platform and every run costs credits." },
 };
 
 /* Generated from MANIFEST.tsv by /tmp/gen_manifest.py. The index and the
@@ -45,6 +47,8 @@ export const OBJECTIVES: Record<string, { built: number; partial: number; absent
   life: { built: 14, partial: 0, absent: 0 },
   race: { built: 10, partial: 0, absent: 0 },
   societies: { built: 14, partial: 0, absent: 0 },
+  seo: { built: 14, partial: 0, absent: 0 },
+  flows: { built: 16, partial: 0, absent: 0 },
 };
 
 export const TOTALS = Object.values(OBJECTIVES).reduce(

@@ -3,14 +3,35 @@ import * as React from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { SURFACES, JOBS } from "@/lib/surfaces";
+import { SURFACES, SURFACE_BY_SLUG, JOBS } from "@/lib/surfaces";
+import { STAGES, progressFor } from "@/lib/progression";
 import { CODE, codeHref, type Hit } from "@/lib/find";
 import { SURFACE_HUE } from "@/lib/palette";
 import { Icon, type IconName } from "./icons";
 
-/* One door to everywhere. A stranger does not have to read a seventeen-item
-   rail: they open this, see seventeen coloured tiles grouped by the job they
-   came to do, and pick a picture. */
+/* ⛔ §V · ONE DOOR TO EVERYWHERE, AND IT IS NOW A PROGRESSION.
+
+   It grouped the places by the job you came to do — Find work, Do the work, Get
+   paid — which tells a stranger nothing about what they can actually reach. He
+   asked for the other axis: what you have UNLOCKED, top to bottom, ending at the
+   two tiers you pay for, and he asked for it to read like a video game.
+
+   Reference, image opened: Uniswap Cup (refero style 46156b44). A tournament
+   bracket is a progression drawn honestly, and its grammar is exactly what this
+   needs: each stage capped with a SOLID TAG (R16, QF, SF), connector lines in
+   one accent running between stages, entries as small tiles carrying a mark and
+   a number, the ones that ADVANCED tinted and the ones that did not left plain,
+   and the current position boxed with a tag above it. Mono for every figure.
+
+   Taken: the stage tags, the connector rail joining one stage to the next, the
+   advanced/not-advanced treatment, the boxed current position, the mono. NOT
+   taken: its fuchsia — each stage wears a hue from our own system, which is also
+   §V4's answer, because the rail changes colour at every boundary.
+
+   What makes it entice rather than merely list (§V3): the locked stages are
+   DRAWN, not hidden. You can read every place you have not reached, see what it
+   is for, and see the one line that would unlock it. A progression you cannot
+   see is a wall. */
 
 export function Switcher({
   open, onClose, rail = [], onRail, index = [],
@@ -18,6 +39,7 @@ export function Switcher({
   const reduced = useReducedMotion();
   const [q, setQ] = React.useState("");
   const [mounted, setMounted] = React.useState(false);
+  const prog = React.useMemo(() => progressFor(), []);
   React.useEffect(() => setMounted(true), []);
 
   React.useEffect(() => {
@@ -71,9 +93,10 @@ export function Switcher({
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 20, flexWrap: "wrap", marginBottom: 22 }}>
               <div style={{ display: "grid", gap: 6 }}>
-                <h2 className="display" style={{ fontSize: "clamp(28px,4vw,44px)" }}>Every place in Pantara</h2>
+                <h2 className="display" style={{ fontSize: "clamp(28px,4vw,44px)" }}>Everywhere you can get to</h2>
                 <span style={{ fontSize: 14, color: "var(--color-ink-2)" }}>
-                  Grouped by what you came to do. Pin any of them to the rail.
+                  In the order you reach them. Four stages are earned and two are bought — and you can
+                  read every one you have not got to yet.
                 </span>
               </div>
               <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
@@ -130,43 +153,112 @@ export function Switcher({
               </div>
             )}
 
-            <div style={{ display: "grid", gap: 26 }}>
-              {JOBS.map((job) => {
-                const items = hits.filter((s) => s.job === job);
-                if (!items.length) return null;
+            {/* ── the progression ──────────────────────────────────────── */}
+            <div style={{ display: "grid", gap: 0 }}>
+              {STAGES.map((stage, si) => {
+                const r = prog.find((p) => p.stage === stage.id)!;
+                const items = stage.places
+                  .map((pl) => ({ pl, s: SURFACE_BY_SLUG[pl.slug] }))
+                  .filter((x) => !!x.s)
+                  .filter((x) => !term || (x.s!.name + x.s!.plain + x.pl.note).toLowerCase().includes(term));
+                if (term && !items.length) return null;
+                const here = r.reached && !prog.find((p) => p.stage === STAGES[si + 1]?.id)?.reached;
+
                 return (
-                  <div key={job} style={{ display: "grid", gap: 12 }}>
-                    <span style={{ fontSize: 13, fontWeight: 700, color: "var(--color-ink-3)" }}>{job}</span>
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(228px, 1fr))", gap: 12 }}>
-                      {items.map((s, i) => {
-                        const h = SURFACE_HUE[s.slug];
-                        return (
-                          <motion.div key={s.slug}
-                            initial={{ opacity: 0, y: reduced ? 0 : 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: reduced ? 0 : 0.34, delay: reduced ? 0 : i * 0.025, ease: [0.16, 1, 0.3, 1] }}
-                            whileHover={reduced ? undefined : { y: -3 }}
-                          >
-                            <div style={{ position: "relative" }}>
-                            <Link href={`/${s.slug}`} onClick={onClose}
-                              style={{
-                                display: "grid", gap: 8, padding: 16, borderRadius: "var(--r-card)",
-                                background: h.room, color: h.deep, minHeight: 124, alignContent: "start",
-                                position: "relative", overflow: "hidden",
-                              }}>
-                              <span style={{
-                                width: 34, height: 34, borderRadius: 11, background: h.solid, color: "#fff",
-                                display: "grid", placeItems: "center",
-                              }}><Icon name={s.icon as IconName} size={18} /></span>
-                              <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.02em" }}>{s.name}</span>
-                              <span style={{ fontSize: 12.5, lineHeight: 1.4, color: "var(--room-ink-2)", paddingRight: 34 }}>{s.plain}</span>
-                            </Link>
-                            {onRail && <PinButton slug={s.slug} pinned={rail.includes(s.slug)} hue={h}
-                              onToggle={() => onRail(rail.includes(s.slug) ? rail.filter((x) => x !== s.slug) : [...rail, s.slug])} />}
-                            </div>
-                          </motion.div>
-                        );
-                      })}
+                  <div key={stage.id} style={{ display: "grid", gridTemplateColumns: "34px minmax(0,1fr)", gap: 16 }}>
+                    {/* the connector rail, and the node that says whether you got here */}
+                    <div style={{ position: "relative", display: "grid", justifyItems: "center" }}>
+                      <span aria-hidden style={{
+                        position: "absolute", top: 0, bottom: 0, width: 2,
+                        background: r.reached ? stage.hue : "var(--color-line)",
+                        opacity: r.reached ? 1 : 0.6,
+                      }} />
+                      <motion.span
+                        initial={reduced ? false : { scale: 0.4, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        transition={{ type: "spring", stiffness: 480, damping: 26, delay: reduced ? 0 : si * 0.06 }}
+                        style={{
+                          position: "relative", width: 26, height: 26, borderRadius: "var(--r-xs)", marginTop: 16,
+                          background: r.done ? stage.hue : "var(--color-paper)",
+                          outline: `2px solid ${r.reached ? stage.hue : "var(--color-line)"}`, outlineOffset: -2,
+                          display: "grid", placeItems: "center", color: r.done ? "#fff" : "var(--color-ink-4)",
+                        }}>
+                        {r.done
+                          ? <svg width="13" height="13" viewBox="0 0 14 14" aria-hidden><path d="M2.6 7.4l2.8 2.8 6-6.4" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                          : <svg width="12" height="12" viewBox="0 0 14 14" aria-hidden><path d="M4 6.2V4.6a3 3 0 016 0v1.6M3.2 6.2h7.6v5.2H3.2z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /></svg>}
+                      </motion.span>
+                    </div>
+
+                    <div style={{ display: "grid", gap: 12, paddingBottom: si === STAGES.length - 1 ? 6 : 30, paddingTop: 12 }}>
+                      <div style={{ display: "flex", gap: 12, alignItems: "baseline", flexWrap: "wrap" }}>
+                        <span className="fig" style={{
+                          display: "inline-flex", alignItems: "center", height: 22, padding: "0 9px",
+                          background: r.reached ? stage.hue : "var(--color-ink-4)", color: "#fff",
+                          fontSize: 10.5, fontWeight: 700, letterSpacing: "0.08em",
+                        }}>{stage.tag}</span>
+                        <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.02em" }}>{stage.name}</span>
+                        {here && (
+                          <span style={{
+                            fontSize: 10.5, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase",
+                            padding: "3px 8px", borderRadius: "var(--r-pill)",
+                            background: "var(--color-ink)", color: "var(--color-paper)",
+                          }}>you are here</span>
+                        )}
+                        {stage.price && !r.reached && (
+                          <span className="fig" style={{ fontSize: 12, fontWeight: 700, color: stage.hue }}>{stage.price}</span>
+                        )}
+                        <span style={{ fontSize: 12, color: "var(--color-ink-4)", marginLeft: "auto" }}>{r.detail}</span>
+                      </div>
+                      <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.45, maxWidth: "74ch" }}>{stage.how}</span>
+
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(216px, 1fr))", gap: 10 }}>
+                        {items.map(({ pl, s: sf }, i) => {
+                          const h = SURFACE_HUE[pl.slug] ?? { solid: stage.hue, room: "var(--color-sunk)", deep: "var(--color-ink)" };
+                          const locked = !r.reached;
+                          return (
+                            <motion.div key={pl.slug}
+                              initial={{ opacity: 0, y: reduced ? 0 : 10 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              transition={{ duration: reduced ? 0 : 0.34, delay: reduced ? 0 : si * 0.05 + i * 0.03, ease: [0.16, 1, 0.3, 1] }}
+                              whileHover={reduced || locked ? undefined : { y: -3 }}
+                            >
+                              <div style={{ position: "relative" }}>
+                                <Link href={locked ? "/premium" : `/${pl.slug}`} onClick={onClose}
+                                  className={locked ? "sw-locked" : undefined}
+                                  style={{
+                                    display: "grid", gap: 7, padding: 14, borderRadius: "var(--r-sm)",
+                                    background: locked ? "var(--color-sunk)" : h.room,
+                                    color: locked ? "var(--color-ink-3)" : h.deep,
+                                    minHeight: 112, alignContent: "start", position: "relative", overflow: "hidden",
+                                  }}>
+                                  <span style={{
+                                    width: 30, height: 30, borderRadius: "var(--r-xs)",
+                                    background: locked ? "var(--color-line)" : h.solid,
+                                    color: locked ? "var(--color-ink-4)" : "#fff",
+                                    display: "grid", placeItems: "center",
+                                  }}><Icon name={(sf!.icon as IconName)} size={16} /></span>
+                                  <span style={{ fontSize: 14, fontWeight: 700, letterSpacing: "-0.02em" }}>{sf!.name}</span>
+                                  <span style={{ fontSize: 11.5, lineHeight: 1.4, color: locked ? "var(--color-ink-4)" : "var(--room-ink-2)", paddingRight: locked ? 0 : 30 }}>
+                                    {pl.note}
+                                  </span>
+                                </Link>
+                                {!locked && onRail && <PinButton slug={pl.slug} pinned={rail.includes(pl.slug)} hue={h}
+                                  onToggle={() => onRail(rail.includes(pl.slug) ? rail.filter((x) => x !== pl.slug) : [...rail, pl.slug])} />}
+                              </div>
+                            </motion.div>
+                          );
+                        })}
+                      </div>
+
+                      {stage.paid && !r.reached && (
+                        <Link href="/premium" onClick={onClose} className="sw-buy" style={{
+                          display: "inline-flex", alignItems: "center", gap: 10, height: 40, padding: "0 18px",
+                          borderRadius: "var(--r-pill)", background: stage.hue, color: "#fff",
+                          fontSize: 13.5, fontWeight: 700, width: "fit-content",
+                        }}>
+                          Unlock {stage.name} <span aria-hidden>→</span>
+                        </Link>
+                      )}
                     </div>
                   </div>
                 );

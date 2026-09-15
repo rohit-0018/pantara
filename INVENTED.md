@@ -283,3 +283,21 @@ cost of pooling is that you stop being able to see which half you used. The ring
 gives that back for free.
 
 **Reverse in one commit:** render a single arc from `c.pct` in `CreditMeter`.
+
+---
+
+## 17 · A progression has to be monotone · `progressFor`
+
+The first render of the new switcher showed stage 02 · CHECKED locked and stage
+03 · HOLDING reached — which cannot happen. You do not hold forty jobs without
+having passed the check; the seed just never set the flag.
+
+Rather than patch the seed, the rule is enforced where it belongs: reaching a
+later stage back-fills every stage before it, and the back-filled ones say so —
+"two minutes, not done yet — implied by what you have since done".
+
+**Why the surface is better:** a progression that can show a gap is not a
+progression, it is a list with padlocks on it. And the back-fill is not a
+cosmetic fix: it is true. Holding work IS proof the check happened.
+
+**Reverse in one commit:** delete the back-fill loop at the end of `progressFor`.

@@ -16,17 +16,17 @@ commit. Do not stop.**
 
 ## V · THE "ALL 17" SWITCHER BECOMES A PROGRESSION
 
-- [ ] **V1 · ⛔ REPLACE THE SUBTITLE GROUPING.** *"Instead of by subtitles like get the work, do the
+- [x] **V1 · ⛔ REPLACE THE SUBTITLE GROUPING.** *"Instead of by subtitles like get the work, do the
   work."* **The grouping becomes HIERARCHICAL BY WHAT YOU HAVE UNLOCKED.**
-- [ ] **V2 · THE ORDER IS A PROGRESSION, TOP TO BOTTOM:** *what a brand-new free account can reach ·
+- [x] **V2 · THE ORDER IS A PROGRESSION, TOP TO BOTTOM:** *what a brand-new free account can reach ·
   **onboarding at the very top, with a tick when it is completed** · then what unlocks after the
   **two-minute KYC, also with a tick** · then what unlocks after that, and after that · then at the
   very bottom **what unlocks at OPERATOR**, and **what unlocks at HOUSE**.*
-- [ ] **V3 · ⛔ IT READS LIKE A VIDEO GAME PROGRESSION.** *His words. **Design it so it is enticing and
+- [x] **V3 · ⛔ IT READS LIKE A VIDEO GAME PROGRESSION.** *His words. **Design it so it is enticing and
   makes a person want to buy the tier.** How you do that is yours — take it from references.*
-- [ ] **V4 · THE VISUAL DIVISION BETWEEN TIERS IS A DESIGN PROBLEM AND IT IS YOURS.** *"Think of how to
+- [x] **V4 · THE VISUAL DIVISION BETWEEN TIERS IS A DESIGN PROBLEM AND IT IS YOURS.** *"Think of how to
   divide visually between what you unlock at each tier."*
-- [ ] **V5 · THE PREMIUM PLACES ARE MARKED IN IT:** the Clerk, Pantara Life, and the two new tabs below.
+- [x] **V5 · THE PREMIUM PLACES ARE MARKED IN IT:** the Clerk, Pantara Life, and the two new tabs below.
 
 ---
 

@@ -29,6 +29,12 @@ export const SURFACES: Surface[] = [
   { slug: "life",       name: "Pantara Life",   group: "Public",  section: "4 · SocialFi",          objectives: 14, blurb: "The personal side. Every typed line marked as unchecked.", plain: "The side of you that finished work cannot show.", job: "Belong somewhere", icon: "life" },
   { slug: "race",       name: "The Race",       group: "Market",  section: "4 · SocialFi",          objectives: 10, blurb: "Three boards. A position moves only when the other party ticks.", plain: "Three leaderboards. Only your counterparties can move you.", job: "Know the market", icon: "race" },
   { slug: "societies",  name: "The Societies",  group: "Public",  section: "5 · The Societies",     objectives: 14, blurb: "Closed groups with their own roster and their own door.", plain: "Closed rooms with their own door and their own work.", job: "Belong somewhere", icon: "societies" },
+  /* §W · the two House places. They are in the table so the switcher, the
+     finder and the manifest all know they exist; whether a member can OPEN
+     them is decided by tier at the route, not by hiding them from the list —
+     a locked door you can read is the whole point of the progression. */
+  { slug: "seo",        name: "SEO & GEO",      group: "House",   section: "6 · House",             objectives: 14, blurb: "Your own figures, read by the Analyst and turned into jobs.", plain: "Where your business is invisible, and what to post about it.", job: "Know the market", icon: "consensus" },
+  { slug: "flows",      name: "Pantara Flows",  group: "House",   section: "6 · House",             objectives: 16, blurb: "Build a run once, watch it execute, change it by dragging.", plain: "Automatic work: build it once and watch it run.", job: "Run your account", icon: "split" },
 ];
 
 export const GROUPS = ["Yours", "Market", "Public", "System", "Account"] as const;

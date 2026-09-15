@@ -527,3 +527,13 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 }
 .cr { transition: background-color 180ms var(--ease-out); }
 .cr:hover { background: var(--color-sunk) !important; }
+
+/* the progression: a locked place is legible, never hidden */
+.sw-locked { position: relative; }
+.sw-locked::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(-38deg, rgba(0,0,0,.028) 0 6px, transparent 6px 14px);
+}
+.sw-locked:hover { background: var(--color-line) !important; }
+.sw-buy { transition: transform 200ms var(--ease-out), filter 200ms var(--ease-out); }
+.sw-buy:hover { transform: translateY(-2px); filter: brightness(1.08); }
