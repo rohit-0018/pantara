@@ -106,7 +106,7 @@ export default function Societies() {
                   <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.022em" }}>{r.label}</span>
                   <span style={{ fontSize: 13.5, color: k === "bar" ? undefined : "var(--color-ink-2)", lineHeight: 1.5 }}>{r.how}</span>
                   <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>
-                    {SOCIETIES.filter((s) => s.route === k).length} rooms use this
+                    {(() => { const n = SOCIETIES.filter((s) => s.route === k).length; return `${n} ${n === 1 ? "room uses" : "rooms use"} this`; })()}
                   </span>
                 </div>
               </Panel>

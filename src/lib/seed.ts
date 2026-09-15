@@ -222,7 +222,7 @@ export const SOCIETIES: Society[] = [
   },
   {
     id: "reorg", name: "Reorg",
-    blurb: "Indexing, reorg depth, and arguments about finality. Nine members so far.",
+    blurb: "Indexing, reorg depth, and arguments about finality.",
     owner: "wei" in {} ? "weizhang" : "weizhang", createdAt: NOW - 95 * DAY, route: "invitation",
     bar: null, hideMembers: false, contentWall: "members", inDirectory: false, cap: 50, house: false,
   },

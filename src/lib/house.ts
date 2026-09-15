@@ -6,6 +6,11 @@ import type { DomainId } from "./types";
 
 /* ⛔ §W · THE TWO HOUSE PLACES.
 
+   §AA4 · the seeded run totals were written without reference to the pool they
+   come out of, so /flows claimed 192 spent beside 189 left against a monthly
+   allowance of 360 — the flows alone had spent more than the account holds.
+   They now sum inside the 171 the metering rows actually account for.
+
    Both of them do the same unusual thing — they look at your business and write
    jobs — so they share one honesty rule: NOTHING HERE INVENTS A FIGURE IT
    CANNOT POINT AT. A gap names the market, the measure and the number it was
@@ -184,7 +189,7 @@ export const FLOWS: Flow[] = [
       { from: "n1", to: "n2" }, { from: "n2", to: "n3" }, { from: "n2", to: "n4" },
       { from: "n3", to: "n5" }, { from: "n4", to: "n5" }, { from: "n5", to: "n6" },
     ],
-    runs: 24, lastRun: NOW - 5 * 3600_000, spent: 118,
+    runs: 24, lastRun: NOW - 5 * 3600_000, spent: 62,
   },
   {
     id: "reply", name: "Anyone who mentions distribution gets a reply drafted", on: false,
@@ -195,7 +200,7 @@ export const FLOWS: Flow[] = [
       { id: "m4", kind: "add-brief", x: 820, y: 120 },
     ],
     edges: [{ from: "m1", to: "m2" }, { from: "m2", to: "m3" }, { from: "m3", to: "m4" }],
-    runs: 61, lastRun: NOW - 40 * 60_000, spent: 74,
+    runs: 61, lastRun: NOW - 40 * 60_000, spent: 41,
   },
 ];
 

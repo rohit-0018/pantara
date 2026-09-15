@@ -79,7 +79,9 @@ export function keyInfoFor(handle: string): KeyFigure[] {
   const gave = BRICKS.filter((b) => b.issuer === handle && !!b.approvals.issuer && !!b.approvals.holder).length;
   const issued = BRICKS.filter((b) => b.issuer === handle).length;
   const rooms = MEMBERSHIPS.filter((x) => x.handle === handle).length;
-  const worked = neighbours(handle).length;
+  /* §AA4 · this counted EDGES and was labelled "people worked with", so a
+     profile read 36 beside a derived 12 on the same page. */
+  const worked = new Set(neighbours(handle).map((e) => other(e, handle))).size;
   const fields = new Set(BRICKS.filter((b) => b.holder === handle && ["verified", "settled"].includes(b.state)).map((b) => b.domain)).size;
   const months = Math.max(1, Math.round((NOW - m.joinedAt) / (30 * DAY)));
 
@@ -146,7 +148,9 @@ export function keyInfoVenture(id: string): KeyFigure[] {
     { value: n(jobs.length), label: "jobs in it" },
     { value: n(done.length), label: "confirmed" },
     { value: n(open), label: "still open" },
-    { value: n(people.size), label: "people on it" },
+    /* an agent read this beside "people holding work" and took them for the
+       same quantity. They are not — this counts issuers as well — so it says so. */
+    { value: n(people.size), label: "people who issued or hold" },
     { value: `£${n(committed)}`, label: "committed" },
     { value: `£${n(settled)}`, label: "settled" },
   ];

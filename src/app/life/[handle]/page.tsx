@@ -28,7 +28,12 @@ export default async function LifePage({ params }: { params: Promise<{ handle: s
   const isMe = handle === ME;
   const s = standingOf(handle);
   const shared = isMe ? [] : mutuals(ME, handle);
-  const workedWith = [...new Set(neighbours(handle).map((e) => other(e, handle)))].slice(0, 12);
+  /* the distinct PEOPLE, and the true total separately from the list we show —
+     the card was printing the length of a list capped at twelve as if it were
+     the count, while keyInfoFor printed the number of EDGES (36) under the same
+     label */
+  const workedAll = [...new Set(neighbours(handle).map((e) => other(e, handle)))];
+  const workedWith = workedAll.slice(0, 12);
   const introBricks = BRICKS.filter((b) => b.domain === "IT").slice(0, 3);
   const lp = lifeProfile(handle);
 
@@ -112,6 +117,8 @@ export default async function LifePage({ params }: { params: Promise<{ handle: s
               contact: m.consent.contactable,
             }}
             workedWith={workedWith.map((h) => ({ handle: h, name: MEMBER_BY_HANDLE[h]?.name ?? h }))}
+            workedWithTotal={workedAll.length}
+            mutualNames={shared.map((h) => ({ handle: h, name: MEMBER_BY_HANDLE[h]?.name ?? h }))}
             mutualCount={shared.length}
             clearing={ACTIVE.filter((x) => standingOf(x.handle).score >= m.personal!.bars.minStanding && standingOf(x.handle).delivered >= m.personal!.bars.minRungs).length}
           />

@@ -9,8 +9,11 @@ export interface Surface {
   primary?: boolean;
 }
 
-/* Seventeen surfaces, 224 objectives. The count on each is the number of
-   numbered objectives SPEC.md gives that part. MANIFEST.tsv tracks each one. */
+/* Nineteen surfaces, 254 objectives. The count on each is the number of
+   numbered objectives SPEC.md gives that part, and MANIFEST.tsv holds a row for
+   every one — an agent found the home page citing the manifest by name while
+   printing 254 against a file holding 224, because the two House surfaces were
+   counted here and absent there. They are in it now. */
 export const SURFACES: Surface[] = [
   { slug: "market",     name: "The Market",     group: "Market",  section: "1 · The Core Business", objectives: 26, blurb: "Where anyone states what they want and anyone states what they will supply.", plain: "Say what you want, or take what somebody else wants done.", job: "Find work", icon: "market", primary: true },
   { slug: "analyst",    name: "Pantara Analyst",group: "System",  section: "2 · The System",        objectives: 14, blurb: "The conversation through which most of Pantara is used.", plain: "Ask for anything. It answers from work that was actually finished.", job: "Find work", icon: "analyst" },

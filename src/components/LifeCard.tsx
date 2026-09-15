@@ -22,7 +22,7 @@ const BANDS = [
 ];
 
 export function LifeCard({
-  handle, isMe, personal, consent, workedWith, mutualCount, clearing,
+  handle, isMe, personal, consent, workedWith, workedWithTotal, mutualNames, mutualCount, clearing,
 }: {
   handle: string; isMe: boolean;
   personal: {
@@ -33,6 +33,11 @@ export function LifeCard({
   };
   consent: { introduce: string; price: { kind: string; value: number }; tag: boolean; name: boolean; reference: boolean; contact: string };
   workedWith: { handle: string; name: string }[];
+  /* §AA4 · the count and the names were two different sets: the figure was
+     mutuals-with-you and the names were that person's own counterparties, so the
+     card read 0 and then listed ten. */
+  mutualNames?: { handle: string; name: string }[];
+  workedWithTotal?: number;
   mutualCount: number; clearing: number;
 }) {
   const hue = SURFACE_HUE.life;
@@ -47,7 +52,7 @@ export function LifeCard({
     { key: "nationality", label: "Nationality", value: personal.nationality },
     { key: "age", label: "Age", value: String(personal.age) },
     { key: "industry", label: "Industry", value: personal.industry },
-    { key: "workedWith", label: "People worked with", value: `${workedWith.length} — derived from confirmed jobs, not typed` },
+    { key: "workedWith", label: "People worked with", value: `${workedWithTotal ?? workedWith.length} — derived from confirmed jobs, not typed` },
   ];
 
   const band = BANDS.find((b) => clearing <= b.max)!.label;
@@ -154,21 +159,25 @@ export function LifeCard({
       <aside style={{ display: "grid", gap: 16, alignContent: "start" }}>
         <Panel>
           <div style={{ display: "grid", gap: 12 }}>
-            <Label>Mutuals — the trust path</Label>
+            <Label>{isMe ? "People you have worked with" : "Mutuals — the trust path"}</Label>
             <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
-              <SpringNum value={mutualCount} size={34} weight={800} display tone={hue.solid} />
-              <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>people hold confirmed work on both walls</span>
+              <SpringNum value={isMe ? (workedWithTotal ?? workedWith.length) : mutualCount} size={34} weight={800} display tone={hue.solid} />
+              <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
+                {isMe ? "hold confirmed work with you" : "people hold confirmed work on both walls"}
+              </span>
             </div>
             <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
               Read from the graph of confirmed jobs, not from a contacts list.
             </span>
-            <Btn size="sm" onClick={() => setShowMutuals((x) => !x)}>{showMutuals ? "Hide the names" : "Show the names"}</Btn>
+            {(isMe ? workedWith.length : (mutualNames ?? []).length) > 0 && (
+              <Btn size="sm" onClick={() => setShowMutuals((x) => !x)}>{showMutuals ? "Hide the names" : "Show the names"}</Btn>
+            )}
             <AnimatePresence initial={false}>
               {showMutuals && (
                 <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }}
                   transition={{ duration: reduced ? 0 : 0.28, ease: [0.16, 1, 0.3, 1] }} style={{ overflow: "hidden" }}>
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap", paddingTop: 6 }}>
-                    {workedWith.slice(0, 10).map((w) => (
+                    {(isMe ? workedWith : (mutualNames ?? [])).slice(0, 10).map((w) => (
                       <Link key={w.handle} href={`/record/${w.handle}`}>
                         <span style={{ display: "inline-flex", gap: 7, alignItems: "center", padding: "6px 12px", borderRadius: 99, background: "var(--color-sunk)", fontSize: 12.5 }}>
                           <Avatar handle={w.handle} size={18} />{w.name.split(" ")[0]}

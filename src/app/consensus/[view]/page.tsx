@@ -59,10 +59,15 @@ export default async function ConsensusLayer({ params, searchParams }: { params:
     spark: settledSeries(d.id, 14).map((s) => s.value),
   })).sort((a, z) => z.pri.median - a.pri.median);
 
-  const count = (id: string) => id === "prices" ? priced : id === "views" ? priced : thin;
-  const figure = meta.id === "prices" ? String(priced) : meta.id === "views" ? String(priced) : String(thin);
+  /* §AA4 · the limits pill read `thin`, which is 0, while the page it points at
+     lists six refusals and the door says six. A pill counts what is on the page
+     it opens, not a different quantity that happens to be nearby. */
+  const count = (id: string) => id === "prices" ? priced : id === "views" ? priced : refusals().length + 1;
+  /* and the headline on the limits page was "0 fields too thin to price" — on a
+     page about where the record runs out, whose whole content is six refusals */
+  const figure = meta.id === "prices" ? String(priced) : meta.id === "views" ? String(priced) : String(refusals().length + 1);
   const label = meta.id === "prices" ? "fields with enough settlements to price"
-    : meta.id === "views" ? "fields you can pin" : "fields too thin to price";
+    : meta.id === "views" ? "fields you can pin" : "questions it refuses to answer";
 
   return (
     <Shell title="The Consensus" sub={meta.name} hue={hue} wide>

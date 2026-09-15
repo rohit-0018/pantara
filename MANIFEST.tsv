@@ -223,3 +223,33 @@ The Societies	11	The society lens on the market	built	/market?room=	Selecting a 
 The Societies	12	The append only admin trail, and the named refusal	built	/societies, /society/[id]	Every act records actor and subject with no delete path, and a removed member is told of the removal and its date.
 The Societies	13	Escalation in one act	built	/society/[id]	A job that finds no taker is re-scoped outward carrying its history, never reposted as a new object.
 The Societies	14	Making a society at all	built	/societies	A composer with a name, a purpose, the probe against live bands, and a create control.
+SEO and GEO	1	Your own figures read against every market you sell in, worst first.	built	src/app/seo/page.tsx	Eight markets, visibility against the median competitor, searches and month-on-month.
+SEO and GEO	2	A market under the reading threshold is left blank rather than given a percentage.	built	src/app/seo/page.tsx	Stated in the refusals.
+SEO and GEO	3	The Analyst finds the gaps on its own, and each finding names the number it was read from.	built	src/lib/house.ts	gaps() — measure carried on every row.
+SEO and GEO	4	A finding says whether it was found automatically or in a conversation.	built	src/lib/house.ts	The `auto` flag, shown as a tag.
+SEO and GEO	5	Jobs are drafted from a gap, priced, and each one names the gap that produced it.	built	src/lib/house.ts	DraftJob.why.
+SEO and GEO	6	A drafted job can be posted from the finding it came from.	built	src/app/seo/page.tsx	Post it at the drafted price.
+SEO and GEO	7	A job already posted says so rather than offering to post it twice.	built	src/app/seo/page.tsx	Posted · it is in the Market.
+SEO and GEO	8	Estimated monthly searches missed, per gap and in total.	built	src/lib/house.ts	lost, summed on the door.
+SEO and GEO	9	The cost of a full scan is stated before it is run.	built	src/app/seo/page.tsx	PRICE.seoScan, against the live balance.
+SEO and GEO	10	It refuses to say why a competitor ranks.	built	src/app/seo/page.tsx	Refusal.
+SEO and GEO	11	It refuses to price a market too thin to read.	built	src/app/seo/page.tsx	Refusal.
+SEO and GEO	12	It refuses to write a finding it did not measure.	built	src/app/seo/page.tsx	Refusal.
+SEO and GEO	13	House only, and a member without it reads what it does and none of its figures.	built	src/components/HouseGate.tsx	HouseGate, plus ?preview=1.
+SEO and GEO	14	The flow that reads these figures is one click away and says what it costs.	built	src/app/seo/page.tsx	Links to /flows.
+Pantara Flows	1	A flow is blocks joined in an order, on a canvas.	built	src/components/FlowCanvas.tsx	Ports and bezier connectors.
+Pantara Flows	2	Every block is a real function of the platform, not an abstraction.	built	src/lib/house.ts	BLOCKS, each bound to a surface.
+Pantara Flows	3	A block wears the colour of the part of Pantara it reaches into.	built	src/components/FlowCanvas.tsx	SURFACE_HUE by block.surface.
+Pantara Flows	4	A flow can be watched executing, one block at a time.	built	src/components/FlowCanvas.tsx	The token travels the connectors.
+Pantara Flows	5	Each block prints what it actually did when it fires.	built	src/lib/house.ts	traceFor().
+Pantara Flows	6	Blocks are moved by dragging.	built	src/components/FlowCanvas.tsx	Pointer drag, local state.
+Pantara Flows	7	Blocks are added from a palette, each priced.	built	src/components/FlowCanvas.tsx	The palette opens inline.
+Pantara Flows	8	The cost of a run is stated before it is run, and counts up while it runs.	built	src/components/FlowCanvas.tsx	flowCost, then the live total.
+Pantara Flows	9	A run that reaches a hold stops there and says so.	built	src/components/FlowCanvas.tsx	hold-for-approval halts the token.
+Pantara Flows	10	A flow can be switched on and off, and says which it is.	built	src/app/flows/page.tsx	Per flow, on the door.
+Pantara Flows	11	Runs and credits spent are carried per flow.	built	src/lib/house.ts	runs, spent, lastRun.
+Pantara Flows	12	No flow may settle money.	built	src/app/flows/page.tsx	Refusal.
+Pantara Flows	13	No flow may tick a delivery.	built	src/app/flows/page.tsx	Refusal.
+Pantara Flows	14	Every flow shipped stops before it acts in public.	built	src/app/flows/page.tsx	Refusal, and the shipped flow holds.
+Pantara Flows	15	A run that exhausts the pool stops and names the block it stopped at.	built	src/app/flows/page.tsx	Refusal.
+Pantara Flows	16	House only, and a member without it reads what it does and none of its figures.	built	src/components/HouseGate.tsx	HouseGate, plus ?preview=1.

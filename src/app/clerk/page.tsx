@@ -32,7 +32,10 @@ export default function Clerk() {
           job="The contract writes itself"
           fact="The work, the criteria and the payment are already on the job. The document fills from those rows."
           state={[
-            { figure: String(usable.length), label: "forms a solicitor signed" },
+            /* §AA4 · this counted forms still inside their review date and called them
+               "forms a solicitor signed", beside a library listing three, each with a
+               named solicitor. Both are true; only one was labelled. */
+            { figure: String(usable.length), label: `of ${FORMS.length} still inside their review date` },
             { figure: String(form.clauses.length), label: "clauses in this one" },
             { figure: String(c.version), label: "versions of this document" },
           ]}

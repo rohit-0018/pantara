@@ -170,10 +170,17 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                   <React.Fragment key={e.handle}>
                     {bandStart && (
                       <div style={{ display: "flex", gap: 10, alignItems: "baseline", padding: "12px 4px 4px" }}>
+                        {/* §AA4 · a band of one value printed "9 — 9" and called it
+                            "a real gap in the distribution". A gap of zero is not a
+                            gap, and a band with one value in it is a value. */}
                         <span style={{ fontSize: 12.5, fontWeight: 700, color: "var(--color-ink-3)" }}>
-                          {bandStart.hi} — {bandStart.lo}
+                          {bandStart.hi === bandStart.lo ? `${bandStart.hi}` : `${bandStart.hi} — ${bandStart.lo}`}
                         </span>
-                        <span style={{ fontSize: 12, color: "var(--color-ink-4)" }}>cut at a real gap in the distribution</span>
+                        <span style={{ fontSize: 12, color: "var(--color-ink-4)" }}>
+                          {bandStart.hi === bandStart.lo
+                            ? "everyone here has exactly this many"
+                            : "cut at a real gap in the distribution"}
+                        </span>
                       </div>
                     )}
                     <Link href={`/record/${e.handle}`}>

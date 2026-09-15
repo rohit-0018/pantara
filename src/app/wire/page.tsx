@@ -35,7 +35,13 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
   const sp = await searchParams;
   const lens = (one(sp, "lens") ?? "global") as Lens;
 
-  const ordered = applyHouseRules(lensFeed(lens)).slice(0, 42);
+  /* §AA4 · the lens tabs printed the whole set (75 / 112 / 112) while the feed
+     rendered 42 of it and said nothing about the difference. The tab keeps the
+     whole set, because that is the interesting number, and the line under the
+     feed now says how much of it you are looking at. */
+  const FEED = 42;
+  const full = applyHouseRules(lensFeed(lens));
+  const ordered = full.slice(0, FEED);
   const feed: FeedPost[] = ordered.map((post, i) => {
     const aboveFold = i < FOLD;
     const { atRest, onDemand } = foldSplit(post, aboveFold);
@@ -142,8 +148,9 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
 
           <div style={{ padding: "18px 20px" }}>
             <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.6 }}>
-              Above the fold: {FOLD} posts, {houseAbove} of them from Pantara itself — the ceiling is {Math.floor(FOLD / 3)}.
-              A member speaks first, always. The institution never opens the feed and never sits next to itself.
+              Showing {ordered.length} of {full.length} in this lens. Above the fold: {FOLD} posts, {houseAbove} of
+              them from Pantara itself — the ceiling is {Math.floor(FOLD / 3)}. A member speaks first, always. The
+              institution never opens the feed and never sits next to itself.
             </span>
           </div>
         </section>

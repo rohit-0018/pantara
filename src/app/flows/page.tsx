@@ -39,7 +39,7 @@ export default async function FlowsPage({ searchParams }: { searchParams: Promis
             display: "flex", justifyContent: "space-between", gap: 14, alignItems: "center", flexWrap: "wrap",
             padding: "12px 17px", borderRadius: "var(--r-card)", background: hue.room, color: hue.deep,
           }}>
-            <span style={{ fontSize: 13.5, fontWeight: 650 }}>You are looking at House without being on it. Nothing here will run.</span>
+            <span style={{ fontSize: 13.5, fontWeight: 650 }}>You are looking at House without being on it. You can watch a run; nothing it would do is carried out.</span>
             <Btn href="/premium" size="sm" tone="brand">See what House opens</Btn>
           </div>
         )}
