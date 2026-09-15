@@ -6,6 +6,8 @@ import { Label, H, Panel, Chip, Btn, Refusal, Seal, Money, MemberName, DomainMar
 import { ClerkDoc } from "@/components/ClerkDoc";
 import { SpringNum, StackBar } from "@/components/draw";
 import { CONTRACTS, FORMS, INTAKE_QUESTIONS } from "@/lib/content";
+import { HouseGate } from "@/components/HouseGate";
+import { isOperator } from "@/lib/house";
 import { BRICK_BY_CODE, ME, MEMBER_BY_HANDLE } from "@/lib/seed";
 import { SURFACE_HUE, STATE_HUE, DOMAIN_HUE } from "@/lib/palette";
 import { date, dateLong, totalGbp } from "@/lib/fmt";
@@ -13,13 +15,23 @@ import { NOW } from "@/lib/taxonomy";
 
 export const dynamic = "force-dynamic";
 
-export default function Clerk() {
+type SP = Record<string, string | string[] | undefined>;
+
+export default async function Clerk({ searchParams }: { searchParams: Promise<SP> }) {
+  const sp = await searchParams;
   const hue = SURFACE_HUE.clerk;
   const c = CONTRACTS[0];
   const form = FORMS.find((f) => f.id === c.form)!;
   const brick = BRICK_BY_CODE[c.brick];
   const expired = FORMS.filter((f) => f.reviewExpiry < NOW);
   const usable = FORMS.filter((f) => f.reviewExpiry >= NOW);
+
+  /* §AA4 · sold as Operator in two places and gated in none. */
+  const preview = (Array.isArray(sp.preview) ? sp.preview[0] : sp.preview) === "1";
+  if (!isOperator() && !preview) {
+    return <HouseGate name="The Clerk" hue={hue} tier="operator"
+      what="put a clerk on your calls, and draft a contract from what was said" />;
+  }
 
   return (
     <Shell title="The Clerk" hue={hue} wide>

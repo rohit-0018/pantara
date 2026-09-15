@@ -269,6 +269,29 @@ export default function Premium() {
 
             <Panel>
               <div style={{ display: "grid", gap: 12 }}>
+                {/* §AA4 · the door printed "8 things money can never buy" and the
+                    eight were rendered nowhere in the tree. A figure with nothing
+                    behind it, on the page whose thesis is that the figures come
+                    from the record. */}
+                <div style={{ display: "grid", gap: 10, paddingBottom: 18, marginBottom: 4, borderBottom: "1px solid var(--color-line-2)" }}>
+                  <Label>The {FREE_FOREVER.length} things money can never buy</Label>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 8 }}>
+                    {FREE_FOREVER.map((f) => (
+                      <span key={f} style={{
+                        display: "inline-flex", alignItems: "center", gap: 8, minHeight: 32, padding: "6px 12px",
+                        borderRadius: "var(--r-xs)", background: "var(--color-verified-room)", color: "var(--color-verified)",
+                        fontSize: 12.5, fontWeight: 600,
+                      }}>
+                        <span aria-hidden>✓</span>{f}
+                      </span>
+                    ))}
+                  </div>
+                  <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
+                    Free on every plan, and they always will be. A tier buys capacity and places, never
+                    position on anybody's screen.
+                  </span>
+                </div>
+
                 <Label>Where tier is allowed to matter, and where it is not</Label>
                 <div style={{ display: "grid", gap: 10 }}>
                   <div style={{ display: "grid", gap: 4, padding: 14, borderRadius: "var(--r-sm)", background: "var(--color-sunk)" }}>

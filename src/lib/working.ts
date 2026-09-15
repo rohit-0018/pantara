@@ -76,10 +76,19 @@ export function working(): Step[] {
     },
     {
       id: "price",
+      /* ⛔ §AA4 · this stated the rule and broke it in the adjacent element: a
+         chip read "£34.9k · too thin", and that same figure was then carried
+         into the draft list and into the headline total. Where the type is too
+         thin there is no price, and the total says how many are missing rather
+         than quietly including them. */
       title: "Priced each from what settled",
-      line: "Opening prices are the median of the same type's settlements. Where there were under three, it says so instead of printing one.",
+      line: `Opening prices are the median of the same type's settlements. ${
+        priced.filter((x) => x.n < 3).length
+          ? `${priced.filter((x) => x.n < 3).length} of these have under three, so they carry no price at all.`
+          : "Every one of these had at least three."
+      }`,
       chips: priced.map(({ d, n }) => ({
-        text: `${mfig(d.openingPrice)} · ${n < 3 ? "too thin" : `${n} settled`}`,
+        text: n < 3 ? `${d.typeCode.split(".")[0]} · no price, ${n} settled` : `${mfig(d.openingPrice)} · ${n} settled`,
         domain: d.domain,
       })),
     },

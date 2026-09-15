@@ -30,7 +30,7 @@ const BASE = process.argv.includes("--base")
   ? process.argv[process.argv.indexOf("--base") + 1] : "http://localhost:3300";
 
 const ROUTES = [
-  "/life?preview=1", "/workroom", "/seo?preview=1", "/flows?preview=1", "/seo", "/flows",
+  "/life?preview=1", "/workroom", "/seo?preview=1", "/flows?preview=1", "/seo", "/flows", "/clerk?preview=1",
   "/welcome",
   "/record/bea/followers", "/record/bea/following", "/network?m=rooms", "/network?m=growth",
   "/money/owed", "/money/held", "/money/assets", "/money/cascade", "/money/pending", "/consensus/prices", "/consensus/views", "/consensus/limits",

@@ -230,3 +230,12 @@ export function flowCost(flow: Flow): number {
 export function isHouse(handle = ME): boolean {
   return MEMBER_BY_HANDLE[handle]?.tier === "house";
 }
+
+/* §AA4 · the switcher files the Clerk under OPERATOR and Premium's Operator card
+   sells it by name, and /clerk loaded for a Standard account with no gate at
+   all — full document, working tabs, a live Sign button. The mechanism existed
+   for House and was simply never applied to what Operator is sold on. */
+export function isOperator(handle = ME): boolean {
+  const t = MEMBER_BY_HANDLE[handle]?.tier;
+  return t === "operator" || t === "house";
+}
