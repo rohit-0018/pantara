@@ -122,7 +122,7 @@ slots free. Then the coherence pass, then one report — and only then.
 | **The Network** `network` | ✅ pointer 82.6ms→16.6ms, counts, depth 3 |  |  |  |
 | **The Consensus** `consensus` |  |  |  |  |
 | **Premium** `premium` | ✅ capacity ladder, real tier, caps enforced |  |  |  |
-| **The Race** `race` |  |  |  |  |
+| **The Race** `race` | ✅ one key per board, bands describe the page |  |  |  |
 | **The Societies** `societies` |  |  |  |  |
 | **Pantara Life** `life` |  |  |  |  |
 | **The Workroom** `workroom` |  |  |  |  |
@@ -212,6 +212,22 @@ BY NAME on anything else, listing what it can answer instead of producing a plau
 synchronous is the point: the server computes the `?q=` answer into the HTML, so it is complete at rest,
 and there is no spinner because there is nothing to wait for. Pretending to think about a local median
 is the theatre this product exists not to perform.
+
+### The Race · round 2 — `lib/race.ts`, `race/page.tsx`
+**Found:** `board()` and `bands()` each carried their own copy of "what is this board ordered by", and the
+copies differed. `bands` fell through to `e.flow` for the CHAIN board, so the chain field was cut at money
+gaps in an order defined by projects and printed "808835 — 2967325" — seven unformatted digits, backwards
+— above rows reading 2, 1, 0. It ignored `weighted` too, so on `?w=1` every header printed a number
+matching no row beneath it. It was called with all 59 entries while the field rendered 30, so the last
+header described rows nobody could see. The podium read `e.height` unconditionally while the field 40px
+below read the weighted figure: 144/85/72 up there, 88/62/56 down here, same three people. The doorway
+printed 87.5 beside a field row of 88. `?w=1` was written into all four board links while `race.ts` reads
+it only in the height branch, so it was a URL claiming a state that did nothing on three boards. And the
+Earned-faces panel counted cumulatively while `earnedFace()` gives each member exactly one face.
+**Taken:** nothing new. **Invented:** `keyOf(id, weighted)` and `figOf(id)` — one ranking key and one
+reading per board, shared by everything that ranks, cuts or labels; the discount scoped to Height, where
+it means something; and the faces panel reading "N wear it · M past it", which is two different true
+counts instead of one wrong one.
 
 ### Premium · round 2 — `Tiers.tsx`, `Switch.tsx`, `Frames.tsx`, `premium/page.tsx`, `escalation.ts`, `credits.ts`, `lib/frames.ts`
 **Found:** the bar under every limit row scaled by the tier's index, so `1` and `360` drew identically;

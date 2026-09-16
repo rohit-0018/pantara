@@ -44,14 +44,25 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
   const hue = meta.hue;
 
   const all = entries();
-  const list = board(which, weighted);
+  /* ⛔ ROUND NINE · `w=1` WAS A LIVE URL PARAMETER THAT DID NOTHING ON THREE OF
+     THE FOUR BOARDS. `race.ts` reads `weighted` only in the height branch, but
+     every board link carried `&w=1` forward and the toggle chip renders only on
+     Height — so turning it on and clicking Breadth gave a URL that claimed a
+     state, showed no chip, and changed nothing. The discount is a statement
+     about REPEAT CLIENTS ON ONE PERSON'S HEIGHT; it has no meaning on breadth,
+     flow or chain. It belongs to Height and it travels nowhere else. */
+  const weighting = which === "height" && weighted;
+  const list = board(which, weighting);
   const top = list.slice(0, 3);
-  const bs = bands(list, which);
+  /* the field renders 30 — the bands must describe those 30 and no others */
+  const FIELD = 30;
+  const shown = list.slice(0, FIELD);
+  const bs = bands(shown, which, weighting);
   const none = unranked();
   const meRank = list.findIndex((e) => e.handle === ME);
 
   const val = (e: typeof list[number]) =>
-    which === "height" ? (weighted ? Number(e.weightedHeight.toFixed(1)) : e.height)
+    which === "height" ? (weighting ? Number(e.weightedHeight.toFixed(1)) : e.height)
     : which === "breadth" ? e.breadth
     : which === "chain" ? e.landed
     : e.flow;
@@ -77,14 +88,14 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
             { figure: String(none.length), label: "nobody has confirmed yet" },
           ]}
           ways={BOARDS.map((b) => {
-            const lead = board(b.id, weighted)[0];
+            const lead = board(b.id, b.id === "height" && weighted)[0];
             const v = !lead ? "—"
-              : b.id === "height" ? String(weighted ? lead.weightedHeight.toFixed(1) : lead.height)
+              : b.id === "height" ? String(b.id === "height" && weighted ? lead.weightedHeight.toFixed(1) : lead.height)
               : b.id === "breadth" ? String(lead.breadth)
               : b.id === "chain" ? String(blockRecordOf(lead.handle).landed)
               : (() => { const m = money(lead.flow); return `£${m.figure}${m.unit}`; })();
             return {
-              href: `/race?b=${b.id}${weighted ? "&w=1" : ""}`,
+              href: `/race?b=${b.id}${b.id === "height" && weighted ? "&w=1" : ""}`,
               name: b.name, icon: BOARD_ICON[b.id],
               figure: v, label: `${b.quantity.toLowerCase()} at the top`,
               accent: b.hue.solid, active: which === b.id,
@@ -98,13 +109,21 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 18, alignItems: "end", minHeight: 250 }}>
                 {[top[1], top[0], top[2]].filter(Boolean).map((e) => {
                   const place = e === top[0] ? 1 : e === top[1] ? 2 : 3;
-                  const h = (e.height / (top[0]?.height || 1)) * 170;
+                  /* ⛔ ROUND NINE · the podium read `e.height` unconditionally
+                     while the field 40px below read the weighted figure, so on
+                     `?w=1` the same three people showed 144/85/72 up here and
+                     88/62/56 down there. One quantity per board, everywhere on
+                     the board. And the doorway printed 87.5 beside a field row
+                     of 88, because one side used `toFixed(1)` and the other let
+                     `SpringNum` default to no decimals. */
+                  const hv = weighting ? e.weightedHeight : e.height;
+                  const h = (hv / (weighting ? (top[0]?.weightedHeight || 1) : (top[0]?.height || 1))) * 170;
                   return (
                     <Link key={e.handle} href={`/record/${e.handle}`}>
                       <div style={{ display: "grid", gap: 10, justifyItems: "center", alignContent: "end" }}>
                         <Avatar handle={e.handle} size={place === 1 ? 46 : 36} />
                         <span style={{ fontSize: 13.5, fontWeight: 650, color: e.face ? e.face.ink : "var(--color-oink)", textAlign: "center" }}>{e.name}</span>
-                        <SpringNum value={e.height} size={place === 1 ? 40 : 30} weight={800} display tone={hue.solid} />
+                        <SpringNum value={hv} decimals={weighting ? 1 : 0} size={place === 1 ? 40 : 30} weight={800} display tone={hue.solid} />
                         <div style={{ width: "100%", height: Math.max(20, h), borderRadius: "var(--r-card) var(--r-card) 0 0", background: place === 1 ? hue.solid : "rgba(255,255,255,.16)", display: "grid", placeItems: "start center", paddingTop: 12 }}>
                           <span className="display" style={{ fontSize: 20, color: place === 1 ? "#fff" : "var(--color-oink-2)" }}>{ordinal(place)}</span>
                         </div>
@@ -210,15 +229,15 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.45fr) minmax(0,1fr)", gap: 22, alignItems: "start" }} className="race-grid">
           <section style={{ display: "grid", gap: 14, minWidth: 0 }}>
             <H level={2}               right={which === "height" ? (
-                <Chip href={`/race?b=height${weighted ? "" : "&w=1"}`} active={weighted}
+                <Chip href={`/race?b=height${weighting ? "" : "&w=1"}`} active={weighting}
                   title="The k-th job for the same client counts for 1/k. Turning it on visibly reorders the board.">
-                  Discount repeat clients {weighted ? "on" : "off"}
+                  Discount repeat clients {weighting ? "on" : "off"}
                 </Chip>
               ) : undefined}>
               The field
             </H>
             <div style={{ display: "grid", gap: 9 }}>
-              {list.slice(0, 30).map((e, i) => {
+              {shown.map((e, i) => {
                 const bandStart = bs.find((b) => b.from === i);
                 return (
                   <React.Fragment key={e.handle}>
@@ -227,8 +246,13 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                         {/* §AA4 · a band of one value printed "9 — 9" and called it
                             "a real gap in the distribution". A gap of zero is not a
                             gap, and a band with one value in it is a value. */}
-                        <span style={{ fontSize: 12.5, fontWeight: 700, color: "var(--color-ink-3)" }}>
-                          {bandStart.hi === bandStart.lo ? `${bandStart.hi}` : `${bandStart.hi} — ${bandStart.lo}`}
+                        {/* ⛔ AND THE HEADER PRINTED THE RAW NUMBER. The flow
+                            board read "2890345 — 2878810" and the weighted
+                            height board "37.33333333333333 — 35.5". `bands()`
+                            formats its own label with the board's own
+                            formatter; this renders that label. */}
+                        <span style={{ fontSize: 12.5, fontWeight: 700, color: "var(--color-ink-2)" }}>
+                          {bandStart.label}
                         </span>
                         <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>
                           {bandStart.hi === bandStart.lo
@@ -276,7 +300,14 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
               <div style={{ display: "grid", gap: 14 }}>
                 <Label>Earned faces</Label>
                 {FACE_LADDER.map((f) => {
-                  const holders = all.filter((e) => e.height >= f.at).length;
+                  /* ⛔ ROUND NINE · this was cumulative — everyone at or above
+                     the threshold — but `earnedFace()` gives each member exactly
+                     ONE face, the highest they have reached. So the panel said
+                     more people hold Iron than actually wear it, and the three
+                     rows summed past the membership. Each row counts the members
+                     whose face IS this one. */
+                  const holders = all.filter((e) => e.face?.name === f.name).length;
+                  const atOrAbove = all.filter((e) => e.height >= f.at).length;
                   return (
                     <div key={f.tier} style={{ display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto", gap: 12, alignItems: "center", padding: "13px 15px", borderRadius: "var(--r-sm)", background: holders ? "var(--color-sunk)" : "transparent", opacity: holders ? 1 : 0.6 }}>
                       <span style={{ width: 30, height: 30, borderRadius: 10, background: f.ink }} />
@@ -286,7 +317,10 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                       </span>
                       <span style={{ display: "grid", gap: 1, justifyItems: "end" }}>
                         <SpringNum value={holders} size={19} weight={800} display tone={holders ? f.ink : "var(--color-ink-3)"} />
-                        <span style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{holders === 1 ? "member" : "members"}</span>
+                        <span style={{ fontSize: 11, color: "var(--color-ink-2)" }}>
+                          {holders === 1 ? "wears it" : "wear it"}
+                          {atOrAbove > holders && <> · {atOrAbove} past it</>}
+                        </span>
                       </span>
                     </div>
                   );
