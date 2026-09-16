@@ -30,7 +30,18 @@ researched-but-not-built; the commit log says which.
 | `ROUTES.md` — the ownership map | ✅ | `ROUTES.md · the tab-to-route ownership map` |
 | `SYSTEM-9.md` — the shared design language | ✅ | `SYSTEM-9.md · the shared design language` |
 | `ROUND-9.md` — this grid | ✅ | `ROUND-9.md · the grid` |
-| the shared-chrome fix pass | · | one commit per component |
+| the shared-chrome fix pass | ✅ | seven commits, one per component or fault |
+
+**What the fix pass found, in the order it was walked:**
+
+| component | fault | held by |
+|---|---|---|
+| `Shell.tsx` | the credits control fell below the fold at any viewport under 700px — most laptop sessions | fixed; rail scrolls itself |
+| every route | the radius grammar was unheld on 60 of 61 routes; 79 raw values across 41 files | `walk` rule 16 |
+| `Shell.tsx` · `Nav.tsx` · `Credits.tsx` | the rail and topbar were unreadable on EVERY screen — numbers 1.99:1, "You are in" 1.99:1, credits 3.68:1, badge 3.31:1 | `walk` rule 17 |
+| `globals.css` · `palette.ts` | no state had a `deep` ink, so surfaces wrote `solid` on `room` — 2.30:1 | six tokens added; rule in `SYSTEM-9.md` §② |
+| `Spread.tsx` | the only page-level horizontal scroll in the product, at 390 | fixed |
+| `prim.tsx` · `draw.tsx` · `Room.tsx` · `Picture.tsx` · `brick.tsx` · `block.tsx` · `icons.tsx` · `ActBtn.tsx` | walked; nothing broken beyond the radius grammar above. Focus visibility checked and correct. `Doorway.tsx`'s repetition is improvement, not triage — it belongs to rounds two to five | — |
 
 ---
 
