@@ -1,5 +1,5 @@
 import { ANALYST_OPENING } from "./content";
-import { comparables } from "./consensus";
+import { comparables, typeSettlements } from "./consensus";
 import { BRICKS, MEMBER_BY_HANDLE } from "./seed";
 import { standingOf } from "./standing";
 import { DOMAIN_BY_ID } from "./taxonomy";
@@ -45,9 +45,14 @@ export function working(): Step[] {
   const domains = [...new Set(drafts.map((d) => d.domain))];
 
   /* step 3 · the price of each draft, and the settlements it was drawn from */
+  /* ⛔ ROUND NINE · THE DENOMINATOR WAS A `.slice()`.
+     `comparables` capped at eight and this counted what came back, so three
+     chips in a row all reported "8 settled" — a population invented by the
+     draw limit. `typeSettlements` is the real count; `comparables` is still
+     what gets drawn. */
   const priced = drafts.slice(0, 5).map((d) => {
     const c = comparables(d.domain, d.typeCode);
-    return { d, n: c.length, codes: c.slice(0, 2).map((x) => x.brick) };
+    return { d, n: typeSettlements(d.domain, d.typeCode).length, codes: c.slice(0, 2).map((x) => x.brick) };
   });
 
   /* step 5 · who could actually take the first job, on confirmed work alone */

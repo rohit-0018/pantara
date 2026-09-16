@@ -1,10 +1,11 @@
 import { mulberry, hash, pick, int, chance, some } from "./rng";
 import { NOW, DAY, DOMAIN_BY_ID } from "./taxonomy";
 import { BRICKS, BLOCKS, MEMBERS, ACTIVE, VENTURES, SOCIETIES, MEMBERSHIPS, ME, MEMBER_BY_HANDLE } from "./seed";
-import { demandTemperature, priceReference, fillVelocity } from "./consensus";
+import { demandTemperature, priceReference, fillVelocity, typePrice } from "./consensus";
 import type {
   Post, Thread, Message, Call, CallNote, Report, Dispute, AdminEvent,
   RequestRow, MeteringRow, Form, Contract, Blocked, RateLimitHit, AnalystTurn, ChartSpec,
+  DomainId,
 } from "./types";
 
 const HANDLES = ACTIVE.map((m) => m.handle);
@@ -780,17 +781,24 @@ export const METERING: MeteringRow[] = [];
 
 export const ANALYST_OPENING: AnalystTurn[] = (() => {
   const objective = "I want to launch a settlement layer for physical commodity delivery on mainnet in twelve weeks.";
-  const pr = priceReference();
-  const p = (d: string) => pr.find((x) => x.domain === d)!;
+  /* ⛔ ROUND NINE · ONE PRICE, FROM THE SAME ROWS THE REFUSAL COUNTS.
+     These priced off the whole-DOMAIN median while `working.ts` computed the
+     refusal off the TYPE's settlements, so the trail said "no price, 2 settled"
+     and the row twelve pixels below printed £34.9k — and the headline total
+     included it. Two of them also carried bare `* 1.6` and `* 0.7` multipliers
+     with nothing behind them, on the one surface whose entire argument is that
+     every figure traces to rows. Both are gone: a full audit and an indexer are
+     their own registry types with their own settlements. */
+  const priceOf = (d: DomainId, t: string) => typePrice(d, t).gbp;
   const drafts = [
-    { seq: 1, typeCode: "PROTO.SOL.CORE", domain: "PR" as const, title: "Settlement core with partial-fill accounting", openingPrice: p("PR").median || 24_000, dependsOn: [] },
-    { seq: 2, typeCode: "TOKEN.MECH", domain: "TK" as const, title: "Fee mechanism under adversarial ordering", openingPrice: p("TK").median || 31_000, dependsOn: [1] },
-    { seq: 3, typeCode: "SEC.FUZZ", domain: "SC" as const, title: "Stateful invariant suite against the core", openingPrice: p("SC").median || 38_000, dependsOn: [1] },
-    { seq: 4, typeCode: "SEC.AUDIT.FULL", domain: "SC" as const, title: "Full review of the settlement core", openingPrice: Math.round((p("SC").median || 38_000) * 1.6), dependsOn: [1, 3] },
-    { seq: 5, typeCode: "LEG.EW.TOKEN", domain: "LE" as const, title: "Token issuance opinion, England and Wales", openingPrice: p("LE").median || 12_000, dependsOn: [] },
-    { seq: 6, typeCode: "PROTO.INDEX", domain: "PR" as const, title: "Reorg-tolerant indexer, depth 128", openingPrice: Math.round((p("PR").median || 24_000) * 0.7), dependsOn: [1] },
-    { seq: 7, typeCode: "FE.APP.SURFACE", domain: "FE" as const, title: "Position surface against the deployed core", openingPrice: p("FE").median || 16_000, dependsOn: [1, 6] },
-    { seq: 8, typeCode: "INFRA.RELEASE", domain: "IN" as const, title: "Release pipeline with a stated rollback condition", openingPrice: p("IN").median || 9_000, dependsOn: [4] },
+    { seq: 1, typeCode: "PROTO.SOL.CORE", domain: "PR" as const, title: "Settlement core with partial-fill accounting", openingPrice: priceOf("PR", "PROTO.SOL.CORE"), dependsOn: [] },
+    { seq: 2, typeCode: "TOKEN.MECH", domain: "TK" as const, title: "Fee mechanism under adversarial ordering", openingPrice: priceOf("TK", "TOKEN.MECH"), dependsOn: [1] },
+    { seq: 3, typeCode: "SEC.FUZZ", domain: "SC" as const, title: "Stateful invariant suite against the core", openingPrice: priceOf("SC", "SEC.FUZZ"), dependsOn: [1] },
+    { seq: 4, typeCode: "SEC.AUDIT.FULL", domain: "SC" as const, title: "Full review of the settlement core", openingPrice: priceOf("SC", "SEC.AUDIT.FULL"), dependsOn: [1, 3] },
+    { seq: 5, typeCode: "LEG.EW.TOKEN", domain: "LE" as const, title: "Token issuance opinion, England and Wales", openingPrice: priceOf("LE", "LEG.EW.TOKEN"), dependsOn: [] },
+    { seq: 6, typeCode: "PROTO.INDEX", domain: "PR" as const, title: "Reorg-tolerant indexer, depth 128", openingPrice: priceOf("PR", "PROTO.INDEX"), dependsOn: [1] },
+    { seq: 7, typeCode: "FE.APP.SURFACE", domain: "FE" as const, title: "Position surface against the deployed core", openingPrice: priceOf("FE", "FE.APP.SURFACE"), dependsOn: [1, 6] },
+    { seq: 8, typeCode: "INFRA.RELEASE", domain: "IN" as const, title: "Release pipeline with a stated rollback condition", openingPrice: priceOf("IN", "INFRA.RELEASE"), dependsOn: [4] },
     { seq: 9, typeCode: "GAP.MEV.POLICY", domain: "PR" as const, title: "Ordering policy for the sequencer — no registry type fits", openingPrice: 0, dependsOn: [2], gap: true },
   ];
   return [

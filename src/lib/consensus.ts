@@ -88,13 +88,33 @@ export function priceReference(): PriceRow[] {
   });
 }
 
-/** Comparables shown to a member before a brick is posted. Market objective 17. */
+/** Comparables shown to a member before a brick is posted. Market objective 17.
+    ⛔ ROUND NINE · THE SHOWN ROWS ARE CAPPED. THE COUNT IS NOT.
+    This sliced to eight and every caller then counted what came back, so the
+    Analyst's working trail printed "8 settled" three times in a row — a
+    denominator invented by a `.slice()`. `typeSettlements` reports the real
+    population; `comparables` stays the eight most recent to draw. */
+export function typeSettlements(domain: DomainId, typeCode?: string) {
+  return BRICKS.filter((b) => b.state === "settled" && b.domain === domain && (!typeCode || b.typeCode === typeCode));
+}
+
 export function comparables(domain: DomainId, typeCode?: string) {
-  return BRICKS
-    .filter((b) => b.state === "settled" && b.domain === domain && (!typeCode || b.typeCode === typeCode))
+  return typeSettlements(domain, typeCode)
     .sort((a, z) => (z.settledAt ?? 0) - (a.settledAt ?? 0))
     .slice(0, 8)
     .map((b) => ({ brick: b.code, gbp: gbpOf(b), at: b.settledAt!, title: b.title, holder: b.holder! }));
+}
+
+/** ⛔ THE ONE PRICE FOR A DRAFTED JOB, AND IT IS THE ONE THE REFUSAL USES.
+    The Analyst priced its drafts off the whole-DOMAIN median while its working
+    trail computed the refusal off the TYPE's settlements — two denominators for
+    one claim — so a chip reading "PROTO · no price, 2 settled" sat twelve
+    pixels above a row printing £34.9k, and the total included it. Both now read
+    this. Under three settlements there is no price, which is the rule the
+    surface already states. */
+export function typePrice(domain: DomainId, typeCode: string): { gbp: number; n: number; thin: boolean } {
+  const vals = typeSettlements(domain, typeCode).map(gbpOf).sort((a, z) => a - z);
+  return { gbp: vals.length >= THIN ? Math.round(quantile(vals, 0.5)) : 0, n: vals.length, thin: vals.length < THIN };
 }
 
 export interface VelocityRow {
