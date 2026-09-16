@@ -229,19 +229,38 @@ export function Deplete({ elapsed, total, overdue, height = 6, hue }: { elapsed:
 export function Area({
   values, height = 70, hue = "var(--color-brand)", labels, flat, money, name,
 }: {
-  values: number[]; height?: number; hue?: string; labels?: string[]; flat?: boolean;
+  /* ⛔ ROUND NINE · A NULL IS A WEEK THAT SETTLED NOTHING, NOT A WEEK AT ZERO.
+     `settledSeries` used to return 0 for an empty week, so every sparkline in
+     the product drew a collapse to the floor and back. It returns `null` now
+     and the line BREAKS there — the same refusal this product makes in words
+     everywhere else, drawn. */
+  values: (number | null)[]; height?: number; hue?: string; labels?: string[]; flat?: boolean;
   /* A flag, not a formatter: a function cannot cross the server/client boundary,
      and every chart here is drawn on the server. */
   money?: boolean; name?: string;
 }) {
   const w = 300;
-  const max = Math.max(...values, 1), min = Math.min(...values, 0), span = max - min || 1;
+  const real = values.filter((v): v is number => v !== null);
+  const max = Math.max(...real, 1), min = Math.min(...real, 0), span = max - min || 1;
   const pt = (v: number, i: number): [number, number] => [
     (i / Math.max(1, values.length - 1)) * w,
     height - ((v - min) / span) * (height - 10) - 5,
   ];
-  const line = values.map((v, i) => { const [x, y] = pt(v, i); return `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`; }).join(" ");
-  const area = `${line} L${w} ${height} L0 ${height} Z`;
+  /* a gap starts a new sub-path, so the stroke lifts rather than dropping to
+     the floor and climbing back out of it */
+  let pen = "M";
+  const line = values.map((v, i) => {
+    if (v === null) { pen = "M"; return ""; }
+    const [x, y] = pt(v, i);
+    const seg = `${pen}${x.toFixed(1)} ${y.toFixed(1)}`;
+    pen = "L";
+    return seg;
+  }).filter(Boolean).join(" ");
+  const firstReal = values.findIndex((v) => v !== null);
+  const lastReal = values.length - 1 - [...values].reverse().findIndex((v) => v !== null);
+  const area = real.length
+    ? `${line} L${pt(values[lastReal] as number, lastReal)[0].toFixed(1)} ${height} L${pt(values[firstReal] as number, firstReal)[0].toFixed(1)} ${height} Z`
+    : "";
   const id = React.useId().replace(/:/g, "");
 
   /* §M10 · the rect is measured when the pointer arrives, not on every move:
@@ -253,7 +272,7 @@ export function Area({
     const k = Math.round(((e.clientX - r.left) / r.width) * (values.length - 1));
     setAt(Math.max(0, Math.min(values.length - 1, k)));
   };
-  const fmtv = (v: number) => (money ? `£${fmt(v, 0, true)}` : v.toLocaleString("en-GB"));
+  const fmtv = (v: number | null) => (v === null ? "nothing settled" : money ? `£${fmt(v, 0, true)}` : v.toLocaleString("en-GB"));
   const px = at === null ? 0 : (at / Math.max(1, values.length - 1)) * 100;
 
   return (
@@ -277,11 +296,13 @@ export function Area({
               position: "absolute", top: 0, bottom: 0, left: `${px}%`, width: 1,
               background: "currentColor", opacity: 0.3, pointerEvents: "none",
             }} />
-            <span aria-hidden style={{
-              position: "absolute", left: `${px}%`, top: `${((height - ((values[at] - min) / span) * (height - 10) - 5) / height) * 100}%`,
-              width: 9, height: 9, borderRadius: "var(--r-pill)", background: hue,
-              outline: "2.5px solid var(--color-paper)", transform: "translate(-50%,-50%)", pointerEvents: "none",
-            }} />
+            {values[at] !== null && (
+              <span aria-hidden style={{
+                position: "absolute", left: `${px}%`, top: `${((height - (((values[at] as number) - min) / span) * (height - 10) - 5) / height) * 100}%`,
+                width: 9, height: 9, borderRadius: "var(--r-pill)", background: hue,
+                outline: "2.5px solid var(--color-paper)", transform: "translate(-50%,-50%)", pointerEvents: "none",
+              }} />
+            )}
             <span style={{
               position: "absolute", left: `${px}%`, bottom: "calc(100% + 8px)",
               transform: px > 70 ? "translateX(-100%)" : px < 30 ? "none" : "translateX(-50%)",

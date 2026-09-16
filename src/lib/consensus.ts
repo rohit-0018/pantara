@@ -197,8 +197,21 @@ export function demandSignal(domain: DomainId) {
 }
 
 /** A dated series, computable from the log. Used by charts that declare their figure. */
-export function settledSeries(domain: DomainId | null, weeks = 26) {
-  const out: { label: string; value: number; n: number }[] = [];
+/* ⛔ ROUND NINE · A WEEK WITH NO SETTLEMENTS IS NOT A WEEK AT £0.
+   `quantile([])` returns 0, so every empty week was plotted on the zero floor
+   and every sparkline in the product read "this price collapsed to nothing and
+   spiked twice". Measured on the Consensus: ten of Capital's fourteen weeks sat
+   at the floor. Four surfaces draw this function — `/`, `/wire`, `/market` and
+   `/consensus` — so four surfaces were telling the same lie.
+
+   The whole product's doctrine is that an absent measurement is stated as
+   absent and never filled in. `value` is `null` for a week that settled
+   nothing, and every caller draws a GAP rather than a zero. `n` was already on
+   the row and every caller discarded it. */
+export interface SeriesPoint { label: string; value: number | null; n: number }
+
+export function settledSeries(domain: DomainId | null, weeks = 26): SeriesPoint[] {
+  const out: SeriesPoint[] = [];
   for (let w = weeks - 1; w >= 0; w--) {
     const hi = NOW - w * 7 * DAY;
     const lo = hi - 7 * DAY;
@@ -208,7 +221,7 @@ export function settledSeries(domain: DomainId | null, weeks = 26) {
     const vals = rows.map(gbpOf).sort((a, z) => a - z);
     out.push({
       label: new Date(hi).toISOString().slice(5, 10),
-      value: Math.round(quantile(vals, 0.5)),
+      value: rows.length ? Math.round(quantile(vals, 0.5)) : null,
       n: rows.length,
     });
   }
