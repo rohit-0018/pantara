@@ -39,9 +39,26 @@ export function Shell({
   const me = MEMBER_BY_HANDLE[ME];
   return (
     <div style={{ minHeight: "100dvh", display: "grid", gridTemplateColumns: "var(--rail) minmax(0,1fr)" }} className="shell">
-      <aside className="rail" style={{
+      {/* ⛔ ROUND NINE, SHARED CHROME · THE CREDITS CONTROL THAT HIDES.
+          His first worked example, and it reproduces exactly. The rail is
+          `height: 100dvh` with `overflow: visible`, so once its contents exceed
+          the viewport the bottom cluster — the credits meter, your own avatar,
+          and the way out — simply falls below the fold with no way to reach it.
+          MEASURED at 1440: the rail's content is 750px tall, so at a 640px
+          viewport the credits meter sits at y=750 and is unreachable. A laptop
+          with browser chrome is routinely under 700px, so this was not an edge
+          case; it was most sessions.
+
+          It scrolls itself now. `justify-content` only pushes the bottom
+          cluster down when there IS room; `overscroll-behavior: contain` is
+          required by `walk` rule 3 so a trackpad flick inside the rail does not
+          chain to the page behind it. Nothing inside the rail is `position:
+          sticky`, so making the rail a scroll container traps no sticky —
+          `walk` rule 1 checked. */}
+      <aside className="rail noscroll" style={{
         background: "var(--color-surface)", position: "sticky", top: 0, height: "100dvh",
         display: "flex", flexDirection: "column", justifyContent: "space-between",
+        overflowY: "auto", overscrollBehavior: "contain",
       }}>
         <div>
           <Link href="/" style={{ display: "grid", placeItems: "center", height: "var(--topbar)" }} aria-label="Pantara home">
