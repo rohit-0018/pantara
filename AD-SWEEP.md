@@ -42,7 +42,7 @@ before anything else.** Delete it only when every row below is `done`.
 | `/money` | ✅ "When it moves": held / released / outstanding / up front, exposure, and what the market offers |
 | `/premium` | ✅ block limit per tier, stated with the running blocks named |
 | `/consensus` | ✅ what a project costs by size band, how many close, and fill speed by shape |
-| `/seo` + `/flows` | ☐ |
+| `/seo` + `/flows` | ✅ a wide gap is one project with its ordering; a flow can post a project; the flow primitive is a STEP now, not a block |
 | `/wire` `/inbox` `/societies` `/network` | ☐ |
 | `SPEC.md` | ☐ |
 | `MANIFEST.tsv` | ☐ |

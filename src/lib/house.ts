@@ -15,7 +15,7 @@ import type { DomainId } from "./types";
    jobs — so they share one honesty rule: NOTHING HERE INVENTS A FIGURE IT
    CANNOT POINT AT. A gap names the market, the measure and the number it was
    read from; a draft job names the gap that produced it; a run names every
-   block it passed through and what each one did.
+   step it passed through and what each one did.
 
    His worked example is the test, and it is seeded literally: a company selling
    sports drinks has no visibility in the Indian market, and the surface creates
@@ -44,12 +44,20 @@ export interface Gap {
   found: number;        /* when the Analyst found it */
   auto: boolean;        /* found on its own, rather than in a conversation */
   drafts: DraftJob[];
+  /** §AG8 · A WIDE GAP IS A PROJECT, NOT FOUR POSTINGS.
+      Entering a market you are invisible in has an order in it: the entry plan
+      decides the label and the partnerships, and the coverage work is measured
+      against the plan. A narrow gap is two unrelated jobs and stays two bricks. */
+  shape: "block" | "solo";
+  blockName?: string;
 }
 
 export interface DraftJob {
   code: string; title: string; domain: DomainId; gbp: number;
   why: string;
   posted: boolean;
+  /** §AG8 · draft codes that must close before this one. Empty for a solo job. */
+  after?: string[];
 }
 
 const BIZ = { name: "Ostium Hydration", sells: "sports drinks" };
@@ -102,12 +110,16 @@ export function gaps(): Gap[] {
           { t: `Close the answer-engine gap in ${m.name}`, d: "RS" as DomainId, gbp: 11_200, why: `Visibility ${Math.round(m.visibility * 100)}% against a median of 38%.` },
           { t: `Introductions to three distributors in ${m.name}`, d: "IT" as DomainId, gbp: 6_800, why: "No distributor edge in this market on your record." },
         ];
-    for (const s of specs) {
+    for (const [i, s] of specs.entries()) {
       n += 1;
+      const code = `DR-${String(n).padStart(4, "0")}`;
       drafts.push({
-        code: `DR-${String(n).padStart(4, "0")}`,
+        code,
         title: s.t, domain: s.d, gbp: s.gbp, why: s.why,
         posted: chance(r, 0.25),
+        /* the entry plan comes first; everything else is measured against it,
+           and the label waits on the partnerships that decide the market */
+        after: !wide || i === 0 ? [] : i === 3 ? [drafts[0].code, drafts[1].code] : [drafts[0].code],
       });
     }
     out.push({
@@ -121,6 +133,8 @@ export function gaps(): Gap[] {
       lost,
       found: NOW - int(r, 1, 26) * DAY,
       auto: m.id === "in" ? true : chance(r, 0.5),
+      shape: wide ? "block" : "solo",
+      blockName: wide ? `Enter ${m.name}` : undefined,
       drafts,
     });
   }
@@ -129,22 +143,22 @@ export function gaps(): Gap[] {
 
 /* ── W2 · FLOWS ───────────────────────────────────────────────────────── */
 
-export type BlockKind =
+export type StepKind =
   | "trigger-figure" | "trigger-job" | "trigger-message" | "trigger-schedule"
   | "read-seo" | "ask-analyst" | "find-people"
-  | "post-job" | "draft-reply" | "send-intro" | "add-brief" | "hold-for-approval";
+  | "post-job" | "post-block" | "draft-reply" | "send-intro" | "add-brief" | "hold-for-approval";
 
-export interface BlockSpec {
-  kind: BlockKind;
+export interface StepSpec {
+  kind: StepKind;
   name: string;
   what: string;
-  /** the surface this block reaches into — the flow is coloured by where it acts */
+  /** the surface this step reaches into — the flow is coloured by where it acts */
   surface: string;
   role: "when" | "read" | "do";
   cost: number;
 }
 
-export const BLOCKS: BlockSpec[] = [
+export const STEPS: StepSpec[] = [
   { kind: "trigger-figure", name: "A figure moves", what: "Visibility, demand or a settled median crosses a line you set.", surface: "seo", role: "when", cost: 0 },
   { kind: "trigger-job", name: "A job appears", what: "Something opens in a field, a room or a price band you named.", surface: "market", role: "when", cost: 0 },
   { kind: "trigger-message", name: "A message arrives", what: "From Gmail, Telegram, WhatsApp or X, matching what you said.", surface: "inbox", role: "when", cost: 0 },
@@ -155,15 +169,19 @@ export const BLOCKS: BlockSpec[] = [
   { kind: "find-people", name: "Find people", what: "Ranked on confirmed work in the field, never on profile text.", surface: "network", role: "read", cost: PRICE.search },
 
   { kind: "post-job", name: "Post a job", what: "Priced from what the same type settled at, into the open market.", surface: "market", role: "do", cost: PRICE.delegatedAction },
+  /* §AG8 · WHERE A BLOCK IS THE RIGHT SHAPE, A FLOW MAKES ONE. Four jobs that
+     have to happen in an order are not four postings — posting them loose loses
+     the order, and the order is the part nobody can reconstruct afterwards. */
+  { kind: "post-block", name: "Post a project", what: "Several jobs with the order between them kept, as one block. Counts against your block limit.", surface: "make", role: "do", cost: PRICE.delegatedAction * 2 },
   { kind: "draft-reply", name: "Draft a reply", what: "In Gmail or the Inbox, held for you to send.", surface: "inbox", role: "do", cost: PRICE.inboxSuggestion },
   { kind: "send-intro", name: "Offer an introduction", what: "Only where consent rows allow it, at the price they set.", surface: "network", role: "do", cost: PRICE.delegatedAction },
   { kind: "add-brief", name: "Add to the daily brief", what: "It waits for you rather than interrupting.", surface: "inbox", role: "do", cost: PRICE.inboxDailyBrief },
   { kind: "hold-for-approval", name: "Hold for you", what: "Nothing after this runs until you say so.", surface: "trust", role: "do", cost: 0 },
 ];
 
-export const BLOCK_BY_KIND = Object.fromEntries(BLOCKS.map((b) => [b.kind, b])) as Record<BlockKind, BlockSpec>;
+export const STEP_BY_KIND = Object.fromEntries(STEPS.map((b) => [b.kind, b])) as Record<StepKind, StepSpec>;
 
-export interface FlowNode { id: string; kind: BlockKind; x: number; y: number; note?: string }
+export interface FlowNode { id: string; kind: StepKind; x: number; y: number; note?: string }
 export interface FlowEdge { from: string; to: string }
 export interface Flow {
   id: string; name: string; on: boolean;
@@ -208,7 +226,7 @@ export const FLOWS: Flow[] = [
 export function traceFor(flow: Flow): { node: string; line: string; cost: number }[] {
   const r = mulberry(hash("run" + flow.id));
   return flow.nodes.map((n) => {
-    const b = BLOCK_BY_KIND[n.kind];
+    const b = STEP_BY_KIND[n.kind];
     const line =
       n.kind === "trigger-schedule" ? "Fired at 07:00."
       : n.kind === "trigger-message" ? `${int(r, 2, 9)} messages matched.`
@@ -224,7 +242,7 @@ export function traceFor(flow: Flow): { node: string; line: string; cost: number
 }
 
 export function flowCost(flow: Flow): number {
-  return flow.nodes.reduce((t, n) => t + BLOCK_BY_KIND[n.kind].cost, 0);
+  return flow.nodes.reduce((t, n) => t + STEP_BY_KIND[n.kind].cost, 0);
 }
 
 export function isHouse(handle = ME): boolean {

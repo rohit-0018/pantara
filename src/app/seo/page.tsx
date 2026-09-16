@@ -152,8 +152,24 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
                   </div>
 
                   <div style={{ display: "grid", gap: 8 }}>
-                    <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
-                      It wrote {g.drafts.length} {g.drafts.length === 1 ? "job" : "jobs"} from this
+                    {/* §AG8 · WHERE A BLOCK IS THE RIGHT SHAPE, IT MAKES ONE.
+                        Entering a market you are invisible in has an order in
+                        it — the entry plan decides the label and the
+                        partnerships — and four loose postings lose exactly the
+                        part nobody can reconstruct afterwards. A narrow gap is
+                        two unrelated jobs and stays two bricks. */}
+                    <span style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
+                      <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
+                        {g.shape === "block"
+                          ? `It wrote one project — ${g.blockName}, ${g.drafts.length} bricks in order`
+                          : `It wrote ${g.drafts.length} ${g.drafts.length === 1 ? "job" : "jobs"} from this, each standing alone`}
+                      </span>
+                      {g.shape === "block" && (
+                        <span style={{
+                          fontSize: 11, fontWeight: 650, padding: "2px 8px", borderRadius: 99,
+                          background: "var(--color-brand-deep)", color: "var(--color-oink)",
+                        }}>one block</span>
+                      )}
                     </span>
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(268px, 1fr))", gap: 10 }}>
                       {g.drafts.map((d) => {
@@ -169,13 +185,18 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
                             </span>
                             <span style={{ fontSize: 13.5, fontWeight: 650, lineHeight: 1.3 }}>{d.title}</span>
                             <span style={{ fontSize: 11.5, lineHeight: 1.4, color: d.posted ? "var(--color-ink-3)" : "var(--room-ink-2)" }}>{d.why}</span>
+                            {d.after && d.after.length > 0 && (
+                              <span className="fig" style={{ fontSize: 11, color: d.posted ? "var(--color-ink-4)" : "var(--room-ink-3)" }}>
+                                after {d.after.join(", ")}
+                              </span>
+                            )}
                             {d.posted ? (
                               <span style={{ fontSize: 11.5, fontWeight: 650, color: "var(--color-verified)" }}>Posted · it is in the Market</span>
                             ) : (
-                              <Link href="/market" className="seo-post" style={{
+                              <Link href={g.shape === "block" ? "/make" : "/market"} className="seo-post" style={{
                                 display: "inline-flex", alignItems: "center", justifyContent: "center", height: 34,
                                 borderRadius: "var(--r-xs)", background: dh.solid, color: "#fff", fontSize: 12.5, fontWeight: 650,
-                              }}>Post it at {mfig(d.gbp)}</Link>
+                              }}>{g.shape === "block" ? `Open the project` : `Post it at ${mfig(d.gbp)}`}</Link>
                             )}
                           </div>
                         );

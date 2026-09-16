@@ -3,7 +3,7 @@ import * as React from "react";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Icon, type IconName } from "./icons";
 import { SURFACE_HUE } from "@/lib/palette";
-import { BLOCK_BY_KIND, BLOCKS, type Flow, type FlowNode, type BlockKind } from "@/lib/house";
+import { STEP_BY_KIND, STEPS, type Flow, type FlowNode, type StepKind } from "@/lib/house";
 
 /* ⛔ §W2 · THE FLOW BUILDER.
 
@@ -18,8 +18,8 @@ import { BLOCK_BY_KIND, BLOCKS, type Flow, type FlowNode, type BlockKind } from 
 
    Taken: the ports, the bezier, the card shape, the right-edge stack, the
    floating add, the dotted ground. NOT taken: its blue-on-white. ⛔ EVERY NODE
-   IS COLOURED BY THE PART OF PANTARA IT REACHES INTO — a Post a job block is
-   the Market's blue, a Draft a reply block is the Inbox's violet, Read your
+   IS COLOURED BY THE PART OF PANTARA IT REACHES INTO — a Post a job step is
+   the Market's blue, a Draft a reply step is the Inbox's violet, Read your
    figures is the SEO jade. So a flow is not an abstract graph: it is a PATH
    THROUGH THE PRODUCT, and you can see which places a run will touch before you
    turn it on.
@@ -27,7 +27,7 @@ import { BLOCK_BY_KIND, BLOCKS, type Flow, type FlowNode, type BlockKind } from 
    §W2 says you watch them execute, so Run is not a submit button: a token
    travels the connectors, each node lights as it fires and prints what it
    actually did, and the credit cost counts up underneath as it goes. The one
-   block that stops — Hold for you — stops the token too.
+   step that stops — Hold for you — stops the token too.
 
    Drag moves a node. Positions are local state; nothing is written anywhere,
    because a layout is a preference and not a record. */
@@ -56,7 +56,7 @@ export function FlowCanvas({
   /* the run: one node at a time, and it stops where the flow says it stops */
   React.useEffect(() => {
     if (step < 0 || step >= order.length - 1) return;
-    const held = BLOCK_BY_KIND[byId[order[step]]?.kind]?.kind === "hold-for-approval";
+    const held = STEP_BY_KIND[byId[order[step]]?.kind]?.kind === "hold-for-approval";
     if (held) return;
     const t = setTimeout(() => setStep((s) => s + 1), reduced ? 120 : 760);
     return () => clearTimeout(t);
@@ -76,7 +76,7 @@ export function FlowCanvas({
     setNodes((ns) => ns.map((n) => (n.id === drag.id ? { ...n, x: Math.round(x), y: Math.round(y) } : n)));
   }
 
-  function addBlock(kind: BlockKind) {
+  function addStep(kind: StepKind) {
     const id = `x${nodes.length + 1}-${kind}`;
     const last = nodes[nodes.length - 1];
     setNodes((ns) => [...ns, { id, kind, x: Math.min(1200, (last?.x ?? 0) + 260), y: (last?.y ?? 120) + 150 }]);
@@ -85,7 +85,7 @@ export function FlowCanvas({
   }
 
   const running = step >= 0;
-  const heldAt = running && BLOCK_BY_KIND[byId[order[step]]?.kind]?.kind === "hold-for-approval";
+  const heldAt = running && STEP_BY_KIND[byId[order[step]]?.kind]?.kind === "hold-for-approval";
 
   return (
     <div style={{ display: "grid", gap: 12 }}>
@@ -118,7 +118,7 @@ export function FlowCanvas({
               display: "inline-flex", alignItems: "center", gap: 8, height: 38, padding: "0 16px",
               borderRadius: "var(--r-pill)", background: "var(--color-surface)", fontSize: 13, fontWeight: 650,
             }}>
-            <span aria-hidden style={{ fontSize: 15, lineHeight: 1 }}>+</span> Add a block
+            <span aria-hidden style={{ fontSize: 15, lineHeight: 1 }}>+</span> Add a step
           </button>
         </span>
       </div>
@@ -132,10 +132,10 @@ export function FlowCanvas({
             transition={{ duration: 0.26, ease: [0.26, 0.02, 0.23, 0.94] }} style={{ overflow: "hidden" }}
           >
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(212px, 1fr))", gap: 8, paddingBottom: 2 }}>
-              {BLOCKS.map((b) => {
+              {STEPS.map((b) => {
                 const h = SURFACE_HUE[b.surface] ?? SURFACE_HUE.flows;
                 return (
-                  <button key={b.kind} type="button" onClick={() => addBlock(b.kind)} className="fl-pal"
+                  <button key={b.kind} type="button" onClick={() => addStep(b.kind)} className="fl-pal"
                     style={{
                       display: "grid", gap: 4, padding: 11, borderRadius: "var(--r-xs)", textAlign: "left",
                       background: h.room, color: h.deep,
@@ -173,7 +173,7 @@ export function FlowCanvas({
               const x1 = a.x + W, y1 = a.y + H - 18;
               const x2 = b.x, y2 = b.y + H / 2;
               const lit = running && order.indexOf(e.from) <= step;
-              const h = SURFACE_HUE[BLOCK_BY_KIND[a.kind].surface] ?? SURFACE_HUE.flows;
+              const h = SURFACE_HUE[STEP_BY_KIND[a.kind].surface] ?? SURFACE_HUE.flows;
               return (
                 <g key={i}>
                   <path d={`M${x1} ${y1} C${x1 + 70} ${y1}, ${x2 - 70} ${y2}, ${x2} ${y2}`}
@@ -190,7 +190,7 @@ export function FlowCanvas({
           </svg>
 
           {nodes.map((n, i) => {
-            const b = BLOCK_BY_KIND[n.kind];
+            const b = STEP_BY_KIND[n.kind];
             const h = SURFACE_HUE[b.surface] ?? SURFACE_HUE.flows;
             const idx = order.indexOf(n.id);
             const fired = running && idx <= step;
@@ -257,7 +257,7 @@ export function FlowCanvas({
       </div>
 
       <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
-        Drag a block to move it. Every block is a real function of the platform and wears the colour of the
+        Drag a step to move it. Every step is a real function of the platform and wears the colour of the
         place it reaches into, so a run reads as a path through Pantara rather than as a diagram.
       </span>
     </div>

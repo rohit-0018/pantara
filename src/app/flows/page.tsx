@@ -4,7 +4,7 @@ import { Doorway } from "@/components/Doorway";
 import { Panel, Label, H, Btn, Refusal } from "@/components/prim";
 import { FlowCanvas } from "@/components/FlowCanvas";
 import { HouseGate } from "@/components/HouseGate";
-import { FLOWS, traceFor, flowCost, isHouse, BLOCKS } from "@/lib/house";
+import { FLOWS, traceFor, flowCost, isHouse, STEPS } from "@/lib/house";
 import { creditsOf } from "@/lib/credits";
 import { SURFACE_HUE } from "@/lib/palette";
 import { ago } from "@/lib/fmt";
@@ -50,7 +50,7 @@ export default async function FlowsPage({ searchParams }: { searchParams: Promis
           icon="split"
           hue={hue}
           job="What is running without you"
-          fact="A flow is blocks joined in an order. Every block is a real function of this platform, and every
+          fact="A flow is steps joined in an order. Every step is a real function of this platform, and every
                 one that costs credits says so before you switch anything on."
           state={[
             { figure: String(FLOWS.filter((f) => f.on).length), label: `of ${FLOWS.length} switched on` },
@@ -96,7 +96,7 @@ export default async function FlowsPage({ searchParams }: { searchParams: Promis
                       {role === "when" ? "What starts it" : role === "read" ? "What it may read" : "What it may do"}
                     </span>
                     <span style={{ fontSize: 13, lineHeight: 1.5 }}>
-                      {BLOCKS.filter((b) => b.role === role).map((b) => b.name).join(" · ")}
+                      {STEPS.filter((b) => b.role === role).map((b) => b.name).join(" · ")}
                     </span>
                   </div>
                 ))}
@@ -108,10 +108,10 @@ export default async function FlowsPage({ searchParams }: { searchParams: Promis
             <div style={{ display: "grid", gap: 12 }}>
               <Label>What a flow may never do</Label>
               {[
-                ["Settle money", "A release is a decision a person takes, on a row that cannot be deleted. No block moves money."],
+                ["Settle money", "A release is a decision a person takes, on a row that cannot be deleted. No step moves money."],
                 ["Tick a delivery", "Both parties tick, and neither of them is a machine acting for them."],
-                ["Post without a hold, unless you remove the hold", "Every flow shipped here stops before it acts in public. Taking that block out is a deliberate act and it is logged."],
-                ["Spend past the pool", "When the credits run out the run stops where it is and tells you which block it stopped at."],
+                ["Post without a hold, unless you remove the hold", "Every flow shipped here stops before it acts in public. Taking that step out is a deliberate act and it is logged."],
+                ["Spend past the pool", "When the credits run out the run stops where it is and tells you which step it stopped at."],
               ].map(([t, d]) => (
                 <Refusal key={t} label={t}>{d}</Refusal>
               ))}
