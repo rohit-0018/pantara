@@ -38,15 +38,42 @@ export default function Trust() {
   const liveDisputes = DISPUTES.filter((d) => d.state !== "decided");
   const frozen = liveDisputes.reduce((t, d) => { const b = BRICK_BY_CODE[d.brick]; return t + (b ? totalGbp(b.consideration) : 0); }, 0);
 
-  /* Reciprocal pairs: two members who verify only each other, repeatedly. */
-  const pairCount = new Map<string, number>();
+  /* ⛔ ROUND NINE · THIS DETECTOR COULD NEVER RETURN ANYTHING.
+     The key was built from a SORTED pair and then looked up REVERSED, so the
+     second clause was false by construction unless the two handles were equal.
+     Run against the real record: 816 pairs, 814 with two or more rows, result
+     zero. On screen that printed "Flagged 0" and "0 pairs currently carry the
+     mark" beside a ladder step called "A mark on both walls" and a member
+     struck through for a reciprocal verification ring. Three statements
+     contradicting each other on one screen, and nothing to find them.
+
+     And the sorted key was hiding the thing it was meant to measure. Merging
+     both directions into one bucket loses direction, and DIRECTION IS THE
+     WHOLE SIGNAL: two people confirming each other is not suspicious, two
+     people confirming ONLY each other is. So ticks are counted directionally,
+     a pair qualifies when they flow both ways, and it is flagged only when
+     that pair is most of what BOTH parties have ever confirmed. */
+  const RING_SHARE = 0.6;
+  const out = new Map<string, number>();          /* who ticked whom, directed */
+  const total = new Map<string, number>();        /* how much each has ticked  */
   for (const v of APPROVALS) {
-    const k = [v.handle, v.counterparty].sort().join("|");
-    pairCount.set(k, (pairCount.get(k) ?? 0) + 1);
+    out.set(`${v.handle}|${v.counterparty}`, (out.get(`${v.handle}|${v.counterparty}`) ?? 0) + 1);
+    total.set(v.handle, (total.get(v.handle) ?? 0) + 1);
   }
-  const reciprocal = [...pairCount.entries()]
-    .filter(([k, n]) => n >= 2 && pairCount.get(k.split("|").reverse().join("|")) !== undefined)
-    .slice(0, 4);
+  const reciprocal = [...new Set(APPROVALS.map((v) => [v.handle, v.counterparty].sort().join("|")))]
+    .map((k) => {
+      const [a, b] = k.split("|");
+      const ab = out.get(`${a}|${b}`) ?? 0, ba = out.get(`${b}|${a}`) ?? 0;
+      const shareA = ab / Math.max(1, total.get(a) ?? 0);
+      const shareB = ba / Math.max(1, total.get(b) ?? 0);
+      return { k, a, b, both: ab + ba, shareA, shareB };
+    })
+    /* ticks in BOTH directions, more than once each way, and for both of them
+       this one counterparty is most of their confirming */
+    .filter((r) => r.both >= 4 && Math.min(r.shareA, r.shareB) >= RING_SHARE)
+    .sort((x, z) => Math.min(z.shareA, z.shareB) - Math.min(x.shareA, x.shareB))
+    .slice(0, 4)
+    .map((r) => [r.k, r.both] as [string, number]);
 
   return (
     <Shell title="Trust & Safety" hue={hue} wide>
@@ -253,7 +280,7 @@ export default function Trust() {
                 <Label>Confirming is not a favour you can trade</Label>
                 <div style={{ display: "grid", gap: 8 }}>
                   <Rule t="You cannot confirm your own work" d="Refused at the write, not warned about afterwards." ok />
-                  <Rule t="Pairs who only ever confirm each other get flagged" d={`${reciprocal.length} pairs currently carry the mark, and it lands on both walls.`} />
+                  <Rule t="Pairs who only ever confirm each other get flagged" d={`${reciprocal.length} ${reciprocal.length === 1 ? "pair carries" : "pairs carry"} the mark, and it lands on both walls.`} />
                 </div>
                 <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
                   Two people cannot confirm each other's work.

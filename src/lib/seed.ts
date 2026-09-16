@@ -866,6 +866,49 @@ BRICKS.forEach((b) => {
   });
 });
 
+/* ⛔ ROUND NINE · THE RING THE PRODUCT PUNISHES SOMEBODY FOR AND NEVER HELD.
+   `roland` is struck through on Trust & Safety with the reason "Reciprocal
+   verification ring, upheld on appeal" — and there was no ring anywhere in the
+   record. A member removed on evidence the record does not contain is the exact
+   fault this build keeps finding, and on the surface whose whole subject is
+   evidence it is the worst place for it.
+
+   So the ring exists. `roland` and `junia` confirm each other and almost
+   nobody else: six jobs between them, three each way, and those are the
+   overwhelming majority of what either has ever ticked. That is what the
+   detector on `/trust` looks for — ticks flowing BOTH ways where this one
+   counterparty is most of both parties' confirming — and it now finds it,
+   names both walls, and backs the removal that was already printed.
+
+   Reverse by deleting this block; the detector stays correct and simply finds
+   nothing, and then the removal reason has to go too. */
+{
+  const ring: [string, string] = ["roland", "junia"];
+  const [a, b] = ring;
+  /* strip whatever either of them happens to have confirmed elsewhere, so the
+     share is a real share rather than a coincidence of volume */
+  for (let i = APPROVALS.length - 1; i >= 0; i--) {
+    const v = APPROVALS[i];
+    if ((v.handle === a && v.counterparty !== b) || (v.handle === b && v.counterparty !== a)) APPROVALS.splice(i, 1);
+  }
+  const pool = BRICKS.filter((x) => x.state === "settled").slice(40, 46);
+  pool.forEach((x, i) => {
+    const holder = i % 2 === 0 ? a : b;
+    const issuer = i % 2 === 0 ? b : a;
+    x.holder = holder; x.issuer = issuer;
+    APPROVALS.push({
+      id: `ring-h-${x.code}`, brick: x.code, by: "holder", handle: holder, counterparty: issuer,
+      at: x.deliveredAt ?? x.postedAt, underContract: false,
+      note: "Handed over. Nothing outside the scope.",
+    });
+    APPROVALS.push({
+      id: `ring-i-${x.code}`, brick: x.code, by: "issuer", handle: issuer, counterparty: holder,
+      at: x.verifiedAt ?? x.postedAt, underContract: false,
+      note: "Accepted.",
+    });
+  });
+}
+
 /* ── Settlement rows: one hold, one release per brick ────────────────────── */
 
 export const SETTLEMENTS: SettlementRow[] = [];
