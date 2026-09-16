@@ -5,11 +5,11 @@ import { Room } from "@/components/Room";
 import { Doorway } from "@/components/Doorway";
 import type { IconName } from "@/components/icons";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Money as M, Fig, StateMark, DomainMark, Seal } from "@/components/prim";
-import { Consideration } from "@/components/brick";
+import { Consideration, BrickRow } from "@/components/brick";
 import { SpringNum, StackBar, Columns, Area, Deplete, Stagger, StaggerItem } from "@/components/draw";
 import { Export } from "@/components/Export";
 import { BRICKS, ME, SETTLEMENTS, MEMBER_BY_HANDLE } from "@/lib/seed";
-import { positionOf, cascadeOf, unwindings, deferredPositions, exportRows, disputeHolds, linesFor, type Bucket } from "@/lib/money";
+import { positionOf, cascadeOf, unwindings, deferredPositions, exportRows, disputeHolds, linesFor, timingOf, upfrontMarket, type Bucket } from "@/lib/money";
 import { SURFACE_HUE, STATE_HUE, DOMAIN_HUE } from "@/lib/palette";
 import { date, gbp, totalGbp, compact, money } from "@/lib/fmt";
 
@@ -30,6 +30,10 @@ const KIND_HUE: Record<string, string> = {
 export default function MoneyPage() {
   const hue = SURFACE_HUE.money;
   const p = positionOf(ME);
+  /* §AF3 · the three states a payment timing introduces, which the four
+     positions above cannot express: locked, moved, and merely promised. */
+  const t = timingOf(ME);
+  const mkt = upfrontMarket();
   const deferred = deferredPositions(ME);
   const unwound = unwindings(ME);
   const disputes = disputeHolds(ME);
@@ -95,6 +99,67 @@ export default function MoneyPage() {
             settled={p.settled}
             settledWhy={figures.find((f) => f.k === "settled")!.why}
           />
+        </section>
+
+        {/* ── §AF3 · WHEN IT MOVES, WHICH IS NOT WHO OWES WHOM ─────────────
+            Owed, owing, held and settled answer one question. A price with a
+            TIMING on it asks another: what is locked, what has actually moved,
+            and what is only a promise with a date. The third figure is the one
+            a person carrying jobs unpaid is exposed to, and until the payment
+            model existed this product could not state it at all. */}
+        <section style={{ display: "grid", gap: 14 }}>
+          <H level={2} sub={t.upfront
+            ? `${gbp(t.upfront)} of what you are due is paid on signing, before the work.`
+            : "None of what you are due is paid before the work."}>
+            When it moves
+          </H>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px,1fr))", gap: 2, borderRadius: "var(--r-card)", overflow: "hidden" }}>
+            {[
+              /* ⛔ TWO FIGURES CALLED "HELD" ON ONE PAGE IS HOW THIS PRODUCT
+                 GOT ITS WORST FAULTS. The band above counts both sides of every
+                 job; this counts only the work you hold. The note reconciles
+                 them rather than leaving a reader to guess. */
+              { k: "Held for you", v: t.held, note: `locked against work you hold — the ${mfig(p.held)} above counts both sides`, hue: "var(--color-held)" },
+              { k: "Released", v: t.released, note: "has actually moved to you", hue: "var(--color-verified)" },
+              { k: "Outstanding", v: t.outstanding, note: "promised, with nothing locked behind it", hue: "var(--color-delivered)" },
+              { k: "Up front", v: t.upfront, note: "paid on signing across your jobs", hue: "var(--color-brand)" },
+            ].map((x) => (
+              <div key={x.k} style={{ background: "var(--color-surface)", padding: "20px 22px", display: "grid", gap: 5 }}>
+                <Label>{x.k}</Label>
+                <SpringNum value={x.v} prefix="£" compact size={28} weight={750} display tone={x.hue} />
+                <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.4 }}>{x.note}</span>
+              </div>
+            ))}
+          </div>
+
+          {t.exposure.length > 0 && (
+            <Panel>
+              <div style={{ display: "grid", gap: 12 }}>
+                <Label tone="var(--color-delivered)">What you are carrying unpaid</Label>
+                <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+                  {t.exposure.length} {t.exposure.length === 1 ? "job" : "jobs"} where nothing is locked behind the promise.
+                  The largest is <span className="fig" style={{ fontWeight: 700 }}>{gbp(t.exposure[0].gbp)}</span>.
+                </span>
+                <div style={{ display: "grid", gap: 8 }}>
+                  {t.exposure.slice(0, 4).map((x) => (
+                    <BrickRow key={x.brick.code} b={x.brick} />
+                  ))}
+                </div>
+              </div>
+            </Panel>
+          )}
+
+          <Panel tone="sunk">
+            <div style={{ display: "grid", gap: 6 }}>
+              <Label>And what the market is offering</Label>
+              <span style={{ fontSize: 14, lineHeight: 1.5 }}>
+                <span className="fig" style={{ fontWeight: 700 }}>{mkt.jobs}</span> open jobs pay something on signing —
+                <span className="fig" style={{ fontWeight: 700 }}> {gbp(mkt.upfront)}</span> across the whole open market,
+                which is <span className="fig" style={{ fontWeight: 700 }}>{Math.round(mkt.share * 100)}%</span> of everything committed and unclaimed.{" "}
+                <Link href="/market?k=upfront" className="hoverable" style={{ fontWeight: 650, textDecoration: "underline" }}>See them</Link>.
+              </span>
+            </div>
+          </Panel>
         </section>
 
         {/* ── The four positions, each with the rows behind it ────────────── */}

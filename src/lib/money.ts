@@ -174,3 +174,70 @@ export function linesFor(handle: string): Record<Bucket, Line[]> {
     out[k].sort((a, z) => Math.abs(z.gbp) - Math.abs(a.gbp));
   return out;
 }
+
+/* ─── §AF3 · HELD, RELEASED AND OUTSTANDING ARE THREE DIFFERENT THINGS ───────
+
+   The four figures above answer "who owes whom". They cannot answer the
+   question a payment TIMING introduces, which is "when does it move":
+
+     HELD         money in escrow against a job right now. Real, locked, and
+                  not yours until the job closes.
+     RELEASED     money that has actually moved. Yours.
+     OUTSTANDING  a promise with a date on it and nothing behind it yet —
+                  every part paid on delivery, on confirmation or on a schedule
+                  where nothing has been locked. This is the figure a person
+                  carrying three jobs for ninety days is exposed to, and before
+                  the payment model existed the product could not state it.
+
+   UP FRONT is carried beside them because it is the answer to the other half:
+   how much of what you are owed lands before you do the work rather than after. */
+
+import { paySplit, jobMoney } from "./blocks";
+
+export interface Timing {
+  held: number;
+  released: number;
+  outstanding: number;
+  /** of everything you are due, how much is paid on signing */
+  upfront: number;
+  /** the same three, but for money you owe rather than money you are owed */
+  owingHeld: number;
+  owingOutstanding: number;
+  /** jobs where you are exposed to an outstanding promise, worst first */
+  exposure: { brick: Brick; gbp: number; days: number }[];
+}
+
+export function timingOf(handle: string): Timing {
+  const t: Timing = { held: 0, released: 0, outstanding: 0, upfront: 0, owingHeld: 0, owingOutstanding: 0, exposure: [] };
+  for (const b of BRICKS) {
+    const mine = b.holder === handle, theirs = b.issuer === handle;
+    if (!mine && !theirs) continue;
+    if (["expired", "returned"].includes(b.state)) continue;
+    const m = jobMoney(b);
+    if (mine) {
+      t.held += m.held; t.released += m.released; t.outstanding += m.outstanding;
+      t.upfront += paySplit(b.consideration).upfront;
+      if (m.outstanding > 0 && b.state !== "settled") {
+        t.exposure.push({ brick: b, gbp: m.outstanding, days: Math.max(0, Math.round((b.deadline - NOW) / DAY)) });
+      }
+    } else {
+      t.owingHeld += m.held; t.owingOutstanding += m.outstanding;
+    }
+  }
+  t.exposure.sort((a, z) => z.gbp - a.gbp);
+  return t;
+}
+
+/** Every open job in the market, split by whether it pays before the work.
+    Money objective: a person choosing what to take needs the market's answer,
+    not only their own position. */
+export function upfrontMarket(): { jobs: number; upfront: number; total: number; share: number } {
+  const open = BRICKS.filter((b) => b.state === "open" && b.visibility === "public");
+  let upfront = 0, total = 0, jobs = 0;
+  for (const b of open) {
+    const s = paySplit(b.consideration);
+    upfront += s.upfront; total += s.total;
+    if (s.upfront > 0) jobs++;
+  }
+  return { jobs, upfront, total, share: total ? upfront / total : 0 };
+}

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Shell } from "@/components/Shell";
 import { Room } from "@/components/Room";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, StateMark, DomainMark, Money as M, Fig } from "@/components/prim";
-import { Consideration, BrickCard } from "@/components/brick";
+import { Consideration, BrickCard, BrickRow } from "@/components/brick";
 import { changesOf } from "@/lib/market";
 import { SpringNum, Deplete, StackBar, Reveal, Stagger, StaggerItem } from "@/components/draw";
 import { Committed, VerifyStrike } from "@/components/Authored";
@@ -17,7 +17,9 @@ import { standingOf } from "@/lib/standing";
 import { gateFor, waitingOn, takeRefusals } from "@/lib/escalation";
 import { Approve } from "@/components/Approve";
 import { totalGbp, gbp, date, dateLong, until } from "@/lib/fmt";
-import { ASSET_LABEL } from "@/lib/types";
+import { ASSET_LABEL, TIMING_LABEL } from "@/lib/types";
+import { PayTiming } from "@/components/block";
+import { paySplit, jobMoney, readiness, unlocks, blockOf, blockRoll } from "@/lib/blocks";
 
 export const dynamic = "force-dynamic";
 
@@ -48,6 +50,12 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
   const u = until(b.deadline);
   const totalDays = Math.max(1, Math.round((b.deadline - b.postedAt) / DAY));
   const live = b.state === "open" || b.state === "held";
+  const pay = paySplit(b.consideration);
+  const jm = jobMoney(b);
+  const ready = readiness(b);
+  const frees = unlocks(b.code);
+  const blk = blockOf(b);
+  const roll = blk ? blockRoll(blk.id) : null;
   const metCount = b.criteria.filter((c) => c.status === "met").length;
 
   const steps = [
@@ -84,6 +92,21 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
               <div style={{ display: "grid", gap: 12, justifyItems: "end" }}>
                 <SpringNum value={totalGbp(b.consideration)} prefix="£" compact size={52} weight={800} display tone={hue.solid} />
                 <span style={{ fontSize: 13, color: "var(--room-ink-2)" }}>{b.consideration.length === 1 ? ASSET_LABEL[b.consideration[0].kind] : `${b.consideration.length} instruments`}</span>
+                {/* §AF2 · WHAT YOU GET UP FRONT AND WHAT YOU GET LATER, without
+                    reading a paragraph. A job paying half on signing and a job
+                    paying everything at the end are different jobs at the same
+                    price, and the headline figure cannot tell them apart. */}
+                <span style={{
+                  display: "inline-flex", alignItems: "center", gap: 9, padding: "6px 12px",
+                  borderRadius: "var(--r-pill)",
+                  background: pay.upfront ? "var(--color-brand)" : "rgba(255,255,255,.55)",
+                  color: pay.upfront ? "#fff" : "var(--room-ink-2)",
+                  fontSize: 13, fontWeight: 650, whiteSpace: "nowrap",
+                }}>
+                  {pay.upfront
+                    ? <>{gbp(pay.upfront)} on signing · {gbp(pay.deferred)} after</>
+                    : <>Nothing up front · all {gbp(pay.total)} after the work</>}
+                </span>
                 {live && (
                   <div style={{ display: "grid", gap: 7, width: 200 }}>
                     <Deplete elapsed={totalDays - u.days} total={totalDays} overdue={u.overdue} height={8} />
@@ -148,8 +171,34 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
             </section>
 
             <section style={{ display: "grid", gap: 14 }}>
-              <H level={2} >The price</H>
-              <Panel><Consideration parts={b.consideration} compactMode={false} held={b.state !== "open" && b.state !== "expired"} /></Panel>
+              <H level={2} sub={pay.upfront
+                ? `${gbp(pay.upfront)} of ${gbp(pay.total)} moves before the work does.`
+                : `Every part of ${gbp(pay.total)} moves after the work, not before it.`}>The price</H>
+              <Panel>
+                <div style={{ display: "grid", gap: 22 }}>
+                  {/* §AF2 · when each part arrives */}
+                  <PayTiming parts={b.consideration} />
+                  {/* §AF3 · HELD, RELEASED AND OUTSTANDING ARE THREE DIFFERENT
+                      THINGS ON ONE JOB. Held is in escrow now. Released has
+                      been paid. Outstanding is a promise with a date on it —
+                      and it is the figure a person carrying a job for three
+                      months is actually exposed to. */}
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px,1fr))", gap: 2, borderRadius: "var(--r-sm)", overflow: "hidden" }}>
+                    {[
+                      { k: "Held", v: jm.held, note: "in escrow now" },
+                      { k: "Released", v: jm.released, note: "already paid" },
+                      { k: "Outstanding", v: jm.outstanding, note: "promised, not held" },
+                    ].map((x) => (
+                      <div key={x.k} style={{ background: "var(--color-sunk)", padding: "14px 16px", display: "grid", gap: 3 }}>
+                        <Label>{x.k}</Label>
+                        <span className="fig" style={{ fontSize: 19, fontWeight: 700, letterSpacing: "-0.03em", color: x.v ? "var(--color-ink)" : "var(--color-ink-4)" }}>{gbp(x.v)}</span>
+                        <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{x.note}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <Consideration parts={b.consideration} compactMode={false} held={b.state !== "open" && b.state !== "expired"} />
+                </div>
+              </Panel>
 
               {/* ⛔ §AA2 · the record knew this job had been cut, or its date
                   moved, and the job's own page never said so. */}
@@ -269,11 +318,77 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
               />
             </section>
 
-            {(deps.length > 0 || blocks.length > 0) && (
-              <section style={{ display: "grid", gap: 14 }}>
-                <H level={2} >What it is joined to</H>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(268px, 1fr))", gap: 12 }}>
-                  {[...deps, ...blocks].slice(0, 6).map((d) => <BrickCard key={d.code} b={d} />)}
+            {/* §AD6 · WHERE THIS JOB SITS. Three different questions, and they
+                were being answered in one undifferentiated grid: what it
+                belongs to, what must close before it, and what is waiting
+                behind it. A job blocking four other people's work is a
+                different job from one blocking none, and the record knew. */}
+            {(blk || deps.length > 0 || frees.length > 0) && (
+              <section style={{ display: "grid", gap: 16 }}>
+                <H level={2} sub={blk
+                  ? `Part of ${blk.name}, which is ${roll ? `${roll.done} of ${roll.total} closed` : "in progress"}.`
+                  : "This job stands alone. Nothing else in the market depends on when it finishes."}>
+                  Where it sits
+                </H>
+
+                {blk && roll && (
+                  <Link href={`/block/${blk.id}`} className="hoverable" style={{
+                    position: "relative", overflow: "hidden", display: "grid", gap: 12,
+                    background: "var(--color-brand-deep)", color: "var(--color-oink)",
+                    borderRadius: "var(--r-card)", padding: "20px 22px",
+                  }}>
+                    <span aria-hidden style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 5, background: DOMAIN_HUE[blk.domain].solid }} />
+                    <span style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", paddingLeft: 8 }}>
+                      <span className="fig" style={{ fontSize: 11.5, color: "var(--color-oink-2)" }}>{blk.id}</span>
+                      <span style={{ fontSize: 17, fontWeight: 650, letterSpacing: "-0.02em" }}>{blk.name}</span>
+                    </span>
+                    <span style={{ display: "flex", gap: 3, paddingLeft: 8 }}>
+                      {roll.bricks.map((x) => (
+                        <span key={x.code} title={x.code} style={{
+                          flex: 1, height: 8, borderRadius: 2,
+                          outline: x.code === b.code ? "2px solid var(--color-oink)" : undefined, outlineOffset: 1,
+                          background: x.state === "settled" || x.state === "verified" ? "var(--color-verified)"
+                            : x.state === "held" || x.state === "delivered" ? "var(--color-brand)"
+                            : "var(--color-oink-3)",
+                        }} />
+                      ))}
+                    </span>
+                    <span style={{ fontSize: 12.5, color: "var(--color-oink-2)", paddingLeft: 8 }}>
+                      Job {roll.bricks.findIndex((x) => x.code === b.code) + 1} of {roll.total} · {roll.ready.length} of them can be taken today →
+                    </span>
+                  </Link>
+                )}
+
+                {/* Stacked, not side by side: a row squeezed into a 300px
+                    column truncates its title to three letters, and the whole
+                    point of naming what blocks what is that you can read it. */}
+                <div style={{ display: "grid", gap: 22 }}>
+                  <div style={{ display: "grid", gap: 10 }}>
+                    <Label tone={ready.state === "waiting" ? "var(--color-delivered)" : undefined}>
+                      {deps.length ? (ready.state === "waiting" ? "Must close before this can start" : "Closed before this could start") : "Nothing comes first"}
+                    </Label>
+                    {deps.length === 0 ? (
+                      <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
+                        It can be taken the moment somebody wants it.
+                      </span>
+                    ) : deps.map((d) => <BrickRow key={d.code} b={d} hideBlock />)}
+                  </div>
+                  <div style={{ display: "grid", gap: 10 }}>
+                    <Label>{frees.length ? "Waiting on this one" : "Nothing waits on it"}</Label>
+                    {frees.length === 0 ? (
+                      <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
+                        Finishing late costs you and the issuer. It costs nobody else their start date.
+                      </span>
+                    ) : (
+                      <>
+                        <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+                          <span className="fig" style={{ fontWeight: 700 }}>{frees.length}</span>{" "}
+                          {frees.length === 1 ? "job cannot start" : "jobs cannot start"} until this one closes.
+                        </span>
+                        {frees.slice(0, 4).map((d) => <BrickRow key={d.code} b={d} hideBlock />)}
+                      </>
+                    )}
+                  </div>
                 </div>
               </section>
             )}

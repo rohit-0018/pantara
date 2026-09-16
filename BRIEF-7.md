@@ -71,9 +71,9 @@ touches it.**
   some of it after. That model needs to be mapped, as some jobs may offer upfront."*
   **Model it properly: each component of a price has an amount, a kind (cash, equity, tokens, revenue
   share, an introduction) AND a timing — on signing, on delivery, on confirmation, or on a schedule.**
-- [ ] **AF2 · THE SURFACE SAYS IT PLAINLY.** *A person looking at a job must see what they get up front
+- [x] **AF2 · THE SURFACE SAYS IT PLAINLY.** *A person looking at a job must see what they get up front
   and what they get later, without reading a paragraph.*
-- [ ] **AF3 · MONEY AND THE LEDGER FOLLOW IT.** *A held amount, a released amount and an outstanding
+- [x] **AF3 · MONEY AND THE LEDGER FOLLOW IT.** *A held amount, a released amount and an outstanding
   amount are now different things on the same job.*
 
 ---
@@ -91,7 +91,7 @@ all of that gets done."*** **Walk every surface and update it. At minimum:**
   now.
 - [ ] **AG4 · MY RECORD and THE RACE** — a completed block is a different achievement from a completed
   brick, and standing should say so.
-- [ ] **AG5 · MONEY** — upfront against deferred, per job and in total.
+- [x] **AG5 · MONEY** — upfront against deferred, per job and in total.
 - [x] **AG6 · PREMIUM** — the block limit per tier, stated as a real limit.
 - [ ] **AG7 · THE CONSENSUS** — prices and fill rates now exist for blocks as well as bricks.
 - [ ] **AG8 · SEO/GEO AND FLOWS** — what they create is now a block where a block is the right shape.

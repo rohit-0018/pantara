@@ -24,7 +24,7 @@ before anything else.** Delete it only when every row below is `done`.
 | `src/lib/escalation.ts` — one CAP table, `blocks` joins it, `makeBlockRefusals` | ✅ |
 | `src/lib/accept.ts` + `src/lib/making.ts` (new) | ✅ |
 | `src/lib/surfaces.ts` · `manifest.ts` · `palette.ts` | ✅ `make` registered, umber hue, 9 objectives |
-| `src/lib/money.ts` | ☐ |
+| `src/lib/money.ts` | ✅ `timingOf`, `upfrontMarket` |
 | `src/lib/consensus.ts` | ☐ |
 | `src/lib/market.ts` | ☐ |
 | `src/lib/standing.ts` | ☐ |
@@ -39,7 +39,7 @@ before anything else.** Delete it only when every row below is `done`.
 | `/work` | ☐ |
 | `/record` | ✅ the workshop is one reach from your own record (AE2) |
 | `/race` | ☐ |
-| `/money` | ☐ |
+| `/money` | ✅ "When it moves": held / released / outstanding / up front, exposure, and what the market offers |
 | `/premium` | ✅ block limit per tier, stated with the running blocks named |
 | `/consensus` | ☐ |
 | `/seo` + `/flows` | ☐ |
@@ -63,4 +63,4 @@ Edit/Delete, key/value rows with a `+`, info callouts — ending in Save with
 NOT taken: its lime band, its indigo buttons, its chrome. Band is the field's own
 `room`; everything else is Pantara's palette, radii and type.
 
-**NEXT ACTION:** AF2 + AF3 — the payment shape on `/brick/[code]` (use `PayTiming`), and held / released / outstanding as three different figures in `src/lib/money.ts` and on `/money` (use `jobMoney`). Then AG2 (Analyst), AG3 (My Work), AG4 (Record + Race), AG5, AG7–AG10, AH2/AH3.
+**NEXT ACTION:** AG2 — the Analyst decomposes into a BLOCK with ordering (it already drafts a loose list), drafts bricks, and reads the acceptance declaration. Then AG3 (My Work: held inside a block, blocked, ready now), AG4 (Record + Race: a closed block is a different achievement), AG7 (Consensus: block prices and fill rates), AG8 (SEO/Flows produce blocks), AG9 (Wire/Inbox/Societies/Network can reference a block), AG10 (SPEC.md + MANIFEST.tsv), AH1–AH3.
