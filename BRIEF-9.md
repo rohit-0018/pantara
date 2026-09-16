@@ -169,6 +169,12 @@ could come with the colour it has in the tag in the Wire, and maybe it can have 
 it is not. Think about how it can be done in a proper manner."*** **So re-open it, and re-open anything
 else that does not survive the same question.**
 
+> ⛔ **BUT THAT FILE IS ALSO THE SWEEP'S OWN SCOPE, AND CHANGING IT MID-SWEEP CHANGES WHAT YOU ARE
+> ITERATING.** *`src/lib/progression.ts` defines both the unlock order AND the list of tabs.*
+> **So: the unlock logic is redesigned in the CO-ORDINATING PASS between rounds, never by a tab agent
+> mid-round, and `ROUTES.md` is regenerated immediately afterwards.** *If the change adds or removes a
+> tab, the grid gains or loses its rows there and the next round picks it up.*
+
 ⛔ **AND GO FURTHER THAN HE ASKED, GENUINELY:** *"I want the builder to follow any other path which
 leads to improvements in the platform in any manner which I may have missed, and I want that to be
 really true."*
@@ -181,6 +187,10 @@ ones he has not thought of.**
 ---
 
 ## ③ ONBOARDING IS ITS OWN PIECE OF THINKING
+
+⚑ **AND IT IS ALSO A TAB WITH AN AGENT, SO BE CLEAR WHICH IS WHICH: the data-and-questions design below
+is done ONCE, in round one, as part of `SYSTEM-9.md`. The onboarding TAB then runs the six lenses in
+rounds two to five like every other tab, building on that decision.**
 
 ⛔ **It needs designing properly, and the design question is a data question.**
 
@@ -195,6 +205,18 @@ logic across every feature the product has, not only societies.**
 
 1. ⛔ **REFERO FOR EVERY SURFACE. MOTION+ FOR EVERY MOVEMENT. NOTHING INVENTED AT YOUR OWN DESK.**
    *Take as much code from both as is useful. `walk` rule 14 already fails an animation with no source.*
+   > ⚑ **AND THE WORD "INVENT" MEANS TWO DIFFERENT THINGS IN THESE FILES, SO HERE IS THE LINE.**
+   > **FORBIDDEN:** *originating a raw visual or a raw motion from your own taste — a shape, a timing, an
+   > easing, a curve, a layout idea with no reference behind it.*
+   > **REQUIRED (standing rule 4, two per surface):** *deciding WHICH sourced thing to use, WHERE it
+   > goes, WHAT it is bound to, and inventing FUNCTIONALITY nobody asked for.*
+   > **Composition and choice are yours. Raw shapes and timings are sourced. If you cannot name a
+   > source for a shape or a duration, you have crossed the line.**
+1b. ⛔ **AND IF A SOURCE IS GENUINELY UNREACHABLE — refero unauthenticated, an MCP down, a tool
+   erroring — THAT IS THE ONE THING YOU STOP AND SAY.** *Say it in one line, name which tool and what
+   you tried, and work on something the outage does not block. **Do not fill the gap from your own
+   taste and do not carry on silently** — unsourced composition would pass every check we have, because
+   `walk` rule 14 audits MOTION provenance and nothing audits VISUAL provenance.*
 2. ⛔ **THE BRAND STAYS.** The palette in `globals.css`, the twelve domain hues, the three faces, the
    radii and the mark are settled. **Variety lives inside them, never beside them.**
 3. ⛔ **NO FUNCTIONALITY IS REMOVED** unless what replaces it is better.
@@ -241,3 +263,10 @@ the surface he has rejected three times.* **If the file and this paragraph disag
 first, before any tab is touched; `ROUND-9.md` as the grid you fill in as you go.*
 
 **Every place, plus the front door. Five rounds. Do not report between them.**
+
+⛔ **AND TWO THINGS `CLAUDE.md`'S TICK RULE CANNOT COVER, BECAUSE THIS FILE HAS NO TICKABLE LINES:**
+- **A `ROUND-9.md` ROW IS THIS FILE'S TICK.** *Mark the row in the same commit as the tab's work, exactly
+  as a ticked line would be. That is the commit discipline here.*
+- **THE COMMISSION ENDS WHEN ROUND FIVE'S COHERENCE PASS CLOSES AND `walk` IS CLEAN.** *Then, and only
+  then, you write ONE report: what changed per tab across the five rounds, what you invented, what you
+  re-opened, and what you would do in a sixth round. Not before.*
