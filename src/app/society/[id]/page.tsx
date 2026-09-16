@@ -13,7 +13,7 @@ import { SpringNum, StackBar, Columns } from "@/components/draw";
 import { Avatar } from "@/components/Picture";
 import { SOCIETIES, MEMBERSHIPS, APPLICATIONS, ME, BRICKS, MEMBER_BY_HANDLE } from "@/lib/seed";
 import { ADMIN_TRAIL, THREADS } from "@/lib/content";
-import { standingOf } from "@/lib/standing";
+import { standingOf, domainsWorked } from "@/lib/standing";
 import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
 import { CAPITAL_BAND_LABEL } from "@/lib/types";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
@@ -41,11 +41,39 @@ export default async function Society({ params }: { params: Promise<{ id: string
   const canSeeMembers = !s.hideMembers || !!meIn;
   const canSeeContent = s.contentWall === "public" || (s.contentWall === "members" && !!meIn) || (s.contentWall === "admins" && isAdmin);
   const mySt = standingOf(ME);
-  const clears = s.bar
-    ? { delivered: mySt.delivered >= s.bar.minDelivered, standing: mySt.score >= s.bar.minStanding }
-    : null;
-  const failedClause = clears && !clears.delivered ? `jobs confirmed ≥ ${s.bar!.minDelivered}`
-    : clears && !clears.standing ? `standing ≥ ${s.bar!.minStanding}` : null;
+  /* ⛔ ROUND NINE · THE DOOR ASSERTED A CLAUSE IT NEVER EVALUATED.
+     A bar has FIVE clauses — `minDelivered`, `minStanding`, `domains`,
+     `capital`, `entityKind` — and two were tested. The other three were
+     RENDERED as requirements, in chips, and never compared to anything. So
+     `/society/ew-counsel` showed ✓ Jobs confirmed 29/3, ✓ Standing 89/55, then
+     "Fields · Legal" with no tick, no cross and no evaluation, and beneath it a
+     1,250px persimmon bar reading "Join — you clear every clause."
+
+     `first-cheque`'s bar is `{ minDelivered: 0, capital: [1m-10m, over-10m],
+     domains: [CP], minStanding: 0 }`. Under the old code it admitted literally
+     anybody. Every clause is read now, and a refusal names the FIRST one that
+     failed and nothing else — which is what the panel beneath it has always
+     claimed to do. */
+  const meM = MEMBER_BY_HANDLE[ME];
+  const myDomains = domainsWorked(ME);
+  const clauses = s.bar ? [
+    { ok: mySt.delivered >= s.bar.minDelivered, say: `jobs confirmed ≥ ${s.bar.minDelivered}` },
+    { ok: mySt.score >= s.bar.minStanding, say: `standing ≥ ${s.bar.minStanding}` },
+    {
+      ok: s.bar.domains.length === 0 || s.bar.domains.some((d) => myDomains.includes(d)),
+      say: `confirmed work in ${s.bar.domains.map((d) => DOMAIN_BY_ID[d].name).join(" or ")}`,
+    },
+    {
+      ok: s.bar.capital.length === 0 || (!!meM && s.bar.capital.includes(meM.capital)),
+      say: `capital band ${s.bar.capital.map((c) => CAPITAL_BAND_LABEL[c]).join(" or ")}`,
+    },
+    {
+      ok: !s.bar.entityKind || s.bar.entityKind.length === 0 || (!!meM && s.bar.entityKind.includes(meM.kind)),
+      say: `registered as ${(s.bar.entityKind ?? []).join(" or ")}`,
+    },
+  ] : null;
+  const clears = clauses ? { delivered: clauses[0].ok, standing: clauses[1].ok } : null;
+  const failedClause = clauses?.find((c) => !c.ok)?.say ?? null;
 
   return (
     <Shell title={s.name} sub={meIn ? `You are ${meIn.role} here` : "You are not in this room"} hue={hue} wide>
@@ -71,15 +99,20 @@ export default async function Society({ params }: { params: Promise<{ id: string
               </div>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, auto)", gap: 26 }}>
+              {/* ⛔ ROUND NINE · line one gated members correctly and the next
+                  two undid it. A room whose content wall says "admins" printed
+                  its job count and its confirmed count to anybody who opened the
+                  URL. The author knew — the gate is right there on the first
+                  figure — and the two beneath it were never given one. */}
               <Fig v={canSeeMembers ? roster.length : null} l={canSeeMembers ? "members" : "roster withheld"} hue={hue.solid} />
-              <Fig v={jobs.length} l="jobs in this room" hue="var(--color-brand)" cap={s.cap} />
-              <Fig v={jobs.filter((b) => ["verified", "settled"].includes(b.state)).length} l="confirmed here" hue="var(--color-verified)" />
+              <Fig v={canSeeContent ? jobs.length : null} l={canSeeContent ? "jobs in this room" : "work withheld"} hue="var(--color-brand)" cap={canSeeContent ? s.cap : undefined} />
+              <Fig v={canSeeContent ? jobs.filter((b) => ["verified", "settled"].includes(b.state)).length : null} l={canSeeContent ? "confirmed here" : "count withheld"} hue="var(--color-verified)" />
             </div>
           </div>
         </Room>
 
         <section style={{ display: "grid", gap: 10 }}>
-          <KeyLine figures={keyInfoSociety(id)} />
+          <KeyLine figures={keyInfoSociety(id, { members: canSeeMembers, content: canSeeContent })} />
         </section>
 
 
@@ -101,14 +134,32 @@ export default async function Society({ params }: { params: Promise<{ id: string
                     <Clause label="Standing" need={s.bar.minStanding} have={mySt.score} />
                     {s.bar.domains.length > 0 && (
                       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                        <Verdict ok={clauses![2].ok} />
                         <span style={{ fontSize: 13, color: "var(--color-ink-2)" }}>Fields</span>
                         {s.bar.domains.map((d) => <Chip key={d} hue={DOMAIN_HUE[d]}>{DOMAIN_BY_ID[d].name}</Chip>)}
+                        <span style={{ fontSize: 12, color: "var(--color-ink-2)" }}>
+                          {clauses![2].ok ? "you have confirmed work here" : "no confirmed work of yours in these"}
+                        </span>
                       </div>
                     )}
                     {s.bar.capital.length > 0 && (
                       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                        <Verdict ok={clauses![3].ok} />
                         <span style={{ fontSize: 13, color: "var(--color-ink-2)" }}>Capital band</span>
                         {s.bar.capital.map((c) => <Chip key={c}>{CAPITAL_BAND_LABEL[c]}</Chip>)}
+                        <span style={{ fontSize: 12, color: "var(--color-ink-2)" }}>
+                          {meM ? `yours is ${CAPITAL_BAND_LABEL[meM.capital]}` : "yours is not stated"}
+                        </span>
+                      </div>
+                    )}
+                    {s.bar.entityKind && s.bar.entityKind.length > 0 && (
+                      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                        <Verdict ok={clauses![4].ok} />
+                        <span style={{ fontSize: 13, color: "var(--color-ink-2)" }}>Registered as</span>
+                        {s.bar.entityKind.map((k) => <Chip key={k}>{k}</Chip>)}
+                        <span style={{ fontSize: 12, color: "var(--color-ink-2)" }}>
+                          {meM ? `you are ${meM.kind}` : "yours is not stated"}
+                        </span>
                       </div>
                     )}
                   </div>
@@ -286,6 +337,13 @@ export default async function Society({ params }: { params: Promise<{ id: string
       <style>{`@media (max-width: 1040px) { .sd-grid { grid-template-columns: minmax(0,1fr) !important; } }`}</style>
     </Shell>
   );
+}
+
+/* the mark a clause carries when it is actually read */
+function Verdict({ ok }: { ok: boolean }) {
+  return ok
+    ? <Seal size={17} />
+    : <span aria-label="not cleared" style={{ width: 17, height: 17, borderRadius: "var(--r-xs)", border: "2px solid var(--color-disputed)", display: "inline-block" }} />;
 }
 
 function Clause({ label, need, have }: { label: string; need: number; have: number }) {

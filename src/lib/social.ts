@@ -117,8 +117,28 @@ export function suggestions(handle: string, k = 6): string[] {
     .slice(0, k).map((x) => x.h);
 }
 
-/** A society's key figures. */
-export function keyInfoSociety(id: string): KeyFigure[] {
+/** A society's key figures.
+    ⛔ ROUND NINE · THIS TOOK NO VIEWER AND COUNTED EVERYTHING.
+
+    `/society/marlstone-reg` printed the chips "Roster hidden · Content: admins
+    · Not in the directory", then a hero figure reading "— roster withheld",
+    then SIXTY PIXELS BELOW IT this line: 7 members · 23 jobs scoped to it · 20
+    confirmed inside · £974k settled inside · 11 fields · 4mo open. Three
+    hundred pixels below that, a refusal panel: "Roster withheld — this room
+    hides its membership. From outside there is no count at all."
+
+    Every number the walls existed to withhold was on the screen, above the
+    sentence saying it was not. Same on `/society/quiet-capital` (15 members,
+    £751k) and `/society/ew-counsel` (26 members, £1.1m behind a members-only
+    wall). The read did not return nothing; it returned everything, and the
+    interface then claimed it had returned nothing.
+
+    Both walls are conditions on the READ now, and they are applied here, where
+    the counting happens, so no caller can forget them. A withheld figure is
+    absent from the line — not zero, and not a dash where a number used to be.
+    What a room is willing to say about itself from outside is: how long it has
+    been open, and whether it is public at all. */
+export function keyInfoSociety(id: string, see: { members: boolean; content: boolean }): KeyFigure[] {
   const members = MEMBERSHIPS.filter((m) => m.society === id);
   const scoped = BRICKS.filter((b) => b.society === id);
   const done = scoped.filter((b) => ["verified", "settled"].includes(b.state));
@@ -126,14 +146,16 @@ export function keyInfoSociety(id: string): KeyFigure[] {
   const since = members.length ? Math.min(...members.map((m) => m.since)) : NOW;
   const months = Math.max(1, Math.round((NOW - since) / (30 * DAY)));
   const fields = new Set(scoped.map((b) => b.domain)).size;
-  return [
-    { value: n(members.length), label: members.length === 1 ? "member" : "members" },
-    { value: n(scoped.length), label: "jobs scoped to it" },
-    { value: n(done.length), label: "confirmed inside" },
-    { value: money >= 1000 ? `£${n(money)}` : `£${money}`, label: "settled inside" },
-    { value: n(fields), label: fields === 1 ? "field" : "fields" },
-    { value: months >= 24 ? `${Math.floor(months / 12)}y` : `${months}mo`, label: "open" },
-  ];
+  const out: KeyFigure[] = [];
+  if (see.members) out.push({ value: n(members.length), label: members.length === 1 ? "member" : "members" });
+  if (see.content) {
+    out.push({ value: n(scoped.length), label: "jobs scoped to it" });
+    out.push({ value: n(done.length), label: "confirmed inside" });
+    out.push({ value: money >= 1000 ? `£${n(money)}` : `£${money}`, label: "settled inside" });
+    out.push({ value: n(fields), label: fields === 1 ? "field" : "fields" });
+  }
+  out.push({ value: months >= 24 ? `${Math.floor(months / 12)}y` : `${months}mo`, label: "open" });
+  return out;
 }
 
 /** A venture's key figures. */

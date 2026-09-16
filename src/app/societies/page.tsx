@@ -26,17 +26,29 @@ function view(s: Society, mineIds: string[]): SocietyView {
   const roster = MEMBERSHIPS.filter((m) => m.society === s.id);
   const jobs = BRICKS.filter((b) => b.society === s.id);
   const inside = jobs.filter((b) => ["verified", "settled"].includes(b.state));
-  const hidden = s.hideMembers && !mineIds.includes(s.id);
+  /* ⛔ ROUND NINE · THIS CARD HID THE ROSTER AND PUBLISHED THE DEAL FLOW.
+     `contentWall` was never consulted — only `hideMembers` — so England & Wales
+     Counsel, whose content wall is `members` and which is not mine, printed
+     "26 members · 21 jobs scoped · 19 confirmed" on a page whose own copy
+     eighty lines below reads: "Conversation, membership and deal flow hide
+     separately. An outsider gets no count, not a zero."
+
+     Two walls, read separately, exactly as the sentence promises. */
+  const inside_ = mineIds.includes(s.id);
+  const hidden = s.hideMembers && !inside_;
+  const workHidden = s.contentWall !== "public" && !inside_;
   return {
     id: s.id, name: s.name, blurb: s.blurb,
     hue: ROOM_HUES[hash(s.id) % ROOM_HUES.length],
     route: s.route,
     members: hidden ? [] : roster.slice(0, 8).map((m) => m.handle),
     hidden,
-    counts: hidden
-      ? { members: null, scoped: null, confirmed: null }
-      : { members: roster.length, scoped: jobs.length, confirmed: inside.length },
-    mine: mineIds.includes(s.id),
+    counts: {
+      members: hidden ? null : roster.length,
+      scoped: workHidden ? null : jobs.length,
+      confirmed: workHidden ? null : inside.length,
+    },
+    mine: inside_,
   };
 }
 

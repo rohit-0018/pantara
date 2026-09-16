@@ -123,7 +123,7 @@ slots free. Then the coherence pass, then one report — and only then.
 | **The Consensus** `consensus` |  |  |  |  |
 | **Premium** `premium` | ✅ capacity ladder, real tier, caps enforced |  |  |  |
 | **The Race** `race` | ✅ one key per board, bands describe the page |  |  |  |
-| **The Societies** `societies` |  |  |  |  |
+| **The Societies** `societies` | ✅ both walls condition the read; five clauses read |  |  |  |
 | **Pantara Life** `life` |  |  |  |  |
 | **The Workroom** `workroom` |  |  |  |  |
 | **The Clerk** `clerk` |  |  |  |  |
@@ -228,6 +228,21 @@ Earned-faces panel counted cumulatively while `earnedFace()` gives each member e
 reading per board, shared by everything that ranks, cuts or labels; the discount scoped to Height, where
 it means something; and the faces panel reading "N wear it · M past it", which is two different true
 counts instead of one wrong one.
+
+### The Societies · round 2 — `lib/social.ts`, `society/[id]/page.tsx`, `societies/page.tsx`
+**Found:** `keyInfoSociety` took no viewer and counted unconditionally, so `/society/marlstone-reg`
+printed the chips "Roster hidden · Content: admins", then a hero figure reading "— roster withheld",
+then sixty pixels below it "7 members · 23 jobs scoped · 20 confirmed · £974k settled inside", then three
+hundred pixels below that "Roster withheld — from outside there is no count at all". The read did not
+return nothing; it returned everything, and the interface claimed it had returned nothing. In the hero,
+line one gated members correctly and the two lines under it undid the gate. The index card consulted
+`hideMembers` and never `contentWall`, contradicting its own copy on the same page. And the door
+asserted a clause it never evaluated: a bar has five, two were tested, and the other three were RENDERED
+as requirements and never compared to anything — `first-cheque` admitted literally anybody.
+**Taken:** nothing. **Invented:** the walls are applied where the counting happens, so no caller can
+forget them, and a withheld figure is ABSENT from the line rather than shown as a dash or a zero; and
+every clause carries its own verdict mark beside its own evidence ("you have confirmed work here",
+"yours is 1m-10m"), with the refusal naming the first clause that failed and nothing else.
 
 ### Premium · round 2 — `Tiers.tsx`, `Switch.tsx`, `Frames.tsx`, `premium/page.tsx`, `escalation.ts`, `credits.ts`, `lib/frames.ts`
 **Found:** the bar under every limit row scaled by the tier's index, so `1` and `360` drew identically;
