@@ -18,6 +18,12 @@ const LISTS = [
 
 export function generateStaticParams() { return []; }
 
+/* §M10 · a follower list is unbounded by nature and every row here carries an
+   arrival animation. Forty-four were measured against a 59-member seed; at any
+   real size this is a page that animates a thousand rows on load. The count is
+   already printed above, so the cut is stated rather than silent. */
+const LIST_CAP = 48;
+
 export default async function RecordList({ params }: { params: Promise<{ handle: string; list: string }> }) {
   const { handle, list } = await params;
   const meta = LISTS.find((l) => l.id === list);
@@ -39,7 +45,10 @@ export default async function RecordList({ params }: { params: Promise<{ handle:
           }))} />
 
         <LayerHead title={meta.title} fact={meta.fact} hue={hue} icon="societies"
-          figure={String(rows.length)} label={meta.id === "followers" ? "following them" : "they follow"} />
+          figure={String(rows.length)}
+          label={rows.length > LIST_CAP
+            ? `${meta.id === "followers" ? "following them" : "they follow"} · showing ${LIST_CAP}`
+            : meta.id === "followers" ? "following them" : "they follow"} />
 
         {rows.length === 0 ? (
           <Panel><Empty title={meta.id === "followers" ? "Nobody follows them yet" : "They follow nobody yet"} hue={hue}>
@@ -48,7 +57,7 @@ export default async function RecordList({ params }: { params: Promise<{ handle:
           </Empty></Panel>
         ) : (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(290px, 1fr))", gap: 12 }}>
-            {rows.map((h, i) => (
+            {rows.slice(0, LIST_CAP).map((h, i) => (
               <div key={h} className="arrive" style={{ ["--delay" as string]: `${Math.min(i * 18, 220)}ms` }}>
                 <FollowRow handle={h} me={ME} initial={isFollowing(ME, h)}
                   name={MEMBER_BY_HANDLE[h]?.name ?? h}

@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { useBoxRect } from "./usebox";
 import { Micro } from "./prim";
 
 /* Consensus objective 7 and Wire objective 8: every chart declares the figure it
@@ -32,11 +33,12 @@ export function LineChart({
   ];
   const d = values.map((v, i) => { const [x, y] = pt(v, i); return `${i ? "L" : "M"}${x.toFixed(2)} ${y.toFixed(2)}`; }).join("");
   const rule = dark ? "var(--color-orule)" : "var(--color-line-2)";
-  const box = React.useRef<HTMLDivElement>(null);
+  /* §M10 · the rect is measured when the pointer arrives, not on every move:
+     reading it per event forced a synchronous layout at pointer frequency. */
+  const { ref: box, onEnter, rect } = useBoxRect<HTMLDivElement>();
   const [at, setAt] = React.useState<number | null>(null);
   const onMove = (e: React.PointerEvent) => {
-    const el = box.current; if (!el) return;
-    const r = el.getBoundingClientRect();
+    const r = rect(); if (!r) return;
     const k = Math.round(((e.clientX - r.left) / r.width) * (values.length - 1));
     setAt(Math.max(0, Math.min(values.length - 1, k)));
   };
@@ -44,7 +46,7 @@ export function LineChart({
   const py = at === null ? 0 : (pt(values[at], at)[1] / height) * 100;
   return (
     <figure style={{ margin: 0, display: "grid", gap: 6 }} data-draws={declares}>
-      <div ref={box} onPointerMove={onMove} onPointerLeave={() => setAt(null)} style={{ position: "relative", height, touchAction: "pan-y" }}>
+      <div ref={box} onPointerEnter={onEnter} onPointerMove={onMove} onPointerLeave={() => setAt(null)} style={{ position: "relative", height, touchAction: "pan-y" }}>
       <svg viewBox={`0 0 ${w} ${height}`} preserveAspectRatio="none" style={{ width: "100%", height, display: "block", overflow: "visible" }} aria-label={declares}>
         <line x1="0" y1={height - 4} x2={w} y2={height - 4} stroke={rule} strokeWidth="0.5" vectorEffect="non-scaling-stroke" />
         {band && (

@@ -38,13 +38,17 @@ const MODES: { id: string; name: string; icon: IconName; asks: string }[] = [
 ];
 
 export function NetworkMap({
-  nodes, links, me, mode, depth, details, hueOf, counts,
+  nodes, links, me, mode, depth, details, hueOf, counts, undrawn = 0,
 }: {
   nodes: GNode[]; links: GLink[]; me: string;
   mode: string; depth: number;
   details: Record<string, Detail>;
   hueOf: Record<string, string>;
   counts: { people: number; lines: number; reach: number };
+  /** §M10 · edges the record holds and the map does not draw. Stated, never
+      silently dropped: a map showing a third of itself without saying so is
+      making a false claim about the record. */
+  undrawn?: number;
 }) {
   const reduced = useReducedMotion();
   const [sel, setSel] = React.useState<string>(me);
@@ -162,8 +166,23 @@ export function NetworkMap({
           </div>
         </div>
 
+        {undrawn > 0 && (
+          <div style={{
+            display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap",
+            padding: "0 4px 10px", fontSize: 12.5, color: "var(--color-oink-2)",
+          }}>
+            <span>
+              Drawing <span className="fig" style={{ fontWeight: 700, color: "var(--color-oink)" }}>{links.length}</span> of{" "}
+              <span className="fig" style={{ fontWeight: 700, color: "var(--color-oink)" }}>{counts.lines}</span> lines —
+              every one of yours, and the heaviest of the rest.
+            </span>
+            <span style={{ color: "var(--color-oink-3)" }}>
+              {undrawn} are in the record and not drawn. Drop to depth one and the map is the whole of it.
+            </span>
+          </div>
+        )}
         <svg viewBox="0 0 1000 620" style={{ display: "block", width: "100%", height: "auto" }} role="img"
-          aria-label={`${counts.people} people and ${counts.lines} confirmed lines, arranged by ${mode}`}>
+          aria-label={`${links.length} of ${counts.lines} confirmed lines drawn, across ${counts.people} people, arranged by ${mode}`}>
           <g>
             {shown.map((l) => {
               const A = byH[l.a], B = byH[l.b];

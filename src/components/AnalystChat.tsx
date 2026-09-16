@@ -133,7 +133,6 @@ export function AnalystChat({ turns, drafts, asked }: { turns: AnalystTurn[]; dr
       <style>{`
         .thinking { opacity: .7; }
         .thinking::after { content: "…"; animation: dots 1.4s steps(4,end) infinite; }
-        @keyframes dots { 0% { content: "" } 25% { content: "." } 50% { content: ".." } 75% { content: "…" } }
         @media (prefers-reduced-motion: reduce) { .thinking::after { animation: none; content: "…" } }
       `}</style>
     </div>

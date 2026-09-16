@@ -101,7 +101,8 @@ export default async function Network({ searchParams }: { searchParams: Promise<
         <div id="map" style={{ scrollMarginTop: 76 }}>
           <NetworkMap nodes={g.nodes} links={g.links} me={ME} mode={mode} depth={depth}
             details={details} hueOf={hueOf}
-            counts={{ people: g.nodes.length, lines: g.links.length, reach: r.second.size }} />
+            counts={{ people: g.nodes.length, lines: g.totalLinks, reach: r.second.size }}
+            undrawn={g.undrawn} />
         </div>
 
         {/* Blocked ventures, and the route out */}

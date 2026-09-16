@@ -319,6 +319,11 @@ const W = 1000, H = 620, CX = W / 2, CY = H / 2;
    unrounded trig result is a hydration mismatch waiting to happen. */
 const r3 = (v: number) => Number(v.toFixed(3));
 
+/** How many edges the map will draw. Above this the browser is reconciling
+    more spring-animated SVG elements per frame than it can afford, and the
+    replay stops being a replay. */
+export const MAX_LINKS = 180;
+
 export function graphFor(me: string, mode: GraphMode, depth: number) {
   const E = edges();
   const adj = new Map<string, Edge[]>();
@@ -344,12 +349,30 @@ export function graphFor(me: string, mode: GraphMode, depth: number) {
   }
 
   const inSet = (h: string) => ring.has(h);
-  const links: GraphLink[] = [];
+  const all: GraphLink[] = [];
   for (const e of E) {
     if (!inSet(e.a) || !inSet(e.b)) continue;
     const last = e.bricks[e.bricks.length - 1];
-    links.push({ a: e.a, b: e.b, w: e.bricks.length, gbp: e.volume, domain: last.domain, at: e.lastAt });
+    all.push({ a: e.a, b: e.b, w: e.bricks.length, gbp: e.volume, domain: last.domain, at: e.lastAt });
   }
+
+  /* ⛔ §M10 · THE MAP HAS TO BE DRAWABLE, AND IT WAS NOT.
+     A MotionScore audit measured the served DOM at the DEFAULT depth: 743
+     spring-animated lines and 197 circles, all reconciled every frame for the
+     six seconds of the growth replay, with every pointer move recomputing which
+     are lit and repainting 743 strokes. The whole map is 803 lines.
+
+     So the graph is cut to what can be drawn, and the cut is not arbitrary —
+     truncating a record misrepresents it. YOUR OWN LINES ARE NEVER DROPPED,
+     because they are the map's actual claim about you. Everything else is
+     ranked by weight, so what survives is the work that happened most. The
+     count of what is not drawn is returned and the surface states it: a map
+     that silently showed a third of itself would be lying, and a map that
+     showed all of it would not render. */
+  const mine = all.filter((l) => l.a === me || l.b === me);
+  const rest = all.filter((l) => l.a !== me && l.b !== me).sort((a, z) => z.w - a.w || z.gbp - a.gbp);
+  const links = [...mine, ...rest].slice(0, Math.max(MAX_LINKS, mine.length));
+  const undrawn = all.length - links.length;
 
   const rooms = new Map<string, string>();
   for (const m of MEMBERSHIPS) if (!rooms.has(m.handle)) rooms.set(m.handle, m.society);
@@ -419,7 +442,7 @@ export function graphFor(me: string, mode: GraphMode, depth: number) {
     });
   }
 
-  return { nodes, links, me };
+  return { nodes, links, me, undrawn, totalLinks: all.length };
 }
 
 function SOCIETY_NAME(id: string): string {

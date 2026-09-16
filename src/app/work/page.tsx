@@ -209,8 +209,11 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
                   </span>
                   <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>{bd.gloss}</span>
                 </div>
+                {/* §M10 · a stagger over an uncapped group animates the whole
+                    of a member's work list on load. Twenty-four today; at real
+                    scale it is unbounded, and the count is stated below. */}
                 <Stagger style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 14 }} gap={0.03}>
-                  {group.map((b) => {
+                  {group.slice(0, 36).map((b) => {
                     const c = custody(b, ME);
                     return (
                       <StaggerItem key={b.code} style={{ height: "100%" }}>
@@ -255,6 +258,11 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
                     );
                   })}
                 </Stagger>
+                {group.length > 36 && (
+                  <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
+                    Showing 36 of {group.length} in this band. Narrow it with the state filter above.
+                  </span>
+                )}
               </section>
             );
           })

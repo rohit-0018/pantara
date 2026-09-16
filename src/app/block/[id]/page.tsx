@@ -156,8 +156,12 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
                       {rows.filter(isClosed).length} of {rows.length} closed
                     </span>
                   </div>
+                  {/* §M10 · a step's row count is bounded by the block's size,
+                      and a block is bounded by design — but the stagger is
+                      capped anyway so one enormous step cannot animate a
+                      hundred rows at once. */}
                   <Stagger gap={0.03} style={{ display: "grid", gap: 8 }}>
-                    {rows.map((b) => (
+                    {rows.slice(0, 30).map((b) => (
                       <StaggerItem key={b.code}>
                         <div style={{ display: "grid", gap: 5 }}>
                           <BrickRow b={b} hideBlock />

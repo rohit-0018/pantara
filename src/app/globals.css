@@ -689,3 +689,45 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 }
 @keyframes grow-seg { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) { .pay-seg { animation: none; } }
+
+/* ─── §M10 · THE ANIMATIONS THAT ONLY RAN BY ACCIDENT ────────────────────────
+
+   A MotionScore audit measured this and it is the worst defect in the build's
+   motion, because it is invisible: five keyframes were defined inside COMPONENT
+   `<style>` blocks, so they existed on a page only when that component happened
+   to mount. Ten elements across seven files write `className="grow-x"`, and the
+   keyframe shipped with `StackBar` and `Deplete`.
+
+   Measured: `/market` renders 66 `.grow-x` elements and carried NO `grow-x`
+   keyframe, because the page imports `StackBar` and renders none. `/seo` writes
+   the class in a file that imports nothing from `draw.tsx` at all — that bar has
+   never animated, on any route, since it was written. Identical markup behaved
+   differently per route depending on an unrelated import.
+
+   It is also a volume bomb: adding one `<StackBar>` to `/market` would have
+   started 66 bars animating at once.
+
+   Every shared keyframe lives here now. A component `<style>` may hold a rule
+   that is genuinely local to it; it may not hold a keyframe another file names.
+
+   MOTION SOURCE · unchanged from where each was sourced: `grow-x`, `grow-y`,
+   `dial-draw` and `draw-line` are the CSS form of Motion's `pathLength`
+   (motion://docs/react/react-svg-animation) — an end-to-end draw applied to a
+   scale or a dash offset. `tape-pulse` and `dots` are keyframe loops matched to
+   Motion's keyframes array, and `join-flash` is a single-shot tint. Every one
+   rests at its FINISHED value, so the served bar is already its real width and
+   the served arc is already whole. */
+@keyframes grow-x   { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes grow-y   { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes dial-draw { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
+@keyframes draw-line { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes tape-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+@keyframes join-flash { from { background: var(--color-verified-room); } to { background: transparent; } }
+@keyframes dots { 0% { content: "" } 25% { content: "." } 50% { content: ".." } 75% { content: "…" } }
+
+.grow-x { animation: grow-x 700ms var(--ease-out) backwards; animation-delay: var(--delay, 0ms); transform-origin: left center; }
+.grow-y { animation: grow-y 620ms var(--ease-out) backwards; animation-delay: var(--delay, 0ms); transform-origin: bottom center; }
+.tape-pulse { animation: tape-pulse 2.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .grow-x, .grow-y, .tape-pulse { animation: none !important; }
+}

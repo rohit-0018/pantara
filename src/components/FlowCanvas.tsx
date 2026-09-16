@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { useBoxRect } from "./usebox";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Icon, type IconName } from "./icons";
 import { SURFACE_HUE } from "@/lib/palette";
@@ -47,7 +48,7 @@ export function FlowCanvas({
   const [sel, setSel] = React.useState<string | null>(null);
   const [step, setStep] = React.useState(-1);       /* -1 idle, else index reached */
   const [adding, setAdding] = React.useState(false);
-  const box = React.useRef<HTMLDivElement>(null);
+  const { ref: box, onEnter, rect } = useBoxRect<HTMLDivElement>();
 
   const order = React.useMemo(() => nodes.map((n) => n.id), [nodes]);
   const byId = Object.fromEntries(nodes.map((n) => [n.id, n]));
@@ -62,15 +63,22 @@ export function FlowCanvas({
     return () => clearTimeout(t);
   }, [step, order, reduced]);
 
+  /* §M10 · the canvas is measured when a drag STARTS, not on every move of it.
+     Reading the rect per pointer event forced a synchronous layout while the
+     node being dragged was already writing new positions into the same frame —
+     the read/write pair that thrashes layout hardest. The canvas cannot resize
+     during a drag; if it somehow does, the ResizeObserver in `useBoxRect`
+     re-measures it. */
   function onDown(e: React.PointerEvent, n: FlowNode) {
     (e.target as Element).setPointerCapture?.(e.pointerId);
-    const r = box.current!.getBoundingClientRect();
+    onEnter();
+    const r = rect(); if (!r) return;
     setDrag({ id: n.id, dx: e.clientX - r.left - n.x, dy: e.clientY - r.top - n.y });
     setSel(n.id);
   }
   function onMove(e: React.PointerEvent) {
     if (!drag) return;
-    const r = box.current!.getBoundingClientRect();
+    const r = rect(); if (!r) return;
     const x = Math.max(0, Math.min(e.clientX - r.left - drag.dx, r.width - W));
     const y = Math.max(0, Math.min(e.clientY - r.top - drag.dy, r.height - H));
     setNodes((ns) => ns.map((n) => (n.id === drag.id ? { ...n, x: Math.round(x), y: Math.round(y) } : n)));

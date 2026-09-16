@@ -58,11 +58,18 @@ export default async function MarketLayer({
     ? BRICKS.filter((b) => b.domain === fDomain)
     : BRICKS
   ).filter((b) => b.state === "open" && b.deadline < NOW);
+  /* ⛔ §M10 · THREE LENSES WERE UNCAPPED AND THEREFORE UNCOUNTED.
+     `soon`, `barter` and `rooms` handed their whole result to a per-row
+     stagger while every sibling capped at 24, 40 or 60 — and because this
+     ladder returned null for exactly those three, the page could not even
+     print "Showing N of M". An uncapped list is a volume bomb at seed scale
+     and a silent truncation of nothing at real scale. */
+  const CAP = 48;
   const shownCount =
     lens.id === "fields" ? null
     : lens.id === "for-you" ? Math.min(24, rows.length)
     : lens.id === "quiet" || lens.id === "returned" ? Math.min(40, rows.length)
-    : lens.id === "soon" || lens.id === "barter" || lens.id === "rooms" ? null
+    : lens.id === "soon" || lens.id === "barter" || lens.id === "rooms" ? Math.min(CAP, rows.length)
     : Math.min(60, rows.length);
 
   /* the market's own median attention, so "nobody has looked" is measured
@@ -160,14 +167,14 @@ export default async function MarketLayer({
              structurally always empty and then asserted the market had none —
              which is false, and the Market itself shows otherwise. It is fed
              the overdue rows explicitly now. */
-          <Deadlines bricks={rows} overdue={overdueOpen} />
+          <Deadlines bricks={rows.slice(0, CAP)} overdue={overdueOpen.slice(0, CAP)} />
         ) : lens.id === "quiet" ? (
           /* the question is how ignored a job is, so draw the attention */
           <Ignored bricks={rows.slice(0, 40)} median={medianOpens} />
         ) : lens.id === "barter" ? (
-          <Banded bricks={rows} by="asset" />
+          <Banded bricks={rows.slice(0, CAP)} by="asset" />
         ) : lens.id === "rooms" ? (
-          <Banded bricks={rows} by="room" />
+          <Banded bricks={rows.slice(0, CAP)} by="room" />
         ) : lens.id === "returned" ? (
           <Ledger bricks={rows.slice(0, 40)} />
         ) : lens.id === "cut" ? (

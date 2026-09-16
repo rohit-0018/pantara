@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import { motion, useInView, useMotionValue, useSpring, useReducedMotion, animate } from "motion/react";
+import { useBoxRect } from "./usebox";
 import { AnimateNumber } from "motion-plus/react";
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -156,7 +157,6 @@ export function Dial({
            hydration: its resting dashoffset is 0, the finished arc. */
         .dial-arc { animation: dial-draw 1s cubic-bezier(.16,1,.3,1) backwards; }
         .dial-arc-2 { animation-duration: 1.15s; animation-delay: 70ms; }
-        @keyframes dial-draw { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
       `}</style>
     </div>
   );
@@ -192,14 +192,6 @@ export function StackBar({
           ))}
         </div>
       )}
-      <style>{`
-        /* MOTION SOURCE · a bar growing from its own edge.
-           The same end-to-end growth as pathLength
-           (motion://docs/react/react-svg-animation) applied to a box's scale.
-           Resting scale is 1: the served bar is already its real width. */
-        .grow-x { animation: grow-x 700ms cubic-bezier(.16,1,.3,1) backwards; animation-delay: var(--delay, 0ms); transform-origin: left center; }
-        @keyframes grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-      `}</style>
     </div>
   );
 }
@@ -250,11 +242,12 @@ export function Area({
   const area = `${line} L${w} ${height} L0 ${height} Z`;
   const id = React.useId().replace(/:/g, "");
 
-  const box = React.useRef<HTMLDivElement>(null);
+  /* §M10 · the rect is measured when the pointer arrives, not on every move:
+     reading it per event forced a synchronous layout at pointer frequency. */
+  const { ref: box, onEnter, rect } = useBoxRect<HTMLDivElement>();
   const [at, setAt] = React.useState<number | null>(null);
   const onMove = (e: React.PointerEvent) => {
-    const el = box.current; if (!el) return;
-    const r = el.getBoundingClientRect();
+    const r = rect(); if (!r) return;
     const k = Math.round(((e.clientX - r.left) / r.width) * (values.length - 1));
     setAt(Math.max(0, Math.min(values.length - 1, k)));
   };
@@ -263,7 +256,7 @@ export function Area({
 
   return (
     <div style={{ display: "grid", gap: 6 }}>
-      <div ref={box} onPointerMove={onMove} onPointerLeave={() => setAt(null)}
+      <div ref={box} onPointerEnter={onEnter} onPointerMove={onMove} onPointerLeave={() => setAt(null)}
         style={{ position: "relative", height, touchAction: "pan-y" }}>
         <svg viewBox={`0 0 ${w} ${height}`} preserveAspectRatio="none" style={{ width: "100%", height, display: "block", overflow: "visible" }} aria-hidden>
           <defs>
@@ -310,7 +303,6 @@ export function Area({
       )}
       <style>{`
         .area-line { animation: draw-line 1s cubic-bezier(.16,1,.3,1) backwards; stroke-dasharray: 1; }
-        @keyframes draw-line { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
         .area-fill { animation: fade 340ms ease-out backwards; animation-delay: 120ms; }
       `}</style>
     </div>
@@ -358,10 +350,6 @@ export function Columns({
         </div>
         );
       })}
-      <style>{`
-        .grow-y { animation: grow-y 640ms cubic-bezier(.16,1,.3,1) backwards; animation-delay: var(--delay, 0ms); transform-origin: bottom center; }
-        @keyframes grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
-      `}</style>
     </div>
   );
 }

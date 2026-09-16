@@ -86,10 +86,8 @@ export function Tape({ rows, live }: { rows: TapeRow[]; live: TapeRow[] }) {
       </div>
 
       <style>{`
-        .tape-pulse { animation: tape-pulse 2.2s ease-in-out infinite; }
-        @keyframes tape-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
         @media (prefers-reduced-motion: reduce) {
-          .tape-strip, .tape-pulse { animation: none; }
+          .tape-pulse { animation: none; }
         }
       `}</style>
     </div>

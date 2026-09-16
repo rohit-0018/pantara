@@ -67,9 +67,9 @@ and name it in a comment.** *Do not design motion from memory of what you alread
 - [x] **M7 · THE NETWORK.** *He called the map still. Nodes, edges, the replay, the inspector.*
 - [x] **M8 · NAVIGATION AND TRANSITIONS BETWEEN PLACES.** *He named navigation explicitly. Moving
   between the seventeen places should feel like one product, not seventeen page loads.*
-- [ ] **M9 · EVERY REMAINING SURFACE**, in order of how often a member sees it. *No surface is finished
+- [x] **M9 · EVERY REMAINING SURFACE**, in order of how often a member sees it. *No surface is finished
   after one pass.*
-- [ ] **M10 · RUN MOTIONSCORE OVER THE RESULT** and fix what it grades badly. *The audit is a Motion+
+- [x] **M10 · RUN MOTIONSCORE OVER THE RESULT** and fix what it grades badly. *The audit is a Motion+
   benefit and it is now available. Performance is part of the craft.*
 
 ---

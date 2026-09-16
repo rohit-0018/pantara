@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import { motion, useReducedMotion } from "motion/react";
+import { useBoxRect } from "./usebox";
 
 /* MOTION SOURCE · the card answering a pointer.
    `whileHover` and `whileTap` with a spring, the press-feedback pattern from
@@ -20,17 +21,21 @@ export function Room({
   hue?: { room: string; solid: string; deep: string };
   className?: string; style?: React.CSSProperties; lit?: boolean; flush?: boolean;
 }) {
-  const ref = React.useRef<HTMLDivElement>(null);
+  const { ref, onEnter, rect } = useBoxRect<HTMLDivElement>();
   const reduced = useReducedMotion();
 
+  /* §M10 · the rect is cached on arrival rather than read on every move. The
+     room's box does not change while a pointer travels across it, and reading
+     it per event forced a synchronous layout at pointer frequency. */
   const onMove = React.useCallback((e: React.MouseEvent) => {
     if (!lit || !ref.current) return;
-    const r = ref.current.getBoundingClientRect();
+    const r = rect();
+    if (!r) return;
     /* Measured from the room's own box, which is exactly the box the light
        paints into. Anything else is a gap between the two. */
     ref.current.style.setProperty("--mx", `${Math.round(e.clientX - r.left)}px`);
     ref.current.style.setProperty("--my", `${Math.round(e.clientY - r.top)}px`);
-  }, [lit]);
+  }, [lit, rect, ref]);
 
   const bg =
     tone === "dark" ? "var(--color-brand-deep)"
@@ -61,6 +66,7 @@ export function Room({
   return (
     <div
       ref={ref}
+      onMouseEnter={onEnter}
       onMouseMove={onMove}
       className={`room ${lit ? "lit" : ""} ${className ?? ""}`}
       style={{
