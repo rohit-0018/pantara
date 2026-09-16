@@ -18,9 +18,9 @@ before anything else.** Delete it only when every row below is `done`.
 
 | file | state |
 |---|---|
-| `src/lib/types.ts` | ☐ |
-| `src/lib/seed.ts` | ☐ |
-| `src/lib/blocks.ts` (new) | ☐ |
+| `src/lib/types.ts` | ✅ `Block`, `Acceptance`, `PaymentTiming`, `Brick.block` |
+| `src/lib/seed.ts` | ✅ 24 blocks, a consistent graph, timings on every part |
+| `src/lib/blocks.ts` (new) | ✅ graph, readiness, roll-up, pay split, tier limit |
 | `src/lib/pricing.ts` | ☐ |
 | `src/lib/money.ts` | ☐ |
 | `src/lib/consensus.ts` | ☐ |
@@ -42,4 +42,4 @@ before anything else.** Delete it only when every row below is `done`.
 | `SPEC.md` | ☐ |
 | `MANIFEST.tsv` | ☐ |
 
-**NEXT ACTION:** AD1 — write `Block` into `src/lib/types.ts`.
+**NEXT ACTION:** AD6 — the market says whether a job stands alone or belongs to a block.

@@ -5,6 +5,7 @@ import type {
   Member, Brick, Venture, Society, Membership, Application, Approval,
   SettlementRow, StandingEvent, DomainId, BrickState, ConsiderationPart,
   AcceptanceCriterion, CapitalBand, Consent, PersonalCard, AssetKind,
+  Block, BlockState,
 } from "./types";
 
 const r = mulberry(0x7a11e5);
@@ -333,36 +334,73 @@ const CRITERIA_POOL: Record<DomainId, string[]> = {
   IT: ["The subject consented in a row written before the introduction.", "Terms of the introduction agreed by the subject, not the introducer."],
 };
 
+/* §AF1 · A BRICK CARRIES A PAYMENT SHAPE, NOT A SINGLE PRICE.
+   Roughly a third of jobs put something in the holder's hands on signing — the
+   issuer takes that risk to get the work started, and a person who cannot carry
+   a job for two months unpaid is looking for exactly that row. The rest follows
+   on delivery, on the second tick, or on a schedule that outlives the job. */
+function timings(rr: () => number, parts: ConsiderationPart[]): ConsiderationPart[] {
+  /* an instrument that vests or accrues is paid over time by definition */
+  for (const p of parts) {
+    if (p.vesting) { p.when = "on-schedule"; p.schedule = { months: p.vesting.months, from: "confirmation" }; }
+    else if (p.kind === "revenue-share") { p.when = "on-schedule"; p.schedule = { months: 18, from: "delivery" }; }
+    else if (p.kind === "convertible" || p.kind === "guarantee") p.when = "on-confirmation";
+    else p.when = "on-confirmation";
+  }
+  /* the up-front offer: the first cash part moves to signing, whole or split */
+  const cash = parts.find((p) => p.kind === "cash");
+  const roll = rr();
+  if (cash && roll < 0.18) {
+    /* a deposit — part of the cash lands before the work does */
+    const share = roll < 0.07 ? 0.5 : roll < 0.13 ? 0.3 : 0.25;
+    const up = Math.round(cash.gbp * share / 50) * 50;
+    if (up > 0 && up < cash.gbp) {
+      cash.gbp -= up;
+      parts.unshift({ kind: "cash", gbp: up, note: `${Math.round(share * 100)}% deposit, released when the brick is taken`, when: "on-signing" });
+    }
+  } else if (cash && roll < 0.24) {
+    /* paid entirely up front. Rare, and the market lens for it exists. */
+    cash.when = "on-signing";
+    cash.note = "Paid in full when the brick is taken";
+  } else if (!cash && roll < 0.3 && parts.length) {
+    parts[0].when = "on-delivery";
+  }
+  /* a job where the holder hands it over and is paid before the issuer ticks */
+  if (rr() < 0.22) { const d = parts.find((p) => p.when === "on-confirmation"); if (d) d.when = "on-delivery"; }
+  return parts;
+}
+
 function makeConsideration(rr: () => number, domain: DomainId, base: number): ConsiderationPart[] {
   const parts: ConsiderationPart[] = [];
   const style = r === undefined ? 0 : rr();
+  const P = (p: Omit<ConsiderationPart, "when">): ConsiderationPart => ({ ...p, when: "on-confirmation" });
   if (domain === "CP") {
-    parts.push({ kind: "equity", gbp: base, note: `${(base / 40000).toFixed(2)}% on a £${(base * 40 / 1e6).toFixed(1)}m post`, vesting: { months: 48, cliffMonths: 12 } });
-    if (chance(rr, 0.5)) parts.push({ kind: "cash", gbp: Math.round(base * 0.2), note: "Cash component on close" });
-    return parts;
+    parts.push(P({ kind: "equity", gbp: base, note: `${(base / 40000).toFixed(2)}% on a £${(base * 40 / 1e6).toFixed(1)}m post`, vesting: { months: 48, cliffMonths: 12 } }));
+    if (chance(rr, 0.5)) parts.push(P({ kind: "cash", gbp: Math.round(base * 0.2), note: "Cash component on close" }));
+    return timings(rr, parts);
   }
   if (domain === "IT") {
-    parts.push({ kind: "introduction", gbp: base, note: "Priced by the person introduced, not the introducer" });
-    return parts;
+    parts.push(P({ kind: "introduction", gbp: base, note: "Priced by the person introduced, not the introducer" }));
+    return timings(rr, parts);
   }
   if (style < 0.52) {
-    parts.push({ kind: "cash", gbp: base, note: "On acceptance of every criterion" });
+    parts.push(P({ kind: "cash", gbp: base, note: "On acceptance of every criterion" }));
   } else if (style < 0.7) {
-    parts.push({ kind: "cash", gbp: Math.round(base * 0.6), note: "On acceptance" });
-    parts.push({ kind: "token", gbp: Math.round(base * 0.4), note: `${Math.round(base * 0.4 / 0.34).toLocaleString("en-GB")} OST at £0.34`, vesting: { months: 24, cliffMonths: 6 } });
+    parts.push(P({ kind: "cash", gbp: Math.round(base * 0.6), note: "On acceptance" }));
+    parts.push(P({ kind: "token", gbp: Math.round(base * 0.4), note: `${Math.round(base * 0.4 / 0.34).toLocaleString("en-GB")} OST at £0.34`, vesting: { months: 24, cliffMonths: 6 } }));
   } else if (style < 0.82) {
-    parts.push({ kind: "cash", gbp: Math.round(base * 0.5), note: "On acceptance" });
-    parts.push({ kind: "equity", gbp: Math.round(base * 0.5), note: "0.15% ordinary, on a £6m post", vesting: { months: 48, cliffMonths: 12 } });
+    parts.push(P({ kind: "cash", gbp: Math.round(base * 0.5), note: "On acceptance" }));
+    parts.push(P({ kind: "equity", gbp: Math.round(base * 0.5), note: "0.15% ordinary, on a £6m post", vesting: { months: 48, cliffMonths: 12 } }));
   } else if (style < 0.9) {
-    parts.push({ kind: "cash", gbp: Math.round(base * 0.45), note: "On acceptance" });
-    parts.push({ kind: "revenue-share", gbp: Math.round(base * 0.55), note: "4% of protocol fee for 18 months", milestone: "First fee accrual" });
+    parts.push(P({ kind: "cash", gbp: Math.round(base * 0.45), note: "On acceptance" }));
+    parts.push(P({ kind: "revenue-share", gbp: Math.round(base * 0.55), note: "4% of protocol fee for 18 months", milestone: "First fee accrual" }));
   } else if (style < 0.96) {
-    parts.push({ kind: "convertible", gbp: base, note: "£250k cap, 20% discount", milestone: "Next priced round" });
+    parts.push(P({ kind: "convertible", gbp: base, note: "£250k cap, 20% discount", milestone: "Next priced round" }));
   } else {
-    parts.push({ kind: "cash", gbp: Math.round(base * 0.7), note: "On acceptance" });
-    parts.push({ kind: "guarantee", gbp: Math.round(base * 0.3), note: "Parent guarantee against non-payment" });
+    parts.push(P({ kind: "cash", gbp: Math.round(base * 0.7), note: "On acceptance" }));
+    parts.push(P({ kind: "guarantee", gbp: Math.round(base * 0.3), note: "Parent guarantee against non-payment" }));
   }
-  return parts;
+  return timings(rr, parts);
 }
 
 const PRICE_BY_DOMAIN: Record<DomainId, [number, number]> = {
@@ -463,6 +501,7 @@ for (let i = 0; i < TOTAL_BRICKS; i++) {
     transferable: chance(rr, 0.42),
     opens: int(rr, 0, 460),
     watchers: int(rr, 0, 74),
+    block: null,
     dependsOn: [],
     splitWith: chance(rr, 0.07) ? HANDLES[(i * 31 + 2) % HANDLES.length] : undefined,
     escrow: state === "open" ? undefined : {
@@ -489,16 +528,37 @@ function brief(rr: () => number, typeCode: string, title: string): string {
   return `${pick(rr, openers)} ${pick(rr, closers)}`;
 }
 
-/* Dependency order inside a venture — the wall reads this. */
+/* §AD2 · HOW FAR A BRICK HAS GOT. Every dependency edge in this file is wired
+   from the furthest-along brick towards the least, so a brick can never depend
+   on something less finished than itself. Before this rule existed the venture
+   wall carried thirteen edges where a SETTLED job waited on an OPEN one, which
+   nothing read and nothing caught. Readiness is computed from these edges now,
+   so an impossible edge would show on the market as a job that can never be
+   taken. */
+export const PROGRESS_RANK = (b: Brick) =>
+  b.state === "settled" ? 6 : b.state === "verified" ? 5 : b.state === "delivered" ? 4 :
+  b.state === "held" ? 3 : b.state === "returned" ? 2 : b.state === "open" ? 1 : 0;
+
+/* Dependency order inside a venture — the wall reads this, and a block
+   overrides it for its own members further down. */
 {
   const byVenture: Record<string, Brick[]> = {};
   for (const b of BRICKS) if (b.venture) (byVenture[b.venture] ??= []).push(b);
   for (const list of Object.values(byVenture)) {
-    list.sort((a, z) => a.postedAt - z.postedAt);
+    list.sort((a, z) => PROGRESS_RANK(z) - PROGRESS_RANK(a) || a.postedAt - z.postedAt);
     for (let i = 1; i < list.length; i++) {
       if (i % 2 === 1 && list[i - 1]) list[i].dependsOn = [list[i - 1].code];
       if (i % 5 === 0 && list[i - 2]) list[i].dependsOn = [list[i - 1].code, list[i - 2].code];
     }
+  }
+  /* AND THE EDGE THAT CANNOT BE TRUE: a job already in someone's hands cannot
+     still be waiting on a job nobody has finished. Where the rank sort leaves
+     one — two jobs at the same rank — the edge is dropped rather than drawn,
+     because a dependency the record cannot honour is worse than no dependency. */
+  const done = (c: string) => { const d = BRICKS.find((x) => x.code === c); return !!d && (d.state === "settled" || d.state === "verified"); };
+  for (const b of BRICKS) {
+    if (!["held", "delivered", "verified", "settled", "disputed"].includes(b.state)) continue;
+    b.dependsOn = b.dependsOn.filter(done);
   }
 }
 
@@ -584,6 +644,7 @@ function brief(rr: () => number, typeCode: string, title: string): string {
       jurisdiction: pick(rr, JURISDICTIONS),
       transferable: chance(rr, 0.3),
       opens: int(rr, 0, 240), watchers: int(rr, 0, 30),
+      block: null,
       dependsOn: [],
       escrow: { locked: false, contract: `0x${hash(`aesc${i}`).toString(16).padStart(8, "0")}${hash(`aesc2${i}`).toString(16).padStart(8, "0")}`, releasedAt: settledAt },
     });
@@ -615,6 +676,133 @@ export const BRICK_BY_CODE: Record<string, Brick> = Object.fromEntries(BRICKS.ma
   for (let i = 0; i < 14; i++) { const b = issued[(i * 13 + 4) % issued.length]; if (b.holder !== ME) b.issuer = ME; }
   for (const b of BRICKS) if (b.holder === ME && b.issuer === ME) b.issuer = HANDLES[(hash(b.code)) % HANDLES.length];
 }
+
+/* ── §AD · BLOCKS ────────────────────────────────────────────────────────────
+
+   A block is a project: a set of bricks held together as one piece of work,
+   with the order between them written down. Twenty-four of them are assembled
+   here out of bricks that already exist, because a block is not a second kind
+   of row — it is a name put around rows the product already has.
+
+   THE ORDERING IS REAL AND IT IS CONSISTENT (§AD2). Bricks are sorted by how
+   far they have got, the furthest first, and the graph is wired forwards from
+   there. A brick therefore never depends on something less finished than
+   itself, and a brick whose predecessors have not closed cannot be held — it is
+   returned to `open` and the surfaces call it waiting. Both facts are checked
+   by `blockGraph()` in `src/lib/blocks.ts`, which every surface reads. */
+
+const BLOCK_SEED: [string, string, string][] = [
+  ["ostium",   "Delivery layer to mainnet",       "Take Ostium's commodity settlement from the audited testnet to a mainnet anyone can deliver against."],
+  ["ostium",   "Warehouse receipt attestation",   "A receipt issued in Rotterdam has to mean the same thing onchain as it does on the quay."],
+  ["kestrel",  "Public mempool, auditable",       "Every intent that reaches a relay is published before it is ordered, and the ordering can be checked after the fact."],
+  ["kestrel",  "Relay operator set",              "Stand up four independent relays in four jurisdictions and publish what each one saw."],
+  ["quarto",   "Four-party escrow, live",         "Ship the escrow primitive Pantara's own settlement reads, with the failure paths proven first."],
+  ["tideline", "Bridge-failure book",             "Price bridge failure from the incident record rather than from a model nobody has audited."],
+  ["marlstone","Land registry, first county",     "One English county end to end: title, charge, transfer, with the Land Registry's own identifiers."],
+  ["marlstone","Agricultural tenancy terms",      "The tenancy clauses a lender will actually accept, drafted once and reviewed."],
+  ["halyard",  "Bill of lading attestation",      "A bill of lading that a carrier, a bank and a port authority all read the same way."],
+  ["corvid",   "Resolution court",                "Replace the oracle with a court: named arbitrators, published reasoning, an appeal."],
+  ["sable",    "Payroll rails, four currencies",  "Pay a distributed contributor set without publishing what anyone earns."],
+  ["fenwick",  "Weekly rate index",               "Publish a settled-rate index weekly, with the method open and the inputs countable."],
+  ["lodestar", "Retroactive round three",         "Run the third retroactive round: nominations, scoring, payout, and the record of who judged."],
+  ["antimony", "Invariant toolchain v1",          "A Solidity invariant suite an auditor will sign against, and the CI that runs it."],
+  ["wrack",    "Depth-128 reorg tolerance",       "The indexer survives a 128-block reorg without a manual replay, and it is proven under load."],
+  ["pellucid", "Screen-reader parity",            "Every financial interface Pellucid touches reads correctly on two screen readers, measured."],
+  ["bittern",  "Four-jurisdiction fleet",         "Nodes in four jurisdictions with a public uptime record nobody on the team can edit."],
+  ["ostium",   "Commodity price feed",            "A price feed for physical delivery that survives a thin market without halting."],
+  ["kestrel",  "Intent schema, versioned",        "One schema for intents, versioned, with the migration path written before the first break."],
+  ["quarto",   "Escrow dispute path",             "What happens when two of the four parties disagree, written down and implemented."],
+  ["tideline", "Actuarial data room",             "Assemble the incident set the pricing rests on, with every source named."],
+  ["corvid",   "Market launch, three questions",  "Three questions, resolved in public, with the court sitting on all three."],
+  ["antimony", "Auditor handover",                "Hand the toolchain to two external audit firms and fix what they cannot use."],
+  ["halyard",  "Port authority pilot",            "One port, one carrier, one bank, running for a quarter with the exceptions logged."],
+];
+
+export const BLOCKS: Block[] = [];
+{
+  const rank = PROGRESS_RANK;
+  const closed = (b: Brick) => b.state === "settled" || b.state === "verified";
+
+  const free = BRICKS.filter((b) => b.visibility === "public" && b.state !== "expired");
+  let cursor = 0;
+
+  BLOCK_SEED.forEach(([ventureId, name, objective], i) => {
+    const rr = mulberry(hash(`block-${ventureId}-${i}`));
+    const id = `BL-${String(104 + i * 13).padStart(4, "0")}`;
+    const size = int(rr, 3, 9);
+
+    /* prefer bricks already attached to the venture, then fill from the pool */
+    const own = free.filter((b) => b.block === null && b.venture === ventureId).slice(0, size);
+    const members: Brick[] = [...own];
+    while (members.length < size && cursor < free.length) {
+      const cand = free[cursor++];
+      if (cand.block === null && !members.includes(cand)) members.push(cand);
+    }
+    if (members.length < 3) return;
+
+    members.sort((a, z) => rank(z) - rank(a));
+
+    /* §AD2 · wire the graph forwards. Mostly a chain, with a fan where two jobs
+       can genuinely run at once — a block that is one straight line is a list. */
+    members.forEach((b, k) => {
+      b.block = id;
+      if (k === 0) { b.dependsOn = []; return; }
+      if (k === 1) { b.dependsOn = [members[0].code]; return; }
+      const parallel = rr() < 0.34;
+      b.dependsOn = parallel
+        ? [members[k - 2].code]                              /* runs beside k-1 */
+        : rr() < 0.22
+          ? [members[k - 1].code, members[k - 2].code]       /* waits on both   */
+          : [members[k - 1].code];
+    });
+
+    /* a brick whose predecessors have not closed cannot already be in hand */
+    for (const b of members) {
+      const waiting = b.dependsOn.some((c) => { const d = BRICK_BY_CODE[c]; return !d || !closed(d); });
+      if (waiting && ["held", "delivered"].includes(b.state)) {
+        b.state = "open"; b.holder = null; b.approvals = {};
+        b.claimedAt = undefined; b.deliveredAt = undefined; b.escrow = undefined;
+        b.deadline = NOW + int(rr, 8, 60) * DAY;
+      }
+    }
+
+    const doms = [...new Set(members.map((m) => m.domain))];
+    const allClosed = members.every((m) => m.state === "settled" || m.state === "verified");
+    const allDelivered = members.every((m) => rank(m) >= 4);
+    const anyMoving = members.some((m) => ["held", "delivered"].includes(m.state));
+    const state: BlockState =
+      allClosed ? "closed" : allDelivered ? "delivered" : anyMoving ? "running" : "stalled";
+
+    BLOCKS.push({
+      id, name, objective,
+      owner: VENTURES.find((v) => v.id === ventureId)?.owner ?? HANDLES[i % HANDLES.length],
+      domain: doms[0], domains: doms,
+      venture: ventureId,
+      society: members.find((m) => m.society)?.society ?? null,
+      visibility: "public",
+      openedAt: Math.min(...members.map((m) => m.postedAt)),
+      targetAt: Math.max(...members.map((m) => m.deadline)),
+      fromAsk: rr() < 0.6 ? objective : undefined,
+      closedAt: state === "closed" ? Math.max(...members.map((m) => m.settledAt ?? m.verifiedAt ?? m.deadline)) : undefined,
+    });
+  });
+
+  /* THE READER HOLDS WORK INSIDE BLOCKS AND OWNS TWO OF HIS OWN (§AG3, §AD4).
+     My Work is unreadable as a demonstration if every block on it belongs to
+     somebody else. */
+  BLOCKS[0].owner = ME; BLOCKS[5].owner = ME;
+  {
+    let given = 0;
+    for (const b of BRICKS) {
+      if (given >= 6) break;
+      if (b.block && b.state === "held" && b.holder && b.holder !== ME && b.issuer !== ME) {
+        b.holder = ME; given++;
+      }
+    }
+  }
+}
+
+export const BLOCK_BY_ID: Record<string, Block> = Object.fromEntries(BLOCKS.map((b) => [b.id, b]));
 
 /* ── Approval rows ───────────────────────────────────────────────────────────
    Two per closed job, one from each side. The holder's tick says the work is

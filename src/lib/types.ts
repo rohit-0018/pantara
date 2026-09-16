@@ -44,6 +44,29 @@ export const ASSET_LABEL: Record<AssetKind, string> = {
   guarantee: "Guarantee",
 };
 
+/* §AF1 · A PRICE HAS A SHAPE, NOT A NUMBER.
+   Every component of a price carries three things and not one: how much, in
+   what, and WHEN. Some of the cash, equity or tokens may land on signing,
+   before a line of work is done; the rest lands on delivery, on the second
+   tick, or on a schedule that runs for years after the job closed. A job
+   offering half up front and a job offering everything at the end are
+   different jobs at the same price, and the record has to be able to say so. */
+export type PaymentTiming =
+  | "on-signing"       /* paid when the brick is taken — at risk to the issuer */
+  | "on-delivery"      /* paid when the holder hands it over                   */
+  | "on-confirmation"  /* paid when BOTH parties have ticked                   */
+  | "on-schedule";     /* paid over time after that — vesting, revenue share   */
+
+export const TIMING_LABEL: Record<PaymentTiming, string> = {
+  "on-signing": "On signing",
+  "on-delivery": "On delivery",
+  "on-confirmation": "On confirmation",
+  "on-schedule": "On a schedule",
+};
+
+/** Up front means the money moves before the work does. */
+export const UPFRONT: PaymentTiming = "on-signing";
+
 /* Multi-asset consideration. Each component typed separately, settled independently. */
 export interface ConsiderationPart {
   kind: AssetKind;
@@ -51,6 +74,10 @@ export interface ConsiderationPart {
   gbp: number;
   /** The instrument's own terms, verbatim. */
   note: string;
+  /** §AF1 · when this component is paid. Every part carries one. */
+  when: PaymentTiming;
+  /** For `on-schedule` parts: over how long, and from what point. */
+  schedule?: { months: number; from: "delivery" | "confirmation" | "signing" };
   vesting?: { months: number; cliffMonths: number };
   milestone?: string;
   released?: boolean;
@@ -93,7 +120,10 @@ export interface Brick {
   transferable: boolean;
   opens: number;           /* an open is a row — Wire objective 17          */
   watchers: number;
-  dependsOn: string[];     /* brick codes                                   */
+  /** §AD1 · the block this brick belongs to, or null for a solo brick. */
+  block: string | null;
+  /** §AD2 · brick codes that must close before this one may be taken. */
+  dependsOn: string[];
   splitWith?: string;      /* handle — both names written to the record     */
   escrow?: { locked: boolean; contract: string; releasedAt?: number };
   disputeId?: string;
@@ -187,6 +217,92 @@ export interface Venture {
   startedAt: number;
   society: string | null;
   jurisdiction: string;
+}
+
+/* ─── §AD · A BRICK IS A TASK. A BLOCK IS A PROJECT. ─────────────────────────
+
+   A brick is what it has always been: one individual job, with one price, one
+   holder and one deadline. A BLOCK is a set of bricks held together as one
+   piece of work — the thing an ask becomes when it is decomposed. It has an
+   objective, an owner, an order, and a state that is the sum of its parts.
+
+   The two things the model must be able to say, because the product now says
+   them on nine surfaces:
+
+     · WHICH BRICKS ARE IN IT, and in what order (§AD2 — a brick may be blocked
+       by another brick, or free to start now, and the graph is drawable).
+     · WHETHER A BRICK IS IN ONE AT ALL (§AD5 — a solo brick belongs to no block
+       and the market carries both kinds side by side).
+
+   A block is not a venture. A venture is who the work is for and it outlives
+   everything; a block is one bounded objective inside it, and it closes. */
+
+export type BlockState =
+  | "forming"    /* drafted, not every brick posted yet   */
+  | "running"    /* bricks open, held or delivered          */
+  | "stalled"    /* every unfinished brick waits on another */
+  | "delivered"  /* every brick delivered, not all settled  */
+  | "closed";    /* every brick settled or verified         */
+
+export const BLOCK_STATES: BlockState[] = ["forming", "running", "stalled", "delivered", "closed"];
+
+export const BLOCK_STATE_LABEL: Record<BlockState, string> = {
+  forming: "Forming",
+  running: "Running",
+  stalled: "Stalled",
+  delivered: "Delivered",
+  closed: "Closed",
+};
+
+export interface Block {
+  id: string;              /* BL-0104 — the key every surface points at      */
+  name: string;
+  /** The one sentence it was decomposed from. §AD3. */
+  objective: string;
+  owner: string;           /* handle — who holds the block, not the bricks   */
+  /** The field the block leads with. Gives the block its hue. */
+  domain: DomainId;
+  /** Every field its bricks touch, in order of weight. */
+  domains: DomainId[];
+  venture: string | null;
+  society: string | null;
+  visibility: Visibility;
+  openedAt: number;
+  /** When the last brick in the chain is meant to close. */
+  targetAt: number;
+  /** §AD3 · set when the Analyst produced this block from an ask. */
+  fromAsk?: string;
+  closedAt?: number;
+}
+
+/** §AE4 · A STANDING DECLARATION OF THE WORK YOU WANT.
+    Matching reads this, so jobs arrive designated to a person rather than being
+    found by searching. It states kinds, fields, sizes and payment shapes — and
+    it is the member's own words about what they will and will not take. */
+export interface Acceptance {
+  handle: string;
+  /** Off means nothing is designated to you and you find work yourself. */
+  on: boolean;
+  domains: DomainId[];
+  /** Registry type codes, or a prefix like `PROTO.` for a whole family. */
+  types: string[];
+  minGbp: number;
+  maxGbp: number;
+  /** Which assets they will take at all. */
+  assets: AssetKind[];
+  /** §AF · the payment shapes they will accept. A person who cannot carry a
+      job for ninety days says so here rather than declining twenty of them. */
+  timings: PaymentTiming[];
+  /** Will they take a brick that sits inside somebody else's block? */
+  takesBlockWork: boolean;
+  /** Will they take a brick that is currently waiting on another? */
+  takesBlocked: boolean;
+  /** Longest delivery window they want. Days. */
+  maxDays: number;
+  jurisdictions: string[];
+  /** Their own line, shown to an issuer designating work. */
+  note: string;
+  updatedAt: number;
 }
 
 export interface Society {

@@ -1,0 +1,211 @@
+/* ─── §AD · THE BLOCK MODEL ──────────────────────────────────────────────────
+
+   A brick is one task. A BLOCK is a project that contains bricks, with the
+   order between them written down rather than implied. Everything the product
+   says about blocks on nine surfaces is computed here, once, so the Market and
+   My Work cannot state two different rules about the same job.
+
+   THE THREE QUESTIONS EVERY SURFACE ASKS:
+
+     · Is this brick in a block, or does it stand alone?      `blockOf`
+     · Can it be taken right now, or is it waiting?            `readiness`
+     · What is the whole block's position?                     `blockRoll`
+
+   §AD2 · A brick is READY when every brick it depends on has closed. It is
+   WAITING when one has not. Nothing else gates it: a waiting brick is not a
+   worse job, it is a job whose turn has not come, and the market says which.  */
+
+import { BLOCKS, BLOCK_BY_ID, BRICKS, BRICK_BY_CODE, ME } from "./seed";
+import type { Block, BlockState, Brick, ConsiderationPart, PaymentTiming } from "./types";
+import type { Tier } from "./escalation";
+
+export const isClosed = (b: Brick) => b.state === "settled" || b.state === "verified";
+
+export const blockOf = (b: Brick): Block | null => (b.block ? BLOCK_BY_ID[b.block] ?? null : null);
+
+/** Every brick in a block, in the order the graph puts them. */
+export function bricksOf(id: string): Brick[] {
+  const rows = BRICKS.filter((b) => b.block === id);
+  return topo(rows);
+}
+
+/** Dependency order. A brick never appears before something it waits on. */
+export function topo(rows: Brick[]): Brick[] {
+  const inSet = new Set(rows.map((r) => r.code));
+  const out: Brick[] = [];
+  const placed = new Set<string>();
+  let guard = 0;
+  while (out.length < rows.length && guard++ < 64) {
+    for (const r of rows) {
+      if (placed.has(r.code)) continue;
+      if (r.dependsOn.every((c) => !inSet.has(c) || placed.has(c))) { out.push(r); placed.add(r.code); }
+    }
+  }
+  for (const r of rows) if (!placed.has(r.code)) out.push(r);   /* a cycle would not hide */
+  return out;
+}
+
+export type Readiness =
+  | { state: "ready"; blockedBy: [] }        /* nothing in the way                */
+  | { state: "waiting"; blockedBy: Brick[] } /* these must close first            */
+  | { state: "solo"; blockedBy: [] };        /* §AD5 · not in a block at all      */
+
+export function readiness(b: Brick): Readiness {
+  const waiting = b.dependsOn.map((c) => BRICK_BY_CODE[c]).filter((d) => d && !isClosed(d));
+  if (waiting.length) return { state: "waiting", blockedBy: waiting };
+  if (!b.block) return { state: "solo", blockedBy: [] };
+  return { state: "ready", blockedBy: [] };
+}
+
+/** What waits on this one. The other half of the graph, and the reason a late
+    brick is expensive: it is holding up named work, and the names are here. */
+export function unlocks(code: string): Brick[] {
+  return BRICKS.filter((b) => b.dependsOn.includes(code));
+}
+
+/** How far into the chain a brick sits. Depth 0 can start on day one. */
+export function depth(code: string, seen = new Set<string>()): number {
+  const b = BRICK_BY_CODE[code];
+  if (!b || !b.dependsOn.length || seen.has(code)) return 0;
+  seen.add(code);
+  return 1 + Math.max(...b.dependsOn.map((c) => depth(c, seen)));
+}
+
+export interface BlockRoll {
+  block: Block;
+  bricks: Brick[];
+  done: number;
+  total: number;
+  /** Bricks that can be taken right now. */
+  ready: Brick[];
+  /** Bricks waiting on something. */
+  waiting: Brick[];
+  held: Brick[];
+  gbp: number;
+  upfront: number;
+  deferred: number;
+  /** The longest path through the graph — the block cannot go faster than this. */
+  critical: number;
+  state: BlockState;
+}
+
+export function blockRoll(id: string): BlockRoll | null {
+  const block = BLOCK_BY_ID[id];
+  if (!block) return null;
+  const bricks = bricksOf(id);
+  const ready: Brick[] = [], waiting: Brick[] = [], held: Brick[] = [];
+  for (const b of bricks) {
+    if (isClosed(b) || b.state === "settled") continue;
+    if (b.state === "held" || b.state === "delivered") { held.push(b); continue; }
+    (readiness(b).state === "waiting" ? waiting : ready).push(b);
+  }
+  const gbp = bricks.reduce((t, b) => t + b.consideration.reduce((u, p) => u + p.gbp, 0), 0);
+  const split = bricks.reduce((t, b) => { const s = paySplit(b.consideration); return { up: t.up + s.upfront, def: t.def + s.deferred }; }, { up: 0, def: 0 });
+  return {
+    block, bricks,
+    done: bricks.filter(isClosed).length,
+    total: bricks.length,
+    ready, waiting, held,
+    gbp, upfront: split.up, deferred: split.def,
+    critical: bricks.length ? Math.max(...bricks.map((b) => depth(b.code))) + 1 : 0,
+    state: block.closedAt ? "closed" : rollState(bricks),
+  };
+}
+
+function rollState(bricks: Brick[]): BlockState {
+  if (!bricks.length) return "forming";
+  if (bricks.every(isClosed)) return "closed";
+  if (bricks.every((b) => ["delivered", "verified", "settled"].includes(b.state))) return "delivered";
+  if (bricks.some((b) => b.state === "held" || b.state === "delivered")) return "running";
+  const live = bricks.filter((b) => !isClosed(b));
+  return live.every((b) => readiness(b).state === "waiting") ? "stalled" : "running";
+}
+
+/* ─── §AF · WHEN THE MONEY ARRIVES ───────────────────────────────────────────
+
+   A price is a shape, not a number. Up front is money that moves before the
+   work does; everything else is money that moves after. The product says both
+   figures wherever it says a price, because they are not the same offer.     */
+
+export const UPFRONT_TIMINGS: PaymentTiming[] = ["on-signing"];
+
+export interface PaySplit {
+  upfront: number;
+  deferred: number;
+  total: number;
+  /** 0–1. What share of the price lands before a line of work is done. */
+  share: number;
+  byTiming: { when: PaymentTiming; gbp: number; parts: ConsiderationPart[] }[];
+}
+
+export function paySplit(parts: ConsiderationPart[]): PaySplit {
+  const total = parts.reduce((t, p) => t + p.gbp, 0);
+  const upfront = parts.filter((p) => p.when === "on-signing").reduce((t, p) => t + p.gbp, 0);
+  const order: PaymentTiming[] = ["on-signing", "on-delivery", "on-confirmation", "on-schedule"];
+  const byTiming = order
+    .map((when) => ({ when, parts: parts.filter((p) => p.when === when) }))
+    .filter((g) => g.parts.length)
+    .map((g) => ({ ...g, gbp: g.parts.reduce((t, p) => t + p.gbp, 0) }));
+  return { upfront, deferred: total - upfront, total, share: total ? upfront / total : 0, byTiming };
+}
+
+/** §AF3 · Held, released and outstanding are three different things on one job.
+    Held is in escrow now. Released has been paid. Outstanding has neither
+    happened yet — it is a promise with a date on it, and it is the figure a
+    person carrying a job for ninety days is actually exposed to. */
+export interface JobMoney { held: number; released: number; outstanding: number; upfront: number }
+
+export function jobMoney(b: Brick): JobMoney {
+  const s = paySplit(b.consideration);
+  let held = 0, released = 0, outstanding = 0;
+  for (const p of b.consideration) {
+    if (p.released) { released += p.gbp; continue; }
+    const paid =
+      (p.when === "on-signing" && !!b.claimedAt) ||
+      (p.when === "on-delivery" && !!b.deliveredAt) ||
+      (p.when === "on-confirmation" && !!b.verifiedAt && b.state === "settled");
+    if (paid && b.state === "settled") { released += p.gbp; continue; }
+    if (b.escrow?.locked) held += p.gbp; else outstanding += p.gbp;
+  }
+  return { held, released, outstanding, upfront: s.upfront };
+}
+
+/* ─── §AD4 · A PLAN LIMITS HOW MANY BLOCKS YOU MAY HOLD ──────────────────────
+
+   A brick is free to post and always will be. A BLOCK is a standing commitment
+   — it holds other people's work in an order, and the order is a claim on their
+   time — so the number of them you may run at once is what a plan actually
+   sells. Free runs one. Operator runs six. House runs as many as it likes.    */
+
+export const BLOCK_LIMIT: Record<Tier, number> = { standard: 1, operator: 6, house: Infinity };
+
+export const BLOCK_LIMIT_LABEL: Record<Tier, string> = {
+  standard: "One block at a time",
+  operator: "Six blocks at a time",
+  house: "No limit",
+};
+
+export function blocksOwnedBy(handle: string): Block[] {
+  return BLOCKS.filter((b) => b.owner === handle && b.closedAt === undefined);
+}
+
+export interface BlockAllowance { tier: Tier; used: number; limit: number; left: number; atLimit: boolean }
+
+export function blockAllowance(handle: string, tier: Tier): BlockAllowance {
+  const used = blocksOwnedBy(handle).length;
+  const limit = BLOCK_LIMIT[tier];
+  return { tier, used, limit, left: limit === Infinity ? Infinity : Math.max(0, limit - used), atLimit: used >= limit };
+}
+
+/* ─── What the reader holds ──────────────────────────────────────────────── */
+
+export function myBlocks(handle = ME): { owned: BlockRoll[]; holding: BlockRoll[] } {
+  const owned = BLOCKS.filter((b) => b.owner === handle).map((b) => blockRoll(b.id)!).filter(Boolean);
+  const inIds = [...new Set(BRICKS.filter((b) => b.holder === handle && b.block).map((b) => b.block!))];
+  const holding = inIds.filter((id) => !owned.some((o) => o.block.id === id)).map((id) => blockRoll(id)!).filter(Boolean);
+  return { owned, holding };
+}
+
+/** Solo bricks — §AD5. The market carries both kinds side by side. */
+export const soloBricks = (rows: Brick[]) => rows.filter((b) => !b.block);
+export const blockBricks = (rows: Brick[]) => rows.filter((b) => b.block);

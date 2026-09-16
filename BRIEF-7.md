@@ -31,9 +31,9 @@ and do not stop. When it is finished, go straight into `BRIEF-8.md`, the motion 
 ⛔ **THIS IS AN ARCHITECTURAL CHANGE, NOT A SCREEN. Design the data model first, then every surface that
 touches it.**
 
-- [ ] **AD1 · A BLOCK IS A PROJECT THAT CONTAINS BRICKS.** *A brick stays what it is: one individual
+- [x] **AD1 · A BLOCK IS A PROJECT THAT CONTAINS BRICKS.** *A brick stays what it is: one individual
   task. A block is a set of them held together as one piece of work.*
-- [ ] **AD2 · ⛔ BRICKS INSIDE A BLOCK CARRY INTERDEPENDENCIES.** *"Some bricks require previous ones to
+- [x] **AD2 · ⛔ BRICKS INSIDE A BLOCK CARRY INTERDEPENDENCIES.** *"Some bricks require previous ones to
   be completed or not, mapped with their interdependencies."* **A brick can be blocked by another, or
   free to start now, and the model must express both and be able to draw the graph.**
 - [ ] **AD3 · THIS IS WHAT DECOMPOSITION PRODUCES.** *"Important especially for decomposition of asks."*
@@ -41,7 +41,7 @@ touches it.**
   pile of tasks.**
 - [ ] **AD4 · ⛔ A PLAN LIMITS HOW MANY BLOCKS YOU MAY HAVE.** *Free, Operator and House each get a
   different number. This is a real tier mechanic and it belongs on the Premium surface as well as here.*
-- [ ] **AD5 · SOLO BRICKS STILL EXIST.** *A brick can belong to no block at all, and the market carries
+- [x] **AD5 · SOLO BRICKS STILL EXIST.** *A brick can belong to no block at all, and the market carries
   both kinds side by side.*
 - [ ] **AD6 · ⛔ THE MARKET SHOWS THE RELATIONSHIP.** *"On the market there should be visibility of how
   bricks interact with the blocks they are part of, or if they are independent solo bricks."* **Looking
@@ -66,7 +66,7 @@ touches it.**
 
 ## AF · WHEN THE MONEY ARRIVES
 
-- [ ] **AF1 · ⛔ A BRICK CARRIES A PAYMENT SHAPE, NOT A SINGLE PRICE.** *"Different brick types based on
+- [x] **AF1 · ⛔ A BRICK CARRIES A PAYMENT SHAPE, NOT A SINGLE PRICE.** *"Different brick types based on
   what could come on signing the brick — some of the equity or tokens or cash could come beforehand and
   some of it after. That model needs to be mapped, as some jobs may offer upfront."*
   **Model it properly: each component of a price has an amount, a kind (cash, equity, tokens, revenue
