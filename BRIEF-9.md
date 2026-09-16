@@ -29,6 +29,28 @@ time, and each one applies ALL SIX LENSES below together.**
 is never finished after one pass. Round two looks at what round one produced and goes further. So does
 three, four and five.**
 
+### ⛔ TWO THINGS THAT WILL GO WRONG IF YOU RUN IT NAIVELY, AND HOW THEY ARE PREVENTED
+
+**PROBLEM ONE — TWENTY PARALLEL AGENTS CANNOT SEE EACH OTHER, AND "ONE THEME, EVERY TAB DIFFERENT" IS
+THE EXACT INSTRUCTION THAT BREAKS UNDER THAT.** *Twenty agents each making a tab "its own" with no
+shared decision produces twenty unrelated tabs, which is the incoherence he has complained about from
+the beginning. Parallelism without a shared spine is how a product stops looking like one product.*
+
+> ⛔ **SO ROUND ONE IS NOT PARALLEL. Round one is a SINGLE pass that decides the shared language and
+> writes it to `SYSTEM-9.md`:** *what varies per tab and what never varies · the motion vocabulary and
+> which Motion+ sources it comes from · how a tab is allowed to be different, and in which dimensions.*
+> **Rounds two to five run in parallel, and every agent reads `SYSTEM-9.md` first and builds inside it.**
+> **A tab may propose an addition to the shared language; it may not make one silently.**
+
+**PROBLEM TWO — PARALLEL AGENTS WRITING SHARED FILES WILL CLOBBER EACH OTHER.** *`src/app/globals.css`
+is 647 lines, `src/lib/palette.ts` is 73, `motion.theme.ts` is 55, and there are **69 shared
+components**. Concurrent writes to those are a merge hazard that has already cost this build real work.*
+
+> ⛔ **OWNERSHIP RULE: a tab agent may edit ONLY files owned by its own route.** *It may NEVER edit
+> `globals.css`, `palette.ts`, `motion.theme.ts`, or a component another tab also imports.* **Where a
+> tab needs a token, a shared component change or a new motion primitive, it writes the request into
+> `SYSTEM-9.md` and a single co-ordinating pass applies them all together between rounds.**
+
 ⛔ **THE SIX LENSES APPLY TOGETHER AND THE ORDER DOES NOT MATTER.** *"They all apply together and the
 order does not matter as they all intersect with one another."* **Do not treat them as six sequential
 jobs. One agent, one tab, all six at once.**
@@ -154,5 +176,20 @@ what changed and what you found.** *It is your resume state and his window into 
 ⛔ **A tab is done for a round when: nothing on it leads nowhere · a new user could say what it is for
 without reading · it carries motion in every corner that earns it · it is visibly its own place while
 unmistakably this product · and something on it would make him stop and look.**
+
+### ⛔ AND AT THE END OF EVERY ROUND, BEFORE THE NEXT ONE STARTS
+
+1. **A COHERENCE PASS.** *Open every tab you changed, side by side, and ask whether they still read as
+   one product. `npm run walk`'s sameness rule proves they are not identical; nothing proves they still
+   belong together except looking. **If a round has made the product incoherent, the round is not
+   finished.***
+2. **APPLY THE QUEUED SHARED CHANGES** from `SYSTEM-9.md` in one co-ordinating pass, then re-run `walk`.
+3. **⛔ HE LOOKS BETWEEN ROUNDS.** *Keep `/` honest and `ROUND-9.md` current so he can see what changed
+   without asking. **You do not pause for him** — but five rounds in a direction he has not seen is how
+   three landing pages were built and thrown away, so make each round visible as it lands.*
+
+⚑ **AND ON VOLUME: "do not limit how many" is about AMBITION, not density.** *Every animation still
+names its condition and earns its place. A surface crowded with motion fails the same test as a surface
+crowded with text — he asked for clean AND beautiful, and both words bind.*
 
 **Twenty tabs. Five rounds. Do not report between them.**
