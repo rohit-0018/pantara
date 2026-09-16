@@ -15,11 +15,12 @@ in return. It serves 30 routes on `localhost:3300`. `SPEC.md` is the functionali
 | `BRIEF-6.md` | ⛔ **DISCHARGED.** It pointed at work already finished. Do not work it |
 | `BRIEF-7.md` | ✅ **FULLY TICKED, 26/26.** Bricks and blocks, the Workshop, payment timing. Its `AD-SWEEP.md` is finished and deleted |
 | `BRIEF-8.md` | ✅ **FULLY TICKED, 11/11.** The motion pass. Motion+ is installed, `motion.theme.ts` is mounted, and both of its rules are machine-checked: walk rule 14 fails any animation with no source named, rule 15 fails any line that could be on another product |
+| **`BRIEF-9.md`** | ⛔ **LIVE — START HERE. It is a METHOD, not a checklist:** six lenses applied TOGETHER, **one agent per tab running in parallel, five rounds over the whole product**. `ROUND-9.md` carries the grid |
 
-⛔ **EVERY BRIEF IS NOW FULLY TICKED. There is no live brief.** Until a new one
-arrives, the standing rules below are the whole of the law — in particular
-`BRIEF-4.md` §T, which binds every surface you touch whether or not a brief
-names it.
+⛔ **`BRIEF-9.md` IS LIVE AND IT IS THE BIGGEST ROUND SO FAR.** It is not a list of
+features. It is a method: six lenses applied together by one agent per tab, all
+tabs in parallel, repeated **five times** over the whole product. The standing
+rules below bind every pass, in particular `BRIEF-4.md` §T.
 
 **Work top to bottom. Tick each line in the same commit as its work. Never re-derive a ticked line.**
 
