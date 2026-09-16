@@ -1521,3 +1521,15 @@ Fast Refresh requires at least one parent function component in your React tree.
 [ 8239507ms] [LOG] [Fast Refresh] done in 7671ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
 [ 8246455ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
 [ 8246584ms] [LOG] [Fast Refresh] done in 230ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[ 8506843ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[ 8507053ms] [LOG] [Fast Refresh] done in 269ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[ 8507129ms] [LOG] [Fast Refresh] done in 269ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[ 8508015ms] [LOG] [Fast Refresh] done in 269ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[ 8516583ms] [LOG] [Fast Refresh] done in 269ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[ 8516902ms] [LOG] [Fast Refresh] done in 269ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[ 8519041ms] [LOG] [Fast Refresh] done in 269ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[ 8529502ms] [LOG] [Fast Refresh] done in 269ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[ 8529777ms] [LOG] [Fast Refresh] done in 269ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[ 8532515ms] [LOG] [Fast Refresh] done in 269ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[ 8547813ms] [LOG] [Fast Refresh] done in 269ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[ 8547943ms] [LOG] [Fast Refresh] done in 269ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776

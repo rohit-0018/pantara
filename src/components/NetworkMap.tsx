@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { motion, useReducedMotion, AnimatePresence } from "motion/react";
+import { motion, useReducedMotion, AnimatePresence, useTime, useTransform } from "motion/react";
 import { Icon, type IconName } from "./icons";
 import { Avatar } from "./Picture";
 
@@ -188,6 +188,38 @@ export function NetworkMap({
               );
             })}
           </g>
+          {/* §M7 · THE WORK TRAVELLING, WHICH IS WHAT THE LINE MEANS.
+              He called the map still, and it was: it springs when you reach for
+              it and holds otherwise.
+
+              MOTION SOURCE · Motion's `useTime`
+              (motion://docs/react/react-use-time), which returns elapsed
+              milliseconds every frame as ONE motion value, composed with
+              `useTransform`. One clock drives every pulse on the map rather
+              than one animation each, which is the difference between a
+              mechanism and forty of them.
+
+              ⛔ AND IT IS NOT DECORATION. An edge here exists only because two
+              people ticked a delivery, and the pulse travels the way the work
+              went — from whoever delivered it to whoever confirmed it. A static
+              line cannot say which of the two did the work. Only lit edges carry
+              one, capped, because a pulse on every edge is a screensaver.
+
+              AT REST the edges and the nodes are already drawn and already
+              correct; this adds a travelling dot on top and nothing else. Under
+              reduced motion there are no pulses at all. */}
+          <g aria-hidden>
+            {!reduced && shown
+              .filter((l) => (pulling
+                ? touching.has(l.a) && touching.has(l.b) && (l.a === near || l.b === near)
+                : l.a === me || l.b === me) && byH[l.a] && byH[l.b])
+              .slice(0, 14)
+              .map((l, i) => (
+              <Pulse key={`p-${l.a}|${l.b}`} a={byH[l.a]} b={byH[l.b]} i={i}
+                hue={hueOf[l.domain] ?? "var(--color-brand)"} />
+            ))}
+          </g>
+
           <g>
             <AnimatePresence>
               {liveNodes.map((n) => {
@@ -314,4 +346,26 @@ function Stat({ v, l }: { v: string; l: string }) {
       <span style={{ fontSize: 11, color: "var(--color-oink-3)", lineHeight: 1.3 }}>{l}</span>
     </span>
   );
+}
+
+/* One clock, many pulses. `useTime` is a single motion value ticking elapsed
+   milliseconds every frame (motion://docs/react/react-use-time); every pulse on
+   the map reads it through its own `useTransform`, so the map runs one frame
+   loop rather than one per edge.
+
+   ⛔ THE DIRECTION IS THE POINT. `a` is whoever delivered and `b` is whoever
+   confirmed, which is the order `edges()` writes them in, so the dot travels
+   the way the work actually went. The offset by index stops fourteen pulses
+   marching in lockstep, which would read as a loading bar rather than as
+   separate pieces of work. */
+function Pulse({ a, b, i, hue }: { a: { x: number; y: number }; b: { x: number; y: number }; i: number; hue: string }) {
+  const time = useTime();
+  const CYCLE = 2600;
+  const t = useTransform(time, (ms) => (((ms + i * 430) % CYCLE) / CYCLE));
+  const cx = useTransform(t, (p) => a.x + (b.x - a.x) * p);
+  const cy = useTransform(t, (p) => a.y + (b.y - a.y) * p);
+  /* fade in at the start of the run and out at the end, so a dot never appears
+     or vanishes on top of a node */
+  const opacity = useTransform(t, [0, 0.12, 0.84, 1], [0, 0.95, 0.95, 0]);
+  return <motion.circle r={3} fill={hue} style={{ cx, cy, opacity }} />;
 }

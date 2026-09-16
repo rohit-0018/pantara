@@ -64,7 +64,7 @@ and name it in a comment.** *Do not design motion from memory of what you alread
   quoting, a post landing while you watch.*
 - [x] **M6 · THE MARKET.** *Cards arriving, a price changing, a job being taken while you look at it,
   the lens switching.*
-- [ ] **M7 · THE NETWORK.** *He called the map still. Nodes, edges, the replay, the inspector.*
+- [x] **M7 · THE NETWORK.** *He called the map still. Nodes, edges, the replay, the inspector.*
 - [x] **M8 · NAVIGATION AND TRANSITIONS BETWEEN PLACES.** *He named navigation explicitly. Moving
   between the seventeen places should feel like one product, not seventeen page loads.*
 - [ ] **M9 · EVERY REMAINING SURFACE**, in order of how often a member sees it. *No surface is finished
