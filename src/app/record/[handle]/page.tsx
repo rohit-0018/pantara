@@ -155,7 +155,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
         {m.removed && (
           <Panel hue={STATE_HUE.disputed}>
             <div style={{ display: "grid", gap: 7 }}>
-              <Label tone="var(--color-disputed)">This member was removed</Label>
+              <Label tone="var(--color-disputed-deep)">This member was removed</Label>
               <span style={{ fontSize: 14, lineHeight: 1.5 }}>{m.removed.reason} Their confirmed rows stay in place and stay marked, because deleting them would rewrite the record of everybody who dealt with them.</span>
             </div>
           </Panel>

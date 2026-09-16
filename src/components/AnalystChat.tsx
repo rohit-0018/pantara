@@ -218,7 +218,7 @@ function Drafts({ drafts, authorised, setAuthorised, posted, setPosted }: {
               <span style={{ display: "flex", gap: 8, alignItems: "center" }}>
                 <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>{d.typeCode}</span>
                 {d.dependsOn.length > 0 && <span style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>after {d.dependsOn.join(", ")}</span>}
-                {d.gap && <span style={{ fontSize: 10.5, fontWeight: 650, color: "var(--color-delivered)" }}>gap row — flagged, not forced</span>}
+                {d.gap && <span style={{ fontSize: 10.5, fontWeight: 650, color: "var(--color-delivered-deep)" }}>gap row — flagged, not forced</span>}
               </span>
             </span>
             {d.openingPrice > 0 ? <Money gbp={d.openingPrice} size={13.5} /> : <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>unpriced</span>}

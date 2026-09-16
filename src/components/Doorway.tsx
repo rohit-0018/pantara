@@ -150,7 +150,14 @@ export function Doorway({
                 <span style={{
                   width: 34, height: 34, borderRadius: 10, display: "grid", placeItems: "center",
                   background: w.active ? "rgba(255,255,255,.22)" : `color-mix(in srgb, ${w.accent ?? hue.solid} ${tone === "dark" ? 62 : 26}%, ${ground})`,
-                  color: w.active || tone === "dark" ? "#fff" : w.accent ?? hue.deep,
+                  /* ⛔ ROUND NINE · `solid` USED AS INK ON A 26% TINT OF ITSELF.
+                     Measured across five routes at 2.05:1 to 2.95:1 — "Meet",
+                     "6 open", "Infrastructure", "▲ 7%", "£4.56m", the figures
+                     and labels a doorway exists to make readable. An accent
+                     arrives as a solid and there is no `deep` for an arbitrary
+                     one, so the ink is that accent taken most of the way to
+                     ink: same hue, legible on its own tint. */
+                  color: w.active || tone === "dark" ? "#fff" : `color-mix(in srgb, ${w.accent ?? hue.solid} 62%, #1b1420)`,
                 }}><Icon name={w.icon} size={18} /></span>
                 <span style={{ display: "grid", gap: 3 }}>
                   <span style={{ fontSize: 14.5, fontWeight: 700, letterSpacing: "-0.02em" }}>{w.name}</span>

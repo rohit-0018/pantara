@@ -180,10 +180,10 @@ export function PostCard({ p }: { p: FeedPost }) {
             borderLeft: "2px solid var(--color-verified)",
           }}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-              <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--color-verified)" }}>
+              <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--color-verified-deep)" }}>
                 Written · under your name
               </span>
-              <span className="fig" style={{ fontSize: 10.5, color: "var(--color-verified)", opacity: 0.8 }}>just now</span>
+              <span className="fig" style={{ fontSize: 10.5, color: "var(--color-verified-deep)", opacity: 0.8 }}>just now</span>
             </span>
             <span style={{ fontSize: 13, lineHeight: 1.5, color: "var(--color-ink)" }}>{sent}</span>
           </div>

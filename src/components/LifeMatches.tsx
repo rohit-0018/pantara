@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { DOMAIN_HUE } from "@/lib/palette";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Avatar } from "./Picture";
@@ -94,7 +95,10 @@ function Card({ r, asked, onAsk, onPass }: { r: MatchRow; asked: boolean; onAsk:
         {r.mutual && (
           <span style={{
             flex: "0 0 auto", fontSize: 10.5, fontWeight: 700, padding: "4px 9px", borderRadius: "var(--r-xs)",
-            background: "var(--color-d-ds)", color: "#fff", letterSpacing: ".04em",
+            /* ⛔ ROUND NINE · white on the DS solid measured 2.22:1. `solid`
+               fills and `deep` writes — the rule this product states and this
+               badge broke on the one word it exists to shout. */
+            background: DOMAIN_HUE.DS.room, color: DOMAIN_HUE.DS.deep, letterSpacing: ".04em",
           }}>BOTH WAYS</span>
         )}
       </div>

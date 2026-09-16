@@ -156,7 +156,7 @@ export default function Societies() {
                   Conversation, membership and deal flow hide separately. An outsider gets no count, not a zero.
                 </span>
                 <div style={{ padding: 16, borderRadius: "var(--r-sm)", background: "var(--color-verified-room)", display: "grid", gap: 7 }}>
-                  <span style={{ display: "inline-flex", gap: 9, alignItems: "center", fontSize: 13.5, fontWeight: 700, color: "var(--color-verified)" }}>
+                  <span style={{ display: "inline-flex", gap: 9, alignItems: "center", fontSize: 13.5, fontWeight: 700, color: "var(--color-verified-deep)" }}>
                     <Seal size={16} /> What it can never hide
                   </span>
                   <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>

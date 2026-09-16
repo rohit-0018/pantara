@@ -149,7 +149,7 @@ export function Approve({
                   </div>
                   {gate.may ? (
                     <div style={{ display: "grid", gap: 9, padding: 14, borderRadius: "var(--r-sm)", background: "var(--color-verified-room)" }}>
-                      <span style={{ fontSize: 13.5, fontWeight: 700, color: "var(--color-verified)" }}>You can escalate this to Pantara</span>
+                      <span style={{ fontSize: 13.5, fontWeight: 700, color: "var(--color-verified-deep)" }}>You can escalate this to Pantara</span>
                       <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
                         Nothing releases in either direction while it runs. A person reads the contract and the criteria and decides.
                         One appeal, to a different reviewer.

@@ -96,8 +96,31 @@ memory.
    `notes/onboarding.md`.
 5. **The Consensus** — `thin` is 0, so four refusal branches have never rendered once.
    `notes/consensus.md`.
-6. **The remaining contrast debt** — 93 `solid`-on-`room` failures, per-tab by construction. The table
-   is below under PER-TAB CONTRAST DEBT.
+6. ⛔ **The remaining contrast debt — MEASURED, AND THE COUNT WAS WRONG.**
+   Rule 17's scope was widened to the whole product and the walk re-run: not 93 failures but **47
+   distinct strings, on six routes**, all between 1.91:1 and 2.95:1. `solid` used as ink was fixed
+   product-wide (`tone=`/`color:` reads of the six state solids on their own room grounds, 14 files)
+   and that cleared `/clerk?preview=1` entirely — the panel headed *"Read this before you sign
+   anything"* was 1.91:1.
+
+   **Five routes remain, and the cause is NOT what it looked like.** Re-measured after the fix, all 43
+   survivors are byte-identical to before, so they are not `solid`-on-`room` and they are not the
+   Doorway's `ways` ink either — a `color-mix` darkening of that ink changed nothing, which rules it out.
+   The routes and their strings:
+
+   | route | strings |
+   |---|---|
+   | `/welcome` | "Pantara" at **219px** (×4, 2.11–2.36:1), "Meet", "N open", "Introductions", "Investing", "Design", "Infrastructure", "Mechanism & Tokenomics", "Growth", money figures |
+   | `/life?preview=1` | "BOTH WAYS", "Open to collaborating", "Will teach a field", "To learn a field", "A collaborator", "Will make introductions", "You each want what the other is…" |
+   | `/seo?preview=1` | "▲ 3%", "▲ 4%", "▲ 7%", "36%", "37%" |
+   | `/record/bea/followers` · `/following` | "Followers", "Following" (2.80:1) |
+   | `/workroom` | "Meera agreed too" (2.30:1) — `ClerkDoor.tsx:177`, a ternary the product-wide sweep's pattern did not match |
+
+   **Next action:** find the common ancestor by reading the computed background of one failing element
+   per route in the browser rather than by grepping for a pattern — the grep hypothesis has now been
+   wrong twice. `ClerkDoor.tsx:177` is the one confirmed site and is a two-token edit.
+   ⚑ Rule 17 stays scoped to `.rail, header` until these clear; widening it now would make `walk` red
+   on every run and stop being a signal.
 7. **The Network's tail** — B12 (mode switcher behind the topbar at 390), B13 (sixty tap targets under
    24px at 390), B15 (~280px of empty inspector column at 1440). Measured in `notes/network.md`.
 

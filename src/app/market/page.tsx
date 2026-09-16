@@ -302,7 +302,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
                   ) : (
                     <div style={{ display: "grid", gap: 12 }}>
                       <Label>What it settles for</Label>
-                      <SpringNum value={price!.median} prefix="£" compact size={34} weight={800} display tone="var(--color-verified)" />
+                      <SpringNum value={price!.median} prefix="£" compact size={34} weight={800} display tone="var(--color-verified-deep)" />
                       <Spread p25={price!.p25} median={price!.median} p75={price!.p75} low={price!.low} high={price!.high} hue={hue.solid} />
                     </div>
                   )}

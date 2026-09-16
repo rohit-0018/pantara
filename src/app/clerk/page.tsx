@@ -60,7 +60,7 @@ export default async function Clerk({ searchParams }: { searchParams: Promise<SP
 
         <Panel hue={STATE_HUE.delivered}>
           <div style={{ display: "grid", gap: 10 }}>
-            <Label tone="var(--color-delivered)">Read this before you sign anything</Label>
+            <Label tone="var(--color-delivered-deep)">Read this before you sign anything</Label>
             <span style={{ fontSize: 15, lineHeight: 1.6, maxWidth: "80ch" }}>
               You must read the contract before signing it. It is machine generated. No solicitor has read your deal.
               Pantara is not a law firm. If something in it is wrong, report it through Trust &amp; Safety and it will be

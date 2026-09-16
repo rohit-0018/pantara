@@ -355,7 +355,7 @@ function Row({ r, i, rows, price, onChange, onDrop }: {
         <span style={{ display: "flex", gap: 9, alignItems: "center", flexWrap: "wrap" }}>
           <span className="fig" style={{ fontSize: 11, color: h.deep, background: h.room, padding: "2px 7px", borderRadius: "var(--r-pill)" }}>{r.typeCode}</span>
           {thin ? (
-            <span style={{ fontSize: 11.5, color: "var(--color-open)" }}>
+            <span style={{ fontSize: 11.5, color: "var(--color-open-deep)" }}>
               {r.gap ? "no registry type fits — flagged as a gap" : `${price?.n ?? 0} settled, too thin to price`}
             </span>
           ) : (

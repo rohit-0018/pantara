@@ -191,7 +191,7 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
                               </span>
                             )}
                             {d.posted ? (
-                              <span style={{ fontSize: 11.5, fontWeight: 650, color: "var(--color-verified)" }}>Posted · it is in the Market</span>
+                              <span style={{ fontSize: 11.5, fontWeight: 650, color: "var(--color-verified-deep)" }}>Posted · it is in the Market</span>
                             ) : (
                               <Link href={g.shape === "block" ? "/make" : "/market"} className="seo-post" style={{
                                 display: "inline-flex", alignItems: "center", justifyContent: "center", height: 34,

@@ -172,7 +172,7 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
         {atLimit.length > 0 && (
           <Panel hue={STATE_HUE.delivered}>
             <div style={{ display: "grid", gap: 10 }}>
-              <Label tone="var(--color-delivered)">You have reached a limit</Label>
+              <Label tone="var(--color-delivered-deep)">You have reached a limit</Label>
               {/* ⛔ ROUND NINE · this rendered, verbatim: "Blocks running is at 2
                   of 1, Ventures is at 12 of 2, Rooms is at 5 of 3. Operator
                   raises it to 6, 10, 15." Three bare numbers in an order the
@@ -317,7 +317,7 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
 
             <Panel hue={STATE_HUE.verified}>
               <div style={{ display: "grid", gap: 10 }}>
-                <Label tone="var(--color-verified)">If you stop paying</Label>
+                <Label tone="var(--color-verified-deep)">If you stop paying</Label>
                 <span style={{ fontSize: 14, lineHeight: 1.55 }}>
                   You keep your record, standing, history and rooms. Only capacity changes.
                 </span>

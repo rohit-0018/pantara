@@ -157,7 +157,7 @@ export default function MoneyPage() {
           {t.exposure.length > 0 && (
             <Panel>
               <div style={{ display: "grid", gap: 12 }}>
-                <Label tone="var(--color-delivered)">What you are carrying unpaid</Label>
+                <Label tone="var(--color-delivered-deep)">What you are carrying unpaid</Label>
                 {/* ⛔ ROUND NINE · THE ITEMISATION ACCOUNTED FOR A FIFTH OF THE
                     FIGURE IT ITEMISED, AND THE PAGE NEVER SAID SO. The set is
                     the same set now, and this panel adds up out loud so it can

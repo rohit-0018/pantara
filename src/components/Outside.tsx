@@ -207,7 +207,7 @@ export function Outside({
                     {m.found && m.found.act !== "watch" && !acted && (
                       <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--color-brand)" }}>worth acting on</span>
                     )}
-                    {acted && <span style={{ fontSize: 11, fontWeight: 650, color: "var(--color-verified)" }}>{acted}</span>}
+                    {acted && <span style={{ fontSize: 11, fontWeight: 650, color: "var(--color-verified-deep)" }}>{acted}</span>}
                     <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{ago(m.at)}</span>
                   </span>
                 </button>

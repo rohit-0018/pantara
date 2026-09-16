@@ -133,7 +133,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                 <div style={{ display: "grid", gap: 18 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
                     <span style={{ display: "inline-flex", alignItems: "baseline", gap: 8 }}>
-                      <SpringNum value={metCount} size={30} weight={800} display tone="var(--color-verified)" />
+                      <SpringNum value={metCount} size={30} weight={800} display tone="var(--color-verified-deep)" />
                       <span style={{ fontSize: 15, color: "var(--color-ink-3)" }}>of {b.criteria.length} met</span>
                     </span>
                     <div style={{ flex: 1, minWidth: 140 }}>
@@ -259,7 +259,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                       <Party label="Raised by" handle={dispute.raisedBy} />
                       <Party label="Against" handle={dispute.against} />
                       <div style={{ display: "grid", gap: 5 }}>
-                        <Label tone="var(--color-disputed)">Arbitrator</Label>
+                        <Label tone="var(--color-disputed-deep)">Arbitrator</Label>
                         {dispute.arbitrator ? <MemberName handle={dispute.arbitrator} size={13.5} /> : <span style={{ fontSize: 13 }}>Not yet routed</span>}
                       </div>
                     </div>
@@ -407,7 +407,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                 {wait.closed ? (
                   <div style={{ display: "grid", gap: 5 }}>
                     <Label>Closed by</Label>
-                    <span style={{ fontSize: 13.5, color: "var(--color-verified)" }}>Both parties ticked it</span>
+                    <span style={{ fontSize: 13.5, color: "var(--color-verified-deep)" }}>Both parties ticked it</span>
                   </div>
                 ) : (
                   <div style={{ display: "grid", gap: 5 }}>
