@@ -22,15 +22,37 @@ export const dynamic = "force-dynamic";
 type SP = Record<string, string | string[] | undefined>;
 const one = (sp: SP, k: string) => (Array.isArray(sp[k]) ? sp[k]![0] : sp[k]) as string | undefined;
 
-type BandId = "overdue" | "week" | "later";
+type BandId = "overdue" | "week" | "later" | "frozen" | "owed" | "rest";
 const BANDS: { id: BandId; label: string; test: (b: Brick) => boolean; gloss: string; hue: string }[] = [
   /* §AA4 · ONE DEFINITION OF OVERDUE. This counted anything past its date
      including jobs already ticked, so My Work said 17 overdue while the Market
      and the brick page said 3 — and 3 is the number that actually blocks you
      from taking more work. A finished job cannot be late. */
   { id: "overdue", label: "Overdue", test: (b) => b.deadline < NOW && (b.state === "held" || b.state === "delivered"), gloss: "The deadline has passed. Each of these is writing a consequence now, not later.", hue: "var(--color-disputed)" },
-  { id: "week", label: "This week", test: (b) => b.deadline >= NOW && b.deadline < NOW + 7 * DAY, gloss: "Inside seven days.", hue: "var(--color-delivered)" },
-  { id: "later", label: "Later", test: (b) => b.deadline >= NOW + 7 * DAY, gloss: "Beyond seven days.", hue: "var(--color-open)" },
+  { id: "week", label: "This week", test: (b) => b.deadline >= NOW && b.deadline < NOW + 7 * DAY && b.state !== "disputed" && b.state !== "verified", gloss: "Inside seven days.", hue: "var(--color-delivered)" },
+  { id: "later", label: "Later", test: (b) => b.deadline >= NOW + 7 * DAY && b.state !== "disputed" && b.state !== "verified", gloss: "Beyond seven days.", hue: "var(--color-open)" },
+  /* ⛔ ROUND NINE · THE PAGE COUNTED 30 AND DREW 16.
+     The three deadline bands did not partition the list. A job past its date
+     whose state is not `held` or `delivered` matched the first test's second
+     clause and neither of the others, so it rendered NOWHERE — and the jobs
+     that fell through were precisely the two a member most needs to see: the
+     DISPUTED ones, where money is frozen, and the VERIFIED ones, where both
+     parties have ticked and the money has not released.
+
+     A deadline is the wrong axis for either of them. A disputed job is not
+     late, it is stopped; a verified job is not late, it is owed. So they get
+     their own bands, ahead of the deadline ones, and every job the page counts
+     is now a job the page draws. */
+  { id: "frozen", label: "Frozen", test: (b) => b.state === "disputed", gloss: "The two sides disagree. The money is held and nothing releases until it ends.", hue: "var(--color-disputed)" },
+  { id: "owed", label: "Ticked, not paid", test: (b) => b.state === "verified", gloss: "Both of you ticked it. The money has not moved yet.", hue: "var(--color-verified)" },
+  /* ⛔ AND THE PARTITION IS STRUCTURAL, NOT CAREFUL. A predicate set that
+     happens to cover everything today covers nothing tomorrow: this page
+     counted 30 and drew 16 for exactly that reason. `rest` catches whatever
+     the five above did not, so a job the page COUNTS is always a job the page
+     DRAWS, whatever states are added to the model later. If this band is ever
+     non-empty for a state that deserves its own, that is the signal to add
+     one — not a reason to hide it. */
+  { id: "rest", label: "Everything else you hold", test: () => true, gloss: "Not on a deadline clock: returned, expired, or waiting on somebody else's move.", hue: "var(--color-mute)" },
 ];
 
 function custody(b: Brick, viewer: string): { hand: string; why: string } | null {
@@ -196,8 +218,10 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
               : "A job you post is money committed the moment somebody takes it, and nothing before that. The Workshop cuts one for you from a sentence."}
           </Empty></Panel>
         ) : (
-          BANDS.map((bd) => {
-            const group = rows.filter(bd.test);
+          /* first band that matches wins, so no job appears twice and none is lost */
+          (() => { const seen = new Set<string>(); return BANDS.map((bd) => {
+            const group = rows.filter((b) => !seen.has(b.code) && bd.test(b));
+            group.forEach((b) => seen.add(b.code));
             if (!group.length) return null;
             return (
               <section key={bd.id} style={{ display: "grid", gap: 14 }}>
@@ -265,7 +289,7 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
                 )}
               </section>
             );
-          })
+          }); })()
         )}
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 16 }}>

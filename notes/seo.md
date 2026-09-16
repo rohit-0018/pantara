@@ -592,10 +592,10 @@ narrows:
 ```tsx
 <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
   <span style={{ fontSize: 13.5, fontWeight: 650 }}>{m.name}</span>
-  {/* was m.region — 1.99:1 at round one, 5.21:1 since f615bdd, and still a
-     string nothing on this tab groups, sorts or
-     filters by. The denominator the percentage is a percentage OF is worth
-     the line; SYSTEM-9 §⑤.3, a figure carries its denominator. */}
+  {/* was m.region — 1.99:1 at round one, 5.21:1 since f615bdd, and a string
+     nothing on this tab groups, sorts or filters by at either ratio. The
+     denominator the percentage is a percentage OF is worth the line instead;
+     SYSTEM-9 §⑤.3, a figure carries its denominator. */}
   <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-2)" }}>
     of {compact(m.searches)} searches
   </span>
