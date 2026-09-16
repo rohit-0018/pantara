@@ -1,6 +1,6 @@
 import { BRICKS , BLOCKS } from "./seed";
 import { blockRoll } from "./blocks";
-import { DOMAINS, NOW, DAY, JURISDICTION_NAME } from "./taxonomy";
+import { DOMAINS, NOW, DAY, JURISDICTION_NAME, DOMAIN_BY_ID } from "./taxonomy";
 import type { Brick, DomainId } from "./types";
 
 /* ── One computation ──────────────────────────────────────────────────────
@@ -58,9 +58,29 @@ export interface PriceRow {
   p75: number;
   n: number;
   thin: boolean;
+  /** not open yet — a different fact from "too few rows", and it must read differently */
+  closed: boolean;
   low: number;
   high: number;
 }
+
+/* ⛔ ROUND NINE · A CATEGORY THAT HAS NEVER OPENED CANNOT HOLD A DISTRIBUTION.
+
+   `/consensus/limits` printed "Why is Growth and Compliance empty? … They are
+   not absent from the market; they are not open yet." And `/consensus/prices`,
+   one route away, priced both: Growth £13.0k, median of 82. Compliance £51.7k,
+   median of 19. The Spread drew 101 circles for two fields the tab calls empty.
+
+   The seed settles work in categories the product says have never opened. The
+   record may hold those rows; the DISTRIBUTION may not. A price is a claim
+   about a market, and there is no market in a category that is not open.
+
+   Gating here rather than at each surface has a second effect, and it is the
+   one that matters more: `thin` was 0 across the whole tab, so not one of the
+   four "no figure is printed" branches had ever rendered. The single constraint
+   that makes this surface worth anything was asserted in prose and demonstrated
+   nowhere. Two fields now demonstrate it. */
+const priceable = (d: DomainId) => DOMAIN_BY_ID[d]?.open ?? false;
 
 function quantile(sorted: number[], q: number): number {
   if (!sorted.length) return 0;
@@ -71,16 +91,17 @@ function quantile(sorted: number[], q: number): number {
 
 export function priceReference(): PriceRow[] {
   return DOMAINS.map((d) => {
-    const settled = BRICKS
+    const settled = priceable(d.id) ? BRICKS
       .filter((b) => b.domain === d.id && b.state === "settled")
       .map(gbpOf)
-      .sort((a, z) => a - z);
+      .sort((a, z) => a - z) : [];
     return {
       domain: d.id,
       median: Math.round(quantile(settled, 0.5)),
       p25: Math.round(quantile(settled, 0.25)),
       p75: Math.round(quantile(settled, 0.75)),
       n: settled.length,
+      closed: !priceable(d.id),
       thin: settled.length < THIN,
       low: settled[0] ?? 0,
       high: settled[settled.length - 1] ?? 0,
@@ -203,7 +224,11 @@ export function refusals(): Refusal[] {
          the one that is actually true: the price is real and the DEMAND is not
          measurable, because nothing new can be posted to measure it against. */
       question: `Why can I not post in ${DOMAINS.filter((d) => !d.open).map((d) => d.name).join(" or ")}?`,
-      why: "Bounded launch. These categories are closed to new work until their deliverables are objectively verifiable. Work already settled in them is real and is priced above — what cannot be measured is demand, because nothing new can be posted to measure against.",
+      /* ⛔ ROUND NINE · the last clause used to read "work already settled in
+         them is real and is priced above". It is no longer priced above, and
+         it should never have been: a price is a claim about a market, and
+         there is no market in a category nothing can be posted to. */
+      why: "Bounded launch. These categories are closed to new work until their deliverables are objectively verifiable. The record holds settled rows in them and they are real; they are kept out of the distribution, because a price is a claim about a market and there is no market in a category nothing can be posted to.",
       missing: "demand in a closed category — there is nothing open to count",
     },
   ];
@@ -272,14 +297,15 @@ export interface SpreadRow {
   high: number;
   n: number;
   thin: boolean;
+  closed: boolean;
 }
 
 export function spread(): { rows: SpreadRow[]; low: number; high: number } {
   const rows = DOMAINS.map((d) => {
-    const pts = BRICKS
+    const pts = priceable(d.id) ? BRICKS
       .filter((b) => b.domain === d.id && b.state === "settled")
       .map((b) => ({ gbp: gbpOf(b), code: b.code, at: b.settledAt ?? b.deadline }))
-      .sort((a, z) => a.gbp - z.gbp);
+      .sort((a, z) => a.gbp - z.gbp) : [];
     const vals = pts.map((p) => p.gbp);
     return {
       domain: d.id,
@@ -291,6 +317,7 @@ export function spread(): { rows: SpreadRow[]; low: number; high: number } {
       high: vals[vals.length - 1] ?? 0,
       n: vals.length,
       thin: vals.length < THIN,
+      closed: !priceable(d.id),
     };
   }).sort((a, z) => z.median - a.median);
 

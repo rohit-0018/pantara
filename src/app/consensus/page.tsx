@@ -60,12 +60,17 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
           state={[
             { figure: String(settled.length), label: "settlements in the distribution" },
             { figure: String(BRICKS.filter((b) => b.state === "open").length), label: "unclaimed right now" },
-            { figure: String(thin), label: "fields too thin to price" },
+            /* ⛔ ROUND NINE · this printed 0 beside a paragraph promising "a
+               field under three settlements is left blank", because the
+               distribution was counting rows in categories the tab calls
+               empty. Two reasons, counted separately, because they are two
+               different facts about a field. */
+            { figure: String(price.filter((p) => p.closed || p.thin).length), label: "fields with no figure" },
           ]}
           ways={[
-            { href: "/consensus/prices", name: "What a field pays", icon: "money", figure: String(price.filter((p) => !p.thin).length), label: "fields with enough rows", accent: "var(--color-brand)" },
+            { href: "/consensus/prices", name: "What a field pays", icon: "money", figure: `${price.filter((p) => !p.thin && !p.closed).length} of ${price.length}`, label: "fields with a distribution", accent: "var(--color-brand)" },
             { href: "/consensus/prices", name: "How fast it gets taken", icon: "clock", figure: String(velocity.length), label: "fields timed" },
-            { href: "/consensus/views", name: "Your saved views", icon: "eye", figure: String(price.filter((p) => !p.thin).length), label: "you can pin" },
+            { href: "/consensus/views", name: "Your saved views", icon: "eye", figure: String(price.filter((p) => !p.thin && !p.closed).length), label: "you can pin" },
             { href: "/consensus/limits", name: "What it cannot tell you", icon: "close", figure: String(refs.length + 1), label: "questions it refuses to answer", accent: "var(--color-delivered)" },
           ]}
         />
@@ -86,7 +91,8 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
                 One outlined circle per settled job, on a log axis because this market settles at
                 {" "}{`£${money(sp2.low).figure}${money(sp2.low).unit}`} and at {`£${money(sp2.high).figure}${money(sp2.high).unit}`}. The filled marker is the median
                 and the band behind it is the middle half of the field. A field under three settlements is
-                left blank rather than given a number nobody can stand behind.
+                left blank rather than given a number nobody can stand behind, and a category that has not
+                opened is left blank whatever the record holds in it.
               </p>
             </div>
             <Btn href="/consensus/prices" tone="ghost">The figures as a table</Btn>

@@ -130,11 +130,20 @@ export function Spread({ rows, low, high }: { rows: SpreadRow[]; low: number; hi
                 </>
               )}
 
-              {r.thin && (
-                <span style={{ position: "absolute", left: "50%", top: 16, transform: "translateX(-50%)", fontSize: 12, color: "var(--color-ink-3)" }}>
+              {/* ⛔ ROUND NINE · THIS BRANCH HAD NEVER RENDERED. `thin` was 0
+                  across the whole tab, because the distribution counted settled
+                  rows in categories the product says have never opened. Two
+                  fields reach it now — and they reach it for a different reason
+                  from "too few rows", so they say a different thing. */}
+              {r.closed ? (
+                <span style={{ position: "absolute", left: "50%", top: 16, transform: "translateX(-50%)", fontSize: 12, color: "var(--color-ink-2)" }}>
+                  not open yet — no distribution
+                </span>
+              ) : r.thin ? (
+                <span style={{ position: "absolute", left: "50%", top: 16, transform: "translateX(-50%)", fontSize: 12, color: "var(--color-ink-2)" }}>
                   under three settlements — no figure is printed
                 </span>
-              )}
+              ) : null}
             </div>
           </Link>
         );

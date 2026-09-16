@@ -120,7 +120,7 @@ slots free. Then the coherence pass, then one report — and only then.
 | **Pantara Analyst** `analyst` | ✅ it answers now |  |  |  |
 | **The Workshop** `make` |  |  |  |  |
 | **The Network** `network` | ✅ pointer 82.6ms→16.6ms, counts, depth 3 |  |  |  |
-| **The Consensus** `consensus` |  |  |  |  |
+| **The Consensus** `consensus` | ✅ the refusal branches render for the first time |  |  |  |
 | **Premium** `premium` | ✅ capacity ladder, real tier, caps enforced |  |  |  |
 | **The Race** `race` | ✅ one key per board, bands describe the page |  |  |  |
 | **The Societies** `societies` | ✅ both walls condition the read; five clauses read |  |  |  |
@@ -257,6 +257,19 @@ client from the live answers, because three of the five clauses ARE the answers 
 server; the doorway figure became one that is true before anything is typed; and the promise now says
 what it can keep — "this browser brings you back to this step", which is a promise about a device rather
 than about an account.
+
+### The Consensus · round 2 — `lib/consensus.ts`, `Spread.tsx`, `consensus/page.tsx`, `consensus/[view]/page.tsx`
+**Found:** `/consensus/limits` printed "Why is Growth and Compliance empty? … they are not open yet" while
+`/consensus/prices`, one route away, priced both — Growth £13.0k median of 82, Compliance £51.7k median of
+19 — and the Spread drew 101 circles for two fields the tab calls empty. Behind it: `thin` was **0** across
+the whole tab, so not one of the four "no figure is printed" branches had ever rendered. The single
+constraint that makes this surface worth anything was asserted in prose and demonstrated nowhere, and the
+Doorway printed `0 · fields too thin to price` beside a paragraph promising that a field under three
+settlements is left blank. **Taken:** nothing. **Invented:** the distribution is gated on whether a
+category is OPEN, at the module, so no surface can forget it; and `closed` travels beside `thin` as a
+separate fact, because "not open yet — no distribution" and "under three settlements" are two different
+refusals and a surface that says the wrong one is still lying. Measured after: 2 fields with no figure,
+10 of 12 with a distribution, both branches rendering, Growth no longer priced.
 
 ### Premium · round 2 — `Tiers.tsx`, `Switch.tsx`, `Frames.tsx`, `premium/page.tsx`, `escalation.ts`, `credits.ts`, `lib/frames.ts`
 **Found:** the bar under every limit row scaled by the tier's index, so `1` and `360` drew identically;

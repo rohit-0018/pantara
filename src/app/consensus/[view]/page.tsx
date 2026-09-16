@@ -106,10 +106,19 @@ export default async function ConsensusLayer({ params, searchParams }: { params:
                       {!d.open && <Chip>not open yet</Chip>}
                     </div>
 
-                    {pri.thin ? (
+                    {pri.closed ? (
                       <div style={{ display: "grid", gap: 6 }}>
-                        <span style={{ fontSize: 15, fontWeight: 650, color: "var(--color-ink-3)" }}>Too thin to price</span>
-                        <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
+                        <span style={{ fontSize: 15, fontWeight: 650, color: "var(--color-ink-2)" }}>No price, because there is no market</span>
+                        <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
+                          This category is listed because the taxonomy holds it and priced at nothing because the
+                          market does not. A category opens when its deliverables are objectively verifiable and
+                          demand exists — not before, and not to make a grid look full.
+                        </span>
+                      </div>
+                    ) : pri.thin ? (
+                      <div style={{ display: "grid", gap: 6 }}>
+                        <span style={{ fontSize: 15, fontWeight: 650, color: "var(--color-ink-2)" }}>Too thin to price</span>
+                        <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
                           {pri.n} settled, and the floor is {THIN}. A median over that is one opinion with a decimal point.
                         </span>
                       </div>
