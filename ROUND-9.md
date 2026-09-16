@@ -78,12 +78,31 @@ describes — the expensive research fans out, the typing stays serial — and i
 
 ### STILL TO IMPLEMENT FROM ROUND TWO
 
-Per-tab work, in `notes/<tab>.md`, highest severity first. The largest remaining are: the Clerk's two
-dead tabs; the Analyst's price/refusal contradiction and its centrality; `/flows` unreachable because no
-human account is House; Life's per-field visibility rendering the value it claims to withhold; the
-Credential issuable on somebody else's record; Trust's reciprocal detector that can never fire; the
-Consensus's `thin` being 0 so four refusal branches have never rendered; and the 93 remaining
-`solid`-on-`room` contrast failures, which are per-tab by construction.
+⛔ **THIS IS THE RESUME POINT. Read it before acting; do not re-derive a landed row.**
+
+**Landed** (each one commit, `walk` clean after every one): the shared-chrome pass · the Clerk's two dead
+tabs · Life's leaking visibility · the Credential issuable about anybody · Trust's reciprocal detector ·
+`/flows`' gate · the Wire's dead flank and dead composer · the Inbox's two-box message send · Premium in
+full · Money in full · the Network in full. Their rows are in **WHAT CHANGED, PER TAB** below.
+
+**Next, in this order.** Each has a `notes/<tab>.md` with measurements; work from the note, not from
+memory.
+
+1. **The Analyst** — the centrality answer (rail / ⌘K / progression) and the price-versus-refusal
+   contradiction. `notes/analyst.md`.
+2. **The Race** — `bands()` cuts `chain` on money rather than on the band it claims. `notes/race.md`.
+3. **The Societies** — the content wall does not condition the read. `notes/societies.md`.
+4. **Onboarding** — the false "come back to this step" promise and the hardcoded capital strings.
+   `notes/onboarding.md`.
+5. **The Consensus** — `thin` is 0, so four refusal branches have never rendered once.
+   `notes/consensus.md`.
+6. **The remaining contrast debt** — 93 `solid`-on-`room` failures, per-tab by construction. The table
+   is below under PER-TAB CONTRAST DEBT.
+7. **The Network's tail** — B12 (mode switcher behind the topbar at 390), B13 (sixty tap targets under
+   24px at 390), B15 (~280px of empty inspector column at 1440). Measured in `notes/network.md`.
+
+Then **rounds three, four and five**: 22 read-only agents each, concurrency ceiling 20, so two launch as
+slots free. Then the coherence pass, then one report — and only then.
 
 ---
 
