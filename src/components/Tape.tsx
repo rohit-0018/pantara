@@ -2,6 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
+import { Ticker as MotionTicker } from "motion-plus/react";
 
 /* MOTION SOURCE · arrival into a list that is already full.
    AnimatePresence in `popLayout`, so a row leaving does not push the rows below
@@ -42,7 +43,13 @@ export function Tape({ rows, live }: { rows: TapeRow[]; live: TapeRow[] }) {
     return () => clearInterval(t);
   }, [reduced, live]);
 
-  const strip = [...rows, ...rows];
+  /* §M6 · the strip is Motion+'s `Ticker` (motion://docs/react/react-ticker),
+     for the reasons written in `Ticker.tsx`: it clones only what the container
+     needs instead of doubling the list, it stops and traps focus when a row
+     inside it is tabbed to, it slows rather than freezing when reached for, and
+     it respects reduced motion without a media query. The ARRIVAL at its head —
+     a settlement sliding in under AnimatePresence — is unchanged and is sourced
+     at the top of this file. */
 
   return (
     <div style={{
@@ -73,15 +80,12 @@ export function Tape({ rows, live }: { rows: TapeRow[]; live: TapeRow[] }) {
       </AnimatePresence>
 
       <div style={{ overflow: "hidden", flex: 1, minWidth: 0 }}>
-        <div className="tape-strip" style={{ display: "flex", alignItems: "center", width: "max-content" }}>
-          {strip.map((r, i) => <Row key={`${r.code}-${i}`} r={r} />)}
-        </div>
+        <MotionTicker velocity={22} hoverFactor={0.15} gap={0} fade={28}
+          style={{ alignItems: "center" }}
+          items={rows.map((r, i) => <Row key={`${r.code}-${i}`} r={r} />)} />
       </div>
 
       <style>{`
-        .tape-strip { animation: tape 78s linear infinite; }
-        .tape-strip:hover { animation-play-state: paused; }
-        @keyframes tape { from { transform: translateX(0); } to { transform: translateX(-50%); } }
         .tape-pulse { animation: tape-pulse 2.2s ease-in-out infinite; }
         @keyframes tape-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
         @media (prefers-reduced-motion: reduce) {

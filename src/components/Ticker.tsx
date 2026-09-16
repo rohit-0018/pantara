@@ -1,17 +1,34 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
+import { Ticker as MotionTicker } from "motion-plus/react";
 import { Micro, Fig, Money } from "./prim";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { date } from "@/lib/fmt";
 
-/* MOTION SOURCE · the settled-price tape.
-   SOURCE: hand-rolled CSS translate marquee, and it is the wrong one. Motion+
-   ships `Ticker` (motion://docs/react/react-ticker), a 2.1kb component that
-   clones only the items it needs, halts on keyboard focus, adapts to RTL and
-   respects reduced motion without being told — every one of which this
-   hand-rolled loop does by hand or not at all. Named here so it is findable;
-   replaced in BRIEF-8 M4. */
+/* §M5 · MOTION SOURCE · Motion+'s `Ticker`
+   (motion://docs/react/react-ticker, demonstrated at
+   https://examples.motion.dev/react/ticker-y-axis).
+
+   This was a hand-rolled CSS translate marquee: a doubled array, a 64s linear
+   keyframe, and `animation-play-state: paused` on hover. It worked and it was
+   wrong in four ways the real component fixes for free —
+
+     · it cloned the entire row list ONCE whether or not the viewport needed
+       two copies, so a thirty-item tape rendered sixty links. `Ticker` clones
+       the minimum number of items required to fill the container.
+     · it trapped the keyboard: every cloned link was focusable and tabbing
+       through walked the same prices twice while they slid away underneath.
+       `Ticker` stops the animation when an item inside it takes focus and traps
+       focus to the originals, so the tape can be read with a keyboard at all.
+     · `hoverFactor` slows the tape rather than freezing it dead, which is what
+       a person reaching for a moving row actually wants.
+     · reduced motion was handled by a media query I had to remember to write.
+       `Ticker` respects it without being told.
+
+   ⛔ WHAT IS NOT TAKEN: any of its appearance. The dark ground, the radius, the
+   pill, the three faces and the rule that no colour is spent on up and down are
+   Pantara's and unchanged. */
 
 /* The price ticker sits on the inverted block — surface level 3, the reference's
    own instrument surface, used in its own role. Direction is a glyph and a sign.
@@ -19,14 +36,7 @@ import { date } from "@/lib/fmt";
    thing: both parties ticked the work. */
 
 export function Ticker({ rows }: { rows: { domain: string; gbp: number; prev: number; brick: string; at: number }[] }) {
-  const strip = [...rows, ...rows];
-  return (
-    <div style={{
-      background: "var(--color-brand-deep)", borderRadius: "var(--r-card)",
-      overflow: "hidden", position: "relative", height: 44,
-    }}>
-      <div className="tick-strip" style={{ display: "flex", alignItems: "center", height: "100%", width: "max-content" }}>
-        {strip.map((r, i) => {
+  const items = rows.map((r, i) => {
           const delta = r.prev ? (r.gbp - r.prev) / r.prev : 0;
           const up = delta >= 0;
           return (
@@ -43,14 +53,14 @@ export function Ticker({ rows }: { rows: { domain: string; gbp: number; prev: nu
               </span>
             </Link>
           );
-        })}
-      </div>
-      <style>{`
-        .tick-strip { animation: tick 64s linear infinite; }
-        .tick-strip:hover { animation-play-state: paused; }
-        @keyframes tick { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-        @media (prefers-reduced-motion: reduce) { .tick-strip { animation: none; } }
-      `}</style>
+  });
+  return (
+    <div style={{
+      background: "var(--color-brand-deep)", borderRadius: "var(--r-card)",
+      overflow: "hidden", position: "relative", height: 44,
+    }}>
+      <MotionTicker items={items} velocity={26} hoverFactor={0.15} gap={0} fade={36}
+        style={{ height: "100%", alignItems: "center" }} />
     </div>
   );
 }

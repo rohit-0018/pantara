@@ -60,12 +60,12 @@ and name it in a comment.** *Do not design motion from memory of what you alread
   now installed and available.*
 - [x] **M4 · THE FIGURES.** *`AnimateNumber` is a Motion+ component and this product is full of figures
   that currently spring from zero on a home-made implementation. Replace them with the real one.*
-- [ ] **M5 · THE WIRE.** *A feed is the most-animated surface class there is. Arrival, likes, views,
+- [x] **M5 · THE WIRE.** *A feed is the most-animated surface class there is. Arrival, likes, views,
   quoting, a post landing while you watch.*
-- [ ] **M6 · THE MARKET.** *Cards arriving, a price changing, a job being taken while you look at it,
+- [x] **M6 · THE MARKET.** *Cards arriving, a price changing, a job being taken while you look at it,
   the lens switching.*
 - [ ] **M7 · THE NETWORK.** *He called the map still. Nodes, edges, the replay, the inspector.*
-- [ ] **M8 · NAVIGATION AND TRANSITIONS BETWEEN PLACES.** *He named navigation explicitly. Moving
+- [x] **M8 · NAVIGATION AND TRANSITIONS BETWEEN PLACES.** *He named navigation explicitly. Moving
   between the seventeen places should feel like one product, not seventeen page loads.*
 - [ ] **M9 · EVERY REMAINING SURFACE**, in order of how often a member sees it. *No surface is finished
   after one pass.*
