@@ -55,7 +55,7 @@ and name it in a comment.** *Do not design motion from memory of what you alread
   keep its movement, restyle it completely to the product's colour and shape.*
 - [x] **M2 · THE FOURTEEN UNATTRIBUTED MECHANISMS.** *Replace each with a sourced equivalent or delete
   it. The avatar frames first — halo, orbit, pulse, prism, crown — because they render everywhere.*
-- [ ] **M3 · PREMIUM.** *His example, and he wants the thinking everywhere: the tier cards' feature
+- [x] **M3 · PREMIUM.** *His example, and he wants the thinking everywhere: the tier cards' feature
   lists with the text animated as it is described. `ScrambleText` and the premium type components are
   now installed and available.*
 - [x] **M4 · THE FIGURES.** *`AnimateNumber` is a Motion+ component and this product is full of figures

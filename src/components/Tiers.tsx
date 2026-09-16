@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import { motion, useReducedMotion } from "motion/react";
+import { ScrambleText } from "motion-plus/react";
 import { Icon, type IconName } from "./icons";
 import { SwitchTier } from "./Switch";
 import type { PaidTier } from "@/lib/pricing";
@@ -98,7 +99,29 @@ export function Tiers({ tiers }: { tiers: TierView[] }) {
                   <div key={k} style={{ display: "grid", gap: 5 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline" }}>
                       <span style={{ fontSize: 12.5, color: "var(--color-oink-2)" }}>{k}</span>
-                      <span className="fig" data-figure={v} style={{ fontSize: 13.5, fontWeight: 700 }}>{v}</span>
+                      {/* §M3 · MOTION SOURCE · Motion+'s `ScrambleText`
+                          (motion://docs/react/react-scramble-text, demonstrated
+                          at motion://examples/react/scramble-text-hover). 1kb,
+                          rendered through motion values so it never re-renders
+                          React.
+
+                          HIS EXAMPLE, APPLIED TO THE THING THAT ACTUALLY
+                          DIFFERS. He asked for the features to animate as they
+                          are described; the description is already resolving
+                          word by word below. The FIGURES are what changes
+                          between one plan and the next, so those churn and
+                          settle when a person hovers a card to compare it —
+                          which is the only moment the comparison is being made.
+
+                          `chars` is the value's own characters, so a number
+                          scrambles through digits and "no cap" through its own
+                          letters: it reads as a figure resolving, never as
+                          noise. ⛔ AT REST the true value is the child, in the
+                          served HTML, and `active` is false until a pointer
+                          arrives — so it is never a figure nobody can read. */}
+                      <span className="fig" data-figure={v} style={{ fontSize: 13.5, fontWeight: 700 }}>
+                        <ScrambleText active={lit === t.id && !reduced} duration={0.55} chars={v}>{v}</ScrambleText>
+                      </span>
                     </div>
                     <span style={{ display: "block", height: 3, borderRadius: 99, background: "rgba(255,255,255,.09)", overflow: "hidden" }}>
                       <motion.span
