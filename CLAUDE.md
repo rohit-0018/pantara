@@ -23,7 +23,29 @@ does it names that line — obey the later brief and ignore the tick.**
 
 ---
 
-## ② THE TWO SOURCES. NOTHING IS INVENTED HERE.
+## ② ⛔ WHAT IS ALREADY DECIDED — DO NOT REDESIGN ANY OF IT
+
+**You are joining work already in progress. The identity, the palette and the design system are SETTLED.
+Read these before you draw anything, and never re-derive what is in them.**
+
+| file | what it holds |
+|---|---|
+| **`src/app/globals.css`** | ⛔ **THE WHOLE PALETTE AND TYPE SYSTEM — 66 tokens.** Brand `#ff4d2e`, paper `#fbf9f7`, ink `#1b1420`, the surface and line ramps, and the radii `--r-xs 10px` `--r-sm 14px` `--r-card 20px` `--r-room 40px` `--r-pill 9999px`. **Three faces only: `--font-display`, `--font-sans`, `--font-mono`** |
+| **`src/lib/palette.ts`** | ⛔ **THE TWELVE DOMAIN HUES.** *Every domain owns a hue, so a job, a venture wall, a market filter, a chart series and a leaderboard row all carry the same colour.* **This is the product's signature — use it** |
+| **`DESIGN.md`** | the governing design record: the reference lock, the colour system, type, density, and the motion decisions, with the refero references each came from |
+| **`DESIGN-v1-overruled.md`** | ⛔ **OVERRULED. Read it only to know what was rejected and why. Nothing in it binds** |
+| **`INVENTED.md`** | every mechanism invented rather than briefed, with the condition it is bound to and how to reverse it. **Add yours here** |
+| **`motion.theme.ts`** | ⚑ **DOES NOT EXIST YET.** Install it once with `npx shadcn@latest add @motion/motion-theme`, mount `MotionUIThemeProvider` at the app root, and tune it to Pantara's own feel. It then governs every Motion UI section |
+| **`MANIFEST.tsv`** | every numbered objective in `SPEC.md` and whether it is built, partial or absent |
+| **`npm run walk`** | the machine checks — 48+ routes at two widths, including at-rest, sameness, provenance and dead controls |
+
+⛔ **THE MARK, THE PALETTE AND THE TYPE ARE NOT YOURS TO CHANGE.** *They were chosen, argued and marked
+over several rounds. What IS yours is every composition, layout, interaction and animation you build
+with them.*
+
+---
+
+## ③ THE TWO SOURCES. NOTHING IS INVENTED HERE.
 
 > # ⛔ **NO AI GENERATION. EVERY SURFACE COMES FROM REFERO. EVERY MOVEMENT COMES FROM MOTION+.**
 > **Take as much code from both as is useful. If you cannot name where something came from, go and get
@@ -50,7 +72,7 @@ motion is what reads as AI-generated.*
 
 ---
 
-## ③ THE BOUNDARY THAT HAS FAILED MORE THAN ANY OTHER
+## ④ THE BOUNDARY THAT HAS FAILED MORE THAN ANY OTHER
 
 > **TAKE STRUCTURE, COMPOSITION, MOTION AND CODE FROM A REFERENCE. TAKE PALETTE, TYPE AND IDENTITY FROM
 > PANTARA. A reference may never decide what colour this product is.**
@@ -61,7 +83,7 @@ to Pantara's own palette, radii and type the moment it arrives.*
 
 ---
 
-## ④ THE SIX STANDING RULES
+## ⑤ THE SIX STANDING RULES
 
 1. ⛔ **Every surface is complete, legible and correct AT REST** — before any scroll, hover, click or
    observer fires. Motion enhances a visible resting state; it never gates one. **No figure may display
@@ -83,7 +105,7 @@ able to tell which is the serious product.*
 
 ---
 
-## ⑤ AFTER A COMPACTION, ORIENT FROM THE REPO AND NOT FROM A SUMMARY
+## ⑥ AFTER A COMPACTION, ORIENT FROM THE REPO AND NOT FROM A SUMMARY
 
     git status --short          # what you were mid-way through
     git log --oneline -6        # what actually landed
@@ -94,7 +116,7 @@ able to tell which is the serious product.*
 
 ---
 
-## ⑥ NOTHING GOES LIVE WITHOUT HIM
+## ⑦ NOTHING GOES LIVE WITHOUT HIM
 
 **Never deploy, publish, push to a production host, or make anything reachable outside
 `localhost:3300`.** *Not a preview URL, not a staging link, not a one-off share.*
