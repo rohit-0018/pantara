@@ -21,24 +21,68 @@ import { bandOf } from "./Wall";
    selective disclosure of individual entries rather than the whole wall.
    One delivery can be proven without publishing the record it sits in. */
 
+/* ⛔ ROUND NINE · TWO FAULTS, AND BOTH LEAKED.
+
+   `isMe` was destructured and never read. So on ANYBODY's record you could tick
+   their entries and produce a signed-looking credential naming them as subject —
+   a document about a person, issued by somebody who is not them.
+
+   And the row set had no visibility filter while `Wall.tsx:30` two hundred
+   pixels to its left does. Reproducible on `/record/lucia`: the wall printed
+   "Compliance engagement — subject withheld · band C" and this panel printed
+   the same job's code, its full title and its price. The redaction was a
+   caption, not a condition on the read.
+
+   A credential is now ISSUED only by its subject, and it can only ever contain
+   rows a reader could already see. Somebody else's record shows what the
+   credential is and who can make one, which is the honest thing to say and
+   keeps the mechanism legible — a locked door you can read. */
 export function Credential({ handle, isMe }: { handle: string; isMe: boolean }) {
   const [mounted, setMounted] = React.useState(false);
   React.useEffect(() => setMounted(true), []);
   const rows = React.useMemo(
-    () => BRICKS.filter((b) => b.holder === handle && (b.state === "verified" || b.state === "settled"))
+    () => BRICKS.filter((b) =>
+        b.holder === handle
+        && (b.state === "verified" || b.state === "settled")
+        /* the same condition the wall applies, applied here */
+        && (isMe || b.visibility === "public"))
       .sort((a, z) => (z.verifiedAt ?? 0) - (a.verifiedAt ?? 0)),
-    [handle],
+    [handle, isMe],
   );
   const [picked, setPicked] = React.useState<string[]>([]);
   const [open, setOpen] = React.useState(false);
   const reduced = useReducedMotion();
+  const subject = MEMBER_BY_HANDLE[handle];
   if (!rows.length) return null;
 
   const toggle = (c: string) =>
     setPicked((p) => (p.includes(c) ? p.filter((x) => x !== c) : [...p, c]));
 
-  const subject = MEMBER_BY_HANDLE[handle];
   const digest = `sha256:${hash(handle + picked.join("|")).toString(16).padStart(8, "0")}${hash(picked.join("|") + handle).toString(16).padStart(8, "0")}`;
+
+  /* ⛔ A CREDENTIAL IS ISSUED BY ITS SUBJECT AND BY NOBODY ELSE.
+     Somebody else's record says what the document is, what it would contain,
+     and who can make one. It does not offer to make it. */
+  if (!isMe) {
+    return (
+      <Panel pad={false}>
+        <PanelHead title="Portable credential" right={<Micro style={{ color: "var(--color-ink-3)" }}>{rows.length} public</Micro>} />
+        <div style={{ padding: 12, display: "grid", gap: 9 }}>
+          <Micro style={{ color: "var(--color-ink-3)", lineHeight: 1.5 }}>
+            {subject?.name ?? handle} can export any of their confirmed deliveries as a document that reads
+            outside Pantara, ticking the entries one at a time rather than publishing the wall.
+            <strong style={{ fontWeight: 650, color: "var(--color-ink-2)" }}> Only they can issue it.</strong>{" "}
+            Asking for one is a message, not a control on this page.
+          </Micro>
+          <Micro style={{ color: "var(--color-ink-3)" }}>
+            <span className="fig" style={{ fontWeight: 650, color: "var(--color-ink-2)" }}>{rows.length}</span> of their
+            confirmed rows are public and would be available to it. Rows scoped to a room are not readable
+            here and are not counted.
+          </Micro>
+        </div>
+      </Panel>
+    );
+  }
 
   return (
     <Panel pad={false}>
