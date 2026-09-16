@@ -13,7 +13,6 @@ in return. It serves 30 routes on `localhost:3300`. `SPEC.md` is the functionali
 |---|---|
 | `BRIEF.md` · `PROGRESS.md` · `BRIEF-2.md` · `BRIEF-3.md` · `BRIEF-4.md` · `BRIEF-5.md` | ✅ **FULLY TICKED. Do not work them.** Read them only to understand a decision already taken |
 | `BRIEF-6.md` | ⛔ **DISCHARGED.** It pointed at work already finished. Do not work it |
-| `BRIEF-7.md` | ✅ **FULLY TICKED, 26/26.** Bricks and blocks, the Workshop, payment timing. Its `AD-SWEEP.md` is finished and deleted |
 | `BRIEF-8.md` | ✅ **FULLY TICKED, 11/11.** The motion pass. Motion+ is installed, `motion.theme.ts` is mounted, and both of its rules are machine-checked: walk rule 14 fails any animation with no source named, rule 15 fails any line that could be on another product |
 | **`BRIEF-9.md`** | ⛔ **LIVE — START HERE. It is a METHOD, not a checklist:** six lenses applied TOGETHER, **one agent per tab running in parallel, five rounds over the whole product**. `ROUND-9.md` carries the grid |
 
@@ -123,15 +122,15 @@ able to tell which is the serious product.*
 
 ⛔ **Do not pause at a context boundary, do not offer a clean boundary, and do not ask whether to
 compact.** *Auto-compaction happens on its own and costs you nothing, because everything you need is on
-disk: this file is re-injected immediately afterwards, the briefs carry their ticks, and `AD-SWEEP.md`
 carries the next action. **Keep building straight through it.***
 
 ### AFTER A COMPACTION, ORIENT FROM THE REPO AND NOT FROM A SUMMARY
 
     git status --short          # what you were mid-way through
     git log --oneline -6        # what actually landed
+    cat SYSTEM-9.md 2>/dev/null  # the shared design language, decided in round one
+    cat ROUND-9.md 2>/dev/null   # the five-round grid
     npm run walk                # what is broken right now
-    # AD-SWEEP.md is finished and gone. If it reappears, a sweep is part-done — finish it first
 
 **There is no unticked line left. `npm run walk` is the thing to run first: it drives 61 routes at two
 widths and holds fifteen rules, including the two that came out of round eight — rule 14, every animation

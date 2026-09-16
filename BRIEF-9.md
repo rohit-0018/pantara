@@ -85,6 +85,11 @@ necessary, and what is not.**
 
 > ⛔ **ONE THEME THROUGHOUT — CLEAN AND HIGH LEVEL — AND YET EVERY TAB SLIGHTLY DIFFERENT.**
 
+> ⚑ **AND THIS RESOLVES A TENSION WITH `BRIEF-4.md` §T.** *§T says build from the reference FURTHEST
+> from what this product already looks like — that rule exists to stop you regressing to the same
+> template, and it still binds WITHIN a tab. It does NOT license a tab to leave the shared system. Take
+> the distant reference's COMPOSITION and RHYTHM; express it in `SYSTEM-9.md`'s language.*
+
 **Both at once, which is the hard part.** *"Unique to the tab or consistent throughout the platform, and
 actually both, which is most of the time."* **The consistency is the system; the difference is how each
 tab's own job is expressed in it.**
@@ -192,4 +197,15 @@ unmistakably this product · and something on it would make him stop and look.**
 names its condition and earns its place. A surface crowded with motion fails the same test as a surface
 crowded with text — he asked for clean AND beautiful, and both words bind.*
 
-**Twenty tabs. Five rounds. Do not report between them.**
+### ⛔ THE TABS, AND DERIVE THE LIST RATHER THAN TRUSTING THIS ONE
+
+**`src/lib/progression.ts` is the authority — read it and build the list from it.** *At the time of
+writing it holds nineteen places — `analyst · clerk · consensus · flows · inbox · life · market · money ·
+network · onboarding · premium · race · record · seo · societies · trust · wire · work · workroom` —
+plus the Workshop from round seven, plus `/welcome`, the front door, which is not in that file and is
+the surface he has rejected three times.* **If the file and this paragraph disagree, the file wins.**
+
+⛔ **`SYSTEM-9.md` AND `ROUND-9.md` DO NOT EXIST YET. You create both in round one.** *`SYSTEM-9.md`
+first, before any tab is touched; `ROUND-9.md` as the grid you fill in as you go.*
+
+**Every place, plus the front door. Five rounds. Do not report between them.**
