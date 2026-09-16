@@ -110,7 +110,7 @@ able to tell which is the serious product.*
     git status --short          # what you were mid-way through
     git log --oneline -6        # what actually landed
     npm run walk                # what is broken right now
-    cat H-SWEEP.md 2>/dev/null  # only exists if a sweep is part-done — finish it FIRST
+    cat AD-SWEEP.md 2>/dev/null # only exists if the block-model sweep is part-done — FINISH IT FIRST
 
 **Then continue at the first unticked line in `BRIEF-7.md`, then `BRIEF-8.md`.**
 

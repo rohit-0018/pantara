@@ -18,6 +18,16 @@ and do not stop. When it is finished, go straight into `BRIEF-8.md`, the motion 
 
 ## AD · THE NEW SYSTEM: A BRICK IS A TASK, A BLOCK IS A PROJECT
 
+> ⛔ **THIS IS A PLATFORM-WIDE SWEEP AND IT IS THE ONE PLACE A STOP OR A COMPACTION CAN LEAVE THE PRODUCT
+> HALF-CHANGED.** *A block model applied to the Market but not to My Work, or a payment timing the
+> ledger does not understand, is worse than not starting: the product would then state two different
+> rules on two different screens.*
+>
+> **BEFORE YOU START, COMMIT EVERYTHING ELSE. Then keep `AD-SWEEP.md` at the repo root** listing every
+> file the model change touches, every one done and every one still to do, **updated as you go**. *After
+> any stop, read it first and finish it before anything else. `CLAUDE.md` already tells you to look for
+> a sweep file; this is it.*
+
 ⛔ **THIS IS AN ARCHITECTURAL CHANGE, NOT A SCREEN. Design the data model first, then every surface that
 touches it.**
 
