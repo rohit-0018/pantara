@@ -1,6 +1,7 @@
-import { BRICKS } from "./seed";
+import { BRICKS , BLOCKS } from "./seed";
+import { blockRoll } from "./blocks";
 import { DOMAINS, NOW, DAY, JURISDICTION_NAME } from "./taxonomy";
-import type { DomainId } from "./types";
+import type { Brick, DomainId } from "./types";
 
 /* ── One computation ──────────────────────────────────────────────────────
    Consensus objective 7: every figure on the surface derives from this module,
@@ -253,4 +254,82 @@ export function spread(): { rows: SpreadRow[]; low: number; high: number } {
 
   const all = rows.flatMap((r) => r.points.map((p) => p.gbp)).filter((v) => v > 0);
   return { rows, low: Math.min(...all), high: Math.max(...all) };
+}
+
+/* ─── §AG7 · THE CONSENSUS FOR PROJECTS, NOT ONLY FOR JOBS ───────────────────
+
+   A price reference answers "what does one job of this type cost". It cannot
+   answer the question somebody standing in front of a decomposition actually
+   has: what does a PROJECT of this size cost, how long does one take, and how
+   many of them finish. Those are different quantities and the record can
+   answer all three, because blocks are rows like anything else.
+
+   The honest part is the last one. A market that reports what jobs fill for and
+   never reports how many projects finish is reporting half of itself.        */
+
+export interface BlockMarket {
+  /** blocks with at least one brick, by size band */
+  bands: { label: string; lo: number; hi: number; n: number; medianGbp: number; medianBricks: number; closedShare: number; thin: boolean }[];
+  total: number;
+  closed: number;
+  stalled: number;
+  /** median days from a block opening to its last brick closing. 0 where fewer
+      than THIN blocks have closed — two closed projects is not a duration, and
+      this surface refuses a figure it cannot stand behind everywhere else. */
+  medianDays: number;
+  /** how many closed blocks the duration rests on */
+  closedN: number;
+  /** of everything committed across live blocks, how much is paid up front */
+  upfrontShare: number;
+}
+
+export function blockMarket(): BlockMarket {
+  const rolls = BLOCKS.map((b) => blockRoll(b.id)!).filter(Boolean).filter((r) => r.total > 0);
+  const BANDS: [string, number, number][] = [
+    ["Three to four bricks", 3, 4],
+    ["Five to six", 5, 6],
+    ["Seven and over", 7, 999],
+  ];
+  const bands = BANDS.map(([label, lo, hi]) => {
+    const rows = rolls.filter((r) => r.total >= lo && r.total <= hi);
+    const gbps = rows.map((r) => r.gbp).sort((a, z) => a - z);
+    const sizes = rows.map((r) => r.total).sort((a, z) => a - z);
+    const closed = rows.filter((r) => r.state === "closed").length;
+    return {
+      label, lo, hi, n: rows.length,
+      medianGbp: gbps.length ? gbps[Math.floor(gbps.length / 2)] : 0,
+      medianBricks: sizes.length ? sizes[Math.floor(sizes.length / 2)] : 0,
+      closedShare: rows.length ? closed / rows.length : 0,
+      thin: rows.length < THIN,
+    };
+  });
+  const done = rolls.filter((r) => r.state === "closed" && r.block.closedAt);
+  const spans = done.map((r) => (r.block.closedAt! - r.block.openedAt) / DAY).sort((a, z) => a - z);
+  const live = rolls.filter((r) => r.state !== "closed");
+  const up = live.reduce((t, r) => t + r.upfront, 0);
+  const all = live.reduce((t, r) => t + r.gbp, 0);
+  return {
+    bands,
+    total: rolls.length,
+    closed: rolls.filter((r) => r.state === "closed").length,
+    stalled: rolls.filter((r) => r.state === "stalled").length,
+    medianDays: spans.length >= THIN ? Math.round(spans[Math.floor(spans.length / 2)]) : 0,
+    closedN: spans.length,
+    upfrontShare: all ? up / all : 0,
+  };
+}
+
+/** Fill velocity, but for work inside a project against work that stands alone.
+    A brick with three people waiting behind it does not fill like a solo one,
+    and until blocks existed there was no way to ask. */
+export function fillByShape(): { shape: "solo" | "block" | "waiting"; label: string; medianDays: number; n: number; thin: boolean }[] {
+  const pick = (test: (b: Brick) => boolean) => {
+    const days = BRICKS.filter((b) => b.claimedAt && test(b)).map((b) => (b.claimedAt! - b.postedAt) / DAY).sort((a, z) => a - z);
+    return { medianDays: days.length ? Math.round(quantile(days, 0.5) * 10) / 10 : 0, n: days.length, thin: days.length < THIN };
+  };
+  return [
+    { shape: "solo" as const, label: "Stands alone", ...pick((b) => !b.block) },
+    { shape: "block" as const, label: "Inside a project", ...pick((b) => !!b.block && b.dependsOn.length === 0) },
+    { shape: "waiting" as const, label: "Had something before it", ...pick((b) => b.dependsOn.length > 0) },
+  ];
 }

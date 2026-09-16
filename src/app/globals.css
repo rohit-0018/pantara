@@ -595,3 +595,4 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   .mk-head { display: none !important; }
   .mk-row > :nth-child(n+3) { grid-column: 2; }
 }
+@media (max-width: 680px) { .cons-fill { grid-template-columns: minmax(0,1fr) auto !important; row-gap: 6px !important; } }

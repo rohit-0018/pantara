@@ -25,7 +25,7 @@ before anything else.** Delete it only when every row below is `done`.
 | `src/lib/accept.ts` + `src/lib/making.ts` (new) | ✅ |
 | `src/lib/surfaces.ts` · `manifest.ts` · `palette.ts` | ✅ `make` registered, umber hue, 9 objectives |
 | `src/lib/money.ts` | ✅ `timingOf`, `upfrontMarket` |
-| `src/lib/consensus.ts` | ☐ |
+| `src/lib/consensus.ts` | ✅ `blockMarket`, `fillByShape` |
 | `src/lib/market.ts` | ☐ |
 | `src/lib/standing.ts` | ☐ |
 | `src/lib/match.ts` | ☐ |
@@ -41,7 +41,7 @@ before anything else.** Delete it only when every row below is `done`.
 | `/race` | ✅ a fourth board, Chain, with its own shape — a rung ladder |
 | `/money` | ✅ "When it moves": held / released / outstanding / up front, exposure, and what the market offers |
 | `/premium` | ✅ block limit per tier, stated with the running blocks named |
-| `/consensus` | ☐ |
+| `/consensus` | ✅ what a project costs by size band, how many close, and fill speed by shape |
 | `/seo` + `/flows` | ☐ |
 | `/wire` `/inbox` `/societies` `/network` | ☐ |
 | `SPEC.md` | ☐ |

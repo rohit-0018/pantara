@@ -6,7 +6,7 @@ import { Label, H, Panel, Chip, Btn, Refusal, Empty, Money, DomainMark } from "@
 import { SpringNum, Area, Columns, StackBar } from "@/components/draw";
 import { Cartogram } from "@/components/Cartogram";
 import { SavedViews } from "@/components/SavedViews";
-import { demandTemperature, priceReference, fillVelocity, regulatoryReach, refusals, settledSeries, spread, THIN } from "@/lib/consensus";
+import { demandTemperature, priceReference, fillVelocity, regulatoryReach, refusals, settledSeries, spread, blockMarket, fillByShape, THIN } from "@/lib/consensus";
 import { Spread } from "@/components/Spread";
 import { DOMAINS, DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { BRICKS } from "@/lib/seed";
@@ -41,6 +41,8 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
   })).sort((a, z) => z.pri.median - a.pri.median);
 
   const thin = price.filter((p) => p.thin).length;
+  const bm = blockMarket();
+  const fills = fillByShape();
   const settled = BRICKS.filter((b) => b.state === "settled");
 
   return (
@@ -91,11 +93,97 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
           </div>
           <Spread rows={sp2.rows} low={sp2.low} high={sp2.high} />
         </section>
+
+        {/* ── §AG7 · AND THE SAME QUESTIONS ABOUT PROJECTS ──────────────────
+            A price reference answers what one job of a type costs. It cannot
+            answer what a PROJECT of a given size costs, how long one takes, or
+            how many of them finish — and a market reporting what jobs fill for
+            while never reporting how many projects close is reporting half of
+            itself. Blocks are rows, so all three are computable. */}
+        <section style={{ display: "grid", gap: 20 }}>
+          <div style={{ display: "grid", gap: 8, maxWidth: 680 }}>
+            <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
+              Projects, not only jobs
+            </span>
+            <h2 className="display" style={{ fontSize: "clamp(24px, 3vw, 38px)", letterSpacing: "-0.03em" }}>
+              What a whole project costs, and how many finish
+            </h2>
+            <p style={{ fontSize: 14.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+              <span className="fig" style={{ fontWeight: 700 }}>{bm.total}</span> blocks are running or finished.{" "}
+              <span className="fig" style={{ fontWeight: 700 }}>{bm.closed}</span> closed entirely
+              {bm.medianDays > 0
+                ? <>, taking <span className="fig" style={{ fontWeight: 700 }}>{bm.medianDays}</span> days from opening to the last brick</>
+                : <>, which is too few to say how long one takes</>}.{" "}
+              <span className="fig" style={{ fontWeight: 700 }}>{bm.stalled}</span> are stalled — every unfinished brick in them is waiting on another.
+            </p>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px,1fr))", gap: 2, borderRadius: "var(--r-card)", overflow: "hidden" }}>
+            {bm.bands.map((b) => (
+              <div key={b.label} style={{ background: "var(--color-surface)", padding: "20px 22px", display: "grid", gap: 8 }}>
+                <Label>{b.label}</Label>
+                {b.thin ? (
+                  <>
+                    <span style={{ fontSize: 22, fontWeight: 700, color: "var(--color-ink-4)" }}>No figure</span>
+                    <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.4 }}>
+                      {b.n} {b.n === 1 ? "block" : "blocks"} of this size. Under three is not a distribution.
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <SpringNum value={b.medianGbp} prefix="£" compact size={30} weight={750} display tone={hue.solid} />
+                    <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
+                      median across <span className="fig" style={{ fontWeight: 650 }}>{b.n}</span>, at{" "}
+                      <span className="fig" style={{ fontWeight: 650 }}>{b.medianBricks}</span> bricks each
+                    </span>
+                    <span style={{ display: "grid", gap: 5, paddingTop: 4 }}>
+                      <StackBar height={8} total={1} parts={[
+                        { label: "closed", value: b.closedShare, hue: "var(--color-verified)" },
+                        { label: "running", value: 1 - b.closedShare, hue: "var(--color-sunk)" },
+                      ]} />
+                      <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
+                        <span className="fig" style={{ fontWeight: 650 }}>{Math.round(b.closedShare * 100)}%</span> of them have closed
+                      </span>
+                    </span>
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {/* fill velocity by SHAPE, which the per-field table cannot express */}
+          <Panel>
+            <div style={{ display: "grid", gap: 14 }}>
+              <div style={{ display: "grid", gap: 4 }}>
+                <span style={{ fontSize: 17, fontWeight: 650, letterSpacing: "-0.02em" }}>How fast each shape of job gets taken</span>
+                <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
+                  Median days from posting to somebody claiming it. A brick with people waiting behind it does not fill like one that stands alone.
+                </span>
+              </div>
+              <div style={{ display: "grid", gap: 10 }}>
+                {fills.map((f) => {
+                  const max = Math.max(...fills.map((x) => x.medianDays), 1);
+                  return (
+                    <div key={f.shape} style={{ display: "grid", gridTemplateColumns: "190px minmax(0,1fr) 92px", gap: 14, alignItems: "center" }} className="cons-fill">
+                      <span style={{ fontSize: 13.5, fontWeight: 600 }}>{f.label}</span>
+                      <span style={{ height: 18, borderRadius: 99, background: "var(--color-sunk)", display: "block", overflow: "hidden" }}>
+                        <span style={{
+                          display: "block", height: "100%", borderRadius: 99,
+                          width: f.thin ? "0%" : `${(f.medianDays / max) * 100}%`,
+                          background: f.shape === "waiting" ? "var(--color-delivered)" : f.shape === "block" ? hue.solid : "var(--color-open)",
+                        }} />
+                      </span>
+                      <span style={{ textAlign: "right", fontSize: 13, color: f.thin ? "var(--color-ink-4)" : "var(--color-ink)" }}>
+                        {f.thin ? `${f.n} rows` : <><span className="fig" style={{ fontWeight: 700 }}>{f.medianDays}</span> days</>}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </Panel>
+        </section>
       </div>
-      <style>{`
-        @media (max-width: 1000px) { .cons-2 { grid-template-columns: minmax(0,1fr) !important; } }
-        @media (max-width: 620px) { .cons-fn { grid-template-columns: minmax(0,1fr) !important; } }
-      `}</style>
     </Shell>
   );
 }
