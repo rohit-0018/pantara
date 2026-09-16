@@ -1,0 +1,158 @@
+# ROUND NINE — FIVE ROUNDS OVER EVERY TAB, IN PARALLEL, UNTIL IT IS THE BEST PRODUCT ANYBODY HAS SEEN
+
+**`BRIEF-7.md` and `BRIEF-8.md` are closed. This is the live file and it is not a checklist of features.
+It is a METHOD you run over the whole product, five times.**
+
+---
+
+## ⓪ ⛔ WHY THIS EXISTS — READ IT AND MEAN IT
+
+> **"I want the builder to pursue its passions in pursuit of making this the world's largest company.
+> This must be the best product ever. I mean it."**
+
+**He is not asking for a polish pass. He is asking you to treat this as the thing you would build if the
+company's whole future rested on how it looks and feels — because it does.**
+
+⛔ **HIS VERDICT ON WHERE IT STANDS: *"I do not see many major UI/UX improvements… the front page looks
+sad and still… the Premium cards look plain… certain tabs are repetitive."*** *The functionality is
+landing. The craft is not yet at the level he is paying for.*
+
+---
+
+## ① ⛔ HOW THIS ROUND IS RUN — THIS PART IS NOT OPTIONAL
+
+**RUN AGENTS IN PARALLEL, ONE PER TAB.** *His instruction: "I want the builder to have many agents
+running checking every tab."* **Every surface in the product gets its own agent, they run at the same
+time, and each one applies ALL SIX LENSES below together.**
+
+⛔ **AND THE WHOLE THING RUNS FIVE TIMES.** *"Five rounds of this being done for every tab."* **A surface
+is never finished after one pass. Round two looks at what round one produced and goes further. So does
+three, four and five.**
+
+⛔ **THE SIX LENSES APPLY TOGETHER AND THE ORDER DOES NOT MATTER.** *"They all apply together and the
+order does not matter as they all intersect with one another."* **Do not treat them as six sequential
+jobs. One agent, one tab, all six at once.**
+
+---
+
+## ② THE SIX LENSES
+
+### LENS 1 · WHAT IS BROKEN
+
+**Interactions that lead nowhere. Bugs. Things that scroll wrong, display wrong, or are simply not done
+properly.** ⛔ *"There is a large variety of this throughout the platform."*
+
+**His two worked examples, which are TESTS and not the scope:**
+- **The credits control bottom-left gets hidden between items** in every tab.
+- **The Wire's right-hand column does not follow you down as you scroll**, the way Twitter's does.
+
+### LENS 2 · NAVIGABILITY, AND WHAT IS ACTUALLY WORTH DISPLAYING
+
+**Analyse every tab and every single thing on it: what it is meant to display, what information is
+necessary, and what is not.**
+
+- ⛔ **The point of each tab must be instinctively clear to a new user.**
+- ⛔ **Most tabs still carry AI jargon. Remove it.** *He has now raised this in six consecutive rounds.*
+- ⛔ **DO NOT REMOVE FUNCTIONALITY unless you replace it with something better.**
+- **Not too text heavy. Not too sparse. Clear and BEAUTIFUL.**
+- **Use every opportunity for animation and interactive elements while you are in there.**
+- **His example: the Pantara Analyst should be as clear and as central as the Inbox, not tucked at the
+  bottom.** *Ask that question of every element on every tab: why is this here, and is here right?*
+
+### LENS 3 · VISUALS, COLOUR, SHAPE, AND EVERYTHING DISPLAYED
+
+> ⛔ **ONE THEME THROUGHOUT — CLEAN AND HIGH LEVEL — AND YET EVERY TAB SLIGHTLY DIFFERENT.**
+
+**Both at once, which is the hard part.** *"Unique to the tab or consistent throughout the platform, and
+actually both, which is most of the time."* **The consistency is the system; the difference is how each
+tab's own job is expressed in it.**
+
+- ⛔ **DO NOT LIMIT HOW MANY.** *"There can be a million interactions and animations."* **Every corner of
+  every tab. Do not ration.**
+- ⛔ **REFERO AND MOTION+ ONLY. You are NOT ALLOWED to make AI slop or invented shapes.**
+- **Think about every detail.** *"Look at the Premium tab — the cards look plain. There can be way
+  crazier animations when you hover or do anything."*
+- **Every animation supports what the tab is FOR.** Motion that does not explain something is decoration.
+
+### LENS 4 · EVERY INTERACTION, AND THE FUNCTIONALITY THAT SHOULD FOLLOW IT
+
+**Look at every single possible interaction on every tab — every click, every keystroke, every hover —
+and invent the logical or creative improvement that belongs there.**
+
+**His example, again a test and not the scope:** *"When you reference a brick or tag Pantara Analyst, it
+could come with the colour it has in the tag in the Wire, and maybe it can have an animation."*
+
+- ⛔ **FOLLOW THE CHAIN.** *"If a chain of functionality is started we should go through with it, and if
+  it leads to another logical piece of functionality, add it after."* **Do not build half a mechanism.**
+- ⛔ **A TAB THAT LACKS FUNCTIONALITY GETS FUNCTIONALITY**, invented through the same process.
+- ⛔ **ANYTHING NEW GOES BACK THROUGH THE WHOLE METHOD.** *New functionality gets its navigation
+  question, its visual treatment and its motion, from refero and Motion+, in the same pass.*
+- **Less repetition. More uniqueness and style, inside the brand you already chose.**
+
+### LENS 5 · SHOCK HIM
+
+> ⛔ **"I want to be shocked by every tab. The visuals and the functionality and navigability need to be
+> WOW."**
+
+- **Free rein with Motion+ and refero. Take infinite code and use it for visuals and elements that
+  scream WOW.**
+- ⛔ **Especially the landing page and the front door.** *"Looking at the front page it looks sad and
+  still."* **It has been rebuilt three times and it is still not there.**
+- **No AI text, no AI fonts, no rubbish anywhere.**
+- **And the small things count too:** *"Hot bricks — why was there no animated flame? These little
+  things, as well as the lacking bigger animations."*
+
+### LENS 6 · QUESTION THE DECISIONS THAT ARE ALREADY MADE
+
+**Do not only improve what exists. Ask whether what exists is right.**
+
+**His example: *"When you click the All 20 tab — is the way the tabs are currently unlocked logical? NO,
+it is not. Think about how it can be done in a proper manner."*** **So re-open it, and re-open anything
+else that does not survive the same question.**
+
+⛔ **AND GO FURTHER THAN HE ASKED, GENUINELY:** *"I want the builder to follow any other path which
+leads to improvements in the platform in any manner which I may have missed, and I want that to be
+really true."*
+
+**Think about what a member would actually use and how their life could be made easier.** *His own
+example of the kind of thinking he means: a journal tab, integrated with the Analyst, giving suggestions
+based on what the member writes.* ⛔ **That is an ILLUSTRATION of the thinking, not a request. Find the
+ones he has not thought of.**
+
+---
+
+## ③ ONBOARDING IS ITS OWN PIECE OF THINKING
+
+⛔ **It needs designing properly, and the design question is a data question.**
+
+**Think logically about which questions are worth asking so that the platform collects as much as it
+can for every feature — so the member gets the best possible customised experience from their first
+session.** *His illustration: ask questions, then suggest societies to join on the spot.* **Follow that
+logic across every feature the product has, not only societies.**
+
+---
+
+## ④ THE RULES THAT DO NOT BEND
+
+1. ⛔ **REFERO FOR EVERY SURFACE. MOTION+ FOR EVERY MOVEMENT. NOTHING INVENTED AT YOUR OWN DESK.**
+   *Take as much code from both as is useful. `walk` rule 14 already fails an animation with no source.*
+2. ⛔ **THE BRAND STAYS.** The palette in `globals.css`, the twelve domain hues, the three faces, the
+   radii and the mark are settled. **Variety lives inside them, never beside them.**
+3. ⛔ **NO FUNCTIONALITY IS REMOVED** unless what replaces it is better.
+4. ⛔ **EVERY SURFACE STAYS CORRECT AT REST**, and every claim is read on the rendered page at 1440 and
+   390 before it is called done.
+5. ⛔ **BUILD WITHOUT STOPPING.** When a tab is finished, the next thing you write is the next tab's
+   work. Compaction is free and is never a reason to pause or to ask.
+
+---
+
+## ⑤ HOW TO KNOW A ROUND IS DONE
+
+**Keep `ROUND-9.md` at the repo root: one row per tab per round, five rounds, marked as you go, carrying
+what changed and what you found.** *It is your resume state and his window into the sweep.*
+
+⛔ **A tab is done for a round when: nothing on it leads nowhere · a new user could say what it is for
+without reading · it carries motion in every corner that earns it · it is visibly its own place while
+unmistakably this product · and something on it would make him stop and look.**
+
+**Twenty tabs. Five rounds. Do not report between them.**
