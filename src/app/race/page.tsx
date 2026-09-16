@@ -230,7 +230,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                         <span style={{ fontSize: 12.5, fontWeight: 700, color: "var(--color-ink-3)" }}>
                           {bandStart.hi === bandStart.lo ? `${bandStart.hi}` : `${bandStart.hi} — ${bandStart.lo}`}
                         </span>
-                        <span style={{ fontSize: 12, color: "var(--color-ink-4)" }}>
+                        <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>
                           {bandStart.hi === bandStart.lo
                             ? "everyone here has exactly this many"
                             : "cut at a real gap in the distribution"}
@@ -249,7 +249,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                           <span style={{ fontSize: 14, fontWeight: 650, color: e.face ? e.face.ink : undefined, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.name}</span>
                           <span style={{ display: "flex", gap: 9, alignItems: "center" }}>
                             {e.face && <span style={{ fontSize: 11, fontWeight: 700, color: e.face.ink }}>{e.face.name}</span>}
-                            <span style={{ fontSize: 11.5, color: "var(--color-ink-4)" }}>{e.accepters} accepted</span>
+                            <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{e.accepters} accepted</span>
                           </span>
                         </span>
                         <SpringNum value={val(e)} prefix={which === "flow" ? "£" : undefined} compact={which === "flow"} size={20} weight={800} display />
@@ -258,7 +258,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                             <span style={{ position: "absolute", left: `${e.standing.lo}%`, width: `${Math.max(2, e.standing.hi - e.standing.lo)}%`, top: 0, bottom: 0, borderRadius: "var(--r-pill)", background: hue.solid, opacity: 0.4 }} />
                             <span style={{ position: "absolute", left: `calc(${e.standing.score}% - 1.5px)`, top: -2, bottom: -2, width: 3, borderRadius: "var(--r-pill)", background: hue.solid }} />
                           </span>
-                          <span style={{ fontSize: 10.5, color: "var(--color-ink-4)" }}>standing {e.standing.score}, {e.standing.lo}–{e.standing.hi}</span>
+                          <span style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>standing {e.standing.score}, {e.standing.lo}–{e.standing.hi}</span>
                         </span>
                       </div>
                     </Link>
@@ -285,8 +285,8 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                         <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>at {f.at} confirmed</span>
                       </span>
                       <span style={{ display: "grid", gap: 1, justifyItems: "end" }}>
-                        <SpringNum value={holders} size={19} weight={800} display tone={holders ? f.ink : "var(--color-ink-4)"} />
-                        <span style={{ fontSize: 11, color: "var(--color-ink-4)" }}>{holders === 1 ? "member" : "members"}</span>
+                        <SpringNum value={holders} size={19} weight={800} display tone={holders ? f.ink : "var(--color-ink-3)"} />
+                        <span style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{holders === 1 ? "member" : "members"}</span>
                       </span>
                     </div>
                   );
@@ -318,7 +318,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                 <Label>What no board reads</Label>
                 <div style={{ display: "flex", gap: 7, flexWrap: "wrap" }}>
                   {["logins", "posts", "follows", "replies", "messages", "likes", "days present", "your tier", "payment"].map((x) => (
-                    <span key={x} style={{ fontSize: 12, padding: "5px 11px", borderRadius: "var(--r-pill)", background: "var(--color-surface)", color: "var(--color-ink-4)", textDecoration: "line-through" }}>{x}</span>
+                    <span key={x} style={{ fontSize: 12, padding: "5px 11px", borderRadius: "var(--r-pill)", background: "var(--color-surface)", color: "var(--color-ink-3)", textDecoration: "line-through" }}>{x}</span>
                   ))}
                 </div>
                 <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>

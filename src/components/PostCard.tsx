@@ -73,8 +73,8 @@ export function PostCard({ p }: { p: FeedPost }) {
         <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
           <MemberName handle={p.post.author} size={13} bold square={false} />
           <span className="fig" style={{ fontSize: 11.5, color: house ? "var(--color-house)" : "var(--color-ink-3)" }}>@{p.post.author}</span>
-          {verb && <Micro as="span" style={{ color: "var(--color-ink-4)" }}>{verb}</Micro>}
-          <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-4)" }}>{ago(p.post.at)}</span>
+          {verb && <Micro as="span" style={{ color: "var(--color-ink-3)" }}>{verb}</Micro>}
+          <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{ago(p.post.at)}</span>
           {p.society && <Chip tone="house" title="Posted to one room.">{p.society}</Chip>}
         </div>
 
@@ -119,7 +119,7 @@ export function PostCard({ p }: { p: FeedPost }) {
                 ))}
               </div>
             ) : (
-              <Micro style={{ color: "var(--color-ink-4)" }}>
+              <Micro style={{ color: "var(--color-ink-3)" }}>
                 No job names this instrument, so nothing is drawn.
               </Micro>
             )}
@@ -266,7 +266,7 @@ function ActPanel({
           style={{
             height: 34, padding: "0 16px", borderRadius: "var(--r-pill)", fontSize: 12.5, fontWeight: 700,
             background: ready ? "var(--color-ink)" : "var(--color-line)",
-            color: ready ? "var(--color-paper)" : "var(--color-ink-4)",
+            color: ready ? "var(--color-paper)" : "var(--color-ink-3)",
             cursor: ready ? "pointer" : "default",
           }}>
           {act === "reply" ? "Reply" : act === "quote" ? "Quote it" : "Send the offer"}
@@ -275,7 +275,7 @@ function ActPanel({
           style={{ height: 34, padding: "0 13px", borderRadius: "var(--r-pill)", fontSize: 12.5, fontWeight: 600, color: "var(--color-ink-3)" }}>
           Cancel
         </button>
-        <span style={{ fontSize: 11.5, color: "var(--color-ink-4)" }}>
+        <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
           {act === "offer" ? "An offer is a row the issuer can accept or refuse. It never moves money."
             : "It goes on the record under your name."}
         </span>
@@ -362,12 +362,12 @@ function BrickAttachment({ b, kind, price, deadline }: { b: NonNullable<FeedPost
                 {u.overdue ? `${Math.abs(u.days)}d over` : `due in ${u.days}d`}
               </Micro>
             )}
-            <Micro as="span" style={{ color: "var(--color-ink-4)" }}>
+            <Micro as="span" style={{ color: "var(--color-ink-3)" }}>
               <span className="fig" style={{ letterSpacing: 0 }}>{b.opens}</span> opens
             </Micro>
           </div>
           {kind === "quote" && (
-            <Micro style={{ color: "var(--color-ink-4)" }}>
+            <Micro style={{ color: "var(--color-ink-3)" }}>
               The post stores the code, so this follows the job as it moves.
             </Micro>
           )}

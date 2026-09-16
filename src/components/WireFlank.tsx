@@ -71,11 +71,11 @@ export function Hot({ sets }: { sets: HotSet[] }) {
                 }}>{i + 1}</span>
                 <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
                   <span style={{ fontSize: 12.5, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.title}</span>
-                  <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-4)" }}>{r.code} · {r.gbp}</span>
+                  <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>{r.code} · {r.gbp}</span>
                 </span>
                 <span style={{ display: "grid", gap: 1, justifyItems: "end" }}>
                   <span className="fig" data-figure={String(r.refs)} style={{ fontSize: 14, fontWeight: 800, color: r.hue }}>{r.refs}</span>
-                  <span style={{ fontSize: 9.5, color: "var(--color-ink-4)" }}>{r.refs === 1 ? "mention" : "mentions"}</span>
+                  <span style={{ fontSize: 9.5, color: "var(--color-ink-3)" }}>{r.refs === 1 ? "mention" : "mentions"}</span>
                 </span>
               </div>
             </Link>

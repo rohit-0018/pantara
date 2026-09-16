@@ -229,7 +229,7 @@ export function BrickCard({
         )}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, paddingLeft: 6 }}>
           <MemberName handle={who} size={12.5} squareSize={20} noLink />
-          <span style={{ fontSize: 11.5, color: "var(--color-ink-4)" }}>
+          <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
             <span className="fig">{b.opens}</span> opens
           </span>
         </div>
@@ -274,7 +274,7 @@ export function BrickRow({ b, counterparty, dense, hideBlock }: { b: Brick; coun
         <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
           <span style={{ fontSize: 14, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.title}</span>
           <span style={{ display: "flex", gap: 8, alignItems: "center", minWidth: 0 }}>
-            <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-4)", flex: "0 0 auto" }}>{b.code}</span>
+            <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)", flex: "0 0 auto" }}>{b.code}</span>
             <MemberName handle={who} size={11.5} squareSize={16} noLink />
             {!hideBlock && <span className="hide-sm" style={{ minWidth: 0 }}><BlockTag b={b} size={11} /></span>}
           </span>
@@ -303,7 +303,7 @@ export function BrickCompact({ b, note }: { b: Brick; note?: React.ReactNode }) 
 export function Deadline({ ms, state }: { ms: number; state: Brick["state"] }) {
   const u = until(ms);
   if (["verified", "settled", "returned"].includes(state))
-    return <span style={{ fontSize: 12, color: "var(--color-ink-4)" }}>—</span>;
+    return <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>—</span>;
   return (
     <span style={{ fontSize: 13, fontWeight: 600, color: u.overdue ? "var(--color-disputed)" : "var(--color-ink-2)", whiteSpace: "nowrap" }}>
       {u.overdue ? `${Math.abs(u.days)}d over` : `${u.days}d left`}

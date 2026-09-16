@@ -152,7 +152,7 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
                         : free ? "Everything these waited on has closed. They are open now."
                         : `Waiting on something in step ${i}.`}
                     </span>
-                    <span style={{ fontSize: 12, color: "var(--color-ink-4)" }}>
+                    <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>
                       {rows.filter(isClosed).length} of {rows.length} closed
                     </span>
                   </div>

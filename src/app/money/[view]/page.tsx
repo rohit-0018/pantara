@@ -163,7 +163,7 @@ export default async function MoneyLayer({ params }: { params: Promise<{ view: s
                       </span>
                       <span style={{ display: "grid", gap: 2, justifyItems: "end" }}>
                         <M gbp={seg.gbp} size={15} />
-                        <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-4)" }}>{(seg.share * 100).toFixed(1)}%</span>
+                        <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{(seg.share * 100).toFixed(1)}%</span>
                       </span>
                     </div>
                   ))}
@@ -268,7 +268,7 @@ export default async function MoneyLayer({ params }: { params: Promise<{ view: s
 function Small({ l, v }: { l: string; v: number }) {
   return (
     <span style={{ display: "grid", gap: 1 }}>
-      <span style={{ fontSize: 10.5, color: "var(--color-ink-4)", fontWeight: 600 }}>{l}</span>
+      <span style={{ fontSize: 10.5, color: "var(--color-ink-3)", fontWeight: 600 }}>{l}</span>
       <M gbp={v} size={13} weight={650} />
     </span>
   );

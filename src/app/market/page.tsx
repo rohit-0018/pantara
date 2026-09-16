@@ -401,7 +401,7 @@ function Spread({ p25, median, p75, low, high, hue }: { p25: number; median: num
         <div style={{ position: "absolute", left: `calc(${x(median)}% - 2px)`, top: 0, bottom: 0, width: 4, borderRadius: "var(--r-pill)", background: hue }} />
       </div>
       <div style={{ display: "grid", gap: 3 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11.5, color: "var(--color-ink-4)" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11.5, color: "var(--color-ink-3)" }}>
           <span>{gbp(low)}</span><span>{gbp(high)}</span>
         </div>
         <span style={{ fontSize: 12, color: "var(--color-ink-2)" }}>

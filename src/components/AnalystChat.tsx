@@ -84,7 +84,7 @@ export function AnalystChat({ turns, drafts, asked }: { turns: AnalystTurn[]; dr
                               <span className="fig" style={{ fontSize: 11, padding: "2px 7px", borderRadius: "var(--r-pill)", background: hue.room, color: hue.deep }}>{id}</span>
                             </Link>
                           ))}
-                          {p.ids.length > 3 && <span style={{ fontSize: 11, color: "var(--color-ink-4)" }}>+{p.ids.length - 3}</span>}
+                          {p.ids.length > 3 && <span style={{ fontSize: 11, color: "var(--color-ink-3)" }}>+{p.ids.length - 3}</span>}
                         </span>
                       ))}
                     </div>
@@ -92,7 +92,7 @@ export function AnalystChat({ turns, drafts, asked }: { turns: AnalystTurn[]; dr
                 )}
 
                 {"metering" in t && t.metering ? (
-                  <span style={{ fontSize: 11.5, color: "var(--color-ink-4)" }}>
+                  <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
                     {t.metering} credits · written as a metering row against you, out of the one pool
                   </span>
                 ) : null}
@@ -183,12 +183,12 @@ function Drafts({ drafts, authorised, setAuthorised }: { drafts: DraftBrick[]; a
             <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
               <span style={{ fontSize: 13.5, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.title}</span>
               <span style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-4)" }}>{d.typeCode}</span>
-                {d.dependsOn.length > 0 && <span style={{ fontSize: 10.5, color: "var(--color-ink-4)" }}>after {d.dependsOn.join(", ")}</span>}
+                <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>{d.typeCode}</span>
+                {d.dependsOn.length > 0 && <span style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>after {d.dependsOn.join(", ")}</span>}
                 {d.gap && <span style={{ fontSize: 10.5, fontWeight: 650, color: "var(--color-delivered)" }}>gap row — flagged, not forced</span>}
               </span>
             </span>
-            {d.openingPrice > 0 ? <Money gbp={d.openingPrice} size={13.5} /> : <span style={{ fontSize: 12, color: "var(--color-ink-4)" }}>unpriced</span>}
+            {d.openingPrice > 0 ? <Money gbp={d.openingPrice} size={13.5} /> : <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>unpriced</span>}
             <button type="button" onClick={() => setAuthorised(on(d.seq) ? authorised.filter((x) => x !== d.seq) : [...authorised, d.seq])}
               style={{ width: 34, height: 34, display: "grid", placeItems: "center", borderRadius: 10 }}
               aria-pressed={on(d.seq)} aria-label={`Authorise ${d.title}`}>

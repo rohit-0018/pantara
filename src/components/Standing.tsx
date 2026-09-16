@@ -90,7 +90,7 @@ export function StandingFigure({
 /** Compact form for dense rows: the figure, and its denominator beside it. */
 export function StandingInline({ s }: { s: Standing }) {
   if (s.delivered + s.failed === 0)
-    return <Micro style={{ color: "var(--color-ink-4)" }}>No record</Micro>;
+    return <Micro style={{ color: "var(--color-ink-3)" }}>No record</Micro>;
   return (
     <span style={{ display: "inline-flex", alignItems: "baseline", gap: 5, whiteSpace: "nowrap" }}>
       <Fig value={s.score} size={12.5} weight={560} />

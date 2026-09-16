@@ -124,7 +124,7 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
                 <Label>{b.label}</Label>
                 {b.thin ? (
                   <>
-                    <span style={{ fontSize: 22, fontWeight: 700, color: "var(--color-ink-4)" }}>No figure</span>
+                    <span style={{ fontSize: 22, fontWeight: 700, color: "var(--color-ink-3)" }}>No figure</span>
                     <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.4 }}>
                       {b.n} {b.n === 1 ? "block" : "blocks"} of this size. Under three is not a distribution.
                     </span>
@@ -173,7 +173,7 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
                           background: f.shape === "waiting" ? "var(--color-delivered)" : f.shape === "block" ? hue.solid : "var(--color-open)",
                         }} />
                       </span>
-                      <span style={{ textAlign: "right", fontSize: 13, color: f.thin ? "var(--color-ink-4)" : "var(--color-ink)" }}>
+                      <span style={{ textAlign: "right", fontSize: 13, color: f.thin ? "var(--color-ink-3)" : "var(--color-ink)" }}>
                         {f.thin ? `${f.n} rows` : <><span className="fig" style={{ fontWeight: 700 }}>{f.medianDays}</span> days</>}
                       </span>
                     </div>
@@ -202,7 +202,7 @@ function Cell({ l, v, note }: { l: string; v: string; note: string }) {
     <div style={{ display: "grid", gap: 2 }}>
       <span style={{ fontSize: 11.5, fontWeight: 700, color: "var(--color-ink-3)" }}>{l}</span>
       <span className="fig" style={{ fontSize: 17, fontWeight: 700 }}>{v}</span>
-      <span style={{ fontSize: 11, color: "var(--color-ink-4)" }}>{note}</span>
+      <span style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{note}</span>
     </div>
   );
 }

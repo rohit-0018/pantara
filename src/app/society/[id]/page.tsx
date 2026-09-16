@@ -146,7 +146,7 @@ export default async function Society({ params }: { params: Promise<{ id: string
                             <div style={{ display: "grid", gap: 5, minWidth: 0 }}>
                               <span style={{ display: "flex", gap: 9, alignItems: "baseline", flexWrap: "wrap" }}>
                                 <MemberName handle={msg.author} size={13} square={false} bold />
-                                <span style={{ fontSize: 11.5, color: "var(--color-ink-4)" }}>{ago(msg.at)}</span>
+                                <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{ago(msg.at)}</span>
                                 {msg.analyst && <Chip hue={SURFACE_HUE.analyst}>reads only this room</Chip>}
                               </span>
                               <span style={{
@@ -272,7 +272,7 @@ export default async function Society({ params }: { params: Promise<{ id: string
                     <div key={e.id} style={{ display: "grid", gap: 3 }}>
                       <span style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                         <Chip>{e.kind}</Chip>
-                        <span style={{ fontSize: 11.5, color: "var(--color-ink-4)" }}>{date(e.at)}</span>
+                        <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{date(e.at)}</span>
                       </span>
                       <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.4 }}>{e.detail}</span>
                     </div>

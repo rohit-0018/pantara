@@ -246,7 +246,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                           <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>people you have both delivered for</span>
                         </div>
                         <div style={{ padding: 20, display: "grid", gap: 4 }}>
-                          <SpringNum value={path ? path.length : 0} size={30} weight={800} display tone={path ? hue.solid : "var(--color-ink-4)"} />
+                          <SpringNum value={path ? path.length : 0} size={30} weight={800} display tone={path ? hue.solid : "var(--color-ink-3)"} />
                           <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>{path ? (path.length === 1 ? "step — you have worked together" : "steps between you") : "no route through confirmed work"}</span>
                         </div>
                       </div>
@@ -256,7 +256,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                             <div key={i} style={{ display: "grid", gap: 8, padding: "13px 15px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)" }}>
                               <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
                                 <MemberName handle={st.from} size={13} squareSize={20} />
-                                <span style={{ color: "var(--color-ink-4)" }}>→</span>
+                                <span style={{ color: "var(--color-ink-3)" }}>→</span>
                                 <MemberName handle={st.to} size={13} squareSize={20} />
                               </div>
                               <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
@@ -296,7 +296,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                               <span style={{ fontSize: 13.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{v.note}</span>
                               <MemberName handle={v.counterparty} size={12} squareSize={16} noLink />
                             </span>
-                            <span style={{ fontSize: 12, color: "var(--color-ink-4)" }}>{date(v.at)}</span>
+                            <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>{date(v.at)}</span>
                           </div>
                         </Link>
                       ))}

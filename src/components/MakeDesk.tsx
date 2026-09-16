@@ -359,12 +359,12 @@ function Row({ r, i, rows, price, onChange, onDrop }: {
               {r.gap ? "no registry type fits — flagged as a gap" : `${price?.n ?? 0} settled, too thin to price`}
             </span>
           ) : (
-            <span style={{ fontSize: 11.5, color: "var(--color-ink-4)" }}>
+            <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
               median of {price?.n} settled · {price?.from.join(" · ")}
             </span>
           )}
           <button type="button" onClick={onDrop} className="mk-drop"
-            style={{ fontSize: 11.5, fontWeight: 600, color: "var(--color-ink-4)", background: "transparent", border: 0, padding: 0, cursor: "pointer" }}>
+            style={{ fontSize: 11.5, fontWeight: 600, color: "var(--color-ink-3)", background: "transparent", border: 0, padding: 0, cursor: "pointer" }}>
             Take it out
           </button>
         </span>
@@ -396,13 +396,13 @@ function Row({ r, i, rows, price, onChange, onDrop }: {
           }}>
           {TIMINGS.map((t) => <option key={t} value={t}>{TIMING_LABEL[t]}</option>)}
         </select>
-        <span style={{ fontSize: 11, color: "var(--color-ink-4)" }}>the rest of it</span>
+        <span style={{ fontSize: 11, color: "var(--color-ink-3)" }}>the rest of it</span>
       </span>
 
       <span style={{ display: "grid", gap: 3, fontSize: 11.5, color: "var(--color-ink-3)" }}>
         {waits.length ? waits.map((w) => (
           <span key={w.seq} className="fig">#{w.seq}</span>
-        )) : <span style={{ color: "var(--color-ink-4)" }}>nothing</span>}
+        )) : <span style={{ color: "var(--color-ink-3)" }}>nothing</span>}
       </span>
     </div>
   );

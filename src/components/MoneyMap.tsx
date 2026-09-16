@@ -66,7 +66,7 @@ export function MoneyMap({ pools, settled, settledWhy }: { pools: Pool[]; settle
             </span>
             <Rise value={p.v} delay={0.1 + i * 0.08} reduced={!!reduced} />
             <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.4 }}>{p.why}</span>
-            <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-4)" }}>
+            <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>
               {Math.round((Math.abs(p.v) / total) * 100)}% of everything in play
             </span>
           </Link>

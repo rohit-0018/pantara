@@ -170,7 +170,7 @@ function Card({ r, asked, onAsk, onPass }: { r: MatchRow; asked: boolean; onAsk:
 function Row({ label, items }: { label: string; items: { id: string; label: string; hue: string }[] }) {
   return (
     <span style={{ display: "flex", gap: 8, alignItems: "baseline", flexWrap: "wrap" }}>
-      <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--color-ink-4)", minWidth: 74 }}>{label}</span>
+      <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--color-ink-3)", minWidth: 74 }}>{label}</span>
       <span style={{ display: "flex", gap: 6, flexWrap: "wrap", flex: 1 }}>
         {items.map((x) => (
           <span key={x.id} style={{

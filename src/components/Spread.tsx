@@ -70,7 +70,7 @@ export function Spread({ rows, low, high }: { rows: SpreadRow[]; low: number; hi
             <span key={t.v} className={`fig ${t.major ? "" : "sp-minor"}`} style={{
               position: "absolute", top: 4,
               ...(edge === "start" ? { left: 0 } : edge === "end" ? { right: 0 } : { left: `${pos}%`, transform: "translateX(-50%)" }),
-              fontSize: 10.5, color: "var(--color-ink-4)", whiteSpace: "nowrap",
+              fontSize: 10.5, color: "var(--color-ink-3)", whiteSpace: "nowrap",
             }}>{mfig(t.v)}</span>
           );
         })}
@@ -92,7 +92,7 @@ export function Spread({ rows, low, high }: { rows: SpreadRow[]; low: number; hi
               }}>
                 <span aria-hidden style={{ width: 8, height: 8, borderRadius: 2, background: h.solid }} />
                 <span style={{ fontSize: 12.5, fontWeight: 650, letterSpacing: "-0.01em" }}>{DOMAIN_BY_ID[r.domain].name}</span>
-                <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-4)" }}>
+                <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>
                   {r.thin ? "too thin to price" : `${r.n} settled`}
                 </span>
               </span>
@@ -131,7 +131,7 @@ export function Spread({ rows, low, high }: { rows: SpreadRow[]; low: number; hi
               )}
 
               {r.thin && (
-                <span style={{ position: "absolute", left: "50%", top: 16, transform: "translateX(-50%)", fontSize: 12, color: "var(--color-ink-4)" }}>
+                <span style={{ position: "absolute", left: "50%", top: 16, transform: "translateX(-50%)", fontSize: 12, color: "var(--color-ink-3)" }}>
                   under three settlements — no figure is printed
                 </span>
               )}

@@ -207,7 +207,7 @@ export function Switcher({
                         {stage.price && !r.reached && (
                           <span className="fig" style={{ fontSize: 12, fontWeight: 700, color: stage.hue }}>{stage.price}</span>
                         )}
-                        <span style={{ fontSize: 12, color: "var(--color-ink-4)", marginLeft: "auto" }}>{r.detail}</span>
+                        <span style={{ fontSize: 12, color: "var(--color-ink-3)", marginLeft: "auto" }}>{r.detail}</span>
                       </div>
                       <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.45, maxWidth: "74ch" }}>{stage.how}</span>
 

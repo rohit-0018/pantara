@@ -276,7 +276,7 @@ function Stat({ v, l, hue, empty }: { v: number; l: string; hue: string; empty?:
   return (
     <div style={{ padding: 18, borderRadius: "var(--r-sm)", background: "var(--color-sunk)", display: "grid", gap: 4 }}>
       {empty
-        ? <span className="display" style={{ fontSize: 28, color: "var(--color-ink-4)" }}>None</span>
+        ? <span className="display" style={{ fontSize: 28, color: "var(--color-ink-3)" }}>None</span>
         : <SpringNum value={v} size={28} weight={800} display tone={hue} />}
       <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.35 }}>{l}</span>
     </div>

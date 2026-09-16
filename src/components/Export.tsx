@@ -70,7 +70,7 @@ export function Export({ handle }: { handle: string }) {
                           <td style={td}><span style={{ fontSize: 12 }}>{MEMBER_BY_HANDLE[who]?.name ?? who}</span></td>
                           {assets.map((a) => (
                             <td key={a} style={{ ...td, textAlign: "right" }}>
-                              {rec[a] ? <M gbp={rec[a]} size={11.5} weight={400} /> : <span className="micro" style={{ color: "var(--color-ink-4)" }}>—</span>}
+                              {rec[a] ? <M gbp={rec[a]} size={11.5} weight={400} /> : <span className="micro" style={{ color: "var(--color-ink-3)" }}>—</span>}
                             </td>
                           ))}
                           <td style={{ ...td, textAlign: "right" }}><M gbp={tot} size={11.5} /></td>
@@ -94,7 +94,7 @@ export function Export({ handle }: { handle: string }) {
                 </table>
               </div>
               <div style={{ padding: "10px 12px", borderTop: "1px solid var(--color-line)" }}>
-                <Micro style={{ color: "var(--color-ink-4)", lineHeight: 1.5 }}>
+                <Micro style={{ color: "var(--color-ink-3)", lineHeight: 1.5 }}>
                   Release rows only. A non-cash component appears at its GBP-equivalent.
                 </Micro>
               </div>

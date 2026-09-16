@@ -147,7 +147,7 @@ function Card({
             style={{ display: "grid", gap: 12 }}>
             {fields.map((f) => (
               <label key={f.k} style={{ display: "grid", gap: 5 }}>
-                <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--color-ink-4)" }}>{f.label}</span>
+                <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>{f.label}</span>
                 <textarea rows={f.rows} value={draft[f.k] ?? ""} onChange={(e) => setDraft((d) => ({ ...d, [f.k]: e.target.value }))}
                   style={{ padding: "10px 12px", borderRadius: "var(--r-xs)", background: "var(--color-sunk)", fontSize: 13.5, lineHeight: 1.5, resize: "vertical" }} />
               </label>
@@ -165,7 +165,7 @@ function Card({
             style={{ display: "grid", gap: 12 }}>
             {fields.map((f) => (
               <span key={f.k} style={{ display: "grid", gap: 3 }}>
-                <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--color-ink-4)" }}>{f.label}</span>
+                <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>{f.label}</span>
                 <span style={{ fontSize: 13.5, lineHeight: 1.5, color: f.value ? "var(--color-ink)" : "var(--color-ink-4)" }}>
                   {f.value || "Nothing written here yet"}
                 </span>

@@ -320,7 +320,7 @@ export default function Home() {
                     <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{x.n}</span>
                   </span>
                   <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.42 }}>{x.d}</span>
-                  <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-4)", marginTop: "auto" }}>{x.href}</span>
+                  <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)", marginTop: "auto" }}>{x.href}</span>
                 </div>
               </Link>
             ))}

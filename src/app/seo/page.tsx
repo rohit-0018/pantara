@@ -86,7 +86,7 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
                 }}>
                   <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
                     <span style={{ fontSize: 13.5, fontWeight: 650 }}>{m.name}</span>
-                    <span style={{ fontSize: 10.5, color: "var(--color-ink-4)" }}>{m.region}</span>
+                    <span style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>{m.region}</span>
                   </span>
                   <span style={{ position: "relative", display: "block", height: 22 }}>
                     <span aria-hidden style={{ position: "absolute", inset: "8px 0", borderRadius: "var(--r-pill)", background: "var(--color-sunk)" }} />
@@ -147,7 +147,7 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
                     </span>
                     <span style={{ display: "grid", gap: 1, marginLeft: "auto" }}>
                       <span className="fig" data-figure={compact(g.lost)} style={{ fontSize: 20, fontWeight: 800, letterSpacing: "-0.035em" }}>{compact(g.lost)}</span>
-                      <span style={{ fontSize: 11, color: "var(--color-ink-4)" }}>searches a month you miss</span>
+                      <span style={{ fontSize: 11, color: "var(--color-ink-3)" }}>searches a month you miss</span>
                     </span>
                   </div>
 
@@ -186,7 +186,7 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
                             <span style={{ fontSize: 13.5, fontWeight: 650, lineHeight: 1.3 }}>{d.title}</span>
                             <span style={{ fontSize: 11.5, lineHeight: 1.4, color: d.posted ? "var(--color-ink-3)" : "var(--room-ink-2)" }}>{d.why}</span>
                             {d.after && d.after.length > 0 && (
-                              <span className="fig" style={{ fontSize: 11, color: d.posted ? "var(--color-ink-4)" : "var(--room-ink-3)" }}>
+                              <span className="fig" style={{ fontSize: 11, color: d.posted ? "var(--color-ink-3)" : "var(--room-ink-3)" }}>
                                 after {d.after.join(", ")}
                               </span>
                             )}

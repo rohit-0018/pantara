@@ -78,7 +78,7 @@ export function Composer({ me, openBricks }: { me: string; openBricks: { code: s
               transition: "color var(--d-fast) var(--ease-out)",
             }}>
             {a.label}
-            {a.bound && <span className="micro" style={{ marginLeft: 6, color: "var(--color-ink-4)" }}>· {a.bound}</span>}
+            {a.bound && <span className="micro" style={{ marginLeft: 6, color: "var(--color-ink-3)" }}>· {a.bound}</span>}
           </button>
         ))}
       </div>

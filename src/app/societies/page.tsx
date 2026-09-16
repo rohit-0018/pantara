@@ -190,13 +190,13 @@ export default function Societies() {
                 <span style={{ display: "grid", gap: 3, minWidth: 0 }}>
                   <span style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                     <MemberName handle={e.actor} size={12.5} squareSize={18} noLink />
-                    <span style={{ color: "var(--color-ink-4)", fontSize: 12 }}>→</span>
+                    <span style={{ color: "var(--color-ink-3)", fontSize: 12 }}>→</span>
                     <MemberName handle={e.subject} size={12.5} squareSize={18} noLink />
-                    <span style={{ fontSize: 11.5, color: "var(--color-ink-4)" }}>in {SOCIETIES.find((s) => s.id === e.scope)?.name ?? e.scope}</span>
+                    <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>in {SOCIETIES.find((s) => s.id === e.scope)?.name ?? e.scope}</span>
                   </span>
                   <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>{e.detail}</span>
                 </span>
-                <span style={{ fontSize: 12, color: "var(--color-ink-4)" }}>{date(e.at)}</span>
+                <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>{date(e.at)}</span>
               </div>
             ))}
           </div>

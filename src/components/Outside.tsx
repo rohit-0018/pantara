@@ -133,7 +133,7 @@ export function Outside({
           <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
             What is connected
           </span>
-          <span style={{ fontSize: 12, color: "var(--color-ink-4)" }}>
+          <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>
             Pantara never sends on your behalf. Every reply is drafted and waits for you.
           </span>
         </div>
@@ -149,7 +149,7 @@ export function Outside({
               }}><Icon name={SERVICE_ICON[s.id]} size={15} /></span>
               <span style={{ display: "grid", gap: 1, minWidth: 0 }}>
                 <span style={{ fontSize: 13, fontWeight: 650 }}>{s.name}</span>
-                <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-4)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-3)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {s.connected ? s.account : "not connected"}
                 </span>
               </span>
@@ -199,7 +199,7 @@ export function Outside({
                   <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
                     <span style={{ display: "flex", gap: 9, alignItems: "baseline", minWidth: 0 }}>
                       <span style={{ fontSize: 13.5, fontWeight: 650, whiteSpace: "nowrap" }}>{m.from}</span>
-                      <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-4)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.address}</span>
+                      <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-3)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.address}</span>
                     </span>
                     <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.subject}</span>
                   </span>
@@ -208,7 +208,7 @@ export function Outside({
                       <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--color-brand)" }}>worth acting on</span>
                     )}
                     {acted && <span style={{ fontSize: 11, fontWeight: 650, color: "var(--color-verified)" }}>{acted}</span>}
-                    <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-4)" }}>{ago(m.at)}</span>
+                    <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{ago(m.at)}</span>
                   </span>
                 </button>
 

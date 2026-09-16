@@ -145,7 +145,7 @@ export function Ignored({ bricks, median }: { bricks: Brick[]; median: number })
                 <span aria-hidden style={{ width: 4, height: 20, borderRadius: "var(--r-pill)", background: h.solid, flex: "0 0 auto" }} />
                 <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
                   <span style={{ fontSize: 13.5, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.title}</span>
-                  <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-4)" }}>
+                  <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>
                     {b.code} · posted {ago(b.postedAt)}
                   </span>
                 </span>
@@ -222,14 +222,14 @@ export function Banded({
                     <DomainMark id={b.domain} size={26} />
                     <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
                       <span style={{ fontSize: 13.5, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.title}</span>
-                      <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-4)" }}>{b.code} · {DOMAIN_BY_ID[b.domain].name}</span>
+                      <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>{b.code} · {DOMAIN_BY_ID[b.domain].name}</span>
                     </span>
                     {by === "asset" && total > 0 && (
                       <span style={{ display: "grid", gap: 3, width: 96 }}>
                         <span style={{ display: "block", height: 6, borderRadius: "var(--r-pill)", background: "var(--color-sunk)", overflow: "hidden" }}>
                           <span className="grow-x" style={{ display: "block", height: "100%", width: `${Math.round((share / total) * 100)}%`, background: h.solid, transformOrigin: "left center" }} />
                         </span>
-                        <span className="fig" style={{ fontSize: 10, color: "var(--color-ink-4)" }}>{Math.round((share / total) * 100)}% not cash</span>
+                        <span className="fig" style={{ fontSize: 10, color: "var(--color-ink-3)" }}>{Math.round((share / total) * 100)}% not cash</span>
                       </span>
                     )}
                     <span className="fig" style={{ fontSize: 14, fontWeight: 750, letterSpacing: "-0.02em" }}>{mfig(total)}</span>
@@ -278,7 +278,7 @@ export function Ledger({ bricks }: { bricks: Brick[] }) {
               <span className="fig" style={{ fontSize: 12, color: "var(--color-ink-3)" }}>{b.code}</span>
               <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
                 <span style={{ fontSize: 13.5, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.title}</span>
-                <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-4)" }}>posted {date(b.postedAt)} · due {date(b.deadline)}</span>
+                <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>posted {date(b.postedAt)} · due {date(b.deadline)}</span>
               </span>
               {/* §AA4 · a 150px cell held names needing 202px, so "Callum
                   Fraser-Mackenzie" clipped mid-word and pushed the pill out of
@@ -288,7 +288,7 @@ export function Ledger({ bricks }: { bricks: Brick[] }) {
                   ? <span style={{ display: "block", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={MEMBER_NAME(b.holder)}>
                       <MemberName handle={b.holder} size={12.5} squareSize={20} noLink />
                     </span>
-                  : <span style={{ fontSize: 12.5, color: "var(--color-ink-4)" }}>nobody took it</span>}
+                  : <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>nobody took it</span>}
               </span>
               <span style={{ fontSize: 12, fontWeight: 650, color: s.deep, background: s.room, borderRadius: "var(--r-pill)", padding: "4px 10px", justifySelf: "start", whiteSpace: "nowrap" }}>
                 {b.state === "returned" ? "handed back" : "ran out of time"}

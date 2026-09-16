@@ -222,11 +222,11 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
                 {/* §AA4 · this printed the storage path — posts.likes[p105,ferrous]
                     — to the person reading it. Every notification should name the
                     row that caused it, in words. */}
-                <span className="fig" style={{ fontSize: 10, color: "var(--color-ink-4)" }}>{rowWords(n.row)}</span>
+                <span className="fig" style={{ fontSize: 10, color: "var(--color-ink-3)" }}>{rowWords(n.row)}</span>
               </div>
             ))}
             <div style={{ padding: "9px 12px" }}>
-              <Micro style={{ color: "var(--color-ink-4)" }}>
+              <Micro style={{ color: "var(--color-ink-3)" }}>
                 Every notification names the row that caused it.
               </Micro>
             </div>

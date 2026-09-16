@@ -120,8 +120,8 @@ export default async function Venture({ params }: { params: Promise<{ id: string
                     <span style={{ display: "grid", gap: 3, minWidth: 0 }}>
                       <span style={{ fontSize: 14, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.title}</span>
                       <span style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-                        <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-4)" }}>{b.code}</span>
-                        {b.dependsOn.length > 0 && <span style={{ fontSize: 11.5, color: "var(--color-ink-4)" }}>after {b.dependsOn.join(", ")}</span>}
+                        <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{b.code}</span>
+                        {b.dependsOn.length > 0 && <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>after {b.dependsOn.join(", ")}</span>}
                         {b.holder && <MemberName handle={b.holder} size={11.5} squareSize={16} noLink />}
                       </span>
                     </span>

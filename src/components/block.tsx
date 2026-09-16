@@ -56,7 +56,7 @@ export function BlockTie({ before, after, hue, waiting }: {
 export function BlockTag({ b, size = 11.5, linked }: { b: Brick; size?: number; linked?: boolean }) {
   const blk = b.block ? BLOCK_BY_ID[b.block] : null;
   if (!blk) return (
-    <span style={{ fontSize: size, color: "var(--color-ink-4)", whiteSpace: "nowrap" }}>Stands alone</span>
+    <span style={{ fontSize: size, color: "var(--color-ink-3)", whiteSpace: "nowrap" }}>Stands alone</span>
   );
   const rows = bricksOf(blk.id);
   const i = rows.findIndex((x) => x.code === b.code);
@@ -95,7 +95,7 @@ export function Waits({ b, size = 12, linked }: { b: Brick; size?: number; linke
         <span key={x.code} className="fig" style={{ color: "var(--color-ink-2)", fontWeight: 600 }}>{x.code}</span>
       ))}
       {r.blockedBy.length > 2 && <span className="fig">+{r.blockedBy.length - 2}</span>}
-      {d > 1 && <span style={{ color: "var(--color-ink-4)" }}>· {d} deep</span>}
+      {d > 1 && <span style={{ color: "var(--color-ink-3)" }}>· {d} deep</span>}
     </span>
   );
 }

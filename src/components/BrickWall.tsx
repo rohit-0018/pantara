@@ -103,14 +103,14 @@ export function BrickLead({ b, take }: { b: Brick; take?: boolean }) {
                 it is what this TYPE has actually settled at, three real rows. */}
             {comps.length >= 2 && (
               <div style={{ display: "grid", gap: 6, paddingTop: 2 }}>
-                <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-ink-4)" }}>
+                <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
                   {b.typeCode} has settled at
                 </span>
                 <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
                   {comps.slice(0, 3).map((c) => (
                     <span key={c.brick} style={{ display: "grid", gap: 1 }}>
                       <span className="fig" style={{ fontSize: 14, fontWeight: 750, letterSpacing: "-0.02em", color: h.deep }}>{mfig(c.gbp)}</span>
-                      <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-4)" }}>{c.brick}</span>
+                      <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>{c.brick}</span>
                     </span>
                   ))}
                 </div>
@@ -157,7 +157,7 @@ export function BrickBrief({ b }: { b: Brick }) {
         <span aria-hidden style={{ width: 4, height: 22, borderRadius: "var(--r-pill)", background: h.solid, display: "block" }} />
         <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
           <span style={{ fontSize: 14, fontWeight: 600, letterSpacing: "-0.01em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.title}</span>
-          <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-4)" }}>{b.code} · {DOMAIN_BY_ID[b.domain].name}</span>
+          <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{b.code} · {DOMAIN_BY_ID[b.domain].name}</span>
         </span>
         <span style={{ fontSize: 11.5, fontWeight: 650, color: s.deep, background: s.room, borderRadius: "var(--r-pill)", padding: "3px 10px" }}>{s.label}</span>
         <span className="fig" style={{ fontSize: 14, fontWeight: 750, letterSpacing: "-0.02em" }}>{mfig(totalGbp(b.consideration))}</span>

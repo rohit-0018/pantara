@@ -146,7 +146,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                   </div>
                   <div style={{ display: "grid", gap: 10 }}>
                     {b.criteria.map((c, i) => {
-                      const tone = c.status === "met" ? "var(--color-verified)" : c.status === "failed" ? "var(--color-disputed)" : "var(--color-ink-4)";
+                      const tone = c.status === "met" ? "var(--color-verified)" : c.status === "failed" ? "var(--color-disputed)" : "var(--color-ink-3)";
                       return (
                         <div key={c.id} style={{ display: "grid", gridTemplateColumns: "22px minmax(0,1fr) auto", gap: 14, alignItems: "start", padding: "14px 16px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)" }}>
                           {c.status === "met"
@@ -192,7 +192,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                     ].map((x) => (
                       <div key={x.k} style={{ background: "var(--color-sunk)", padding: "14px 16px", display: "grid", gap: 3 }}>
                         <Label>{x.k}</Label>
-                        <span className="fig" style={{ fontSize: 19, fontWeight: 700, letterSpacing: "-0.03em", color: x.v ? "var(--color-ink)" : "var(--color-ink-4)" }}>{gbp(x.v)}</span>
+                        <span className="fig" style={{ fontSize: 19, fontWeight: 700, letterSpacing: "-0.03em", color: x.v ? "var(--color-ink)" : "var(--color-ink-3)" }}>{gbp(x.v)}</span>
                         <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{x.note}</span>
                       </div>
                     ))}
@@ -221,10 +221,10 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                       }}>{c.what === "price" ? "price cut" : "date moved"}</span>
                       <span style={{ display: "grid", gap: 4, minWidth: 0 }}>
                         <span style={{ display: "inline-flex", alignItems: "baseline", gap: 9, flexWrap: "wrap" }}>
-                          <span className="fig" style={{ fontSize: 14, textDecoration: "line-through", color: "var(--color-ink-4)" }}>{c.from}</span>
-                          <span aria-hidden style={{ color: "var(--color-ink-4)" }}>→</span>
+                          <span className="fig" style={{ fontSize: 14, textDecoration: "line-through", color: "var(--color-ink-3)" }}>{c.from}</span>
+                          <span aria-hidden style={{ color: "var(--color-ink-3)" }}>→</span>
                           <span className="fig" style={{ fontSize: 15, fontWeight: 800, letterSpacing: "-0.03em" }}>{c.to}</span>
-                          <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-4)" }}>{date(c.at)}</span>
+                          <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{date(c.at)}</span>
                         </span>
                         <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.45 }}>{c.note}</span>
                       </span>

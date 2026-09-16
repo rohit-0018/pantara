@@ -127,7 +127,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<SP
                     <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.45 }}>{r.v}</span>
                   </div>
                 ))}
-                <span style={{ fontSize: 11.5, color: "var(--color-ink-4)", lineHeight: 1.45, paddingTop: 6, borderTop: "1px solid var(--color-line-2)" }}>
+                <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.45, paddingTop: 6, borderTop: "1px solid var(--color-line-2)" }}>
                   Read from the consent rows on your record, which is also where you change them. A message
                   from outside these rules never reaches this inbox.
                 </span>

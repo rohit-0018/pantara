@@ -310,7 +310,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
                     <span key={who} style={{ display: "inline-flex", alignItems: "center", gap: 7, padding: "6px 12px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", fontSize: 12 }}>
                       <Avatar handle={who} size={17} />
                       {MEMBER_BY_HANDLE[who]?.name.split(" ")[0]}
-                      <span style={{ color: "var(--color-ink-4)" }}>via</span>
+                      <span style={{ color: "var(--color-ink-3)" }}>via</span>
                       <Avatar handle={via[0]} size={17} />
                     </span>
                   ))}

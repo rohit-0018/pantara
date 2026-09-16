@@ -19,9 +19,19 @@
   --color-surface: #ffffff;   /* card ground                                   */
   --color-sunk:    #f2eeea;   /* recessed wells, tracks, inputs                */
   --color-ink:     #1b1420;   /* primary type — violet-black                   */
-  --color-ink-2:   #5c5265;
-  --color-ink-3:   #8b8291;
-  --color-ink-4:   #b8b1bd;
+  /* ⛔ ROUND NINE · THE RAMP HAD FOUR INKS AND ONLY TWO WERE READABLE.
+     Measured on white: ink-3 was 3.68:1 and ink-4 was 2.09:1 — both below the
+     4.5 a body size needs — and every one of the twenty-two round-two agents
+     reported text set in one of them. One tab alone carried 144 instances.
+     Surfaces reached for the unreadable inks because the ramp offered them.
+
+     ink-3 is darkened to clear 4.5 on all three grounds (5.47 on surface, 4.74
+     on sunk), and ⛔ INK-4 STOPS BEING A TEXT INK. It is what it always
+     actually was — the hairline, the disabled mark, the empty state's rule —
+     and every text use of it has moved to ink-3. */
+  --color-ink-2:   #5c5265;   /* 7.4:1 — secondary text                      */
+  --color-ink-3:   #6f6676;   /* 5.5:1 — quiet text, and the quietest there is */
+  --color-ink-4:   #b8b1bd;   /* ⛔ MARKS, RULES AND DISABLED. NEVER TEXT.   */
   --color-line:    #e8e2e6;
   --color-line-2:  #f1edf0;
 

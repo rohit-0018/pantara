@@ -136,7 +136,7 @@ export function Credential({ handle, isMe }: { handle: string; isMe: boolean }) 
                 <div style={{ display: "grid", gap: 4 }}>
                   <Micro>Digest</Micro>
                   <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-2)", wordBreak: "break-all" }}>{digest}</span>
-                  <Micro style={{ color: "var(--color-ink-4)" }}>Issued {date(NOW)} · binds exactly these {picked.length} entries</Micro>
+                  <Micro style={{ color: "var(--color-ink-3)" }}>Issued {date(NOW)} · binds exactly these {picked.length} entries</Micro>
                 </div>
               </div>
             </motion.div>

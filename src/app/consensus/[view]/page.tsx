@@ -223,7 +223,7 @@ function Cell({ l, v, note }: { l: string; v: string; note: string }) {
     <div style={{ display: "grid", gap: 2 }}>
       <span style={{ fontSize: 11.5, fontWeight: 700, color: "var(--color-ink-3)" }}>{l}</span>
       <span className="fig" style={{ fontSize: 17, fontWeight: 700 }}>{v}</span>
-      <span style={{ fontSize: 11, color: "var(--color-ink-4)" }}>{note}</span>
+      <span style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{note}</span>
     </div>
   );
 }

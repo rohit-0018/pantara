@@ -87,7 +87,7 @@ export function Views({ start, size = 11 }: { start: number; size?: number }) {
   return (
     <span ref={ref} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
       <Tally value={n} size={size} />
-      <span style={{ fontSize: size, color: "var(--color-ink-4)" }}>seen</span>
+      <span style={{ fontSize: size, color: "var(--color-ink-3)" }}>seen</span>
     </span>
   );
 }

@@ -133,7 +133,7 @@ export default async function AnalystPage({ searchParams }: { searchParams: Prom
                           <span style={{ fontSize: 12, fontWeight: 650 }}>{x.l}</span>
                         </span>
                         <span className="fig" data-figure={String(x.n)} style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-0.035em" }}>{x.n}</span>
-                        <span style={{ fontSize: 11, color: "var(--color-ink-4)", lineHeight: 1.35 }}>{x.note}</span>
+                        <span style={{ fontSize: 11, color: "var(--color-ink-3)", lineHeight: 1.35 }}>{x.note}</span>
                       </div>
                     ))}
                   </div>
