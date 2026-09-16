@@ -7,6 +7,9 @@ import { DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
 import { totalGbp, until, money } from "@/lib/fmt";
 import { comparables } from "@/lib/consensus";
 import type { Brick } from "@/lib/types";
+import { readiness, paySplit } from "@/lib/blocks";
+import { BlockCard } from "./block";
+import type { BlockRoll } from "@/lib/blocks";
 
 /* THE WALL — three kinds of object, not one tile in twelve colours.
 
@@ -56,8 +59,13 @@ export function shapeOf(b: Brick, topOpens: number): { kind: Shape; c: number; r
   if (b.state === "settled" || b.state === "expired" || gbp < 5_000) return { kind: "brief", c: 2, r: 1 };
   if (gbp >= 100_000 || (topOpens > 0 && b.opens >= topOpens)) return { kind: "lead", c: 2, r: 3 };
   /* money widens, time lengthens — the row unit is half a card, so a normal
-     job is two units tall and one about to expire is three */
-  return { kind: "card", c: gbp >= 40_000 ? 2 : 1, r: live && days <= 7 ? 3 : 2 };
+     job is two units tall and one about to expire is three.
+     §AD6 · and a job that is WAITING carries a line naming what it waits on, so
+     it takes another unit. The wall's cells are a fixed height; a card that
+     says more has to be given room to say it rather than clipping its own
+     holder's name, which is what `walk` rule 4 caught. */
+  const extra = (readiness(b).state === "waiting" ? 1 : 0) + (paySplit(b.consideration).upfront > 0 ? 1 : 0);
+  return { kind: "card", c: gbp >= 40_000 ? 2 : 1, r: (live && days <= 7 ? 3 : 2) + extra };
 }
 
 /* ── the lead. The only object on the wall with a colour field on it. ───── */
@@ -159,7 +167,14 @@ export function BrickBrief({ b }: { b: Brick }) {
 }
 
 /* ── the wall itself ────────────────────────────────────────────────────── */
-export function BrickWall({ bricks, take = false }: { bricks: Brick[]; take?: boolean }) {
+/* §AD5/§AD6 · BOTH KINDS OF WORK, SIDE BY SIDE ON ONE WALL.
+   A block is not a fourth density of brick — it is a different object, and it
+   is drawn on the dark ground so a project never reads as a large job. Blocks
+   lead the wall because a project is the thing you decide about first; the
+   solo bricks follow, unchanged. */
+export function BrickWall({ bricks, take = false, blocks = [] }: {
+  bricks: Brick[]; take?: boolean; blocks?: BlockRoll[];
+}) {
   const topOpens = bricks.length ? Math.max(...bricks.map((x) => x.opens)) : 0;
   const shaped = bricks.map((b) => ({ b, s: shapeOf(b, topOpens) }));
 
@@ -174,10 +189,18 @@ export function BrickWall({ bricks, take = false }: { bricks: Brick[]; take?: bo
         display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(206px, 1fr))",
         gridAutoRows: 139, gridAutoFlow: "dense", gap: 12,
       }}>
+        {blocks.map((r, i) => (
+          <div key={r.block.id} className="bw-cell span2" style={{
+            gridRow: "span 3", gridColumn: "span 2", minWidth: 0,
+            ["--delay" as string]: `${Math.min(340, i * 26)}ms`,
+          }}>
+            <BlockCard roll={r} />
+          </div>
+        ))}
         {tiles.map(({ b, s }, i) => (
           <div key={b.code} className={s.c > 1 ? "bw-cell span2" : "bw-cell"} style={{
             gridRow: `span ${s.r}`, minWidth: 0,
-            ["--delay" as string]: `${Math.min(340, i * 26)}ms`,
+            ["--delay" as string]: `${Math.min(340, (blocks.length + i) * 26)}ms`,
           }}>
             {s.kind === "lead" ? <BrickLead b={b} take={take} /> : <BrickCard b={b} take={take && b.state === "open"} tall={s.r > 1} />}
           </div>

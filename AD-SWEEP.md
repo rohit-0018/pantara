@@ -31,7 +31,8 @@ before anything else.** Delete it only when every row below is `done`.
 | `src/components/brick.tsx` | ✅ tie on card and row, block tag, waiting line, pay shape |
 | `/make` — the creation tab | ☐ |
 | `/block/[id]` | ✅ hero, dep graph, every brick, payment timing |
-| `/market` + lenses | ☐ |
+| `/market` | ✅ shape filter (block/solo/ready/upfront), blocks lead the wall, tie + waits + up-front on cards |
+| `/market/[lens]` | ☐ lenses not yet reconsidered for blocks |
 | `/analyst` | ☐ |
 | `/work` | ☐ |
 | `/record` + `/race` | ☐ |
@@ -43,4 +44,4 @@ before anything else.** Delete it only when every row below is `done`.
 | `SPEC.md` | ☐ |
 | `MANIFEST.tsv` | ☐ |
 
-**NEXT ACTION:** AG1 — the Market: blocks as objects beside solo bricks, a `blocks` lens, dependency and payment timing on the wall. Then AD4/AG6 (tier limit on Premium), AE1–AE4 (`/make`), AF2/AF3, AG2–AG10.
+**NEXT ACTION:** AD4 + AG6 — the block limit per tier, stated on `/premium` and enforced where a block is made. `blockAllowance()` in `src/lib/blocks.ts` already computes it; nothing reads it yet. Then AE1–AE4 (`/make`, the creation tab, Analyst-integrated, with the acceptance declaration), AF2/AF3 (`/brick/[code]` + `/money`), AG2–AG10, AH1–AH3.

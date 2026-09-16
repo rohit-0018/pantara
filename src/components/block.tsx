@@ -118,9 +118,14 @@ export function Holding({ code, size = 12 }: { code: string; size?: number }) {
    money that moves before the work does, the rest is money that moves after.
    A job with nothing up front draws no fill and says so in three words.       */
 
-export function PayShape({ parts, size = 13 }: { parts: ConsiderationPart[]; size?: number }) {
+/* ⛔ A LINE THAT APPEARS ON EVERY CARD SAYS NOTHING. Most jobs pay after the
+   work, so "Nothing up front" on nine cards in ten is chrome, not information —
+   and the wall is already fighting sameness. The card speaks only when there IS
+   money before the work; the job's own page always states both, in `PayTiming`. */
+export function PayShape({ parts, size = 13, always }: { parts: ConsiderationPart[]; size?: number; always?: boolean }) {
   const s = paySplit(parts);
   if (!s.total) return null;
+  if (!s.upfront && !always) return null;
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 9, whiteSpace: "nowrap" }}>
       <span aria-hidden style={{

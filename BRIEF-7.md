@@ -43,7 +43,7 @@ touches it.**
   different number. This is a real tier mechanic and it belongs on the Premium surface as well as here.*
 - [x] **AD5 · SOLO BRICKS STILL EXIST.** *A brick can belong to no block at all, and the market carries
   both kinds side by side.*
-- [ ] **AD6 · ⛔ THE MARKET SHOWS THE RELATIONSHIP.** *"On the market there should be visibility of how
+- [x] **AD6 · ⛔ THE MARKET SHOWS THE RELATIONSHIP.** *"On the market there should be visibility of how
   bricks interact with the blocks they are part of, or if they are independent solo bricks."* **Looking
   at a job in the market, you can see whether it stands alone, what it belongs to, what must finish
   before it, and what waits on it.**
@@ -83,7 +83,7 @@ touches it.**
 ⛔ **HIS INSTRUCTION: *"Think about how this functionality will affect the other tabs and make sure that
 all of that gets done."*** **Walk every surface and update it. At minimum:**
 
-- [ ] **AG1 · THE MARKET** — blocks as objects, solo bricks beside them, dependency visible, payment
+- [x] **AG1 · THE MARKET** — blocks as objects, solo bricks beside them, dependency visible, payment
   timing visible, and the lenses reconsidered now that a block is a thing.
 - [ ] **AG2 · THE ANALYST** — decomposes into a block with ordering; drafts bricks; reads your
   declaration of what you accept.

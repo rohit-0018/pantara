@@ -18,7 +18,9 @@ import { DOMAIN_HUE, STATE_HUE, SURFACE_HUE, STATE_MEANS } from "@/lib/palette";
 import { demandSignal, priceReference, comparables, settledSeries } from "@/lib/consensus";
 import { matchesFor } from "@/lib/match";
 import { totalGbp, gbp, money } from "@/lib/fmt";
-import { BRICK_STATES, ASSET_LABEL } from "@/lib/types";
+import { BRICK_STATES, ASSET_LABEL, TIMING_LABEL } from "@/lib/types";
+import { BLOCKS } from "@/lib/seed";
+import { blockRoll, paySplit, readiness } from "@/lib/blocks";
 import type { AssetKind, BrickState, DomainId } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +35,10 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
   const fAsset = one(sp, "a") as AssetKind | undefined;
   const fRoom = one(sp, "room");
   const sort = one(sp, "sort") ?? "opens";
+  /* §AD6 · the shape of the work, which is a different question from its field
+     or its state: does this job stand alone, does it sit inside a project, can
+     it be started today, and does any of the money land before the work. */
+  const fShape = one(sp, "k") as "block" | "solo" | "ready" | "upfront" | undefined;
   const lens = one(sp, "for");
   const autonomy = (one(sp, "auto") ?? "assisted") as "manual" | "assisted" | "automatic";
 
@@ -52,6 +58,10 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
   if (lens === "you") { const codes = new Set(matches.map((m) => m.brick.code)); rows = rows.filter((b) => codes.has(b.code)); }
   if (lens === "soon") rows = rows.filter((b) => b.state === "open" && b.deadline - NOW < WEEK && b.deadline > NOW);
   if (lens === "barter") rows = rows.filter((b) => b.consideration.some((c) => c.kind !== "cash"));
+  if (fShape === "block") rows = rows.filter((b) => !!b.block);
+  if (fShape === "solo") rows = rows.filter((b) => !b.block);
+  if (fShape === "ready") rows = rows.filter((b) => readiness(b).state !== "waiting");
+  if (fShape === "upfront") rows = rows.filter((b) => paySplit(b.consideration).upfront > 0);
   rows = rows.sort((a, z) =>
     sort === "price" ? totalGbp(z.consideration) - totalGbp(a.consideration)
     : sort === "due" ? a.deadline - z.deadline
@@ -60,7 +70,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
 
   const qs = (patch: Record<string, string | undefined>) => {
     const p = new URLSearchParams();
-    const cur = { d: fDomain, s: fState, a: fAsset, room: fRoom, sort, auto: autonomy, ...patch };
+    const cur = { d: fDomain, s: fState, a: fAsset, room: fRoom, k: fShape, sort, auto: autonomy, ...patch };
     for (const [k, v] of Object.entries(cur))
       if (v && !(k === "s" && v === "open") && !(k === "sort" && v === "opens") && !(k === "auto" && v === "assisted")) p.set(k, v);
     const s = p.toString();
@@ -130,6 +140,16 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
         .filter((k) => visible.some((b) => b.consideration.some((p) => p.kind === k)))
         .map((k) => ({ id: k, label: ASSET_LABEL[k], count: visible.filter((b) => b.consideration.some((p) => p.kind === k) && (!fDomain || b.domain === fDomain)).length }))],
     },
+    {
+      key: "k", label: "Shape", all: "Every shape",
+      opts: [
+        { id: "__clear", label: "Every shape" },
+        { id: "block", label: "Inside a project", count: visible.filter((b) => !!b.block && (fState === "all" || b.state === fState) && (!fDomain || b.domain === fDomain)).length },
+        { id: "solo", label: "Stands alone", count: visible.filter((b) => !b.block && (fState === "all" || b.state === fState) && (!fDomain || b.domain === fDomain)).length },
+        { id: "ready", label: "Nothing in the way", count: visible.filter((b) => readiness(b).state !== "waiting" && (fState === "all" || b.state === fState) && (!fDomain || b.domain === fDomain)).length },
+        { id: "upfront", label: "Pays something up front", count: visible.filter((b) => paySplit(b.consideration).upfront > 0 && (fState === "all" || b.state === fState) && (!fDomain || b.domain === fDomain)).length },
+      ],
+    },
     ...(myRooms.length ? [{
       key: "room", label: "Your rooms", all: "Whole market",
       opts: [{ id: "__clear", label: "Whole market" }, ...myRooms.map((id) => ({
@@ -142,13 +162,23 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
     d: Object.fromEntries(fbGroups[0].opts.map((o) => [o.id, qs({ d: o.id === "__clear" ? undefined : o.id })])),
     s: Object.fromEntries(fbGroups[1].opts.map((o) => [o.id, qs({ s: o.id })])),
     a: Object.fromEntries(fbGroups[2].opts.map((o) => [o.id, qs({ a: o.id === "__clear" ? undefined : o.id })])),
-    room: Object.fromEntries((fbGroups[3]?.opts ?? []).map((o) => [o.id, qs({ room: o.id === "__clear" ? undefined : o.id })])),
+    k: Object.fromEntries(fbGroups[3].opts.map((o) => [o.id, qs({ k: o.id === "__clear" ? undefined : o.id })])),
+    room: Object.fromEntries((fbGroups[4]?.opts ?? []).map((o) => [o.id, qs({ room: o.id === "__clear" ? undefined : o.id })])),
     sort: Object.fromEntries(SORTS.map((o) => [o.id, qs({ sort: o.id })])),
   };
   fbHref.d.__clear = qs({ d: undefined });
   fbHref.a.__clear = qs({ a: undefined });
+  fbHref.k.__clear = qs({ k: undefined });
   fbHref.room.__clear = qs({ room: undefined });
   fbHref.s.open = qs({ s: "open" });
+
+  /* Blocks whose work is in this view. A project is shown when the wall is
+     showing any of its bricks, so the relationship is never asserted off-screen. */
+  const shownBlockIds = [...new Set(rows.slice(0, 60).map((b) => b.block).filter(Boolean) as string[])];
+  const wallBlocks = (fShape === "solo" ? [] : shownBlockIds)
+    .map((id) => blockRoll(id)!).filter(Boolean)
+    .sort((a, z) => z.gbp - a.gbp)
+    .slice(0, fShape === "block" ? 8 : 3);
 
   const byDomain = DOMAINS.map((d) => ({
     d, n: visible.filter((b) => b.domain === d.id && (fState === "all" || b.state === fState)).length,
@@ -324,7 +354,10 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
 
         {/* ── The results ────────────────────────────────────────────────── */}
         <section style={{ display: "grid", gap: 16 }}>
-          <H level={2} sub={withheld > 0 ? `${withheld} more sit inside rooms you are not in` : undefined}>
+          <H level={2} sub={[
+            wallBlocks.length ? `${wallBlocks.length} ${wallBlocks.length === 1 ? "project" : "projects"} these belong to, shown first` : null,
+            withheld > 0 ? `${withheld} more sit inside rooms you are not in` : null,
+          ].filter(Boolean).join(" · ") || undefined}>
             {rows.length} {rows.length === 1 ? "job" : "jobs"}
           </H>
           {rows.length === 0 ? (
@@ -332,7 +365,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
           ) : (
             /* S2 · not a uniform grid any more. Three densities from the
                newspaper front page, sized by money and by time. */
-            <BrickWall bricks={rows.slice(0, 60)} take={!block.blocked} />
+            <BrickWall bricks={rows.slice(0, 60)} take={!block.blocked} blocks={wallBlocks} />
           )}
           {rows.length > 60 && (
             <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
