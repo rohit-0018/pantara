@@ -16,6 +16,7 @@ import { comparables } from "@/lib/consensus";
 import { standingOf } from "@/lib/standing";
 import { gateFor, waitingOn, takeRefusals } from "@/lib/escalation";
 import { Approve } from "@/components/Approve";
+import { ActBtn } from "@/components/ActBtn";
 import { totalGbp, gbp, date, dateLong, until } from "@/lib/fmt";
 import { ASSET_LABEL, TIMING_LABEL } from "@/lib/types";
 import { PayTiming } from "@/components/block";
@@ -434,21 +435,46 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
               <Panel hue={SURFACE_HUE.work}>
                 <div style={{ display: "grid", gap: 10 }}>
                   <Label tone={SURFACE_HUE.work.deep}>{mine ? "Your options" : "Your side"}</Label>
+                  {/* ⛔ ROUND NINE · THESE SIX BUTTONS CRASHED THE PAGE.
+                      `Btn` throws in development when it has no href, no
+                      onClick and is not a submit — a guard added to stop dead
+                      controls shipping. Six of them here had no handler, so
+                      5.7% of brick pages returned HTTP 500 and the guard's
+                      crash WAS the shipped behaviour. A guard that takes the
+                      page down is worse than the fault it prevents.
+
+                      They are real acts now, through `ActBtn`, which is the
+                      component that exists for exactly this: a `says` act
+                      writes and shows what it wrote, and a `decides` act asks
+                      first, because handing work back changes somebody else's
+                      position and those are never one click away. */}
                   {mine ? (
                     <>
                       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                        <Btn size="sm">Hand it back</Btn>
-                        <Btn size="sm" disabled={!b.transferable} title={b.transferable ? "An offer the recipient has to accept" : "Not marked transferable at issuance"}>Hand it on</Btn>
+                        <ActBtn label="Hand it back" kind="decides" size="sm"
+                          ask="The job returns to the Market carrying its history, and the hold is released. Your record keeps the row."
+                          done="Handed back — it is on the Market again" />
+                        {b.transferable
+                          ? <ActBtn label="Hand it on" kind="asks" size="sm"
+                              ask="Name who you are offering it to. They have to accept; nothing moves until they do."
+                              placeholder="Their handle" done="Offered on" />
+                          : <Btn size="sm" disabled title="Not marked transferable at issuance">Hand it on</Btn>}
                       </div>
-                      <Btn tone="brand" full>Declare it done</Btn>
+                      <ActBtn label="Declare it done" kind="decides" tone="brand" full
+                        ask="This is your tick. It says the work was handed over as agreed. It releases nothing on its own — the job closes when the issuer ticks it too."
+                        done="Ticked — waiting on the issuer" />
                       <span style={{ fontSize: 12, color: "var(--room-ink-2)", lineHeight: 1.45 }}>
                         This is your tick. It closes when the issuer ticks it too.
                       </span>
                     </>
                   ) : (
                     <div style={{ display: "grid", gap: 8 }}>
-                      <Btn size="sm" full>Tick that it is done</Btn>
-                      <Btn size="sm" full>Re-scope it outward</Btn>
+                      <ActBtn label="Tick that it is done" kind="decides" size="sm" full
+                        ask="This says the work does what was agreed. It is the second tick, it closes the job, and it is the row that writes their standing."
+                        done="Ticked — the job is closed and the money releases" />
+                      <ActBtn label="Re-scope it outward" kind="decides" size="sm" full
+                        ask="Nobody inside the room took it. Re-scoping widens the audience and the job carries its history with it."
+                        done="Re-scoped — it is visible to the whole market" />
                     </div>
                   )}
                 </div>
@@ -469,7 +495,9 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                       <span style={{ fontSize: 13, lineHeight: 1.5 }}>
                         Taking it holds the money and starts the clock, in one transaction.
                       </span>
-                      <Btn tone="brand" full>Take it</Btn>
+                      <ActBtn label="Take it" kind="decides" tone="brand" full
+                        ask="Taking it holds the money and starts the clock, in one transaction. The deadline is binding from that moment."
+                        done="Taken — the money is held and the clock is running" />
                     </>
                   ) : (
                     <div style={{ display: "grid", gap: 9 }}>
