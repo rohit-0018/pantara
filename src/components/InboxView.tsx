@@ -55,12 +55,24 @@ export function InboxView({
     openOn === "unread" ? threads.find((t) => t.unread && t.kind !== "society")
     : openOn === "derived" ? threads.find((t) => t.kind === "venture")
     : undefined;
-  const [openId, setOpenId] = React.useState<string>((first ?? threads[0])?.id ?? "");
+  const [openId, setOpenId] = React.useState<string>(
+    (first ?? threads.find((t) => t.kind !== "society"))?.id ?? "");
   const [decided, setDecided] = React.useState<Record<string, string>>({});
   const reduced = useReducedMotion();
 
   const list = threads.filter((t) => (lens === "societies" ? t.kind === "society" : t.kind !== "society"));
-  const open = threads.find((t) => t.id === openId) ?? list[0];
+  /* ⛔ ROUND NINE · THE PANEL SHOWED A THREAD THE LIST DID NOT CONTAIN.
+     `openId` was seeded from `threads[0]` — sorted across ALL kinds — and
+     resolved against `threads` rather than against the filtered `list`. So at
+     rest, with the People lens active, the list held eighteen direct rows with
+     NONE marked selected and the panel showed a society conversation. It was
+     symmetric: switching lens carried the wrong thread across in both
+     directions.
+
+     The open thread is now always resolved inside the lens that is showing. If
+     the selection is not in this list, the lens opens on its own first row,
+     which is the only thing that can be true of both panes at once. */
+  const open = list.find((t) => t.id === openId) ?? list[0];
   const askRef = React.useRef<HTMLElement>(null);
   React.useEffect(() => { if (openOn === "requests") askRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [openOn]);
   const unreadDirect = threads.filter((t) => t.kind !== "society" && t.unread).length;
