@@ -14,6 +14,8 @@ import { date, dateLong, totalGbp, until, money } from "@/lib/fmt";
 
 const mfig = (v: number) => { const m = money(v); return `£${m.figure}${m.unit}`; };
 import type { Brick } from "@/lib/types";
+import { blockRoll, unlocks, readiness, isClosed } from "@/lib/blocks";
+import { BlockTag, Waits, Holding } from "@/components/block";
 
 export const dynamic = "force-dynamic";
 
@@ -59,6 +61,12 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
     for (const [k, v] of Object.entries(cur)) if (v) q.set(k, v);
     const s = q.toString(); return s ? `/work?${s}` : "/work";
   };
+
+  /* §AG3 · the projects your work sits inside, and what is behind it */
+  const inBlocks = [...new Set(all.filter((b) => b.block).map((b) => b.block!))]
+    .map((id) => ({ roll: blockRoll(id)!, mine: all.filter((b) => b.block === id) }))
+    .filter((x) => x.roll)
+    .sort((a, z) => z.mine.length - a.mine.length);
 
   const owed = held.filter((b) => ["delivered", "verified"].includes(b.state)).reduce((t, b) => t + totalGbp(b.consideration), 0);
   const atRisk = held.filter((b) => b.deadline < NOW).reduce((t, b) => t + totalGbp(b.consideration), 0);
@@ -127,6 +135,60 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
           )}
         </div>
 
+        {/* §AG3 · WHAT YOU HOLD INSIDE SOMEBODY ELSE'S PROJECT.
+            A job in a block is not a job on its own: finishing it late does not
+            cost you and the issuer, it costs everybody behind you a start date.
+            My Work was ordered by deadline alone, which cannot express that. */}
+        {inBlocks.length > 0 && (
+          <section style={{ display: "grid", gap: 14 }}>
+            <div style={{ display: "flex", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
+                <span style={{ width: 3, height: 14, borderRadius: 2, background: "var(--color-brand)" }} />
+                <h2 style={{ fontSize: 20, fontWeight: 700, letterSpacing: "-0.026em" }}>Inside a project</h2>
+                <SpringNum value={inBlocks.length} size={16} weight={700} tone="var(--color-ink-3)" />
+              </span>
+              <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
+                Other people&rsquo;s start dates depend on these.
+              </span>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(330px,1fr))", gap: 14 }}>
+              {inBlocks.map(({ roll, mine: yours }) => {
+                const freeing = yours.reduce((t, b) => t + unlocks(b.code).length, 0);
+                return (
+                  <Link key={roll.block.id} href={`/block/${roll.block.id}`} className="hoverable" style={{
+                    position: "relative", overflow: "hidden", display: "grid", gap: 12, alignContent: "start",
+                    background: "var(--color-brand-deep)", color: "var(--color-oink)",
+                    borderRadius: "var(--r-card)", padding: 18,
+                  }}>
+                    <span aria-hidden style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 5, background: DOMAIN_HUE[roll.block.domain].solid }} />
+                    <span style={{ display: "flex", alignItems: "center", gap: 9, paddingLeft: 8, flexWrap: "wrap" }}>
+                      <span className="fig" style={{ fontSize: 11.5, color: "var(--color-oink-2)" }}>{roll.block.id}</span>
+                      <span style={{ fontSize: 15.5, fontWeight: 650, letterSpacing: "-0.02em" }}>{roll.block.name}</span>
+                    </span>
+                    <span style={{ display: "flex", gap: 3, paddingLeft: 8 }}>
+                      {roll.bricks.map((x) => (
+                        <span key={x.code} title={x.code} style={{
+                          flex: 1, height: 8, borderRadius: 2,
+                          outline: yours.some((y) => y.code === x.code) ? "2px solid var(--color-oink)" : undefined, outlineOffset: 1,
+                          background: isClosed(x) ? "var(--color-verified)"
+                            : x.state === "held" || x.state === "delivered" ? "var(--color-brand)"
+                            : "var(--color-oink-3)",
+                        }} />
+                      ))}
+                    </span>
+                    <span style={{ fontSize: 12.5, color: "var(--color-oink-2)", paddingLeft: 8, lineHeight: 1.5 }}>
+                      You hold <span className="fig" style={{ fontWeight: 700, color: "var(--color-oink)" }}>{yours.length}</span> of {roll.total}.{" "}
+                      {freeing > 0
+                        ? <>Closing {yours.length === 1 ? "it" : "them"} frees <span className="fig" style={{ fontWeight: 700, color: "var(--color-oink)" }}>{freeing}</span> {freeing === 1 ? "job" : "jobs"} for other people.</>
+                        : <>Nothing in the block is waiting on you.</>}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
         {rows.length === 0 ? (
           <Panel><Empty title={side === "held" ? "You are not holding anything" : "You have not issued anything open"} hue={hue}>
             Nothing held.
@@ -160,6 +222,13 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
                             <span style={{ fontSize: 15.5, fontWeight: 650, letterSpacing: "-0.02em", lineHeight: 1.3 }}>{b.title}</span>
                           </Link>
                           <div style={{ paddingLeft: 6 }}><Consideration parts={b.consideration} /></div>
+                          {(b.block || unlocks(b.code).length > 0 || readiness(b).state === "waiting") && (
+                            <div style={{ display: "grid", gap: 5, paddingLeft: 6 }}>
+                              <BlockTag b={b} />
+                              <Waits b={b} />
+                              <Holding code={b.code} />
+                            </div>
+                          )}
                           <div style={{ paddingLeft: 6 }}><Committed brick={b} viewer={ME} /></div>
                           {c && (
                             <div style={{ display: "grid", gap: 5, padding: "11px 13px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)", marginLeft: 6 }}>

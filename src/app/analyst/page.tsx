@@ -7,6 +7,7 @@ import { AnalystChat } from "@/components/AnalystChat";
 import { SpringNum, Columns, StackBar } from "@/components/draw";
 import { ANALYST_OPENING, METERING, CLERK_PRICE } from "@/lib/content";
 import { working, evidenceCount } from "@/lib/working";
+import { defaultAcceptance, designatedCount, draftAccepted } from "@/lib/accept";
 import { creditsOf } from "@/lib/credits";
 import { ME, MEMBER_BY_HANDLE, BRICKS } from "@/lib/seed";
 import { REGISTRY } from "@/lib/taxonomy";
@@ -51,6 +52,9 @@ export default async function AnalystPage({ searchParams }: { searchParams: Prom
   const allowance = cr.allowance;
   const gaps = REGISTRY.filter((t) => t.gap);
   const drafts = (ANALYST_OPENING.find((t) => t.drafts)?.drafts) ?? [];
+  const accept = defaultAcceptance(ME);
+  const mineCount = drafts.filter((d) => draftAccepted(d, accept)).length;
+  const acceptCount = designatedCount(accept);
 
   const byKind = ["analyst-question", "search", "decomposition", "delegated-action", "route-request"].map((k, i) => ({
     label: k.split("-")[0], value: last30.filter((m) => m.kind === k).reduce((t, m) => t + m.cost, 0),
@@ -68,6 +72,27 @@ export default async function AnalystPage({ searchParams }: { searchParams: Prom
           "What is my network missing?",
           "Find me somebody who has settled in three jurisdictions",
         ]} />
+
+        {/* §AG2 · THE ANALYST READS YOUR DECLARATION WHILE IT IS STILL DRAFTING.
+            Decomposing an objective is also deciding what you are handing to
+            other people, and the product knows what you said you would take. */}
+        <Panel>
+          <div style={{ display: "grid", gap: 12 }}>
+            <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 14, flexWrap: "wrap" }}>
+              <Label>Measured against what you said you accept</Label>
+              <Btn href="/make?t=accept" size="sm">Change it</Btn>
+            </div>
+            <span style={{ fontSize: 14.5, lineHeight: 1.55, maxWidth: "78ch" }}>
+              <span className="fig" style={{ fontWeight: 700 }}>{mineCount}</span> of the {drafts.length} drafts below fall inside
+              your own declaration — the fields you work in, the sizes you take and the payment shapes you will carry.
+              {mineCount > 0
+                ? <> You could hold {mineCount === 1 ? "that one" : "those"} yourself instead of posting {mineCount === 1 ? "it" : "them"}.</>
+                : <> None of them are work you have said you want, so all of it goes to the market.</>}
+              {" "}Across the whole market your declaration catches{" "}
+              <span className="fig" style={{ fontWeight: 700 }}>{acceptCount}</span> open {acceptCount === 1 ? "job" : "jobs"}.
+            </span>
+          </div>
+        </Panel>
 
         <div id="ask" style={{ scrollMarginTop: 76 }} />
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.6fr) minmax(0,1fr)", gap: 22, alignItems: "start" }} className="an-grid">

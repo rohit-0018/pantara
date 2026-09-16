@@ -35,8 +35,8 @@ before anything else.** Delete it only when every row below is `done`.
 | `/block/[id]` | ✅ hero, dep graph, every brick, payment timing |
 | `/market` | ✅ shape filter (block/solo/ready/upfront), blocks lead the wall, tie + waits + up-front on cards |
 | `/market/[lens]` | ☐ lenses not yet reconsidered for blocks |
-| `/analyst` | ☐ |
-| `/work` | ☐ |
+| `/analyst` | ✅ decomposition is one block with a depth and a width; reads your declaration |
+| `/work` | ✅ Inside a project band, and what each job frees or waits on |
 | `/record` | ✅ the workshop is one reach from your own record (AE2) |
 | `/race` | ☐ |
 | `/money` | ✅ "When it moves": held / released / outstanding / up front, exposure, and what the market offers |
@@ -63,4 +63,4 @@ Edit/Delete, key/value rows with a `+`, info callouts — ending in Save with
 NOT taken: its lime band, its indigo buttons, its chrome. Band is the field's own
 `room`; everything else is Pantara's palette, radii and type.
 
-**NEXT ACTION:** AG2 — the Analyst decomposes into a BLOCK with ordering (it already drafts a loose list), drafts bricks, and reads the acceptance declaration. Then AG3 (My Work: held inside a block, blocked, ready now), AG4 (Record + Race: a closed block is a different achievement), AG7 (Consensus: block prices and fill rates), AG8 (SEO/Flows produce blocks), AG9 (Wire/Inbox/Societies/Network can reference a block), AG10 (SPEC.md + MANIFEST.tsv), AH1–AH3.
+**NEXT ACTION:** AG4 (Record + Race: a closed block is a different achievement), AG7 (Consensus: block prices and fill rates), AG8 (SEO/Flows produce blocks), AG9 (Wire/Inbox/Societies/Network can reference a block), AG10 (SPEC.md + MANIFEST.tsv), AH1–AH3.

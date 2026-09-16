@@ -85,9 +85,9 @@ all of that gets done."*** **Walk every surface and update it. At minimum:**
 
 - [x] **AG1 · THE MARKET** — blocks as objects, solo bricks beside them, dependency visible, payment
   timing visible, and the lenses reconsidered now that a block is a thing.
-- [ ] **AG2 · THE ANALYST** — decomposes into a block with ordering; drafts bricks; reads your
+- [x] **AG2 · THE ANALYST** — decomposes into a block with ordering; drafts bricks; reads your
   declaration of what you accept.
-- [ ] **AG3 · MY WORK** — what you hold inside a block, what is blocked by something else, what is ready
+- [x] **AG3 · MY WORK** — what you hold inside a block, what is blocked by something else, what is ready
   now.
 - [ ] **AG4 · MY RECORD and THE RACE** — a completed block is a different achievement from a completed
   brick, and standing should say so.

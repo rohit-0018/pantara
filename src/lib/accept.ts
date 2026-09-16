@@ -121,3 +121,15 @@ export function designatedCount(a: Acceptance): number {
   for (const b of BRICKS) if (clausesMet(b, a)) n++;
   return n;
 }
+
+/** §AG2 · Does a DRAFT fall inside what this member accepts? The Analyst reads
+    the declaration while it is still drafting, so a person decomposing an
+    objective can see which parts of it they could take themselves — and which
+    they are about to put up for somebody else. */
+export function draftAccepted(d: { domain: DomainId; openingPrice: number; timing?: PaymentTiming }, a: Acceptance): boolean {
+  if (!a.on) return false;
+  if (a.domains.length && !a.domains.includes(d.domain)) return false;
+  if (d.openingPrice > 0 && (d.openingPrice < a.minGbp || (a.maxGbp > 0 && d.openingPrice > a.maxGbp))) return false;
+  if (d.timing && a.timings.length && !a.timings.includes(d.timing)) return false;
+  return true;
+}

@@ -131,13 +131,33 @@ export function AnalystChat({ turns, drafts, asked }: { turns: AnalystTurn[]; dr
   );
 }
 
+/* §AD3/§AG2 · DECOMPOSITION PRODUCES A BLOCK, NOT A PILE.
+   It used to hand back nine numbered rows with "after 1, 3" written in grey on
+   the end of each — which is an ordering nobody can see and nothing can act on.
+   The same nine jobs are one BLOCK now: it has a depth, a width, and the
+   authorise control posts it as a single piece of work with the order kept. */
 function Drafts({ drafts, authorised, setAuthorised }: { drafts: DraftBrick[]; authorised: number[]; setAuthorised: (f: number[]) => void }) {
   const total = drafts.reduce((t, d) => t + d.openingPrice, 0);
   const on = (n: number) => authorised.includes(n);
+  /* the chain, from the drafted dependencies */
+  const rank = (seq: number, seen = new Set<number>()): number => {
+    const d = drafts.find((x) => x.seq === seq);
+    if (!d || !d.dependsOn.length || seen.has(seq)) return 0;
+    seen.add(seq);
+    return 1 + Math.max(...d.dependsOn.map((x) => rank(x, seen)));
+  };
+  const depth = drafts.length ? Math.max(...drafts.map((d) => rank(d.seq))) + 1 : 0;
+  const free = drafts.filter((d) => d.dependsOn.length === 0).length;
   return (
     <div style={{ display: "grid", gap: 14, padding: 20, borderRadius: "var(--r-card)", background: "var(--color-surface)" }}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 14, flexWrap: "wrap", alignItems: "baseline" }}>
-        <Label>Nine draft jobs, in order</Label>
+        <div style={{ display: "grid", gap: 4 }}>
+          <Label>One block · {drafts.length} bricks</Label>
+          <span style={{ fontSize: 12.5, color: "var(--color-ink-2)" }}>
+            <span className="fig" style={{ fontWeight: 650, color: "var(--color-ink)" }}>{depth}</span> deep, so nothing closes it faster than {depth} jobs in sequence.{" "}
+            <span className="fig" style={{ fontWeight: 650, color: "var(--color-ink)" }}>{free}</span> can start on day one.
+          </span>
+        </div>
         <span style={{ display: "inline-flex", gap: 8, alignItems: "baseline" }}>
           <SpringNum value={total} prefix="£" compact size={26} weight={800} display />
           <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>at opening prices</span>
@@ -177,12 +197,17 @@ function Drafts({ drafts, authorised, setAuthorised }: { drafts: DraftBrick[]; a
         ))}
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 14, flexWrap: "wrap", alignItems: "center" }}>
-        <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
+        <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", maxWidth: "52ch", lineHeight: 1.45 }}>
           Nothing here reaches the Market until you authorise it. {authorised.length} of {drafts.length} ticked.
+          Posting all of them keeps the order; posting some of them posts solo bricks.
         </span>
-        <Btn tone="brand" disabled={!authorised.length}>
-          {authorised.length ? `Post ${authorised.length} to the Market` : "Tick what to post"}
-        </Btn>
+        <span style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <Btn href="/make">Open it in the workshop</Btn>
+          <Btn tone="brand" disabled={!authorised.length} onClick={() => setAuthorised(authorised)}>
+            {authorised.length === drafts.length ? `Post the block · ${drafts.length} jobs`
+              : authorised.length ? `Post ${authorised.length} as solo bricks` : "Tick what to post"}
+          </Btn>
+        </span>
       </div>
     </div>
   );
