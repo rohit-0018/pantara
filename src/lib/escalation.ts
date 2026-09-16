@@ -108,11 +108,30 @@ export type Refusal = { rule: string; why: string; clears: string; href?: string
    and always will be. A BLOCK is a standing commitment: it holds other people's
    work in an order, and that order is a claim on their time. Running one is
    free; running six is what Operator is for. */
-export const CAPS: Record<Tier, { open: number; ventures: number; rooms: number; blocks: number }> = {
-  standard: { open: 12, ventures: 2, rooms: 3, blocks: 1 },
-  operator: { open: 60, ventures: 10, rooms: 15, blocks: 6 },
-  house: { open: Infinity, ventures: Infinity, rooms: 50, blocks: Infinity },
+/* ⛔ ROUND NINE · FOUR MORE ROWS, BECAUSE FOUR THINGS WERE BEING SOLD FROM
+   NOWHERE. `/premium` restated this table by hand and added credits, network
+   reach, routes and decomposition depth — four numbers that existed on the
+   pricing page and in no other file, so nothing in the tree enforced them and
+   nothing could. Credits was the worst of it: the page sold 2,000 and 12,000 a
+   month while `creditsOf()` returned a flat 360 to every member at every tier.
+   A tier sold and not gated is the fault this product has already had once.
+
+   `reach` is hops, not prose: 1 = the people you have worked with, 2 = one
+   introduction out, 3 = two. `depth` is how many jobs one brief can be cut
+   into. Both are read, never restated. */
+export const CAPS: Record<Tier, {
+  open: number; ventures: number; rooms: number; blocks: number;
+  credits: number; reach: number; routes: number; depth: number;
+}> = {
+  standard: { open: 12, ventures: 2, rooms: 3, blocks: 1, credits: 360, reach: 1, routes: 10, depth: 9 },
+  operator: { open: 60, ventures: 10, rooms: 15, blocks: 6, credits: 2000, reach: 2, routes: 200, depth: 40 },
+  house: { open: Infinity, ventures: Infinity, rooms: 50, blocks: Infinity, credits: 12000, reach: 3, routes: Infinity, depth: Infinity },
 };
+
+/** The tier a member is on, defaulted once so no caller has to. */
+export function tierOf(handle: string): Tier {
+  return (MEMBER_BY_HANDLE[handle]?.tier ?? "standard") as Tier;
+}
 
 /** Everything standing between this member and taking this job. */
 export function takeRefusals(handle: string, b: Brick): Refusal[] {

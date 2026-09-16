@@ -370,9 +370,15 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    Suno (refero), whose brightest object never sits still.
    SOURCE: hand-rolled CSS @property rotation. */
 @property --tier-turn { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
-.tier-sheen { animation: tier-turn 9s linear infinite; }
 @keyframes tier-turn { to { --tier-turn: 360deg; } }
-@media (prefers-reduced-motion: reduce) { .tier-sheen { animation: none; } }
+/* ⛔ ROUND NINE · `.tier-sheen` is gone. It was a hand-rolled conic turn on the
+   House card, carrying the provenance comment "SOURCE: hand-rolled CSS
+   @property rotation" — which names a technique, not a source, and so passed
+   the walk's provenance rule while citing nothing. It is replaced by the real
+   Motion UI `pricing-border-beam` (motion://ui/react/pricing-border-beam), read
+   in full through the Motion+ MCP and ported into `Tiers.tsx`. The `--tier-turn`
+   property and its keyframes stay: `.fr-prism` still uses them, and they are
+   sourced in `Frame.tsx`. */
 
 /* A deadline inside its last tenth, or already past, breathes. Nothing else on
    a card does, so it is the only thing that pulls the eye. */
@@ -674,7 +680,11 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .os-chip:hover, .os-act:hover { filter: brightness(1.06); transform: translateY(-1px); }
 @media (prefers-reduced-motion: reduce) { .os-msg { animation: none; } }
 @media (max-width: 600px) { .st-grid { grid-template-columns: minmax(0,1fr) !important; } .st-rule { display: none !important; } }
-.tier-cta:hover { filter: brightness(1.12); }
+/* ⛔ ROUND NINE · this was `filter: brightness(1.12)` on a button already at
+   2.60:1, so hovering the purchase control made it harder to read. It lifts
+   and its accent rule widens instead; the contrast never changes. */
+.tier-cta:hover { transform: translateY(-1px); }
+.tier-cta:hover .tier-cta-rule { width: 9px; }
 .mm-pool { transition: transform 200ms var(--ease-out), background-color 200ms var(--ease-out); }
 .mm-pool:hover { transform: translateY(-3px); background: var(--color-sunk); }
 
@@ -788,4 +798,16 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 @media (max-width: 1100px) {
   .wire { grid-template-columns: minmax(0,1fr) !important; }
   .wire-flank { position: static; max-height: none; overflow: visible; }
+}
+
+/* ⛔ ROUND NINE · THE CAPACITY LADDER, NARROW.
+   Three columns — label, axis, figure — need about 560px before the axis stops
+   being a line and starts being a dash. Under 720 the axis takes its own row
+   beneath its label, full width, so the notches keep the resolution that makes
+   them readable at all. Nothing is hidden; the rows restack. */
+@media (max-width: 720px) {
+  .lad-head, .lad-row { grid-template-columns: minmax(0,1fr) auto !important; column-gap: 12px !important; row-gap: 8px !important; }
+  .lad-head > :nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+  .lad-row  > :nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+  .lad-row  > :nth-child(3) { grid-column: 2; grid-row: 1; }
 }

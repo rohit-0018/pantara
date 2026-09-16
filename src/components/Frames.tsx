@@ -32,7 +32,7 @@ export function Frames({ handle, tier }: { handle: string; tier: "standard" | "o
             className="arrive"
             style={{
               ["--delay" as string]: `${i * 45}ms`,
-              background: "var(--color-surface)", borderRadius: 20, padding: 18,
+              background: "var(--color-surface)", borderRadius: "var(--r-card)", padding: 18,
               display: "grid", gap: 13, justifyItems: "center", textAlign: "center",
               outline: equipped ? "2px solid var(--color-brand)" : "none", outlineOffset: -2,
             }}>
@@ -44,11 +44,17 @@ export function Frames({ handle, tier }: { handle: string; tier: "standard" | "o
               <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.4 }}>{f.blurb}</span>
             </span>
             {locked ? (
-              <Link href="#plans" style={{ width: "100%" }}>
+              /* ⛔ ROUND NINE · THE CHAIN WAS STARTED AND NOT FOLLOWED THROUGH.
+                 All five locked tiles linked to `#plans` — the whole section —
+                 naming a tier in the pill and then landing you on nothing in
+                 particular. It goes to the card that unlocks it now, and
+                 carries the frame's name so the card can say what you came
+                 for. Radius is a control-surface pill, not 10px. */
+              <Link href={`/premium?frame=${f.id}#plan-${f.tier}`} style={{ width: "100%" }}>
                 <span style={{
                   display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7, width: "100%",
-                  height: 34, borderRadius: 10, fontSize: 12, fontWeight: 700,
-                  background: "var(--color-sunk)", color: "var(--color-ink-3)",
+                  minHeight: 34, borderRadius: "var(--r-pill)", fontSize: 12, fontWeight: 700,
+                  background: "var(--color-sunk)", color: "var(--color-ink-2)",
                 }}>
                   <Icon name="escrow" size={13} />
                   {f.tier === "house" ? "House" : "Operator"}
@@ -57,7 +63,7 @@ export function Frames({ handle, tier }: { handle: string; tier: "standard" | "o
             ) : (
               <button type="button" onClick={() => { const next = equipped ? "none" : f.id; setOn(next); writeFrame(handle, next); }}
                 style={{
-                  width: "100%", height: 34, borderRadius: 10, fontSize: 12.5, fontWeight: 700,
+                  width: "100%", minHeight: 34, borderRadius: "var(--r-pill)", fontSize: 12.5, fontWeight: 700,
                   background: equipped ? "var(--color-brand)" : "var(--color-ink)",
                   color: equipped ? "#fff" : "var(--color-paper)",
                   transition: "background-color 200ms var(--ease-out)",

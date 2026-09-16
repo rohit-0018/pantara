@@ -1,6 +1,5 @@
 "use client";
 import * as React from "react";
-import Link from "next/link";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { PRICE_OF, type PaidTier } from "@/lib/pricing";
@@ -42,10 +41,43 @@ export function SwitchTier({
   const p = PRICE_OF[to];
   const down = !!losing?.length;
 
+  /* ⛔ ROUND NINE · THIS WAS NOT A DIALOG, IT WAS A DIV WITH ROLE="DIALOG".
+     Measured: Escape did nothing, focus was never moved into it — after
+     opening AND after dismissing, `document.activeElement` was still the
+     trigger — there was no trap and no `aria-modal`. Only the scrim click
+     worked. It is the only modal in the purchase path, so a keyboard is not an
+     edge case here; it is somebody trying to give this product money.
+     MOTION SOURCE for the mount/unmount is unchanged
+     (motion://examples/react/exit-animation); what was missing was never
+     motion. */
+  const trigger = React.useRef<HTMLButtonElement>(null);
+  const confirm = React.useRef<HTMLButtonElement>(null);
+  const panel = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    if (!open) return;
+    confirm.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { e.stopPropagation(); setOpen(false); return; }
+      if (e.key !== "Tab" || !panel.current) return;
+      const can = panel.current.querySelectorAll<HTMLElement>("button, [href], input, select, textarea, [tabindex]:not([tabindex=\"-1\"])");
+      if (!can.length) return;
+      const first = can[0];
+      const last = can[can.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
+    document.addEventListener("keydown", onKey, true);
+    return () => {
+      document.removeEventListener("keydown", onKey, true);
+      /* back where it came from, so a keyboard does not land at the top of the page */
+      trigger.current?.focus();
+    };
+  }, [open]);
+
   if (current) {
     return (
       <span style={{
-        height: 46, borderRadius: "var(--r-sm)", fontSize: 14, fontWeight: 700,
+        height: 46, borderRadius: "var(--r-pill)", fontSize: 14, fontWeight: 700,
         display: "flex", alignItems: "center", justifyContent: "center",
         background: "rgba(255,255,255,.1)", color: "var(--color-oink-2)",
       }}>You are here</span>
@@ -55,7 +87,7 @@ export function SwitchTier({
   if (done) {
     return (
       <span style={{
-        height: 46, borderRadius: "var(--r-sm)", fontSize: 13.5, fontWeight: 700,
+        height: 46, borderRadius: "var(--r-pill)", fontSize: 13.5, fontWeight: 700,
         display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
         background: "var(--color-verified-room)", color: "var(--color-verified-deep)",
       }}>
@@ -78,7 +110,7 @@ export function SwitchTier({
               style={{ position: "fixed", inset: 0, background: "rgba(22,12,39,.55)", backdropFilter: "blur(5px)", zIndex: 95 }}
             />
             <div style={{ position: "fixed", inset: 0, zIndex: 96, display: "grid", placeItems: "center", padding: 18, pointerEvents: "none" }}>
-              <motion.div role="dialog" aria-label={`Move to ${name}`}
+              <motion.div role="dialog" aria-modal="true" aria-label={`Move to ${name}`} ref={panel}
                 initial={{ opacity: 0, y: reduced ? 0 : 18, scale: reduced ? 1 : 0.985 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: reduced ? 0 : 10 }}
@@ -102,9 +134,9 @@ export function SwitchTier({
 
                 {down && (
                   <div style={{ display: "grid", gap: 7, padding: 14, borderRadius: "var(--r-sm)", background: "var(--color-disputed-room)" }}>
-                    <span style={{ fontSize: 12.5, fontWeight: 700, color: "var(--color-disputed)" }}>What you lose</span>
+                    <span style={{ fontSize: 12.5, fontWeight: 700, color: "var(--color-disputed-deep)" }}>What you lose</span>
                     {losing!.map((l) => (
-                      <span key={l} style={{ fontSize: 12.5, color: "var(--color-disputed)", lineHeight: 1.45 }}>· {l}</span>
+                      <span key={l} style={{ fontSize: 12.5, color: "var(--color-disputed-deep)", lineHeight: 1.45 }}>· {l}</span>
                     ))}
                   </div>
                 )}
@@ -119,7 +151,7 @@ export function SwitchTier({
                 )}
 
                 <div style={{ display: "flex", gap: 9, flexWrap: "wrap" }}>
-                  <button type="button" onClick={() => { setDone(true); setOpen(false); }} style={{
+                  <button type="button" ref={confirm} onClick={() => { setDone(true); setOpen(false); }} style={{
                     height: 42, padding: "0 20px", borderRadius: "var(--r-pill)", fontSize: 14, fontWeight: 700,
                     background: "var(--color-ink)", color: "var(--color-paper)", cursor: "pointer",
                   }}>{down ? `Move down to ${name}` : `Start ${name} on the 1st`}</button>
@@ -137,12 +169,30 @@ export function SwitchTier({
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="tier-cta" style={{
-        height: 46, borderRadius: "var(--r-sm)", fontSize: 14, fontWeight: 700,
+      {/* ⛔ ROUND NINE · THE PRIMARY PURCHASE BUTTON WAS ILLEGIBLE.
+          `background: var(--tier-accent)` with `color: #fff` put white on
+          Operator's gold #c79a18 at 2.60:1 — and `.tier-cta:hover`'s
+          `filter: brightness(1.12)` lowered it FURTHER the moment a pointer
+          arrived. The product's own standing rule is "`solid` fills, `deep`
+          writes", and it was broken on the single control that takes money.
+
+          Ink on paper, 18.3:1, with the tier's accent as a rule down the left
+          edge so the button still belongs to its card. Pill, because Spotify's
+          rule as taken into SYSTEM-9 is that every button is a pill or a text
+          link, and --r-sm is the radius of a panel. */}
+      <button type="button" ref={trigger} onClick={() => setOpen(true)} className="tier-cta" style={{
+        position: "relative", overflow: "hidden",
+        height: 46, borderRadius: "var(--r-pill)", fontSize: 14, fontWeight: 700,
         display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center",
-        padding: "0 16px", width: "100%", background: "var(--tier-accent)", color: "#fff",
-        cursor: "pointer", transition: "filter 180ms var(--ease-out)",
-      }}>Move to {name}</button>
+        padding: "0 16px", width: "100%", background: "var(--color-paper)", color: "var(--color-ink)",
+        cursor: "pointer", transition: "transform 180ms var(--ease-out)",
+      }}>
+        <span aria-hidden className="tier-cta-rule" style={{
+          position: "absolute", left: 0, top: 0, bottom: 0, width: 5, background: "var(--tier-accent)",
+          transition: "width 180ms var(--ease-out)",
+        }} />
+        Move to {name}
+      </button>
       {mounted ? createPortal(dialog, document.body) : null}
     </>
   );

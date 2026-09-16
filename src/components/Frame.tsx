@@ -9,16 +9,8 @@ import * as React from "react";
    Each frame is drawn in CSS so it costs nothing to ship, survives having no
    JavaScript, and holds still for anybody who asks for less motion. */
 
-export type FrameId = "none" | "halo" | "orbit" | "pulse" | "prism" | "crown";
-
-export const FRAMES: { id: FrameId; name: string; tier: "standard" | "operator" | "house"; blurb: string }[] = [
-  { id: "none", name: "No frame", tier: "standard", blurb: "The mark on its own." },
-  { id: "halo", name: "Halo", tier: "operator", blurb: "A soft ring that breathes." },
-  { id: "orbit", name: "Orbit", tier: "operator", blurb: "One point travelling the edge." },
-  { id: "pulse", name: "Pulse", tier: "operator", blurb: "A ring that leaves, every few seconds." },
-  { id: "prism", name: "Prism", tier: "house", blurb: "A turning gradient edge." },
-  { id: "crown", name: "Crown", tier: "house", blurb: "The prism, and a mark above it." },
-];
+export { FRAMES, type FrameId } from "@/lib/frames";
+import type { FrameId } from "@/lib/frames";
 
 const KEY = "pantara.frame.v1";
 
