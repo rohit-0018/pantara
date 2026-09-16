@@ -21,9 +21,13 @@ landing. The craft is not yet at the level he is paying for.*
 
 ## ① ⛔ HOW THIS ROUND IS RUN — THIS PART IS NOT OPTIONAL
 
-**RUN AGENTS IN PARALLEL, ONE PER TAB.** *His instruction: "I want the builder to have many agents
-running checking every tab."* **Every surface in the product gets its own agent, they run at the same
-time, and each one applies ALL SIX LENSES below together.**
+> ⛔ **THE SHAPE, IN ONE SENTENCE, BEFORE ANY DETAIL:**
+> **ROUND ONE IS A SINGLE PASS THAT DECIDES THE SHARED LANGUAGE. ROUNDS TWO TO FIVE RUN ONE AGENT PER
+> TAB, ALL TABS AT ONCE, EACH BUILDING INSIDE THAT LANGUAGE.**
+
+**AGENTS RUN IN PARALLEL, ONE PER TAB, FROM ROUND TWO ONWARDS.** *His instruction: "I want the builder
+to have many agents running checking every tab."* **Every surface gets its own agent, they run at the
+same time, and each one applies ALL SIX LENSES below together.**
 
 ⛔ **AND THE WHOLE THING RUNS FIVE TIMES.** *"Five rounds of this being done for every tab."* **A surface
 is never finished after one pass. Round two looks at what round one produced and goes further. So does
