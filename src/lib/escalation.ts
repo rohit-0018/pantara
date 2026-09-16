@@ -1,4 +1,4 @@
-import { BRICKS, MEMBER_BY_HANDLE, MEMBERSHIPS, APPROVALS } from "./seed";
+import { BRICKS, BLOCKS, MEMBER_BY_HANDLE, MEMBERSHIPS, APPROVALS } from "./seed";
 import { NOW, DAY } from "./taxonomy";
 import type { Brick } from "./types";
 
@@ -100,10 +100,18 @@ export function canTakeWork(handle: string): TakeBlock {
 
 export type Refusal = { rule: string; why: string; clears: string; href?: string };
 
-const CAPS: Record<Tier, { open: number; ventures: number; rooms: number }> = {
-  standard: { open: 12, ventures: 2, rooms: 3 },
-  operator: { open: 60, ventures: 10, rooms: 15 },
-  house: { open: Infinity, ventures: Infinity, rooms: 50 },
+/* ⛔ ONE CAP TABLE, IN ONE PLACE — the same rule as `PRICE_OF`. Every surface
+   that names a limit reads it from here, so /premium and the refusal at the
+   point of action cannot quote two different numbers.
+
+   §AD4 · BLOCKS ARE THE LIMIT A PLAN ACTUALLY SELLS. A brick is free to post
+   and always will be. A BLOCK is a standing commitment: it holds other people's
+   work in an order, and that order is a claim on their time. Running one is
+   free; running six is what Operator is for. */
+export const CAPS: Record<Tier, { open: number; ventures: number; rooms: number; blocks: number }> = {
+  standard: { open: 12, ventures: 2, rooms: 3, blocks: 1 },
+  operator: { open: 60, ventures: 10, rooms: 15, blocks: 6 },
+  house: { open: Infinity, ventures: Infinity, rooms: 50, blocks: Infinity },
 };
 
 /** Everything standing between this member and taking this job. */
@@ -185,6 +193,33 @@ export function issueRefusals(handle: string): Refusal[] {
     why: `Your plan allows ${cap} jobs open at once.`,
     clears: "Let one fill, or move up a plan",
     href: "/premium",
+  });
+  return out;
+}
+
+/* §AD4 · THE BLOCK LIMIT, REFUSED AT THE POINT OF ACTION.
+   A member on the free plan may run one project at a time. The refusal names
+   which project is holding the slot, because "you are at your limit" without
+   saying what is using it is a sales line rather than a rule. */
+export function makeBlockRefusals(handle: string): Refusal[] {
+  const out: Refusal[] = [];
+  const tier = (MEMBER_BY_HANDLE[handle]?.tier ?? "standard") as Tier;
+  const cap = CAPS[tier].blocks;
+  const running = BLOCKS.filter((b) => b.owner === handle && b.closedAt === undefined);
+  if (running.length >= cap) out.push({
+    rule: `${running.length} of ${cap === Infinity ? "no cap" : cap} running`,
+    why: `Your plan runs ${cap === 1 ? "one block" : `${cap} blocks`} at a time, and ${
+      running.length === 1 ? `${running[0].name} is using ${cap === 1 ? "it" : "a slot"}` : `${running.length} are open`
+    }. A block holds other people's work in an order, which is why it is capped and a single brick is not.`,
+    clears: "Close a block, or move up a plan",
+    href: "/premium",
+  });
+  const late = overdueHeldBy(handle);
+  if (late.length) out.push({
+    rule: `${late.length} overdue`,
+    why: "You are overdue on work you hold. A block commits several people at once; it cannot be opened on top of a backlog.",
+    clears: "Deliver it, hand it back, or hand it on",
+    href: "/work",
   });
   return out;
 }

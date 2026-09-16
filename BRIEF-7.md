@@ -39,7 +39,7 @@ touches it.**
 - [ ] **AD3 · THIS IS WHAT DECOMPOSITION PRODUCES.** *"Important especially for decomposition of asks."*
   **When an ask is broken down it now produces a BLOCK with its bricks and their ordering, not a loose
   pile of tasks.**
-- [ ] **AD4 · ⛔ A PLAN LIMITS HOW MANY BLOCKS YOU MAY HAVE.** *Free, Operator and House each get a
+- [x] **AD4 · ⛔ A PLAN LIMITS HOW MANY BLOCKS YOU MAY HAVE.** *Free, Operator and House each get a
   different number. This is a real tier mechanic and it belongs on the Premium surface as well as here.*
 - [x] **AD5 · SOLO BRICKS STILL EXIST.** *A brick can belong to no block at all, and the market carries
   both kinds side by side.*
@@ -92,7 +92,7 @@ all of that gets done."*** **Walk every surface and update it. At minimum:**
 - [ ] **AG4 · MY RECORD and THE RACE** — a completed block is a different achievement from a completed
   brick, and standing should say so.
 - [ ] **AG5 · MONEY** — upfront against deferred, per job and in total.
-- [ ] **AG6 · PREMIUM** — the block limit per tier, stated as a real limit.
+- [x] **AG6 · PREMIUM** — the block limit per tier, stated as a real limit.
 - [ ] **AG7 · THE CONSENSUS** — prices and fill rates now exist for blocks as well as bricks.
 - [ ] **AG8 · SEO/GEO AND FLOWS** — what they create is now a block where a block is the right shape.
 - [ ] **AG9 · THE WIRE, THE INBOX, SOCIETIES, THE NETWORK** — anything that references a job must be able

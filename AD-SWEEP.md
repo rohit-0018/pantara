@@ -21,7 +21,7 @@ before anything else.** Delete it only when every row below is `done`.
 | `src/lib/types.ts` | ✅ `Block`, `Acceptance`, `PaymentTiming`, `Brick.block` |
 | `src/lib/seed.ts` | ✅ 24 blocks, a consistent graph, timings on every part |
 | `src/lib/blocks.ts` (new) | ✅ graph, readiness, roll-up, pay split, tier limit |
-| `src/lib/pricing.ts` | ☐ |
+| `src/lib/escalation.ts` — one CAP table, `blocks` joins it, `makeBlockRefusals` | ✅ |
 | `src/lib/money.ts` | ☐ |
 | `src/lib/consensus.ts` | ☐ |
 | `src/lib/market.ts` | ☐ |
@@ -37,11 +37,11 @@ before anything else.** Delete it only when every row below is `done`.
 | `/work` | ☐ |
 | `/record` + `/race` | ☐ |
 | `/money` | ☐ |
-| `/premium` | ☐ |
+| `/premium` | ✅ block limit per tier, stated with the running blocks named |
 | `/consensus` | ☐ |
 | `/seo` + `/flows` | ☐ |
 | `/wire` `/inbox` `/societies` `/network` | ☐ |
 | `SPEC.md` | ☐ |
 | `MANIFEST.tsv` | ☐ |
 
-**NEXT ACTION:** AD4 + AG6 — the block limit per tier, stated on `/premium` and enforced where a block is made. `blockAllowance()` in `src/lib/blocks.ts` already computes it; nothing reads it yet. Then AE1–AE4 (`/make`, the creation tab, Analyst-integrated, with the acceptance declaration), AF2/AF3 (`/brick/[code]` + `/money`), AG2–AG10, AH1–AH3.
+**NEXT ACTION:** AE1–AE4 — `/make`, the place where work is made: draft bricks and whole blocks, reachable from the profile, integrated with the Analyst, and carrying the standing declaration of what you accept. Research it through refero FIRST (§AH1). Then AF2/AF3, AG2–AG5, AG7–AG10, AH2/AH3.

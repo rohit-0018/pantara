@@ -19,6 +19,8 @@ import { STAGES } from "@/lib/progression";
 import { creditsOf } from "@/lib/credits";
 import { PRICE_OF } from "@/lib/pricing";
 import { SURFACE_BY_SLUG } from "@/lib/surfaces";
+import { CAPS, type Tier as PaidTier } from "@/lib/escalation";
+import { blockAllowance, myBlocks } from "@/lib/blocks";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +31,7 @@ const TIERS: Tier[] = [
     id: "standard", name: "Standard", price: PRICE_OF.standard.label,
     hue: STATE_HUE.verified,
     limits: [
-      ["Jobs open at once", 12], ["Ventures running in parallel", 2], ["Rooms held", 3],
+      ["Blocks running at once", 1], ["Jobs open at once", 12], ["Ventures running in parallel", 2], ["Rooms held", 3],
       ["Credits a month, for the Analyst and the Clerk together", 360], ["Network reach", "direct only"],
       ["Routes requested a month", 10], ["Decomposition depth", "9 jobs"],
     ],
@@ -38,7 +40,7 @@ const TIERS: Tier[] = [
     id: "operator", name: "Operator", price: PRICE_OF.operator.label,
     hue: SURFACE_HUE.premium,
     limits: [
-      ["Jobs open at once", 60], ["Ventures running in parallel", 10], ["Rooms held", 15],
+      ["Blocks running at once", 6], ["Jobs open at once", 60], ["Ventures running in parallel", 10], ["Rooms held", 15],
       ["Credits a month, for the Analyst and the Clerk together", 2000], ["Network reach", "one introduction out"],
       ["Routes requested a month", 200], ["Decomposition depth", "40 jobs"],
     ],
@@ -47,7 +49,7 @@ const TIERS: Tier[] = [
     id: "house", name: "House", price: PRICE_OF.house.label,
     hue: SURFACE_HUE.analyst,
     limits: [
-      ["Jobs open at once", "no cap"], ["Ventures running in parallel", "no cap"], ["Rooms held", 50],
+      ["Blocks running at once", "no cap"], ["Jobs open at once", "no cap"], ["Ventures running in parallel", "no cap"], ["Rooms held", 50],
       ["Credits a month, for the Analyst and the Clerk together", 12000], ["Network reach", "two introductions out"],
       ["Routes requested a month", "no cap"], ["Decomposition depth", "no cap"],
     ],
@@ -80,10 +82,14 @@ export default function Premium() {
   const cr = creditsOf();
   const units = cr.spent;
 
+  /* §AD4/§AG6 · the block limit is read from the one cap table, not restated. */
+  const allow = blockAllowance(ME, (me?.tier ?? "standard") as PaidTier);
+  const mineBlocks = myBlocks(ME).owned.filter((r) => !r.block.closedAt);
   const usage = [
-    { label: "Jobs open", used: openJobs, cap: 12, hue: SURFACE_HUE.market.solid },
-    { label: "Ventures", used: myVentures, cap: 2, hue: SURFACE_HUE.work.solid },
-    { label: "Rooms", used: myRooms, cap: 3, hue: SURFACE_HUE.societies.solid },
+    { label: "Blocks running", used: allow.used, cap: CAPS.standard.blocks, hue: SURFACE_HUE.analyst.solid },
+    { label: "Jobs open", used: openJobs, cap: CAPS.standard.open, hue: SURFACE_HUE.market.solid },
+    { label: "Ventures", used: myVentures, cap: CAPS.standard.ventures, hue: SURFACE_HUE.work.solid },
+    { label: "Rooms", used: myRooms, cap: CAPS.standard.rooms, hue: SURFACE_HUE.societies.solid },
     { label: "Credits", used: cr.spent, cap: cr.allowance, hue: SURFACE_HUE.analyst.solid },
   ];
   const atLimit = usage.filter((u) => u.used >= u.cap);
@@ -200,6 +206,62 @@ export default function Premium() {
             current: t.id === tier.id,
             heft: i / (TIERS.length - 1),
           }))} />
+        </section>
+
+        {/* §AD4/§AG6 · THE LIMIT A PLAN ACTUALLY SELLS.
+            Every other cap on this page is about volume. This one is about
+            commitment: a block holds several people's work in an order, so how
+            many you may run at once is the difference between the plans that
+            a person can feel. It is stated with the three numbers side by side
+            and with the block currently using the free slot named. */}
+        <section style={{ display: "grid", gap: 14 }}>
+          <H level={2} sub="A brick is one job and always free to post. A block is a project — it holds other people's work in an order, and that order is a claim on their time.">
+            How many projects you may run
+          </H>
+          <Panel>
+            <div style={{ display: "grid", gap: 20 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px,1fr))", gap: 2, borderRadius: "var(--r-card)", overflow: "hidden" }}>
+                {TIERS.map((t) => {
+                  const cap = CAPS[t.id as PaidTier].blocks;
+                  const here = t.id === tier.id;
+                  return (
+                    <div key={t.id} style={{
+                      background: here ? t.hue.room : "var(--color-sunk)", padding: "18px 20px",
+                      display: "grid", gap: 5,
+                    }}>
+                      <Label tone={here ? t.hue.deep : undefined}>{t.name}</Label>
+                      <span className="fig" style={{ fontSize: 30, fontWeight: 700, letterSpacing: "-0.03em", color: here ? t.hue.deep : "var(--color-ink)" }}>
+                        {cap === Infinity ? "No cap" : cap}
+                      </span>
+                      <span style={{ fontSize: 12, color: here ? t.hue.deep : "var(--color-ink-3)", opacity: here ? 0.8 : 1 }}>
+                        {cap === Infinity ? "run as many as you like" : cap === 1 ? "one project at a time" : `${cap} projects at a time`}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+              <div style={{ display: "grid", gap: 10 }}>
+                <span style={{ fontSize: 14.5, lineHeight: 1.5 }}>
+                  You are running <span className="fig" style={{ fontWeight: 700 }}>{allow.used}</span>
+                  {allow.limit === Infinity ? " with no cap." : <> of <span className="fig" style={{ fontWeight: 700 }}>{allow.limit}</span>.</>}
+                  {" "}
+                  {allow.atLimit
+                    ? "Closing one frees the slot; so does moving up a plan."
+                    : allow.limit === Infinity ? "" : `You can open ${allow.left} more.`}
+                </span>
+                {mineBlocks.length > 0 && (
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    {mineBlocks.map((r) => (
+                      <Chip key={r.block.id} href={`/block/${r.block.id}`} hue={DOMAIN_HUE[r.block.domain]}>
+                        {r.block.name}
+                        <span className="fig" style={{ fontSize: 11, opacity: 0.7 }}>{r.done}/{r.total}</span>
+                      </Chip>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </Panel>
         </section>
 
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: 22, alignItems: "start" }} className="pr-grid">

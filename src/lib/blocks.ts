@@ -17,7 +17,7 @@
 
 import { BLOCKS, BLOCK_BY_ID, BRICKS, BRICK_BY_CODE, ME } from "./seed";
 import type { Block, BlockState, Brick, ConsiderationPart, PaymentTiming } from "./types";
-import type { Tier } from "./escalation";
+import { CAPS, type Tier } from "./escalation";
 
 export const isClosed = (b: Brick) => b.state === "settled" || b.state === "verified";
 
@@ -177,7 +177,9 @@ export function jobMoney(b: Brick): JobMoney {
    time — so the number of them you may run at once is what a plan actually
    sells. Free runs one. Operator runs six. House runs as many as it likes.    */
 
-export const BLOCK_LIMIT: Record<Tier, number> = { standard: 1, operator: 6, house: Infinity };
+export const BLOCK_LIMIT: Record<Tier, number> = {
+  standard: CAPS.standard.blocks, operator: CAPS.operator.blocks, house: CAPS.house.blocks,
+};
 
 export const BLOCK_LIMIT_LABEL: Record<Tier, string> = {
   standard: "One block at a time",
