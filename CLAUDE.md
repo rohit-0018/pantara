@@ -123,17 +123,28 @@ able to tell which is the serious product.*
 
 ⛔ **Do not pause at a context boundary, do not offer a clean boundary, and do not ask whether to
 compact.** *Auto-compaction happens on its own and costs you nothing, because everything you need is ON DISK: this file is re-injected immediately afterwards, the briefs carry
-their state, and `ROUND-9.md` carries the next action.*
+their state, and `ROUND-9.md` carries the next action once it exists.*
+
+> ⛔ **THE ONE WINDOW WHERE NOTHING CARRIES STATE IS ROUND ONE, BEFORE `ROUND-9.md` IS WRITTEN. Close it
+> by committing each of round one's four artifacts the moment it is finished** — `ROUTES.md`, then
+> `SYSTEM-9.md`, then `ROUND-9.md`, then the shared-chrome fixes — **each in its own commit, named for
+> what it is.** *Then `git log` alone tells a recovering session exactly how far round one got.*
+>
+> ⛔ **AND IN ROUNDS TWO TO FIVE, `notes/<tab>.md` IS THE COMPLETION MARKER.** *A tab whose notes file
+> exists for this round is done; one whose file is missing is not. **A tab agent writes its notes file
+> as its LAST act**, so a half-finished tab never looks finished. After a compaction, re-launch only the
+> tabs with no notes file for the current round.*
 
 ### AFTER A COMPACTION, ORIENT FROM THE REPO AND NOT FROM A SUMMARY
 
-    git status --short          # what you were mid-way through
-    git log --oneline -6        # what actually landed
-    cat SYSTEM-9.md 2>/dev/null  # the shared design language. ABSENT until round one writes it
-    cat ROUND-9.md 2>/dev/null   # the five-round grid
-    npm run walk                # what is broken right now
+    git status --short           # what you were mid-way through
+    git log --oneline -8         # what actually landed
+    ls ROUTES.md SYSTEM-9.md ROUND-9.md 2>/dev/null   # which of round one's artifacts exist
+    ls notes/ 2>/dev/null        # which tab agents finished — one file each, absent means unfinished
+    cat ROUND-9.md 2>/dev/null   # the grid, once it exists
+    npm run walk                 # what is broken right now
 
-**`BRIEF-9.md` is live and NOTHING in it has started yet. `npm run walk` is the thing to run first.**
+**`BRIEF-9.md` is live. Whether it has started is a question for the files above, never for this sentence.**
 widths and holds fifteen rules, including the two that came out of round eight — rule 14, every animation
 names its source, and rule 15, no line that could appear on any other product.**
 
