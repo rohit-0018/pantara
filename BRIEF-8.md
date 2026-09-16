@@ -53,12 +53,12 @@ and name it in a comment.** *Do not design motion from memory of what you alread
 - [x] **M1 · THE LANDING PAGE.** ⛔ *He has said it twice: it is better, it uses refero now, and **it is
   still** — it needs to be animated. This is a Motion UI section's natural home: install a hero section,
   keep its movement, restyle it completely to the product's colour and shape.*
-- [ ] **M2 · THE FOURTEEN UNATTRIBUTED MECHANISMS.** *Replace each with a sourced equivalent or delete
+- [x] **M2 · THE FOURTEEN UNATTRIBUTED MECHANISMS.** *Replace each with a sourced equivalent or delete
   it. The avatar frames first — halo, orbit, pulse, prism, crown — because they render everywhere.*
 - [ ] **M3 · PREMIUM.** *His example, and he wants the thinking everywhere: the tier cards' feature
   lists with the text animated as it is described. `ScrambleText` and the premium type components are
   now installed and available.*
-- [ ] **M4 · THE FIGURES.** *`AnimateNumber` is a Motion+ component and this product is full of figures
+- [x] **M4 · THE FIGURES.** *`AnimateNumber` is a Motion+ component and this product is full of figures
   that currently spring from zero on a home-made implementation. Replace them with the real one.*
 - [ ] **M5 · THE WIRE.** *A feed is the most-animated surface class there is. Arrival, likes, views,
   quoting, a post landing while you watch.*

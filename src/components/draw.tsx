@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import { motion, useInView, useMotionValue, useSpring, useReducedMotion, animate } from "motion/react";
+import { AnimateNumber } from "motion-plus/react";
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Figures are drawn, and they are CORRECT AT REST.
@@ -55,20 +56,53 @@ export function SpringNum({
 
   React.useEffect(() => mv.on("change", (v) => setText(fmt(v, decimals, compact))), [mv, decimals, compact]);
 
+  const wrap: React.CSSProperties = {
+    fontSize: size, fontWeight: weight, color: tone,
+    letterSpacing: display ? "-0.05em" : "-0.035em",
+    lineHeight: display ? 0.92 : undefined,
+    whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums",
+  };
+  const cls = `${display ? "display" : "fig"}${className ? ` ${className}` : ""}`;
+  const pre = prefix ? <span style={{ fontSize: size * 0.66, color: "var(--room-ink-3)" }}>{prefix}</span> : null;
+  const post = suffix ? <span style={{ fontSize: size * 0.56, color: "var(--room-ink-3)", marginLeft: 1 }}>{suffix}</span> : null;
+
+  /* §M4 · MOTION SOURCE · Motion+'s `AnimateNumber`
+     (motion://docs/react/react-animate-number, demonstrated at
+     motion://examples/react/number-counter, MotionScore A). 2.5kb on top of
+     Motion, built on its layout animations: each DIGIT travels to its new value
+     rather than the whole string being re-rendered from a spring. This product
+     had a home-made version of exactly that and the real one is better at it.
+
+     ⛔ IT DOES NOT TAKE EVERY FIGURE, AND THE REASON IS IDENTITY.
+     `AnimateNumber` formats through `Intl.NumberFormat`, which renders compact
+     numbers as "62M" and "35K". Pantara renders them as "£62.4m" and "35.4k" —
+     one decimal, lower case — and that is not a preference, it is on every
+     surface in the product and in `fmt.ts` where the whole build reads it.
+     Intl cannot produce it. So a COMPACT figure keeps the product's own
+     formatter driven by a motion value, and every plain figure — which is most
+     of them: counts, positions, days, scores — is the real component.
+
+     Both are correct at rest: the resting text is the true value in the served
+     HTML, and `data-figure` carries it for the walk either way. */
+  if (!compact) {
+    return (
+      <span className={cls} data-figure={resting} style={wrap}>
+        {pre}
+        <AnimateNumber
+          format={{ minimumFractionDigits: decimals, maximumFractionDigits: decimals }}
+          locales="en-GB"
+          transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 160, damping: 24 }}
+        >{value}</AnimateNumber>
+        {post}
+      </span>
+    );
+  }
+
   return (
-    <span
-      className={`${display ? "display" : "fig"}${className ? ` ${className}` : ""}`}
-      data-figure={resting}
-      style={{
-        fontSize: size, fontWeight: weight, color: tone,
-        letterSpacing: display ? "-0.05em" : "-0.035em",
-        lineHeight: display ? 0.92 : undefined,
-        whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums",
-      }}
-    >
-      {prefix && <span style={{ fontSize: size * 0.66, color: "var(--room-ink-3)" }}>{prefix}</span>}
+    <span className={cls} data-figure={resting} style={wrap}>
+      {pre}
       {text}
-      {suffix && <span style={{ fontSize: size * 0.56, color: "var(--room-ink-3)", marginLeft: 1 }}>{suffix}</span>}
+      {post}
     </span>
   );
 }
