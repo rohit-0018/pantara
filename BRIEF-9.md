@@ -72,8 +72,36 @@ the beginning. Parallelism without a shared spine is how a product stops looking
 is 647 lines, `src/lib/palette.ts` is 73, `motion.theme.ts` is 55, and there are **69 shared
 components**. Concurrent writes to those are a merge hazard that has already cost this build real work.*
 
-> ⛔ **OWNERSHIP RULE: a tab agent may edit ONLY the files `ROUTES.md` assigns to its own tab.** *It may
-> NEVER edit `globals.css`, `palette.ts`, `motion.theme.ts`, or any component another tab imports.*
+> # ⛔ **AND HERE IS THE THING A FILE RULE CANNOT FIX: TWENTY-ONE AGENTS SHARE ONE WORKING TREE, ONE GIT
+> # INDEX, ONE `node_modules` AND ONE DEV SERVER.**
+> *One agent's type error blanks `localhost:3300` for the other twenty, while every one of them is
+> required to read the rendered page before calling anything done. One `git add -A` stages another
+> agent's half-written file. Two `npm install`s corrupt the lockfile. **No ownership rule about text in
+> files touches any of that.***
+>
+> > ## ⛔ **SO THE PARALLEL AGENTS DO NOT WRITE CODE. THEY READ, JUDGE AND PROPOSE. YOU ARE THE ONLY
+> > ## WRITER.**
+> >
+> > **His words were *"many agents running CHECKING every tab"*, and that is exactly the shape.**
+> > **Each tab agent is READ-ONLY.** *It opens the tab in the browser at 1440 and 390, reads its code,
+> > applies all six lenses, does its own refero and Motion+ research, and writes ONE file —
+> > `notes/<tab>.md` — containing: what is broken, what should change, the references and Motion+
+> > sources it found with their ids, the exact code it proposes taking, and the two things it would
+> > invent.* ⛔ **It edits no source file, runs no install, makes no commit, and never touches the dev
+> > server.**
+> >
+> > **YOU then implement, tab by tab, in the single tree, committing as you go.** *You are fast because
+> > the research, the judgement and the source-hunting are already done and sitting in twenty-one files.*
+> >
+> > ⚑ **THIS IS WHAT MAKES THE PARALLELISM SAFE AND IT COSTS NOTHING HE ASKED FOR.** *The expensive,
+> > slow part — reading every surface, searching refero, opening images, pulling Motion+ source — is
+> > what runs twenty-one ways at once. The cheap part, typing, stays serial where it cannot corrupt
+> > anything.*
+>
+> ⛔ **OWNERSHIP, NOW TRIVIAL: the only file a tab agent writes is `notes/<tab>.md`.** *It may not edit
+> `globals.css`, `palette.ts`, `motion.theme.ts`, any component, any route, `package.json`, or anything
+> else. `ROUTES.md`'s "shared files it imports" column is INFORMATION FOR YOU, never a grant to the
+> agent — nothing in `ROUTES.md` grants write access to anybody.*
 >
 > ⛔ **AND THE CO-ORDINATION FILES ARE THEMSELVES A CLOBBER HAZARD — THIS IS THE TRAP THIS SECTION WAS
 > ABOUT TO WALK INTO.** *Twenty-one agents appending to `SYSTEM-9.md`, `ROUND-9.md` and `INVENTED.md`
@@ -273,8 +301,8 @@ first, before any tab is touched; `ROUND-9.md` as the grid you fill in as you go
 **Every place, plus the front door. Five rounds. Do not report between them.**
 
 ⛔ **AND TWO THINGS `CLAUDE.md`'S TICK RULE CANNOT COVER, BECAUSE THIS FILE HAS NO TICKABLE LINES:**
-- **A `ROUND-9.md` ROW IS THIS FILE'S TICK.** *Mark the row in the same commit as the tab's work, exactly
-  as a ticked line would be. That is the commit discipline here.*
+- **A `ROUND-9.md` ROW IS THIS FILE'S TICK, AND YOU WRITE IT** — you are the only writer, so marking the
+  row in the same commit as that tab's implementation is trivial and contradicts nothing.
 - **THE COMMISSION ENDS WHEN ROUND FIVE'S COHERENCE PASS CLOSES AND `walk` IS CLEAN.** *Then, and only
   then, you write ONE report: what changed per tab across the five rounds, what you invented, what you
   re-opened, and what you would do in a sixth round. Not before.*

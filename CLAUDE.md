@@ -15,7 +15,7 @@ in return. It serves 32 page routes on `localhost:3300`. `SPEC.md` is the functi
 | `BRIEF-6.md` | ⛔ **DISCHARGED.** It pointed at work already finished. Do not work it |
 | `BRIEF-7.md` | ✅ **FULLY TICKED, 26/26.** Bricks and blocks, the Workshop, payment timing |
 | `BRIEF-8.md` | ✅ **FULLY TICKED, 11/11.** The motion pass. Motion+ is installed, `motion.theme.ts` is mounted, and both of its rules are machine-checked: walk rule 14 fails any animation with no source named, rule 15 fails any line that could be on another product |
-| **`BRIEF-9.md`** | ⛔ **LIVE — START HERE. It is a METHOD, not a checklist:** six lenses applied TOGETHER, **one agent per tab running in parallel, five rounds over the whole product**. `ROUND-9.md` carries the grid |
+| **`BRIEF-9.md`** | ⛔ **LIVE — START HERE. It is a METHOD, not a checklist:** six lenses applied TOGETHER, **one agent per tab running in parallel, five rounds over the whole product**. `ROUND-9.md` will carry the grid once round one writes it |
 
 ⛔ **`BRIEF-9.md` IS LIVE AND IT IS THE BIGGEST ROUND SO FAR.** It is not a list of
 features. It is a method: six lenses applied together by one agent per tab, all
@@ -141,12 +141,14 @@ their state, and `ROUND-9.md` carries the next action once it exists.*
     git log --oneline -8         # what actually landed
     ls ROUTES.md SYSTEM-9.md ROUND-9.md 2>/dev/null   # which of round one's artifacts exist
     ls notes/ 2>/dev/null        # which tab agents finished — one file each, absent means unfinished
-    cat ROUND-9.md 2>/dev/null   # the grid, once it exists
+    cat ROUND-9.md 2>/dev/null   # the grid. ABSENT until round one ends
     npm run walk                 # what is broken right now
 
 **`BRIEF-9.md` is live. Whether it has started is a question for the files above, never for this sentence.**
-widths and holds fifteen rules, including the two that came out of round eight — rule 14, every animation
-names its source, and rule 15, no line that could appear on any other product.**
+
+**`npm run walk` is the thing to run first. It drives every route at two widths and holds fifteen rules,
+including the two that came out of round eight — rule 14, every animation names its source, and rule 15,
+no line that could appear on any other product.**
 
 ---
 
