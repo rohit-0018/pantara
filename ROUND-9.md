@@ -45,6 +45,20 @@ researched-but-not-built; the commit log says which.
 
 ---
 
+## ⛔ ROUND TWO — IN FLIGHT
+
+**Twenty read-only agents launched, one per tab.** The concurrency ceiling is twenty, so **`seo` and
+`flows` did not launch and must be launched when slots free.**
+
+⚑ **`notes/<tab>.md` is the completion marker.** After any stop or compaction, re-launch only the tabs
+with no notes file for this round. Never re-run a tab that has one.
+
+Launched: `market` `welcome` `wire` `premium` `home` `work` `inbox` `analyst` `record` `money` `make`
+`network` `consensus` `race` `societies` `life` `workroom` `clerk` `onboarding` `trust`
+**Still to launch: `seo` `flows`**
+
+---
+
 ## ROUNDS TWO TO FIVE
 
 | tab | 2 | 3 | 4 | 5 |
