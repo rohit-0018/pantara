@@ -1,12 +1,12 @@
 import * as React from "react";
 import Link from "next/link";
-import { DomainMark, Money, MemberName, Label, StateMark } from "./prim";
+import { Money, StateMark } from "./prim";
 import { DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
 import { TIMING_LABEL } from "@/lib/types";
 import { paySplit, readiness, unlocks, depth, bricksOf, isClosed } from "@/lib/blocks";
 import { BLOCK_BY_ID, BRICK_BY_CODE } from "@/lib/seed";
 import { gbp } from "@/lib/fmt";
-import type { Block, Brick, ConsiderationPart } from "@/lib/types";
+import type { Brick, ConsiderationPart } from "@/lib/types";
 import type { BlockRoll } from "@/lib/blocks";
 import { TieDraw } from "./blockdraw";
 
@@ -341,32 +341,6 @@ export function DepGraph({ id }: { id: string }) {
             </Link>
           );
         })}
-      </div>
-    </div>
-  );
-}
-
-export function BlockHead({ block, roll }: { block: Block; roll: BlockRoll }) {
-  const h = DOMAIN_HUE[block.domain];
-  return (
-    <div style={{ display: "grid", gap: 14 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-        <DomainMark id={block.domain} size={30} />
-        <span className="fig" style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>{block.id}</span>
-        <span style={{
-          fontSize: 11.5, fontWeight: 650, padding: "3px 10px", borderRadius: 99,
-          background: h.room, color: h.deep,
-        }}>{roll.total} bricks · {roll.critical} deep</span>
-      </div>
-      <h1 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(28px, 4vw, 44px)", letterSpacing: "-0.035em", lineHeight: 1.04, margin: 0 }}>
-        {block.name}
-      </h1>
-      <p style={{ fontSize: 16, color: "var(--color-ink-2)", lineHeight: 1.5, maxWidth: "62ch", margin: 0 }}>
-        {block.objective}
-      </p>
-      <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
-        <MemberName handle={block.owner} size={13} squareSize={22} />
-        <Label>Holds the block</Label>
       </div>
     </div>
   );

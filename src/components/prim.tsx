@@ -78,8 +78,12 @@ export function Seal({ size = 18, title }: { size?: number; title?: string }) {
 
 /* ── Member name, carrying the identity square and any earned ink. ──────── */
 export function MemberName({
-  handle, size = 14, showHandle, square = true, squareSize = 22, bold, noLink,
-}: { handle: string; size?: number; showHandle?: boolean; square?: boolean; squareSize?: number; bold?: boolean; noLink?: boolean }) {
+  handle, size = 14, showHandle, square = true, squareSize = 22, bold, noLink, onDark,
+}: { handle: string; size?: number; showHandle?: boolean; square?: boolean; squareSize?: number; bold?: boolean; noLink?: boolean;
+  /** ⛔ On a dark ground the earned-face ink and the default ink are both
+      near-black, so the name renders invisible AT REST. Any caller placing a
+      name on the dark room must say so. */
+  onDark?: boolean }) {
   const m = MEMBER_BY_HANDLE[handle];
   if (!m) return <span className="fig" style={{ fontSize: size }}>@{handle}</span>;
   const face = earnedFace(standingOf(handle).delivered);
@@ -89,12 +93,12 @@ export function MemberName({
       {square && <Avatar handle={handle} size={squareSize} />}
       <span style={{
         fontSize: size, fontWeight: bold ? 650 : 550,
-        color: house ? "var(--color-brand)" : face ? face.ink : "var(--color-ink)",
+        color: onDark ? "var(--color-oink)" : house ? "var(--color-brand)" : face ? face.ink : "var(--color-ink)",
         overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
         textDecoration: m.removed ? "line-through" : undefined,
       }}>{m.name}</span>
       <PremiumMark handle={handle} size={Math.max(12, Math.round(size * 0.86))} />
-      {showHandle && <span className="fig" style={{ fontSize: size * 0.85, color: "var(--color-ink-3)" }}>@{handle}</span>}
+      {showHandle && <span className="fig" style={{ fontSize: size * 0.85, color: onDark ? "var(--color-oink-2)" : "var(--color-ink-3)" }}>@{handle}</span>}
     </span>
   );
   if (noLink) return inner;

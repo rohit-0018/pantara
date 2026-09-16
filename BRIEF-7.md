@@ -36,7 +36,7 @@ touches it.**
 - [x] **AD2 · ⛔ BRICKS INSIDE A BLOCK CARRY INTERDEPENDENCIES.** *"Some bricks require previous ones to
   be completed or not, mapped with their interdependencies."* **A brick can be blocked by another, or
   free to start now, and the model must express both and be able to draw the graph.**
-- [ ] **AD3 · THIS IS WHAT DECOMPOSITION PRODUCES.** *"Important especially for decomposition of asks."*
+- [x] **AD3 · THIS IS WHAT DECOMPOSITION PRODUCES.** *"Important especially for decomposition of asks."*
   **When an ask is broken down it now produces a BLOCK with its bricks and their ordering, not a loose
   pile of tasks.**
 - [x] **AD4 · ⛔ A PLAN LIMITS HOW MANY BLOCKS YOU MAY HAVE.** *Free, Operator and House each get a
@@ -52,12 +52,12 @@ touches it.**
 
 ## AE · THE PLACE WHERE WORK IS MADE
 
-- [ ] **AE1 · ⛔ A NEW TAB FOR MAKING BRICKS AND POSTING THEM.** *Its design is yours, from refero.*
-- [ ] **AE2 · AND THE SAME THING REACHABLE FROM YOUR PROFILE**, not only from the tab.
-- [ ] **AE3 · ⛔ IT IS INTEGRATED WITH PANTARA ANALYST.** *"The brick design tab should be integrated
+- [x] **AE1 · ⛔ A NEW TAB FOR MAKING BRICKS AND POSTING THEM.** *Its design is yours, from refero.*
+- [x] **AE2 · AND THE SAME THING REACHABLE FROM YOUR PROFILE**, not only from the tab.
+- [x] **AE3 · ⛔ IT IS INTEGRATED WITH PANTARA ANALYST.** *"The brick design tab should be integrated
   with Pantara Analyst."* **Describe what you need and it drafts the brick, or the whole block with its
   ordering. You edit and post.**
-- [ ] **AE4 · ⛔ YOU DECLARE WHAT YOU WILL ACCEPT.** *"Where you can say what you want to accept, which
+- [x] **AE4 · ⛔ YOU DECLARE WHAT YOU WILL ACCEPT.** *"Where you can say what you want to accept, which
   is important for matching and designated bricks which are matched to you based off what you want to
   do."* **A standing declaration of the work you want — kinds, fields, sizes, payment shapes — that the
   matching reads, so jobs arrive designated to you rather than found by searching.**

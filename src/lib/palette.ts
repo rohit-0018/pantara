@@ -67,6 +67,10 @@ export const SURFACE_HUE: Record<string, Hue> = {
   trust:      { solid: "#e0402b", room: "#fde6e2", deep: "#8a2519", name: "Flare" },
   premium:    { solid: "#c79a18", room: "#f8f0d9", deep: "#775c0e", name: "Gold" },
   onboarding: { solid: "#12b76a", room: "#ddf6ea", deep: "#0a6e40", name: "Confirm" },
+  /* §AE1 · the workshop. Nothing else on the platform is brown, and the place
+     where work is MADE should not be mistaken at a glance for the place where
+     it is found (azure) or the place where it is done (persimmon). */
+  make:       { solid: "#8a5a2b", room: "#f4e8dc", deep: "#4f3117", name: "Umber" },
   /* §W · the two House places. Both take hues nothing else on the platform
      uses, because a House place should not be mistaken for a free one at a
      glance in the rail. */

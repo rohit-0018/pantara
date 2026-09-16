@@ -1,0 +1,409 @@
+"use client";
+import * as React from "react";
+import Link from "next/link";
+import { motion, AnimatePresence, useReducedMotion } from "motion/react";
+import { Label, Btn, Chip, DomainMark, Money } from "./prim";
+import { DOMAIN_HUE } from "@/lib/palette";
+import { TIMING_LABEL, ASSET_LABEL } from "@/lib/types";
+import type { DraftBlock, DraftBrick, PaymentTiming, AssetKind } from "@/lib/types";
+import { gbp } from "@/lib/fmt";
+
+/* ─── §AE1/§AE3 · THE PLACE WHERE WORK IS MADE ───────────────────────────────
+
+   REFERENCE: Zapier, "Create a new action" (refero screen 37c85124, image
+   OPENED). It is the furthest thing in the library from what this product looks
+   like — a build-and-configure page rather than a chat, and Pantara has none.
+
+   Taken, in its order:
+     · a TINTED GENERATION BAND at the top holding one heavy-bordered prompt
+       field, with its own Generate control sitting INSIDE the field's bottom
+       edge rather than beneath it;
+     · a line under it that says what came back and offers to build all of it;
+     · a ROW OF CANDIDATE CARDS, where the chosen one wears a heavy outline and
+       a FILLED button while the others wear an outlined one;
+     · then, on plain ground, STACKED CONFIGURATION SECTIONS divided by
+       hairlines: a table with per-row controls, key/value rows with a `+`,
+       quiet info callouts, and a Save at the foot with the draft's state
+       written beside it in small grey type.
+
+   NOT taken: its lime band, its indigo, its chrome. The band is the chosen
+   field's own `room` colour, every radius is a platform token, and the type is
+   Pantara's three faces.
+
+   MOTION: the configuration below re-flows when the cut changes, so the section
+   is keyed on the choice and cross-fades — Motion's AnimatePresence with a
+   height/opacity pair, the same pattern `ActBtn` already uses in this product
+   and documented at motion://docs/react/react-animate-presence. AT REST the
+   first cut's configuration is fully rendered in the served markup.          */
+
+const TIMINGS: PaymentTiming[] = ["on-signing", "on-delivery", "on-confirmation", "on-schedule"];
+
+export interface PriceNote { gbp: number; n: number; thin: boolean; from: string[] }
+
+export function MakeDesk({
+  shapes, prices, objective, refusals, allowance, hue,
+}: {
+  shapes: DraftBlock[];
+  /** typeCode → what the record says it settles at */
+  prices: Record<string, PriceNote>;
+  objective: string;
+  refusals: { rule: string; why: string; clears: string; href?: string }[];
+  allowance: { used: number; limit: number; atLimit: boolean };
+  /** The surface's own colour. The band is the workshop's, not the field's —
+      otherwise this page reads as another view of the market. */
+  hue: { solid: string; room: string; deep: string };
+}) {
+  const reduced = useReducedMotion();
+  const [ask, setAsk] = React.useState(objective);
+  const [pick, setPick] = React.useState(shapes[2]?.id ?? shapes[0].id);
+  const [rows, setRows] = React.useState<Record<string, DraftBrick[]>>(
+    () => Object.fromEntries(shapes.map((s) => [s.id, s.bricks])));
+  const [posted, setPosted] = React.useState(false);
+  /* The cut is a real act: it rewrites the one-brick row from what was typed
+     and says so. The nine-job decomposition and its prices come from the
+     record and are computed on the server, so re-cutting cannot invent rows —
+     which is the point. A button that only pretended would be walk rule 13. */
+  const [cuts, setCuts] = React.useState(0);
+  const recut = () => {
+    const title = ask.trim().replace(/^I want to /i, "").replace(/\.$/, "");
+    if (title) setRows((m) => ({ ...m, one: m.one.map((r) => ({ ...r, title })) }));
+    setCuts((n) => n + 1);
+  };
+
+  const shape = shapes.find((s) => s.id === pick)!;
+  const draft = rows[pick];
+  const isBlock = shape.cut !== "one";
+  const blocked = isBlock && allowance.atLimit;
+  const thin = draft.filter((r) => r.gap || prices[r.typeCode]?.thin);
+  const total = draft.reduce((t, r) => t + r.openingPrice, 0);
+  const upfront = draft.reduce((t, r) => t + Math.round(r.openingPrice * (r.upfront ?? 0)), 0);
+
+  const setRow = (seq: number, patch: Partial<DraftBrick>) =>
+    setRows((m) => ({ ...m, [pick]: m[pick].map((r) => (r.seq === seq ? { ...r, ...patch } : r)) }));
+  const dropRow = (seq: number) =>
+    setRows((m) => ({
+      ...m,
+      [pick]: m[pick].filter((r) => r.seq !== seq).map((r) => ({ ...r, dependsOn: r.dependsOn.filter((d) => d !== seq) })),
+    }));
+
+  return (
+    <div style={{ display: "grid", gap: 0 }}>
+
+      {/* ── the generation band ───────────────────────────────────────────── */}
+      <section style={{
+        background: hue.room, borderRadius: "var(--r-room)", padding: "40px clamp(20px, 4vw, 52px) 34px",
+        display: "grid", gap: 24,
+      }}>
+        <div style={{ display: "grid", gap: 10, justifyItems: "center", textAlign: "center" }}>
+          <h1 style={{
+            fontFamily: "var(--font-display)", fontSize: "clamp(30px, 4.6vw, 52px)",
+            letterSpacing: "-0.04em", lineHeight: 1.02, margin: 0, color: hue.deep,
+          }}>Make the work</h1>
+          <p style={{ fontSize: 15, color: `color-mix(in srgb, ${hue.deep} 74%, ${hue.room})`, margin: 0, maxWidth: "56ch", lineHeight: 1.5 }}>
+            Describe what you need. The Analyst cuts it into jobs, prices each one from what the
+            same type has settled at, and orders them. You change what you like and post it.
+          </p>
+        </div>
+
+        {/* the prompt field, with its control inside its own bottom edge */}
+        <div style={{
+          background: "var(--color-surface)", borderRadius: "var(--r-card)",
+          outline: "2px solid var(--color-ink)", outlineOffset: -2,
+          padding: "16px 18px 12px", display: "grid", gap: 10, maxWidth: 780, width: "100%", justifySelf: "center",
+        }}>
+          <label htmlFor="mk-ask" style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
+            What do you need done?
+          </label>
+          <textarea id="mk-ask" value={ask} onChange={(e) => setAsk(e.target.value)} rows={3}
+            style={{
+              width: "100%", resize: "vertical", minHeight: 74, border: 0, outline: "none", padding: 0,
+              background: "transparent", fontSize: 16, lineHeight: 1.5, color: "var(--color-ink)", fontFamily: "inherit",
+            }} />
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12, color: "var(--color-ink-3)" }}>
+              <span aria-hidden style={{ width: 7, height: 7, borderRadius: 2, background: "var(--color-brand)" }} />
+              Pantara Analyst · 3 credits a cut
+            </span>
+            <Btn tone="solid" size="sm" onClick={recut} disabled={ask.trim().length < 8}>
+              {cuts ? "Cut it again" : "Cut it into jobs"}
+            </Btn>
+          </div>
+        </div>
+        <p style={{ fontSize: 12.5, color: `color-mix(in srgb, ${hue.deep} 66%, ${hue.room})`, margin: 0, textAlign: "center" }}>
+          {cuts > 0 && <><strong style={{ fontWeight: 650 }}>Cut {cuts === 1 ? "once" : `${cuts} times`}.</strong>{" "}</>}
+          Nothing here is posted until you say so. Every price below is a median of settled jobs of the same type, and where there are under three the row carries no price at all.
+        </p>
+
+        {/* ── the three cuts ───────────────────────────────────────────────── */}
+        <div style={{ display: "grid", gap: 12 }}>
+          <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 14, flexWrap: "wrap" }}>
+            <span style={{ fontSize: 14.5, fontWeight: 600, color: hue.deep }}>
+              Three ways to cut it. The difference is who carries it and how long it takes.
+            </span>
+          </div>
+          <div className="mk-cuts" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12 }}>
+            {shapes.map((s) => {
+              const on = s.id === pick;
+              return (
+                <button key={s.id} type="button" onClick={() => setPick(s.id)} className="mk-cut" style={{
+                  textAlign: "left", background: "var(--color-surface)", borderRadius: "var(--r-card)",
+                  padding: "18px 18px 16px", display: "grid", gap: 11, alignContent: "start",
+                  outline: on ? "2px solid var(--color-ink)" : "1px solid var(--color-line)", outlineOffset: -1,
+                  cursor: "pointer", minHeight: 210,
+                }}>
+                  <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+                    <span style={{ fontSize: 15.5, fontWeight: 650, letterSpacing: "-0.02em" }}>{s.name}</span>
+                    <span className="fig" style={{ fontSize: 12, color: "var(--color-ink-3)" }}>{s.bricks.length}</span>
+                  </span>
+                  <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.45 }}>{s.headline}</span>
+                  {/* the shape of the cut, drawn: one column per rank */}
+                  <CutGlyph b={s} hue={hue.solid} />
+                  <span style={{ display: "flex", gap: 14, flexWrap: "wrap", fontSize: 12, color: "var(--color-ink-3)" }}>
+                    <span><span className="fig" style={{ fontWeight: 650, color: "var(--color-ink)" }}>{s.weeks}</span> weeks</span>
+                    <span><span className="fig" style={{ fontWeight: 650, color: "var(--color-ink)" }}>{s.width}</span> at once</span>
+                    <span className="fig" style={{ fontWeight: 650, color: "var(--color-ink)" }}>{gbp(s.gbp)}</span>
+                  </span>
+                  <span style={{
+                    marginTop: 2, display: "inline-flex", alignItems: "center", justifyContent: "center", height: 34,
+                    borderRadius: "var(--r-xs)", fontSize: 13, fontWeight: 650,
+                    background: on ? "var(--color-ink)" : "var(--color-sunk)",
+                    color: on ? "var(--color-paper)" : "var(--color-ink-2)",
+                  }}>{on ? "Building this" : "Build this"}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ── the configuration, on plain ground ───────────────────────────── */}
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.section
+          key={pick}
+          initial={reduced ? false : { opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={reduced ? { opacity: 1 } : { opacity: 0, y: -6 }}
+          transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
+          style={{ display: "grid", gap: 0, paddingTop: 34 }}
+        >
+          <Head title={shape.name} note={shape.tradeoff} />
+
+          {blocked && (
+            <Callout tone="delivered">
+              <strong style={{ fontWeight: 650 }}>You are running {allowance.used} of {allowance.limit === Infinity ? "no cap" : allowance.limit} blocks.</strong>{" "}
+              A block holds several people&rsquo;s work in an order, so the number you may run at once is capped.
+              You can still post any of these jobs one at a time as solo bricks. <Link href="/premium" className="hoverable" style={{ fontWeight: 650, textDecoration: "underline" }}>See the plans</Link>.
+            </Callout>
+          )}
+
+          {refusals.map((r) => (
+            <Callout key={r.rule} tone="disputed">
+              <strong style={{ fontWeight: 650 }}>{r.rule}.</strong> {r.why}{" "}
+              {r.href ? <Link href={r.href} className="hoverable" style={{ fontWeight: 650, textDecoration: "underline" }}>{r.clears}</Link> : r.clears}.
+            </Callout>
+          ))}
+
+          <Section title="The jobs" note="Each row is one brick. Change the title, take a row out, or set what it is paid in and when.">
+            <div style={{ display: "grid" }}>
+              <div className="mk-head" style={{
+                display: "grid", gridTemplateColumns: "34px minmax(0,1fr) 148px 150px 66px",
+                gap: 12, padding: "0 0 9px", alignItems: "end",
+              }}>
+                <Label>#</Label><Label>Job</Label><Label>Paid</Label><Label>When</Label><Label>Waits on</Label>
+              </div>
+              {draft.map((r, i) => (
+                <Row key={r.seq} r={r} i={i} rows={draft} price={prices[r.typeCode]}
+                  onChange={(p) => setRow(r.seq, p)} onDrop={() => dropRow(r.seq)} />
+              ))}
+            </div>
+          </Section>
+
+          <Section title="What it comes to"
+            note="A total, and how much of it lands before any work is done.">
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px,1fr))", gap: 2, borderRadius: "var(--r-card)", overflow: "hidden" }}>
+              {[
+                { k: "Total", v: gbp(total), note: `${draft.length} ${draft.length === 1 ? "job" : "jobs"}` },
+                { k: "Up front", v: gbp(upfront), note: upfront ? `${Math.round((upfront / (total || 1)) * 100)}% before the work` : "nothing before the work" },
+                { k: "Chain", v: String(shape.depth), note: shape.depth === 1 ? "nothing waits" : "jobs end to end" },
+                { k: "No price yet", v: String(thin.length), note: thin.length ? "under three settlements" : "every row priced" },
+              ].map((x) => (
+                <div key={x.k} style={{ background: "var(--color-sunk)", padding: "16px 18px", display: "grid", gap: 3 }}>
+                  <Label>{x.k}</Label>
+                  <span className="fig" style={{ fontSize: 22, fontWeight: 700, letterSpacing: "-0.03em" }}>{x.v}</span>
+                  <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>{x.note}</span>
+                </div>
+              ))}
+            </div>
+            {thin.length > 0 && (
+              <Callout tone="open">
+                {thin.length === 1 ? "One row has" : `${thin.length} rows have`} no price, because {thin.length === 1 ? "its" : "their"} type
+                has settled under three times. {thin.length === 1 ? "It" : "They"} can still be posted — the market will price {thin.length === 1 ? "it" : "them"} —
+                but the total above does not include {thin.length === 1 ? "it" : "them"}.
+              </Callout>
+            )}
+          </Section>
+
+          <div style={{
+            display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap",
+            padding: "24px 0 8px",
+          }}>
+            {posted ? (
+              <span style={{
+                display: "inline-flex", alignItems: "center", gap: 9, minHeight: 40, padding: "8px 16px",
+                borderRadius: "var(--r-pill)", background: "var(--color-verified-room)", color: "var(--color-verified)",
+                fontSize: 13.5, fontWeight: 650,
+              }}>
+                Posted — {draft.length} {draft.length === 1 ? "job" : "jobs"}{isBlock ? " as one block" : ""}, {gbp(total)} committed
+              </span>
+            ) : (
+              <Btn tone="brand" size="lg" disabled={blocked} onClick={() => setPosted(true)}>
+                {isBlock ? `Post the block · ${draft.length} jobs` : "Post the brick"}
+              </Btn>
+            )}
+            <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
+              {posted ? "Money is held when somebody takes a job, not now."
+                : blocked ? "Blocked by your plan's limit. The jobs can still go up one at a time."
+                : "Not posted. Nothing is visible to anybody until you post it."}
+            </span>
+          </div>
+        </motion.section>
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/* ── the cut, drawn as ranks. One column per step in the chain. ─────────── */
+function CutGlyph({ b, hue }: { b: DraftBlock; hue: string }) {
+  const byRank: number[] = [];
+  const bySeq = new Map(b.bricks.map((r) => [r.seq, r]));
+  const walk = (seq: number, seen = new Set<number>()): number => {
+    const r = bySeq.get(seq);
+    if (!r || !r.dependsOn.length || seen.has(seq)) return 0;
+    seen.add(seq);
+    return 1 + Math.max(...r.dependsOn.map((d) => walk(d, seen)));
+  };
+  for (const r of b.bricks) { const d = walk(r.seq); byRank[d] = (byRank[d] ?? 0) + 1; }
+  const ranks = [...byRank].map((n) => n ?? 0);
+  return (
+    <span aria-hidden style={{ display: "flex", alignItems: "flex-end", gap: 4, height: 34 }}>
+      {ranks.map((n, i) => (
+        <span key={i} style={{ display: "grid", gap: 3, alignContent: "end" }}>
+          {Array.from({ length: n }).map((_, k) => (
+            <span key={k} style={{ width: 13, height: 6, borderRadius: 2, background: hue, opacity: 1 - i * 0.09 }} />
+          ))}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function Head({ title, note }: { title: string; note: string }) {
+  return (
+    <div style={{ display: "grid", gap: 7, paddingBottom: 22 }}>
+      <h2 style={{ fontFamily: "var(--font-display)", fontSize: 26, letterSpacing: "-0.03em", margin: 0 }}>{title}</h2>
+      <p style={{ fontSize: 14, color: "var(--color-ink-2)", lineHeight: 1.5, margin: 0, maxWidth: "70ch" }}>{note}</p>
+    </div>
+  );
+}
+
+function Section({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
+  return (
+    <section style={{ display: "grid", gap: 16, padding: "26px 0", borderTop: "1px solid var(--color-line)" }}>
+      <div style={{ display: "grid", gap: 5 }}>
+        <span style={{ fontSize: 17, fontWeight: 650, letterSpacing: "-0.02em" }}>{title}</span>
+        {note && <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.45 }}>{note}</span>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Callout({ tone, children }: { tone: "open" | "delivered" | "disputed"; children: React.ReactNode }) {
+  const c = { open: "open", delivered: "delivered", disputed: "disputed" }[tone];
+  return (
+    <p style={{
+      padding: "13px 16px", margin: "0 0 14px",
+      borderRadius: "var(--r-sm)", background: `var(--color-${c}-room)`,
+      borderLeft: `3px solid var(--color-${c})`,
+      fontSize: 13.5, lineHeight: 1.55, color: "var(--color-ink)", maxWidth: "84ch",
+    }}>{children}</p>
+  );
+}
+
+function Row({ r, i, rows, price, onChange, onDrop }: {
+  r: DraftBrick; i: number; rows: DraftBrick[]; price?: PriceNote;
+  onChange: (p: Partial<DraftBrick>) => void; onDrop: () => void;
+}) {
+  const h = DOMAIN_HUE[r.domain];
+  const thin = r.gap || price?.thin;
+  const waits = r.dependsOn.map((d) => rows.find((x) => x.seq === d)).filter(Boolean) as DraftBrick[];
+  return (
+    <div className="mk-row" style={{
+      display: "grid", gridTemplateColumns: "34px minmax(0,1fr) 148px 150px 66px",
+      gap: 12, alignItems: "start", padding: "14px 0", borderTop: "1px solid var(--color-line-2)",
+    }}>
+      <span style={{ display: "grid", gap: 6, justifyItems: "center" }}>
+        <DomainMark id={r.domain} size={26} />
+      </span>
+
+      <span style={{ display: "grid", gap: 6, minWidth: 0 }}>
+        <input value={r.title} onChange={(e) => onChange({ title: e.target.value })} aria-label={`Job ${i + 1} title`}
+          style={{
+            width: "100%", border: 0, outline: "none", background: "transparent", padding: 0,
+            fontSize: 14.5, fontWeight: 600, color: "var(--color-ink)", fontFamily: "inherit",
+          }} />
+        <span style={{ display: "flex", gap: 9, alignItems: "center", flexWrap: "wrap" }}>
+          <span className="fig" style={{ fontSize: 11, color: h.deep, background: h.room, padding: "2px 7px", borderRadius: 99 }}>{r.typeCode}</span>
+          {thin ? (
+            <span style={{ fontSize: 11.5, color: "var(--color-open)" }}>
+              {r.gap ? "no registry type fits — flagged as a gap" : `${price?.n ?? 0} settled, too thin to price`}
+            </span>
+          ) : (
+            <span style={{ fontSize: 11.5, color: "var(--color-ink-4)" }}>
+              median of {price?.n} settled · {price?.from.join(" · ")}
+            </span>
+          )}
+          <button type="button" onClick={onDrop} className="mk-drop"
+            style={{ fontSize: 11.5, fontWeight: 600, color: "var(--color-ink-4)", background: "transparent", border: 0, padding: 0, cursor: "pointer" }}>
+            Take it out
+          </button>
+        </span>
+      </span>
+
+      <span style={{ display: "grid", gap: 5 }}>
+        {thin ? (
+          <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>No price</span>
+        ) : (
+          <>
+            <Money gbp={r.openingPrice} size={14} />
+            <input type="range" min={0} max={0.6} step={0.05} value={r.upfront ?? 0}
+              aria-label={`Share of job ${i + 1} paid on signing`}
+              onChange={(e) => onChange({ upfront: Number(e.target.value), timing: Number(e.target.value) > 0 ? "on-signing" : "on-confirmation" })}
+              style={{ width: "100%", accentColor: "var(--color-brand)" }} />
+            <span style={{ fontSize: 11.5, color: (r.upfront ?? 0) > 0 ? "var(--color-brand-hi)" : "var(--color-ink-4)" }}>
+              {(r.upfront ?? 0) > 0 ? `${gbp(Math.round(r.openingPrice * (r.upfront ?? 0)))} on signing` : "nothing on signing"}
+            </span>
+          </>
+        )}
+      </span>
+
+      <span style={{ display: "grid", gap: 5 }}>
+        <select value={r.timing ?? "on-confirmation"} onChange={(e) => onChange({ timing: e.target.value as PaymentTiming })}
+          aria-label={`When job ${i + 1} is paid`}
+          style={{
+            width: "100%", fontSize: 12, padding: "6px 6px", borderRadius: "var(--r-xs)",
+            background: "var(--color-sunk)", color: "var(--color-ink)", border: 0, fontFamily: "inherit",
+          }}>
+          {TIMINGS.map((t) => <option key={t} value={t}>{TIMING_LABEL[t]}</option>)}
+        </select>
+        <span style={{ fontSize: 11, color: "var(--color-ink-4)" }}>the rest of it</span>
+      </span>
+
+      <span style={{ display: "grid", gap: 3, fontSize: 11.5, color: "var(--color-ink-3)" }}>
+        {waits.length ? waits.map((w) => (
+          <span key={w.seq} className="fig">#{w.seq}</span>
+        )) : <span style={{ color: "var(--color-ink-4)" }}>nothing</span>}
+      </span>
+    </div>
+  );
+}

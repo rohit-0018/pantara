@@ -573,3 +573,25 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   .brick-row > .brick-row-meta { grid-column: 2; justify-content: space-between; width: 100%; }
   .hide-sm { display: none !important; }
 }
+
+/* §AE1 · the make desk. Zapier's per-row Delete is red on sight; nine of them
+   is a wall of alarm, so it is quiet until it is reached for. */
+.mk-drop { transition: color 140ms var(--ease-out); }
+.mk-drop:hover { color: var(--color-disputed) !important; }
+.mk-cut { transition: outline-color 160ms var(--ease-out), transform 160ms var(--ease-out); }
+.mk-cut:hover { transform: translateY(-2px); }
+
+/* ⛔ PAGE CSS LIVES HERE, NOT IN AN INLINE <style> INSIDE THE PAGE.
+   A <style> element is a child of the content column, so it stops `walk`'s
+   band-counter walking down — which is why the block page fingerprinted as
+   "1 section" while showing five. Rule 11 was measuring the tag, not the page. */
+@media (max-width: 900px) {
+  .bl-foot { grid-template-columns: minmax(0,1fr) !important; }
+  .bl-step { grid-template-columns: minmax(0,1fr) !important; gap: 12px !important; }
+}
+@media (max-width: 1000px) { .mk-split { grid-template-columns: minmax(0,1fr) !important; } }
+@media (max-width: 760px) {
+  .mk-row, .mk-head { grid-template-columns: 28px minmax(0,1fr) !important; row-gap: 10px !important; }
+  .mk-head { display: none !important; }
+  .mk-row > :nth-child(n+3) { grid-column: 2; }
+}

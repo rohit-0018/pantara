@@ -16,6 +16,8 @@ import { DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
 import { date, totalGbp, compact , money } from "@/lib/fmt";
 import type { DomainId } from "@/lib/types";
+import { myBlocks } from "@/lib/blocks";
+import { defaultAcceptance, designatedCount } from "@/lib/accept";
 
 export const dynamic = "force-dynamic";
 
@@ -103,6 +105,51 @@ export default async function Record({ params }: { params: Promise<{ handle: str
         <section id="key" style={{ display: "grid", gap: 10, scrollMarginTop: 76 }}>
           <KeyLine figures={keyInfoFor(handle)} />
         </section>
+
+        {/* §AE2 · THE WORKSHOP, FROM YOUR OWN RECORD.
+            "The same thing reachable from your profile, not only from the tab."
+            Your record is where you arrive to look at yourself; the two things
+            you can do about what it says are to make more work and to change
+            what is designated to you. Both are one reach from here. */}
+        {isMe && (
+          <section style={{ display: "grid", gap: 12 }}>
+            <div style={{
+              display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px,1fr))", gap: 2,
+              borderRadius: "var(--r-card)", overflow: "hidden",
+            }}>
+              <Link href="/make" className="hoverable" style={{
+                background: SURFACE_HUE.make.room, color: SURFACE_HUE.make.deep,
+                padding: "20px 22px", display: "grid", gap: 6, alignContent: "start",
+              }}>
+                <Label tone={SURFACE_HUE.make.deep}>Make</Label>
+                <span style={{ fontSize: 17, fontWeight: 650, letterSpacing: "-0.02em" }}>Put work up</span>
+                <span style={{ fontSize: 13, lineHeight: 1.45, opacity: 0.82 }}>
+                  One brick, or a whole project with the order between its jobs written down.
+                  Priced from what the same type has settled at.
+                </span>
+                <span style={{ fontSize: 12.5, fontWeight: 650, paddingTop: 4 }}>
+                  {myBlocks(ME).owned.length
+                    ? `${myBlocks(ME).owned.length} ${myBlocks(ME).owned.length === 1 ? "block" : "blocks"} running →`
+                    : "Nothing up yet →"}
+                </span>
+              </Link>
+              <Link href="/make?t=accept" className="hoverable" style={{
+                background: "var(--color-sunk)", color: "var(--color-ink)",
+                padding: "20px 22px", display: "grid", gap: 6, alignContent: "start",
+              }}>
+                <Label>Designated work</Label>
+                <span style={{ fontSize: 17, fontWeight: 650, letterSpacing: "-0.02em" }}>What you will accept</span>
+                <span style={{ fontSize: 13, lineHeight: 1.45, color: "var(--color-ink-2)" }}>
+                  Fields, sizes, what you take as payment and when you need it. Set once, and jobs arrive
+                  designated to you instead of found by searching.
+                </span>
+                <span style={{ fontSize: 12.5, fontWeight: 650, paddingTop: 4 }}>
+                  {designatedCount(defaultAcceptance(ME))} open jobs match it now →
+                </span>
+              </Link>
+            </div>
+          </section>
+        )}
 
         {m.removed && (
           <Panel hue={STATE_HUE.disputed}>

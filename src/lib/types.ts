@@ -648,4 +648,30 @@ export interface DraftBrick {
   openingPrice: number;
   dependsOn: number[];
   gap?: boolean;
+  /** §AF1 · a draft carries a payment shape too, or the thing you post is not
+      the thing you decided. */
+  timing?: PaymentTiming;
+  /** Share of the opening price paid on signing, 0–1. */
+  upfront?: number;
+}
+
+/** §AD3 · WHAT DECOMPOSITION PRODUCES NOW.
+    Not a loose pile of tasks — a block, with its bricks and the order between
+    them, ready to be posted as one piece of work. */
+export interface DraftBlock {
+  id: string;
+  name: string;
+  objective: string;
+  /** How the work was cut. The decision the member is actually making. */
+  cut: "one" | "sequence" | "parallel";
+  headline: string;
+  /** One line on what this cut costs you and what it buys. */
+  tradeoff: string;
+  bricks: DraftBrick[];
+  /** Longest chain through the graph — how many jobs must run end to end. */
+  depth: number;
+  /** How many people could be working at once at the widest point. */
+  width: number;
+  gbp: number;
+  weeks: number;
 }

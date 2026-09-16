@@ -22,6 +22,8 @@ before anything else.** Delete it only when every row below is `done`.
 | `src/lib/seed.ts` | ✅ 24 blocks, a consistent graph, timings on every part |
 | `src/lib/blocks.ts` (new) | ✅ graph, readiness, roll-up, pay split, tier limit |
 | `src/lib/escalation.ts` — one CAP table, `blocks` joins it, `makeBlockRefusals` | ✅ |
+| `src/lib/accept.ts` + `src/lib/making.ts` (new) | ✅ |
+| `src/lib/surfaces.ts` · `manifest.ts` · `palette.ts` | ✅ `make` registered, umber hue, 9 objectives |
 | `src/lib/money.ts` | ☐ |
 | `src/lib/consensus.ts` | ☐ |
 | `src/lib/market.ts` | ☐ |
@@ -29,13 +31,14 @@ before anything else.** Delete it only when every row below is `done`.
 | `src/lib/match.ts` | ☐ |
 | `src/components/block.tsx` + `blockdraw.tsx` | ✅ tie, tag, waits, pay shape, dep graph, block card |
 | `src/components/brick.tsx` | ✅ tie on card and row, block tag, waiting line, pay shape |
-| `/make` — the creation tab | ☐ |
+| `/make` — the creation tab | ✅ three cuts, per-row payment timing, thin-price refusal, block-limit refusal, the acceptance declaration |
 | `/block/[id]` | ✅ hero, dep graph, every brick, payment timing |
 | `/market` | ✅ shape filter (block/solo/ready/upfront), blocks lead the wall, tie + waits + up-front on cards |
 | `/market/[lens]` | ☐ lenses not yet reconsidered for blocks |
 | `/analyst` | ☐ |
 | `/work` | ☐ |
-| `/record` + `/race` | ☐ |
+| `/record` | ✅ the workshop is one reach from your own record (AE2) |
+| `/race` | ☐ |
 | `/money` | ☐ |
 | `/premium` | ✅ block limit per tier, stated with the running blocks named |
 | `/consensus` | ☐ |
@@ -60,4 +63,4 @@ Edit/Delete, key/value rows with a `+`, info callouts — ending in Save with
 NOT taken: its lime band, its indigo buttons, its chrome. Band is the field's own
 `room`; everything else is Pantara's palette, radii and type.
 
-**NEXT ACTION:** AE1–AE4 — `/make`, the place where work is made: draft bricks and whole blocks, reachable from the profile, integrated with the Analyst, and carrying the standing declaration of what you accept. Research it through refero FIRST (§AH1). Then AF2/AF3, AG2–AG5, AG7–AG10, AH2/AH3.
+**NEXT ACTION:** AF2 + AF3 — the payment shape on `/brick/[code]` (use `PayTiming`), and held / released / outstanding as three different figures in `src/lib/money.ts` and on `/money` (use `jobMoney`). Then AG2 (Analyst), AG3 (My Work), AG4 (Record + Race), AG5, AG7–AG10, AH2/AH3.

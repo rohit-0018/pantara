@@ -1,21 +1,36 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Shell } from "@/components/Shell";
-import { Room } from "@/components/Room";
 import { Label, H, Panel, Chip, MemberName, Empty, DomainMark } from "@/components/prim";
 import { BrickRow } from "@/components/brick";
-import { BlockHead, DepGraph, PayTiming } from "@/components/block";
-import { Reveal, Stagger, StaggerItem, SpringNum } from "@/components/draw";
-import { blockRoll, readiness, isClosed, paySplit } from "@/lib/blocks";
+import { DepGraph, PayTiming } from "@/components/block";
+import { Stagger, StaggerItem, SpringNum } from "@/components/draw";
+import { blockRoll, readiness, isClosed, paySplit, depth, unlocks } from "@/lib/blocks";
 import { BLOCKS, VENTURES, SOCIETIES, ME } from "@/lib/seed";
 import { DOMAIN_HUE } from "@/lib/palette";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { gbp, date } from "@/lib/fmt";
 import { BLOCK_STATE_LABEL } from "@/lib/types";
+import type { Brick } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
 export async function generateStaticParams() { return BLOCKS.map((b) => ({ id: b.id })); }
+
+/* ─── A PROJECT IS READ BY ITS ORDER, SO THE PAGE IS ORDER-LED ───────────────
+
+   The first version of this page was a hero, a panel and a two-column split —
+   which is the house pattern, and `walk` rule 11 said so: it fingerprinted
+   identically to the Workroom and to Money. It was right. A block is not
+   another dashboard; it is a sequence, and the only reading of it that matters
+   is what can start now and what is behind what.
+
+   So: a dark BAND rather than a hero — the same ground the block wears on the
+   market wall, so a project looks like a project wherever you meet it — then
+   the graph, then THE STEPS, which are the bricks grouped by how deep in the
+   chain they sit. Step one is everything that can begin today. Nothing in the
+   product is laid out this way, because nothing else in the product is a
+   sequence.                                                                  */
 
 export default async function BlockPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -29,124 +44,189 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
   const split = paySplit(allParts);
   const mine = bricks.filter((b) => b.holder === ME);
 
+  /* the steps: one group per rank in the chain */
+  const steps: Brick[][] = [];
+  for (const b of bricks) { const d = depth(b.code); (steps[d] ??= []).push(b); }
+  const ranks = steps.map((rows, i) => ({ i, rows: rows ?? [] })).filter((x) => x.rows.length);
+
   return (
     <Shell title={block.id} sub={block.name} hue={hue} wide>
-      <div style={{ display: "grid", gap: 26, paddingTop: 6 }}>
+      <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
 
-        <Room tone="hue" hue={hue} style={{ borderRadius: "var(--r-room)" }}>
-          <div style={{ display: "grid", gap: 26 }}>
-            <BlockHead block={block} roll={roll} />
-            {/* The four figures a person holding a project actually asks for:
-                what can start now, what is stuck, what it is worth, and how
-                much of that is money before the work rather than after it. */}
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 2, borderRadius: "var(--r-card)", overflow: "hidden" }}>
-              {[
-                { k: "Ready now", v: roll.ready.length, note: roll.ready.length ? "can be taken today" : "nothing free to start" },
-                { k: "Waiting", v: roll.waiting.length, note: "on something else" },
-                { k: "Closed", v: roll.done, note: `of ${roll.total}` },
-                { k: "In hand", v: roll.held.length, note: "being worked on" },
-              ].map((x) => (
-                <div key={x.k} style={{ background: "var(--color-surface)", padding: "18px 20px", display: "grid", gap: 4 }}>
-                  <Label>{x.k}</Label>
-                  <SpringNum value={x.v} size={30} display />
-                  <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>{x.note}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </Room>
-
-        {/* §AD2 · THE ORDER, DRAWN. Every edge is a real dependency and it is
-            whole at rest — the draw is an arrival, never a gate. */}
-        <Panel>
-          <div style={{ display: "grid", gap: 18 }}>
-            <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 14, flexWrap: "wrap" }}>
-              <H level={2}>The order</H>
-              <span style={{ fontSize: 13, color: "var(--color-ink-2)" }}>
-                Solid lines are dependencies already satisfied. Dashed ones are still waiting.
-                The chain is <span className="fig" style={{ fontWeight: 650 }}>{roll.critical}</span> deep, so nothing closes this block faster than {roll.critical} jobs in sequence.
+        {/* ── the band. Dark, like the block's own card on the wall. ─────── */}
+        <section style={{
+          position: "relative", overflow: "hidden", borderRadius: "var(--r-room)",
+          background: "var(--color-brand-deep)", color: "var(--color-oink)",
+          padding: "34px clamp(20px, 3.4vw, 44px)",
+          display: "grid", gap: 24,
+        }}>
+          <span aria-hidden style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 6, background: hue.solid }} />
+          <div style={{ display: "grid", gap: 12, paddingLeft: 10 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+              <span className="fig" style={{ fontSize: 12.5, color: "var(--color-oink-2)" }}>{block.id}</span>
+              <span style={{
+                fontSize: 11.5, fontWeight: 650, padding: "3px 10px", borderRadius: 99,
+                background: "color-mix(in srgb, var(--color-oink) 14%, transparent)",
+              }}>{BLOCK_STATE_LABEL[roll.state]}</span>
+              <span style={{ fontSize: 12.5, color: "var(--color-oink-2)" }}>
+                {roll.total} bricks · {roll.critical} deep · opened {date(block.openedAt)}
               </span>
             </div>
-            <DepGraph id={block.id} />
+            <h1 style={{
+              fontFamily: "var(--font-display)", fontSize: "clamp(28px, 4.2vw, 46px)",
+              letterSpacing: "-0.038em", lineHeight: 1.02, margin: 0,
+            }}>{block.name}</h1>
+            <p style={{ fontSize: 16, color: "var(--color-oink-2)", lineHeight: 1.5, maxWidth: "62ch", margin: 0 }}>
+              {block.objective}
+            </p>
+            <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", paddingTop: 2 }}>
+              <MemberName handle={block.owner} size={13} squareSize={22} onDark />
+              <span style={{ fontSize: 12, color: "var(--color-oink-3)" }}>holds the block</span>
+              {venture && <Link href={`/venture/${venture.id}`} className="hoverable" style={{ fontSize: 12.5, fontWeight: 600, color: "var(--color-oink-2)" }}>{venture.name} →</Link>}
+            </div>
           </div>
-        </Panel>
 
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.5fr) minmax(0,1fr)", gap: 20 }} className="block-split">
+          <div style={{ display: "flex", gap: 34, flexWrap: "wrap", paddingLeft: 10 }}>
+            {[
+              { k: "Ready now", v: roll.ready.length, note: roll.ready.length ? "can be taken today" : "nothing free to start" },
+              { k: "Waiting", v: roll.waiting.length, note: "on something else" },
+              { k: "In hand", v: roll.held.length, note: "being worked on" },
+              { k: "Closed", v: roll.done, note: `of ${roll.total}` },
+            ].map((x) => (
+              <div key={x.k} style={{ display: "grid", gap: 2, minWidth: 108 }}>
+                <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-oink-3)" }}>{x.k}</span>
+                <SpringNum value={x.v} size={34} display />
+                <span style={{ fontSize: 12, color: "var(--color-oink-2)" }}>{x.note}</span>
+              </div>
+            ))}
+            <div style={{ display: "grid", gap: 2, minWidth: 150 }}>
+              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-oink-3)" }}>Worth</span>
+              <span className="fig" style={{ fontSize: 34, fontWeight: 700, letterSpacing: "-0.035em" }}>{gbp(roll.gbp)}</span>
+              <span style={{ fontSize: 12, color: "var(--color-oink-2)" }}>
+                {roll.upfront ? `${gbp(roll.upfront)} of it up front` : "nothing up front"}
+              </span>
+            </div>
+          </div>
+        </section>
+
+        {/* ── the graph ─────────────────────────────────────────────────── */}
+        <section style={{ display: "grid", gap: 16 }}>
+          <H level={2} sub={`Solid lines are dependencies already satisfied; dashed ones are still waiting. Nothing closes this block faster than ${roll.critical} jobs in sequence.`}>
+            The order
+          </H>
+          <Panel><DepGraph id={block.id} /></Panel>
+        </section>
+
+        {/* ── the steps. The spine of the page and of the project. ───────── */}
+        <section style={{ display: "grid", gap: 18 }}>
+          <H level={2} sub="Grouped by how deep in the chain each job sits. Everything in step one can begin today.">
+            The steps
+          </H>
+          <div style={{ display: "grid", gap: 0 }}>
+            {ranks.map(({ i, rows }) => {
+              const free = i === 0;
+              return (
+                <div key={i} className="bl-step" style={{
+                  display: "grid", gridTemplateColumns: "180px minmax(0,1fr)", gap: 24,
+                  padding: "22px 0", borderTop: "1px solid var(--color-line)",
+                }}>
+                  <div style={{ display: "grid", gap: 6, alignContent: "start" }}>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
+                      <span aria-hidden style={{
+                        width: 26, height: 26, borderRadius: 8, display: "grid", placeItems: "center",
+                        background: free ? hue.solid : "var(--color-sunk)",
+                        color: free ? "#fff" : "var(--color-ink-3)",
+                        fontSize: 13, fontWeight: 700,
+                      }} className="fig">{i + 1}</span>
+                      <span style={{ fontSize: 14.5, fontWeight: 650 }}>Step {i + 1}</span>
+                    </span>
+                    <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
+                      {free
+                        ? "Nothing comes before these. They can be taken today."
+                        : `Each of these waits on something in step ${i}.`}
+                    </span>
+                    <span style={{ fontSize: 12, color: "var(--color-ink-4)" }}>
+                      {rows.filter(isClosed).length} of {rows.length} closed
+                    </span>
+                  </div>
+                  <Stagger gap={0.03} style={{ display: "grid", gap: 8 }}>
+                    {rows.map((b) => (
+                      <StaggerItem key={b.code}>
+                        <div style={{ display: "grid", gap: 5 }}>
+                          <BrickRow b={b} hideBlock />
+                          <span style={{ display: "flex", gap: 14, flexWrap: "wrap", fontSize: 12, color: "var(--color-ink-3)", paddingLeft: 16 }}>
+                            {readiness(b).state === "waiting" && (
+                              <span>Cannot be taken until {b.dependsOn.join(" and ")} {b.dependsOn.length > 1 ? "close" : "closes"}.</span>
+                            )}
+                            {unlocks(b.code).length > 0 && (
+                              <span>Frees <span className="fig" style={{ fontWeight: 650, color: "var(--color-ink-2)" }}>{unlocks(b.code).length}</span> when it closes.</span>
+                            )}
+                          </span>
+                        </div>
+                      </StaggerItem>
+                    ))}
+                  </Stagger>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* ── the money ─────────────────────────────────────────────────── */}
+        <section style={{ display: "grid", gap: 16 }}>
+          <H level={2} sub={split.upfront
+            ? `${gbp(split.upfront)} of ${gbp(split.total)} is paid when a brick is taken, before any of it is delivered.`
+            : `Every part of ${gbp(split.total)} is paid after the work, not before it.`}>
+            When the money arrives
+          </H>
+          <Panel><PayTiming parts={allParts} notes={false} /></Panel>
+        </section>
+
+        {/* ── the small print, and your own part ─────────────────────────── */}
+        <section style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: 20, alignItems: "start" }} className="bl-foot">
           <Panel>
-            <div style={{ display: "grid", gap: 16 }}>
-              <H level={2}>Every brick in it</H>
-              <Stagger gap={0.03} style={{ display: "grid", gap: 8 }}>
-                {bricks.map((b) => (
-                  <StaggerItem key={b.code}>
-                    <div style={{ display: "grid", gap: 5 }}>
-                      <BrickRow b={b} hideBlock />
-                      {readiness(b).state === "waiting" && (
-                        <span style={{ fontSize: 12, color: "var(--color-ink-3)", paddingLeft: 16 }}>
-                          Cannot be taken until {b.dependsOn.join(" and ")} {b.dependsOn.length > 1 ? "close" : "closes"}.
-                        </span>
-                      )}
-                    </div>
-                  </StaggerItem>
-                ))}
-              </Stagger>
+            <div style={{ display: "grid", gap: 14 }}>
+              <H level={3}>Where it belongs</H>
+              <div style={{ display: "grid", gap: 11 }}>
+                {venture && <Row k="Venture"><Link href={`/venture/${venture.id}`} className="hoverable" style={{ fontWeight: 600, fontSize: 13 }}>{venture.name}</Link></Row>}
+                {society && <Row k="Room"><Link href={`/society/${society.id}`} className="hoverable" style={{ fontWeight: 600, fontSize: 13 }}>{society.name}</Link></Row>}
+                <Row k="Fields">
+                  <span style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    {block.domains.map((d) => <Chip key={d} href={`/market?d=${d}`} hue={DOMAIN_HUE[d]}>{DOMAIN_BY_ID[d].name}</Chip>)}
+                  </span>
+                </Row>
+                <Row k="Target"><span className="fig" style={{ fontSize: 13 }}>{date(block.targetAt)}</span></Row>
+              </div>
+              {block.fromAsk && (
+                <div style={{ padding: "14px 16px", background: "var(--color-sunk)", borderRadius: "var(--r-sm)" }}>
+                  <Label>Decomposed from</Label>
+                  <p style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.5, margin: "6px 0 0" }}>&ldquo;{block.fromAsk}&rdquo;</p>
+                </div>
+              )}
             </div>
           </Panel>
 
-          <div style={{ display: "grid", gap: 20, alignContent: "start" }}>
-            <Panel>
-              <div style={{ display: "grid", gap: 16 }}>
-                <H level={3}>When the money arrives</H>
-                <PayTiming parts={allParts} notes={false} />
-                <p style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5, margin: 0 }}>
-                  {split.upfront
-                    ? `${gbp(split.upfront)} of ${gbp(split.total)} is paid when a brick is taken, before any of it is delivered.`
-                    : `Every part of ${gbp(split.total)} is paid after the work, not before it.`}
-                </p>
-              </div>
-            </Panel>
-
-            <Panel>
-              <div style={{ display: "grid", gap: 14 }}>
-                <H level={3}>Where it belongs</H>
-                <div style={{ display: "grid", gap: 11 }}>
-                  <Row k="Held by"><MemberName handle={block.owner} size={13} squareSize={20} /></Row>
-                  {venture && <Row k="Venture"><Link href={`/venture/${venture.id}`} className="hoverable" style={{ fontWeight: 600, fontSize: 13 }}>{venture.name}</Link></Row>}
-                  {society && <Row k="Room"><Link href={`/society/${society.id}`} className="hoverable" style={{ fontWeight: 600, fontSize: 13 }}>{society.name}</Link></Row>}
-                  <Row k="Fields">
-                    <span style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                      {block.domains.map((d) => <Chip key={d} href={`/market?d=${d}`} hue={DOMAIN_HUE[d]}>{DOMAIN_BY_ID[d].name}</Chip>)}
-                    </span>
-                  </Row>
-                  <Row k="Opened"><span className="fig" style={{ fontSize: 13 }}>{date(block.openedAt)}</span></Row>
-                  <Row k="Target"><span className="fig" style={{ fontSize: 13 }}>{date(block.targetAt)}</span></Row>
-                  <Row k="State"><span style={{ fontSize: 13, fontWeight: 600 }}>{BLOCK_STATE_LABEL[roll.state]}</span></Row>
-                </div>
-                {block.fromAsk && (
-                  <div style={{ padding: "14px 16px", background: "var(--color-sunk)", borderRadius: "var(--r-sm)" }}>
-                    <Label>Decomposed from</Label>
-                    <p style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.5, margin: "6px 0 0" }}>“{block.fromAsk}”</p>
-                  </div>
-                )}
-              </div>
-            </Panel>
-
-            {mine.length > 0 && (
-              <Panel>
-                <div style={{ display: "grid", gap: 12 }}>
-                  <H level={3}>Your part in it</H>
+          <Panel>
+            <div style={{ display: "grid", gap: 12 }}>
+              <H level={3}>Your part in it</H>
+              {mine.length === 0 ? (
+                <Empty title="You hold none of these" hue={hue}>
+                  {roll.ready.length
+                    ? `${roll.ready.length} of them can be taken today.`
+                    : "Nothing in it is free to start at the moment."}
+                </Empty>
+              ) : (
+                <>
                   <span style={{ fontSize: 13, color: "var(--color-ink-2)" }}>
                     You hold <span className="fig" style={{ fontWeight: 650 }}>{mine.length}</span> of these.
                   </span>
                   {mine.map((b) => <BrickRow key={b.code} b={b} hideBlock />)}
-                </div>
-              </Panel>
-            )}
-          </div>
-        </div>
+                </>
+              )}
+            </div>
+          </Panel>
+        </section>
       </div>
-      <style>{`
-        @media (max-width: 1000px) { .block-split { grid-template-columns: minmax(0,1fr) !important; } }
-      `}</style>
     </Shell>
   );
 }
