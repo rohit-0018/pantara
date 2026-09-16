@@ -63,6 +63,16 @@ A member takes work confirmed by someone other than themselves, building a track
 
 26. **Reporting export.** Produces per party records of settled consideration broken down by asset type.
 
+27. **Block: a project of bricks.** Holds a set of bricks together as one bounded piece of work with an objective, an owner, a target date and a state that is the sum of its parts. A brick remains one individual task; a block is the thing an ask becomes when it is decomposed. A block is not a venture: a venture is who the work is for and it outlives everything, while a block closes.
+
+28. **Interdependency between bricks.** Records, for each brick, the bricks that must close before it may be taken. A brick is READY when every brick it depends on has closed and WAITING when one has not, and both are computed from the edges rather than stored. Every edge is wired from the furthest-along brick towards the least, so a brick can never depend on something less finished than itself. The graph is drawable, and the longest path through it is the fastest the block can close.
+
+29. **Solo bricks beside project bricks.** Carries both kinds of listing on one market. A brick may belong to no block at all, and looking at any job a member can see whether it stands alone, what it belongs to, what must finish before it, and what cannot start until it closes.
+
+30. **Payment shape, not a single price.** Gives every component of a price an amount, a kind and a TIMING — on signing, on delivery, on confirmation, or on a schedule. A job paying half on signing and a job paying everything at the end are different jobs at the same price, and the surface states both figures without a paragraph. Held, released and outstanding are three different quantities on the same job, and the ledger carries all three.
+
+31. **A block limit per plan.** Caps how many blocks a member may run at once by tier — one on the free plan, six on Operator, uncapped on House — and refuses at the point of action, naming the block currently using the slot. A brick stays free to post at every tier, because a block is a standing claim on other people's time and a brick is not.
+
 ---
 
 # Section 2: The System
@@ -471,6 +481,30 @@ A member buys time and capacity without buying an advantage over anyone, and one
 
 ---
 
+## The Workshop
+
+The Workshop is where work is made, as distinct from the Market where it is found and My Work where it is done. A member describes what they need; the Analyst cuts it into jobs, prices each one from what the same registry type has settled at, and orders them. The member edits and posts. It is also where a member declares what work they will accept, so jobs arrive designated to them rather than found by searching.
+
+1. **Three cuts of one objective.** Presents the same objective cut three ways — as one brick carried by one person, as a block run strictly in sequence, and as a block with only the dependencies that are real — and states what each cut costs: how long it takes, how many people must be free at once, and what it comes to. The decision is how the work is cut, not how many jobs it becomes.
+
+2. **Every price from settled rows.** Prices each drafted job at the median of the same registry type's settlements. Where a type has settled under three times the row carries NO price at all, the total excludes it, and the surface says how many rows are unpriced rather than quietly including a figure nobody can stand behind.
+
+3. **Payment timing per row.** Sets, for each drafted brick, what share of its price is paid on signing and when the rest arrives, before the brick is posted.
+
+4. **Ordering carried into the draft.** Keeps the dependency order between drafted bricks, so posting them together posts a block and posting some of them posts solo bricks. The order is the part nobody can reconstruct afterwards.
+
+5. **The block limit refused at the point of action.** Refuses to post a block when the member's plan is already running its allowance, names the block using the slot, and states that the same jobs can still go up one at a time as solo bricks.
+
+6. **Reachable from the profile.** Opens from a member's own record as well as from the tab, because a record is where a person arrives to look at themselves and the two things they can do about what it says are to make more work and to change what is designated to them.
+
+7. **A standing declaration of what you accept.** Holds fields, registry types, a size floor and ceiling, the instruments a member will take, the payment timings they will carry, whether they will take work inside somebody else's block, whether they will take a job still waiting on another, a delivery window and a jurisdiction list. Every clause is a refusal as much as a preference.
+
+8. **Designated work.** Matches open jobs against the declaration and delivers each with the clauses it satisfied named, so a job arrives with its reasons attached rather than as a recommendation. A live count of what the declaration catches is shown beside the form.
+
+9. **Seeded from the record, held in the browser.** Opens the declaration on what the member has actually delivered rather than on a blank form, and stores it locally: what work somebody wants is a preference, not a record, and nothing in it is a claim anybody else must verify.
+
+---
+
 # Section 4: SocialFi
 
 ## Pantara Life
@@ -509,7 +543,7 @@ A member gets a reason for someone to meet them that finished work cannot supply
 
 ## The Race
 
-The Race is a leaderboard. Three boards run at once, ranking members on how much work they have finished, how many different fields they have worked across, and how much money has actually settled. A position moves only when somebody other than the member confirms the work, never because they posted, replied or showed up.
+The Race is a leaderboard. Four boards run at once, ranking members on how much work they have finished, how many different fields they have worked across, how much money has actually settled, and how many whole projects they carried a job inside. A position moves only when somebody other than the member confirms the work, never because they posted, replied or showed up.
 
 A member who finishes work stops reading like one who starts a great deal of it. Pantara gets a return visit that only somebody else's confirmation can cause. A counterparty checks a rank before handing over a job in the Market, and the Societies rank their own members by it.
 
@@ -519,7 +553,9 @@ A member who finishes work stops reading like one who starts a great deal of it.
 
 3. **Nothing self granted.** No board reads a login, post, follow, reply, message, like or day present. A board ranks only on inputs the ranked member cannot produce alone.
 
-4. **Three boards for three quantities.** Bricks completed measures height, distinct domains measures breadth, and settled cash measures flow. They are three shapes rather than one table with three filters. All three are built.
+4. **Four boards for four quantities.** Bricks completed measures height, distinct domains measures breadth, settled cash measures flow, and projects carried measures chain. They are four shapes rather than one table with four filters — a podium of columns, a coverage matrix, a river and a rung ladder. All four are built.
+
+   Chain exists because eleven bricks delivered into eleven unrelated asks and eleven delivered inside one project that finished are not the same record, and no other board can tell them apart. It counts projects a member closed at least one brick inside, and how many of those projects closed entirely. Like the other three it ranks only on inputs the ranked member cannot produce alone: every underlying brick still needs the other party's tick.
 
 5. **Derived bands.** Below the top of the board the field is cut at the largest real gaps in the distribution rather than at fixed positions. The banding is built.
 

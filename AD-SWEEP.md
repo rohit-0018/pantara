@@ -44,8 +44,8 @@ before anything else.** Delete it only when every row below is `done`.
 | `/consensus` | ✅ what a project costs by size band, how many close, and fill speed by shape |
 | `/seo` + `/flows` | ✅ a wide gap is one project with its ordering; a flow can post a project; the flow primitive is a STEP now, not a block |
 | `/wire` `/inbox` `/society` `/network` | ✅ Post/Thread/Message/Request carry a block; wire attachment, project rooms, held-up projects, a room's projects |
-| `SPEC.md` | ☐ |
-| `MANIFEST.tsv` | ☐ |
+| `SPEC.md` | ✅ Market 27–31, a new place (The Workshop, 9), the Race's fourth board |
+| `MANIFEST.tsv` | ✅ 15 rows added, 269 objectives, and manifest.ts + surfaces.ts reconciled to the same number |
 
 ## §AE reference lock — decided, do not re-research
 

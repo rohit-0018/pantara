@@ -97,14 +97,14 @@ all of that gets done."*** **Walk every surface and update it. At minimum:**
 - [x] **AG8 · SEO/GEO AND FLOWS** — what they create is now a block where a block is the right shape.
 - [x] **AG9 · THE WIRE, THE INBOX, SOCIETIES, THE NETWORK** — anything that references a job must be able
   to reference a block.
-- [ ] **AG10 · `SPEC.md` AND `MANIFEST.tsv`** — updated in the same pass, so the record and the product
+- [x] **AG10 · `SPEC.md` AND `MANIFEST.tsv`** — updated in the same pass, so the record and the product
   agree. *A brick is a task and a block is a project, everywhere, in one sweep.*
 
 ---
 
 ## AH · AND THE DESIGN OF ALL OF IT
 
-- [ ] **AH1 · ⛔ EVERY NEW SURFACE IS RESEARCHED THROUGH REFERO FIRST.** *A creation tool, a dependency
+- [x] **AH1 · ⛔ EVERY NEW SURFACE IS RESEARCHED THROUGH REFERO FIRST.** *A creation tool, a dependency
   graph, a project view and a declaration form are four jobs nobody in this product has designed yet.
   Search them, open the images, take the code.*
 - [ ] **AH2 · ⛔ AND ANIMATED THROUGH MOTION+.** *A block assembling from its bricks, a dependency

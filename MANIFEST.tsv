@@ -253,3 +253,18 @@ Pantara Flows	13	No flow may tick a delivery.	built	src/app/flows/page.tsx	Refus
 Pantara Flows	14	Every flow shipped stops before it acts in public.	built	src/app/flows/page.tsx	Refusal, and the shipped flow holds.
 Pantara Flows	15	A run that exhausts the pool stops and names the block it stopped at.	built	src/app/flows/page.tsx	Refusal.
 Pantara Flows	16	House only, and a member without it reads what it does and none of its figures.	built	src/components/HouseGate.tsx	HouseGate, plus ?preview=1.
+The Market	27	Block: a project of bricks	built	/block/[id]	A bounded set of bricks held as one piece of work with an objective, owner, target and a state that is the sum of its parts. Not a venture: a venture outlives everything, a block closes.
+The Market	28	Interdependency between bricks	built	src/lib/blocks.ts	READY and WAITING computed from the edges, never stored. Every edge wired furthest-along first, so nothing depends on something less finished than itself. The graph is drawn and the longest path is stated.
+The Market	29	Solo bricks beside project bricks	built	/market	Both kinds on one wall, with a Shape filter: inside a project, stands alone, nothing in the way, pays something up front. A job says what it belongs to, what must close first and what waits on it.
+The Market	30	Payment shape, not a single price	built	src/lib/blocks.ts	Every consideration part carries a timing — on signing, on delivery, on confirmation, on a schedule. Held, released and outstanding are three quantities on one job and Money states all three.
+The Market	31	A block limit per plan	built	/premium	One, six, uncapped. Read from the single CAP table in escalation.ts and refused at the point of action with the block using the slot named.
+The Workshop	1	Three cuts of one objective	built	/make	One brick, a block in sequence, a block run wide — with weeks, people at once and total stated for each. Built from Zapier's Create-a-new-action (refero 37c85124).
+The Workshop	2	Every price from settled rows	built	src/lib/making.ts	Median of the same type's settlements. Under three settlements the row carries no price, the total excludes it and the surface says how many are unpriced.
+The Workshop	3	Payment timing per row	built	/make	Share paid on signing set per drafted brick, and when the rest arrives.
+The Workshop	4	Ordering carried into the draft	built	/make	Posting all of them posts a block and keeps the order; posting some posts solo bricks.
+The Workshop	5	Block limit refused at the point of action	built	/make	Names the block using the slot and says the jobs can still go up one at a time.
+The Workshop	6	Reachable from the profile	built	/record/[handle]	Two doors on your own record: put work up, and what you will accept.
+The Workshop	7	A standing declaration of what you accept	built	/make?t=accept	Fields, types, size floor and ceiling, instruments, payment timings, block work, waiting work, window, jurisdictions. Every clause a refusal as much as a preference.
+The Workshop	8	Designated work	built	src/lib/accept.ts	Jobs arrive with the clauses they satisfied named, not as recommendations, with a live count beside the form.
+The Workshop	9	Seeded from the record, held in the browser	built	src/lib/accept.ts	Opens on what the member has delivered rather than a blank form. Stored locally: what work somebody wants is a preference, not a record.
+The Race	11	Chain: projects carried	built	/race?b=chain	A fourth board with a fourth shape, a rung ladder. Counts projects a member closed a brick inside and how many closed entirely. Ranks only on inputs the ranked member cannot produce alone.

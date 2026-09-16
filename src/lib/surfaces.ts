@@ -9,13 +9,15 @@ export interface Surface {
   primary?: boolean;
 }
 
-/* Nineteen surfaces, 254 objectives. The count on each is the number of
+/* Twenty surfaces. The count on each is the number of numbered objectives
+   SPEC.md gives that part.
+   Was: nineteen surfaces, 254 objectives. The count on each is the number of
    numbered objectives SPEC.md gives that part, and MANIFEST.tsv holds a row for
    every one — an agent found the home page citing the manifest by name while
    printing 254 against a file holding 224, because the two House surfaces were
    counted here and absent there. They are in it now. */
 export const SURFACES: Surface[] = [
-  { slug: "market",     name: "The Market",     group: "Market",  section: "1 · The Core Business", objectives: 26, blurb: "Where anyone states what they want and anyone states what they will supply.", plain: "Say what you want, or take what somebody else wants done.", job: "Find work", icon: "market", primary: true },
+  { slug: "market",     name: "The Market",     group: "Market",  section: "1 · The Core Business", objectives: 31, blurb: "Where anyone states what they want and anyone states what they will supply.", plain: "Say what you want, or take what somebody else wants done.", job: "Find work", icon: "market", primary: true },
   { slug: "analyst",    name: "Pantara Analyst",group: "System",  section: "2 · The System",        objectives: 14, blurb: "The conversation through which most of Pantara is used.", plain: "Ask for anything. It answers from work that was actually finished.", job: "Find work", icon: "analyst" },
   { slug: "clerk",      name: "The Clerk",      group: "System",  section: "2 · The System",        objectives: 17, blurb: "Writes the contract for work two members already agreed on.", plain: "Turns what you agreed into a contract both sides sign.", job: "Do the work", icon: "clerk" },
   { slug: "trust",      name: "Trust & Safety", group: "System",  section: "2 · The System",        objectives: 11, blurb: "Reports, blocks, restriction, removal, and the delivery dispute.", plain: "Report someone, block someone, or settle a disagreement.", job: "Run your account", icon: "trust" },
@@ -25,7 +27,7 @@ export const SURFACES: Surface[] = [
   /* §AE1 · the place where work is MADE, as distinct from the place where it is
      found or the place where it is done. It carries two jobs: cutting an
      objective into bricks or a block, and declaring what you will accept. */
-  { slug: "make",       name: "Make",           group: "Yours",   section: "3 · The Places",        objectives: 9,  blurb: "Cut an objective into bricks or a block, price it from the record, and post it.", plain: "Make the work: one job, or a whole project in order.", job: "Find work", icon: "box" },
+  { slug: "make",       name: "The Workshop",   group: "Yours",   section: "3 · The Places",        objectives: 9,  blurb: "Cut an objective into bricks or a block, price it from the record, and post it.", plain: "Make the work: one job, or a whole project in order.", job: "Find work", icon: "box" },
   { slug: "record",     name: "My Record",      group: "Yours",   section: "3 · The Places",        objectives: 7,  blurb: "A professional history a member cannot write.", plain: "Your history. You cannot write a word of it.", job: "Do the work", icon: "record" },
   { slug: "money",      name: "Money",          group: "Yours",   section: "3 · The Places",        objectives: 7,  blurb: "Owed, owing, settled and held, with one figure across all four.", plain: "Owed, owing, held and paid — in cash and in everything else.", job: "Get paid", icon: "money" },
   { slug: "inbox",      name: "The Inbox",      group: "Yours",   section: "3 · The Places",        objectives: 8,  blurb: "Private messaging. Rooms nobody sets up.", plain: "Private messages, and the rooms that build themselves.", job: "Talk to people", icon: "inbox", primary: true },

@@ -31,7 +31,7 @@ export const SURFACE_STATUS: Record<string, { status: Status; note: string }> = 
 /* Generated from MANIFEST.tsv by /tmp/gen_manifest.py. The index and the
    manifest read the same numbers, so they cannot disagree. */
 export const OBJECTIVES: Record<string, { built: number; partial: number; absent: number }> = {
-  market: { built: 21, partial: 5, absent: 0 },
+  market: { built: 26, partial: 5, absent: 0 },
   analyst: { built: 11, partial: 2, absent: 1 },
   clerk: { built: 16, partial: 1, absent: 0 },
   trust: { built: 10, partial: 1, absent: 0 },
