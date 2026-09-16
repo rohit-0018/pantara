@@ -162,11 +162,17 @@ a { color: inherit; text-decoration: none; }
   letter-spacing: -0.03em;
 }
 
+/* ⛔ ROUND NINE · A LABEL MUST FOLLOW THE ROOM IT IS STANDING IN.
+   `Room` publishes `--room-ink-3` — an OPAQUE blend of that room's ground with
+   its own ink, computed so it can be contrast-checked — and `.label` ignored it
+   and hardcoded the paper ink. Sixteen strings on Trust alone measured 3.04:1,
+   and every `<Label>` inside a coloured Panel in the product had the same
+   fault. The fallback is the paper ink, so a label outside a room is unchanged. */
 .label {
   font-size: var(--t-label);
   font-weight: 600;
   letter-spacing: 0.01em;
-  color: var(--color-ink-3);
+  color: var(--room-ink-3, var(--color-ink-2));
 }
 
 input, textarea, select, button { font: inherit; letter-spacing: inherit; color: inherit; }
@@ -365,7 +371,16 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    uses for the same job in `CallRoom` (motion keyframes syntax). It is the only
    looping thing on a card, which is the whole point of it.
    SOURCE: hand-rolled CSS keyframe loop, matched to Motion's keyframes. */
+/* ⛔ ROUND NINE · THIS HAS NEVER RUN, ON ANY ROUTE, SINCE IT WAS WRITTEN.
+   `.grow-x` sets the `animation` SHORTHAND 373 lines below this at equal
+   specificity, so on the one element that carries both — a deadline bar inside
+   its last tenth — the shorthand reset this to `grow-x` and the breathing was
+   silently discarded. Measured on `/`: five `.drain-hot` elements, zero running
+   animations. The one ambient mechanism `SYSTEM-9` §④ names has been dead the
+   whole time. Two animations on one element is a list, not an override. */
+.grow-x.drain-hot,
 .drain-hot { animation: drain-breathe 1.9s var(--ease-out) infinite; }
+.grow-x.drain-hot { animation: grow-x 700ms var(--ease-out) backwards, drain-breathe 1.9s var(--ease-out) 700ms infinite; transform-origin: left center; }
 @keyframes drain-breathe { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { .drain-hot { animation: none; } }
 

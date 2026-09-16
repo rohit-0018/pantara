@@ -122,7 +122,18 @@ export function Chip({
     flex: wrap ? "0 1 auto" : "0 0 auto",
     lineHeight: wrap ? 1.35 : undefined,
     transition: "background-color var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out), transform var(--d-fast) var(--ease-out)",
-    ...(active || tone === "solid"
+    /* ⛔ ROUND NINE · SELECTING A FIELD DELETED ITS COLOUR.
+       Two round-two agents found this independently, on the Workshop and on
+       Onboarding: a Chip carrying a domain hue drops it entirely when `active`
+       and turns flat ink. So at the exact moment a member declares which field
+       is theirs, the twelve-hue system — this product's signature — switches
+       off. A selected chip now fills with the hue's own DEEP ink and writes in
+       that hue's room, which is the same solid/deep grammar `SYSTEM-9` §②
+       states, inverted. Selection still reads as unmistakably selected; it just
+       no longer costs the product its colour. */
+    ...(active && hue
+      ? { background: hue.deep, color: hue.room }
+      : active || tone === "solid"
       ? { background: "var(--color-ink)", color: "var(--color-paper)" }
       : tone === "brand" || tone === "house"
       ? { background: "var(--color-brand)", color: "#fff" }
@@ -134,7 +145,7 @@ export function Chip({
   };
   const inner = (
     <>
-      {hue && !active && <span style={{ width: 3, height: 11, borderRadius: 2, background: hue.solid }} />}
+      {hue && <span style={{ width: 3, height: 11, borderRadius: 2, background: active ? hue.room : hue.solid }} />}
       {children}
       {count !== undefined && <span className="fig" style={{ fontSize: 11.5, color: "var(--room-ink-3)" }}>{count}</span>}
     </>
