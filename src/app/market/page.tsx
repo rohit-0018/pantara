@@ -361,7 +361,10 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
             {rows.length} {rows.length === 1 ? "job" : "jobs"}
           </H>
           {rows.length === 0 ? (
-            <Panel><Empty title="Nothing matches those filters" hue={hue}>No rows match this combination.</Empty></Panel>
+            <Panel><Empty title="Nothing matches those filters" hue={hue}>
+              Nothing is being withheld — the filters are a condition on the read and this combination returns
+              nothing today. Drop the state filter first; it is the one that cuts deepest.
+            </Empty></Panel>
           ) : (
             /* S2 · not a uniform grid any more. Three densities from the
                newspaper front page, sized by money and by time. */

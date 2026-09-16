@@ -88,7 +88,7 @@ export default async function MoneyLayer({ params }: { params: Promise<{ view: s
 
         {["owed", "owing", "held", "settled"].includes(meta.id) && (
           rows.length === 0
-            ? <Panel><Empty title={`Nothing ${meta.name.toLowerCase()}`} hue={hue} /></Panel>
+            ? <Panel><Empty title={`Nothing ${meta.name.toLowerCase()}`} hue={hue}>{meta.fact}</Empty></Panel>
             : (
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 12 }}>
                 {rows.map((r, i) => (
@@ -180,7 +180,7 @@ export default async function MoneyLayer({ params }: { params: Promise<{ view: s
           <div style={{ display: "grid", gap: 18 }}>
             <section style={{ display: "grid", gap: 12 }}>
               <H level={3} >Still to come</H>
-              {deferred.length === 0 ? <Panel><Empty title="Nothing deferred" hue={hue} /></Panel> : (
+              {deferred.length === 0 ? <Panel><Empty title="Nothing deferred" hue={hue}>Every part of every price you hold is payable now or already paid. Vesting, cliffs and revenue shares would sit here.</Empty></Panel> : (
                 <div style={{ display: "grid", gap: 10 }}>
                   {deferred.slice(0, 6).map((d) => {
                     const pct = d.part.vesting && d.monthsLeft !== null ? (d.part.vesting.months - d.monthsLeft) / d.part.vesting.months : 0;

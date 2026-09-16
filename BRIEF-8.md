@@ -76,7 +76,7 @@ and name it in a comment.** *Do not design motion from memory of what you alread
 
 ## AND THE JARGON, BECAUSE IT HAS OUTLIVED FIVE ROUNDS
 
-- [ ] **M11 · ⛔ THE AI-JARGON SWEEP HE HAS ASKED FOR IN FIVE CONSECUTIVE ROUNDS.** *Every caption,
+- [x] **M11 · ⛔ THE AI-JARGON SWEEP HE HAS ASKED FOR IN FIVE CONSECUTIVE ROUNDS.** *Every caption,
   helper line, empty state, tooltip and label that explains a label, across all 48 routes. Plain, direct,
   specific. If a line could appear on any product, delete it.*
 

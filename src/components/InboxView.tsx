@@ -195,7 +195,10 @@ export function InboxView({
 
             <CutBrick />
           </Panel>
-        ) : <Panel><Empty title="No conversation selected" /></Panel>}
+        ) : <Panel><Empty title="Nothing open">
+          Pick a thread on the left. The venture and project rooms below the direct messages were not set
+          up by anybody — their members are whoever holds the work, and they appear and empty on their own.
+        </Empty></Panel>}
       </div>
 
       {pending.length > 0 && (

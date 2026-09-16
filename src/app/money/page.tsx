@@ -175,7 +175,7 @@ export default function MoneyPage() {
                     <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>{rows.length} {rows.length === 1 ? "job" : "jobs"}</span>
                   </span>
                 </div>
-                {rows.length === 0 ? <Panel><Empty title={`Nothing ${f.label.toLowerCase()}`} hue={hue} /></Panel> : (
+                {rows.length === 0 ? <Panel><Empty title={`Nothing ${f.label.toLowerCase()}`} hue={hue}>{f.why}</Empty></Panel> : (
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 10 }}>
                     {rows.slice(0, 6).map((r) => (
                       <Link key={r.brick.code} href={`/brick/${r.brick.code}`}>
@@ -265,7 +265,7 @@ export default function MoneyPage() {
           <div style={{ display: "grid", gap: 18 }}>
             <section style={{ display: "grid", gap: 12 }}>
               <H level={3} >Still to come</H>
-              {deferred.length === 0 ? <Panel><Empty title="Nothing deferred" hue={hue} /></Panel> : (
+              {deferred.length === 0 ? <Panel><Empty title="Nothing deferred" hue={hue}>Every part of every price you hold is payable now or already paid. Vesting, cliffs and revenue shares would sit here.</Empty></Panel> : (
                 <div style={{ display: "grid", gap: 10 }}>
                   {deferred.slice(0, 6).map((d) => {
                     const pct = d.part.vesting && d.monthsLeft !== null ? (d.part.vesting.months - d.monthsLeft) / d.part.vesting.months : 0;

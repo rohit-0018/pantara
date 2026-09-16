@@ -43,7 +43,8 @@ export default async function RecordList({ params }: { params: Promise<{ handle:
 
         {rows.length === 0 ? (
           <Panel><Empty title={meta.id === "followers" ? "Nobody follows them yet" : "They follow nobody yet"} hue={hue}>
-            Nobody here follows themselves.
+            Following is a stated interest and nothing more. It writes no standing, moves no board and
+            appears on no record — only work both parties ticked does that.
           </Empty></Panel>
         ) : (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(290px, 1fr))", gap: 12 }}>

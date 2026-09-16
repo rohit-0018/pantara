@@ -191,7 +191,9 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
 
         {rows.length === 0 ? (
           <Panel><Empty title={side === "held" ? "You are not holding anything" : "You have not issued anything open"} hue={hue}>
-            Nothing held.
+            {side === "held"
+              ? "Standing is written by deliveries somebody else ticked, so nothing here moves until you take a job. The Market has what is open."
+              : "A job you post is money committed the moment somebody takes it, and nothing before that. The Workshop cuts one for you from a sentence."}
           </Empty></Panel>
         ) : (
           BANDS.map((bd) => {
