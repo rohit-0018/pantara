@@ -16,6 +16,7 @@ in return. It serves 32 page routes on `localhost:3300`. `SPEC.md` is the functi
 | `BRIEF-7.md` | ✅ **FULLY TICKED, 26/26.** Bricks and blocks, the Workshop, payment timing |
 | `BRIEF-8.md` | ✅ **FULLY TICKED, 11/11.** The motion pass. Motion+ is installed, `motion.theme.ts` is mounted, and both of its rules are machine-checked: walk rule 14 fails any animation with no source named, rule 15 fails any line that could be on another product |
 | **`BRIEF-9.md`** | ⛔ **LIVE — START HERE. It is a METHOD, not a checklist:** six lenses applied TOGETHER, **one agent per tab running in parallel, five rounds over the whole product**. `ROUND-9.md` will carry the grid once round one writes it |
+| `BRIEF-10.md` | ⛔ **QUEUED, NOT LIVE. Do not open it until `BRIEF-9.md` closes** — round five's coherence pass done and `walk` clean. Profiles split in two, the company profile and its tree, attachments with visibility bars, the market's view-bar, and Pantara Swipe. **Its new surfaces then get their own five rounds of `BRIEF-9.md`'s method** |
 
 ⛔ **`BRIEF-9.md` IS LIVE AND IT IS THE BIGGEST ROUND SO FAR.** It is not a list of
 features. It is a method: six lenses applied together by one agent per tab, all
