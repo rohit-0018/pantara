@@ -117,7 +117,7 @@ slots free. Then the coherence pass, then one report — and only then.
 | **The Inbox** `inbox` | ✅ one composer box, Enter sends |  |  |  |
 | **My Record** `record` |  |  |  |  |
 | **Money** `money` | ✅ arithmetic, colour semantics, layout |  |  |  |
-| **Pantara Analyst** `analyst` |  |  |  |  |
+| **Pantara Analyst** `analyst` | ✅ it answers now |  |  |  |
 | **The Workshop** `make` |  |  |  |  |
 | **The Network** `network` | ✅ pointer 82.6ms→16.6ms, counts, depth 3 |  |  |  |
 | **The Consensus** `consensus` |  |  |  |  |
@@ -193,6 +193,25 @@ leaves React entirely. Adjacency is precomputed once, the pointer handler writes
 its neighbours and its own edges through the DOM, and CSS does the emphasis with each line carrying its
 own `--lit` colour as a custom property set at render. Re-measured with the map ON SCREEN (the first
 attempt swept coordinates below the fold and proved nothing): 16.6ms average, 24.1ms p95 at 4x.
+
+### Pantara Analyst · round 2 — `lib/ask.ts` (new), `AnalystChat.tsx`, `AskBox.tsx`, `lib/working.ts`
+**Found:** asking the Analyst a question hung forever. The "Reading the record" indicator was gated on
+`sent.length > 0` — true from the first send, never false again — with no answer path, no timeout and no
+refusal; and because the hero box seeds `sent` from `?q=`, `/analyst?q=…` served a permanent loading
+state as its RESTING state. "Post the block" was `setAuthorised(authorised)`, a button that set the
+state to itself, two commits after one titled "Rule 13 · a control that does nothing cannot be shipped".
+Seven `href="#"` anchors styled exactly like the live brick links beside them. The trail printed "Every
+chip is a row. Open one and you land on the thing itself" above twenty chips of which four had an href.
+The sticky composer's gradient was opaque only from 22% down, so its suggestion chips were painted on
+top of the draft rows behind them. The hero ask cost 1,466ms: a 640ms `setTimeout` in front of a
+`window.location.href` full-document reload. **Taken:** nothing — the answers come from `consensus.ts`
+and `BRICKS`, the same functions the Market and the Consensus read. **Invented:** `lib/ask.ts`, a
+synchronous pure read of the record that answers four shapes — what a type or field costs, who has
+actually delivered, which fields hold no confirmed work of yours, how long a field takes — and REFUSES
+BY NAME on anything else, listing what it can answer instead of producing a plausible paragraph. Being
+synchronous is the point: the server computes the `?q=` answer into the HTML, so it is complete at rest,
+and there is no spinner because there is nothing to wait for. Pretending to think about a local median
+is the theatre this product exists not to perform.
 
 ### Premium · round 2 — `Tiers.tsx`, `Switch.tsx`, `Frames.tsx`, `premium/page.tsx`, `escalation.ts`, `credits.ts`, `lib/frames.ts`
 **Found:** the bar under every limit row scaled by the tier's index, so `1` and `360` drew identically;

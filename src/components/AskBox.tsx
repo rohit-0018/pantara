@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { useReducedMotion } from "motion/react";
+import { useRouter } from "next/navigation";
 import { Working } from "./Working";
 import type { Step } from "@/lib/working";
 
@@ -30,10 +30,10 @@ import type { Step } from "@/lib/working";
 export function AskBox({
   allowance, used, examples, steps, rows,
 }: { allowance: number; used: number; examples: string[]; steps: Step[]; rows: number }) {
-  const reduced = useReducedMotion();
   const [v, setV] = React.useState("");
   const [runKey, setRunKey] = React.useState(0);
 
+  const router = useRouter();
   const live = v.trim().length > 0;
   const left = Math.max(0, allowance - used);
   const pct = Math.min(1, used / Math.max(1, allowance));
@@ -41,9 +41,14 @@ export function AskBox({
   function ask(e: React.FormEvent) {
     e.preventDefault();
     if (!live) return;
-    /* the trail replays against the new question before the navigation lands */
+    /* ⛔ ROUND NINE · 1,466ms MEASURED, AND EVERY ONE OF THEM ARTIFICIAL.
+       A 640ms `setTimeout` waited for a trail replay, and then
+       `window.location.href` threw away the whole document and reloaded the
+       app shell to reach a route Next can push to. A delay a person cannot
+       skip, in front of a navigation that did not need to be one. The trail
+       still replays — it just does not gate the move. */
     setRunKey((k) => k + 1);
-    window.setTimeout(() => { window.location.href = `/analyst?q=${encodeURIComponent(v.trim())}#ask`; }, reduced ? 0 : 640);
+    router.push(`/analyst?q=${encodeURIComponent(v.trim())}#ask`);
   }
 
   return (

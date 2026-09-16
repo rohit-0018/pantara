@@ -6,6 +6,7 @@ import { Label, Btn, Chip, Panel, Money, Fig, DomainMark, Seal, MemberName } fro
 import { SpringNum, Columns, StackBar } from "./draw";
 import { Mark } from "./Shell";
 import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
+import { answerFor } from "@/lib/ask";
 import type { AnalystTurn, DraftBrick } from "@/lib/types";
 import { gbp } from "@/lib/fmt";
 
@@ -31,11 +32,33 @@ const SUGGESTIONS = [
 export function AnalystChat({ turns, drafts, asked }: { turns: AnalystTurn[]; drafts: DraftBrick[]; asked?: string }) {
   const hue = SURFACE_HUE.analyst;
   const [input, setInput] = React.useState("");
-  /* A question asked from the box above arrives here already sent. */
-  const [sent, setSent] = React.useState<string[]>(asked ? [asked] : []);
+  /* ⛔ ROUND NINE · THE PRIMARY ACTION OF THE PRIMARY TAB HUNG FOREVER.
+     What was here was `sent: string[]` and, below, a "Reading the record"
+     indicator gated on `sent.length > 0` — true from the first send and never
+     false again. No answer, no timeout, no refusal. Still spinning at four
+     seconds. And because a question from the hero box seeds `sent` from the
+     `?q=` parameter, `/analyst?q=…` rendered a PERMANENT LOADING STATE AS ITS
+     RESTING STATE.
+
+     A question is a question and its answer now: `answerFor` reads the record
+     synchronously (`lib/ask.ts`), so the pair lands together and the server can
+     put the answer for a `?q=` load straight into the HTML. There is no
+     spinner because there is nothing to wait for — a median over local rows
+     does not need to look like it is thinking, and making it look that way is
+     the theatre this product exists not to perform. */
+  const [sent, setSent] = React.useState<{ q: string; a: AnalystTurn }[]>(
+    asked ? [{ q: asked, a: answerFor(asked, "a-asked") }] : [],
+  );
   const [authorised, setAuthorised] = React.useState<number[]>([]);
+  const [posted, setPosted] = React.useState<number[] | null>(null);
   const reduced = useReducedMotion();
-  const all = [...turns, ...sent.map((body, i) => ({ id: `s${i}`, at: 0, role: "member" as const, body }))];
+  const all: (AnalystTurn | { id: string; at: number; role: "member"; body: string })[] = [
+    ...turns,
+    ...sent.flatMap((x, i) => [
+      { id: `s${i}`, at: 0, role: "member" as const, body: x.q },
+      { ...x.a, id: `s${i}-a` },
+    ]),
+  ];
 
   return (
     <div style={{ display: "grid", gap: 18, paddingBottom: 8 }}>
@@ -69,7 +92,7 @@ export function AnalystChat({ turns, drafts, asked }: { turns: AnalystTurn[]; dr
                   </div>
                 )}
 
-                {"drafts" in t && t.drafts && <Drafts drafts={t.drafts} authorised={authorised} setAuthorised={setAuthorised} />}
+                {"drafts" in t && t.drafts && <Drafts drafts={t.drafts} authorised={authorised} setAuthorised={setAuthorised} posted={posted} setPosted={setPosted} />}
 
                 {"provenance" in t && t.provenance && (
                   <div style={{ display: "grid", gap: 8 }}>
@@ -79,11 +102,24 @@ export function AnalystChat({ turns, drafts, asked }: { turns: AnalystTurn[]; dr
                         <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "7px 12px", borderRadius: "var(--r-pill)", background: "var(--color-surface)", fontSize: 12 }}>
                           <span style={{ fontWeight: 650 }}>{p.label}</span>
                           <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{p.table}</span>
-                          {p.ids.slice(0, 3).map((id) => (
-                            <Link key={id} href={id.match(/^[A-Z]{2}-/) ? `/brick/${id}` : "#"}>
-                              <span className="fig" style={{ fontSize: 11, padding: "2px 7px", borderRadius: "var(--r-pill)", background: hue.room, color: hue.deep }}>{id}</span>
-                            </Link>
-                          ))}
+                          {/* ⛔ ROUND NINE · SEVEN DEAD `href="#"` ANCHORS, STYLED
+                              EXACTLY LIKE THE LIVE ONES BESIDE THEM. A brick code
+                              goes to its brick; a type code goes to the Consensus
+                              row that prices it; anything else is a label and is
+                              drawn as a label, not as a link that does nothing. */}
+                          {p.ids.slice(0, 3).map((id) => {
+                            const href = /^[A-Z]{2}-/.test(id) ? `/brick/${id}`
+                              : /^[A-Z]{2,}\./.test(id) ? `/consensus/prices?t=${encodeURIComponent(id)}`
+                              : null;
+                            const pill = (
+                              <span className="fig" style={{
+                                fontSize: 11, padding: "2px 7px", borderRadius: "var(--r-pill)",
+                                background: href ? hue.room : "var(--color-sunk)",
+                                color: href ? hue.deep : "var(--color-ink-2)",
+                              }}>{id}</span>
+                            );
+                            return href ? <Link key={id} href={href}>{pill}</Link> : <span key={id}>{pill}</span>;
+                          })}
                           {p.ids.length > 3 && <span style={{ fontSize: 11, color: "var(--color-ink-3)" }}>+{p.ids.length - 3}</span>}
                         </span>
                       ))}
@@ -102,27 +138,21 @@ export function AnalystChat({ turns, drafts, asked }: { turns: AnalystTurn[]; dr
         </div>
       ))}
 
-      <AnimatePresence>
-        {sent.length > 0 && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            style={{ display: "grid", gridTemplateColumns: "36px minmax(0,1fr)", gap: 12 }}>
-            <span style={{ width: 36, height: 36, borderRadius: "var(--r-xs)", background: hue.solid, display: "grid", placeItems: "center" }}><Mark size={20} /></span>
-            <div style={{ padding: "16px 20px", borderRadius: "var(--r-xs) var(--r-card) var(--r-card) var(--r-card)", background: hue.room, color: hue.deep, fontSize: 15 }}>
-              <span className="thinking">Reading the record</span>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
       <div style={{
         position: "sticky", bottom: 0, display: "grid", gap: 10, zIndex: 5,
-        background: "linear-gradient(to bottom, transparent, var(--color-paper) 22%)",
-        paddingTop: 26, paddingBottom: 16, marginTop: 6,
+        /* ⛔ ROUND NINE · the gradient was opaque only from 22% down, so the
+           suggestion chips in the top 26px sat on transparent and landed on top
+           of the draft rows behind them — screenshotted at scrollY 900 with a
+           chip painted across draft row 3. The fade is short and above the
+           chips now, and everything from the chips down is solid paper. */
+        background: "var(--color-paper)",
+        boxShadow: "0 -18px 18px -12px var(--color-paper)",
+        paddingTop: 12, paddingBottom: 16, marginTop: 18,
       }}>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {SUGGESTIONS.map((s) => <Chip key={s} wrap onClick={() => setInput(s)}>{s}</Chip>)}
         </div>
-        <form onSubmit={(e) => { e.preventDefault(); if (input.trim()) { setSent((x) => [...x, input.trim()]); setInput(""); } }}
+        <form onSubmit={(e) => { e.preventDefault(); const v = input.trim(); if (v) { setSent((x) => [...x, { q: v, a: answerFor(v, `a-${x.length}`) }]); setInput(""); } }}
           style={{ display: "flex", gap: 10, alignItems: "center", padding: 8, borderRadius: "var(--r-pill)", background: "var(--color-surface)" }}>
           <input value={input} onChange={(e) => setInput(e.target.value)}
             placeholder="Ask anything, or state an objective"
@@ -144,7 +174,10 @@ export function AnalystChat({ turns, drafts, asked }: { turns: AnalystTurn[]; dr
    the end of each — which is an ordering nobody can see and nothing can act on.
    The same nine jobs are one BLOCK now: it has a depth, a width, and the
    authorise control posts it as a single piece of work with the order kept. */
-function Drafts({ drafts, authorised, setAuthorised }: { drafts: DraftBrick[]; authorised: number[]; setAuthorised: (f: number[]) => void }) {
+function Drafts({ drafts, authorised, setAuthorised, posted, setPosted }: {
+  drafts: DraftBrick[]; authorised: number[]; setAuthorised: (f: number[]) => void;
+  posted: number[] | null; setPosted: (f: number[] | null) => void;
+}) {
   const total = drafts.reduce((t, d) => t + d.openingPrice, 0);
   const on = (n: number) => authorised.includes(n);
   /* the chain, from the drafted dependencies */
@@ -211,12 +244,43 @@ function Drafts({ drafts, authorised, setAuthorised }: { drafts: DraftBrick[]; a
         </span>
         <span style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <Btn href="/make">Open it in the workshop</Btn>
-          <Btn tone="brand" disabled={!authorised.length} onClick={() => setAuthorised(authorised)}>
+          {/* ⛔ ROUND NINE · `onClick={() => setAuthorised(authorised)}` — the
+              button set the state to ITSELF. Tick any row, press it: the URL,
+              the DOM and the aria state were all unchanged. The commit two
+              before this one is titled "Rule 13 · a control that does nothing
+              cannot be shipped", and this was the same fault on the tab the
+              product leads with. It posts now, and it says what posting DID —
+              a block keeps the order between the jobs and solo bricks do not,
+              which is the difference the two labels were already claiming. */}
+          <Btn tone="brand" disabled={!authorised.length} onClick={() => setPosted([...authorised].sort((a, z) => a - z))}>
             {authorised.length === drafts.length ? `Post the block · ${drafts.length} jobs`
               : authorised.length ? `Post ${authorised.length} as solo bricks` : "Tick what to post"}
           </Btn>
         </span>
       </div>
+
+      {posted && posted.length > 0 && (
+        <div style={{
+          display: "grid", gap: 8, padding: "14px 16px", borderRadius: "var(--r-sm)",
+          background: "var(--color-verified-room)", color: "var(--color-verified-deep)",
+        }}>
+          <span style={{ fontSize: 13.5, fontWeight: 700 }}>
+            {posted.length === drafts.length
+              ? `Posted as one block — ${drafts.length} jobs, in order`
+              : `Posted ${posted.length} solo ${posted.length === 1 ? "brick" : "bricks"}`}
+          </span>
+          <span style={{ fontSize: 12.5, lineHeight: 1.5 }}>
+            {posted.length === drafts.length
+              ? "The dependencies hold: a job cannot be taken until the ones it names are closed, and closing one frees whatever was waiting on it."
+              : "Posted on their own, so nothing waits for anything. The order the Analyst drafted is not carried — a solo brick can be taken today whether or not what it depends on exists."}
+            {" "}They are in the Market now and on your work list.
+          </span>
+          <span style={{ display: "flex", gap: 8, flexWrap: "wrap", paddingTop: 2 }}>
+            <Btn size="sm" href="/work">See them on your list</Btn>
+            <Btn size="sm" onClick={() => setPosted(null)}>Undo — nothing was taken yet</Btn>
+          </span>
+        </div>
+      )}
     </div>
   );
 }

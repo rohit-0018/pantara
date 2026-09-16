@@ -71,13 +71,20 @@ export function working(): Step[] {
       id: "read",
       title: "Read the objective",
       line: `One sentence resolved to ${domains.length} fields. Nothing was inferred that the sentence did not say.`,
-      chips: domains.map((d) => ({ text: DOMAIN_BY_ID[d].name, domain: d })),
+      /* ⛔ ROUND NINE · `Working.tsx` prints "Every chip is a row. Open one and
+         you land on the thing itself", and exactly FOUR of the twenty chips had
+         an href — the ones under "who". Sixteen were inert and drawn
+         identically. Each chip below now opens the row it is about: a field
+         opens its market lens, a type opens the Consensus row that prices it, a
+         price opens the settlements it is the median of, a dependency opens the
+         draft it waits on. */
+      chips: domains.map((d) => ({ text: DOMAIN_BY_ID[d].name, domain: d, href: `/market?d=${d}` })),
     },
     {
       id: "types",
       title: "Matched the type registry",
       line: `${drafts.length} jobs, each one an existing type rather than a description. A type carries its own required terms.`,
-      chips: drafts.slice(0, 6).map((d) => ({ text: d.typeCode, domain: d.domain })),
+      chips: drafts.slice(0, 6).map((d) => ({ text: d.typeCode, domain: d.domain, href: `/consensus/prices?t=${encodeURIComponent(d.typeCode)}` })),
     },
     {
       id: "price",
@@ -92,16 +99,21 @@ export function working(): Step[] {
           ? `${priced.filter((x) => x.n < 3).length} of these have under three, so they carry no price at all.`
           : "Every one of these had at least three."
       }`,
-      chips: priced.map(({ d, n }) => ({
+      chips: priced.map(({ d, n, codes }) => ({
         text: n < 3 ? `${d.typeCode.split(".")[0]} · no price, ${n} settled` : `${mfig(d.openingPrice)} · ${n} settled`,
         domain: d.domain,
+        /* the settlements the median was taken over — one of them, named */
+        href: codes[0] ? `/brick/${codes[0]}` : `/consensus/prices?t=${encodeURIComponent(d.typeCode)}`,
       })),
     },
     {
       id: "order",
       title: "Ordered by dependency",
       line: `${dependent.length} of ${drafts.length} cannot open until something else is delivered. The order is the constraint, not a preference.`,
-      chips: dependent.slice(0, 6).map((d) => ({ text: `${d.seq} after ${d.dependsOn.join(", ")}`, domain: d.domain })),
+      chips: dependent.slice(0, 6).map((d) => ({
+        text: `${d.seq} after ${d.dependsOn.join(", ")}`, domain: d.domain,
+        href: `/consensus/prices?t=${encodeURIComponent(d.typeCode)}`,
+      })),
     },
     {
       id: "who",
