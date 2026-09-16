@@ -113,7 +113,14 @@ able to tell which is the serious product.*
 
 ---
 
-## ⑥ AFTER A COMPACTION, ORIENT FROM THE REPO AND NOT FROM A SUMMARY
+## ⑥ COMPACTION IS FREE. NEVER STOP FOR IT AND NEVER ASK ABOUT IT.
+
+⛔ **Do not pause at a context boundary, do not offer a clean boundary, and do not ask whether to
+compact.** *Auto-compaction happens on its own and costs you nothing, because everything you need is on
+disk: this file is re-injected immediately afterwards, the briefs carry their ticks, and `AD-SWEEP.md`
+carries the next action. **Keep building straight through it.***
+
+### AFTER A COMPACTION, ORIENT FROM THE REPO AND NOT FROM A SUMMARY
 
     git status --short          # what you were mid-way through
     git log --oneline -6        # what actually landed
