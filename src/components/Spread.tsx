@@ -56,12 +56,24 @@ export function Spread({ rows, low, high }: { rows: SpreadRow[]; low: number; hi
 
       {/* the axis, capped the way Operate caps its own */}
       <div style={{ position: "relative", height: 26, marginBottom: 0 }}>
-        {ticks.map((t) => (
-          <span key={t.v} className={`fig ${t.major ? "" : "sp-minor"}`} style={{
-            position: "absolute", left: `${at(t.v)}%`, top: 4, transform: "translateX(-50%)",
-            fontSize: 10.5, color: "var(--color-ink-4)", whiteSpace: "nowrap",
-          }}>{mfig(t.v)}</span>
-        ))}
+        {ticks.map((t) => {
+          /* ⛔ ROUND NINE, SHARED CHROME · THE ONLY PAGE-LEVEL HORIZONTAL
+             SCROLL IN THE PRODUCT, and two pixels of it. A tick centred on its
+             own value hangs half its label past the axis at the ends, which at
+             1440 falls inside the page's padding and at 390 pushed the document
+             to 392px wide. The first and last ticks hold their edge instead of
+             centring; every tick between them still centres on its value,
+             because that is what makes an axis readable. */
+          const pos = at(t.v);
+          const edge = pos <= 1 ? "start" : pos >= 99 ? "end" : null;
+          return (
+            <span key={t.v} className={`fig ${t.major ? "" : "sp-minor"}`} style={{
+              position: "absolute", top: 4,
+              ...(edge === "start" ? { left: 0 } : edge === "end" ? { right: 0 } : { left: `${pos}%`, transform: "translateX(-50%)" }),
+              fontSize: 10.5, color: "var(--color-ink-4)", whiteSpace: "nowrap",
+            }}>{mfig(t.v)}</span>
+          );
+        })}
       </div>
 
       {rows.map((r, i) => {
