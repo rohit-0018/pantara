@@ -22,7 +22,13 @@ import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } f
    page's own muted ink to full ink. Every word is legible in the served HTML,
    and scrolling sharpens it rather than switching it on. */
 
-const START = "var(--color-ink-4)";
+/* ⛔ THE RESTING COLOUR WAS TOO LIGHT TO READ, WHICH MAKES IT A START VALUE.
+   `--color-ink-4` is #b8b1bd on #fbf9f7 paper: about 1.9:1. The comment below
+   correctly says the words must be legible before anything scrolls, and then
+   set them to a grey nobody can read — which is the at-rest rule broken in the
+   same element that states it. `--color-ink-2` is #5c5265, over 7:1, and the
+   resolve to full ink is still plainly visible. */
+const START = "var(--color-ink-2)";
 const END = "var(--color-ink)";
 const SPREAD = 0.74;
 const WORD = 0.22;

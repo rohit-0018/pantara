@@ -1357,3 +1357,17 @@ Fast Refresh requires at least one parent function component in your React tree.
 [ 6006726ms] [LOG] [Fast Refresh] done in 69ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
 [ 6008175ms] [LOG] [Fast Refresh] done in 69ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
 [ 6008275ms] [LOG] [Fast Refresh] done in 69ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[ 6596082ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[ 6597354ms] [LOG] [Fast Refresh] done in 1308ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[ 6597417ms] [LOG] [Fast Refresh] done in 1308ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[ 6597518ms] [LOG] [Fast Refresh] done in 1308ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[ 6672654ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[ 6672985ms] [LOG] [Fast Refresh] done in 314ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[ 6673042ms] [LOG] [Fast Refresh] done in 314ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[ 6673662ms] [LOG] [Fast Refresh] done in 314ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[ 6682139ms] [LOG] [Fast Refresh] done in 314ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[ 6682289ms] [LOG] [Fast Refresh] done in 314ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[ 6684353ms] [LOG] [Fast Refresh] done in 314ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[ 6685168ms] [LOG] [Fast Refresh] done in 314ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[ 6695559ms] [LOG] [Fast Refresh] done in 314ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[ 6695761ms] [LOG] [Fast Refresh] done in 314ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776

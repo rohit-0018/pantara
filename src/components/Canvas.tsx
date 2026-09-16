@@ -2,6 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
+import { StaggerReveal, StaggerRevealHeadline, StaggerRevealItem } from "./motion-ui/stagger-reveal";
 
 /* THE ALGORITHMIC CANVAS — the front face's hero.
 
@@ -172,16 +173,32 @@ export function Canvas({
           </Drift>
         ))}
 
-        {/* ── layer 3 · the copy, below the word, clear of every block ───── */}
-        <div style={{
+        {/* ── layer 3 · the copy, below the word, clear of every block ─────
+            §M1 · MOTION SOURCE · Motion UI's Editorial stagger hero
+            (motion://ui/react/hero-editorial-stagger), installed as
+            `components/motion-ui/stagger-reveal`. The copy line is split into
+            LINES with Motion+'s `splitText` and each rises out of a 0.4em
+            offset with a blur coming off it; the controls stagger in behind.
+            All of its timing resolves from `motion.theme.ts` by name.
+
+            ⛔ RESTYLED COMPLETELY. Every Tailwind utility and every shadcn
+            token from the section is gone — this product has neither. The
+            face, the size, the pill radius and the two inks are Pantara's.
+            And the section's own `visibility: hidden` until fonts load is
+            removed in the installed component, for the reason written there:
+            a hero nobody can read for the length of a font load is the exact
+            fault this page has been rebuilt over twice. */}
+        <StaggerReveal style={{
           position: "absolute", left: "6.5%", top: "60%", width: "min(46%, 520px)",
           display: "grid", gap: 20, zIndex: 4,
         }}>
-          <p className="arrive" style={{ fontSize: "clamp(15px, 1.5vw, 19px)", lineHeight: 1.45, color: "var(--color-ink)", ["--delay" as string]: "330ms" }}>
-            A market for work. Every job is a row with a price, a deadline and two names, and nothing
-            counts until both of you tick it.
-          </p>
-          <div className="arrive" style={{ display: "flex", gap: 10, flexWrap: "wrap", ["--delay" as string]: "380ms" }}>
+          <StaggerRevealHeadline as="h2" style={{
+            fontSize: "clamp(15px, 1.5vw, 19px)", lineHeight: 1.45, color: "var(--color-ink)",
+            fontWeight: 400, fontFamily: "var(--font-sans)", letterSpacing: 0, margin: 0,
+          }}>
+            A market for work. Every job is a row with a price, a deadline and two names, and nothing counts until both of you tick it.
+          </StaggerRevealHeadline>
+          <StaggerRevealItem style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <Link href="/onboarding" style={{
               display: "inline-flex", alignItems: "center", gap: 10, height: 52, padding: "0 30px",
               borderRadius: "var(--r-pill)", background: "var(--color-ink)", color: "var(--color-paper)",
@@ -192,8 +209,8 @@ export function Canvas({
               borderRadius: "var(--r-pill)", background: "var(--color-surface)", color: "var(--color-ink)",
               fontSize: 15.5, fontWeight: 650,
             }}>Look around first</Link>
-          </div>
-        </div>
+          </StaggerRevealItem>
+        </StaggerReveal>
 
         {/* ── the record, along the foot ─────────────────────────────────── */}
         <div className="cv-foot" style={{

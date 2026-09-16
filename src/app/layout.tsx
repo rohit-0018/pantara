@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import { MotionRoot } from "@/components/MotionRoot";
 
 /* ⛔ THE FONTS ARE SELF-HOSTED, AND THIS IS NOT A PREFERENCE.
 
@@ -46,7 +47,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${inter.variable} ${archivo.variable} ${jbmono.variable}`}>
-      <body>{children}</body>
+      <body><MotionRoot>{children}</MotionRoot></body>
     </html>
   );
 }

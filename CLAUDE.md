@@ -35,7 +35,7 @@ Read these before you draw anything, and never re-derive what is in them.**
 | **`DESIGN.md`** | the governing design record: the reference lock, the colour system, type, density, and the motion decisions, with the refero references each came from |
 | **`DESIGN-v1-overruled.md`** | ⛔ **OVERRULED. Read it only to know what was rejected and why. Nothing in it binds** |
 | **`INVENTED.md`** | every mechanism invented rather than briefed, with the condition it is bound to and how to reverse it. **Add yours here** |
-| **`motion.theme.ts`** | ⚑ **DOES NOT EXIST YET.** Install it once with `npx shadcn@latest add @motion/motion-theme`, mount `MotionUIThemeProvider` at the app root, and tune it to Pantara's own feel. It then governs every Motion UI section |
+| **`motion.theme.ts`** | ✅ **INSTALLED AND TUNED AT THE REPO ROOT.** Mounted by `src/components/MotionRoot.tsx` at the app root, which also emits the theme as `--motion-ui-*` custom properties so a CSS `:hover` and a JS spring share one feel. **This is where the product's motion is tuned — five named transitions, a stagger scale, a travel scale. Retune here, never per-component** |
 | **`MANIFEST.tsv`** | every numbered objective in `SPEC.md` and whether it is built, partial or absent |
 | **`npm run walk`** | the machine checks — 48+ routes at two widths, including at-rest, sameness, provenance and dead controls |
 

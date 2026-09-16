@@ -50,7 +50,7 @@ behaviour to Pantara's own feel rather than the starter's.**
 **For each surface: search Motion+ for what that surface needs, read the source, take it, restyle it,
 and name it in a comment.** *Do not design motion from memory of what you already built.*
 
-- [ ] **M1 · THE LANDING PAGE.** ⛔ *He has said it twice: it is better, it uses refero now, and **it is
+- [x] **M1 · THE LANDING PAGE.** ⛔ *He has said it twice: it is better, it uses refero now, and **it is
   still** — it needs to be animated. This is a Motion UI section's natural home: install a hero section,
   keep its movement, restyle it completely to the product's colour and shape.*
 - [ ] **M2 · THE FOURTEEN UNATTRIBUTED MECHANISMS.** *Replace each with a sourced equivalent or delete
