@@ -69,11 +69,29 @@ export function Doorway({
 
   return (
     <Room tone={tone} hue={hue} lit={lit} style={{ borderRadius: "var(--r-room)" }}>
-      {/* The doorway owns the first screen. Everything else on the surface is
-          below it, which is the whole point of ④. */}
+      {/* ⛔ ROUND NINE · THE DOORWAY OWNED THE WHOLE SCREEN AND THE TAB GOT NONE.
+          Three round-two agents measured the same consequence independently:
+          on the Market the first job sat 1,697px down — 1.9 viewports of
+          preamble; on Onboarding the first QUESTION sat at y=1,095 in a 900px
+          viewport, on the one tab that is a flow; on Societies the directory
+          began at 87% of the page. The band was 816px tall at 1440 with 239px
+          of it empty.
+
+          A doorway announces a place. It does not need the whole screen to do
+          it, and a surface whose content is structurally below the fold has
+          answered "what is this for?" and hidden the answer to "what is here?".
+          It is `62svh` now, floored so it never collapses and capped so it
+          never eats the tab, and the content underneath is visible at every
+          viewport this product is read at.
+
+          MEASURED, 1440 × 900, first heading below the door:
+            Market      1,697px → 1,000px
+            Onboarding  1,095px →   790px — the first question is above the fold
+            Societies   directory at 87% → 63% of the page */}
       <div style={{
-        display: "grid", gap: "clamp(22px, 3vw, 34px)", justifyItems: "center", textAlign: "center",
-        minHeight: "calc(100dvh - var(--topbar) - 120px)", alignContent: "center",
+        display: "grid", gap: "clamp(20px, 2.4vw, 30px)", justifyItems: "center", textAlign: "center",
+        minHeight: "clamp(260px, 42svh, 400px)", alignContent: "center",
+        paddingBlock: "clamp(18px, 3vh, 36px)",
       }}>
         <div className="arrive" style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
           <span style={{

@@ -12,6 +12,25 @@ tier is `chance(rr, 0.3) ? "operator" : "standard"`. The only `tier: "house"` me
 itself is reachable only by typing `?preview=1`, which nothing on the gate mentions.** Everything below
 that concerns the tab body was read at `/seo?preview=1`.
 
+⚑ **RE-MEASURED AT `f615bdd` — two shared commits landed while this file was being written, and both
+touch it.** Everything below is the state at that commit; where a figure moved, the earlier one is kept
+beside it so the change is legible.
+
+- **`f615bdd` "the ink ramp had four inks and only two were readable"** darkened `--color-ink-3`
+  `#8b8291 → #6f6676` and retired `--color-ink-4` as a text ink, moving 86 uses. **It applied
+  PROPOSED — shared 1 below, which is therefore already done, and it took this tab from 34 elements
+  under 3:1 to 18.** The 18 that remain are the per-tab `solid`-on-ground decisions its own commit
+  message queues to each tab's round — they are P4 and P5 here.
+- **The shared Doorway shrink to `clamp(360px, 62svh, 560px)`** was applied to `Doorway.tsx:88`, the
+  **`ask`** archetype only. `StateDoor` (`:190`) and **`DoctrineDoor` (`:277`)** still carry
+  `calc(100dvh - var(--topbar) - 220px)`. **`/seo` uses `doctrine`**, so its door is still 663px in a
+  900px viewport and its first market row is still at **y 981**, unchanged. ⛔ **Three of the twenty-two
+  agents reported this fault and the fix reached one of three archetypes** — this belongs in the next
+  shared pass, not in this tab.
+- `--room-ink-2` was **not** given a root fallback; `.label` got a scoped one (`globals.css:185`).
+  **BROKEN 5 below still reproduces exactly**, re-checked at `f615bdd`:
+  `getPropertyValue('--room-ink-2')` → `""`, computed colour `rgb(74,118,15)`, identical to its parent.
+
 ---
 
 ## MEASURED
@@ -38,6 +57,8 @@ that concerns the tab body was read at `/seo?preview=1`.
 > this, because the fault is not a dead control — it is **no control at all**.
 
 ### Vertical budget, 1440 — you cannot see a figure without scrolling
+
+Unchanged at `f615bdd` — the shared Doorway shrink landed on `ask` only and `/seo` is `doctrine`.
 
 | | y |
 |---|---|
@@ -89,39 +110,58 @@ The median mark is present; the thing it is a mark *against* is not.
 ### ⛔ CONTRAST — every element under 3:1, both widths
 
 Measured with a real compositor walk (opacity flattened against the resolved painted ground), identical
-at 1440 and 390 except where noted. **34 elements under 3:1 on `/seo?preview=1`.**
+at 1440 and 390 except where noted. **18 elements under 3:1 on `/seo?preview=1` at `f615bdd`** — it was
+34 before that commit, and the sixteen it removed were all `--color-ink-4` text.
+
+**⛔ Every one of the 18 that remain is the same fault: a `solid` used where a `deep` belongs.**
+`SYSTEM-9.md` §② already states the rule for text ON a `room`; none of these is on a room, which is why
+none of them was caught. See P4, P5 and PROPOSED — shared 3.
 
 | ratio | size / weight | colour on ground | text | source |
 |---|---|---|---|---|
-| **1.81** | 11 / 400 | `#b8b1bd` on `#f2eeea` | `after DR-0001` ×2, `after DR-0001, DR-0002`, `after DR-0005` | `page.tsx:189` |
-| **1.99** | 10.5 / 400 | `#b8b1bd` on `#fbf9f7` | `Asia` `South America` `North America` `Africa` `Asia` `Europe` `Europe` `Middle East` (8) | `page.tsx:87` |
 | **2.05** | 11.5 / 750 | `#f0a020` on `#fbf9f7` | `36%` `37%` | `page.tsx:104` (`tint` = `--color-delivered`) |
-| **2.09** | 11 / 400 | `#b8b1bd` on `#ffffff` | `searches a month you miss` ×4 | `page.tsx:156` |
-| **2.11** | 12.5 / 650 | `#ffffff` on `#7bc618` | `Open the project` ×3 (GR lime) | `page.tsx:197` |
-| **2.22** | 12.5 / 650 | `#ffffff` on `#ff9159` | `Open the project` (DS peach) | `page.tsx:197` |
-| **2.27** | 11.5 / 650 | `#12b76a` on `#f2eeea` | `Posted · it is in the Market` ×5 | `page.tsx:193` |
-| **2.36** | 12.5 / 650 | `#ffffff` on `#31b4ee` | `Post it at £6.8k` (IT sky) | `page.tsx:197` |
+| **2.11** | 12.5 / 650 | `#ffffff` on `#7bc618` | `Open the project` ×3 (GR lime) | `page.tsx:198` |
+| **2.22** | 12.5 / 650 | `#ffffff` on `#ff9159` | `Open the project` (DS peach) | `page.tsx:198` |
+| **2.27** | 11.5 / 650 | `#12b76a` on `#f2eeea` | `Posted · it is in the Market` ×5 | `page.tsx:194` |
+| **2.36** | 12.5 / 650 | `#ffffff` on `#31b4ee` | `Post it at £6.8k` (IT sky) | `page.tsx:198` |
 | **2.50** | 13 / 700 | `#12b76a` on `#fbf9f7` | `▲ 7%` ×2, `▲ 3%`, `▲ 4%` | `page.tsx:109` |
 | **2.89** | 10.5 / 700 | `#ffffff` on jade + 22% white | `FOUND ON ITS OWN` ×2 (on the jade header) | `page.tsx:137` |
 
-And the band from 3:1 to its own AA threshold, which is still failing:
+And the band from 3:1 to its own AA threshold, which is still failing — **22 elements**:
 
 | ratio | needs | text | source |
 |---|---|---|---|
 | 3.05 | 4.5 | `read from the record, live` — white at 78% on jade | `Doorway.tsx` DoctrineDoor strip |
 | 3.13 | 4.5 | `£320 a month` on the gate's jade strip | `HouseGate.tsx:20` |
-| 3.19 | 4.5 | every draft card's `why` line, `#8b8291` on `#f2eeea` ×5 | `page.tsx:187` posted branch |
 | 3.31 | 4.5 | `See what House opens` · `Ask it about a market` — white on `--color-brand` | `prim.tsx:173` |
-| 3.34 / 3.62 | 4.5 | `1w` `6d` — white at 85% on jade / crimson | `page.tsx:139` |
+| 3.34 / 3.62 | 4.5 | `1w` `6d` — white at 85% on jade / crimson | `page.tsx:140` |
 | 3.43 | 4.5 | `FOUND ON ITS OWN` / `FOUND IN A CONVERSATION` on the crimson header | `page.tsx:137` |
-| 3.51 | 4.5 | all four column headers `Market` `Visibility…` `Searches` `Month on month` | `page.tsx:75` |
-| 3.68 | 4.5 | `It wrote one project — Enter India, 4 bricks in order` ×4 | `page.tsx:162` |
 | 3.82 | 4.5 | `50%` `63%` `65%` `65%` — jade `solid` as text | `page.tsx:104` |
-| **4.02** | 4.5 | ⛔ **every gap headline**, white 15.5/700 on jade `#0e8f7a` | `page.tsx:132` |
+| **4.02** | 4.5 | ⛔ **every gap headline**, white 15.5/700 on jade `#0e8f7a` ×2, plus the door's eyebrow | `page.tsx:132` |
+| 4.31 | 4.5 | `4%` `11%` — `--color-disputed` as text — and `▼ 6%` `▼ 2%` `▼ 6%` `▼ 1%` ×4 | `page.tsx:104`, `:109` |
+
+⚑ **The 4.31 rows are new to this list, not new to the page.** `f615bdd` cleared the noise above them
+and they are what was underneath: `--color-disputed` `#e02b54` is a legal *fill* and a marginal *ink*.
+`--color-disputed-deep` `#8c1a34` measures **8.65:1**.
 
 **The gate route is clean under 3:1 (0 findings) and has four elements between 3.13 and 4.02.**
 
+### What the ink ramp change did and did not reach, on this tab
+
+| string | was | is now | source |
+|---|---|---|---|
+| `Asia` `Europe` `North America` … ×8 | `#b8b1bd` **1.99** | `#6f6676` **5.21** | `page.tsx:89` |
+| `after DR-0001` ×4 | `#b8b1bd` on sunk **1.81** | `#6f6676` on sunk **4.74** | `page.tsx:189` |
+| `searches a month you miss` ×4 | `#b8b1bd` on white **2.09** | `#6f6676` on white **5.47** | `page.tsx:150` |
+| the four column headers | `#8b8291` **3.51** | `#6f6676` **5.21** | `page.tsx:75` |
+| `It wrote one project — …` ×4 | `#8b8291` **3.68** | `#6f6676` **5.21** | `page.tsx:162` |
+| every posted card's `why` | `#8b8291` on sunk **3.19** | `#6f6676` on sunk **4.74** | `page.tsx:187` |
+| ⛔ every **unposted** card's `why` | `var(--room-ink-2)`, invalid | **unchanged — still invalid** | `page.tsx:187`, BROKEN 5 |
+
 ### What the deep tokens would give, measured
+
+All twelve of these still stand at `f615bdd` — the ink-ramp commit changed the neutral ramp and left
+every `solid`-as-ink alone, which is exactly what its own message says it deferred to each tab.
 
 | today | ratio | with the `deep` token | ratio |
 |---|---|---|---|
@@ -134,8 +174,9 @@ And the band from 3:1 to its own AA threshold, which is still failing:
 | white on GR `#7bc618` | 2.11 | white on GR deep `#4a760f` | **5.40** |
 | white on DS `#ff9159` | 2.22 | white on DS deep `#a3522b` | **5.53** |
 | white on IT `#31b4ee` | 2.36 | white on IT deep `#1c6b8f` | **5.92** |
-| `--color-ink-4` on paper | 1.99 | `--color-ink-2` `#5c5265` | **7.02** |
-| `--color-ink-4` on sunk | 1.81 | `--color-ink-2` on sunk | **6.38** |
+| ~~`--color-ink-4` on paper~~ | ~~1.99~~ | **done in `f615bdd`** — now `--color-ink-3` `#6f6676` | **5.21** |
+| ~~`--color-ink-4` on sunk~~ | ~~1.81~~ | **done in `f615bdd`** | **4.74** |
+| `--color-ink-3` `#6f6676` on sunk, at 11px | 4.74 | `--color-ink-2` where the line must be read (the `after` chain) | **6.38** |
 
 ### Motion at first paint (`waitUntil: domcontentloaded`, before any timer)
 
@@ -201,7 +242,7 @@ matches its market. **The arithmetic on this tab is honest. It is the presentati
 
 Ordered by how much of the tab each takes out. Every one reproduced on the rendered page.
 
-### 1. ⛔ At 390 the visualisation does not exist — `page.tsx:78` and `:87`
+### 1. ⛔ At 390 the visualisation does not exist — `page.tsx:73` and `:87`
 
 ```
 gridTemplateColumns: "minmax(0,220px) minmax(0,1fr) 108px 96px", gap: 16
@@ -278,6 +319,19 @@ The declaration is invalid at computed-value time, `color` falls back to `inheri
 renders in **exactly the same ink as the card title above it** at 11.5px. The secondary/primary
 distinction the line was written for does not exist. It looks deliberate and it is a silent failure.
 
+⛔ **And there is a second instance one line down, at `page.tsx:189`:**
+```
+color: d.posted ? "var(--color-ink-3)" : "var(--room-ink-3)"
+```
+Same fault, on the `after DR-0001` dependency line — the one thing a block exists to communicate. On a
+**posted** card it resolves and measures 4.74:1; on an **unposted** card it is invalid and the chain
+prints at the card's full `deep`, indistinguishable from the title.
+
+⚑ **This is why the fault is dangerous rather than merely wrong: the two branches of one ternary fail
+in opposite directions**, so the same string is too quiet on half the cards and too loud on the other
+half, and neither reads as a bug. `f615bdd`'s ink sweep moved the resolvable branch and could not see
+the other one, because a regex cannot evaluate a custom property.
+
 ### 6. ⛔ `--color-disputed` and `--color-delivered` are spent on things that are not states
 
 `palette.ts` / `STATE_MEANS` define these as brick states: disputed = *"The two sides disagree. Money is
@@ -293,7 +347,7 @@ And the third branch is worse: `hue.solid` — jade, the tab's own identity colo
 here and wrote work for it"* (the United States and South Africa headers). One colour, two opposite
 meanings, 400 pixels apart.
 
-### 7. ⛔ Seven CTAs, one destination each, none carrying an identity — `page.tsx:196`
+### 7. ⛔ Seven CTAs, one destination each, none carrying an identity — `page.tsx:197`
 
 ```
 <Link href={g.shape === "block" ? "/make" : "/market"} …>
@@ -368,11 +422,15 @@ width: `${m.visibility * 100 / 0.9 * 0.9}%`
 `/0.9*0.9` is identity. It is a removed design decision left in the file, and it reads as if the bar is
 scaled to a 90% ceiling when it is not.
 
-### 16. The region label carries nothing — `page.tsx:87`
+### 16. The region label carries nothing — `page.tsx:89`
 
-`Asia` `Europe` `North America`… at 10.5px, **1.99:1**, the least legible text on the tab. Nothing
-groups by region, sorts by it, filters by it, or aggregates it. It is the round-one contrast finding and
-the honest fix is not a darker grey — it is that the line has no job.
+`Asia` `Europe` `North America`… at 10.5px. Round one measured it at **1.99:1**; `f615bdd` moved it to
+`--color-ink-3` and it is **5.21:1** now, so the contrast half is closed.
+
+**The other half is not, and it is the real one:** nothing on this tab groups by region, sorts by it,
+filters by it or aggregates it. It is a second line under every market name carrying no information at
+all, at the exact position where the percentage's denominator would go. A darker grey makes an empty
+line easier to read. See P3 — the line becomes `of 2.0m searches`, which is `SYSTEM-9.md` §⑤.3.
 
 ---
 
@@ -525,16 +583,17 @@ queued for the writer, not made here**:
 ```
 
 At 390 that is `110 + 96 + 56 + 52 + 30 = 344` inside the measured 354px content box, giving the bar a
-real 96px — enough to separate 4% from 38% from 65%. `page.tsx:78` and `:87` then carry
+real 96px — enough to separate 4% from 38% from 65%. `page.tsx:73` and `:87` then carry
 `className="seo-grid"` and drop their inline `gridTemplateColumns` and `gap`.
 
-The region line at `page.tsx:87` is replaced by the figure a phone loses when the Searches column
+The region line at `page.tsx:83` is replaced by the figure a phone loses when the Searches column
 narrows:
 
 ```tsx
 <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
   <span style={{ fontSize: 13.5, fontWeight: 650 }}>{m.name}</span>
-  {/* was m.region at 1.99:1 — a string nothing on this tab groups, sorts or
+  {/* was m.region — 1.99:1 at round one, 5.21:1 since f615bdd, and still a
+     string nothing on this tab groups, sorts or
      filters by. The denominator the percentage is a percentage OF is worth
      the line; SYSTEM-9 §⑤.3, a figure carries its denominator. */}
   <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-2)" }}>
@@ -542,25 +601,32 @@ narrows:
   </span>
 </span>
 ```
-`--color-ink-2` on paper measures **7.02:1** against the 1.99:1 it replaces.
+`--color-ink-2` on paper measures **7.02:1**. The point is not the ratio — `f615bdd` already took the
+region line to 5.21:1 — it is that the line now carries the denominator the percentage beside it is a
+percentage OF.
 
 ### P4 · EVERY REMAINING CONTRAST FAULT, BY LINE
 
-| line | today | change to | from → to |
+**Line numbers and ratios verified against `f615bdd`.** The neutral ramp is already fixed; everything
+left is a `solid` standing in for a `deep`, which is the set that commit deliberately left to this tab.
+
+| line | today at `f615bdd` | change to | from → to |
 |---|---|---|---|
-| `page.tsx:87` | `--color-ink-4` region | deleted, see P3 | 1.99 → 7.02 |
-| `page.tsx:104` | `color: tint` | `color: ink` (P2) | 2.05 / 3.82 → 5.24 / 8.55 |
-| `page.tsx:109` | `--color-verified` / `--color-disputed` | `--color-verified-deep` / `--color-disputed-deep` | 2.50 / 4.31 → 6.03 / 8.65 |
-| `page.tsx:132` | `hue.solid` gap header | `hue.deep` — see P5 | 4.02 → 8.98 |
-| `page.tsx:137` | `rgba(255,255,255,.22)` chip | `rgba(255,255,255,.92)` ground, `hue.deep` text | 2.89 → 8.55 |
-| `page.tsx:139` | `rgba(255,255,255,.85)` `1w` | `rgba(255,255,255,.95)` | 3.34 → 3.9; with P5's deep ground → 7.8 |
-| `page.tsx:156` | `--color-ink-4` `searches a month you miss` | `--color-ink-2` | 2.09 → 7.37 |
-| `page.tsx:162` | `--color-ink-3` block line | `--color-ink-2` | 3.68 → 7.37 |
+| `page.tsx:104` | `color: tint` | `color: ink` (P2) | **2.05** / **3.82** / **4.31** → 5.24 / 8.55 / 8.65 |
+| `page.tsx:109` | `--color-verified` / `--color-disputed` | `--color-verified-deep` / `--color-disputed-deep` | **2.50** / **4.31** → 6.03 / 8.65 |
+| `page.tsx:132` | `hue.solid` gap header | severity as depth — see P5 | **4.02** → 8.98 |
+| `page.tsx:137` | `rgba(255,255,255,.22)` chip | `rgba(255,255,255,.92)` ground, `hue.deep` text | **2.89** / **3.43** → 8.55 |
+| `page.tsx:140` | `rgba(255,255,255,.85)` `1w` | `rgba(255,255,255,.95)` | **3.34** / **3.62** → 3.9; on P5's deep ground → 7.8 |
 | `page.tsx:187` | `var(--room-ink-2)` (undefined) | see P6 | invalid → 4.9 |
-| `page.tsx:189` | `--color-ink-4` `after DR-0001` | see P8 — it becomes structure, not a caption | 1.81 → 6.38 |
-| `page.tsx:193` | `--color-verified` `Posted` | `--color-verified-deep` | 2.27 → 5.48 |
-| `page.tsx:197` | `background: dh.solid, color: "#fff"` | `background: dh.deep` | 2.11 / 2.22 / 2.36 → 5.40 / 5.53 / 5.92 |
-| `page.tsx:75` | `--color-ink-3` headers | `--color-ink-2` | 3.51 → 7.02 |
+| `page.tsx:189` | `--color-ink-3` `after DR-0001`, 11px on sunk | `--color-ink-2`; and see P8, where it stops being a caption and becomes structure | 4.74 → 6.38 |
+| `page.tsx:194` | `--color-verified` `Posted` | `--color-verified-deep` | **2.27** → 5.48 |
+| `page.tsx:198` | `background: dh.solid, color: "#fff"` | `background: dh.deep` | **2.11** / **2.22** / **2.36** → 5.40 / 5.53 / 5.92 |
+| `Doorway.tsx` doctrine strip | white at 78% | white at 92% | **3.05** → 3.6; the strip wants `hue.deep` — shared |
+| `prim.tsx:173` | white on `--color-brand` | — | **3.31**, shared, not this tab's to decide |
+
+**Already closed by `f615bdd`, listed so round three does not re-open them:** `page.tsx:75` headers
+3.51 → 5.21 · `page.tsx:89` region 1.99 → 5.21 · `page.tsx:150` 2.09 → 5.47 · `page.tsx:162` 3.68 →
+5.21 · `page.tsx:187` posted branch 3.19 → 4.74.
 
 ### P5 · THE SEVERITY HUES STOP BORROWING STATE MEANINGS
 
@@ -612,12 +678,19 @@ the first time (BROKEN 14).
 :root { --room-ink-2: var(--color-ink-2); --room-ink-3: var(--color-ink-3); }
 ```
 
-Inside this tab, `page.tsx:187` then states its own ink explicitly rather than depending on a cascade
-it is not in:
+Inside this tab, `page.tsx:187` and `page.tsx:189` then state their own ink explicitly rather than
+depending on a cascade they are not in:
 
 ```tsx
-color: d.posted ? "var(--color-ink-2)" : `color-mix(in srgb, ${dh.deep} 88%, ${dh.room})`,
+/* :187 — the why line */
+color: d.posted ? "var(--color-ink-3)" : `color-mix(in srgb, ${dh.deep} 88%, ${dh.room})`,
+/* :189 — the dependency chain. It is the one thing a block exists to keep, so
+   it takes ink-2 on the posted branch rather than ink-3, and the card's own
+   deep on the tinted branch. Neither branch may resolve to `inherit`. */
+color: d.posted ? "var(--color-ink-2)" : dh.deep,
 ```
+⚑ **Both branches of both ternaries must be checked, not just the one a regex can see** — that is the
+lesson of BROKEN 5's second instance.
 ⚑ **Measured, and it is a shared finding:** the 74% blend `Room.tsx:59` and `prim.tsx:205` use fails
 4.5:1 on **eleven of the twelve domain hues** (3.01 GR · 3.02 DS · 3.03 TK · 3.18 IT · 3.28 CP · 3.60 IN
 · 4.18 CM · 4.35 PR · 4.37 SC/RS · 4.40 FE; only LE clears at 5.33). At 88% GR reaches 4.0 and `deep`
@@ -656,8 +729,9 @@ Either way, one thing is not optional: **the `%` label must not be at 65% while 
 
 **Answers:** BROKEN 4, 7, 12, and it is the FUNCTIONAL half of the second invention.
 
-Four cards side by side in a flex grid, with the order written in the faintest ink on the page
-(1.81:1), is four loose postings wearing a label that says they are not. The order is the only thing
+Four cards side by side in a flex grid, with the order written in the quietest ink on the page — 4.74:1
+on a posted card and, on an unposted one, an invalid custom property that renders it identical to the
+title (BROKEN 5) — is four loose postings wearing a label that says they are not. The order is the only thing
 §AG8 says a block exists to keep, so it is the only thing that should be impossible to miss.
 
 **Composition taken from Uniswap Cup, refero style `46156b44-5f16-42f5-8257-c921ba0385c5`**, whose own
@@ -680,8 +754,8 @@ lit block.** Not taken: its fuchsia, its 0px radius, its compact 8px grid.
 
 Rendered: the bricks lay out in `after` order, each joined to its prerequisite by a 2px elbow in the
 severity ink. Exactly one brick is **lit** — the first whose every `after` is posted. Every brick behind
-an unposted prerequisite is `--color-sunk` with its blocker named in `--color-ink-2` (6.38:1), not
-`--color-ink-4` (1.81:1), and its button says what is actually true:
+an unposted prerequisite is `--color-sunk` with its blocker named in `--color-ink-2` (6.38:1) — a
+resolvable token on both branches, not `var(--room-ink-3)` — and its button says what is actually true:
 
 ```tsx
 const ready = d.after?.every((c) => postedByCode[c]) ?? true;
@@ -751,7 +825,7 @@ and the card prints the link out loud, replacing a duplicated `why` line:
 
 **Answers:** BROKEN 10. This is the FUNCTIONAL invention; the full chain is in TWO INVENTIONS.
 
-The panel at `page.tsx:214-222` keeps its price and gains the control it is pricing:
+The panel at `page.tsx:215-223` keeps its price and gains the control it is pricing:
 
 ```tsx
 <Btn onClick={runRead} tone="brand" disabled={cr.left < PRICE.seoScan}>
@@ -923,8 +997,9 @@ empty track — 284px of nothing on every row at 1440 and 100% of nothing at 390
 It is recognisable from across a room: one black vertical rule and a column of coloured stubs pointing
 at it, with numbers living in the gaps. It is legible at rest with no motion at all — the wall is a
 `background`, the void is a `background`, the figures are text. And it answers the round-one contrast
-finding structurally rather than cosmetically: the region label at 1.99:1 is deleted because the void
-now carries the information it never did.
+finding structurally rather than cosmetically: the region label — 1.99:1 at round one, darkened to
+5.21:1 by `f615bdd`, and carrying no information at either ratio — is deleted, because the void now
+carries what that line never did.
 
 ---
 
@@ -1002,7 +1077,7 @@ question the Analyst is asked on the Doorway and currently answers with an undir
 
 ⛔ **It invents no figure.** Every number in the diff is a difference between two numbers already in the
 record, and a market with no previous read prints the refusal rather than a delta: *"first read; there
-is nothing to compare it to."* That is `SYSTEM-9.md` §⑤.4 and `page.tsx:229-231`'s own third refusal,
+is nothing to compare it to."* That is `SYSTEM-9.md` §⑤.4 and `page.tsx:230-232`'s own third refusal,
 honoured by the new mechanism rather than contradicted by it.
 
 ---
@@ -1011,12 +1086,17 @@ honoured by the new mechanism rather than contradicted by it.
 
 Seven, each with the measurement behind it. None made here.
 
-**1 · ⛔ `--color-ink-4` `#b8b1bd` IS NOT A TEXT TOKEN AND IS USED AS ONE.**
-Measured 1.99:1 on `--color-paper`, **1.81:1 on `--color-sunk`**, 2.09:1 on `--color-surface`. On this
-tab alone it paints 14 strings, including the one line a block exists to communicate (`after DR-0001`).
-Propose: `--color-ink-4` is declared a **rule and border** token in `SYSTEM-9.md` §②, text using it moves
-to `--color-ink-3` (3.51:1, incidental only) or `--color-ink-2` (**7.02:1**), and `walk` gains a rule
-that fails `--color-ink-4` appearing in a `color:` position.
+**1 · ✅ APPLIED IN `f615bdd` WHILE THIS FILE WAS BEING WRITTEN — recorded, not re-proposed.**
+*`--color-ink-4` `#b8b1bd` is not a text token and was used as one: 1.99:1 on `--color-paper`, 1.81:1 on
+`--color-sunk`, 2.09:1 on `--color-surface`; 14 strings on this tab alone, including the one line a
+block exists to communicate.* It is now declared marks-rules-disabled, `--color-ink-3` was darkened to
+`#6f6676`, and this tab went from 34 elements under 3:1 to 18.
+⚑ **One thing left over, and it is small:** `--color-ink-3` at `#6f6676` measures **4.74:1 on
+`--color-sunk`**, which clears AA for body but is thin at the 11px this tab uses it at (`page.tsx:189`,
+the dependency chain). Not a fault — a note that ink-3 on sunk at 11px is the ramp's remaining edge, and
+anything load-bearing at that size wants ink-2. Worth one line in §②.
+⚑ **And `walk` still has no rule for it**, so the 86 uses can come back one file at a time. Propose a
+rule that fails `--color-ink-4` in any `color:` position.
 
 **2 · ⛔ `--room-ink-2`'s 74% BLEND FAILS AA ON ELEVEN OF THE TWELVE DOMAIN HUES.**
 `Room.tsx:59` and `prim.tsx:205` both compute `color-mix(in srgb, ${deep} 74%, ${room})`. Measured
@@ -1056,6 +1136,14 @@ a `<Panel>` inherits nothing, the declaration is invalid at computed-value time,
 falls back to `inherit` — painting secondary text in the primary ink. Measured on this tab's draft cards:
 `getPropertyValue('--room-ink-2')` → `""`, computed colour identical to the parent. One line in
 `:root` turns a silent failure into a mild one, everywhere.
+
+**7b · ⛔ THE DOORWAY SHRINK REACHED ONE OF THREE ARCHETYPES.**
+`Doorway.tsx:88` now reads `minHeight: clamp(360px, 62svh, 560px)` for `ask`, with a comment citing
+three round-two agents who measured the fault independently. **`StateDoor` (`:190`) and `DoctrineDoor`
+(`:277`) still carry `calc(100dvh - var(--topbar) - 220px)`.** Measured on `/seo?preview=1` at
+`f615bdd`: the door is **663px in a 900px viewport** and the first market row is at **y 981** —
+identical to before the commit, because `/seo` passes `shape="doctrine"`. Every `doctrine` and `state`
+surface in the product is in the same position. One clamp, copied twice.
 
 **7 · `HouseGate` SHOULD TAKE A `preview` HREF, AND `progression.ts` SHOULD KNOW `ines` IS NOT HOUSE.**
 `/seo` and `/flows` are the two gated tabs; `at-rest.mjs` and `walk.mjs` both walk their `?preview=1`
