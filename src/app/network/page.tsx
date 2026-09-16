@@ -88,12 +88,19 @@ export default async function Network({ searchParams }: { searchParams: Promise<
           state={[
             { figure: String(myEdges.length), label: "people you have confirmed work with" },
             { figure: String(r.second.size), label: "one introduction away" },
-            { figure: String(E.length), label: "lines on the whole map" },
+            /* three true numbers with one noun between them: 803 on the
+               platform, 743 inside this reach, 180 drawn. Each says what it
+               counts. */
+            { figure: String(E.length), label: "confirmed lines on the whole platform" },
           ]}
           ways={[
-            { href: "#map", name: "The map", icon: "network", figure: String(E.length), label: "confirmed lines" },
+            { href: "#map", name: "The map", icon: "network", figure: String(g.totalLinks), label: "lines inside your reach" },
             { href: "#reach", name: "Who you can reach", icon: "spark", figure: String(r.second.size), label: "one introduction away" },
-            { href: "#rooms", name: "Through your rooms", icon: "societies", figure: String(rooms.length), label: "rooms you are in" },
+            /* ⛔ ROUND NINE · `#rooms` scrolled to "Pairs neither of you searched
+               for", a shelf about introductions that mentions no room. The rooms
+               panel lives inside `#reach` and had no anchor of its own; it has
+               one now. */
+            { href: "#your-rooms", name: "Through your rooms", icon: "societies", figure: String(rooms.length), label: "rooms you are in" },
             { href: "#blocked", name: "What is blocked", icon: "flame", figure: String(blocked.length), label: "ventures short of a skill", accent: "var(--color-disputed)" },
           ]}
         />
@@ -102,6 +109,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
           <NetworkMap nodes={g.nodes} links={g.links} me={ME} mode={mode} depth={depth}
             details={details} hueOf={hueOf}
             counts={{ people: g.nodes.length, lines: g.totalLinks, reach: r.second.size }}
+            reachAt={g.reachAt}
             undrawn={g.undrawn} />
         </div>
 
@@ -214,16 +222,32 @@ export default async function Network({ searchParams }: { searchParams: Promise<
                                         <Avatar handle={c.handle} size={18} />
                                         {MEMBER_BY_HANDLE[c.handle]?.name}
                                         <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{c.verified} confirmed</span>
-                                        <Chip hue={STATE_HUE.verified}>direct</Chip>
+                                        {/* ⛔ ROUND NINE · this was `STATE_HUE.verified`.
+                                            Confirm green means one thing on this
+                                            platform — both parties ticked — and here
+                                            it was being used to mean "one hop away".
+                                            Distance is not a success state. */}
+                                        <Chip>direct</Chip>
                                       </span>
                                     </Link>
                                   ))}
+                                  {/* ⛔ ROUND NINE · FIVE DEAD PILLS PER BLOCKING BRICK.
+                                      These were plain `<span>`s with the direct
+                                      candidates' exact padding, radius, avatar and
+                                      type — sixteen identical-looking people on the
+                                      rendered page, eleven of which went somewhere
+                                      and five of which did nothing at all. Being one
+                                      introduction out is a reason to say WHO
+                                      introduces you, not a reason to be unclickable. */}
                                   {un.oneIntroduction.slice(0, 2).map((c) => (
-                                    <span key={c.handle} style={{ display: "inline-flex", gap: 8, alignItems: "center", padding: "7px 13px", borderRadius: "var(--r-pill)", background: "var(--color-surface)", fontSize: 12.5 }}>
-                                      <Avatar handle={c.handle} size={18} />
-                                      {MEMBER_BY_HANDLE[c.handle]?.name}
-                                      <span style={{ fontSize: 11, color: "var(--color-ink-3)" }}>via {MEMBER_BY_HANDLE[c.via[0]]?.name.split(" ")[0]}</span>
-                                    </span>
+                                    <Link key={c.handle} href={`/record/${c.handle}`}>
+                                      <span style={{ display: "inline-flex", gap: 8, alignItems: "center", padding: "7px 13px", borderRadius: "var(--r-pill)", background: "var(--color-surface)", fontSize: 12.5 }}>
+                                        <Avatar handle={c.handle} size={18} />
+                                        {MEMBER_BY_HANDLE[c.handle]?.name}
+                                        <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-2)" }}>{c.verified} confirmed</span>
+                                        <Chip>via {MEMBER_BY_HANDLE[c.via[0]]?.name.split(" ")[0]}</Chip>
+                                      </span>
+                                    </Link>
                                   ))}
                                 </div>
                               </div>
@@ -374,6 +398,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
             </div>
           </Panel>
 
+          <div id="your-rooms" style={{ scrollMarginTop: 76 }}>
           <Panel>
             <div style={{ display: "grid", gap: 12 }}>
               <Label>Rooms overlaid on the map</Label>
@@ -386,6 +411,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
               </div>
             </div>
           </Panel>
+          </div>
 
           <Panel>
             <div style={{ display: "grid", gap: 12 }}>

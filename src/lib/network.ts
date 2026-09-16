@@ -348,6 +348,37 @@ export function graphFor(me: string, mode: GraphMode, depth: number) {
     frontier = next;
   }
 
+  /* ⛔ ROUND NINE · RULE 13, LIVE ON THE PAGE: `?d=3` RENDERED A BYTE-FOR-BYTE
+     IDENTICAL MAP TO `?d=2`. Sixty nodes and 180 lines both times, the same
+     "563 not drawn", the same transforms. The depth-2 ring already reaches
+     everybody the consent rules allow — past ring one, an introduction needs
+     `mayIntroduce`, and nobody at ring two grants it — so the third button was
+     a control that does nothing. `walk` rule 13 misses it because it only
+     tests `<button>`s with no handler, and these are `<Link>`s.
+
+     The reach at each depth is counted here and returned, so the surface can
+     say what a depth would actually add instead of offering a button that
+     changes nothing. A depth that reaches nobody new is a fact about the
+     consent rules, and saying so is better than hiding the control. */
+  const reachAt: number[] = [];
+  {
+    const seen = new Map<string, number>([[me, 0]]);
+    let f = [me];
+    for (let d = 1; d <= 3; d++) {
+      const next: string[] = [];
+      for (const h of f) {
+        for (const e of adj.get(h) ?? []) {
+          const o = other(e, h);
+          if (seen.has(o)) continue;
+          if (d > 1 && MEMBER_BY_HANDLE[o]?.consent.mayIntroduce === "nobody") continue;
+          seen.set(o, d); next.push(o);
+        }
+      }
+      f = next;
+      reachAt[d] = seen.size - 1;    /* people reachable at this depth, not counting you */
+    }
+  }
+
   const inSet = (h: string) => ring.has(h);
   const all: GraphLink[] = [];
   for (const e of E) {
@@ -442,7 +473,7 @@ export function graphFor(me: string, mode: GraphMode, depth: number) {
     });
   }
 
-  return { nodes, links, me, undrawn, totalLinks: all.length };
+  return { nodes, links, me, undrawn, totalLinks: all.length, reachAt };
 }
 
 function SOCIETY_NAME(id: string): string {

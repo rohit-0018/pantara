@@ -100,7 +100,7 @@ Consensus's `thin` being 0 so four refusal branches have never rendered; and the
 | **Money** `money` | ✅ arithmetic, colour semantics, layout |  |  |  |
 | **Pantara Analyst** `analyst` |  |  |  |  |
 | **The Workshop** `make` |  |  |  |  |
-| **The Network** `network` |  |  |  |  |
+| **The Network** `network` | ✅ pointer 82.6ms→16.6ms, counts, depth 3 |  |  |  |
 | **The Consensus** `consensus` |  |  |  |  |
 | **Premium** `premium` | ✅ capacity ladder, real tier, caps enforced |  |  |  |
 | **The Race** `race` |  |  |  |  |
@@ -157,6 +157,23 @@ on asset kinds; four identical pool cards had three anchors and one navigation, 
 product's own existing rules. **Invented:** `ASSET_TONE`, one ink ramp ordered by liquidity, so the
 eight kinds are separated by something true about them instead of by borrowed hues; and the rule that
 a panel itemising a figure prints its own sum out loud, so the two can never silently diverge again.
+
+### The Network · round 2 — `NetworkMap.tsx`, `network/page.tsx`, `lib/network.ts`, `globals.css`
+**Found:** the map ran at six frames a second while the cursor was inside it — the only way it is ever
+touched. Measured on a 24-node pointer sweep: 82.6ms average and 157ms p95 at 4x CPU throttle, 179ms at
+6x, 24 long tasks. Idle was a clean 60fps at every throttle, so round eight's 180-line cap had fixed the
+half that was not broken. The cause was one React state write per pointer move, reconciling 180
+`motion.line`, 60 `motion.g` and 14 `Pulse`. Also: `?d=3` rendered a byte-for-byte identical map to
+`?d=2` — Rule 13 live on the page, and `walk` rule 13 cannot see it because these are `<Link>`s, not
+buttons; 803 / 743 / 180 printed 1,000px apart under one noun; a refusal whose remedy was false; growth
+wiping the served map on mount; nodes arriving mid-replay flying in from the canvas corner; five dead
+people-pills per blocking brick, indistinguishable from eleven live ones; Confirm green used to mean
+"one hop away"; a way-card landing on a section about something else; sixty nodes with no `tabindex`,
+no `role` and no label. **Taken:** nothing new — the map's own references stand. **Invented:** hover
+leaves React entirely. Adjacency is precomputed once, the pointer handler writes `.lit` onto one node,
+its neighbours and its own edges through the DOM, and CSS does the emphasis with each line carrying its
+own `--lit` colour as a custom property set at render. Re-measured with the map ON SCREEN (the first
+attempt swept coordinates below the fold and proved nothing): 16.6ms average, 24.1ms p95 at 4x.
 
 ### Premium · round 2 — `Tiers.tsx`, `Switch.tsx`, `Frames.tsx`, `premium/page.tsx`, `escalation.ts`, `credits.ts`, `lib/frames.ts`
 **Found:** the bar under every limit row scaled by the tier's index, so `1` and `360` drew identically;

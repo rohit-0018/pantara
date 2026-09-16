@@ -818,3 +818,34 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .money-grid { display: grid; gap: 22px; align-items: start; }
 .money-grid > section:first-child { grid-column: 1 / -1; }
 .money-grid > div { display: grid; gap: 18px; align-items: start; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* ⛔ ROUND NINE · THE NETWORK MAP'S POINTER STATE, DONE IN CSS.
+   Measured before: a pointer sweep across 24 nodes averaged 82.6ms a frame at
+   4x CPU throttle and 179ms at 6x, with 24 long tasks — six frames a second
+   while the cursor was inside the map, which is the only way the map is ever
+   touched. Every pointer move was a React state write reconciling 180 animated
+   lines and 60 animated groups.
+
+   The emphasis is class-driven now. `NetworkMap.tsx` writes `.lit` onto one
+   node, its neighbours and its own edges — a handful of elements — and these
+   rules do the rest. `!important` is deliberate and narrow: Motion writes the
+   resting opacity inline, and the dim must beat it.
+
+   Each line carries its own `--lit` colour and `--lit-w` width as custom
+   properties set once at render, so the rule needs no parameter and nothing is
+   recomputed on hover. */
+.nmap.pulling line { opacity: .16; }
+.nmap.pulling line.lit {
+  opacity: 1;
+  stroke: var(--lit);
+  stroke-width: var(--lit-w);
+}
+.nmap.pulling .nmap-node { opacity: .3 !important; }
+.nmap.pulling .nmap-node.lit { opacity: 1 !important; }
+.nmap .nmap-node.dim { opacity: .3; }
+.nmap .nmap-node { transition: opacity 200ms var(--ease-out); }
+/* the map is operable from a keyboard, so the focus ring has to be visible on it */
+.nmap .nmap-node:focus-visible circle:nth-of-type(2) {
+  stroke: var(--color-brand);
+  stroke-width: 3;
+}

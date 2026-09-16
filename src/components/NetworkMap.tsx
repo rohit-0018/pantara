@@ -38,10 +38,12 @@ const MODES: { id: string; name: string; icon: IconName; asks: string }[] = [
 ];
 
 export function NetworkMap({
-  nodes, links, me, mode, depth, details, hueOf, counts, undrawn = 0,
+  nodes, links, me, mode, depth, details, hueOf, counts, undrawn = 0, reachAt = [],
 }: {
   nodes: GNode[]; links: GLink[]; me: string;
   mode: string; depth: number;
+  /** people reachable at depth 1, 2 and 3 — so a depth that adds nobody says so */
+  reachAt?: number[];
   details: Record<string, Detail>;
   hueOf: Record<string, string>;
   counts: { people: number; lines: number; reach: number };
@@ -52,7 +54,32 @@ export function NetworkMap({
 }) {
   const reduced = useReducedMotion();
   const [sel, setSel] = React.useState<string>(me);
-  const [hover, setHover] = React.useState<string | null>(null);
+
+  /* ⛔ ROUND NINE · THE MAP RAN AT SIX FRAMES A SECOND WHILE THE CURSOR WAS
+     INSIDE IT, WHICH IS THE ONLY WAY IT IS EVER TOUCHED.
+
+     Measured, pointer swept across 24 node centres: at 1x CPU, frames averaged
+     16.7ms — fine. At 4x throttle, avg 82.6ms, p95 157ms, 14 long tasks, the
+     longest 148ms. At 6x, avg 179ms and 24 long tasks. Idle was a clean 60fps
+     at every throttle, so round eight's 180-line cap fixed the half that was
+     not broken: the pulse mechanism costs nothing and the POINTER costs
+     everything. It did not improve at depth 1 either, because the cap holds 180
+     lines either way.
+
+     The cause was `setHover` — one React state write per pointer move, which
+     reconciles 180 `motion.line`, 60 `motion.g` and up to 14 `Pulse`
+     components, each with a freshly-allocated `animate` object for Motion to
+     diff. Nothing about the geometry changes on hover. Only which elements are
+     emphasised changes.
+
+     So hover does not touch React at all now. Adjacency is precomputed once;
+     the pointer handler writes classes onto the node and its own edges through
+     the DOM — a handful of elements, not two hundred and fifty — and CSS does
+     the emphasis. Selection stays in React, because clicking is rare and it
+     drives the inspector. SYSTEM-9 §④ rule 4: never read geometry in a pointer
+     handler. This reads none, and now it writes almost nothing either. */
+  const svgRef = React.useRef<SVGSVGElement>(null);
+  const litRef = React.useRef<Element[]>([]);
   const [t, setT] = React.useState(1);          /* growth scrub, 0..1 */
   const [playing, setPlaying] = React.useState(false);
   /* Nodes are drawn at rest in the served HTML. The pop-in belongs to nodes that
@@ -93,18 +120,55 @@ export function NetworkMap({
     return () => cancelAnimationFrame(raf);
   }, [playing, reduced]);
 
-  React.useEffect(() => { if (mode === "growth") { setT(0); setPlaying(true); } else { setT(1); setPlaying(false); } }, [mode]);
+  /* ⛔ ROUND NINE · GROWTH DESTROYED ITS OWN RESTING STATE. The server sends
+     180 lines and 195 circles for `/network?m=growth` — the finished map — and
+     this effect wiped it to t=0 and replayed on mount. Measured: `curl` counted
+     180 `<line>`, a screenshot at 150ms counted 2. The first correct paint was
+     deleted by an animation the member had not asked for, which is standing
+     rule 1 read backwards. The replay is a control now; it is not automatic. */
+  React.useEffect(() => { if (mode !== "growth") { setT(1); setPlaying(false); } }, [mode]);
 
   /* THE PULL. At rest the whole graph is at full strength — nothing is dimmed
      until you ask. Touch a node and its edges come forward and every other path
-     falls back, which is the only way a graph this dense can be read. */
-  const near = hover ?? sel;
-  const pulling = hover !== null || sel !== me;
+     falls back, which is the only way a graph this dense can be read.
+
+     The RESTING statement is React's: your own edges, or the selected person's.
+     The HOVER is the DOM's, below. */
+  const near = sel;
+  const pulling = sel !== me;
   const touching = React.useMemo(() => {
     const s = new Set<string>([near]);
     for (const l of shown) { if (l.a === near) s.add(l.b); if (l.b === near) s.add(l.a); }
     return s;
   }, [near, shown]);
+
+  const neighbours = React.useMemo(() => {
+    const m = new Map<string, string[]>();
+    for (const l of shown) {
+      (m.get(l.a) ?? m.set(l.a, []).get(l.a)!).push(l.b);
+      (m.get(l.b) ?? m.set(l.b, []).get(l.b)!).push(l.a);
+    }
+    return m;
+  }, [shown]);
+
+  /* One pointer event touches its own node, its neighbours and its own edges.
+     Nothing else on the canvas is read or written, and React is not involved. */
+  const pull = React.useCallback((h: string | null) => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    for (const el of litRef.current) el.classList.remove("lit");
+    litRef.current = [];
+    svg.classList.toggle("pulling", h !== null);
+    if (!h) return;
+    const hit: Element[] = [];
+    const add = (sel_: string) => { for (const el of svg.querySelectorAll(sel_)) { el.classList.add("lit"); hit.push(el); } };
+    add(`[data-n="${CSS.escape(h)}"]`);
+    for (const o of neighbours.get(h) ?? []) add(`[data-n="${CSS.escape(o)}"]`);
+    add(`[data-a="${CSS.escape(h)}"], [data-b="${CSS.escape(h)}"]`);
+    litRef.current = hit;
+  }, [neighbours]);
+  /* a mode or depth change re-renders the canvas; anything still lit is stale */
+  React.useEffect(() => { litRef.current = []; svgRef.current?.classList.remove("pulling"); }, [mode, depth]);
 
   /* Cleaner display: an edge between two nodes that are BOTH out on the rim says
      little about you and makes a hairball of everything that does. It is drawn
@@ -128,7 +192,7 @@ export function NetworkMap({
               <Link key={m.id} href={`/network?m=${m.id}&d=${depth}`} scroll={false} title={m.asks} style={{ flex: "0 0 auto" }}>
                 <span style={{
                   display: "inline-flex", alignItems: "center", gap: 7, height: 34, padding: "0 13px",
-                  borderRadius: 10, fontSize: 13, fontWeight: 650,
+                  borderRadius: "var(--r-xs)", fontSize: 13, fontWeight: 650,
                   background: mode === m.id ? "var(--color-brand)" : "rgba(255,255,255,.08)",
                   color: mode === m.id ? "#fff" : "var(--color-oink-2)",
                   transition: "background-color var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out)",
@@ -143,24 +207,52 @@ export function NetworkMap({
               <button type="button" onClick={() => { if (t >= 1) setT(0); setPlaying((p) => !p); }}
                 style={{
                   display: "inline-flex", alignItems: "center", gap: 8, height: 34, padding: "0 14px",
-                  borderRadius: 10, fontSize: 13, fontWeight: 650, background: "var(--color-brand)", color: "#fff",
+                  borderRadius: "var(--r-xs)", fontSize: 13, fontWeight: 650, background: "var(--color-brand)", color: "#fff",
                 }}>
                 {playing ? "Pause" : t >= 1 ? "Replay" : "Play"}
               </button>
             ) : (
               <>
-                <span style={{ fontSize: 12, color: "var(--color-oink-3)", paddingRight: 2 }}>Depth</span>
-                {[1, 2, 3].map((n) => (
-                  <Link key={n} href={`/network?m=${mode}&d=${n}`} scroll={false}>
-                    <span style={{
-                      display: "grid", placeItems: "center", width: 34, height: 34, borderRadius: 10,
-                      fontSize: 13, fontWeight: 700,
-                      background: depth === n ? "var(--color-brand)" : "rgba(255,255,255,.08)",
-                      color: depth === n ? "#fff" : "var(--color-oink-2)",
-                      transition: "background-color var(--d-fast) var(--ease-out)",
+                <span style={{ fontSize: 12, color: "var(--color-oink-2)", paddingRight: 2 }}>Depth</span>
+                {/* ⛔ ROUND NINE · RULE 13 ON THE PAGE: `?d=3` RENDERED A
+                    BYTE-FOR-BYTE IDENTICAL MAP TO `?d=2`. Same 60 nodes, same
+                    180 lines, same transforms, same "563 not drawn" — because
+                    past ring one an introduction needs `mayIntroduce`, and
+                    nobody at ring two grants it, so the third ring is empty.
+
+                    A control that does nothing cannot be shipped. It is not
+                    removed, because the emptiness is a real fact about the
+                    consent rules and worth being able to see: a depth that
+                    reaches nobody new says so, in the control, and does not
+                    pretend to be a choice. */}
+                {[1, 2, 3].map((n) => {
+                  const adds = reachAt[n] !== undefined
+                    ? reachAt[n] - (n === 1 ? 0 : (reachAt[n - 1] ?? 0))
+                    : null;
+                  const empty = adds === 0;
+                  const label = empty
+                    ? `Depth ${n} reaches nobody new — past one introduction, reach needs the other person's consent and nobody at depth ${n - 1} grants it`
+                    : adds === null ? `Depth ${n}`
+                    : n === 1 ? `Depth 1 — the ${adds} people you have worked with`
+                    : `Depth ${n} — ${adds} more ${adds === 1 ? "person" : "people"}`;
+                  return empty ? (
+                    <span key={n} title={label} aria-label={label} style={{
+                      display: "grid", placeItems: "center", width: 34, height: 34, borderRadius: "var(--r-xs)",
+                      fontSize: 13, fontWeight: 700, background: "transparent",
+                      border: "1px dashed rgba(255,255,255,.22)", color: "var(--color-oink-3)", cursor: "default",
                     }} className="fig">{n}</span>
-                  </Link>
-                ))}
+                  ) : (
+                    <Link key={n} href={`/network?m=${mode}&d=${n}`} scroll={false} title={label} aria-label={label}>
+                      <span style={{
+                        display: "grid", placeItems: "center", width: 34, height: 34, borderRadius: "var(--r-xs)",
+                        fontSize: 13, fontWeight: 700,
+                        background: depth === n ? "var(--color-brand)" : "rgba(255,255,255,.08)",
+                        color: depth === n ? "#fff" : "var(--color-oink-2)",
+                        transition: "background-color var(--d-fast) var(--ease-out)",
+                      }} className="fig">{n}</span>
+                    </Link>
+                  );
+                })}
               </>
             )}
           </div>
@@ -171,17 +263,29 @@ export function NetworkMap({
             display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap",
             padding: "0 4px 10px", fontSize: 12.5, color: "var(--color-oink-2)",
           }}>
+            {/* ⛔ ROUND NINE · THREE TRUE NUMBERS AND ONE NOUN BETWEEN THEM.
+                803 lines on the platform, 743 inside this reach, 180 drawn —
+                printed 1,000px apart with the word "lines" on all three. Each
+                one names what it counts now.
+
+                And the remedy was false: "Drop to depth one and the map is the
+                whole of it" sat beside a banner that reads 180 of 352 at depth
+                one. 172 still undrawn. What is actually true is the useful
+                thing, so that is what it says — your own lines are never cut,
+                so the map's claim about YOU is complete, and what is left out
+                is other people's work with each other. */}
             <span>
-              Drawing <span className="fig" style={{ fontWeight: 700, color: "var(--color-oink)" }}>{links.length}</span> of{" "}
-              <span className="fig" style={{ fontWeight: 700, color: "var(--color-oink)" }}>{counts.lines}</span> lines —
+              Drawing <span className="fig" style={{ fontWeight: 700, color: "var(--color-oink)" }}>{links.length}</span> of the{" "}
+              <span className="fig" style={{ fontWeight: 700, color: "var(--color-oink)" }}>{counts.lines}</span> lines inside your reach —
               every one of yours, and the heaviest of the rest.
             </span>
-            <span style={{ color: "var(--color-oink-3)" }}>
-              {undrawn} are in the record and not drawn. Drop to depth one and the map is the whole of it.
+            <span style={{ color: "var(--color-oink-2)" }}>
+              <span className="fig" style={{ fontWeight: 650 }}>{undrawn}</span> are in the record and not drawn, and none of
+              them is yours: what is cut is other people&rsquo;s work with each other.
             </span>
           </div>
         )}
-        <svg viewBox="0 0 1000 620" style={{ display: "block", width: "100%", height: "auto" }} role="img"
+        <svg ref={svgRef} viewBox="0 0 1000 620" className="nmap" style={{ display: "block", width: "100%", height: "auto" }} role="img"
           aria-label={`${links.length} of ${counts.lines} confirmed lines drawn, across ${counts.people} people, arranged by ${mode}`}>
           <g>
             {shown.map((l) => {
@@ -196,12 +300,20 @@ export function NetworkMap({
               const rim = ringOf(l.a) > 1 && ringOf(l.b) > 1;
               return (
                 <motion.line key={`${l.a}|${l.b}`}
+                  data-a={l.a} data-b={l.b}
                   initial={false}
                   animate={{ x1: A.x, y1: A.y, x2: B.x, y2: B.y }}
                   transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 120, damping: 22 }}
                   stroke={lit ? hueOf[l.domain] ?? "var(--color-brand)" : rim ? "rgba(255,255,255,.03)" : "rgba(255,255,255,.1)"}
                   strokeWidth={lit ? Math.min(4.5, 1.8 + l.w * 0.6) : rim ? 0.6 : Math.min(1.7, 0.7 + l.w * 0.2)}
-                  style={{ transition: "stroke 220ms var(--ease-out), stroke-width 220ms var(--ease-out)" }}
+                  style={{
+                    transition: "stroke 220ms var(--ease-out), stroke-width 220ms var(--ease-out), opacity 220ms var(--ease-out)",
+                    /* what this edge becomes when a pointer reaches one of its
+                       ends. Carried per line so the CSS rule needs no parameter
+                       and the value never changes between renders. */
+                    ["--lit" as string]: hueOf[l.domain] ?? "var(--color-brand)",
+                    ["--lit-w" as string]: `${Math.min(4.5, 1.8 + l.w * 0.6)}`,
+                  }}
                   strokeLinecap="round"
                 />
               );
@@ -228,6 +340,10 @@ export function NetworkMap({
               correct; this adds a travelling dot on top and nothing else. Under
               reduced motion there are no pulses at all. */}
           <g aria-hidden>
+            {/* Pulses follow the SELECTION, not the pointer. Fourteen springs
+                remounting on every pointer move was a third of the cost of
+                hovering, and a pulse is a statement about a person you have
+                chosen to look at rather than one the cursor is passing over. */}
             {!reduced && shown
               .filter((l) => (pulling
                 ? touching.has(l.a) && touching.has(l.b) && (l.a === near || l.b === near)
@@ -246,14 +362,29 @@ export function NetworkMap({
                 const isMe = n.h === me;
                 const isSel = n.h === sel;
                 return (
+                  /* ⛔ ROUND NINE · A NODE ARRIVING MID-REPLAY FLEW IN FROM THE
+                     CANVAS CORNER. `initial` carried `opacity` and `scale` and
+                     no `x`/`y`, so a node mounting during growth started at
+                     translate(0,0) — the SVG's top-left — and sprang across the
+                     whole canvas to its place, while the edge to it was already
+                     drawn to the correct endpoint. Stray discs at the left rim
+                     and lines running off the bottom-left corner. It arrives
+                     where it belongs now and only fades and grows in place. */
                   <motion.g key={n.h}
-                    initial={mounted && !reduced ? { opacity: 0, scale: 0.4 } : false}
-                    animate={{ x: n.x, y: n.y, opacity: lit ? 1 : 0.3, scale: lit ? 1 : 0.88 }}
+                    data-n={n.h}
+                    className={`nmap-node${lit ? "" : " dim"}`}
+                    initial={mounted && !reduced ? { x: n.x, y: n.y, opacity: 0, scale: 0.4 } : false}
+                    animate={{ x: n.x, y: n.y, opacity: 1, scale: 1 }}
                     exit={mounted && !reduced ? { opacity: 0, scale: 0.4 } : { opacity: 0 }}
                     transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 120, damping: 22 }}
-                    onMouseEnter={() => setHover(n.h)} onMouseLeave={() => setHover(null)}
+                    onMouseEnter={() => pull(n.h)} onMouseLeave={() => pull(null)}
+                    onFocus={() => pull(n.h)} onBlur={() => pull(null)}
                     onClick={() => setSel(n.h)}
-                    style={{ cursor: "pointer" }}
+                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSel(n.h); } }}
+                    tabIndex={0}
+                    role="button"
+                    aria-label={`${n.h === me ? "You" : n.name} — ${n.jobs} confirmed ${n.jobs === 1 ? "job" : "jobs"}, ${n.ring === 1 ? "worked with directly" : `${n.ring} introductions away`}`}
+                    style={{ cursor: "pointer", outline: "none" }}
                   >
                     <circle r={n.r + (isSel ? 7 : 0)} fill={isSel ? "var(--color-brand)" : "none"} opacity={isSel ? 0.3 : 0} />
                     <circle r={n.r}
