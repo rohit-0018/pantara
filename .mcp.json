@@ -43,13 +43,17 @@
         "FIRECRAWL_API_KEY": "${FIRECRAWL_API_KEY}"
       }
     },
+    "a1": {
+      "type": "http",
+      "url": "https://www.a1.gallery/api/mcp"
+    },
     "motion": {
       "type": "http",
       "url": "https://mcp.motion.dev"
     },
-    "a1": {
+    "motion-plus": {
       "type": "http",
-      "url": "https://www.a1.gallery/api/mcp"
+      "url": "https://mcp.motion.dev/plus"
     }
   }
 }

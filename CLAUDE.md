@@ -30,7 +30,13 @@ first unticked line and never re-derive a ticked one. **Tick a line in the same 
     npm run walk                # what is broken right now
     cat H-SWEEP.md 2>/dev/null  # only exists if a verification sweep is part-done — finish it FIRST
 
-**Then continue at the first unticked line in `PROGRESS.md`, `BRIEF-2.md`, `BRIEF-3.md`, `BRIEF-4.md`, `BRIEF-5.md`, in that order. **Rounds one to four are fully ticked; `BRIEF-5.md` is the live work.**
+**Then continue at the first unticked line in `PROGRESS.md`, `BRIEF-2.md`, `BRIEF-3.md`, `BRIEF-4.md`, `BRIEF-5.md`, then `BRIEF-6.md`, then `BRIEF-7.md`, in that order.
+
+⛔ **FROM ROUND SIX THE WORK IS SPLIT ON PURPOSE. `BRIEF-6.md` IS FUNCTIONALITY WITH NO MOTION IN IT AT ALL. `BRIEF-7.md` IS THE MOTION PASS AND NOTHING ELSE. Do not mix them: in every mixed round the polish was dropped and the features were kept.**
+
+⛔ **MOTION+ IS LIVE. The `motion-plus` MCP returns the SOURCE of 450+ premium examples via `readMcpResource "motion://examples/react/<name>"`, Motion UI sections install with `npx shadcn@latest add @motion/<section>`, and `MOTION_TOKEN` is set. NO ANIMATION IS INVENTED ANY MORE: every one names its source in a comment, and `npm run walk` fails any that does not.**
+
+⛔ **AND TAKE THE MOVEMENT, NEVER THE IDENTITY. Motion UI ships shadcn tokens and this product has none — restyle every section to Pantara's palette, radii and type on arrival.** **Rounds one to four are fully ticked; `BRIEF-5.md` is the live work.**
 
 ⛔ **`BRIEF-5.md` STATES WHAT MUST BE TRUE AND NEVER HOW IT SHOULD LOOK. Every design and navigation decision in it is YOURS, taken through the refero skill and MCP. Do not ask which option to take — take one, mark it `raised`, and continue.**
 
