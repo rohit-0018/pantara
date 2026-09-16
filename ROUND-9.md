@@ -83,18 +83,23 @@ describes — the expensive research fans out, the typing stays serial — and i
 **Landed** (each one commit, `walk` clean after every one): the shared-chrome pass · the Clerk's two dead
 tabs · Life's leaking visibility · the Credential issuable about anybody · Trust's reciprocal detector ·
 `/flows`' gate · the Wire's dead flank and dead composer · the Inbox's two-box message send · Premium in
-full · Money in full · the Network in full. Their rows are in **WHAT CHANGED, PER TAB** below.
+full · Money in full · the Network's map and counts · the Analyst's answer path · the Race's ranking key ·
+the Societies' walls and door · Onboarding's persistence and clears · the Consensus's refusal branches ·
+the contrast debt, measured element by element. Their rows are in **WHAT CHANGED, PER TAB** below.
+
+⛔ **ROUND TWO'S IMPLEMENTATION QUEUE IS DOWN TO ONE ITEM — number 7 below.** Items 1 to 6 are done and
+must not be re-derived.
 
 **Next, in this order.** Each has a `notes/<tab>.md` with measurements; work from the note, not from
 memory.
 
-1. **The Analyst** — the centrality answer (rail / ⌘K / progression) and the price-versus-refusal
+1. ~~**The Analyst**~~ ✅ landed — — the centrality answer (rail / ⌘K / progression) and the price-versus-refusal
    contradiction. `notes/analyst.md`.
-2. **The Race** — `bands()` cuts `chain` on money rather than on the band it claims. `notes/race.md`.
-3. **The Societies** — the content wall does not condition the read. `notes/societies.md`.
-4. **Onboarding** — the false "come back to this step" promise and the hardcoded capital strings.
+2. ~~**The Race**~~ ✅ landed — — `bands()` cuts `chain` on money rather than on the band it claims. `notes/race.md`.
+3. ~~**The Societies**~~ ✅ landed — — the content wall does not condition the read. `notes/societies.md`.
+4. ~~**Onboarding**~~ ✅ landed — — the false "come back to this step" promise and the hardcoded capital strings.
    `notes/onboarding.md`.
-5. **The Consensus** — `thin` is 0, so four refusal branches have never rendered once.
+5. ~~**The Consensus**~~ ✅ landed — — `thin` is 0, so four refusal branches have never rendered once.
    `notes/consensus.md`.
 6. ⛔ **The contrast debt — MEASURED ELEMENT BY ELEMENT, AND THE COUNT WAS WRONG TWICE.**
    Rule 17's scope was widened to the whole product and the walk re-run. Not 93 failures: **47 distinct
