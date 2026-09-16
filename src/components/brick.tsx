@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Label, Fig, Money, StateMark, MemberName, Seal, Chip, DomainMark, cx } from "./prim";
 import { Deplete, SpringNum } from "./draw";
 import { DOMAIN_BY_ID, JURISDICTION_NAME, DAY, NOW } from "@/lib/taxonomy";
-import { DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
+import { DOMAIN_HUE, STATE_HUE, ASSET_TONE } from "@/lib/palette";
 import { totalGbp, until, ago, date } from "@/lib/fmt";
 import { ASSET_LABEL } from "@/lib/types";
 import type { Brick, ConsiderationPart } from "@/lib/types";
@@ -23,11 +23,9 @@ export function Consideration({
   held?: boolean;
 }) {
   const total = totalGbp(parts);
-  const KIND_HUE: Record<string, string> = {
-    cash: "var(--color-verified)", equity: "var(--color-d-fe)", token: "var(--color-d-it)",
-    convertible: "var(--color-d-rs)", "revenue-share": "var(--color-d-tk)",
-    introduction: "var(--color-d-ds)", "shelf-space": "var(--color-d-gr)", guarantee: "var(--color-d-cm)",
-  };
+  /* the same ramp `/money` uses. A third copy of this map was the reason the
+     domain hues leaked onto asset kinds in two places at once. */
+  const KIND_HUE = ASSET_TONE;
   if (compactMode) {
     return (
       <span style={{ display: "inline-flex", alignItems: "center", gap: 8, whiteSpace: "nowrap" }}

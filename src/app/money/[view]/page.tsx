@@ -8,13 +8,13 @@ import { SpringNum, StackBar, Columns, Area, Deplete, Stagger, StaggerItem } fro
 import { Export } from "@/components/Export";
 import { BRICKS, ME, SETTLEMENTS, MEMBER_BY_HANDLE } from "@/lib/seed";
 import { positionOf, cascadeOf, unwindings, deferredPositions, exportRows, disputeHolds, linesFor, type Bucket } from "@/lib/money";
-import { SURFACE_HUE, STATE_HUE, DOMAIN_HUE } from "@/lib/palette";
+import { SURFACE_HUE, STATE_HUE, DOMAIN_HUE, ASSET_TONE } from "@/lib/palette";
 import { date, gbp, totalGbp, compact, money } from "@/lib/fmt";
 
 const WAY_ICON: Record<string, IconName> = { owed: "request", owing: "offer", held: "escrow", settled: "history" };
 
 const mfig = (v: number) => { const m = money(v); return `${m.negative ? "−" : ""}£${m.figure}${m.unit}`; };
-import { ASSET_LABEL } from "@/lib/types";
+import { ASSET_LABEL, DISPUTE_STATE } from "@/lib/types";
 import type { AssetKind } from "@/lib/types";
 
 
@@ -22,12 +22,18 @@ import { notFound } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-const KIND_HUE: Record<string, string> = {
-  cash: "var(--color-verified)", equity: "var(--color-d-fe)", token: "var(--color-d-it)",
-  convertible: "var(--color-d-rs)", "revenue-share": "var(--color-d-tk)",
-  introduction: "var(--color-d-ds)", "shelf-space": "var(--color-d-gr)", guarantee: "var(--color-d-cm)",
-};
 
+
+/* ⛔ ROUND NINE · this map spent Confirm green on `cash` and six DOMAIN hues on
+   the rest, so the FE violet marked a job and an equity bar in one screenful.
+   The kinds read from `ASSET_TONE` now — one ink ramp ordered by liquidity,
+   which borrows no meaning from anything. See `palette.ts`. */
+const KIND_HUE = ASSET_TONE;
+
+
+/* every kind a price can be paid in — the denominator the assets view needs,
+   counted from the one table that defines them rather than written down here */
+const ASSET_KINDS = Object.keys(ASSET_LABEL).length;
 
 const VIEWS = [
   { id: "owed", name: "Owed to you", icon: "request" as IconName, title: "Delivered, not yet released", fact: "You finished it. The money is still on the other side of a confirmation." },
@@ -53,6 +59,20 @@ export default async function MoneyLayer({ params }: { params: Promise<{ view: s
   const unwound = unwindings(ME);
   const disputes = disputeHolds(ME);
   const assets = (Object.keys(p.byAsset) as AssetKind[]).filter((a) => Object.values(p.byAsset[a]).some((v) => v !== 0));
+  /* What has come to you, or is on its way to you, in each kind. One
+     direction: `settled` is netted both ways so only its positive part belongs
+     here, and `owing` is money leaving and belongs in no bar titled "paid in
+     what". The total is carried so the bar can state its own denominator. */
+  const paidIn = (() => {
+    const by: Record<string, number> = {};
+    let total = 0;
+    for (const a of assets) {
+      const r = p.byAsset[a];
+      const v = Math.max(0, r.settled) + r.owed + r.held;
+      by[a] = v; total += v;
+    }
+    return { by, total };
+  })();
 
   const cascadeBrick = BRICKS.filter((b) => b.state === "settled" && (b.holder === ME || b.issuer === ME))
     .sort((a, z) => totalGbp(z.consideration) - totalGbp(a.consideration))[0]
@@ -72,8 +92,12 @@ export default async function MoneyLayer({ params }: { params: Promise<{ view: s
     : meta.id === "pending" ? String(deferred.length + disputes.length + unwound.length)
     : mfig(p[meta.id as Bucket]);
 
+  /* ⛔ ROUND NINE · the headline "Cash is one of eight things" stood beside
+     the figure 6, with nothing saying that one was about the schema and the
+     other about this member. A stranger counted the cards and concluded the
+     headline was wrong. The figure names its own denominator. */
   const label =
-    meta.id === "assets" ? "kinds in your position"
+    meta.id === "assets" ? `of the ${ASSET_KINDS} kinds, in your position`
     : meta.id === "cascade" ? "settled on this one job"
     : meta.id === "pending" ? "rows with a date or a hold"
     : `across ${rows.length} ${rows.length === 1 ? "job" : "jobs"}`;
@@ -119,7 +143,7 @@ export default async function MoneyLayer({ params }: { params: Promise<{ view: s
             <div style={{ display: "grid", gap: 20 }}>
               <StackBar height={18} showLegend
                 parts={assets.map((a) => {
-                  const v = Math.abs(p.byAsset[a].settled) + p.byAsset[a].owed + p.byAsset[a].held;
+                  const v = paidIn.by[a];
                   return { label: ASSET_LABEL[a], value: v, display: `£${compact(v)}`, hue: KIND_HUE[a] };
                 })} />
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(216px, 1fr))", gap: 12 }}>
@@ -148,8 +172,14 @@ export default async function MoneyLayer({ params }: { params: Promise<{ view: s
             <Label tone={hue.solid}>{cascadeBrick.code} · {gbp(totalGbp(cascadeBrick.consideration))}</Label>
             <Panel>
               <div style={{ display: "grid", gap: 18 }}>
+                {/* ⛔ ROUND NINE · two more domain hues were spent on something
+                    that is not a domain. These segments are PARTIES to one
+                    settlement, so they stay inside this tab's one free variable
+                    — its ground — and the platform's own share is the quiet
+                    one, because it is the smallest claim on the screen and
+                    should look like it. */}
                 <StackBar height={26} radius="var(--r-xs)"
-                  parts={cascade.map((s, i) => ({ label: s.label, value: s.gbp, hue: [hue.solid, "var(--color-d-fe)", "var(--color-d-it)", "var(--color-ink-4)"][i % 4] }))} />
+                  parts={cascade.map((s, i) => ({ label: s.label, value: s.gbp, hue: [hue.solid, hue.deep, "var(--color-ink-3)"][i % 3] }))} />
                 <div style={{ display: "grid", gap: 10 }}>
                   {cascade.map((seg, i) => (
                     <div key={seg.label} style={{ display: "grid", gridTemplateColumns: "10px minmax(0,1fr) auto", gap: 12, alignItems: "start" }}>
@@ -183,7 +213,25 @@ export default async function MoneyLayer({ params }: { params: Promise<{ view: s
               {deferred.length === 0 ? <Panel><Empty title="Nothing deferred" hue={hue}>Every part of every price you hold is payable now or already paid. Vesting, cliffs and revenue shares would sit here.</Empty></Panel> : (
                 <div style={{ display: "grid", gap: 10 }}>
                   {deferred.slice(0, 6).map((d) => {
-                    const pct = d.part.vesting && d.monthsLeft !== null ? (d.part.vesting.months - d.monthsLeft) / d.part.vesting.months : 0;
+                    /* ⛔ ROUND NINE · EVERY BAR HERE DREW ITS OWN OPPOSITE.
+                       `pct` is the fraction VESTED, and `Deplete` draws what
+                       REMAINS (`1 - elapsed/total`), so the bar rendered
+                       `1 − vested`. And for every milestone part `pct` was 0, so
+                       the bar rendered FULL. Measured at /money/pending: three
+                       rows captioned "Cliff not reached — 12 months to go",
+                       "On: Next priced round" and "On: First fee accrual", each
+                       beside a completed bar. Four finished-looking bars beside
+                       four captions saying nothing had happened.
+
+                       `Deplete` was also the wrong object: its own comment says
+                       it is a deadline draining toward the day it bites, and
+                       vesting is the opposite motion. A part that vests draws
+                       what it has vested; a part waiting on a milestone draws no
+                       bar at all, because there is no fraction — there is a
+                       condition, and the condition is already written below. */
+                    const vested = d.part.vesting && d.monthsLeft !== null
+                      ? Math.max(0, Math.min(1, (d.part.vesting.months - d.monthsLeft) / d.part.vesting.months))
+                      : null;
                     return (
                       <Link key={`${d.brick.code}-${d.idx}`} href={`/brick/${d.brick.code}`}>
                         <div className="hoverable" style={{ padding: 16, borderRadius: "var(--r-sm)", background: "var(--color-surface)", display: "grid", gap: 9 }}>
@@ -195,12 +243,38 @@ export default async function MoneyLayer({ params }: { params: Promise<{ view: s
                             <M gbp={d.part.gbp} size={15} />
                           </div>
                           <span style={{ fontSize: 12.5, color: "var(--color-ink-2)" }}>{d.part.note}</span>
-                          <Deplete elapsed={pct * 100} total={100} hue={KIND_HUE[d.part.kind]} />
+                          {vested === null ? (
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 11.5, color: "var(--color-ink-2)" }}>
+                              <span aria-hidden style={{ width: 7, height: 7, borderRadius: "var(--r-pill)", border: "1.5px solid var(--color-ink-4)" }} />
+                              Waits on a condition, not a clock — no part of it has vested.
+                            </span>
+                          ) : (
+                            <span style={{ display: "grid", gap: 5 }}>
+                              <StackBar height={8} total={100} parts={[
+                                { label: "vested", value: Math.round(vested * 100), hue: KIND_HUE[d.part.kind] },
+                                { label: "to go", value: 100 - Math.round(vested * 100), hue: "var(--color-sunk)" },
+                              ]} />
+                              <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-2)" }}>
+                                {Math.round(vested * 100)}% vested
+                              </span>
+                            </span>
+                          )}
                           <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>{d.releasesOn}</span>
                         </div>
                       </Link>
                     );
                   })}
+                  {deferred.length > 6 && (
+                    /* ⛔ ROUND NINE · the rail promised 18 rows and 11 were drawn,
+                       with nothing saying where the others went. Every other
+                       truncated list on this tab carries its remainder; these two
+                       did not. A cap nobody states reads as "that is all of it". */
+                    <span style={{ fontSize: 12, color: "var(--color-ink-2)" }}>
+                      and <span className="fig" style={{ fontWeight: 650 }}>{deferred.length - 6}</span> more deferred{" "}
+                      {deferred.length - 6 === 1 ? "part" : "parts"}, <span className="fig" style={{ fontWeight: 650 }}>
+                      {gbp(deferred.slice(6).reduce((s, d) => s + d.part.gbp, 0))}</span> between them.
+                    </span>
+                  )}
                 </div>
               )}
             </section>
@@ -216,7 +290,7 @@ export default async function MoneyLayer({ params }: { params: Promise<{ view: s
                         <M gbp={totalGbp(brick.consideration)} size={15} />
                       </div>
                       <span style={{ fontSize: 13, lineHeight: 1.45 }}>
-                        {dispute.state === "decided" ? `Decided ${date(dispute.decidedAt!)} — ${dispute.outcome}` : `${dispute.state} since ${date(dispute.at)}`}
+                        {dispute.state === "decided" ? `Decided ${date(dispute.decidedAt!)} — ${dispute.outcome}` : `${DISPUTE_STATE[dispute.state] ?? "Open"} since ${date(dispute.at)}`}
                       </span>
                       <Btn size="sm" href={`/brick/${brick.code}`}>Read the evidence</Btn>
                     </div>
@@ -240,6 +314,12 @@ export default async function MoneyLayer({ params }: { params: Promise<{ view: s
                       </div>
                     </Panel>
                   ))}
+                  {unwound.length > 4 && (
+                    <span style={{ fontSize: 12, color: "var(--color-ink-2)" }}>
+                      and <span className="fig" style={{ fontWeight: 650 }}>{unwound.length - 4}</span> more that came back,{" "}
+                      <span className="fig" style={{ fontWeight: 650 }}>{gbp(unwound.slice(4).reduce((s, u) => s + u.returned, 0))}</span> between them.
+                    </span>
+                  )}
                 </div>
               </section>
             )}

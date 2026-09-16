@@ -32,7 +32,13 @@ export function MoneyMap({ pools, settled, settledWhy }: { pools: Pool[]; settle
   /* shares are of the magnitude in play, so a negative net does not make
      every other share meaningless */
   const total = Math.max(1, pools.reduce((t, p) => t + Math.abs(p.v), 0) + Math.abs(settled));
-  const all = [...pools, { k: "settled", label: "Settled", v: settled, why: settledWhy, hue: "var(--color-verified)", href: "/money/cascade" }];
+  /* ⛔ ROUND NINE · THE FOURTH CARD LEFT THE PAGE AND THE OTHER THREE DID NOT.
+     Measured hrefs: `#owed`, `#owing`, `#held`, `/money/cascade`. Four
+     identical cards, three anchoring down the page and one navigating away —
+     and navigating to the cascade, when `/money/settled` exists and is the
+     obvious destination. All four go to their own view now; the behaviour a
+     control has must be readable from the control. */
+  const all = [...pools, { k: "settled", label: "Settled", v: settled, why: settledWhy, hue: "var(--color-verified)", href: "/money/settled" }];
 
   return (
     <div style={{ display: "grid", gap: 12 }}>

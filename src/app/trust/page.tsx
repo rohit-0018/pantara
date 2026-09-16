@@ -10,6 +10,7 @@ import { BRICKS, BRICK_BY_CODE, MEMBER_BY_HANDLE, ME, APPROVALS } from "@/lib/se
 import { SURFACE_HUE, STATE_HUE, DOMAIN_HUE } from "@/lib/palette";
 import { date, dateLong, totalGbp , money } from "@/lib/fmt";
 import { NOW, DAY } from "@/lib/taxonomy";
+import { DISPUTE_STATE } from "@/lib/types";
 import type { ReportReason } from "@/lib/types";
 
 const tfig = (v: number) => { const m = money(v); return `£${m.figure}${m.unit}`; };
@@ -143,7 +144,7 @@ export default function Trust() {
                             <Link href={`/brick/${b.code}`}><span style={{ fontSize: 14.5, fontWeight: 650 }}>{b.title}</span></Link>
                           </span>
                           <Chip hue={d.state === "decided" ? STATE_HUE.verified : STATE_HUE.disputed}>
-                            {d.state === "decided" ? `decided · ${d.outcome}` : d.state}
+                            {d.state === "decided" ? `Decided · ${d.outcome}` : DISPUTE_STATE[d.state]}
                           </Chip>
                         </div>
                         <div style={{ display: "flex", gap: 22, flexWrap: "wrap" }}>

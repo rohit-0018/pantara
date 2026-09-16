@@ -10,22 +10,22 @@ import { SpringNum, StackBar, Columns, Area, Deplete, Stagger, StaggerItem } fro
 import { Export } from "@/components/Export";
 import { BRICKS, ME, SETTLEMENTS, MEMBER_BY_HANDLE } from "@/lib/seed";
 import { positionOf, cascadeOf, unwindings, deferredPositions, exportRows, disputeHolds, linesFor, timingOf, upfrontMarket, type Bucket } from "@/lib/money";
-import { SURFACE_HUE, STATE_HUE, DOMAIN_HUE } from "@/lib/palette";
+import { SURFACE_HUE, STATE_HUE, DOMAIN_HUE, ASSET_TONE } from "@/lib/palette";
 import { date, gbp, totalGbp, compact, money } from "@/lib/fmt";
 
 const WAY_ICON: Record<string, IconName> = { owed: "request", owing: "offer", held: "escrow", settled: "history" };
 
 const mfig = (v: number) => { const m = money(v); return `${m.negative ? "−" : ""}£${m.figure}${m.unit}`; };
-import { ASSET_LABEL } from "@/lib/types";
+import { ASSET_LABEL, DISPUTE_STATE } from "@/lib/types";
 import type { AssetKind } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-const KIND_HUE: Record<string, string> = {
-  cash: "var(--color-verified)", equity: "var(--color-d-fe)", token: "var(--color-d-it)",
-  convertible: "var(--color-d-rs)", "revenue-share": "var(--color-d-tk)",
-  introduction: "var(--color-d-ds)", "shelf-space": "var(--color-d-gr)", guarantee: "var(--color-d-cm)",
-};
+/* ⛔ ROUND NINE · this map spent Confirm green on `cash` and six DOMAIN hues on
+   the rest, so the FE violet marked a job and an equity bar in one screenful.
+   The kinds read from `ASSET_TONE` now — one ink ramp ordered by liquidity,
+   which borrows no meaning from anything. See `palette.ts`. */
+const KIND_HUE = ASSET_TONE;
 
 export default function MoneyPage() {
   const hue = SURFACE_HUE.money;
@@ -38,6 +38,20 @@ export default function MoneyPage() {
   const unwound = unwindings(ME);
   const disputes = disputeHolds(ME);
   const assets = (Object.keys(p.byAsset) as AssetKind[]).filter((a) => Object.values(p.byAsset[a]).some((v) => v !== 0));
+  /* What has come to you, or is on its way to you, in each kind. One
+     direction: `settled` is netted both ways so only its positive part belongs
+     here, and `owing` is money leaving and belongs in no bar titled "paid in
+     what". The total is carried so the bar can state its own denominator. */
+  const paidIn = (() => {
+    const by: Record<string, number> = {};
+    let total = 0;
+    for (const a of assets) {
+      const r = p.byAsset[a];
+      const v = Math.max(0, r.settled) + r.owed + r.held;
+      by[a] = v; total += v;
+    }
+    return { by, total };
+  })();
 
   const cascadeBrick = BRICKS.filter((b) => b.state === "settled" && (b.holder === ME || b.issuer === ME))
     .sort((a, z) => totalGbp(z.consideration) - totalGbp(a.consideration))[0]
@@ -49,7 +63,11 @@ export default function MoneyPage() {
   const figures = [
     { k: "owed", label: "Owed to you", v: p.owed, why: "Delivered, not yet released", hue: "var(--color-delivered)" },
     { k: "owing", label: "You owe", v: p.owing, why: "Delivered to you, not yet released by you", hue: "var(--color-disputed)" },
-    { k: "held", label: "Held in escrow", v: p.held, why: "Committed, in contracts Pantara cannot reach", hue: "var(--color-open)" },
+    /* ⛔ ROUND NINE · this was `--color-open`, Steel, the state colour that
+       means NOBODY HOLDS IT — on a figure labelled "Held in escrow", 400px
+       above a tile strip that paints the same word Persimmon. A state hue means
+       one thing wherever it appears. */
+    { k: "held", label: "Held in escrow", v: p.held, why: "Committed, in contracts Pantara cannot reach", hue: "var(--color-held)" },
     { k: "settled", label: "Settled", v: p.settled, why: "Actually moved, netted both ways", hue: "var(--color-verified)" },
   ];
 
@@ -95,7 +113,7 @@ export default function MoneyPage() {
             Where it all is
           </H>
           <MoneyMap
-            pools={figures.filter((f) => f.k !== "settled").map((f) => ({ ...f, href: `#${f.k}` }))}
+            pools={figures.filter((f) => f.k !== "settled").map((f) => ({ ...f, href: `/money/${f.k}` }))}
             settled={p.settled}
             settledWhy={figures.find((f) => f.k === "settled")!.why}
           />
@@ -120,7 +138,11 @@ export default function MoneyPage() {
                  job; this counts only the work you hold. The note reconciles
                  them rather than leaving a reader to guess. */
               { k: "Held for you", v: t.held, note: `locked against work you hold — the ${mfig(p.held)} above counts both sides`, hue: "var(--color-held)" },
-              { k: "Released", v: t.released, note: "has actually moved to you", hue: "var(--color-verified)" },
+              /* ⛔ TWO FIGURES CLAIMING "MONEY THAT ACTUALLY MOVED" ON ONE SCREEN.
+                 "Settled" in the band above is a NET — what came to you minus
+                 what you released — and it is negative. This is a GROSS, one
+                 direction only. They differed by £425k with nothing saying so. */
+              { k: "Released to you", v: t.released, note: `moved to you, one direction — "Settled" above is this netted against what you released`, hue: "var(--color-verified)" },
               { k: "Outstanding", v: t.outstanding, note: "promised, with nothing locked behind it", hue: "var(--color-delivered)" },
               { k: "Up front", v: t.upfront, note: "paid on signing across your jobs", hue: "var(--color-brand)" },
             ].map((x) => (
@@ -136,14 +158,37 @@ export default function MoneyPage() {
             <Panel>
               <div style={{ display: "grid", gap: 12 }}>
                 <Label tone="var(--color-delivered)">What you are carrying unpaid</Label>
+                {/* ⛔ ROUND NINE · THE ITEMISATION ACCOUNTED FOR A FIFTH OF THE
+                    FIGURE IT ITEMISED, AND THE PAGE NEVER SAID SO. The set is
+                    the same set now, and this panel adds up out loud so it can
+                    never silently drift from the figure above it again. */}
                 <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
-                  {t.exposure.length} {t.exposure.length === 1 ? "job" : "jobs"} where nothing is locked behind the promise.
-                  The largest is <span className="fig" style={{ fontWeight: 700 }}>{gbp(t.exposure[0].gbp)}</span>.
+                  <span className="fig" style={{ fontWeight: 700 }}>{t.exposure.length}</span>{" "}
+                  {t.exposure.length === 1 ? "job" : "jobs"} where nothing is locked behind the promise, coming to{" "}
+                  <span className="fig" style={{ fontWeight: 700 }}>{gbp(t.exposure.reduce((s, x) => s + x.gbp, 0))}</span> —
+                  the Outstanding figure above, itemised. The largest is{" "}
+                  <span className="fig" style={{ fontWeight: 700 }}>{gbp(t.exposure[0].gbp)}</span>.
+                  {t.exposure.some((x) => x.deferred) && (
+                    <> <span className="fig" style={{ fontWeight: 700 }}>{t.exposure.filter((x) => x.deferred).length}</span> of
+                    them sit on jobs that have already closed: the work is done and the money is deferred, not late.</>
+                  )}
                 </span>
                 <div style={{ display: "grid", gap: 8 }}>
                   {t.exposure.slice(0, 4).map((x) => (
-                    <BrickRow key={x.brick.code} b={x.brick} />
+                    <div key={x.brick.code} style={{ display: "grid", gap: 4 }}>
+                      <BrickRow b={x.brick} />
+                      <span style={{ fontSize: 11.5, color: "var(--color-ink-2)", paddingLeft: 2 }}>
+                        <span className="fig" style={{ fontWeight: 650 }}>{gbp(x.gbp)}</span>{" "}
+                        {x.deferred ? "deferred — the job closed and this part has not released" : "promised, with nothing locked behind it"}
+                      </span>
+                    </div>
                   ))}
+                  {t.exposure.length > 4 && (
+                    <span style={{ fontSize: 12, color: "var(--color-ink-2)" }}>
+                      and <span className="fig" style={{ fontWeight: 650 }}>{t.exposure.length - 4}</span> more,{" "}
+                      <span className="fig" style={{ fontWeight: 650 }}>{gbp(t.exposure.slice(4).reduce((s, x) => s + x.gbp, 0))}</span> between them.
+                    </span>
+                  )}
                 </div>
               </div>
             </Panel>
@@ -202,12 +247,23 @@ export default function MoneyPage() {
         </div>
 
         <section id="assets" style={{ display: "grid", gap: 14, scrollMarginTop: 76 }}>
-          <H level={2} >Paid in what</H>
+          {/* ⛔ ROUND NINE · THE BAR AND THE CARDS UNDER IT DISAGREED, AND THE
+              BAR HAD NO DENOMINATOR. Its measure was
+              `|settled| + owed + held`, so money that went OUT was folded into a
+              bar titled "paid in what" — measured, the Cash segment carried
+              £148k that Ines paid out — while `owing` was silently dropped. The
+              legend read Equity £1.5m above a card reading
+              `owed 568k · owing 1.12m · held 860k · settled 66.3k`, none of them
+              £1.5m. One direction only now, stated in the title, with the total
+              printed so the bar has something to be a share OF. */}
+          <H level={2} sub={`${gbp(paidIn.total)} has come to you or is on its way to you, across ${assets.length} ${assets.length === 1 ? "kind" : "kinds"}. What you owe is not in this bar.`}>
+            Paid in what
+          </H>
           <Panel>
             <div style={{ display: "grid", gap: 20 }}>
               <StackBar height={18} showLegend
                 parts={assets.map((a) => {
-                  const v = Math.abs(p.byAsset[a].settled) + p.byAsset[a].owed + p.byAsset[a].held;
+                  const v = paidIn.by[a];
                   return { label: ASSET_LABEL[a], value: v, display: `£${compact(v)}`, hue: KIND_HUE[a] };
                 })} />
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(216px, 1fr))", gap: 12 }}>
@@ -230,13 +286,27 @@ export default function MoneyPage() {
           </Panel>
         </section>
 
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.2fr) minmax(0,1fr)", gap: 22, alignItems: "start" }} className="money-grid">
+        {/* ⛔ ROUND NINE · 697 x 1,290 PIXELS OF EMPTY PAPER.
+            The columns were `1.2fr / 1fr` with `alignItems: start`, and the left
+            one held a single 298px section beside 1,588px of stacked sections on
+            the right. The cascade is a wide object — one bar and its rows — so it
+            takes the full width, and the three narrow sections share the row
+            beneath it, which is what the columns were for. The rules are in
+            `globals.css`: a `<style>` element inside a page stops the walk's band
+            counter. */}
+        <div className="money-grid">
           <section style={{ display: "grid", gap: 14 }}>
             <H level={2} sub={`${cascadeBrick.code} · ${gbp(totalGbp(cascadeBrick.consideration))}`}>The cascade</H>
             <Panel>
               <div style={{ display: "grid", gap: 18 }}>
+                {/* ⛔ ROUND NINE · two more domain hues were spent on something
+                    that is not a domain. These segments are PARTIES to one
+                    settlement, so they stay inside this tab's one free variable
+                    — its ground — and the platform's own share is the quiet
+                    one, because it is the smallest claim on the screen and
+                    should look like it. */}
                 <StackBar height={26} radius="var(--r-xs)"
-                  parts={cascade.map((s, i) => ({ label: s.label, value: s.gbp, hue: [hue.solid, "var(--color-d-fe)", "var(--color-d-it)", "var(--color-ink-4)"][i % 4] }))} />
+                  parts={cascade.map((s, i) => ({ label: s.label, value: s.gbp, hue: [hue.solid, hue.deep, "var(--color-ink-3)"][i % 3] }))} />
                 <div style={{ display: "grid", gap: 10 }}>
                   {cascade.map((seg, i) => (
                     <div key={seg.label} style={{ display: "grid", gridTemplateColumns: "10px minmax(0,1fr) auto", gap: 12, alignItems: "start" }}>
@@ -268,7 +338,25 @@ export default function MoneyPage() {
               {deferred.length === 0 ? <Panel><Empty title="Nothing deferred" hue={hue}>Every part of every price you hold is payable now or already paid. Vesting, cliffs and revenue shares would sit here.</Empty></Panel> : (
                 <div style={{ display: "grid", gap: 10 }}>
                   {deferred.slice(0, 6).map((d) => {
-                    const pct = d.part.vesting && d.monthsLeft !== null ? (d.part.vesting.months - d.monthsLeft) / d.part.vesting.months : 0;
+                    /* ⛔ ROUND NINE · EVERY BAR HERE DREW ITS OWN OPPOSITE.
+                       `pct` is the fraction VESTED, and `Deplete` draws what
+                       REMAINS (`1 - elapsed/total`), so the bar rendered
+                       `1 − vested`. And for every milestone part `pct` was 0, so
+                       the bar rendered FULL. Measured at /money/pending: three
+                       rows captioned "Cliff not reached — 12 months to go",
+                       "On: Next priced round" and "On: First fee accrual", each
+                       beside a completed bar. Four finished-looking bars beside
+                       four captions saying nothing had happened.
+
+                       `Deplete` was also the wrong object: its own comment says
+                       it is a deadline draining toward the day it bites, and
+                       vesting is the opposite motion. A part that vests draws
+                       what it has vested; a part waiting on a milestone draws no
+                       bar at all, because there is no fraction — there is a
+                       condition, and the condition is already written below. */
+                    const vested = d.part.vesting && d.monthsLeft !== null
+                      ? Math.max(0, Math.min(1, (d.part.vesting.months - d.monthsLeft) / d.part.vesting.months))
+                      : null;
                     return (
                       <Link key={`${d.brick.code}-${d.idx}`} href={`/brick/${d.brick.code}`}>
                         <div className="hoverable" style={{ padding: 16, borderRadius: "var(--r-sm)", background: "var(--color-surface)", display: "grid", gap: 9 }}>
@@ -280,12 +368,38 @@ export default function MoneyPage() {
                             <M gbp={d.part.gbp} size={15} />
                           </div>
                           <span style={{ fontSize: 12.5, color: "var(--color-ink-2)" }}>{d.part.note}</span>
-                          <Deplete elapsed={pct * 100} total={100} hue={KIND_HUE[d.part.kind]} />
+                          {vested === null ? (
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 11.5, color: "var(--color-ink-2)" }}>
+                              <span aria-hidden style={{ width: 7, height: 7, borderRadius: "var(--r-pill)", border: "1.5px solid var(--color-ink-4)" }} />
+                              Waits on a condition, not a clock — no part of it has vested.
+                            </span>
+                          ) : (
+                            <span style={{ display: "grid", gap: 5 }}>
+                              <StackBar height={8} total={100} parts={[
+                                { label: "vested", value: Math.round(vested * 100), hue: KIND_HUE[d.part.kind] },
+                                { label: "to go", value: 100 - Math.round(vested * 100), hue: "var(--color-sunk)" },
+                              ]} />
+                              <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-2)" }}>
+                                {Math.round(vested * 100)}% vested
+                              </span>
+                            </span>
+                          )}
                           <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>{d.releasesOn}</span>
                         </div>
                       </Link>
                     );
                   })}
+                  {deferred.length > 6 && (
+                    /* ⛔ ROUND NINE · the rail promised 18 rows and 11 were drawn,
+                       with nothing saying where the others went. Every other
+                       truncated list on this tab carries its remainder; these two
+                       did not. A cap nobody states reads as "that is all of it". */
+                    <span style={{ fontSize: 12, color: "var(--color-ink-2)" }}>
+                      and <span className="fig" style={{ fontWeight: 650 }}>{deferred.length - 6}</span> more deferred{" "}
+                      {deferred.length - 6 === 1 ? "part" : "parts"}, <span className="fig" style={{ fontWeight: 650 }}>
+                      {gbp(deferred.slice(6).reduce((s, d) => s + d.part.gbp, 0))}</span> between them.
+                    </span>
+                  )}
                 </div>
               )}
             </section>
@@ -301,7 +415,7 @@ export default function MoneyPage() {
                         <M gbp={totalGbp(brick.consideration)} size={15} />
                       </div>
                       <span style={{ fontSize: 13, lineHeight: 1.45 }}>
-                        {dispute.state === "decided" ? `Decided ${date(dispute.decidedAt!)} — ${dispute.outcome}` : `${dispute.state} since ${date(dispute.at)}`}
+                        {dispute.state === "decided" ? `Decided ${date(dispute.decidedAt!)} — ${dispute.outcome}` : `${DISPUTE_STATE[dispute.state] ?? "Open"} since ${date(dispute.at)}`}
                       </span>
                       <Btn size="sm" href={`/brick/${brick.code}`}>Read the evidence</Btn>
                     </div>
@@ -325,6 +439,12 @@ export default function MoneyPage() {
                       </div>
                     </Panel>
                   ))}
+                  {unwound.length > 4 && (
+                    <span style={{ fontSize: 12, color: "var(--color-ink-2)" }}>
+                      and <span className="fig" style={{ fontWeight: 650 }}>{unwound.length - 4}</span> more that came back,{" "}
+                      <span className="fig" style={{ fontWeight: 650 }}>{gbp(unwound.slice(4).reduce((s, u) => s + u.returned, 0))}</span> between them.
+                    </span>
+                  )}
                 </div>
               </section>
             )}
@@ -342,7 +462,6 @@ export default function MoneyPage() {
           </div>
         </Panel>
       </div>
-      <style>{`@media (max-width: 1000px) { .money-grid { grid-template-columns: minmax(0,1fr) !important; } }`}</style>
     </Shell>
   );
 }

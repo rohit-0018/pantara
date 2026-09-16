@@ -97,7 +97,7 @@ Consensus's `thin` being 0 so four refusal branches have never rendered; and the
 | **My Work** `work` |  |  |  |  |
 | **The Inbox** `inbox` | ✅ one composer box, Enter sends |  |  |  |
 | **My Record** `record` |  |  |  |  |
-| **Money** `money` |  |  |  |  |
+| **Money** `money` | ✅ arithmetic, colour semantics, layout |  |  |  |
 | **Pantara Analyst** `analyst` |  |  |  |  |
 | **The Workshop** `make` |  |  |  |  |
 | **The Network** `network` |  |  |  |  |
@@ -139,6 +139,24 @@ you had already written. **Taken:** Spotify's chrome/content split (refero `654d
 column is chrome and chrome does not scroll away with the content. **Invented:** the per-act
 consequence lines ("an ask moves open-per-filled in the Consensus"; "an offer lands as one terminal
 decision"), because six acts that all confirm with the word *posted* are one act wearing six labels.
+
+### Money · round 2 — `money.ts`, `money/page.tsx`, `money/[view]/page.tsx`, `palette.ts`, `types.ts`, `brick.tsx`, `MoneyMap.tsx`
+**Found:** the Outstanding figure counted every job while the eight rows under it excluded settled
+ones, so the itemisation accounted for a fifth of the figure it itemised; "Settled" (a net) and
+"Released" (a gross) both claimed "money that actually moved" on one screen; `CASCADE` declared
+0.94 + 0.025 and a renormaliser divided by the sum, so the page printed 97.4% and 2.6% under a caption
+reading "Fixed shares, not a computation" — and the missing 3.5% was a verifier share removed three
+rounds ago that nobody folded back into `doer`; every vesting bar drew `1 − vested` because `Deplete`
+draws what remains, and every milestone part drew FULL; `dispute.state` was interpolated into prose, so
+both open disputes read "evidence since 30 May 26"; the assets headline said eight beside a figure of
+six; the "Paid in what" bar folded `|settled|` — money that went out — into a bar about money coming
+in, dropped `owing`, and stated no total; `held` was painted Steel in one place and Persimmon 400px
+away, and Steel is the colour that means nobody holds it; Confirm green and six domain hues were spent
+on asset kinds; four identical pool cards had three anchors and one navigation, to the wrong view;
+1,290px of empty paper in a `1.2fr / 1fr` split. **Taken:** nothing new — this was arithmetic and the
+product's own existing rules. **Invented:** `ASSET_TONE`, one ink ramp ordered by liquidity, so the
+eight kinds are separated by something true about them instead of by borrowed hues; and the rule that
+a panel itemising a figure prints its own sum out loud, so the two can never silently diverge again.
 
 ### Premium · round 2 — `Tiers.tsx`, `Switch.tsx`, `Frames.tsx`, `premium/page.tsx`, `escalation.ts`, `credits.ts`, `lib/frames.ts`
 **Found:** the bar under every limit row scaled by the tier's index, so `1` and `360` drew identically;

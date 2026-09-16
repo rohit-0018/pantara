@@ -54,9 +54,18 @@ export function positionOf(handle: string): Position {
 /* There is no verifier share any more, because there is no verifier. What was
    paid to a third party for attesting now stays with the person who did the
    work. The shares are constants, stated rather than computed. */
+/* ⛔ ROUND NINE · THE STALE CONSTANT THE RENORMALISER WAS PAPERING OVER.
+   The comment above says the verifier's 3.5% "now stays with the person who
+   did the work" — and `doer` was never raised from 0.94. The shares summed to
+   0.965, so the loop below divided by the sum and the page printed 97.4% and
+   2.6% under a caption reading "Fixed shares, not a computation." It was a
+   computation, and it was one that concealed a number nobody had updated.
+
+   The shares sum to 1 now, in both cases, so there is nothing to normalise and
+   the caption is true. */
 export const CASCADE = {
-  doer: 0.94,
-  subBrick: 0.05,     /* only where the brick was split                        */
+  doer: 0.975,
+  subBrick: 0.05,     /* only where the brick was split, carved out of the doer */
   platform: 0.025,
 };
 
@@ -65,14 +74,19 @@ export interface CascadeSegment { label: string; share: number; gbp: number; to:
 export function cascadeOf(b: Brick): CascadeSegment[] {
   const total = b.consideration.reduce((s, x) => s + x.gbp, 0);
   const split = !!b.splitWith;
-  const doerShare = CASCADE.doer - (split ? CASCADE.subBrick : 0);
   const segs: CascadeSegment[] = [
     { label: "The holder", share: split ? CASCADE.doer - CASCADE.subBrick : CASCADE.doer, gbp: 0, to: b.holder, link: b.holder ? `/record/${b.holder}` : null, why: "The party who did the work and delivered against the criteria." },
   ];
   if (split) segs.push({ label: "Sub-brick holder", share: CASCADE.subBrick, gbp: 0, to: b.splitWith!, link: `/record/${b.splitWith}`, why: "Both names are written to the record; consideration splits with it." });
   segs.push({ label: "Platform", share: CASCADE.platform, gbp: 0, to: null, link: null, why: "Pantara's own share. It is outside the flow of funds; this is billed, not withheld from escrow." });
-  const sum = segs.reduce((s, x) => s + x.share, 0);
-  for (const s of segs) { s.share = s.share / sum; s.gbp = Math.round(total * s.share); }
+  /* No renormalisation: the shares are constants and they sum to 1. The last
+     segment absorbs the rounding so the parts always add back to the whole —
+     a cascade whose pieces do not sum to the settlement is not a cascade. */
+  let drawn = 0;
+  segs.forEach((x, i) => {
+    x.gbp = i === segs.length - 1 ? total - drawn : Math.round(total * x.share);
+    drawn += x.gbp;
+  });
   return segs;
 }
 
@@ -204,7 +218,7 @@ export interface Timing {
   owingHeld: number;
   owingOutstanding: number;
   /** jobs where you are exposed to an outstanding promise, worst first */
-  exposure: { brick: Brick; gbp: number; days: number }[];
+  exposure: { brick: Brick; gbp: number; days: number; deferred: boolean }[];
 }
 
 export function timingOf(handle: string): Timing {
@@ -217,8 +231,22 @@ export function timingOf(handle: string): Timing {
     if (mine) {
       t.held += m.held; t.released += m.released; t.outstanding += m.outstanding;
       t.upfront += paySplit(b.consideration).upfront;
-      if (m.outstanding > 0 && b.state !== "settled") {
-        t.exposure.push({ brick: b, gbp: m.outstanding, days: Math.max(0, Math.round((b.deadline - NOW) / DAY)) });
+      /* ⛔ ROUND NINE · `&& b.state !== "settled"` MADE THE ITEMISATION COUNT A
+         DIFFERENT SET FROM THE FIGURE IT ITEMISES. `t.outstanding` counted every
+         job; this list dropped the settled ones. The screen printed
+         "Outstanding £690k" and, 120px below, eight jobs summing to £136,500 —
+         20% of the figure directly above them, with nothing reconciling the
+         rest.
+
+         A settled job with consideration that is neither released nor locked is
+         exactly "a promise with nothing behind it"; it is deferred, and being
+         deferred is the interesting part, not a reason to hide it. Same set,
+         both ways, and the row says which kind it is. */
+      if (m.outstanding > 0) {
+        t.exposure.push({
+          brick: b, gbp: m.outstanding, deferred: b.state === "settled",
+          days: Math.max(0, Math.round((b.deadline - NOW) / DAY)),
+        });
       }
     } else {
       t.owingHeld += m.held; t.owingOutstanding += m.outstanding;

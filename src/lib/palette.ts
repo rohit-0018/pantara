@@ -1,4 +1,4 @@
-import type { BrickState, DomainId } from "./types";
+import type { AssetKind, BrickState, DomainId } from "./types";
 
 /* Colour with full coverage. Every domain owns a hue, so a brick, a venture wall,
    a market filter, a chart series and a leaderboard row all carry the same colour
@@ -79,3 +79,24 @@ export const SURFACE_HUE: Record<string, Hue> = {
 };
 
 export const hueOf = (d: DomainId) => DOMAIN_HUE[d];
+
+/* ⛔ ASSET KINDS ARE NOT A HUE QUESTION, AND ROUND NINE FOUND THEM TREATED AS
+   ONE. `/money` painted cash with Confirm green — the colour SYSTEM-9 §② says
+   means one thing, both parties ticked — and gave the other seven kinds six
+   DOMAIN hues, so the FE violet marked the job "Cut bundle by 140kB" and the
+   equity bar in the same screenful. A hue is never spent on decoration.
+
+   What actually separates these eight is how close each one is to being money,
+   so that is what the scale encodes: one ink ramp, cash at full ink and a
+   guarantee at the palest end. It orders, it borrows nothing, and the order is
+   the point — a bar of it reads as "how liquid is what I was paid in". */
+export const ASSET_TONE: Record<AssetKind, string> = {
+  cash:            "#1b1420",
+  equity:          "#3d3446",
+  token:           "#55495e",
+  convertible:     "#6d6277",
+  "revenue-share": "#877f8f",
+  introduction:    "#a09aa7",
+  "shelf-space":   "#b9b4bf",
+  guarantee:       "#d2ced7",
+};

@@ -811,3 +811,10 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   .lad-row  > :nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
   .lad-row  > :nth-child(3) { grid-column: 2; grid-row: 1; }
 }
+
+/* ⛔ ROUND NINE · /money's lower half. The cascade runs full width and the three
+   narrow sections — still to come, disputes, unwound — share the row under it,
+   so neither column is left holding 1,290px of nothing. */
+.money-grid { display: grid; gap: 22px; align-items: start; }
+.money-grid > section:first-child { grid-column: 1 / -1; }
+.money-grid > div { display: grid; gap: 18px; align-items: start; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }

@@ -517,6 +517,11 @@ export interface Dispute {
   criteria: { id: string; claim: string; evidence: string; finding?: "met" | "failed" }[];
   arbitrator: string | null;
   state: "open" | "evidence" | "decided" | "appealed";
+  /* ⛔ A STATE NAME IS A KEY, NOT A SENTENCE. `/money` rendered "evidence since
+     30 May 26" on both open disputes and `/trust` printed the bare word in a
+     chip. `walk` rule 15 cannot catch either: one is a template and the other
+     is a variable, so neither string exists as a literal anywhere in the tree.
+     Every surface reads its prose from here. */
   outcome?: "released" | "returned" | "split";
   decidedAt?: number;
   decidedBy?: string;
@@ -680,3 +685,11 @@ export interface DraftBlock {
   gbp: number;
   weeks: number;
 }
+
+
+export const DISPUTE_STATE: Record<"open" | "evidence" | "decided" | "appealed", string> = {
+  open: "Raised",
+  evidence: "Both sides filing",
+  appealed: "Under appeal",
+  decided: "Decided",
+};
