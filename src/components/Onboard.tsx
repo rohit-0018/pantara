@@ -20,12 +20,15 @@ import type { DomainId } from "@/lib/types";
 const STEPS = ["Handle", "Person or company", "Fields", "Capital", "Who sees you", "Your first screen"] as const;
 
 export function Onboard({
-  domains, societies, openCounts, clearsFor,
+  domains, societies, openCounts,
 }: {
   domains: { id: DomainId; name: string; gloss: string; open: boolean }[];
-  societies: { id: string; name: string; blurb: string; minDelivered: number; minStanding: number }[];
+  societies: {
+    id: string; name: string; blurb: string; minDelivered: number; minStanding: number;
+    route: "invitation" | "application" | "bar";
+    bar: { capital: string[]; domains: string[]; entityKind: string[] | null } | null;
+  }[];
   openCounts: Record<string, number>;
-  clearsFor: string[];
 }) {
   const hue = SURFACE_HUE.onboarding;
   const [step, setStep] = React.useState(0);
@@ -37,12 +40,61 @@ export function Onboard({
   const [finishedBy, setFinishedBy] = React.useState<"took" | "posted" | null>(null);
   const reduced = useReducedMotion();
 
+  /* ⛔ ROUND NINE · "LEAVE NOW AND YOU COME BACK TO THIS STEP" WAS FALSE.
+     Six answers in `useState` and no persistence of any kind — this file's own
+     header comment repeated the claim. Measured: `localStorage`,
+     `sessionStorage` and `cookie` were all empty; filling every step and
+     navigating to `/market` and back gave "Step 1 of 6 · Handle", empty input,
+     every chip unticked. Rule 13 in prose: a statement that does nothing.
+
+     It persists now, on the same browser and to nobody else — the same shape
+     `Frame.tsx` already uses for the equipped frame. The sentence beside the
+     step label says what that actually means, because "you come back to this
+     step" is a promise about a device, not about an account. */
+  const KEY = "pantara.onboarding.v1";
+  const [loaded, setLoaded] = React.useState(false);
+  React.useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(KEY);
+      if (raw) {
+        const v = JSON.parse(raw);
+        if (typeof v.handle === "string") setHandle(v.handle);
+        if (v.kind === "person" || v.kind === "organisation") setKind(v.kind);
+        if (Array.isArray(v.picked)) setPicked(v.picked);
+        if (typeof v.capital === "string") setCapital(v.capital);
+        if (v.consent && typeof v.consent === "object") setConsent(v.consent);
+        if (v.finishedBy === "took" || v.finishedBy === "posted") setFinishedBy(v.finishedBy);
+        if (typeof v.step === "number") setStep(Math.max(0, Math.min(STEPS.length - 1, v.step)));
+      }
+    } catch { /* a browser that refuses storage still gets a working form */ }
+    setLoaded(true);
+  }, []);
+  React.useEffect(() => {
+    if (!loaded) return;
+    try { window.localStorage.setItem(KEY, JSON.stringify({ handle, kind, picked, capital, consent, finishedBy, step })); }
+    catch { /* as above */ }
+  }, [loaded, handle, kind, picked, capital, consent, finishedBy, step]);
+
   const done = [
     handle.length >= 3, kind !== null, picked.length > 0, capital !== null,
     Object.values(consent).every(Boolean), finishedBy !== null,
   ];
   const canNext = done[step];
   const complete = done.filter(Boolean).length;
+  const firstUnanswered = done.findIndex((d) => !d) === -1 ? STEPS.length - 1 : done.findIndex((d) => !d);
+
+  /* ⛔ AND THE CLEARS ARE COMPUTED FROM THE ANSWERS, which is the only place
+     three of the five clauses exist. A room with no record behind it is cleared
+     only when every leg of its bar is satisfied by what has actually been
+     typed; a capital or field question not yet answered cannot satisfy one. */
+  const clearsFor = societies.filter((s) => {
+    if (s.route !== "bar" || !s.bar) return false;
+    if (s.minDelivered > 0 || s.minStanding > 0) return false;      /* no record yet */
+    if (s.bar.capital.length && (!capital || !s.bar.capital.includes(capital))) return false;
+    if (s.bar.domains.length && !s.bar.domains.some((d) => (picked as string[]).includes(d))) return false;
+    if (s.bar.entityKind?.length && (!kind || !s.bar.entityKind.includes(kind))) return false;
+    return true;
+  }).map((s) => s.id);
 
   return (
     <div style={{ display: "grid", gap: 20 }}>
@@ -50,8 +102,8 @@ export function Onboard({
         <div style={{ display: "grid", gap: 14 }}>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 14, flexWrap: "wrap", alignItems: "baseline" }}>
             <Label>Step {step + 1} of {STEPS.length} · {STEPS[step]}</Label>
-            <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
-              Leave now and you come back to this step.
+            <span style={{ fontSize: 12.5, color: "var(--color-ink-2)" }}>
+              Leave now and this browser brings you back to this step.
             </span>
           </div>
           <StackBar height={8} total={STEPS.length} parts={[
@@ -59,10 +111,19 @@ export function Onboard({
             { label: "left", value: STEPS.length - complete, hue: "var(--color-sunk)" },
           ]} />
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            {STEPS.map((s, i) => (
-              <Chip key={s} active={step === i} onClick={() => setStep(i)}
-                hue={done[i] ? STATE_HUE.verified : undefined}>{s}</Chip>
-            ))}
+            {/* ⛔ ROUND NINE · `setStep(i)` WAS UNCONDITIONAL, so from a fresh
+                page with nothing answered one click reached step 6 and the tab
+                drew a finished account. You can go back to anything you have
+                answered, and forward exactly one step past it — which is the
+                only step there is anything to say about. */}
+            {STEPS.map((s, i) => {
+              const reachable = i <= firstUnanswered;
+              return (
+                <Chip key={s} active={step === i} onClick={reachable ? () => setStep(i) : undefined}
+                  title={reachable ? undefined : `Answer ${STEPS[firstUnanswered].toLowerCase()} first`}
+                  hue={done[i] ? STATE_HUE.verified : undefined}>{s}</Chip>
+              );
+            })}
           </div>
         </div>
       </Panel>
@@ -183,7 +244,7 @@ export function Onboard({
                   <div style={{ display: "grid", gap: 16 }}>
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12 }}>
                       <Stat v={picked.reduce((t, d) => t + (openCounts[d] ?? 0), 0)} l="jobs waiting in your fields" hue={hue.solid} />
-                      <Stat v={clearsFor.length} l="rooms you already clear" hue={SURFACE_HUE.societies.solid} />
+                      <Stat v={clearsFor.length} l={clearsFor.length === 1 ? "room you already clear" : "rooms you already clear"} hue={SURFACE_HUE.societies.solid} />
                       <Stat v={0} l="confirmed deliveries" hue="var(--color-ink-4)" empty />
                     </div>
 
@@ -248,10 +309,11 @@ export function Onboard({
           <div style={{ display: "grid", gap: 10 }}>
             <Label tone={SURFACE_HUE.societies.deep}>Rooms whose door you already clear</Label>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              {clearsFor.map((s) => <Chip key={s} href={`/society/${s}`}>{societies.find((x) => x.id === s)?.name ?? s}</Chip>)}
+              {clearsFor.map((sid) => <Chip key={sid} href={`/society/${sid}`}>{societies.find((x) => x.id === sid)?.name ?? sid}</Chip>)}
             </div>
             <span style={{ fontSize: 12.5, lineHeight: 1.45 }}>
-              Drawn from admission rules you already satisfy.
+              Every clause of their bar, against what you have answered so far — including the capital band and
+              the fields, which is what this panel used to skip.
             </span>
           </div>
         </Panel>

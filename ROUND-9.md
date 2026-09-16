@@ -127,7 +127,7 @@ slots free. Then the coherence pass, then one report — and only then.
 | **Pantara Life** `life` |  |  |  |  |
 | **The Workroom** `workroom` |  |  |  |  |
 | **The Clerk** `clerk` |  |  |  |  |
-| **Onboarding** `onboarding` |  |  |  |  |
+| **Onboarding** `onboarding` | ✅ it remembers, and the clears are real |  |  |  |
 | **Trust & Safety** `trust` |  |  |  |  |
 | **SEO & GEO** `seo` |  |  |  |  |
 | **Pantara Flows** `flows` |  |  |  |  |
@@ -243,6 +243,20 @@ as requirements and never compared to anything — `first-cheque` admitted liter
 forget them, and a withheld figure is ABSENT from the line rather than shown as a dash or a zero; and
 every clause carries its own verdict mark beside its own evidence ("you have confirmed work here",
 "yours is 1m-10m"), with the refusal naming the first clause that failed and nothing else.
+
+### Onboarding · round 2 — `Onboard.tsx`, `onboarding/page.tsx`
+**Found:** "Leave now and you come back to this step" was false — six answers in `useState` with no
+persistence of any kind, `localStorage`, `sessionStorage` and `cookie` all measured empty, and the file's
+own header comment repeating the claim. The tab told a new member they clear a room they do not:
+`clearsFor` read two of the five legs of a bar and ignored capital, fields and entity kind, so somebody
+who had just answered "None declared" was shown a lime panel headed "Rooms whose door you already clear →
+First Cheque". "1 rooms", rendered at both widths, twice more. And the step gate was decorative —
+`setStep(i)` unconditional, so one click from an empty form drew a finished account at step 6.
+**Taken:** the persistence shape `Frame.tsx` already uses. **Invented:** the clears are computed on the
+client from the live answers, because three of the five clauses ARE the answers and cannot exist on the
+server; the doorway figure became one that is true before anything is typed; and the promise now says
+what it can keep — "this browser brings you back to this step", which is a promise about a device rather
+than about an account.
 
 ### Premium · round 2 — `Tiers.tsx`, `Switch.tsx`, `Frames.tsx`, `premium/page.tsx`, `escalation.ts`, `credits.ts`, `lib/frames.ts`
 **Found:** the bar under every limit row scaled by the tier's index, so `1` and `360` drew identically;
