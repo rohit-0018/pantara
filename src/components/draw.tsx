@@ -40,6 +40,15 @@ export function SpringNum({
   React.useEffect(() => {
     if (first.current) { first.current = false; mv.set(value); setText(fmt(value, decimals, compact)); return; }
     if (reduced) { mv.set(value); setText(fmt(value, decimals, compact)); return; }
+    /* MOTION SOURCE · a figure springing to a new value.
+       Motion's imperative `animate()` driving a motion value, subscribed to
+       with `.on("change")` — the pattern used the same way in
+       motion://examples/react/line-graph, where AnimateNumber drives a cursor
+       annotation off a live value.
+       ⛔ The resting text is the REAL value, rendered on the server, before any
+       of this runs. The spring is only the journey between two true figures,
+       and under reduced motion there is no journey at all.
+       ⚑ Motion+ ships `AnimateNumber` for exactly this; replaced in BRIEF-8 M4. */
     const controls = animate(mv, value, { type: "spring", ...FIG_SPRING });
     return () => controls.stop();
   }, [value, decimals, compact, mv, reduced]);
@@ -105,6 +114,12 @@ export function Dial({
         <span className="fig" style={{ position: "absolute", bottom: 2, fontSize: 10.5, color: "var(--color-ink-3)" }}>{sub}</span>
       )}
       <style>{`
+        /* MOTION SOURCE · the dial's arc, drawn.
+           stroke-dashoffset from the arc's own length to zero — the CSS form of
+           Motion's pathLength (motion://docs/react/react-svg-animation), which
+           draws a path end to end without knowing how long it is. In CSS
+           because the arc is server-rendered and must be whole before
+           hydration: its resting dashoffset is 0, the finished arc. */
         .dial-arc { animation: dial-draw 1s cubic-bezier(.16,1,.3,1) backwards; }
         .dial-arc-2 { animation-duration: 1.15s; animation-delay: 70ms; }
         @keyframes dial-draw { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
@@ -144,6 +159,10 @@ export function StackBar({
         </div>
       )}
       <style>{`
+        /* MOTION SOURCE · a bar growing from its own edge.
+           The same end-to-end growth as pathLength
+           (motion://docs/react/react-svg-animation) applied to a box's scale.
+           Resting scale is 1: the served bar is already its real width. */
         .grow-x { animation: grow-x 700ms cubic-bezier(.16,1,.3,1) backwards; animation-delay: var(--delay, 0ms); transform-origin: left center; }
         @keyframes grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
       `}</style>

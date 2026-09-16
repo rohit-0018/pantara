@@ -2,6 +2,12 @@
 import * as React from "react";
 import { motion, useReducedMotion } from "motion/react";
 
+/* MOTION SOURCE · the card answering a pointer.
+   `whileHover` and `whileTap` with a spring, the press-feedback pattern from
+   motion://examples/react/confetti (MotionScore S), where a button springs
+   under the press before anything else happens. Both are dropped entirely
+   under `useReducedMotion` rather than shortened. */
+
 /* A room: a full-width band of one colour. Hard cuts between rooms — the
    primary reference's rule. The dark room carries a pointer-tracked light,
    which is how the surface answers the pointer. */

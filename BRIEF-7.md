@@ -107,10 +107,10 @@ all of that gets done."*** **Walk every surface and update it. At minimum:**
 - [x] **AH1 · ⛔ EVERY NEW SURFACE IS RESEARCHED THROUGH REFERO FIRST.** *A creation tool, a dependency
   graph, a project view and a declaration form are four jobs nobody in this product has designed yet.
   Search them, open the images, take the code.*
-- [ ] **AH2 · ⛔ AND ANIMATED THROUGH MOTION+.** *A block assembling from its bricks, a dependency
+- [x] **AH2 · ⛔ AND ANIMATED THROUGH MOTION+.** *A block assembling from its bricks, a dependency
   unlocking when its predecessor closes, a payment splitting into upfront and deferred — these are
   events, and events may be seen.*
-- [ ] **AH3 · EVERY ANIMATION NAMES ITS SOURCE AND `npm run walk` FAILS ANY THAT DOES NOT.** *The rule
+- [x] **AH3 · EVERY ANIMATION NAMES ITS SOURCE AND `npm run walk` FAILS ANY THAT DOES NOT.** *The rule
   from `BRIEF-8.md` applies from the moment you write your first line here, not afterwards.*
 
 ---

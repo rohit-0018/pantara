@@ -5,6 +5,14 @@ import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Micro, Fig, Money, Panel, Btn, Chip, MemberName, Seal } from "./prim";
 import { FOLD_WORDS } from "@/lib/wire";
 
+/* MOTION SOURCE · the disclosure collapse.
+   An element mounts and unmounts under AnimatePresence, animating height and
+   opacity in and out: Motion's exit-animation pattern, motion://examples/react/exit-animation (MotionScore S),
+   with `initial`/`animate`/`exit` set as that example sets them. AT REST the
+   closed state renders nothing and the open state renders its full height in
+   the served markup; the animation is the transition between them and under
+   `prefers-reduced-motion` it collapses to an instant swap. */
+
 /* Wire objective 2: the composer is an act picker. Six acts are declared, and
    four of them are bound to an object — they are unreachable until you name the
    object they act on, and they are reachable wherever that object appears. */

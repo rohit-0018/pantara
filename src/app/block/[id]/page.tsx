@@ -124,7 +124,14 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
           </H>
           <div style={{ display: "grid", gap: 0 }}>
             {ranks.map(({ i, rows }) => {
-              const free = i === 0;
+              /* §AH2 · A DEPENDENCY UNLOCKING, SEEN AT REST.
+                 A step is FREE when everything it waits on has closed — which
+                 includes step one, and includes every later step whose whole
+                 upstream is finished. Marking only step one would have said the
+                 chain never moves. The tile carries the field's colour the
+                 moment a step opens, so a reader sees how far the block has
+                 actually unlocked without tracing a single edge. */
+              const free = rows.every((b) => readiness(b).state !== "waiting");
               return (
                 <div key={i} className="bl-step" style={{
                   display: "grid", gridTemplateColumns: "180px minmax(0,1fr)", gap: 24,
@@ -141,9 +148,9 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
                       <span style={{ fontSize: 14.5, fontWeight: 650 }}>Step {i + 1}</span>
                     </span>
                     <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
-                      {free
-                        ? "Nothing comes before these. They can be taken today."
-                        : `Each of these waits on something in step ${i}.`}
+                      {i === 0 ? "Nothing comes before these. They can be taken today."
+                        : free ? "Everything these waited on has closed. They are open now."
+                        : `Waiting on something in step ${i}.`}
                     </span>
                     <span style={{ fontSize: 12, color: "var(--color-ink-4)" }}>
                       {rows.filter(isClosed).length} of {rows.length} closed

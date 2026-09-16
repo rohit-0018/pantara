@@ -25,6 +25,7 @@
    Usage: node scripts/walk.mjs [--base URL] [--rule N]
    ──────────────────────────────────────────────────────────────────────────── */
 import { chromium } from "playwright";
+import { provenanceFindings } from "./provenance.mjs";
 
 const BASE = process.argv.includes("--base")
   ? process.argv[process.argv.indexOf("--base") + 1] : "http://localhost:3300";
@@ -309,6 +310,13 @@ for (const route of ROUTES) {
   }
 }
 await browser.close();
+
+/* 14 · EVERY ANIMATION NAMES ITS SOURCE. A source scan, not a browser one:
+   a mechanism with no provenance is a fault in the FILE, and it is a fault
+   whether or not any route happens to render it today. That is the whole
+   reason the five looping avatar frames survived five rounds. */
+for (const f of provenanceFindings())
+  add(f.file, String(f.line), "14 · an animation with no source named", f.what);
 
 /* 11 · more than three routes wearing one fingerprint is the sameness he keeps
    naming. Reported as a group, because the fix is to differentiate the group. */

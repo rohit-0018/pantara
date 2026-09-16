@@ -4,6 +4,11 @@ import { motion, useReducedMotion } from "motion/react";
 import { Label, Btn, Chip } from "./prim";
 import { SURFACE_HUE } from "@/lib/palette";
 
+/* MOTION SOURCE · the answer arriving under the question.
+   Fade and a short rise on mount, from Motion's exit-animation pattern
+   (motion://examples/react/exit-animation, MotionScore S). The rise is dropped
+   under reduced motion and the answer is in the served markup either way. */
+
 /* The membership probe. A builder asks how many members clear a proposed bar
    and is answered in bands — never a count — and only ten times a window. */
 

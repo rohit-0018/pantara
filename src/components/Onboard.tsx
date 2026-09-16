@@ -8,6 +8,11 @@ import { Avatar } from "./Picture";
 import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
 import type { DomainId } from "@/lib/types";
 
+/* MOTION SOURCE · a tick landing on a step.
+   Scale-and-fade in on mount, Motion's exit-animation pattern
+   (motion://examples/react/exit-animation, MotionScore S) used for entry only.
+   Reduced motion holds the scale at 1 so the tick simply appears. */
+
 /* Onboarding. None of it is for display: every answer is a field that decides
    what a member is shown and what they may join. Each step persists, so leaving
    returns you to the step you stopped at rather than to the beginning. */

@@ -8,6 +8,14 @@ import { date, gbp } from "@/lib/fmt";
 import { NOW } from "@/lib/taxonomy";
 import { MEMBER_BY_HANDLE } from "@/lib/seed";
 
+/* MOTION SOURCE · the disclosure collapse.
+   An element mounts and unmounts under AnimatePresence, animating height and
+   opacity in and out: Motion's exit-animation pattern, motion://examples/react/exit-animation (MotionScore S),
+   with `initial`/`animate`/`exit` set as that example sets them. AT REST the
+   closed state renders nothing and the open state renders its full height in
+   the served markup; the animation is the transition between them and under
+   `prefers-reduced-motion` it collapses to an instant swap. */
+
 /* Money objective 7: per-party records of settled consideration by asset type,
    in an accounting form, drawn from the hold and release rows of objective 2. */
 

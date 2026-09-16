@@ -9,6 +9,13 @@ import { SpringNum } from "./draw";
 import { Mark } from "./Shell";
 import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
 
+/* MOTION SOURCE · the overlay, opened.
+   A scrim fades and a panel arrives behind it, both mounted and unmounted under
+   AnimatePresence. Taken from Motion's exit-animation pattern,
+   motion://examples/react/exit-animation (MotionScore S), which is the same `initial`/`animate`/`exit`
+   triple applied to two elements that leave together. Reduced motion drops the
+   travel and keeps the fade, so nothing moves and nothing disappears. */
+
 export interface ThreadLite {
   agoLabel?: string;
   id: string; kind: "direct" | "venture" | "society" | "contract";

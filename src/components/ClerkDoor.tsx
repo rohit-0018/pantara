@@ -4,6 +4,14 @@ import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Icon } from "./icons";
 
+/* MOTION SOURCE · the disclosure collapse.
+   An element mounts and unmounts under AnimatePresence, animating height and
+   opacity in and out: Motion's exit-animation pattern, motion://examples/react/exit-animation (MotionScore S),
+   with `initial`/`animate`/`exit` set as that example sets them. AT REST the
+   closed state renders nothing and the open state renders its full height in
+   the served markup; the animation is the transition between them and under
+   `prefers-reduced-motion` it collapses to an instant swap. */
+
 /* I1–I3 · THE CLERK, DECIDED AT THE DOOR.
    The Clerk can take notes inside a call and turn what was said into a summary,
    or into the basis of a contract. It is never on by default and it cannot be

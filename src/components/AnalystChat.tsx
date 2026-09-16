@@ -9,6 +9,15 @@ import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
 import type { AnalystTurn, DraftBrick } from "@/lib/types";
 import { gbp } from "@/lib/fmt";
 
+/* MOTION SOURCE · the Analyst answering.
+   Two mechanisms. The turn fades in under AnimatePresence — Motion's
+   exit-animation pattern, motion://examples/react/exit-animation (MotionScore S).
+   The thinking indicator is a CSS `steps()` keyframe on the `content` of a
+   pseudo-element, which is a stylesheet mechanism rather than a Motion one and
+   is named here because nothing else in the file explains it.
+   SOURCE: hand-rolled CSS steps() ellipsis. It holds at "…" under
+   `prefers-reduced-motion`, so the state is legible without the loop. */
+
 /* Pantara Analyst. Everything it says is attributed to the rows behind it, and
    nothing it drafts reaches the Market until the member authorises it. */
 

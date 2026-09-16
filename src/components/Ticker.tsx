@@ -5,6 +5,14 @@ import { Micro, Fig, Money } from "./prim";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { date } from "@/lib/fmt";
 
+/* MOTION SOURCE · the settled-price tape.
+   SOURCE: hand-rolled CSS translate marquee, and it is the wrong one. Motion+
+   ships `Ticker` (motion://docs/react/react-ticker), a 2.1kb component that
+   clones only the items it needs, halts on keyboard focus, adapts to RTL and
+   respects reduced motion without being told — every one of which this
+   hand-rolled loop does by hand or not at all. Named here so it is findable;
+   replaced in BRIEF-8 M4. */
+
 /* The price ticker sits on the inverted block — surface level 3, the reference's
    own instrument surface, used in its own role. Direction is a glyph and a sign.
    No colour is spent on up and down, because colour on this product means one

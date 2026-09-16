@@ -8,6 +8,14 @@ import { Avatar } from "./Picture";
 import { SpringNum } from "./draw";
 import { SURFACE_HUE } from "@/lib/palette";
 
+/* MOTION SOURCE · the disclosure collapse.
+   An element mounts and unmounts under AnimatePresence, animating height and
+   opacity in and out: Motion's exit-animation pattern, motion://examples/react/exit-animation (MotionScore S),
+   with `initial`/`animate`/`exit` set as that example sets them. AT REST the
+   closed state renders nothing and the open state renders its full height in
+   the served markup; the animation is the transition between them and under
+   `prefers-reduced-motion` it collapses to an instant swap. */
+
 /* The personal card. Every field carries the declared mark, and every field
    carries its own visibility — private, one room, mutuals, or open. */
 

@@ -7,6 +7,14 @@ import { Avatar } from "./Picture";
 import { SpringNum } from "./draw";
 import { SURFACE_HUE, STATE_HUE } from "@/lib/palette";
 
+/* MOTION SOURCE · the live indicator.
+   A keyframe ARRAY on `opacity` with `repeat: Infinity` — Motion's own
+   keyframes syntax, the mechanism behind the pulsing states in
+   motion://examples/react/exit-animation and documented under animation
+   keyframes. It runs only while the call is live, and `useReducedMotion`
+   replaces it with the resting opacity rather than a slower loop.
+   ⛔ Nothing here gates content: the room is complete with the pulse stopped. */
+
 /* The call, in the terminal. Streams pass directly between browsers, so each
    participant encodes one for every other — four is the ceiling and a fifth is
    refused at the participant row, not in the interface. */

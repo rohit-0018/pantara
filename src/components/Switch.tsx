@@ -5,6 +5,13 @@ import { createPortal } from "react-dom";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { PRICE_OF, type PaidTier } from "@/lib/pricing";
 
+/* MOTION SOURCE · the overlay, opened.
+   A scrim fades and a panel arrives behind it, both mounted and unmounted under
+   AnimatePresence. Taken from Motion's exit-animation pattern,
+   motion://examples/react/exit-animation (MotionScore S), which is the same `initial`/`animate`/`exit`
+   triple applied to two elements that leave together. Reduced motion drops the
+   travel and keeps the fade, so nothing moves and nothing disappears. */
+
 /* ⛔ THE ONLY TWO BUTTONS THAT TAKE MONEY DID NOTHING.
 
    An agent read them out of React's own props: Move to Operator and Move to

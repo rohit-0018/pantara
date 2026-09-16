@@ -407,3 +407,68 @@ reach the console. Rule 0 now fails any non-200.
 
 **Reverse in one commit:** delete rule 13 and rule 0 from `scripts/walk.mjs` and
 restore the `<button>` fallbacks in `prim.tsx`.
+
+---
+
+## Round seven · the block model
+
+Every one of these is bound to a condition and reversible. Each names the
+reference it was built from and what removing it costs.
+
+**The tie on a brick card.** A stub on the card's left rule at the top when
+something comes before, at the bottom when something waits behind, and neither
+for a solo brick. Taken from Relume's sitemap editor (refero screen
+`145ca264`, image opened), whose orthogonal elbows enter the top and leave the
+bottom of each node — rotated onto the rule because Pantara's cards are read
+down a column. *Bound to:* §AD6, a job saying what it belongs to without being
+opened. *Reverse by:* deleting `BlockTie` from `brick.tsx`; the block tag and
+the waiting line still say it in words.
+
+**A waiting job cannot be taken, and the market names what it waits on.** The
+market's Shape filter asks a question the field and state filters cannot: inside
+a project, stands alone, nothing in the way, pays something up front. *Bound
+to:* §AD2 and §AD6. *Reverse by:* removing the `k` parameter from
+`/market/page.tsx`; readiness is still computed and still shown on the card.
+
+**The block limit is the thing a plan sells.** One, six, uncapped — in the
+single CAP table in `escalation.ts`, refused at the point of action with the
+block using the slot named. A brick stays free to post at every tier. *Bound
+to:* §AD4. *Reverse by:* setting every tier's `blocks` to `Infinity`.
+
+**The three cuts.** `/make` presents one objective cut three ways — one brick,
+a block in sequence, a block run wide — with the real cost of each stated. The
+decision a person is making is how the work is CUT, not how many jobs it
+becomes. Built from Zapier's "Create a new action" (refero `37c85124`, image
+opened). *Bound to:* §AE1 and §AE3. *Reverse by:* returning only the `parallel`
+shape from `shapes()` in `making.ts`.
+
+**A row whose type has settled under three times carries no price at all.** Not
+a low-confidence price, not a range: nothing, with the total excluding it and
+the count of unpriced rows stated. *Bound to:* the Analyst's own working trail,
+which states this rule and once broke it two elements later. *Reverse by:*
+dropping the `thin` branch in `making.ts` — and then the total lies.
+
+**The acceptance declaration is a refusal as much as a preference.** Held in the
+browser, seeded from what the member has actually delivered, with a live count
+of what it catches. *Bound to:* §AE4. *Reverse by:* deleting `accept.ts`;
+matching falls back to `match.ts`, which reads the record rather than a stated
+want.
+
+**Chain, the fourth board.** Projects carried, and how many of them landed,
+drawn as a rung ladder. It sits beside standing and never inside it: standing
+counts confirmed deliveries and stays the one number nobody can inflate.
+*Bound to:* §AG4. *Reverse by:* removing `"chain"` from `BoardId`; the count is
+still on every record.
+
+**Rule 14 in `npm run walk`: every animation names its source.** A source scan
+rather than a browser one, because an unattributed mechanism is a fault in the
+file whether or not a route renders it today — which is exactly how five
+looping avatar frames survived five rounds. *Bound to:* `BRIEF-8.md` rule 1.
+*Reverse by:* deleting the rule-14 block from `walk.mjs`, and then nothing
+stops them coming back.
+
+**`raised` · three things in this codebase were called a block.** A project, a
+Flows primitive, and the list of members who have blocked each other. Two were
+renamed — a flow is built from STEPS, and the pair list is `BLOCKED_PAIRS`.
+Nobody decided this; the sweep forced it, because a word that means three
+things means none of them.

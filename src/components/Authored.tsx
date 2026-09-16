@@ -6,6 +6,14 @@ import { NOW, DAY } from "@/lib/taxonomy";
 import { date, dateLong } from "@/lib/fmt";
 import type { BrickState } from "@/lib/types";
 
+/* MOTION SOURCE · the seal, and the join.
+   A seal lands with a spring on scale and rotation and a label fades in beside
+   it — Motion's exit-animation pattern for the mount/unmount
+   (motion://examples/react/exit-animation, MotionScore S) with the spring
+   feedback of motion://examples/react/confetti (MotionScore S) on the seal
+   itself. ⛔ A confirmed job reads as confirmed with the animation disabled:
+   the seal's resting state is the drawn seal, not its start value. */
+
 /* ── Authored interaction 1 — the seal strike ─────────────────────────────
    A brick reaching `verified` draws its seal. It is bound to the transition,
    so the static mark below plays nothing: a page that was already verified

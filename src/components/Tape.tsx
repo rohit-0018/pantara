@@ -3,6 +3,13 @@ import * as React from "react";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 
+/* MOTION SOURCE · arrival into a list that is already full.
+   AnimatePresence in `popLayout`, so a row leaving does not push the rows below
+   it around while it goes. The enter/exit pair is Motion's exit-animation
+   pattern, motion://examples/react/exit-animation (MotionScore S). ⛔ AT REST every row is present and
+   readable in the served markup — the travel is added to an arrival, never used
+   to gate one. */
+
 /* G4 · THE TAPE — settled prices moving across the Market as they land.
    Research: OpenSea and Rarible run a live strip of what just sold with the
    asset, the price and the move, paused on hover so a row can be read; Uniswap

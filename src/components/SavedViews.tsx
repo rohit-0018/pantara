@@ -4,6 +4,14 @@ import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Micro, Fig, Money, Panel, PanelHead, Btn, Chip, H } from "./prim";
 import { gbp } from "@/lib/fmt";
 
+/* MOTION SOURCE · the disclosure collapse.
+   An element mounts and unmounts under AnimatePresence, animating height and
+   opacity in and out: Motion's exit-animation pattern, motion://examples/react/exit-animation (MotionScore S),
+   with `initial`/`animate`/`exit` set as that example sets them. AT REST the
+   closed state renders nothing and the open state renders its full height in
+   the served markup; the animation is the transition between them and under
+   `prefers-reduced-motion` it collapses to an instant swap. */
+
 /* Consensus objective 8: follow a domain and be notified when its price band or
    fill rate passes a level you set. The trigger is a movement in the record —
    the threshold is tested against the same computed figure the table prints,

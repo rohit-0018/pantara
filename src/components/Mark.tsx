@@ -2,6 +2,14 @@
 import * as React from "react";
 import { motion, useReducedMotion } from "motion/react";
 
+/* MOTION SOURCE · the mark's own passage.
+   Keyframe arrays on `fill` and `opacity`, Motion's keyframes syntax, sequenced
+   so the four squares hand over to each other. This is the product's identity
+   in motion and it is the one animation in the build with no external
+   reference by design — the mark is Pantara's, not a reference's.
+   SOURCE: Pantara's own identity, DESIGN.md · the mark. Reduced motion holds
+   every square at its resting fill, which is the mark as drawn. */
+
 /* THE MARK, WORKING HARDER.
    The logo is four rounded squares on ink-violet: one persimmon, one confirm
    green, two empty. That is the whole product in one glyph — work placed on a

@@ -5,6 +5,13 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Avatar } from "./Picture";
 import { Icon } from "./icons";
 
+/* MOTION SOURCE · arrival into a list that is already full.
+   AnimatePresence in `popLayout`, so a row leaving does not push the rows below
+   it around while it goes. The enter/exit pair is Motion's exit-animation
+   pattern, motion://examples/react/exit-animation (MotionScore S). ⛔ AT REST every row is present and
+   readable in the served markup — the travel is added to an arrival, never used
+   to gate one. */
+
 /* J1 and J2 · the Wire's right column.
    Hot bricks over three windows, and a breaking strip that rotates. Both are
    read from the record and both open onto the row they came from. */

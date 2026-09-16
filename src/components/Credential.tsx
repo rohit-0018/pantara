@@ -9,6 +9,13 @@ import { date, totalGbp } from "@/lib/fmt";
 import { NOW } from "@/lib/taxonomy";
 import { bandOf } from "./Wall";
 
+/* MOTION SOURCE · the overlay, opened.
+   A scrim fades and a panel arrives behind it, both mounted and unmounted under
+   AnimatePresence. Taken from Motion's exit-animation pattern,
+   motion://examples/react/exit-animation (MotionScore S), which is the same `initial`/`animate`/`exit`
+   triple applied to two elements that leave together. Reduced motion drops the
+   travel and keeps the fade, so nothing moves and nothing disappears. */
+
 /* The portable credential. Market objective 10 and My Record objective 6:
    verified history exported as something readable off the platform, with
    selective disclosure of individual entries rather than the whole wall.

@@ -6,6 +6,13 @@ import { FRAMES, Framed, readFrame, writeFrame, type FrameId } from "./Frame";
 import { Avatar } from "./Picture";
 import { Icon } from "./icons";
 
+/* MOTION SOURCE · the equipped frame lifts.
+   A spring on `y` when a frame is the one in use — the same press/state spring
+   as motion://examples/react/confetti (MotionScore S), applied to a selection
+   rather than a press. The frames themselves are CSS and are sourced in
+   `Frame.tsx`. Reduced motion removes the lift; the outline still says which
+   frame is equipped, so the state is never carried by movement alone. */
+
 const ORDER = { standard: 0, operator: 1, house: 2 } as const;
 
 export function Frames({ handle, tier }: { handle: string; tier: "standard" | "operator" | "house" }) {

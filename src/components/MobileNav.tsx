@@ -10,6 +10,13 @@ import { Icon, type IconName } from "./icons";
 import { Label } from "./prim";
 import { Mark } from "./Shell";
 
+/* MOTION SOURCE · the overlay, opened.
+   A scrim fades and a panel arrives behind it, both mounted and unmounted under
+   AnimatePresence. Taken from Motion's exit-animation pattern,
+   motion://examples/react/exit-animation (MotionScore S), which is the same `initial`/`animate`/`exit`
+   triple applied to two elements that leave together. Reduced motion drops the
+   travel and keeps the fade, so nothing moves and nothing disappears. */
+
 export function MobileNav() {
   const [open, setOpen] = React.useState(false);
   const [mounted, setMounted] = React.useState(false);

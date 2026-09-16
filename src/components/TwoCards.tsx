@@ -4,6 +4,13 @@ import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Icon } from "./icons";
 
+/* MOTION SOURCE · one card replacing another.
+   AnimatePresence in `mode="wait"`, so the outgoing card finishes leaving
+   before the incoming one starts: Motion's exit-animation pattern,
+   motion://examples/react/exit-animation (MotionScore S), with the wait mode
+   from the AnimatePresence documentation. Under reduced motion `initial` is
+   false and the swap is instant. */
+
 /* L1 · TWO CARDS, BOTH FREE.
    The GENERAL PROFILE is how you present yourself for work; the LIFE PROFILE is
    the rest of you. Both are yours to write and neither costs anything — a
