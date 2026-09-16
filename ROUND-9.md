@@ -45,17 +45,45 @@ researched-but-not-built; the commit log says which.
 
 ---
 
-## ⛔ ROUND TWO — IN FLIGHT
+## ROUND TWO — RESEARCH COMPLETE, IMPLEMENTATION IN PROGRESS
 
-**Twenty read-only agents launched, one per tab.** The concurrency ceiling is twenty, so **`seo` and
-`flows` did not launch and must be launched when slots free.**
+**All twenty-two `notes/<tab>.md` are written.** Roughly 330 findings, every one with `file:line` and a
+reproduction. ⚑ Never re-run a tab that has a notes file for this round.
 
-⚑ **`notes/<tab>.md` is the completion marker.** After any stop or compaction, re-launch only the tabs
-with no notes file for this round. Never re-run a tab that has one.
+### ⛔ THE ONE THING THAT MUST CHANGE FOR ROUND THREE
 
-Launched: `market` `welcome` `wire` `premium` `home` `work` `inbox` `analyst` `record` `money` `make`
-`network` `consensus` `race` `societies` `life` `workroom` `clerk` `onboarding` `trust`
-**Still to launch: `seo` `flows`**
+**No round-two agent had `ReadMcpResourceTool`**, so not one of them could resolve a `motion://` URI into
+source. All twenty-two reported it, unprompted and correctly, rather than filling the gap from taste —
+which is exactly what §④1b asks for and is the single best evidence the method works. Every one of them
+substituted the real installed `motion-plus@2.12.0` type contracts with line numbers.
+
+**The co-ordinating pass has that tool.** Every `motion://` URI named in a notes file is resolved HERE,
+by the single writer, at implementation time. That is the division of labour the brief already
+describes — the expensive research fans out, the typing stays serial — and it costs nothing.
+
+### THE SHARED PASS — applied, one commit each
+
+| fault | found by | state |
+|---|---|---|
+| **`Btn` threw and blanked whole routes** — 84 brick pages at HTTP 500, the Wire's composer destroying the feed on one keystroke, two of the Clerk's four tabs unreachable | market · wire · clerk · workroom | ✅ non-fatal, loud, walk rule 13 still the gate |
+| **six dead buttons on the brick page** | market | ✅ real acts through `ActBtn` |
+| **the ink ramp: only two of four inks were readable** — 3,356 elements under 3:1 product-wide | all 22 | ✅ 3,356 → 93 |
+| **`.label` ignored the room it stood in** | trust | ✅ follows `--room-ink-3` |
+| **the one ambient mechanism SYSTEM-9 names had never run** — `.grow-x`'s shorthand discarded `.drain-hot` | home | ✅ 5 of 5 running |
+| **selecting a field deleted its hue** | make · onboarding | ✅ selected chip fills with the hue's deep |
+| **the Doorway owned the whole screen** — first job 1,697px down | market · onboarding · societies · flows | ✅ 1,697 → 1,030 |
+| **My Work counted 30 and drew 16** | work | ✅ structural partition, 30 of 30 |
+| **the Inbox opened on a thread its own list did not contain** | inbox | ✅ resolved inside the lens |
+| **every sparkline drew a collapse to zero for a week that settled nothing** | consensus · home | ✅ the line breaks; four surfaces fixed at once |
+
+### STILL TO IMPLEMENT FROM ROUND TWO
+
+Per-tab work, in `notes/<tab>.md`, highest severity first. The largest remaining are: the Clerk's two
+dead tabs; the Analyst's price/refusal contradiction and its centrality; `/flows` unreachable because no
+human account is House; Life's per-field visibility rendering the value it claims to withhold; the
+Credential issuable on somebody else's record; Trust's reciprocal detector that can never fire; the
+Consensus's `thin` being 0 so four refusal branches have never rendered; and the 93 remaining
+`solid`-on-`room` contrast failures, which are per-tab by construction.
 
 ---
 
