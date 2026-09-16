@@ -27,9 +27,10 @@ before anything else.** Delete it only when every row below is `done`.
 | `src/lib/market.ts` | ☐ |
 | `src/lib/standing.ts` | ☐ |
 | `src/lib/match.ts` | ☐ |
-| `src/components/…` block surfaces | ☐ |
+| `src/components/block.tsx` + `blockdraw.tsx` | ✅ tie, tag, waits, pay shape, dep graph, block card |
+| `src/components/brick.tsx` | ✅ tie on card and row, block tag, waiting line, pay shape |
 | `/make` — the creation tab | ☐ |
-| `/block/[id]` | ☐ |
+| `/block/[id]` | ✅ hero, dep graph, every brick, payment timing |
 | `/market` + lenses | ☐ |
 | `/analyst` | ☐ |
 | `/work` | ☐ |
@@ -42,4 +43,4 @@ before anything else.** Delete it only when every row below is `done`.
 | `SPEC.md` | ☐ |
 | `MANIFEST.tsv` | ☐ |
 
-**NEXT ACTION:** AD6 — the market says whether a job stands alone or belongs to a block.
+**NEXT ACTION:** AG1 — the Market: blocks as objects beside solo bricks, a `blocks` lens, dependency and payment timing on the wall. Then AD4/AG6 (tier limit on Premium), AE1–AE4 (`/make`), AF2/AF3, AG2–AG10.

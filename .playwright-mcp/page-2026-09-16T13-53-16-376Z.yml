@@ -1,0 +1,276 @@
+- generic [ref=f3e3]:
+  - banner [ref=f3e4]:
+    - generic [ref=f3e5]:
+      - button "Open navigation" [ref=f3e6] [cursor=pointer]
+      - generic [ref=f3e11]: BL-0130
+  - main [ref=f3e14]:
+    - generic [ref=f3e16]:
+      - generic [ref=f3e19]:
+        - generic [ref=f3e20]:
+          - generic [ref=f3e21]:
+            - generic [ref=f3e22]: CP
+            - generic [ref=f3e24]: BL-0130
+            - generic [ref=f3e25]: 8 bricks · 6 deep
+          - heading "Public mempool, auditable" [level=1] [ref=f3e26]
+          - paragraph [ref=f3e27]: Every intent that reaches a relay is published before it is ordered, and the ordering can be checked after the fact.
+          - generic [ref=f3e28]:
+            - link "Priya Raghunathan" [ref=f3e29] [cursor=pointer]:
+              - /url: /record/priya
+            - generic [ref=f3e37]: Holds the block
+        - generic [ref=f3e38]:
+          - generic [ref=f3e39]:
+            - generic [ref=f3e40]: Ready now
+            - generic [ref=f3e41]: "1"
+            - generic [ref=f3e42]: can be taken today
+          - generic [ref=f3e43]:
+            - generic [ref=f3e44]: Waiting
+            - generic [ref=f3e45]: "4"
+            - generic [ref=f3e46]: on something else
+          - generic [ref=f3e47]:
+            - generic [ref=f3e48]: Closed
+            - generic [ref=f3e49]: "2"
+            - generic [ref=f3e50]: of 8
+          - generic [ref=f3e51]:
+            - generic [ref=f3e52]: In hand
+            - generic [ref=f3e53]: "1"
+            - generic [ref=f3e54]: being worked on
+      - generic [ref=f3e56]:
+        - generic [ref=f3e57]:
+          - heading "The order" [level=2] [ref=f3e60]
+          - generic [ref=f3e64]: Solid lines are dependencies already satisfied. Dashed ones are still waiting. The chain is 6 deep, so nothing closes this block faster than 6 jobs in sequence.
+        - generic [ref=f3e66]:
+          - link "CP-0206 Settled Warrant with milestone release" [ref=f3e67] [cursor=pointer]:
+            - /url: /brick/CP-0206
+            - generic [ref=f3e69]:
+              - generic [ref=f3e70]: CP-0206
+              - generic "Both ticked, and paid" [ref=f3e71]: Settled
+            - generic [ref=f3e74]: Warrant with milestone release
+          - link "LE-0234 Both ticked Foundation formation and constitutional documents" [ref=f3e75] [cursor=pointer]:
+            - /url: /brick/LE-0234
+            - generic [ref=f3e77]:
+              - generic [ref=f3e78]: LE-0234
+              - generic "Both parties ticked it" [ref=f3e79]: Both ticked
+            - generic [ref=f3e82]: Foundation formation and constitutional documents
+          - link "IN-0108 Returned Archive node with public snapshots" [ref=f3e83] [cursor=pointer]:
+            - /url: /brick/IN-0108
+            - generic [ref=f3e85]:
+              - generic [ref=f3e86]: IN-0108
+              - generic "Handed back to the market" [ref=f3e87]: Returned
+            - generic [ref=f3e90]: Archive node with public snapshots
+          - link "GR-0108 Open Developer relations with a stated denominator" [ref=f3e91] [cursor=pointer]:
+            - /url: /brick/GR-0108
+            - generic [ref=f3e93]:
+              - generic [ref=f3e94]: GR-0108
+              - generic "Nobody has taken this yet" [ref=f3e95]: Open
+            - generic [ref=f3e98]: Developer relations with a stated denominator
+          - link "PR-0178 Open Fraud window parameterisation" [ref=f3e99] [cursor=pointer]:
+            - /url: /brick/PR-0178
+            - generic [ref=f3e101]:
+              - generic [ref=f3e102]: PR-0178
+              - generic "Nobody has taken this yet" [ref=f3e103]: Open
+            - generic [ref=f3e106]: Fraud window parameterisation
+          - link "FE-0206 Open Cut bundle by 140kB without losing routes" [ref=f3e107] [cursor=pointer]:
+            - /url: /brick/FE-0206
+            - generic [ref=f3e109]:
+              - generic [ref=f3e110]: FE-0206
+              - generic "Nobody has taken this yet" [ref=f3e111]: Open
+            - generic [ref=f3e114]: Cut bundle by 140kB without losing routes
+          - link "RS-0171 Open Study of reorg depth on the target chain" [ref=f3e115] [cursor=pointer]:
+            - /url: /brick/RS-0171
+            - generic [ref=f3e117]:
+              - generic [ref=f3e118]: RS-0171
+              - generic "Nobody has taken this yet" [ref=f3e119]: Open
+            - generic [ref=f3e122]: Study of reorg depth on the target chain
+          - link "IT-0157 Held Diligence call, two prior counterparties" [ref=f3e123] [cursor=pointer]:
+            - /url: /brick/IT-0157
+            - generic [ref=f3e125]:
+              - generic [ref=f3e126]: IT-0157
+              - generic "Somebody is doing it now" [ref=f3e127]: Held
+            - generic [ref=f3e130]: Diligence call, two prior counterparties
+      - generic [ref=f3e131]:
+        - generic [ref=f3e133]:
+          - heading "Every brick in it" [level=2] [ref=f3e136]
+          - generic [ref=f3e140]:
+            - link "CP Warrant with milestone release CP-0206 Priya Raghunathan Settled £771k —" [ref=f3e143] [cursor=pointer]:
+              - /url: /brick/CP-0206
+              - generic [ref=f3e144]:
+                - generic [ref=f3e146]: CP
+                - generic [ref=f3e148]:
+                  - generic [ref=f3e149]: Warrant with milestone release
+                  - generic [ref=f3e150]:
+                    - generic [ref=f3e151]: CP-0206
+                    - generic [ref=f3e152]: Priya Raghunathan
+                - generic [ref=f3e159]:
+                  - generic "Both ticked, and paid" [ref=f3e160]: Settled
+                  - generic "Equity · 16.07% on a £25.7m post Cash · Cash component on close" [ref=f3e163]: £771k
+                  - generic [ref=f3e168]: —
+            - link "LE Foundation formation and constitutional documents LE-0234 Ingrid Johansson Operator member Both ticked £30.3k —" [ref=f3e171] [cursor=pointer]:
+              - /url: /brick/LE-0234
+              - generic [ref=f3e172]:
+                - generic [ref=f3e175]: LE
+                - generic [ref=f3e177]:
+                  - generic [ref=f3e178]: Foundation formation and constitutional documents
+                  - generic [ref=f3e179]:
+                    - generic [ref=f3e180]: LE-0234
+                    - generic [ref=f3e181]:
+                      - generic [ref=f3e187]: Ingrid Johansson
+                      - generic "Operator member" [ref=f3e188]
+                - generic [ref=f3e191]:
+                  - generic "Both parties ticked it" [ref=f3e192]: Both ticked
+                  - generic "Cash · On acceptance Equity · 0.15% ordinary, on a £6m post" [ref=f3e195]: £30.3k
+                  - generic [ref=f3e200]: —
+            - link "IN Archive node with public snapshots IN-0108 Mateo Rossi Returned £21.3k —" [ref=f3e203] [cursor=pointer]:
+              - /url: /brick/IN-0108
+              - generic [ref=f3e204]:
+                - generic [ref=f3e207]: IN
+                - generic [ref=f3e209]:
+                  - generic [ref=f3e210]: Archive node with public snapshots
+                  - generic [ref=f3e211]:
+                    - generic [ref=f3e212]: IN-0108
+                    - generic [ref=f3e213]: Mateo Rossi
+                - generic [ref=f3e220]:
+                  - generic "Handed back to the market" [ref=f3e221]: Returned
+                  - generic "Cash · On acceptance Guarantee · Parent guarantee against non-payment" [ref=f3e224]: £21.3k
+                  - generic [ref=f3e229]: —
+            - generic [ref=f3e231]:
+              - link "GR Developer relations with a stated denominator GR-0108 Ferrous Labs Operator member Open £2.7k 37d" [ref=f3e232] [cursor=pointer]:
+                - /url: /brick/GR-0108
+                - generic [ref=f3e233]:
+                  - generic [ref=f3e236]: GR
+                  - generic [ref=f3e238]:
+                    - generic [ref=f3e239]: Developer relations with a stated denominator
+                    - generic [ref=f3e240]:
+                      - generic [ref=f3e241]: GR-0108
+                      - generic [ref=f3e242]:
+                        - generic [ref=f3e248]: Ferrous Labs
+                        - generic "Operator member" [ref=f3e249]
+                  - generic [ref=f3e252]:
+                    - generic "Nobody has taken this yet" [ref=f3e253]: Open
+                    - generic "Cash · On acceptance Revenue share · 4% of protocol fee for 18 months" [ref=f3e256]: £2.7k
+                    - generic [ref=f3e261]: 37d
+              - generic [ref=f3e262]: Cannot be taken until IN-0108 closes.
+            - generic [ref=f3e264]:
+              - link "PR Fraud window parameterisation PR-0178 Chidinma Eze Operator member Open £5.6k 27d" [ref=f3e265] [cursor=pointer]:
+                - /url: /brick/PR-0178
+                - generic [ref=f3e266]:
+                  - generic [ref=f3e269]: PR
+                  - generic [ref=f3e271]:
+                    - generic [ref=f3e272]: Fraud window parameterisation
+                    - generic [ref=f3e273]:
+                      - generic [ref=f3e274]: PR-0178
+                      - generic [ref=f3e275]:
+                        - generic [ref=f3e280]: Chidinma Eze
+                        - generic "Operator member" [ref=f3e281]
+                  - generic [ref=f3e284]:
+                    - generic "Nobody has taken this yet" [ref=f3e285]: Open
+                    - generic "Cash · On acceptance Token · 6,588 OST at £0.34" [ref=f3e288]: £5.6k
+                    - generic [ref=f3e293]: 27d
+              - generic [ref=f3e294]: Cannot be taken until IN-0108 closes.
+            - generic [ref=f3e296]:
+              - link "FE Cut bundle by 140kB without losing routes FE-0206 Mateo Rossi Open £22.3k 17d" [ref=f3e297] [cursor=pointer]:
+                - /url: /brick/FE-0206
+                - generic [ref=f3e298]:
+                  - generic [ref=f3e301]: FE
+                  - generic [ref=f3e303]:
+                    - generic [ref=f3e304]: Cut bundle by 140kB without losing routes
+                    - generic [ref=f3e305]:
+                      - generic [ref=f3e306]: FE-0206
+                      - generic [ref=f3e307]: Mateo Rossi
+                  - generic [ref=f3e314]:
+                    - generic "Nobody has taken this yet" [ref=f3e315]: Open
+                    - generic "Cash · On acceptance of every criterion" [ref=f3e318]: £22.3k
+                    - generic [ref=f3e320]: 17d
+              - generic [ref=f3e321]: Cannot be taken until GR-0108 closes.
+            - generic [ref=f3e323]:
+              - link "RS Study of reorg depth on the target chain RS-0171 Ferrous Labs Operator member Open £35.4k 36d" [ref=f3e324] [cursor=pointer]:
+                - /url: /brick/RS-0171
+                - generic [ref=f3e325]:
+                  - generic [ref=f3e327]: RS
+                  - generic [ref=f3e329]:
+                    - generic [ref=f3e330]: Study of reorg depth on the target chain
+                    - generic [ref=f3e331]:
+                      - generic [ref=f3e332]: RS-0171
+                      - generic [ref=f3e333]:
+                        - generic [ref=f3e339]: Ferrous Labs
+                        - generic "Operator member" [ref=f3e340]
+                  - generic [ref=f3e343]:
+                    - generic "Nobody has taken this yet" [ref=f3e344]: Open
+                    - generic "Cash · On acceptance of every criterion" [ref=f3e347]: £35.4k
+                    - generic [ref=f3e349]: 36d
+              - generic [ref=f3e350]: Cannot be taken until FE-0206 and PR-0178 close.
+            - link "IT Diligence call, two prior counterparties IT-0157 Isabel Duarte Operator member Held £4.2k 12d" [ref=f3e353] [cursor=pointer]:
+              - /url: /brick/IT-0157
+              - generic [ref=f3e354]:
+                - generic [ref=f3e356]: IT
+                - generic [ref=f3e358]:
+                  - generic [ref=f3e359]: Diligence call, two prior counterparties
+                  - generic [ref=f3e360]:
+                    - generic [ref=f3e361]: IT-0157
+                    - generic [ref=f3e362]:
+                      - generic [ref=f3e368]: Isabel Duarte
+                      - generic "Operator member" [ref=f3e369]
+                - generic [ref=f3e372]:
+                  - generic "Somebody is doing it now" [ref=f3e373]: Held
+                  - generic "Introduction · Priced by the person introduced, not the introducer" [ref=f3e376]: £4.2k
+                  - generic [ref=f3e378]: 12d
+        - generic [ref=f3e379]:
+          - generic [ref=f3e381]:
+            - heading "When the money arrives" [level=3] [ref=f3e384]
+            - generic [ref=f3e385]:
+              - generic [ref=f3e386]:
+                - generic "On delivery · £46,225" [ref=f3e387]
+                - generic "On confirmation · £185,220" [ref=f3e388]
+                - generic "On a schedule · £661,475" [ref=f3e389]
+              - generic [ref=f3e390]:
+                - generic [ref=f3e391]:
+                  - generic [ref=f3e392]: On delivery · 5 parts, 2 kinds
+                  - generic [ref=f3e393]: £46.2k
+                - generic [ref=f3e394]:
+                  - generic [ref=f3e395]: On confirmation · 4 parts, 2 kinds
+                  - generic [ref=f3e396]: £185k
+                - generic [ref=f3e397]:
+                  - generic [ref=f3e398]: On a schedule · 4 parts, 3 kinds
+                  - generic [ref=f3e399]: £661k
+            - paragraph [ref=f3e400]: Every part of £892,920 is paid after the work, not before it.
+          - generic [ref=f3e402]:
+            - heading "Where it belongs" [level=3] [ref=f3e405]
+            - generic [ref=f3e406]:
+              - generic [ref=f3e407]:
+                - generic [ref=f3e408]: Held by
+                - link "Priya Raghunathan" [ref=f3e410] [cursor=pointer]:
+                  - /url: /record/priya
+              - generic [ref=f3e418]:
+                - generic [ref=f3e419]: Venture
+                - link "Kestrel" [ref=f3e421] [cursor=pointer]:
+                  - /url: /venture/kestrel
+              - generic [ref=f3e422]:
+                - generic [ref=f3e423]: Fields
+                - generic [ref=f3e425]:
+                  - link "Capital" [ref=f3e426] [cursor=pointer]:
+                    - /url: /market?d=CP
+                  - link "Legal" [ref=f3e428] [cursor=pointer]:
+                    - /url: /market?d=LE
+                  - link "Introductions" [ref=f3e430] [cursor=pointer]:
+                    - /url: /market?d=IT
+                  - link "Infrastructure" [ref=f3e432] [cursor=pointer]:
+                    - /url: /market?d=IN
+                  - link "Growth" [ref=f3e434] [cursor=pointer]:
+                    - /url: /market?d=GR
+                  - link "Protocol Engineering" [ref=f3e436] [cursor=pointer]:
+                    - /url: /market?d=PR
+                  - link "Front End" [ref=f3e438] [cursor=pointer]:
+                    - /url: /market?d=FE
+                  - link "Research & Data" [ref=f3e440] [cursor=pointer]:
+                    - /url: /market?d=RS
+              - generic [ref=f3e442]:
+                - generic [ref=f3e443]: Opened
+                - generic [ref=f3e444]: 30 Jul 25
+              - generic [ref=f3e445]:
+                - generic [ref=f3e446]: Target
+                - generic [ref=f3e447]: 19 Oct 26
+              - generic [ref=f3e448]:
+                - generic [ref=f3e449]: State
+                - generic [ref=f3e450]: Running
+            - generic [ref=f3e451]:
+              - generic [ref=f3e452]: Decomposed from
+              - paragraph [ref=f3e453]: “Every intent that reaches a relay is published before it is ordered, and the ordering can be checked after the fact.”

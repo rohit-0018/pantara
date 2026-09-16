@@ -1,0 +1,282 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - complementary [ref=e3]:
+      - generic [ref=e4]:
+        - link "Pantara home" [ref=e5] [cursor=pointer]:
+          - /url: /
+        - navigation [ref=e12]:
+          - link "01 Home" [ref=e14] [cursor=pointer]:
+            - /url: /
+            - generic [ref=e15]: "01"
+            - generic [ref=e20]: Home
+          - link "02 Market" [ref=e23] [cursor=pointer]:
+            - /url: /market
+            - generic [ref=e24]: "02"
+            - generic [ref=e31]: Market
+          - link "03 30 My Work" [ref=e34] [cursor=pointer]:
+            - /url: /work
+            - generic [ref=e35]: "03"
+            - generic [ref=e36]: "30"
+            - generic [ref=e41]: My Work
+          - link "04 22 Inbox" [ref=e44] [cursor=pointer]:
+            - /url: /inbox
+            - generic [ref=e45]: "04"
+            - generic [ref=e46]: "22"
+            - generic [ref=e50]: Inbox
+          - link "05 Wire" [ref=e53] [cursor=pointer]:
+            - /url: /wire
+            - generic [ref=e54]: "05"
+            - generic [ref=e59]: Wire
+          - button "⌘K All 19" [ref=e61] [cursor=pointer]:
+            - generic [ref=e62]: ⌘K
+            - generic [ref=e68]: All 19
+      - generic [ref=e69]:
+        - link "189 credits" [ref=e71] [cursor=pointer]:
+          - /url: /premium#credits
+          - generic [ref=e72]: "189"
+          - generic [ref=e77]: credits
+        - link "You" [ref=e78] [cursor=pointer]:
+          - /url: /record/ines
+        - link "Log out" [ref=e84] [cursor=pointer]:
+          - /url: /welcome
+    - generic [ref=e89]:
+      - banner [ref=e90]:
+        - generic [ref=e91]:
+          - generic [ref=e92]:
+            - generic [ref=e94]: You are in
+            - generic [ref=e95]: BL-0104
+          - generic [ref=e96]: Delivery layer to mainnet
+        - link "Ask Pantara anything ⌘K" [ref=e97] [cursor=pointer]:
+          - /url: /analyst
+          - text: Ask Pantara anything
+          - generic [ref=e102]: ⌘K
+      - main [ref=e103]:
+        - generic [ref=e105]:
+          - generic [ref=e108]:
+            - generic [ref=e109]:
+              - generic [ref=e110]:
+                - generic [ref=e111]: IT
+                - generic [ref=e113]: BL-0104
+                - generic [ref=e114]: 5 bricks · 4 deep
+              - heading "Delivery layer to mainnet" [level=1] [ref=e115]
+              - paragraph [ref=e116]: Take Ostium's commodity settlement from the audited testnet to a mainnet anyone can deliver against.
+              - generic [ref=e117]:
+                - link "Ines Okonkwo-Barreto" [ref=e118] [cursor=pointer]:
+                  - /url: /record/ines
+                - generic [ref=e125]: Holds the block
+            - generic [ref=e126]:
+              - generic [ref=e127]:
+                - generic [ref=e128]: Ready now
+                - generic [ref=e129]: "1"
+                - generic [ref=e130]: can be taken today
+              - generic [ref=e131]:
+                - generic [ref=e132]: Waiting
+                - generic [ref=e133]: "0"
+                - generic [ref=e134]: on something else
+              - generic [ref=e135]:
+                - generic [ref=e136]: Closed
+                - generic [ref=e137]: "3"
+                - generic [ref=e138]: of 5
+              - generic [ref=e139]:
+                - generic [ref=e140]: In hand
+                - generic [ref=e141]: "1"
+                - generic [ref=e142]: being worked on
+          - generic [ref=e144]:
+            - generic [ref=e145]:
+              - heading "The order" [level=2] [ref=e148]
+              - generic [ref=e152]: Solid lines are dependencies already satisfied. Dashed ones are still waiting. The chain is 4 deep, so nothing closes this block faster than 4 jobs in sequence.
+            - generic [ref=e154]:
+              - link "IT-0122 Settled Introduction to a named relay operator" [ref=e155] [cursor=pointer]:
+                - /url: /brick/IT-0122
+                - generic [ref=e157]:
+                  - generic [ref=e158]: IT-0122
+                  - generic "Both ticked, and paid" [ref=e159]: Settled
+                - generic [ref=e162]: Introduction to a named relay operator
+              - link "SC-0248 Settled Review of the bridge withdrawal path" [ref=e163] [cursor=pointer]:
+                - /url: /brick/SC-0248
+                - generic [ref=e165]:
+                  - generic [ref=e166]: SC-0248
+                  - generic "Both ticked, and paid" [ref=e167]: Settled
+                - generic [ref=e170]: Review of the bridge withdrawal path
+              - link "CM-0178 Both ticked KYC and sanctions programme across four jurisdictions" [ref=e171] [cursor=pointer]:
+                - /url: /brick/CM-0178
+                - generic [ref=e173]:
+                  - generic [ref=e174]: CM-0178
+                  - generic "Both parties ticked it" [ref=e175]: Both ticked
+                - generic [ref=e178]: KYC and sanctions programme across four jurisdictions
+              - link "RS-0115 Held Dataset of settled professional rates, 40k rows" [ref=e179] [cursor=pointer]:
+                - /url: /brick/RS-0115
+                - generic [ref=e181]:
+                  - generic [ref=e182]: RS-0115
+                  - generic "Somebody is doing it now" [ref=e183]: Held
+                - generic [ref=e186]: Dataset of settled professional rates, 40k rows
+              - link "CP-0157 Open Priced round participation, £400k" [ref=e187] [cursor=pointer]:
+                - /url: /brick/CP-0157
+                - generic [ref=e189]:
+                  - generic [ref=e190]: CP-0157
+                  - generic "Nobody has taken this yet" [ref=e191]: Open
+                - generic [ref=e194]: Priced round participation, £400k
+          - generic [ref=e195]:
+            - generic [ref=e197]:
+              - heading "Every brick in it" [level=2] [ref=e200]
+              - generic [ref=e204]:
+                - link "IT Introduction to a named relay operator IT-0122 Lucía Fernández-Ortiz Operator member Delivery layer to mainnet 1/5 Settled £3.7k —" [ref=e207] [cursor=pointer]:
+                  - /url: /brick/IT-0122
+                  - generic [ref=e208]:
+                    - generic [ref=e210]: IT
+                    - generic [ref=e212]:
+                      - generic [ref=e213]: Introduction to a named relay operator
+                      - generic [ref=e214]:
+                        - generic [ref=e215]: IT-0122
+                        - generic [ref=e216]:
+                          - generic [ref=e222]: Lucía Fernández-Ortiz
+                          - generic "Operator member" [ref=e223]
+                        - link "Delivery layer to mainnet 1/5" [ref=e227]:
+                          - /url: /block/BL-0104
+                          - generic [ref=e228]: Delivery layer to mainnet
+                          - generic [ref=e229]: 1/5
+                    - generic "Both ticked, and paid" [ref=e230]: Settled
+                    - generic "Introduction · Priced by the person introduced, not the introducer" [ref=e233]: £3.7k
+                    - generic [ref=e235]: —
+                - link "SC Review of the bridge withdrawal path SC-0248 Nadia Haddad Delivery layer to mainnet 2/5 Settled £33.2k —" [ref=e238] [cursor=pointer]:
+                  - /url: /brick/SC-0248
+                  - generic [ref=e239]:
+                    - generic [ref=e242]: SC
+                    - generic [ref=e244]:
+                      - generic [ref=e245]: Review of the bridge withdrawal path
+                      - generic [ref=e246]:
+                        - generic [ref=e247]: SC-0248
+                        - generic [ref=e248]: Nadia Haddad
+                        - link "Delivery layer to mainnet 2/5" [ref=e256]:
+                          - /url: /block/BL-0104
+                          - generic [ref=e257]: Delivery layer to mainnet
+                          - generic [ref=e258]: 2/5
+                    - generic "Both ticked, and paid" [ref=e259]: Settled
+                    - generic "Cash · 50% deposit, released when the brick is taken Cash · On acceptance of every criterion" [ref=e262]: £33.2k
+                    - generic [ref=e267]: —
+                - link "CM KYC and sanctions programme across four jurisdictions CM-0178 Bea Whitmore Delivery layer to mainnet 3/5 Both ticked £38.5k —" [ref=e270] [cursor=pointer]:
+                  - /url: /brick/CM-0178
+                  - generic [ref=e271]:
+                    - generic [ref=e274]: CM
+                    - generic [ref=e276]:
+                      - generic [ref=e277]: KYC and sanctions programme across four jurisdictions
+                      - generic [ref=e278]:
+                        - generic [ref=e279]: CM-0178
+                        - generic [ref=e280]: Bea Whitmore
+                        - link "Delivery layer to mainnet 3/5" [ref=e288]:
+                          - /url: /block/BL-0104
+                          - generic [ref=e289]: Delivery layer to mainnet
+                          - generic [ref=e290]: 3/5
+                    - generic "Both parties ticked it" [ref=e291]: Both ticked
+                    - generic "Cash · On acceptance Token · 45,294 OST at £0.34" [ref=e294]: £38.5k
+                    - generic [ref=e299]: —
+                - link "RS Dataset of settled professional rates, 40k rows RS-0115 Ines Okonkwo-Barreto Delivery layer to mainnet 4/5 Held £22.4k 19d" [ref=e302] [cursor=pointer]:
+                  - /url: /brick/RS-0115
+                  - generic [ref=e303]:
+                    - generic [ref=e305]: RS
+                    - generic [ref=e307]:
+                      - generic [ref=e308]: Dataset of settled professional rates, 40k rows
+                      - generic [ref=e309]:
+                        - generic [ref=e310]: RS-0115
+                        - generic [ref=e311]: Ines Okonkwo-Barreto
+                        - link "Delivery layer to mainnet 4/5" [ref=e318]:
+                          - /url: /block/BL-0104
+                          - generic [ref=e319]: Delivery layer to mainnet
+                          - generic [ref=e320]: 4/5
+                    - generic "Somebody is doing it now" [ref=e321]: Held
+                    - generic "Cash · On acceptance of every criterion" [ref=e324]: £22.4k
+                    - generic [ref=e326]: 19d
+                - link "CP Priced round participation, £400k CP-0157 Yuki Nakamura Delivery layer to mainnet 5/5 Open £852k 5d" [ref=e329] [cursor=pointer]:
+                  - /url: /brick/CP-0157
+                  - generic [ref=e330]:
+                    - generic [ref=e332]: CP
+                    - generic [ref=e334]:
+                      - generic [ref=e335]: Priced round participation, £400k
+                      - generic [ref=e336]:
+                        - generic [ref=e337]: CP-0157
+                        - generic [ref=e338]: Yuki Nakamura
+                        - link "Delivery layer to mainnet 5/5" [ref=e346]:
+                          - /url: /block/BL-0104
+                          - generic [ref=e347]: Delivery layer to mainnet
+                          - generic [ref=e348]: 5/5
+                    - generic "Nobody has taken this yet" [ref=e349]: Open
+                    - generic "Equity · 17.75% on a £28.4m post Cash · Cash component on close" [ref=e352]: £852k
+                    - generic [ref=e357]: 5d
+            - generic [ref=e358]:
+              - generic [ref=e360]:
+                - heading "When the money arrives" [level=3] [ref=e363]
+                - generic [ref=e364]:
+                  - generic [ref=e365]:
+                    - generic "On signing · £16,600" [ref=e366]
+                    - generic "On confirmation · £207,780" [ref=e367]
+                    - generic "On a schedule · £725,300" [ref=e368]
+                  - generic [ref=e369]:
+                    - generic [ref=e370]:
+                      - generic [ref=e371]:
+                        - text: On signing
+                        - generic [ref=e372]: · 50% deposit, released when the brick is taken
+                      - generic [ref=e373]: £16.6k
+                    - generic [ref=e374]:
+                      - generic [ref=e375]:
+                        - text: On confirmation
+                        - generic [ref=e376]: · Priced by the person introduced, not the introducer · On acceptance of every criterion · On acceptance · On acceptance of every criterion · Cash component on close
+                      - generic [ref=e377]: £208k
+                    - generic [ref=e378]:
+                      - generic [ref=e379]:
+                        - text: On a schedule
+                        - generic [ref=e380]: · 45,294 OST at £0.34 · 17.75% on a £28.4m post
+                      - generic [ref=e381]: £725k
+                - paragraph [ref=e382]: £16,600 of £949,680 is paid when a brick is taken, before any of it is delivered.
+              - generic [ref=e384]:
+                - heading "Where it belongs" [level=3] [ref=e387]
+                - generic [ref=e388]:
+                  - generic [ref=e389]:
+                    - generic [ref=e390]: Held by
+                    - link "Ines Okonkwo-Barreto" [ref=e392] [cursor=pointer]:
+                      - /url: /record/ines
+                  - generic [ref=e399]:
+                    - generic [ref=e400]: Venture
+                    - link "Ostium" [ref=e402] [cursor=pointer]:
+                      - /url: /venture/ostium
+                  - generic [ref=e403]:
+                    - generic [ref=e404]: Fields
+                    - generic [ref=e406]:
+                      - link "Introductions" [ref=e407] [cursor=pointer]:
+                        - /url: /market?d=IT
+                      - link "Security & Audit" [ref=e409] [cursor=pointer]:
+                        - /url: /market?d=SC
+                      - link "Compliance" [ref=e411] [cursor=pointer]:
+                        - /url: /market?d=CM
+                      - link "Research & Data" [ref=e413] [cursor=pointer]:
+                        - /url: /market?d=RS
+                      - link "Capital" [ref=e415] [cursor=pointer]:
+                        - /url: /market?d=CP
+                  - generic [ref=e417]:
+                    - generic [ref=e418]: Opened
+                    - generic [ref=e419]: 27 Sep 25
+                  - generic [ref=e420]:
+                    - generic [ref=e421]: Target
+                    - generic [ref=e422]: 01 Oct 26
+                  - generic [ref=e423]:
+                    - generic [ref=e424]: State
+                    - generic [ref=e425]: Running
+              - generic [ref=e427]:
+                - heading "Your part in it" [level=3] [ref=e430]
+                - generic [ref=e431]: You hold 1 of these.
+                - link "RS Dataset of settled professional rates, 40k rows RS-0115 Ines Okonkwo-Barreto Delivery layer to mainnet 4/5 Held £22.4k 19d" [ref=e432] [cursor=pointer]:
+                  - /url: /brick/RS-0115
+                  - generic [ref=e433]:
+                    - generic [ref=e435]: RS
+                    - generic [ref=e437]:
+                      - generic [ref=e438]: Dataset of settled professional rates, 40k rows
+                      - generic [ref=e439]:
+                        - generic [ref=e440]: RS-0115
+                        - generic [ref=e441]: Ines Okonkwo-Barreto
+                        - link "Delivery layer to mainnet 4/5" [ref=e448]:
+                          - /url: /block/BL-0104
+                          - generic [ref=e449]: Delivery layer to mainnet
+                          - generic [ref=e450]: 4/5
+                    - generic "Somebody is doing it now" [ref=e451]: Held
+                    - generic "Cash · On acceptance of every criterion" [ref=e454]: £22.4k
+                    - generic [ref=e456]: 19d
+  - alert [ref=e457]

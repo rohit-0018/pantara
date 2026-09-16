@@ -563,3 +563,13 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .tier-cta:hover { filter: brightness(1.12); }
 .mm-pool { transition: transform 200ms var(--ease-out), background-color 200ms var(--ease-out); }
 .mm-pool:hover { transform: translateY(-3px); background: var(--color-sunk); }
+
+/* ─── §AD6 · the brick row, and the block it belongs to ────────────────────
+   Five columns crushed the title to two letters at 390. The row is three cells
+   now, and the group carrying state, price and clock drops under the title
+   rather than competing with it. */
+@media (max-width: 680px) {
+  .brick-row { grid-template-columns: auto minmax(0,1fr) !important; row-gap: 9px !important; }
+  .brick-row > .brick-row-meta { grid-column: 2; justify-content: space-between; width: 100%; }
+  .hide-sm { display: none !important; }
+}

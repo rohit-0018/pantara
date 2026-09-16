@@ -8,6 +8,8 @@ import { totalGbp, until, ago, date } from "@/lib/fmt";
 import { ASSET_LABEL } from "@/lib/types";
 import type { Brick, ConsiderationPart } from "@/lib/types";
 import { MEMBER_BY_HANDLE } from "@/lib/seed";
+import { BlockTie, BlockTag, Waits, PayShape } from "./block";
+import { readiness, unlocks } from "@/lib/blocks";
 
 /* ── Consideration. Drawn as a proportioned bar, not written as a list. ─── */
 export function Consideration({
@@ -162,6 +164,13 @@ export function BrickCard({
           transformOrigin: "top center",
         }} />
 
+        {/* §AD6 · THE TIE. Relume's sitemap (refero 145ca264) hangs a node's
+            place in the structure off stubs on its own box; these run out of
+            the left rule. Top stub: something comes before. Bottom stub:
+            something waits behind. A solo brick has neither. */}
+        <BlockTie before={b.dependsOn.length > 0} after={unlocks(b.code).length > 0}
+          hue={h.solid} waiting={readiness(b).state === "waiting"} />
+
         {/* The fold. An open job's corner is turned down — the underside shows,
             in the field's own colour, so a takeable job reads as takeable from
             across a wall. A held job's fold is filled solid: taken. */}
@@ -198,12 +207,18 @@ export function BrickCard({
             fontSize: 15, fontWeight: 650, letterSpacing: "-0.02em", lineHeight: 1.3,
             display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden",
           }}>{b.title}</span>
-          <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{b.code}</span>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+            <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)", flex: "0 0 auto" }}>{b.code}</span>
+            <BlockTag b={b} />
+          </div>
+          <Waits b={b} />
         </div>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, paddingLeft: 6 }}>
           <Consideration parts={b.consideration} />
           {confirmed && <Seal size={17} title="Both parties ticked it" />}
         </div>
+        {/* §AF2 · what lands before the work does, without reading a paragraph */}
+        {live && <div style={{ paddingLeft: 6 }}><PayShape parts={b.consideration} /></div>}
         {showDeadline && live && (
           <div style={{ display: "grid", gap: 6, paddingLeft: 6 }}>
             <Deplete elapsed={totalDays - u.days} total={totalDays} overdue={u.overdue} />
@@ -238,29 +253,38 @@ export function brickSpan(b: Brick): number {
 }
 
 /* A compact row for dense lists, still coloured and still not a table. */
-export function BrickRow({ b, counterparty, dense }: { b: Brick; counterparty?: string; dense?: boolean }) {
+export function BrickRow({ b, counterparty, dense, hideBlock }: { b: Brick; counterparty?: string; dense?: boolean; hideBlock?: boolean }) {
   const h = DOMAIN_HUE[b.domain];
   const who = counterparty ?? (b.holder && b.holder !== b.issuer ? b.holder : b.issuer);
   const u = until(b.deadline);
   return (
     <Link href={`/brick/${b.code}`}>
+      {/* Three cells, not five. The state, the price and the clock travel
+          together as one group, so on a phone they drop to a second line
+          BESIDE the title's column rather than crushing it to two letters. */}
       <div className="brick-row hoverable" style={{
-        display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto auto auto",
+        position: "relative", overflow: "hidden",
+        display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto",
         gap: 14, alignItems: "center", padding: "12px 16px", borderRadius: "var(--r-sm)",
         background: "var(--color-surface)",
       }}>
+        <BlockTie before={b.dependsOn.length > 0} after={unlocks(b.code).length > 0}
+          hue={h.solid} waiting={readiness(b).state === "waiting"} />
         <DomainMark id={b.domain} size={30} />
         <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
           <span style={{ fontSize: 14, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.title}</span>
-          <span style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-4)" }}>{b.code}</span>
+          <span style={{ display: "flex", gap: 8, alignItems: "center", minWidth: 0 }}>
+            <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-4)", flex: "0 0 auto" }}>{b.code}</span>
             <MemberName handle={who} size={11.5} squareSize={16} noLink />
+            {!hideBlock && <span className="hide-sm" style={{ minWidth: 0 }}><BlockTag b={b} size={11} /></span>}
           </span>
         </span>
-        <StateMark state={b.state} size="sm" />
-        <Consideration parts={b.consideration} />
-        <span className="hide-md" style={{ fontSize: 12, color: u.overdue ? "var(--color-disputed)" : "var(--color-ink-3)", minWidth: 62, textAlign: "right" }}>
-          {["verified", "settled", "returned"].includes(b.state) ? "—" : u.overdue ? `${Math.abs(u.days)}d over` : `${u.days}d`}
+        <span className="brick-row-meta" style={{ display: "flex", alignItems: "center", gap: 14, flex: "0 0 auto" }}>
+          <StateMark state={b.state} size="sm" />
+          <Consideration parts={b.consideration} />
+          <span style={{ fontSize: 12, color: u.overdue ? "var(--color-disputed)" : "var(--color-ink-3)", minWidth: 42, textAlign: "right" }}>
+            {["verified", "settled", "returned"].includes(b.state) ? "—" : u.overdue ? `${Math.abs(u.days)}d over` : `${u.days}d`}
+          </span>
         </span>
       </div>
     </Link>

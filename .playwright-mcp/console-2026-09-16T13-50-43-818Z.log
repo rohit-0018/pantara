@@ -1,0 +1,105 @@
+[     173ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[     266ms] [LOG] [HMR] connected @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[     346ms] [ERROR] In HTML, %s cannot be a descendant of <%s>.
+This will cause a hydration error.%s <a> a 
+
+  ...
+    <div style={{minWidth:0, ...}}>
+      <header>
+      <main style={{flex:1,minWidth:0, ...}}>
+        <PageIn>
+          <div className="arrive" style={{--rise:"10px", ...}}>
+            <div style={{display:"grid", ...}}>
+              <Room>
+              <div>
+              <div style={{display:"grid", ...}} className="block-split">
+                <Panel>
+                  <div className="card" style={{padding:"v...", ...}}>
+                    ...
+                      <div className={undefined} style={{display:"grid", ...}} data-stagger={0.03}>
+                        <StaggerItem style={{--delay:"0ms"}}>
+                          <div className="arrive" style={{--rise:"12px", ...}}>
+                            <div style={{display:"grid", ...}}>
+                              <BrickRow>
+                                <LinkComponent>
+                                  <LinkComponent href="/brick/IT-...">
+>                                   <a
+>                                     ref={function}
+>                                     onClick={function onClick}
+>                                     onMouseEnter={function onMouseEnter}
+>                                     onTouchStart={function onTouchStart}
+>                                     href="/brick/IT-0122"
+>                                   >
+                                      ...
+                                        <span className="hide-md" style={{minWidth:0}}>
+                                          <BlockTag>
+                                            <LinkComponent>
+                                              <LinkComponent href="/block/BL-..." className="hoverable" ...>
+>                                               <a
+>                                                 className="hoverable"
+>                                                 style={{display:"inline-flex",alignItems:"center",gap:6,minWidth:0,fontSize:11,fontWeight:600, ...}}
+>                                                 ref={function}
+>                                                 onClick={function onClick}
+>                                                 onMouseEnter={function onMouseEnter}
+>                                                 onTouchStart={function onTouchStart}
+>                                                 href="/block/BL-0104"
+>                                               >
+                        ...
+                ...
+            ...
+ @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[     347ms] [ERROR] <%s> cannot contain a nested %s.
+See this log for the ancestor stack trace. a <a> @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[     354ms] Error: Hydration failed because the server rendered HTML didn't match the client. As a result this tree will be regenerated on the client. This can happen if a SSR-ed Client Component used:
+
+- A server/client branch `if (typeof window !== 'undefined')`.
+- Variable input such as `Date.now()` or `Math.random()` which changes each time it's called.
+- Date formatting in a user's locale which doesn't match the server.
+- External changing data without sending a snapshot of it along with the HTML.
+- Invalid HTML tag nesting.
+
+It can also happen if the client has a browser extension installed which messes with the HTML before React loaded.
+
+https://react.dev/link/hydration-mismatch
+
+  ...
+    <main style={{flex:1,minWidth:0, ...}}>
+      <PageIn>
+        <div className="arrive" style={{--rise:"10px", ...}}>
+          <div style={{display:"grid", ...}}>
+            <Room>
+            <div>
+            <div style={{display:"grid", ...}} className="block-split">
+              <Panel>
+                <div className="card" style={{padding:"v...", ...}}>
+                  ...
+                    <div className={undefined} style={{display:"grid", ...}} data-stagger={0.03}>
+                      <StaggerItem style={{--delay:"0ms"}}>
+                        <div className="arrive" style={{--rise:"12px", ...}}>
+                          <div style={{display:"grid", ...}}>
+                            <BrickRow>
+                              <LinkComponent>
+                                <LinkComponent href="/brick/IT-...">
+                                  <a ref={function} onClick={function onClick} onMouseEnter={function onMouseEnter} ...>
++                                   <div
++                                     className="brick-row hoverable"
++                                     style={{position:"relative",overflow:"hidden",display:"grid",gridTemplateColumns:"auto minma...", ...}}
++                                   >
+                      ...
+              ...
+          ...
+
+    at throwOnHydrationMismatch (http://localhost:3300/_next/static/chunks/node_modules_next_dist_compiled_react-dom_096_9a-._.js:3120:56)
+    at beginWork (http://localhost:3300/_next/static/chunks/node_modules_next_dist_compiled_react-dom_096_9a-._.js:6585:918)
+    at runWithFiberInDEV (http://localhost:3300/_next/static/chunks/node_modules_next_dist_compiled_react-dom_096_9a-._.js:761:74)
+    at performUnitOfWork (http://localhost:3300/_next/static/chunks/node_modules_next_dist_compiled_react-dom_096_9a-._.js:9385:97)
+    at workLoopConcurrentByScheduler (http://localhost:3300/_next/static/chunks/node_modules_next_dist_compiled_react-dom_096_9a-._.js:9381:58)
+    at renderRootConcurrent (http://localhost:3300/_next/static/chunks/node_modules_next_dist_compiled_react-dom_096_9a-._.js:9364:71)
+    at performWorkOnRoot (http://localhost:3300/_next/static/chunks/node_modules_next_dist_compiled_react-dom_096_9a-._.js:8891:150)
+    at performWorkOnRootViaSchedulerTask (http://localhost:3300/_next/static/chunks/node_modules_next_dist_compiled_react-dom_096_9a-._.js:10085:9)
+    at MessagePort.performWorkUntilDeadline (http://localhost:3300/_next/static/chunks/node_modules_next_dist_compiled_1amofcm._.js:2647:64)
+[     488ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[     651ms] [LOG] [Fast Refresh] done in 264ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[   26992ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[   27035ms] [LOG] [Fast Refresh] done in 36ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[   27100ms] [LOG] [Fast Refresh] done in 36ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
