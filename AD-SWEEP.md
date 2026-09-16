@@ -44,4 +44,20 @@ before anything else.** Delete it only when every row below is `done`.
 | `SPEC.md` | ☐ |
 | `MANIFEST.tsv` | ☐ |
 
+## §AE reference lock — decided, do not re-research
+
+**`/make` is built from Zapier's "Create a new action" (refero screen
+`37c85124-b9fa-4fc8-9e68-772f0e21ffcd`, image OPENED).** It is the reference
+furthest from this product: a build-and-configure page, not a chat, and nothing
+here is one.
+
+Taken: the tinted **generation band** with a heavy-bordered prompt field carrying
+its own Generate control inside it; the **row of candidate cards** below it where
+the chosen one wears a heavy outline and a filled button; then, on plain ground,
+**stacked configuration sections separated by hairlines** — a table with per-row
+Edit/Delete, key/value rows with a `+`, info callouts — ending in Save with
+"Draft not yet saved" beside it.
+NOT taken: its lime band, its indigo buttons, its chrome. Band is the field's own
+`room`; everything else is Pantara's palette, radii and type.
+
 **NEXT ACTION:** AE1–AE4 — `/make`, the place where work is made: draft bricks and whole blocks, reachable from the profile, integrated with the Analyst, and carrying the standing declaration of what you accept. Research it through refero FIRST (§AH1). Then AF2/AF3, AG2–AG5, AG7–AG10, AH2/AH3.
