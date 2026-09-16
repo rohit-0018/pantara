@@ -144,6 +144,11 @@ their state, and `ROUND-9.md` carries the next action once it exists.*
     cat ROUND-9.md 2>/dev/null   # the grid. ABSENT until round one ends
     npm run walk                 # what is broken right now
 
+⛔ **AND THE RULE THAT MAKES ALL OF THAT WORK: COMMIT EVERY STEP THE MOMENT IT FINISHES, NAMED FOR THE
+STEP, NEVER BATCHED ACROSS TWO.** *`git log` is then the resume state at every single point of this
+commission — between round one's artifacts, inside the fix pass, through the fan-out, through your
+implementation, and inside a co-ordinating pass. `BRIEF-9.md` carries the table.*
+
 **`BRIEF-9.md` is live. Whether it has started is a question for the files above, never for this sentence.**
 
 **`npm run walk` is the thing to run first. It drives every route at two widths and holds fifteen rules,

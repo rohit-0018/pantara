@@ -310,6 +310,22 @@ first, before any tab is touched; `ROUND-9.md` as the grid you fill in as you go
 
 **Every place, plus the front door. Five rounds. Do not report between them.**
 
+> # ⛔ THE RESUME RULE — ONE RULE THAT COVERS EVERY POINT A COMPACTION CAN LAND
+>
+> **COMMIT EVERY STEP THE MOMENT IT IS FINISHED, AND NAME THE COMMIT FOR THE STEP.** *Then `git log` is
+> the resume state at every moment of this commission and there is nothing else to keep current.*
+>
+> | where it can compact | what tells a recovering session where it was |
+> |---|---|
+> | between round one's four artifacts | one commit each: `ROUTES.md`, `SYSTEM-9.md`, `ROUND-9.md`, then the fix pass |
+> | **inside the shared-chrome fix pass** | ⛔ **one commit per component fixed, naming the component.** *The list from `ROUTES.md` minus the components already named in commits is what is left* |
+> | during the parallel fan-out | `notes/<tab>.md` exists or it does not. **Re-launch only the tabs with no notes file for this round** |
+> | while you implement a tab's notes | **the tab's `ROUND-9.md` row is written in the same commit as its implementation** — a tab with notes but no row is implemented-not-yet or not-yet-started, and its commit tells you which |
+> | **inside a co-ordinating pass** | ⛔ **one commit per queued change applied**, naming it. *The unapplied remainder is whatever is still in the `notes/` files and not yet in a commit* |
+>
+> ⛔ **NEVER BATCH A COMMIT ACROSS TWO STEPS.** *A commit that covers three things tells a recovering
+> session nothing about which of the three finished.*
+
 ⛔ **AND TWO THINGS `CLAUDE.md`'S TICK RULE CANNOT COVER, BECAUSE THIS FILE HAS NO TICKABLE LINES:**
 - **A `ROUND-9.md` ROW IS THIS FILE'S TICK, AND YOU WRITE IT** — you are the only writer, so marking the
   row in the same commit as that tab's implementation is trivial and contradicts nothing.
