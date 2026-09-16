@@ -182,8 +182,32 @@ export function Btn({
      because <button> was the fallback here too. A Btn with no href, no onClick
      and no submit now throws in development rather than shipping — walk rule 13
      catches what reaches a page, and this catches it before it does. */
-  if (!onClick && type !== "submit" && !disabled && process.env.NODE_ENV !== "production") {
-    throw new Error(`Btn "${String(children)}" has no href, no onClick and is not a submit — it would render as a control that does nothing.`);
+  /* ⛔ ROUND NINE · THIS GUARD WAS WORSE THAN THE FAULT IT PREVENTED.
+     It threw, and a throw in a server component takes the whole route down.
+     Four round-two agents hit it independently: 84 of 1,468 brick pages
+     returned HTTP 500; typing one character into the Wire's composer destroyed
+     the feed; two of the Clerk's four tabs were unreachable; and the Workroom
+     had a latent one that only stayed hidden because of which row happened to
+     be first. A guard whose failure mode is a blank page teaches people to
+     delete the guard.
+
+     It is loud and non-fatal now. The control renders as visibly disabled with
+     the reason on it, `console.error` names it in development, and
+     `walk` rule 13 remains the real gate — it reads React's own props on every
+     rendered route and fails the build for exactly this. Catching it at the
+     component was always the belt; the walk is the braces. */
+  const inert = !onClick && type !== "submit" && !disabled;
+  if (inert && process.env.NODE_ENV !== "production") {
+    console.error(`Btn "${String(children)}" has no href, no onClick and is not a submit — it renders as a control that does nothing.`);
+  }
+  if (inert) {
+    return (
+      <button type="button" disabled aria-disabled="true" className="btn"
+        title={`"${String(children)}" is not wired to anything yet`}
+        style={{ ...style, background: "var(--color-sunk)", color: "var(--color-ink-3)", cursor: "not-allowed" }}>
+        {children}
+      </button>
+    );
   }
   return <button type={type ?? "button"} onClick={onClick} disabled={disabled} style={style} title={title} className="btn">{children}</button>;
 }
