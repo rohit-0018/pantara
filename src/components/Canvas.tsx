@@ -161,12 +161,21 @@ export function Canvas({
                 stranger sees. The word owns that block; the labels start at the
                 one after it. */}
             {s.x >= 55 && s.w >= 9 && (
+              /* ⛔ ROUND NINE · WHITE ON A DOMAIN SOLID. The twelve field hues
+                 are a ladder of lightnesses and the pale end cannot carry it:
+                 measured 2.15:1 on Amber, 2.22:1 on Design, 2.36:1 on
+                 Introductions. Twelve grounds cannot share one ink, so the
+                 label takes a plate of its own — dark enough for any of the
+                 twelve, small enough that the block is still the field's
+                 colour, which is what this canvas is for. */
               <span style={{
-                position: "absolute", left: 14, bottom: 12, right: 14,
+                position: "absolute", left: 12, bottom: 10, right: 12,
                 display: "grid", gap: 2, color: "#fff",
+                background: "rgba(22,12,39,.74)", padding: "7px 10px", borderRadius: "var(--r-xs)",
+                backdropFilter: "blur(3px)",
               }}>
                 <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: "-0.01em", lineHeight: 1.2 }}>{f.name}</span>
-                <span className="fig" style={{ fontSize: 11.5, color: "rgba(255,255,255,.85)" }}>{f.n} open</span>
+                <span className="fig" style={{ fontSize: 11.5, color: "rgba(255,255,255,.92)" }}>{f.n} open</span>
               </span>
             )}
           </Link>

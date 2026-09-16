@@ -96,31 +96,33 @@ memory.
    `notes/onboarding.md`.
 5. **The Consensus** — `thin` is 0, so four refusal branches have never rendered once.
    `notes/consensus.md`.
-6. ⛔ **The remaining contrast debt — MEASURED, AND THE COUNT WAS WRONG.**
-   Rule 17's scope was widened to the whole product and the walk re-run: not 93 failures but **47
-   distinct strings, on six routes**, all between 1.91:1 and 2.95:1. `solid` used as ink was fixed
-   product-wide (`tone=`/`color:` reads of the six state solids on their own room grounds, 14 files)
-   and that cleared `/clerk?preview=1` entirely — the panel headed *"Read this before you sign
-   anything"* was 1.91:1.
+6. ⛔ **The contrast debt — MEASURED ELEMENT BY ELEMENT, AND THE COUNT WAS WRONG TWICE.**
+   Rule 17's scope was widened to the whole product and the walk re-run. Not 93 failures: **47 distinct
+   strings on six routes**. `solid` used as ink was then fixed product-wide (14 files) — which cleared
+   `/clerk?preview=1`, whose panel headed *"Read this before you sign anything"* was 1.91:1.
 
-   **Five routes remain, and the cause is NOT what it looked like.** Re-measured after the fix, all 43
-   survivors are byte-identical to before, so they are not `solid`-on-`room` and they are not the
-   Doorway's `ways` ink either — a `color-mix` darkening of that ink changed nothing, which rules it out.
-   The routes and their strings:
+   ⛔ **Then the walk's own numbers were checked against the browser, and MOST OF THE REMAINING 43 WERE
+   FALSE POSITIVES.** `/welcome`'s "Meet" measured 17.13:1 in the DOM and 2.11:1 in the walk;
+   `/life`'s "Open to collaborating" measured 9.72:1 and 2.15:1. Rule 17's ancestor-fill walk-down is
+   still wrong outside `.rail, header` — the same class of bug that once produced 3,770 of them — which
+   is exactly why its scope is narrow and why widening it needs the rule fixed FIRST.
 
-   | route | strings |
-   |---|---|
-   | `/welcome` | "Pantara" at **219px** (×4, 2.11–2.36:1), "Meet", "N open", "Introductions", "Investing", "Design", "Infrastructure", "Mechanism & Tokenomics", "Growth", money figures |
-   | `/life?preview=1` | "BOTH WAYS", "Open to collaborating", "Will teach a field", "To learn a field", "A collaborator", "Will make introductions", "You each want what the other is…" |
-   | `/seo?preview=1` | "▲ 3%", "▲ 4%", "▲ 7%", "36%", "37%" |
-   | `/record/bea/followers` · `/following` | "Followers", "Following" (2.80:1) |
-   | `/workroom` | "Meera agreed too" (2.30:1) — `ClerkDoor.tsx:177`, a ternary the product-wide sweep's pattern did not match |
+   **The genuinely broken ones were found by reading the computed background of each element, and all
+   are fixed:** `ClerkDoor.tsx:177`, a ternary the sweep's pattern missed (2.30 → 5.56:1) ·
+   `/seo`'s trend figure and its `tint` used as both a fill and 11.5px text (2.50 → 6.03, 2.05 → 5.24) ·
+   `/welcome`'s field tiles, white on a domain solid (2.22 → 4.83) · `Canvas.tsx`'s block labels, white
+   on twelve grounds of different lightness, which now take a plate of their own (2.15 → 18.82:1).
 
-   **Next action:** find the common ancestor by reading the computed background of one failing element
-   per route in the browser rather than by grepping for a pattern — the grep hypothesis has now been
-   wrong twice. `ClerkDoor.tsx:177` is the one confirmed site and is a two-token edit.
-   ⚑ Rule 17 stays scoped to `.rail, header` until these clear; widening it now would make `walk` red
-   on every run and stop being a signal.
+   ⚑ **One left, and it is a design decision rather than a defect:** the clipped hero wordmark on
+   `/welcome` — "Pantara" at 219px and "Meet" at 52px, painted white and cut across the coloured blocks
+   — measures 2.60:1 over some blocks and 4.52:1 over others, because the twelve hues are a ladder of
+   lightnesses and one ink cannot serve them. Large-text AA is 3:1. Fixing it changes the hero's whole
+   composition, so it belongs to a round-three pass on `/welcome` and not to a patch.
+
+   ⚑ **Before rule 17 is widened, the rule itself has to be fixed** — it must resolve the painted fill
+   the way the browser does, including absolutely-positioned siblings, or it will report hundreds of
+   failures that are not there and stop being a signal.
+
 7. **The Network's tail** — B12 (mode switcher behind the topbar at 390), B13 (sixty tap targets under
    24px at 390), B15 (~280px of empty inspector column at 1440). Measured in `notes/network.md`.
 

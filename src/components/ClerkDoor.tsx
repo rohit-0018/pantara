@@ -174,7 +174,9 @@ export function ClerkDoor({
                   display: "inline-flex", alignItems: "center", gap: 8, height: 30, padding: "0 12px",
                   borderRadius: "var(--r-xs)", fontSize: 12, fontWeight: 650,
                   background: theyAgreed ? "var(--color-verified-room)" : "var(--color-delivered-room)",
-                  color: theyAgreed ? "var(--color-verified)" : "var(--color-delivered)",
+                  /* ⛔ solid fills, deep writes — 2.30:1 measured on /workroom.
+                     A ternary the product-wide sweep's pattern did not match. */
+                  color: theyAgreed ? "var(--color-verified-deep)" : "var(--color-delivered-deep)",
                 }}>
                   {!customReady ? "Waiting on your instruction" : theyAgreed ? `${them} agreed too` : `Waiting on ${them}`}
                 </span>

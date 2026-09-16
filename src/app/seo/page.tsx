@@ -77,7 +77,12 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
             </div>
             {ms.map((m, i) => {
               const short = m.visibility < MEDIAN;
+              /* ⛔ `tint` is used BOTH as a fill (the bar) and as 11.5px text
+                 (the percentage label on paper). As text the solid measured
+                 2.05:1, so the two uses take the two tones the rule gives
+                 them: solid fills, deep writes. */
               const tint = m.visibility < 0.12 ? "var(--color-disputed)" : short ? "var(--color-delivered)" : hue.solid;
+              const tintInk = m.visibility < 0.12 ? "var(--color-disputed-deep)" : short ? "var(--color-delivered-deep)" : hue.deep;
               return (
                 <div key={m.id} className="seo-row" style={{
                   display: "grid", gridTemplateColumns: "minmax(0,220px) minmax(0,1fr) 108px 96px", gap: 16, alignItems: "center",
@@ -101,12 +106,14 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
                         carries the page's own ground rather than colliding */}
                     <span className="fig" style={{
                       position: "absolute", left: `calc(${m.visibility * 100}% + 7px)`, top: 2,
-                      fontSize: 11.5, fontWeight: 750, color: tint, zIndex: 2,
+                      fontSize: 11.5, fontWeight: 750, color: tintInk, zIndex: 2,
                       background: "var(--color-paper)", padding: "0 4px", borderRadius: 4,
                     }}>{Math.round(m.visibility * 100)}%</span>
                   </span>
                   <span className="fig" style={{ fontSize: 13, textAlign: "right", color: "var(--color-ink-2)" }}>{compact(m.searches)}</span>
-                  <span className="fig" style={{ fontSize: 13, fontWeight: 700, textAlign: "right", color: m.trend >= 0 ? "var(--color-verified)" : "var(--color-disputed)" }}>
+                  {/* ⛔ solid as 13px text on paper — 2.50:1 measured. A trend
+                      figure is text and takes the writing tone. */}
+                  <span className="fig" style={{ fontSize: 13, fontWeight: 700, textAlign: "right", color: m.trend >= 0 ? "var(--color-verified-deep)" : "var(--color-disputed-deep)" }}>
                     {m.trend >= 0 ? "▲" : "▼"} {Math.abs(Math.round(m.trend * 100))}%
                   </span>
                 </div>

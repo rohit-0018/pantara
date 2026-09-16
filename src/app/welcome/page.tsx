@@ -151,18 +151,24 @@ export default function Welcome() {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(188px, 1fr))", gap: 12 }}>
             {fields.map((f, i) => (
               <Link key={f.id} href={`/market?d=${f.id}`} className="rail-tile" style={{
-                background: f.hue, color: "#fff",
+                /* ⛔ ROUND NINE · white on a domain SOLID measured 2.22:1 for
+                   Design and 2.36:1 for Introductions — the twelve fields are a
+                   ladder of lightnesses and the pale end cannot carry white.
+                   Each tile takes its field's own `deep` as ink on its `room`,
+                   which is the rule everywhere else in the product and reads as
+                   twelve coloured cards either way. */
+                background: f.room, color: f.deep,
                 borderRadius: "var(--r-card)", padding: "16px 18px 18px",
                 display: "grid", gap: 4, alignContent: "space-between", minHeight: 148,
               }}>
-                <span className="fig" style={{ fontSize: 11.5, fontWeight: 700, color: "rgba(255,255,255,.82)" }}>
+                <span className="fig" style={{ fontSize: 11.5, fontWeight: 700, opacity: 0.66 }}>
                   {String(i + 1).padStart(2, "0")}
                 </span>
                 <span style={{ display: "grid", gap: 6 }}>
                   <span className="display" style={{ fontSize: 21, lineHeight: 1.08, letterSpacing: "-0.02em" }}>{f.name}</span>
                   <span style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
                     <span className="fig" style={{ fontSize: 15, fontWeight: 700 }}>{mfig(f.gbp)}</span>
-                    <span style={{ fontSize: 12, color: "rgba(255,255,255,.8)" }}>{f.n} open</span>
+                    <span style={{ fontSize: 12, opacity: 0.78 }}>{f.n} open</span>
                   </span>
                 </span>
               </Link>
