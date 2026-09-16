@@ -75,6 +75,18 @@ export function LifeCard({
           <div style={{ display: "grid", gap: 10 }}>
             {FIELDS.map((f) => {
               const derived = f.key === "workedWith";
+              const level = (vis[f.key] ?? "private") as typeof LEVELS[number];
+              /* ⛔ THE READ IS THE GATE. `derived` rows come from the record
+                 rather than from a typed field and carry no per-field setting;
+                 everything else is tested against who is looking.
+                 `mutualCount` is the viewer's own shared-counterparty count
+                 with this member, which is exactly what "people we both know"
+                 means. A room-scoped field is readable only by its owner here —
+                 this surface does not know which room, and guessing would be
+                 the same fault in a different place. */
+              const readable = isMe || derived
+                || level === "open"
+                || (level === "mutuals" && mutualCount > 0);
               return (
                 <div key={f.key} style={{
                   display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 16, alignItems: "center",
@@ -89,7 +101,31 @@ export function LifeCard({
                             <span style={{ width: 3, height: 10, borderRadius: 2, background: hue.solid }} />declared
                           </span>}
                     </span>
-                    <span style={{ fontSize: 14.5, lineHeight: 1.45 }}>{f.value}</span>
+                    {/* ⛔ ROUND NINE · THE TAB RENDERED ITS OWN OPPOSITE.
+                        The value printed unconditionally and the restriction
+                        printed as a LABEL beside it, so `curl /life/finn`
+                        served "Nationality | Estonian | One room" and
+                        "Age | 45 | People we both know" to anybody. Per-field
+                        visibility is the central claim of this surface and it
+                        was decorative.
+
+                        It is a condition on the READ now, and the read happens
+                        before the markup exists: a field the viewer does not
+                        clear is never serialised. The label stays, because
+                        this product says what it is withholding and from whom
+                        — a refusal names itself. */}
+                    {readable ? (
+                      <span style={{ fontSize: 14.5, lineHeight: 1.45 }}>{f.value}</span>
+                    ) : (
+                      <span style={{ fontSize: 14.5, lineHeight: 1.45, color: "var(--color-ink-3)" }}>
+                        Not readable by you —{" "}
+                        <span style={{ fontWeight: 600 }}>
+                          {level === "private" ? "they keep this to themselves"
+                            : level === "society" ? "it is open inside one room"
+                            : "it is open to people you both know"}
+                        </span>
+                      </span>
+                    )}
                   </div>
                   {isMe ? (
                     <select value={vis[f.key] ?? "private"} onChange={(e) => setVis((v) => ({ ...v, [f.key]: e.target.value }))}
