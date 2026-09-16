@@ -13,8 +13,13 @@ in return. It serves 30 routes on `localhost:3300`. `SPEC.md` is the functionali
 |---|---|
 | `BRIEF.md` · `PROGRESS.md` · `BRIEF-2.md` · `BRIEF-3.md` · `BRIEF-4.md` · `BRIEF-5.md` | ✅ **FULLY TICKED. Do not work them.** Read them only to understand a decision already taken |
 | `BRIEF-6.md` | ⛔ **DISCHARGED.** It pointed at work already finished. Do not work it |
-| `BRIEF-7.md` | ✅ **FULLY TICKED.** Bricks and blocks, the Workshop, payment timing. The `AD-SWEEP.md` it required is finished and deleted |
-| **`BRIEF-8.md`** | ⛔ **LIVE — START HERE. THE MOTION PASS.** Round seven's surfaces are built, so they get it too. Rule 1 is already enforced: `npm run walk` rule 14 fails any animation with no source named |
+| `BRIEF-7.md` | ✅ **FULLY TICKED, 26/26.** Bricks and blocks, the Workshop, payment timing. Its `AD-SWEEP.md` is finished and deleted |
+| `BRIEF-8.md` | ✅ **FULLY TICKED, 11/11.** The motion pass. Motion+ is installed, `motion.theme.ts` is mounted, and both of its rules are machine-checked: walk rule 14 fails any animation with no source named, rule 15 fails any line that could be on another product |
+
+⛔ **EVERY BRIEF IS NOW FULLY TICKED. There is no live brief.** Until a new one
+arrives, the standing rules below are the whole of the law — in particular
+`BRIEF-4.md` §T, which binds every surface you touch whether or not a brief
+names it.
 
 **Work top to bottom. Tick each line in the same commit as its work. Never re-derive a ticked line.**
 
@@ -127,7 +132,9 @@ carries the next action. **Keep building straight through it.***
     npm run walk                # what is broken right now
     # AD-SWEEP.md is finished and gone. If it reappears, a sweep is part-done — finish it first
 
-**Then continue at the first unticked line in `BRIEF-8.md`. `BRIEF-7.md` is fully ticked.**
+**There is no unticked line left. `npm run walk` is the thing to run first: it drives 61 routes at two
+widths and holds fifteen rules, including the two that came out of round eight — rule 14, every animation
+names its source, and rule 15, no line that could appear on any other product.**
 
 ---
 

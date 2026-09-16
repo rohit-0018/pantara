@@ -472,3 +472,42 @@ Flows primitive, and the list of members who have blocked each other. Two were
 renamed — a flow is built from STEPS, and the pair list is `BLOCKED_PAIRS`.
 Nobody decided this; the sweep forced it, because a word that means three
 things means none of them.
+
+---
+
+## Round eight · the motion pass
+
+**`motion.theme.ts`, and the argument for every number in it.** Five named
+transitions, a stagger scale and a travel scale, mounted once and emitted as CSS
+custom properties so a stylesheet hover and a JavaScript spring share one
+compiled spring. Travel is halved against the starter because these surfaces are
+dense; ambient is slowed because the only perpetual motion here sits on screens
+people read for minutes; `lively` is the one token allowed to overshoot, for the
+two events that are good news. *Bound to:* `BRIEF-8.md` rule 2. *Reverse by:*
+returning `defineTheme()` with no config — Motion's gallery feel.
+
+**The change made inside an installed Motion UI section.** `stagger-reveal`
+hides its whole container until `document.fonts.ready` resolves. A hero nobody
+can read for the length of a font load is the fault this landing page was
+rebuilt over twice, so the installed copy never hides anything: the split runs
+on top of readable markup and a failure leaves the served paragraph standing.
+*Bound to:* standing rule 1. *Reverse by:* restoring the two `visibility` lines
+from the section source — and then the hero is blank on a slow font.
+
+**`AnimateNumber` does not take every figure.** It formats through
+`Intl.NumberFormat`, which renders compact numbers as `62M`. This product
+renders them as `£62.4m`, in `fmt.ts`, on every surface. Intl cannot produce it,
+so compact figures keep Pantara's own formatter and everything else is the real
+component. *Bound to:* rule 2, take the movement and never the identity.
+*Reverse by:* dropping the `compact` branch in `SpringNum` — and then every
+figure in the product changes shape.
+
+**The map is capped at 180 edges and says so.** Your own lines are never
+dropped; the rest rank by weight; the count of what is not drawn is stated.
+*Bound to:* §M10 — 743 spring-animated lines at the default depth.
+*Reverse by:* raising `MAX_LINKS` in `network.ts`, and then measure it again.
+
+**`raised` · rule 15 exists because reading did not hold.** Five rounds of
+sweeping jargon by eye, five times undone by the next caption. The word list is
+not the point and will never be complete — it keeps the mechanical half swept so
+a person can spend their attention on the question it cannot ask.
