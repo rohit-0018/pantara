@@ -215,7 +215,14 @@ for (const route of ROUTES) {
             area.set(key, (area.get(key) ?? 0) + r.width * r.height);
           }
           const rad = parseFloat(cs.borderTopLeftRadius) || 0;
-          if (rad > 0 && r.width >= 24 && r.height >= 24) radiiSeen.add(Math.round(rad));
+          /* ⛔ MEASURE THE ELEMENT, NOT ITS CELL. A grid- or absolutely-placed
+             11px dot reports a 26px bounding box when its parent stretches the
+             cell, and rule 16 then called an 11px dot's 4px corner a grammar
+             violation. The declared size is what the eye sees. */
+          const declW = parseFloat(cs.width), declH = parseFloat(cs.height);
+          const w = Math.min(r.width, Number.isFinite(declW) ? declW : r.width);
+          const h = Math.min(r.height, Number.isFinite(declH) ? declH : r.height);
+          if (rad > 0 && w >= 24 && h >= 24) radiiSeen.add(Math.round(rad));
           if (el.tagName === "SVG" || el.tagName === "svg") charts++;
           if (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT") forms++;
           if (cs.display === "grid" && (cs.gridTemplateColumns.split(" ").length > 1)) tiles++;
@@ -301,10 +308,24 @@ for (const route of ROUTES) {
         const hit = DOMAIN_RGB.filter(([, rgb]) => (areaOf.get(rgb) ?? 0) >= 200).map(([name]) => name);
         if (hit.length < 8)
           add(route, n, "12 · the door does not paint the product", `${hit.length}/12 domain hues — has ${hit.join(", ") || "none"}`);
-        const stray = r.radii.filter((x) => x > 0 && !RADIUS_TOKENS.includes(x));
-        if (stray.length)
-          add(route, n, "12 · a corner that is not a platform radius", `${stray.sort((a, z) => a - z).join("px, ")}px — tokens are ${RADIUS_TOKENS.join("px, ")}px`);
       }
+
+      /* 16 · THE RADIUS GRAMMAR, ON EVERY ROUTE.
+         `SYSTEM-9.md` states it: radius says what a thing IS — pill means you
+         can act on it, 20 means a card, 14 a panel, 10 a control, 40 a room —
+         and it never varies by tab. It was checked on the door alone, so the
+         other twenty-one routes drifted: measured at 1440, five of them render
+         an interactive element at 99px and the Wire renders one at 8px, neither
+         a token. Only elements 24px and over are counted, so a 3px corner on a
+         6px dot is not a grammar violation and is not reported. */
+      /* A CONCENTRIC RING MUST OFFSET ITS OWN RADIUS OR IT LOOKS WRONG: a 1px
+         ring around a 40px corner is 41px outside and 39px inside, and that is
+         correct geometry rather than drift. Two pixels either side of a token
+         is allowed for exactly that; three is somebody picking a number. */
+      const near = (x) => RADIUS_TOKENS.some((t) => Math.abs(x - t) <= 2);
+      const stray = r.radii.filter((x) => x > 0 && !near(x));
+      if (stray.length)
+        add(route, n, "16 · a corner that is not a platform radius", `${stray.sort((a, z) => a - z).join("px, ")}px — tokens are ${RADIUS_TOKENS.join("px, ")}px`);
     }
 
     await page.close();

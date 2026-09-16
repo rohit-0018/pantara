@@ -105,7 +105,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                         <Avatar handle={e.handle} size={place === 1 ? 46 : 36} />
                         <span style={{ fontSize: 13.5, fontWeight: 650, color: e.face ? e.face.ink : "var(--color-oink)", textAlign: "center" }}>{e.name}</span>
                         <SpringNum value={e.height} size={place === 1 ? 40 : 30} weight={800} display tone={hue.solid} />
-                        <div style={{ width: "100%", height: Math.max(20, h), borderRadius: "16px 16px 0 0", background: place === 1 ? hue.solid : "rgba(255,255,255,.16)", display: "grid", placeItems: "start center", paddingTop: 12 }}>
+                        <div style={{ width: "100%", height: Math.max(20, h), borderRadius: "var(--r-card) var(--r-card) 0 0", background: place === 1 ? hue.solid : "rgba(255,255,255,.16)", display: "grid", placeItems: "start center", paddingTop: 12 }}>
                           <span className="display" style={{ fontSize: 20, color: place === 1 ? "#fff" : "var(--color-oink-2)" }}>{ordinal(place)}</span>
                         </div>
                         <span style={{ fontSize: 11.5, color: "var(--color-oink-3)" }}>{e.accepters} accepted their work</span>
@@ -134,7 +134,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                       </Link>
                       {DOMAIN_IDS.map((d) => (
                         <span key={d} title={`${e.name} · ${DOMAIN_BY_ID[d].name}`} style={{
-                          height: 26, borderRadius: 7,
+                          height: 26, borderRadius: "var(--r-xs)",
                           background: e.domains.includes(d) ? DOMAIN_HUE[d].solid : "rgba(255,255,255,.05)",
                         }} />
                       ))}
@@ -154,8 +154,8 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                         <Avatar handle={e.handle} size={22} />
                         <span style={{ fontSize: 13, color: e.face ? e.face.ink : "var(--color-oink)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.name}</span>
                       </span>
-                      <span style={{ height: 22, borderRadius: 99, background: "rgba(255,255,255,.07)", display: "block", overflow: "hidden" }}>
-                        <span style={{ display: "block", height: "100%", width: `${(e.flow / (list[0]?.flow || 1)) * 100}%`, background: hue.solid, borderRadius: 99 }} />
+                      <span style={{ height: 22, borderRadius: "var(--r-pill)", background: "rgba(255,255,255,.07)", display: "block", overflow: "hidden" }}>
+                        <span style={{ display: "block", height: "100%", width: `${(e.flow / (list[0]?.flow || 1)) * 100}%`, background: hue.solid, borderRadius: "var(--r-pill)" }} />
                       </span>
                       <span style={{ textAlign: "right" }}>
                         <SpringNum value={e.flow} prefix="£" compact size={17} weight={700} tone="var(--color-oink)" />
@@ -254,9 +254,9 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                         </span>
                         <SpringNum value={val(e)} prefix={which === "flow" ? "£" : undefined} compact={which === "flow"} size={20} weight={800} display />
                         <span className="hide-md" title={`90% credible interval ${e.standing.lo}–${e.standing.hi}`} style={{ display: "grid", gap: 4 }}>
-                          <span style={{ position: "relative", display: "block", height: 6, borderRadius: 99, background: "var(--color-sunk)" }}>
-                            <span style={{ position: "absolute", left: `${e.standing.lo}%`, width: `${Math.max(2, e.standing.hi - e.standing.lo)}%`, top: 0, bottom: 0, borderRadius: 99, background: hue.solid, opacity: 0.4 }} />
-                            <span style={{ position: "absolute", left: `calc(${e.standing.score}% - 1.5px)`, top: -2, bottom: -2, width: 3, borderRadius: 99, background: hue.solid }} />
+                          <span style={{ position: "relative", display: "block", height: 6, borderRadius: "var(--r-pill)", background: "var(--color-sunk)" }}>
+                            <span style={{ position: "absolute", left: `${e.standing.lo}%`, width: `${Math.max(2, e.standing.hi - e.standing.lo)}%`, top: 0, bottom: 0, borderRadius: "var(--r-pill)", background: hue.solid, opacity: 0.4 }} />
+                            <span style={{ position: "absolute", left: `calc(${e.standing.score}% - 1.5px)`, top: -2, bottom: -2, width: 3, borderRadius: "var(--r-pill)", background: hue.solid }} />
                           </span>
                           <span style={{ fontSize: 10.5, color: "var(--color-ink-4)" }}>standing {e.standing.score}, {e.standing.lo}–{e.standing.hi}</span>
                         </span>
@@ -318,7 +318,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                 <Label>What no board reads</Label>
                 <div style={{ display: "flex", gap: 7, flexWrap: "wrap" }}>
                   {["logins", "posts", "follows", "replies", "messages", "likes", "days present", "your tier", "payment"].map((x) => (
-                    <span key={x} style={{ fontSize: 12, padding: "5px 11px", borderRadius: 99, background: "var(--color-surface)", color: "var(--color-ink-4)", textDecoration: "line-through" }}>{x}</span>
+                    <span key={x} style={{ fontSize: 12, padding: "5px 11px", borderRadius: "var(--r-pill)", background: "var(--color-surface)", color: "var(--color-ink-4)", textDecoration: "line-through" }}>{x}</span>
                   ))}
                 </div>
                 <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>

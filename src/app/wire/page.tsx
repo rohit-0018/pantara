@@ -113,7 +113,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
       }}>
         <div style={{ display: "grid", gap: 6 }}>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
-            <span style={{ width: 24, height: 24, borderRadius: 8, background: SURFACE_HUE.wire.solid, color: "#fff", display: "grid", placeItems: "center" }}>
+            <span style={{ width: 24, height: 24, borderRadius: "var(--r-xs)", background: SURFACE_HUE.wire.solid, color: "#fff", display: "grid", placeItems: "center" }}>
               <Icon name="wire" size={14} />
             </span>
             <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.16em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>The Wire</span>
@@ -125,7 +125,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
             <Link key={l.id} href={l.id === "global" ? "/wire" : `/wire?lens=${l.id}`} style={{ flex: "0 0 auto" }}>
               <span style={{
                 display: "inline-flex", alignItems: "center", gap: 8, height: 36, padding: "0 14px",
-                borderRadius: 11, fontSize: 13, fontWeight: 650,
+                borderRadius: "var(--r-xs)", fontSize: 13, fontWeight: 650,
                 background: lens === l.id ? SURFACE_HUE.wire.solid : "var(--color-surface)",
                 color: lens === l.id ? "#fff" : "var(--color-ink-2)",
                 transition: "background-color var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out)",

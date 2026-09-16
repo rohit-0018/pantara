@@ -115,7 +115,7 @@ export function Working({ steps, runKey = 0, rows }: { steps: Step[]; runKey?: n
                       transition={{ duration: 0.3, ease: EASE, delay: (i * BEAT + 90 + k * 46) / 1000 }}
                       style={{
                         display: "inline-flex", alignItems: "center", gap: 6,
-                        height: 24, padding: "0 9px", borderRadius: 7,
+                        height: 24, padding: "0 9px", borderRadius: "var(--r-xs)",
                         background: "rgba(255,255,255,.07)", color: "var(--color-oink-2)",
                         fontSize: 11, fontWeight: 600, whiteSpace: "nowrap",
                         maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis",

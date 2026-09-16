@@ -39,7 +39,10 @@ export function IdentitySquare({
       role={title ? "img" : undefined}
     >
       {title && <title>{m?.name ?? handle}</title>}
-      <rect width={size} height={size} rx={Math.max(3, size * 0.24)} fill={ground} />
+      <rect width={size} height={size} /* §SYSTEM-9 · the radius grammar: a mark 24px and over is a control
+         surface and takes --r-xs. Below that it is a sub-token detail and
+         scales, because 10px on a 16px square is a circle. */
+        rx={size >= 24 ? 10 : Math.max(3, size * 0.24)} fill={ground} />
       <g fill={ink}>{FACES[face % 12](size)}</g>
       {m?.removed && (
         <path d={`M0 ${size}L${size} 0`} stroke="var(--color-ink-3)" strokeWidth={1.5} />

@@ -166,9 +166,9 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
                   return (
                     <div key={f.shape} style={{ display: "grid", gridTemplateColumns: "190px minmax(0,1fr) 92px", gap: 14, alignItems: "center" }} className="cons-fill">
                       <span style={{ fontSize: 13.5, fontWeight: 600 }}>{f.label}</span>
-                      <span style={{ height: 18, borderRadius: 99, background: "var(--color-sunk)", display: "block", overflow: "hidden" }}>
+                      <span style={{ height: 18, borderRadius: "var(--r-pill)", background: "var(--color-sunk)", display: "block", overflow: "hidden" }}>
                         <span style={{
-                          display: "block", height: "100%", borderRadius: 99,
+                          display: "block", height: "100%", borderRadius: "var(--r-pill)",
                           width: f.thin ? "0%" : `${(f.medianDays / max) * 100}%`,
                           background: f.shape === "waiting" ? "var(--color-delivered)" : f.shape === "block" ? hue.solid : "var(--color-open)",
                         }} />

@@ -35,7 +35,7 @@ export function Follow({
       <button type="button" onClick={() => setOn((v) => !v)} aria-pressed={on}
         style={{
           display: "inline-flex", alignItems: "center", gap: 8, height: 40, padding: "0 20px",
-          borderRadius: 13, fontSize: 14, fontWeight: 700,
+          borderRadius: "var(--r-sm)", fontSize: 14, fontWeight: 700,
           background: on ? "var(--color-sunk)" : "var(--color-brand)",
           color: on ? "var(--color-ink-2)" : "#fff",
           transition: "background-color 180ms var(--ease-out), color 180ms var(--ease-out)",
@@ -67,7 +67,7 @@ export function Follow({
                 animate={{ opacity: 1, scale: 1, x: 0 }}
                 exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.5, x: -14 }}
                 transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                style={{ marginLeft: i ? -9 : 0, zIndex: row.length - i, display: "block", borderRadius: 9, outline: "2px solid var(--color-paper)" }}
+                style={{ marginLeft: i ? -9 : 0, zIndex: row.length - i, display: "block", borderRadius: "var(--r-xs)", outline: "2px solid var(--color-paper)" }}
               >
                 <Avatar handle={h} size={26} />
               </motion.span>

@@ -66,7 +66,7 @@ export function AskBox({
         <form className="arrive" onSubmit={ask} style={{
           ["--delay" as string]: "120ms",
           width: "100%", display: "flex", gap: 10, alignItems: "center",
-          padding: 9, borderRadius: 16,
+          padding: 9, borderRadius: "var(--r-card)",
           background: "rgba(255,255,255,.05)",
           outline: live ? "1.5px solid var(--color-brand)" : "1.5px solid rgba(255,255,255,.14)",
           outlineOffset: -1,
@@ -84,7 +84,7 @@ export function AskBox({
             )}
           </span>
           <button type="submit" disabled={!live} style={{
-            height: 46, padding: "0 22px", borderRadius: 11, fontSize: 14.5, fontWeight: 700,
+            height: 46, padding: "0 22px", borderRadius: "var(--r-xs)", fontSize: 14.5, fontWeight: 700,
             background: live ? "var(--color-brand)" : "rgba(255,255,255,.1)",
             color: live ? "#fff" : "var(--color-oink-3)",
             cursor: live ? "pointer" : "default",
@@ -96,7 +96,7 @@ export function AskBox({
           {examples.map((ex) => (
             <button key={ex} type="button" onClick={() => setV(ex)}
               style={{
-                height: 34, padding: "0 13px", borderRadius: 9, fontSize: 12.5, fontWeight: 600,
+                height: 34, padding: "0 13px", borderRadius: "var(--r-xs)", fontSize: 12.5, fontWeight: 600,
                 background: "rgba(255,255,255,.07)", color: "var(--color-oink-2)",
                 transition: "background-color var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out)",
               }}
@@ -109,8 +109,8 @@ export function AskBox({
             <span className="fig" data-figure={String(left)} style={{ fontSize: 18, fontWeight: 700, letterSpacing: "-0.03em" }}>{left}</span>
             <span style={{ fontSize: 12, color: "var(--color-oink-3)" }}>credits left — one pool, shared with the Clerk</span>
           </span>
-          <span style={{ width: 118, height: 3, borderRadius: 99, background: "rgba(255,255,255,.14)", display: "block", overflow: "hidden" }}>
-            <span className="grow-x" style={{ display: "block", height: "100%", width: `${pct * 100}%`, background: "var(--color-brand)", borderRadius: 99 }} />
+          <span style={{ width: 118, height: 3, borderRadius: "var(--r-pill)", background: "rgba(255,255,255,.14)", display: "block", overflow: "hidden" }}>
+            <span className="grow-x" style={{ display: "block", height: "100%", width: `${pct * 100}%`, background: "var(--color-brand)", borderRadius: "var(--r-pill)" }} />
           </span>
         </div>
       </div>

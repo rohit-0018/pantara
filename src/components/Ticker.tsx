@@ -42,7 +42,7 @@ export function Ticker({ rows }: { rows: { domain: string; gbp: number; prev: nu
           return (
             <Link key={`${r.brick}-${i}`} href={`/brick/${r.brick}`}>
               <span style={{ display: "inline-flex", alignItems: "baseline", gap: 8, padding: "0 20px", height: 44, lineHeight: "44px" }}>
-                <span className="fig" style={{ fontSize: 10, fontWeight: 700, padding: "3px 7px", borderRadius: 6, background: "rgba(255,255,255,.13)", color: "var(--color-oink)" }}>{r.domain}</span>
+                <span className="fig" style={{ fontSize: 10, fontWeight: 700, padding: "3px 7px", borderRadius: "var(--r-xs)", background: "rgba(255,255,255,.13)", color: "var(--color-oink)" }}>{r.domain}</span>
                 <span className="fig" style={{ fontSize: 13, fontWeight: 600, color: "var(--color-oink)" }}>
                   £{r.gbp >= 1000 ? `${(r.gbp / 1000).toFixed(1)}k` : r.gbp}
                 </span>

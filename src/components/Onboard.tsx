@@ -74,7 +74,7 @@ export function Onboard({
               {step === 0 && (
                 <Field title="Claim a handle" why="This becomes the key of every row you ever appear on — standing, confirmations, settlements all point at it. You claim it once and it cannot be transferred.">
                   <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-                    <span style={{ display: "flex", alignItems: "center", gap: 8, height: 52, padding: "0 20px", borderRadius: 99, background: "var(--color-sunk)", flex: 1, minWidth: 240 }}>
+                    <span style={{ display: "flex", alignItems: "center", gap: 8, height: 52, padding: "0 20px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", flex: 1, minWidth: 240 }}>
                       <span className="fig" style={{ fontSize: 17, color: "var(--color-ink-3)" }}>@</span>
                       <input value={handle} onChange={(e) => setHandle(e.target.value.toLowerCase().replace(/[^a-z0-9]/g, ""))}
                         placeholder="yourname" className="fig" style={{ flex: 1, fontSize: 17 }} />

@@ -47,7 +47,7 @@ export function Probe({ counts }: { counts: { delivered: number; standing: numbe
         {answer && (
           <motion.span key={answer + asked}
             initial={{ opacity: 0, y: reduced ? 0 : 6 }} animate={{ opacity: 1, y: 0 }}
-            style={{ display: "inline-flex", alignItems: "baseline", gap: 9, padding: "10px 18px", borderRadius: 99, background: hue.room, color: hue.deep }}>
+            style={{ display: "inline-flex", alignItems: "baseline", gap: 9, padding: "10px 18px", borderRadius: "var(--r-pill)", background: hue.room, color: hue.deep }}>
             <span className="display" style={{ fontSize: 22 }}>{answer}</span>
             <span style={{ fontSize: 12.5 }}>members</span>
           </motion.span>

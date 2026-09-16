@@ -65,7 +65,7 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
               <span className="fig" style={{ fontSize: 12.5, color: "var(--color-oink-2)" }}>{block.id}</span>
               <span style={{
-                fontSize: 11.5, fontWeight: 650, padding: "3px 10px", borderRadius: 99,
+                fontSize: 11.5, fontWeight: 650, padding: "3px 10px", borderRadius: "var(--r-pill)",
                 background: "color-mix(in srgb, var(--color-oink) 14%, transparent)",
               }}>{BLOCK_STATE_LABEL[roll.state]}</span>
               <span style={{ fontSize: 12.5, color: "var(--color-oink-2)" }}>
@@ -140,7 +140,7 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
                   <div style={{ display: "grid", gap: 6, alignContent: "start" }}>
                     <span style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
                       <span aria-hidden style={{
-                        width: 26, height: 26, borderRadius: 8, display: "grid", placeItems: "center",
+                        width: 26, height: 26, borderRadius: "var(--r-xs)", display: "grid", placeItems: "center",
                         background: free ? hue.solid : "var(--color-sunk)",
                         color: free ? "#fff" : "var(--color-ink-3)",
                         fontSize: 13, fontWeight: 700,

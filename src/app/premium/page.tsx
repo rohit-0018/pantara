@@ -303,14 +303,14 @@ export default function Premium() {
                         <span className="fig" style={{ fontWeight: 650 }}>{gbp(r.median)}</span>
                       </div>
                       <div style={{ position: "relative", height: 7 }}>
-                        <span style={{ position: "absolute", inset: "2px 0", borderRadius: 99, background: "var(--color-sunk)" }} />
+                        <span style={{ position: "absolute", inset: "2px 0", borderRadius: "var(--r-pill)", background: "var(--color-sunk)" }} />
                         <span style={{
-                          position: "absolute", top: 0, bottom: 0, borderRadius: 99, background: DOMAIN_HUE[r.domain].solid, opacity: 0.34,
+                          position: "absolute", top: 0, bottom: 0, borderRadius: "var(--r-pill)", background: DOMAIN_HUE[r.domain].solid, opacity: 0.34,
                           left: `${((r.p25 - r.low) / Math.max(1, r.high - r.low)) * 100}%`,
                           width: `${((r.p75 - r.p25) / Math.max(1, r.high - r.low)) * 100}%`,
                         }} />
                         <span style={{
-                          position: "absolute", top: -2, bottom: -2, width: 3, borderRadius: 99, background: DOMAIN_HUE[r.domain].solid,
+                          position: "absolute", top: -2, bottom: -2, width: 3, borderRadius: "var(--r-pill)", background: DOMAIN_HUE[r.domain].solid,
                           left: `${((r.median - r.low) / Math.max(1, r.high - r.low)) * 100}%`,
                         }} />
                       </div>

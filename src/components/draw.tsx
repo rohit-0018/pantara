@@ -164,10 +164,12 @@ export function Dial({
 
 /** A split. Segments are at their true width at rest and grow in on arrival. */
 export function StackBar({
-  parts, height = 12, radius = 99, showLegend, total,
+  parts, height = 12, radius = "var(--r-pill)", showLegend, total,
 }: {
   parts: { label: string; value: number; hue: string; display?: string }[];
-  height?: number; radius?: number; showLegend?: boolean; total?: number;
+  /* §SYSTEM-9 · the radius grammar. A bar is a control surface, so its default
+     is the pill token rather than a raw 99 that happened to render round. */
+  height?: number; radius?: number | string; showLegend?: boolean; total?: number;
 }) {
   const sum = (total ?? parts.reduce((s, p) => s + p.value, 0)) || 1;
   return (
@@ -206,9 +208,9 @@ export function Deplete({ elapsed, total, overdue, height = 6, hue }: { elapsed:
   const hot = !overdue && p < 0.1;
   const colour = hue ?? (overdue ? "var(--color-disputed)" : p < 0.1 ? "var(--color-disputed)" : p < 0.25 ? "var(--color-delivered)" : "var(--color-held)");
   return (
-    <div style={{ height, borderRadius: 99, background: "var(--color-sunk)", overflow: "hidden", width: "100%", position: "relative" }}>
+    <div style={{ height, borderRadius: "var(--r-pill)", background: "var(--color-sunk)", overflow: "hidden", width: "100%", position: "relative" }}>
       <div className={`grow-x${hot || overdue ? " drain-hot" : ""}`}
-        style={{ height: "100%", background: colour, borderRadius: 99, width: `${overdue ? 100 : Math.max(p * 100, 1.5)}%` }} />
+        style={{ height: "100%", background: colour, borderRadius: "var(--r-pill)", width: `${overdue ? 100 : Math.max(p * 100, 1.5)}%` }} />
     </div>
   );
 }
@@ -277,7 +279,7 @@ export function Area({
             }} />
             <span aria-hidden style={{
               position: "absolute", left: `${px}%`, top: `${((height - ((values[at] - min) / span) * (height - 10) - 5) / height) * 100}%`,
-              width: 9, height: 9, borderRadius: 99, background: hue,
+              width: 9, height: 9, borderRadius: "var(--r-pill)", background: hue,
               outline: "2.5px solid var(--color-paper)", transform: "translate(-50%,-50%)", pointerEvents: "none",
             }} />
             <span style={{
@@ -330,7 +332,7 @@ export function Columns({
             {lit && (
               <span style={{
                 position: "absolute", left: "50%", bottom: "calc(100% + 6px)", transform: "translateX(-50%)",
-                background: "var(--color-ink)", color: "var(--color-paper)", padding: "6px 10px", borderRadius: 9,
+                background: "var(--color-ink)", color: "var(--color-paper)", padding: "6px 10px", borderRadius: "var(--r-xs)",
                 whiteSpace: "nowrap", zIndex: 3, pointerEvents: "none", display: "grid", gap: 1, justifyItems: "center",
               }}>
                 <span className="fig" style={{ fontSize: 13, fontWeight: 700 }}>{it.display ?? it.value.toLocaleString("en-GB")}</span>
@@ -339,7 +341,7 @@ export function Columns({
             )}
             <div className="grow-y"
               style={{
-                background: it.hue, borderRadius: 8, width: "100%", minHeight: 4,
+                background: it.hue, borderRadius: "var(--r-xs)", width: "100%", minHeight: 4,
                 height: `${Math.max(3, (it.value / max) * 100)}%`,
                 ["--delay" as string]: `${Math.min(i * 45, 180)}ms`,
                 filter: dim ? "saturate(.5) brightness(1.08)" : undefined,

@@ -49,7 +49,7 @@ export function Avatar({ handle, size = 28, title }: { handle: string; size?: nu
   const inner = pic ? (
     /* eslint-disable-next-line @next/next/no-img-element */
     <img src={pic} alt="" width={size} height={size}
-      style={{ width: size, height: size, borderRadius: Math.round(size * 0.3), objectFit: "cover", display: "block", flex: "0 0 auto" }} />
+      style={{ width: size, height: size, borderRadius: size >= 24 ? 10 : Math.round(size * 0.3), objectFit: "cover", display: "block", flex: "0 0 auto" }} />
   ) : <IdentitySquare handle={handle} size={size} title={title} />;
 
   /* A frame on a 16px mark in a table row is noise; frames appear at the sizes
@@ -69,7 +69,7 @@ export function PremiumMark({ handle, size = 14 }: { handle: string; size?: numb
     <span title={house ? "House" : "Operator"} aria-label={house ? "House member" : "Operator member"}
       style={{
         display: "inline-grid", placeItems: "center", flex: "0 0 auto",
-        width: size, height: size, borderRadius: Math.round(size * 0.29),
+        width: size, height: size, borderRadius: size >= 24 ? 10 : Math.round(size * 0.29),
         background: house
           ? "linear-gradient(135deg, var(--color-d-fe), var(--color-brand))"
           : "color-mix(in srgb, var(--color-premium, #c79a18) 82%, #fff)",

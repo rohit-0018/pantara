@@ -217,7 +217,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                             </span>
                           </span>
                           <span style={{
-                            fontSize: 11, fontWeight: 650, padding: "3px 9px", borderRadius: 99, whiteSpace: "nowrap",
+                            fontSize: 11, fontWeight: 650, padding: "3px 9px", borderRadius: "var(--r-pill)", whiteSpace: "nowrap",
                             background: x.closed ? "var(--color-verified-room)" : "var(--color-open-room)",
                             color: x.closed ? "var(--color-verified)" : "var(--color-open)",
                           }}>{x.closed ? "Finished" : "Still running"}</span>
@@ -262,7 +262,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                               <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
                                 {st.edge.bricks.slice(0, 3).map((bb) => (
                                   <Link key={bb.code} href={`/brick/${bb.code}`}>
-                                    <span style={{ display: "inline-flex", gap: 7, alignItems: "center", padding: "4px 10px", borderRadius: 99, background: "var(--color-surface)", fontSize: 12 }}>
+                                    <span style={{ display: "inline-flex", gap: 7, alignItems: "center", padding: "4px 10px", borderRadius: "var(--r-pill)", background: "var(--color-surface)", fontSize: 12 }}>
                                       <span style={{ width: 3, height: 11, borderRadius: 2, background: DOMAIN_HUE[bb.domain].solid }} />
                                       <span className="fig" style={{ fontSize: 11 }}>{bb.code}</span>
                                       <Money gbp={bb.gbp} size={11.5} />

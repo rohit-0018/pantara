@@ -34,9 +34,9 @@ export function Consideration({
         title={parts.map((p) => `${ASSET_LABEL[p.kind]} · ${p.note}`).join("\n")}>
         <Money gbp={total} size={15} />
         {parts.length > 1 && (
-          <span style={{ display: "inline-flex", width: 38, height: 6, borderRadius: 99, overflow: "hidden", gap: 2 }}>
+          <span style={{ display: "inline-flex", width: 38, height: 6, borderRadius: "var(--r-pill)", overflow: "hidden", gap: 2 }}>
             {parts.map((p, i) => (
-              <span key={i} style={{ flex: p.gbp / (total || 1), background: KIND_HUE[p.kind], borderRadius: 99 }} />
+              <span key={i} style={{ flex: p.gbp / (total || 1), background: KIND_HUE[p.kind], borderRadius: "var(--r-pill)" }} />
             ))}
           </span>
         )}
@@ -45,10 +45,10 @@ export function Consideration({
   }
   return (
     <div style={{ display: "grid", gap: 14 }}>
-      <div style={{ display: "flex", gap: 3, height: 14, borderRadius: 99, overflow: "hidden" }}>
+      <div style={{ display: "flex", gap: 3, height: 14, borderRadius: "var(--r-pill)", overflow: "hidden" }}>
         {parts.map((p, i) => (
           <span key={i} title={`${ASSET_LABEL[p.kind]} · ${p.note}`}
-            style={{ flex: p.gbp / (total || 1), background: KIND_HUE[p.kind], borderRadius: 99, opacity: p.released ? 1 : 0.45 }} />
+            style={{ flex: p.gbp / (total || 1), background: KIND_HUE[p.kind], borderRadius: "var(--r-pill)", opacity: p.released ? 1 : 0.45 }} />
         ))}
       </div>
       <div style={{ display: "grid", gap: 8 }}>
@@ -72,7 +72,7 @@ export function Consideration({
             <span style={{ display: "grid", gap: 4, justifyItems: "end" }}>
               <Money gbp={p.gbp} size={15} />
               <span style={{
-                fontSize: 11, fontWeight: 600, padding: "2px 8px", borderRadius: 99,
+                fontSize: 11, fontWeight: 600, padding: "2px 8px", borderRadius: "var(--r-pill)",
                 background: p.released ? "var(--color-verified-room)" : "var(--color-open-room)",
                 color: p.released ? "var(--color-verified)" : "var(--color-open)",
               }}>{p.released ? "Released" : held ? "Held" : "Committed"}</span>

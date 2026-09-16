@@ -57,7 +57,7 @@ export function Composer({ me, openBricks }: { me: string; openBricks: { code: s
         <Avatar handle={me} size={34} />
         <span style={{ flex: 1, fontSize: 14.5, color: "var(--color-ink-3)" }}>Say something, ask for something, or offer to fill a job</span>
         <span style={{
-          height: 34, padding: "0 16px", borderRadius: 11, background: "var(--color-brand)", color: "#fff",
+          height: 34, padding: "0 16px", borderRadius: "var(--r-xs)", background: "var(--color-brand)", color: "#fff",
           fontSize: 13, fontWeight: 700, display: "grid", placeItems: "center", flex: "0 0 auto",
         }}>Say something</span>
       </button>
@@ -91,7 +91,7 @@ export function Composer({ me, openBricks }: { me: string; openBricks: { code: s
           {needsObject && (
             <div style={{ display: "grid", gap: 5 }}>
               <select value={object ?? ""} onChange={(e) => setObject(e.target.value || null)}
-                style={{ minHeight: 32, border: 0, background: "var(--color-sunk)", padding: "0 12px", fontSize: 12.5, borderRadius: 99 }}>
+                style={{ minHeight: 32, border: 0, background: "var(--color-sunk)", padding: "0 12px", fontSize: 12.5, borderRadius: "var(--r-pill)" }}>
                 <option value="">Name the {current.bound} this acts on —</option>
                 {openBricks.map((b) => <option key={b.code} value={b.code}>{b.code} · {b.title}</option>)}
               </select>

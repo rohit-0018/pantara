@@ -51,7 +51,7 @@ export function Burst({
             animate={{ opacity: 0, scale: 2.4 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.5, ease: EASE }}
-            style={{ gridArea: "1 / 1", width: 20, height: 20, borderRadius: 8, border: `2px solid ${tint}` }}
+            style={{ gridArea: "1 / 1", width: 20, height: 20, borderRadius: "var(--r-xs)", border: `2px solid ${tint}` }}
           />
         )}
       </AnimatePresence>

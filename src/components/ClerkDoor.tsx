@@ -77,13 +77,13 @@ export function ClerkDoor({
 
         <button type="button" role="switch" aria-checked={on} onClick={() => setOn((v) => !v)}
           style={{
-            width: 56, height: 34, borderRadius: 11, padding: 4, flex: "0 0 auto",
+            width: 56, height: 34, borderRadius: "var(--r-xs)", padding: 4, flex: "0 0 auto",
             background: on ? "var(--color-d-le)" : "var(--color-sunk)",
             display: "flex", justifyContent: on ? "flex-end" : "flex-start",
             transition: "background-color 220ms var(--ease-out)",
           }}>
           <motion.span layout transition={{ type: "spring", stiffness: 520, damping: 34 }}
-            style={{ width: 26, height: 26, borderRadius: 8, background: "var(--color-paper)", display: "block" }} />
+            style={{ width: 26, height: 26, borderRadius: "var(--r-xs)", background: "var(--color-paper)", display: "block" }} />
         </button>
       </div>
 
@@ -172,7 +172,7 @@ export function ClerkDoor({
               <div style={{ display: "flex", gap: 9, alignItems: "center", flexWrap: "wrap" }}>
                 <span style={{
                   display: "inline-flex", alignItems: "center", gap: 8, height: 30, padding: "0 12px",
-                  borderRadius: 9, fontSize: 12, fontWeight: 650,
+                  borderRadius: "var(--r-xs)", fontSize: 12, fontWeight: 650,
                   background: theyAgreed ? "var(--color-verified-room)" : "var(--color-delivered-room)",
                   color: theyAgreed ? "var(--color-verified)" : "var(--color-delivered)",
                 }}>

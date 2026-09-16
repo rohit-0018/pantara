@@ -77,7 +77,7 @@ function Card({ r, asked, onAsk, onPass }: { r: MatchRow; asked: boolean; onAsk:
   const reduced = useReducedMotion();
   return (
     <div style={{
-      background: "var(--color-surface)", borderRadius: 24, padding: 20,
+      background: "var(--color-surface)", borderRadius: "var(--r-card)", padding: 20,
       display: "grid", gap: 14, alignContent: "start", height: "100%",
       outline: r.mutual ? "2px solid var(--color-d-ds)" : "none", outlineOffset: -2,
     }}>
@@ -93,7 +93,7 @@ function Card({ r, asked, onAsk, onPass }: { r: MatchRow; asked: boolean; onAsk:
         </div>
         {r.mutual && (
           <span style={{
-            flex: "0 0 auto", fontSize: 10.5, fontWeight: 700, padding: "4px 9px", borderRadius: 7,
+            flex: "0 0 auto", fontSize: 10.5, fontWeight: 700, padding: "4px 9px", borderRadius: "var(--r-xs)",
             background: "var(--color-d-ds)", color: "#fff", letterSpacing: ".04em",
           }}>BOTH WAYS</span>
         )}
@@ -115,7 +115,7 @@ function Card({ r, asked, onAsk, onPass }: { r: MatchRow; asked: boolean; onAsk:
       {/* the reason is not optional — a match that cannot say why it was made is
           an advertisement */}
       <span style={{
-        fontSize: 12.5, fontWeight: 600, padding: "9px 12px", borderRadius: 11,
+        fontSize: 12.5, fontWeight: 600, padding: "9px 12px", borderRadius: "var(--r-xs)",
         background: r.mutual ? "color-mix(in srgb, var(--color-d-ds) 12%, transparent)" : "var(--color-sunk)",
         color: r.mutual ? "var(--color-d-ds)" : "var(--color-ink-2)", lineHeight: 1.4,
       }}>{r.reason}</span>
@@ -136,7 +136,7 @@ function Card({ r, asked, onAsk, onPass }: { r: MatchRow; asked: boolean; onAsk:
         <div style={{ display: "flex", gap: 8 }}>
           <button type="button" onClick={onAsk} disabled={asked || (!r.via.length && !r.direct)}
             style={{
-              flex: 1, height: 40, borderRadius: 12, fontSize: 13.5, fontWeight: 700,
+              flex: 1, height: 40, borderRadius: "var(--r-xs)", fontSize: 13.5, fontWeight: 700,
               display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
               background: asked ? "var(--color-verified-room)" : (!r.via.length && !r.direct) ? "var(--color-sunk)" : "var(--color-ink)",
               color: asked ? "var(--color-verified)" : (!r.via.length && !r.direct) ? "var(--color-ink-4)" : "var(--color-paper)",
@@ -156,7 +156,7 @@ function Card({ r, asked, onAsk, onPass }: { r: MatchRow; asked: boolean; onAsk:
           </button>
           <button type="button" onClick={onPass} aria-label={`Pass on ${r.name}`}
             style={{
-              width: 44, height: 40, borderRadius: 12, display: "grid", placeItems: "center",
+              width: 44, height: 40, borderRadius: "var(--r-xs)", display: "grid", placeItems: "center",
               background: "var(--color-sunk)", color: "var(--color-ink-3)",
             }}>
             <Icon name="close" size={15} />
@@ -174,7 +174,7 @@ function Row({ label, items }: { label: string; items: { id: string; label: stri
       <span style={{ display: "flex", gap: 6, flexWrap: "wrap", flex: 1 }}>
         {items.map((x) => (
           <span key={x.id} style={{
-            fontSize: 11.5, fontWeight: 650, padding: "4px 10px", borderRadius: 8,
+            fontSize: 11.5, fontWeight: 650, padding: "4px 10px", borderRadius: "var(--r-xs)",
             background: `color-mix(in srgb, ${x.hue} 14%, transparent)`, color: x.hue,
           }}>{x.label}</span>
         ))}

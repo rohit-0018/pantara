@@ -60,7 +60,7 @@ export function Tape({ rows, live }: { rows: TapeRow[]; live: TapeRow[] }) {
         flex: "0 0 auto", height: "100%", display: "inline-flex", alignItems: "center", gap: 8,
         padding: "0 14px", background: "rgba(255,255,255,.07)", zIndex: 2,
       }}>
-        <span className="tape-pulse" style={{ width: 6, height: 6, borderRadius: 99, background: "var(--color-verified)" }} />
+        <span className="tape-pulse" style={{ width: 6, height: 6, borderRadius: "var(--r-pill)", background: "var(--color-verified)" }} />
         <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: ".13em", textTransform: "uppercase", color: "var(--color-oink-2)" }}>Settled</span>
       </span>
 
@@ -101,7 +101,7 @@ function Row({ r, fresh }: { r: TapeRow; fresh?: boolean }) {
         display: "inline-flex", alignItems: "baseline", gap: 9, padding: "0 18px", height: 46, lineHeight: "46px",
         background: fresh ? "rgba(255,255,255,.09)" : undefined,
       }}>
-        <span className="fig" style={{ fontSize: 10, fontWeight: 700, padding: "3px 7px", borderRadius: 6, background: r.hue, color: "#fff" }}>{r.domain}</span>
+        <span className="fig" style={{ fontSize: 10, fontWeight: 700, padding: "3px 7px", borderRadius: "var(--r-xs)", background: r.hue, color: "#fff" }}>{r.domain}</span>
         <span className="fig" style={{ fontSize: 13.5, fontWeight: 700, color: "var(--color-oink)" }}>{r.price}</span>
         {r.delta !== null && (
           <span className="fig" style={{ fontSize: 10.5, color: r.delta >= 0 ? "var(--color-verified)" : "var(--color-brand)" }}>

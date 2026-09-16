@@ -109,7 +109,7 @@ export function Nav({ counts, index }: { counts: Record<string, number>; index?:
                 {n !== undefined && n > 0 && (
                   <span className="fig" style={{
                     position: "absolute", top: -6, right: -11, minWidth: 17, height: 17, padding: "0 5px", boxSizing: "content-box",
-                    borderRadius: 99, background: active ? "#fff" : "var(--color-brand)", color: active ? hue.deep : "#fff",
+                    borderRadius: "var(--r-pill)", background: active ? "#fff" : "var(--color-brand)", color: active ? hue.deep : "#fff",
                     fontSize: 10, fontWeight: 700, display: "grid", placeItems: "center", lineHeight: 1,
                   }}>{n > 99 ? "99+" : n}</span>
                 )}

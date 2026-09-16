@@ -223,7 +223,7 @@ export default function Trust() {
             <Panel>
               <div style={{ display: "grid", gap: 12 }}>
                 <Label>Report somebody</Label>
-                <select style={{ height: 44, padding: "0 16px", borderRadius: 99, background: "var(--color-sunk)", fontSize: 14 }}>
+                <select style={{ height: 44, padding: "0 16px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", fontSize: 14 }}>
                   {(Object.keys(REASON_LABEL) as ReportReason[]).map((r) => <option key={r}>{REASON_LABEL[r]}</option>)}
                 </select>
                 <textarea placeholder="What happened? This is held separately from the reason above."
@@ -306,7 +306,7 @@ export default function Trust() {
 function Rule({ t, d, ok }: { t: string; d: string; ok?: boolean }) {
   return (
     <div style={{ display: "grid", gridTemplateColumns: "20px minmax(0,1fr)", gap: 11, alignItems: "start" }}>
-      {ok ? <Seal size={19} /> : <span style={{ width: 19, height: 19, borderRadius: 7, background: STATE_HUE.delivered.solid, color: "#fff", display: "grid", placeItems: "center", fontSize: 12, fontWeight: 800 }}>!</span>}
+      {ok ? <Seal size={19} /> : <span style={{ width: 19, height: 19, borderRadius: "var(--r-xs)", background: STATE_HUE.delivered.solid, color: "#fff", display: "grid", placeItems: "center", fontSize: 12, fontWeight: 800 }}>!</span>}
       <span style={{ display: "grid", gap: 2 }}>
         <span style={{ fontSize: 13, fontWeight: 650 }}>{t}</span>
         <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.4 }}>{d}</span>

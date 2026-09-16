@@ -107,7 +107,7 @@ export function InboxView({
                       <span style={{ display: "inline-flex", gap: 8, alignItems: "center", minWidth: 0 }}>
                         {t.kind === "direct"
                           ? <Avatar handle={other} size={22} />
-                          : <span style={{ width: 22, height: 22, borderRadius: 7, background: t.kind === "society" ? SURFACE_HUE.societies.solid : SURFACE_HUE.market.solid, color: "#fff", display: "grid", placeItems: "center", fontSize: 10, fontWeight: 700 }}>
+                          : <span style={{ width: 22, height: 22, borderRadius: "var(--r-xs)", background: t.kind === "society" ? SURFACE_HUE.societies.solid : SURFACE_HUE.market.solid, color: "#fff", display: "grid", placeItems: "center", fontSize: 10, fontWeight: 700 }}>
                               {t.kind === "society" ? "S" : "V"}
                             </span>}
                         <span style={{ fontSize: 13.5, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.title}</span>
@@ -182,7 +182,7 @@ export function InboxView({
                       </div>
                       {msg.brick && (
                         <Link href={`/brick/${msg.brick}`}>
-                          <span style={{ display: "inline-flex", gap: 8, alignItems: "center", padding: "8px 13px", borderRadius: 99, background: SURFACE_HUE.market.room, color: SURFACE_HUE.market.deep, fontSize: 12.5, fontWeight: 600 }}>
+                          <span style={{ display: "inline-flex", gap: 8, alignItems: "center", padding: "8px 13px", borderRadius: "var(--r-pill)", background: SURFACE_HUE.market.room, color: SURFACE_HUE.market.deep, fontSize: 12.5, fontWeight: 600 }}>
                             Job cut from this message · <span className="fig">{msg.brick}</span>
                           </span>
                         </Link>
@@ -267,16 +267,16 @@ function CutBrick() {
           <Label>Cut a job out of this conversation</Label>
           <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 140px auto", gap: 10 }} className="cut-form">
             <input value={what} onChange={(e) => setWhat(e.target.value)} placeholder="What is the work?"
-              style={{ height: 44, padding: "0 16px", borderRadius: 99, background: "var(--color-sunk)", fontSize: 14 }} />
+              style={{ height: 44, padding: "0 16px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", fontSize: 14 }} />
             <input value={price} onChange={(e) => setPrice(e.target.value.replace(/[^0-9]/g, ""))} placeholder="£"
-              className="fig" style={{ height: 44, padding: "0 16px", borderRadius: 99, background: "var(--color-sunk)", fontSize: 14 }} />
+              className="fig" style={{ height: 44, padding: "0 16px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", fontSize: 14 }} />
             <Btn type="submit" tone="brand" disabled={!what.trim() || !price}>Mint it</Btn>
           </div>
           <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>Criteria, deadline and counterparty come from what you agreed above.</span>
         </form>
       ) : (
         <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-          <input placeholder="Write a message" style={{ flex: 1, height: 44, padding: "0 18px", borderRadius: 99, background: "var(--color-sunk)", fontSize: 14.5 }} />
+          <input placeholder="Write a message" style={{ flex: 1, height: 44, padding: "0 18px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", fontSize: 14.5 }} />
           <Btn onClick={() => setOpenForm(true)}>Cut a job</Btn>
           <ActBtn label="Send" tone="brand" size="md" kind="asks" placeholder="Write your message" done="Sent" />
         </div>

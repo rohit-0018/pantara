@@ -61,11 +61,11 @@ export function LineChart({
       {at !== null && (
         <>
           <span aria-hidden style={{ position: "absolute", left: `${px}%`, top: 0, bottom: 4, width: 1, background: stroke, opacity: 0.34, pointerEvents: "none" }} />
-          <span aria-hidden style={{ position: "absolute", left: `${px}%`, top: `${py}%`, width: 8, height: 8, borderRadius: 99, background: stroke, outline: `2.5px solid ${dark ? "var(--color-brand-deep)" : "var(--color-paper)"}`, transform: "translate(-50%,-50%)", pointerEvents: "none" }} />
+          <span aria-hidden style={{ position: "absolute", left: `${px}%`, top: `${py}%`, width: 8, height: 8, borderRadius: "var(--r-pill)", background: stroke, outline: `2.5px solid ${dark ? "var(--color-brand-deep)" : "var(--color-paper)"}`, transform: "translate(-50%,-50%)", pointerEvents: "none" }} />
           <span style={{
             position: "absolute", left: `${px}%`, bottom: "calc(100% + 6px)",
             transform: px > 70 ? "translateX(-100%)" : px < 30 ? "none" : "translateX(-50%)",
-            background: "var(--color-ink)", color: "var(--color-paper)", padding: "6px 10px", borderRadius: 9,
+            background: "var(--color-ink)", color: "var(--color-paper)", padding: "6px 10px", borderRadius: "var(--r-xs)",
             whiteSpace: "nowrap", pointerEvents: "none", zIndex: 3, display: "grid", gap: 1,
           }}>
             <span className="fig" style={{ fontSize: 12.5, fontWeight: 700 }}>{values[at].toLocaleString("en-GB")}</span>

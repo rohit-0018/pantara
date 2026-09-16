@@ -51,7 +51,7 @@ export function Cartogram({
                 style={{
                   gridColumn: c + 1, gridRow: r + 1,
                   background: v === 0 ? "rgba(255,255,255,.05)" : `rgba(246,246,247,${0.12 + t * 0.84})`,
-                  borderRadius: 7, outline: active ? "2px solid var(--color-brand)" : "none", outlineOffset: -1,
+                  borderRadius: "var(--r-xs)", outline: active ? "2px solid var(--color-brand)" : "none", outlineOffset: -1,
                   display: "grid", placeItems: "center", minHeight: 26,
                   transition: "background-color var(--d-fast) var(--ease-out), border-color var(--d-fast) var(--ease-out)",
                 }}
@@ -101,7 +101,7 @@ export function Cartogram({
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
             {cur.domains.map((d) => (
               <Link key={d} href={`/market?j=${cur.iso}&d=${d}`}>
-                <span className="micro" style={{ padding: "2px 6px", borderRadius: 99, background: "rgba(255,255,255,.12)", color: "var(--color-oink-2)" }}>{d}</span>
+                <span className="micro" style={{ padding: "2px 6px", borderRadius: "var(--r-pill)", background: "rgba(255,255,255,.12)", color: "var(--color-oink-2)" }}>{d}</span>
               </Link>
             ))}
           </div>

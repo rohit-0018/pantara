@@ -43,19 +43,19 @@ export function AnalystChat({ turns, drafts, asked }: { turns: AnalystTurn[]; dr
         <div key={t.id} className="arrive" style={{ ["--delay" as string]: `${Math.min(i * 40, 180)}ms` }}>
           {t.role === "member" ? (
             <div style={{ display: "flex", justifyContent: "flex-end" }}>
-              <div style={{ maxWidth: "70%", padding: "14px 18px", borderRadius: "22px 22px 6px 22px", background: "var(--color-ink)", color: "var(--color-paper)", fontSize: 15, lineHeight: 1.5 }}>
+              <div style={{ maxWidth: "70%", padding: "14px 18px", borderRadius: "var(--r-card) var(--r-card) var(--r-xs) var(--r-card)", background: "var(--color-ink)", color: "var(--color-paper)", fontSize: 15, lineHeight: 1.5 }}>
                 {t.body}
               </div>
             </div>
           ) : (
             <div style={{ display: "grid", gridTemplateColumns: "36px minmax(0,1fr)", gap: 12 }}>
-              <span style={{ width: 36, height: 36, borderRadius: 12, background: hue.solid, display: "grid", placeItems: "center", marginTop: 2 }}>
+              <span style={{ width: 36, height: 36, borderRadius: "var(--r-xs)", background: hue.solid, display: "grid", placeItems: "center", marginTop: 2 }}>
                 <Mark size={20} />
               </span>
               <div style={{ display: "grid", gap: 12, minWidth: 0 }}>
-                <div style={{ padding: "16px 20px", borderRadius: "6px 22px 22px 22px", background: hue.room, color: hue.deep, fontSize: 15, lineHeight: 1.6, whiteSpace: "pre-wrap" }}>
+                <div style={{ padding: "16px 20px", borderRadius: "var(--r-xs) var(--r-card) var(--r-card) var(--r-card)", background: hue.room, color: hue.deep, fontSize: 15, lineHeight: 1.6, whiteSpace: "pre-wrap" }}>
                   {"generated" in t && t.generated && (
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: 7, marginBottom: 10, padding: "4px 11px", borderRadius: 99, background: "rgba(255,255,255,.65)", fontSize: 12, fontWeight: 650 }}>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 7, marginBottom: 10, padding: "4px 11px", borderRadius: "var(--r-pill)", background: "rgba(255,255,255,.65)", fontSize: 12, fontWeight: 650 }}>
                       Written by the Analyst — not a claim from the record
                     </span>
                   )}
@@ -76,12 +76,12 @@ export function AnalystChat({ turns, drafts, asked }: { turns: AnalystTurn[]; dr
                     <Label>Where that came from</Label>
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                       {t.provenance.map((p, k) => (
-                        <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "7px 12px", borderRadius: 99, background: "var(--color-surface)", fontSize: 12 }}>
+                        <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "7px 12px", borderRadius: "var(--r-pill)", background: "var(--color-surface)", fontSize: 12 }}>
                           <span style={{ fontWeight: 650 }}>{p.label}</span>
                           <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{p.table}</span>
                           {p.ids.slice(0, 3).map((id) => (
                             <Link key={id} href={id.match(/^[A-Z]{2}-/) ? `/brick/${id}` : "#"}>
-                              <span className="fig" style={{ fontSize: 11, padding: "2px 7px", borderRadius: 99, background: hue.room, color: hue.deep }}>{id}</span>
+                              <span className="fig" style={{ fontSize: 11, padding: "2px 7px", borderRadius: "var(--r-pill)", background: hue.room, color: hue.deep }}>{id}</span>
                             </Link>
                           ))}
                           {p.ids.length > 3 && <span style={{ fontSize: 11, color: "var(--color-ink-4)" }}>+{p.ids.length - 3}</span>}
@@ -106,8 +106,8 @@ export function AnalystChat({ turns, drafts, asked }: { turns: AnalystTurn[]; dr
         {sent.length > 0 && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             style={{ display: "grid", gridTemplateColumns: "36px minmax(0,1fr)", gap: 12 }}>
-            <span style={{ width: 36, height: 36, borderRadius: 12, background: hue.solid, display: "grid", placeItems: "center" }}><Mark size={20} /></span>
-            <div style={{ padding: "16px 20px", borderRadius: "6px 22px 22px 22px", background: hue.room, color: hue.deep, fontSize: 15 }}>
+            <span style={{ width: 36, height: 36, borderRadius: "var(--r-xs)", background: hue.solid, display: "grid", placeItems: "center" }}><Mark size={20} /></span>
+            <div style={{ padding: "16px 20px", borderRadius: "var(--r-xs) var(--r-card) var(--r-card) var(--r-card)", background: hue.room, color: hue.deep, fontSize: 15 }}>
               <span className="thinking">Reading the record</span>
             </div>
           </motion.div>
@@ -123,7 +123,7 @@ export function AnalystChat({ turns, drafts, asked }: { turns: AnalystTurn[]; dr
           {SUGGESTIONS.map((s) => <Chip key={s} wrap onClick={() => setInput(s)}>{s}</Chip>)}
         </div>
         <form onSubmit={(e) => { e.preventDefault(); if (input.trim()) { setSent((x) => [...x, input.trim()]); setInput(""); } }}
-          style={{ display: "flex", gap: 10, alignItems: "center", padding: 8, borderRadius: 99, background: "var(--color-surface)" }}>
+          style={{ display: "flex", gap: 10, alignItems: "center", padding: 8, borderRadius: "var(--r-pill)", background: "var(--color-surface)" }}>
           <input value={input} onChange={(e) => setInput(e.target.value)}
             placeholder="Ask anything, or state an objective"
             style={{ flex: 1, fontSize: 15, padding: "0 14px", minHeight: 40 }} />
@@ -193,7 +193,7 @@ function Drafts({ drafts, authorised, setAuthorised }: { drafts: DraftBrick[]; a
               style={{ width: 34, height: 34, display: "grid", placeItems: "center", borderRadius: 10 }}
               aria-pressed={on(d.seq)} aria-label={`Authorise ${d.title}`}>
               <span style={{
-                width: 22, height: 22, borderRadius: 7, display: "grid", placeItems: "center",
+                width: 22, height: 22, borderRadius: "var(--r-xs)", display: "grid", placeItems: "center",
                 background: on(d.seq) ? "var(--color-verified)" : "var(--color-surface)",
                 border: on(d.seq) ? "none" : "2px solid var(--color-line)",
                 transition: "background-color var(--d-fast) var(--ease-out)",

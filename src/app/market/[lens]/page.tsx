@@ -130,7 +130,7 @@ export default async function MarketLayer({
                     {/* §AA4 · this read the taxonomy's `open` flag, which means something else
                         entirely, and stamped NOT OPEN YET on Growth and Compliance
                         directly above "3 open now". A field with listings in it is open. */}
-                    {n === 0 && <span style={{ fontSize: 11, fontWeight: 700, padding: "4px 9px", borderRadius: 7, background: h.solid, color: "#fff" }}>NOTHING OPEN</span>}
+                    {n === 0 && <span style={{ fontSize: 11, fontWeight: 700, padding: "4px 9px", borderRadius: "var(--r-xs)", background: h.solid, color: "#fff" }}>NOTHING OPEN</span>}
                   </div>
                   <div style={{ display: "grid", gap: 5 }}>
                     <span style={{ fontSize: 18, fontWeight: 700, letterSpacing: "-0.026em" }}>{d.name}</span>

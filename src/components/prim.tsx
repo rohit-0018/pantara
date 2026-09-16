@@ -284,7 +284,7 @@ export function DomainMark({ id, withName, size = 24, onSolid }: { id: DomainId;
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 8, minWidth: 0 }}>
       <span className="fig" style={{
-        width: size, height: size, borderRadius: 8,
+        width: size, height: size, borderRadius: "var(--r-xs)",
         background: onSolid ? "rgba(255,255,255,.22)" : h.room, color: onSolid ? "#fff" : h.deep,
         display: "grid", placeItems: "center", fontSize: size * 0.42, fontWeight: 700, flex: "0 0 auto",
       }}>{id}</span>

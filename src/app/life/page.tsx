@@ -129,7 +129,7 @@ export default async function Life({ searchParams }: { searchParams: Promise<SP>
           display: "grid", gap: 20, justifyItems: "center", textAlign: "center",
         }}>
           <span className="arrive" style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
-            <span style={{ width: 26, height: 26, borderRadius: 8, background: hue.solid, color: "#fff", display: "grid", placeItems: "center" }}>
+            <span style={{ width: 26, height: 26, borderRadius: "var(--r-xs)", background: hue.solid, color: "#fff", display: "grid", placeItems: "center" }}>
               <Icon name="life" size={15} />
             </span>
             <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: ".17em", textTransform: "uppercase", color: "#7a6a55" }}>Pantara Life</span>
@@ -145,7 +145,7 @@ export default async function Life({ searchParams }: { searchParams: Promise<SP>
           <div className="arrive noscroll fade-x" data-scroller style={{ display: "flex", gap: 8, overflowX: "auto", maxWidth: "100%", paddingBottom: 4, paddingRight: 30, ["--delay" as string]: "130ms" }}>
             <Link href="/life" style={{ flex: "0 0 auto" }}>
               <span style={{
-                display: "inline-flex", alignItems: "center", height: 36, padding: "0 15px", borderRadius: 11,
+                display: "inline-flex", alignItems: "center", height: 36, padding: "0 15px", borderRadius: "var(--r-xs)",
                 fontSize: 13, fontWeight: 650,
                 background: !want ? "#3a3026" : "rgba(255,255,255,.66)", color: !want ? "#f6efe6" : "#6b5c48",
               }}>Anything</span>
@@ -153,7 +153,7 @@ export default async function Life({ searchParams }: { searchParams: Promise<SP>
             {INTENTS.map((i) => (
               <Link key={i.id} href={`/life?want=${i.id}`} title={i.blurb} style={{ flex: "0 0 auto" }}>
                 <span style={{
-                  display: "inline-flex", alignItems: "center", height: 36, padding: "0 15px", borderRadius: 11,
+                  display: "inline-flex", alignItems: "center", height: 36, padding: "0 15px", borderRadius: "var(--r-xs)",
                   fontSize: 13, fontWeight: 650,
                   background: want === i.id ? "#3a3026" : "rgba(255,255,255,.66)", color: want === i.id ? "#f6efe6" : "#6b5c48",
                 }}>{i.want}</span>
@@ -185,7 +185,7 @@ function Line({ ok, t, d }: { ok?: boolean; t: string; d: string }) {
   return (
     <span style={{ display: "grid", gridTemplateColumns: "20px minmax(0,1fr)", gap: 11, alignItems: "start" }}>
       <span style={{
-        width: 20, height: 20, borderRadius: 6, display: "grid", placeItems: "center", marginTop: 2,
+        width: 20, height: 20, borderRadius: "var(--r-xs)", display: "grid", placeItems: "center", marginTop: 2,
         background: ok ? "var(--color-verified)" : "var(--color-brand)", color: "#fff",
       }}>
         {ok

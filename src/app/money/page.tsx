@@ -235,7 +235,7 @@ export default function MoneyPage() {
             <H level={2} sub={`${cascadeBrick.code} · ${gbp(totalGbp(cascadeBrick.consideration))}`}>The cascade</H>
             <Panel>
               <div style={{ display: "grid", gap: 18 }}>
-                <StackBar height={26} radius={12}
+                <StackBar height={26} radius="var(--r-xs)"
                   parts={cascade.map((s, i) => ({ label: s.label, value: s.gbp, hue: [hue.solid, "var(--color-d-fe)", "var(--color-d-it)", "var(--color-ink-4)"][i % 4] }))} />
                 <div style={{ display: "grid", gap: 10 }}>
                   {cascade.map((seg, i) => (

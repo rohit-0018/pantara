@@ -109,7 +109,7 @@ export default async function Venture({ params }: { params: Promise<{ id: string
                     background: "var(--color-surface)",
                   }}>
                     <span style={{
-                      width: 26, height: 26, borderRadius: 8, display: "grid", placeItems: "center",
+                      width: 26, height: 26, borderRadius: "var(--r-xs)", display: "grid", placeItems: "center",
                       background: confirmed ? "var(--color-verified)" : "var(--color-sunk)",
                     }}>
                       {confirmed

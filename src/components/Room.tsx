@@ -175,7 +175,7 @@ export function Tile({
         </div>
         <span aria-hidden style={{
           position: "absolute", right: -26, bottom: -26, width: 92, height: 92,
-          borderRadius: 28, background: hue.solid, opacity: 0.1,
+          borderRadius: "var(--r-room)", background: hue.solid, opacity: 0.1,
         }} />
       </a>
     </motion.div>

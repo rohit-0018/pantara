@@ -166,7 +166,7 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
                       </span>
                       {g.shape === "block" && (
                         <span style={{
-                          fontSize: 11, fontWeight: 650, padding: "2px 8px", borderRadius: 99,
+                          fontSize: 11, fontWeight: 650, padding: "2px 8px", borderRadius: "var(--r-pill)",
                           background: "var(--color-brand-deep)", color: "var(--color-oink)",
                         }}>one block</span>
                       )}

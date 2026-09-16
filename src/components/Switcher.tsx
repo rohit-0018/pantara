@@ -100,14 +100,14 @@ export function Switcher({
                 </span>
               </div>
               <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                <label style={{ display: "flex", alignItems: "center", gap: 8, height: 40, padding: "0 16px", borderRadius: 99, background: "var(--color-surface)" }}>
+                <label style={{ display: "flex", alignItems: "center", gap: 8, height: 40, padding: "0 16px", borderRadius: "var(--r-pill)", background: "var(--color-surface)" }}>
                   <span style={{ color: "var(--color-ink-3)" }}><Icon name="search" size={16} /></span>
                   <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="A place, a person, a room, a code" autoFocus
                     onKeyDown={(e) => { if (e.key === "Enter" && CODE.test(q.trim())) { e.preventDefault(); window.location.href = codeHref(q); } }}
                     style={{ width: 210, fontSize: 14 }} />
                 </label>
                 <button type="button" onClick={onClose} aria-label="Close"
-                  style={{ width: 40, height: 40, borderRadius: 12, background: "var(--color-surface)", display: "grid", placeItems: "center" }}>
+                  style={{ width: 40, height: 40, borderRadius: "var(--r-xs)", background: "var(--color-surface)", display: "grid", placeItems: "center" }}>
                   <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" /></svg>
                 </button>
               </div>
@@ -138,7 +138,7 @@ export function Switcher({
                       transition={{ duration: reduced ? 0 : 0.28, delay: reduced ? 0 : i * 0.02 }}>
                       <Link href={h.href} onClick={onClose}>
                         <div className="hoverable" style={{ padding: 13, borderRadius: "var(--r-sm)", background: "var(--color-surface)", display: "flex", gap: 11, alignItems: "center", minWidth: 0 }}>
-                          <span style={{ width: 30, height: 30, borderRadius: 9, background: "var(--color-sunk)", display: "grid", placeItems: "center", color: "var(--color-ink-2)", flex: "0 0 auto" }}>
+                          <span style={{ width: 30, height: 30, borderRadius: "var(--r-xs)", background: "var(--color-sunk)", display: "grid", placeItems: "center", color: "var(--color-ink-2)", flex: "0 0 auto" }}>
                             <Icon name={h.icon as IconName} size={16} />
                           </span>
                           <span style={{ display: "grid", gap: 1, minWidth: 0 }}>

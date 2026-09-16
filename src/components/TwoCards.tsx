@@ -109,7 +109,7 @@ function Card({
 
   return (
     <div style={{
-      background: "var(--color-surface)", borderRadius: 22, padding: 20,
+      background: "var(--color-surface)", borderRadius: "var(--r-card)", padding: 20,
       display: "grid", gap: 15, alignContent: "start",
       outline: editing ? `2px solid ${hue}` : "none", outlineOffset: -2,
       transition: "outline-color 220ms var(--ease-out)",
@@ -117,7 +117,7 @@ function Card({
       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start" }}>
         <span style={{ display: "grid", gap: 4, minWidth: 0 }}>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-            <span style={{ width: 22, height: 22, borderRadius: 7, background: hue, color: "#fff", display: "grid", placeItems: "center" }}>
+            <span style={{ width: 22, height: 22, borderRadius: "var(--r-xs)", background: hue, color: "#fff", display: "grid", placeItems: "center" }}>
               <Icon name={kind === "general" ? "record" : "life"} size={12} />
             </span>
             <span style={{ fontSize: 15.5, fontWeight: 700, letterSpacing: "-0.022em" }}>{title}</span>
@@ -126,7 +126,7 @@ function Card({
         </span>
         <span style={{ display: "flex", gap: 7, alignItems: "center", flex: "0 0 auto" }}>
           <span style={{
-            fontSize: 10, fontWeight: 700, padding: "3px 8px", borderRadius: 6,
+            fontSize: 10, fontWeight: 700, padding: "3px 8px", borderRadius: "var(--r-xs)",
             background: "var(--color-verified-room)", color: "var(--color-verified)",
           }}>FREE</span>
           {mine && !editing && (
@@ -149,12 +149,12 @@ function Card({
               <label key={f.k} style={{ display: "grid", gap: 5 }}>
                 <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--color-ink-4)" }}>{f.label}</span>
                 <textarea rows={f.rows} value={draft[f.k] ?? ""} onChange={(e) => setDraft((d) => ({ ...d, [f.k]: e.target.value }))}
-                  style={{ padding: "10px 12px", borderRadius: 11, background: "var(--color-sunk)", fontSize: 13.5, lineHeight: 1.5, resize: "vertical" }} />
+                  style={{ padding: "10px 12px", borderRadius: "var(--r-xs)", background: "var(--color-sunk)", fontSize: 13.5, lineHeight: 1.5, resize: "vertical" }} />
               </label>
             ))}
             <div style={{ display: "flex", gap: 8 }}>
-              <button type="submit" style={{ height: 36, padding: "0 16px", borderRadius: 11, background: "var(--color-ink)", color: "var(--color-paper)", fontSize: 13, fontWeight: 700 }}>Save</button>
-              <button type="button" onClick={onCancel} style={{ height: 36, padding: "0 14px", borderRadius: 11, background: "var(--color-sunk)", color: "var(--color-ink-2)", fontSize: 13, fontWeight: 650 }}>Cancel</button>
+              <button type="submit" style={{ height: 36, padding: "0 16px", borderRadius: "var(--r-xs)", background: "var(--color-ink)", color: "var(--color-paper)", fontSize: 13, fontWeight: 700 }}>Save</button>
+              <button type="button" onClick={onCancel} style={{ height: 36, padding: "0 14px", borderRadius: "var(--r-xs)", background: "var(--color-sunk)", color: "var(--color-ink-2)", fontSize: 13, fontWeight: 650 }}>Cancel</button>
               <span style={{ marginLeft: "auto", alignSelf: "center", fontSize: 11.5, color: "var(--color-ink-3)" }}>Held in this browser</span>
             </div>
           </motion.form>

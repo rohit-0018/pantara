@@ -146,7 +146,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
                             </span>
                           </span>
                           <span style={{
-                            fontSize: 11.5, fontWeight: 650, padding: "3px 10px", borderRadius: 99, whiteSpace: "nowrap",
+                            fontSize: 11.5, fontWeight: 650, padding: "3px 10px", borderRadius: "var(--r-pill)", whiteSpace: "nowrap",
                             background: "var(--color-delivered-room)", color: "var(--color-delivered)",
                           }}>
                             <span className="fig">{x.behind}</span> behind it
@@ -210,7 +210,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
                                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                                   {un.direct.slice(0, 3).map((c) => (
                                     <Link key={c.handle} href={`/record/${c.handle}`}>
-                                      <span style={{ display: "inline-flex", gap: 8, alignItems: "center", padding: "7px 13px", borderRadius: 99, background: "var(--color-surface)", fontSize: 12.5 }}>
+                                      <span style={{ display: "inline-flex", gap: 8, alignItems: "center", padding: "7px 13px", borderRadius: "var(--r-pill)", background: "var(--color-surface)", fontSize: 12.5 }}>
                                         <Avatar handle={c.handle} size={18} />
                                         {MEMBER_BY_HANDLE[c.handle]?.name}
                                         <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{c.verified} confirmed</span>
@@ -219,7 +219,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
                                     </Link>
                                   ))}
                                   {un.oneIntroduction.slice(0, 2).map((c) => (
-                                    <span key={c.handle} style={{ display: "inline-flex", gap: 8, alignItems: "center", padding: "7px 13px", borderRadius: 99, background: "var(--color-surface)", fontSize: 12.5 }}>
+                                    <span key={c.handle} style={{ display: "inline-flex", gap: 8, alignItems: "center", padding: "7px 13px", borderRadius: "var(--r-pill)", background: "var(--color-surface)", fontSize: 12.5 }}>
                                       <Avatar handle={c.handle} size={18} />
                                       {MEMBER_BY_HANDLE[c.handle]?.name}
                                       <span style={{ fontSize: 11, color: "var(--color-ink-3)" }}>via {MEMBER_BY_HANDLE[c.via[0]]?.name.split(" ")[0]}</span>
@@ -257,7 +257,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
                   </div>
                   <div style={{ display: "flex", gap: 7, flexWrap: "wrap" }}>
                     {v.theirBricks.map((c) => (
-                      <Link key={c} href={`/brick/${c}`}><span className="fig" style={{ fontSize: 11, padding: "3px 9px", borderRadius: 99, background: "var(--color-sunk)" }}>{c}</span></Link>
+                      <Link key={c} href={`/brick/${c}`}><span className="fig" style={{ fontSize: 11, padding: "3px 9px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)" }}>{c}</span></Link>
                     ))}
                   </div>
                   <div style={{ display: "flex", gap: 8, marginTop: "auto" }}>
@@ -307,7 +307,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
                 <Label>Who would have to make it</Label>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   {[...r.second.entries()].slice(0, 5).map(([who, via]) => (
-                    <span key={who} style={{ display: "inline-flex", alignItems: "center", gap: 7, padding: "6px 12px", borderRadius: 99, background: "var(--color-sunk)", fontSize: 12 }}>
+                    <span key={who} style={{ display: "inline-flex", alignItems: "center", gap: 7, padding: "6px 12px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", fontSize: 12 }}>
                       <Avatar handle={who} size={17} />
                       {MEMBER_BY_HANDLE[who]?.name.split(" ")[0]}
                       <span style={{ color: "var(--color-ink-4)" }}>via</span>

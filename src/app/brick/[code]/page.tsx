@@ -150,7 +150,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                         <div key={c.id} style={{ display: "grid", gridTemplateColumns: "22px minmax(0,1fr) auto", gap: 14, alignItems: "start", padding: "14px 16px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)" }}>
                           {c.status === "met"
                             ? <Seal size={20} />
-                            : <span style={{ width: 20, height: 20, borderRadius: 7, border: `2px solid ${tone}`, display: "grid", placeItems: "center" }} className="fig">
+                            : <span style={{ width: 20, height: 20, borderRadius: "var(--r-xs)", border: `2px solid ${tone}`, display: "grid", placeItems: "center" }} className="fig">
                                 <span style={{ fontSize: 10, fontWeight: 700, color: tone }}>{i + 1}</span>
                               </span>}
                           <span style={{ display: "grid", gap: 6, minWidth: 0 }}>
@@ -284,7 +284,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                   <div key={t.label} style={{ display: "grid", gridTemplateColumns: "34px minmax(0,1fr)", gap: 16 }}>
                     <div style={{ display: "grid", justifyItems: "center", gap: 0 }}>
                       <span style={{
-                        width: 22, height: 22, borderRadius: 7, marginTop: 4,
+                        width: 22, height: 22, borderRadius: "var(--r-xs)", marginTop: 4,
                         background: t.done ? (t.label === "Confirmed" ? "var(--color-verified)" : hue.solid) : "var(--color-sunk)",
                         border: t.done ? "none" : "2px dashed var(--color-ink-4)",
                         display: "grid", placeItems: "center",
@@ -547,8 +547,8 @@ function Party({ label, handle, standing }: { label: string; handle: string; sta
       <MemberName handle={handle} size={14.5} squareSize={26} />
       {standing && s.delivered > 0 && (
         <span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--color-ink-3)" }}>
-          <span style={{ display: "inline-flex", width: 44, height: 5, borderRadius: 99, background: "var(--color-sunk)", overflow: "hidden" }}>
-            <span style={{ width: `${s.score}%`, background: "var(--color-verified)", borderRadius: 99 }} />
+          <span style={{ display: "inline-flex", width: 44, height: 5, borderRadius: "var(--r-pill)", background: "var(--color-sunk)", overflow: "hidden" }}>
+            <span style={{ width: `${s.score}%`, background: "var(--color-verified)", borderRadius: "var(--r-pill)" }} />
           </span>
           {s.score} · {s.delivered} confirmed
         </span>

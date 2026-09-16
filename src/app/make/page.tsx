@@ -74,7 +74,7 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
                       <span style={{ display: "flex", alignItems: "center", gap: 9 }}>
                         <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{r.block.id}</span>
                         <span style={{
-                          fontSize: 11, fontWeight: 650, padding: "2px 8px", borderRadius: 99,
+                          fontSize: 11, fontWeight: 650, padding: "2px 8px", borderRadius: "var(--r-pill)",
                           background: DOMAIN_HUE[r.block.domain].room, color: DOMAIN_HUE[r.block.domain].deep,
                         }}>{r.done}/{r.total} closed</span>
                       </span>

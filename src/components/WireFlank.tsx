@@ -36,7 +36,7 @@ export function Hot({ sets }: { sets: HotSet[] }) {
           {sets.map((s) => (
             <button key={s.id} type="button" onClick={() => setW(s.id)}
               style={{
-                flex: 1, height: 28, borderRadius: 8, fontSize: 11.5, fontWeight: 700,
+                flex: 1, height: 28, borderRadius: "var(--r-xs)", fontSize: 11.5, fontWeight: 700,
                 background: w === s.id ? "var(--color-ink)" : "var(--color-sunk)",
                 color: w === s.id ? "var(--color-paper)" : "var(--color-ink-3)",
                 transition: "background-color 180ms var(--ease-out), color 180ms var(--ease-out)",
@@ -66,7 +66,7 @@ export function Hot({ sets }: { sets: HotSet[] }) {
                 padding: "10px 14px", borderTop: "1px solid var(--color-line-2)",
               }}>
                 <span className="fig" style={{
-                  width: 22, height: 22, borderRadius: 7, display: "grid", placeItems: "center",
+                  width: 22, height: 22, borderRadius: "var(--r-xs)", display: "grid", placeItems: "center",
                   background: "var(--color-sunk)", fontSize: 10.5, fontWeight: 700, color: "var(--color-ink-3)",
                 }}>{i + 1}</span>
                 <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
@@ -106,7 +106,7 @@ export function Breaking({ rows }: { rows: BreakRow[] }) {
       style={{ background: "var(--color-brand-deep)", color: "var(--color-oink)", borderRadius: "var(--r-card)", overflow: "hidden" }}>
       <div style={{ padding: "11px 14px 8px", display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-          <span className="tape-pulse" style={{ width: 6, height: 6, borderRadius: 99, background: "var(--color-brand)" }} />
+          <span className="tape-pulse" style={{ width: 6, height: 6, borderRadius: "var(--r-pill)", background: "var(--color-brand)" }} />
           <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: ".15em", textTransform: "uppercase", color: "var(--color-oink-2)" }}>Breaking</span>
         </span>
         <span style={{ display: "flex", gap: 3 }}>

@@ -136,7 +136,7 @@ export default function Workroom() {
                     {band !== prevBand && <Label style={{ marginTop: i ? 10 : 0 }}>{band}</Label>}
                     <div style={{ display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto", gap: 14, alignItems: "center", padding: "14px 18px", borderRadius: "var(--r-sm)", background: "var(--color-surface)" }}>
                       <span style={{
-                        width: 40, height: 40, borderRadius: 12, display: "grid", placeItems: "center",
+                        width: 40, height: 40, borderRadius: "var(--r-xs)", display: "grid", placeItems: "center",
                         background: d.kind === "call" ? hue.room : DOMAIN_HUE[d.brick.domain].room,
                         color: d.kind === "call" ? hue.deep : DOMAIN_HUE[d.brick.domain].deep,
                         fontSize: 11, fontWeight: 700,

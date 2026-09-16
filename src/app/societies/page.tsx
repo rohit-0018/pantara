@@ -122,8 +122,8 @@ export default function Societies() {
             <Panel>
               <div style={{ display: "grid", gap: 20 }}>
                 <div style={{ display: "grid", gap: 10 }}>
-                  <input placeholder="Name the room" style={{ height: 46, padding: "0 18px", borderRadius: 99, background: "var(--color-sunk)", fontSize: 15 }} />
-                  <input placeholder="What is it for?" style={{ height: 46, padding: "0 18px", borderRadius: 99, background: "var(--color-sunk)", fontSize: 14 }} />
+                  <input placeholder="Name the room" style={{ height: 46, padding: "0 18px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", fontSize: 15 }} />
+                  <input placeholder="What is it for?" style={{ height: 46, padding: "0 18px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", fontSize: 14 }} />
                 </div>
                 <Probe counts={counts} />
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>

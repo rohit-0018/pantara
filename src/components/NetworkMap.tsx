@@ -311,7 +311,7 @@ export function NetworkMap({
             <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--color-oink-3)" }}>Fields on the line</span>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
               {d.fields.map((f) => (
-                <span key={f} style={{ fontSize: 11.5, fontWeight: 600, padding: "5px 10px", borderRadius: 8, background: "rgba(255,255,255,.09)" }}>{f}</span>
+                <span key={f} style={{ fontSize: 11.5, fontWeight: 600, padding: "5px 10px", borderRadius: "var(--r-xs)", background: "rgba(255,255,255,.09)" }}>{f}</span>
               ))}
             </div>
           </div>
@@ -321,7 +321,7 @@ export function NetworkMap({
           <div style={{ display: "grid", gap: 7 }}>
             <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--color-oink-3)" }}>Rooms in common</span>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-              {d.rooms.map((r) => <span key={r} style={{ fontSize: 11.5, fontWeight: 600, padding: "5px 10px", borderRadius: 8, background: "rgba(255,255,255,.09)" }}>{r}</span>)}
+              {d.rooms.map((r) => <span key={r} style={{ fontSize: 11.5, fontWeight: 600, padding: "5px 10px", borderRadius: "var(--r-xs)", background: "rgba(255,255,255,.09)" }}>{r}</span>)}
             </div>
           </div>
         )}
@@ -331,7 +331,7 @@ export function NetworkMap({
             <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--color-oink-3)" }}>How you get to them</span>
             {d.route.map((s, i) => (
               <span key={s.via} style={{ display: "flex", gap: 9, alignItems: "center", fontSize: 12.5 }}>
-                <span className="fig" style={{ width: 20, height: 20, borderRadius: 6, background: "rgba(255,255,255,.1)", display: "grid", placeItems: "center", fontSize: 10.5, flex: "0 0 auto" }}>{i + 1}</span>
+                <span className="fig" style={{ width: 20, height: 20, borderRadius: "var(--r-xs)", background: "rgba(255,255,255,.1)", display: "grid", placeItems: "center", fontSize: 10.5, flex: "0 0 auto" }}>{i + 1}</span>
                 <span style={{ color: "var(--color-oink-2)", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{s.name} introduces you</span>
               </span>
             ))}

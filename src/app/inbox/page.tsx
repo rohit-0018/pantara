@@ -81,7 +81,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<SP
         }}>
           <div style={{ display: "grid", gap: 6 }}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
-              <span style={{ width: 24, height: 24, borderRadius: 8, background: hue.solid, color: "#fff", display: "grid", placeItems: "center" }}>
+              <span style={{ width: 24, height: 24, borderRadius: "var(--r-xs)", background: hue.solid, color: "#fff", display: "grid", placeItems: "center" }}>
                 <Icon name="inbox" size={14} />
               </span>
               <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.16em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>

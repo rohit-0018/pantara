@@ -102,5 +102,5 @@ export function SavedViews({ rows }: { rows: Row[] }) {
 
 const sel: React.CSSProperties = {
   minHeight: 32, border: 0, background: "var(--color-surface)",
-  padding: "0 12px", fontSize: 13, borderRadius: 99,
+  padding: "0 12px", fontSize: 13, borderRadius: "var(--r-pill)",
 };

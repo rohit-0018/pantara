@@ -161,7 +161,7 @@ export default async function Society({ params }: { params: Promise<{ id: string
                         ))}
                       </div>
                       <div style={{ padding: "16px 22px", borderTop: "1px solid var(--color-line-2)", display: "flex", gap: 10, alignItems: "center" }}>
-                        <input placeholder="Say something, or tag @pantara" style={{ flex: 1, height: 44, padding: "0 18px", borderRadius: 99, background: "var(--color-sunk)", fontSize: 14.5 }} />
+                        <input placeholder="Say something, or tag @pantara" style={{ flex: 1, height: 44, padding: "0 18px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", fontSize: 14.5 }} />
                         <ActBtn label="Cut a job" kind="decides" ask="It opens a draft scoped to this room." done="Drafted — scoped to this room" />
                         <ActBtn label="Send" tone="brand" kind="asks" placeholder="Say something to the room" done="Sent to the room" />
                       </div>
@@ -293,7 +293,7 @@ function Clause({ label, need, have }: { label: string; need: number; have: numb
   return (
     <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", padding: "12px 15px", borderRadius: "var(--r-sm)", background: ok ? "var(--color-verified-room)" : "var(--color-sunk)" }}>
       <span style={{ display: "inline-flex", gap: 9, alignItems: "center", fontSize: 13.5 }}>
-        {ok ? <Seal size={17} /> : <span style={{ width: 17, height: 17, borderRadius: 7, border: "2px solid var(--color-ink-4)" }} />}
+        {ok ? <Seal size={17} /> : <span style={{ width: 17, height: 17, borderRadius: "var(--r-xs)", border: "2px solid var(--color-ink-4)" }} />}
         {label}
       </span>
       <span className="fig" style={{ fontSize: 13, fontWeight: 650, color: ok ? "var(--color-verified)" : "var(--color-ink-2)" }}>

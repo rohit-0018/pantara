@@ -55,18 +55,18 @@ export function Tiers({ tiers }: { tiers: TierView[] }) {
               filter: dim ? "saturate(0.55) brightness(0.82)" : "saturate(1) brightness(1)",
             }}
             transition={{ type: "spring", stiffness: 260, damping: 26 }}
-            style={{ scrollMarginTop: 76, position: "relative", borderRadius: 28, minWidth: 0, isolation: "isolate" }}
+            style={{ scrollMarginTop: 76, position: "relative", borderRadius: "var(--r-room)", minWidth: 0, isolation: "isolate" }}
           >
             {/* the halo — it is the tier's own weight, drawn */}
             <span aria-hidden className={top ? "tier-sheen" : undefined} style={{
-              position: "absolute", inset: -1, borderRadius: 29, zIndex: 0,
+              position: "absolute", inset: -1, borderRadius: "calc(var(--r-room) + 1px)", zIndex: 0,
               background: top
                 ? `conic-gradient(from var(--tier-turn, 0deg), ${t.accent}, ${t.glow}, ${t.accent}, ${t.glow}, ${t.accent})`
                 : `linear-gradient(150deg, ${t.accent}, ${t.glow})`,
               opacity: 0.22 + t.heft * 0.62,
             }} />
             <div style={{
-              position: "relative", zIndex: 1, margin: 1.5, borderRadius: 27,
+              position: "relative", zIndex: 1, margin: 1.5, borderRadius: "calc(var(--r-room) - 1.5px)",
               background: "var(--color-brand-deep)", color: "var(--color-oink)",
               padding: 26, display: "grid", gap: 20, alignContent: "start", height: "calc(100% - 3px)",
               overflow: "hidden",
@@ -80,7 +80,7 @@ export function Tiers({ tiers }: { tiers: TierView[] }) {
 
               <div style={{ position: "relative", display: "grid", gap: 14 }}>
                 <span style={{
-                  width: 40, height: 40, borderRadius: 12, display: "grid", placeItems: "center",
+                  width: 40, height: 40, borderRadius: "var(--r-xs)", display: "grid", placeItems: "center",
                   background: t.accent, color: "#fff",
                 }}><Icon name={t.icon} size={21} /></span>
                 <div style={{ display: "grid", gap: 5 }}>
@@ -123,12 +123,12 @@ export function Tiers({ tiers }: { tiers: TierView[] }) {
                         <ScrambleText active={lit === t.id && !reduced} duration={0.55} chars={v}>{v}</ScrambleText>
                       </span>
                     </div>
-                    <span style={{ display: "block", height: 3, borderRadius: 99, background: "rgba(255,255,255,.09)", overflow: "hidden" }}>
+                    <span style={{ display: "block", height: 3, borderRadius: "var(--r-pill)", background: "rgba(255,255,255,.09)", overflow: "hidden" }}>
                       <motion.span
                         initial={false}
                         animate={{ scaleX: v === "no cap" ? 1 : 0.18 + t.heft * 0.78 }}
                         transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 90, damping: 20, delay: j * 0.03 }}
-                        style={{ display: "block", height: "100%", borderRadius: 99, transformOrigin: "left", background: t.accent }}
+                        style={{ display: "block", height: "100%", borderRadius: "var(--r-pill)", transformOrigin: "left", background: t.accent }}
                       />
                     </span>
                   </div>

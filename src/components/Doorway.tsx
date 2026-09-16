@@ -77,7 +77,7 @@ export function Doorway({
       }}>
         <div className="arrive" style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
           <span style={{
-            width: 26, height: 26, borderRadius: 8, background: hue.solid, color: "#fff",
+            width: 26, height: 26, borderRadius: "var(--r-xs)", background: hue.solid, color: "#fff",
             display: "grid", placeItems: "center",
           }}><Icon name={icon} size={15} /></span>
           <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.17em", textTransform: "uppercase", color: "var(--room-ink-2)" }}>
@@ -171,7 +171,7 @@ function StateDoor({ eyebrow, icon, job, fact, hue, state, actions, ways, aside,
     <Room tone={tone} hue={hue} lit={lit} style={{ borderRadius: "var(--r-room)" }}>
       <div style={{ display: "grid", gap: "clamp(22px, 3vw, 32px)", alignContent: "center", minHeight: "calc(100dvh - var(--topbar) - 160px)" }}>
         <div className="arrive" style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
-          <span style={{ width: 26, height: 26, borderRadius: 8, background: hue.solid, color: "#fff", display: "grid", placeItems: "center" }}>
+          <span style={{ width: 26, height: 26, borderRadius: "var(--r-xs)", background: hue.solid, color: "#fff", display: "grid", placeItems: "center" }}>
             <Icon name={icon} size={15} />
           </span>
           <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.17em", textTransform: "uppercase", color: "var(--room-ink-2)" }}>{eyebrow}</span>

@@ -184,7 +184,7 @@ function Toggle({ on, set, label, off }: { on: boolean; set: (v: boolean) => voi
       textAlign: "left", background: "transparent", border: 0, padding: "6px 0", cursor: "pointer", width: "100%",
     }}>
       <span aria-hidden style={{
-        width: 20, height: 20, borderRadius: 6, marginTop: 1,
+        width: 20, height: 20, borderRadius: "var(--r-xs)", marginTop: 1,
         background: on ? "var(--color-ink)" : "var(--color-sunk)",
         display: "grid", placeItems: "center", color: "var(--color-paper)", fontSize: 12, fontWeight: 700,
       }}>{on ? "✓" : ""}</span>

@@ -76,7 +76,7 @@ export function MobileNav() {
                         padding: "9px 12px", borderRadius: 14, fontSize: 14.5, fontWeight: 600,
                         background: on ? h.room : undefined, color: on ? h.deep : "var(--color-ink)",
                       }}>
-                      <span style={{ width: 30, height: 30, borderRadius: 9, background: h.room, color: h.solid, display: "grid", placeItems: "center" }}>
+                      <span style={{ width: 30, height: 30, borderRadius: "var(--r-xs)", background: h.room, color: h.solid, display: "grid", placeItems: "center" }}>
                         <Icon name={s.icon as IconName} size={17} />
                       </span>
                       {s.name}
@@ -95,7 +95,7 @@ export function MobileNav() {
     <>
       <button type="button"
         className="mobile-only" onClick={() => setOpen(true)} aria-label="Open navigation"
-        style={{ width: 38, height: 38, borderRadius: 12, background: "var(--color-surface)", display: "none", alignItems: "center", justifyContent: "center" }}
+        style={{ width: 38, height: 38, borderRadius: "var(--r-xs)", background: "var(--color-surface)", display: "none", alignItems: "center", justifyContent: "center" }}
       >
         <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
           <rect y="2" width="14" height="1.6" rx="0.8" fill="currentColor" />

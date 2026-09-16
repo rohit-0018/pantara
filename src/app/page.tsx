@@ -114,7 +114,7 @@ export default function Home() {
                       display: "grid", gap: 10, alignContent: "start", minHeight: 156, position: "relative",
                     }}>
                       <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                        <span style={{ width: 26, height: 26, borderRadius: 8, background: h.solid, color: "#fff", display: "grid", placeItems: "center", fontSize: 12, fontWeight: 700 }} className="fig">{i + 1}</span>
+                        <span style={{ width: 26, height: 26, borderRadius: "var(--r-xs)", background: h.solid, color: "#fff", display: "grid", placeItems: "center", fontSize: 12, fontWeight: 700 }} className="fig">{i + 1}</span>
                         {i < LOOP.length - 1 && (
                           <svg width="18" height="12" viewBox="0 0 18 12" aria-hidden className="loop-arrow" style={{ opacity: 0.4 }}>
                             <path d="M1 6h15M11.5 1.5L16.5 6l-5 4.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
@@ -256,7 +256,7 @@ export default function Home() {
                       }}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
                           <span style={{
-                            width: 36, height: 36, borderRadius: 11,
+                            width: 36, height: 36, borderRadius: "var(--r-xs)",
                             background: live ? h.solid : "var(--color-ink-4)", color: "#fff",
                             display: "grid", placeItems: "center",
                           }}><Icon name={x.icon as IconName} size={19} /></span>
@@ -276,7 +276,7 @@ export default function Home() {
                             const o = OBJECTIVES[x.slug];
                             return (
                               <>
-                                <span style={{ display: "flex", height: 5, width: 74, borderRadius: 99, overflow: "hidden", gap: 1.5 }}>
+                                <span style={{ display: "flex", height: 5, width: 74, borderRadius: "var(--r-pill)", overflow: "hidden", gap: 1.5 }}>
                                   <span style={{ flex: o.built, background: "var(--color-verified)" }} />
                                   {o.partial > 0 && <span style={{ flex: o.partial, background: "var(--color-delivered)" }} />}
                                   {o.absent > 0 && <span style={{ flex: o.absent, background: "var(--color-ink-4)" }} />}

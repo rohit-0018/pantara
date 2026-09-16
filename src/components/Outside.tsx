@@ -75,13 +75,13 @@ export function Outside({
             <button type="button" role="switch" aria-checked={autoBrief} onClick={() => setAutoBrief((v) => !v)}
               aria-label="Read my messages every morning"
               style={{
-                width: 48, height: 28, borderRadius: 9, padding: 3, flex: "0 0 auto",
+                width: 48, height: 28, borderRadius: "var(--r-xs)", padding: 3, flex: "0 0 auto",
                 background: autoBrief ? "rgba(255,255,255,.9)" : "rgba(255,255,255,.28)",
                 display: "flex", justifyContent: autoBrief ? "flex-end" : "flex-start",
                 transition: "background-color 200ms var(--ease-out)",
               }}>
               <motion.span layout transition={{ type: "spring", stiffness: 520, damping: 34 }}
-                style={{ width: 22, height: 22, borderRadius: 7, background: autoBrief ? SURFACE_HUE.analyst.solid : "#fff", display: "block" }} />
+                style={{ width: 22, height: 22, borderRadius: "var(--r-xs)", background: autoBrief ? SURFACE_HUE.analyst.solid : "#fff", display: "block" }} />
             </button>
           </span>
         </div>

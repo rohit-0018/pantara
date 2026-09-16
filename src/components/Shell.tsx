@@ -112,7 +112,7 @@ export function Shell({
           <Link href="/analyst" className="hide-sm"
             style={{
               display: "inline-flex", alignItems: "center", gap: 9, height: 38, padding: "0 16px 0 14px",
-              borderRadius: 99, background: "var(--color-surface)", color: "var(--color-ink-2)", fontSize: 13.5,
+              borderRadius: "var(--r-pill)", background: "var(--color-surface)", color: "var(--color-ink-2)", fontSize: 13.5,
             }}>
             <span style={{ color: SURFACE_HUE.analyst.solid }}><Icon name="analyst" size={16} /></span>
             Ask Pantara anything

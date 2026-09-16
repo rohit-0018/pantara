@@ -121,14 +121,14 @@ export default async function ConsensusLayer({ params, searchParams }: { params:
                         </div>
                         <div style={{ display: "grid", gap: 6 }}>
                           <div style={{ position: "relative", height: 8 }}>
-                            <span style={{ position: "absolute", inset: "2px 0", borderRadius: 99, background: on ? "rgba(255,255,255,.55)" : "var(--color-sunk)" }} />
+                            <span style={{ position: "absolute", inset: "2px 0", borderRadius: "var(--r-pill)", background: on ? "rgba(255,255,255,.55)" : "var(--color-sunk)" }} />
                             <span style={{
-                              position: "absolute", top: 0, bottom: 0, borderRadius: 99, background: h.solid, opacity: 0.34,
+                              position: "absolute", top: 0, bottom: 0, borderRadius: "var(--r-pill)", background: h.solid, opacity: 0.34,
                               left: `${((pri.p25 - pri.low) / Math.max(1, pri.high - pri.low)) * 100}%`,
                               width: `${((pri.p75 - pri.p25) / Math.max(1, pri.high - pri.low)) * 100}%`,
                             }} />
                             <span style={{
-                              position: "absolute", top: -2, bottom: -2, width: 4, borderRadius: 99, background: h.solid,
+                              position: "absolute", top: -2, bottom: -2, width: 4, borderRadius: "var(--r-pill)", background: h.solid,
                               left: `${((pri.median - pri.low) / Math.max(1, pri.high - pri.low)) * 100}%`,
                             }} />
                           </div>
@@ -179,7 +179,7 @@ export default async function ConsensusLayer({ params, searchParams }: { params:
                 <span style={{ fontSize: 15.5, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.35 }}>{r.question}</span>
                 <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.55 }}>{r.why}</span>
                 {r.missing && (
-                  <span style={{ display: "inline-flex", width: "fit-content", alignItems: "center", gap: 7, padding: "5px 11px", borderRadius: 99, background: "var(--color-sunk)", fontSize: 11.5, fontWeight: 600, color: "var(--color-ink-3)" }}>
+                  <span style={{ display: "inline-flex", width: "fit-content", alignItems: "center", gap: 7, padding: "5px 11px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", fontSize: 11.5, fontWeight: 600, color: "var(--color-ink-3)" }}>
                     {r.missing}
                   </span>
                 )}

@@ -129,7 +129,7 @@ export function PayShape({ parts, size = 13, always }: { parts: ConsiderationPar
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 9, whiteSpace: "nowrap" }}>
       <span aria-hidden style={{
-        display: "inline-flex", width: 34, height: 7, borderRadius: 99, overflow: "hidden",
+        display: "inline-flex", width: 34, height: 7, borderRadius: "var(--r-pill)", overflow: "hidden",
         background: "var(--color-sunk)",
       }}>
         <span style={{ width: `${Math.round(s.share * 100)}%`, background: "var(--color-brand)" }} />
@@ -147,11 +147,11 @@ export function PayTiming({ parts, notes = true }: { parts: ConsiderationPart[];
   const s = paySplit(parts);
   return (
     <div style={{ display: "grid", gap: 10 }}>
-      <div style={{ display: "flex", gap: 3, height: 12, borderRadius: 99, overflow: "hidden" }}>
+      <div style={{ display: "flex", gap: 3, height: 12, borderRadius: "var(--r-pill)", overflow: "hidden" }}>
         {s.byTiming.map((g, i) => (
           <span key={g.when} className="pay-seg" title={`${TIMING_LABEL[g.when]} · ${gbp(g.gbp)}`} style={{
             ["--delay" as string]: `${i * 90}ms`,
-            flex: g.gbp / (s.total || 1), borderRadius: 99,
+            flex: g.gbp / (s.total || 1), borderRadius: "var(--r-pill)",
             background: g.when === "on-signing" ? "var(--color-brand)"
               : g.when === "on-delivery" ? "var(--color-delivered)"
               : g.when === "on-confirmation" ? "var(--color-verified)" : "var(--color-ink-4)",
@@ -204,7 +204,7 @@ export function BlockCard({ roll, span }: { roll: BlockRoll; span?: boolean }) {
           <div style={{ display: "flex", alignItems: "center", gap: 9, flexWrap: "wrap" }}>
             <span className="fig" style={{ fontSize: 11.5, color: "var(--color-oink-2)" }}>{roll.block.id}</span>
             <span style={{
-              fontSize: 11, fontWeight: 650, padding: "2px 8px", borderRadius: 99,
+              fontSize: 11, fontWeight: 650, padding: "2px 8px", borderRadius: "var(--r-pill)",
               background: "color-mix(in srgb, var(--color-oink) 13%, transparent)", color: "var(--color-oink)",
             }}>{roll.total} bricks</span>
             {roll.waiting.length > 0 && (

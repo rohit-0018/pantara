@@ -93,13 +93,13 @@ export function SocietyCard({ s }: { s: SocietyView }) {
                     <motion.span key={h}
                       animate={reduced ? {} : { x: lit ? (i - (seats.length - 1) / 2) * 5 : 0, y: lit ? (i % 2 ? -4 : 4) : 0 }}
                       transition={{ type: "spring", stiffness: 300, damping: 22, delay: i * 0.02 }}
-                      style={{ marginLeft: i ? -8 : 0, zIndex: seats.length - i, display: "block", borderRadius: 11, outline: `2px solid ${s.hue.solid}` }}>
+                      style={{ marginLeft: i ? -8 : 0, zIndex: seats.length - i, display: "block", borderRadius: "var(--r-xs)", outline: `2px solid ${s.hue.solid}` }}>
                       <Avatar handle={h} size={34} />
                     </motion.span>
                   ))}
                   {s.counts.members !== null && s.counts.members > seats.length && (
                     <span style={{
-                      marginLeft: -8, width: 34, height: 34, borderRadius: 11, display: "grid", placeItems: "center",
+                      marginLeft: -8, width: 34, height: 34, borderRadius: "var(--r-xs)", display: "grid", placeItems: "center",
                       background: "rgba(255,255,255,.92)", color: s.hue.deep, fontSize: 11.5, fontWeight: 700,
                       outline: `2px solid ${s.hue.solid}`, zIndex: 0,
                     }} className="fig">+{s.counts.members - seats.length}</span>
@@ -113,7 +113,7 @@ export function SocietyCard({ s }: { s: SocietyView }) {
             <div style={{ display: "grid", gap: 5 }}>
               <span style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                 <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-0.026em" }}>{s.name}</span>
-                {s.mine && <span style={{ fontSize: 10.5, fontWeight: 700, padding: "3px 8px", borderRadius: 7, background: s.hue.solid, color: "#fff" }}>YOU ARE IN</span>}
+                {s.mine && <span style={{ fontSize: 10.5, fontWeight: 700, padding: "3px 8px", borderRadius: "var(--r-xs)", background: s.hue.solid, color: "#fff" }}>YOU ARE IN</span>}
               </span>
               <span style={{ fontSize: 12.5, color: "var(--room-ink-2)", lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{s.blurb}</span>
             </div>
@@ -150,7 +150,7 @@ export function SocietyCard({ s }: { s: SocietyView }) {
 
             <span style={{
               display: "inline-flex", alignItems: "center", gap: 7, width: "fit-content",
-              height: 28, padding: "0 11px", borderRadius: 9, fontSize: 11.5, fontWeight: 650,
+              height: 28, padding: "0 11px", borderRadius: "var(--r-xs)", fontSize: 11.5, fontWeight: 650,
               background: `color-mix(in srgb, ${s.hue.solid} 18%, ${s.hue.room})`,
             }}>
               <Icon name={s.route === "bar" ? "trust" : s.route === "application" ? "request" : "societies"} size={13} />

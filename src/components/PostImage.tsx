@@ -54,7 +54,7 @@ export function PostImage({
         <span key={i} aria-hidden style={{
           position: "absolute", left: `${s.x}%`, top: `${s.y}%`, width: `${s.w}%`, height: `${s.h}%`,
           background: i % 3 === 0 ? hue.solid : i % 3 === 1 ? hue.deep : `color-mix(in srgb, ${hue.solid} 62%, #fff)`,
-          borderRadius: i % 2 === 0 ? "var(--r-xs)" : 4,
+          borderRadius: i % 2 === 0 ? "var(--r-xs)" : "var(--r-sm)",
           overflow: "hidden",
         }}>
           <span style={{

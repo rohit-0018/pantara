@@ -58,7 +58,7 @@ export function Approve({
       <div style={{ padding: "16px 18px 12px", display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
           <span style={{
-            width: 26, height: 26, borderRadius: 8, display: "grid", placeItems: "center",
+            width: 26, height: 26, borderRadius: "var(--r-xs)", display: "grid", placeItems: "center",
             background: closed ? "var(--color-verified)" : "var(--color-sunk)",
             color: closed ? "#fff" : "var(--color-ink-3)",
             transition: "background-color 320ms var(--ease-out), color 320ms var(--ease-out)",
@@ -86,7 +86,7 @@ export function Approve({
               transition: "background-color 360ms var(--ease-out)",
             }}>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 10, minWidth: 0, flex: 1 }}>
-                {side ? <Avatar handle={side.handle} size={30} /> : <span style={{ width: 30, height: 30, borderRadius: 9, background: "var(--color-sunk)" }} />}
+                {side ? <Avatar handle={side.handle} size={30} /> : <span style={{ width: 30, height: 30, borderRadius: "var(--r-xs)", background: "var(--color-sunk)" }} />}
                 <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
                   <span style={{ fontSize: 13.5, fontWeight: 650 }}>
                     {side ? side.name : "Nobody has taken it"}
@@ -103,14 +103,14 @@ export function Approve({
                 <button type="button" onClick={() => setMine((m) => ({ ...m, [key]: true }))}
                   style={{
                     display: "inline-flex", alignItems: "center", gap: 9, height: 36, padding: "0 16px",
-                    borderRadius: 11, background: "var(--color-verified)", color: "#fff", fontSize: 13, fontWeight: 700,
+                    borderRadius: "var(--r-xs)", background: "var(--color-verified)", color: "#fff", fontSize: 13, fontWeight: 700,
                   }}>
                   <Tick on={false} />{says}
                 </button>
               ) : (
                 <span style={{
                   display: "inline-flex", alignItems: "center", gap: 8, height: 36, padding: "0 14px",
-                  borderRadius: 11, fontSize: 12.5, fontWeight: 650,
+                  borderRadius: "var(--r-xs)", fontSize: 12.5, fontWeight: 650,
                   background: on ? "var(--color-verified-room)" : "var(--color-sunk)",
                   color: on ? "var(--color-verified)" : "var(--color-ink-3)",
                   transition: "background-color 320ms var(--ease-out), color 320ms var(--ease-out)",
@@ -189,7 +189,7 @@ function Cond({ ok, t }: { ok: boolean; t: string }) {
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 9, fontSize: 12.5 }}>
       <span style={{
-        width: 18, height: 18, borderRadius: 6, display: "grid", placeItems: "center", flex: "0 0 auto",
+        width: 18, height: 18, borderRadius: "var(--r-xs)", display: "grid", placeItems: "center", flex: "0 0 auto",
         background: ok ? "var(--color-verified)" : "var(--color-sunk)", color: ok ? "#fff" : "var(--color-ink-4)",
       }}>
         {ok
@@ -211,7 +211,7 @@ function Tick({ on }: { on: boolean }) {
           <motion.span key="ring" aria-hidden
             initial={{ opacity: 0.6, scale: 0.5 }} animate={{ opacity: 0, scale: 2.6 }} exit={{ opacity: 0 }}
             transition={{ duration: 0.52, ease: [0.26, 0.02, 0.23, 0.94] }}
-            style={{ gridArea: "1 / 1", width: 16, height: 16, borderRadius: 6, border: "2px solid currentColor" }}
+            style={{ gridArea: "1 / 1", width: 16, height: 16, borderRadius: "var(--r-xs)", border: "2px solid currentColor" }}
           />
         )}
       </AnimatePresence>

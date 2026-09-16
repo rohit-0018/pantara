@@ -85,7 +85,7 @@ export function LifeCard({
                       <span style={{ fontSize: 12.5, fontWeight: 700, color: "var(--color-ink-3)" }}>{f.label}</span>
                       {derived
                         ? <Chip hue={{ solid: "var(--color-verified)", room: "var(--color-verified-room)", deep: "var(--color-verified)" }}>derived from the record</Chip>
-                        : <span style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "2px 9px", borderRadius: 99, background: hue.room, color: hue.deep, fontSize: 11, fontWeight: 650 }}>
+                        : <span style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "2px 9px", borderRadius: "var(--r-pill)", background: hue.room, color: hue.deep, fontSize: 11, fontWeight: 650 }}>
                             <span style={{ width: 3, height: 10, borderRadius: 2, background: hue.solid }} />declared
                           </span>}
                     </span>
@@ -94,7 +94,7 @@ export function LifeCard({
                   {isMe ? (
                     <select value={vis[f.key] ?? "private"} onChange={(e) => setVis((v) => ({ ...v, [f.key]: e.target.value }))}
                       aria-label={`Who can see ${f.label}`}
-                      style={{ height: 34, padding: "0 12px", borderRadius: 99, background: "var(--color-sunk)", fontSize: 12.5, fontWeight: 600 }}>
+                      style={{ height: 34, padding: "0 12px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", fontSize: 12.5, fontWeight: 600 }}>
                       {LEVELS.map((l) => <option key={l} value={l}>{LEVEL_LABEL[l]}</option>)}
                     </select>
                   ) : (
@@ -187,7 +187,7 @@ export function LifeCard({
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap", paddingTop: 6 }}>
                     {(isMe ? workedWith : (mutualNames ?? [])).slice(0, 10).map((w) => (
                       <Link key={w.handle} href={`/record/${w.handle}`}>
-                        <span style={{ display: "inline-flex", gap: 7, alignItems: "center", padding: "6px 12px", borderRadius: 99, background: "var(--color-sunk)", fontSize: 12.5 }}>
+                        <span style={{ display: "inline-flex", gap: 7, alignItems: "center", padding: "6px 12px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", fontSize: 12.5 }}>
                           <Avatar handle={w.handle} size={18} />{w.name.split(" ")[0]}
                         </span>
                       </Link>
@@ -246,11 +246,11 @@ function Toggle({ l, on, note }: { l: string; on: boolean; note?: string }) {
         {note && <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{note}</span>}
       </span>
       <span style={{
-        width: 40, height: 23, borderRadius: 99, padding: 3, flex: "0 0 auto",
+        width: 40, height: 23, borderRadius: "var(--r-pill)", padding: 3, flex: "0 0 auto",
         background: on ? "var(--color-verified)" : "var(--color-sunk)",
         display: "flex", justifyContent: on ? "flex-end" : "flex-start",
       }}>
-        <span style={{ width: 17, height: 17, borderRadius: 7, background: "#fff" }} />
+        <span style={{ width: 17, height: 17, borderRadius: "var(--r-xs)", background: "#fff" }} />
       </span>
     </div>
   );

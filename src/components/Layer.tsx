@@ -32,7 +32,7 @@ export function LayerBar({
     }}>
       <Link href={home} style={{ display: "inline-flex", alignItems: "center", gap: 8, flex: "0 0 auto" }}>
         <span style={{
-          width: 28, height: 28, borderRadius: 9, background: "var(--color-surface)",
+          width: 28, height: 28, borderRadius: "var(--r-xs)", background: "var(--color-surface)",
           display: "grid", placeItems: "center",
         }} aria-hidden>
           <svg width="13" height="13" viewBox="0 0 13 13">
@@ -83,7 +83,7 @@ export function LayerHead({
     }}>
       <div style={{ display: "grid", gap: 12, maxWidth: 640, minWidth: 0 }}>
         {icon && (
-          <span style={{ width: 30, height: 30, borderRadius: 9, background: hue.solid, color: "#fff", display: "grid", placeItems: "center" }}>
+          <span style={{ width: 30, height: 30, borderRadius: "var(--r-xs)", background: hue.solid, color: "#fff", display: "grid", placeItems: "center" }}>
             <Icon name={icon} size={17} />
           </span>
         )}

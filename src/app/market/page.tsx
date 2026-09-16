@@ -396,9 +396,9 @@ function Spread({ p25, median, p75, low, high, hue }: { p25: number; median: num
   return (
     <div style={{ display: "grid", gap: 7 }}>
       <div style={{ position: "relative", height: 14 }}>
-        <div style={{ position: "absolute", left: 0, right: 0, top: 5, height: 4, borderRadius: 99, background: "var(--color-sunk)" }} />
-        <div style={{ position: "absolute", left: `${x(p25)}%`, width: `${x(p75) - x(p25)}%`, top: 4, height: 6, borderRadius: 99, background: hue, opacity: 0.32 }} />
-        <div style={{ position: "absolute", left: `calc(${x(median)}% - 2px)`, top: 0, bottom: 0, width: 4, borderRadius: 99, background: hue }} />
+        <div style={{ position: "absolute", left: 0, right: 0, top: 5, height: 4, borderRadius: "var(--r-pill)", background: "var(--color-sunk)" }} />
+        <div style={{ position: "absolute", left: `${x(p25)}%`, width: `${x(p75) - x(p25)}%`, top: 4, height: 6, borderRadius: "var(--r-pill)", background: hue, opacity: 0.32 }} />
+        <div style={{ position: "absolute", left: `calc(${x(median)}% - 2px)`, top: 0, bottom: 0, width: 4, borderRadius: "var(--r-pill)", background: hue }} />
       </div>
       <div style={{ display: "grid", gap: 3 }}>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11.5, color: "var(--color-ink-4)" }}>
