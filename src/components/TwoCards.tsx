@@ -127,7 +127,7 @@ function Card({
         <span style={{ display: "flex", gap: 7, alignItems: "center", flex: "0 0 auto" }}>
           <span style={{
             fontSize: 10, fontWeight: 700, padding: "3px 8px", borderRadius: "var(--r-xs)",
-            background: "var(--color-verified-room)", color: "var(--color-verified)",
+            background: "var(--color-verified-room)", color: "var(--color-verified-deep)",
           }}>FREE</span>
           {mine && !editing && (
             <button type="button" onClick={onEdit}

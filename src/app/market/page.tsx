@@ -232,7 +232,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
           <div style={{
             display: "flex", justifyContent: "space-between", gap: 14, alignItems: "center", flexWrap: "wrap",
             padding: "13px 17px", borderRadius: "var(--r-card)",
-            background: "var(--color-delivered-room)", color: "var(--color-delivered)",
+            background: "var(--color-delivered-room)", color: "var(--color-delivered-deep)",
           }}>
             <span style={{ display: "grid", gap: 3 }}>
               <span style={{ fontSize: 13.5, fontWeight: 700 }}>
@@ -339,7 +339,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
                     <span key={i} title={r.detail} style={{
                       display: "inline-flex", alignItems: "center", gap: 5,
                       height: 24, padding: "0 9px", borderRadius: "var(--r-pill)",
-                      background: "var(--color-verified-room)", color: "var(--color-verified)",
+                      background: "var(--color-verified-room)", color: "var(--color-verified-deep)",
                       fontSize: 11, fontWeight: 650, whiteSpace: "nowrap", maxWidth: "100%", overflow: "hidden",
                     }}>
                       <span aria-hidden>✓</span>

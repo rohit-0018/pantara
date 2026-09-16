@@ -250,7 +250,7 @@ export function MakeDesk({
             {posted ? (
               <span style={{
                 display: "inline-flex", alignItems: "center", gap: 9, minHeight: 40, padding: "8px 16px",
-                borderRadius: "var(--r-pill)", background: "var(--color-verified-room)", color: "var(--color-verified)",
+                borderRadius: "var(--r-pill)", background: "var(--color-verified-room)", color: "var(--color-verified-deep)",
                 fontSize: 13.5, fontWeight: 650,
               }}>
                 Posted — {draft.length} {draft.length === 1 ? "job" : "jobs"}{isBlock ? " as one block" : ""}, {gbp(total)} committed

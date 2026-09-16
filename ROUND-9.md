@@ -70,6 +70,27 @@ and what was invented.*
 
 ---
 
+## ⛔ PER-TAB CONTRAST DEBT — MEASURED IN ROUND ONE, OWNED BY ROUNDS TWO TO FIVE
+
+**`walk` rule 17 run over the whole product reports 3,356 elements under 3:1.** Every one is real and
+almost every one is the same decision taken per tab: a field's `solid` written as text on that field's
+`room`. `solid` is for fills and marks; `deep` is for text on that ground — the rule is in `SYSTEM-9.md`
+§② now.
+
+⛔ **The rule gates the shared chrome today and widens to the whole product when round five closes.** A
+gate that fails three thousand times is a gate nobody reads. **Every tab agent must run the contrast
+check over its own tab and clear it in its round** — the worst measured are below.
+
+| tab | worst measured | examples |
+|---|---|---|
+| `life` | **2.09:1** | "Offering" 11px · "Open to collaborating" 12px · "BOTH WAYS" 11px |
+| `seo` | **1.99:1** | "Asia" · "South America" · "North America" 11px region labels |
+| `workroom` | **2.30:1** | "Meera agreed too" 12px — confirm green on confirm room |
+| `clerk` | reported | run the check |
+| every other tab | run the check | `npm run walk -- --rule 17` after widening the scope |
+
+---
+
 ## QUEUED FOR THE CO-ORDINATING PASS
 
 *Shared changes requested by tab agents, merged from `notes/<tab>.md` between rounds. Nothing here is
@@ -79,3 +100,6 @@ applied by a tab.*
 |---|---|---|---|
 | round one | `/wire` renders interactive elements at `8px`; five tabs render one at `99px`. Neither is a platform radius token. | 1 | · |
 | round one | `progression.ts` does not know the Workshop exists, so nothing unlocks it. §Lens 6 re-opens the unlock logic; this is the first evidence it needs re-deciding. | 1 | · |
+| round one | the radius grammar was unheld on 60 of 61 routes. **Applied**, and `walk` rule 16 holds it now. | 1 | ✅ |
+| round one | the rail and topbar were unreadable on every screen: numbers 1.99:1, "You are in" 1.99:1, credits 3.68:1, the unread badge 3.31:1. **Fixed**, and `walk` rule 17 holds the chrome. | 1 | ✅ |
+| round one | a state's `solid` was being written on that state's `room` — confirm green on confirm room measured 2.30:1. Six `--color-*-deep` tokens added and the pattern fixed in 13 files. | 1 | ✅ |

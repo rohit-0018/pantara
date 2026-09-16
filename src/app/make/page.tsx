@@ -127,7 +127,7 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
                             <span key={m} style={{
                               display: "inline-flex", alignItems: "center", gap: 5, height: 22, padding: "0 8px",
                               borderRadius: "var(--r-pill)", background: "var(--color-verified-room)",
-                              color: "var(--color-verified)", fontSize: 11, fontWeight: 650,
+                              color: "var(--color-verified-deep)", fontSize: 11, fontWeight: 650,
                             }}><span aria-hidden>✓</span>{m}</span>
                           ))}
                         </div>

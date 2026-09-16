@@ -147,7 +147,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
                           </span>
                           <span style={{
                             fontSize: 11.5, fontWeight: 650, padding: "3px 10px", borderRadius: "var(--r-pill)", whiteSpace: "nowrap",
-                            background: "var(--color-delivered-room)", color: "var(--color-delivered)",
+                            background: "var(--color-delivered-room)", color: "var(--color-delivered-deep)",
                           }}>
                             <span className="fig">{x.behind}</span> behind it
                           </span>

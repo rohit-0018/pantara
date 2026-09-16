@@ -74,6 +74,7 @@ to the co-ordinating pass.**
 | **Elevation is a surface step, never a shadow** | paper → `--color-surface` → `--color-sunk`. Taken from both references, which independently forbid shadow. **There is no `box-shadow` in this product and there will not be one.** | `globals.css` |
 | **The twelve domain hues mean one thing** | a field. A job, a venture wall, a market filter, a chart series and a leaderboard row in Protocol Engineering are all `--color-d-pr`. A hue is never spent on decoration. | `palette.ts` |
 | **Confirm green means one thing** | both parties ticked. It is never a general success colour and never an accent. | `palette.ts` |
+| ⛔ **`solid` fills. `deep` writes.** | A hue's `solid` is for fills, marks and rules. **Text on a `room` ground is that hue's `deep`.** Measured in round one: `solid` on `room` is about 2.2:1 and `deep` on `room` is about 7:1, and the product was doing the first in 3,356 places. Every state now has a `--color-*-deep` for exactly this. | `palette.ts` · `globals.css` |
 | **The motion vocabulary** | five named transitions, resolved by name. | `motion.theme.ts` |
 | **Correct at rest** | every surface complete before any scroll, hover or observer. Machine-checked. | `walk` |
 

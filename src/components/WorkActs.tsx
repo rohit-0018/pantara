@@ -59,7 +59,7 @@ export function WorkActs({ code, transferable }: { code: string; transferable: b
       <div style={{ display: "flex", gap: 9, alignItems: "center", flexWrap: "wrap", paddingLeft: 6 }}>
         <span style={{
           display: "inline-flex", alignItems: "center", gap: 7, height: 30, padding: "0 12px",
-          borderRadius: "var(--r-pill)", background: "var(--color-verified-room)", color: "var(--color-verified)",
+          borderRadius: "var(--r-pill)", background: "var(--color-verified-room)", color: "var(--color-verified-deep)",
           fontSize: 12, fontWeight: 650,
         }}>{did}</span>
         <Link href={`/brick/${code}`} style={{ fontSize: 12, color: "var(--color-ink-3)" }}>See the row</Link>

@@ -39,6 +39,19 @@
   --color-disputed:  #e02b54;
   --color-mute:      #98a2b3;
 
+  /* ⛔ ROUND NINE · A STATE'S OWN DEEP INK.
+     The palette had a `solid` and a `room` for every state and nothing to write
+     ON the room with, so surfaces wrote the SOLID on it — measured at 2.2:1 for
+     confirm green on confirm room, which is text nobody can read. `solid` is
+     for fills and marks; `deep` is for text on that state's own ground. The
+     values are the ones `STATE_HUE` already carries in `palette.ts`. */
+  --color-open-deep:      #3a475a;
+  --color-held-deep:      #a32c17;
+  --color-delivered-deep: #8f5f13;
+  --color-verified-deep:  #0a6e40;
+  --color-disputed-deep:  #8c1a34;
+  --color-mute-deep:      #5b6472;
+
   --color-open-room:      #eaeef5;
   --color-held-room:      #ffe9e3;
   --color-delivered-room: #fdf0db;

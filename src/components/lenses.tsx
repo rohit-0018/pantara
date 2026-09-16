@@ -353,7 +353,7 @@ export function Ranked({
                 {m.reasons.slice(0, lead ? 3 : 2).map((r, k) => (
                   <span key={k} title={r.detail} style={{
                     display: "inline-flex", alignItems: "center", gap: 5, height: 23, padding: "0 9px",
-                    borderRadius: "var(--r-pill)", background: "var(--color-verified-room)", color: "var(--color-verified)",
+                    borderRadius: "var(--r-pill)", background: "var(--color-verified-room)", color: "var(--color-verified-deep)",
                     fontSize: 10.5, fontWeight: 650, whiteSpace: "nowrap", maxWidth: "100%", overflow: "hidden",
                   }}>
                     <span aria-hidden>✓</span>

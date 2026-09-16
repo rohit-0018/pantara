@@ -216,7 +216,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                       <span style={{
                         display: "inline-flex", alignItems: "center", height: 24, padding: "0 10px",
                         borderRadius: "var(--r-pill)", fontSize: 11, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase",
-                        background: "var(--color-disputed-room)", color: "var(--color-disputed)",
+                        background: "var(--color-disputed-room)", color: "var(--color-disputed-deep)",
                       }}>{c.what === "price" ? "price cut" : "date moved"}</span>
                       <span style={{ display: "grid", gap: 4, minWidth: 0 }}>
                         <span style={{ display: "inline-flex", alignItems: "baseline", gap: 9, flexWrap: "wrap" }}>

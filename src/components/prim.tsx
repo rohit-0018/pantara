@@ -127,7 +127,7 @@ export function Chip({
       : tone === "brand" || tone === "house"
       ? { background: "var(--color-brand)", color: "#fff" }
       : tone === "seal"
-      ? { background: "var(--color-verified-room)", color: "var(--color-verified)" }
+      ? { background: "var(--color-verified-room)", color: "var(--color-verified-deep)" }
       : hue
       ? { background: hue.room, color: hue.deep }
       : { background: "var(--color-sunk)", color: "var(--color-ink-2)" }),
@@ -172,7 +172,7 @@ export function Btn({
       : tone === "solid" ? { background: "var(--color-ink)", color: "var(--color-paper)" }
       : tone === "brand" ? { background: "var(--color-brand)", color: "#fff" }
       : tone === "quiet" ? { background: "transparent", color: "var(--color-ink-2)" }
-      : tone === "danger" ? { background: "var(--color-disputed-room)", color: "var(--color-disputed)" }
+      : tone === "danger" ? { background: "var(--color-disputed-room)", color: "var(--color-disputed-deep)" }
       : { background: "var(--color-sunk)", color: "var(--color-ink)" }),
   };
   if (href && !disabled) return <Link href={href} style={style} title={title} className="btn">{children}</Link>;

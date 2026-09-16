@@ -341,7 +341,7 @@ export default function Premium() {
                     {FREE_FOREVER.map((f) => (
                       <span key={f} style={{
                         display: "inline-flex", alignItems: "center", gap: 8, minHeight: 32, padding: "6px 12px",
-                        borderRadius: "var(--r-xs)", background: "var(--color-verified-room)", color: "var(--color-verified)",
+                        borderRadius: "var(--r-xs)", background: "var(--color-verified-room)", color: "var(--color-verified-deep)",
                         fontSize: 12.5, fontWeight: 600,
                       }}>
                         <span aria-hidden>✓</span>{f}

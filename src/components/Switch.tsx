@@ -57,7 +57,7 @@ export function SwitchTier({
       <span style={{
         height: 46, borderRadius: "var(--r-sm)", fontSize: 13.5, fontWeight: 700,
         display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
-        background: "var(--color-verified-room)", color: "var(--color-verified)",
+        background: "var(--color-verified-room)", color: "var(--color-verified-deep)",
       }}>
         Moving to {name} — it starts on the 1st
       </span>

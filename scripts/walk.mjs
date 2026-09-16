@@ -82,7 +82,7 @@ for (const route of ROUTES) {
     await page.waitForTimeout(900);
 
     const r = await page.evaluate((isNarrow) => {
-      const out = { brokenSticky: [], traps: [], noEscape: [], clipped: [], small: [], circles: [], spill: [], wide: [], ghost: [],
+      const out = { brokenSticky: [], traps: [], noEscape: [], clipped: [], small: [], circles: [], spill: [], wide: [], ghost: [], faint: [],
                     paints: [], radii: [], shape: null, dead: [] };
       const scrolls = (cs) => ["auto", "scroll", "hidden"].includes(cs.overflowY) || ["auto", "scroll", "hidden"].includes(cs.overflowX);
       const scrollParent = (el) => {
@@ -99,6 +99,83 @@ for (const route of ROUTES) {
         if (!el.checkVisibility?.()) continue;
         const cs = getComputedStyle(el);
         const rect = el.getBoundingClientRect();
+
+        /* 17 · TEXT NOBODY CAN READ.
+           Measured across twenty routes in round nine: the rail's numbers were
+           1.99:1 and the topbar's "You are in" was 1.99:1, on EVERY screen in
+           the product, for months. Nothing caught it because nothing looked.
+
+           The bar here is 3.0 — not WCAG's 4.5 — and that is deliberate. The
+           product's own quiet ink sits between 3 and 4.5 in a dozen places and
+           those are per-tab colour decisions that rounds two to five re-take
+           one surface at a time. Below 3.0 is not a decision; it is text nobody
+           can read, and it fails.
+
+           The background is resolved by walking to the nearest painted ancestor,
+           which is approximate: a fill drawn by an absolutely-positioned sibling
+           is missed. So it only reports when the element sits DIRECTLY on a
+           painted ancestor, which is where the real faults were. */
+        /* ⛔ SCOPED TO THE SHARED CHROME, AND THAT IS A DECISION WITH A DATE.
+           Run over the whole product this reports 3,356 elements at under 3:1 —
+           real, every one, and almost all of them a per-tab colour decision:
+           a field's `solid` written on that field's `room`. Those are re-taken
+           one surface at a time in rounds two to five, and the measured figures
+           are queued in `ROUND-9.md` so each tab agent sees its own.
+           A gate that fails three thousand times is a gate nobody reads, so
+           today it holds the rail and the topbar — the chrome on EVERY screen,
+           where 1.99:1 survived for months because nothing looked. It widens to
+           the whole product when round five closes. */
+        const inChrome = el.closest?.(".rail, header");
+        if (inChrome && el.children.length === 0 && (el.textContent ?? "").trim().length > 2) {
+          /* ⛔ `color-mix()` RESOLVES TO `color(srgb 0.95 0.78 0.91)`, WHOSE
+             CHANNELS ARE 0-1 AND NOT 0-255. Read as 0-255 they are a near-black,
+             so every `color-mix` ground in this product — and there are many —
+             measured as unreadable when it was 7:1. Parsing the space is the
+             difference between a rule and three thousand false alarms. */
+          const lum = (c) => {
+            const m = c.match(/[\d.]+/g);
+            if (!m) return null;
+            const unit = /^color\(/.test(c) ? 1 : 255;
+            const f = (x) => { x /= unit; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); };
+            return 0.2126 * f(+m[0]) + 0.7152 * f(+m[1]) + 0.0722 * f(+m[2]);
+          };
+          /* ⛔ A FILL IS OFTEN A POSITIONED SIBLING, NOT AN ANCESTOR.
+             The rail's active tile paints its colour with an absolutely-placed
+             element BEHIND the label, so walking ancestors finds the white rail
+             and calls white-on-blue 1.00:1. Checked on the rendered page before
+             believing it. So each ancestor's positioned children are considered
+             too, when one covers this element's box. */
+          const box = el.getBoundingClientRect();
+          const painted = (node) => {
+            const c = getComputedStyle(node).backgroundColor;
+            const a = c.match(/[\d.]+/g);
+            return a && (a.length < 4 || +a[3] > 0.75) ? c : null;
+          };
+          let n = el, bg = null;
+          while (n && n !== document.documentElement) {
+            const own = painted(n);
+            if (own) { bg = own; break; }
+            for (const sib of n.children) {
+              if (sib === el || sib.contains(el)) continue;
+              const cs2 = getComputedStyle(sib);
+              if (cs2.position !== "absolute" && cs2.position !== "fixed") continue;
+              const b2 = sib.getBoundingClientRect();
+              if (b2.left <= box.left + 1 && b2.right >= box.right - 1 && b2.top <= box.top + 1 && b2.bottom >= box.bottom - 1) {
+                const c2 = painted(sib);
+                if (c2) { bg = c2; break; }
+              }
+            }
+            if (bg) break;
+            n = n.parentElement;
+          }
+          const l1 = lum(cs.color), l2 = bg ? lum(bg) : null;
+          if (l1 !== null && l2 !== null) {
+            const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+            const size = parseFloat(cs.fontSize);
+            const big = size >= 24 || (size >= 18.66 && (+cs.fontWeight || 400) >= 700);
+            if (ratio < (big ? 2.4 : 3)) out.faint.push({ r: ratio.toFixed(2), t: (el.textContent ?? "").trim().slice(0, 30), s: Math.round(size) });
+          }
+        }
 
         if (cs.position === "sticky") {
           const sp = scrollParent(el);
@@ -294,6 +371,7 @@ for (const route of ROUTES) {
     for (const x of r.ghost) add(route, n, "10 · an outline with nothing in it", `${x.w}x${x.h} .${x.cls}`);
 
     for (const x of [...new Set(r.dead)]) add(route, n, "13 · a control that does nothing", `"${x}"`);
+    for (const x of r.faint) add(route, n, "17 · text nobody can read", `${x.r}:1 at ${x.s}px — "${x.t}"`);
 
     if (n === "1440") {
       prints.push({ route, print: Object.values(r.shape).join("·"), shape: r.shape });

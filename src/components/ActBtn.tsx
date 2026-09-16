@@ -50,7 +50,7 @@ export function ActBtn({
     return (
       <span style={{
         display: "inline-flex", alignItems: "center", gap: 8, minHeight: 30, padding: "5px 12px",
-        borderRadius: "var(--r-pill)", background: "var(--color-verified-room)", color: "var(--color-verified)",
+        borderRadius: "var(--r-pill)", background: "var(--color-verified-room)", color: "var(--color-verified-deep)",
         fontSize: 12, fontWeight: 650, maxWidth: "100%",
       }}>{did}</span>
     );

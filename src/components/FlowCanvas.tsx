@@ -114,7 +114,7 @@ export function FlowCanvas({
         {heldAt && (
           <span style={{
             display: "inline-flex", alignItems: "center", gap: 8, height: 32, padding: "0 13px",
-            borderRadius: "var(--r-pill)", background: "var(--color-delivered-room)", color: "var(--color-delivered)",
+            borderRadius: "var(--r-pill)", background: "var(--color-delivered-room)", color: "var(--color-delivered-deep)",
             fontSize: 12.5, fontWeight: 650,
           }}>
             Stopped, and waiting on you — nothing below this has run
