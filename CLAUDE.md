@@ -3,7 +3,7 @@
 # ⛔ PANTARA — READ THIS FIRST, EVERY SESSION AND AFTER EVERY COMPACTION
 
 **You are building Pantara: a platform where anyone can ask for anything and anyone can offer anything
-in return. It serves 30 routes on `localhost:3300`. `SPEC.md` is the functionality. This file is the law.**
+in return. It serves 32 page routes on `localhost:3300`. `SPEC.md` is the functionality. This file is the law.**
 
 ---
 
@@ -13,6 +13,7 @@ in return. It serves 30 routes on `localhost:3300`. `SPEC.md` is the functionali
 |---|---|
 | `BRIEF.md` · `PROGRESS.md` · `BRIEF-2.md` · `BRIEF-3.md` · `BRIEF-4.md` · `BRIEF-5.md` | ✅ **FULLY TICKED. Do not work them.** Read them only to understand a decision already taken |
 | `BRIEF-6.md` | ⛔ **DISCHARGED.** It pointed at work already finished. Do not work it |
+| `BRIEF-7.md` | ✅ **FULLY TICKED, 26/26.** Bricks and blocks, the Workshop, payment timing |
 | `BRIEF-8.md` | ✅ **FULLY TICKED, 11/11.** The motion pass. Motion+ is installed, `motion.theme.ts` is mounted, and both of its rules are machine-checked: walk rule 14 fails any animation with no source named, rule 15 fails any line that could be on another product |
 | **`BRIEF-9.md`** | ⛔ **LIVE — START HERE. It is a METHOD, not a checklist:** six lenses applied TOGETHER, **one agent per tab running in parallel, five rounds over the whole product**. `ROUND-9.md` carries the grid |
 
@@ -121,18 +122,18 @@ able to tell which is the serious product.*
 ## ⑥ COMPACTION IS FREE. NEVER STOP FOR IT AND NEVER ASK ABOUT IT.
 
 ⛔ **Do not pause at a context boundary, do not offer a clean boundary, and do not ask whether to
-compact.** *Auto-compaction happens on its own and costs you nothing, because everything you need is on
-carries the next action. **Keep building straight through it.***
+compact.** *Auto-compaction happens on its own and costs you nothing, because everything you need is ON DISK: this file is re-injected immediately afterwards, the briefs carry
+their state, and `ROUND-9.md` carries the next action.*
 
 ### AFTER A COMPACTION, ORIENT FROM THE REPO AND NOT FROM A SUMMARY
 
     git status --short          # what you were mid-way through
     git log --oneline -6        # what actually landed
-    cat SYSTEM-9.md 2>/dev/null  # the shared design language, decided in round one
+    cat SYSTEM-9.md 2>/dev/null  # the shared design language. ABSENT until round one writes it
     cat ROUND-9.md 2>/dev/null   # the five-round grid
     npm run walk                # what is broken right now
 
-**There is no unticked line left. `npm run walk` is the thing to run first: it drives 61 routes at two
+**`BRIEF-9.md` is live and NOTHING in it has started yet. `npm run walk` is the thing to run first.**
 widths and holds fifteen rules, including the two that came out of round eight — rule 14, every animation
 names its source, and rule 15, no line that could appear on any other product.**
 

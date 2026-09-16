@@ -40,20 +40,48 @@ THE EXACT INSTRUCTION THAT BREAKS UNDER THAT.** *Twenty agents each making a tab
 shared decision produces twenty unrelated tabs, which is the incoherence he has complained about from
 the beginning. Parallelism without a shared spine is how a product stops looking like one product.*
 
-> ⛔ **SO ROUND ONE IS NOT PARALLEL. Round one is a SINGLE pass that decides the shared language and
-> writes it to `SYSTEM-9.md`:** *what varies per tab and what never varies · the motion vocabulary and
-> which Motion+ sources it comes from · how a tab is allowed to be different, and in which dimensions.*
-> **Rounds two to five run in parallel, and every agent reads `SYSTEM-9.md` first and builds inside it.**
-> **A tab may propose an addition to the shared language; it may not make one silently.**
+> ⛔ **SO ROUND ONE IS NOT PARALLEL AND IT BUILDS NO TABS.** *It is a single short pass, measured in
+> hours rather than days, that produces exactly four things and then stops:*
+>
+> **① `ROUTES.md` — THE TAB-TO-ROUTE MAP, AND IT COMES FIRST.** *Read `src/lib/progression.ts` and the
+> `app/` tree, and write one row per tab: its name, every route it owns, every file under those routes,
+> and every shared file it merely imports. **Without this map the ownership rule below is unenforceable
+> and twenty-one agents will clobber each other.** Build it before anything else.*
+>
+> **② `SYSTEM-9.md` — the shared design language.** *What varies per tab and what never varies · the
+> motion vocabulary and which Motion+ sources each piece comes from · the dimensions in which a tab is
+> allowed to differ.*
+>
+> **③ `ROUND-9.md` — the grid.** *One row per tab per round, rounds two to five. Round one has no tab
+> rows because it builds no tabs.*
+>
+> **④ ⛔ THE SHARED-CHROME FIX PASS.** *Anything broken that lives in a component every tab imports is
+> fixed HERE, in round one, by you alone — because no tab agent is allowed to touch it and waiting for
+> the first co-ordinating pass would defer it past round two.* **This is where the credits control that
+> hides between items gets fixed, and the Wire's right column that does not follow the scroll.**
+>
+> **Rounds two to five run in parallel, and every agent reads `ROUTES.md` and `SYSTEM-9.md` first and
+> builds inside them.** **A tab may propose an addition to the shared language; it may not make one
+> silently.**
 
 **PROBLEM TWO — PARALLEL AGENTS WRITING SHARED FILES WILL CLOBBER EACH OTHER.** *`src/app/globals.css`
 is 647 lines, `src/lib/palette.ts` is 73, `motion.theme.ts` is 55, and there are **69 shared
 components**. Concurrent writes to those are a merge hazard that has already cost this build real work.*
 
-> ⛔ **OWNERSHIP RULE: a tab agent may edit ONLY files owned by its own route.** *It may NEVER edit
-> `globals.css`, `palette.ts`, `motion.theme.ts`, or a component another tab also imports.* **Where a
-> tab needs a token, a shared component change or a new motion primitive, it writes the request into
-> `SYSTEM-9.md` and a single co-ordinating pass applies them all together between rounds.**
+> ⛔ **OWNERSHIP RULE: a tab agent may edit ONLY the files `ROUTES.md` assigns to its own tab.** *It may
+> NEVER edit `globals.css`, `palette.ts`, `motion.theme.ts`, or any component another tab imports.*
+>
+> ⛔ **AND THE CO-ORDINATION FILES ARE THEMSELVES A CLOBBER HAZARD — THIS IS THE TRAP THIS SECTION WAS
+> ABOUT TO WALK INTO.** *Twenty-one agents appending to `SYSTEM-9.md`, `ROUND-9.md` and `INVENTED.md`
+> concurrently is the same fault the ownership rule exists to prevent.*
+> **So each agent writes ONLY its own file: `notes/<tab>.md`** — carrying its requests for shared
+> changes, its round row, and its two inventions. **The co-ordinating pass between rounds merges every
+> `notes/<tab>.md` into `SYSTEM-9.md`, `ROUND-9.md` and `INVENTED.md`, applies the queued shared
+> changes, and re-runs `walk`. No tab agent ever opens a file another agent might be writing.**
+>
+> ⚑ **AND `npx shadcn@latest add @motion/<section>` WRITES INTO SHARED COMPONENT PATHS, so a tab agent
+> may not run it.** *A tab that wants a Motion UI section names it in `notes/<tab>.md`; the co-ordinating
+> pass installs it, restyles it to Pantara, and tells the tab where it landed.*
 
 ⛔ **THE SIX LENSES APPLY TOGETHER AND THE ORDER DOES NOT MATTER.** *"They all apply together and the
 order does not matter as they all intersect with one another."* **Do not treat them as six sequential
