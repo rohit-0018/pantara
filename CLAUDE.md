@@ -49,3 +49,11 @@ first unticked line and never re-derive a ticked one. **Tick a line in the same 
 
 **THE STANDARD:** a stranger comparing your screen against the reference screen beside it should not be
 able to tell which is the serious product.
+
+## ⛔ NOTHING GOES LIVE WITHOUT HIM
+
+**Never deploy, publish, push to a production host, or make anything reachable outside `localhost:3300`.**
+*Not a preview URL, not a staging link, not a one-off share. The founder has asked whether anything had
+been pushed live, and the answer must always be no unless he asked for it in that session.*
+
+**Committing to the local git repository is normal work and is not a deployment.**
