@@ -102,14 +102,29 @@ export function Nav({ counts, index }: { counts: Record<string, number>; index?:
               )}
               <span className="fig" style={{
                 position: "relative", zIndex: 1, fontSize: 11, fontWeight: 600, lineHeight: 1, letterSpacing: "0.02em",
-                color: active ? "rgba(255,255,255,.8)" : "var(--color-ink-4)",
+                /* ⛔ ROUND NINE, SHARED CHROME · MEASURED 1.99:1.
+                   The rail's numbers are the keyboard wayfinding — ⌘1 to ⌘5
+                   jump to them, which is the entire reason a number is drawn on
+                   a tile. At `--color-ink-4` on the white rail they were 1.99:1
+                   and effectively invisible, so the shortcut was undiscoverable
+                   on every screen in the product. `--color-ink-2` is 7:1 and
+                   still reads quieter than the label under it. */
+                color: active ? "rgba(255,255,255,.92)" : "var(--color-ink-2)",
               }}>{String(i + 1).padStart(2, "0")}</span>
               <span style={{ position: "relative", zIndex: 1 }}>
                 <Icon name={r.icon} size={20} />
                 {n !== undefined && n > 0 && (
                   <span className="fig" style={{
                     position: "absolute", top: -6, right: -11, minWidth: 17, height: 17, padding: "0 5px", boxSizing: "content-box",
-                    borderRadius: "var(--r-pill)", background: active ? "#fff" : "var(--color-brand)", color: active ? hue.deep : "#fff",
+                    /* ⛔ MEASURED 3.31:1 — white 10px on persimmon. A count is
+                       the smallest type in the product and it was the least
+                       readable thing in it. Ink Violet on persimmon is 11:1,
+                       and it is the same move the twelve domain marks already
+                       make: a saturated ground carries its own deep ink, never
+                       white. So the badge is now MORE consistent with the
+                       system, not less, and the shape still says "unread". */
+                    borderRadius: "var(--r-pill)", background: active ? "#fff" : "var(--color-brand)",
+                    color: active ? hue.deep : "var(--color-brand-deep)",
                     fontSize: 10, fontWeight: 700, display: "grid", placeItems: "center", lineHeight: 1,
                   }}>{n > 99 ? "99+" : n}</span>
                 )}
@@ -136,7 +151,7 @@ export function Nav({ counts, index }: { counts: Record<string, number>; index?:
             border: "1px dashed var(--color-line)",
           }}
           className="rail-item">
-          <span className="fig" style={{ fontSize: 10.5, fontWeight: 600, lineHeight: 1, color: "var(--color-ink-4)" }}>⌘K</span>
+          <span className="fig" style={{ fontSize: 10.5, fontWeight: 600, lineHeight: 1, color: "var(--color-ink-2)" }}>⌘K</span>
           <Icon name="grid" size={20} />
           <span style={{ fontSize: 10.5, fontWeight: 600 }}>All {SURFACES.length}</span>
         </button>

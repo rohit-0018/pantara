@@ -71,11 +71,11 @@ export function Shell({
           <CreditMeter c={creditsOf()} />
           <Link href={`/record/${ME}`} style={{ display: "grid", justifyItems: "center", gap: 5, padding: "6px 4px" }} title={me.name}>
             <Avatar handle={ME} size={30} />
-            <span style={{ fontSize: 10, fontWeight: 600, color: "var(--color-ink-3)" }}>You</span>
+            <span style={{ fontSize: 10, fontWeight: 600, color: "var(--color-ink-2)" }}>You</span>
           </Link>
           {/* G2 · the way out, which is also the only way to the front face. */}
           <Link href="/welcome" title="Log out" className="rail-item"
-            style={{ display: "grid", justifyItems: "center", gap: 4, padding: "8px 4px 6px", borderRadius: 14, color: "var(--color-ink-3)", width: "100%" }}>
+            style={{ display: "grid", justifyItems: "center", gap: 4, padding: "8px 4px 6px", borderRadius: "var(--r-sm)", color: "var(--color-ink-2)", width: "100%" }}>
             <svg width="19" height="19" viewBox="0 0 20 20" aria-hidden style={{ display: "block" }}>
               <path d="M12.4 14.4v1.4a1.8 1.8 0 01-1.8 1.8H4.8A1.8 1.8 0 013 15.8V4.2a1.8 1.8 0 011.8-1.8h5.8a1.8 1.8 0 011.8 1.8v1.4"
                 fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
@@ -103,7 +103,8 @@ export function Shell({
             {title && (
               <span style={{ display: "inline-flex", alignItems: "center", gap: 10, minWidth: 0 }}>
                 {hue && <span aria-hidden style={{ width: 9, height: 9, borderRadius: 3, background: hue.solid, flex: "0 0 auto" }} />}
-                <span className="hide-sm" style={{ fontSize: 12.5, color: "var(--color-ink-4)", whiteSpace: "nowrap" }}>You are in</span>
+                {/* ⛔ MEASURED 1.99:1 on every route in the product. */}
+                <span className="hide-sm" style={{ fontSize: 12.5, color: "var(--color-ink-2)", whiteSpace: "nowrap" }}>You are in</span>
                 <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.025em", whiteSpace: "nowrap" }}>{title}</span>
               </span>
             )}

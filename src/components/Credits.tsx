@@ -67,7 +67,8 @@ export function CreditMeter({ c }: { c: Credits }) {
             color: c.low ? "var(--color-delivered)" : "var(--color-ink)",
           }}>{c.left}</span>
         </span>
-        <span style={{ fontSize: 9.5, fontWeight: 600, color: c.low ? "var(--color-delivered)" : "var(--color-ink-3)", lineHeight: 1, whiteSpace: "nowrap" }}>
+        {/* ⛔ MEASURED 3.68:1 at 9.5px, on every screen in the product. */}
+        <span style={{ fontSize: 9.5, fontWeight: 600, color: c.low ? "var(--color-delivered)" : "var(--color-ink-2)", lineHeight: 1, whiteSpace: "nowrap" }}>
           {c.low ? "low" : "credits"}
         </span>
       </Link>
