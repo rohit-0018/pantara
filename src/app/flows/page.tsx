@@ -22,7 +22,7 @@ export default async function FlowsPage({ searchParams }: { searchParams: Promis
      shown, labelled, with nothing in it actionable. Hiding it entirely is how a
      product ends up selling a tier nobody can picture. */
   const preview = one(sp, "preview") === "1";
-  if (!isHouse() && !preview) return <HouseGate name="Pantara Flows" hue={hue} what="build a run once and watch it execute" />;
+  if (!isHouse() && !preview) return <HouseGate name="Pantara Flows" hue={hue} what="build a run once and watch it execute" preview="/flows?preview=1" />;
 
   const id = one(sp, "f") ?? FLOWS[0].id;
   const flow = FLOWS.find((f) => f.id === id) ?? FLOWS[0];

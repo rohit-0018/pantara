@@ -21,7 +21,7 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
   const sp = await searchParams;
   const hue = SURFACE_HUE.seo;
   const preview = one(sp, "preview") === "1";
-  if (!isHouse() && !preview) return <HouseGate name="SEO & GEO" hue={hue} what="read your own figures and turn what is missing into work" />;
+  if (!isHouse() && !preview) return <HouseGate name="SEO & GEO" hue={hue} what="read your own figures and turn what is missing into work" preview="/seo?preview=1" />;
 
   const ms = markets();
   const gs = gaps();

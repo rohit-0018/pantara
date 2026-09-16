@@ -7,9 +7,27 @@ import { PRICE_OF } from "@/lib/pricing";
    locked, for the same reason the switcher draws its locked stages: a
    progression you cannot see is a wall. What is withheld here is the DATA, not
    the description of it. */
+/* ⛔ ROUND NINE · THE GATE PROMISED A READ IT DID NOT OFFER.
+   Its own copy says "nothing about what it does is a secret, and you can read
+   all of it before you decide" — and then gives you two links, one to the price
+   list and one to the Analyst. `?preview=1` exists on every gated route and
+   only `/life` ever offered the button.
+
+   The consequence on Flows was total: `seed.ts:87` makes the `pantara` house
+   account the only `tier: "house"` row in the product, so `isHouse()` is false
+   for every human account and `/flows` ALWAYS rendered this gate. 275 lines of
+   FlowCanvas were dead code in the running product — a surface nobody could
+   reach, and the gate in front of it was the reason.
+
+   A locked door you can read is this product's own rule. Now the gate carries
+   the read. */
 export function HouseGate({
-  name, hue, what, tier = "house",
-}: { name: string; hue: { solid: string; room: string; deep: string }; what: string; tier?: "operator" | "house" }) {
+  name, hue, what, tier = "house", preview,
+}: { name: string; hue: { solid: string; room: string; deep: string }; what: string;
+  tier?: "operator" | "house";
+  /** the route's own `?preview=1` href. Without it the gate keeps its promise
+      unkept, so every caller passes one. */
+  preview?: string }) {
   return (
     <Shell title={name} sub={tier === "house" ? "House only" : "Operator and above"} hue={hue} wide>
       <div style={{ display: "grid", gap: 22, paddingTop: 6 }}>
@@ -36,6 +54,13 @@ export function HouseGate({
                 display: "inline-flex", alignItems: "center", height: 48, padding: "0 24px",
                 borderRadius: "var(--r-pill)", background: "rgba(255,255,255,.62)", color: hue.deep, fontSize: 15, fontWeight: 650,
               }}>Ask what it would find</Link>
+              {preview && (
+                <Link href={preview} style={{
+                  display: "inline-flex", alignItems: "center", height: 48, padding: "0 24px",
+                  borderRadius: "var(--r-pill)", background: "transparent", color: hue.deep,
+                  fontSize: 15, fontWeight: 650, outline: `1.5px solid ${hue.solid}`, outlineOffset: -1.5,
+                }}>Look at it first</Link>
+              )}
             </div>
           </div>
         </div>

@@ -30,7 +30,7 @@ export default async function Clerk({ searchParams }: { searchParams: Promise<SP
   const preview = (Array.isArray(sp.preview) ? sp.preview[0] : sp.preview) === "1";
   if (!isOperator() && !preview) {
     return <HouseGate name="The Clerk" hue={hue} tier="operator"
-      what="put a clerk on your calls, and draft a contract from what was said" />;
+      what="put a clerk on your calls, and draft a contract from what was said" preview="/clerk?preview=1" />;
   }
 
   return (
