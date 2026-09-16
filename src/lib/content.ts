@@ -1,6 +1,6 @@
 import { mulberry, hash, pick, int, chance, some } from "./rng";
 import { NOW, DAY, DOMAIN_BY_ID } from "./taxonomy";
-import { BRICKS, MEMBERS, ACTIVE, VENTURES, SOCIETIES, MEMBERSHIPS, ME, MEMBER_BY_HANDLE } from "./seed";
+import { BRICKS, BLOCKS, MEMBERS, ACTIVE, VENTURES, SOCIETIES, MEMBERSHIPS, ME, MEMBER_BY_HANDLE } from "./seed";
 import { demandTemperature, priceReference, fillVelocity } from "./consensus";
 import type {
   Post, Thread, Message, Call, CallNote, Report, Dispute, AdminEvent,
@@ -147,6 +147,24 @@ export const POSTS: Post[] = [];
           "The criteria on this are the clearest I have read this month. Whoever wrote them has been burned before.",
           "Watching this one. If it is still open on Friday the price is the problem.",
         ]),
+      });
+    } else if (roll < 0.34) {
+      /* §AG9 · A PROJECT IS A THING THAT HAPPENS TO PEOPLE, SO IT REACHES THE
+         FEED. A block opening, stalling or closing is the most consequential
+         event this market produces — it is several people's next month — and
+         the Wire could only talk about single jobs. */
+      const blk = pick(rr, BLOCKS);
+      const rows = BRICKS.filter((x) => x.block === blk.id);
+      const done = rows.filter((x) => x.state === "settled" || x.state === "verified").length;
+      const stuck = rows.filter((x) => x.state !== "settled" && x.state !== "verified" &&
+        x.dependsOn.some((c) => { const d = BRICKS.find((y) => y.code === c); return !d || (d.state !== "settled" && d.state !== "verified"); })).length;
+      POSTS.push({
+        id, author: blk.owner, kind: "say", block: blk.id, at, likes: likers, audience: "everyone",
+        body: done === rows.length
+          ? `${blk.name} is finished. ${rows.length} bricks, every one ticked by both sides. The order held.`
+          : stuck > 0
+            ? `${blk.name}: ${done} of ${rows.length} closed and ${stuck} ${stuck === 1 ? "brick is" : "bricks are"} waiting on something upstream. Open to anybody who can shorten the chain.`
+            : `${blk.name} is running. ${done} of ${rows.length} closed, and ${rows.filter((x) => x.state === "open").length} can be taken today.`,
       });
     } else if (roll < 0.37) {
       const b = pick(rr, verified);
@@ -351,6 +369,36 @@ export const THREADS: Thread[] = [];
     });
   });
 
+  /* §AG9 · A ROOM THAT BUILDS ITSELF AROUND A PROJECT.
+     Venture rooms derive from who holds a venture's bricks. A block is a
+     tighter and more useful unit for the same mechanism: the people in it are
+     the people whose work is in an ORDER with each other, which is exactly the
+     set that needs to talk. Nothing is stored; the roster is computed. */
+  for (const blk of BLOCKS.slice(0, 4)) {
+    const rows = BRICKS.filter((b) => b.block === blk.id);
+    const holders = [...new Set(rows.map((b) => b.holder).filter(Boolean) as string[])];
+    if (holders.length < 2) continue;
+    const done = rows.filter((b) => b.state === "settled" || b.state === "verified").length;
+    const waiting = rows.filter((b) => b.state !== "settled" && b.state !== "verified" &&
+      b.dependsOn.some((c) => { const d = BRICKS.find((y) => y.code === c); return !d || (d.state !== "settled" && d.state !== "verified"); }));
+    let bt = NOW - int(rr, 2, 18) * DAY;
+    const bmsgs: Message[] = [];
+    const script: [string, string | undefined][] = [
+      [`${blk.name}: ${done} of ${rows.length} closed.${waiting.length ? ` ${waiting[0].code} is holding up ${waiting.length === 1 ? "one job" : `${waiting.length} jobs`}.` : " Nothing is waiting on anything."}`, undefined],
+      ["Mine is ready to hand over as soon as the criteria are agreed. I would rather not start the next one until that is ticked.", undefined],
+      [waiting.length ? `Agreed. Anyone free to take ${waiting[0].code}? It is the whole chain.` : "Then we can run the last two in parallel.", waiting.length ? waiting[0].code : undefined],
+    ];
+    script.forEach(([body, brick], k) => {
+      bt += int(rr, 20, 700) * 60_000;
+      bmsgs.push({ id: `bm-${blk.id}-${k}`, author: holders[k % holders.length], body, at: bt, brick, block: blk.id });
+    });
+    THREADS.push({
+      id: `th-blk-${blk.id}`, kind: "venture", members: holders, block: blk.id,
+      title: blk.name, messages: bmsgs,
+      readUpTo: { [ME]: bmsgs[0].at },
+    });
+  }
+
   /* Derived rooms: membership computed from who holds the venture's bricks, never stored. */
   for (const v of VENTURES.slice(0, 5)) {
     const holders = [...new Set(BRICKS.filter((b) => b.venture === v.id && b.holder).map((b) => b.holder!))];
@@ -507,7 +555,11 @@ export const CALL_NOTES: CallNote[] = [];
 
 export const REPORTS: Report[] = [];
 export const DISPUTES: Dispute[] = [];
-export const BLOCKS: Blocked[] = [];
+/* ⛔ ONE WORD, ONE MEANING. This list is people who have blocked each other, and
+   it was called BLOCKS — which now collides with a block being a project. Three
+   different things in this codebase were called a block; two of them have been
+   renamed. A vocabulary that means three things means none of them. */
+export const BLOCKED_PAIRS: Blocked[] = [];
 export const RATE_LIMITS: RateLimitHit[] = [];
 export const ADMIN_TRAIL: AdminEvent[] = [];
 {
@@ -556,7 +608,7 @@ export const ADMIN_TRAIL: AdminEvent[] = [];
   for (let i = 0; i < 12; i++) {
     const a = pick(rr, HANDLES); let b = pick(rr, HANDLES);
     while (b === a) b = pick(rr, HANDLES);
-    BLOCKS.push({ a, b, at: NOW - int(rr, 1, 200) * DAY, by: a });
+    BLOCKED_PAIRS.push({ a, b, at: NOW - int(rr, 1, 200) * DAY, by: a });
   }
   for (let i = 0; i < 22; i++) {
     RATE_LIMITS.push({

@@ -7,6 +7,8 @@ import { KeyLine } from "@/components/Follow";
 import { keyInfoSociety } from "@/lib/social";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, Money, StateMark, DomainMark } from "@/components/prim";
 import { BrickCard } from "@/components/brick";
+import { BlockCard } from "@/components/block";
+import { blockRoll } from "@/lib/blocks";
 import { SpringNum, StackBar, Columns } from "@/components/draw";
 import { Avatar } from "@/components/Picture";
 import { SOCIETIES, MEMBERSHIPS, APPLICATIONS, ME, BRICKS, MEMBER_BY_HANDLE } from "@/lib/seed";
@@ -30,6 +32,8 @@ export default async function Society({ params }: { params: Promise<{ id: string
   const isAdmin = meIn?.role === "admin" || meIn?.role === "owner";
   const apps = APPLICATIONS.filter((a) => a.society === id);
   const jobs = BRICKS.filter((b) => b.society === id);
+  const roomBlocks = [...new Set(jobs.map((b) => b.block).filter(Boolean) as string[])]
+    .map((bid) => blockRoll(bid)!).filter(Boolean).slice(0, 2);
   const thread = THREADS.find((t) => t.society === id);
   const trail = ADMIN_TRAIL.filter((e) => e.scope === id).slice(0, 6);
 
@@ -170,8 +174,17 @@ export default async function Society({ params }: { params: Promise<{ id: string
                     <H level={2}                       right={<Btn size="sm" href={`/market?room=${s.id}`}>Scope the market to this room</Btn>}>
                       The room's work
                     </H>
+                    {/* §AG9 · a room holds projects as well as jobs, and the
+                        projects come first: a block scoped to a room is the
+                        room committing to something, which is a different act
+                        from one of its members posting a job. */}
+                    {roomBlocks.length > 0 && (
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
+                        {roomBlocks.map((r) => <BlockCard key={r.block.id} roll={r} />)}
+                      </div>
+                    )}
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(268px, 1fr))", gap: 14 }}>
-                      {jobs.slice(0, 6).map((b) => <BrickCard key={b.code} b={b} />)}
+                      {jobs.filter((b) => !b.block).slice(0, 6).map((b) => <BrickCard key={b.code} b={b} />)}
                     </div>
                     <Panel tone="sunk">
                       <div style={{ display: "grid", gap: 7 }}>

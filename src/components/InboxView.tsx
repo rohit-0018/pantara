@@ -13,7 +13,7 @@ export interface ThreadLite {
   agoLabel?: string;
   id: string; kind: "direct" | "venture" | "society" | "contract";
   title: string; members: string[]; unread: boolean; lastAt: number; preview: string;
-  society?: string; venture?: string;
+  society?: string; venture?: string; block?: string;
   messages: { id: string; author: string; body: string; at: number; brick?: string; analyst?: boolean; tombstone?: { by: string; at: number } }[];
 }
 export interface RequestLite {
@@ -110,7 +110,9 @@ export function InboxView({
                     <span style={{ fontSize: 12.5, color: on ? "color-mix(in srgb, var(--color-paper) 76%, var(--color-ink))" : "var(--color-ink-2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.preview}</span>
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
                       <span style={{ fontSize: 11, color: on ? "color-mix(in srgb, var(--color-paper) 62%, var(--color-ink))" : "var(--color-ink-3)" }}>
-                        {t.kind === "venture" ? `${t.members.length} people, computed from who holds the work` : t.kind === "society" ? "Room" : "Direct"}
+                        {t.block ? `${t.members.length} people, computed from who holds the project's jobs`
+                          : t.kind === "venture" ? `${t.members.length} people, computed from who holds the work`
+                          : t.kind === "society" ? "Room" : "Direct"}
                       </span>
                       <span style={{ fontSize: 11, color: on ? "color-mix(in srgb, var(--color-paper) 62%, var(--color-ink))" : "var(--color-ink-3)" }}>{t.agoLabel}</span>
                     </div>
@@ -129,7 +131,9 @@ export function InboxView({
                 <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                   {open.members.slice(0, 6).map((m) => <Avatar key={m} handle={m} size={18} />)}
                   <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>
-                    {open.kind === "venture"
+                    {open.block
+                      ? "Nobody set this room up. Its members are whoever holds a job inside this project — the set whose work is in an order with each other."
+                      : open.kind === "venture"
                       ? "Nobody set this room up. Its members are whoever holds the jobs cut from this venture."
                       : open.kind === "society" ? "A society's conversation" : `${open.members.length} people`}
                   </span>

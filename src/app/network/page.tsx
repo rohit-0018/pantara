@@ -8,7 +8,7 @@ import { NetworkMap, type Detail } from "@/components/NetworkMap";
 import { SpringNum, Columns, StackBar, Deplete } from "@/components/draw";
 import { Avatar } from "@/components/Picture";
 import { BrickCard } from "@/components/brick";
-import { graphFor, type GraphMode, edges, neighbours, other, reach, capabilityInventory, concentration, reachableCapitalAndPermissions, blockedVentures, unblock, verticals, myRooms, sharesRoom, formationSeries, route } from "@/lib/network";
+import { graphFor, type GraphMode, edges, neighbours, other, reach, capabilityInventory, concentration, reachableCapitalAndPermissions, blockedVentures, stalledBlocks, unblock, verticals, myRooms, sharesRoom, formationSeries, route } from "@/lib/network";
 import { BRICKS, MEMBER_BY_HANDLE, ME, ACTIVE, VENTURES, SOCIETIES } from "@/lib/seed";
 import { standingOf } from "@/lib/standing";
 import { DOMAINS, DOMAIN_BY_ID, JURISDICTION_NAME } from "@/lib/taxonomy";
@@ -37,6 +37,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
   const conc = concentration(ME);
   const reachable = reachableCapitalAndPermissions(ME);
   const blocked = blockedVentures(ME);
+  const stalls = stalledBlocks(ME);
   const verts = verticals(ME);
   const rooms = myRooms(ME);
   const formation = formationSeries(ME);
@@ -104,6 +105,61 @@ export default async function Network({ searchParams }: { searchParams: Promise<
         </div>
 
         {/* Blocked ventures, and the route out */}
+        {/* §AG9 · THE SAME QUESTION, ASKED OF THE RIGHT OBJECT.
+            "What is stuck in work you are part of" was asked of ventures, and a
+            venture is the wrong unit for it: a venture outlives everything and
+            never closes, so stuck inside one means very little. A block is
+            bounded, it has an order, and a job stuck inside it has a countable
+            queue behind it — which is the fact that makes it urgent. */}
+        {stalls.length > 0 && (
+          <section style={{ display: "grid", gap: 16 }}>
+            <H level={2} sub="A job with people queued behind it is a different problem from a late job. This is the queue.">
+              Projects held up
+            </H>
+            <div style={{ display: "grid", gap: 12 }}>
+              {stalls.slice(0, 3).map(({ roll, holdingUp }) => (
+                <Panel key={roll.block.id}>
+                  <div style={{ display: "grid", gap: 14 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", gap: 16, flexWrap: "wrap", alignItems: "baseline" }}>
+                      <Link href={`/block/${roll.block.id}`} className="hoverable">
+                        <span style={{ fontSize: 18, fontWeight: 700, letterSpacing: "-0.024em" }}>{roll.block.name}</span>
+                      </Link>
+                      <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
+                        <span className="fig" style={{ fontWeight: 650, color: "var(--color-ink)" }}>{roll.done}</span> of {roll.total} closed ·{" "}
+                        <span className="fig" style={{ fontWeight: 650, color: "var(--color-ink)" }}>{roll.waiting.length}</span> waiting
+                      </span>
+                    </div>
+                    <div style={{ display: "grid", gap: 8 }}>
+                      {holdingUp.slice(0, 3).map((x) => (
+                        <div key={x.brick.code} style={{
+                          display: "grid", gridTemplateColumns: "28px minmax(0,1fr) auto", gap: 12, alignItems: "center",
+                          padding: "12px 14px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)",
+                        }}>
+                          <DomainMark id={x.brick.domain} size={26} />
+                          <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
+                            <Link href={`/brick/${x.brick.code}`} className="hoverable">
+                              <span style={{ fontSize: 13.5, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: "block" }}>{x.brick.title}</span>
+                            </Link>
+                            <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>
+                              {x.why}{x.who && x.who !== ME ? "" : x.who === ME ? " You are holding it." : ""}
+                            </span>
+                          </span>
+                          <span style={{
+                            fontSize: 11.5, fontWeight: 650, padding: "3px 10px", borderRadius: 99, whiteSpace: "nowrap",
+                            background: "var(--color-delivered-room)", color: "var(--color-delivered)",
+                          }}>
+                            <span className="fig">{x.behind}</span> behind it
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </Panel>
+              ))}
+            </div>
+          </section>
+        )}
+
         {blocked.length > 0 && (
           <section id="blocked" style={{ display: "grid", gap: 16, scrollMarginTop: 76 }}>
             <H level={2} >What is stuck</H>

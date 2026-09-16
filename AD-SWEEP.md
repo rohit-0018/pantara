@@ -43,7 +43,7 @@ before anything else.** Delete it only when every row below is `done`.
 | `/premium` | ✅ block limit per tier, stated with the running blocks named |
 | `/consensus` | ✅ what a project costs by size band, how many close, and fill speed by shape |
 | `/seo` + `/flows` | ✅ a wide gap is one project with its ordering; a flow can post a project; the flow primitive is a STEP now, not a block |
-| `/wire` `/inbox` `/societies` `/network` | ☐ |
+| `/wire` `/inbox` `/society` `/network` | ✅ Post/Thread/Message/Request carry a block; wire attachment, project rooms, held-up projects, a room's projects |
 | `SPEC.md` | ☐ |
 | `MANIFEST.tsv` | ☐ |
 

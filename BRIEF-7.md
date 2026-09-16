@@ -95,7 +95,7 @@ all of that gets done."*** **Walk every surface and update it. At minimum:**
 - [x] **AG6 · PREMIUM** — the block limit per tier, stated as a real limit.
 - [x] **AG7 · THE CONSENSUS** — prices and fill rates now exist for blocks as well as bricks.
 - [x] **AG8 · SEO/GEO AND FLOWS** — what they create is now a block where a block is the right shape.
-- [ ] **AG9 · THE WIRE, THE INBOX, SOCIETIES, THE NETWORK** — anything that references a job must be able
+- [x] **AG9 · THE WIRE, THE INBOX, SOCIETIES, THE NETWORK** — anything that references a job must be able
   to reference a block.
 - [ ] **AG10 · `SPEC.md` AND `MANIFEST.tsv`** — updated in the same pass, so the record and the product
   agree. *A brick is a task and a block is a project, everywhere, in one sweep.*

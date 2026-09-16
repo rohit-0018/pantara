@@ -1,4 +1,5 @@
 import { BRICKS, MEMBER_BY_HANDLE, VENTURES, MEMBERSHIPS, ACTIVE, SOCIETIES } from "./seed";
+import { blockRoll, isClosed, unlocks, readiness } from "./blocks";
 import { standingOf } from "./standing";
 import { DOMAIN_BY_ID, NOW, DAY } from "./taxonomy";
 import type { DomainId } from "./types";
@@ -423,4 +424,36 @@ export function graphFor(me: string, mode: GraphMode, depth: number) {
 
 function SOCIETY_NAME(id: string): string {
   return SOCIETIES.find((s) => s.id === id)?.name ?? id;
+}
+
+/* §AG9 · THE NETWORK CAN REFERENCE A PROJECT.
+   `blockedVentures` answers "what is stuck in work you are part of". A venture
+   is the wrong unit for that question now: a venture outlives everything and
+   never closes, so "stuck" inside one means very little. A BLOCK is bounded,
+   it has an order, and something stuck inside it has a name and a queue behind
+   it. This is the same question asked of the right object. */
+export function stalledBlocks(handle: string) {
+  const ids = [...new Set(BRICKS.filter((b) => (b.holder === handle || b.issuer === handle) && b.block).map((b) => b.block!))];
+  return ids
+    .map((id) => blockRoll(id))
+    .filter((r): r is NonNullable<typeof r> => !!r)
+    .map((r) => ({
+      roll: r,
+      /* who is holding the queue up: every unclosed brick that something waits on */
+      holdingUp: r.bricks
+        .filter((b) => !isClosed(b) && unlocks(b.code).some((x) => !isClosed(x)))
+        .map((b) => ({
+          brick: b,
+          behind: unlocks(b.code).filter((x) => !isClosed(x)).length,
+          who: b.holder,
+          why: b.state === "open" ? "Nobody has taken it."
+            : b.state === "expired" ? "The deadline passed unclaimed."
+            : b.state === "disputed" ? "A delivery dispute. Nothing releases until it ends."
+            : readiness(b).state === "waiting" ? `Waiting on ${b.dependsOn.join(", ")}.`
+            : "Held, and the clock is still running.",
+        }))
+        .sort((a, z) => z.behind - a.behind),
+    }))
+    .filter((x) => x.holdingUp.length > 0)
+    .sort((a, z) => z.holdingUp[0].behind - a.holdingUp[0].behind);
 }

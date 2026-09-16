@@ -6,6 +6,7 @@ import { Tally, Burst, Views, Opener } from "./react";
 import { Avatar } from "./Picture";
 import { PostImage } from "./PostImage";
 import { Micro, Fig, Money, Chip, Seal, MemberName, StateMark, Btn, Chev } from "./prim";
+import { DOMAIN_HUE } from "@/lib/palette";
 import { LineChart, StackedBars, Flow } from "./charts";
 import { JoinFlash } from "./Authored";
 import { ago, date, totalGbp, until } from "@/lib/fmt";
@@ -19,6 +20,11 @@ export interface FeedPost {
   brick?: {
     code: string; title: string; state: Brick["state"]; domain: Brick["domain"];
     gbp: number; deadline: number; opens: number; verified: boolean;
+  };
+  /** §AG9 · a post can name a project as well as a job. */
+  block?: {
+    id: string; name: string; domain: Brick["domain"];
+    total: number; done: number; ready: number; waiting: number; gbp: number;
   };
   replies: number;
   joined?: string[];
@@ -115,6 +121,7 @@ export function PostCard({ p }: { p: FeedPost }) {
         {p.image && <PostImage seed={p.post.id} height={158} letters={p.brick?.domain ?? ""} hue={p.imageHue ?? { solid: "var(--color-brand)", room: "var(--color-brand-soft)", deep: "var(--color-brand-deep)" }} />}
 
         {p.brick && <BrickAttachment b={p.brick} kind={p.post.kind} price={p.post.price} deadline={p.post.deadline} />}
+        {p.block && <BlockAttachment b={p.block} />}
 
         {/* ⛔ §AA1 · these three were labelled actions that did nothing. He named
             quote specifically. Each now opens what it says it opens, writes
@@ -284,6 +291,42 @@ function Act({ label, count, on, onClick }: { label: string; count?: number; on?
       </svg>
       {count !== undefined && count > 0 && <span className="fig" style={{ fontSize: 11.5 }}>{count}</span>}
     </button>
+  );
+}
+
+/* §AG9 · A PROJECT ON THE FEED. It wears the dark ground a block wears
+   everywhere else, so nobody has to read the words to know which of the two
+   kinds of thing a post is about. */
+function BlockAttachment({ b }: { b: NonNullable<FeedPost["block"]> }) {
+  return (
+    <Link href={`/block/${b.id}`} style={{ display: "block" }}>
+      <div className="row-hover" style={{
+        position: "relative", overflow: "hidden",
+        background: "var(--color-brand-deep)", color: "var(--color-oink)",
+        display: "grid", gap: 8, padding: "12px 14px 12px 18px",
+      }}>
+        <span aria-hidden style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 4, background: DOMAIN_HUE[b.domain].solid }} />
+        <span style={{ display: "flex", alignItems: "center", gap: 9, flexWrap: "wrap" }}>
+          <span className="fig" style={{ fontSize: 10.5, color: "var(--color-oink-3)" }}>{b.id}</span>
+          <span style={{ fontSize: 13.5, fontWeight: 650, letterSpacing: "-0.015em" }}>{b.name}</span>
+        </span>
+        <span style={{ display: "flex", gap: 3 }}>
+          {Array.from({ length: b.total }).map((_, i) => (
+            <span key={i} style={{
+              flex: 1, height: 6, borderRadius: 2,
+              background: i < b.done ? "var(--color-verified)"
+                : i < b.done + (b.total - b.done - b.waiting) ? "var(--color-oink-3)"
+                : "color-mix(in srgb, var(--color-oink) 16%, transparent)",
+            }} />
+          ))}
+        </span>
+        <span style={{ display: "flex", gap: 14, fontSize: 11.5, color: "var(--color-oink-2)", flexWrap: "wrap" }}>
+          <span><span className="fig" style={{ fontWeight: 650, color: "var(--color-oink)" }}>{b.done}</span> of {b.total} closed</span>
+          {b.ready > 0 && <span><span className="fig" style={{ fontWeight: 650, color: "var(--color-oink)" }}>{b.ready}</span> can be taken today</span>}
+          {b.waiting > 0 && <span>{b.waiting} waiting</span>}
+        </span>
+      </div>
+    </Link>
   );
 }
 

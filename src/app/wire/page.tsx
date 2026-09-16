@@ -12,6 +12,7 @@ import { lensFeed, applyHouseRules, foldSplit, FOLD, hotBricks, HOT_WINDOWS, bre
 import { Hot, Breaking } from "@/components/WireFlank";
 import { Avatar } from "@/components/Picture";
 import { BRICKS, BRICK_BY_CODE, ME, MEMBER_BY_HANDLE, SOCIETIES, ACTIVE } from "@/lib/seed";
+import { blockRoll } from "@/lib/blocks";
 import { standingOf } from "@/lib/standing";
 import { neighbours, other, verticals } from "@/lib/network";
 import { demandTemperature, settledSeries } from "@/lib/consensus";
@@ -53,6 +54,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
     const aboveFold = i < FOLD;
     const { atRest, onDemand } = foldSplit(post, aboveFold);
     const b = post.brick ? BRICK_BY_CODE[post.brick] : undefined;
+    const blkRoll = post.block ? blockRoll(post.block) : null;
     return {
       post, atRest, onDemand, aboveFold,
       replies: repliesTo(post.id).length,
@@ -63,6 +65,11 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
         code: b.code, title: b.title, state: b.state, domain: b.domain,
         gbp: totalGbp(b.consideration), deadline: b.deadline, opens: b.opens,
         verified: b.state === "verified" || b.state === "settled",
+      } : undefined,
+      block: blkRoll ? {
+        id: blkRoll.block.id, name: blkRoll.block.name, domain: blkRoll.block.domain,
+        total: blkRoll.total, done: blkRoll.done, ready: blkRoll.ready.length,
+        waiting: blkRoll.waiting.length, gbp: blkRoll.gbp,
       } : undefined,
       /* A post that names a job carries a picture of it. Deterministic from the
          post's id, so the same post always shows the same thing. */

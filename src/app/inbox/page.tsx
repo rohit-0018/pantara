@@ -55,7 +55,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<SP
         id: t.id, kind: t.kind, title: t.title, members: t.members,
         unread: !!last && (t.readUpTo[ME] ?? 0) < last.at,
         lastAt: last?.at ?? 0, agoLabel: last ? ago(last.at) : "", preview: last?.body.slice(0, 90) ?? "",
-        society: t.society, venture: t.venture,
+        society: t.society, venture: t.venture, block: t.block,
         messages: t.messages.map((m) => ({ id: m.id, author: m.author, body: m.body, at: m.at, brick: m.brick, analyst: m.analyst, tombstone: m.tombstone })),
       };
     })

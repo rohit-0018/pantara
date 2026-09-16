@@ -391,6 +391,8 @@ export interface Post {
   /** the deferred second half — a post must be whole without it */
   deferred?: string;
   brick?: string;
+  /** §AG9 · anything that can reference a job can reference a project. */
+  block?: string;
   venture?: string;
   person?: string;
   price?: number;
@@ -420,6 +422,7 @@ export interface Thread {
   venture?: string;
   society?: string;
   brick?: string;
+  block?: string;              /* §AG9 */
   title: string;
   messages: Message[];
   readUpTo: Record<string, number>;
@@ -431,6 +434,7 @@ export interface Message {
   body: string;
   at: number;
   brick?: string;            /* a brick cut from this message */
+  block?: string;            /* §AG9 · or a whole project cut from it */
   call?: string;
   tombstone?: { by: string; at: number };
   analyst?: boolean;
@@ -445,6 +449,7 @@ export interface RequestRow {
   at: number;
   subject: string;
   brick?: string;
+  block?: string;            /* §AG9 */
   society?: string;
   state: "open" | "accepted" | "declined";
   body: string;
