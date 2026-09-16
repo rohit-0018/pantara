@@ -609,6 +609,26 @@ A member can put an ask in front of a chosen audience instead of the platform, a
 
 ---
 
+# Section 7: Motion
+
+Motion in Pantara is a property of the record, not a layer over it. An animation is permitted when something in the record moved and the movement is the thing being shown; it is refused when it exists to make a still surface look alive. Every mechanism names where it came from, and both rules are machine-checked rather than asserted.
+
+1. **Complete at rest, before anything.** Every surface is legible and correct in the served HTML, before any scroll, hover, click or observer fires. No element renders an animation start value: a figure's resting text is its real value, a bar's resting width is its real width, a graph's edges are fully drawn. Motion is added to a readable page and never gates one. `npm run walk` drives every route at two widths and fails anything that is not.
+
+2. **One feel, tuned in one file.** `motion.theme.ts` holds five named transitions, a stagger scale, a travel scale, a viewport-entry default and a reduced-motion strategy. Components resolve tokens by name and never by literal value, so retuning how the product feels is a single-file edit. The theme is mounted once at the app root and also emitted as CSS custom properties, so a stylesheet hover and a JavaScript spring share one compiled spring rather than two hand-matched approximations.
+
+3. **Every animation names its source.** A Motion example or documentation URI, a Motion UI section, a MotionScore-rated pattern, or a reference for its composition — in a comment, in the file. Where a mechanism is hand-rolled it says so and names what supersedes it. `npm run walk` rule 14 scans the source and fails any keyframe, Motion element or animation call with no provenance above it, because an unattributed mechanism is a fault in the file whether or not a route renders it today.
+
+4. **Take the movement, never the identity.** Installed sections keep their motion and lose everything else: their utility classes, their token names, their palette, their radii and their type are replaced with this product's before the section ships. A reference decides how a thing moves and never what colour it is.
+
+5. **Reduced motion is answered, not ignored.** Every mechanism either stops entirely or drops its travel and keeps its fade, according to the theme's strategy. Somebody who asks for less motion still sees that a thing arrived.
+
+6. **Direction means something.** A route change slides the way the member moved through the rail's order; a step into a job, a block or a member scales inward instead. A pulse on the network map travels from whoever delivered the work to whoever confirmed it. A payment lays itself along the timeline in the order it arrives. Motion that could run in either direction without changing meaning is decoration and is not shipped.
+
+7. **No line could appear on any other product.** Captions, helper lines, empty states, tooltips and labels are specific to this record or they are deleted. `npm run walk` rule 15 tests every shipped string against the phrases that belong to any product, and the question the list cannot ask is still read by a person.
+
+---
+
 # Section 6: How It Holds Together
 
 This section states the dependencies between the elements specified above. For each element it names what that element writes, the elements that read those writes, and what is missing from the product when the element is absent. Every element either writes to the record, reads from it, or does both. A settlement conducted outside the platform is written to the record at a lower evidence grade than one conducted through it.

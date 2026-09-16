@@ -46,6 +46,11 @@ export const SURFACES: Surface[] = [
   { slug: "flows",      name: "Pantara Flows",  group: "House",   section: "6 · House",             objectives: 16, blurb: "Build a run once, watch it execute, change it by dragging.", plain: "Automatic work: build it once and watch it run.", job: "Run your account", icon: "split" },
 ];
 
+/* §Motion · not a place a member navigates to, so it is not in SURFACES — but
+   it is seven numbered objectives in SPEC.md and seven rows in MANIFEST.tsv,
+   and the index counts it so the three cannot disagree. */
+export const NON_SURFACE_OBJECTIVES = 7;
+
 export const GROUPS = ["Yours", "Market", "Public", "System", "Account"] as const;
 
 /** The switcher groups surfaces by the job a person came to do, not by section. */
@@ -56,4 +61,4 @@ export const JOBS = [
 
 export const PRIMARY = SURFACES.filter((s) => s.primary);
 export const SURFACE_BY_SLUG = Object.fromEntries(SURFACES.map((s) => [s.slug, s]));
-export const TOTAL_OBJECTIVES = SURFACES.reduce((s, x) => s + x.objectives, 0);
+export const TOTAL_OBJECTIVES = SURFACES.reduce((s, x) => s + x.objectives, 0) + NON_SURFACE_OBJECTIVES;

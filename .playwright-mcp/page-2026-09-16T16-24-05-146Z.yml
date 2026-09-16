@@ -1,0 +1,609 @@
+- generic [ref=f11e3]:
+  - link "Skip to article" [ref=f11e4] [cursor=pointer]:
+    - /url: "#article"
+  - generic [ref=f11e5]:
+    - navigation "Site" [ref=f11e6]:
+      - link "Docs" [ref=f11e7] [cursor=pointer]:
+        - /url: /docs
+        - generic [aria-hidden] [ref=f11e8]:
+          - generic [ref=f11e9]: Docs
+          - generic [ref=f11e10]: Docs
+      - link "Examples" [ref=f11e11] [cursor=pointer]:
+        - /url: /examples
+        - generic [aria-hidden] [ref=f11e12]:
+          - generic [ref=f11e13]: Examples
+          - generic [ref=f11e14]: Examples
+      - link "UI" [ref=f11e15] [cursor=pointer]:
+        - /url: /ui
+        - generic [aria-hidden] [ref=f11e16]:
+          - generic [ref=f11e17]: UI
+          - generic [ref=f11e18]: UI
+      - link "AI Kit" [ref=f11e19] [cursor=pointer]:
+        - /url: /ai-kit
+        - generic [aria-hidden] [ref=f11e20]:
+          - generic [ref=f11e21]: AI Kit
+          - generic [ref=f11e22]: AI Kit
+    - generic [ref=f11e23]:
+      - button "Search Motion" [ref=f11e24] [cursor=pointer]
+      - link "Motion+" [ref=f11e28] [cursor=pointer]:
+        - /url: /plus
+        - generic [aria-hidden]:
+          - generic: Motion+
+  - generic [ref=f11e31]:
+    - complementary [ref=f11e32]:
+      - link "Motion home" [ref=f11e33] [cursor=pointer]:
+        - /url: /
+        - generic [ref=f11e36]: Motion
+      - generic [ref=f11e37]:
+        - navigation "Documentation platform" [ref=f11e38]:
+          - link "React" [ref=f11e39] [cursor=pointer]:
+            - /url: /docs/react
+          - link "JS" [ref=f11e40] [cursor=pointer]:
+            - /url: /docs/quick-start
+          - link "Vue" [ref=f11e41] [cursor=pointer]:
+            - /url: /docs/vue
+          - link "AI" [ref=f11e42] [cursor=pointer]:
+            - /url: /docs/ai-kit
+        - navigation "AI documentation" [ref=f11e43]:
+          - text: +
+          - region [ref=f11e46]:
+            - strong [ref=f11e48]: AI Kit
+            - list [ref=f11e49]:
+              - listitem [ref=f11e50]:
+                - link "Quick start" [ref=f11e51] [cursor=pointer]:
+                  - /url: /docs/ai-kit
+              - listitem [ref=f11e53]:
+                - link "Install" [ref=f11e54] [cursor=pointer]:
+                  - /url: /docs/ai-kit-install
+              - listitem [ref=f11e56]:
+                - link "Context" [ref=f11e57] [cursor=pointer]:
+                  - /url: /docs/ai-kit-context
+              - listitem [ref=f11e59]:
+                - link "MotionScore for Agents" [ref=f11e60] [cursor=pointer]:
+                  - /url: /docs/motionscore-code-audit
+              - listitem [ref=f11e62]:
+                - link "CSS generation" [ref=f11e63] [cursor=pointer]:
+                  - /url: /docs/ai-kit-generate-css
+              - listitem [ref=f11e65]:
+                - link "Transition editor" [ref=f11e66] [cursor=pointer]:
+                  - /url: /docs/ai-kit-transition-editor
+    - main [ref=f11e68]:
+      - generic [ref=f11e69]:
+        - generic [ref=f11e70]:
+          - navigation "Breadcrumb" [ref=f11e71]:
+            - generic [ref=f11e72]:
+              - link "Docs" [ref=f11e73] [cursor=pointer]:
+                - /url: /docs
+              - text: /
+              - link "AI" [ref=f11e74] [cursor=pointer]:
+                - /url: /docs/ai-kit
+          - heading "MotionScore for Agents" [level=1] [ref=f11e75]
+          - paragraph [ref=f11e76]: Find and fix animation performance issues in source code and running local sites with MotionScore for Agents.
+        - generic [ref=f11e77]:
+          - button "Copy page as markdown" [ref=f11e79] [cursor=pointer]:
+            - generic [ref=f11e85]: Copy page
+          - link "Presented by Motion+" [ref=f11e88] [cursor=pointer]:
+            - /url: /plus
+            - generic [ref=f11e89]: Presented by
+            - generic "Motion+" [ref=f11e90]: +
+      - complementary "Article navigation" [ref=f11e96]:
+        - generic [ref=f11e97]:
+          - generic [ref=f11e98]:
+            - navigation "On this page" [ref=f11e99]:
+              - strong [ref=f11e100]: On this page
+              - list [ref=f11e101]:
+                - listitem [ref=f11e102]:
+                  - link "Install" [ref=f11e103] [cursor=pointer]:
+                    - /url: "#install"
+                - listitem [ref=f11e104]:
+                  - link "Usage" [ref=f11e105] [cursor=pointer]:
+                    - /url: "#usage"
+                - listitem [ref=f11e106]:
+                  - link "Tiers" [ref=f11e107] [cursor=pointer]:
+                    - /url: "#tiers"
+                - listitem [ref=f11e108]:
+                  - link "For Agents vs browser audits" [ref=f11e109] [cursor=pointer]:
+                    - /url: "#for-agents-vs-browser-audits"
+            - text: +
+          - complementary [ref=f11e111]:
+            - strong [ref=f11e112]: Advertise here
+            - paragraph [ref=f11e113]:
+              - generic [ref=f11e114]: Docs takeover
+              - generic [ref=f11e115]:
+                - generic [ref=f11e116]: 58k unique
+                - generic [ref=f11e117]: 175.6k views /m
+            - link [ref=f11e118] [cursor=pointer]:
+              - /url: /advertise#docs
+              - generic [ref=f11e119]: Learn more
+              - generic [aria-hidden]:
+                - generic: Learn more
+      - article "MotionScore for Agents guide" [ref=f11e121]:
+        - note "Motion+" [ref=f11e122]:
+          - strong [ref=f11e127]: MOTION+
+          - paragraph [ref=f11e129]:
+            - text: This feature is available with
+            - link "Motion+" [ref=f11e130] [cursor=pointer]:
+              - /url: /plus
+            - text: .
+        - generic [ref=f11e131]:
+          - paragraph [ref=f11e132]:
+            - text: MotionScore for Agents brings the
+            - link "MotionScore methodology" [ref=f11e133] [cursor=pointer]:
+              - /url: https://score.motion.dev/methodology
+            - text: directly to your coding agent. It combines source analysis and local-runtime profiling to find and fix animation performance issues before they ship.
+          - generic [ref=f11e134]:
+            - code [ref=f11e136]: /motion audit
+            - button "Copy code" [ref=f11e138] [cursor=pointer]
+          - paragraph [ref=f11e146]: It grades animations using the same S-to-F system as MotionScore Audit, producing a report with fix recommendations that your agent can then follow.
+          - heading [level=2] [ref=f11e147]:
+            - link "Install" [ref=f11e148] [cursor=pointer]:
+              - /url: "#install"
+          - generic [ref=f11e149]:
+            - code [ref=f11e151]: /motion audit the homepage
+            - button "Copy code" [ref=f11e153] [cursor=pointer]
+          - paragraph [ref=f11e161]:
+            - text: MotionScore for Agents is part of the
+            - strong [ref=f11e162]: Motion AI Kit
+            - text: . Installing AI Kit sets up the
+            - code [ref=f11e163]: /motion
+            - text: skill, including its performance audit, for every supported editor. Follow the
+            - link "AI Kit install guide" [ref=f11e164] [cursor=pointer]:
+              - /url: /docs/ai-kit-install
+            - text: .
+          - heading [level=2] [ref=f11e165]:
+            - link "Usage" [ref=f11e166] [cursor=pointer]:
+              - /url: "#usage"
+          - paragraph [ref=f11e167]:
+            - text: Run the audit by asking your agent to run a performance audit (adding
+            - code [ref=f11e168]: /motion
+            - text: "might be required in some agents):"
+          - paragraph [ref=f11e169]: By default, this will run a broad search of CSS, Motion, GSAP and Anime.js APIs in your codebase.
+          - paragraph [ref=f11e170]: "It's possible to limit the scope by passing a directory or filename:"
+          - generic [ref=f11e171]:
+            - code [ref=f11e173]: /motion audit @components/Button
+            - button "Copy code" [ref=f11e175] [cursor=pointer]
+          - paragraph [ref=f11e183]: "Additionally, you can request to scope the audit to specific types of animations, or specific APIs:"
+          - generic [ref=f11e184]:
+            - code [ref=f11e186]: Can you perform a /motion audit of all scroll animations
+            - button "Copy code" [ref=f11e188] [cursor=pointer]
+          - paragraph [ref=f11e196]: "It's also possible to perform a runtime analysis of a page by mentioning \"runtime\", a specific page, or passing a URL:"
+          - generic [ref=f11e197]:
+            - code [ref=f11e199]: /motion performance audit on the homepage
+            - button "Copy code" [ref=f11e201] [cursor=pointer]
+          - heading [level=3] [ref=f11e209]:
+            - link "Overall rank" [ref=f11e210] [cursor=pointer]:
+              - /url: "#overall-rank"
+          - paragraph [ref=f11e211]: The report starts with an easily-scannable letter grade. This represents the overall grade across all discovered animations.
+          - generic [ref=f11e212]:
+            - code [ref=f11e214]:
+              - generic [ref=f11e215]: "## Rank"
+              - generic [ref=f11e216]: ":'██████::"
+              - generic [ref=f11e217]: "'██... ██:"
+              - generic [ref=f11e218]: ".██:::..::"
+              - generic [ref=f11e219]: ". ██████::"
+              - generic [ref=f11e220]: ":..... ██:"
+              - generic [ref=f11e221]: "'██::: ██:"
+              - generic [ref=f11e222]: ". ██████::"
+              - text: ":......:::"
+            - button "Copy code" [ref=f11e224] [cursor=pointer]
+          - heading [level=3] [ref=f11e232]:
+            - link "Breakdown" [ref=f11e233] [cursor=pointer]:
+              - /url: "#breakdown"
+          - paragraph [ref=f11e234]: Next, you'll receive a full breakdown describing the absolute number of animations for each tier, and the percentage of animations that this tier represents. The idea is for this graph to be top-heavy (more S, A and B tier animations than below).
+          - generic [ref=f11e235]:
+            - code [ref=f11e237]:
+              - generic [ref=f11e238]: "## Breakdown"
+              - generic [ref=f11e239]: S █████████████████░░░░░░░░░ 2 · 68%
+              - generic [ref=f11e240]: A ░░░░░░░░░░░░░░░░░░░░░░░░░░ 0 · 0%
+              - generic [ref=f11e241]: B ░░░░░░░░░░░░░░░░░░░░░░░░░░ 0 · 0%
+              - generic [ref=f11e242]: C ████████░░░░░░░░░░░░░░░░░░ 1 · 32%
+              - generic [ref=f11e243]: D ░░░░░░░░░░░░░░░░░░░░░░░░░░ 0 · 0%
+              - text: F ░░░░░░░░░░░░░░░░░░░░░░░░░░ 0 · 0%
+            - button "Copy code" [ref=f11e245] [cursor=pointer]
+          - heading [level=3] [ref=f11e253]:
+            - link "Findings" [ref=f11e254] [cursor=pointer]:
+              - /url: "#findings"
+          - paragraph [ref=f11e255]: "In findings, there's an entry for every actionable animation that explains:"
+          - list [ref=f11e256]:
+            - listitem [ref=f11e257]:
+              - paragraph [ref=f11e258]:
+                - strong [ref=f11e259]: "What:"
+                - text: Filename, line numbers and tier
+            - listitem [ref=f11e260]:
+              - paragraph [ref=f11e261]:
+                - strong [ref=f11e262]: "Why:"
+                - text: The values being animated, what parts of the render pipeline they trigger
+            - listitem [ref=f11e263]:
+              - paragraph [ref=f11e264]:
+                - strong [ref=f11e265]: "Impact:"
+                - text: Is it worth fixing/changing?
+            - listitem [ref=f11e266]:
+              - paragraph [ref=f11e267]:
+                - strong [ref=f11e268]: "Improvements:"
+                - text: How to improve performance (where possible)
+          - paragraph [ref=f11e269]: "For instance, an animation like this:"
+          - generic [ref=f11e270]:
+            - code [ref=f11e272]:
+              - generic [ref=f11e273]: <motion.div
+              - generic [ref=f11e274]: "animate={{"
+              - generic [ref=f11e275]: "scale: [1, 2, 2, 1, 1],"
+              - generic [ref=f11e276]: "rotate: [0, 0, 180, 180, 0],"
+              - generic [ref=f11e277]: "borderRadius: [\"0%\", \"0%\", \"50%\", \"50%\", \"0%\"],"
+              - generic [ref=f11e278]: "}}"
+              - generic [ref=f11e279]: "transition={{ repeat: Infinity }}"
+              - text: />
+            - button "Copy code" [ref=f11e281] [cursor=pointer]
+          - paragraph [ref=f11e289]:
+            - text: Will flag that as these
+            - code [ref=f11e290]: scale
+            - text: and
+            - code [ref=f11e291]: rotate
+            - text: values are always animating together, we can animate
+            - code [ref=f11e292]: transform
+            - text: "directly to run this entirely on the GPU:"
+          - generic [ref=f11e293]:
+            - code [ref=f11e295]:
+              - generic [ref=f11e296]: <motion.div
+              - generic [ref=f11e297]: "animate={{"
+              - generic [ref=f11e298]: "transform: ["
+              - generic [ref=f11e299]: "\"scale(1) rotate(0deg)\","
+              - generic [ref=f11e300]: "\"scale(2) rotate(0deg)\","
+              - generic [ref=f11e301]: "\"scale(2) rotate(180deg)\","
+              - generic [ref=f11e302]: "\"scale(2) rotate(180deg)\","
+              - generic [ref=f11e303]: "\"scale(1) rotate(0deg)\","
+              - generic [ref=f11e304]: "],"
+              - generic [ref=f11e305]: "borderRadius: [\"0%\", \"0%\", \"50%\", \"50%\", \"0%\"],"
+              - generic [ref=f11e306]: "}}"
+              - generic [ref=f11e307]: "transition={{ repeat: Infinity }}"
+              - text: />
+            - button "Copy code" [ref=f11e309] [cursor=pointer]
+          - heading [level=3] [ref=f11e317]:
+            - link "Anti-patterns" [ref=f11e318] [cursor=pointer]:
+              - /url: "#anti-patterns"
+          - paragraph [ref=f11e319]:
+            - text: This lists general patterns that can affect animation performance, like detecting
+            - code [ref=f11e320]: "filter: blur(>10px)"
+            - text: ", long running off-screen animations, excessive use of"
+            - code [ref=f11e321]: will-change
+            - text: etc.
+          - paragraph [ref=f11e322]:
+            - text: For example, the animation from before is
+            - code [ref=f11e323]: "repeat: Infinity"
+            - text: ", so this part of the report will suggest that performance could be improved by swapping"
+            - code [ref=f11e324]: animate
+            - text: to
+            - code [ref=f11e325]: whileInView
+            - text: ", thereby only running the animation while inside the viewport."
+          - generic [ref=f11e326]:
+            - code [ref=f11e328]:
+              - generic [ref=f11e329]: <motion.div
+              - generic [ref=f11e330]: "whileInView={keyframes}"
+              - generic [ref=f11e331]: "transition={{ repeat: Infinity }}"
+              - text: />
+            - button "Copy code" [ref=f11e333] [cursor=pointer]
+          - heading [level=3] [ref=f11e341]:
+            - link "Accessibility" [ref=f11e342] [cursor=pointer]:
+              - /url: "#accessibility"
+          - paragraph [ref=f11e343]:
+            - text: This part of the report looks for things like support for
+            - code [ref=f11e344]: prefers-reduced-motion
+            - text: or rapidly flashing animations and suggest ways to fix.
+          - heading [level=3] [ref=f11e345]:
+            - link "Top 3 Recommendations" [ref=f11e346] [cursor=pointer]:
+              - /url: "#top-3-recommendations"
+          - paragraph [ref=f11e347]: The report concludes with the top 3 priority fixes. This is a summary of the worst offenders, so you can ask your LLM to "fix the top 3 issues", or simply "fix" to fix everything in the report.
+          - heading [level=2] [ref=f11e348]:
+            - link "Tiers" [ref=f11e349] [cursor=pointer]:
+              - /url: "#tiers"
+          - paragraph [ref=f11e350]: "The broad tier list used for grading animations is as follows:"
+          - table [ref=f11e351]:
+            - rowgroup [ref=f11e352]:
+              - row [ref=f11e353]:
+                - columnheader "Tier" [ref=f11e354]
+                - columnheader "Cost" [ref=f11e355]
+                - columnheader "Animated properties" [ref=f11e356]
+            - rowgroup [ref=f11e357]:
+              - row [ref=f11e358]:
+                - cell [ref=f11e359]:
+                  - strong [ref=f11e360]: S
+                - cell "Compositor only" [ref=f11e361]
+                - cell [ref=f11e362]:
+                  - code [ref=f11e363]: transform
+                  - text: ","
+                  - code [ref=f11e364]: opacity
+                  - text: ","
+                  - code [ref=f11e365]: filter
+                  - text: ","
+                  - code [ref=f11e366]: clip-path
+                  - text: ","
+                  - code [ref=f11e367]: ScrollTimeline
+              - row [ref=f11e368]:
+                - cell [ref=f11e369]:
+                  - strong [ref=f11e370]: A
+                - cell "JS → Compositor" [ref=f11e371]
+                - cell "Same properties, but set from JavaScript each frame" [ref=f11e372]
+              - row [ref=f11e373]:
+                - cell [ref=f11e374]:
+                  - strong [ref=f11e375]: B
+                - cell "One-time layout read → S/A" [ref=f11e376]
+                - cell [ref=f11e377]:
+                  - code [ref=f11e378]: layout
+                  - text: ","
+                  - code [ref=f11e379]: layoutId
+              - row [ref=f11e380]:
+                - cell [ref=f11e381]:
+                  - strong [ref=f11e382]: C
+                - cell "Repaint each frame" [ref=f11e383]
+                - cell [ref=f11e384]:
+                  - code [ref=f11e385]: background-color
+                  - text: ","
+                  - code [ref=f11e386]: color
+                  - text: ","
+                  - code [ref=f11e387]: border-radius
+                  - text: ","
+                  - code [ref=f11e388]: box-shadow
+                  - text: ", CSS variables, SVG attributes, View Transitions"
+              - row [ref=f11e389]:
+                - cell [ref=f11e390]:
+                  - strong [ref=f11e391]: D
+                - cell "Layout + repaint each frame" [ref=f11e392]
+                - cell [ref=f11e393]:
+                  - code [ref=f11e394]: width
+                  - text: ","
+                  - code [ref=f11e395]: height
+                  - text: ","
+                  - code [ref=f11e396]: margin
+                  - text: ","
+                  - code [ref=f11e397]: padding
+                  - text: ","
+                  - code [ref=f11e398]: top
+                  - text: /
+                  - code [ref=f11e399]: left
+                  - text: ","
+                  - code [ref=f11e400]: font-size
+                  - text: ","
+                  - code [ref=f11e401]: gap
+              - row [ref=f11e402]:
+                - cell [ref=f11e403]:
+                  - strong [ref=f11e404]: F
+                - cell "Forced sync layout per cycle" [ref=f11e405]
+                - cell [ref=f11e406]:
+                  - text: Interleaved DOM reads/writes,
+                  - code [ref=f11e407]: :root
+                  - text: CSS variable animation
+          - paragraph [ref=f11e408]:
+            - text: The full explanation of these grades can be found in the
+            - link "MotionScore methodology" [ref=f11e409] [cursor=pointer]:
+              - /url: https://score.motion.dev/methodology
+            - text: . For deeper editorial background, read the
+            - link "Web Animation Performance Tier List" [ref=f11e410] [cursor=pointer]:
+              - /url: /magazine/web-animation-performance-tier-list
+            - text: .
+          - heading [level=2] [ref=f11e411]:
+            - link "For Agents vs browser audits" [ref=f11e412] [cursor=pointer]:
+              - /url: "#for-agents-vs-browser-audits"
+          - paragraph [ref=f11e413]:
+            - strong [ref=f11e414]: MotionScore for Agents
+            - text: is prevention. It audits source in your editor and can profile a running local site when browser access is available, so your agent can fix performance issues before they ship.
+          - paragraph [ref=f11e415]:
+            - strong [ref=f11e416]:
+              - link "MotionScore Audit" [ref=f11e417] [cursor=pointer]:
+                - /url: https://score.motion.dev
+            - text: is proof. It loads a URL in a real browser and measures animations, scroll animations, GPU pressure and style/layout thrashing at runtime. MotionScore Monitor adds score history and scheduled checks, while MotionScore Guard enforces a minimum grade in CI.
+          - paragraph [ref=f11e418]: Use both. Catch issues while coding with MotionScore for Agents, then verify the deployed result with MotionScore Audit. The same S-to-F methodology keeps the grades consistent.
+        - navigation "Previous and next articles" [ref=f11e419]:
+          - link "Previous Docs & examples for your agent" [ref=f11e420] [cursor=pointer]:
+            - /url: /docs/ai-kit-context
+            - generic [ref=f11e423]:
+              - generic [ref=f11e424]: Previous
+              - strong [ref=f11e425]: Docs & examples for your agent
+          - link "Next Generate CSS" [ref=f11e426] [cursor=pointer]:
+            - /url: /docs/ai-kit-generate-css
+            - generic [ref=f11e427]:
+              - generic [ref=f11e428]: Next
+              - strong [ref=f11e429]: Generate CSS
+      - generic [ref=f11e432]:
+        - region [ref=f11e434]:
+          - generic [ref=f11e435]:
+            - heading "Motion is supported by the community" [level=3] [ref=f11e436]
+            - paragraph [ref=f11e437]: Help support Motion’s open-source development.
+            - link "Support Motion via GitHub" [ref=f11e438] [cursor=pointer]:
+              - /url: https://github.com/sponsors/mattgperry
+          - list [ref=f11e442]:
+            - listitem [ref=f11e443]:
+              - link "Victor Aremu" [ref=f11e444] [cursor=pointer]:
+                - /url: https://github.com/ahkohd
+            - listitem [ref=f11e446]:
+              - link "StackBlitz" [ref=f11e447] [cursor=pointer]:
+                - /url: https://github.com/stackblitz
+        - complementary "Related docs" [ref=f11e450]:
+          - heading "Related docs" [level=3] [ref=f11e452]
+          - list [ref=f11e453]:
+            - listitem [ref=f11e454]:
+              - link [ref=f11e455] [cursor=pointer]:
+                - /url: /docs/ai-kit-install
+                - strong [ref=f11e456]: Install the Motion AI Kit
+                - paragraph [ref=f11e457]: Install the Motion AI Kit with our easy installer script.
+            - listitem [ref=f11e461]:
+              - link [ref=f11e462] [cursor=pointer]:
+                - /url: /docs/ai-kit-context
+                - strong [ref=f11e463]: Docs & examples for your agent
+                - paragraph [ref=f11e464]: Give your AI editor always-current Motion docs to search, plus source code for every premium example on Motion+.
+            - listitem [ref=f11e468]:
+              - link [ref=f11e469] [cursor=pointer]:
+                - /url: /docs/ai-kit-transition-editor
+                - strong [ref=f11e470]: Transition editor
+                - paragraph [ref=f11e471]: Edit your CSS and Motion animations visually with the Motion AI Kit.
+            - listitem [ref=f11e475]:
+              - link [ref=f11e476] [cursor=pointer]:
+                - /url: /docs/ai-kit-generate-css
+                - strong [ref=f11e477]: Generate CSS
+                - paragraph [ref=f11e478]: Generate CSS spring and bounce easing curves directly from your LLM via the Motion AI Kit MCP.
+      - complementary [ref=f11e483]:
+        - generic [aria-hidden] [ref=f11e484]:
+          - generic [ref=f11e485]: Motion+
+          - generic [ref=f11e490]: +
+          - generic [ref=f11e491]: One payment Lifetime updates
+        - generic [ref=f11e492]:
+          - generic [ref=f11e493]:
+            - generic [ref=f11e494]: Professional animation toolkit
+            - heading "Animate faster with Motion+." [level=2] [ref=f11e495]
+            - paragraph [ref=f11e496]: Unlock 450+ premium examples, advanced APIs, AI Kit and private community access.
+          - generic [ref=f11e497]:
+            - generic [ref=f11e498]:
+              - term [ref=f11e499]: Examples
+              - definition [ref=f11e500]: 450+
+            - generic [ref=f11e501]:
+              - term [ref=f11e502]: Tutorials
+              - definition [ref=f11e503]: 110+
+            - generic [ref=f11e504]:
+              - term [ref=f11e505]: AI Kit
+              - definition [ref=f11e506]: Included
+          - link "Explore Motion+" [ref=f11e508] [cursor=pointer]:
+            - /url: /plus?referral=Docs+motionscore-code-audit
+            - generic [aria-hidden]:
+              - generic: Explore Motion+
+  - contentinfo [ref=f11e514]:
+    - generic [ref=f11e515]:
+      - region "Sponsors" [ref=f11e516]:
+        - generic [ref=f11e517]:
+          - text: ">"
+          - paragraph [ref=f11e518]: Motion is supported bythe best in the industry
+          - link "Discuss a partnership" [ref=f11e520] [cursor=pointer]:
+            - /url: /partners
+        - generic [ref=f11e524]:
+          - link "Framer (opens in new window)" [ref=f11e525] [cursor=pointer]:
+            - /url: https://framer.link/6ogjBZd
+            - img "Framer" [ref=f11e526]
+          - link "Cursor (opens in new window)" [ref=f11e533] [cursor=pointer]:
+            - /url: https://cursor.com
+            - img "Cursor" [ref=f11e534]
+          - link "Linear (opens in new window)" [ref=f11e541] [cursor=pointer]:
+            - /url: https://linear.app/
+            - img "Linear" [ref=f11e542]
+          - link "Clerk (opens in new window)" [ref=f11e549] [cursor=pointer]:
+            - /url: https://clerk.com?utm_campaign=motion
+            - img "Clerk" [ref=f11e550]
+          - link "Figma (opens in new window)" [ref=f11e560] [cursor=pointer]:
+            - /url: https://figma.com/
+            - img "Figma" [ref=f11e561]
+          - link "Sanity (opens in new window)" [ref=f11e568] [cursor=pointer]:
+            - /url: https://www.sanity.io/
+            - img "Sanity" [ref=f11e569]
+      - generic [ref=f11e576]:
+        - generic [ref=f11e577]:
+          - text: ">"
+          - paragraph [ref=f11e578]: Subscribe to the newsletter
+        - generic [ref=f11e580]:
+          - textbox "Email address" [ref=f11e582]:
+            - /placeholder: you@example.com
+          - button "Subscribe" [ref=f11e583] [cursor=pointer]
+          - paragraph
+      - navigation [ref=f11e587]:
+        - generic [ref=f11e588]:
+          - heading "Site" [level=6] [ref=f11e589]
+          - list [ref=f11e590]:
+            - listitem [ref=f11e591]:
+              - link "About" [ref=f11e592] [cursor=pointer]:
+                - /url: /about
+            - listitem [ref=f11e593]:
+              - link "Changelog" [ref=f11e594] [cursor=pointer]:
+                - /url: /changelog
+            - listitem [ref=f11e595]:
+              - link "Docs" [ref=f11e596] [cursor=pointer]:
+                - /url: /docs
+            - listitem [ref=f11e597]:
+              - link "Examples" [ref=f11e598] [cursor=pointer]:
+                - /url: /examples
+            - listitem [ref=f11e599]:
+              - link "Magazine" [ref=f11e600] [cursor=pointer]:
+                - /url: /magazine
+            - listitem [ref=f11e601]:
+              - link "Partners" [ref=f11e602] [cursor=pointer]:
+                - /url: /partners
+            - listitem [ref=f11e603]:
+              - link "Troubleshooting" [ref=f11e604] [cursor=pointer]:
+                - /url: /troubleshooting
+        - generic [ref=f11e605]:
+          - heading "Products" [level=6] [ref=f11e606]
+          - list [ref=f11e607]:
+            - listitem [ref=f11e608]:
+              - link "AI Kit" [ref=f11e609] [cursor=pointer]:
+                - /url: /ai-kit
+            - listitem [ref=f11e610]:
+              - link "CSS Studio" [ref=f11e611] [cursor=pointer]:
+                - /url: https://cssstudio.ai
+            - listitem [ref=f11e612]:
+              - link "Motion" [ref=f11e613] [cursor=pointer]:
+                - /url: /
+            - listitem [ref=f11e614]:
+              - link "Motion+" [ref=f11e615] [cursor=pointer]:
+                - /url: /plus
+            - listitem [ref=f11e616]:
+              - link "MotionScore" [ref=f11e617] [cursor=pointer]:
+                - /url: https://score.motion.dev
+            - listitem [ref=f11e618]:
+              - link "The Book of Motion" [ref=f11e619] [cursor=pointer]:
+                - /url: https://book.motion.dev
+        - generic [ref=f11e620]:
+          - heading "Most Popular" [level=6] [ref=f11e621]
+          - list [ref=f11e622]:
+            - listitem [ref=f11e623]:
+              - link "React animation" [ref=f11e624] [cursor=pointer]:
+                - /url: /docs/react-animation
+            - listitem [ref=f11e625]:
+              - link "Layout animation" [ref=f11e626] [cursor=pointer]:
+                - /url: /docs/react-layout-animations
+            - listitem [ref=f11e627]:
+              - link "SVG animation" [ref=f11e628] [cursor=pointer]:
+                - /url: /docs/react-svg-animation
+            - listitem [ref=f11e629]:
+              - link "Motion component" [ref=f11e630] [cursor=pointer]:
+                - /url: /docs/react-motion-component
+            - listitem [ref=f11e631]:
+              - link "GSAP vs Motion" [ref=f11e632] [cursor=pointer]:
+                - /url: /docs/gsap-vs-motion
+        - generic [ref=f11e633]:
+          - heading "Docs" [level=6] [ref=f11e634]
+          - list [ref=f11e635]:
+            - listitem [ref=f11e636]:
+              - link "JavaScript" [ref=f11e637] [cursor=pointer]:
+                - /url: /docs/quick-start
+            - listitem [ref=f11e638]:
+              - link "React" [ref=f11e639] [cursor=pointer]:
+                - /url: /docs/react
+            - listitem [ref=f11e640]:
+              - link "Vue" [ref=f11e641] [cursor=pointer]:
+                - /url: /docs/vue
+            - listitem [ref=f11e642]:
+              - link "AI Kit" [ref=f11e643] [cursor=pointer]:
+                - /url: /docs/ai-kit
+        - generic [ref=f11e644]:
+          - heading "Social" [level=6] [ref=f11e645]
+          - list [ref=f11e646]:
+            - listitem [ref=f11e647]:
+              - link "GitHub" [ref=f11e648] [cursor=pointer]:
+                - /url: https://github.com/motiondivision/motion
+            - listitem [ref=f11e649]:
+              - 'link "RSS: Changelog" [ref=f11e650] [cursor=pointer]':
+                - /url: /changelog/rss.xml
+            - listitem [ref=f11e651]:
+              - 'link "RSS: Magazine" [ref=f11e652] [cursor=pointer]':
+                - /url: /magazine/rss.xml
+            - listitem [ref=f11e653]:
+              - link "X/Twitter" [ref=f11e654] [cursor=pointer]:
+                - /url: https://x.com/motiondotdev
+            - listitem [ref=f11e655]:
+              - link "YouTube" [ref=f11e656] [cursor=pointer]:
+                - /url: https://www.youtube.com/@motiondotdev
+      - generic [ref=f11e657]:
+        - paragraph [ref=f11e658]: © 2026 Motion
+        - navigation "Account" [ref=f11e663]:
+          - generic [aria-hidden] [ref=f11e664]: +
+          - link "Login" [ref=f11e665] [cursor=pointer]:
+            - /url: /login?redirect=%2Fdocs%2Fmotionscore-code-audit
+          - link "Purchase" [ref=f11e666] [cursor=pointer]:
+            - /url: /plus
+        - link [ref=f11e668] [cursor=pointer]:
+          - /url: https://score.motion.dev/site/motion.dev
+          - img "MotionScore" [ref=f11e669]

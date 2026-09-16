@@ -1,0 +1,256 @@
+- generic [ref=f10e3]:
+  - navigation "Site" [ref=f10e4]:
+    - link "MotionScore home" [ref=f10e5] [cursor=pointer]:
+      - /url: /
+      - generic [ref=f10e8]: MotionScore
+    - generic [ref=f10e9]:
+      - link "Methodology" [ref=f10e10] [cursor=pointer]:
+        - /url: /methodology
+        - generic [aria-hidden] [ref=f10e11]:
+          - generic [ref=f10e12]: Methodology
+          - generic [ref=f10e13]: Methodology
+      - link "Docs" [ref=f10e14] [cursor=pointer]:
+        - /url: /docs
+        - generic [aria-hidden] [ref=f10e15]:
+          - generic [ref=f10e16]: Docs
+          - generic [ref=f10e17]: Docs
+      - link "Pricing" [ref=f10e18] [cursor=pointer]:
+        - /url: /pricing
+        - generic [aria-hidden] [ref=f10e19]:
+          - generic [ref=f10e20]: Pricing
+          - generic [ref=f10e21]: Pricing
+    - link "Log in" [ref=f10e24] [cursor=pointer]:
+      - /url: https://motion.dev/login?redirect=https%3A%2F%2Fscore.motion.dev%2Fmethodology
+      - generic [aria-hidden] [ref=f10e25]:
+        - generic [ref=f10e26]: Log in
+        - generic [ref=f10e27]: Log in
+  - main [ref=f10e28]:
+    - article [ref=f10e29]:
+      - generic [ref=f10e30]:
+        - generic [ref=f10e31]:
+          - generic [ref=f10e32]: "> Methodology"
+          - heading "The MotionScore system." [level=1] [ref=f10e33]
+          - paragraph [ref=f10e34]: MotionScore is an S-to-F grade assigned to an individual animation or an entire page based on its render cost.
+        - list "Animation performance tier ladder" [ref=f10e35]:
+          - listitem [ref=f10e36]:
+            - generic [ref=f10e37]: S
+            - generic [ref=f10e38]: Compositor-only
+          - listitem [ref=f10e39]:
+            - generic [ref=f10e40]: A
+            - generic [ref=f10e41]: Main-thread composite
+          - listitem [ref=f10e42]:
+            - generic [ref=f10e43]: B
+            - generic [ref=f10e44]: Measure before Composite
+          - listitem [ref=f10e45]:
+            - generic [ref=f10e46]: C
+            - generic [ref=f10e47]: Paint-triggering
+          - listitem [ref=f10e48]:
+            - generic [ref=f10e49]: D
+            - generic [ref=f10e50]: Layout-triggering
+          - listitem [ref=f10e51]:
+            - generic [ref=f10e52]: F
+            - generic [ref=f10e53]: Thrashing
+      - region [ref=f10e54]:
+        - generic [ref=f10e55]:
+          - generic [ref=f10e56]:
+            - generic [aria-hidden] [ref=f10e57]: "01"
+            - generic [aria-hidden] [ref=f10e58]: The tier ladder
+          - generic [ref=f10e59]:
+            - heading "The render pipeline, graded." [level=2] [ref=f10e60]
+            - paragraph [ref=f10e61]: MotionScore first grades animations based on their cost to the browser's render pipeline. Higher grades tend to perform better in the real world.
+        - generic [ref=f10e62]:
+          - generic [ref=f10e63]:
+            - generic [ref=f10e64]:
+              - generic [ref=f10e65]: S
+              - heading "Compositor-only" [level=3] [ref=f10e66]
+            - paragraph [ref=f10e67]: The browser can run the animation itself off the main thread.
+            - paragraph [ref=f10e68]: Typically transform, opacity, filter and clip-path animated with CSS or WAAPI.
+          - generic [ref=f10e69]:
+            - generic [ref=f10e70]:
+              - generic [ref=f10e71]: A
+              - heading "Main-thread composite" [level=3] [ref=f10e72]
+            - paragraph [ref=f10e73]: Rendering happens off the main thread, but the animation logic is on the main thread.
+            - paragraph [ref=f10e74]: Usually smooth, though busy main-thread work can interrupt it. May be JS, CSS or WAAPI.
+          - generic [ref=f10e75]:
+            - generic [ref=f10e76]:
+              - generic [ref=f10e77]: B
+              - heading "Measure before Composite" [level=3] [ref=f10e78]
+            - paragraph [ref=f10e79]: An S or A animation
+            - paragraph [ref=f10e80]: The measurement adds setup cost before the animation runs as an A or S technique.
+          - generic [ref=f10e81]:
+            - generic [ref=f10e82]:
+              - generic [ref=f10e83]: C
+              - heading "Paint-triggering" [level=3] [ref=f10e84]
+            - paragraph [ref=f10e85]: Pixels need to be redrawn as the animation changes.
+            - paragraph [ref=f10e86]: Colour, shadows, SVG attributes and all CSS variables commonly land here.
+          - generic [ref=f10e87]:
+            - generic [ref=f10e88]:
+              - generic [ref=f10e89]: D
+              - heading "Layout-triggering" [level=3] [ref=f10e90]
+            - paragraph [ref=f10e91]: Geometry is recalculated, then painted and composited.
+            - paragraph [ref=f10e92]: Width, height, position, spacing and typographic dimensions can affect nearby elements too.
+          - generic [ref=f10e93]:
+            - generic [ref=f10e94]:
+              - generic [ref=f10e95]: F
+              - heading "Thrashing" [level=3] [ref=f10e96]
+            - paragraph [ref=f10e97]: DOM reads and writes repeatedly force synchronous browser work.
+            - paragraph [ref=f10e98]: The main thread loses the chance to batch work, making dropped frames much more likely.
+        - link "Read the full Performance Tier List article" [ref=f10e99] [cursor=pointer]:
+          - /url: https://motion.dev/magazine/web-animation-performance-tier-list
+      - region [ref=f10e102]:
+        - generic [ref=f10e103]:
+          - generic [ref=f10e104]:
+            - generic [aria-hidden] [ref=f10e105]: "02"
+            - generic [aria-hidden] [ref=f10e106]: What we measure
+          - generic [ref=f10e107]:
+            - heading "A page grade combines four measurements." [level=2] [ref=f10e108]
+            - paragraph [ref=f10e109]: A browser audit captures each signal at desktop and mobile sizes before combining them into the overall grade.
+        - generic [ref=f10e110]:
+          - generic [ref=f10e111]:
+            - generic [ref=f10e112]: "01"
+            - heading "Animations" [level=3] [ref=f10e113]
+            - paragraph [ref=f10e114]: CSS, WAAPI and JavaScript-driven motion, classified by the browser work each update triggers.
+          - generic [ref=f10e115]:
+            - generic [ref=f10e116]: "02"
+            - heading "Scroll animations" [level=3] [ref=f10e117]
+            - paragraph [ref=f10e118]: Scroll-linked and scroll-triggered motion, including timelines, observers and JavaScript handlers.
+          - generic [ref=f10e119]:
+            - generic [ref=f10e120]: "03"
+            - heading "Thrashing" [level=3] [ref=f10e121]
+            - paragraph [ref=f10e122]: Repeated style and layout reads and writes, assessed across consecutive frames rather than isolated events.
+          - generic [ref=f10e123]:
+            - generic [ref=f10e124]: "04"
+            - heading "GPU pressure" [level=3] [ref=f10e125]
+            - paragraph [ref=f10e126]: Compositor layer count, texture memory and tiled memory at desktop and mobile reference densities.
+      - region [ref=f10e127]:
+        - generic [ref=f10e128]:
+          - generic [ref=f10e129]:
+            - generic [aria-hidden] [ref=f10e130]: "03"
+            - generic [aria-hidden] [ref=f10e131]: Context matters
+          - generic [ref=f10e132]:
+            - heading "The render pipeline is only the starting point." [level=2] [ref=f10e133]
+            - paragraph [ref=f10e134]: "Volume, surface area, visibility and timing change the real cost of otherwise similar animations. MotionScore penalises the following:"
+        - generic "Factors that affect animation render cost" [ref=f10e135]:
+          - generic [ref=f10e136]:
+            - term [ref=f10e137]: 01 / Volume
+            - definition [ref=f10e138]: One S-tier animation asks very little of the browser. A thousand can still overwhelm the GPU.
+          - generic [ref=f10e139]:
+            - term [ref=f10e140]: 02 / Surface
+            - definition [ref=f10e141]: Repainting a small control and repainting the entire viewport are not equivalent costs.
+          - generic [ref=f10e142]:
+            - term [ref=f10e143]: 03 / Visibility
+            - definition [ref=f10e144]: Off-screen motion still consumes resources while giving the visitor no visual benefit.
+          - generic [ref=f10e145]:
+            - term [ref=f10e146]: 04 / Timing
+            - definition [ref=f10e147]: Duration, overlap and scroll concurrency change how much work lands in the same time window.
+      - region [ref=f10e148]:
+        - generic [ref=f10e149]:
+          - generic [ref=f10e150]: "> Use MotionScore"
+          - heading "One metric, four products." [level=2] [ref=f10e151]
+          - paragraph [ref=f10e152]: Audit a page, follow its history, protect CI or bring the same performance model into your coding agent.
+        - generic [ref=f10e153]:
+          - generic [ref=f10e154]:
+            - generic [ref=f10e155]: "01"
+            - heading "MotionScore Audit" [level=3] [ref=f10e156]
+            - paragraph [ref=f10e157]: Run a website in our browser or locally from the CLI, then inspect every cost behind its grade.
+            - link "Run an audit" [ref=f10e158] [cursor=pointer]:
+              - /url: "#audit"
+          - generic [ref=f10e159]:
+            - generic [ref=f10e160]: "02"
+            - heading "MotionScore Monitor" [level=3] [ref=f10e161]
+            - paragraph [ref=f10e162]: Keep a score history and rerun audits daily, weekly or monthly.
+            - link "Open history" [ref=f10e163] [cursor=pointer]:
+              - /url: /history
+          - generic [ref=f10e164]:
+            - generic [ref=f10e165]: "03"
+            - heading "MotionScore Guard" [level=3] [ref=f10e166]
+            - paragraph [ref=f10e167]: Set a minimum grade with the CLI and fail CI when a change falls below it.
+            - link "Read CLI docs" [ref=f10e168] [cursor=pointer]:
+              - /url: /docs/cli#cicd-integration
+          - generic [ref=f10e169]:
+            - generic [ref=f10e170]: "04"
+            - heading "MotionScore for Agents" [level=3] [ref=f10e171]
+            - paragraph [ref=f10e172]: Audit source code or a running local site with the Motion AI Kit, then hand fixes directly to your agent.
+            - link "Explore AI Kit" [ref=f10e173] [cursor=pointer]:
+              - /url: https://motion.dev/docs/motionscore-code-audit
+      - region [ref=f10e174]:
+        - generic [ref=f10e175]:
+          - generic [ref=f10e176]: "> MotionScore Audit"
+          - heading "Grade your website." [level=2] [ref=f10e177]
+          - paragraph [ref=f10e178]: Run a real browser audit, then inspect every grade behind the overall result.
+          - generic [ref=f10e179]:
+            - generic [ref=f10e180]:
+              - text: ">"
+              - textbox "Website URL" [ref=f10e181]:
+                - /placeholder: motion.dev
+            - button "Run free audit" [ref=f10e182] [cursor=pointer]
+  - contentinfo [ref=f10e185]:
+    - generic [ref=f10e186]:
+      - generic [ref=f10e187]:
+        - generic [ref=f10e188]:
+          - heading "> Newsletter" [level=3] [ref=f10e189]
+          - paragraph [ref=f10e190]: Updates on new features and releases.
+        - generic [ref=f10e192]:
+          - generic [ref=f10e193]:
+            - generic [aria-hidden] [ref=f10e194]: ">"
+            - textbox "Email address" [ref=f10e195]:
+              - /placeholder: you@example.com
+          - button "Subscribe" [ref=f10e196] [cursor=pointer]
+          - paragraph
+      - navigation [ref=f10e200]:
+        - generic [ref=f10e201]:
+          - heading "MotionScore" [level=6] [ref=f10e202]
+          - list [ref=f10e203]:
+            - listitem [ref=f10e204]:
+              - link "Methodology" [ref=f10e205] [cursor=pointer]:
+                - /url: /methodology
+            - listitem [ref=f10e206]:
+              - link "Docs" [ref=f10e207] [cursor=pointer]:
+                - /url: /docs
+            - listitem [ref=f10e208]:
+              - link "Pricing" [ref=f10e209] [cursor=pointer]:
+                - /url: /pricing
+            - listitem [ref=f10e210]:
+              - link "Contact" [ref=f10e211] [cursor=pointer]:
+                - /url: /contact
+            - listitem [ref=f10e212]:
+              - link "Refund policy" [ref=f10e213] [cursor=pointer]:
+                - /url: /pricing#refund-policy
+            - listitem [ref=f10e214]:
+              - link "Terms" [ref=f10e215] [cursor=pointer]:
+                - /url: https://motion.dev/terms
+            - listitem [ref=f10e216]:
+              - link "Privacy" [ref=f10e217] [cursor=pointer]:
+                - /url: https://motion.dev/privacy-policy
+        - generic [ref=f10e218]:
+          - heading "Products" [level=6] [ref=f10e219]
+          - list [ref=f10e220]:
+            - listitem [ref=f10e221]:
+              - link "AI Kit" [ref=f10e222] [cursor=pointer]:
+                - /url: https://motion.dev/docs/ai-kit
+            - listitem [ref=f10e223]:
+              - link "CSS Studio" [ref=f10e224] [cursor=pointer]:
+                - /url: https://cssstudio.ai
+            - listitem [ref=f10e225]:
+              - link "Motion" [ref=f10e226] [cursor=pointer]:
+                - /url: https://motion.dev
+            - listitem [ref=f10e227]:
+              - link "Motion+" [ref=f10e228] [cursor=pointer]:
+                - /url: https://motion.dev/plus
+            - listitem [ref=f10e229]:
+              - link "The Book of Motion" [ref=f10e230] [cursor=pointer]:
+                - /url: https://book.motion.dev
+        - generic [ref=f10e231]:
+          - heading "Social" [level=6] [ref=f10e232]
+          - list [ref=f10e233]:
+            - listitem [ref=f10e234]:
+              - link "GitHub" [ref=f10e235] [cursor=pointer]:
+                - /url: https://github.com/motiondivision
+            - listitem [ref=f10e236]:
+              - link "X/Twitter" [ref=f10e237] [cursor=pointer]:
+                - /url: https://x.com/motiondotdev
+      - generic [ref=f10e238]:
+        - paragraph [ref=f10e239]: © 2026 Motion
+        - link [ref=f10e241] [cursor=pointer]:
+          - /url: https://score.motion.dev/site/score.motion.dev
+          - img "MotionScore" [ref=f10e242]

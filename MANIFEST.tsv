@@ -268,3 +268,10 @@ The Workshop	7	A standing declaration of what you accept	built	/make?t=accept	Fi
 The Workshop	8	Designated work	built	src/lib/accept.ts	Jobs arrive with the clauses they satisfied named, not as recommendations, with a live count beside the form.
 The Workshop	9	Seeded from the record, held in the browser	built	src/lib/accept.ts	Opens on what the member has delivered rather than a blank form. Stored locally: what work somebody wants is a preference, not a record.
 The Race	11	Chain: projects carried	built	/race?b=chain	A fourth board with a fourth shape, a rung ladder. Counts projects a member closed a brick inside and how many closed entirely. Ranks only on inputs the ranked member cannot produce alone.
+Motion	1	Complete at rest, before anything	built	scripts/walk.mjs	Every route driven at two widths. No element renders an animation start value; a figure's resting text is its real value and a graph's edges are fully drawn before any script runs.
+Motion	2	One feel, tuned in one file	built	motion.theme.ts	Five named transitions, a stagger scale, a travel scale, mounted once at the app root and emitted as --motion-ui-* properties so a CSS hover and a JS spring share one compiled spring.
+Motion	3	Every animation names its source	built	scripts/provenance.mjs	Walk rule 14 scans the source, not the browser: 102 unattributed mechanisms were found and named, the five avatar frames included.
+Motion	4	Take the movement, never the identity	built	src/components/motion-ui/	Motion UI sections keep their motion and lose their utility classes, token names, palette, radii and type.
+Motion	5	Reduced motion is answered	built	motion.theme.ts	Strategy is calm: travel is dropped and fades are kept, so somebody asking for less motion still sees that a thing arrived.
+Motion	6	Direction means something	built	src/components/PageIn.tsx	Route changes slide the way you moved through the rail; a step into a job scales inward. A network pulse travels from deliverer to confirmer.
+Motion	7	No line could appear on any other product	built	scripts/jargon.mjs	Walk rule 15 tests every shipped string against the phrases that belong to any product.
