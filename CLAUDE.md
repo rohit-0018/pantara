@@ -90,8 +90,16 @@ to Pantara's own palette, radii and type the moment it arrives.*
    its animation start value.**
 2. ⛔ **Look at the rendered screen at 1440 and 390 before calling anything done.** A green build, clean
    types and a `200` have all been green while the page was invisible.
-3. ⛔ **Do not stop, do not ask, do not report and wait.** A false premise in a brief is refuted in one
-   line and you continue. A decision nobody has made is taken, marked `raised`, and you continue.
+3. ⛔ **BUILD WITHOUT STOPPING. THIS IS THE RULE BROKEN MOST OFTEN AND IT IS THE ONE HE CARES ABOUT MOST.**
+   **When you finish a line, the very next thing you write is the next line's work.** Not a summary, not
+   a status table, not "here is what changed". *A report is what you write when the FILE is finished,
+   not when a line is.*
+   **You do not ask. You do not wait.** A false premise in a brief is refuted in one line and you keep
+   going. A decision nobody has made is taken, marked `raised`, and you keep going. A choice between two
+   designs is made by you, not raised for a preference.
+   ⛔ **If a turn must end, end it MID-WORK with the next action written into the commit or the sweep
+   file — never end it on a summary.** *Everything you need to resume is in these files; stopping to
+   explain costs a round and explains nothing the commits do not already say.*
 4. ⛔ **Two decisions of your own per surface** — one visual or motion, one functional — recorded in
    `INVENTED.md` with the condition each is bound to and how to reverse it. **Functionality is yours to
    add: if a person would reach for something and not find it, build it.**

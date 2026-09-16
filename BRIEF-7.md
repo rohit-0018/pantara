@@ -119,5 +119,10 @@ all of that gets done."*** **Walk every surface and update it. At minimum:**
 reference furthest from what exists, sameness stays machine-checked, never ask, and functionality is
 yours to add.**
 
-**Keep 3300 up. Commit per line. Read the rendered screen at 1440 and 390. DO NOT STOP — when this file
-is done, go straight into `BRIEF-8.md`.**
+**Keep 3300 up. Commit per line. Read the rendered screen at 1440 and 390.**
+
+> # ⛔ **BUILD WITHOUT STOPPING.**
+> **There are 26 lines in this file and 11 in `BRIEF-8.md`. Work all 37 in one continuous run.**
+> **When a line is ticked, the next thing you write is the next line's work — not a report on the last
+> one.** *The commits already say what changed. A summary mid-file costs a round and adds nothing.*
+> **When this file is done, go straight into `BRIEF-8.md` without pausing to say so.**
