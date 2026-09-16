@@ -93,16 +93,16 @@ Consensus's `thin` being 0 so four refusal branches have never rendered; and the
 |---|---|---|---|---|
 | **Home — the index** `home` |  |  |  |  |
 | **The Market** `market` |  |  |  |  |
-| **The Wire** `wire` |  |  |  |  |
+| **The Wire** `wire` | ✅ sticky flank, working composer, targets |  |  |  |
 | **My Work** `work` |  |  |  |  |
-| **The Inbox** `inbox` |  |  |  |  |
+| **The Inbox** `inbox` | ✅ one composer box, Enter sends |  |  |  |
 | **My Record** `record` |  |  |  |  |
 | **Money** `money` |  |  |  |  |
 | **Pantara Analyst** `analyst` |  |  |  |  |
 | **The Workshop** `make` |  |  |  |  |
 | **The Network** `network` |  |  |  |  |
 | **The Consensus** `consensus` |  |  |  |  |
-| **Premium** `premium` |  |  |  |  |
+| **Premium** `premium` | ✅ capacity ladder, real tier, caps enforced |  |  |  |
 | **The Race** `race` |  |  |  |  |
 | **The Societies** `societies` |  |  |  |  |
 | **Pantara Life** `life` |  |  |  |  |
@@ -120,6 +120,38 @@ Consensus's `thin` being 0 so four refusal branches have never rendered; and the
 
 *Filled as each tab lands. One entry per tab per round: what was found, what was taken and from where,
 and what was invented.*
+
+### The Clerk · round 2 — `ClerkDoc.tsx`
+**Found:** the tracked-change Accept/Reject pair and the intake disqualifier were handler-less `Btn`s.
+The guard threw, a throw in a server component takes the route down, and two of the Clerk's four tabs
+were unreachable behind the Next error overlay. **Taken:** nothing new — `ActBtn`'s existing
+`decides`/`asks` contract. **Invented:** the consequence copy on Accept (the version increments and
+every signature already on the document is voided).
+
+### The Wire · round 2 — `wire/page.tsx`, `Composer.tsx`, `WireFlank.tsx`, `InboxView.tsx`
+**Found:** the right column had no `position` at all — a 1,124px static item beside a 9,982px feed, so
+8,038 of 9,395 scrollable pixels were a 620px column beside blank paper, and under 1100px it was
+`display: none` rather than moved. The composer's submit had no `onClick`, no `href` and no
+`type="submit"`: six acts, an audience selector, a fold splitter and a deferred channel all feeding a
+control that had never posted. The Inbox's message box had no `value`, no `onChange` and no
+`onKeyDown`, and Send was an `asks` act, so clicking it opened a *second* box asking you to retype what
+you had already written. **Taken:** Spotify's chrome/content split (refero `654d0238`) — the persistent
+column is chrome and chrome does not scroll away with the content. **Invented:** the per-act
+consequence lines ("an ask moves open-per-filled in the Consensus"; "an offer lands as one terminal
+decision"), because six acts that all confirm with the word *posted* are one act wearing six labels.
+
+### Premium · round 2 — `Tiers.tsx`, `Switch.tsx`, `Frames.tsx`, `premium/page.tsx`, `escalation.ts`, `credits.ts`, `lib/frames.ts`
+**Found:** the bar under every limit row scaled by the tier's index, so `1` and `360` drew identically;
+the current plan was hardcoded to `TIERS[0]`; five literal `CAPS.standard.*` reads measured every
+member against Standard; credits were sold at 2,000 and 12,000 by a function that returned 360 with no
+tier in its signature; the purchase button was 2.60:1 and its hover lowered it; the dialog ignored
+Escape and never moved focus; prices sat 3,394px down at 390. **Taken:** refero `46156b44` Uniswap Cup
+for composition (score blocks, one accent, no shadow on data) and refero screen `77b0f9bd` Mapbox
+pricing for the mechanism (thresholds on the axis, your own position on the same axis); Motion UI
+`pricing-border-beam`, read in full through the Motion+ MCP, ported off Tailwind. **Invented:** the
+ladder's central claim — *the notches move when you pay, the tick does not* — and the rule that
+"recommended" is computed as the cheapest tier clearing every cap you are against, with no beam at all
+when you are against none.
 
 ---
 
