@@ -89,7 +89,7 @@ all of that gets done."*** **Walk every surface and update it. At minimum:**
   declaration of what you accept.
 - [x] **AG3 · MY WORK** — what you hold inside a block, what is blocked by something else, what is ready
   now.
-- [ ] **AG4 · MY RECORD and THE RACE** — a completed block is a different achievement from a completed
+- [x] **AG4 · MY RECORD and THE RACE** — a completed block is a different achievement from a completed
   brick, and standing should say so.
 - [x] **AG5 · MONEY** — upfront against deferred, per job and in total.
 - [x] **AG6 · PREMIUM** — the block limit per tier, stated as a real limit.

@@ -8,6 +8,7 @@ import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, Money } f
 import { Avatar } from "@/components/Picture";
 import { SpringNum, Columns, StackBar, Area, Dial } from "@/components/draw";
 import { board, bands, entries, unranked, FACE_LADDER, DOMAIN_IDS, type BoardId } from "@/lib/race";
+import { blockRecordOf } from "@/lib/blocks";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { DOMAIN_HUE, SURFACE_HUE, STATE_HUE } from "@/lib/palette";
 import { compact, ordinal, money } from "@/lib/fmt";
@@ -19,13 +20,21 @@ export const dynamic = "force-dynamic";
 type SP = Record<string, string | string[] | undefined>;
 const one = (sp: SP, k: string) => (Array.isArray(sp[k]) ? sp[k]![0] : sp[k]) as string | undefined;
 
-const BOARD_ICON: Record<BoardId, IconName> = { height: "race", breadth: "grid", flow: "money" };
+const BOARD_ICON: Record<BoardId, IconName> = { height: "race", breadth: "grid", flow: "money", chain: "box" };
 
 const BOARDS: { id: BoardId; name: string; quantity: string; gloss: string; hue: { solid: string; room: string; deep: string } }[] = [
   { id: "height", name: "Height", quantity: "Jobs confirmed", gloss: "Confirmed deliveries and nothing else. Nothing you can do alone moves this.", hue: SURFACE_HUE.race },
   { id: "breadth", name: "Breadth", quantity: "Different fields", gloss: "How many separate fields somebody has confirmed work in.", hue: SURFACE_HUE.inbox },
   { id: "flow", name: "Flow", quantity: "Money settled", gloss: "Money that actually released — not money agreed.", hue: SURFACE_HUE.money },
+  /* §AG4 · eleven jobs delivered into eleven unrelated asks and eleven
+     delivered inside one project that finished are not the same record. This
+     board is the only one that can tell them apart, and like the other three
+     nothing on it can be moved by the ranked member alone. */
+  { id: "chain", name: "Chain", quantity: "Projects finished", gloss: "Projects somebody carried a job inside — and how many of those projects actually closed.", hue: SURFACE_HUE.make },
 ];
+
+const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven"];
+const BOARD_WORD = WORDS[BOARDS.length] ?? String(BOARDS.length);
 
 export default async function Race({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
@@ -43,7 +52,9 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
 
   const val = (e: typeof list[number]) =>
     which === "height" ? (weighted ? Number(e.weightedHeight.toFixed(1)) : e.height)
-    : which === "breadth" ? e.breadth : e.flow;
+    : which === "breadth" ? e.breadth
+    : which === "chain" ? e.landed
+    : e.flow;
 
   return (
     <Shell title="The Race" hue={hue} wide>
@@ -55,8 +66,11 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
           eyebrow="The Race"
           icon="race"
           hue={hue}
-          job={<>Three boards.<br />Three quantities.</>}
-          fact="Three shapes, not one table with three filters. Only the other party moves you."
+          /* ⛔ THE COUNT IS READ FROM THE BOARDS, NOT WRITTEN. It said "Three
+             boards" for a full minute after the fourth one was added, which is
+             exactly the class of contradiction this product keeps shipping. */
+          job={<>{BOARD_WORD} boards.<br />{BOARD_WORD} quantities.</>}
+          fact={`${BOARD_WORD} shapes, not one table with ${BOARDS.length} filters. Only the other party moves you.`}
           state={[
             { figure: String(all.length), label: "people with a place" },
             { figure: meRank >= 0 ? ordinal(meRank + 1) : "unranked", label: `you, on ${meta.name.toLowerCase()}` },
@@ -67,6 +81,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
             const v = !lead ? "—"
               : b.id === "height" ? String(weighted ? lead.weightedHeight.toFixed(1) : lead.height)
               : b.id === "breadth" ? String(lead.breadth)
+              : b.id === "chain" ? String(blockRecordOf(lead.handle).landed)
               : (() => { const m = money(lead.flow); return `£${m.figure}${m.unit}`; })();
             return {
               href: `/race?b=${b.id}${weighted ? "&w=1" : ""}`,
@@ -148,6 +163,45 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                     </div>
                   </Link>
                 ))}
+              </div>
+            )}
+            {/* Shape 4 — the chain is a rung ladder. One block per rung:
+                filled where the whole project closed, hollow where it is still
+                running. A long hollow row is somebody carrying a great deal of
+                work inside projects that have not landed, which is a true and
+                uncomfortable thing about a record and nothing else here says it. */}
+            {which === "chain" && (
+              <div style={{ display: "grid", gap: 11 }}>
+                {list.slice(0, 10).map((e) => {
+                  const rec = blockRecordOf(e.handle);
+                  return (
+                    <Link key={e.handle} href={`/record/${e.handle}`}>
+                      <div style={{ display: "grid", gridTemplateColumns: "200px minmax(0,1fr) 92px", gap: 14, alignItems: "center" }} className="flow-row">
+                        <span style={{ display: "inline-flex", gap: 9, alignItems: "center", minWidth: 0 }}>
+                          <Avatar handle={e.handle} size={22} />
+                          <span style={{ fontSize: 13, color: e.face ? e.face.ink : "var(--color-oink)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.name}</span>
+                        </span>
+                        <span style={{ display: "flex", gap: 5, alignItems: "center", flexWrap: "wrap" }}>
+                          {rec.blocks.slice(0, 14).map((x) => (
+                            <span key={x.block.id} title={`${x.block.name} — ${x.mine} of ${x.total} closed by them${x.closed ? ", project finished" : ", project still running"}`}
+                              style={{
+                                width: 26, height: 12, borderRadius: 3,
+                                background: x.closed ? hue.solid : "transparent",
+                                outline: x.closed ? "none" : "1.5px solid rgba(255,255,255,.28)", outlineOffset: -1,
+                              }} />
+                          ))}
+                          {rec.blocks.length === 0 && (
+                            <span style={{ fontSize: 12, color: "var(--color-oink-3)" }}>no project work</span>
+                          )}
+                        </span>
+                        <span style={{ textAlign: "right", display: "grid", gap: 1 }}>
+                          <SpringNum value={rec.landed} size={17} weight={700} tone="var(--color-oink)" />
+                          <span style={{ fontSize: 10.5, color: "var(--color-oink-3)" }}>of {rec.carried} carried</span>
+                        </span>
+                      </div>
+                    </Link>
+                  );
+                })}
               </div>
             )}
           </div>}

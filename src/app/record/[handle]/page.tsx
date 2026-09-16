@@ -16,7 +16,7 @@ import { DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
 import { date, totalGbp, compact , money } from "@/lib/fmt";
 import type { DomainId } from "@/lib/types";
-import { myBlocks } from "@/lib/blocks";
+import { myBlocks, blockRecordOf } from "@/lib/blocks";
 import { defaultAcceptance, designatedCount } from "@/lib/accept";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +31,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
   const settled = settledTo(handle);
   const face = earnedFace(s.delivered);
   const shared = isMe ? [] : mutuals(ME, handle);
+  const rec = blockRecordOf(handle);
   const path = isMe ? null : route(ME, handle);
   const rooms = MEMBERSHIPS.filter((x) => x.handle === handle).map((x) => SOCIETIES.find((y) => y.id === x.society)!).filter(Boolean);
   const myRooms = MEMBERSHIPS.filter((x) => x.handle === ME).map((x) => x.society);
@@ -173,6 +174,60 @@ export default async function Record({ params }: { params: Promise<{ handle: str
               <Stat v={s.acceptedBy} l="different people accepted their work" hue={hue.solid} />
               <Stat v={s.failed} l="failed or handed back" hue="var(--color-disputed)" />
             </div>
+
+            {/* §AG4 · A FINISHED PROJECT IS A DIFFERENT ACHIEVEMENT.
+                Standing counts confirmed deliveries and should keep counting
+                only those — it is the one number nobody can inflate. But work
+                delivered inside something that had to hold together is a
+                different record from the same count of unrelated jobs, and
+                until blocks existed this could not be said at all. It sits
+                BESIDE standing rather than inside it. */}
+            {rec.carried > 0 && (
+              <section style={{ display: "grid", gap: 14 }}>
+                <H level={2} sub={rec.landed
+                  ? `${rec.landed} of ${rec.carried} finished entirely. Somebody else's ordering survived contact with them.`
+                  : `None of the ${rec.carried} have closed yet. Their part of each is confirmed; the project is not.`}>
+                  Work inside projects
+                </H>
+                <Panel>
+                  <div style={{ display: "grid", gap: 16 }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px,1fr))", gap: 2, borderRadius: "var(--r-sm)", overflow: "hidden" }}>
+                      {[
+                        { k: "Carried", v: rec.carried, note: "projects they closed a job inside" },
+                        { k: "Landed", v: rec.landed, note: "of those, finished entirely" },
+                        { k: "Held", v: rec.owned, note: "projects they ran themselves, closed" },
+                      ].map((x) => (
+                        <div key={x.k} style={{ background: "var(--color-sunk)", padding: "14px 16px", display: "grid", gap: 3 }}>
+                          <Label>{x.k}</Label>
+                          <SpringNum value={x.v} size={24} display />
+                          <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.35 }}>{x.note}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <div style={{ display: "grid", gap: 8 }}>
+                      {rec.blocks.slice(0, 6).map((x) => (
+                        <Link key={x.block.id} href={`/block/${x.block.id}`} className="hoverable" style={{
+                          display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 14, alignItems: "center",
+                          padding: "11px 14px", borderRadius: "var(--r-sm)", background: "var(--color-surface)",
+                        }}>
+                          <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
+                            <span style={{ fontSize: 13.5, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{x.block.name}</span>
+                            <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
+                              <span className="fig">{x.mine}</span> of {x.total} closed by them
+                            </span>
+                          </span>
+                          <span style={{
+                            fontSize: 11, fontWeight: 650, padding: "3px 9px", borderRadius: 99, whiteSpace: "nowrap",
+                            background: x.closed ? "var(--color-verified-room)" : "var(--color-open-room)",
+                            color: x.closed ? "var(--color-verified)" : "var(--color-open)",
+                          }}>{x.closed ? "Finished" : "Still running"}</span>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                </Panel>
+              </section>
+            )}
 
             <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.5fr) minmax(0,1fr)", gap: 22, alignItems: "start" }} className="rec-grid">
               <div style={{ display: "grid", gap: 26, minWidth: 0 }}>

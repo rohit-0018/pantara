@@ -211,3 +211,55 @@ export function myBlocks(handle = ME): { owned: BlockRoll[]; holding: BlockRoll[
 /** Solo bricks — §AD5. The market carries both kinds side by side. */
 export const soloBricks = (rows: Brick[]) => rows.filter((b) => !b.block);
 export const blockBricks = (rows: Brick[]) => rows.filter((b) => b.block);
+
+/* ─── §AG4 · A FINISHED PROJECT IS A DIFFERENT ACHIEVEMENT ───────────────────
+
+   Standing counts confirmed deliveries, and it should keep counting only
+   those — it is the product's one uninflatable number. But eleven bricks
+   delivered into eleven unrelated jobs and eleven delivered inside one project
+   that finished are not the same record, and until blocks existed the product
+   could not tell them apart.
+
+   So this is counted BESIDE standing rather than folded into it:
+
+     CARRIED   projects where this member closed at least one brick. The work
+               was part of something that had to hold together.
+     LANDED    projects where they closed a brick AND the whole project closed.
+               Somebody else's ordering survived contact with them.
+     OWNED     projects they held, that closed. A different job entirely — it is
+               not doing the work, it is holding the order.
+
+   None of these can be moved by the member alone, which is the only rule that
+   has ever mattered here: every underlying brick still needs the other party's
+   tick.                                                                       */
+
+export interface BlockRecord {
+  carried: number;
+  landed: number;
+  owned: number;
+  /** the blocks themselves, most recently closed first */
+  blocks: { block: Block; mine: number; total: number; closed: boolean }[];
+}
+
+export function blockRecordOf(handle: string): BlockRecord {
+  const byId = new Map<string, { mine: number; total: number }>();
+  for (const b of BRICKS) {
+    if (!b.block) continue;
+    const row = byId.get(b.block) ?? { mine: 0, total: 0 };
+    row.total++;
+    if (b.holder === handle && isClosed(b)) row.mine++;
+    byId.set(b.block, row);
+  }
+  const blocks = [...byId.entries()]
+    .filter(([, r]) => r.mine > 0)
+    .map(([id, r]) => {
+      const block = BLOCK_BY_ID[id];
+      const rows = BRICKS.filter((x) => x.block === id);
+      return { block, mine: r.mine, total: r.total, closed: rows.every(isClosed) };
+    })
+    .filter((x) => x.block)
+    .sort((a, z) => (z.closed ? 1 : 0) - (a.closed ? 1 : 0) || z.mine - a.mine);
+
+  const owned = BLOCKS.filter((b) => b.owner === handle && bricksOf(b.id).length > 0 && bricksOf(b.id).every(isClosed)).length;
+  return { carried: blocks.length, landed: blocks.filter((x) => x.closed).length, owned, blocks };
+}

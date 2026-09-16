@@ -1,5 +1,6 @@
 import { BRICKS, ACTIVE, MEMBER_BY_HANDLE } from "./seed";
 import { standingOf, settledTo, domainsWorked, earnedFace, type Standing } from "./standing";
+import { blockRecordOf } from "./blocks";
 import { DOMAINS } from "./taxonomy";
 import type { DomainId } from "./types";
 
@@ -17,6 +18,9 @@ export interface Entry {
   domains: DomainId[];
   flow: number;            /* settled cash                                 */
   accepters: number;       /* distinct people who accepted the work        */
+  /* §AG4 · a finished PROJECT is a different achievement from a finished job */
+  carried: number;         /* projects they closed at least one brick in   */
+  landed: number;          /* of those, the ones that finished entirely    */
   face: ReturnType<typeof earnedFace>;
 }
 
@@ -27,6 +31,7 @@ export function entries(): Entry[] {
   CACHE = ACTIVE.map((m) => {
     const s = standingOf(m.handle);
     const ds = domainsWorked(m.handle) as DomainId[];
+    const br = blockRecordOf(m.handle);
     return {
       handle: m.handle, name: m.name, standing: s,
       height: s.delivered,
@@ -34,6 +39,8 @@ export function entries(): Entry[] {
       breadth: ds.length, domains: ds,
       flow: settledTo(m.handle).gbp,
       accepters: s.acceptedBy,
+      carried: br.carried,
+      landed: br.landed,
       face: earnedFace(s.delivered),
     };
   })
@@ -45,11 +52,15 @@ export function entries(): Entry[] {
 
 export const unranked = () => ACTIVE.filter((m) => standingOf(m.handle).delivered === 0);
 
-export type BoardId = "height" | "breadth" | "flow";
+export type BoardId = "height" | "breadth" | "flow" | "chain";
 
 export function board(id: BoardId, weighted = false): Entry[] {
   const es = [...entries()];
-  const key = (e: Entry) => id === "height" ? (weighted ? e.weightedHeight : e.height) : id === "breadth" ? e.breadth : e.flow;
+  const key = (e: Entry) =>
+    id === "height" ? (weighted ? e.weightedHeight : e.height)
+    : id === "breadth" ? e.breadth
+    : id === "chain" ? e.landed * 10 + e.carried   /* a project that FINISHED counts an order of magnitude more than one still running */
+    : e.flow;
   /* The distinct-accepter column breaks ties: one client accepting eleven
      jobs is one accepter, and a wide record outranks a deep one. */
   return es.sort((a, z) => key(z) - key(a) || z.accepters - a.accepters || a.handle.localeCompare(z.handle));

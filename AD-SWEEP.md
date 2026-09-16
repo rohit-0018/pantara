@@ -38,7 +38,7 @@ before anything else.** Delete it only when every row below is `done`.
 | `/analyst` | ✅ decomposition is one block with a depth and a width; reads your declaration |
 | `/work` | ✅ Inside a project band, and what each job frees or waits on |
 | `/record` | ✅ the workshop is one reach from your own record (AE2) |
-| `/race` | ☐ |
+| `/race` | ✅ a fourth board, Chain, with its own shape — a rung ladder |
 | `/money` | ✅ "When it moves": held / released / outstanding / up front, exposure, and what the market offers |
 | `/premium` | ✅ block limit per tier, stated with the running blocks named |
 | `/consensus` | ☐ |

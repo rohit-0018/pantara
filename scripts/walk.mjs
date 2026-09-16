@@ -38,7 +38,7 @@ const ROUTES = [
   "/", "/market", "/market?d=SC", "/market?k=block", "/market?k=upfront",
   "/make", "/make?t=accept", "/block/BL-0130", "/block/BL-0104",
   "/brick/PR-0108", "/work", "/record/ines",
-  "/record/kasper", "/money", "/wire", "/consensus", "/race", "/race?b=breadth",
+  "/record/kasper", "/money", "/wire", "/consensus", "/race", "/race?b=breadth", "/race?b=chain", "/race?b=flow",
   "/network", "/inbox", "/workroom", "/societies", "/society/assurance",
   "/venture/ostium", "/life/ines", "/premium", "/analyst", "/clerk", "/trust",
   "/onboarding",
@@ -313,8 +313,17 @@ await browser.close();
 /* 11 · more than three routes wearing one fingerprint is the sameness he keeps
    naming. Reported as a group, because the fix is to differentiate the group. */
 {
+  /* ⛔ COUNT PATHS, NOT QUERY STRINGS. The rule exists because seventeen
+     DIFFERENT PLACES converged on one template. Four lenses of the same place
+     sharing a fingerprint is that place being consistent with itself, which is
+     the opposite fault — /race, /race?b=breadth, /race?b=chain and /race?b=flow
+     tripped it the moment the fourth board was added. One vote per path. */
   const by = {};
-  for (const p of prints) (by[p.print] ??= []).push(p.route);
+  for (const p of prints) {
+    const path = p.route.split("?")[0];
+    const seen = (by[p.print] ??= []);
+    if (!seen.includes(path)) seen.push(path);
+  }
   for (const [print, routes] of Object.entries(by)) {
     if (routes.length > 3)
       add(routes.join(" "), "1440", "11 · too many routes share one design", `${routes.length} routes — ${print}`);

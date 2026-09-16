@@ -40,7 +40,7 @@ export const STAGES: Stage[] = [
       { slug: "market", note: "read every open job" },
       { slug: "consensus", note: "what every field settles at" },
       { slug: "wire", note: "what just happened" },
-      { slug: "race", note: "three boards, read-only" },
+      { slug: "race", note: "four boards, read-only" },
       { slug: "premium", note: "what each plan allows" },
     ],
   },
