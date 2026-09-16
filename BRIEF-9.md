@@ -51,14 +51,22 @@ the beginning. Parallelism without a shared spine is how a product stops looking
 > **② `SYSTEM-9.md` — the shared design language.** *What varies per tab and what never varies · the
 > motion vocabulary and which Motion+ sources each piece comes from · the dimensions in which a tab is
 > allowed to differ.*
+> ⛔ **AND IT IS SOURCED LIKE EVERYTHING ELSE — this is the one artifact that could quietly be written
+> from your own taste, and it is the one every tab then inherits for five rounds.** *Research it: how do
+> the products you admire hold one identity across many different screens? Pull references for THAT
+> question specifically, cite them in the file, and derive the language from what you find. `DESIGN.md`
+> already holds the reference lock this product was built on — start there, do not contradict it.*
 >
 > **③ `ROUND-9.md` — the grid.** *One row per tab per round, rounds two to five. Round one has no tab
 > rows because it builds no tabs.*
 >
-> **④ ⛔ THE SHARED-CHROME FIX PASS.** *Anything broken that lives in a component every tab imports is
-> fixed HERE, in round one, by you alone — because no tab agent is allowed to touch it and waiting for
-> the first co-ordinating pass would defer it past round two.* **This is where the credits control that
-> hides between items gets fixed, and the Wire's right column that does not follow the scroll.**
+> **④ ⛔ THE SHARED-CHROME FIX PASS — AND IT IS BOUNDED.** *Fix the faults that live in components more
+> than one tab imports. **Bound it like this: list those components from `ROUTES.md` first, open each
+> one, and fix what is BROKEN — not what could be better.** Improvement is what rounds two to five are
+> for; this is triage, and it ends when that list is walked.*
+> **The credits control that hides between items is fixed here.** ⚑ *The Wire's right column that does
+> not follow the scroll is NOT shared chrome — it is a Wire file — so it belongs to the Wire's own
+> round-two pass unless your list shows the sticky behaviour comes from a shared layout.*
 >
 > **Rounds two to five run in parallel, and every agent reads `ROUTES.md` and `SYSTEM-9.md` first and
 > builds inside them.**
@@ -209,7 +217,9 @@ else that does not survive the same question.**
 > ITERATING.** *`src/lib/progression.ts` defines both the unlock order AND the list of tabs.*
 > **So: the unlock logic is redesigned in the CO-ORDINATING PASS between rounds, never by a tab agent
 > mid-round, and `ROUTES.md` is regenerated immediately afterwards.** *If the change adds or removes a
-> tab, the grid gains or loses its rows there and the next round picks it up.*
+> tab, the grid gains or loses its rows there and the next round picks it up.* ⛔ **A tab added late gets
+> its OWN five rounds, run back-to-back after the main sweep closes — "five rounds over every tab" means
+> every tab, not every tab that happened to exist on day one.**
 
 ⛔ **AND GO FURTHER THAN HE ASKED, GENUINELY:** *"I want the builder to follow any other path which
 leads to improvements in the platform in any manner which I may have missed, and I want that to be
