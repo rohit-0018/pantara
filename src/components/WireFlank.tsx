@@ -36,7 +36,10 @@ export function Hot({ sets }: { sets: HotSet[] }) {
           {sets.map((s) => (
             <button key={s.id} type="button" onClick={() => setW(s.id)}
               style={{
-                flex: 1, height: 28, borderRadius: "var(--r-xs)", fontSize: 11.5, fontWeight: 700,
+                /* ⛔ ROUND NINE · 28px. Under 1100px this whole column used to be
+                   `display: none`, so its controls had never been measured on a
+                   phone. They are on one now. */
+                flex: 1, height: 32, borderRadius: "var(--r-xs)", fontSize: 11.5, fontWeight: 700,
                 background: w === s.id ? "var(--color-ink)" : "var(--color-sunk)",
                 color: w === s.id ? "var(--color-paper)" : "var(--color-ink-3)",
                 transition: "background-color 180ms var(--ease-out), color 180ms var(--ease-out)",
@@ -109,14 +112,19 @@ export function Breaking({ rows }: { rows: BreakRow[] }) {
           <span className="tape-pulse" style={{ width: 6, height: 6, borderRadius: "var(--r-pill)", background: "var(--color-brand)" }} />
           <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: ".15em", textTransform: "uppercase", color: "var(--color-oink-2)" }}>Breaking</span>
         </span>
-        <span style={{ display: "flex", gap: 3 }}>
+        <span style={{ display: "flex", gap: 0 }}>
           {rows.slice(0, 8).map((x, k) => (
+            /* The dot stays 5px — it is a mark, not a button — and the thumb
+               gets a 32px column around it. Visual size and target size are
+               two different measurements and only one of them is for the eye. */
             <button key={x.id} type="button" aria-label={`Item ${k + 1}`} onClick={() => setI(k)}
-              style={{
-                width: k === i ? 14 : 5, height: 5, borderRadius: 3,
+              style={{ height: 32, display: "grid", placeItems: "center", background: "transparent", padding: "0 3px" }}>
+              <span style={{
+                display: "block", width: k === i ? 14 : 5, height: 5, borderRadius: 3,
                 background: k === i ? "var(--color-brand)" : "rgba(255,255,255,.24)",
                 transition: "width 260ms var(--ease-out), background-color 260ms var(--ease-out)",
               }} />
+            </button>
           ))}
         </span>
       </div>

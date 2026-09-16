@@ -169,7 +169,19 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
           </div>
         </section>
 
-        <aside className="wire-flank" style={{ display: "grid", gap: 14, alignContent: "start" }}>
+        {/* ⛔ ROUND NINE · THIS COLUMN WAS 540px OF BLANK PAPER FOR 8,038 OF THE
+            PAGE'S 9,395 SCROLLABLE PIXELS. It was a static grid item 1,124px tall
+            beside a 9,982px feed, so for 85.6% of the read there was a 620px
+            column of posts and nothing to its right. And under 1100px it did not
+            move — it was DELETED, `display: none`, taking Breaking, Hot and
+            Worth following off every narrow screen.
+
+            It sticks now, and on a narrow screen it goes under the feed instead
+            of out of the product. Rule: nothing is removed by a media query.
+            The measurements are in `notes/wire.md`; the sticky rule is in
+            `globals.css` because a `<style>` element inside a page stops the
+            walk's band counter. */}
+        <aside className="wire-flank noscroll" style={{ display: "grid", gap: 14, alignContent: "start" }}>
           {/* J2 · breaking, rotating, every item from the record */}
           <Breaking rows={breakRows} />
 
@@ -234,9 +246,6 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
         </aside>
       </div>
       </div>
-      <style>{`
-        @media (max-width: 1100px) { .wire { grid-template-columns: minmax(0,1fr) !important; } .wire-flank { display: none !important; } }
-      `}</style>
     </Shell>
   );
 }

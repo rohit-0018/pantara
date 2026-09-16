@@ -769,3 +769,23 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 @media (prefers-reduced-motion: reduce) {
   .grow-x, .grow-y, .tape-pulse { animation: none !important; }
 }
+
+/* ⛔ ROUND NINE · THE WIRE'S RIGHT COLUMN.
+   Sticky, so what is in it is readable for the whole scroll rather than the
+   first tenth of it. Internal scroll when the three panels outrun the viewport,
+   `overscroll-behavior: contain` so reaching its end does not throw the feed.
+   Under 1100px it becomes an ordinary block below the feed — it is never
+   removed. Source: Spotify's chrome/content split, refero style
+   654d0238-ed16-49d7-b0af-562a3f1b2cd1 — the persistent column is chrome and
+   chrome does not scroll away with the content. */
+.wire-flank {
+  position: sticky;
+  top: calc(var(--topbar) + 14px);
+  max-height: calc(100dvh - var(--topbar) - 28px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@media (max-width: 1100px) {
+  .wire { grid-template-columns: minmax(0,1fr) !important; }
+  .wire-flank { position: static; max-height: none; overflow: visible; }
+}

@@ -261,6 +261,8 @@ function CutBrick() {
   const [what, setWhat] = React.useState("");
   const [price, setPrice] = React.useState("");
   const [minted, setMinted] = React.useState(false);
+  const [draft, setDraft] = React.useState("");
+  const [sent, setSent] = React.useState("");
   const reduced = useReducedMotion();
   return (
     <div style={{ borderTop: "1px solid var(--color-line-2)", padding: "16px 22px", display: "grid", gap: 12 }}>
@@ -274,6 +276,22 @@ function CutBrick() {
             Job, message and link back, written together.
           </span>
         </motion.div>
+      ) : sent ? (
+        /* what was sent, where the thread is */
+        <div style={{ display: "grid", gap: 8 }}>
+          <div style={{
+            marginLeft: "auto", maxWidth: "72%", padding: "12px 16px",
+            borderRadius: "var(--r-card) var(--r-card) var(--r-xs) var(--r-card)",
+            background: "var(--color-ink)", color: "var(--color-paper)", fontSize: 14.5, lineHeight: 1.45,
+          }}>{sent}</div>
+          <span style={{ fontSize: 12, color: "var(--color-ink-3)", textAlign: "right" }}>
+            Sent. It is on the thread and on the record.{" "}
+            <button type="button" onClick={() => setSent("")}
+              style={{ background: "transparent", border: 0, padding: 0, fontWeight: 650, color: "var(--color-ink-2)", cursor: "pointer" }}>
+              Write another
+            </button>
+          </span>
+        </div>
       ) : openForm ? (
         <form onSubmit={(e) => { e.preventDefault(); setMinted(true); }} style={{ display: "grid", gap: 10 }}>
           <Label>Cut a job out of this conversation</Label>
@@ -287,11 +305,25 @@ function CutBrick() {
           <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>Criteria, deadline and counterparty come from what you agreed above.</span>
         </form>
       ) : (
-        <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-          <input placeholder="Write a message" style={{ flex: 1, height: 44, padding: "0 18px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", fontSize: 14.5 }} />
+        /* ⛔ ROUND NINE · THE MOST-USED CONTROL ON THE TAB WAS A PICTURE OF ONE.
+           The input had no value, no onChange and no onKeyDown, and Send was an
+           `asks` act — so typing a message and pressing Enter did nothing, and
+           clicking Send opened a SECOND box asking you to type it again while
+           your text sat orphaned in the first. Two boxes for one message.
+
+           One box now. It holds what you type, Enter sends it, Send sends it,
+           and the sent line is shown back where the thread is — which is the
+           only place a person looks after sending. */
+        <form
+          onSubmit={(e) => { e.preventDefault(); if (!draft.trim()) return; setSent(draft.trim()); setDraft(""); }}
+          style={{ display: "flex", gap: 10, alignItems: "center" }}
+        >
+          <input value={draft} onChange={(e) => setDraft(e.target.value)}
+            aria-label="Write a message" placeholder="Write a message"
+            style={{ flex: 1, height: 44, padding: "0 18px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", fontSize: 14.5 }} />
           <Btn onClick={() => setOpenForm(true)}>Cut a job</Btn>
-          <ActBtn label="Send" tone="brand" size="md" kind="asks" placeholder="Write your message" done="Sent" />
-        </div>
+          <Btn type="submit" tone="brand" disabled={!draft.trim()}>Send</Btn>
+        </form>
       )}
       <style>{`@media (max-width: 620px) { .cut-form { grid-template-columns: minmax(0,1fr) !important; } }`}</style>
     </div>

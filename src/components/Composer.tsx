@@ -18,12 +18,18 @@ import { FOLD_WORDS } from "@/lib/wire";
    object they act on, and they are reachable wherever that object appears. */
 
 const ACTS = [
-  { id: "say", label: "Say", bound: null, hint: "A statement. Nothing is attached." },
-  { id: "ask", label: "Ask", bound: null, hint: "Demand, stated before a brick exists. The Market reads this." },
-  { id: "cut", label: "Cut a brick", bound: "thread", hint: "Terminates a conversation in a piece of work, written in one transaction with the message that produced it." },
-  { id: "quote", label: "Quote a brick", bound: "brick", hint: "A priced statement about work the reader can see. Stores the code, never a copy." },
-  { id: "offer", label: "Offer to fill", bound: "brick", hint: "Against an open brick. The issuer gets one terminal decision." },
-  { id: "verify", label: "Tick a delivery", bound: "brick", hint: "Against a job you issued and somebody has delivered. Your tick is half of what closes it." },
+  { id: "say", label: "Say", bound: null, hint: "A statement. Nothing is attached.",
+    lands: "On the wire, to everybody who reads this lens. Nothing else moved." },
+  { id: "ask", label: "Ask", bound: null, hint: "Demand, stated before a brick exists. The Market reads this.",
+    lands: "On the wire, and counted as demand in the Consensus — it moves the open-per-filled figure on the field you named before any brick exists." },
+  { id: "cut", label: "Cut a brick", bound: "thread", hint: "Terminates a conversation in a piece of work, written in one transaction with the message that produced it.",
+    lands: "The brick is minted and the message that produced it is written in the same transaction. Neither exists without the other." },
+  { id: "quote", label: "Quote a brick", bound: "brick", hint: "A priced statement about work the reader can see. Stores the code, never a copy.",
+    lands: "On the wire, holding the code and not a copy — when the brick moves, every quote of it moves with it." },
+  { id: "offer", label: "Offer to fill", bound: "brick", hint: "Against an open brick. The issuer gets one terminal decision.",
+    lands: "In the issuer's inbox with one decision on it. They take it or they do not; there is no third state and no negotiation loop." },
+  { id: "verify", label: "Tick a delivery", bound: "brick", hint: "Against a job you issued and somebody has delivered. Your tick is half of what closes it.",
+    lands: "Your half of the close is recorded. The other party ticks or the job stands delivered and unconfirmed — nobody outside the two of you decides it." },
 ] as const;
 
 type ActId = (typeof ACTS)[number]["id"];
@@ -39,6 +45,18 @@ export function Composer({ me, openBricks }: { me: string; openBricks: { code: s
      Threads does the same with a floating button; a line reads better here
      because it also says what you are about to write. */
   const [open, setOpen] = React.useState(false);
+  /* ⛔ ROUND NINE · THIS BUTTON WAS A PICTURE OF A BUTTON.
+     It had no `onClick`, no `href` and no `type="submit"` — six declared acts,
+     an audience selector, a fold splitter and a deferred channel, all feeding a
+     control that did nothing. The composer had never once posted.
+
+     It posts now, and what it posts appears where the reader is already looking:
+     directly under the composer, which is the top of the feed. And it says what
+     the act DID, because six acts that all read "posted" are one act with six
+     labels. */
+  const [posted, setPosted] = React.useState<null | {
+    act: ActId; body: string; deferred: string; object: string | null; audience: string;
+  }>(null);
 
   const current = ACTS.find((a) => a.id === act)!;
   const needsObject = current.bound !== null;
@@ -46,8 +64,11 @@ export function Composer({ me, openBricks }: { me: string; openBricks: { code: s
   const words = firstPara.trim() ? firstPara.trim().split(/\s+/).length : 0;
   const overFold = words > FOLD_WORDS;
 
+  const card = posted ? <Posted key="posted" me={me} p={posted} onClear={() => setPosted(null)} /> : null;
+
   if (!open) {
     return (
+      <>
       <button type="button" onClick={() => setOpen(true)}
         style={{
           width: "100%", display: "flex", alignItems: "center", gap: 12,
@@ -61,10 +82,13 @@ export function Composer({ me, openBricks }: { me: string; openBricks: { code: s
           fontSize: 13, fontWeight: 700, display: "grid", placeItems: "center", flex: "0 0 auto",
         }}>Say something</span>
       </button>
+      {card}
+      </>
     );
   }
 
   return (
+    <>
     <div style={{ borderBottom: "1px solid var(--color-line)", background: "var(--color-surface)" }}>
       <div style={{ display: "flex", gap: 0, borderBottom: "1px solid var(--color-line-2)", overflowX: "auto" }}>
         {ACTS.map((a) => (
@@ -141,12 +165,100 @@ export function Composer({ me, openBricks }: { me: string; openBricks: { code: s
                 <option value="reorg">Reorg</option>
               </select>
             </div>
-            <Btn tone="solid" size="sm" disabled={!body.trim() || (needsObject && !object)}>
+            <Btn tone="solid" size="sm" disabled={!body.trim() || (needsObject && !object)}
+              onClick={() => {
+                if (!body.trim() || (needsObject && !object)) return;
+                setPosted({ act, body: body.trim(), deferred: deferred.trim(), object, audience });
+                setBody(""); setDeferred(""); setObject(null); setOpen(false);
+              }}>
               {needsObject && !object ? `Name a ${current.bound} first` : current.label}
             </Btn>
           </div>
         </div>
       </div>
     </div>
+    {card}
+    </>
+  );
+}
+
+const AUDIENCE_LABEL: Record<string, string> = {
+  everyone: "Everybody",
+  assurance: "The Assurance Room",
+  "the-bench": "The Bench",
+  reorg: "Reorg",
+};
+
+/* What you just wrote, rendered as the wire renders it — the opening paragraph
+   above the fold, the tail behind the deferred channel, and one line saying
+   what the act moved. The line is the point: six acts that all confirm with the
+   word "posted" are one act wearing six labels. */
+function Posted({ me, p, onClear }: {
+  me: string;
+  p: { act: ActId; body: string; deferred: string; object: string | null; audience: string };
+  onClear: () => void;
+}) {
+  const [showTail, setShowTail] = React.useState(false);
+  const reduced = useReducedMotion();
+  const spec = ACTS.find((a) => a.id === p.act)!;
+  const paras = p.body.split("\n\n").filter(Boolean);
+  const head = paras[0] ?? p.body;
+  const tail = [...paras.slice(1), p.deferred].filter(Boolean).join("\n\n");
+
+  return (
+    <motion.article
+      initial={reduced ? false : { opacity: 0, y: -8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: reduced ? 0 : 0.28, ease: [0, 0, 0.2, 1] }}
+      style={{
+        borderBottom: "1px solid var(--color-line)", background: "var(--color-surface)",
+        borderLeft: "3px solid var(--color-brand)", padding: "14px 18px 14px 15px",
+        display: "grid", gridTemplateColumns: "34px minmax(0,1fr)", gap: 12,
+      }}
+    >
+      <Avatar handle={me} size={34} />
+      <div style={{ display: "grid", gap: 8, minWidth: 0 }}>
+        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          <MemberName handle={me} size={13.5} />
+          <Chip>{spec.label}</Chip>
+          {p.object && <Fig value={p.object} size={11} />}
+          <Micro style={{ color: "var(--color-ink-3)", marginLeft: "auto" }}>
+            {AUDIENCE_LABEL[p.audience] ?? p.audience} · now
+          </Micro>
+        </div>
+
+        <p style={{ fontSize: 14.5, lineHeight: 1.55, whiteSpace: "pre-wrap", margin: 0 }}>{head}</p>
+
+        {tail && (
+          <>
+            <button type="button" onClick={() => setShowTail((v) => !v)} style={{ justifySelf: "start" }}>
+              <Micro style={{ color: "var(--color-ink-2)", fontWeight: 650 }}>
+                {showTail ? "Fold the rest back" : "The deferred half"}
+              </Micro>
+            </button>
+            <AnimatePresence initial={false}>
+              {showTail && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: reduced ? 0 : 0.2, ease: [0, 0, 0.2, 1] }}
+                  style={{ overflow: "hidden" }}
+                >
+                  <p style={{ fontSize: 13, lineHeight: 1.6, color: "var(--color-ink-2)", whiteSpace: "pre-wrap", margin: 0, borderLeft: "2px dashed var(--color-line)", paddingLeft: 10 }}>{tail}</p>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </>
+        )}
+
+        <div style={{ display: "flex", gap: 8, alignItems: "flex-start", background: "var(--color-sunk)", padding: "9px 11px" }}>
+          <Seal size={11} />
+          <span style={{ fontSize: 11.5, lineHeight: 1.5, color: "var(--color-ink-2)" }}>{spec.lands}</span>
+        </div>
+
+        <button type="button" onClick={onClear} style={{ justifySelf: "start" }}>
+          <Micro style={{ color: "var(--color-ink-3)" }}>Take it down</Micro>
+        </button>
+      </div>
+    </motion.article>
   );
 }
