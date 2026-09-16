@@ -61,7 +61,11 @@ the beginning. Parallelism without a shared spine is how a product stops looking
 > hides between items gets fixed, and the Wire's right column that does not follow the scroll.**
 >
 > **Rounds two to five run in parallel, and every agent reads `ROUTES.md` and `SYSTEM-9.md` first and
-> builds inside them.** **A tab may propose an addition to the shared language; it may not make one
+> builds inside them.**
+>
+> ⛔ **AND EACH OF ROUND ONE'S FOUR ARTIFACTS GETS ITS OWN COMMIT THE MOMENT IT IS FINISHED**, named for
+> what it is. *Round one is the only window in this whole commission where no file is yet carrying the
+> state, so the commits are what carry it. A compaction mid-round-one then costs nothing.* **A tab may propose an addition to the shared language; it may not make one
 > silently.**
 
 **PROBLEM TWO — PARALLEL AGENTS WRITING SHARED FILES WILL CLOBBER EACH OTHER.** *`src/app/globals.css`
@@ -82,6 +86,10 @@ components**. Concurrent writes to those are a merge hazard that has already cos
 > ⚑ **AND `npx shadcn@latest add @motion/<section>` WRITES INTO SHARED COMPONENT PATHS, so a tab agent
 > may not run it.** *A tab that wants a Motion UI section names it in `notes/<tab>.md`; the co-ordinating
 > pass installs it, restyles it to Pantara, and tells the tab where it landed.*
+>
+> ⛔ **`notes/<tab>.md` IS ALSO THE COMPLETION MARKER, AND A TAB AGENT WRITES IT AS ITS LAST ACT.** *So a
+> half-finished tab never looks finished, and after any stop or compaction you re-launch only the tabs
+> with no notes file for the current round. **Never re-run a tab that has one.***
 
 ⛔ **THE SIX LENSES APPLY TOGETHER AND THE ORDER DOES NOT MATTER.** *"They all apply together and the
 order does not matter as they all intersect with one another."* **Do not treat them as six sequential
