@@ -173,9 +173,18 @@ export function refusals(): Refusal[] {
       missing: "off-platform comparables — excluded by design",
     },
     {
-      question: `Why is ${DOMAINS.filter((d) => !d.open).map((d) => d.name).join(" and ")} empty?`,
-      why: "Bounded launch. These categories are closed until their deliverables are objectively verifiable and demand exists. They are not absent from the market; they are not open yet.",
-      missing: noEvents ? "category — closed, staged expansion" : "",
+      /* ⛔ ROUND NINE · THIS SAID "EMPTY" ABOUT TWO FIELDS THE PAGE BESIDE IT
+         PRICES. Growth holds 82 settlements and Compliance 19, and
+         `/consensus/prices` shows a median for both. A category that has
+         "never opened" cannot hold a hundred and one settled jobs.
+
+         The spec's bounded launch restricts OPENING a brick type — posting new
+         work — and says nothing about work already settled. So the refusal is
+         the one that is actually true: the price is real and the DEMAND is not
+         measurable, because nothing new can be posted to measure it against. */
+      question: `Why can I not post in ${DOMAINS.filter((d) => !d.open).map((d) => d.name).join(" or ")}?`,
+      why: "Bounded launch. These categories are closed to new work until their deliverables are objectively verifiable. Work already settled in them is real and is priced above — what cannot be measured is demand, because nothing new can be posted to measure against.",
+      missing: "demand in a closed category — there is nothing open to count",
     },
   ];
 }

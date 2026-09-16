@@ -666,6 +666,33 @@ export const NEWCOMERS = ["roland", "junia", "malik", "greta", "arjun"].filter((
   });
 }
 
+/* ⛔ ROUND NINE · A CLOSED CATEGORY CANNOT HOLD WORK YOU COULD TAKE TODAY.
+   SPEC Market §18, bounded launch: a closed category is closed to NEW work. It
+   may hold settled history — that history is real and the Consensus prices it —
+   but it cannot carry a job somebody could claim right now, because posting
+   into it is the exact act the bound forbids.
+
+   Measured before this ran: Growth held four OPEN bricks and Compliance six
+   open and two held, while `/consensus/limits` told a member they could not
+   post there. Twelve listings a person could click Take on, in two categories
+   the product says are shut. They are closed rows now, which is what the bound
+   actually implies about them. */
+for (const b of BRICKS) {
+  const d = DOMAINS.find((x) => x.id === b.domain);
+  if (d?.open) continue;
+  if (b.state !== "open" && b.state !== "held") continue;
+  b.state = "settled";
+  b.holder = b.holder ?? HANDLES[(hash(b.code) + 5) % HANDLES.length];
+  if (b.holder === b.issuer) b.holder = HANDLES[(hash(b.code) + 9) % HANDLES.length];
+  b.claimedAt = b.claimedAt ?? b.postedAt + 4 * DAY;
+  b.deliveredAt = b.deliveredAt ?? b.claimedAt + 12 * DAY;
+  b.verifiedAt = b.deliveredAt + 5 * DAY;
+  b.settledAt = b.verifiedAt + 2 * DAY;
+  b.approvals = { holder: b.deliveredAt, issuer: b.verifiedAt };
+  b.criteria = b.criteria.map((c) => ({ ...c, status: "met" as const }));
+  b.escrow = { locked: false, contract: `0x${hash("closed" + b.code).toString(16).padStart(8, "0")}`, releasedAt: b.settledAt };
+}
+
 export const BRICK_BY_CODE: Record<string, Brick> = Object.fromEntries(BRICKS.map((b) => [b.code, b]));
 
 /* Give the reader a real hand of work, on both sides. */
