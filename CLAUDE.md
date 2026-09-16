@@ -30,7 +30,11 @@ first unticked line and never re-derive a ticked one. **Tick a line in the same 
     npm run walk                # what is broken right now
     cat H-SWEEP.md 2>/dev/null  # only exists if a verification sweep is part-done — finish it FIRST
 
-**Then continue at the first unticked line in `PROGRESS.md`, `BRIEF-2.md`, `BRIEF-3.md`, `BRIEF-4.md`, `BRIEF-5.md`, then `BRIEF-6.md`, then `BRIEF-7.md`, in that order.
+**Then continue at the first unticked line in `PROGRESS.md`, `BRIEF-2.md`, `BRIEF-3.md`, `BRIEF-4.md`, `BRIEF-5.md`, then `BRIEF-7.md`, then `BRIEF-8.md`, in that order. **Rounds one to five are fully ticked and `BRIEF-6.md` is DISCHARGED — do not work either.**
+
+⛔ **`BRIEF-7.md` IS THE LIVE FILE: bricks and blocks, the place where work is made, and payment timing. `BRIEF-8.md` IS THE MOTION PASS AND IT RUNS LAST, so that the surfaces `BRIEF-7.md` creates get the motion pass too.**
+
+⛔ **NO AI GENERATION. EVERY SURFACE COMES FROM REFERO AND EVERY MOVEMENT COMES FROM MOTION+. Nothing is invented at your own desk. Take as much code from both as is useful.**
 
 ⛔ **FROM ROUND SIX THE WORK IS SPLIT ON PURPOSE. `BRIEF-6.md` IS FUNCTIONALITY WITH NO MOTION IN IT AT ALL. `BRIEF-7.md` IS THE MOTION PASS AND NOTHING ELSE. Do not mix them: in every mixed round the polish was dropped and the features were kept.**
 
