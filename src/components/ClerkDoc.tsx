@@ -3,6 +3,7 @@ import * as React from "react";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Label, H, Panel, Chip, Btn, Refusal, Seal, Money, DomainMark } from "./prim";
 import { SpringNum, StackBar } from "./draw";
+import { ActBtn } from "./ActBtn";
 import { SURFACE_HUE, STATE_HUE, DOMAIN_HUE } from "@/lib/palette";
 import type { DomainId } from "@/lib/types";
 
@@ -298,9 +299,30 @@ export function ClerkDoc({
                           <span style={{ fontSize: 13, fontWeight: 600 }}>{ch.proposed}</span>
                         </div>
                         <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>From: {ch.rule}</span>
+                        {/* ⛔ ROUND NINE · THESE TWO CONTROLS TOOK THE WHOLE
+                            ROUTE DOWN. `Btn` threw on a missing handler and
+                            `/clerk` rendered the error overlay instead of the
+                            Clerk, at both widths, so the Differences tab — one
+                            of the seven things this surface exists for — was
+                            unreachable.
+
+                            They are real decisions now, and a change to a
+                            clause is a `decides` act because accepting one
+                            alters what both parties are signing. Accepting
+                            VOIDS EVERY SIGNATURE ALREADY ON THE DOCUMENT and
+                            the act says so before it commits — that is the
+                            product's own rule about version binding, stated at
+                            the point where it applies rather than in a
+                            paragraph further down. */}
                         {ch.state === "open" && (
-                          <div style={{ display: "flex", gap: 8 }}>
-                            <Btn size="sm" tone="brand">Accept</Btn><Btn size="sm">Reject</Btn>
+                          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                            <ActBtn label="Accept" kind="decides" tone="brand" size="sm"
+                              ask={`The clause changes to the proposed wording. The document's version increments and every signature already on it is voided — both parties sign again, against the new text.`}
+                              done="Accepted — the version moved and the signatures are cleared" />
+                            <ActBtn label="Reject" kind="asks" size="sm"
+                              ask="Say why, in one line. It is written beside the change on the record so the other side can read the reason rather than guess it."
+                              placeholder="Why this wording does not work"
+                              done="Rejected" />
                           </div>
                         )}
                       </div>
@@ -343,7 +365,11 @@ export function ClerkDoc({
                         <span style={{ fontSize: 15, lineHeight: 1.55, color: STATE_HUE.disputed.deep }}>
                           One answer puts this outside what an assembled document covers. The Clerk posts it as work for a solicitor.
                         </span>
-                        <Btn tone="brand">Post it as a job for a solicitor</Btn>
+                        {/* the same crash, on the Intake tab: answering Yes to a
+                            disqualifier threw and replaced the route. */}
+                        <ActBtn label="Post it as a job for a solicitor" kind="decides" tone="brand"
+                          ask="This leaves the Clerk. It posts a Legal brick against the registry type for the answer you gave, priced from what that type has settled at, and a solicitor takes it like any other job."
+                          done="Posted — it is on the Market as a Legal brick" />
                       </div>
                     </motion.div>
                   )}
