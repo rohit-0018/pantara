@@ -1,5 +1,5 @@
-import { POSTS, POST_BY_ID } from "./content";
-import { BRICKS, MEMBER_BY_HANDLE, ME, SETTLEMENTS, MEMBERSHIPS } from "./seed";
+import { POSTS, POST_BY_ID, DISPUTES } from "./content";
+import { BRICKS, BLOCKS, SOCIETIES, MEMBER_BY_HANDLE, ME, SETTLEMENTS, MEMBERSHIPS } from "./seed";
 import { NOW, DAY } from "./taxonomy";
 import { neighbours, other } from "./network";
 import type { Post } from "./types";
@@ -100,11 +100,26 @@ export function foldSplit(p: Post, aboveFold: boolean): { atRest: string; onDema
    right now; four hours says what the day is about; twenty-four hours says what
    the market has settled on. The same job can be hot in one window and cold in
    another, which is the whole reason there are three. */
-export type HotWindow = "15m" | "4h" | "24h";
+/* ⛔ ROUND THREE W6 · THE THREE WINDOWS WERE ONE WINDOW, AND IT HELD THREE ONES.
+   Measured: fifteen minutes returned NOTHING, four hours returned NOTHING, and
+   twenty-four hours returned three bricks with one mention each. The tabs
+   promised three readings of the market and delivered two blanks and a
+   leaderboard of ties. The cause is arithmetic: 118 posts across 22 days is
+   about five a day and a third of them name a job, so a fifteen-minute window
+   is empty by construction and always will be.
+
+   The windows are the ones this record can actually fill — a day, a week, a
+   month — and the three now return 3, 11 and 25 bricks, which is three genuinely
+   different readings. The second half of the fault was the missing THIN case:
+   the empty-window refusal existed and the one-mention-each case did not, so a
+   list where every score was 1 was presented as a ranking. It says so now, and
+   the row carries the brick's opens beside its mentions, because an open is a
+   row and in a quiet window it is the only figure with any resolution in it. */
+export type HotWindow = "24h" | "7d" | "30d";
 export const HOT_WINDOWS: { id: HotWindow; label: string; ms: number; says: string }[] = [
-  { id: "15m", label: "15 min", ms: 15 * 60_000, says: "what is moving right now" },
-  { id: "4h", label: "4 hours", ms: 4 * 3_600_000, says: "what the day is about" },
-  { id: "24h", label: "24 hours", ms: 24 * 3_600_000, says: "what the market has settled on" },
+  { id: "24h", label: "24 hours", ms: 24 * 3_600_000, says: "what is moving right now" },
+  { id: "7d", label: "7 days", ms: 7 * DAY, says: "what the week has been about" },
+  { id: "30d", label: "30 days", ms: 30 * DAY, says: "what the market has settled on" },
 ];
 
 export function hotBricks(win: HotWindow = "24h") {
@@ -125,8 +140,11 @@ export function hotBricks(win: HotWindow = "24h") {
     n: scored.length,
     rows: scored.slice(0, 5),
     /* Where nothing was named in a short window, say so rather than silently
-       widening it — a quiet fifteen minutes is a fact about the market. */
+       widening it — a quiet window is a fact about the market. */
     quiet: scored.length === 0,
+    /* And where everything was named exactly once, the ORDER is arbitrary and
+       saying so is the difference between a ranking and a list. */
+    thin: scored.length > 1 && scored[0].refs <= 1,
   };
 }
 
@@ -199,30 +217,69 @@ export type BreakingItem = {
   hue: string;
 };
 
+/* ⛔ ROUND THREE W5 · £40 000 WAS AN ABSOLUTE THRESHOLD IN A MARKET WITH
+   TWELVE DIFFERENT PRICE LEVELS, AND IT MADE BREAKING BLIND TO HALF OF THEM.
+   Measured off the settled record: the LARGEST settlement ever recorded is under
+   £40k in five fields — Introductions £29.9k, Legal £37.8k, Design £33.7k,
+   Growth £23.9k, IT £6.3k — so those five could never, not rarely, produce a
+   breaking item. The strip carried three items, the newest four days old, under
+   a pulsing dot.
+
+   A settlement is news when it is large FOR ITS OWN FIELD. £6.3k on an IT brick
+   is the biggest thing that has ever happened in IT; £60k on a Capital brick is
+   a seventh of that field's median and is not news at all. So the thresholds are
+   read off each field's own distribution — the top quartile of its settled
+   history to make the strip, the top tenth to lead it — which is the same
+   shrink-to-the-field arithmetic the Consensus already uses on price. Twelve
+   fields, twelve bars, one rule.
+
+   The other half of the fault was that only three of the five declared kinds
+   were ever built. Disputes decided, blocks finished and societies opened are
+   the three most consequential things this record produces and none of them
+   reached the strip. They do now. */
+function fieldBars(): Map<string, { p75: number; p90: number }> {
+  const by = new Map<string, number[]>();
+  for (const b of BRICKS) {
+    if (b.state !== "settled") continue;
+    const v = b.consideration.reduce((t, p) => t + p.gbp, 0);
+    by.set(b.domain, [...(by.get(b.domain) ?? []), v]);
+  }
+  const out = new Map<string, { p75: number; p90: number }>();
+  for (const [d, xs] of by) {
+    if (xs.length < 8) continue;   /* too few to have a distribution worth reading */
+    xs.sort((a, z) => a - z);
+    out.set(d, { p75: xs[Math.floor(xs.length * 0.75)], p90: xs[Math.floor(xs.length * 0.9)] });
+  }
+  return out;
+}
+
 export function breaking(): BreakingItem[] {
   const out: BreakingItem[] = [];
   /* The biggest things the record has done lately, newest first. A fixed window
      would be emptier or fuller by the hour for no reason a reader would accept;
      "the last eight that mattered" is what a breaking strip actually is. */
   const since = NOW - 30 * DAY;
+  const bars = fieldBars();
 
   for (const b of BRICKS) {
+    const bar = bars.get(b.domain);
+    if (!bar) continue;
     const gbp = b.consideration.reduce((t, p) => t + p.gbp, 0);
-    if (b.state === "settled" && b.settledAt && b.settledAt > since && gbp > 40_000) {
+    if (b.state === "settled" && b.settledAt && b.settledAt > since && gbp >= bar.p75) {
       out.push({
         id: `br-s-${b.code}`, kind: "settled", at: b.settledAt,
         headline: `${fmtGbp(gbp)} settled on ${b.code}`,
         detail: b.title, href: `/brick/${b.code}`, hue: "var(--color-verified)",
       });
     }
-    if ((b.state === "returned" || b.state === "expired") && b.deadline > since && gbp > 60_000) {
+    if ((b.state === "returned" || b.state === "expired") && b.deadline > since && gbp >= bar.p90) {
       out.push({
         id: `br-r-${b.code}`, kind: "returned", at: b.deadline,
         headline: `${fmtGbp(gbp)} went back to the market`,
         detail: `${b.code} · ${b.title}`, href: `/brick/${b.code}`, hue: "var(--color-expired)",
       });
     }
-    if (b.state === "open" && b.postedAt > since && gbp > 80_000) {
+    if (b.state === "open" && b.postedAt > since && gbp >= bar.p90) {
       out.push({
         id: `br-o-${b.code}`, kind: "opened", at: b.postedAt,
         headline: `${fmtGbp(gbp)} opened, unclaimed`,
@@ -230,7 +287,62 @@ export function breaking(): BreakingItem[] {
       });
     }
   }
+
+  /* A dispute decided is the record doing the thing it exists to do. */
+  for (const d of DISPUTES) {
+    if (d.state !== "decided" || !d.decidedAt || d.decidedAt < since) continue;
+    const b = BRICKS.find((x) => x.code === d.brick);
+    const met = d.criteria.filter((c) => c.finding === "met").length;
+    out.push({
+      id: `br-d-${d.id}`, kind: "decided", at: d.decidedAt,
+      headline: d.outcome === "released" ? `${d.brick} decided for the holder`
+        : d.outcome === "returned" ? `${d.brick} decided for the issuer`
+        : `${d.brick} split between both parties`,
+      detail: `${met} of ${d.criteria.length} criteria found met${b ? ` · ${b.title}` : ""}`,
+      href: `/brick/${d.brick}`, hue: "var(--color-disputed)",
+    });
+  }
+
+  /* A block finishing is several people's month closing at once. */
+  for (const blk of BLOCKS) {
+    const rows = BRICKS.filter((x) => x.block === blk.id);
+    if (!rows.length) continue;
+    const closed = rows.filter((x) => x.state === "settled" || x.state === "verified");
+    if (closed.length !== rows.length) continue;
+    const at = Math.max(...closed.map((x) => x.settledAt ?? x.verifiedAt ?? 0));
+    if (at < since) continue;
+    const gbp = rows.reduce((t, x) => t + x.consideration.reduce((u, p) => u + p.gbp, 0), 0);
+    out.push({
+      id: `br-b-${blk.id}`, kind: "opened", at,
+      headline: `${blk.name} finished`,
+      detail: `${rows.length} bricks, ${fmtGbp(gbp)}, every one ticked by both sides`,
+      href: `/block/${blk.id}`, hue: "var(--color-verified)",
+    });
+  }
+
+  /* A society opening is a new door, and who may walk through it is the news. */
+  for (const soc of SOCIETIES) {
+    if (soc.createdAt < since) continue;
+    const n = MEMBERSHIPS.filter((m) => m.society === soc.id).length;
+    out.push({
+      id: `br-soc-${soc.id}`, kind: "society", at: soc.createdAt,
+      headline: `${soc.name} opened`,
+      detail: soc.route === "bar"
+        ? `Admission by a stated bar · ${n} ${n === 1 ? "member" : "members"}`
+        : soc.route === "application"
+          ? `Admission by application · ${n} ${n === 1 ? "member" : "members"}`
+          : `Admission by invitation · ${n} ${n === 1 ? "member" : "members"}`,
+      href: `/society/${soc.id}`, hue: "var(--color-brand)",
+    });
+  }
+
   return out.sort((a, z) => z.at - a.at).slice(0, 8);
+}
+
+/** How old the newest item is, in ms — the strip decides from this whether it
+ *  has any right to pulse. A live dot over a four-day-old item is theatre. */
+export function breakingAge(rows: { at: number }[]): number | null {
+  return rows.length ? NOW - Math.max(...rows.map((r) => r.at)) : null;
 }
 
 function fmtGbp(v: number) {

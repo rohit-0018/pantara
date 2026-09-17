@@ -16,9 +16,10 @@ import { Icon } from "./icons";
    Hot bricks over three windows, and a breaking strip that rotates. Both are
    read from the record and both open onto the row they came from. */
 
-export type HotRow = { code: string; title: string; domain: string; refs: number; gbp: string; hue: string };
-export type HotSet = { id: string; label: string; says: string; rows: HotRow[]; quiet: boolean };
+export type HotRow = { code: string; title: string; domain: string; refs: number; opens: number; gbp: string; hue: string };
+export type HotSet = { id: string; label: string; says: string; rows: HotRow[]; quiet: boolean; thin: boolean };
 export type BreakRow = { id: string; headline: string; detail: string; href: string; hue: string; ago: string };
+export type BreakMeta = { live: boolean; newest: string | null; window: string };
 
 export function Hot({ sets }: { sets: HotSet[] }) {
   const [w, setW] = React.useState(sets[sets.length - 1]?.id ?? "24h");
@@ -62,7 +63,20 @@ export function Hot({ sets }: { sets: HotSet[] }) {
                 Nothing was named in the last {set.label.toLowerCase()}. A quiet window is a fact about the market, not a gap.
               </span>
             </div>
-          ) : set.rows.map((r, i) => (
+          ) : (<>
+            {/* ⛔ ROUND THREE W6 · THE THIN CASE. A list where every score is one
+                is not a ranking, and printing it under a numbered column said it
+                was. The refusal names the condition and the fallback: the order
+                is by opens, and an open is a row. */}
+            {set.thin && (
+              <div style={{ padding: "10px 14px", borderTop: "1px solid var(--color-line-2)", background: "var(--color-sunk)" }}>
+                <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
+                  Each of these was named once in the last {set.label.toLowerCase()}. With every score tied there is no
+                  ranking to read — they are ordered by opens, and an open is a row.
+                </span>
+              </div>
+            )}
+            {set.rows.map((r, i) => (
             <Link key={r.code} href={`/brick/${r.code}`}>
               <div className="row-hover" style={{
                 display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto", gap: 10, alignItems: "center",
@@ -78,11 +92,14 @@ export function Hot({ sets }: { sets: HotSet[] }) {
                 </span>
                 <span style={{ display: "grid", gap: 1, justifyItems: "end" }}>
                   <span className="fig" data-figure={String(r.refs)} style={{ fontSize: 14, fontWeight: 800, color: r.hue }}>{r.refs}</span>
-                  <span style={{ fontSize: 9.5, color: "var(--color-ink-3)" }}>{r.refs === 1 ? "mention" : "mentions"}</span>
+                  <span className="fig" style={{ fontSize: 9.5, color: "var(--color-ink-3)" }}>
+                    {r.refs === 1 ? "mention" : "mentions"} · {r.opens} opens
+                  </span>
                 </span>
               </div>
             </Link>
           ))}
+          </>)}
         </motion.div>
       </AnimatePresence>
     </div>
@@ -90,7 +107,7 @@ export function Hot({ sets }: { sets: HotSet[] }) {
 }
 
 /** J2 · one item at a time, rotating, each opening onto the row it came from. */
-export function Breaking({ rows }: { rows: BreakRow[] }) {
+export function Breaking({ rows, meta }: { rows: BreakRow[]; meta: BreakMeta }) {
   const reduced = useReducedMotion();
   const [i, setI] = React.useState(0);
   const [held, setHeld] = React.useState(false);
@@ -108,9 +125,20 @@ export function Breaking({ rows }: { rows: BreakRow[] }) {
     <div onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)}
       style={{ background: "var(--color-brand-deep)", color: "var(--color-oink)", borderRadius: "var(--r-card)", overflow: "hidden" }}>
       <div style={{ padding: "11px 14px 8px", display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-          <span className="tape-pulse" style={{ width: 6, height: 6, borderRadius: "var(--r-pill)", background: "var(--color-brand)" }} />
+        {/* ⛔ ROUND THREE W5 · THE LIVE DOT PULSED OVER A FOUR-DAY-OLD ITEM.
+            A pulse is a claim that something is happening now. It is drawn only
+            when the newest thing in the strip is from the last six hours; every
+            other time the dot is still and the head says how old the newest item
+            actually is. A market this size has quiet days and a strip that
+            cannot admit one is a strip nobody will believe on a loud one. */}
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+          <span className={meta.live ? "tape-pulse" : undefined}
+            style={{ width: 6, height: 6, borderRadius: "var(--r-pill)", flex: "0 0 auto",
+                     background: meta.live ? "var(--color-brand)" : "var(--color-oink-3)" }} />
           <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: ".15em", textTransform: "uppercase", color: "var(--color-oink-2)" }}>Breaking</span>
+          <span className="fig" style={{ fontSize: 10, color: "var(--color-oink-3)", letterSpacing: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+            {meta.live ? "live" : meta.newest ? `newest ${meta.newest} ago` : meta.window}
+          </span>
         </span>
         <span style={{ display: "flex", gap: 0 }}>
           {rows.slice(0, 8).map((x, k) => (
@@ -139,7 +167,7 @@ export function Breaking({ rows }: { rows: BreakRow[] }) {
           >
             <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.022em", lineHeight: 1.25, color: r.hue }}>{r.headline}</span>
             <span style={{ fontSize: 12.5, color: "var(--color-oink-2)", lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{r.detail}</span>
-            <span style={{ fontSize: 11, color: "var(--color-oink-3)" }}>from the record · {r.ago}</span>
+            <span style={{ fontSize: 11, color: "var(--color-oink-3)" }}>from the record · {r.ago} · {meta.window}</span>
           </motion.div>
         </AnimatePresence>
       </Link>

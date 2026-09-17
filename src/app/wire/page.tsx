@@ -9,7 +9,7 @@ import { Ticker } from "@/components/Ticker";
 import { BrickCompact } from "@/components/brick";
 import { StandingInline } from "@/components/Standing";
 import { LineChart, StackedBars, Bar } from "@/components/charts";
-import { lensFeed, applyHouseRules, foldSplit, FOLD, hotBricks, HOT_WINDOWS, breaking, worthFollowing, ticker, joinOutsideEvent, notices, repliesTo, dayMarks, dayLabel, type Lens } from "@/lib/wire";
+import { lensFeed, applyHouseRules, foldSplit, FOLD, hotBricks, HOT_WINDOWS, breaking, breakingAge, worthFollowing, ticker, joinOutsideEvent, notices, repliesTo, dayMarks, dayLabel, type Lens } from "@/lib/wire";
 import { Hot, Breaking } from "@/components/WireFlank";
 import { Avatar } from "@/components/Picture";
 import { BRICKS, BRICK_BY_CODE, ME, MEMBER_BY_HANDLE, SOCIETIES, ACTIVE } from "@/lib/seed";
@@ -95,14 +95,21 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
   const hotSets = HOT_WINDOWS.map((w) => {
     const h = hotBricks(w.id);
     return {
-      id: w.id, label: w.label, says: w.says, quiet: h.quiet,
+      id: w.id, label: w.label, says: w.says, quiet: h.quiet, thin: h.thin,
       rows: h.rows.map(({ b, refs }) => {
         const m = money(totalGbp(b.consideration));
-        return { code: b.code, title: b.title, domain: b.domain, refs, gbp: `£${m.figure}${m.unit}`, hue: DOMAIN_HUE[b.domain].solid };
+        return { code: b.code, title: b.title, domain: b.domain, refs, opens: b.opens, gbp: `£${m.figure}${m.unit}`, hue: DOMAIN_HUE[b.domain].solid };
       }),
     };
   });
-  const breakRows = breaking().map((x) => ({ id: x.id, headline: x.headline, detail: x.detail, href: x.href, hue: x.hue, ago: ago(x.at) }));
+  const breakItems = breaking();
+  const breakRows = breakItems.map((x) => ({ id: x.id, headline: x.headline, detail: x.detail, href: x.href, hue: x.hue, ago: ago(x.at) }));
+  const breakAge = breakingAge(breakItems);
+  const breakMeta = {
+    live: breakAge !== null && breakAge < 6 * 3_600_000,
+    newest: breakItems.length ? ago(breakItems[0].at) : null,
+    window: "last 30 days",
+  };
   const follow = worthFollowing(ME, 4).map((x) => ({
     handle: x.handle, name: MEMBER_BY_HANDLE[x.handle]?.name ?? x.handle, why: x.why, short: x.short, s: standingOf(x.handle),
   }));
@@ -231,7 +238,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
             walk's band counter. */}
         <aside className="wire-flank" style={{ display: "grid", gap: 14, alignContent: "start" }}>
           {/* J2 · breaking, rotating, every item from the record */}
-          <Breaking rows={breakRows} />
+          <Breaking rows={breakRows} meta={breakMeta} />
 
           {/* J1 · hot bricks over fifteen minutes, four hours, twenty-four */}
           <Panel pad={false}>
