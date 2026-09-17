@@ -62,8 +62,15 @@ export default async function FlowsPage({ searchParams }: { searchParams: Promis
             <Btn href="/seo" tone="ghost">Where the figures come from</Btn>
             <Btn href="/premium#credits" tone="ghost">Top up</Btn>
           </>}
+          /* ⛔ §B4 · THE ONLY TWO LINKS ON THIS TAB THAT STAY ON THIS TAB BOTH
+             EJECTED YOU TO THE PAYWALL. `preview` is now the only door into
+             Pantara Flows for a Standard account, and this href dropped it, so
+             the first click landed on the gate: measured, /flows?f=india&preview=1
+             → click the other flow → /flows?f=reply, zero nodes, gate only. A
+             gated surface has to carry its own pass forward on every internal
+             link it draws. */
           ways={FLOWS.map((f) => ({
-            href: `/flows?f=${f.id}`, name: f.name, icon: "split",
+            href: preview ? `/flows?f=${f.id}&preview=1` : `/flows?f=${f.id}`, name: f.name, icon: "split",
             figure: String(f.runs), label: f.on ? `on · last ran ${ago(f.lastRun)}` : "switched off",
             active: f.id === flow.id,
             accent: f.on ? hue.solid : "var(--color-ink-3)",
@@ -72,7 +79,11 @@ export default async function FlowsPage({ searchParams }: { searchParams: Promis
 
         <section style={{ display: "grid", gap: 14 }}>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 18, alignItems: "flex-end", flexWrap: "wrap" }}>
-            <H level={2} sub="Press run and watch the token travel. Nothing here is a simulation of a flow — it is the flow.">
+            {/* §B12 + Lens 2 · "token" is workflow-software jargon and it was the
+                name of the one thing on this tab that did not move; and the second
+                sentence contradicted the preview banner 900px above it. Say what
+                happens instead. */}
+            <H level={2} sub="Press run. Each step lights when it fires and prints what it actually did, and the cost counts up as it goes.">
               {flow.name}
             </H>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
@@ -82,7 +93,10 @@ export default async function FlowsPage({ searchParams }: { searchParams: Promis
             </span>
           </div>
 
-          <FlowCanvas flow={flow} trace={traceFor(flow)} cost={cost} />
+          {/* R2-13b · `nodes` is initial-value-only state, so without a key the
+              canvas kept the FIRST flow's steps when you switched flows. It was
+              unreachable while §B4 ejected every switch; it is reachable now. */}
+          <FlowCanvas key={flow.id} flow={flow} trace={traceFor(flow)} cost={cost} preview={preview && !isHouse()} />
         </section>
 
         <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 14 }}>

@@ -36,11 +36,14 @@ import { STEP_BY_KIND, STEPS, type Flow, type FlowNode, type StepKind } from "@/
 const W = 218, H = 92;
 
 export function FlowCanvas({
-  flow, trace, cost,
+  flow, trace, cost, preview = false,
 }: {
   flow: Flow;
   trace: { node: string; line: string; cost: number }[];
   cost: number;
+  /** §B12 · watching House from Standard. A run reads your real record and
+      posts nothing, and the surface has to say which of the two it is doing. */
+  preview?: boolean;
 }) {
   const reduced = useReducedMotion();
   const [nodes, setNodes] = React.useState<FlowNode[]>(flow.nodes);
@@ -170,7 +173,28 @@ export function FlowCanvas({
         className="fl-canvas noscroll" data-scroller
         style={{
           position: "relative", height: 460, borderRadius: "var(--r-card)", overflow: "auto",
-          overscrollBehavior: "contain", background: "var(--color-surface)", touchAction: "none",
+          /* ⛔ ROUND 3 §B2 · THE CANVAS WAS A SCROLL TRAP AT BOTH WIDTHS, AND IT
+             SPANNED THE WHOLE CONTENT COLUMN OF A 2147px PAGE.
+             `overscroll-behavior: contain` on a box with NO vertical overflow
+             (scrollHeight 460 === clientHeight 460) has nothing to scroll and
+             nothing to chain to, so the wheel was simply swallowed: measured at
+             1440, three 200px wheel events over the canvas moved the page 0px and
+             the same three 60px to its left moved it 297px. `touch-action: none`
+             did the same to a finger — 0px against 478px — and gave nothing back,
+             because the canvas never panned either.
+             The canvas scrolls in X. The PAGE scrolls in Y. */
+          overscrollBehavior: "auto contain",
+          /* `pan-x pan-y pinch-zoom` rather than `pan-y`: the browser routes a
+             vertical gesture to the page and a horizontal one to this box's own
+             overflow-x, so the finger both scrolls past the canvas AND pans it.
+             `pan-y` alone closed the trap and left the other 60px unreachable. */
+          touchAction: "pan-x pan-y pinch-zoom",
+          /* §B3 · `background` is a SHORTHAND: it reset the class rule's dotted
+             ground to `none`, so the ground credited to fal at :18 had never once
+             been painted. Set the COLOUR only and globals.css:673 survives. And
+             sunk rather than surface, so the paper node cards sit ABOVE their
+             ground instead of white-on-white at 1.02:1. */
+          backgroundColor: "var(--color-sunk)",
         }}
       >
         <div style={{ position: "relative", width: 1360, height: 440 }}>
@@ -184,8 +208,11 @@ export function FlowCanvas({
               const h = SURFACE_HUE[STEP_BY_KIND[a.kind].surface] ?? SURFACE_HUE.flows;
               return (
                 <g key={i}>
+                  {/* §B10b · the connector was `--color-line` on white: 1.28:1, the
+                      faintest mark on the canvas, and it is the thing that makes a
+                      flow a flow. `--color-ink-4` on sunk reads without shouting. */}
                   <path d={`M${x1} ${y1} C${x1 + 70} ${y1}, ${x2 - 70} ${y2}, ${x2} ${y2}`}
-                    fill="none" stroke={lit ? h.solid : "var(--color-line)"} strokeWidth={lit ? 2.4 : 1.8} />
+                    fill="none" stroke={lit ? h.solid : "var(--color-ink-4)"} strokeWidth={lit ? 2.5 : 1.5} />
                   {lit && !reduced && (
                     <circle r="4.5" fill={h.solid}>
                       <animateMotion dur="0.7s" repeatCount="1" fill="freeze"
@@ -255,7 +282,7 @@ export function FlowCanvas({
                 {/* the port, the thing a connector leaves from */}
                 <span aria-hidden style={{
                   position: "absolute", right: -5, bottom: 13, width: 10, height: 10,
-                  borderRadius: "var(--r-pill)", background: fired ? h.solid : "var(--color-line)",
+                  borderRadius: "var(--r-pill)", background: fired ? h.solid : "var(--color-ink-4)",
                   outline: "2px solid var(--color-paper)",
                 }} />
               </motion.div>
@@ -267,6 +294,12 @@ export function FlowCanvas({
       <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
         Drag a step to move it. Every step is a real function of the platform and wears the colour of the
         place it reaches into, so a run reads as a path through Pantara rather than as a diagram.
+        {/* §B12 · the page said BOTH "nothing it would do is carried out" and
+            "nothing here is a simulation — it is the flow", 900px apart, on every
+            load of the only URL anybody can reach. In preview the second is the
+            false one, and the distinction is worth stating rather than deleting:
+            the READS are real, the DOs are not. */}
+        {preview && " This run reads your real record. Nothing it would post, send or draft leaves the screen."}
       </span>
     </div>
   );
