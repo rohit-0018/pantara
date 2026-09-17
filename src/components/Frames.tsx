@@ -64,8 +64,10 @@ export function Frames({ handle, tier }: { handle: string; tier: "standard" | "o
               <button type="button" onClick={() => { const next = equipped ? "none" : f.id; setOn(next); writeFrame(handle, next); }}
                 style={{
                   width: "100%", minHeight: 34, borderRadius: "var(--r-pill)", fontSize: 12.5, fontWeight: 700,
+                  /* ⛔ white on #ff4d2e is 3.31:1 and ink on the same ground is
+                     5.5 — brand is a ground, and what goes on it is ink */
                   background: equipped ? "var(--color-brand)" : "var(--color-ink)",
-                  color: equipped ? "#fff" : "var(--color-paper)",
+                  color: equipped ? "var(--color-ink)" : "var(--color-paper)",
                   transition: "background-color 200ms var(--ease-out)",
                 }}>
                 {equipped ? "Equipped" : "Equip"}

@@ -240,7 +240,10 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline" }}>
                       <span style={{ fontSize: 13.5, fontWeight: 600 }}>{u.label}</span>
                       <span style={{ display: "inline-flex", gap: 6, alignItems: "baseline" }}>
-                        <SpringNum value={u.used} size={18} weight={700} tone={u.used >= u.cap ? "var(--color-delivered)" : undefined} />
+                        {/* solid fills, deep writes — Amber as an 18px figure on
+                            white is 2.15:1, and it is the figure that matters most
+                            on this panel */}
+                        <SpringNum value={u.used} size={18} weight={700} tone={u.used >= u.cap ? "var(--color-delivered-deep)" : undefined} />
                         <span className="fig" style={{ fontSize: 12, color: "var(--color-ink-2)" }}>/ {fig(u.cap)}</span>
                       </span>
                     </div>
@@ -439,7 +442,9 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
                       <span className="fig" style={{ fontSize: 30, fontWeight: 700, letterSpacing: "-0.03em", color: here ? t.hue.deep : "var(--color-ink)" }}>
                         {cap === Infinity ? "No cap" : cap}
                       </span>
-                      <span style={{ fontSize: 12, color: here ? t.hue.deep : "var(--color-ink-3)", opacity: here ? 0.8 : 1 }}>
+                      {/* ⛔ OPACITY IS NOT A COLOUR: the tier's deep at 0.8 on
+                          its own room tint reads 3.75:1. Full strength. */}
+                      <span style={{ fontSize: 12, color: here ? t.hue.deep : "var(--color-ink-3)" }}>
                         {cap === Infinity ? "run as many as you like" : cap === 1 ? "one project at a time" : `${cap} projects at a time`}
                       </span>
                     </div>
@@ -460,7 +465,9 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
                     {mineBlocks.map((r) => (
                       <Chip key={r.block.id} href={`/block/${r.block.id}`} hue={DOMAIN_HUE[r.block.domain]}>
                         {r.block.name}
-                        <span className="fig" style={{ fontSize: 11, opacity: 0.7 }}>{r.done}/{r.total}</span>
+                        {/* the same: 0.7 opacity on a room tint put IT at 2.94:1
+                            and Violet at 4.01. The chip's own colour, undimmed. */}
+                        <span className="fig" style={{ fontSize: 11 }}>{r.done}/{r.total}</span>
                       </Chip>
                     ))}
                   </div>

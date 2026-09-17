@@ -211,7 +211,9 @@ export function LifeCard({
           <div style={{ display: "grid", gap: 12 }}>
             <Label>{isMe ? "People you have worked with" : "Mutuals — the trust path"}</Label>
             <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
-              <SpringNum value={isMe ? (workedWithTotal ?? workedWith.length) : mutualCount} size={34} weight={800} display tone={hue.solid} />
+              {/* ⛔ SOLID FILLS, DEEP WRITES. Peach solid as a 34px figure on
+                  white is 2.22:1, under the 3:1 floor large text gets. */}
+              <SpringNum value={isMe ? (workedWithTotal ?? workedWith.length) : mutualCount} size={34} weight={800} display tone={hue.deep} />
               <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
                 {isMe ? "hold confirmed work with you" : "people hold confirmed work on both walls"}
               </span>
