@@ -10,6 +10,7 @@ import { StandingInline } from "@/components/Standing";
 import { lensFeed, applyHouseRules, foldSplit, FOLD, hotBricks, HOT_WINDOWS, breaking, breakingAge, worthFollowing, ticker, joinOutsideEvent, notices, repliesTo, dayMarks, dayLabel, board, boardCell, boardRow, boardCol, type Lens } from "@/lib/wire";
 import { Hot, Breaking } from "@/components/WireFlank";
 import { Board } from "@/components/Board";
+import { LensTabs } from "@/components/LensTabs";
 import { Avatar } from "@/components/Picture";
 import { BRICKS, BRICK_BY_CODE, ME, MEMBER_BY_HANDLE, SOCIETIES } from "@/lib/seed";
 import { blockRoll } from "@/lib/blocks";
@@ -180,28 +181,8 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
             </span>
           )}
         </div>
-        <div className="noscroll fade-x" data-scroller style={{ display: "flex", gap: 8, overflowX: "auto", paddingRight: 30, paddingBottom: 2 }}>
-          {LENSES.map((l) => (
-            <Link key={l.id} href={l.id === "global" ? "/wire" : `/wire?lens=${l.id}`} style={{ flex: "0 0 auto" }}>
-              <span style={{
-                display: "inline-flex", alignItems: "center", gap: 8, height: 36, padding: "0 14px",
-                borderRadius: "var(--r-xs)", fontSize: 13, fontWeight: 650,
-                background: lens === l.id ? SURFACE_HUE.wire.solid : "var(--color-surface)",
-                color: lens === l.id ? "#fff" : "var(--color-ink-2)",
-                transition: "background-color var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out)",
-              }}>
-                <Icon name={l.icon} size={15} />
-                {l.name}
-                {/* ⛔ the count on the lit tab was white at 82%, which the lens
-                    read off the painted pixels at 3.45:1. Opacity is not a
-                    colour and there is no colour below white here. */}
-                <span className="fig" style={{ fontSize: 11, color: lens === l.id ? "#fff" : "var(--color-ink-3)" }}>
-                  {applyHouseRules(lensFeed(l.id)).length}
-                </span>
-              </span>
-            </Link>
-          ))}
-        </div>
+        <LensTabs hue={SURFACE_HUE.wire} active={lens}
+          lenses={LENSES.map((l) => ({ id: l.id, name: l.name, icon: l.icon, count: applyHouseRules(lensFeed(l.id)).length }))} />
       </div>
 
       {/* ⛔ ROUND THREE W15 · THE TAPE WAS 1 300px OVER 972px OF COLUMNS —

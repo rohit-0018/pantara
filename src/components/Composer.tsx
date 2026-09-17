@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import Link from "next/link";
 import { Avatar } from "./Picture";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Micro, Fig, Money, Panel, Btn, Chip, MemberName, Seal } from "./prim";
@@ -19,7 +20,7 @@ import { FOLD_WORDS } from "@/lib/wire";
 
 const ACTS = [
   { id: "say", label: "Say", bound: null, hint: "A statement. Nothing is attached.",
-    lands: "On the wire, to everybody who reads this lens. Nothing else moved." },
+    lands: "On the wire, to everybody who reads this lens. One row, and nothing downstream of it — this is the only one of the six acts that does not move a figure somewhere else." },
   { id: "ask", label: "Ask", bound: null, hint: "Demand, stated before a brick exists. The Market reads this.",
     lands: "On the wire, and counted as demand in the Consensus — it moves the open-per-filled figure on the field you named before any brick exists." },
   { id: "cut", label: "Cut a brick", bound: "thread", hint: "Terminates a conversation in a piece of work, written in one transaction with the message that produced it.",
@@ -33,6 +34,67 @@ const ACTS = [
 ] as const;
 
 type ActId = (typeof ACTS)[number]["id"];
+
+/* ⛔ ROUND THREE W14 · SIX ACTS THAT ALL WROTE THE SAME THING.
+   Every act produced the same local card with a different sentence under it,
+   which is one act wearing six labels. This product is a record: what an act
+   DOES is write a row, and the only honest confirmation is to name the rows it
+   wrote. `PostCard`'s reply panel has said so in a comment since round nine —
+   "what it does is WRITE A ROW and say which row" — and the composer, which is
+   where five sixths of the writing happens, did not.
+
+   So each act now returns its own set of rows, in the same storage grammar the
+   Wire's own notifications are written in, and the card renders them as a
+   ledger. Two of the six write MORE THAN ONE ROW, and that is the whole point:
+   Ask moves a figure in the Consensus before a brick exists, and Cut mints a
+   brick and its message in one transaction where neither exists without the
+   other. You can see the difference between the six at a glance now, because
+   the difference is in the rows and not in the adjectives. */
+type Row = { table: string; key: string; what: string; href?: string };
+
+function rowsFor(act: ActId, object: string | null, audience: string, hasTail: boolean): Row[] {
+  const ID = "p-new";
+  const aud = audience === "everyone" ? "everyone" : audience;
+  const post: Row = {
+    table: "posts", key: `${ID}, audience=${aud}`,
+    what: hasTail
+      ? "The post, with its deferred half stored beside it in the same row"
+      : "The post itself, readable by everybody in that audience and nobody else",
+  };
+  switch (act) {
+    case "say":
+      return [post];
+    case "ask":
+      return [post, {
+        table: "demand", key: `${ID}`,
+        what: "Counted as demand before any brick exists — it moves the open-per-filled figure on the field you named",
+        href: "/consensus/prices",
+      }];
+    case "cut":
+      return [
+        { table: "bricks", key: "the new code", what: "The job, minted from the conversation, open and unclaimed", href: "/market" },
+        { table: "posts", key: `${ID}, brick=the new code`, what: "The message that produced it, written in the SAME transaction — neither row exists without the other" },
+      ];
+    case "quote":
+      return [{
+        table: "posts", key: `${ID}, brick=${object ?? "—"}`,
+        what: "Holds the code, never a copy. When the brick moves, this moves with it",
+        href: object ? `/brick/${object}` : undefined,
+      }];
+    case "offer":
+      return [{
+        table: "requests", key: `subject=${object ?? "—"}, kind=offer`,
+        what: "In the issuer's inbox with one terminal decision on it. No negotiation loop and no third state",
+        href: "/inbox",
+      }];
+    case "verify":
+      return [{
+        table: "bricks.approvals", key: `${object ?? "—"}.issuer`,
+        what: "Your half of the close, stamped. The job stands delivered until the other party stamps theirs",
+        href: object ? `/brick/${object}` : undefined,
+      }];
+  }
+}
 
 export function Composer({ me, openBricks }: { me: string; openBricks: { code: string; title: string }[] }) {
   const [act, setAct] = React.useState<ActId>("say");
@@ -171,6 +233,14 @@ export function Composer({ me, openBricks }: { me: string; openBricks: { code: s
                 if (!body.trim() || (needsObject && !object)) return;
                 setPosted({ act, body: body.trim(), deferred: deferred.trim(), object, audience });
                 setBody(""); setDeferred(""); setObject(null); setOpen(false);
+                /* ⛔ ROUND THREE W14 · "the lens counts read 72 / 112 / 112
+                   before and after". A tab that posts and leaves every figure
+                   on the page untouched has not posted. The counts listen for
+                   this — see `LensTabs` — so the number beside the lens you
+                   wrote into goes up by one, and comes back down if you take
+                   the post down. This event HAS a listener; an event with none
+                   is the same fault in a different costume. */
+                window.dispatchEvent(new CustomEvent("pantara:posted", { detail: { audience } }));
               }}>
               {needsObject && !object ? `Name a ${current.bound} first` : current.label}
             </Btn>
@@ -203,6 +273,7 @@ function Posted({ me, p, onClear }: {
   const reduced = useReducedMotion();
   const spec = ACTS.find((a) => a.id === p.act)!;
   const paras = p.body.split("\n\n").filter(Boolean);
+  const rows = rowsFor(p.act, p.object, p.audience, !!p.deferred);
   const head = paras[0] ?? p.body;
   const tail = [...paras.slice(1), p.deferred].filter(Boolean).join("\n\n");
 
@@ -251,12 +322,33 @@ function Posted({ me, p, onClear }: {
           </>
         )}
 
-        <div style={{ display: "flex", gap: 8, alignItems: "flex-start", background: "var(--color-sunk)", padding: "9px 11px" }}>
-          <Seal size={11} />
-          <span style={{ fontSize: 11.5, lineHeight: 1.5, color: "var(--color-ink-2)" }}>{spec.lands}</span>
+        {/* ⛔ ROUND THREE W14 · THE ROWS, NOT AN ADJECTIVE. */}
+        <div style={{ background: "var(--color-sunk)", padding: "9px 11px", display: "grid", gap: 8 }}>
+          <span style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
+            <Seal size={11} />
+            <span style={{ fontSize: 11.5, lineHeight: 1.5, color: "var(--color-ink-2)" }}>{spec.lands}</span>
+          </span>
+          <span style={{ display: "grid", gap: 6, paddingTop: 2, borderTop: "1px solid var(--color-line-2)" }}>
+            <span style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--color-ink-3)", paddingTop: 5 }}>
+              {rows.length === 1 ? "The row it wrote" : `The ${rows.length} rows it wrote, in one transaction`}
+            </span>
+            {rows.map((r, i) => {
+              const inner = (
+                <span style={{ display: "grid", gridTemplateColumns: "auto minmax(0,1fr)", gap: 9, alignItems: "baseline" }}>
+                  <span className="fig" style={{ fontSize: 10.5, fontWeight: 700, color: "var(--color-ink)", whiteSpace: "nowrap" }}>
+                    {r.table}<span style={{ color: "var(--color-ink-3)", fontWeight: 550 }}>[{r.key}]</span>
+                  </span>
+                  <span style={{ fontSize: 11, lineHeight: 1.45, color: "var(--color-ink-2)" }}>{r.what}</span>
+                </span>
+              );
+              return r.href
+                ? <Link key={i} href={r.href} className="hoverable">{inner}</Link>
+                : <span key={i}>{inner}</span>;
+            })}
+          </span>
         </div>
 
-        <button type="button" onClick={onClear} style={{ justifySelf: "start" }}>
+        <button type="button" onClick={() => { onClear(); window.dispatchEvent(new CustomEvent("pantara:unposted")); }} style={{ justifySelf: "start" }}>
           <Micro style={{ color: "var(--color-ink-3)" }}>Take it down</Micro>
         </button>
       </div>
