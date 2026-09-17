@@ -1,0 +1,413 @@
+- generic [ref=f7e2]:
+  - complementary [ref=f7e3]:
+    - generic [ref=f7e4]:
+      - link "Pantara home" [ref=f7e5] [cursor=pointer]:
+        - /url: /
+      - navigation [ref=f7e12]:
+        - link "01 Home" [ref=f7e14] [cursor=pointer]:
+          - /url: /
+          - generic [ref=f7e15]: "01"
+          - generic [ref=f7e20]: Home
+        - link "02 Market" [ref=f7e23] [cursor=pointer]:
+          - /url: /market
+          - generic [ref=f7e24]: "02"
+          - generic [ref=f7e31]: Market
+        - link "03 27 My Work" [ref=f7e34] [cursor=pointer]:
+          - /url: /work
+          - generic [ref=f7e35]: "03"
+          - generic [ref=f7e36]: "27"
+          - generic [ref=f7e41]: My Work
+        - link "04 25 Inbox" [ref=f7e44] [cursor=pointer]:
+          - /url: /inbox
+          - generic [ref=f7e45]: "04"
+          - generic [ref=f7e46]: "25"
+          - generic [ref=f7e50]: Inbox
+        - link "05 Wire" [ref=f7e53] [cursor=pointer]:
+          - /url: /wire
+          - generic [ref=f7e54]: "05"
+          - generic [ref=f7e59]: Wire
+        - button "⌘K All 20" [ref=f7e61] [cursor=pointer]:
+          - generic [ref=f7e62]: ⌘K
+          - generic [ref=f7e68]: All 20
+    - generic [ref=f7e69]:
+      - link "189 credits" [ref=f7e71] [cursor=pointer]:
+        - /url: /premium#credits
+        - generic [ref=f7e72]: "189"
+        - generic [ref=f7e77]: credits
+      - link "You" [ref=f7e78] [cursor=pointer]:
+        - /url: /record/ines
+      - link "Log out" [ref=f7e84] [cursor=pointer]:
+        - /url: /welcome
+  - generic [ref=f7e89]:
+    - banner [ref=f7e90]:
+      - generic [ref=f7e92]:
+        - generic [ref=f7e94]: You are in
+        - generic [ref=f7e95]: Trust & Safety
+      - link "Ask Pantara anything ⌘K" [ref=f7e96] [cursor=pointer]:
+        - /url: /analyst
+        - text: Ask Pantara anything
+        - generic [ref=f7e101]: ⌘K
+    - main [ref=f7e102]:
+      - generic [ref=f7e104]:
+        - generic [ref=f7e106]:
+          - generic [ref=f7e107]:
+            - generic [ref=f7e108]: Trust
+            - generic [ref=f7e113]: read from the record, live
+          - generic [ref=f7e114]:
+            - generic [ref=f7e115]:
+              - heading "Two things a machine may never conclude" [level=1] [ref=f7e116]
+              - paragraph [ref=f7e117]: Removing a member, and releasing held money. A person decides both, on an undeletable row.
+            - generic [ref=f7e118]:
+              - generic [ref=f7e119]:
+                - generic [ref=f7e120]: "13"
+                - generic [ref=f7e121]: reports waiting on a person
+              - generic [ref=f7e122]:
+                - generic [ref=f7e123]: £134k
+                - generic [ref=f7e124]: frozen behind a disagreement
+              - generic [ref=f7e125]:
+                - generic [ref=f7e126]: "1"
+                - generic [ref=f7e127]: restricted, still finishing
+            - generic [ref=f7e128]:
+              - link "Waiting on a person 13 open reports" [ref=f7e129] [cursor=pointer]:
+                - /url: "#reports"
+                - generic [ref=f7e134]: Waiting on a person
+                - generic [ref=f7e135]:
+                  - generic [ref=f7e136]: "13"
+                  - generic [ref=f7e137]: open reports
+                - generic [aria-hidden] [ref=f7e138]: →
+              - link "Frozen money £134k behind a disagreement" [ref=f7e139] [cursor=pointer]:
+                - /url: "#frozen"
+                - generic [ref=f7e144]: Frozen money
+                - generic [ref=f7e145]:
+                  - generic [ref=f7e146]: £134k
+                  - generic [ref=f7e147]: behind a disagreement
+                - generic [aria-hidden] [ref=f7e148]: →
+              - link "Restricted members 1 still finishing" [ref=f7e149] [cursor=pointer]:
+                - /url: "#restricted"
+                - generic [ref=f7e153]: Restricted members
+                - generic [ref=f7e154]:
+                  - generic [ref=f7e155]: "1"
+                  - generic [ref=f7e156]: still finishing
+                - generic [aria-hidden] [ref=f7e157]: →
+        - generic [ref=f7e158]:
+          - generic [ref=f7e159]:
+            - generic [ref=f7e160]:
+              - heading "What people report" [level=2] [ref=f7e163]
+              - generic [ref=f7e168]:
+                - generic [ref=f7e169]:
+                  - generic [ref=f7e170]:
+                    - generic [ref=f7e171]: "7"
+                    - generic [ref=f7e174]: non
+                  - generic [ref=f7e175]:
+                    - generic [ref=f7e176]: "3"
+                    - generic [ref=f7e179]: misrepresented
+                  - generic [ref=f7e180]:
+                    - generic [ref=f7e181]: "5"
+                    - generic [ref=f7e184]: abuse
+                  - generic [ref=f7e185]:
+                    - generic [ref=f7e186]: "4"
+                    - generic [ref=f7e188]: "off"
+                  - generic [ref=f7e189]:
+                    - generic [ref=f7e190]: "5"
+                    - generic [ref=f7e192]: reciprocal
+                  - generic [ref=f7e193]:
+                    - generic [ref=f7e194]: "7"
+                    - generic [ref=f7e196]: impersonation
+                  - generic [ref=f7e197]:
+                    - generic [ref=f7e198]: "3"
+                    - generic [ref=f7e200]: rate
+                - generic [ref=f7e201]:
+                  - generic [ref=f7e202]:
+                    - generic [ref=f7e203]:
+                      - generic [ref=f7e204]: Work not delivered
+                      - generic [ref=f7e205]: "7"
+                    - generic [ref=f7e206]: Claimed on the 3rd, nothing delivered by the 28th, no message since the 11th.
+                  - generic [ref=f7e207]:
+                    - generic [ref=f7e208]:
+                      - generic [ref=f7e209]: Record misrepresented
+                      - generic [ref=f7e210]: "3"
+                    - generic [ref=f7e211]: Their wall shows a delivery I never accepted. I am named as the party who ticked it.
+                  - generic [ref=f7e212]:
+                    - generic [ref=f7e213]:
+                      - generic [ref=f7e214]: Abuse
+                      - generic [ref=f7e215]: "5"
+                    - generic [ref=f7e216]: Repeated messages after I blocked them, through a society room.
+                  - generic [ref=f7e217]:
+                    - generic [ref=f7e218]:
+                      - generic [ref=f7e219]: Asked to settle off the platform
+                      - generic [ref=f7e220]: "4"
+                    - generic [ref=f7e221]: Asked to settle outside the platform so the brick would not be written.
+                  - generic [ref=f7e222]:
+                    - generic [ref=f7e223]:
+                      - generic [ref=f7e224]: Two people only ever confirming each other
+                      - generic [ref=f7e225]: "5"
+                    - generic [ref=f7e226]: These two have verified only each other, eleven times.
+            - generic [ref=f7e227]:
+              - heading "Disagreements over delivery" [level=2] [ref=f7e230]
+              - generic [ref=f7e234]:
+                - generic [ref=f7e236]:
+                  - generic [ref=f7e237]:
+                    - generic [ref=f7e238]:
+                      - generic [ref=f7e239]: FE
+                      - link "Interface system from the published tokens" [ref=f7e241] [cursor=pointer]:
+                        - /url: /brick/FE-0115
+                    - generic [ref=f7e242]: Decided · released
+                  - generic [ref=f7e244]:
+                    - generic [ref=f7e245]:
+                      - generic [ref=f7e246]: Raised by
+                      - link "Callum Fraser-Mackenzie" [ref=f7e247] [cursor=pointer]:
+                        - /url: /record/callum
+                    - generic [ref=f7e254]:
+                      - generic [ref=f7e255]: Against
+                      - link "Ingrid Johansson Operator member" [ref=f7e256] [cursor=pointer]:
+                        - /url: /record/ingrid
+                        - generic [ref=f7e257]:
+                          - generic [ref=f7e263]: Ingrid Johansson
+                          - generic "Operator member" [ref=f7e264]
+                    - generic [ref=f7e267]:
+                      - generic [ref=f7e268]: Money held
+                      - generic [ref=f7e269]: £35.6k
+                    - generic [ref=f7e270]:
+                      - generic [ref=f7e271]: Decided by
+                      - link "Meridian Counsel LLP Operator member" [ref=f7e272] [cursor=pointer]:
+                        - /url: /record/meridian
+                        - generic [ref=f7e273]:
+                          - generic [ref=f7e279]: Meridian Counsel LLP
+                          - generic "Operator member" [ref=f7e280]
+                  - generic [ref=f7e283]:
+                    - generic [ref=f7e284]: First contentful paint under 1.2s on the stated throttle.
+                    - generic [ref=f7e285]: "Issuer: the delivered artefact does not satisfy this line. Holder: the line is ambiguous and was countered before claiming."
+                - generic [ref=f7e287]:
+                  - generic [ref=f7e288]:
+                    - generic [ref=f7e289]:
+                      - generic [ref=f7e290]: PR
+                      - link "Position manager for concentrated ranges" [ref=f7e292] [cursor=pointer]:
+                        - /url: /brick/PR-0164
+                    - generic [ref=f7e293]: Both sides filing
+                  - generic [ref=f7e295]:
+                    - generic [ref=f7e296]:
+                      - generic [ref=f7e297]: Raised by
+                      - link "Meridian Counsel LLP Operator member" [ref=f7e298] [cursor=pointer]:
+                        - /url: /record/meridian
+                        - generic [ref=f7e299]:
+                          - generic [ref=f7e305]: Meridian Counsel LLP
+                          - generic "Operator member" [ref=f7e306]
+                    - generic [ref=f7e309]:
+                      - generic [ref=f7e310]: Against
+                      - link "Chidinma Eze Operator member" [ref=f7e311] [cursor=pointer]:
+                        - /url: /record/chidinma
+                        - generic [ref=f7e312]:
+                          - generic [ref=f7e317]: Chidinma Eze
+                          - generic "Operator member" [ref=f7e318]
+                    - generic [ref=f7e321]:
+                      - generic [ref=f7e322]: Money held
+                      - generic [ref=f7e323]: £29.9k
+                    - generic [ref=f7e324]:
+                      - generic [ref=f7e325]: Decided by
+                      - generic [ref=f7e326]: Nobody yet
+                  - generic [ref=f7e327]: Nothing releases in either direction. One appeal, to a different reviewer.
+                - generic [ref=f7e329]:
+                  - generic [ref=f7e330]:
+                    - generic [ref=f7e331]:
+                      - generic [ref=f7e332]: GR
+                      - link "Technical writing on the proof system" [ref=f7e334] [cursor=pointer]:
+                        - /url: /brick/GR-0129
+                    - generic [ref=f7e335]: Raised
+                  - generic [ref=f7e337]:
+                    - generic [ref=f7e338]:
+                      - generic [ref=f7e339]: Raised by
+                      - link "Astrid Hagen Operator member" [ref=f7e340] [cursor=pointer]:
+                        - /url: /record/astrid
+                        - generic [ref=f7e341]:
+                          - generic [ref=f7e346]: Astrid Hagen
+                          - generic "Operator member" [ref=f7e347]
+                    - generic [ref=f7e350]:
+                      - generic [ref=f7e351]: Against
+                      - link "Amara Diallo" [ref=f7e352] [cursor=pointer]:
+                        - /url: /record/amara
+                    - generic [ref=f7e360]:
+                      - generic [ref=f7e361]: Money held
+                      - generic [ref=f7e362]: £15.7k
+                    - generic [ref=f7e363]:
+                      - generic [ref=f7e364]: Decided by
+                      - generic [ref=f7e365]: Nobody yet
+                  - generic [ref=f7e366]: Nothing releases in either direction. One appeal, to a different reviewer.
+                - generic [ref=f7e368]:
+                  - generic [ref=f7e369]:
+                    - generic [ref=f7e370]:
+                      - generic [ref=f7e371]: LE
+                      - link "Opinion on distribution to UK persons" [ref=f7e373] [cursor=pointer]:
+                        - /url: /brick/LE-0164
+                    - generic [ref=f7e374]: Decided · split
+                  - generic [ref=f7e376]:
+                    - generic [ref=f7e377]:
+                      - generic [ref=f7e378]: Raised by
+                      - link "Anand Krishnamurthy Operator member" [ref=f7e379] [cursor=pointer]:
+                        - /url: /record/anand
+                        - generic [ref=f7e380]:
+                          - generic [ref=f7e386]: Anand Krishnamurthy
+                          - generic "Operator member" [ref=f7e387]
+                    - generic [ref=f7e390]:
+                      - generic [ref=f7e391]: Against
+                      - link "Aleksandra Wiśniewska Operator member" [ref=f7e392] [cursor=pointer]:
+                        - /url: /record/ola
+                        - generic [ref=f7e393]:
+                          - generic [ref=f7e399]: Aleksandra Wiśniewska
+                          - generic "Operator member" [ref=f7e400]
+                    - generic [ref=f7e403]:
+                      - generic [ref=f7e404]: Money held
+                      - generic [ref=f7e405]: £29.3k
+                    - generic [ref=f7e406]:
+                      - generic [ref=f7e407]: Decided by
+                      - link "Meridian Counsel LLP Operator member" [ref=f7e408] [cursor=pointer]:
+                        - /url: /record/meridian
+                        - generic [ref=f7e409]:
+                          - generic [ref=f7e415]: Meridian Counsel LLP
+                          - generic "Operator member" [ref=f7e416]
+                  - generic [ref=f7e419]:
+                    - generic [ref=f7e420]: Opinion signed by a solicitor on the roll, with SRA number stated.
+                    - generic [ref=f7e421]: "Issuer: the delivered artefact does not satisfy this line. Holder: the line is ambiguous and was countered before claiming."
+            - generic [ref=f7e422]:
+              - heading "Restriction, then removal" [level=2] [ref=f7e425]
+              - generic [ref=f7e429]:
+                - generic [ref=f7e431]:
+                  - generic [ref=f7e432]: "1"
+                  - generic [ref=f7e433]: Flagged
+                  - generic [ref=f7e434]: A mark on both walls
+                - generic [ref=f7e437]:
+                  - generic [ref=f7e438]: "22"
+                  - generic [ref=f7e439]: Capped
+                  - generic [ref=f7e440]: Posting and claiming rate limited
+                - generic [ref=f7e443]:
+                  - generic [ref=f7e444]: "1"
+                  - generic [ref=f7e445]: Restricted
+                  - generic [ref=f7e446]: No new work. May finish what is held
+                - generic [ref=f7e448]:
+                  - generic [ref=f7e449]: "1"
+                  - generic [ref=f7e450]: Removed
+                  - generic [ref=f7e451]: A person decided, on an undeletable row
+              - generic [ref=f7e452]:
+                - generic [ref=f7e454]:
+                  - generic [ref=f7e455]:
+                    - link "Dmitri Volkov" [ref=f7e456] [cursor=pointer]:
+                      - /url: /record/dvolkov
+                    - generic [ref=f7e463]: Restricted 31 Aug 26
+                  - generic [ref=f7e465]: Three non-delivery reports inside one window. May finish held bricks.
+                - generic [ref=f7e467]:
+                  - generic [ref=f7e468]:
+                    - link "Roland Bakić" [ref=f7e469] [cursor=pointer]:
+                      - /url: /record/roland
+                    - generic [ref=f7e477]: Removed 02 Aug 26
+                  - generic [ref=f7e478]: Reciprocal verification ring, upheld on appeal.
+                  - generic [ref=f7e479]:
+                    - generic [ref=f7e480]: What survives them
+                    - generic [ref=f7e484]: Open asks closed, unstarted work returned. Confirmed deliveries stay, marked.
+          - complementary [ref=f7e485]:
+            - generic [ref=f7e487]:
+              - generic [ref=f7e488]: Report somebody
+              - combobox [ref=f7e489]:
+                - option "Work not delivered" [selected]
+                - option "Record misrepresented"
+                - option "Abuse"
+                - option "Asked to settle off the platform"
+                - option "Two people only ever confirming each other"
+                - option "Impersonation"
+                - option "Flooding a mechanism"
+              - textbox "What happened? This is held separately from the reason above." [ref=f7e490]
+              - button "File it" [ref=f7e492] [cursor=pointer]
+              - generic [ref=f7e493]: The reason comes from a fixed list. Your text is stored beside it.
+              - generic [ref=f7e494]:
+                - generic [ref=f7e495]: What this does
+                - generic [ref=f7e496]: It is recorded and read by a person. On a pattern it can restrict a member, and then remove them.
+                - generic [ref=f7e497]: What it does not do
+                - generic [ref=f7e498]: It does not move money and it does not decide who was right about the work. That needs Operator and a signed contract on the job.
+                - link "What escalation needs" [ref=f7e499] [cursor=pointer]:
+                  - /url: /premium
+            - generic [ref=f7e501]:
+              - generic [ref=f7e502]: Confirming is not a favour you can trade
+              - generic [ref=f7e503]:
+                - generic [ref=f7e508]:
+                  - generic [ref=f7e509]: You cannot confirm your own work
+                  - generic [ref=f7e510]: Refused at the write, not warned about afterwards.
+                - generic [ref=f7e511]:
+                  - generic [ref=f7e512]: "!"
+                  - generic [ref=f7e513]:
+                    - generic [ref=f7e514]: Pairs who only ever confirm each other get flagged
+                    - generic [ref=f7e515]: 1 pair carries the mark, and it lands on both walls.
+              - generic [ref=f7e516]: Two people cannot confirm each other's work.
+            - generic [ref=f7e518]:
+              - generic [ref=f7e519]: Blocking
+              - generic [ref=f7e520]:
+                - generic "12" [ref=f7e523]:
+                  - generic [ref=f7e526]:
+                    - generic [ref=f7e528]:
+                      - generic [ref=f7e529]:
+                        - generic [ref=f7e530]: "2"
+                        - generic [ref=f7e531]: "3"
+                        - generic [ref=f7e532]: "4"
+                        - generic [ref=f7e533]: "5"
+                        - generic [ref=f7e534]: "6"
+                        - generic [ref=f7e535]: "7"
+                        - generic [ref=f7e536]: "8"
+                        - generic [ref=f7e537]: "9"
+                        - generic [ref=f7e538]: "0"
+                      - generic [ref=f7e539]: "1"
+                      - generic [ref=f7e540]:
+                        - generic [ref=f7e541]: "2"
+                        - generic [ref=f7e542]: "3"
+                        - generic [ref=f7e543]: "4"
+                        - generic [ref=f7e544]: "5"
+                        - generic [ref=f7e545]: "6"
+                        - generic [ref=f7e546]: "7"
+                        - generic [ref=f7e547]: "8"
+                        - generic [ref=f7e548]: "9"
+                        - generic [ref=f7e549]: "0"
+                    - generic [ref=f7e551]:
+                      - generic [ref=f7e552]:
+                        - generic [ref=f7e553]: "3"
+                        - generic [ref=f7e554]: "4"
+                        - generic [ref=f7e555]: "5"
+                        - generic [ref=f7e556]: "6"
+                        - generic [ref=f7e557]: "7"
+                        - generic [ref=f7e558]: "8"
+                        - generic [ref=f7e559]: "9"
+                        - generic [ref=f7e560]: "0"
+                        - generic [ref=f7e561]: "1"
+                      - generic [ref=f7e562]: "2"
+                      - generic [ref=f7e563]:
+                        - generic [ref=f7e564]: "3"
+                        - generic [ref=f7e565]: "4"
+                        - generic [ref=f7e566]: "5"
+                        - generic [ref=f7e567]: "6"
+                        - generic [ref=f7e568]: "7"
+                        - generic [ref=f7e569]: "8"
+                        - generic [ref=f7e570]: "9"
+                        - generic [ref=f7e571]: "0"
+                        - generic [ref=f7e572]: "1"
+                - generic [ref=f7e573]: blocks in place
+              - generic [ref=f7e574]: Neither side can message, call or confirm.
+            - generic [ref=f7e576]:
+              - generic [ref=f7e577]: Caps that fired
+              - generic [ref=f7e578]:
+                - generic [ref=f7e579]:
+                  - generic "post · 7" [ref=f7e580]
+                  - generic "message · 4" [ref=f7e581]
+                  - generic "claim · 5" [ref=f7e582]
+                  - generic "report · 6"
+                - generic [ref=f7e583]:
+                  - generic [ref=f7e584]:
+                    - generic [ref=f7e586]: post
+                    - generic [ref=f7e587]: "7"
+                  - generic [ref=f7e588]:
+                    - generic [ref=f7e590]: message
+                    - generic [ref=f7e591]: "4"
+                  - generic [ref=f7e592]:
+                    - generic [ref=f7e594]: claim
+                    - generic [ref=f7e595]: "5"
+                  - generic [ref=f7e596]:
+                    - generic [ref=f7e598]: report
+                    - generic [ref=f7e599]: "6"
+              - generic [ref=f7e600]: Posting, messaging, claiming and filing are capped, and the cap that fired is a row.
+            - generic [ref=f7e602]:
+              - generic [ref=f7e603]: Removing content leaves a mark
+              - generic [ref=f7e604]: A removed message leaves a tombstone naming who removed it.
