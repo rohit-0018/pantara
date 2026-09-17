@@ -248,9 +248,9 @@ slots free. Then the coherence pass, then one report — and only then.
 |---|---|---|---|---|
 | **Home — the index** `home` |  ✅ note in ✅ note in | ✅ **BUILT — five commits** |
 | **The Market** `market` |  ✅ note in ✅ note in | ✅ **BUILT — six commits** |
-| **The Wire** `wire` | ✅ sticky flank, working composer, targets ✅ note in ✅ note in ✅ note in |
-| **My Work** `work` |  ✅ note in ✅ note in |  |
-| **The Inbox** `inbox` | ✅ one composer box, Enter sends ✅ note in ✅ note in |  |
+| **The Wire** `wire` | ✅ sticky flank, working composer, targets ✅ note in | ✅ **BUILT — eight commits, `053bb05 … 5346d57`. All 15 BROKEN, plus THE BOARD** | | |
+| **My Work** `work` |  ✅ note in | ✅ **BUILT — eight commits, `e61b410 … 1b48ca1`. 18 of 18 BROKEN** | | |
+| **The Inbox** `inbox` | ✅ one composer box, Enter sends ✅ note in | ✅ **BUILT — four commits, `c070a59 … a97c4d3`. All 8 BROKEN, plus THE PAIR** | | |
 | **My Record** `record` |  ✅ note in ✅ note in | ✅ **BUILT — three commits** |
 | **Money** `money` | ✅ arithmetic, colour semantics, layout ✅ note in ✅ note in |  |
 | **Pantara Analyst** `analyst` | ✅ it answers now ✅ note in ✅ note in ✅ note in |
@@ -624,12 +624,20 @@ live.
      tabs have been built since.** ⛔ `CLAUDE.md` §⑤ rule 4 is two decisions per surface. *Those
      inventions were made; only the record of them is missing — and an unrecorded decision is the one
      thing a compaction takes permanently.*
-2. **The contrast debt: 223 → 137 → 80.** `/race`, `/clerk` and `/money` are the largest remaining, and
-   every one is the same sentence — *solid fills, deep writes*, or *a quieter line is a different
-   colour, not a faded one*.
-3. **The shared pass, once the tabs are through:** §S3 the missing meters · §S8 `palette.ts:69` gives the
-   onboarding surface the confirm hue · §S6 a floor prop on `StateDoor` · `.grow-x`, which has the same
-   `backwards`-fill fault `settle` was written to fix and is used by ten elements across seven files.
+   ⚑ **BOTH DEBTS ARE PAID, 2026-09-18.** The three rows are in the table above and `INVENTED.md`
+   carries the twelve tabs' decisions.
+
+2. ~~The contrast debt~~ ✅ **CLOSED. 284 → 223 → 137 → 80 → 5 → 1 → 0.** Every string in the product
+   clears its floor, measured by `npm run contrast` across every route. Four rules, not patches —
+   *solid fills, deep writes* · *opacity is not a colour* · *a token's contrast is a fact about a PAIR,
+   and a translucent layer changes the pair* · *white is not a default*. **The palette did not move.**
+3. ~~The shared pass~~ ✅ **CLOSED.** §S3 the meters (`a175f05`) · §S8 the onboarding hue and §S6 the
+   `StateDoor` floor (`22a6a4e`) · and a **correction**: `.grow-x` was never the fault — `arrive-x`
+   already translates rather than scales. It was **`grow-y`**, which still scaled a figure from zero
+   under a `backwards` fill on the Trust chain and `Columns` (`3f7451c`).
+4. ⛔ **FOUR THINGS FOUND AND NOT FIXED, IN `FOUND-NOT-FIXED.md`.** They are lens 1 on tabs already
+   built, and **`BRIEF-9V.md` §2 shuts lens 1**. They are recorded with their evidence and they are not
+   to be worked until the visual round closes.
 
 ### MOTION+ RESOLVED THIS SESSION
 
