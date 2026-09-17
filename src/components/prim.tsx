@@ -95,7 +95,7 @@ export function MemberName({
         fontSize: size, fontWeight: bold ? 650 : 550,
         /* `face.write`, not `face.ink` — the tier colour fills the face and a
            darker step of the same hue writes the name. Gold was 3.12:1. */
-        color: onDark ? "var(--color-oink)" : house ? "var(--color-brand)" : face ? face.write : "var(--color-ink)",
+        color: onDark ? "var(--color-oink)" : house ? "var(--color-brand-ink)" : face ? face.write : "var(--color-ink)",
         overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
         textDecoration: m.removed ? "line-through" : undefined,
       }}>{m.name}</span>

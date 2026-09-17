@@ -49,7 +49,12 @@ export function PostImage({
       position: "relative", display: "block", borderRadius: "var(--r-sm)", overflow: "hidden",
       height, background: hue.room,
     }}>
-      <Word tone={`color-mix(in srgb, ${hue.deep} 82%, ${hue.room})`} />
+      {/* ⛔ the base layer was the field's deep ink watered to 82% against its
+          own room tint, which put the two letters that NAME THE FIELD at 2.2:1
+          on Peach and 2.95 on Teal — under the 3:1 floor large text gets. Full
+          strength on the same ground is 4.85. The blocks over it are unchanged;
+          they are what makes the letters change colour across the run. */}
+      <Word tone={hue.deep} />
       {slots.map((s, i) => (
         <span key={i} aria-hidden style={{
           position: "absolute", left: `${s.x}%`, top: `${s.y}%`, width: `${s.w}%`, height: `${s.h}%`,

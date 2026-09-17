@@ -42,6 +42,14 @@
      ground in the product — nine strings on the Wire alone sat under the floor
      because of this one line. #877b9e is 4.80:1 on the same ground. */
   --color-oink-3:  #877b9e;
+  /* ⛔ BRAND AS TEXT. #ff4d2e is 3.31:1 on paper and on white — it is a
+     BACKGROUND colour and a MARK colour, and every place the product set it as
+     type sat under the floor: the house account's name, a liked post's count,
+     the landing page's one emphasised clause. #a32c17 is the same Persimmon
+     two steps down, 6.8:1 on paper, and it is what brand looks like when it has
+     to be read. The brand itself is unchanged and still owns every ground it
+     already owned. */
+  --color-brand-ink: #a32c17;
   --color-oline:   #33254d;
 
   /* ── State. A stranger reads these without instruction. ────────────────── */

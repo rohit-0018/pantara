@@ -78,7 +78,8 @@ export function Composer({ me, openBricks }: { me: string; openBricks: { code: s
         <Avatar handle={me} size={34} />
         <span style={{ flex: 1, fontSize: 14.5, color: "var(--color-ink-3)" }}>Say something, ask for something, or offer to fill a job</span>
         <span style={{
-          height: 34, padding: "0 16px", borderRadius: "var(--r-xs)", background: "var(--color-brand)", color: "#fff",
+          /* white on #ff4d2e is 3.31:1 — ink on the same ground is 5.5 */
+          height: 34, padding: "0 16px", borderRadius: "var(--r-xs)", background: "var(--color-brand)", color: "var(--color-ink)",
           fontSize: 13, fontWeight: 700, display: "grid", placeItems: "center", flex: "0 0 auto",
         }}>Say something</span>
       </button>

@@ -173,7 +173,7 @@ export function PostCard({ p }: { p: FeedPost }) {
                 transition: "background-color 160ms var(--ease-out), border-color 160ms var(--ease-out)",
               }} />
             </Burst>
-            <Tally value={p.post.likes.length + (liked && !p.liked ? 1 : 0)} tone={liked ? "var(--color-brand)" : "var(--color-ink-3)"} />
+            <Tally value={p.post.likes.length + (liked && !p.liked ? 1 : 0)} tone={liked ? "var(--color-brand-ink)" : "var(--color-ink-3)"} />
           </button>
           <Act label="quote" on={act === "quote"} onClick={() => setAct(act === "quote" ? null : "quote")} />
           {p.brick && <Act label="offer to fill" on={act === "offer"} onClick={() => setAct(act === "offer" ? null : "offer")} />}

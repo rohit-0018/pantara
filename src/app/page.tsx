@@ -133,7 +133,7 @@ export default function Home() {
               <Reveal delay={0.06}>
                 <h1 className="display display-tight" style={{ fontSize: "clamp(32px, 5.4vw, 74px)" }}>
                   Every job carries a price, a deadline and a name, and it closes
-                  {" "}<span style={{ color: "var(--color-brand)" }}>only when both sides tick it.</span>
+                  {" "}<span style={{ color: "var(--color-brand-ink)" }}>only when both sides tick it.</span>
                 </h1>
               </Reveal>
               <Reveal delay={0.12}>
