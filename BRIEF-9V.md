@@ -204,6 +204,29 @@ composition. This pass runs strictly inside the settled brand.*
 
 ---
 
+## ⛔ ⑥e HOW TO RUN THE AGENTS — CARRIED FROM ROUND THREE, WHERE EVERY AGENT FOUND THESE INDEPENDENTLY
+
+*`ROUND-9.md` §170 recorded these as "round four's brief must carry them". Round four is cancelled, so
+they arrive here. **They are not advice — each one cost a re-measurement.***
+
+1. ⛔ **THE SHARED PLAYWRIGHT MCP BROWSER IS UNUSABLE DURING A FAN-OUT. EVERY AGENT LAUNCHES ITS OWN
+   `chromium.launch()`.** *One page context against 22 drivers returned **another tab's DOM with the
+   right URL in the address bar** — a plausible wrong page, not an obvious one.* ⚑ **Record
+   `location.href` AND `document.title` in the same call as the numbers; the address alone does not
+   catch a stale DOM.**
+2. ⛔ **PER-AGENT SCRATCHPAD DIRECTORIES.** *A sibling overwrote another agent's output file.*
+3. ⛔ **`ReadMcpResourceTool` IS ABSENT FROM EVERY AGENT'S TOOLSET.** *Stated here so no agent spends a
+   call discovering it.* **The session resolves Motion+ source and hands it to the agent, or the agent
+   works from source already on disk in `notes/motion/`.**
+4. ✅ **KEEP "VERIFY A SECOND WAY". IT IS WORKING** — in round three several agents caught **their own**
+   measurement artefacts before filing: a parent-started background walk, a `color(srgb …)` parse
+   failure, a below-fold sample taken against the viewport centre.
+5. ⛔ **THE LEDGER CARRIES A COUNT PER TAB — MECHANISMS LANDED, AND FLOOR ITEMS STILL OPEN — OR IT DOES
+   NOT CARRY THE TAB.** *A commit message says what it changed and nothing more: **"in full" is a claim
+   about a set, and a claim about a set is counted before it is written.***
+
+---
+
 ## ⛔ ⑦ WHAT NEVER MOVES
 
 **The mark, the palette, the twelve domain hues, the three faces and the radii are NOT yours to

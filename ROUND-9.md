@@ -167,7 +167,10 @@ alpha, or read one copy of a string. Most of the 284 sit between 4.0 and 4.4: cl
 per-tab by construction. **They are the per-tab passes' work, with `npm run contrast -- /route` as the
 instrument.** Do not attempt them in one sweep; that is what produced the wrong numbers three times.
 
-### THREE THINGS EVERY AGENT REPORTED INDEPENDENTLY — ROUND FOUR'S BRIEF MUST CARRY THEM
+### THREE THINGS EVERY AGENT REPORTED INDEPENDENTLY — ✅ **CARRIED INTO `BRIEF-9V.md` §⑥e, 2026-09-18**
+
+⚑ *Round four is cancelled, so "round four's brief" below means `BRIEF-9V.md`. All five are in its §⑥e,
+verbatim. They are recorded here too because this is where they were earned.*
 
 1. ⛔ **The shared Playwright MCP browser is unusable during a fan-out.** One page context, 22 drivers.
    Agents got another tab's DOM back *with the right URL in the address bar* — a plausible wrong page,
