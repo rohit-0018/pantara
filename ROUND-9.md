@@ -390,11 +390,24 @@ instrument that skipped every numeral, so 284 was never the real number.
 | 5 | `eb74d6d` | §4 the sort froze the three largest objects on the wall through all four sorts · §8 **a confirm tick that had never rendered on any of 1,468 pages** · §15 "Matched to you" recommended jobs whose date had gone |
 | 6 | `144272e` | `--color-ink-4` used as text — the token whose own comment says "MARKS, RULES AND DISABLED. NEVER TEXT" · Crimson writing in its fill, five instances |
 
-**Open on `market`:** §5 nine lenses in one room · §6/§7 two headlines contradicting what is drawn ·
-§11 the filter popover declares `role="menu"` and implements none of the contract · §12 the sticky bar
-takes 17.5% of the phone viewport · §16 domain hues on something that is not a field · §17 raw durations
-in an owned file · §19 eight jobs appear twice on one screen · §20 dead code. **The note's §1 — one
-market chrome, nine views inside it — is the round-three move and is NOT started.**
+**`market`, round three's second pass — four more commits, `2587666 … 48a8355`:**
+
+| # | what it was | what it is |
+|---|---|---|
+| §6 | two thirds of the first thing a stranger reads was ONE FACT PRINTED TWICE — "70 matching now · 70 open across the market" | one figure, and it names what it is a count of the moment a filter is on |
+| §7 | `/market/soon` printed **11** and drew **18**; `/market/fields` printed **70** over ten field cards | the correction lives in `lensCount`, which is already the one place every count on the door goes through — a count that can be computed two ways will be |
+| §11 | `role="menu"` with **none of the contract** — ArrowDown left focus on the trigger | focus moves in on open, Up/Down wrap, Home/End, type-to-jump, Escape returns to the trigger, tabindex roves. And the 13-item popover's invisible scroll is drawn |
+| §12 | the filter bar was **17.5% of every phone screen** for 29 397px, against 6.2% at 1440 | the filters you have SET stay; the ones you have not fold behind one control. 17.5% → 12% |
+| §16 | `equity → Front End violet` — a header and its own rows disagreeing about what a colour meant inside one 96px column | an asset kind is not a field, so it gets no hue |
+| §18 | 75 raw `borderRadius` numbers across ~40 files, each deciding what a small corner is | `--r-2xs: 4px`, the rung the grammar never had |
+| §19 | **eight jobs appeared twice on one screen** — 117 anchors, 105 unique hrefs | 93 and 93. The shelf keeps them and says why; the wall drops them **and says how many** |
+| §20 | `closingSoon` and `nonCash` computed every request and rendered nowhere — and already on the page as lens tiles · `byDomain` · `comps` · a never-called `RoomFig` · `l.id !== "open" \|\| true` · 14 one-use imports | gone |
+| §17 | raw durations and a raw easing in `Approve.tsx`, the component where both parties tick | resolved by name from `motion.theme.ts` |
+| §8 | verified separately and **closed**: the confirm tick renders on a settled brick, and 0 of 1 248 closed bricks are missing either half of the pair | |
+
+**Open on `market`:** §5 nine lenses in one room. **The note's §1 — one market chrome, nine views inside
+it, `market/layout.tsx` holding everything constant — is the round-three move and is NOT started.** It
+is the largest single restructure left in the product.
 
 ### `record` — ✅ THREE COMMITS, `535a66d … 686c5d8`.
 
