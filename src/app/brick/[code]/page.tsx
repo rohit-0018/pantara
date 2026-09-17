@@ -286,15 +286,36 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                     <div style={{ display: "grid", justifyItems: "center", gap: 0 }}>
                       <span style={{
                         width: 22, height: 22, borderRadius: "var(--r-xs)", marginTop: 4,
-                        background: t.done ? (t.label === "Confirmed" ? "var(--color-verified)" : hue.solid) : "var(--color-sunk)",
+                        /* ⛔ ROUND THREE §8 · A CONFIRM TICK THAT HAS NEVER
+                           RENDERED ON ANY OF 1,468 PAGES. Both this line and
+                           the one below tested `t.label === "Confirmed"`, and
+                           the `steps` array has no such label — it is
+                           Posted · Taken · Handed over · Accepted · Paid.
+                           Measured: `document.querySelectorAll('path[d^="M2.6 6.2"]')`
+                           on /brick/PR-0108 → 0. The green mark and the confirm
+                           colour were unreachable code on every brick page in
+                           the product, on the one timeline whose whole argument
+                           is that two ticks close the job.
+                           The tick belongs on ACCEPTED — the issuer's tick, the
+                           second of the two, the row that writes standing — and
+                           it is the one step where confirm green means what
+                           SYSTEM-9 §② says it means. */
+                        background: t.done ? (t.label === "Accepted" ? "var(--color-verified)" : hue.solid) : "var(--color-sunk)",
                         border: t.done ? "none" : "2px dashed var(--color-ink-4)",
                         display: "grid", placeItems: "center",
                       }}>
-                        {t.done && t.label === "Confirmed" && <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden><path d="M2.6 6.2l2.3 2.3 4.5-5" fill="none" stroke="#fff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+                        {t.done && t.label === "Accepted" && <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden><path d="M2.6 6.2l2.3 2.3 4.5-5" fill="none" stroke="#fff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>}
                       </span>
                       {i < steps.length - 1 && <span style={{ width: 2, flex: 1, minHeight: 26, background: t.done ? hue.solid : "var(--color-line)", opacity: t.done ? 0.35 : 1 }} />}
                     </div>
-                    <div style={{ display: "grid", gap: 5, paddingBottom: 22, opacity: t.done ? 1 : 0.5 }}>
+                    {/* ⛔ §8b · AND A STEP THAT HAS NOT HAPPENED WAS FADED TO
+                        `opacity: 0.5` — four of five on PR-0108. SYSTEM-9 §②
+                        forbids a transparent copy of the primary ink for exactly
+                        this reason: "not yet" at half alpha cannot be
+                        contrast-checked, and it reads as unfinished rather than
+                        as future. A step ahead of you is drawn in the quiet ink
+                        this product already has, at full strength. */}
+                    <div style={{ display: "grid", gap: 5, paddingBottom: 22, color: t.done ? undefined : "var(--color-ink-3)" }}>
                       <div style={{ display: "flex", gap: 12, alignItems: "baseline", flexWrap: "wrap" }}>
                         <span style={{ fontSize: 15.5, fontWeight: 700, letterSpacing: "-0.02em" }}>{t.label}</span>
                         {t.at && <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>{dateLong(t.at)}</span>}

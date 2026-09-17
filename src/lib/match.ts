@@ -1,3 +1,4 @@
+import { NOW } from "./taxonomy";
 import { BRICKS, MEMBER_BY_HANDLE } from "./seed";
 import { standingOf } from "./standing";
 import { neighbours, other, mutuals } from "./network";
@@ -22,7 +23,14 @@ export function matchesFor(handle: string, autonomy: Autonomy = "assisted", limi
 
   const out: Match[] = [];
   for (const b of BRICKS) {
-    if (b.state !== "open" || b.issuer === handle) continue;
+    /* ⛔ ROUND THREE §15 · "MATCHED TO YOU" RECOMMENDED JOBS WHOSE DATE HAD
+       GONE. There was no deadline test here at all, and `/market/soon`'s own
+       Overdue column proves the product knows seven open listings are past
+       theirs — so the lens whose entire promise is "what fits what you have
+       already finished" was allowed to offer work nobody can start. A match is
+       a recommendation, and recommending an expired job is worse than
+       recommending nothing. */
+    if (b.state !== "open" || b.issuer === handle || b.deadline < NOW) continue;
     const reasons: MatchReason[] = [];
     let score = 0;
 

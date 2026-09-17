@@ -20,7 +20,7 @@ import { matchesFor } from "@/lib/match";
 import { totalGbp, gbp, money } from "@/lib/fmt";
 import { BRICK_STATES, ASSET_LABEL, TIMING_LABEL } from "@/lib/types";
 import { BLOCKS } from "@/lib/seed";
-import { blockRoll, paySplit, readiness } from "@/lib/blocks";
+import { blockRoll, paySplit, readiness, type BlockRoll } from "@/lib/blocks";
 import type { AssetKind, BrickState, DomainId } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -181,9 +181,30 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
   /* Blocks whose work is in this view. A project is shown when the wall is
      showing any of its bricks, so the relationship is never asserted off-screen. */
   const shownBlockIds = [...new Set(rows.slice(0, 60).map((b) => b.block).filter(Boolean) as string[])];
+  /* ⛔ ROUND THREE §4 · THE SORT MOVED NOTHING YOU COULD SEE. `wallBlocks` was
+     sorted by `z.gbp - a.gbp` WHATEVER `sort` was, and `BrickWall` draws the
+     blocks first, each spanning 3 × 2 cells. So the three largest objects on the
+     wall — six cells of a 61-cell grid, the entire top-left of the screen — were
+     frozen through all four sorts. Measured, the first six hrefs:
+
+       opens   BL-0286 BL-0143 BL-0104 FE-0129 FE-0122 IN-0115
+       price   BL-0286 BL-0143 BL-0104 CP-0185 CP-0213 CP-0157
+       due     BL-0286 BL-0143 BL-0104 FE-0213 RS-0136 CP-0150
+       recent  BL-0286 BL-0143 BL-0104 FE-0213 IN-0157 PR-0255
+
+     The URL was right and the pill relabelled correctly; only the part you look
+     at refused to move. A project is a bundle of jobs, so it sorts on the same
+     question the jobs do — its own total for price, its soonest deadline for
+     due, its newest posting for recent, and the opens its bricks actually
+     carry. */
+  const blockKey = (r: BlockRoll) =>
+    sort === "price" ? -r.gbp
+    : sort === "due" ? Math.min(...r.bricks.map((b) => b.deadline))
+    : sort === "recent" ? -Math.max(...r.bricks.map((b) => b.postedAt))
+    : -r.bricks.reduce((t, b) => t + b.opens, 0);
   const wallBlocks = (fShape === "solo" ? [] : shownBlockIds)
     .map((id) => blockRoll(id)!).filter(Boolean)
-    .sort((a, z) => z.gbp - a.gbp)
+    .sort((a, z) => blockKey(a) - blockKey(z))
     .slice(0, fShape === "block" ? 8 : 3);
 
   const byDomain = DOMAINS.map((d) => ({
