@@ -85,7 +85,18 @@ const PROBE = `(() => {
   for (const el of document.querySelectorAll("*")) {
     if (el.children.length) continue;
     const text = (el.textContent ?? "").trim();
-    if (text.length < 3) continue;
+    /* THE FIFTH BLIND SPOT, AND IT WAS MINE. This read text.length < 3, which
+       meant every SINGLE-DIGIT AND TWO-CHARACTER STRING IN THE PRODUCT HAD
+       NEVER BEEN CHECKED: every step numeral, every count badge, every "3d" and
+       "27". Round three measured the five numerals in "How a job travels" at
+       2.15, 2.62 and 3.31 by hand and this file reported the page clean,
+       because a numeral is one character long. A figure is the shortest and the
+       most important string on a surface. The skip is for elements carrying no
+       readable character at all, not for short ones. */
+    /* (and no \p{L} here: this whole probe lives in a TEMPLATE LITERAL, where
+       a backslash-p is not an escape and silently becomes a literal "p" — the
+       first version of this fix compiled and matched nothing.) */
+    if (!/[0-9A-Za-z]/.test(text)) continue;
     const box = el.getBoundingClientRect();
     if (box.width < 1 || box.height < 1) continue;
     const cs = getComputedStyle(el);

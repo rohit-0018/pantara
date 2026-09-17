@@ -719,6 +719,21 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .wsw-opt[data-on] { background: var(--color-ink); color: var(--color-paper); }
 .wsw-opt[data-on] i { color: var(--color-oink-2); }
 
+/* ⛔ ROUND THREE ⑧ · THE LOOP STOPPED BEING A LOOP BELOW 860px. The grid is
+   `repeat(5, minmax(0,1fr))` with no narrow rule, so at 390 it stayed five
+   columns of 70px — measured 939px tall with 0 of 4 arrows painted, because an
+   18px arrow has nowhere to sit beside a 70px card. A sequence whose only
+   sequence marker disappears on a phone is a list of five cards.
+   Below 860 it becomes one column and the arrow turns ninety degrees, which is
+   where the eye is travelling anyway. */
+@media (max-width: 860px) {
+  .loop { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .loop-arrow { transform: rotate(90deg); }
+}
+@media (max-width: 560px) {
+  .loop { grid-template-columns: minmax(0, 1fr) !important; }
+}
+
 /* ── THE FRONT DOOR'S STRIP AND BOARD ────────────────────────────────────────
    §6 · a stranger could read the whole front door and never see one job; 900px
    of it held zero text elements. The strip is what closed, the board is what is

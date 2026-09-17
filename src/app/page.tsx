@@ -6,7 +6,7 @@ import { Label, Btn, Chip, H, MemberName, Seal, StateMark, DomainMark, Panel } f
 import { Icon, type IconName } from "@/components/icons";
 import { SURFACES, JOBS, TOTAL_OBJECTIVES } from "@/lib/surfaces";
 import { SURFACE_STATUS, OBJECTIVES, TOTALS } from "@/lib/manifest";
-import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE, STATE_MEANS } from "@/lib/palette";
+import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE, STATE_MEANS, inkOn } from "@/lib/palette";
 import { BRICKS, ME, MEMBER_BY_HANDLE, VENTURES, SOCIETIES, ACTIVE } from "@/lib/seed";
 import { NOW, DAY, DOMAIN_BY_ID, DOMAINS } from "@/lib/taxonomy";
 import { standingOf } from "@/lib/standing";
@@ -105,16 +105,28 @@ export default function Home() {
         <Room tone="dark" lit style={{ borderRadius: "var(--r-room)" }}>
           <div style={{ display: "grid", gap: 34 }}>
             <div style={{ display: "grid", gap: 22, maxWidth: 1180 }}>
+              {/* ⛔ ROUND THREE NEW-3 · THE TYPE HIERARCHY WAS EXACTLY INVERTED.
+                  Measured at 1440: the `h1` at 90px read "Say what you want.
+                  Take what you want. Achieve anything you want." and the
+                  paragraph under it at 15px read "Every job carries a price, a
+                  deadline and a name, and it closes only when both sides tick
+                  it." — a ratio of 6.0×.
+                  The second sentence is the only one of the two that could not
+                  appear on another product. `walk` rule 15 forbids the first and
+                  CANNOT CATCH IT: `jargon.mjs` is a phrase blacklist and its own
+                  header says the question it cannot ask is the real one — could
+                  this line appear on any product? The largest type in the
+                  product was its least Pantara sentence and the smallest type
+                  under it was its most. They have swapped places. */}
               <Reveal delay={0.06}>
-                <h1 className="display display-tight" style={{ fontSize: "clamp(36px, 6.5vw, 90px)" }}>
-                  Say what you want.<br />
-                  Take what you want.<br />
-                  <span style={{ color: "var(--color-brand)" }}>Achieve anything you want.</span>
+                <h1 className="display display-tight" style={{ fontSize: "clamp(32px, 5.4vw, 74px)" }}>
+                  Every job carries a price, a deadline and a name, and it closes
+                  {" "}<span style={{ color: "var(--color-brand)" }}>only when both sides tick it.</span>
                 </h1>
               </Reveal>
               <Reveal delay={0.12}>
                 <p style={{ fontSize: "clamp(15px, 1.5vw, 19px)", color: "var(--color-oink-2)", maxWidth: "54ch", lineHeight: 1.45 }}>
-                  Every job carries a price, a deadline and a name, and it closes only when both sides tick it.
+                  Ask for anything. Offer anything in return. Nothing counts until the other side agrees it works.
                 </p>
               </Reveal>
               <Reveal delay={0.18}>
@@ -127,10 +139,24 @@ export default function Home() {
 
             <Reveal delay={0.24}>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 18, borderTop: "1px solid var(--color-oline)", paddingTop: 26 }}>
+                {/* ⛔ ROUND THREE NEW-2 · TWO DOMAIN HUES SPENT AS DECORATION,
+                    ON THE ONE SURFACE WHOSE JOB IS TO TEACH THE COLOUR SYSTEM.
+                    "People with a record" is not a field. "Confirmed working
+                    relationships" is not a field. They were painted Sky (the IT
+                    domain) and Violet (the FE domain) — `SYSTEM-9 §②` and
+                    `palette.ts`, in a comment written three commits earlier to
+                    stop `/money` doing exactly this, both say a hue is never
+                    spent on decoration.
+                    None of the four is a field, so none of the four takes a
+                    field's colour. The brand marks the one that is the page's
+                    own subject — what is open — and the other three are the
+                    room's own ink, which is what a dark room gives them. The
+                    hierarchy between the four is the thing that was missing and
+                    it is now a hierarchy rather than a rainbow. */}
                 <HeroFig value={open.length} label="jobs open right now" hue="var(--color-brand)" />
-                <HeroFig value={settledValue} label="settled and paid" prefix="£" compact hue="var(--color-verified)" />
-                <HeroFig value={withRecord} label="people with a record" hue="var(--color-d-it)" />
-                <HeroFig value={edges().length} label="confirmed working relationships" hue="var(--color-d-fe)" />
+                <HeroFig value={settledValue} label="settled and paid" prefix="£" compact hue="var(--room-ink-1, #fff)" />
+                <HeroFig value={withRecord} label="people with a record" hue="var(--room-ink-1, #fff)" />
+                <HeroFig value={edges().length} label="confirmed working relationships" hue="var(--room-ink-1, #fff)" />
               </div>
             </Reveal>
           </div>
@@ -151,7 +177,14 @@ export default function Home() {
                       display: "grid", gap: 10, alignContent: "start", minHeight: 156, position: "relative",
                     }}>
                       <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                        <span style={{ width: 26, height: 26, borderRadius: "var(--r-xs)", background: h.solid, color: "#fff", display: "grid", placeItems: "center", fontSize: 12, fontWeight: 700 }} className="fig">{i + 1}</span>
+                        {/* ⛔ ROUND THREE · FOUR OF THE FIVE STEP NUMERALS WERE
+                            UNREADABLE, AND THE FIFTH WAS THE ONLY ONE THAT WAS
+                            NOT. White on each state's solid measured
+                            4.82 · 3.31 · 2.15 · 2.62 · 2.62 — the eight state
+                            hues are a ladder of lightnesses exactly as the
+                            twelve field hues are, and `inkOn` asks each ground
+                            which ink it can carry instead of assuming white. */}
+                        <span style={{ width: 26, height: 26, borderRadius: "var(--r-xs)", background: h.solid, color: inkOn(h.solid), display: "grid", placeItems: "center", fontSize: 12, fontWeight: 700 }} className="fig">{i + 1}</span>
                         {i < LOOP.length - 1 && (
                           <svg width="18" height="12" viewBox="0 0 18 12" aria-hidden className="loop-arrow" style={{ opacity: 0.4 }}>
                             <path d="M1 6h15M11.5 1.5L16.5 6l-5 4.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
@@ -384,8 +417,15 @@ export default function Home() {
 
       <style>{`
         @media (max-width: 1000px) { .home-2 { grid-template-columns: minmax(0,1fr) !important; } }
-        @media (max-width: 860px) { .loop { grid-template-columns: repeat(2, minmax(0,1fr)) !important; } .loop-arrow { display: none; } }
-        @media (max-width: 520px) { .loop { grid-template-columns: minmax(0,1fr) !important; } }
+        /* ⛔ ROUND THREE ⑧ · THIS IS WHERE THE LOOP STOPPED BEING A LOOP.
+           At 860 the arrows were set to display:none and at 520 the grid went to
+           one column, so a phone got five cards in a stack with NOTHING between
+           them — measured, 0 of 4 arrows painted, 939px of sequence with no
+           sequence marker. A five-step lifecycle whose only marker of order
+           disappears on the width most people read it at is a list.
+           The narrow rule lives in globals now, where the arrow turns ninety
+           degrees instead of vanishing: below 860 the eye is travelling down, so
+           the mark travels down with it. */
       `}</style>
     </Shell>
   );
