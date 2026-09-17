@@ -64,11 +64,17 @@ export function CreditMeter({ c }: { c: Credits }) {
           </svg>
           <span className="fig" style={{
             position: "absolute", fontSize: 10.5, fontWeight: 750, letterSpacing: "-0.05em",
-            color: c.low ? "var(--color-delivered)" : "var(--color-ink)",
+            color: c.low ? "var(--color-delivered-deep)" : "var(--color-ink)",
           }}>{c.left}</span>
         </span>
-        {/* ⛔ MEASURED 3.68:1 at 9.5px, on every screen in the product. */}
-        <span style={{ fontSize: 9.5, fontWeight: 600, color: c.low ? "var(--color-delivered)" : "var(--color-ink-2)", lineHeight: 1, whiteSpace: "nowrap" }}>
+        {/* ⛔ MEASURED 3.68:1 at 9.5px, on every screen in the product.
+            ⛔ AND ROUND THREE · the LOW state used Amber solid, which is 1.91:1
+            at 10px on the rail — so the one state this control exists to raise
+            was the least readable thing it could say. It had never been seen,
+            because the seeded member was never low; the moment the pool gained
+            two more spenders it was low on 53 routes at once. Solid fills, deep
+            writes, in the state that matters most. */}
+        <span style={{ fontSize: 9.5, fontWeight: 600, color: c.low ? "var(--color-delivered-deep)" : "var(--color-ink-2)", lineHeight: 1, whiteSpace: "nowrap" }}>
           {c.low ? "low" : "credits"}
         </span>
       </Link>

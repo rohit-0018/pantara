@@ -1054,6 +1054,55 @@ export const METERING: MeteringRow[] = [];
       call: c.id, minutes,
     });
   }
+
+  /* ⛔ ROUND THREE §S3 · THE POOL HAD FOUR SPENDERS AND TWO METERS.
+     `/seo` prices a full read at 12 credits "out of the same pool the Analyst
+     and the Clerk spend", and a flow step that reads a market spends from it
+     too — and neither could appear on `/premium`'s account of where the credits
+     went, because METERING only ever wrote analyst and clerk rows. A member who
+     ran a scan could not find the charge. Both write rows now, at the prices
+     their own surfaces quote, so the tab that TAKES the credits and the tab
+     that ACCOUNTS for them cannot disagree about what the pool is for.
+
+     `SEO_PRICE.scan` is `PRICE.seoScan` restated here rather than imported,
+     because `credits.ts` reads METERING and importing it back would be a cycle.
+     ⛔ The two are asserted equal at the bottom of `credits.ts`, so they cannot
+     drift silently — which is the whole reason a price is stated once. */
+  /* ⛔ AND THE VOLUME IS TUNED AGAINST THE ALLOWANCE, because the first pass
+     at it was not: 44 seo rows and 52 flow rows took ines to 468 spent of 360,
+     so the rail read "low" and 0 left on EVERY route in the product, and the
+     walk caught 53 of them. A seeded member who is permanently out of credits
+     is a product that always looks broken. 171 + 36 + 61 of 360 leaves about a
+     quarter, which is a member who uses the thing and has room to keep using
+     it. */
+  const SEO_SCAN = 12;
+  const sr = mulberry(0x5e0a);
+  for (let i = 0; i < 26; i++) {
+    const whole = chance(sr, 0.25);
+    METERING.push({
+      id: `mts-${i}`, handle: chance(sr, 0.3) ? ME : pick(sr, HANDLES),
+      at: NOW - int(sr, 0, 30) * DAY,
+      meter: "seo",
+      kind: whole ? "seo-scan" : "seo-market",
+      cost: whole ? SEO_SCAN : int(sr, 1, 3),
+    });
+  }
+
+  /* A flow run costs the sum of its steps, which is why there is no per-run
+     price constant anywhere in this product — see the note in `credits.ts`. The
+     ledger on `/flows` renders the same arithmetic against the same runs; this
+     writes the charge into the account so the two halves meet. */
+  const fr = mulberry(0x5e0b);
+  for (let i = 0; i < 30; i++) {
+    const steps = int(fr, 2, 7);
+    METERING.push({
+      id: `mtf-${i}`, handle: chance(fr, 0.3) ? ME : pick(fr, HANDLES),
+      at: NOW - int(fr, 0, 30) * DAY,
+      meter: "flows",
+      kind: chance(fr, 0.7) ? "flow-run" : "flow-step",
+      cost: steps * int(fr, 1, 2),
+    });
+  }
 }
 
 

@@ -57,10 +57,14 @@ export interface Credits {
 const LABEL: Record<Meter, string> = {
   analyst: "The Analyst",
   clerk: "The Clerk",
+  seo: "Market reads",
+  flows: "Flows",
 };
 const HUE: Record<Meter, string> = {
   analyst: SURFACE_HUE.analyst.solid,
   clerk: SURFACE_HUE.clerk.solid,
+  seo: SURFACE_HUE.seo.solid,
+  flows: SURFACE_HUE.flows.solid,
 };
 
 export function creditsOf(handle = ME, days = 30): Credits {
@@ -69,7 +73,9 @@ export function creditsOf(handle = ME, days = 30): Credits {
   const spent = mine.reduce((t, m) => t + m.cost, 0);
   const allowance = CAPS[tierOf(handle)].credits;
   const left = Math.max(0, allowance - spent);
-  const meters: Meter[] = ["analyst", "clerk"];
+  /* ⛔ §S3 · four spenders, four meters. A place that can take from the pool
+     has to be able to appear in the account of it. */
+  const meters: Meter[] = ["analyst", "clerk", "seo", "flows"];
   return {
     allowance,
     spent,
@@ -82,4 +88,19 @@ export function creditsOf(handle = ME, days = 30): Credits {
     })),
     recent: [...mine].sort((a, z) => z.at - a.at).slice(0, 12),
   };
+}
+
+/* ⛔ §S3 · THE PRICE IS STATED ONCE, SO THE TWO PLACES THAT HOLD IT ARE TIED.
+   `content.ts` restates the scan price rather than importing it, because
+   `credits.ts` reads METERING and the import would be a cycle. This is the
+   knot: if the two ever drift, the module throws at load rather than letting
+   one surface quote a figure the other contradicts. */
+{
+  const seeded = METERING.find((m) => m.kind === "seo-scan");
+  if (seeded && seeded.cost !== PRICE.seoScan) {
+    throw new Error(
+      `credits: the seeded scan price (${seeded.cost}) and PRICE.seoScan (${PRICE.seoScan}) disagree. ` +
+      `A price is stated once — fix content.ts's SEO_SCAN or PRICE.seoScan, not both.`,
+    );
+  }
 }

@@ -53,7 +53,12 @@ const CAP_ROWS: { key: keyof typeof CAPS.standard; label: string; short?: string
   { key: "open", label: "Jobs open at once", short: "Jobs open", show: fig },
   { key: "ventures", label: "Ventures running in parallel", short: "Ventures in parallel", show: fig },
   { key: "rooms", label: "Rooms held", show: fig },
-  { key: "credits", label: "Credits a month, for the Analyst and the Clerk together", short: "Credits a month", show: fig },
+  /* ⛔ ROUND THREE §S3 · THE PLAN TABLE NAMED TWO SPENDERS AND THE POOL HAS
+     FOUR. /seo prices a full read at 12 credits out of this pool and a flow
+     step that reads a market spends from it too, and neither could appear in
+     the account of it — so the tab that takes the credits and the tab that
+     sells them disagreed about what they are for. */
+  { key: "credits", label: "Credits a month — the Analyst, the Clerk, market reads and flow steps, out of one pool", short: "Credits a month", show: fig },
   { key: "reach", label: "Network reach", show: (v) => REACH[v] ?? fig(v) },
   { key: "routes", label: "Routes requested a month", short: "Routes a month", show: fig },
   { key: "depth", label: "Jobs one brief can be cut into", short: "Jobs per brief", show: fig },

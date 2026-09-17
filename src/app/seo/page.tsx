@@ -380,7 +380,8 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
               <Label tone={hue.deep}>What a scan costs</Label>
               <span style={{ fontSize: 13.5, lineHeight: 1.5 }}>
                 A full read of every market is <span className="fig" style={{ fontWeight: 750 }}>{PRICE.seoScan} credits</span>, out of the
-                same pool the Analyst and the Clerk spend. You have <span className="fig" style={{ fontWeight: 750 }}>{cr.left}</span> left.
+                same pool the Analyst, the Clerk and your flows spend — and every one of the four now shows its own
+                line in the account. You have <span className="fig" style={{ fontWeight: 750 }}>{cr.left}</span> left.
                 A flow that reads these figures every morning costs that every morning, and the flow says so
                 before you switch it on.
               </span>

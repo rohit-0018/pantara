@@ -541,7 +541,14 @@ export interface AdminEvent {
 /* I4 · TWO METERS, NEVER POOLED. The Analyst's allowance and the Clerk's are
    separate amounts and are shown separately: a month spent asking the Analyst
    questions must not silently eat the cover you were relying on for a call. */
-export type Meter = "analyst" | "clerk";
+/* ⛔ ROUND THREE §S3 · THE POOL HAD FOUR SPENDERS AND TWO METERS.
+   `/seo` prices a full read at 12 credits "out of the same pool the Analyst and
+   the Clerk spend", and a flow step that runs a read spends from it too — and
+   neither could appear on `/premium`'s breakdown, because the breakdown
+   enumerated two meters. So the tab that TAKES the credits and the tab that
+   ACCOUNTS for them disagreed about what the pool is for, and a member who ran
+   a scan could not find the charge. A meter per place that can spend. */
+export type Meter = "analyst" | "clerk" | "seo" | "flows";
 
 export interface MeteringRow {
   id: string;
@@ -549,7 +556,8 @@ export interface MeteringRow {
   at: number;
   meter: Meter;
   kind: "analyst-question" | "decomposition" | "search" | "delegated-action" | "route-request"
-      | "clerk-call" | "clerk-minute";
+      | "clerk-call" | "clerk-minute"
+      | "seo-scan" | "seo-market" | "flow-run" | "flow-step";
   cost: number;
   /** For clerk rows: which call, and how long it ran. */
   call?: string;
