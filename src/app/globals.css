@@ -1690,3 +1690,24 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 @media (min-width: 1000px) {
   .ib-reqs > *:first-child { grid-column: span 2; }
 }
+
+/* ⛔ ROUND THREE §11 · THE FILTER POPOVER SCROLLED WITH NO AFFORDANCE.
+   The Field menu measures scrollHeight 466 against clientHeight 320 — thirteen
+   items with four of them below a fold nothing marked. Same class as the Wire's
+   flank: a scroll nobody can see is a scroll nobody takes. */
+.fb-pop { scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; }
+.fb-pop::-webkit-scrollbar { width: 7px; }
+.fb-pop::-webkit-scrollbar-thumb { background: var(--color-line); border-radius: var(--r-pill); }
+.fb-pop [role="menuitem"]:focus-visible { background: var(--color-sunk); outline: 2px solid var(--color-ink); outline-offset: -2px; }
+
+/* ⛔ ROUND THREE §12 · THE MARKET'S FILTER BAR, ON A PHONE.
+   130px of bar in a 148px sticky well — 17.5% of an 844px screen, held at the
+   top of a 29 397px page, against 6.2% at 1440. The filters you have SET stay
+   visible, because they are the state of the page; the ones you have not fold
+   behind one control that says how many there are. `display: contents` on the
+   wrapper so the chips keep wrapping into the same flex row when open. */
+.fb-toggle { display: none; }
+@media (max-width: 560px) {
+  .fb-toggle { display: inline-flex !important; }
+  .fb-more[data-open="false"] { display: none !important; }
+}
