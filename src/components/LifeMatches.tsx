@@ -120,8 +120,10 @@ function Card({ r, asked, onAsk, onPass }: { r: MatchRow; asked: boolean; onAsk:
           an advertisement */}
       <span style={{
         fontSize: 12.5, fontWeight: 600, padding: "9px 12px", borderRadius: "var(--r-xs)",
-        background: r.mutual ? "color-mix(in srgb, var(--color-d-ds) 12%, transparent)" : "var(--color-sunk)",
-        color: r.mutual ? "var(--color-d-ds)" : "var(--color-ink-2)", lineHeight: 1.4,
+        /* the same fault as the chips above: Peach solid on 12% of itself
+           is 2.03:1, and Peach ships a room and a deep for exactly this */
+        background: r.mutual ? "var(--color-d-ds-room)" : "var(--color-sunk)",
+        color: r.mutual ? "var(--color-d-ds-deep)" : "var(--color-ink-2)", lineHeight: 1.4,
       }}>{r.reason}</span>
 
       <div style={{ display: "grid", gap: 8, marginTop: "auto" }}>
@@ -171,15 +173,28 @@ function Card({ r, asked, onAsk, onPass }: { r: MatchRow; asked: boolean; onAsk:
   );
 }
 
+/** `var(--color-d-gr)` → `var(--color-d-gr-room)`. Every domain token ships
+ *  all three steps, so the step is a suffix and never a second lookup. */
+const step = (v: string, s: "room" | "deep") =>
+  /^var\(--color-d-[a-z]{2}\)$/.test(v) ? v.replace(/\)$/, `-${s})`) : v;
+
 function Row({ label, items }: { label: string; items: { id: string; label: string; hue: string }[] }) {
   return (
     <span style={{ display: "flex", gap: 8, alignItems: "baseline", flexWrap: "wrap" }}>
       <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--color-ink-3)", minWidth: 74 }}>{label}</span>
       <span style={{ display: "flex", gap: 6, flexWrap: "wrap", flex: 1 }}>
         {items.map((x) => (
+          /* ⛔ ROUND THREE · SOLID FILLS, DEEP WRITES. These chips set the
+             field's SOLID as type on a 14% tint of itself, which is the one
+             combination the palette does not support: measured on /life,
+             "Will make introductions" on Lime read 1.91:1, "Open to
+             collaborating" on Amber 1.94, "Will teach a field" on Peach 1.99,
+             "Investing" on Gold 2.31 — twenty strings, one cause. Every hue in
+             this product ships three steps for exactly this: the room fills,
+             the deep writes, and the solid is for marks and grounds. */
           <span key={x.id} style={{
             fontSize: 11.5, fontWeight: 650, padding: "4px 10px", borderRadius: "var(--r-xs)",
-            background: `color-mix(in srgb, ${x.hue} 14%, transparent)`, color: x.hue,
+            background: step(x.hue, "room"), color: step(x.hue, "deep"),
           }}>{x.label}</span>
         ))}
       </span>
