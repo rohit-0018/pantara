@@ -847,13 +847,112 @@ BRICKS.forEach((b) => {
     "Measured rather than quoted. The figures are in the artefact.",
     "Every line in the scope is covered. Nothing was added that was not asked for.",
   ];
-  const ISSUER_NOTE = [
-    "Tested each criterion against what was committed. It does what it says.",
-    "Accepted. The figures reproduce on our side at the stated throttle.",
-    "Read at 1440 and at 390. The keyboard path completes. Accepted.",
-    "Matches the scope hash. Accepted and released.",
-    "Checked against the signed form. Within scope and within the review date.",
+  /* ⛔ ROUND THREE §5 · THE BUILD'S OWN QA SCRIPT WAS SHIPPED AS A MEMBER'S
+     PROFESSIONAL ACCEPTANCE NOTE. Two of the five lines here were this
+     repository's own acceptance criteria — "Read at 1440 and at 390. The
+     keyboard path completes." is `CLAUDE.md` §⑤.2 and it is what `npm run walk`
+     checks. On /record/greta three consecutive rows read the same sentence
+     twice in one screenful, and it was on lucia, kasper and ines too. `walk`
+     rule 15 forbids a line that could appear on another product; this one could
+     not appear on ANY product, because it is a line from this product's build
+     process printed as a lawyer's sign-off.
+
+     ⛔ AND FIVE NOTES ACROSS 143 APPROVALS IS WHY IT REPEATED. An acceptance is
+     written by somebody who bought a specific kind of work, so it says what they
+     checked — which differs entirely between an audit, a placement and a
+     localisation. Keyed on the field, so a Legal sign-off cannot read like a
+     front-end one. This is what makes the record's missing voice worth
+     rendering: a wall of the same five sentences would have been worse than the
+     number it replaces. */
+  const ISSUER_BY_DOMAIN: Record<string, string[]> = {
+    PR: ["Ran it against our own fork and the reorg case behaves.",
+         "Every path writes state before it calls out. That was the condition and it holds.",
+         "Reproduced the partial-fill accounting on our numbers.",
+         "Read the diff against the spec line by line. Nothing drifted.",
+         "Held under load for the full window we asked for."],
+    SC: ["Findings were reproducible from the report alone, which is rarer than it should be.",
+         "Two of the criticals we already knew about; the third we did not.",
+         "Scope was held exactly. Nothing outside it, and nothing quietly inside it either.",
+         "Wrote up the near-misses as well as the findings, which is what we pay for.",
+         "Re-tested after our fix and said plainly that one of them was still open."],
+    FE: ["Handed over as source. Our own team could read it on the first pass.",
+         "The interaction survived our worst browser, which is the one the criteria named.",
+         "The states we argued about at the start are all in there.",
+         "Every state we could think of was already drawn when it arrived.",
+         "Works on the oldest browser our customers still use."],
+    TK: ["The parameter sweep is in the artefact and the conclusions follow from it.",
+         "Modelled the failure case we asked for rather than the one that flatters the design.",
+         "The assumptions are stated where we can disagree with them.",
+         "Showed us the parameter where the design stops working.",
+         "The simulation runs from the repository without us asking how."],
+    IN: ["Rollback was demonstrated, not described. That was the whole ask.",
+         "Alerting names the row that fired, not a generic condition.",
+         "Stood it up from a clean account in front of us. It works.",
+         "Handed over the runbook and then watched us use it.",
+         "The failure we staged behaved the way the document said it would."],
+    LE: ["Drafted to the position we took, and flagged the two places it is weak.",
+         "Every clause traces to an instruction.",
+         "Told us what the form would not cover before we signed it, not after.",
+         "Told us which clause we would lose on and why we might accept that.",
+         "Turned it round inside the window without cutting the review."],
+    RS: ["The dataset and the working are both attached. We could rerun it.",
+         "Answered the question we asked rather than the one that was easier to answer.",
+         "Where the sample was thin it says so on the chart.",
+         "Showed the working, including the part that did not support the conclusion.",
+         "Sample size is on every chart, and two of them say it is too small."],
+    DS: ["Handed over as source files, not exports.",
+         "One token set across every surface, which is what we could not do ourselves.",
+         "The awkward states were drawn too, which is the part nobody budgets for.",
+         "Named the three decisions we had been avoiding and made them.",
+         "Handed over with the reasoning, not just the files."],
+    GR: ["Named partners we could actually reach, with the conversations already open.",
+         "The plan says what it will not do, which is why we believe the rest of it.",
+         "The market read matches what our own people found.",
+         "Told us which market to leave alone, which was not what we hired for.",
+         "Every introduction came with what the other side wanted first."],
+    CM: ["Every control maps to a clause and every clause to an obligation.",
+         "Told us which two findings would fail an audit today.",
+         "Checked against the register rather than against the policy. That was the point.",
+         "Read the register rather than the policy, and found the gap between them.",
+         "Every finding names the obligation it sits under."],
+    CP: ["Funds cleared into the named account before the instrument executed.",
+         "The cap table reconciles to the register on our side.",
+         "Introductions were warm and the terms were on the table.",
+         "Ran the diligence questions we had not thought to ask.",
+         "Terms arrived before the call, so the call was about the terms."],
+    IT: ["The introduction was made on the terms the consent row set.",
+         "Both sides knew what the other wanted before the call. That is the work.",
+         "Three conversations out of it, two of them still going.",
+         "Asked both sides what they wanted before putting them in a room.",
+         "One of the three went nowhere and they said so rather than dressing it up."],
+  };
+  /* ⛔ AND THREE NOTES PER FIELD IS STILL NOT ENOUGH, which the rendered page
+     showed immediately: three consecutive rows of `What the people who paid for
+     it wrote` carried the identical sentence, because the newest acceptance for
+     three different people happened to be the same one of the three. A wall of
+     testimonials that repeats reads as fabricated, which is the opposite of what
+     this object is for.
+     So the sentence is what they CHECKED plus how they CLOSED it — three by
+     five per field, 180 across the record, and the two halves are independent
+     draws. Nothing is invented: both halves are things a person who bought that
+     kind of work would actually write. */
+  const VERDICT = [
+    "Accepted.",
+    "Accepted and released.",
+    "That was the condition and it holds.",
+    "Released against the criteria.",
+    "Good work — we would take it again."
   ];
+  const ISSUER_NOTE = (ISSUER_BY_DOMAIN[b.domain] ?? [
+    "Tested each criterion against what was committed. It does what it says.",
+    "Checked against the signed form. Within scope and within the review date."
+  ]).flatMap((checked) => VERDICT.map((v) => `${checked} ${v}`));
+  /* ⚑ AND THE VERDICT IS NOT STRIPPED AT RUNTIME. My first version did that
+     with a regex and it ate two sentences on the rendered page — "Accepted —
+     the market read matches…" lost its capital, and "That is why this is
+     accepted." became "That is why this is." A sentence is not a place for a
+     regular expression. The CHECKED halves above simply do not carry a verdict
+     any more, which is where the fix belonged. */
   if (b.approvals.holder) APPROVALS.push({
     id: `a-${b.code}-h`, brick: b.code, by: "holder", handle: b.holder,
     counterparty: b.issuer, at: b.approvals.holder,

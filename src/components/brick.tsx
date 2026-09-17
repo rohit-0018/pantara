@@ -72,7 +72,8 @@ export function Consideration({
               <span style={{
                 fontSize: 11, fontWeight: 600, padding: "2px 8px", borderRadius: "var(--r-pill)",
                 background: p.released ? "var(--color-verified-room)" : "var(--color-open-room)",
-                color: p.released ? "var(--color-verified)" : "var(--color-open)",
+                /* a state solid on its own room: 4.14:1 at 11px. deep writes. */
+                color: p.released ? "var(--color-verified-deep)" : "var(--color-open-deep)",
               }}>{p.released ? "Released" : held ? "Held" : "Committed"}</span>
             </span>
           </div>

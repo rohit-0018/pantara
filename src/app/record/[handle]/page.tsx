@@ -41,6 +41,36 @@ export default async function Record({ params }: { params: Promise<{ handle: str
      other half of somebody's record: not only what they delivered, but what they
      signed off — and a signature carries weight because it closes a job. */
   const accepted = APPROVALS.filter((v) => v.by === "issuer" && v.handle === handle);
+
+  /* ⛔ ROUND THREE §4 · THE COUNTERPARTIES' OWN WORDS WERE COMPUTED, DISCARDED,
+     AND RENDERED NOWHERE. `Approval.note` is what the person who ticked actually
+     wrote, and `grep -rn "counterparty === handle" src/` returned exactly ONE
+     line in the whole codebase — `standing.ts:105`, which maps to `.handle`,
+     drops `.note`, drops `.at`, drops `.brick`, and takes `.size`. So 58 people
+     wrote 143 sentences about Kasper's work and the record rendered the number
+     58.
+
+     And the page already showed the notes THIS member wrote about OTHER people
+     — the subject's own words about strangers, and none of the strangers' words
+     about the subject — on the one tab whose entire claim is that only your
+     counterparties can write it.
+
+     Grouped by who wrote them, because the same client accepting nine jobs is a
+     different fact from nine clients accepting one each, and that distinction is
+     the thing standing is built on (the 1/k weighting three panels down says so
+     out loud). One filter, and it is the strongest thing this record can show. */
+  const saidByOthers = APPROVALS.filter((v) => v.by === "issuer" && v.counterparty === handle);
+  const voices = [...new Map(
+    saidByOthers.map((v) => [v.handle, saidByOthers.filter((x) => x.handle === v.handle)]),
+  ).values()]
+    .sort((a, z) => z.length - a.length || z[0].at - a[0].at)
+    .map((rows) => ({
+      who: rows[0].handle,
+      n: rows.length,
+      /* their newest sentence — the one that still stands */
+      latest: [...rows].sort((a, z) => z.at - a.at)[0],
+      first: [...rows].sort((a, z) => a.at - z.at)[0],
+    }));
   const hue = SURFACE_HUE.record;
 
   const series = (() => {
@@ -173,8 +203,10 @@ export default async function Record({ params }: { params: Promise<{ handle: str
               {/* ⛔ Gold solid on white was 2.60:1 against a 3:1 floor, and it
                   could not be fixed at all until `--color-d-cp-deep` existed. */}
               <Stat v={settled.gbp} l="settled to them" prefix="£" compact hue="var(--color-d-cp-deep)" />
-              <Stat v={s.acceptedBy} l="different people accepted their work" hue={hue.solid} />
-              <Stat v={s.failed} l="failed or handed back" hue="var(--color-disputed)" />
+              {/* solid fills, deep writes — a 30px figure is still text, and
+                  the domain solid measured 2.95:1 on white against a floor of 3 */}
+              <Stat v={s.acceptedBy} l="different people accepted their work" hue={hue.deep} />
+              <Stat v={s.failed} l="failed or handed back" hue="var(--color-disputed-deep)" />
             </div>
 
             {/* §AG4 · A FINISHED PROJECT IS A DIFFERENT ACHIEVEMENT.
@@ -221,7 +253,9 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                           <span style={{
                             fontSize: 11, fontWeight: 650, padding: "3px 9px", borderRadius: "var(--r-pill)", whiteSpace: "nowrap",
                             background: x.closed ? "var(--color-verified-room)" : "var(--color-open-room)",
-                            color: x.closed ? "var(--color-verified)" : "var(--color-open)",
+                            /* a state SOLID on its own room is 4.14:1 at 11px —
+                               the fill on the field it fills. `deep` writes. */
+                            color: x.closed ? "var(--color-verified-deep)" : "var(--color-open-deep)",
                           }}>{x.closed ? "Finished" : "Still running"}</span>
                         </Link>
                       ))}
@@ -244,11 +278,15 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                     <Panel pad={false}>
                       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 0 }}>
                         <div style={{ padding: 20, display: "grid", gap: 4 }}>
-                          <SpringNum value={shared.length} size={30} weight={800} display tone={hue.solid} />
+                          {/* ⛔ a domain SOLID as a 30px figure on white is
+                              2.95:1 — under the 3.0 floor large text gets, on
+                              two of the three figures in this panel. Solid
+                              fills; deep writes, and it is the same hue. */}
+                          <SpringNum value={shared.length} size={30} weight={800} display tone={hue.deep} />
                           <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>people you have both delivered for</span>
                         </div>
                         <div style={{ padding: 20, display: "grid", gap: 4 }}>
-                          <SpringNum value={path ? path.length : 0} size={30} weight={800} display tone={path ? hue.solid : "var(--color-ink-3)"} />
+                          <SpringNum value={path ? path.length : 0} size={30} weight={800} display tone={path ? hue.deep : "var(--color-ink-3)"} />
                           <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>{path ? (path.length === 1 ? "step — you have worked together" : "steps between you") : "no route through confirmed work"}</span>
                         </div>
                       </div>
@@ -286,9 +324,46 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                   </section>
                 )}
 
+                {/* ⛔ §4 · WHAT THEY SAID. The record's missing voice. */}
+                {voices.length > 0 && (
+                  <section style={{ display: "grid", gap: 14 }}>
+                    <H level={2} sub={`${saidByOthers.length} acceptances from ${voices.length} ${voices.length === 1 ? "person" : "different people"}. Only somebody who bought the work can write one, and none of it can be edited afterwards.`}>
+                      What the people who paid for it wrote
+                    </H>
+                    <div style={{ display: "grid", gap: 8 }}>
+                      {voices.slice(0, 6).map((v) => (
+                        <div key={v.who} className="rc-voice">
+                          <span className="rc-voice-who">
+                            <MemberName handle={v.who} size={13.5} squareSize={26} />
+                            <i className="fig">
+                              {v.n} {v.n === 1 ? "acceptance" : "acceptances"}
+                              {v.n > 1 && <> · {date(v.first.at)} to {date(v.latest.at)}</>}
+                            </i>
+                          </span>
+                          {/* their own sentence, verbatim, with the job it is
+                              about — a quotation with no job behind it is a
+                              testimonial, and this product does not have those */}
+                          <blockquote className="rc-voice-said">
+                            “{v.latest.note}”
+                            <Link href={`/brick/${v.latest.brick}`} className="fig">{v.latest.brick} · {date(v.latest.at)}</Link>
+                          </blockquote>
+                        </div>
+                      ))}
+                    </div>
+                    {voices.length > 6 && (
+                      <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
+                        The six who accepted the most. {voices.length - 6} more people have written one,
+                        and every one of them is on a job you can open.
+                      </span>
+                    )}
+                  </section>
+                )}
+
                 {accepted.length > 0 && (
                   <section style={{ display: "grid", gap: 14 }}>
-                    <H level={2} >Work they accepted from other people</H>
+                    <H level={2} sub="The other direction: what this member wrote when they bought somebody else's work.">
+                      Work they accepted from other people
+                    </H>
                     <div style={{ display: "grid", gap: 8 }}>
                       {accepted.slice(0, 8).map((v) => (
                         <Link key={v.id} href={`/brick/${v.brick}`}>

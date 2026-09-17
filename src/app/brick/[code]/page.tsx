@@ -508,7 +508,12 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
             {!mine && !issuedByMe && b.state === "open" && (
               <Panel hue={refusals.length ? STATE_HUE.delivered : SURFACE_HUE.market}>
                 <div style={{ display: "grid", gap: 11 }}>
-                  <Label tone={refusals.length ? "var(--color-delivered)" : SURFACE_HUE.market.deep}>
+                  {/* ⛔ ROUND THREE §9 · THE MARKET'S MOST IMPORTANT REFUSAL WAS
+                      THE LEAST READABLE STRING ON THE TAB. Amber as TYPE on its
+                      own room measured 1.91:1 at 12px, on the label that tells a
+                      member they cannot take the job they came to take. Solid
+                      fills, deep writes. */}
+                  <Label tone={refusals.length ? "var(--color-delivered-deep)" : SURFACE_HUE.market.deep}>
                     {refusals.length ? "You cannot take this yet" : "You can take this"}
                   </Label>
                   {refusals.length === 0 ? (
