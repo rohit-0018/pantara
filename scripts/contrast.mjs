@@ -39,26 +39,47 @@ const ALL = ROUTES.length ? ROUTES : [
   "/clerk?preview=1", "/onboarding", "/trust", "/seo?preview=1", "/flows?preview=1",
 ];
 
-/* ⛔ The two things a naive reading of a colour gets wrong, both found on this
-   product and both fixed here:
+/* ⛔ THE FOUR THINGS A NAIVE READING OF A COLOUR GETS WRONG. All four were found
+   on THIS product, two of them by round-three agents reading this very file:
 
    ① `color-mix()` resolves to `color(srgb 0.95 0.78 0.91)`, whose channels are
       0-1 and NOT 0-255. Read as 0-255 they are a near-black, so every
       `color-mix` ground measures as unreadable when it is 7:1.
    ② A fill is often a positioned SIBLING, not an ancestor. The rail's active
       tile paints its colour with an absolutely-placed element behind the label,
-      so walking ancestors finds the white rail and calls white-on-blue 1.00:1. */
+      so walking ancestors finds the white rail and calls white-on-blue 1.00:1.
+   ③ A TRANSLUCENT layer is not an absent layer. Skipping anything under an
+      alpha threshold made a `rgba(…,.74)` plate invisible and reported white on
+      it as a failure at a painted 11.57:1.
+   ④ The INK has an alpha too. `rgba(255,255,255,.8)` is not white, and reading
+      it as white flatters every faded line in the product. */
 const PROBE = `(() => {
-  const lum = (c) => {
+  /* ⛔ ROUND THREE · TWO AGENTS FOUND THE SAME BUG IN THIS FILE, INDEPENDENTLY.
+     The first version accepted a background only at alpha > 0.75 and SKIPPED
+     anything more translucent. So the Canvas label plate — \`rgba(22,12,39,.74)\`,
+     one hundredth under the threshold — was invisible to the lens, which then
+     reported the white text on it as a failure when its painted value is
+     11.57:1. And it ignored the TEXT's own alpha entirely, so every faded-white
+     line in the product read better than it looks.
+
+     A translucent layer is not an absent layer. Every layer from the element up
+     to the first opaque one is collected and composited in paint order, and the
+     ink is composited over the result. That is what the browser does. */
+  const parse = (c) => {
     const m = c.match(/[\\d.]+/g); if (!m) return null;
     const unit = /^color\\(/.test(c) ? 1 : 255;
-    const f = (x) => { x /= unit; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); };
-    return 0.2126 * f(+m[0]) + 0.7152 * f(+m[1]) + 0.0722 * f(+m[2]);
+    const a = /^(rgba|color)/.test(c) && m.length > 3 ? +m[3] : 1;
+    return { r: +m[0] / unit, g: +m[1] / unit, b: +m[2] / unit, a };
   };
-  const painted = (node) => {
-    const c = getComputedStyle(node).backgroundColor;
-    const a = c.match(/[\\d.]+/g);
-    return a && (a.length < 4 || +a[3] > 0.75) ? c : null;
+  const over = (src, dst) => ({
+    r: src.r * src.a + dst.r * (1 - src.a),
+    g: src.g * src.a + dst.g * (1 - src.a),
+    b: src.b * src.a + dst.b * (1 - src.a),
+    a: 1,
+  });
+  const lum = (c) => {
+    const f = (x) => (x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4));
+    return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
   };
   const out = [];
   for (const el of document.querySelectorAll("*")) {
@@ -66,33 +87,45 @@ const PROBE = `(() => {
     const text = (el.textContent ?? "").trim();
     if (text.length < 3) continue;
     const box = el.getBoundingClientRect();
-    if (box.width < 1 || box.height < 1) continue;       /* not painted at all */
+    if (box.width < 1 || box.height < 1) continue;
     const cs = getComputedStyle(el);
     if (cs.visibility === "hidden" || +cs.opacity === 0) continue;
 
-    let n = el, bg = null;
+    /* every painted layer between this element and the first opaque ground,
+       nearest first — including positioned siblings that cover this box, which
+       is how the rail's active tile paints behind its own label */
+    const layers = [];
+    let n = el, grounded = false;
     while (n && n !== document.documentElement) {
-      const own = painted(n);
-      if (own) { bg = own; break; }
+      const own = parse(getComputedStyle(n).backgroundColor);
+      if (own && own.a > 0) { layers.push(own); if (own.a >= 0.999) { grounded = true; break; } }
       for (const sib of n.children) {
         if (sib === el || sib.contains(el)) continue;
         const cs2 = getComputedStyle(sib);
         if (cs2.position !== "absolute" && cs2.position !== "fixed") continue;
         const b2 = sib.getBoundingClientRect();
         if (b2.left <= box.left + 1 && b2.right >= box.right - 1 && b2.top <= box.top + 1 && b2.bottom >= box.bottom - 1) {
-          const c2 = painted(sib);
-          if (c2) { bg = c2; break; }
+          const c2 = parse(cs2.backgroundColor);
+          if (c2 && c2.a > 0) { layers.push(c2); if (c2.a >= 0.999) grounded = true; }
         }
       }
-      if (bg) break;
+      if (grounded) break;
       n = n.parentElement;
     }
-    const l1 = lum(cs.color), l2 = bg ? lum(bg) : null;
-    if (l1 === null || l2 === null) continue;
+    /* nothing opaque found: the browser paints the canvas, which is white */
+    let bg = { r: 1, g: 1, b: 1, a: 1 };
+    for (let i = layers.length - 1; i >= 0; i--) bg = over(layers[i], bg);
+
+    const ink0 = parse(cs.color);
+    if (!ink0) continue;
+    /* ⛔ AND THE INK'S OWN ALPHA. \`rgba(255,255,255,.8)\` is not white. */
+    const ink = over({ ...ink0, a: ink0.a * (+cs.opacity || 1) }, bg);
+
+    const l1 = lum(ink), l2 = lum(bg);
     const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
     const size = parseFloat(cs.fontSize);
     const big = size >= 24 || (size >= 18.66 && (+cs.fontWeight || 400) >= 700);
-    out.push({ text: text.slice(0, 44), ratio: +ratio.toFixed(2), size, big, fg: cs.color, bg });
+    out.push({ text: text.slice(0, 44), ratio: +ratio.toFixed(2), size, big, layers: layers.length });
   }
   return out;
 })()`;

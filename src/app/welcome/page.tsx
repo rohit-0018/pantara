@@ -161,14 +161,20 @@ export default function Welcome() {
                 borderRadius: "var(--r-card)", padding: "16px 18px 18px",
                 display: "grid", gap: 4, alignContent: "space-between", minHeight: 148,
               }}>
-                <span className="fig" style={{ fontSize: 11.5, fontWeight: 700, opacity: 0.66 }}>
+                {/* ⛔ ROUND THREE · MY OWN ROUND-TWO FIX, CAUGHT BY THE LENS I
+                    WROTE AFTER IT. I reached for `opacity` to make a secondary
+                    line quieter on the tile's `room` ground. Opacity on the INK
+                    is a contrast change and the old lens could not see it —
+                    composited, these read 3.25:1 to 3.53:1 against a floor of
+                    4.5. A quieter line is a different colour, not a faded one. */}
+                <span className="fig" style={{ fontSize: 11.5, fontWeight: 700, color: f.deep }}>
                   {String(i + 1).padStart(2, "0")}
                 </span>
                 <span style={{ display: "grid", gap: 6 }}>
                   <span className="display" style={{ fontSize: 21, lineHeight: 1.08, letterSpacing: "-0.02em" }}>{f.name}</span>
                   <span style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
                     <span className="fig" style={{ fontSize: 15, fontWeight: 700 }}>{mfig(f.gbp)}</span>
-                    <span style={{ fontSize: 12, opacity: 0.78 }}>{f.n} open</span>
+                    <span style={{ fontSize: 12, fontWeight: 600, color: f.deep }}>{f.n} open</span>
                   </span>
                 </span>
               </Link>
@@ -211,11 +217,17 @@ export default function Welcome() {
                 borderRadius: "var(--r-sm)", padding: "18px 18px 20px",
                 display: "grid", gap: 10, alignContent: "space-between", minHeight: 158,
               }}>
-                <span className="fig" style={{ fontSize: 11.5, fontWeight: 700, color: "rgba(255,255,255,.55)" }}>{String(i + 1).padStart(2, "0")}</span>
+                <span className="fig" style={{ fontSize: 11.5, fontWeight: 700, color: "rgba(255,255,255,.72)" }}>{String(i + 1).padStart(2, "0")}</span>
                 <span style={{ display: "grid", gap: 8 }}>
                   <span aria-hidden style={{ width: 34, height: 6, borderRadius: "var(--r-pill)", background: hue.solid, display: "block" }} />
                   <span className="display" style={{ fontSize: 22, letterSpacing: "-0.02em" }}>{hue.label}</span>
-                  <span className="fig" style={{ fontSize: 14, fontWeight: 700, color: hue.solid }}>{n} right now</span>
+                  {/* ⛔ "solid fills, deep writes" IS A RULE ABOUT A LIGHT
+                      GROUND. This card is `--color-ink`. The solid read 3.73:1
+                      and `deep` made it worse (2.51) — on a dark ground it is
+                      `room` that writes. I reached for `deep` by reflex and the
+                      lens caught it in one run, which is the argument for
+                      having the lens. */}
+                  <span className="fig" style={{ fontSize: 14, fontWeight: 700, color: hue.room }}>{n} right now</span>
                 </span>
               </div>
             ))}
