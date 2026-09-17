@@ -3432,3 +3432,38 @@ Parsing ecmascript source code failed @ http://localhost:3300/_next/static/chunk
 [53978568ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
 [53979537ms] [LOG] [Fast Refresh] done in 746ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
 [53979605ms] [LOG] [Fast Refresh] done in 746ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[54729057ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[54729658ms] [ERROR] ./src/app/trust/page.tsx:193:38
+Error: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+  191 |                 /* ROUND THREE T2/T3/T4/T5 — four faults in one object. See the
+  192 |                    note above `rungs`. */
+> 193 |                 rungs.map((step, i) => (
+      |                                      ^
+  194 |                   <span key={step.n} className="arrive" style={{
+  195 |                     flex: 1, minWidth: 0, display: "grid", gap: 8, alignContent: "end",
+  196 |                     ["--delay" as string]: `${i * 70}ms`,
+
+Parsing ecmascript source code failed @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[54729661ms] [ERROR] ./src/app/trust/page.tsx:209:19
+Error: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?
+  207 |                     }} />
+  208 |                   </span>
+> 209 |                 ))}
+      |                   ^
+  210 |               </div>
+  211 |
+  212 |               <div style={{ display: "grid", gap: 12 }}>
+
+Parsing ecmascript source code failed @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[54735638ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[54735638ms] [LOG] [Fast Refresh] done in 88ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[54756940ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[54756964ms] [LOG] [Fast Refresh] done in 125ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[54794267ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[54794361ms] [LOG] [Fast Refresh] done in 195ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[54819766ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[54819839ms] [LOG] [Fast Refresh] done in 95ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[54819898ms] [LOG] [Fast Refresh] done in 95ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[54819991ms] [LOG] [Fast Refresh] done in 95ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[54851021ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[54851136ms] [LOG] [Fast Refresh] done in 136ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776

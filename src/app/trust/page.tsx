@@ -29,14 +29,62 @@ const REASON_LABEL: Record<ReportReason, string> = {
 
 export default function Trust() {
   const hue = SURFACE_HUE.trust;
-  const byReason = (Object.keys(REASON_LABEL) as ReportReason[]).map((r, i) => ({
-    label: r.split("-")[0], value: REPORTS.filter((x) => x.reason === r).length,
-    hue: [hue.solid, "var(--color-d-tk)", "var(--color-d-fe)", "var(--color-d-it)", "var(--color-d-gr)", "var(--color-d-rs)", "var(--color-d-cm)"][i],
+  /* ⛔ ROUND THREE T6 · THE MOST COLOURFUL OBJECT ON THE TAB WAS THE ONE PLACE
+     COLOUR MEANT NOTHING. Seven report reasons were painted with SIX DOMAIN
+     HUES — `#f0a020` `#8b47e0` `#31b4ee` `#7bc618` `#cc2ba8` `#5f7392`, measured
+     on the rendered bars. SYSTEM-9 §②, the product's signature rule: the twelve
+     domain hues mean ONE thing, a field, and a hue is never spent on
+     decoration. A report reason is not a field. It is also the first thing the
+     eye lands on in `#reports`, and it is why that section read like a generic
+     analytics dashboard rather than like Pantara.
+     One ink, ordered by volume: the commonest reason is the darkest, so the
+     chart's colour says the same thing its heights do instead of saying
+     nothing. */
+  const reasonRows = (Object.keys(REASON_LABEL) as ReportReason[])
+    .map((r) => ({ r, value: REPORTS.filter((x) => x.reason === r).length }));
+  const reasonTop = Math.max(1, ...reasonRows.map((x) => x.value));
+  const byReason = reasonRows.map(({ r, value }) => ({
+    label: r.split("-")[0], value,
+    hue: `color-mix(in srgb, ${hue.deep} ${28 + Math.round((value / reasonTop) * 62)}%, var(--color-sunk))`,
   }));
   const open = REPORTS.filter((r) => r.state === "open");
   const restricted = Object.values(MEMBER_BY_HANDLE).filter((m) => m.restricted);
   const removed = Object.values(MEMBER_BY_HANDLE).filter((m) => m.removed);
+  /* ⛔ ROUND THREE T2/T3/T4/T5 · THE ESCALATION LADDER.
+
+     T2 · ITS FOUR RUNGS COUNTED THREE DIFFERENT THINGS. `Flagged` counted
+     PAIRS, `Capped` counted RATE-LIMIT ROWS (22 rows belonging to 20 members),
+     and the other two counted MEMBERS — drawn as one ascending sequence, which
+     asserts they are comparable. They are not. Every rung counts PEOPLE now,
+     because a rung is a thing done to a person.
+
+     T3 · ITS BARS WERE FOUR HARDCODED CONSTANTS. Measured heights 27/44/61/78px
+     = exactly `k × 78`, while the counts went 1 · 22 · 1 · 1 — so the only
+     chart-shaped object in the section rose smoothly left to right WHILE ITS OWN
+     NUMBERS WENT DOWN, UP TWENTY-TWO-FOLD, AND BACK DOWN. SYSTEM-9 §④.2: motion
+     that would read identically reversed is decoration, and these bars would
+     read identically with any data at all. The bar is the count now.
+
+     T4 · `solid` FILLS, `deep` WRITES — `#f0a020` on paper is 2.05:1 against a
+     floor of 3, on a 26px figure: the worst string on the tab. Commit `3d8f85c`
+     said "applied product-wide"; it missed this object.
+
+     T5 · AND THREE OF THE FOUR BORROWED A JOB-STATE HUE WHOSE DOCUMENTED
+     MEANING IS SOMETHING ELSE. `palette.ts` defines `delivered` as "done,
+     waiting on the other party's tick" — amber here meant "capped" while amber
+     four routes away means a job is finished. A sanction is not a job state, so
+     the ladder is one ink at four depths, which is what a ladder is. */
   const liveDisputes = DISPUTES.filter((d) => d.state !== "decided");
+  /* T1 · the reader's own disputes lead, then the live ones, then the decided */
+  const isMine = (d: (typeof DISPUTES)[number]) => {
+    const b = BRICK_BY_CODE[d.brick];
+    return d.raisedBy === ME || d.against === ME || b?.holder === ME || b?.issuer === ME;
+  };
+  const mine = DISPUTES.filter(isMine);
+  const shownDisputes = [...DISPUTES]
+    .sort((a, z) => (Number(isMine(z)) - Number(isMine(a)))
+      || (Number(z.state !== "decided") - Number(a.state !== "decided")))
+    .slice(0, 4);
   const frozen = liveDisputes.reduce((t, d) => { const b = BRICK_BY_CODE[d.brick]; return t + (b ? totalGbp(b.consideration) : 0); }, 0);
 
   /* ⛔ ROUND NINE · THIS DETECTOR COULD NEVER RETURN ANYTHING.
@@ -76,6 +124,21 @@ export default function Trust() {
     .slice(0, 4)
     .map((r) => [r.k, r.both] as [string, number]);
 
+  /* every rung counts PEOPLE — see the note beside `liveDisputes` */
+  const flaggedPeople = new Set(reciprocal.flatMap(([k]) => k.split("|"))).size;
+  const cappedPeople = new Set(RATE_LIMITS.map((r) => r.handle)).size;
+  const rungs = [
+    { n: "Flagged", v: flaggedPeople, d: "A mark on both walls", t: 0.30 },
+    { n: "Capped", v: cappedPeople, d: "Posting and claiming rate limited", t: 0.52 },
+    { n: "Restricted", v: restricted.length, d: "No new work. May finish what is held", t: 0.76 },
+    { n: "Removed", v: removed.length, d: "A person decided, on an undeletable row", t: 1 },
+  ].map((step, _i, all) => ({
+    ...step,
+    /* severity reads as DEPTH, volume reads as SIZE — one ink, four steps */
+    h: `color-mix(in srgb, ${hue.deep} ${Math.round(step.t * 100)}%, var(--color-ink-4))`,
+    k: step.v / Math.max(1, ...all.map((x) => x.v)),
+  }));
+
   return (
     <Shell title="Trust & Safety" hue={hue} wide>
       <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
@@ -102,7 +165,15 @@ export default function Trust() {
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.2fr) minmax(0,1fr)", gap: 22, alignItems: "start" }} className="ts-grid">
           <div style={{ display: "grid", gap: 26, minWidth: 0 }}>
             <section id="reports" style={{ display: "grid", gap: 14, scrollMarginTop: 76 }}>
-              <H level={2} >
+              {/* ⛔ ROUND THREE T7 · THE CHART COUNTED 34 AND THE HERO COUNTED
+                  13, AND NEITHER SAID WHICH. `byReason` filters `REPORTS` with
+                  no state clause, so the seven columns sum to ALL 34 — 13 open,
+                  7 restricted, 6 dismissed, 4 appealed, 4 removed — while the
+                  hero twelve inches above reads "13 reports waiting on a
+                  person". SYSTEM-9 §⑤.3: a figure carries its denominator. This
+                  one now carries the whole breakdown, so the two numbers stop
+                  contradicting each other and start explaining each other. */}
+              <H level={2} sub={`All ${REPORTS.length} ever filed, by what was reported: ${open.length} still waiting on a person, ${REPORTS.length - open.length} already answered.`}>
                 What people report
               </H>
               <Panel>
@@ -128,11 +199,26 @@ export default function Trust() {
             </section>
 
             <section id="frozen" style={{ display: "grid", gap: 14, scrollMarginTop: 76 }}>
-              <H level={2} >
+              {/* ⛔ ROUND THREE T1 · THE ONE DISPUTE THE READER IS A PARTY TO WAS
+                  THE FIFTH ROW, AND THE PAGE RENDERED FOUR. `DISPUTES[4]` is
+                  `dis-FE-0199` — lucia against ines, state `evidence`, £15,200
+                  of the VIEWER'S money frozen, on a brick she holds and has
+                  already ticked. It was cut by one index. The four that did
+                  render were disputes between strangers, on a tab whose whole
+                  subject is what to do when somebody fails you.
+                  Yours come first, because a page about disagreement should open
+                  on the one you are in.
+                  ⛔ T11 · AND THE FROZEN FIGURE AND THE FROZEN LIST WERE TWO
+                  DIFFERENT SUMS FOUR INCHES APART. The hero said £134k (all six
+                  LIVE disputes); the list showed four cards summing £110,500, of
+                  which only £45,600 was live — the rest sat on decided disputes
+                  whose money has already moved. Nothing said nine exist, six are
+                  live, or four were shown. The heading carries all three. */}
+              <H level={2} sub={`${liveDisputes.length} live of ${DISPUTES.length} on the record, ${tfig(frozen)} frozen between them. ${mine.length ? "Yours first." : "None of them is yours."}`}>
                 Disagreements over delivery
               </H>
               <div style={{ display: "grid", gap: 12 }}>
-                {DISPUTES.slice(0, 4).map((d) => {
+                {shownDisputes.map((d) => {
                   const b = BRICK_BY_CODE[d.brick];
                   if (!b) return null;
                   return (
@@ -188,12 +274,9 @@ export default function Trust() {
                   each carrying what it costs and how many are standing on it
                   right now. It replaces four sentences that said the same. */}
               <div style={{ display: "flex", alignItems: "flex-end", gap: 8, paddingBottom: 4 }}>
-                {[
-                  { n: "Flagged", v: reciprocal.length, d: "A mark on both walls", h: "var(--color-held)", k: 0.34 },
-                  { n: "Capped", v: RATE_LIMITS.length, d: "Posting and claiming rate limited", h: "var(--color-delivered)", k: 0.56 },
-                  { n: "Restricted", v: restricted.length, d: "No new work. May finish what is held", h: "var(--color-disputed)", k: 0.78 },
-                  { n: "Removed", v: removed.length, d: "A person decided, on an undeletable row", h: "var(--color-ink)", k: 1 },
-                ].map((step, i) => (
+                {/* ROUND THREE T2/T3/T4/T5 — four faults in one object. See the
+                    note beside `rungs`. */}
+                {rungs.map((step, i) => (
                   <span key={step.n} className="arrive" style={{
                     flex: 1, minWidth: 0, display: "grid", gap: 8, alignContent: "end",
                     ["--delay" as string]: `${i * 70}ms`,
