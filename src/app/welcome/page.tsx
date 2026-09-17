@@ -7,7 +7,8 @@ import { edges } from "@/lib/network";
 import { standingOf } from "@/lib/standing";
 import { DOMAINS, DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
-import { totalGbp, money } from "@/lib/fmt";
+import { totalGbp, money, ago, until } from "@/lib/fmt";
+import { SettledStrip } from "@/components/SettledStrip";
 import { BRICK_STATES } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -90,6 +91,39 @@ export default function Welcome() {
   const busiest = [...fields].sort((a, z) => z.n - a.n)[0];
   const totalOpen = fields.reduce((t, f) => t + f.n, 0);
 
+  /* ⛔ ROUND THREE §6 · A STRANGER COULD READ THE ENTIRE FRONT DOOR AND NEVER
+     SEE ONE JOB. 900px of it held zero text elements and 34% of it was the
+     hero's own sentence retyped one word at a time. Two real objects go into
+     that space: what has SETTLED, moving, and what is OPEN, as rows. */
+  const strip = [...settled]
+    .sort((a, z) => (z.settledAt ?? 0) - (a.settledAt ?? 0))
+    .slice(0, 14)
+    .map((b) => {
+      const h = DOMAIN_HUE[b.domain];
+      return {
+        code: b.code, domain: b.domain, hue: h.solid, deep: h.deep, room: h.room,
+        gbp: totalGbp(b.consideration),
+        label: mfig(totalGbp(b.consideration)),
+        who: DOMAIN_BY_ID[b.domain]?.name ?? b.domain,
+        when: b.settledAt ? ago(b.settledAt) : "",
+      };
+    });
+
+  /* the eight newest open jobs, as rows in the product's own grammar. The
+     ACCEPTANCE TEST leads, because it is the line no competitor's listing has
+     and it is the whole argument of this product in one sentence per row. */
+  const board = [...open]
+    .sort((a, z) => z.postedAt - a.postedAt)
+    .slice(0, 8)
+    .map((b) => ({
+      code: b.code, title: b.title, domain: b.domain,
+      hue: DOMAIN_HUE[b.domain],
+      gbp: totalGbp(b.consideration),
+      due: until(b.deadline),
+      test: b.criteria[0]?.text ?? null,
+      tests: b.criteria.length,
+    }));
+
   const flow = BRICK_STATES.slice(0, 5).map((st) => ({
     st, hue: STATE_HUE[st], n: BRICKS.filter((b) => b.state === st).length,
   }));
@@ -136,6 +170,7 @@ export default function Welcome() {
           He said the copy after the title was not relevant. This is the whole
           product in one sentence, and the way you read it IS the animation. */}
       <Statement
+        stage="125vh"
         kicker="What this is"
         /* ⛔ §10 · THE ONE ACCENT THAT MATTERS NEVER FIRED. The matcher strips
            non-letters from each word before comparing, so the copy's "tick,"
@@ -144,8 +179,64 @@ export default function Welcome() {
            whole argument is that nothing counts until both of you tick it, and
            that was the single word the emphasis missed. */
         accentWords={["tick", "both", "record"]}
-        text="Pantara is a market for work where every job is one row — a price, a deadline, a test and two names. You post what you need or take what somebody else posted. When it is done you both tick, and that row is on your record for good, where anyone can read it."
+        /* ⛔ §6 · 34% OF THE PAGE WAS THE HERO'S OWN SENTENCE, RETYPED ONE WORD
+           AT A TIME. The hero says "a market for work… nothing counts until both
+           of you tick it"; this said the same thing at length, 1,800px lower,
+           on blank paper. The scroll-resolve mechanism is right and stays — it
+           is sourced and its at-rest note is one of the better comments in the
+           repo — but it now carries the thing the hero CANNOT say, which is what
+           happens after the tick. */
+        text="A closed row stays on both records with its price, its date and the test it passed. Nobody can delete it, nobody can edit it, and it is the only thing anyone has to read to know what you have actually done."
       />
+
+      {/* ── what has settled, and what is open ────────────────────────────
+          §6 · a stranger could read this entire page and never see one job. */}
+      <section style={{ padding: "clamp(24px, 3vw, 40px) 0 0" }}>
+        <div style={{ padding: "0 clamp(16px, 3.4vw, 44px)" }}>
+          <div style={{ maxWidth: 1280, margin: "0 auto", display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 18, flexWrap: "wrap", paddingBottom: 14 }}>
+            <h2 className="display" style={{ fontSize: "clamp(22px, 2.6vw, 34px)", letterSpacing: "-0.03em" }}>
+              {settled.length.toLocaleString("en-GB")} closed, {open.length} open right now
+            </h2>
+            <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", maxWidth: "40ch", lineHeight: 1.5 }}>
+              Every bar below is a job that closed, as wide as it settled for and in the colour of its
+              field. Every row under it is one you could take today.
+            </span>
+          </div>
+        </div>
+        <SettledStrip items={strip} total={settled.length} />
+
+        <div style={{ padding: "clamp(18px, 2.4vw, 30px) clamp(16px, 3.4vw, 44px) 0" }}>
+          <div style={{ maxWidth: 1280, margin: "0 auto" }}>
+            <div className="wb-head">
+              <span>job</span><span>what closing it means</span>
+              <span style={{ textAlign: "right" }}>price</span>
+              <span style={{ textAlign: "right" }}>due</span>
+            </div>
+            {board.map((b) => (
+              <Link key={b.code} href={`/brick/${b.code}`} className="wb-row" style={{ ["--wb-hue" as string]: b.hue.solid, ["--wb-deep" as string]: b.hue.deep }}>
+                <span className="wb-job">
+                  <b className="fig">{b.code}</b>
+                  <i>{b.title}</i>
+                </span>
+                {/* ⛔ THE ACCEPTANCE TEST LEADS. It is the line no other market's
+                    listing carries, and it is this product's whole argument in
+                    one sentence per row: a job is not an opinion, it is a test
+                    somebody wrote down before the work started. */}
+                <span className="wb-test">
+                  {b.test ?? "No test written yet — this one cannot be claimed until there is."}
+                  {b.tests > 1 && <em> · {b.tests - 1} more</em>}
+                </span>
+                <span className="fig wb-price">{mfig(b.gbp)}</span>
+                <span className="fig wb-due" data-late={b.due.overdue ? "" : undefined}>{b.due.label}</span>
+              </Link>
+            ))}
+            <div className="wb-foot">
+              <span>Eight of the {open.length} open now, newest first.</span>
+              <Link href="/market">See all {open.length} open →</Link>
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* ── the rail: twelve numbered tiles, each a door (Raw Materials) ─── */}
       <section style={{ padding: "clamp(40px, 6vw, 88px) clamp(16px, 3.4vw, 44px)" }}>

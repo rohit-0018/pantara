@@ -50,15 +50,23 @@ function Word({
 }
 
 export function Statement({
-  text, kicker, accentWords = [],
-}: { text: string; kicker: string; accentWords?: string[] }) {
+  text, kicker, accentWords = [], stage = "200vh",
+}: { text: string; kicker: string; accentWords?: string[];
+  /** how far you scroll for the words to resolve. See the note on the section. */
+  stage?: string }) {
   const ref = React.useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
   const words = text.split(" ");
 
   return (
-    <section ref={ref} style={{ minHeight: "200vh", position: "relative" }} aria-label={text}>
+    /* ⛔ ROUND THREE §6 · 900 PIXELS OF THIS STAGE HELD NOTHING. `minHeight:
+       200vh` gave one paragraph 1,800px, of which the sticky child uses the
+       first 900 — so screenful 2 of the front door contained ZERO text elements,
+       measured. The stage only has to be long enough for the words to resolve as
+       you read them, and `stage` says how long rather than assuming twice the
+       viewport. The mechanism is unchanged. */
+    <section ref={ref} style={{ minHeight: stage, position: "relative" }} aria-label={text}>
       <div style={{
         position: "sticky", top: 0, minHeight: "100dvh", display: "flex", alignItems: "center",
         padding: "clamp(48px, 8vh, 96px) clamp(16px, 3.4vw, 44px)",

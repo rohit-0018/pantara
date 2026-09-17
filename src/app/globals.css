@@ -702,6 +702,80 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
 }
 
+/* ── THE FRONT DOOR'S STRIP AND BOARD ────────────────────────────────────────
+   §6 · a stranger could read the whole front door and never see one job; 900px
+   of it held zero text elements. The strip is what closed, the board is what is
+   open, and both are the product's own grammar — ruled rows, a hue per field,
+   money drawn before it is written.
+   Composition from 19–86 (refero style 7a8c99db): crisp 1px rules, tabular
+   alignment, full width, no shadow. Its palette is not taken. */
+.ws-strip { overflow: hidden; }
+.ws-item {
+  display: grid; gap: 5px; align-content: center;
+  padding: 8px 12px; border-radius: var(--r-xs);
+  background: var(--it-room); color: var(--it-deep); text-decoration: none;
+  transition: transform 180ms var(--ease-out), filter 180ms var(--ease-out);
+}
+.ws-item:hover { transform: translateY(-2px); filter: brightness(0.97); }
+.ws-bar { display: block; height: 5px; border-radius: 3px; background: var(--it-hue); }
+.ws-meta { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.ws-meta b { flex: 0 0 auto; font-family: var(--font-mono); font-size: 12.5px; font-weight: 700; letter-spacing: -0.01em; }
+/* `min-width: 0` is the half that matters: without it a flex child will not
+   shrink below its content and the ellipsis never fires, so the field name ran
+   straight through the price on every narrow item */
+.ws-meta i {
+  flex: 1 1 auto; min-width: 0;
+  font-style: normal; font-size: 10.5px; font-weight: 600; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.ws-strip-empty {
+  margin: 0 auto; max-width: 1280px; padding: 0 clamp(16px, 3.4vw, 44px);
+  font-size: 13.5px; color: var(--color-ink-2); line-height: 1.5;
+}
+
+.wb-head, .wb-row {
+  display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr) 96px 92px;
+  gap: 18px; align-items: baseline;
+}
+.wb-head {
+  padding: 0 4px 10px; border-bottom: 1px solid var(--color-ink-4);
+  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.16em;
+  text-transform: uppercase; color: var(--color-ink-3);
+}
+.wb-row {
+  padding: 12px 4px 13px; border-bottom: 1px solid var(--color-line);
+  text-decoration: none; color: inherit;
+  border-left: 3px solid var(--wb-hue);
+  padding-left: 12px;
+  transition: background-color 160ms var(--ease-out);
+}
+.wb-row:hover, .wb-row:focus-visible { background: var(--color-sunk); }
+.wb-job { display: grid; gap: 2px; min-width: 0; }
+.wb-job b { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--wb-deep); }
+.wb-job i { font-style: normal; font-size: 14px; font-weight: 650; line-height: 1.25; letter-spacing: -0.01em; }
+.wb-test { font-size: 12.5px; line-height: 1.45; color: var(--color-ink-2); }
+.wb-test em { font-style: normal; font-weight: 650; color: var(--color-ink-3); }
+.wb-price { font-size: 15px; font-weight: 800; text-align: right; letter-spacing: -0.03em; }
+.wb-due { font-size: 12.5px; text-align: right; color: var(--color-ink-2); }
+.wb-due[data-late] { color: var(--color-held-deep); font-weight: 700; }
+.wb-foot {
+  display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  padding: 12px 4px 0; font-size: 12.5px; color: var(--color-ink-3);
+}
+.wb-foot a { font-weight: 650; color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 760px) {
+  .wb-head { display: none; }
+  .wb-row {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    grid-template-areas: "job price" "test test" "due due";
+    gap: 5px 12px;
+  }
+  .wb-job { grid-area: job; } .wb-price { grid-area: price; }
+  .wb-test { grid-area: test; } .wb-due { grid-area: due; text-align: left; }
+  .ws-item { padding: 7px 10px; }
+}
+
 /* ── THE DAY RULE ────────────────────────────────────────────────────────────
    A full-width ruled line with marks and no container, from 19–86 (refero style
    7a8c99db, whose don't-list says not to cap the width and not to use shadows).
