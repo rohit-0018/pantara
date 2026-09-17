@@ -304,10 +304,12 @@ export function Ledger({ bricks }: { bricks: Brick[] }) {
 
 /* ── MATCHED TO YOU · a ranked list carrying its own reasons ────────────── */
 export function Ranked({
-  matches, take,
+  matches, take, blockedBy,
 }: {
   matches: { brick: Brick; score: number; reasons: { label: string; detail: string }[] }[];
   take?: boolean;
+  /* §3 · the job standing between you and taking anything; see `BrickWall.tsx` */
+  blockedBy?: string;
 }) {
   const best = matches[0]?.score ?? 1;
   return (
@@ -366,11 +368,14 @@ export function Ranked({
                 <span className="fig" style={{ fontSize: lead ? 22 : 15, fontWeight: 800, letterSpacing: "-0.03em" }}>
                   {mfig(totalGbp(b.consideration))}
                 </span>
-                {take && (
-                  <span className="bw-take" style={{
-                    display: "inline-flex", alignItems: "center", justifyContent: "center", height: 32, padding: "0 14px",
-                    borderRadius: "var(--r-xs)", background: h.solid, color: "#fff", fontSize: 12.5, fontWeight: 650,
-                  }}>Take this</span>
+                {(take || blockedBy) && (
+                  <span className="bw-take" data-blocked={blockedBy ? "" : undefined} style={{
+                    display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 32, padding: "0 12px",
+                    textAlign: "center", lineHeight: 1.2,
+                    borderRadius: "var(--r-xs)", fontSize: 12.5, fontWeight: 650,
+                    background: blockedBy ? "var(--color-sunk)" : h.deep,
+                    color: blockedBy ? "var(--color-ink-2)" : "#fff",
+                  }}>{blockedBy ? `Clear ${blockedBy}` : "Take this"}</span>
                 )}
               </span>
             </div>

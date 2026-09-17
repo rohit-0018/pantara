@@ -69,7 +69,26 @@ export function shapeOf(b: Brick, topOpens: number): { kind: Shape; c: number; r
 }
 
 /* ── the lead. The only object on the wall with a colour field on it. ───── */
-export function BrickLead({ b, take }: { b: Brick; take?: boolean }) {
+/* ⛔ ROUND THREE §3 · THE MARKET'S ONE VERB DID NOT EXIST ANYWHERE IN THE
+   PRODUCT. `document.querySelectorAll('.bw-take').length` → 0 on /market, all
+   nine lenses, at 1440 and 390, at rest and under hover. Not hidden — NOT IN THE
+   DOM. `canTakeWork("ines")` returns blocked on three overdue jobs, the oldest
+   250 days over, and every caller passed `take={!block.blocked}`. So one seed
+   member's backlog switched the verb off on 70 open listings across ten routes
+   at once, and every individual guard was correct, which is why a code review
+   would never find it. A market you cannot buy from is a catalogue.
+
+   The control always renders. When you are blocked it renders AS ITS OWN
+   REFUSAL — naming the job that is blocking you and linking to it — so the rule
+   is learned from the object rather than from an absence. Standing rule 7: a
+   refusal names its own clause, and it is a condition on the read, not a
+   caption over one that already happened.
+
+   Reference, image opened: Mercury transactions (refero screen
+   `a8eed6a7-2f5a-4e25-a7f4-7c9b1cb29318`) — a full-width ledger where every row
+   carries its own live controls AT REST, nothing behind hover. Taken: the
+   at-rest control. Not taken: its palette, its density, its dropdowns. */
+export function BrickLead({ b, take, blockedBy }: { b: Brick; take?: boolean; blockedBy?: string }) {
   const h = DOMAIN_HUE[b.domain];
   const u = until(b.deadline);
   const live = b.state === "held" || b.state === "open";
@@ -131,11 +150,15 @@ export function BrickLead({ b, take }: { b: Brick; take?: boolean }) {
               <MemberName handle={b.holder ?? b.issuer} size={13} squareSize={22} noLink />
               {confirmed ? <Seal size={18} title="Both parties ticked it" /> : <StateMark state={b.state} size="sm" />}
             </div>
-            {take && b.state === "open" && (
-              <span className="bw-take" style={{
-                display: "inline-flex", alignItems: "center", justifyContent: "center", height: 38,
-                borderRadius: "var(--r-xs)", background: h.solid, color: "#fff", fontSize: 13.5, fontWeight: 650,
-              }}>Take this</span>
+            {b.state === "open" && (take || blockedBy) && (
+              <span className="bw-take" data-blocked={blockedBy ? "" : undefined} style={{
+                display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 38,
+                padding: "0 10px", textAlign: "center", lineHeight: 1.2,
+                whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
+                borderRadius: "var(--r-xs)", fontSize: 13, fontWeight: 650,
+                background: blockedBy ? "var(--color-sunk)" : h.deep,
+                color: blockedBy ? "var(--color-ink-2)" : "#fff",
+              }}>{blockedBy ? `Clear ${blockedBy} first` : "Take this"}</span>
             )}
           </div>
         </div>
@@ -172,8 +195,8 @@ export function BrickBrief({ b }: { b: Brick }) {
    is drawn on the dark ground so a project never reads as a large job. Blocks
    lead the wall because a project is the thing you decide about first; the
    solo bricks follow, unchanged. */
-export function BrickWall({ bricks, take = false, blocks = [] }: {
-  bricks: Brick[]; take?: boolean; blocks?: BlockRoll[];
+export function BrickWall({ bricks, take = false, blocks = [], blockedBy }: {
+  bricks: Brick[]; take?: boolean; blocks?: BlockRoll[]; blockedBy?: string;
 }) {
   const topOpens = bricks.length ? Math.max(...bricks.map((x) => x.opens)) : 0;
   const shaped = bricks.map((b) => ({ b, s: shapeOf(b, topOpens) }));
@@ -187,7 +210,19 @@ export function BrickWall({ bricks, take = false, blocks = [] }: {
     <div style={{ display: "grid", gap: 22 }}>
       <div className="bw" style={{
         display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(206px, 1fr))",
-        gridAutoRows: 139, gridAutoFlow: "dense", gap: 12,
+        /* ⛔ ROUND THREE §3 · 139 WAS THE HEIGHT OF A CARD WHOSE VERB WAS
+           HIDDEN. `.bw-take` was `max-height: 0` at rest and only opened on
+           hover, so the row height was measured against a card that was missing
+           its own control. With the control visible at rest — which is what
+           standing rule 1 requires and what makes it reachable by a keyboard —
+           `walk` rule 4 immediately found 25 clipped cells across the market
+           routes, 35 to 41px lost each. The row is the height of the card it
+           actually draws — 158 rather than the 181 my first attempt used,
+           because the block cards span two rows and every pixel added to a row
+           is added twice to them: 181 put 200px of void inside the three
+           largest objects on the wall, which is the fault at the other end of
+           the same measurement. The control is one line instead. */
+        gridAutoRows: 158, gridAutoFlow: "dense", gap: 12,
       }}>
         {blocks.map((r, i) => (
           <div key={r.block.id} className="bw-cell span2" style={{
@@ -202,7 +237,9 @@ export function BrickWall({ bricks, take = false, blocks = [] }: {
             gridRow: `span ${s.r}`, minWidth: 0,
             ["--delay" as string]: `${Math.min(340, (blocks.length + i) * 26)}ms`,
           }}>
-            {s.kind === "lead" ? <BrickLead b={b} take={take} /> : <BrickCard b={b} take={take && b.state === "open"} tall={s.r > 1} />}
+            {s.kind === "lead"
+              ? <BrickLead b={b} take={take} blockedBy={blockedBy} />
+              : <BrickCard b={b} take={take && b.state === "open"} blockedBy={blockedBy} tall={s.r > 1} />}
           </div>
         ))}
       </div>

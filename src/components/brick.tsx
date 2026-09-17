@@ -121,8 +121,12 @@ const TEAR = (() => {
 })();
 
 export function BrickCard({
-  b, counterparty, showDeadline = true, wide, take, tall,
-}: { b: Brick; counterparty?: string; showDeadline?: boolean; wide?: boolean; take?: boolean; tall?: boolean }) {
+  b, counterparty, showDeadline = true, wide, take, tall, blockedBy,
+}: { b: Brick; counterparty?: string; showDeadline?: boolean; wide?: boolean; take?: boolean; tall?: boolean;
+  /* ⛔ §3 · the code of the job standing between you and taking anything. The
+     control renders either way — a refusal teaches the rule, an absence teaches
+     nothing. See the note on `BrickLead`. */
+  blockedBy?: string }) {
   const h = DOMAIN_HUE[b.domain];
   const u = until(b.deadline);
   const who = counterparty ?? (b.holder && b.holder !== b.issuer ? b.holder : b.issuer);
@@ -233,11 +237,15 @@ export function BrickCard({
         </div>
         {/* §INVENTED · claim from the wall. Only where it is actually takeable,
             and the caller has already asked whether this member is barred. */}
-        {take && (
-          <span className="bw-take" style={{
-            marginLeft: 6, display: "inline-flex", alignItems: "center", justifyContent: "center", height: 34,
-            borderRadius: "var(--r-xs)", background: h.room, color: h.deep, fontSize: 13, fontWeight: 650,
-          }}>Take this</span>
+        {(take || blockedBy) && b.state === "open" && (
+          <span className="bw-take" data-blocked={blockedBy ? "" : undefined} style={{
+            marginLeft: 6, display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 34,
+            padding: "0 9px", textAlign: "center", lineHeight: 1.2,
+            whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%",
+            borderRadius: "var(--r-xs)", fontSize: 12.5, fontWeight: 650,
+            background: blockedBy ? "var(--color-sunk)" : h.room,
+            color: blockedBy ? "var(--color-ink-2)" : h.deep,
+          }}>{blockedBy ? `Clear ${blockedBy}` : "Take this"}</span>
         )}
       </div>
     </Link>

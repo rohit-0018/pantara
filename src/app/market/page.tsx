@@ -13,7 +13,7 @@ import { BrickCard, Consideration } from "@/components/brick";
 import { SpringNum, Area, Columns, StackBar, Dial, Reveal, Stagger, StaggerItem } from "@/components/draw";
 import { Icon } from "@/components/icons";
 import { BRICKS, ME, SOCIETIES, MEMBERSHIPS } from "@/lib/seed";
-import { DOMAINS, DOMAIN_BY_ID, JURISDICTION_NAME, NOW } from "@/lib/taxonomy";
+import { DOMAINS, DOMAIN_BY_ID, JURISDICTION_NAME, NOW, DAY } from "@/lib/taxonomy";
 import { DOMAIN_HUE, STATE_HUE, SURFACE_HUE, STATE_MEANS } from "@/lib/palette";
 import { demandSignal, priceReference, comparables, settledSeries } from "@/lib/consensus";
 import { matchesFor } from "@/lib/match";
@@ -247,9 +247,23 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
               <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
                 {block.overdue.length} {block.overdue.length === 1 ? "job you hold is" : "jobs you hold are"} past{" "}
                 {block.overdue.length === 1 ? "its" : "their"} date, the oldest by {block.worstDays} days. Browsing is fine; taking is not.
-              </span>
+              </span>            </span>
+            {/* ⛔ §3 · THE RULE IS CLEARED ON THE SURFACE THAT ENFORCES IT.
+                "Clear them" sent you to /work to find three jobs among
+                twenty-seven. The three are named here, with their codes and how
+                far over they are, each a door into the job that is blocking
+                every listing on the page behind this banner. A refusal that
+                names its clause and then makes you go and look for it has only
+                done half of its job. */}
+            <span style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+              {block.overdue.slice(0, 3).map((o) => (
+                <Link key={o.code} href={`/brick/${o.code}`} className="mk-late">
+                  <b className="fig">{o.code}</b>
+                  <i className="fig">{Math.floor((NOW - o.deadline) / DAY)}d over</i>
+                </Link>
+              ))}
+              <Btn href="/work" size="sm">All {block.overdue.length} in My Work</Btn>
             </span>
-            <Btn href="/work" size="sm">Clear them</Btn>
           </div>
         )}
 
@@ -374,7 +388,8 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
           ) : (
             /* S2 · not a uniform grid any more. Three densities from the
                newspaper front page, sized by money and by time. */
-            <BrickWall bricks={rows.slice(0, 60)} take={!block.blocked} blocks={wallBlocks} />
+            <BrickWall bricks={rows.slice(0, 60)} take={!block.blocked}
+              blockedBy={block.blocked ? block.overdue[0]?.code : undefined} blocks={wallBlocks} />
           )}
           {rows.length > 60 && (
             <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>

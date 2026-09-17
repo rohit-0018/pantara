@@ -597,11 +597,18 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .bw-cell { animation: rise 420ms var(--ease-out) backwards; animation-delay: var(--delay, 0ms); }
 .bw-lead > div, .bw-cell .hoverable { transition: transform 260ms var(--ease-out), box-shadow 260ms var(--ease-out); }
 .bw-lead:hover > div, .bw-cell a:hover .hoverable { transform: translateY(-3px); }
-.bw-take {
-  max-height: 0; opacity: 0; overflow: hidden; margin-top: -8px;
-  transition: max-height 240ms var(--ease-out), opacity 200ms var(--ease-out), margin-top 240ms var(--ease-out);
-}
-.bw-lead:hover .bw-take, .bw-cell a:hover .bw-take { max-height: 40px; opacity: 1; margin-top: 0; }
+/* ⛔ ROUND THREE §3 + §14 · THE VERB WAS BEHIND HOVER, so it was unreachable by
+   a keyboard and invisible on a phone even when it rendered — and standing rule
+   1 says a surface is complete AT REST. The control is visible at rest now;
+   hover and focus only lift the card that carries it.
+   Reference, image opened: Mercury transactions (refero `a8eed6a7`) — every row
+   carries its own live controls at rest, nothing behind hover. */
+.bw-take { transition: filter 200ms var(--ease-out), transform 200ms var(--ease-out); }
+.bw-lead:hover .bw-take, .bw-cell a:hover .bw-take,
+.bw-lead:focus-within .bw-take, .bw-cell a:focus-visible .bw-take { filter: brightness(0.96); }
+/* a refusal does not brighten on hover: it is not an invitation */
+.bw-take[data-blocked] { filter: none !important; }
+.bw-lead:focus-within > div, .bw-cell a:focus-visible .hoverable { transform: translateY(-3px); }
 .bw-brief > div { transition: background-color 180ms var(--ease-out), padding-left 180ms var(--ease-out); }
 .bw-brief:hover > div { background: var(--color-sunk); padding-left: 8px; }
 @media (prefers-reduced-motion: reduce) { .bw-cell { animation: none; } }
@@ -754,6 +761,18 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 /* the one thing going wrong is the one thing with a colour */
 .idx-yours em { font-style: normal; font-size: 13px; font-weight: 750; color: var(--color-delivered); }
 .idx-yours i { font-style: normal; font-size: 14px; }
+
+/* the three overdue jobs, named in the banner that names the rule */
+.mk-late {
+  display: inline-flex; align-items: baseline; gap: 7px; min-height: 34px;
+  padding: 0 11px; border-radius: var(--r-pill);
+  background: var(--color-paper); color: var(--color-delivered-deep);
+  text-decoration: none;
+  transition: transform 160ms var(--ease-out);
+}
+.mk-late:hover { transform: translateY(-2px); }
+.mk-late b { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; }
+.mk-late i { font-style: normal; font-size: 11px; font-weight: 650; }
 
 .idx-chip {
   display: inline-flex; align-items: center; gap: 8px; min-height: 36px;

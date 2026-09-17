@@ -160,7 +160,8 @@ export default async function MarketLayer({
           </Panel>
         ) : lens.id === "for-you" ? (
           /* the question is WHY, so the reasons are in the row rather than under it */
-          <Ranked matches={matchesFor(ME, "assisted", 40).filter((m) => rows.some((b) => b.code === m.brick.code)).slice(0, 24)} take={!block.blocked} />
+          <Ranked matches={matchesFor(ME, "assisted", 40).filter((m) => rows.some((b) => b.code === m.brick.code)).slice(0, 24)}
+            take={!block.blocked} blockedBy={block.blocked ? block.overdue[0]?.code : undefined} />
         ) : lens.id === "soon" ? (
           /* a deadline set belongs on a time axis (Rise Calendar 220cb346).
              §AA4 · the lens filters `deadline > NOW`, so its Overdue column was
@@ -206,7 +207,8 @@ export default async function MarketLayer({
             })}
           </div>
         ) : (
-          <BrickWall bricks={rows.slice(0, 60)} take={!block.blocked} />
+          <BrickWall bricks={rows.slice(0, 60)} take={!block.blocked}
+            blockedBy={block.blocked ? block.overdue[0]?.code : undefined} />
         )}
 
         {/* §AA4 · this said "Showing 60 of 81" under a table of 40, "Showing 60
