@@ -7,7 +7,7 @@ import { DepGraph, PayTiming } from "@/components/block";
 import { Stagger, StaggerItem, SpringNum } from "@/components/draw";
 import { blockRoll, readiness, isClosed, paySplit, depth, unlocks } from "@/lib/blocks";
 import { BLOCKS, VENTURES, SOCIETIES, ME } from "@/lib/seed";
-import { DOMAIN_HUE } from "@/lib/palette";
+import { DOMAIN_HUE, inkOn } from "@/lib/palette";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { gbp, date } from "@/lib/fmt";
 import { BLOCK_STATE_LABEL } from "@/lib/types";
@@ -81,7 +81,8 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
             </p>
             <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", paddingTop: 2 }}>
               <MemberName handle={block.owner} size={13} squareSize={22} onDark />
-              <span style={{ fontSize: 12, color: "var(--color-oink-3)" }}>holds the block</span>
+              {/* oink-3 on this ground is 4.14:1 — oink-2 is the readable step */}
+              <span style={{ fontSize: 12, color: "var(--color-oink-2)" }}>holds the block</span>
               {venture && <Link href={`/venture/${venture.id}`} className="hoverable" style={{ fontSize: 12.5, fontWeight: 600, color: "var(--color-oink-2)" }}>{venture.name} →</Link>}
             </div>
           </div>
@@ -94,13 +95,15 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
               { k: "Closed", v: roll.done, note: `of ${roll.total}` },
             ].map((x) => (
               <div key={x.k} style={{ display: "grid", gap: 2, minWidth: 108 }}>
-                <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-oink-3)" }}>{x.k}</span>
+                <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-oink-2)" }}>{x.k}</span>
                 <SpringNum value={x.v} size={34} display />
                 <span style={{ fontSize: 12, color: "var(--color-oink-2)" }}>{x.note}</span>
               </div>
             ))}
             <div style={{ display: "grid", gap: 2, minWidth: 150 }}>
-              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-oink-3)" }}>Worth</span>
+              {/* `--color-oink-3` on this ground is 4.14:1 at 11px — the
+                  dark-ground family's second step reads. */}
+              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-oink-2)" }}>Worth</span>
               <span className="fig" style={{ fontSize: 34, fontWeight: 700, letterSpacing: "-0.035em" }}>{gbp(roll.gbp)}</span>
               <span style={{ fontSize: 12, color: "var(--color-oink-2)" }}>
                 {roll.upfront ? `${gbp(roll.upfront)} of it up front` : "nothing up front"}
@@ -141,8 +144,12 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
                     <span style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
                       <span aria-hidden style={{
                         width: 26, height: 26, borderRadius: "var(--r-xs)", display: "grid", placeItems: "center",
+                        /* the twelve hues are a ladder of lightnesses: Growth's
+                           solid took white to 2.11:1 on the step numeral. The
+                           ink is chosen for the ground by the same formula the
+                           contrast lens checks it with. */
                         background: free ? hue.solid : "var(--color-sunk)",
-                        color: free ? "#fff" : "var(--color-ink-3)",
+                        color: free ? inkOn(hue.solid) : "var(--color-ink-3)",
                         fontSize: 13, fontWeight: 700,
                       }} className="fig">{i + 1}</span>
                       <span style={{ fontSize: 14.5, fontWeight: 650 }}>Step {i + 1}</span>

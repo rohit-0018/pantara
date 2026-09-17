@@ -333,7 +333,17 @@ export function DepGraph({ id }: { id: string }) {
               background: done ? "var(--color-sunk)" : "var(--color-surface)",
               borderRadius: "var(--r-sm)", padding: "11px 13px 11px 15px",
               display: "grid", gap: 5, alignContent: "start", overflow: "hidden",
-              opacity: r.state === "waiting" ? 0.78 : 1,
+              /* ⛔ ROUND THREE N3 · THE GRAPH'S VISUAL WEIGHT WAS INVERTED.
+                 Nodes whose state is `waiting` rendered at 0.78 and everything
+                 SETTLED or HELD at 1.0 — so on BL-0130 the four jobs that are
+                 FINISHED were drawn at full strength and the four still to be
+                 done were faded, and the fade carried their brick codes to
+                 3.45:1. The one thing a reader of a project wants is what is
+                 left. An encoding that reads backwards is not decoration, it is
+                 a lie. Everything is at full strength; what is DONE is the
+                 thing that recedes, and it recedes by ground rather than by
+                 alpha so it can still be read. */
+              opacity: 1,
             }}>
               <span aria-hidden style={{
                 position: "absolute", left: 0, top: 0, bottom: 0, width: 4,

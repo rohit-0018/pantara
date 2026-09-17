@@ -129,7 +129,11 @@ export function MakeDesk({
             </Btn>
           </div>
         </div>
-        <p style={{ fontSize: 12.5, color: `color-mix(in srgb, ${hue.deep} 66%, ${hue.room})`, margin: 0, textAlign: "center" }}>
+        {/* ⛔ a 66% mix of `deep` toward the room is 3.9:1 — the same "quieter
+            ink by mixing toward the ground" reflex found on five other surfaces
+            this round, and it fails for the same reason. On a coloured room the
+            hierarchy is size and weight; the ink is `deep`. */}
+        <p style={{ fontSize: 12.5, color: hue.deep, margin: 0, textAlign: "center" }}>
           {cuts > 0 && <><strong style={{ fontWeight: 650 }}>Cut {cuts === 1 ? "once" : `${cuts} times`}.</strong>{" "}</>}
           Nothing here is posted until you say so. Every price below is a median of settled jobs of the same type, and where there are under three the row carries no price at all.
         </p>
@@ -380,7 +384,15 @@ function Row({ r, i, rows, price, onChange, onDrop }: {
               aria-label={`Share of job ${i + 1} paid on signing`}
               onChange={(e) => onChange({ upfront: Number(e.target.value), timing: Number(e.target.value) > 0 ? "on-signing" : "on-confirmation" })}
               style={{ width: "100%", accentColor: "var(--color-brand)" }} />
-            <span style={{ fontSize: 11.5, color: (r.upfront ?? 0) > 0 ? "var(--color-brand-hi)" : "var(--color-ink-4)" }}>
+            {/* ⛔ ROUND THREE N5 · THE LOWEST-CONTRAST STRING IN THE TAB WAS ITS
+                DEFAULT STATE. `--color-ink-4` measured 1.99:1 on FOURTEEN copies,
+                and "nothing on signing" is what seven of nine rows say ON
+                ARRIVAL — it only leaves ink-4 once the member drags the slider.
+                So the product's least readable text was what it showed before
+                you touched anything, which is precisely what standing rule 1
+                protects. And ink-4's own comment says: MARKS, RULES AND
+                DISABLED. NEVER TEXT. */}
+            <span style={{ fontSize: 11.5, color: (r.upfront ?? 0) > 0 ? "var(--color-brand-hi)" : "var(--color-ink-3)" }}>
               {(r.upfront ?? 0) > 0 ? `${gbp(Math.round(r.openingPrice * (r.upfront ?? 0)))} on signing` : "nothing on signing"}
             </span>
           </>

@@ -136,11 +136,16 @@ export function AcceptForm({
         <Btn onClick={() => { const d = defaultAcceptance(seeded.handle); setA(d); setSaved(false); }}>
           Back to what your record says
         </Btn>
+        {/* ⛔ ROUND THREE B12 · SECONDARY INK AS A TRANSPARENCY. `opacity: 0.62`
+            over `--color-ink-3` measured 2.49:1. SYSTEM-9 §②: secondary ink is
+            an OPAQUE blend of the ground with its own ink, never a transparent
+            copy — a washed-out string cannot be contrast-checked, and opacity
+            on ink IS a contrast change. The state change is carried by the
+            colour and the weight, which are already doing it. */}
         <motion.span
           initial={false}
-          animate={reduced ? {} : { opacity: saved ? 1 : 0.62 }}
           transition={{ duration: 0.2 }}
-          style={{ fontSize: 12.5, color: saved ? "var(--color-verified)" : "var(--color-ink-3)", fontWeight: saved ? 650 : 400 }}>
+          style={{ fontSize: 12.5, color: saved ? "var(--color-verified-deep)" : "var(--color-ink-3)", fontWeight: saved ? 650 : 400 }}>
           {saved ? "Saved. Matching reads it from now on." : "Kept in this browser only. It never reaches the record."}
         </motion.span>
       </div>

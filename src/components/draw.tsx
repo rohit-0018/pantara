@@ -85,9 +85,32 @@ export function SpringNum({
 
      Both are correct at rest: the resting text is the true value in the served
      HTML, and `data-figure` carries it for the walk either way. */
+  /* ⛔ ROUND THREE N4 · EVERY HEADLINE FIGURE IN THE PRODUCT HAD NO ACCESSIBLE
+     VALUE. Playwright's ARIA snapshot of the Workshop's "Ready now" tile, in
+     full:
+
+         - text: Ready now nothing free to start
+
+     The number is absent. `AnimateNumber` renders a stack of digit spans — each
+     one carrying its own `aria-label` for the digit — with no label, no
+     `aria-hidden` and no role on the wrapper, so assistive technology is offered
+     a column of digits or nothing at all. `data-figure` carried the true value
+     for `walk` and nothing carried it for a person. Sighted readers of the block
+     band get `0 · 4 · 1 · 3 · £892,920`; everyone else gets the label and the
+     caption with the figure missing.
+
+     `draw.tsx` is read by eighteen tabs, so this was the same on every band,
+     every dial and every stat in the build. The wrapper states the whole figure
+     — prefix, number and unit, as it reads — and the moving parts are hidden
+     from the tree beneath it. ONE ATTRIBUTE, and the resting text is unchanged.
+
+     ⚑ `role="img"` rather than `text`: the reel is a rendering of a number, and
+     an `aria-label` on a plain span is not reliably announced. */
+  const spoken = `${prefix ?? ""}${resting}${suffix ? ` ${suffix}` : ""}`;
   if (!compact) {
     return (
-      <span className={cls} data-figure={resting} style={wrap}>
+      <span className={cls} data-figure={resting} style={wrap} role="img" aria-label={spoken}>
+        <span aria-hidden="true" style={{ display: "contents" }}>
         {pre}
         <AnimateNumber
           format={{ minimumFractionDigits: decimals, maximumFractionDigits: decimals }}
@@ -95,15 +118,21 @@ export function SpringNum({
           transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 160, damping: 24 }}
         >{value}</AnimateNumber>
         {post}
+        </span>
       </span>
     );
   }
 
+  /* the compact branch renders real TEXT, so it is already announced — but it
+     announces "£62.4" then "m" as separate runs, and the unit belongs to the
+     figure. One label, same rule. */
   return (
-    <span className={cls} data-figure={resting} style={wrap}>
-      {pre}
-      {text}
-      {post}
+    <span className={cls} data-figure={resting} style={wrap} role="img" aria-label={spoken}>
+      <span aria-hidden="true" style={{ display: "contents" }}>
+        {pre}
+        {text}
+        {post}
+      </span>
     </span>
   );
 }
