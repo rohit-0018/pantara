@@ -12,8 +12,9 @@ import { NOW, DAY, DOMAIN_BY_ID, DOMAINS } from "@/lib/taxonomy";
 import { standingOf } from "@/lib/standing";
 import { edges } from "@/lib/network";
 import { settledSeries, priceReference } from "@/lib/consensus";
+import { visibleBricks } from "@/lib/market";
 import { totalGbp, until, date , money } from "@/lib/fmt";
-import type { BrickState } from "@/lib/types";
+import { BRICK_STATES, type BrickState } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -43,18 +44,49 @@ export default function Home() {
   const s = standingOf(ME);
   const mine = BRICKS.filter((b) => b.holder === ME && ["held", "delivered", "disputed"].includes(b.state))
     .sort((a, z) => a.deadline - z.deadline);
-  const open = BRICKS.filter((b) => b.state === "open");
-  const openNow = open.sort((a, z) => z.opens - a.opens).slice(0, 10);
+  /* ⛔ ROUND THREE ③ · THE INDEX AND THE MARKET COUNTED DIFFERENT THINGS AND
+     BOTH CALLED IT "OPEN". `/` read `BRICKS` raw and said 75; `/market` reads
+     `visibleBricks()` — public, plus the rooms you are in, plus your own — and
+     said 70. Five apart, on two routes one click from each other, and neither
+     carried a denominator to explain the gap. The index is a signed-in surface,
+     so it reads what the member can actually see, which is the same function the
+     Market reads. The number is now the same number.
+     ⛔ NEW-7 · and `[...open]`, because `Array.prototype.sort` MUTATES: `open`
+     was re-ordered by `opens` before `byDomain` read it three lines later. Only
+     counts are taken today so nothing is visibly wrong — it is a latent fault
+     sitting under a line that will eventually take a `slice`. */
+  /* the same definition the rail badge uses, read once: everything you hold
+     that has not finished */
+  const heldByMe = BRICKS.filter((b) => b.holder === ME && !["settled", "returned", "expired"].includes(b.state)).length;
+  const open = visibleBricks().filter((b) => b.state === "open");
+  const openNow = [...open].sort((a, z) => z.opens - a.opens).slice(0, 10);
   const settled = BRICKS.filter((b) => b.state === "settled");
   const settledValue = settled.reduce((t, b) => t + totalGbp(b.consideration), 0);
   const withRecord = ACTIVE.filter((m) => standingOf(m.handle).delivered > 0).length;
   const series = settledSeries(null, 24);
 
-  const byState = (["open", "held", "delivered", "verified", "settled"] as BrickState[]).map((st) => ({
+  /* ⛔ ROUND THREE NEW-1 · A BAR HEADED "EVERY JOB ON PANTARA" THAT WAS NOT
+     EVERY JOB, CARRIED NO TOTAL, AND PAINTED TWO OF ITS FIVE SEGMENTS IN THE
+     SAME HEX.
+     `STATE_HUE` defines EIGHT states; this hardcoded five, so `disputed`,
+     `expired` and `returned` were absent from a bar whose heading is the word
+     *every*. It printed `Open 75 · Held 36 · Delivered 18 · Both ticked 323 ·
+     Settled 925` and never printed the sum — while Money's own round-two
+     invention was the rule that a panel itemising a figure prints its own sum
+     out loud, applied there and not to the identical fault one route away.
+     ⛔ AND `STATE_HUE.verified.solid` AND `STATE_HUE.settled.solid` ARE BOTH
+     `#12b76a`: 1,248 of 1,377 — 90.6% of the bar — was one colour in two pieces
+     separated by a 1.5px gap. The legend distinguished them; the graphic did
+     not. Confirm green means both parties ticked, and settled means the money
+     moved after that, so the two are a sequence and the second is drawn in the
+     hue's own `deep` — darker, the same colour family, and a boundary you can
+     see. */
+  const byState = BRICK_STATES.map((st) => ({
     label: STATE_HUE[st].label,
     value: BRICKS.filter((b) => b.state === st).length,
-    hue: STATE_HUE[st].solid,
+    hue: st === "settled" ? STATE_HUE[st].deep : STATE_HUE[st].solid,
   }));
+  const allJobs = byState.reduce((t, x) => t + x.value, 0);
 
   const byDomain = DOMAINS.map((d) => ({
     label: d.id,
@@ -141,8 +173,14 @@ export default function Home() {
         </section>
 
         {/* ── Waiting on you ────────────────────────────────────────────── */}
+        {/* ⛔ ROUND THREE ④ · TWO DEFINITIONS OF THE MEMBER'S OWN WORK ON ONE
+            SCREEN. This shelf said "13 jobs, soonest first" while the rail badge
+            twelve pixels away said 27 and `/work` said 27 open — three numbers
+            for one question, and a reader has no way to know that 13 is a SUBSET
+            rather than a contradiction. Standing rule 5: a figure carries its
+            denominator. It names the condition that narrows it. */}
         {mine.length > 0 && (
-          <Shelf title="Waiting on you" sub={`${mine.length} jobs, soonest first`}
+          <Shelf title="Waiting on you" sub={`${mine.length} of the ${heldByMe} you hold have the clock on them — soonest first`}
             right={<Btn href="/work" size="sm">Open My Work</Btn>}>
             {mine.slice(0, 10).map((b) => {
               const h = DOMAIN_HUE[b.domain];
@@ -221,7 +259,13 @@ export default function Home() {
 
             <Room tone="paper" style={{ borderRadius: "var(--r-room)" }}>
               <div style={{ display: "grid", gap: 14 }}>
-                <H level={3}>Every job on Pantara</H>
+                {/* NEW-1 · the heading says *every* and the figure beside it is
+                    the sum of the segments, so the claim is checkable by adding
+                    up the legend — which is what "a panel itemising a figure
+                    prints its own sum out loud" means. */}
+                <H level={3} sub={`${allJobs.toLocaleString("en-GB")} jobs, in all ${byState.length} states a job can be in`}>
+                  Every job on Pantara
+                </H>
                 <StackBar showLegend parts={byState} height={16} />
               </div>
             </Room>
@@ -311,7 +355,12 @@ export default function Home() {
             objective asked for. */}
         <section style={{ display: "grid", gap: 14 }}>
           <H level={2} sub="Routes with no objective behind them. They exist because somebody would reach for them.">
-            Built beyond the seventeen
+            {/* ⛔ ROUND THREE ⑦ · "BUILT BEYOND THE SEVENTEEN" WHILE THE GRID
+                UNDER IT RENDERED TWENTY. `SURFACES.length` has been 20 since
+                the briefs added three, and the heading was written when it was
+                17 and never read again. A heading is a claim about the thing
+                below it; this one counts it. */}
+            Built beyond the {SURFACES.length}
           </H>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(258px, 1fr))", gap: 12 }}>
             {EXTRA.map((x, i) => (

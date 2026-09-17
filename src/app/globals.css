@@ -407,7 +407,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    whole time. Two animations on one element is a list, not an override. */
 .grow-x.drain-hot,
 .drain-hot { animation: drain-breathe 1.9s var(--ease-out) infinite; }
-.grow-x.drain-hot { animation: grow-x 700ms var(--ease-out) backwards, drain-breathe 1.9s var(--ease-out) 700ms infinite; transform-origin: left center; }
+.grow-x.drain-hot { animation: arrive-x 700ms var(--ease-out) both, drain-breathe 1.9s var(--ease-out) 700ms infinite; transform-origin: left center; }
 @keyframes drain-breathe { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { .drain-hot { animation: none; } }
 
@@ -1169,7 +1169,32 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    Motion's keyframes array, and `join-flash` is a single-shot tint. Every one
    rests at its FINISHED value, so the served bar is already its real width and
    the served arc is already whole. */
+/* ⛔ ROUND THREE · A BAR IS A FIGURE, AND NO FIGURE MAY DISPLAY ITS ANIMATION
+   START VALUE (standing rule 1). `grow-x` was `scaleX(0) → scaleX(1)` with a
+   `backwards` fill, which paints the FROM keyframe for the whole delay and the
+   whole approach. Measured on `/` — the founder's own index — at the first
+   requestAnimationFrame after DOMContentLoaded:
+
+     fourteen .grow-x widths   [0,1,1,1,3,2,3,0,0,0,0,0,0,0]
+     the same fourteen settled [3,9,6,8,21,14,22,10,5,93,268,4,4,21]
+
+   Fourteen figures at zero, including every segment of the bar headed "Every job
+   on Pantara". The same fault was measured on `/seo`, where eight bars and
+   twelve rows were all invisible on the first painted frame, and fixed there by
+   removing the opacity track from the row entrance. This is the shared half of
+   it: ten elements across seven files write this class.
+
+   The entrance is kept and the hiding is not. The bar arrives from 8px left at
+   its TRUE LENGTH, so the first frame the browser paints already carries the
+   figure. `@keyframes grow-x` stays defined because `.grow-x.drain-hot` composes
+   it by name and a dangling reference would silently drop the breathing again —
+   which is exactly the fault the comment 370 lines above this records.
+
+   MOTION SOURCE · unchanged in kind: the CSS form of Motion's mount transition
+   on an `x` offset (motion://docs/react/react-animate-presence, the
+   `initial → animate` pair), with the same duration and curve it had before. */
 @keyframes grow-x   { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes arrive-x { from { transform: translate3d(-8px, 0, 0); } to { transform: none; } }
 @keyframes grow-y   { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 @keyframes dial-draw { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
 @keyframes draw-line { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
@@ -1177,7 +1202,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 @keyframes join-flash { from { background: var(--color-verified-room); } to { background: transparent; } }
 @keyframes dots { 0% { content: "" } 25% { content: "." } 50% { content: ".." } 75% { content: "…" } }
 
-.grow-x { animation: grow-x 700ms var(--ease-out) backwards; animation-delay: var(--delay, 0ms); transform-origin: left center; }
+.grow-x { animation: arrive-x 700ms var(--ease-out) both; animation-delay: var(--delay, 0ms); transform-origin: left center; }
 .grow-y { animation: grow-y 620ms var(--ease-out) backwards; animation-delay: var(--delay, 0ms); transform-origin: bottom center; }
 .tape-pulse { animation: tape-pulse 2.2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
