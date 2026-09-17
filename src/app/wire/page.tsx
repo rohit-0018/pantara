@@ -7,15 +7,17 @@ import { PostCard, type FeedPost } from "@/components/PostCard";
 import { Composer } from "@/components/Composer";
 import { Ticker } from "@/components/Ticker";
 import { StandingInline } from "@/components/Standing";
-import { lensFeed, applyHouseRules, foldSplit, FOLD, hotBricks, HOT_WINDOWS, breaking, breakingAge, worthFollowing, ticker, joinOutsideEvent, notices, repliesTo, dayMarks, dayLabel, type Lens } from "@/lib/wire";
+import { lensFeed, applyHouseRules, foldSplit, FOLD, hotBricks, HOT_WINDOWS, breaking, breakingAge, worthFollowing, ticker, joinOutsideEvent, notices, repliesTo, dayMarks, dayLabel, board, boardCell, boardRow, boardCol, type Lens } from "@/lib/wire";
 import { Hot, Breaking } from "@/components/WireFlank";
+import { Board } from "@/components/Board";
 import { Avatar } from "@/components/Picture";
 import { BRICKS, BRICK_BY_CODE, ME, MEMBER_BY_HANDLE, SOCIETIES } from "@/lib/seed";
 import { blockRoll } from "@/lib/blocks";
 import { standingOf } from "@/lib/standing";
 import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
+import { DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { hash } from "@/lib/rng";
-import { totalGbp, ago, money } from "@/lib/fmt";
+import { totalGbp, ago, money, date } from "@/lib/fmt";
 
 const LENSES: { id: Lens; name: string; icon: IconName; what: string }[] = [
   { id: "following", name: "Following", icon: "societies", what: "people you have worked with" },
@@ -51,6 +53,23 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
 
   /* At 1100 and under the flank sits between these two — see `globals.css`. */
   const SPLIT = 4;
+
+  /* ⛔ ROUND THREE P1 · THE BOARD AND ITS DRILL-DOWN. The selection lives in
+     the address, not in component state, so a cell can be linked to, reloaded
+     and shared, and the whole thing renders correct at rest with no client
+     JavaScript. Both parameters are checked against the board's own axes — the
+     same mistake as the lens, and it is not repeated here. */
+  const bd = board(12);
+  const askedF = one(sp, "f");
+  const askedM = one(sp, "m");
+  const selF = askedF && bd.rows.some((r) => r.domain === askedF) ? askedF : undefined;
+  const selM = askedM && bd.months.some((m) => m.key === askedM) ? askedM : undefined;
+  const badSel = (askedF !== undefined && !selF) || (askedM !== undefined && !selM);
+
+  const drill = selF && selM ? { rows: boardCell(selF, selM), what: `${DOMAIN_BY_ID[selF as keyof typeof DOMAIN_BY_ID]?.name ?? selF} · ${bd.months.find((m) => m.key === selM)!.label} ${bd.months.find((m) => m.key === selM)!.year}` }
+    : selF ? { rows: boardRow(selF, bd.months), what: `${DOMAIN_BY_ID[selF as keyof typeof DOMAIN_BY_ID]?.name ?? selF} · the last ${bd.months.length} months` }
+    : selM ? { rows: boardCol(selM), what: `every field · ${bd.months.find((m) => m.key === selM)!.label} ${bd.months.find((m) => m.key === selM)!.year}` }
+    : null;
 
   /* §AA4 · the lens tabs printed the whole set (75 / 112 / 112) while the feed
      rendered 42 of it and said nothing about the difference. The tab keeps the
@@ -97,7 +116,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
       id: w.id, label: w.label, says: w.says, quiet: h.quiet, thin: h.thin,
       rows: h.rows.map(({ b, refs }) => {
         const m = money(totalGbp(b.consideration));
-        return { code: b.code, title: b.title, domain: b.domain, refs, opens: b.opens, gbp: `£${m.figure}${m.unit}`, hue: DOMAIN_HUE[b.domain].solid };
+        return { code: b.code, title: b.title, domain: b.domain, refs, opens: b.opens, gbp: `£${m.figure}${m.unit}`, hue: DOMAIN_HUE[b.domain].deep };
       }),
     };
   });
@@ -173,7 +192,10 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
               }}>
                 <Icon name={l.icon} size={15} />
                 {l.name}
-                <span className="fig" style={{ fontSize: 11, color: lens === l.id ? "rgba(255,255,255,.82)" : "var(--color-ink-3)" }}>
+                {/* ⛔ the count on the lit tab was white at 82%, which the lens
+                    read off the painted pixels at 3.45:1. Opacity is not a
+                    colour and there is no colour below white here. */}
+                <span className="fig" style={{ fontSize: 11, color: lens === l.id ? "#fff" : "var(--color-ink-3)" }}>
                   {applyHouseRules(lensFeed(l.id)).length}
                 </span>
               </span>
@@ -187,7 +209,70 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
           short of `main` on each side and overhanging the reading columns by
           164px on each. One of the two, not both. It is the columns: 620 + 22 +
           330 is what the page is, and the tape is now exactly that wide. */}
-      <div className="wire-tape"><Ticker rows={tick} /></div>
+      <div className="wire-tape" style={{ display: "grid", gap: 14 }}>
+        <Ticker rows={tick} />
+
+        {/* ⛔ ROUND THREE P1 · A WIRE SERVICE HAS THREE REGISTERS AND THIS TAB
+            HAD ONE. The tape says what printed, the copy says what people said,
+            and the BOARD says where the market is. There was no board. */}
+        <Board months={bd.months} rows={bd.rows} cols={bd.cols} grand={bd.grand} max={bd.max}
+          sel={{ f: selF, m: selM }} />
+
+        {badSel && (
+          <Refusal label="That is not a cell on this board">
+            The address named a field or a month the board does not have. It runs over the twelve fields this
+            platform trades in and the last {bd.months.length} calendar months, and nothing outside those two axes
+            can be selected. The board below is the whole of it, unfiltered.
+          </Refusal>
+        )}
+
+        {drill && (
+          <section style={{ background: "var(--color-surface)", borderRadius: "var(--r-room)", padding: "16px 20px 8px", display: "grid", gap: 10 }}>
+            <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 14, flexWrap: "wrap" }}>
+              <span style={{ display: "grid", gap: 2 }}>
+                <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: "0.17em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
+                  What is in that cell
+                </span>
+                <span style={{ fontSize: 15.5, fontWeight: 650, letterSpacing: "-0.02em" }}>{drill.what}</span>
+              </span>
+              <span style={{ display: "inline-flex", alignItems: "baseline", gap: 12 }}>
+                <span className="fig" style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
+                  <b style={{ fontWeight: 750, color: "var(--color-ink)" }}>{drill.rows.length}</b> settled
+                </span>
+                <Link href="/wire"><span style={{ fontSize: 12.5, fontWeight: 650, color: "var(--color-ink-2)" }}>Clear</span></Link>
+              </span>
+            </div>
+
+            {drill.rows.length === 0 ? (
+              <p style={{ margin: "2px 0 12px", fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.5, maxWidth: "62ch" }}>
+                Nothing settled here. That is the reading, not a gap in it — this is the one place in the
+                product that says where the market is thin, and both sides of it need to know.
+              </p>
+            ) : (
+              <div style={{ display: "grid", gap: 0 }}>
+                {drill.rows.slice(0, 12).map((b) => (
+                  <Link key={b.code} href={`/brick/${b.code}`}>
+                    <div className="row-hover" style={{
+                      display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto auto", gap: 12, alignItems: "baseline",
+                      padding: "9px 6px", borderBottom: "1px solid var(--color-line-2)",
+                    }}>
+                      <span className="fig" style={{ fontSize: 11, fontWeight: 650, color: DOMAIN_HUE[b.domain].deep }}>{b.code}</span>
+                      <span style={{ fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.title}</span>
+                      <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{date(b.settledAt!)}</span>
+                      <span className="fig" style={{ fontSize: 12.5, fontWeight: 700 }}>£{money(totalGbp(b.consideration)).figure}{money(totalGbp(b.consideration)).unit}</span>
+                    </div>
+                  </Link>
+                ))}
+                {drill.rows.length > 12 && (
+                  <span style={{ fontSize: 12, color: "var(--color-ink-3)", padding: "10px 6px" }}>
+                    The first 12 of {drill.rows.length}, newest first. The rest are on the field&rsquo;s own page.
+                  </span>
+                )}
+              </div>
+            )}
+          </section>
+        )}
+      </div>
       {/* ⛔ ROUND THREE W1 · THE FEED IS CUT IN TWO AROUND THE FLANK. At 1440
           both halves sit in column one and nothing about the read changes. Under
           1100 the three children become one column in source order, so the
