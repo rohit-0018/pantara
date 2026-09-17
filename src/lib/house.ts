@@ -36,7 +36,10 @@ export interface Market {
   id: string; name: string; region: string;
   /** share of searches in this market that find you at all, 0–1 */
   visibility: number;
-  /** where you sit against the median competitor, −1 … +1 */
+  /** where you sit against the median competitor, in POINTS of share.
+      ⛔ Round three found this computed on every market and read by nothing —
+      the single quantity the whole tab exists to show, stored in the model while
+      the surface recomputed `visibility < MEDIAN` inline beside it. */
   versus: number;
   searches: number;     /* monthly, in the categories you sell in */
   trend: number;        /* proportional change on the previous month */
@@ -52,6 +55,12 @@ export interface Gap {
   found: number;        /* when the Analyst found it */
   auto: boolean;        /* found on its own, rather than in a conversation */
   drafts: DraftJob[];
+  /** ⛔ ROUND THREE §14 · what closing this gap would cost per monthly search
+      recovered, and whether the platform is willing to write work against it.
+      `null` when nothing is written. */
+  perSearch: number | null;
+  /** the sentence the card prints instead of a price list when it refuses */
+  tooSmall: string | null;
   /** §AG8 · A WIDE GAP IS A PROJECT, NOT FOUR POSTINGS.
       Entering a market you are invisible in has an order in it: the entry plan
       decides the label and the partnerships, and the coverage work is measured
@@ -90,7 +99,7 @@ export function markets(): Market[] {
     return {
       ...m,
       visibility: Number(vis.toFixed(3)),
-      versus: Number((vis - 0.38).toFixed(3)),
+      versus: Number((vis - MEDIAN).toFixed(3)),
       trend: Number(((r() - 0.45) * 0.3).toFixed(3)),
     };
   }).sort((a, z) => a.visibility - z.visibility);
@@ -98,13 +107,43 @@ export function markets(): Market[] {
 
 const DOMAIN_FOR: Record<string, DomainId> = { GR: "GR", RS: "RS", DS: "DS", IT: "IT" };
 
+/** ⛔ §14 · the most this platform will spend to recover one monthly search
+    before it declines to write the work at all. `raised` — a policy number, not
+    a measurement, stated once so a surface can quote it and a person can argue
+    with it. */
+export const WORTH_PER_SEARCH = 5;
+
+/** the median competitor's share, stated once and read by the model and the
+    surface alike — `/seo` used to hold its own copy of this number */
+export const MEDIAN = 0.38;
+
+/** what you never appear in AT ALL: every search in every market where nobody
+    finds you. Distinct from `Gap.lost`, which is only the shortfall against the
+    median in the markets below it — the two differ by 4.4× and the Doorway was
+    printing one under a label naming the other. */
+export function unseenSearches(): number {
+  return markets().reduce((t, m) => t + Math.round(m.searches * (1 - m.visibility)), 0);
+}
+
 export function gaps(): Gap[] {
   const ms = markets();
   const out: Gap[] = [];
   let n = 0;
-  for (const m of ms.slice(0, 4)) {
+  /* ⛔ ROUND THREE §4 · A SLICE WHERE IT MEANT A FILTER, AND A BRANCH THAT
+     FABRICATED WHEN IT MISSED.
+     `ms.slice(0, 4)` took the four worst markets and today those happen to be
+     exactly the four below the median — 4, 11, 36, 37 against 50, 63, 65, 65 —
+     by the luck of one `mulberry` draw, not by rule. One seed value the other
+     way and either a fifth market falls under 38% and gets no finding at all,
+     or the fourth rises above it and the `: 0.04` branch INVENTS a 4% shortfall
+     for a market that has none and writes two priced jobs to close it.
+     A branch whose only purpose is to fabricate a figure, one rng draw from
+     firing, in the file whose opening comment says NOTHING HERE INVENTS A FIGURE
+     IT CANNOT POINT AT. A gap is a market below the median, which is what the
+     tab has always said it is, so that is what it now selects. */
+  for (const m of ms.filter((x) => x.visibility < MEDIAN)) {
     const r = mulberry(hash("gap" + m.id));
-    const lost = Math.round(m.searches * (0.38 - m.visibility > 0 ? 0.38 - m.visibility : 0.04));
+    const lost = Math.round(m.searches * (MEDIAN - m.visibility));
     const wide = m.visibility < 0.12;
     const drafts: DraftJob[] = [];
     const specs = wide
@@ -118,21 +157,65 @@ export function gaps(): Gap[] {
           { t: `Close the answer-engine gap in ${m.name}`, d: "RS" as DomainId, gbp: 11_200, why: `Visibility ${Math.round(m.visibility * 100)}% against a median of 38%.` },
           { t: `Introductions to three distributors in ${m.name}`, d: "IT" as DomainId, gbp: 6_800, why: "No distributor edge in this market on your record." },
         ];
+    /* how far this project has actually got. A wide gap is four bricks in an
+       order, and "in an order" has to be true of the DATA or the header saying
+       so is decoration. */
+    const reached = wide ? int(r, 0, specs.length - 1) : 0;
     for (const [i, s] of specs.entries()) {
       n += 1;
       const code = `DR-${String(n).padStart(4, "0")}`;
+      /* ⛔ ROUND THREE §8 · THREE BRICKS WERE IN THE MARKET WAITING ON A BRICK
+         THAT WAS STILL A DRAFT. `posted` rolled per brick with no reference to
+         `after`, so the India project read: DR-0001 entry plan — DRAFT;
+         DR-0002 "after DR-0001" — POSTED; DR-0003 "after DR-0001" — POSTED;
+         DR-0004 "after DR-0001, DR-0002" — POSTED. Eighteen pixels above, the
+         header said "It wrote one project — Enter India, 4 bricks in order", and
+         on screen the one card you could act on was the only one the other three
+         had already jumped ahead of. A brick cannot be in the market before what
+         it waits on is, and an order that the data contradicts is not an order. */
+      const waitsOn = (!wide || i === 0 ? [] : i === 3 ? [drafts[0], drafts[1]] : [drafts[0]]);
       drafts.push({
         code,
         title: s.t, domain: s.d, gbp: s.gbp, why: s.why,
-        posted: chance(r, 0.25),
+        /* a PROJECT is posted in its own order — the first `reached` bricks are
+           in the market and the rest are waiting — so the order the header
+           claims is the order the cards actually show. A solo job waits on
+           nothing and rolls on its own. */
+        posted: wide ? i < reached : chance(r, 0.25),
         /* the entry plan comes first; everything else is measured against it,
            and the label waits on the partnerships that decide the market */
-        after: !wide || i === 0 ? [] : i === 3 ? [drafts[0].code, drafts[1].code] : [drafts[0].code],
+        after: waitsOn.map((d) => d.code),
       });
     }
+    /* ⛔ ROUND THREE §14 · THERE WAS A FLOOR ON READING AND NO FLOOR ON
+       RECOMMENDING. Measured on the rendered page: South Africa is a gap of
+       880 searches a month — 10,560 a year — and the tab proposed £18,000 of
+       work against it, the same £18,000 it proposed for the United States at
+       28× the volume. Meanwhile the refusal panel three sections down said
+       "a market under a thousand monthly searches is left unread rather than
+       given a percentage". A platform that refuses to READ a small market and
+       then writes eighteen thousand pounds of work against one is not being
+       careful, it is being careful in the wrong place.
+
+       So the same test runs on the recommendation: what would closing this gap
+       cost per monthly search it recovers? Measured across the four —
+       India £0.13, Brazil £0.50, United States £0.73, South Africa £20.45 —
+       the ratio separates cleanly, and the gap that cannot be defended is the
+       one that gets no work written. `raised`: £5 a monthly search is a policy
+       number, not a measurement. It is stated once, here, and the card prints
+       the arithmetic so the member can disagree with it out loud. */
+    const total = drafts.reduce((t, d) => t + d.gbp, 0);
+    const perSearch = lost > 0 ? total / lost : Infinity;
+    const worth = perSearch <= WORTH_PER_SEARCH;
+
     out.push({
       id: `gap-${m.id}`,
       market: m.name,
+      perSearch: Number.isFinite(perSearch) ? Number(perSearch.toFixed(2)) : null,
+      tooSmall: worth ? null
+        : `Closing this would recover ${lost.toLocaleString("en-GB")} searches a month, and the work to close it prices at ${
+            new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: 0 }).format(total)
+          } — £${perSearch.toFixed(2)} per monthly search. Nothing is written against a gap that costs more than £${WORTH_PER_SEARCH} a search to close. The measurement stands; the work does not.`,
       headline: wide
         ? `${BIZ.name} is invisible in ${m.name}`
         : `${BIZ.name} is behind the median in ${m.name}`,
@@ -143,7 +226,7 @@ export function gaps(): Gap[] {
       auto: m.id === "in" ? true : chance(r, 0.5),
       shape: wide ? "block" : "solo",
       blockName: wide ? `Enter ${m.name}` : undefined,
-      drafts,
+      drafts: worth ? drafts : [],
     });
   }
   return out.sort((a, z) => z.lost - a.lost);

@@ -3,7 +3,7 @@ import { Shell } from "@/components/Shell";
 import { Doorway } from "@/components/Doorway";
 import { Panel, Label, H, Btn, Refusal, DomainMark } from "@/components/prim";
 import { HouseGate } from "@/components/HouseGate";
-import { markets, gaps, BUSINESS, isHouse } from "@/lib/house";
+import { markets, gaps, unseenSearches, MEDIAN, BUSINESS, isHouse } from "@/lib/house";
 import { creditsOf, PRICE } from "@/lib/credits";
 import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
@@ -14,8 +14,6 @@ export const dynamic = "force-dynamic";
 type SP = Record<string, string | string[] | undefined>;
 const one = (sp: SP, k: string) => (Array.isArray(sp[k]) ? sp[k]![0] : sp[k]) as string | undefined;
 const mfig = (v: number) => { const m = money(v); return `£${m.figure}${m.unit}`; };
-
-const MEDIAN = 0.38;
 
 export default async function SeoPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
@@ -30,6 +28,16 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
   const unposted = drafts.filter((d) => !d.posted);
   const worst = ms[0];
   const lostTotal = gs.reduce((t, g) => t + g.lost, 0);
+  /* ⛔ §2 · THE HEADLINE FIGURE WAS THE WRONG QUANTITY BY 4.4×.
+     It printed `Σ gap.lost` = 872k under the label "monthly searches you never
+     appear in". `house.ts` defines `lost` as `searches × (MEDIAN − visibility)`
+     — the SHORTFALL AGAINST THE MEDIAN, and only in the markets below it. What
+     you never appear in is `Σ searches × (1 − visibility)` across all eight:
+     3,792,552. The tab printed 872k under a label naming 3.8m, in the Doorway,
+     as the second-largest figure on the surface — in a file whose model opens
+     "NOTHING HERE INVENTS A FIGURE IT CANNOT POINT AT". Both quantities are
+     real and both are now on the page, each under its own words. */
+  const unseen = unseenSearches();
 
   return (
     <Shell title="SEO & GEO" sub={BUSINESS.name} hue={hue} wide>
@@ -54,8 +62,8 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
                  on its own, and what it finds it writes up as work rather than as a chart.`}
           state={[
             { figure: `${Math.round(worst.visibility * 100)}%`, label: `visibility in ${worst.name}, your worst market` },
-            { figure: compact(lostTotal), label: "monthly searches you never appear in" },
-            { figure: String(gs.length), label: "gaps the Analyst found" },
+            { figure: compact(unseen), label: "monthly searches you never appear in" },
+            { figure: compact(lostTotal), label: `of them recoverable by reaching the ${Math.round(MEDIAN * 100)}% median` },
             { figure: String(unposted.length), label: "jobs drafted and waiting on you" },
           ]}
           actions={<>
@@ -83,12 +91,19 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
                 its own full-width row instead of nothing. And the `%` takes its
                 OWN column — §6, below. */}
             <div className="seo-grid seo-head">
-              {["Market", `Against the ${Math.round(MEDIAN * 100)}% median`, "Visible", "Searches", "Month on month"].map((h2) => (
+              {["Market", `Against the ${Math.round(MEDIAN * 100)}% median`, "Visible", "Searches", "Change this month"].map((h2) => (
                 <span key={h2}>{h2}</span>
               ))}
             </div>
             {ms.map((m, i) => {
-              const short = m.visibility < MEDIAN;
+              /* ⛔ §15 · `Market.versus` — the distance from the median, the single
+                 quantity this whole tab exists to show — was computed on every
+                 market and read by NOTHING, while the surface recomputed the same
+                 comparison inline beside it. It is the comparison now. */
+              const short = m.versus < 0;
+              /* last month's share, recovered from the proportional change, so
+                 the movement can be stated in the same unit as the share */
+              const pts = m.visibility - m.visibility / (1 + m.trend);
               /* ⛔ §12 · SEVERITY IS DEPTH IN THIS TAB'S OWN HUE, NOT TWO
                  BORROWED STATE COLOURS. The bar was painted `--color-disputed`
                  below 12% and `--color-delivered` below 38%. `palette.ts`
@@ -128,6 +143,9 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
                         display its animation start value, and a bar IS the
                         figure. The row's entrance is the motion here; the data
                         is correct from the first frame the browser paints. */}
+                    {/* §20 · the width carried `* 100 / 0.9 * 0.9` — an identity,
+                        a removed decision left in the file, reading as if the bar
+                        were scaled to a 90% ceiling. It is not. */}
                     <span aria-hidden className="seo-fill" style={{ width: `${m.visibility * 100}%`, background: tint }} />
                     <span aria-hidden className="seo-tick" style={{ left: `${MEDIAN * 100}%` }} />
                   </span>
@@ -145,8 +163,19 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
                   <span className="fig seo-searches">{compact(m.searches)}</span>
                   {/* ⛔ solid as 13px text on paper — 2.50:1 measured. A trend
                       figure is text and takes the writing tone. */}
-                  <span className="fig seo-trend" style={{ color: m.trend >= 0 ? "var(--color-verified-deep)" : "var(--color-disputed-deep)" }}>
-                    {m.trend >= 0 ? "▲" : "▼"} {Math.abs(Math.round(m.trend * 100))}%
+                  {/* ⛔ §3 · THIS PRINTED A PERCENTAGE OF A PERCENTAGE AS IF IT
+                      WERE POINTS. `trend` is a PROPORTIONAL change on last
+                      month's visibility, and the cell said "▲ 7%" 124px to the
+                      right of a cell saying "4%" meaning share of searches. Two
+                      different kinds of percent, printed identically, in adjacent
+                      columns, with no unit on either — India's "▲ 7%" meant it
+                      moved from 3.74% to 4.0%, and a reader of
+                      `India · 4% · 2.0m · ▲ 7%` reads "up seven points" in an
+                      eleven-point market. SYSTEM-9 §⑤.3: a figure carries its
+                      denominator. Both columns are POINTS OF SHARE now, which is
+                      the one unit this tab is about, and the figure says `pts`. */}
+                  <span className="fig seo-trend" style={{ color: pts >= 0 ? "var(--color-verified-deep)" : "var(--color-disputed-deep)" }}>
+                    {pts >= 0 ? "▲" : "▼"} {Math.abs(pts * 100).toFixed(1)} pts
                   </span>
                 </div>
               );
@@ -197,6 +226,18 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
                     </span>
                   </div>
 
+                  {/* ⛔ §14 · THE TAB REFUSES TO RECOMMEND WORK IT CANNOT
+                      DEFEND, AND SHOWS THE ARITHMETIC IT REFUSED ON. There was a
+                      floor on READING — the refusal panel below says a market
+                      under a thousand monthly searches is left unread — and none
+                      at all on RECOMMENDING, so South Africa's gap of 880
+                      searches a month carried £18,000 of work, the same £18,000
+                      the United States carried at 28× the volume. A refusal
+                      names its own clause (standing rule 7) and this one names
+                      its number too. */}
+                  {g.tooSmall ? (
+                    <Refusal label="Nothing written against this one">{g.tooSmall}</Refusal>
+                  ) : (
                   <div style={{ display: "grid", gap: 8 }}>
                     {/* §AG8 · WHERE A BLOCK IS THE RIGHT SHAPE, IT MAKES ONE.
                         Entering a market you are invisible in has an order in
@@ -278,6 +319,7 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
                       })}
                     </div>
                   </div>
+                  )}
                 </div>
               </div>
             ))}
