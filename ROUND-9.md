@@ -491,9 +491,36 @@ Shared, taken while there: the record held **36 lifecycle stamps in the future**
 `--color-brand` as TEXT is 3.31:1 everywhere it was used as type (`20d59b2`). **Product-wide contrast
 137 → 80. `/wire` itself: every string clears its floor.**
 
+### `work` — ✅ SEVEN COMMITS, `e61b410 … ea514cb`. 17 of the 18 BROKEN closed.
+
+| # | what it was | what it is |
+|---|---|---|
+| R3-1 | `WorkActs` was handed the code and a boolean and **never told the state** — 42 illegal controls, 14 cards reading "Both ticked" each carrying a brand-filled Declare done | the act set is derived from the state on both sides, and an act that cannot legally happen is **absent, not disabled**. Declare done 14 → 0 on the owed band |
+| R3-2 | a chip claiming **27** over **0 cards** — `counts` filtered independently while the renderer is first-match-wins | one reduction, the renderer's own. It reads 0, which is true |
+| R3-3 | the band control existed **twice, 345px apart**, the upper copy reaching 12 of 27 jobs and carrying no `active` | one control, generated from BANDS, sticky (Faire `fa5fe120`) |
+| R3-4 | `?side=issued` printed "0 overdue" and "£376k at risk" 150px apart — both figures hard-coded to `held`, and `atRisk` counted 14 closed jobs | they read the side you are on; held £68.7k, issued £0 |
+| R3-5 | **1.05:1**, the worst value in the product — ink on brand-deep, the owner's name in all fourteen venture heroes | `onDark` |
+| R3-6 | 0 of 27 cards carried a code; nine shared a title, three of them identical | 27 of 27, all unique |
+| R3-7 | the tab's primary object was the only thing on the page with no hover state; the target was the 270×20 title on a 424×350 card | the whole card is the link, controls above it |
+| R3-8 | one disclosure punched two 194px holes — `[273,273,273]` → `[467,467,467]` | `[250,273,250]` → `[467,273,250]` |
+| R3-9 | `If you do nothing · 1002d over` on 14 closed jobs | 14 → 0. A closed job keeps its dates and loses the clock |
+| R3-10 | the issued side had **no verbs at all** — 19 jobs, £376k | `IssuerActs`: withdraw, reprice, chase, extend, tick, dispute, repost |
+| R3-11 | `Deplete` drew the REMAINDER, so the most urgent bar was the shortest — a 17px crimson stub and a 100% crimson bar both meaning "out of time" | it draws what has been SPENT, with the deadline as a 2px ink rule and time past it as a hatched overrun beyond that rule |
+| R3-12 | the venture bar summed to **86.3%** — six states enumerated, eight in the model | derived from the jobs; 3+3+10+22+1+5 = 44 |
+| R3-13 | the hero repeated the KeyLine and contradicted it 18px apart — "25 people" beside "44 people" | the hero's figure gains its denominator; the KeyLine drops what it repeated |
+| R3-14 | after confirming an act, **every figure on the page unchanged**, including the card's own StateMark | the card moves — and only for the five acts that really change a state; the other eight write a row and say which |
+| R3-15 | `Hand on` opened a panel with **0 inputs** | five acts declare what they need and will not confirm without it |
+| R3-16 | **no keyboard route of any kind**; the first control belonging to the tab was the 12th tab stop | `j`/`k`/`o`/1–7/`s`/`esc`/`?`, cursor as an outline on the row |
+| R3-17 | `Big` never called; 20 imports used once, on their import line | gone |
+| R3-18 | band colours were STATE colours — amber Delivered inside a crimson Overdue band beside an amber This-week chip | time is weight, not colour; the two bands that really are states keep their hue |
+
+⛔ **STILL OPEN:** R3-14's outer half — the band counts, the topbar and the rail badges do not move
+when an act lands. The Wire's `LensTabs` pattern is what closes it. **`/work` and `/venture/ostium`
+contrast: every string clears its floor.**
+
 ### NEXT, IN ORDER
 
-1. The unfinished majorities on `work` (19 of 20) and `inbox`.
+1. `inbox`, the last unbuilt tab of round three.
 2. **The contrast debt: 223 → 137 → 80.** `/race`, `/clerk` and `/money` are the largest remaining, and
    every one is the same sentence — *solid fills, deep writes*, or *a quieter line is a different
    colour, not a faded one*.
