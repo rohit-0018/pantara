@@ -173,23 +173,23 @@ slots free. Then the coherence pass, then one report — and only then.
 
 | tab | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|
-| **Home — the index** `home` |  |  |  |  |
+| **Home — the index** `home` |  ✅ note in |  |  |
 | **The Market** `market` |  |  |  |  |
-| **The Wire** `wire` | ✅ sticky flank, working composer, targets |  |  |  |
+| **The Wire** `wire` | ✅ sticky flank, working composer, targets ✅ note in |  |  |
 | **My Work** `work` |  |  |  |  |
 | **The Inbox** `inbox` | ✅ one composer box, Enter sends |  |  |  |
-| **My Record** `record` |  |  |  |  |
+| **My Record** `record` |  ✅ note in |  |  |
 | **Money** `money` | ✅ arithmetic, colour semantics, layout |  |  |  |
-| **Pantara Analyst** `analyst` | ✅ it answers now |  |  |  |
-| **The Workshop** `make` |  |  |  |  |
+| **Pantara Analyst** `analyst` | ✅ it answers now ✅ note in |  |  |
+| **The Workshop** `make` |  ✅ note in |  |  |
 | **The Network** `network` | ✅ pointer 82.6ms→16.6ms, counts, depth 3, the roll |  |  |  |
-| **The Consensus** `consensus` | ✅ the refusal branches render for the first time |  |  |  |
+| **The Consensus** `consensus` | ✅ the refusal branches render for the first time ✅ note in |  |  |
 | **Premium** `premium` | ✅ capacity ladder, real tier, caps enforced |  |  |  |
-| **The Race** `race` | ✅ one key per board, bands describe the page |  |  |  |
+| **The Race** `race` | ✅ one key per board, bands describe the page ✅ note in |  |  |
 | **The Societies** `societies` | ✅ both walls condition the read; five clauses read |  |  |  |
-| **Pantara Life** `life` |  |  |  |  |
-| **The Workroom** `workroom` |  |  |  |  |
-| **The Clerk** `clerk` |  |  |  |  |
+| **Pantara Life** `life` |  ✅ note in |  |  |
+| **The Workroom** `workroom` |  ✅ note in |  |  |
+| **The Clerk** `clerk` |  ✅ note in |  |  |
 | **Onboarding** `onboarding` | ✅ it remembers, and the clears are real |  |  |  |
 | **Trust & Safety** `trust` |  |  |  |  |
 | **SEO & GEO** `seo` |  |  |  |  |
