@@ -61,6 +61,21 @@ const SLOT = [
 
 const HEAD = "Pantara";
 
+/* The headline's own box in the same percentage space the slots use: it starts
+   at left 6.5% / top 13% (`Head`) and "Pantara" at clamp(68px, 15.2vw, 232px)
+   with -0.055em tracking runs to roughly 60% of the width and 46% of the height.
+   A block that intersects it is a block the word is standing on, and that is the
+   only reason to leave one unlabelled. */
+const WORD = { x: 6.5, y: 18, w: 53.5, h: 28 };
+/* how much of a block the word covers. A block clipping the final "a" by two
+   percent is not a block the word is standing on, and a boolean intersect test
+   suppressed two labels that had no reason to go. */
+const underWord = (s: { x: number; y: number; w: number; h: number }) => {
+  const ox = Math.max(0, Math.min(s.x + s.w, WORD.x + WORD.w) - Math.max(s.x, WORD.x));
+  const oy = Math.max(0, Math.min(s.y + s.h, WORD.y + WORD.h) - Math.max(s.y, WORD.y));
+  return (ox * oy) / (s.w * s.h) > 0.25;
+};
+
 export function Canvas({
   fields, stats,
 }: {
@@ -171,7 +186,15 @@ export function Canvas({
                 "Pan" and only "…tal" and "…en" survived. It is the first thing a
                 stranger sees. The word owns that block; the labels start at the
                 one after it. */}
-            {s.x >= 55 && s.w >= 9 && (
+            {/* ⛔ ROUND THREE §11 · SIX OF TWELVE BLOCKS SAID NOTHING, INCLUDING
+                the biggest claim on the page. The gate was `s.x >= 55 && s.w >= 9`
+                — a position test standing in for the real question, which is
+                whether the WORD is standing on this block. Two blocks are under
+                the headline and the word owns those; the other four were simply
+                narrow, and a strip 56px wide cannot hold "Mechanism & Tokenomics"
+                but can certainly hold which field it is. Six labelled became ten,
+                and the two that stay bare are the two the word is set across. */}
+            {!underWord(s) && s.w >= 9 && (
               /* ⛔ ROUND NINE · WHITE ON A DOMAIN SOLID. The twelve field hues
                  are a ladder of lightnesses and the pale end cannot carry it:
                  measured 2.15:1 on Amber, 2.22:1 on Design, 2.36:1 on
@@ -191,6 +214,15 @@ export function Canvas({
                   {f.n === 0 ? "nothing open yet" : `${f.n} open`}
                 </span>
               </span>
+            )}
+            {/* a strip too narrow for a name still says which field it is */}
+            {!underWord(s) && s.w < 9 && (
+              <span aria-hidden className="fig" style={{
+                position: "absolute", left: 6, bottom: 6, right: 6,
+                textAlign: "center", color: "#fff",
+                background: "rgba(22,12,39,.74)", padding: "4px 0", borderRadius: "var(--r-xs)",
+                fontSize: 10.5, fontWeight: 700, letterSpacing: "0.06em",
+              }}>{f.id}</span>
             )}
           </Link>
           )}
