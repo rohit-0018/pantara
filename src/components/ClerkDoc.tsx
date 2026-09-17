@@ -201,7 +201,11 @@ export function ClerkDoc({
                     <div style={{ display: "grid", gap: 8 }}>
                       {Object.entries(contract.slots).map(([k, v]) => (
                         <div key={k} style={{ display: "grid", gap: 3, padding: "11px 13px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)" }}>
-                          <span className="fig" style={{ fontSize: 11, color: hue.solid, fontWeight: 600 }}>{`{{${k}}}`}</span>
+                          {/* ⛔ SOLID FILLS, DEEP WRITES. Steel solid at 11px on
+                              the sunk ground is 4.18:1 — eight placeholders, and
+                              a placeholder is the one thing on this document a
+                              reader has to be able to pick out of the prose. */}
+                          <span className="fig" style={{ fontSize: 11, color: hue.deep, fontWeight: 600 }}>{`{{${k}}}`}</span>
                           <span style={{ fontSize: 13, fontWeight: 600 }}>{v.value}</span>
                           <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{v.source}</span>
                         </div>

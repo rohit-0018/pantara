@@ -104,9 +104,12 @@ export default async function Society({ params }: { params: Promise<{ id: string
                   its job count and its confirmed count to anybody who opened the
                   URL. The author knew — the gate is right there on the first
                   figure — and the two beneath it were never given one. */}
-              <Fig v={canSeeMembers ? roster.length : null} l={canSeeMembers ? "members" : "roster withheld"} hue={hue.solid} />
-              <Fig v={canSeeContent ? jobs.length : null} l={canSeeContent ? "jobs in this room" : "work withheld"} hue="var(--color-brand)" cap={canSeeContent ? s.cap : undefined} />
-              <Fig v={canSeeContent ? jobs.filter((b) => ["verified", "settled"].includes(b.state)).length : null} l={canSeeContent ? "confirmed here" : "count withheld"} hue="var(--color-verified)" />
+              {/* ⛔ AND THE SAME ON ALL THREE: a room's own solid as a 32px
+                  figure on that room's own tint reads 1.92:1 on Lime. The deep
+                  step exists for precisely this and the ground is unchanged. */}
+              <Fig v={canSeeMembers ? roster.length : null} l={canSeeMembers ? "members" : "roster withheld"} hue={hue.deep} />
+              <Fig v={canSeeContent ? jobs.length : null} l={canSeeContent ? "jobs in this room" : "work withheld"} hue="var(--color-brand-ink)" cap={canSeeContent ? s.cap : undefined} />
+              <Fig v={canSeeContent ? jobs.filter((b) => ["verified", "settled"].includes(b.state)).length : null} l={canSeeContent ? "confirmed here" : "count withheld"} hue="var(--color-verified-deep)" />
             </div>
           </div>
         </Room>
@@ -354,7 +357,9 @@ function Clause({ label, need, have }: { label: string; need: number; have: numb
         {ok ? <Seal size={17} /> : <span style={{ width: 17, height: 17, borderRadius: "var(--r-xs)", border: "2px solid var(--color-ink-4)" }} />}
         {label}
       </span>
-      <span className="fig" style={{ fontSize: 13, fontWeight: 650, color: ok ? "var(--color-verified)" : "var(--color-ink-2)" }}>
+      {/* ⛔ SOLID FILLS, DEEP WRITES. Confirm solid on Confirm room is 2.30:1,
+          and this figure is the whole reading of the row. */}
+      <span className="fig" style={{ fontSize: 13, fontWeight: 650, color: ok ? "var(--color-verified-deep)" : "var(--color-ink-2)" }}>
         {have} / {need}
       </span>
     </div>
