@@ -409,19 +409,36 @@ function BlockAttachment({ b }: { b: NonNullable<FeedPost["block"]> }) {
   );
 }
 
+/* ⛔ ROUND THREE W12 · THE JOB CARD WAS GREY IN THE SAME FEED WHERE THE PROJECT
+   CARD WORE ITS FIELD. `BlockAttachment` above paints `DOMAIN_HUE[domain].solid`
+   down its left edge; this one painted `--color-seal` or `--color-ink-4`, and
+   the field it belongs to was a grey chip in the corner. `DOMAIN_HUE` was
+   imported at the top of this file and used by exactly one of the two.
+
+   A brick is the thing this platform is MADE of, and the twelve hues are the
+   product's signature — a job, a venture wall, a market filter, a chart series
+   and a leaderboard row all carry the same colour. The stripe is the field's
+   hue and the chip is its room tint, so a reader scrolling the feed sees which
+   market a post is about before reading a word of it. The seal has not been
+   thrown away: a verified brick keeps it, drawn as a second inner rule, because
+   "both parties ticked this" is a different fact from "this is a Token job" and
+   both belong on the card. */
 function BrickAttachment({ b, kind, price, deadline }: { b: NonNullable<FeedPost["brick"]>; kind: Post["kind"]; price?: number; deadline?: number }) {
   const u = until(b.deadline);
+  const hue = DOMAIN_HUE[b.domain];
   return (
     <Link href={`/brick/${b.code}`} style={{ display: "block" }}>
       <div className="row-hover" style={{
-        border: "1px solid var(--color-line)", display: "grid", gridTemplateColumns: "3px minmax(0,1fr)",
+        border: "1px solid var(--color-line)", display: "grid",
+        gridTemplateColumns: b.verified ? "3px 2px minmax(0,1fr)" : "3px minmax(0,1fr)",
       }}>
-        <span style={{ background: b.verified ? "var(--color-seal)" : "var(--color-ink-4)" }} />
+        <span style={{ background: hue.solid }} />
+        {b.verified && <span title="Both parties ticked it." style={{ background: "var(--color-seal)" }} />}
         <div style={{ padding: "9px 11px", display: "grid", gap: 6, minWidth: 0 }}>
           <div style={{ display: "flex", gap: 8, alignItems: "center", justifyContent: "space-between" }}>
             <span style={{ display: "inline-flex", gap: 8, alignItems: "center", minWidth: 0 }}>
               <Fig value={b.code} size={11} weight={560} />
-              <span className="fig" style={{ fontSize: 9.5, fontWeight: 600, padding: "1px 3px", background: "var(--color-sunk)", color: "var(--color-ink-3)" }}>{b.domain}</span>
+              <span className="fig" style={{ fontSize: 9.5, fontWeight: 600, padding: "1px 4px", borderRadius: 3, background: hue.room, color: hue.deep }}>{b.domain}</span>
             </span>
             <StateMark state={b.state} showRule={false} />
           </div>

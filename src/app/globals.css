@@ -1420,6 +1420,8 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .wire-flank::-webkit-scrollbar { width: 7px; }
 .wire-flank::-webkit-scrollbar-thumb { background: var(--color-line); border-radius: var(--r-pill); }
 .wire-flank::-webkit-scrollbar-track { background: transparent; }
+/* the tape is exactly as wide as the columns under it — 620 + 22 + 330 */
+.wire-tape { width: min(100%, 972px); margin: 0 auto; }
 .wire-a { grid-column: 1; grid-row: 1; border-radius: var(--r-room) var(--r-room) 0 0; }
 .wire-b { grid-column: 1; grid-row: 2; border-radius: 0 0 var(--r-room) var(--r-room); }
 

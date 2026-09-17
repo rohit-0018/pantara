@@ -35,21 +35,29 @@ import { date } from "@/lib/fmt";
    No colour is spent on up and down, because colour on this product means one
    thing: both parties ticked the work. */
 
-export function Ticker({ rows }: { rows: { domain: string; gbp: number; prev: number; brick: string; at: number }[] }) {
+export function Ticker({ rows }: { rows: { domain: string; gbp: number; prev: number; n: number; nPrev: number; at: number }[] }) {
   const items = rows.map((r, i) => {
           const delta = r.prev ? (r.gbp - r.prev) / r.prev : 0;
           const up = delta >= 0;
           return (
-            <Link key={`${r.brick}-${i}`} href={`/brick/${r.brick}`}>
+            <Link key={`${r.domain}-${i}`} href={`/consensus/prices`}>
               <span style={{ display: "inline-flex", alignItems: "baseline", gap: 8, padding: "0 20px", height: 44, lineHeight: "44px" }}>
                 <span className="fig" style={{ fontSize: 10, fontWeight: 700, padding: "3px 7px", borderRadius: "var(--r-xs)", background: "rgba(255,255,255,.13)", color: "var(--color-oink)" }}>{r.domain}</span>
                 <span className="fig" style={{ fontSize: 13, fontWeight: 600, color: "var(--color-oink)" }}>
                   £{r.gbp >= 1000 ? `${(r.gbp / 1000).toFixed(1)}k` : r.gbp}
                 </span>
-                <span className="fig" style={{ fontSize: 10.5, color: up ? "var(--color-verified)" : "var(--color-brand)" }}>
+                {/* ⛔ ROUND THREE W11 · THIS LINE SPENT CONFIRM GREEN ON A
+                    DIRECTION, thirteen lines under a comment in this same file
+                    declaring that no colour is spent on up and down because
+                    colour here means one thing: both parties ticked the work.
+                    The glyph and the sign carry the direction, as the comment
+                    always said they did. */}
+                <span className="fig" style={{ fontSize: 10.5, color: "var(--color-oink-2)" }}>
                   {up ? "▲" : "▼"}{Math.abs(delta * 100).toFixed(1)}%
                 </span>
-                <span className="fig" style={{ fontSize: 9.5, color: "var(--color-oink-3)" }}>{r.brick}</span>
+                <span className="fig" style={{ fontSize: 9.5, color: "var(--color-oink-3)" }}>
+                  90d median · n={r.n}
+                </span>
               </span>
             </Link>
           );

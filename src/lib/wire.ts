@@ -155,24 +155,44 @@ export function hotBricks(win: HotWindow = "24h") {
 /* The price ticker: last settlements, by domain, with the direction against the
    running median. Direction is carried by a glyph and a sign; colour is not
    spent on it, because colour here means verification and nothing else. */
+/* ⛔ ROUND THREE W11 · THE TAPE PRINTED A DELTA BETWEEN TWO UNRELATED JOBS.
+   It took the most recent settlement in a field, found the one before it, and
+   printed the percentage between them as though it were a price move. Those are
+   two different jobs of two different scopes: a £60k launch contract following a
+   £12k audit is not the Token market falling 80%, it is two jobs. The figure
+   moved on every load for a reason no reader could accept.
+
+   A tape prints a PRICE, and this platform's price for a field is the median of
+   what has settled in it. The move is that median over a quarter against the
+   quarter before, with the sample size printed beside it so a thin field says
+   so. ⛔ THE WINDOW IS NINETY DAYS BECAUSE I MEASURED IT AND THIRTY DID NOT
+   WORK: the record holds 11 settlements in the last month across all twelve
+   fields, about one each, and a median of one is not a price. Over ninety days
+   nine of the twelve fields clear three settlements in both halves and get a
+   line; the other three — Legal, Growth, Research — have no move to report and
+   none is claimed for them. */
+export const TICK_WINDOW_DAYS = 90;
 export function ticker() {
-  const settled = BRICKS.filter((b) => b.state === "settled" && b.settledAt).sort((a, z) => z.settledAt! - a.settledAt!);
-  const seen = new Set<string>();
-  const out: { domain: string; gbp: number; prev: number; brick: string; at: number }[] = [];
-  for (const b of settled) {
-    if (seen.has(b.domain)) continue;
-    /* the previous settlement in the same domain — a change, not a deviation */
-    const prevBrick = settled.find((x) => x.domain === b.domain && x.settledAt! < b.settledAt!);
-    if (!prevBrick) continue;
+  const out: { domain: string; gbp: number; prev: number; n: number; nPrev: number; at: number }[] = [];
+  const med = (xs: number[]) => xs.length ? [...xs].sort((a, z) => a - z)[Math.floor(xs.length / 2)] : 0;
+  const settled = BRICKS.filter((b) => b.state === "settled" && b.settledAt);
+  const fields = [...new Set(settled.map((b) => b.domain))];
+  const W = TICK_WINDOW_DAYS * DAY;
+  for (const d of fields) {
+    const mine = settled.filter((b) => b.domain === d);
+    const now = mine.filter((b) => b.settledAt! > NOW - W);
+    const before = mine.filter((b) => b.settledAt! <= NOW - W && b.settledAt! > NOW - 2 * W);
+    if (now.length < 3 || before.length < 3) continue;
+    const val = (b: (typeof mine)[number]) => b.consideration.reduce((s, p) => s + p.gbp, 0);
     out.push({
-      domain: b.domain,
-      gbp: b.consideration.reduce((s, p) => s + p.gbp, 0),
-      prev: prevBrick.consideration.reduce((s, p) => s + p.gbp, 0),
-      brick: b.code, at: b.settledAt!,
+      domain: d,
+      gbp: med(now.map(val)),
+      prev: med(before.map(val)),
+      n: now.length, nPrev: before.length,
+      at: Math.max(...now.map((b) => b.settledAt!)),
     });
-    seen.add(b.domain);
   }
-  return out;
+  return out.sort((a, z) => z.gbp - a.gbp);
 }
 
 /* Wire objective 13: publisher and regulator items are matched against the

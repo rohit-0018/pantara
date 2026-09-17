@@ -2,25 +2,20 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { Shell } from "@/components/Shell";
 import { Icon, type IconName } from "@/components/icons";
-import { Micro, Fig, Money, H, Panel, PanelHead, Chip, Btn, Refusal, Empty, MemberName, Seal } from "@/components/prim";
+import { Micro, Panel, PanelHead, Refusal, Empty } from "@/components/prim";
 import { PostCard, type FeedPost } from "@/components/PostCard";
 import { Composer } from "@/components/Composer";
 import { Ticker } from "@/components/Ticker";
-import { BrickCompact } from "@/components/brick";
 import { StandingInline } from "@/components/Standing";
-import { LineChart, StackedBars, Bar } from "@/components/charts";
 import { lensFeed, applyHouseRules, foldSplit, FOLD, hotBricks, HOT_WINDOWS, breaking, breakingAge, worthFollowing, ticker, joinOutsideEvent, notices, repliesTo, dayMarks, dayLabel, type Lens } from "@/lib/wire";
 import { Hot, Breaking } from "@/components/WireFlank";
 import { Avatar } from "@/components/Picture";
-import { BRICKS, BRICK_BY_CODE, ME, MEMBER_BY_HANDLE, SOCIETIES, ACTIVE } from "@/lib/seed";
+import { BRICKS, BRICK_BY_CODE, ME, MEMBER_BY_HANDLE, SOCIETIES } from "@/lib/seed";
 import { blockRoll } from "@/lib/blocks";
 import { standingOf } from "@/lib/standing";
-import { neighbours, other, verticals } from "@/lib/network";
-import { demandTemperature, settledSeries } from "@/lib/consensus";
-import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
+import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
 import { hash } from "@/lib/rng";
-import { totalGbp, ago, date, compact, money } from "@/lib/fmt";
-import { DOMAIN_BY_ID } from "@/lib/taxonomy";
+import { totalGbp, ago, money } from "@/lib/fmt";
 
 const LENSES: { id: Lens; name: string; icon: IconName; what: string }[] = [
   { id: "following", name: "Following", icon: "societies", what: "people you have worked with" },
@@ -119,11 +114,14 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
   }));
   const tick = ticker();
   const note = notices();
-  const demand = demandTemperature();
   const houseAbove = feed.slice(0, FOLD).filter((f) => f.post.house).length;
   const openBricks = BRICKS.filter((b) => b.state === "open").slice(0, 40).map((b) => ({ code: b.code, title: b.title }));
 
-  const chartDomains = [...demand.rows].filter((r) => !r.thin).sort((a, z) => z.shrunk - a.shrunk).slice(0, 6);
+  /* ⛔ ROUND THREE W13 · `chartDomains` was computed on every request of a
+     force-dynamic route and never rendered, which also made
+     `demandTemperature()` — a full pass over the brick table — dead work on
+     every load. Both gone, along with twenty-one imported symbols this file
+     never used. */
 
   /* ⛔ ROUND THREE W4 · the day axis, and the head line that makes the headline
      checkable. Both read the feed that is actually on the screen. */
@@ -184,7 +182,12 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
         </div>
       </div>
 
-      <Ticker rows={tick} />
+      {/* ⛔ ROUND THREE W15 · THE TAPE WAS 1 300px OVER 972px OF COLUMNS —
+          neither aligned to them nor deliberately full-bleed, stopping 28px
+          short of `main` on each side and overhanging the reading columns by
+          164px on each. One of the two, not both. It is the columns: 620 + 22 +
+          330 is what the page is, and the tape is now exactly that wide. */}
+      <div className="wire-tape"><Ticker rows={tick} /></div>
       {/* ⛔ ROUND THREE W1 · THE FEED IS CUT IN TWO AROUND THE FLANK. At 1440
           both halves sit in column one and nothing about the read changes. Under
           1100 the three children become one column in source order, so the
