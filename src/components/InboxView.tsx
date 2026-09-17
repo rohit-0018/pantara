@@ -41,14 +41,16 @@ const KIND_HUE: Record<string, { solid: string; room: string; deep: string }> = 
 };
 
 export function InboxView({
-  threads, requests, me, open: openOn, outside,
+  threads, requests, me, open: openOn, outside, outsideUnread = 0,
 }: {
   threads: ThreadLite[]; requests: RequestLite[]; me: string;
   open?: "requests" | "unread" | "derived";
   /* §Z2 · the third choice. It is deliberately NOT a fourth folder per service —
      see the note at the top of src/lib/outside.ts. */
   outside?: React.ReactNode;
-  outsideCount?: number;
+  /** ⛔ N8 · Outside was the only lens with no count while three of its five
+   *  messages were unread. `outsideCount` was in the prop type and never read. */
+  outsideUnread?: number;
 }) {
   const [lens, setLens] = React.useState<"direct" | "societies" | "outside">("direct");
   /* The doorway names a destination; the view opens on it rather than on
@@ -93,6 +95,70 @@ export function InboxView({
   })();
   const askRef = React.useRef<HTMLElement>(null);
   React.useEffect(() => { if (openOn === "requests") askRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [openOn]);
+
+  /* ⛔ ROUND THREE N6 · THE TAB'S DECISION SURFACE WAS 41 TAB STOPS DEEP AND
+     HAD NO SHORTCUTS. Measured against the 71 focusable elements: the People
+     chip is stop 12, the composer 41, the first Accept 44. `j` `k` `o` `d` `e`
+     `/` `?` `g` all did nothing. A triage surface with no keyboard is not a
+     triage surface — Fernand, the reference this tab already cites, puts
+     `G then S`, `G then K` and `?` on its own menu.
+
+     `j` and `k` walk the thread list and OPEN as they go, because on a two-pane
+     inbox moving the cursor and reading are the same act. `1` `2` `3` switch
+     the lens. `?` says all of it. Keys are ignored while a field has focus, so
+     the composer still takes a `j`.
+
+     ⛔ Nothing here gates anything: every thread is reachable by tab and by
+     pointer with this effect doing nothing at all. */
+  const [keyHelp, setKeyHelp] = React.useState(false);
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
+      const ids = list.map((x) => x.id);
+      const i = ids.indexOf(open?.id ?? "");
+      if (e.key === "j" || e.key === "ArrowDown") {
+        if (!ids.length) return;
+        e.preventDefault(); setOpenId(ids[Math.min(ids.length - 1, i + 1)]);
+      } else if (e.key === "k" || e.key === "ArrowUp") {
+        if (!ids.length) return;
+        e.preventDefault(); setOpenId(ids[Math.max(0, i - 1)]);
+      } else if (e.key === "1") { e.preventDefault(); setLens("direct"); }
+      else if (e.key === "2") { e.preventDefault(); setLens("societies"); }
+      else if (e.key === "3" && outside) { e.preventDefault(); setLens("outside"); }
+      else if (e.key === "?") { e.preventDefault(); setKeyHelp((v) => !v); }
+      else if (e.key === "Escape") { setKeyHelp(false); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [list, open, outside, setLens, setOpenId]);
+
+  const keys = (
+    <>
+      <button type="button" onClick={() => setKeyHelp((v) => !v)} aria-expanded={keyHelp}
+        style={{ display: "inline-flex", alignItems: "center", gap: 7, minHeight: 32, padding: "0 12px", borderRadius: "var(--r-xs)", background: "var(--color-surface)", fontSize: 12, fontWeight: 600, color: "var(--color-ink-2)" }}>
+        <kbd className="fig" style={{ fontSize: 10.5, fontWeight: 700, padding: "1px 5px", borderRadius: 3, background: "var(--color-sunk)" }}>?</kbd>
+        Keys
+      </button>
+      {keyHelp && (
+        <div role="dialog" aria-label="Keyboard routes on the Inbox" style={{
+          position: "fixed", right: 20, bottom: 20, zIndex: 80, width: "min(320px, calc(100vw - 40px))",
+          background: "var(--color-surface)", borderRadius: "var(--r-card)", padding: "16px 18px",
+          boxShadow: "0 18px 50px rgba(27,20,32,.18)", display: "grid", gap: 9,
+        }}>
+          <span style={{ fontSize: 13.5, fontWeight: 700 }}>Hands on the keys</span>
+          {[["j / k", "down and up the threads, opening as you go"], ["1 2 3", "people, societies, outside"], ["esc", "close this"], ["?", "this"]].map(([k, w]) => (
+            <span key={k} style={{ display: "grid", gridTemplateColumns: "56px minmax(0,1fr)", gap: 10, alignItems: "baseline" }}>
+              <kbd className="fig" style={{ fontSize: 10.5, fontWeight: 700, padding: "2px 6px", borderRadius: 3, background: "var(--color-sunk)", textAlign: "center" }}>{k}</kbd>
+              <span style={{ fontSize: 12, color: "var(--color-ink-2)", lineHeight: 1.4 }}>{w}</span>
+            </span>
+          ))}
+          <button type="button" onClick={() => setKeyHelp(false)} style={{ justifySelf: "start", fontSize: 12, color: "var(--color-ink-3)", minHeight: 32 }}>Close</button>
+        </div>
+      )}
+    </>
+  );
   const unreadDirect = threads.filter((t) => t.kind !== "society" && t.unread).length;
   const unreadSoc = threads.filter((t) => t.kind === "society" && t.unread).length;
   const pending = requests.filter((r) => !decided[r.id]);
@@ -102,10 +168,16 @@ export function InboxView({
   if (lens === "outside" && outside) {
     return (
       <div style={{ display: "grid", gap: 16 }}>
-        <div style={{ display: "flex", gap: 8 }}>
+        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           <Chip active={false} onClick={() => setLens("direct")} count={unreadDirect || undefined}>People</Chip>
           <Chip active={false} onClick={() => setLens("societies")} count={unreadSoc || undefined}>Societies</Chip>
-          <Chip active onClick={() => setLens("outside")}>Outside</Chip>
+          {/* ⛔ N8 · Outside was the only lens with no count while three of its
+              five messages were unread. `Chip`'s `count || undefined` cannot
+              render a zero either, so the figure is passed as a number and the
+              chip shows it. */}
+          <Chip active onClick={() => setLens("outside")} count={outsideUnread || undefined}>Outside</Chip>
+          <span style={{ flex: 1 }} />
+          {keys}
         </div>
         {outside}
       </div>
@@ -116,10 +188,12 @@ export function InboxView({
     <div style={{ display: "grid", gap: 20 }}>
       <div style={{ display: "grid", gridTemplateColumns: "310px minmax(0,1fr)", gap: 18, alignItems: "start", minHeight: "calc(100dvh - var(--topbar) - 190px)" }} className="inbox-grid">
         <div style={{ display: "grid", gap: 12 }}>
-          <div style={{ display: "flex", gap: 8 }}>
+          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
             <Chip active={lens === "direct"} onClick={() => setLens("direct")} count={unreadDirect || undefined}>People</Chip>
             <Chip active={lens === "societies"} onClick={() => setLens("societies")} count={unreadSoc || undefined}>Societies</Chip>
-            {outside && <Chip active={lens === "outside"} onClick={() => setLens("outside")}>Outside</Chip>}
+            {outside && <Chip active={lens === "outside"} onClick={() => setLens("outside")} count={outsideUnread || undefined}>Outside</Chip>}
+            <span style={{ flex: 1 }} />
+            {keys}
           </div>
           <div style={{ display: "grid", gap: 8, maxHeight: "calc(100dvh - var(--topbar) - 300px)", overflowY: "auto", overscrollBehavior: "contain" }} className="noscroll">
             {list.map((t) => {

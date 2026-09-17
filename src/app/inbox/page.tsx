@@ -105,7 +105,9 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<SP
         </div>
 
         <InboxView
-          outside={<Outside services={services()} messages={outsideMessages()} brief={dailyBrief()} contacts={contactsOnPantara()} />} threads={threads} requests={requests} me={ME} open={openOn} />
+          outside={<Outside services={services()} messages={outsideMessages()} brief={dailyBrief()} contacts={contactsOnPantara()} />}
+          outsideUnread={outsideMessages().filter((m) => m.unread).length}
+          threads={threads} requests={requests} me={ME} open={openOn} />
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 16 }}>
           <Panel>

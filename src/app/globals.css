@@ -1628,3 +1628,21 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
     color-mix(in srgb, var(--color-disputed) 28%, var(--color-paper)) 2px 5px
   );
 }
+
+/* ⛔ ROUND THREE N4 · FORTY OF SIXTY-ONE CONTROLS UNDER 44px AT 390.
+   Measured on the Inbox: the three lens chips 32px, Accept 32, Decline 32,
+   Look first 32, Book a call 32, Cut a job from this 32, every author link
+   26–28. The one control that reached 44 was the composer input, which is
+   134px wide. THE TAB'S ENTIRE DECISION SURFACE WAS A 32px TARGET ON THE WIDTH
+   WHERE A THUMB MAKES THE DECISION.
+
+   44px is every platform guideline's floor for touch and it is not a property
+   of the Inbox, so the rule is not either. Below 560 — which is a phone, not a
+   narrow window on a desk — every chip and every button gets it. The type, the
+   padding and the radius do not move; only the silence around them does. */
+@media (max-width: 560px) {
+  /* the horizontal padding grows with the height, or a two-letter label on a
+     44px pill is a circle — which rule 6 caught on three routes the moment the
+     height went up, and a circle means something else in this product */
+  .btn, .chip { min-height: 44px !important; height: auto !important; padding-inline: 22px !important; }
+}
