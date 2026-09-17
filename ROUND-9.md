@@ -261,7 +261,7 @@ slots free. Then the coherence pass, then one report — and only then.
 | **The Workroom** `workroom` |  ✅ note in ✅ note in | ✅ **BUILT — two commits, partial** |
 | **The Clerk** `clerk` |  ✅ note in ✅ note in ✅ note in |
 | **Onboarding** `onboarding` | ✅ it remembers, and the clears are real ✅ note in ✅ note in |  |
-| **Trust & Safety** `trust` |  ✅ note in ✅ note in |  |
+| **Trust & Safety** `trust` |  ✅ note in ✅ note in | ✅ **BUILT — three commits** |
 | **SEO & GEO** `seo` |  ✅ note in | ✅ **BUILT — four commits** |  |
 | **Pantara Flows** `flows` |  ✅ note in | ✅ **BUILT — six commits** |  |
 | **The Front Door** `welcome` |  ✅ note in | ✅ **BUILT — six commits** |  |
@@ -445,9 +445,30 @@ with no middle · N3 twenty-two white rectangles and a hero 73.4% empty · and t
 faults. **The note's P1–P4 — `/call/[id]`, the ruled register, deadlines leaving the diary — are the
 round-three move and are NOT started.**
 
+### `trust` — ✅ THREE COMMITS, `4dfd2a6 … 84250ba`.
+
+| # | commit | what closed |
+|---|---|---|
+| 1 | `4dfd2a6` | ⛔ **T1 · the one dispute the reader is a party to was the fifth row and the page rendered four** — £15,200 of the viewer's own money, cut by one index · T11 the frozen figure and the frozen list were two different sums four inches apart · T2 the ladder's four rungs counted three different things · T3 its bars were four hardcoded constants that rose smoothly while the data went 1 · 22 · 1 · 1 · T4 the worst string on the tab at 2.05:1 · T5 three rungs borrowing job-state hues · T6 six domain hues on report reasons · T7 the chart counted 34 and the hero 13 |
+| 2 | `a9584d7` | ⛔ **T9 · the causal chain this tab exists to teach happened ZERO times in the record** — seven reports said "restricted" and none of their subjects was; the only restricted member had no report · T8 `subject` was a handle whatever `subjectKind` said |
+| 3 | `84250ba` | ⛔ **T17 · the mark the manifest says lands on both walls landed on neither** — the detector lived inside the page, exported nowhere · T15 two sentences four inches apart saying opposite things inside one panel · T19 MANIFEST still sold third-party arbitration |
+
+⚑ **Four mistakes of mine inside T9 alone**, all found on the rendered page and all the same class as the
+fault being fixed — written into that commit: filtering the sanctioned pair against `ACTIVE` (which
+excludes removed members, so the evidence vanished on the card headed "What survives them"); dating a
+report nine days AFTER the restriction it caused; three identical sentences under one sanction; and a
+stray fourth report making a card say "three" over four rows.
+
+**Open on `trust`:** T10 evidence appears only after the decision — the three disputes whose state is
+literally `evidence` render none · T12 the aside runs out 1,123px before the page does · T13 the section
+about reports contains no way to open one · T14 the only hover restates a printed number · T16 the act is
+one-shot and terminal, and its `done` string asserts a row that does not exist · T18 **no sanction on this
+platform carries a way out** — no end date, no clearing condition, and the type has no field for either ·
+T20 `#restricted` cannot reach its own anchor · and seventeen round-two faults.
+
 ### NEXT, IN ORDER
 
-1. `trust`, and the unfinished majorities on `wire` (10 of 12), `work` (19 of 20), `inbox`.
+1. The unfinished majorities on `wire` (10 of 12), `work` (19 of 20), `inbox`.
 2. **The contrast debt, measured with a lens that can finally see figures: 223 → 137.**
    `/race` (5), `/clerk` (9) and `/money` are the largest remaining, and every one of them is the same
    sentence — *solid fills, deep writes*, or *a quieter line is a different colour, not a faded one*.
