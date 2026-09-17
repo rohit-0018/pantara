@@ -1458,3 +1458,28 @@ Parsing ecmascript source code failed @ http://localhost:3300/_next/static/chunk
 [37665683ms] [LOG] [Fast Refresh] done in 240ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
 [37692196ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
 [37692235ms] [LOG] [Fast Refresh] done in 141ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[39058155ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[39058238ms] [LOG] [Fast Refresh] done in 91ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[39058355ms] [LOG] [Fast Refresh] done in 91ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[39058470ms] [LOG] [Fast Refresh] done in 91ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[39084386ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[39084410ms] [ERROR] ./src/app/welcome/page.tsx:303:17
+Error: Expected '</', got 'jsx text'
+  301 |           </div>
+  302 |         </div>
+> 303 |       </section>
+      |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 304 |
+      | ^
+> 305 |       {/* ── the refusals, on ink ─────────────────────────────────────────── */}
+      | ^^^^^^
+  306 |       <section style={{ padding: "clamp(28px, 4vw, 52px) clamp(16px, 3.4vw, 44px) 0" }}>
+  307 |       <div style={{ maxWidth: 1400, margin: "0 auto", background: "var(--color-ink)", col...
+  308 |         <div style={{ maxWidth: 1280, margin: "0 auto", display: "grid", gap: 32 }}>
+
+Parsing ecmascript source code failed @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[39092443ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[39092444ms] [LOG] [Fast Refresh] done in 93ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[39144919ms] [LOG] [Fast Refresh] done in 41790ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[39145010ms] [LOG] [Fast Refresh] done in 41790ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[39145041ms] [LOG] [Fast Refresh] done in 41790ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776

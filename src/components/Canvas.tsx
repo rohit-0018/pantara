@@ -83,6 +83,7 @@ export function Canvas({
   stats: { paid: string; open: number; people: number; edges: number; settled: number };
 }) {
   const placed = fields.slice(0, SLOT.length).map((f, i) => ({ f, s: SLOT[i], i }));
+  const busiestN = Math.max(...fields.map((f) => f.n));
   const ref = React.useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
@@ -99,12 +100,27 @@ export function Canvas({
             <span className="display" style={{ fontSize: "clamp(24px, 7vw, 40px)", letterSpacing: "-0.02em", lineHeight: 1 }}>Meet</span>
             <span className="display" style={{ fontSize: "clamp(54px, 17vw, 96px)", letterSpacing: "-0.055em", lineHeight: 0.88 }}>{HEAD}</span>
           </div>
-          <div style={{ display: "flex", gap: 3, height: 46 }}>
+          {/* ⛔ §8 · AND TWELVE BANDS DO NOT FIT ACROSS A PHONE. Even with the
+              precedence bug fixed, twelve 32px targets need 384px of a 358px
+              content box, so the spectrum wraps to two rows of six — 55px each,
+              46px tall, which is a target rather than a hairline. It also reads
+              better: two ranks of colour under the word instead of a barcode. */}
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 3 }}>
             {placed.map(({ f, i }) => (
-              <Link key={f.id} href={`/market?d=${f.id}`} aria-label={`${f.name} — ${f.n} jobs open`}
+              <Link key={f.id} href={f.n === 0 ? `/make?t=make&d=${f.id}` : `/market?d=${f.id}`}
+                aria-label={f.n === 0 ? `${f.name} — nothing open yet, post the first job` : `${f.name} — ${f.n} jobs open`}
                 className="cv-bar" style={{
-                  flex: `${1 + i === 1 ? 2 : 1} 1 0`, background: f.hue, display: "block",
-                  borderRadius: i === 0 ? "var(--r-xs) 0 0 var(--r-xs)" : i === placed.length - 1 ? "0 var(--r-xs) var(--r-xs) 0" : 0,
+                  /* ⛔ §8 · OPERATOR PRECEDENCE. `${1 + i === 1 ? 2 : 1}` parses
+                     as `(1 + i) === 1 ? 2 : 1`, which is true only at i === 0 —
+                     so the FIRST bar took the double width and the intended one
+                     never did. Measured at 390: `2 1 0px` on bar one, `1 1 0px`
+                     on the other eleven, 50px against 25px, and eleven of twelve
+                     under the 32px target floor. The spectrum is a door, so every
+                     band takes a width a finger can hit and the busiest field
+                     takes the double. */
+                  flex: `${f.n === busiestN ? 2 : 1} 1 auto`, background: f.hue, display: "block",
+                  minWidth: 52, height: 46,
+                  borderRadius: i === 0 || i === 6 ? "var(--r-xs) 0 0 var(--r-xs)" : i === 5 || i === placed.length - 1 ? "0 var(--r-xs) var(--r-xs) 0" : 0,
                   ["--delay" as string]: `${40 + i * 22}ms`,
                 }} />
             ))}

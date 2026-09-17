@@ -84,6 +84,12 @@ export default function Welcome() {
     };
   }).sort((a, z) => z.gbp - a.gbp);
 
+  /* §9 · two different superlatives, each read off the figure that supports it.
+     `fields` is sorted by value, so `fields[0]` is the richest, never the busiest. */
+  const richest = fields[0];
+  const busiest = [...fields].sort((a, z) => z.n - a.n)[0];
+  const totalOpen = fields.reduce((t, f) => t + f.n, 0);
+
   const flow = BRICK_STATES.slice(0, 5).map((st) => ({
     st, hue: STATE_HUE[st], n: BRICKS.filter((b) => b.state === st).length,
   }));
@@ -131,7 +137,13 @@ export default function Welcome() {
           product in one sentence, and the way you read it IS the animation. */}
       <Statement
         kicker="What this is"
-        accentWords={["ticks", "both", "record"]}
+        /* ⛔ §10 · THE ONE ACCENT THAT MATTERS NEVER FIRED. The matcher strips
+           non-letters from each word before comparing, so the copy's "tick,"
+           becomes "tick" — which is not "ticks". Confirmed on the rendered page:
+           `both` and `record` painted brand; `tick` was plain ink. The product's
+           whole argument is that nothing counts until both of you tick it, and
+           that was the single word the emphasis missed. */
+        accentWords={["tick", "both", "record"]}
         text="Pantara is a market for work where every job is one row — a price, a deadline, a test and two names. You post what you need or take what somebody else posted. When it is done you both tick, and that row is on your record for good, where anyone can read it."
       />
 
@@ -219,18 +231,41 @@ export default function Welcome() {
             background: "var(--color-ink)", color: "var(--color-paper)",
             borderRadius: "var(--r-pill)", padding: "11px 22px", flexWrap: "wrap",
           }}>
+            {/* ⛔ ROUND THREE §9 · "THE BUSIEST FIELD" WAS THE WRONG FIELD, AND
+                THE FIGURE BESIDE IT MEANT NOTHING. Rendered verbatim: "You are
+                now entering ( Capital ) — the busiest field on the record today
+                12 / 12". `fields` is sorted by VALUE, so `fields[0]` is the most
+                valuable: Capital carries 6 open jobs and £4.56m; Protocol
+                Engineering carries 16. And `12 / 12` is twelve of twelve fields
+                existing — a figure with no question behind it, on the page that
+                teaches a stranger how this product states figures.
+                SYSTEM-9 §⑤ rule 3: a figure carries its denominator. Both
+                superlatives are now read off the data that supports them, and
+                the number counts what is actually open. */}
             <span style={{ fontSize: 13, fontWeight: 600 }}>
-              You are now entering ( {fields[0].name} ) — the busiest field on the record today
+              You are now entering ( {busiest.name} ) — {busiest.n} of the {totalOpen} jobs open right
+              now are in it, more than any other field
             </span>
-            <span className="fig" style={{ fontSize: 12, color: "rgba(255,255,255,.7)" }}>
-              {fields.length} / {fields.length}
+            <span className="fig" style={{ fontSize: 12, color: "var(--color-paper)" }}>
+              {richest.id === busiest.id
+                ? `£${mfig(busiest.gbp).slice(1)} on the table`
+                : `${richest.name} is the biggest at ${mfig(richest.gbp)}`}
             </span>
           </div>
         </div>
       </section>
 
       {/* ── a saturated field, Pop Manifesto: the five states ────────────── */}
-      <section style={{ background: DOMAIN_HUE.TK.solid, color: "var(--color-ink)", padding: "clamp(44px, 6.5vw, 96px) clamp(16px, 3.4vw, 44px)" }}>
+      {/* ⛔ ROUND THREE §7 · THE TWO SATURATED BANDS ARE ROOMS AND DID NOT SAY
+          SO. Both were full-bleed fields of one colour with 0px corners, and
+          `--r-room` — the 40px radius SYSTEM-9's grammar reserves for exactly
+          this — was used ZERO times on the page. This is the one page a stranger
+          reads the grammar from, and it broke it twice. The bands keep their
+          saturation (the Pop Manifesto reference is about colour, not about
+          bleeding to the viewport edge) and take the radius the rest of the
+          product would give them. */}
+      <section style={{ padding: "0 clamp(16px, 3.4vw, 44px)" }}>
+      <div style={{ maxWidth: 1400, margin: "0 auto", background: DOMAIN_HUE.TK.solid, color: "var(--color-ink)", borderRadius: "var(--r-room)", padding: "clamp(44px, 6.5vw, 96px) clamp(20px, 3.4vw, 44px)" }}>
         <div style={{ maxWidth: 1280, margin: "0 auto", display: "grid", gap: 32 }}>
           <div style={{ display: "grid", gap: 12, maxWidth: 760 }}>
             <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase" }}>How a job travels</span>
@@ -265,10 +300,12 @@ export default function Welcome() {
             ))}
           </div>
         </div>
+      </div>
       </section>
 
       {/* ── the refusals, on ink ─────────────────────────────────────────── */}
-      <section style={{ background: "var(--color-ink)", color: "var(--color-paper)", padding: "clamp(44px, 6.5vw, 96px) clamp(16px, 3.4vw, 44px)" }}>
+      <section style={{ padding: "clamp(28px, 4vw, 52px) clamp(16px, 3.4vw, 44px) 0" }}>
+      <div style={{ maxWidth: 1400, margin: "0 auto", background: "var(--color-ink)", color: "var(--color-paper)", borderRadius: "var(--r-room)", padding: "clamp(44px, 6.5vw, 96px) clamp(20px, 3.4vw, 44px)" }}>
         <div style={{ maxWidth: 1280, margin: "0 auto", display: "grid", gap: 32 }}>
           <div style={{ display: "grid", gap: 12, maxWidth: 780 }}>
             <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: DOMAIN_HUE.GR.solid }}>
@@ -294,6 +331,7 @@ export default function Welcome() {
             })}
           </div>
         </div>
+      </div>
       </section>
 
       {/* ── the close ────────────────────────────────────────────────────── */}
