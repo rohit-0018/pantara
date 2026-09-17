@@ -6,7 +6,9 @@ import { Label, Btn, Chip, DomainMark } from "./prim";
 import { DOMAIN_HUE } from "@/lib/palette";
 import { TIMING_LABEL, ASSET_LABEL } from "@/lib/types";
 import type { Acceptance, AssetKind, DomainId, PaymentTiming } from "@/lib/types";
-import { readAcceptance, writeAcceptance, defaultAcceptance } from "@/lib/accept";
+import { readAcceptance, writeAcceptance, defaultAcceptance, designatedCount, designatedFor } from "@/lib/accept";
+import { BrickRow } from "./brick";
+import { H, Empty } from "./prim";
 import { gbp } from "@/lib/fmt";
 
 /* ─── §AE4 · THE STANDING DECLARATION ────────────────────────────────────────
@@ -34,7 +36,8 @@ export function AcceptForm({
   seeded: Acceptance;
   domains: DomainId[];
   assets: AssetKind[];
-  /** what the seeded declaration catches, computed on the server */
+  /** what the seeded declaration catches, computed on the server — the resting
+      value, replaced the moment the member changes a clause */
   count: number;
 }) {
   const reduced = useReducedMotion();
@@ -49,6 +52,32 @@ export function AcceptForm({
 
   const save = () => { writeAcceptance({ ...a, updatedAt: Date.now() }); setSaved(true); };
 
+  /* ⛔ ROUND THREE B5 · THE COUNT DID NOT MOVE, AND IT WAS WORSE THAN A STALE
+     NUMBER. Two decisive tests, measured:
+
+       1. Turn four of the five fields off, INCLUDING Token. The count stayed 6,
+          the six designated rows were unchanged, and the top row was still
+          TK-0136 — a Token job. The panel recommended work in a field the form
+          directly above it says you refuse.
+       2. Press the master Off. The line correctly flipped to "Nothing is being
+          matched to you." — and SIX JOB ROWS STILL RENDERED BELOW IT, under the
+          heading "Designated to you".
+
+     Both `count` and `designated` were server props from
+     `defaultAcceptance(ME)`, computed before the member's own declaration
+     exists. And `writeAcceptance` dispatches `pantara:accept` —
+     `grep -rn "pantara:accept" src/` returns exactly one line, the dispatch.
+     ZERO listeners in the entire tree. SPEC §8 requires a live count; there was
+     none.
+
+     `designatedCount` and `designatedFor` are pure functions over `BRICKS`, so
+     they run here on the live declaration. The server's figure is still the
+     resting value — correct before any script runs — and it is replaced the
+     moment a clause changes, which is the whole point of a declaration you can
+     see the consequences of. */
+  const liveCount = React.useMemo(() => (a === seeded ? count : designatedCount(a)), [a, seeded, count]);
+  const liveRows = React.useMemo(() => designatedFor(a, 6), [a]);
+
   return (
     <div style={{ display: "grid", gap: 0 }}>
       <Sec title="Are jobs designated to you at all?"
@@ -58,7 +87,7 @@ export function AcceptForm({
           <Btn tone={!a.on ? "solid" : "ghost"} size="sm" onClick={() => set({ on: false })}>Off</Btn>
           <span style={{ fontSize: 13, color: "var(--color-ink-2)" }}>
             {a.on
-              ? <>Your declaration currently catches <span className="fig" style={{ fontWeight: 700 }}>{count}</span> open {count === 1 ? "job" : "jobs"} across the market.</>
+              ? <>Your declaration currently catches <span className="fig" style={{ fontWeight: 700 }}>{liveCount}</span> open {liveCount === 1 ? "job" : "jobs"} across the market.</>
               : "Nothing is being matched to you."}
           </span>
         </div>
@@ -148,6 +177,42 @@ export function AcceptForm({
           style={{ fontSize: 12.5, color: saved ? "var(--color-verified-deep)" : "var(--color-ink-3)", fontWeight: saved ? 650 : 400 }}>
           {saved ? "Saved. Matching reads it from now on." : "Kept in this browser only. It never reaches the record."}
         </motion.span>
+      </div>
+
+      {/* ⛔ B5 · AND THE ROWS MOVED INSIDE THE FORM, because a panel that names
+          what your declaration catches has to be reading the declaration. It
+          rendered six Token jobs under a form that had just refused Token, and
+          six jobs under the sentence "Nothing is being matched to you." A
+          server component cannot re-read a client's clause, so the panel lives
+          where the clause does. */}
+      <div style={{ display: "grid", gap: 14, paddingTop: 22 }}>
+        <H level={3} sub="What your declaration catches right now, highest number of clauses met first. It follows every change above.">
+          Designated to you
+        </H>
+        {!a.on ? (
+          <Empty title="Nothing is being matched to you">
+            Designation is off, so no job reaches you and this stays empty. You can still find work yourself.
+          </Empty>
+        ) : liveRows.length === 0 ? (
+          <Empty title="Nothing matches yet">Widen a field or a size and this fills.</Empty>
+        ) : (
+          <div style={{ display: "grid", gap: 10 }}>
+            {liveRows.map(({ brick, met }) => (
+              <div key={brick.code} style={{ display: "grid", gap: 6 }}>
+                <BrickRow b={brick} />
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", paddingLeft: 16 }}>
+                  {met.slice(0, 4).map((m) => (
+                    <span key={m} style={{
+                      display: "inline-flex", alignItems: "center", gap: 5, height: 22, padding: "0 8px",
+                      borderRadius: "var(--r-pill)", background: "var(--color-verified-room)",
+                      color: "var(--color-verified-deep)", fontSize: 11, fontWeight: 650,
+                    }}><span aria-hidden>✓</span>{m}</span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

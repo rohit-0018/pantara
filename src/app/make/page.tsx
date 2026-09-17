@@ -117,33 +117,12 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
               />
             </section>
 
-            <Panel>
-              <div style={{ display: "grid", gap: 14 }}>
-                <H level={3} sub="What your declaration catches right now, highest number of clauses met first.">
-                  Designated to you
-                </H>
-                {designated.length === 0 ? (
-                  <Empty title="Nothing matches yet">Widen a field or a size and this fills.</Empty>
-                ) : (
-                  <div style={{ display: "grid", gap: 10 }}>
-                    {designated.map(({ brick, met }) => (
-                      <div key={brick.code} style={{ display: "grid", gap: 6 }}>
-                        <BrickRow b={brick} />
-                        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", paddingLeft: 16 }}>
-                          {met.slice(0, 4).map((m) => (
-                            <span key={m} style={{
-                              display: "inline-flex", alignItems: "center", gap: 5, height: 22, padding: "0 8px",
-                              borderRadius: "var(--r-pill)", background: "var(--color-verified-room)",
-                              color: "var(--color-verified-deep)", fontSize: 11, fontWeight: 650,
-                            }}><span aria-hidden>✓</span>{m}</span>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </Panel>
+            {/* ⛔ B5 · this panel moved into `Accept.tsx`. It was a server
+                component rendering `designatedFor(seeded, 6)` — the SEEDED
+                declaration — so it showed six Token jobs under a form that had
+                just refused Token, and six jobs under "Nothing is being matched
+                to you." A panel that names what your declaration catches has to
+                be reading the declaration. */}
           </div>
         )}
       </div>
