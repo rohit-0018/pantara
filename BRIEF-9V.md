@@ -156,6 +156,54 @@ memory is REFUSED where a premium example covers it — `walk` rule 14 already f
 
 ---
 
+## ⛔ ⑥b THE POLISH LAYER — BECAUSE MOTION ALONE WILL NOT CLOSE THE GAP
+
+⚑ **A still frame of this product is what a stranger judges first, and every fault he has ever named
+— "text-heavy", "looks rubbish", "too much going on" — is a fault AT REST.** *Motion cannot repair a
+composition. This pass runs strictly inside the settled brand.*
+
+- [ ] **V-P1 · A DEPTH SYSTEM, AND THE ELEVATION SCALE IS CONSISTENT.** **Shadows tinted with the
+  brand hue, never pure black.** *One ladder of elevation across the product, not a shadow chosen per
+  component.*
+- [ ] **V-P2 · TEXTURE WHERE IT FITS, AND ONLY THERE.** Subtle gradient or grain on the front door and
+  overview surfaces. ⛔ **Never on a work surface.**
+- [ ] **V-P3 · THE BORDER-OR-SHADOW DECISION MADE ONCE.** *Separation by space and alignment first, by
+  luminance step second, by a drawn border only where nothing else can do it.* ⛔ **Every badge, chip,
+  tag, pill, status and count wearing its own border is what reads as a field of tiny boxes.**
+- [ ] **V-P4 · TYPOGRAPHIC HIERARCHY TIGHTENED ON HEADERS** — weight and tracking, within the three
+  faces. ⚑ **And the measured fault it must fix: `type rungs` loses on 22 of 22 places — 8 to 10
+  sizes against a median of 3.** *More rungs is not more hierarchy; it is a wall.*
+- [ ] **V-P5 · THE TWELVE DOMAIN HUES REACH THE CHARTS, BADGES AND FOCUS STATES.** *It is the
+  product's signature and it is under-spent.*
+
+---
+
+## ⛔ ⑥c THE DEVICE AND INPUT MATRIX
+
+- [ ] **V-D1 · ⛔ EVERY HOVER-DEPENDENT EFFECT HAS A TOUCH EQUIVALENT.** *He reads this product at 390.
+  A mechanism that only exists on hover does not exist for him on a phone.* **Press states, not
+  nothing.**
+- [ ] **V-D2 · MAGNETIC OR ZONING CURSOR EFFECTS ARE DESKTOP-ONLY**, if they survive the §④ decision.
+- [ ] **V-D3 · REDUCED DURATIONS ON MOBILE ARE CORRECT**, not a compromise.
+
+---
+
+## ⛔ ⑥d THE VERIFICATION LOOP — RUN IT BEFORE DECLARING ANY TAB DONE
+
+1. **Build passes, types pass, zero new console errors.**
+2. **The route driven at 1440 AND 390**, not read. ⛔ *A green build, clean types and a `200` have all
+   been green while the page was invisible.*
+3. **MotionScore on the source and on the running page. Fix everything graded costly.**
+4. ⛔ **GREP YOUR OWN DIFF: no hardcoded transition value anywhere, `prefers-reduced-motion` handled,
+   no new colour/face/radius.** *`walk` rules 14 and 15 already fail unattributed and generic motion;
+   this catches what they do not.*
+5. ⛔ **THE SIMULTANEITY CHECK, PER SCREEN: no two attention-grabbing animations compete at once.**
+   *This is the difference between a signature moment and a mess, and nothing currently measures it.*
+6. **Bundle delta reported.** Lazy-load anything heavy used on one route; flag anything over ~30kb
+   gzip added to the shared bundle.
+
+---
+
 ## ⛔ ⑦ WHAT NEVER MOVES
 
 **The mark, the palette, the twelve domain hues, the three faces and the radii are NOT yours to
