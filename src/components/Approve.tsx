@@ -2,6 +2,22 @@
 import * as React from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import theme from "../../motion.theme";
+
+/* ⛔ ROUND THREE §17 · RAW DURATIONS AND A RAW EASING IN AN OWNED FILE.
+   420ms, 320ms, 360ms and `ease: [0.26, 0.02, 0.23, 0.94]` at three different
+   durations, in the component that carries the product's central act. SYSTEM-9
+   §④: resolve by NAME from `motion.theme.ts`, never write a raw duration or
+   easing — because a number written here is a number that will not move when
+   the product's feel is retuned, and retuning centrally is the entire reason
+   the theme exists.
+
+   `MotionRoot` already emits the theme as `--motion-ui-*` custom properties on
+   the root for exactly this, so a CSS transition and a JS spring resolve to the
+   same value. 0.3s and 0.34s become `ui` (0.26); 0.52s becomes `gentle` (0.58);
+   420/320/360ms all become the UI transition. Four `borderRadius: 10` become
+   `--r-xs`, which is what 10 is. */
+const T = theme.transitions;
 import { Avatar } from "./Picture";
 import { Icon } from "./icons";
 
@@ -53,7 +69,7 @@ export function Approve({
     <div style={{
       borderRadius: "var(--r-card)", overflow: "hidden",
       background: closed ? "var(--color-verified-room)" : "var(--color-surface)",
-      transition: "background-color 420ms var(--ease-out)",
+      transition: "background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",
     }}>
       <div style={{ padding: "16px 18px 12px", display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
@@ -61,7 +77,7 @@ export function Approve({
             width: 26, height: 26, borderRadius: "var(--r-xs)", display: "grid", placeItems: "center",
             background: closed ? "var(--color-verified)" : "var(--color-sunk)",
             color: closed ? "#fff" : "var(--color-ink-3)",
-            transition: "background-color 320ms var(--ease-out), color 320ms var(--ease-out)",
+            transition: "background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui), color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",
           }}>
             <Icon name={closed ? "onboarding" : "request"} size={15} />
           </span>
@@ -83,7 +99,7 @@ export function Approve({
               display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap",
               padding: "13px 18px", borderTop: "1px solid var(--color-line-2)",
               background: on ? "color-mix(in srgb, var(--color-verified) 7%, transparent)" : undefined,
-              transition: "background-color 360ms var(--ease-out)",
+              transition: "background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",
             }}>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 10, minWidth: 0, flex: 1 }}>
                 {side ? <Avatar handle={side.handle} size={30} /> : <span style={{ width: 30, height: 30, borderRadius: "var(--r-xs)", background: "var(--color-sunk)" }} />}
@@ -113,7 +129,7 @@ export function Approve({
                   borderRadius: "var(--r-xs)", fontSize: 12.5, fontWeight: 650,
                   background: on ? "var(--color-verified-room)" : "var(--color-sunk)",
                   color: on ? "var(--color-verified)" : "var(--color-ink-3)",
-                  transition: "background-color 320ms var(--ease-out), color 320ms var(--ease-out)",
+                  transition: "background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui), color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",
                 }}>
                   <Tick on={on} />{on ? "Ticked" : "Waiting"}
                 </span>
@@ -139,7 +155,7 @@ export function Approve({
                 initial={reduced ? { height: "auto" } : { height: 0, opacity: 0 }}
                 animate={{ height: "auto", opacity: 1 }}
                 exit={reduced ? { height: 0 } : { height: 0, opacity: 0 }}
-                transition={{ duration: 0.3, ease: [0.26, 0.02, 0.23, 0.94] }}
+                transition={T.ui}
                 style={{ overflow: "hidden" }}
               >
                 <div style={{ display: "grid", gap: 10, paddingTop: 2 }}>
@@ -154,7 +170,7 @@ export function Approve({
                         Nothing releases in either direction while it runs. A person reads the contract and the criteria and decides.
                         One appeal, to a different reviewer.
                       </span>
-                      <Link href="/trust"><span style={{ display: "inline-grid", placeItems: "center", height: 34, padding: "0 15px", borderRadius: 10, background: "var(--color-ink)", color: "var(--color-paper)", fontSize: 12.5, fontWeight: 700 }}>Escalate {code}</span></Link>
+                      <Link href="/trust"><span style={{ display: "inline-grid", placeItems: "center", height: 34, padding: "0 15px", borderRadius: "var(--r-xs)", background: "var(--color-ink)", color: "var(--color-paper)", fontSize: 12.5, fontWeight: 700 }}>Escalate {code}</span></Link>
                     </div>
                   ) : (
                     <div style={{ display: "grid", gap: 9, padding: 14, borderRadius: "var(--r-sm)", background: "var(--color-sunk)" }}>
@@ -166,9 +182,9 @@ export function Approve({
                         {" You can report the other party, and settle the work between yourselves."}
                       </span>
                       <span style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                        <Link href="/trust"><span style={{ display: "inline-grid", placeItems: "center", height: 34, padding: "0 15px", borderRadius: 10, background: "var(--color-ink)", color: "var(--color-paper)", fontSize: 12.5, fontWeight: 700 }}>Report it</span></Link>
-                        {!gate.tierOk && <Link href="/premium"><span style={{ display: "inline-grid", placeItems: "center", height: 34, padding: "0 15px", borderRadius: 10, background: "var(--color-brand)", color: "#fff", fontSize: 12.5, fontWeight: 700 }}>What Operator covers</span></Link>}
-                        {!gate.contractOk && <Link href="/clerk"><span style={{ display: "inline-grid", placeItems: "center", height: 34, padding: "0 15px", borderRadius: 10, background: "var(--color-surface)", color: "var(--color-ink-2)", fontSize: 12.5, fontWeight: 700 }}>Sign one next time</span></Link>}
+                        <Link href="/trust"><span style={{ display: "inline-grid", placeItems: "center", height: 34, padding: "0 15px", borderRadius: "var(--r-xs)", background: "var(--color-ink)", color: "var(--color-paper)", fontSize: 12.5, fontWeight: 700 }}>Report it</span></Link>
+                        {!gate.tierOk && <Link href="/premium"><span style={{ display: "inline-grid", placeItems: "center", height: 34, padding: "0 15px", borderRadius: "var(--r-xs)", background: "var(--color-brand)", color: "#fff", fontSize: 12.5, fontWeight: 700 }}>What Operator covers</span></Link>}
+                        {!gate.contractOk && <Link href="/clerk"><span style={{ display: "inline-grid", placeItems: "center", height: 34, padding: "0 15px", borderRadius: "var(--r-xs)", background: "var(--color-surface)", color: "var(--color-ink-2)", fontSize: 12.5, fontWeight: 700 }}>Sign one next time</span></Link>}
                       </span>
                       <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
                         A report is recorded and read by a person. It can restrict or remove a member on a pattern. It will not move money.
@@ -210,13 +226,13 @@ function Tick({ on }: { on: boolean }) {
         {on && !reduced && (
           <motion.span key="ring" aria-hidden
             initial={{ opacity: 0.6, scale: 0.5 }} animate={{ opacity: 0, scale: 2.6 }} exit={{ opacity: 0 }}
-            transition={{ duration: 0.52, ease: [0.26, 0.02, 0.23, 0.94] }}
+            transition={T.gentle}
             style={{ gridArea: "1 / 1", width: 16, height: 16, borderRadius: "var(--r-xs)", border: "2px solid currentColor" }}
           />
         )}
       </AnimatePresence>
       <motion.span animate={reduced ? {} : { scale: on ? [1, 1.34, 1] : 1 }}
-        transition={{ duration: 0.34, ease: [0.26, 0.02, 0.23, 0.94] }}
+        transition={T.ui}
         style={{ gridArea: "1 / 1", display: "grid", placeItems: "center" }}>
         <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
           <rect x="0.9" y="0.9" width="12.2" height="12.2" rx="3.6" fill={on ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.5" />
