@@ -466,12 +466,37 @@ one-shot and terminal, and its `done` string asserts a row that does not exist �
 platform carries a way out** — no end date, no clearing condition, and the type has no field for either ·
 T20 `#restricted` cannot reach its own anchor · and seventeen round-two faults.
 
+### `wire` — ✅ EIGHT COMMITS, `053bb05 … e4cb44f`. All 15 BROKEN closed, plus the tab's signature.
+
+| # | what it was | what it is |
+|---|---|---|
+| W1 | at 390 the flank was at document y **11 677 of 12 901** — round two moved the fault, it did not close it | the feed is cut in two around it; under 1100 the flank arrives at **y 1 503** as a snapping horizontal shelf (Prime Video, `bda0bdc6`), next card deliberately cut by the edge |
+| W2 | **21 of 42 bodies were verbatim copies**, one five times, two adjacent | every pool is DEALT not picked; `offer`/`cut`/`verify` are written from the record, offers from the author's own wall; `applyHouseRules` defers a body already on screen. **0 of 42** |
+| W3 | 146 action targets were the glyph — 11×11 for like | 40px, in the rounded square (the pill I reached for first was 200 circles) |
+| W4 | "What just happened" over 9 982px with no day marker | the day rule (Clay, `5713e05d`) and a head line read off the feed |
+| W5 | Breaking: 3 items, newest 4d, and **five fields whose largest settlement ever is under the £40k bar** | thresholds off each field's own distribution; disputes, blocks and societies reach it; the dot pulses only inside six hours |
+| W6 | 15 min → nothing, 4 hours → nothing, 24 hours → three bricks with one mention each | windows the record can fill (3 / 11 / 25) and a THIN refusal when every score ties |
+| W7 | 332px of the column behind an undrawn scrollbar | drawn, thin, in the line ramp |
+| W8 | `as Lens` is not validation — `?lens=nonsense` → 200 | checked against the tabs' own array, with a refusal that names the three |
+| W9 | the thread rule ran from **42 of 42** avatars to nothing | rows reach the card (Peerlist, `0b6fc990`); the rule draws only where there is a thread; replies left the top-level feed; half of the last week's posts have one |
+| W10 | "seen" = replies×37 + likes×11 + 42 — two pairs of unrelated posts identical | gone. Where a post names a job it shows that job's OPENS, a row the record holds |
+| W11 | the tape spent confirm green, 13 lines under a comment forbidding it, on a delta between two unrelated jobs | no colour on direction; a 90-day field median against the quarter before, with n printed. **90 because 30 gives one settlement per field** |
+| W12 | the job card was grey where the project card wore its field | the field's hue, with the seal kept as a second inner rule |
+| W13 | 21 dead symbols and `demandTemperature()` run on every request, never rendered | gone |
+| W14 | six acts, one behaviour | each writes its own ROWS, named in the record's own grammar; two write more than one; the lens counts move — and **Following does not**, because you are not one of the people you have worked with |
+| W15 | the tape 1 300px over 972px of columns | 620 + 22 + 330 |
+| **P1** | **no BOARD.** A wire service has three registers — tape, board, copy — and the tab was copy with a tape on top | **12 fields × 12 months of settlements**, Bloomberg Live `ce1eb55d`. ⛔ The research proposed 13 weeks; measured, that is 0.35 per cell and two thirds blank. Months measure 2.1 per cell and 23 of 144 empty. A cell, a row label and a column header are links that put the selection in the ADDRESS |
+
+Shared, taken while there: the record held **36 lifecycle stamps in the future** (`2b7ff49`), and
+`--color-brand` as TEXT is 3.31:1 everywhere it was used as type (`20d59b2`). **Product-wide contrast
+137 → 80. `/wire` itself: every string clears its floor.**
+
 ### NEXT, IN ORDER
 
-1. The unfinished majorities on `wire` (10 of 12), `work` (19 of 20), `inbox`.
-2. **The contrast debt, measured with a lens that can finally see figures: 223 → 137.**
-   `/race` (5), `/clerk` (9) and `/money` are the largest remaining, and every one of them is the same
-   sentence — *solid fills, deep writes*, or *a quieter line is a different colour, not a faded one*.
+1. The unfinished majorities on `work` (19 of 20) and `inbox`.
+2. **The contrast debt: 223 → 137 → 80.** `/race`, `/clerk` and `/money` are the largest remaining, and
+   every one is the same sentence — *solid fills, deep writes*, or *a quieter line is a different
+   colour, not a faded one*.
 3. **The shared pass, once the tabs are through:** §S3 the missing meters · §S8 `palette.ts:69` gives the
    onboarding surface the confirm hue · §S6 a floor prop on `StateDoor` · `.grow-x`, which has the same
    `backwards`-fill fault `settle` was written to fix and is used by ten elements across seven files.
