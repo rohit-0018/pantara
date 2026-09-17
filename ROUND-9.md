@@ -264,7 +264,7 @@ slots free. Then the coherence pass, then one report — and only then.
 | **Trust & Safety** `trust` |  ✅ note in ✅ note in |  |
 | **SEO & GEO** `seo` |  ✅ note in | ✅ **BUILT — four commits** |  |
 | **Pantara Flows** `flows` |  ✅ note in | ✅ **BUILT — six commits** |  |
-| **The Front Door** `welcome` |  ✅ note in |  |  |
+| **The Front Door** `welcome` |  ✅ note in | ✅ **BUILT — two commits, partial** |  |
 
 ---
 
@@ -329,11 +329,33 @@ unless somebody deliberately goes back for it.**
 - **§17 · the rows offer a hover affordance they do not have** — now that the row is a grid class this is
   one rule, and it closes with §19's disclosure.
 
+### `welcome` — ✅ TWO COMMITS, `d2dccd0 … ` — the front door's first implementation pass ever.
+
+| # | commit | what closed |
+|---|---|---|
+| 1 | `d2dccd0` | §2 the clipped wordmark destroyed itself on scroll — spread 0 → 21.7px → **72.3px**, half a cap height, by the second scroll notch; now 0.0 at 0, 200 AND 480, with the blocks still drifting · and the half round two got wrong: the at-rest failure was CONTRAST, six of twelve copies of "Pantara" failing, worst 2.11:1 at 218.88px · §1 two of twelve fields sold as doors into an empty result under a heading that denied it |
+| 2 | `— this commit` | §11 six of twelve blocks said nothing → two, and the two are the ones the word stands on |
+
+**Open on `welcome`, and it is most of the tab:**
+
+- **§5 · THE FRONT DOOR HAS NO CONTROLS AT ALL.** Same class as `/seo` §1, not yet built.
+- **§6 · 900 PIXELS OF IT CONTAIN NOTHING** (`Statement.tsx:61`), and §3 of the note measures 3,600px —
+  68% of the page — carrying no mechanism at all. **The founder's "the front page looks sad and still"
+  is THIS, and it is still true below the fold.**
+- **§12 the treemap claim, §13 "five states and no others" contradicted 600px lower, §9 "the busiest
+  field" is the wrong field, §10 `ticks` never paints, §4 a hue used as type on ink, §7 the amber and
+  ink bands are rooms and do not say so, §8 operator precedence in the 390 hero.**
+- The note's **P1 — the board replaces the canvas** — is a full hero rewrite and the biggest single
+  proposal in round three. It is NOT started. **Read `notes/welcome.md` §P1 before touching the hero
+  again.**
+- ⚑ `readableOn()` in `Canvas.tsx` now chooses an ink per ground by the WCAG formula. It makes the word
+  ink on the pale hues and white on the dark ones, so the headline changes colour mid-word where a dark
+  block sits under it. **That is legible and measured, and it is not yet beautiful.** P1's recomposition
+  is the proper answer; this is the correct interim.
+
 ### NEXT, IN ORDER
 
-1. **`welcome`** — no pass at all. Its clipped hero wordmark (2 strings) has a solution written in
-   `notes/welcome.md`: move the twelve hues from letterforms into row rules.
-2. Then `home`, `market`, `record`, `make`, `workroom`, `trust`, and the unfinished majorities on
+1. Then `home`, `market`, `record`, `make`, `workroom`, `trust`, and the unfinished majorities on
    `wire` (10 of 12), `work` (19 of 20), `record` (10 of 11), `inbox`.
 3. **The shared pass, once the tabs are through:** §S3 the missing meters · §S8 `palette.ts:69` gives the
    onboarding surface the confirm hue · §S6 a floor prop on `StateDoor` · `.grow-x`, which has the same
