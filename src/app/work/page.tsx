@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Shell } from "@/components/Shell";
 import { WorkActs, IssuerActs } from "@/components/WorkActs";
 import { WorkKeys } from "@/components/WorkKeys";
+import { JobState } from "@/components/JobState";
 import { Doorway } from "@/components/Doorway";
 import { Label, Panel, Chip, Btn, Refusal, Empty, MemberName, StateMark, DomainMark, Money } from "@/components/prim";
 import { Consideration } from "@/components/brick";
@@ -329,7 +330,9 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
                               <DomainMark id={b.domain} size={26} />
                               <span className="fig" style={{ fontSize: 11.5, fontWeight: 650, color: DOMAIN_HUE[b.domain].deep }}>{b.code}</span>
                             </span>
-                            <StateMark state={b.state} size="sm" />
+                            {/* ⛔ ROUND THREE R3-14 · the card's own state moves when an
+                                act moves it, and stays put when the act does not. */}
+                            <JobState code={b.code} state={b.state} size="sm" />
                           </div>
                           {/* ⛔ ROUND THREE R3-7 · THE TAB'S PRIMARY OBJECT WAS THE ONLY
                               THING ON THE PAGE WITH NO HOVER STATE. On a 424x350 card the

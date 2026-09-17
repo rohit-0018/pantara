@@ -182,6 +182,19 @@ const NEEDS: Partial<Record<Act, FieldSpec[]>> = {
   ],
 };
 
+/* ⛔ ROUND THREE R3-14 · WHAT THE ACT DOES TO THE JOB'S STATE, and for eight
+   of the thirteen the answer is NOTHING — chasing somebody is not a state, and
+   extending a deadline is not a state. Those eight write a row and leave the
+   job where it was, which is the truth and is worth a reader learning. The
+   five that do move it say so on the card, through `JobState`. */
+const MOVES: Partial<Record<Act, BrickState>> = {
+  back: "open",
+  done: "delivered",
+  withdraw: "returned",
+  tick: "verified",
+  dispute: "disputed",
+};
+
 /** ⛔ ROUND THREE R3-14 · the row an act writes, named. Every act confirmed
  *  with the same shaped sentence and nothing said where anything went. This is
  *  the same grammar the Wire's composer and the Wire's notifications use. */
@@ -282,6 +295,8 @@ function Acts({ code, acts, note, holder }: { code: string; acts: Act[]; note: s
                     const named = NEEDS[a]?.[0] ? ` · ${MEMBER_BY_HANDLE[vals[NEEDS[a]![0].key]]?.name.split(" ")[0] ?? vals[NEEDS[a]![0].key]}` : "";
                     setDid({ text: ASK[a].done + named, row: `wrote ${WRITES[a](code)}` });
                     setAsk(null); setVals({});
+                    const moved = MOVES[a];
+                    if (moved) window.dispatchEvent(new CustomEvent("pantara:job", { detail: { code, state: moved } }));
                   }}>
                   {ASK[ask].yes}
                 </Btn>
