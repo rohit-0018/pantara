@@ -35,6 +35,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
   const path = isMe ? null : route(ME, handle);
   const rooms = MEMBERSHIPS.filter((x) => x.handle === handle).map((x) => SOCIETIES.find((y) => y.id === x.society)!).filter(Boolean);
   const myRooms = MEMBERSHIPS.filter((x) => x.handle === ME).map((x) => x.society);
+  const hiddenRooms = rooms.filter((r) => r.hideMembers && !myRooms.includes(r.id)).length;
   const domains = domainsWorked(handle) as DomainId[];
   const verified = BRICKS.filter((b) => b.holder === handle && (b.state === "verified" || b.state === "settled"));
   /* What they have ACCEPTED from other people. Under the new model this is the
@@ -359,7 +360,11 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                   </section>
                 )}
 
-                {accepted.length > 0 && (
+                {/* ⛔ §6c · a member with an EMPTY wall showing eight acceptance
+                    rows reads as a rendering error rather than as an empty
+                    record. It is the other direction and it only makes sense
+                    beside the first one. */}
+                {accepted.length > 0 && voices.length > 0 && (
                   <section style={{ display: "grid", gap: 14 }}>
                     <H level={2} sub="The other direction: what this member wrote when they bought somebody else's work.">
                       Work they accepted from other people
@@ -405,16 +410,52 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                   </Panel>
                 )}
 
+                {/* ⛔ ROUND THREE §6 · ON AN EMPTY RECORD THIS WAS A FORMULA RUN
+                    OVER NOTHING: "The k-th job for the same client counts for
+                    1/k. 0 confirmed jobs weigh 0.0 once repeats are discounted,
+                    across 0 different clients." Two panels were the entire right
+                    column of /record/greta, and the other was a card. A
+                    calculation with no inputs is not an explanation of the
+                    method, it is the method embarrassing itself. A refusal states
+                    what is missing. */}
                 <Panel>
                   <div style={{ display: "grid", gap: 9 }}>
                     <Label>The repeat discount</Label>
-                    <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
-                      The k-th job for the same client counts for 1/k. {s.delivered} confirmed jobs weigh{" "}
-                      <strong style={{ fontWeight: 700 }}>{s.weightedDelivered.toFixed(1)}</strong> once repeats are discounted,
-                      across {s.acceptedBy} different clients.
-                    </span>
+                    {s.delivered === 0 ? (
+                      <Refusal label="Nothing to discount yet">
+                        The k-th job for the same client counts for 1/k, so repeat clients raise a
+                        standing less than new ones do. There are no confirmed deliveries here, so there
+                        is no repeat pattern and no number to show.
+                      </Refusal>
+                    ) : (
+                      <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+                        The k-th job for the same client counts for 1/k. {s.delivered} confirmed jobs weigh{" "}
+                        <strong style={{ fontWeight: 700 }}>{s.weightedDelivered.toFixed(1)}</strong> once repeats are discounted,
+                        across {s.acceptedBy} different clients.
+                      </span>
+                    )}
                   </div>
                 </Panel>
+
+                {/* ⛔ §6b · AND AN EMPTY RECORD HAD NO ROUTE OUT. The wall drew a
+                    grey glyph and one sentence, and /record/greta had ONE
+                    animated element and 27 tab stops with nothing to do at the
+                    end of them. Both of these routes already exist. */}
+                {isMe && s.delivered === 0 && (
+                  <Panel hue={SURFACE_HUE.market}>
+                    <div style={{ display: "grid", gap: 10 }}>
+                      <Label tone={SURFACE_HUE.market.deep}>Nothing confirmed yet</Label>
+                      <span style={{ fontSize: 13.5, lineHeight: 1.5, color: "var(--room-ink-2)" }}>
+                        A row appears here when the other party ticks. You cannot put one here yourself —
+                        that is the whole point of it.
+                      </span>
+                      <span style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                        <Btn href="/market" size="sm" tone="solid">Find work</Btn>
+                        <Btn href="/make?t=accept" size="sm">Say what you will accept</Btn>
+                      </span>
+                    </div>
+                  </Panel>
+                )}
 
                 <Credential handle={handle} isMe={isMe} />
 
@@ -422,13 +463,26 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                   <Panel>
                     <div style={{ display: "grid", gap: 10 }}>
                       <Label>Rooms</Label>
-                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                        {rooms.map((r) => {
-                          const hidden = r.hideMembers && !myRooms.includes(r.id);
-                          return hidden
-                            ? <Chip key={r.id}>A room that hides its roster</Chip>
-                            : <Chip key={r.id} href={`/society/${r.id}`} hue={SURFACE_HUE.societies}>{r.name}</Chip>;
-                        })}
+                      {/* ⛔ ROUND THREE §8 · TWO IDENTICAL DEAD CHIPS. On
+                          /record/lucia the panel read "The Assurance Room ·
+                          England & Wales Counsel · A room that hides its roster
+                          · A room that hides its roster" — two visually
+                          identical non-links side by side. A control that does
+                          nothing, rendered twice, reads as a render bug rather
+                          than as a refusal. The hidden ones collapse into one
+                          line that carries the count, which is the only fact
+                          they were ever going to give you. */}
+                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                        {rooms.filter((r) => !(r.hideMembers && !myRooms.includes(r.id))).map((r) => (
+                          <Chip key={r.id} href={`/society/${r.id}`} hue={SURFACE_HUE.societies}>{r.name}</Chip>
+                        ))}
+                        {hiddenRooms > 0 && (
+                          <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.4 }}>
+                            {hiddenRooms === 1
+                              ? "and one room that hides its roster, so it is not named here"
+                              : `and ${hiddenRooms} rooms that hide their rosters, so they are not named here`}
+                          </span>
+                        )}
                       </div>
                     </div>
                   </Panel>

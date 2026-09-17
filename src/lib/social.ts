@@ -89,7 +89,14 @@ export function keyInfoFor(handle: string): KeyFigure[] {
     { value: n(followersOf(handle).length), label: "followers", href: `/record/${handle}/followers` },
     { value: n(followingOf(handle).length), label: "following", href: `/record/${handle}/following` },
     { value: n(confirmed), label: "work confirmed" },
-    { value: n(gave), label: "jobs accepted" },
+    /* ⛔ ROUND THREE §7 · THIS AND THE STANDING BAND SAID THE OPPOSITE THING IN
+       THE SAME WORDS, 378 VERTICAL PIXELS APART. `standing.ts` sets
+       `bandReason = "No accepted deliveries yet"` when `delivered === 0`, and
+       this line said "27 · jobs accepted" on the same screen — same participle,
+       opposite direction. `gave` is work this member ACCEPTED FROM OTHER PEOPLE
+       as the issuer; the band is about work OTHER PEOPLE accepted from them. Two
+       real facts, and the label was carrying the wrong one of them. */
+    { value: n(gave), label: "they accepted from others" },
     { value: n(issued), label: "jobs issued" },
     { value: n(worked), label: "people worked with" },
     { value: n(rooms), label: rooms === 1 ? "room" : "rooms" },
