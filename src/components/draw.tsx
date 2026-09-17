@@ -184,7 +184,12 @@ export function Dial({
            draws a path end to end without knowing how long it is. In CSS
            because the arc is server-rendered and must be whole before
            hydration: its resting dashoffset is 0, the finished arc. */
-        .dial-arc { animation: dial-draw 1s cubic-bezier(.16,1,.3,1) backwards; }
+        /* ⛔ ROUND 9V · V-H1 · THE DIAL'S ARC IS THE FIGURE, AND \`backwards\`
+           HELD IT AT FULL DASHOFFSET — an empty dial — for the whole of any
+           delay. A stroke draw has no travel-only form, so it takes the rule's
+           other half: without a fill mode the served frame carries the WHOLE
+           arc and the draw runs from there. Nothing is gated on it. */
+        .dial-arc { animation: dial-draw 1s cubic-bezier(.16,1,.3,1); }
         .dial-arc-2 { animation-duration: 1.15s; animation-delay: 70ms; }
       `}</style>
     </div>

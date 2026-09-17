@@ -342,9 +342,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; text-align: i
    `draw` is the CSS equivalent of Motion's `pathLength`
    (motion://docs/react/react-svg-animation) — the same end-to-end stroke, done
    in the stylesheet so an SVG drawn on the server is already whole. */
-@keyframes bloom { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: scale(1); } }
 @keyframes draw  { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
-@keyframes shimmer { from { background-position: -160% 0; } to { background-position: 260% 0; } }
 
 
 /* ── Arrival, in CSS ──────────────────────────────────────────────────────
@@ -353,28 +351,73 @@ button { background: none; border: 0; padding: 0; cursor: pointer; text-align: i
    never enters the viewport, the content is still there and still correct.
    Delays are capped so nothing waits long enough to read as missing.          */
 
+/* ⛔⛔ ROUND 9V · V-H1 · THE ONE RULE THIS STYLESHEET NOW HAS ABOUT ENTRANCES.
+   ═══════════════════════════════════════════════════════════════════════════
+   **NO KEYFRAME IN THIS PRODUCT MAY HAVE A `from` FRAME THAT HIDES.** Not
+   `opacity: 0`, not a zero scale, not a zero width. An entrance is TRAVEL.
+
+   WHY IT IS A RULE AND NOT SIX FIXES. Standing rule 1 broke FOUR separate
+   times in one day — `/seo` at opacity 0, fourteen bars at zero on the index,
+   sixty-six on the market, a chart with no line — and each was repaired where
+   it was found. They were one fault wearing four addresses: a keyframe whose
+   `from` hides, under `animation-fill-mode: backwards`, which paints that
+   `from` for the whole of `animation-delay`. `settle`, `arrive-x` and `grow-y`
+   were each rewritten to travel instead of hide, one at a time, across three
+   sessions. This is the root they were instances of.
+
+   ⚑ AND THE FILL MODE WAS NEVER THE FAULT — it is the amplifier. `backwards`
+   is CORRECT once `from` is safe: it holds the element at its offset through
+   the delay instead of letting it jump. What was wrong was hiding.
+
+   ⛔ SO WHERE DOES A FADE LIVE? On a MOUNT, in Motion, where `initial` runs
+   because the element did not exist a frame ago — so there is no "at rest" to
+   violate. A CSS animation with a delay always has one. That is the division
+   this product now keeps: **the stylesheet animates travel and continuous
+   motion; anything that appears or disappears is Motion's, driven by mount.**
+   One system, two jobs, and neither doing the other's.
+
+   ⚑ TWO THINGS IN THIS FILE STILL START AT ZERO, AND BOTH ARE CORRECT. NAMED
+   HERE SO THE NEXT SWEEP DOES NOT "FIX" THEM:
+     · `fr-pulse` — a ping ring, `infinite`, no fill mode. It is CONTINUOUS
+       motion around a mark, not an entrance, and it is decoration beside the
+       mark rather than the mark itself. The rule is about `from` frames.
+     · `pop-in` on `.fb-pop` — no fill mode, and the popover only exists in the
+       DOM while it is open. React mounts it, so `from` runs on a mount and
+       there is no "at rest" for it to violate. This is the exception the rule
+       describes, spelled out.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
 /* MOTION SOURCE · the arrival, and it is deliberately NOT a Motion component.
    Motion's own entrance patterns (motion://examples/react/exit-animation,
    MotionScore S) gate on mount, which means the served HTML carries the start
    value. This product's second standing rule forbids that. So the arrival is a
-   time-based CSS keyframe with `backwards` fill: the content is in the markup,
-   correct, before a line of JavaScript runs, and the keyframe only decides how
-   it appears. The curve is the Motion-generated spring in `--spring-arrive`. */
+   time-based CSS keyframe: the content is in the markup, correct, before a line
+   of JavaScript runs, and the keyframe only decides how it appears. The curve
+   is the Motion-generated spring in `--spring-arrive`.
+
+   ⛔ ROUND 9V · AND THIS COMMENT USED TO END "with `backwards` fill: the content
+   is in the markup, correct" — WHICH WAS THE EXACT OPPOSITE OF WHAT IT DID.
+   `backwards` paints the `from` frame, and the `from` frame was `opacity: 0`.
+   The markup was correct and the paint was empty, and the comment defending it
+   is what let the fault survive four separate repairs. See the rule below. */
+/* `rise` drove SIX classes at `opacity: 0` under a `backwards` fill —
+   `.arrive`, `.stagger > *`, `.bw-cell`, `.ln-slot > span`, `.ln-row > div`,
+   `.sp-row > div` and `.os-msg` — so every one of them was invisible at rest
+   for the length of its own delay. It travels now and nothing else. */
 @keyframes rise {
-  from { opacity: 0; transform: translate3d(0, var(--rise, 14px), 0); }
-  40%  { opacity: 1; }
-  to   { opacity: 1; transform: none; }
+  from { transform: translate3d(0, var(--rise, 14px), 0); }
+  to   { transform: none; }
 }
-@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 
 .arrive {
   animation: rise 400ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
   animation-delay: var(--delay, 0ms);
 }
-.arrive-fade {
-  animation: fade 300ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
-  animation-delay: var(--delay, 0ms);
-}
+/* ⛔ `.arrive-fade`, and the pure-opacity keyframe it drove, are DELETED rather
+   than repaired. An opacity ramp is nothing BUT the hiding, so there is no
+   travel-only version of it — and it had zero callers, which is the other half
+   of the answer. A fade a surface actually needs is a mount, and a mount is
+   Motion's. (Attribution: same MOTION SOURCE block above.) */
 
 /* A staggered set. The index is set inline as a custom property, and the step
    is small enough that the last child is never more than 260ms behind. */
@@ -493,7 +536,12 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    ⛔ The strike's RESTING state is the full rule: a confirmed job reads as
    confirmed with animation off. */
 .strike { animation: strike 620ms cubic-bezier(.16,1,.3,1) backwards; animation-delay: 120ms; }
-@keyframes strike { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+/* ⛔ THE CARD'S LEFT RULE IS THE ONLY THING THAT SAYS BOTH PARTIES TICKED, and
+   `scaleY(0)` under a `backwards` fill meant a confirmed card had NO RULE AT
+   ALL for the whole of its 120ms delay — the mark's own passage, persimmon into
+   confirm green, absent at rest on the one state it exists to announce. It
+   settles down six pixels at full height. */
+@keyframes strike { from { transform: translate3d(0, -6px, 0); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .strike { animation: none; } }
 
 /* The monolith drifts and its sparks breathe. CSS, so the scene is whole in the
@@ -673,7 +721,11 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    (motion://docs/react/react-svg-animation), applied to a box.
    ⛔ A figure's resting geometry is its real geometry: the served HTML carries
    the finished bar and the keyframe only decides how it appears. */
-.cv-bar { transition: filter 200ms var(--ease-out); animation: cv-in 400ms cubic-bezier(.16,1,.3,1) backwards; animation-delay: var(--delay, 0ms); transform-origin: center bottom; --sx: 1; --sy: 0; }
+/* ⛔ `--sy: 0` SCALED A BAR FROM NO HEIGHT, three lines under a comment in this
+   same file promising "at rest every block is at full size and full opacity".
+   A bar's height is its figure. It arrives at its true height, from six pixels
+   down, and `cv-in` is left alone because `.cv-block` uses it honestly. */
+.cv-bar { transition: filter 200ms var(--ease-out); animation: rise 400ms cubic-bezier(.16,1,.3,1) backwards; animation-delay: var(--delay, 0ms); --rise: 6px; }
 .cv-bar:hover { filter: brightness(1.1); }
 @media (max-width: 900px) {
   .cv-wide { display: none !important; }
@@ -1380,7 +1432,9 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   animation-delay: var(--delay, 0ms);
   transform-origin: left center;
 }
-@keyframes grow-seg { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+/* a payment segment's WIDTH is what it is worth, so it arrives at its true
+   width from eight pixels left — the same correction `arrive-x` took */
+@keyframes grow-seg { from { transform: translate3d(-8px, 0, 0); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .pay-seg { animation: none; } }
 
 /* ─── §M10 · THE ANIMATIONS THAT ONLY RAN BY ACCIDENT ────────────────────────
@@ -1434,7 +1488,6 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    MOTION SOURCE · unchanged in kind: the CSS form of Motion's mount transition
    on an `x` offset (motion://docs/react/react-animate-presence, the
    `initial → animate` pair), with the same duration and curve it had before. */
-@keyframes grow-x   { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes arrive-x { from { transform: translate3d(-8px, 0, 0); } to { transform: none; } }
 /* ⛔ ROUND THREE · `grow-y` PAINTED ITS OWN FIGURE AT ZERO.
    `scaleY(0)` under a `backwards` fill means the first painted frame — and
