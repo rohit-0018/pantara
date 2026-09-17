@@ -258,7 +258,7 @@ slots free. Then the coherence pass, then one report — and only then.
 | **The Race** `race` | ✅ one key per board, bands describe the page ✅ note in ✅ note in ✅ note in |
 | **The Societies** `societies` | ✅ both walls condition the read; five clauses read ✅ note in ✅ note in |  |
 | **Pantara Life** `life` |  ✅ note in ✅ note in ✅ note in |
-| **The Workroom** `workroom` |  ✅ note in ✅ note in ✅ note in |
+| **The Workroom** `workroom` |  ✅ note in ✅ note in | ✅ **BUILT — two commits, partial** |
 | **The Clerk** `clerk` |  ✅ note in ✅ note in ✅ note in |
 | **Onboarding** `onboarding` | ✅ it remembers, and the clears are real ✅ note in ✅ note in |  |
 | **Trust & Safety** `trust` |  ✅ note in ✅ note in |  |
@@ -429,10 +429,25 @@ B13 tidies · N6 `draftAccepted()` was written for the Workshop and is called on
 `pantara:accept` is still a dispatch nothing listens to. **The note's P1–P8 recomposition is NOT
 started.**
 
+### `workroom` — ✅ TWO COMMITS, `4cf3ce7 … 6f5d8ae`.
+
+| # | commit | what closed |
+|---|---|---|
+| 1 | `4cf3ce7` | N1 the Doorway printed the same three figures twice, 278px apart — six numerals, three facts · N9 three identical cards each ending in a sentence about a control that is not there, with zero buttons in the section · N8 the tile's at-rest opacity was 0.663 and its true value 0.4 · ten instances of `--color-oink-3` under the floor, including the three lines that state what the product refuses to do |
+| 2 | `6f5d8ae` | N7 twelve diary rows unreachable by keyboard AND mouse — 0 → 10 tab stops, every row a door into the job or the call's subject · [R2 B19] an overdue deadline read "now" |
+
+**Open on `workroom`, and it is most of the tab:** **N5 · a call is the only
+first-class object in Pantara with no page** — no `/call/[id]`, so a call cannot be linked to, returned
+to, or be the destination of the Inbox's own call request row · **N6 · the Workroom is 92% not about
+calls** and that is a decision, not a rendering fault · **N4 · the tab has no input at all** on a
+surface whose entire subject is arranging something with another person · N2 78% of the text is ≤13.5px
+with no middle · N3 twenty-two white rectangles and a hero 73.4% empty · and twenty-five round-two
+faults. **The note's P1–P4 — `/call/[id]`, the ruled register, deadlines leaving the diary — are the
+round-three move and are NOT started.**
+
 ### NEXT, IN ORDER
 
-1. `workroom`, `trust`, and the unfinished majorities on
-   `wire` (10 of 12), `work` (19 of 20), `inbox`.
+1. `trust`, and the unfinished majorities on `wire` (10 of 12), `work` (19 of 20), `inbox`.
 2. **The contrast debt, measured with a lens that can finally see figures: 223 → 137.**
    `/race` (5), `/clerk` (9) and `/money` are the largest remaining, and every one of them is the same
    sentence — *solid fills, deep writes*, or *a quieter line is a different colour, not a faded one*.
