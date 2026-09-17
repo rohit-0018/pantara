@@ -1,0 +1,239 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Shell } from "@/components/Shell";
+import { Label, Panel, Btn, MemberName, StateMark, Empty, Refusal } from "@/components/prim";
+import { Avatar } from "@/components/Picture";
+import { pairWith, openPairs } from "@/lib/pair";
+import { MEMBER_BY_HANDLE, ME } from "@/lib/seed";
+import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
+import { totalGbp, money, ago, date } from "@/lib/fmt";
+
+export const dynamic = "force-dynamic";
+
+const gbp = (v: number) => { const m = money(v); return `£${m.figure}${m.unit}`; };
+
+/* ⛔ ROUND THREE N7 / INV-2 · THE PAIR — one person, every open loop.
+   Lucía Fernández-Ortiz was the counterparty on two of the Inbox's seven
+   request cards, rendering 200px apart in different pastel grounds with no
+   relation drawn, and nothing anywhere in the product answered "what is open
+   between me and this person?" — the only question a both-parties-tick market
+   is actually about.
+
+   Composition: the balance first, then the loops, then the record. Source —
+   Peerlist's profile-plus-thread column, refero screen
+   0b6fc990-4465-4ca1-901c-49e63af1ed92 for the stacked reading order, and
+   19–86's tabular rows (style 7a8c99db-5ce7-4fa4-b491-8f1fcac18991) for the
+   ledger: 5px above, 8px below, a 1px rule, one face, one weight.
+
+   ⛔ NO NEW DATA. REQUESTS, THREADS and BRICKS filtered to two handles, and
+   `approvals` — which has always stored the two ticks separately — is what
+   makes "who is waiting on whom" readable exactly rather than guessed. */
+export default async function Pair({ params }: { params: Promise<{ handle: string }> }) {
+  const { handle } = await params;
+  const m = MEMBER_BY_HANDLE[handle];
+  if (!m) notFound();
+  /* ⛔ A PAIR NEEDS TWO PEOPLE. `/pair/<you>` is a real address somebody can
+     type, and rather than render a relationship with itself it refuses and
+     then does the useful thing: every counterparty you actually have an open
+     loop with, biggest first, each one a real pair. A refusal that leaves you
+     on a dead page is only half a refusal. */
+  if (handle === ME) {
+    const mine = openPairs();
+    return (
+      <Shell title="You and you" sub="A pair needs two people" hue={SURFACE_HUE.inbox} wide>
+        <div style={{ display: "grid", gap: 20, paddingTop: 6 }}>
+          <Refusal label="There is no pair here">
+            This page holds what is open between you and one other person. You cannot owe yourself a
+            tick, nothing in this product closes on one signature, and a balance with yourself is
+            always nil. Here is everybody you do have something open with.
+          </Refusal>
+          {mine.length === 0 ? (
+            <Empty title="Nothing open with anybody">
+              No held job, no delivery waiting on a tick, no request in either direction. That is a
+              clean sheet, not an empty page.
+            </Empty>
+          ) : (
+            <div style={{ display: "grid", gap: 0, background: "var(--color-surface)", borderRadius: "var(--r-card)", overflow: "hidden" }}>
+              {mine.map((o) => (
+                <Link key={o.handle} href={`/pair/${o.handle}`}>
+                  <div className="row-hover pr-row" style={{ gridTemplateColumns: "34px minmax(0,1fr) auto auto" }}>
+                    <Avatar handle={o.handle} size={34} />
+                    <MemberName handle={o.handle} size={14} bold square={false} noLink />
+                    <span className="fig" style={{ fontSize: 12, color: "var(--color-ink-3)", whiteSpace: "nowrap" }}>
+                      {o.n} {o.n === 1 ? "loop" : "loops"}
+                    </span>
+                    <span className="fig" style={{ fontSize: 13, fontWeight: 700, whiteSpace: "nowrap" }}>{gbp(o.gbp)}</span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      </Shell>
+    );
+  }
+
+  const p = pairWith(handle);
+  const others = openPairs().filter((x) => x.handle !== handle).slice(0, 6);
+  const hue = SURFACE_HUE.inbox;
+
+  return (
+    <Shell title={p.name} sub="What is open between you" hue={hue} wide>
+      <div style={{ display: "grid", gap: 22, paddingTop: 6 }}>
+
+        {/* ── the balance, scoped to two people ─────────────────────── */}
+        <section style={{ background: "var(--color-surface)", borderRadius: "var(--r-room)", padding: "22px 24px", display: "grid", gap: 18 }}>
+          <div style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
+            <Avatar handle={handle} size={44} />
+            <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
+              <MemberName handle={handle} size={18} bold square={false} />
+              <span className="fig" style={{ fontSize: 12, color: "var(--color-ink-3)" }}>@{handle}</span>
+            </span>
+            <span style={{ flex: 1 }} />
+            <Btn href={`/record/${handle}`} size="sm">Their record</Btn>
+          </div>
+
+          {/* ⛔ WHO IS WAITING ON WHOM, as one sentence with numbers. This is
+              the whole point of the page and it is the first thing on it. */}
+          {p.owedByThem.n + p.owedByYou.n === 0 ? (
+            <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5, color: "var(--color-ink-2)", maxWidth: "62ch" }}>
+              Nothing is open between you.{" "}
+              {p.closed.length > 0
+                ? <>You have closed <b style={{ fontWeight: 700, color: "var(--color-ink)" }} className="fig">{p.closed.length}</b>{" "}
+                   {p.closed.length === 1 ? "job" : "jobs"} together, worth <b className="fig" style={{ fontWeight: 700, color: "var(--color-ink)" }}>{gbp(p.settled)}</b>.</>
+                : <>You have never worked together.</>}
+            </p>
+          ) : (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 18 }}>
+              {[
+                { side: p.owedByYou, who: "You are holding", sub: `waiting on you`, tone: "var(--color-brand-ink)" },
+                { side: p.owedByThem, who: `${p.name.split(" ")[0]} is holding`, sub: `waiting on them`, tone: "var(--color-ink)" },
+              ].map((x) => (
+                <div key={x.sub} style={{ display: "grid", gap: 7 }}>
+                  <Label>{x.who}</Label>
+                  <span style={{ display: "inline-flex", alignItems: "baseline", gap: 10 }}>
+                    <span className="fig" data-figure={String(x.side.n)} style={{ fontSize: 34, fontWeight: 800, letterSpacing: "-0.04em", color: x.tone }}>{x.side.n}</span>
+                    <span style={{ fontSize: 13.5, color: "var(--color-ink-2)" }}>
+                      {x.side.n === 1 ? "open loop" : "open loops"}
+                      {x.side.gbp > 0 && <> · <span className="fig" style={{ fontWeight: 650 }}>{gbp(x.side.gbp)}</span></>}
+                    </span>
+                  </span>
+                  <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
+                    {x.side.what.length ? x.side.what.slice(0, 4).join(" · ") : "nothing"}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* ── the loops themselves ──────────────────────────────────── */}
+        {p.reqs.length > 0 && (
+          <section style={{ display: "grid", gap: 10 }}>
+            <h2 style={{ fontSize: 19, fontWeight: 700, letterSpacing: "-0.026em", margin: 0 }}>Waiting on an answer</h2>
+            <div style={{ display: "grid", gap: 0, background: "var(--color-surface)", borderRadius: "var(--r-card)", overflow: "hidden" }}>
+              {p.reqs.map((r) => (
+                <Link key={r.id} href={r.brick ? `/brick/${r.brick}` : "/inbox"}>
+                  <div className="row-hover pr-row">
+                    <span className="fig" style={{ fontSize: 11, fontWeight: 700, color: "var(--color-ink-3)", whiteSpace: "nowrap" }}>
+                      {r.from === ME ? "you asked" : "they asked"}
+                    </span>
+                    <span style={{ fontSize: 13.5, lineHeight: 1.45 }}>{r.body}</span>
+                    <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)", whiteSpace: "nowrap" }}>{ago(r.at)}</span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {p.jobs.length > 0 && (
+          <section style={{ display: "grid", gap: 10 }}>
+            <h2 style={{ fontSize: 19, fontWeight: 700, letterSpacing: "-0.026em", margin: 0 }}>
+              Every job between you
+            </h2>
+            <div style={{ display: "grid", gap: 0, background: "var(--color-surface)", borderRadius: "var(--r-card)", overflow: "hidden" }}>
+              {p.jobs.map((b) => (
+                <Link key={b.code} href={`/brick/${b.code}`}>
+                  <div className="row-hover pr-job">
+                    <span className="fig" style={{ fontSize: 11.5, fontWeight: 650, color: DOMAIN_HUE[b.domain].deep, whiteSpace: "nowrap" }}>{b.code}</span>
+                    <span style={{ fontSize: 13.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.title}</span>
+                    <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)", whiteSpace: "nowrap" }}>
+                      {b.issuer === ME ? "you issued" : "you hold"}
+                    </span>
+                    {/* ⛔ THE TWO TICKS, SEPARATELY. `approvals` has always stored
+                        them apart and no surface in the product had ever drawn
+                        the asymmetry — which is the entire mechanism. */}
+                    <span style={{ display: "inline-flex", gap: 5, alignItems: "center" }}>
+                      {(["issuer", "holder"] as const).map((r) => (
+                        <span key={r} title={`${r === "issuer" ? "The issuer" : "The holder"} ${b.approvals[r] ? `ticked ${date(b.approvals[r]!)}` : "has not ticked"}`}
+                          style={{
+                            width: 9, height: 9, borderRadius: 2,
+                            background: b.approvals[r] ? "var(--color-verified)" : "transparent",
+                            outline: b.approvals[r] ? "none" : "1.5px solid var(--color-line)", outlineOffset: -1,
+                          }} />
+                      ))}
+                    </span>
+                    <StateMark state={b.state} size="sm" />
+                    <span className="fig" style={{ fontSize: 12.5, fontWeight: 700, whiteSpace: "nowrap" }}>{gbp(totalGbp(b.consideration))}</span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {p.threads.length > 0 && (
+          <section style={{ display: "grid", gap: 10 }}>
+            <h2 style={{ fontSize: 19, fontWeight: 700, letterSpacing: "-0.026em", margin: 0 }}>What you have said to each other</h2>
+            <div style={{ display: "grid", gap: 0, background: "var(--color-surface)", borderRadius: "var(--r-card)", overflow: "hidden" }}>
+              {p.threads.map((t) => {
+                const last = t.messages.at(-1);
+                return (
+                  <Link key={t.id} href="/inbox">
+                    <div className="row-hover pr-row">
+                      <span className="fig" style={{ fontSize: 11, fontWeight: 700, color: "var(--color-ink-3)", whiteSpace: "nowrap" }}>
+                        {t.messages.length} {t.messages.length === 1 ? "line" : "lines"}
+                      </span>
+                      <span style={{ fontSize: 13.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        {last?.body ?? t.title}
+                      </span>
+                      <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)", whiteSpace: "nowrap" }}>{last ? ago(last.at) : "—"}</span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {p.jobs.length === 0 && p.reqs.length === 0 && p.threads.length === 0 && (
+          <Empty title="Nothing between you yet">
+            No job, no request and no thread. This page fills itself from the record — there is nothing
+            to set up and nothing to follow.
+          </Empty>
+        )}
+
+        {others.length > 0 && (
+          <section style={{ display: "grid", gap: 10, paddingTop: 6, borderTop: "1px solid var(--color-line)" }}>
+            <Label>Everybody else you have an open loop with</Label>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              {others.map((o) => (
+                <Link key={o.handle} href={`/pair/${o.handle}`}>
+                  <span className="hoverable" style={{
+                    display: "inline-flex", alignItems: "center", gap: 9, minHeight: 40, padding: "0 14px 0 6px",
+                    borderRadius: "var(--r-pill)", background: "var(--color-surface)", fontSize: 13, fontWeight: 600,
+                  }}>
+                    <Avatar handle={o.handle} size={26} />
+                    {MEMBER_BY_HANDLE[o.handle]?.name.split(" ")[0] ?? o.handle}
+                    <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{o.n} · {gbp(o.gbp)}</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+    </Shell>
+  );
+}

@@ -45,6 +45,10 @@ const ROUTES = [
   "/network", "/inbox", "/workroom", "/societies", "/society/assurance",
   "/venture/ostium", "/life/ines", "/premium", "/analyst", "/clerk", "/trust",
   "/onboarding",
+  /* ⛔ ROUND THREE N7 / INV-2 · the pair. Two of them: one with open loops in
+     both directions, and `/pair/ines` — the member reading — which must refuse
+     rather than render a relationship with itself. */
+  "/pair/lucia", "/pair/ines",
 ];
 const WIDTHS = [{ w: 1440, h: 900, n: "1440" }, { w: 390, h: 844, n: "390" }];
 

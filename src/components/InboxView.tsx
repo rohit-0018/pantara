@@ -41,7 +41,7 @@ const KIND_HUE: Record<string, { solid: string; room: string; deep: string }> = 
 };
 
 export function InboxView({
-  threads, requests, me, open: openOn, outside, outsideUnread = 0,
+  threads, requests, me, open: openOn, outside, outsideUnread = 0, loops = {},
 }: {
   threads: ThreadLite[]; requests: RequestLite[]; me: string;
   open?: "requests" | "unread" | "derived";
@@ -51,6 +51,9 @@ export function InboxView({
   /** ⛔ N8 · Outside was the only lens with no count while three of its five
    *  messages were unread. `outsideCount` was in the prop type and never read. */
   outsideUnread?: number;
+  /** ⛔ N7 · how many loops are open with each counterparty, so a card can say
+   *  that this is not the only one. Computed on the server from the record. */
+  loops?: Record<string, number>;
 }) {
   const [lens, setLens] = React.useState<"direct" | "societies" | "outside">("direct");
   /* The doorway names a destination; the view opens on it rather than on
@@ -350,10 +353,38 @@ export function InboxView({
                       </div>
                       <MemberName handle={r.from} size={13.5} squareSize={22} />
                       <span style={{ fontSize: 13, lineHeight: 1.45, color: "var(--room-ink-2)" }}>{r.body}</span>
-                      <div style={{ display: "flex", gap: 8, marginTop: 2 }}>
+                      {/* ⛔ ROUND THREE N7 · TWO OBLIGATIONS WITH THE SAME
+                          COUNTERPARTY WERE DRAWN AS STRANGERS. Lucía is the
+                          other party on two of these seven cards — a hand-on
+                          and a verification — rendering 200px apart in
+                          different grounds with no relation between them, and
+                          nothing in the product answered "what is open between
+                          me and this person?". The card says how many other
+                          loops are open with the same person, and opens the
+                          pair. Where there is only this one it says nothing,
+                          because a count of one is not a relation. */}
+                      {(loops[r.from] ?? 0) > 1 && (
+                        <Link href={`/pair/${r.from}`} style={{ justifySelf: "start" }}>
+                          <span className="hoverable" style={{
+                            display: "inline-flex", alignItems: "center", gap: 7, minHeight: 30, padding: "0 11px",
+                            borderRadius: "var(--r-pill)", background: "var(--color-surface)", fontSize: 11.5, fontWeight: 650,
+                            color: "var(--color-ink-2)",
+                          }}>
+                            <span className="fig" style={{ fontWeight: 750, color: "var(--color-ink)" }}>{loops[r.from]}</span>
+                            open between you
+                          </span>
+                        </Link>
+                      )}
+                      <div style={{ display: "flex", gap: 8, marginTop: 2, flexWrap: "wrap" }}>
                         <Btn size="sm" tone="brand" onClick={() => setDecided((d) => ({ ...d, [r.id]: "accepted" }))}>Accept</Btn>
                         <Btn size="sm" onClick={() => setDecided((d) => ({ ...d, [r.id]: "declined" }))}>Decline</Btn>
-                        {r.brick && <Btn size="sm" href={`/brick/${r.brick}`}>Look first</Btn>}
+                        {/* ⛔ N8 · two of seven cards had no `Look first`, because
+                            they carry a society rather than a brick, so the button
+                            row was ragged between otherwise identical cards. Every
+                            card has a third control and it names what it opens. */}
+                        <Btn size="sm" href={r.brick ? `/brick/${r.brick}` : r.society ? `/society/${r.society}` : `/pair/${r.from}`}>
+                          {r.brick ? "Look first" : r.society ? "See the room" : "What else is open"}
+                        </Btn>
                       </div>
                     </div>
                   </motion.div>

@@ -1646,3 +1646,18 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
      height went up, and a circle means something else in this product */
   .btn, .chip { min-height: 44px !important; height: auto !important; padding-inline: 22px !important; }
 }
+
+/* ⛔ ROUND THREE N7 / INV-2 · THE PAIR'S LEDGER ROWS.
+   19–86's table row, refero style 7a8c99db-5ce7-4fa4-b491-8f1fcac18991: 5px
+   above, 8px below, a 1px bottom rule, one face and one weight, the figures
+   right. Nothing else — a ledger between two people does not need a card each. */
+.pr-row, .pr-job {
+  display: grid; gap: 12px; align-items: center;
+  padding: 9px 16px; border-bottom: 1px solid var(--color-line-2);
+}
+.pr-row { grid-template-columns: 78px minmax(0,1fr) auto; }
+.pr-job { grid-template-columns: auto minmax(0,1fr) auto auto auto auto; }
+.pr-row:last-child, .pr-job:last-child { border-bottom: 0; }
+@media (max-width: 720px) {
+  .pr-job { grid-template-columns: auto minmax(0,1fr) auto; row-gap: 6px; }
+}

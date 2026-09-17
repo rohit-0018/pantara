@@ -6,6 +6,7 @@ import { SpringNum } from "@/components/draw";
 import { Outside } from "@/components/Outside";
 import { services, outsideMessages, dailyBrief, contactsOnPantara } from "@/lib/outside";
 import { InboxView, type ThreadLite, type RequestLite } from "@/components/InboxView";
+import { openPairs } from "@/lib/pair";
 import { THREADS, REQUESTS } from "@/lib/content";
 import { ME, VENTURES, SOCIETIES, BRICKS, MEMBER_BY_HANDLE, MEMBERS, MEMBERSHIPS } from "@/lib/seed";
 import { mutuals } from "@/lib/network";
@@ -107,6 +108,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<SP
         <InboxView
           outside={<Outside services={services()} messages={outsideMessages()} brief={dailyBrief()} contacts={contactsOnPantara()} />}
           outsideUnread={outsideMessages().filter((m) => m.unread).length}
+          loops={Object.fromEntries(openPairs().map((x) => [x.handle, x.n]))}
           threads={threads} requests={requests} me={ME} open={openOn} />
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 16 }}>
