@@ -10,6 +10,18 @@ import type { Brick, DomainId } from "./types";
 
 export const THIN = 3;   /* a domain under three bricks reads as too thin */
 
+/* ⛔ ROUND THREE · A REFUSAL NAMED A NUMBER THE PRODUCT DID NOT HOLD.
+   `/welcome` printed "Under nine settlements a field is marked thin and left
+   blank rather than given a number nobody can stand behind", and the Analyst
+   says "the distribution is suppressed under nine settlements and this type has
+   eleven" — and `grep -rn "= 9" src/lib/` returned NOTHING. Nine was stated
+   twice in copy and enforced nowhere, while the only floor the model actually
+   held was THIN = 3, which is a different question: three is the fewest rows
+   that can carry a MEDIAN, nine is the fewest that can carry a DISTRIBUTION.
+   Both are real. Only one was written down. Standing rule 7 — a refusal names
+   its own clause — means the clause has to exist. */
+export const DISTRIBUTION_FLOOR = 9;
+
 const gbpOf = (codeOrParts: { consideration: { gbp: number }[] }) =>
   codeOrParts.consideration.reduce((s, p) => s + p.gbp, 0);
 

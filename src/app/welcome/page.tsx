@@ -10,6 +10,7 @@ import { DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
 import { totalGbp, money, ago, until } from "@/lib/fmt";
 import { SettledStrip } from "@/components/SettledStrip";
 import { BRICK_STATES } from "@/lib/types";
+import { THIN, DISTRIBUTION_FLOOR } from "@/lib/consensus";
 
 export const dynamic = "force-dynamic";
 const mfig = (v: number) => { const m = money(v); return `£${m.figure}${m.unit}`; };
@@ -61,7 +62,24 @@ const mfig = (v: number) => { const m = money(v); return `£${m.figure}${m.unit}
    and swap the Link for a span for the second.
    ────────────────────────────────────────────────────────────────────────── */
 
-export default function Welcome() {
+type SP = Record<string, string | string[] | undefined>;
+
+export default async function Welcome({ searchParams }: { searchParams: Promise<SP> }) {
+  const sp = await searchParams;
+  /* ⛔ ROUND THREE · INVENTION ② · WHICH SIDE ARE YOU ON.
+     `CLAUDE.md`'s first line is "anyone can ask for anything and anyone can
+     offer anything in return", and the front door had ONE door: "Get started"
+     and "Look around first", neither of which asks the only question that
+     matters on arrival. The twelve fields are read one way — what is open to
+     take — and a person who came here to HIRE reads a board that answers
+     somebody else's question.
+     It is a query parameter and two real links, so the server renders the
+     default complete and correct and nothing is gated behind JavaScript. An
+     unknown value falls back rather than throwing, which is what `walk` rule 19
+     drives every parameter to check. */
+  const sideRaw = Array.isArray(sp.side) ? sp.side[0] : sp.side;
+  const side: "do" | "need" = sideRaw === "need" ? "need" : "do";
+
   const settled = BRICKS.filter((b) => b.state === "settled");
   const open = BRICKS.filter((b) => b.state === "open");
   const paid = settled.reduce((t, b) => t + totalGbp(b.consideration), 0);
@@ -75,10 +93,20 @@ export default function Welcome() {
      built from this and from nothing else. */
   const fields = DOMAINS.map((d) => {
     const mine = open.filter((b) => b.domain === d.id);
+    /* the OTHER side of the same twelve rows: who has finished work here, and
+       what it settled at. Zero new data — `BRICKS` and `totalGbp` are already
+       imported for the first reading. */
+    const done = settled.filter((b) => b.domain === d.id);
+    const prices = done.map((b) => totalGbp(b.consideration)).sort((a, z) => a - z);
+    const median = prices.length ? prices[Math.floor(prices.length / 2)] : 0;
     return {
       id: d.id, name: d.name,
       n: mine.length,
       gbp: mine.reduce((t, b) => t + totalGbp(b.consideration), 0),
+      /* people who have actually delivered here, not people who list it */
+      people: new Set(done.map((b) => b.holder).filter(Boolean)).size,
+      settledN: done.length,
+      median,
       hue: DOMAIN_HUE[d.id].solid,
       room: DOMAIN_HUE[d.id].room,
       deep: DOMAIN_HUE[d.id].deep,
@@ -89,6 +117,7 @@ export default function Welcome() {
      `fields` is sorted by value, so `fields[0]` is the richest, never the busiest. */
   const richest = fields[0];
   const busiest = [...fields].sort((a, z) => z.n - a.n)[0];
+  const deepest = [...fields].sort((a, z) => z.people - a.people || z.settledN - a.settledN)[0];
   const totalOpen = fields.reduce((t, f) => t + f.n, 0);
 
   /* ⛔ ROUND THREE §6 · A STRANGER COULD READ THE ENTIRE FRONT DOOR AND NEVER
@@ -132,7 +161,7 @@ export default function Welcome() {
     ["You cannot close a job alone", "Two ticks close it — the holder that the work was handed over as agreed, the issuer that it works. Neither side can tick for the other, and there is no third party to appeal to."],
     ["A machine never concludes", "Automatic checks restrict, flag and queue. Removing a member and releasing held money are decisions a person takes, on a row that cannot be deleted."],
     ["Money buys capacity, never position", "No match, search result or board moves because somebody paid. No category opens."],
-    ["A thin record is not priced", "Under nine settlements a field is marked thin and left blank rather than given a number nobody can stand behind."],
+    ["A thin record is not priced", `Under ${THIN} settlements a field carries no median, and under ${DISTRIBUTION_FLOOR} it carries no distribution — left blank rather than given a number nobody can stand behind.`],
   ];
 
   return (
@@ -247,7 +276,9 @@ export default function Welcome() {
                 has to be true of the data under it, so it counts what is there
                 and names what is not. */}
             <h2 className="display" style={{ fontSize: "clamp(28px, 4.2vw, 58px)", letterSpacing: "-0.03em", maxWidth: "15ch" }}>
-              {fields.filter((f) => f.n > 0).length === fields.length
+              {side === "need"
+                ? `Twelve fields. ${fields.filter((f) => f.people > 0).length} have somebody who has finished work in them`
+                : fields.filter((f) => f.n > 0).length === fields.length
                 ? "Twelve fields, and a price in each"
                 : `Twelve fields. ${fields.filter((f) => f.n > 0).length} have work in them today`}
             </h2>
@@ -258,10 +289,34 @@ export default function Welcome() {
             </span>
           </div>
 
+          {/* ⛔ INVENTION ② · THE SWITCH DOES NOT NAVIGATE — IT RE-READS.
+              Two real links so the whole thing works with no JavaScript and the
+              server renders the default complete. The board is the same twelve
+              rows either way; what changes is the question they answer. */}
+          <div className="wsw" role="group" aria-label="Which side of the market you are on">
+            <Link href="/welcome?side=do" className="wsw-opt" data-on={side === "do" ? "" : undefined} aria-current={side === "do" ? "true" : undefined}>
+              I can do something
+              <i>what is open to take</i>
+            </Link>
+            <Link href="/welcome?side=need" className="wsw-opt" data-on={side === "need" ? "" : undefined} aria-current={side === "need" ? "true" : undefined}>
+              I need something
+              <i>who has finished work here, and at what price</i>
+            </Link>
+          </div>
+
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(188px, 1fr))", gap: 12 }}>
             {fields.map((f, i) => (
-              <Link key={f.id} href={f.n === 0 ? `/make?t=make&d=${f.id}` : `/market?d=${f.id}`}
-                aria-label={f.n === 0 ? `${f.name} — nothing open yet, post the first job` : `${f.name} — ${f.n} jobs open, ${mfig(f.gbp)}`}
+              <Link key={f.id}
+                href={side === "need"
+                  ? (f.people === 0 ? `/make?t=make&d=${f.id}` : `/network?m=fields`)
+                  : (f.n === 0 ? `/make?t=make&d=${f.id}` : `/market?d=${f.id}`)}
+                aria-label={side === "need"
+                  ? (f.people === 0
+                      ? `${f.name} — nobody has finished work here yet, post the first job`
+                      : `${f.name} — ${f.people} people with settled work, ${f.settledN} settled`)
+                  : (f.n === 0
+                      ? `${f.name} — nothing open yet, post the first job`
+                      : `${f.name} — ${f.n} jobs open, ${mfig(f.gbp)}`)}
                 className="rail-tile" style={{
                 /* ⛔ ROUND NINE · white on a domain SOLID measured 2.22:1 for
                    Design and 2.36:1 for Introductions — the twelve fields are a
@@ -298,7 +353,39 @@ export default function Welcome() {
                       says what fills it and who fills it. `£0` says neither, so
                       an empty field stops selling a market it has not got and
                       offers the thing a person can actually do about it. */}
-                  {f.n === 0 ? (
+                  {side === "need" ? (
+                    /* ⛔ AND THE REFUSAL IS A CONDITION ON THE READ, not a
+                       caption over one that already happened (standing rule 7).
+                       A field with fewer settlements than the floor does not get
+                       a price with a disclaimer under it — it gets no price, and
+                       the clause that withheld it, by name and by number. */
+                    f.people === 0 ? (
+                      <span style={{ display: "grid", gap: 3 }}>
+                        <span style={{ fontSize: 12.5, fontWeight: 650, lineHeight: 1.35 }}>Nobody has finished work here yet</span>
+                        <span style={{ fontSize: 11.5, fontWeight: 600, lineHeight: 1.35 }}>Post the first job →</span>
+                      </span>
+                    ) : f.settledN < THIN ? (
+                      <span style={{ display: "grid", gap: 3 }}>
+                        <span style={{ fontSize: 12.5, fontWeight: 650, lineHeight: 1.35 }}>
+                          {f.people} {f.people === 1 ? "person" : "people"}, {f.settledN} settled
+                        </span>
+                        <span style={{ fontSize: 11.5, fontWeight: 600, lineHeight: 1.35 }}>
+                          Under {THIN} settlements, so no median →
+                        </span>
+                      </span>
+                    ) : (
+                      <span style={{ display: "grid", gap: 3 }}>
+                        <span style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
+                          <span className="fig" style={{ fontSize: 15, fontWeight: 700 }}>{mfig(f.median)}</span>
+                          <span style={{ fontSize: 12, fontWeight: 600, color: f.deep }}>median</span>
+                        </span>
+                        <span style={{ fontSize: 11.5, fontWeight: 600 }}>
+                          {f.people} {f.people === 1 ? "person" : "people"} · {f.settledN} settled
+                          {f.settledN < DISTRIBUTION_FLOOR && ", no spread"}
+                        </span>
+                      </span>
+                    )
+                  ) : f.n === 0 ? (
                     <span style={{ display: "grid", gap: 3 }}>
                       <span style={{ fontSize: 12.5, fontWeight: 650, lineHeight: 1.35 }}>Nothing open here yet</span>
                       <span style={{ fontSize: 11.5, fontWeight: 600, lineHeight: 1.35 }}>
@@ -333,12 +420,20 @@ export default function Welcome() {
                 SYSTEM-9 §⑤ rule 3: a figure carries its denominator. Both
                 superlatives are now read off the data that supports them, and
                 the number counts what is actually open. */}
+            {/* the strip follows the reading too — in the hiring reading the
+                busiest field is the one with the most people who have actually
+                finished something, which is a different field and a different
+                claim. A control that changes twelve rows and leaves the sentence
+                under them answering the other question is half a control. */}
             <span style={{ fontSize: 13, fontWeight: 600 }}>
-              You are now entering ( {busiest.name} ) — {busiest.n} of the {totalOpen} jobs open right
-              now are in it, more than any other field
+              {side === "need"
+                ? `You are now entering ( ${deepest.name} ) — ${deepest.people} people have finished work in it, more than any other field`
+                : `You are now entering ( ${busiest.name} ) — ${busiest.n} of the ${totalOpen} jobs open right now are in it, more than any other field`}
             </span>
             <span className="fig" style={{ fontSize: 12, color: "var(--color-paper)" }}>
-              {richest.id === busiest.id
+              {side === "need"
+                ? `${deepest.settledN} settled, median ${mfig(deepest.median)}`
+                : richest.id === busiest.id
                 ? `£${mfig(busiest.gbp).slice(1)} on the table`
                 : `${richest.name} is the biggest at ${mfig(richest.gbp)}`}
             </span>

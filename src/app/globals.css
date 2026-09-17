@@ -702,6 +702,23 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
 }
 
+/* the side switch: two real links that read as one control */
+.wsw {
+  display: inline-flex; gap: 4px; padding: 4px;
+  background: var(--color-sunk); border-radius: var(--r-pill);
+  flex-wrap: wrap;
+}
+.wsw-opt {
+  display: grid; gap: 1px; padding: 9px 18px; border-radius: var(--r-pill);
+  text-decoration: none; color: var(--color-ink-2);
+  font-size: 13.5px; font-weight: 700; min-height: 44px; align-content: center;
+  transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+.wsw-opt i { font-style: normal; font-size: 11px; font-weight: 550; color: var(--color-ink-3); }
+.wsw-opt:hover { background: var(--color-line-2); }
+.wsw-opt[data-on] { background: var(--color-ink); color: var(--color-paper); }
+.wsw-opt[data-on] i { color: var(--color-oink-2); }
+
 /* ── THE FRONT DOOR'S STRIP AND BOARD ────────────────────────────────────────
    §6 · a stranger could read the whole front door and never see one job; 900px
    of it held zero text elements. The strip is what closed, the board is what is
