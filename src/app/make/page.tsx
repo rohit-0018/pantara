@@ -50,9 +50,16 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
           <Chip href="/make" active={tab === "make"}>Make work</Chip>
           <Chip href="/make?t=accept" active={tab === "accept"}>What you accept</Chip>
           <span style={{ flex: 1 }} />
-          <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
-            Running <span className="fig" style={{ fontWeight: 650 }}>{allow.used}</span>
-            {allow.limit === Infinity ? " blocks, no cap" : <> of <span className="fig" style={{ fontWeight: 650 }}>{allow.limit}</span> blocks</>}
+          {/* ⛔ ROUND THREE B3 · "Running 2 of 1 blocks." `ME` is standard, the
+              cap is 1, and she owns two — so the chrome asserted an impossible
+              ratio on every load of the tab. Over the cap is a real state and it
+              deserves its own sentence; "2 of 1" is not one. */}
+          <span style={{ fontSize: 12.5, color: allow.limit !== Infinity && allow.used > allow.limit ? "var(--color-delivered-deep)" : "var(--color-ink-3)" }}>
+            {allow.limit === Infinity
+              ? <>Running <span className="fig" style={{ fontWeight: 650 }}>{allow.used}</span> blocks, no cap</>
+              : allow.used > allow.limit
+              ? <>Running <span className="fig" style={{ fontWeight: 650 }}>{allow.used}</span> blocks · your plan allows <span className="fig" style={{ fontWeight: 650 }}>{allow.limit}</span></>
+              : <>Running <span className="fig" style={{ fontWeight: 650 }}>{allow.used}</span> of <span className="fig" style={{ fontWeight: 650 }}>{allow.limit}</span> blocks</>}
           </span>
         </div>
 

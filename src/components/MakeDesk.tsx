@@ -64,16 +64,67 @@ export function MakeDesk({
      record and are computed on the server, so re-cutting cannot invent rows —
      which is the point. A button that only pretended would be walk rule 13. */
   const [cuts, setCuts] = React.useState(0);
+  /* ⛔ ROUND THREE B1 · THE TAB'S PRIMARY BUTTON WAS A NO-OP FROM THE DEFAULT
+     VIEW. Replace the objective and press "Cut it into jobs":
+     `JSON.stringify(before) === JSON.stringify(after)` → TRUE on the nine rows.
+     The handler rewrites only `rows.one` and the default pick is `shapes[2]`, so
+     the member changed what they wanted, pressed the button, watched nothing
+     move, and got "Cut once." for it.
+
+     ⛔ AND THE COMMENT ABOVE IT IS RIGHT: re-cutting must not invent rows. The
+     nine-job decomposition and its prices are computed on the server from the
+     record, and a client that made up nine new jobs from a sentence would be the
+     fault this whole product exists to refuse. So the fix is not to fake a
+     recut — it is to stop offering one when there is nothing to cut, and to SAY
+     WHAT THE CUT DID when there is.
+
+     `lastCut` is the objective as it stood when the button was last pressed. */
+  const [lastCut, setLastCut] = React.useState(objective.trim());
   const recut = () => {
     const title = ask.trim().replace(/^I want to /i, "").replace(/\.$/, "");
     if (title) setRows((m) => ({ ...m, one: m.one.map((r) => ({ ...r, title })) }));
+    setLastCut(ask.trim());
     setCuts((n) => n + 1);
+  };
+  const changed = ask.trim() !== lastCut;
+
+  /* how many jobs deep the longest dependency chain runs, computed from the
+     draft's own `dependsOn` so that dropping a row can shorten it */
+  const chainOf = (rs: DraftBrick[]): number => {
+    const by = new Map(rs.map((r) => [r.seq, r]));
+    const seen = new Map<number, number>();
+    const depth = (seq: number): number => {
+      if (seen.has(seq)) return seen.get(seq)!;
+      const r = by.get(seq);
+      const d = !r || !r.dependsOn.length ? 1
+        : 1 + Math.max(...r.dependsOn.map((x) => (by.has(x) ? depth(x) : 0)));
+      seen.set(seq, d);
+      return d;
+    };
+    return rs.length ? Math.max(...rs.map((r) => depth(r.seq))) : 0;
   };
 
   const shape = shapes.find((s) => s.id === pick)!;
+  const isOne = shape.cut === "one";
   const draft = rows[pick];
   const isBlock = shape.cut !== "one";
-  const blocked = isBlock && allowance.atLimit;
+  /* ⛔ ROUND THREE N2 · A REFUSAL RENDERED AND NEVER ENFORCED, BESIDE AN ENABLED
+     BUTTON. `blocked` was the ONLY thing that disabled Post, and the overdue
+     rule gated nothing, ever: select "One brick" and the page showed
+     "3 overdue. … A block commits several people at once; it cannot be opened on
+     top of a backlog." with `Post the brick` ENABLED directly below it — and the
+     refusal's own reasoning is about BLOCKS while the selected cut is one brick,
+     so it was displayed on a cut it does not describe.
+
+     Standing rule 7: a wall is a condition on the READ, not a caption over a
+     read that already happened. This was a caption over a WRITE, which is worse
+     — the member is told the rule and then invited to break it.
+
+     Either the refusals gate the act or they are decoration. They gate it, and
+     they only show on the cut they are about: a rule about opening a block is
+     not a rule about posting one job. */
+  const blockRules = isBlock ? refusals : [];
+  const blocked = isBlock && (allowance.atLimit || blockRules.length > 0);
   const thin = draft.filter((r) => r.gap || prices[r.typeCode]?.thin);
   const total = draft.reduce((t, r) => t + r.openingPrice, 0);
   const upfront = draft.reduce((t, r) => t + Math.round(r.openingPrice * (r.upfront ?? 0)), 0);
@@ -124,7 +175,7 @@ export function MakeDesk({
               <span aria-hidden style={{ width: 7, height: 7, borderRadius: 2, background: "var(--color-brand)" }} />
               Pantara Analyst · 3 credits a cut
             </span>
-            <Btn tone="solid" size="sm" onClick={recut} disabled={ask.trim().length < 8}>
+            <Btn tone="solid" size="sm" onClick={recut} disabled={ask.trim().length < 8 || !changed}>
               {cuts ? "Cut it again" : "Cut it into jobs"}
             </Btn>
           </div>
@@ -134,7 +185,16 @@ export function MakeDesk({
             this round, and it fails for the same reason. On a coloured room the
             hierarchy is size and weight; the ink is `deep`. */}
         <p style={{ fontSize: 12.5, color: hue.deep, margin: 0, textAlign: "center" }}>
-          {cuts > 0 && <><strong style={{ fontWeight: 650 }}>Cut {cuts === 1 ? "once" : `${cuts} times`}.</strong>{" "}</>}
+          {/* B1 · say what the cut did, and say what it did not. The rows and
+              their prices come from the record; the one thing your sentence
+              decides is the job it becomes if you post it whole. */}
+          {cuts > 0 && (
+            <><strong style={{ fontWeight: 650 }}>Cut {cuts === 1 ? "once" : `${cuts} times`}.</strong>{" "}
+              The single job now reads what you wrote. The {shapes.find((x) => x.cut !== "one")?.bricks.length ?? 9} rows
+              below it and their prices come from settled work of the same type, not from the sentence —
+              which is why re-cutting cannot invent one.{" "}</>
+          )}
+          {!changed && cuts === 0 && <>Change the sentence to cut it again.{" "}</>}
           Nothing here is posted until you say so. Every price below is a median of settled jobs of the same type, and where there are under three the row carries no price at all.
         </p>
 
@@ -146,8 +206,34 @@ export function MakeDesk({
             </span>
           </div>
           <div className="mk-cuts" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12 }}>
+            {/* ⛔ ROUND THREE N1 · THE THREE CUT CARDS FROZE WHILE THE DRAFT
+                MOVED UNDER THEM. `s.bricks.length`, `s.weeks`, `s.width` and
+                `s.gbp` all came off the server `shapes` prop and were never
+                re-derived from `rows`. Remove three jobs from "run wide" and,
+                measured:
+
+                  tiles   Total £281,000 · 9 jobs  →  Total £181,100 · 6 jobs
+                  cards   still "9 · 9 weeks · 3 at once · £281,000"
+                  button  "Post the block · 6 jobs"
+
+                THE SELECTED CARD — the one whose ring says "Building this" —
+                stated four figures and three of them were wrong, two hundred
+                pixels above a button stating the right one. A card that
+                describes a draft has to read the draft. `Chain` had the same
+                fault, reading `shape.depth` rather than the draft's. */}
             {shapes.map((s) => {
               const on = s.id === pick;
+              /* the live draft for this shape, not the shape it started as */
+              const live = rows[s.id] ?? s.bricks;
+              const liveGbp = live.reduce((t, r) => t + r.openingPrice, 0);
+              /* the chain is the longest run of dependencies left in the draft,
+                 walked rather than stored — a removed job shortens it */
+              const liveDepth = chainOf(live);
+              /* weeks and width scale with what is actually left: a cut that has
+                 lost a third of its jobs does not still take nine weeks */
+              const ratio = s.bricks.length ? live.length / s.bricks.length : 0;
+              const liveWeeks = Math.max(live.length ? 1 : 0, Math.round(s.weeks * ratio));
+              const liveWidth = Math.max(live.length ? 1 : 0, Math.min(s.width, live.length));
               return (
                 <button key={s.id} type="button" onClick={() => setPick(s.id)} className="mk-cut" style={{
                   textAlign: "left", background: "var(--color-surface)", borderRadius: "var(--r-card)",
@@ -157,15 +243,18 @@ export function MakeDesk({
                 }}>
                   <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
                     <span style={{ fontSize: 15.5, fontWeight: 650, letterSpacing: "-0.02em" }}>{s.name}</span>
-                    <span className="fig" style={{ fontSize: 12, color: "var(--color-ink-3)" }}>{s.bricks.length}</span>
+                    <span className="fig" style={{ fontSize: 12, color: "var(--color-ink-3)" }}>{live.length}</span>
                   </span>
                   <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.45 }}>{s.headline}</span>
                   {/* the shape of the cut, drawn: one column per rank */}
-                  <CutGlyph b={s} hue={hue.solid} />
+                  <CutGlyph b={{ ...s, bricks: live }} hue={hue.solid} />
                   <span style={{ display: "flex", gap: 14, flexWrap: "wrap", fontSize: 12, color: "var(--color-ink-3)" }}>
-                    <span><span className="fig" style={{ fontWeight: 650, color: "var(--color-ink)" }}>{s.weeks}</span> weeks</span>
-                    <span><span className="fig" style={{ fontWeight: 650, color: "var(--color-ink)" }}>{s.width}</span> at once</span>
-                    <span className="fig" style={{ fontWeight: 650, color: "var(--color-ink)" }}>{gbp(s.gbp)}</span>
+                    <span><span className="fig" style={{ fontWeight: 650, color: "var(--color-ink)" }}>{liveWeeks}</span> weeks</span>
+                    <span><span className="fig" style={{ fontWeight: 650, color: "var(--color-ink)" }}>{liveWidth}</span> at once</span>
+                    <span className="fig" style={{ fontWeight: 650, color: "var(--color-ink)" }}>{gbp(liveGbp)}</span>
+                    {live.length !== s.bricks.length && (
+                      <span style={{ fontSize: 11.5 }}>was {s.bricks.length}</span>
+                    )}
                   </span>
                   <span style={{
                     marginTop: 2, display: "inline-flex", alignItems: "center", justifyContent: "center", height: 34,
@@ -194,18 +283,44 @@ export function MakeDesk({
 
           {blocked && (
             <Callout tone="delivered">
-              <strong style={{ fontWeight: 650 }}>You are running {allowance.used} of {allowance.limit === Infinity ? "no cap" : allowance.limit} blocks.</strong>{" "}
+              {/* ⛔ B3 · "Running 2 of 1 blocks." `ME` is standard, the cap is 1,
+                  and she owns two — so the phrasing asserted an impossible
+                  ratio. Over the cap is a real state and it has its own
+                  sentence; "2 of 1" is not a sentence. */}
+              <strong style={{ fontWeight: 650 }}>
+                {allowance.limit !== Infinity && allowance.used > allowance.limit
+                  ? `You are running ${allowance.used} blocks and your plan allows ${allowance.limit}.`
+                  : `You are running ${allowance.used} of ${allowance.limit === Infinity ? "no cap" : allowance.limit} blocks.`}
+              </strong>{" "}
               A block holds several people&rsquo;s work in an order, so the number you may run at once is capped.
-              You can still post any of these jobs one at a time as solo bricks. <Link href="/premium" className="hoverable" style={{ fontWeight: 650, textDecoration: "underline" }}>See the plans</Link>.
+              <Link href="/premium" className="hoverable" style={{ fontWeight: 650, textDecoration: "underline" }}>See the plans</Link>.
             </Callout>
           )}
 
-          {refusals.map((r) => (
+          {blockRules.map((r) => (
             <Callout key={r.rule} tone="disputed">
               <strong style={{ fontWeight: 650 }}>{r.rule}.</strong> {r.why}{" "}
               {r.href ? <Link href={r.href} className="hoverable" style={{ fontWeight: 650, textDecoration: "underline" }}>{r.clears}</Link> : r.clears}.
             </Callout>
           ))}
+          {/* ⛔ B4 · A PROMISE WITH NO CONTROL. "You can still post any of these
+              jobs one at a time as solo bricks" — measured, ZERO controls on the
+              page matched /solo|one at a time|separately/, and `Post the block`
+              was disabled with `cursor: not-allowed`. The escape route the tab
+              promises is now the control it promises, on the cut that is
+              refused, and it does the thing the sentence describes: switches to
+              the one-brick cut, which is not capped. */}
+          {blocked && !isOne && (
+            <Callout tone="delivered">
+              <strong style={{ fontWeight: 650 }}>There is a way through.</strong>{" "}
+              A single job is not a block and is not capped, so these {draft.length} can go up one at a
+              time — you lose the order between them, and that is the whole of what you lose.{" "}
+              <button type="button" onClick={() => setPick(shapes.find((x) => x.cut === "one")?.id ?? pick)}
+                style={{ fontWeight: 650, textDecoration: "underline", background: "none", color: "inherit", font: "inherit" }}>
+                Post them one at a time instead
+              </button>.
+            </Callout>
+          )}
 
           <Section title="The jobs" note="Each row is one brick. Change the title, take a row out, or set what it is paid in and when.">
             <div style={{ display: "grid" }}>
@@ -228,7 +343,8 @@ export function MakeDesk({
               {[
                 { k: "Total", v: gbp(total), note: `${draft.length} ${draft.length === 1 ? "job" : "jobs"}` },
                 { k: "Up front", v: gbp(upfront), note: upfront ? `${Math.round((upfront / (total || 1)) * 100)}% before the work` : "nothing before the work" },
-                { k: "Chain", v: String(shape.depth), note: shape.depth === 1 ? "nothing waits" : "jobs end to end" },
+                /* N1 · read the DRAFT, not the shape it started as */
+                { k: "Chain", v: String(chainOf(draft)), note: chainOf(draft) === 1 ? "nothing waits" : "jobs end to end" },
                 { k: "No price yet", v: String(thin.length), note: thin.length ? "under three settlements" : "every row priced" },
               ].map((x) => (
                 <div key={x.k} style={{ background: "var(--color-sunk)", padding: "16px 18px", display: "grid", gap: 3 }}>
