@@ -244,7 +244,7 @@ slots free. Then the coherence pass, then one report — and only then.
 | tab | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|
 | **Home — the index** `home` |  ✅ note in ✅ note in | ✅ **BUILT — five commits** |
-| **The Market** `market` |  ✅ note in ✅ note in |  |
+| **The Market** `market` |  ✅ note in ✅ note in | ✅ **BUILT — six commits** |
 | **The Wire** `wire` | ✅ sticky flank, working composer, targets ✅ note in ✅ note in ✅ note in |
 | **My Work** `work` |  ✅ note in ✅ note in |  |
 | **The Inbox** `inbox` | ✅ one composer box, Enter sends ✅ note in ✅ note in |  |
@@ -379,12 +379,30 @@ instrument that skipped every numeral, so 284 was never the real number.
 **Open on `home`:** ⑥ 140px of dead space in the market room · ⑩ closed (`SURFACE_HUE.home` exists now)
 · the note's ① THE FLOOR — a full above-the-fold recomposition — is NOT started.
 
+### `market` — ✅ SIX COMMITS, `4b8e53d … 144272e`. The biggest surface in the product.
+
+| # | commit | what closed |
+|---|---|---|
+| 1 | `4b8e53d` | ⛔ **§3 · THE MARKET'S ONE VERB DID NOT EXIST ANYWHERE IN THE PRODUCT.** `.bw-take` count was 0 on /market and all nine lenses, at both widths, at rest and under hover — not hidden, NOT IN THE DOM. One seed member's three overdue jobs switched it off on 70 listings across ten routes. 0 → 58, visible at rest, and when blocked it renders as its own refusal naming the job · §14 the verb was behind hover, unreachable by keyboard · and the rule is now cleared **on the surface that enforces it** |
+| 2 | `b0deafe` | ⛔ **§1 · THE TAPE ATE ITSELF.** The Market's only live object was dead in 9s at 390 and 26s at 1440, and nothing at rest revealed it. Rebuilt on `TickerProps`' own contract · §13 17px tap targets → 46 · 66 below-AA strings in one row |
+| 3 | `895e837` | the field's own colour unreadable on the card whose whole picture is that field — four instances, `onSolid` 2.08–3.48:1 · `opacity: 0.66` on the block progress figure |
+| 4 | `862b931` | **§2 · four lenses gave the words ZERO pixels at 390** — `/market/quiet`, whose whole question is "which job is nobody looking at", hid which job it was and gave the answer's 190px to a bar · the count on the lens you are standing on was 1.04:1 · the three earned tiers had no writing ink (Gold 3.12:1) |
+| 5 | `eb74d6d` | §4 the sort froze the three largest objects on the wall through all four sorts · §8 **a confirm tick that had never rendered on any of 1,468 pages** · §15 "Matched to you" recommended jobs whose date had gone |
+| 6 | `144272e` | `--color-ink-4` used as text — the token whose own comment says "MARKS, RULES AND DISABLED. NEVER TEXT" · Crimson writing in its fill, five instances |
+
+**Open on `market`:** §5 nine lenses in one room · §6/§7 two headlines contradicting what is drawn ·
+§11 the filter popover declares `role="menu"` and implements none of the contract · §12 the sticky bar
+takes 17.5% of the phone viewport · §16 domain hues on something that is not a field · §17 raw durations
+in an owned file · §19 eight jobs appear twice on one screen · §20 dead code. **The note's §1 — one
+market chrome, nine views inside it — is the round-three move and is NOT started.**
+
 ### NEXT, IN ORDER
 
-1. `market`, `record`, `make`, `workroom`, `trust`, and the unfinished majorities on
+1. `record`, `make`, `workroom`, `trust`, and the unfinished majorities on
    `wire` (10 of 12), `work` (19 of 20), `record` (10 of 11), `inbox`.
-2. **The 223.** Per-tab, with `npm run contrast -- /route` as the instrument — and every tab now has to
-   check its FIGURES, which none of them has ever done.
+2. **The contrast debt, measured with a lens that can finally see figures: 223 → 137.**
+   `/race` (5), `/clerk` (9) and `/money` are the largest remaining, and every one of them is the same
+   sentence — *solid fills, deep writes*, or *a quieter line is a different colour, not a faded one*.
 3. **The shared pass, once the tabs are through:** §S3 the missing meters · §S8 `palette.ts:69` gives the
    onboarding surface the confirm hue · §S6 a floor prop on `StateDoor` · `.grow-x`, which has the same
    `backwards`-fill fault `settle` was written to fix and is used by ten elements across seven files.
