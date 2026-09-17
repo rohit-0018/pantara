@@ -1,0 +1,386 @@
+- generic [ref=e2]:
+  - complementary [ref=e3]:
+    - generic [ref=e4]:
+      - link "Pantara home" [ref=e5] [cursor=pointer]:
+        - /url: /
+      - navigation [ref=e12]:
+        - link "01 Home" [ref=e14] [cursor=pointer]:
+          - /url: /
+          - generic [ref=e15]: "01"
+          - generic [ref=e20]: Home
+        - link "02 Market" [ref=e23] [cursor=pointer]:
+          - /url: /market
+          - generic [ref=e24]: "02"
+          - generic [ref=e31]: Market
+        - link "03 27 My Work" [ref=e34] [cursor=pointer]:
+          - /url: /work
+          - generic [ref=e35]: "03"
+          - generic [ref=e36]: "27"
+          - generic [ref=e41]: My Work
+        - link "04 25 Inbox" [ref=e44] [cursor=pointer]:
+          - /url: /inbox
+          - generic [ref=e46]: "04"
+          - generic [ref=e47]: "25"
+          - generic [ref=e51]: Inbox
+        - link "05 Wire" [ref=e53] [cursor=pointer]:
+          - /url: /wire
+          - generic [ref=e54]: "05"
+          - generic [ref=e59]: Wire
+        - button "⌘K All 20" [ref=e61] [cursor=pointer]:
+          - generic [ref=e62]: ⌘K
+          - generic [ref=e68]: All 20
+    - generic [ref=e69]:
+      - link "189 credits" [ref=e71] [cursor=pointer]:
+        - /url: /premium#credits
+        - generic [ref=e72]: "189"
+        - generic [ref=e77]: credits
+      - link "You" [ref=e78] [cursor=pointer]:
+        - /url: /record/ines
+      - link "Log out" [ref=e84] [cursor=pointer]:
+        - /url: /welcome
+  - generic [ref=e89]:
+    - banner [ref=e90]:
+      - generic [ref=e91]:
+        - generic [ref=e92]:
+          - generic [ref=e94]: You are in
+          - generic [ref=e95]: The Inbox
+        - generic [ref=e96]: 20 unread
+      - link "Ask Pantara anything ⌘K" [ref=e97] [cursor=pointer]:
+        - /url: /analyst
+        - text: Ask Pantara anything
+        - generic [ref=e102]: ⌘K
+    - main [ref=e103]:
+      - generic [ref=e105]:
+        - generic [ref=e106]:
+          - generic [ref=e107]:
+            - generic [ref=e108]: The Inbox
+            - heading "What needs an answer" [level=1] [ref=e113]
+          - generic [ref=e114]:
+            - generic [ref=e115]:
+              - generic [ref=e116]: "7"
+              - generic [ref=e117]: waiting on you
+            - generic [ref=e118]:
+              - generic [ref=e119]: "20"
+              - generic [ref=e120]: unread
+            - generic [ref=e121]:
+              - generic [ref=e122]: "6"
+              - generic [ref=e123]: conversations that built themselves
+        - generic [ref=e124]:
+          - generic [ref=e125]:
+            - generic [ref=e126]:
+              - generic [ref=e127]:
+                - button "People 16" [ref=e128] [cursor=pointer]:
+                  - text: People
+                  - generic [ref=e129]: "16"
+                - button "Societies 4" [ref=e130] [cursor=pointer]:
+                  - text: Societies
+                  - generic [ref=e131]: "4"
+                - button "Outside" [ref=e132] [cursor=pointer]
+              - generic [ref=e133]:
+                - button "Scope on the indexer Read. The third one is the only one I would argue with and I am not going to. Direct 1d" [ref=e134] [cursor=pointer]:
+                  - generic [ref=e135]:
+                    - generic [ref=e136]: Scope on the indexer
+                    - generic [ref=e144]: Read. The third one is the only one I would argue with and I am not going to.
+                    - generic [ref=e145]:
+                      - generic [ref=e146]: Direct
+                      - generic [ref=e147]: 1d
+                - button "Price before posting Then I will open at £21,000 and see what the demand signal does. Direct 3d" [ref=e148] [cursor=pointer]:
+                  - generic [ref=e149]:
+                    - generic [ref=e150]: Price before posting
+                    - generic [ref=e159]: Then I will open at £21,000 and see what the demand signal does.
+                    - generic [ref=e160]:
+                      - generic [ref=e161]: Direct
+                      - generic [ref=e162]: 3d
+                - button "V Public mempool, auditable Agreed. Anyone free to take IN-0108? It is the whole chain. 4 people, computed from who holds the project's jobs 4d" [ref=e163] [cursor=pointer]:
+                  - generic [ref=e164]:
+                    - generic [ref=e166]:
+                      - generic [ref=e167]: V
+                      - generic [ref=e168]: Public mempool, auditable
+                    - generic [ref=e170]: Agreed. Anyone free to take IN-0108? It is the whole chain.
+                    - generic [ref=e171]:
+                      - generic [ref=e172]: 4 people, computed from who holds the project's jobs
+                      - generic [ref=e173]: 4d
+                - button "V Delivery layer to mainnet Then we can run the last two in parallel. 3 people, computed from who holds the project's jobs 4d" [ref=e174] [cursor=pointer]:
+                  - generic [ref=e175]:
+                    - generic [ref=e177]:
+                      - generic [ref=e178]: V
+                      - generic [ref=e179]: Delivery layer to mainnet
+                    - generic [ref=e181]: Then we can run the last two in parallel.
+                    - generic [ref=e182]:
+                      - generic [ref=e183]: 3 people, computed from who holds the project's jobs
+                      - generic [ref=e184]: 4d
+                - button "V Kestrel Read it. It is exactly what I think it says and I still want it. 27 people, computed from who holds the work 5d" [ref=e185] [cursor=pointer]:
+                  - generic [ref=e186]:
+                    - generic [ref=e188]:
+                      - generic [ref=e189]: V
+                      - generic [ref=e190]: Kestrel
+                    - generic [ref=e192]: Read it. It is exactly what I think it says and I still want it.
+                    - generic [ref=e193]:
+                      - generic [ref=e194]: 27 people, computed from who holds the work
+                      - generic [ref=e195]: 5d
+                - button "Rate benchmark It is a distribution, not a comparable. That is the whole reason it is useful. Direct 5d" [ref=e196] [cursor=pointer]:
+                  - generic [ref=e197]:
+                    - generic [ref=e198]: Rate benchmark
+                    - generic [ref=e207]: It is a distribution, not a comparable. That is the whole reason it is useful.
+                    - generic [ref=e208]:
+                      - generic [ref=e209]: Direct
+                      - generic [ref=e210]: 5d
+                - button "Capital, quietly Send it. I will run it past counsel and come back inside a week. Direct 6d" [ref=e211] [cursor=pointer]:
+                  - generic [ref=e212]:
+                    - generic [ref=e213]: Capital, quietly
+                    - generic [ref=e223]: Send it. I will run it past counsel and come back inside a week.
+                    - generic [ref=e224]:
+                      - generic [ref=e225]: Direct
+                      - generic [ref=e226]: 6d
+                - button "V Tideline Read it. It is exactly what I think it says and I still want it. 22 people, computed from who holds the work 6d" [ref=e227] [cursor=pointer]:
+                  - generic [ref=e228]:
+                    - generic [ref=e230]:
+                      - generic [ref=e231]: V
+                      - generic [ref=e232]: Tideline
+                    - generic [ref=e234]: Read it. It is exactly what I think it says and I still want it.
+                    - generic [ref=e235]:
+                      - generic [ref=e236]: 22 people, computed from who holds the work
+                      - generic [ref=e237]: 6d
+                - button "Escalating out of the room The admin trail does. Every post, invitation, removal and archival records actor and subje Direct 6d" [ref=e238] [cursor=pointer]:
+                  - generic [ref=e239]:
+                    - generic [ref=e240]: Escalating out of the room
+                    - generic [ref=e248]: The admin trail does. Every post, invitation, removal and archival records actor and subje
+                    - generic [ref=e249]:
+                      - generic [ref=e250]: Direct
+                      - generic [ref=e251]: 6d
+                - button "Two clocks 07:00 is fine. Put it against the brick, not against nothing, so the notes land somewhere. Direct 1w" [ref=e252] [cursor=pointer]:
+                  - generic [ref=e253]:
+                    - generic [ref=e254]: Two clocks
+                    - generic [ref=e262]: 07:00 is fine. Put it against the brick, not against nothing, so the notes land somewhere.
+                    - generic [ref=e263]:
+                      - generic [ref=e264]: Direct
+                      - generic [ref=e265]: 1w
+                - button "V Ostium Read it. It is exactly what I think it says and I still want it. 25 people, computed from who holds the work 1w" [ref=e266] [cursor=pointer]:
+                  - generic [ref=e267]:
+                    - generic [ref=e269]:
+                      - generic [ref=e270]: V
+                      - generic [ref=e271]: Ostium
+                    - generic [ref=e273]: Read it. It is exactly what I think it says and I still want it.
+                    - generic [ref=e274]:
+                      - generic [ref=e275]: 25 people, computed from who holds the work
+                      - generic [ref=e276]: 1w
+                - button "Who ticks it Fine. I will ask them today rather than next week. Direct 1w" [ref=e277] [cursor=pointer]:
+                  - generic [ref=e278]:
+                    - generic [ref=e279]: Who ticks it
+                    - generic [ref=e288]: Fine. I will ask them today rather than next week.
+                    - generic [ref=e289]:
+                      - generic [ref=e290]: Direct
+                      - generic [ref=e291]: 1w
+                - button "Introduction terms Then I will write it as an INT.WARM brick with your consent row attached and they can take Direct 2w" [ref=e292] [cursor=pointer]:
+                  - generic [ref=e293]:
+                    - generic [ref=e294]: Introduction terms
+                    - generic [ref=e301]: Then I will write it as an INT.WARM brick with your consent row attached and they can take
+                    - generic [ref=e302]:
+                      - generic [ref=e303]: Direct
+                      - generic [ref=e304]: 2w
+                - button "Splitting a brick Agreed. Write it and I will countersign by accepting. Direct 2w" [ref=e305] [cursor=pointer]:
+                  - generic [ref=e306]:
+                    - generic [ref=e307]: Splitting a brick
+                    - generic [ref=e316]: Agreed. Write it and I will countersign by accepting.
+                    - generic [ref=e317]:
+                      - generic [ref=e318]: Direct
+                      - generic [ref=e319]: 2w
+                - button "V Quarto Read it. It is exactly what I think it says and I still want it. 27 people, computed from who holds the work 2w" [ref=e320] [cursor=pointer]:
+                  - generic [ref=e321]:
+                    - generic [ref=e323]:
+                      - generic [ref=e324]: V
+                      - generic [ref=e325]: Quarto
+                    - generic [ref=e327]: Read it. It is exactly what I think it says and I still want it.
+                    - generic [ref=e328]:
+                      - generic [ref=e329]: 27 people, computed from who holds the work
+                      - generic [ref=e330]: 2w
+                - button "Audit window That is a bad firm. I will pin the hash in the first line of the report. Direct 2w" [ref=e331] [cursor=pointer]:
+                  - generic [ref=e332]:
+                    - generic [ref=e333]: Audit window
+                    - generic [ref=e341]: That is a bad firm. I will pin the hash in the first line of the report.
+                    - generic [ref=e342]:
+                      - generic [ref=e343]: Direct
+                      - generic [ref=e344]: 2w
+                - button "Handing this on Accepted. Tell the issuer before the row lands so nobody is surprised. Direct 2w" [ref=e345] [cursor=pointer]:
+                  - generic [ref=e346]:
+                    - generic [ref=e347]: Handing this on
+                    - generic [ref=e355]: Accepted. Tell the issuer before the row lands so nobody is surprised.
+                    - generic [ref=e356]:
+                      - generic [ref=e357]: Direct
+                      - generic [ref=e358]: 2w
+                - button "Society admission Two more and I am in. That is a reasonable door. Direct 3w" [ref=e359] [cursor=pointer]:
+                  - generic [ref=e360]:
+                    - generic [ref=e361]: Society admission
+                    - generic [ref=e369]: Two more and I am in. That is a reasonable door.
+                    - generic [ref=e370]:
+                      - generic [ref=e371]: Direct
+                      - generic [ref=e372]: 3w
+                - button "The criteria are the contract Agreed. If it goes wrong the criteria are the subject of the dispute anyway, not a documen Direct 3w" [ref=e373] [cursor=pointer]:
+                  - generic [ref=e374]:
+                    - generic [ref=e375]: The criteria are the contract
+                    - generic [ref=e384]: Agreed. If it goes wrong the criteria are the subject of the dispute anyway, not a documen
+                    - generic [ref=e385]:
+                      - generic [ref=e386]: Direct
+                      - generic [ref=e387]: 3w
+                - button "Disputed delivery Then I will withdraw before it goes to an arbitrator. Settlement stays held either way unt Direct 4w" [ref=e388] [cursor=pointer]:
+                  - generic [ref=e389]:
+                    - generic [ref=e390]: Disputed delivery
+                    - generic [ref=e399]: Then I will withdraw before it goes to an arbitrator. Settlement stays held either way unt
+                    - generic [ref=e400]:
+                      - generic [ref=e401]: Direct
+                      - generic [ref=e402]: 4w
+            - generic [ref=e403]:
+              - generic [ref=e404]:
+                - generic [ref=e405]:
+                  - generic [ref=e406]: Scope on the indexer
+                  - generic [ref=e407]: 2 people
+                - generic [ref=e418]:
+                  - button "Book a call" [ref=e420] [cursor=pointer]
+                  - button "Cut a job from this" [ref=e422] [cursor=pointer]
+              - generic [ref=e423]:
+                - generic [ref=e424]: Depth 128 or depth 64? The brief says 128 and the price says 64.
+                - generic [ref=e428]:
+                  - link "Ravi Subramanian Operator member" [ref=e429] [cursor=pointer]:
+                    - /url: /record/ravi
+                    - generic [ref=e430]:
+                      - generic [ref=e436]: Ravi Subramanian
+                      - generic "Operator member" [ref=e437]
+                  - generic [ref=e440]: 128. I priced it at 64 by mistake and I would rather fix the price than the depth.
+                - generic [ref=e441]: Then it is £18,400, not £11,200. I will hold at that.
+                - generic [ref=e445]:
+                  - link "Ravi Subramanian Operator member" [ref=e446] [cursor=pointer]:
+                    - /url: /record/ravi
+                    - generic [ref=e447]:
+                      - generic [ref=e453]: Ravi Subramanian
+                      - generic "Operator member" [ref=e454]
+                  - generic [ref=e457]: Fine. Write it as a brick and I will accept it.
+                - generic [ref=e458]: Four lines of criteria. Read them before you accept — after you claim they are fixed.
+                - generic [ref=e462]:
+                  - link "Ravi Subramanian Operator member" [ref=e463] [cursor=pointer]:
+                    - /url: /record/ravi
+                    - generic [ref=e464]:
+                      - generic [ref=e470]: Ravi Subramanian
+                      - generic "Operator member" [ref=e471]
+                  - generic [ref=e474]: Read. The third one is the only one I would argue with and I am not going to.
+                  - link "Job cut from this message · TK-0948" [ref=e475] [cursor=pointer]:
+                    - /url: /brick/TK-0948
+                    - generic [ref=e476]:
+                      - text: Job cut from this message ·
+                      - generic [ref=e477]: TK-0948
+              - generic [ref=e479]:
+                - textbox "Write a message" [ref=e480]
+                - button "Cut a job" [ref=e481] [cursor=pointer]
+                - button "Send" [disabled] [ref=e482]
+          - generic [ref=e483]:
+            - heading "Waiting for an answer" [level=3] [ref=e486]
+            - generic [ref=e487]:
+              - generic [ref=e489]:
+                - generic [ref=e490]:
+                  - generic [ref=e491]: Somebody wants to hand you a job
+                  - generic [ref=e492]: CP-0738
+                - link "Lucía Fernández-Ortiz Operator member" [ref=e493] [cursor=pointer]:
+                  - /url: /record/lucia
+                  - generic [ref=e494]:
+                    - generic [ref=e500]: Lucía Fernández-Ortiz
+                    - generic "Operator member" [ref=e501]
+                - generic [ref=e504]: Wants to hand you CP-0738. The issuer marked it transferable at issuance, so the offer is valid — but you have to accept it.
+                - generic [ref=e505]:
+                  - button "Accept" [ref=e506] [cursor=pointer]
+                  - button "Decline" [ref=e507] [cursor=pointer]
+                  - link "Look first" [ref=e508] [cursor=pointer]:
+                    - /url: /brick/CP-0738
+              - generic [ref=e510]:
+                - generic [ref=e511]: Invitation
+                - link "Cadence Capital Partners Operator member" [ref=e513] [cursor=pointer]:
+                  - /url: /record/cadence
+                  - generic [ref=e514]:
+                    - generic [ref=e519]: Cadence Capital Partners
+                    - generic "Operator member" [ref=e520]
+                - generic [ref=e523]: Invitation to Night Shift. Membership is hidden from outside the room, and it stays hidden after you join.
+                - generic [ref=e524]:
+                  - button "Accept" [ref=e525] [cursor=pointer]
+                  - button "Decline" [ref=e526] [cursor=pointer]
+              - generic [ref=e528]:
+                - generic [ref=e529]: Application to a room you run
+                - link "Zainab Suleiman Operator member" [ref=e531] [cursor=pointer]:
+                  - /url: /record/zainab
+                  - generic [ref=e532]:
+                    - generic [ref=e537]: Zainab Suleiman
+                    - generic "Operator member" [ref=e538]
+                - generic [ref=e541]: Applied to Reorg. You are an admin there, so this one is yours to decide.
+                - generic [ref=e542]:
+                  - button "Accept" [ref=e543] [cursor=pointer]
+                  - button "Decline" [ref=e544] [cursor=pointer]
+              - generic [ref=e546]:
+                - generic [ref=e547]:
+                  - generic [ref=e548]: Call request
+                  - generic [ref=e549]: DS-0108
+                - link "Henrik Sørensen" [ref=e550] [cursor=pointer]:
+                  - /url: /record/henrik
+                - generic [ref=e558]: Proposes a call about DS-0108. Thursday 09:00 London, 17:00 Singapore.
+                - generic [ref=e559]:
+                  - button "Accept" [ref=e560] [cursor=pointer]
+                  - button "Decline" [ref=e561] [cursor=pointer]
+                  - link "Look first" [ref=e562] [cursor=pointer]:
+                    - /url: /brick/DS-0108
+              - generic [ref=e564]:
+                - generic [ref=e565]:
+                  - generic [ref=e566]: Asked to confirm a delivery
+                  - generic [ref=e567]: IN-0171
+                - link "Lucía Fernández-Ortiz Operator member" [ref=e568] [cursor=pointer]:
+                  - /url: /record/lucia
+                  - generic [ref=e569]:
+                    - generic [ref=e575]: Lucía Fernández-Ortiz
+                    - generic "Operator member" [ref=e576]
+                - generic [ref=e579]: Has delivered IN-0171 and ticked it. It closes when you tick it too, and nobody can tick it for you.
+                - generic [ref=e580]:
+                  - button "Accept" [ref=e581] [cursor=pointer]
+                  - button "Decline" [ref=e582] [cursor=pointer]
+                  - link "Look first" [ref=e583] [cursor=pointer]:
+                    - /url: /brick/IN-0171
+              - generic [ref=e585]:
+                - generic [ref=e586]:
+                  - generic [ref=e587]: A disagreement
+                  - generic [ref=e588]: LE-0248
+                - link "Amara Diallo" [ref=e589] [cursor=pointer]:
+                  - /url: /record/amara
+                - generic [ref=e597]: A delivery dispute on LE-0248. Held settlement does not release while this is open.
+                - generic [ref=e598]:
+                  - button "Accept" [ref=e599] [cursor=pointer]
+                  - button "Decline" [ref=e600] [cursor=pointer]
+                  - link "Look first" [ref=e601] [cursor=pointer]:
+                    - /url: /brick/LE-0248
+              - generic [ref=e603]:
+                - generic [ref=e604]:
+                  - generic [ref=e605]: Offer to fill your job
+                  - generic [ref=e606]: DS-0129
+                - link "Wei Zhang" [ref=e607] [cursor=pointer]:
+                  - /url: /record/weizhang
+                - generic [ref=e614]: An offer to fill DS-0129. Acceptance moves the brick into their hand, writes the hold and starts the delivery clock in one transaction.
+                - generic [ref=e615]:
+                  - button "Accept" [ref=e616] [cursor=pointer]
+                  - button "Decline" [ref=e617] [cursor=pointer]
+                  - link "Look first" [ref=e618] [cursor=pointer]:
+                    - /url: /brick/DS-0129
+        - generic [ref=e619]:
+          - generic [ref=e621]:
+            - generic [ref=e622]: Who may reach you
+            - generic [ref=e623]:
+              - generic [ref=e624]:
+                - generic [ref=e625]:
+                  - generic [ref=e626]: Direct messages
+                  - generic [ref=e627]: "53"
+                - generic [ref=e628]: Only people inside a room you are both in.
+              - generic [ref=e629]:
+                - generic [ref=e630]:
+                  - generic [ref=e631]: Introductions
+                  - generic [ref=e632]: "63"
+                - generic [ref=e633]: Anybody may offer to introduce you, at your stated price.
+              - generic [ref=e634]: Read from the consent rows on your record, which is also where you change them. A message from outside these rules never reaches this inbox.
+              - link "Change who may reach you" [ref=e635] [cursor=pointer]:
+                - /url: /life/ines
+          - generic [ref=e637]:
+            - generic [ref=e638]: The contract room
+            - generic [ref=e639]: On acceptance a room opens with the job, the thread, the document and the Clerk.
+            - link "Open the Clerk" [ref=e640] [cursor=pointer]:
+              - /url: /clerk

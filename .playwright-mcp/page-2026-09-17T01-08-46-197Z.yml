@@ -1,0 +1,1060 @@
+- generic [ref=f3e2]:
+  - complementary [ref=f3e3]:
+    - generic [ref=f3e4]:
+      - link "Pantara home" [ref=f3e5] [cursor=pointer]:
+        - /url: /
+      - navigation [ref=f3e12]:
+        - link "01 Home" [ref=f3e14] [cursor=pointer]:
+          - /url: /
+          - generic [ref=f3e15]: "01"
+          - generic [ref=f3e20]: Home
+        - link "02 Market" [ref=f3e23] [cursor=pointer]:
+          - /url: /market
+          - generic [ref=f3e24]: "02"
+          - generic [ref=f3e31]: Market
+        - link "03 27 My Work" [ref=f3e34] [cursor=pointer]:
+          - /url: /work
+          - generic [ref=f3e35]: "03"
+          - generic [ref=f3e36]: "27"
+          - generic [ref=f3e41]: My Work
+        - link "04 25 Inbox" [ref=f3e44] [cursor=pointer]:
+          - /url: /inbox
+          - generic [ref=f3e45]: "04"
+          - generic [ref=f3e46]: "25"
+          - generic [ref=f3e50]: Inbox
+        - link "05 Wire" [ref=f3e53] [cursor=pointer]:
+          - /url: /wire
+          - generic [ref=f3e54]: "05"
+          - generic [ref=f3e59]: Wire
+        - button "⌘K All 20" [ref=f3e61] [cursor=pointer]:
+          - generic [ref=f3e62]: ⌘K
+          - generic [ref=f3e68]: All 20
+    - generic [ref=f3e69]:
+      - link "189 credits" [ref=f3e71] [cursor=pointer]:
+        - /url: /premium#credits
+        - generic [ref=f3e72]: "189"
+        - generic [ref=f3e77]: credits
+      - link "You" [ref=f3e78] [cursor=pointer]:
+        - /url: /record/ines
+      - link "Log out" [ref=f3e84] [cursor=pointer]:
+        - /url: /welcome
+  - generic [ref=f3e89]:
+    - banner [ref=f3e90]:
+      - generic [ref=f3e91]:
+        - generic [ref=f3e92]:
+          - generic [ref=f3e94]: You are in
+          - generic [ref=f3e95]: My Record
+        - generic [ref=f3e96]: "@ines"
+      - link "Ask Pantara anything ⌘K" [ref=f3e97] [cursor=pointer]:
+        - /url: /analyst
+        - text: Ask Pantara anything
+        - generic [ref=f3e102]: ⌘K
+    - main [ref=f3e103]:
+      - generic [ref=f3e105]:
+        - generic [ref=f3e108]:
+          - generic [ref=f3e109]:
+            - generic [ref=f3e110]:
+              - img "Ines Okonkwo-Barreto" [ref=f3e111]
+              - generic [ref=f3e115]:
+                - heading "Ines Okonkwo-Barreto" [level=1] [ref=f3e116]
+                - generic [ref=f3e117]:
+                  - generic [ref=f3e118]: "@ines"
+                  - generic [ref=f3e119]: Proven
+            - paragraph [ref=f3e121]: Compliance programmes across three jurisdictions.
+            - generic [ref=f3e122]:
+              - generic [ref=f3e123]: Person
+              - generic [ref=f3e124]: Paris
+              - generic [ref=f3e125]: Joined 02 Aug 25
+              - generic [ref=f3e126]: FCA 913442
+            - generic [ref=f3e128]: 32 deliveries accepted by 24 different counterparties
+            - generic [ref=f3e129]:
+              - button "Set a picture" [ref=f3e134] [cursor=pointer]
+              - generic [ref=f3e135]: Held in this browser. It is not sent anywhere.
+          - generic [ref=f3e136]:
+            - generic [ref=f3e137]:
+              - img "Standing 92 of 100, 90% interval 84 to 98" [ref=f3e138]
+              - generic [ref=f3e142]:
+                - generic "92" [ref=f3e145]:
+                  - generic [ref=f3e148]:
+                    - generic [ref=f3e150]:
+                      - generic [ref=f3e151]:
+                        - generic [ref=f3e152]: "0"
+                        - generic [ref=f3e153]: "1"
+                        - generic [ref=f3e154]: "2"
+                        - generic [ref=f3e155]: "3"
+                        - generic [ref=f3e156]: "4"
+                        - generic [ref=f3e157]: "5"
+                        - generic [ref=f3e158]: "6"
+                        - generic [ref=f3e159]: "7"
+                        - generic [ref=f3e160]: "8"
+                      - generic [ref=f3e161]: "9"
+                      - generic [ref=f3e162]:
+                        - generic [ref=f3e163]: "0"
+                        - generic [ref=f3e164]: "1"
+                        - generic [ref=f3e165]: "2"
+                        - generic [ref=f3e166]: "3"
+                        - generic [ref=f3e167]: "4"
+                        - generic [ref=f3e168]: "5"
+                        - generic [ref=f3e169]: "6"
+                        - generic [ref=f3e170]: "7"
+                        - generic [ref=f3e171]: "8"
+                    - generic [ref=f3e173]:
+                      - generic [ref=f3e174]:
+                        - generic [ref=f3e175]: "3"
+                        - generic [ref=f3e176]: "4"
+                        - generic [ref=f3e177]: "5"
+                        - generic [ref=f3e178]: "6"
+                        - generic [ref=f3e179]: "7"
+                        - generic [ref=f3e180]: "8"
+                        - generic [ref=f3e181]: "9"
+                        - generic [ref=f3e182]: "0"
+                        - generic [ref=f3e183]: "1"
+                      - generic [ref=f3e184]: "2"
+                      - generic [ref=f3e185]:
+                        - generic [ref=f3e186]: "3"
+                        - generic [ref=f3e187]: "4"
+                        - generic [ref=f3e188]: "5"
+                        - generic [ref=f3e189]: "6"
+                        - generic [ref=f3e190]: "7"
+                        - generic [ref=f3e191]: "8"
+                        - generic [ref=f3e192]: "9"
+                        - generic [ref=f3e193]: "0"
+                        - generic [ref=f3e194]: "1"
+                - generic [ref=f3e195]: standing
+              - generic [ref=f3e196]: 84–98 at 90%
+            - generic [ref=f3e197]: The wide arc is the credible interval at 90%.
+        - generic [ref=f3e199]:
+          - link "43 followers" [ref=f3e200] [cursor=pointer]:
+            - /url: /record/ines/followers
+            - generic [ref=f3e201]:
+              - generic [ref=f3e202]: "43"
+              - generic [ref=f3e203]: followers
+          - link "40 following" [ref=f3e204] [cursor=pointer]:
+            - /url: /record/ines/following
+            - generic [ref=f3e205]:
+              - generic [ref=f3e206]: "40"
+              - generic [ref=f3e207]: following
+          - generic [ref=f3e209]:
+            - generic [ref=f3e210]: "32"
+            - generic [ref=f3e211]: work confirmed
+          - generic [ref=f3e213]:
+            - generic [ref=f3e214]: "25"
+            - generic [ref=f3e215]: jobs accepted
+          - generic [ref=f3e217]:
+            - generic [ref=f3e218]: "38"
+            - generic [ref=f3e219]: jobs issued
+          - generic [ref=f3e221]:
+            - generic [ref=f3e222]: "36"
+            - generic [ref=f3e223]: people worked with
+          - generic [ref=f3e225]:
+            - generic [ref=f3e226]: "5"
+            - generic [ref=f3e227]: rooms
+          - generic [ref=f3e229]:
+            - generic [ref=f3e230]: "10"
+            - generic [ref=f3e231]: fields
+          - generic [ref=f3e233]:
+            - generic [ref=f3e234]: 14mo
+            - generic [ref=f3e235]: on Pantara
+          - generic [ref=f3e237]:
+            - generic [ref=f3e238]: "92"
+            - generic [ref=f3e239]: standing
+        - generic [ref=f3e241]:
+          - link "Make Put work up One brick, or a whole project with the order between its jobs written down. Priced from what the same type has settled at. 2 blocks running →" [ref=f3e242] [cursor=pointer]:
+            - /url: /make
+            - generic [ref=f3e243]: Make
+            - generic [ref=f3e244]: Put work up
+            - generic [ref=f3e245]: One brick, or a whole project with the order between its jobs written down. Priced from what the same type has settled at.
+            - generic [ref=f3e246]: 2 blocks running →
+          - link "Designated work What you will accept Fields, sizes, what you take as payment and when you need it. Set once, and jobs arrive designated to you instead of found by searching. 6 open jobs match it now →" [ref=f3e247] [cursor=pointer]:
+            - /url: /make?t=accept
+            - generic [ref=f3e248]: Designated work
+            - generic [ref=f3e249]: What you will accept
+            - generic [ref=f3e250]: Fields, sizes, what you take as payment and when you need it. Set once, and jobs arrive designated to you instead of found by searching.
+            - generic [ref=f3e251]: 6 open jobs match it now →
+        - generic [ref=f3e252]:
+          - generic [ref=f3e254]:
+            - generic [ref=f3e255]: £387k
+            - generic [ref=f3e256]: settled to them
+          - generic [ref=f3e258]:
+            - generic "24" [ref=f3e261]:
+              - generic [ref=f3e264]:
+                - generic [ref=f3e266]:
+                  - generic [ref=f3e267]:
+                    - generic [ref=f3e268]: "3"
+                    - generic [ref=f3e269]: "4"
+                    - generic [ref=f3e270]: "5"
+                    - generic [ref=f3e271]: "6"
+                    - generic [ref=f3e272]: "7"
+                    - generic [ref=f3e273]: "8"
+                    - generic [ref=f3e274]: "9"
+                    - generic [ref=f3e275]: "0"
+                    - generic [ref=f3e276]: "1"
+                  - generic [ref=f3e277]: "2"
+                  - generic [ref=f3e278]:
+                    - generic [ref=f3e279]: "3"
+                    - generic [ref=f3e280]: "4"
+                    - generic [ref=f3e281]: "5"
+                    - generic [ref=f3e282]: "6"
+                    - generic [ref=f3e283]: "7"
+                    - generic [ref=f3e284]: "8"
+                    - generic [ref=f3e285]: "9"
+                    - generic [ref=f3e286]: "0"
+                    - generic [ref=f3e287]: "1"
+                - generic [ref=f3e289]:
+                  - generic [ref=f3e290]:
+                    - generic [ref=f3e291]: "5"
+                    - generic [ref=f3e292]: "6"
+                    - generic [ref=f3e293]: "7"
+                    - generic [ref=f3e294]: "8"
+                    - generic [ref=f3e295]: "9"
+                    - generic [ref=f3e296]: "0"
+                    - generic [ref=f3e297]: "1"
+                    - generic [ref=f3e298]: "2"
+                    - generic [ref=f3e299]: "3"
+                  - generic [ref=f3e300]: "4"
+                  - generic [ref=f3e301]:
+                    - generic [ref=f3e302]: "5"
+                    - generic [ref=f3e303]: "6"
+                    - generic [ref=f3e304]: "7"
+                    - generic [ref=f3e305]: "8"
+                    - generic [ref=f3e306]: "9"
+                    - generic [ref=f3e307]: "0"
+                    - generic [ref=f3e308]: "1"
+                    - generic [ref=f3e309]: "2"
+                    - generic [ref=f3e310]: "3"
+            - generic [ref=f3e311]: different people accepted their work
+          - generic [ref=f3e313]:
+            - generic "1" [ref=f3e316]:
+              - generic [ref=f3e321]:
+                - generic [ref=f3e322]:
+                  - generic [ref=f3e323]: "2"
+                  - generic [ref=f3e324]: "3"
+                  - generic [ref=f3e325]: "4"
+                  - generic [ref=f3e326]: "5"
+                  - generic [ref=f3e327]: "6"
+                  - generic [ref=f3e328]: "7"
+                  - generic [ref=f3e329]: "8"
+                  - generic [ref=f3e330]: "9"
+                  - generic [ref=f3e331]: "0"
+                - generic [ref=f3e332]: "1"
+                - generic [ref=f3e333]:
+                  - generic [ref=f3e334]: "2"
+                  - generic [ref=f3e335]: "3"
+                  - generic [ref=f3e336]: "4"
+                  - generic [ref=f3e337]: "5"
+                  - generic [ref=f3e338]: "6"
+                  - generic [ref=f3e339]: "7"
+                  - generic [ref=f3e340]: "8"
+                  - generic [ref=f3e341]: "9"
+                  - generic [ref=f3e342]: "0"
+            - generic [ref=f3e343]: failed or handed back
+        - generic [ref=f3e344]:
+          - generic [ref=f3e346]:
+            - heading "Work inside projects" [level=2] [ref=f3e347]
+            - generic [ref=f3e351]: None of the 5 have closed yet. Their part of each is confirmed; the project is not.
+          - generic [ref=f3e353]:
+            - generic [ref=f3e354]:
+              - generic [ref=f3e355]:
+                - generic [ref=f3e356]: Carried
+                - generic "5" [ref=f3e359]:
+                  - generic [ref=f3e364]:
+                    - generic [ref=f3e365]:
+                      - generic [ref=f3e366]: "6"
+                      - generic [ref=f3e367]: "7"
+                      - generic [ref=f3e368]: "8"
+                      - generic [ref=f3e369]: "9"
+                      - generic [ref=f3e370]: "0"
+                      - generic [ref=f3e371]: "1"
+                      - generic [ref=f3e372]: "2"
+                      - generic [ref=f3e373]: "3"
+                      - generic [ref=f3e374]: "4"
+                    - generic [ref=f3e375]: "5"
+                    - generic [ref=f3e376]:
+                      - generic [ref=f3e377]: "6"
+                      - generic [ref=f3e378]: "7"
+                      - generic [ref=f3e379]: "8"
+                      - generic [ref=f3e380]: "9"
+                      - generic [ref=f3e381]: "0"
+                      - generic [ref=f3e382]: "1"
+                      - generic [ref=f3e383]: "2"
+                      - generic [ref=f3e384]: "3"
+                      - generic [ref=f3e385]: "4"
+                - generic [ref=f3e386]: projects they closed a job inside
+              - generic [ref=f3e387]:
+                - generic [ref=f3e388]: Landed
+                - generic "0" [ref=f3e391]:
+                  - generic [ref=f3e396]:
+                    - generic [ref=f3e397]:
+                      - generic [ref=f3e398]: "1"
+                      - generic [ref=f3e399]: "2"
+                      - generic [ref=f3e400]: "3"
+                      - generic [ref=f3e401]: "4"
+                      - generic [ref=f3e402]: "5"
+                      - generic [ref=f3e403]: "6"
+                      - generic [ref=f3e404]: "7"
+                      - generic [ref=f3e405]: "8"
+                      - generic [ref=f3e406]: "9"
+                    - generic [ref=f3e407]: "0"
+                    - generic [ref=f3e408]:
+                      - generic [ref=f3e409]: "1"
+                      - generic [ref=f3e410]: "2"
+                      - generic [ref=f3e411]: "3"
+                      - generic [ref=f3e412]: "4"
+                      - generic [ref=f3e413]: "5"
+                      - generic [ref=f3e414]: "6"
+                      - generic [ref=f3e415]: "7"
+                      - generic [ref=f3e416]: "8"
+                      - generic [ref=f3e417]: "9"
+                - generic [ref=f3e418]: of those, finished entirely
+              - generic [ref=f3e419]:
+                - generic [ref=f3e420]: Held
+                - generic "0" [ref=f3e423]:
+                  - generic [ref=f3e428]:
+                    - generic [ref=f3e429]:
+                      - generic [ref=f3e430]: "1"
+                      - generic [ref=f3e431]: "2"
+                      - generic [ref=f3e432]: "3"
+                      - generic [ref=f3e433]: "4"
+                      - generic [ref=f3e434]: "5"
+                      - generic [ref=f3e435]: "6"
+                      - generic [ref=f3e436]: "7"
+                      - generic [ref=f3e437]: "8"
+                      - generic [ref=f3e438]: "9"
+                    - generic [ref=f3e439]: "0"
+                    - generic [ref=f3e440]:
+                      - generic [ref=f3e441]: "1"
+                      - generic [ref=f3e442]: "2"
+                      - generic [ref=f3e443]: "3"
+                      - generic [ref=f3e444]: "4"
+                      - generic [ref=f3e445]: "5"
+                      - generic [ref=f3e446]: "6"
+                      - generic [ref=f3e447]: "7"
+                      - generic [ref=f3e448]: "8"
+                      - generic [ref=f3e449]: "9"
+                - generic [ref=f3e450]: projects they ran themselves, closed
+            - generic [ref=f3e451]:
+              - link "Bridge-failure book 1 of 5 closed by them Still running" [ref=f3e452] [cursor=pointer]:
+                - /url: /block/BL-0169
+                - generic [ref=f3e453]:
+                  - generic [ref=f3e454]: Bridge-failure book
+                  - generic [ref=f3e455]: 1 of 5 closed by them
+                - generic [ref=f3e456]: Still running
+              - link "Invariant toolchain v1 1 of 4 closed by them Still running" [ref=f3e457] [cursor=pointer]:
+                - /url: /block/BL-0273
+                - generic [ref=f3e458]:
+                  - generic [ref=f3e459]: Invariant toolchain v1
+                  - generic [ref=f3e460]: 1 of 4 closed by them
+                - generic [ref=f3e461]: Still running
+              - link "Four-jurisdiction fleet 1 of 3 closed by them Still running" [ref=f3e462] [cursor=pointer]:
+                - /url: /block/BL-0312
+                - generic [ref=f3e463]:
+                  - generic [ref=f3e464]: Four-jurisdiction fleet
+                  - generic [ref=f3e465]: 1 of 3 closed by them
+                - generic [ref=f3e466]: Still running
+              - link "Screen-reader parity 1 of 9 closed by them Still running" [ref=f3e467] [cursor=pointer]:
+                - /url: /block/BL-0299
+                - generic [ref=f3e468]:
+                  - generic [ref=f3e469]: Screen-reader parity
+                  - generic [ref=f3e470]: 1 of 9 closed by them
+                - generic [ref=f3e471]: Still running
+              - link "Delivery layer to mainnet 1 of 5 closed by them Still running" [ref=f3e472] [cursor=pointer]:
+                - /url: /block/BL-0104
+                - generic [ref=f3e473]:
+                  - generic [ref=f3e474]: Delivery layer to mainnet
+                  - generic [ref=f3e475]: 1 of 5 closed by them
+                - generic [ref=f3e476]: Still running
+        - generic [ref=f3e477]:
+          - generic [ref=f3e478]:
+            - generic [ref=f3e479]:
+              - heading "The wall" [level=2] [ref=f3e482]
+              - generic [ref=f3e486]:
+                - link "TK Launch contract and distribution logic TK-0129 accepted by Lucía Fernández-Ortiz Operator member 02 Oct 26 £34.6k" [ref=f3e487] [cursor=pointer]:
+                  - /url: /brick/TK-0129
+                  - generic [ref=f3e488]:
+                    - generic [ref=f3e490]: TK
+                    - generic [ref=f3e493]:
+                      - generic [ref=f3e494]: Launch contract and distribution logic
+                      - generic [ref=f3e495]:
+                        - generic [ref=f3e496]: TK-0129
+                        - generic [ref=f3e497]:
+                          - text: accepted by
+                          - generic [ref=f3e501]:
+                            - generic [ref=f3e507]: Lucía Fernández-Ortiz
+                            - generic "Operator member" [ref=f3e508]
+                    - generic [ref=f3e511]: 02 Oct 26
+                    - generic [ref=f3e512]: £34.6k
+                - link "RS Study of reorg depth on the target chain RS-0150 accepted by Priya Raghunathan 01 Oct 26 £27.1k" [ref=f3e513] [cursor=pointer]:
+                  - /url: /brick/RS-0150
+                  - generic [ref=f3e514]:
+                    - generic [ref=f3e516]: RS
+                    - generic [ref=f3e519]:
+                      - generic [ref=f3e520]: Study of reorg depth on the target chain
+                      - generic [ref=f3e521]:
+                        - generic [ref=f3e522]: RS-0150
+                        - generic [ref=f3e523]:
+                          - text: accepted by
+                          - generic [ref=f3e527]: Priya Raghunathan
+                    - generic [ref=f3e534]: 01 Oct 26
+                    - generic [ref=f3e535]: £27.1k
+                - link "LE Opinion on distribution to UK persons LE-0108 accepted by Aleksandra Wiśniewska Operator member 14 Sep 26 £7.5k" [ref=f3e536] [cursor=pointer]:
+                  - /url: /brick/LE-0108
+                  - generic [ref=f3e537]:
+                    - generic [ref=f3e539]: LE
+                    - generic [ref=f3e542]:
+                      - generic [ref=f3e543]: Opinion on distribution to UK persons
+                      - generic [ref=f3e544]:
+                        - generic [ref=f3e545]: LE-0108
+                        - generic [ref=f3e546]:
+                          - text: accepted by
+                          - generic [ref=f3e550]:
+                            - generic [ref=f3e556]: Aleksandra Wiśniewska
+                            - generic "Operator member" [ref=f3e557]
+                    - generic [ref=f3e560]: 14 Sep 26
+                    - generic [ref=f3e561]: £7.5k
+                - link "TK Incentive design for relay operators TK-0115 accepted by Nine Bridges Research Operator member 09 Sep 26 £30.2k" [ref=f3e562] [cursor=pointer]:
+                  - /url: /brick/TK-0115
+                  - generic [ref=f3e563]:
+                    - generic [ref=f3e565]: TK
+                    - generic [ref=f3e568]:
+                      - generic [ref=f3e569]: Incentive design for relay operators
+                      - generic [ref=f3e570]:
+                        - generic [ref=f3e571]: TK-0115
+                        - generic [ref=f3e572]:
+                          - text: accepted by
+                          - generic [ref=f3e576]:
+                            - generic [ref=f3e582]: Nine Bridges Research
+                            - generic "Operator member" [ref=f3e583]
+                    - generic [ref=f3e586]: 09 Sep 26
+                    - generic [ref=f3e587]: £30.2k
+                - link "IN Relay operation with a 200ms latency ceiling IN-0143 accepted by Nadia Haddad 10 Jul 26 £8.5k" [ref=f3e588] [cursor=pointer]:
+                  - /url: /brick/IN-0143
+                  - generic [ref=f3e589]:
+                    - generic [ref=f3e591]: IN
+                    - generic [ref=f3e594]:
+                      - generic [ref=f3e595]: Relay operation with a 200ms latency ceiling
+                      - generic [ref=f3e596]:
+                        - generic [ref=f3e597]: IN-0143
+                        - generic [ref=f3e598]:
+                          - text: accepted by
+                          - generic [ref=f3e602]: Nadia Haddad
+                    - generic [ref=f3e609]: 10 Jul 26
+                    - generic [ref=f3e610]: £8.5k
+                - link "FE Cut bundle by 140kB without losing routes FE-0150 accepted by Ravi Subramanian Operator member 24 Jun 26 £38.1k" [ref=f3e611] [cursor=pointer]:
+                  - /url: /brick/FE-0150
+                  - generic [ref=f3e612]:
+                    - generic [ref=f3e614]: FE
+                    - generic [ref=f3e617]:
+                      - generic [ref=f3e618]: Cut bundle by 140kB without losing routes
+                      - generic [ref=f3e619]:
+                        - generic [ref=f3e620]: FE-0150
+                        - generic [ref=f3e621]:
+                          - text: accepted by
+                          - generic [ref=f3e625]:
+                            - generic [ref=f3e631]: Ravi Subramanian
+                            - generic "Operator member" [ref=f3e632]
+                    - generic [ref=f3e635]: 24 Jun 26
+                    - generic [ref=f3e636]: £38.1k
+                - link "IT Introduction to a named relay operator IT-0122 accepted by Kasper Mikkelsen 30 May 26 £3.7k" [ref=f3e637] [cursor=pointer]:
+                  - /url: /brick/IT-0122
+                  - generic [ref=f3e638]:
+                    - generic [ref=f3e640]: IT
+                    - generic [ref=f3e643]:
+                      - generic [ref=f3e644]: Introduction to a named relay operator
+                      - generic [ref=f3e645]:
+                        - generic [ref=f3e646]: IT-0122
+                        - generic [ref=f3e647]:
+                          - text: accepted by
+                          - generic [ref=f3e651]: Kasper Mikkelsen
+                    - generic [ref=f3e659]: 30 May 26
+                    - generic [ref=f3e660]: £3.7k
+                - link "FE Cut bundle by 140kB without losing routes FE-0353 accepted by Kwame Asante 06 May 26 £3.2k" [ref=f3e661] [cursor=pointer]:
+                  - /url: /brick/FE-0353
+                  - generic [ref=f3e662]:
+                    - generic [ref=f3e664]: FE
+                    - generic [ref=f3e667]:
+                      - generic [ref=f3e668]: Cut bundle by 140kB without losing routes
+                      - generic [ref=f3e669]:
+                        - generic [ref=f3e670]: FE-0353
+                        - generic [ref=f3e671]:
+                          - text: accepted by
+                          - generic [ref=f3e675]: Kwame Asante
+                    - generic [ref=f3e681]: 06 May 26
+                    - generic [ref=f3e682]: £3.2k
+                - link "SC Review of the bridge withdrawal path SC-0143 accepted by Malik Traoré 07 Apr 26 £128k" [ref=f3e683] [cursor=pointer]:
+                  - /url: /brick/SC-0143
+                  - generic [ref=f3e684]:
+                    - generic [ref=f3e686]: SC
+                    - generic [ref=f3e689]:
+                      - generic [ref=f3e690]: Review of the bridge withdrawal path
+                      - generic [ref=f3e691]:
+                        - generic [ref=f3e692]: SC-0143
+                        - generic [ref=f3e693]:
+                          - text: accepted by
+                          - generic [ref=f3e697]: Malik Traoré
+                    - generic [ref=f3e705]: 07 Apr 26
+                    - generic [ref=f3e706]: £128k
+                - link "CM Permission variation application CM-0129 accepted by Nine Bridges Research Operator member 04 Apr 26 £91.9k" [ref=f3e707] [cursor=pointer]:
+                  - /url: /brick/CM-0129
+                  - generic [ref=f3e708]:
+                    - generic [ref=f3e710]: CM
+                    - generic [ref=f3e713]:
+                      - generic [ref=f3e714]: Permission variation application
+                      - generic [ref=f3e715]:
+                        - generic [ref=f3e716]: CM-0129
+                        - generic [ref=f3e717]:
+                          - text: accepted by
+                          - generic [ref=f3e721]:
+                            - generic [ref=f3e727]: Nine Bridges Research
+                            - generic "Operator member" [ref=f3e728]
+                    - generic [ref=f3e731]: 04 Apr 26
+                    - generic [ref=f3e732]: £91.9k
+                - link "DS Interface design for the settlement surface DS-0703 accepted by Vera Novak 28 Mar 26 £5.7k" [ref=f3e733] [cursor=pointer]:
+                  - /url: /brick/DS-0703
+                  - generic [ref=f3e734]:
+                    - generic [ref=f3e736]: DS
+                    - generic [ref=f3e739]:
+                      - generic [ref=f3e740]: Interface design for the settlement surface
+                      - generic [ref=f3e741]:
+                        - generic [ref=f3e742]: DS-0703
+                        - generic [ref=f3e743]:
+                          - text: accepted by
+                          - generic [ref=f3e747]: Vera Novak
+                    - generic [ref=f3e755]: 28 Mar 26
+                    - generic [ref=f3e756]: £5.7k
+                - link "CM Contributor payroll across five jurisdictions — no registry type fits CM-0122 accepted by Finn O'Donoghue Operator member 27 Feb 26 £26.6k" [ref=f3e757] [cursor=pointer]:
+                  - /url: /brick/CM-0122
+                  - generic [ref=f3e758]:
+                    - generic [ref=f3e760]: CM
+                    - generic [ref=f3e763]:
+                      - generic [ref=f3e764]: Contributor payroll across five jurisdictions — no registry type fits
+                      - generic [ref=f3e765]:
+                        - generic [ref=f3e766]: CM-0122
+                        - generic [ref=f3e767]:
+                          - text: accepted by
+                          - generic [ref=f3e771]:
+                            - generic [ref=f3e776]: Finn O'Donoghue
+                            - generic "Operator member" [ref=f3e777]
+                    - generic [ref=f3e780]: 27 Feb 26
+                    - generic [ref=f3e781]: £26.6k
+                - link "PR Fraud window parameterisation PR-0227 accepted by Saltmarsh Studio Operator member 11 Jan 26 £48.7k" [ref=f3e782] [cursor=pointer]:
+                  - /url: /brick/PR-0227
+                  - generic [ref=f3e783]:
+                    - generic [ref=f3e785]: PR
+                    - generic [ref=f3e788]:
+                      - generic [ref=f3e789]: Fraud window parameterisation
+                      - generic [ref=f3e790]:
+                        - generic [ref=f3e791]: PR-0227
+                        - generic [ref=f3e792]:
+                          - text: accepted by
+                          - generic [ref=f3e796]:
+                            - generic [ref=f3e802]: Saltmarsh Studio
+                            - generic "Operator member" [ref=f3e803]
+                    - generic [ref=f3e806]: 11 Jan 26
+                    - generic [ref=f3e807]: £48.7k
+                - link "CM FCA registration support, cryptoasset business CM-0353 accepted by Greta Söderberg 15 Nov 25 £17.6k" [ref=f3e808] [cursor=pointer]:
+                  - /url: /brick/CM-0353
+                  - generic [ref=f3e809]:
+                    - generic [ref=f3e811]: CM
+                    - generic [ref=f3e814]:
+                      - generic [ref=f3e815]: FCA registration support, cryptoasset business
+                      - generic [ref=f3e816]:
+                        - generic [ref=f3e817]: CM-0353
+                        - generic [ref=f3e818]:
+                          - text: accepted by
+                          - generic [ref=f3e822]: Greta Söderberg
+                    - generic [ref=f3e828]: 15 Nov 25
+                    - generic [ref=f3e829]: £17.6k
+                - link "DS Identity system with usage rules DS-0108 accepted by Elena Petrova 26 Oct 25 £25.7k" [ref=f3e830] [cursor=pointer]:
+                  - /url: /brick/DS-0108
+                  - generic [ref=f3e831]:
+                    - generic [ref=f3e833]: DS
+                    - generic [ref=f3e836]:
+                      - generic [ref=f3e837]: Identity system with usage rules
+                      - generic [ref=f3e838]:
+                        - generic [ref=f3e839]: DS-0108
+                        - generic [ref=f3e840]:
+                          - text: accepted by
+                          - generic [ref=f3e844]: Elena Petrova
+                    - generic [ref=f3e850]: 26 Oct 25
+                    - generic [ref=f3e851]: £25.7k
+                - link "IT Introduction to an audit firm with capacity IT-0864 accepted by Lucía Fernández-Ortiz Operator member 21 Oct 25 £4.3k" [ref=f3e852] [cursor=pointer]:
+                  - /url: /brick/IT-0864
+                  - generic [ref=f3e853]:
+                    - generic [ref=f3e855]: IT
+                    - generic [ref=f3e858]:
+                      - generic [ref=f3e859]: Introduction to an audit firm with capacity
+                      - generic [ref=f3e860]:
+                        - generic [ref=f3e861]: IT-0864
+                        - generic [ref=f3e862]:
+                          - text: accepted by
+                          - generic [ref=f3e866]:
+                            - generic [ref=f3e872]: Lucía Fernández-Ortiz
+                            - generic "Operator member" [ref=f3e873]
+                    - generic [ref=f3e876]: 21 Oct 25
+                    - generic [ref=f3e877]: £4.3k
+                - link "CM KYC and sanctions programme across four jurisdictions CM-0115 accepted by Hassan Al-Rashid 07 Oct 25 £95.8k" [ref=f3e878] [cursor=pointer]:
+                  - /url: /brick/CM-0115
+                  - generic [ref=f3e879]:
+                    - generic [ref=f3e881]: CM
+                    - generic [ref=f3e884]:
+                      - generic [ref=f3e885]: KYC and sanctions programme across four jurisdictions
+                      - generic [ref=f3e886]:
+                        - generic [ref=f3e887]: CM-0115
+                        - generic [ref=f3e888]:
+                          - text: accepted by
+                          - generic [ref=f3e892]: Hassan Al-Rashid
+                    - generic [ref=f3e899]: 07 Oct 25
+                    - generic [ref=f3e900]: £95.8k
+                - link "IT Introduction to an audit firm with capacity IT-0570 accepted by Ravi Subramanian Operator member 20 Jul 25 £2.5k" [ref=f3e901] [cursor=pointer]:
+                  - /url: /brick/IT-0570
+                  - generic [ref=f3e902]:
+                    - generic [ref=f3e904]: IT
+                    - generic [ref=f3e907]:
+                      - generic [ref=f3e908]: Introduction to an audit firm with capacity
+                      - generic [ref=f3e909]:
+                        - generic [ref=f3e910]: IT-0570
+                        - generic [ref=f3e911]:
+                          - text: accepted by
+                          - generic [ref=f3e915]:
+                            - generic [ref=f3e921]: Ravi Subramanian
+                            - generic "Operator member" [ref=f3e922]
+                    - generic [ref=f3e925]: 20 Jul 25
+                    - generic [ref=f3e926]: £2.5k
+                - link "TK Fee mechanism under adversarial ordering TK-0843 accepted by Yuki Nakamura 16 Jun 25 £37.2k" [ref=f3e927] [cursor=pointer]:
+                  - /url: /brick/TK-0843
+                  - generic [ref=f3e928]:
+                    - generic [ref=f3e930]: TK
+                    - generic [ref=f3e933]:
+                      - generic [ref=f3e934]: Fee mechanism under adversarial ordering
+                      - generic [ref=f3e935]:
+                        - generic [ref=f3e936]: TK-0843
+                        - generic [ref=f3e937]:
+                          - text: accepted by
+                          - generic [ref=f3e941]: Yuki Nakamura
+                    - generic [ref=f3e948]: 16 Jun 25
+                    - generic [ref=f3e949]: £37.2k
+                - link "TK Fee mechanism under adversarial ordering TK-0710 accepted by Henrik Sørensen 06 Apr 25 £31.8k" [ref=f3e950] [cursor=pointer]:
+                  - /url: /brick/TK-0710
+                  - generic [ref=f3e951]:
+                    - generic [ref=f3e953]: TK
+                    - generic [ref=f3e956]:
+                      - generic [ref=f3e957]: Fee mechanism under adversarial ordering
+                      - generic [ref=f3e958]:
+                        - generic [ref=f3e959]: TK-0710
+                        - generic [ref=f3e960]:
+                          - text: accepted by
+                          - generic [ref=f3e964]: Henrik Sørensen
+                    - generic [ref=f3e971]: 06 Apr 25
+                    - generic [ref=f3e972]: £31.8k
+                - link "IT Introduction to an audit firm with capacity IT-0339 accepted by Diego Salazar 14 Mar 25 £1.1k" [ref=f3e973] [cursor=pointer]:
+                  - /url: /brick/IT-0339
+                  - generic [ref=f3e974]:
+                    - generic [ref=f3e976]: IT
+                    - generic [ref=f3e979]:
+                      - generic [ref=f3e980]: Introduction to an audit firm with capacity
+                      - generic [ref=f3e981]:
+                        - generic [ref=f3e982]: IT-0339
+                        - generic [ref=f3e983]:
+                          - text: accepted by
+                          - generic [ref=f3e987]: Diego Salazar
+                    - generic [ref=f3e993]: 14 Mar 25
+                    - generic [ref=f3e994]: £1.1k
+                - link "TK Fee mechanism under adversarial ordering TK-0318 accepted by Junia Alencar 04 Mar 25 £35.1k" [ref=f3e995] [cursor=pointer]:
+                  - /url: /brick/TK-0318
+                  - generic [ref=f3e996]:
+                    - generic [ref=f3e998]: TK
+                    - generic [ref=f3e1001]:
+                      - generic [ref=f3e1002]: Fee mechanism under adversarial ordering
+                      - generic [ref=f3e1003]:
+                        - generic [ref=f3e1004]: TK-0318
+                        - generic [ref=f3e1005]:
+                          - text: accepted by
+                          - generic [ref=f3e1009]: Junia Alencar
+                    - generic [ref=f3e1016]: 04 Mar 25
+                    - generic [ref=f3e1017]: £35.1k
+                - link "FE Cut bundle by 140kB without losing routes FE-0423 accepted by Cadence Capital Partners Operator member 20 Feb 25 £10.0k" [ref=f3e1018] [cursor=pointer]:
+                  - /url: /brick/FE-0423
+                  - generic [ref=f3e1019]:
+                    - generic [ref=f3e1021]: FE
+                    - generic [ref=f3e1024]:
+                      - generic [ref=f3e1025]: Cut bundle by 140kB without losing routes
+                      - generic [ref=f3e1026]:
+                        - generic [ref=f3e1027]: FE-0423
+                        - generic [ref=f3e1028]:
+                          - text: accepted by
+                          - generic [ref=f3e1032]:
+                            - generic [ref=f3e1037]: Cadence Capital Partners
+                            - generic "Operator member" [ref=f3e1038]
+                    - generic [ref=f3e1041]: 20 Feb 25
+                    - generic [ref=f3e1042]: £10.0k
+                - link "FE Cut bundle by 140kB without losing routes FE-0990 accepted by Cadence Capital Partners Operator member 02 Dec 24 £25.2k" [ref=f3e1043] [cursor=pointer]:
+                  - /url: /brick/FE-0990
+                  - generic [ref=f3e1044]:
+                    - generic [ref=f3e1046]: FE
+                    - generic [ref=f3e1049]:
+                      - generic [ref=f3e1050]: Cut bundle by 140kB without losing routes
+                      - generic [ref=f3e1051]:
+                        - generic [ref=f3e1052]: FE-0990
+                        - generic [ref=f3e1053]:
+                          - text: accepted by
+                          - generic [ref=f3e1057]:
+                            - generic [ref=f3e1062]: Cadence Capital Partners
+                            - generic "Operator member" [ref=f3e1063]
+                    - generic [ref=f3e1066]: 02 Dec 24
+                    - generic [ref=f3e1067]: £25.2k
+                - link "FE Cut bundle by 140kB without losing routes FE-0696 accepted by Tomas Lindqvist 29 Nov 24 £26.6k" [ref=f3e1068] [cursor=pointer]:
+                  - /url: /brick/FE-0696
+                  - generic [ref=f3e1069]:
+                    - generic [ref=f3e1071]: FE
+                    - generic [ref=f3e1074]:
+                      - generic [ref=f3e1075]: Cut bundle by 140kB without losing routes
+                      - generic [ref=f3e1076]:
+                        - generic [ref=f3e1077]: FE-0696
+                        - generic [ref=f3e1078]:
+                          - text: accepted by
+                          - generic [ref=f3e1082]: Tomas Lindqvist
+                    - generic [ref=f3e1089]: 29 Nov 24
+                    - generic [ref=f3e1090]: £26.6k
+                - link "TK Fee mechanism under adversarial ordering TK-0570 accepted by Blackwater Audit Collective Operator member 18 Nov 24 £6.3k" [ref=f3e1091] [cursor=pointer]:
+                  - /url: /brick/TK-0570
+                  - generic [ref=f3e1092]:
+                    - generic [ref=f3e1094]: TK
+                    - generic [ref=f3e1097]:
+                      - generic [ref=f3e1098]: Fee mechanism under adversarial ordering
+                      - generic [ref=f3e1099]:
+                        - generic [ref=f3e1100]: TK-0570
+                        - generic [ref=f3e1101]:
+                          - text: accepted by
+                          - generic [ref=f3e1105]:
+                            - generic [ref=f3e1110]: Blackwater Audit Collective
+                            - generic "Operator member" [ref=f3e1111]
+                    - generic [ref=f3e1114]: 18 Nov 24
+                    - generic [ref=f3e1115]: £6.3k
+                - link "FE Cut bundle by 140kB without losing routes FE-0668 accepted by Nour El-Sayed 03 Nov 24 £8.8k" [ref=f3e1116] [cursor=pointer]:
+                  - /url: /brick/FE-0668
+                  - generic [ref=f3e1117]:
+                    - generic [ref=f3e1119]: FE
+                    - generic [ref=f3e1122]:
+                      - generic [ref=f3e1123]: Cut bundle by 140kB without losing routes
+                      - generic [ref=f3e1124]:
+                        - generic [ref=f3e1125]: FE-0668
+                        - generic [ref=f3e1126]:
+                          - text: accepted by
+                          - generic [ref=f3e1130]: Nour El-Sayed
+                    - generic [ref=f3e1137]: 03 Nov 24
+                    - generic [ref=f3e1138]: £8.8k
+                - link "IT Introduction to an audit firm with capacity IT-0717 accepted by Cadence Capital Partners Operator member 15 Oct 24 £2.9k" [ref=f3e1139] [cursor=pointer]:
+                  - /url: /brick/IT-0717
+                  - generic [ref=f3e1140]:
+                    - generic [ref=f3e1142]: IT
+                    - generic [ref=f3e1145]:
+                      - generic [ref=f3e1146]: Introduction to an audit firm with capacity
+                      - generic [ref=f3e1147]:
+                        - generic [ref=f3e1148]: IT-0717
+                        - generic [ref=f3e1149]:
+                          - text: accepted by
+                          - generic [ref=f3e1153]:
+                            - generic [ref=f3e1158]: Cadence Capital Partners
+                            - generic "Operator member" [ref=f3e1159]
+                    - generic [ref=f3e1162]: 15 Oct 24
+                    - generic [ref=f3e1163]: £2.9k
+                - link "FE Cut bundle by 140kB without losing routes FE-0493 accepted by Fiona MacLeod 15 Feb 24 £25.0k" [ref=f3e1164] [cursor=pointer]:
+                  - /url: /brick/FE-0493
+                  - generic [ref=f3e1165]:
+                    - generic [ref=f3e1167]: FE
+                    - generic [ref=f3e1170]:
+                      - generic [ref=f3e1171]: Cut bundle by 140kB without losing routes
+                      - generic [ref=f3e1172]:
+                        - generic [ref=f3e1173]: FE-0493
+                        - generic [ref=f3e1174]:
+                          - text: accepted by
+                          - generic [ref=f3e1178]: Fiona MacLeod
+                    - generic [ref=f3e1185]: 15 Feb 24
+                    - generic [ref=f3e1186]: £25.0k
+                - link "IT Introduction to an audit firm with capacity IT-0549 accepted by Saltmarsh Studio Operator member 29 Dec 23 £6.3k" [ref=f3e1187] [cursor=pointer]:
+                  - /url: /brick/IT-0549
+                  - generic [ref=f3e1188]:
+                    - generic [ref=f3e1190]: IT
+                    - generic [ref=f3e1193]:
+                      - generic [ref=f3e1194]: Introduction to an audit firm with capacity
+                      - generic [ref=f3e1195]:
+                        - generic [ref=f3e1196]: IT-0549
+                        - generic [ref=f3e1197]:
+                          - text: accepted by
+                          - generic [ref=f3e1201]:
+                            - generic [ref=f3e1207]: Saltmarsh Studio
+                            - generic "Operator member" [ref=f3e1208]
+                    - generic [ref=f3e1211]: 29 Dec 23
+                    - generic [ref=f3e1212]: £6.3k
+                - link "DS Interface design for the settlement surface DS-0969 accepted by Wei Zhang 25 Dec 23 £8.8k" [ref=f3e1213] [cursor=pointer]:
+                  - /url: /brick/DS-0969
+                  - generic [ref=f3e1214]:
+                    - generic [ref=f3e1216]: DS
+                    - generic [ref=f3e1219]:
+                      - generic [ref=f3e1220]: Interface design for the settlement surface
+                      - generic [ref=f3e1221]:
+                        - generic [ref=f3e1222]: DS-0969
+                        - generic [ref=f3e1223]:
+                          - text: accepted by
+                          - generic [ref=f3e1227]: Wei Zhang
+                    - generic [ref=f3e1233]: 25 Dec 23
+                    - generic [ref=f3e1234]: £8.8k
+                - link "IT Introduction to an audit firm with capacity IT-0374 accepted by Junia Alencar 12 Oct 23 £2.2k" [ref=f3e1235] [cursor=pointer]:
+                  - /url: /brick/IT-0374
+                  - generic [ref=f3e1236]:
+                    - generic [ref=f3e1238]: IT
+                    - generic [ref=f3e1241]:
+                      - generic [ref=f3e1242]: Introduction to an audit firm with capacity
+                      - generic [ref=f3e1243]:
+                        - generic [ref=f3e1244]: IT-0374
+                        - generic [ref=f3e1245]:
+                          - text: accepted by
+                          - generic [ref=f3e1249]: Junia Alencar
+                    - generic [ref=f3e1256]: 12 Oct 23
+                    - generic [ref=f3e1257]: £2.2k
+            - generic [ref=f3e1258]:
+              - heading "Work they accepted from other people" [level=2] [ref=f3e1261]
+              - generic [ref=f3e1265]:
+                - link "Tested each criterion against what was committed. It does what it says. Tarek Mansour 30 Jul 26" [ref=f3e1266] [cursor=pointer]:
+                  - /url: /brick/PR-0143
+                  - generic [ref=f3e1267]:
+                    - generic [ref=f3e1271]:
+                      - generic [ref=f3e1272]: Tested each criterion against what was committed. It does what it says.
+                      - generic [ref=f3e1273]: Tarek Mansour
+                    - generic [ref=f3e1279]: 30 Jul 26
+                - link "Accepted. The figures reproduce on our side at the stated throttle. Ben Okri Adeyemi Operator member 17 Mar 26" [ref=f3e1280] [cursor=pointer]:
+                  - /url: /brick/FE-0108
+                  - generic [ref=f3e1281]:
+                    - generic [ref=f3e1285]:
+                      - generic [ref=f3e1286]: Accepted. The figures reproduce on our side at the stated throttle.
+                      - generic [ref=f3e1287]:
+                        - generic [ref=f3e1293]: Ben Okri Adeyemi
+                        - generic "Operator member" [ref=f3e1294]
+                    - generic [ref=f3e1297]: 17 Mar 26
+                - link "Read at 1440 and at 390. The keyboard path completes. Accepted. Sofia Marchetti 18 Jul 26" [ref=f3e1298] [cursor=pointer]:
+                  - /url: /brick/CP-0108
+                  - generic [ref=f3e1299]:
+                    - generic [ref=f3e1303]:
+                      - generic [ref=f3e1304]: Read at 1440 and at 390. The keyboard path completes. Accepted.
+                      - generic [ref=f3e1305]: Sofia Marchetti
+                    - generic [ref=f3e1312]: 18 Jul 26
+                - link "Accepted. The figures reproduce on our side at the stated throttle. Oscar Bergström Operator member 17 Aug 26" [ref=f3e1313] [cursor=pointer]:
+                  - /url: /brick/CP-0136
+                  - generic [ref=f3e1314]:
+                    - generic [ref=f3e1318]:
+                      - generic [ref=f3e1319]: Accepted. The figures reproduce on our side at the stated throttle.
+                      - generic [ref=f3e1320]:
+                        - generic [ref=f3e1325]: Oscar Bergström
+                        - generic "Operator member" [ref=f3e1326]
+                    - generic [ref=f3e1329]: 17 Aug 26
+                - link "Accepted. The figures reproduce on our side at the stated throttle. Elena Petrova 02 Mar 26" [ref=f3e1330] [cursor=pointer]:
+                  - /url: /brick/SC-0199
+                  - generic [ref=f3e1331]:
+                    - generic [ref=f3e1335]:
+                      - generic [ref=f3e1336]: Accepted. The figures reproduce on our side at the stated throttle.
+                      - generic [ref=f3e1337]: Elena Petrova
+                    - generic [ref=f3e1343]: 02 Mar 26
+                - link "Matches the scope hash. Accepted and released. Ben Okri Adeyemi Operator member 26 Nov 25" [ref=f3e1344] [cursor=pointer]:
+                  - /url: /brick/PR-0290
+                  - generic [ref=f3e1345]:
+                    - generic [ref=f3e1349]:
+                      - generic [ref=f3e1350]: Matches the scope hash. Accepted and released.
+                      - generic [ref=f3e1351]:
+                        - generic [ref=f3e1357]: Ben Okri Adeyemi
+                        - generic "Operator member" [ref=f3e1358]
+                    - generic [ref=f3e1361]: 26 Nov 25
+                - link "Tested each criterion against what was committed. It does what it says. Dmitri Volkov 09 Aug 25" [ref=f3e1362] [cursor=pointer]:
+                  - /url: /brick/GR-0157
+                  - generic [ref=f3e1363]:
+                    - generic [ref=f3e1367]:
+                      - generic [ref=f3e1368]: Tested each criterion against what was committed. It does what it says.
+                      - generic [ref=f3e1369]: Dmitri Volkov
+                    - generic [ref=f3e1375]: 09 Aug 25
+                - link "Read at 1440 and at 390. The keyboard path completes. Accepted. Vera Novak 29 Mar 25" [ref=f3e1376] [cursor=pointer]:
+                  - /url: /brick/IT-0220
+                  - generic [ref=f3e1377]:
+                    - generic [ref=f3e1381]:
+                      - generic [ref=f3e1382]: Read at 1440 and at 390. The keyboard path completes. Accepted.
+                      - generic [ref=f3e1383]: Vera Novak
+                    - generic [ref=f3e1391]: 29 Mar 25
+          - complementary [ref=f3e1392]:
+            - generic [ref=f3e1394]:
+              - generic [ref=f3e1395]: Standing over time
+              - generic [ref=f3e1401]:
+                - generic [ref=f3e1402]: 12 Oct 23
+                - generic [ref=f3e1403]: 02 Oct 26
+              - generic [ref=f3e1404]: The posterior after every event in the log. It can fall.
+            - generic [ref=f3e1406]:
+              - generic [ref=f3e1407]: Where the work sits
+              - generic [ref=f3e1408]:
+                - generic [ref=f3e1409]: FE
+                - generic [ref=f3e1413]: IT
+                - generic [ref=f3e1417]: TK
+                - generic [ref=f3e1421]: CM
+                - generic [ref=f3e1424]: DS
+                - generic [ref=f3e1427]: LE
+                - generic [ref=f3e1430]: SC
+                - generic [ref=f3e1433]: IN
+            - generic [ref=f3e1437]:
+              - generic [ref=f3e1438]: The repeat discount
+              - generic [ref=f3e1439]:
+                - text: The k-th job for the same client counts for 1/k. 32 confirmed jobs weigh
+                - strong [ref=f3e1440]: "28.2"
+                - text: once repeats are discounted, across 24 different clients.
+            - generic [ref=f3e1441]:
+              - generic [ref=f3e1442]:
+                - generic [ref=f3e1443]: Portable credential
+                - generic [ref=f3e1445]: 0/32
+              - generic [ref=f3e1446]:
+                - generic [ref=f3e1447]: What you do not tick is not in the document.
+                - generic [ref=f3e1448]:
+                  - button "TK-0129 Launch contract and distribution logic £34.6k" [ref=f3e1449] [cursor=pointer]:
+                    - generic [ref=f3e1451]: TK-0129
+                    - generic [ref=f3e1452]: Launch contract and distribution logic
+                    - generic [ref=f3e1453]: £34.6k
+                  - button "RS-0150 Study of reorg depth on the target chain £27.1k" [ref=f3e1454] [cursor=pointer]:
+                    - generic [ref=f3e1456]: RS-0150
+                    - generic [ref=f3e1457]: Study of reorg depth on the target chain
+                    - generic [ref=f3e1458]: £27.1k
+                  - button "LE-0108 Opinion on distribution to UK persons £7.5k" [ref=f3e1459] [cursor=pointer]:
+                    - generic [ref=f3e1461]: LE-0108
+                    - generic [ref=f3e1462]: Opinion on distribution to UK persons
+                    - generic [ref=f3e1463]: £7.5k
+                  - button "TK-0115 Incentive design for relay operators £30.2k" [ref=f3e1464] [cursor=pointer]:
+                    - generic [ref=f3e1466]: TK-0115
+                    - generic [ref=f3e1467]: Incentive design for relay operators
+                    - generic [ref=f3e1468]: £30.2k
+                  - button "IN-0143 Relay operation with a 200ms latency ceiling £8.5k" [ref=f3e1469] [cursor=pointer]:
+                    - generic [ref=f3e1471]: IN-0143
+                    - generic [ref=f3e1472]: Relay operation with a 200ms latency ceiling
+                    - generic [ref=f3e1473]: £8.5k
+                  - button "FE-0150 Cut bundle by 140kB without losing routes £38.1k" [ref=f3e1474] [cursor=pointer]:
+                    - generic [ref=f3e1476]: FE-0150
+                    - generic [ref=f3e1477]: Cut bundle by 140kB without losing routes
+                    - generic [ref=f3e1478]: £38.1k
+                  - button "IT-0122 Introduction to a named relay operator £3.7k" [ref=f3e1479] [cursor=pointer]:
+                    - generic [ref=f3e1481]: IT-0122
+                    - generic [ref=f3e1482]: Introduction to a named relay operator
+                    - generic [ref=f3e1483]: £3.7k
+                  - button "FE-0353 Cut bundle by 140kB without losing routes £3.2k" [ref=f3e1484] [cursor=pointer]:
+                    - generic [ref=f3e1486]: FE-0353
+                    - generic [ref=f3e1487]: Cut bundle by 140kB without losing routes
+                    - generic [ref=f3e1488]: £3.2k
+                  - button "SC-0143 Review of the bridge withdrawal path £128k" [ref=f3e1489] [cursor=pointer]:
+                    - generic [ref=f3e1491]: SC-0143
+                    - generic [ref=f3e1492]: Review of the bridge withdrawal path
+                    - generic [ref=f3e1493]: £128k
+                  - button "CM-0129 Permission variation application £91.9k" [ref=f3e1494] [cursor=pointer]:
+                    - generic [ref=f3e1496]: CM-0129
+                    - generic [ref=f3e1497]: Permission variation application
+                    - generic [ref=f3e1498]: £91.9k
+                  - button "DS-0703 Interface design for the settlement surface £5.7k" [ref=f3e1499] [cursor=pointer]:
+                    - generic [ref=f3e1501]: DS-0703
+                    - generic [ref=f3e1502]: Interface design for the settlement surface
+                    - generic [ref=f3e1503]: £5.7k
+                  - button "CM-0122 Contributor payroll across five jurisdictions — no registry type fits £26.6k" [ref=f3e1504] [cursor=pointer]:
+                    - generic [ref=f3e1506]: CM-0122
+                    - generic [ref=f3e1507]: Contributor payroll across five jurisdictions — no registry type fits
+                    - generic [ref=f3e1508]: £26.6k
+                  - button "PR-0227 Fraud window parameterisation £48.7k" [ref=f3e1509] [cursor=pointer]:
+                    - generic [ref=f3e1511]: PR-0227
+                    - generic [ref=f3e1512]: Fraud window parameterisation
+                    - generic [ref=f3e1513]: £48.7k
+                  - button "CM-0353 FCA registration support, cryptoasset business £17.6k" [ref=f3e1514] [cursor=pointer]:
+                    - generic [ref=f3e1516]: CM-0353
+                    - generic [ref=f3e1517]: FCA registration support, cryptoasset business
+                    - generic [ref=f3e1518]: £17.6k
+                  - button "DS-0108 Identity system with usage rules £25.7k" [ref=f3e1519] [cursor=pointer]:
+                    - generic [ref=f3e1521]: DS-0108
+                    - generic [ref=f3e1522]: Identity system with usage rules
+                    - generic [ref=f3e1523]: £25.7k
+                  - button "IT-0864 Introduction to an audit firm with capacity £4.3k" [ref=f3e1524] [cursor=pointer]:
+                    - generic [ref=f3e1526]: IT-0864
+                    - generic [ref=f3e1527]: Introduction to an audit firm with capacity
+                    - generic [ref=f3e1528]: £4.3k
+                  - button "CM-0115 KYC and sanctions programme across four jurisdictions £95.8k" [ref=f3e1529] [cursor=pointer]:
+                    - generic [ref=f3e1531]: CM-0115
+                    - generic [ref=f3e1532]: KYC and sanctions programme across four jurisdictions
+                    - generic [ref=f3e1533]: £95.8k
+                  - button "IT-0570 Introduction to an audit firm with capacity £2.5k" [ref=f3e1534] [cursor=pointer]:
+                    - generic [ref=f3e1536]: IT-0570
+                    - generic [ref=f3e1537]: Introduction to an audit firm with capacity
+                    - generic [ref=f3e1538]: £2.5k
+                  - button "TK-0843 Fee mechanism under adversarial ordering £37.2k" [ref=f3e1539] [cursor=pointer]:
+                    - generic [ref=f3e1541]: TK-0843
+                    - generic [ref=f3e1542]: Fee mechanism under adversarial ordering
+                    - generic [ref=f3e1543]: £37.2k
+                  - button "TK-0710 Fee mechanism under adversarial ordering £31.8k" [ref=f3e1544] [cursor=pointer]:
+                    - generic [ref=f3e1546]: TK-0710
+                    - generic [ref=f3e1547]: Fee mechanism under adversarial ordering
+                    - generic [ref=f3e1548]: £31.8k
+                  - button "IT-0339 Introduction to an audit firm with capacity £1.1k" [ref=f3e1549] [cursor=pointer]:
+                    - generic [ref=f3e1551]: IT-0339
+                    - generic [ref=f3e1552]: Introduction to an audit firm with capacity
+                    - generic [ref=f3e1553]: £1.1k
+                  - button "TK-0318 Fee mechanism under adversarial ordering £35.1k" [ref=f3e1554] [cursor=pointer]:
+                    - generic [ref=f3e1556]: TK-0318
+                    - generic [ref=f3e1557]: Fee mechanism under adversarial ordering
+                    - generic [ref=f3e1558]: £35.1k
+                  - button "FE-0423 Cut bundle by 140kB without losing routes £10.0k" [ref=f3e1559] [cursor=pointer]:
+                    - generic [ref=f3e1561]: FE-0423
+                    - generic [ref=f3e1562]: Cut bundle by 140kB without losing routes
+                    - generic [ref=f3e1563]: £10.0k
+                  - button "FE-0990 Cut bundle by 140kB without losing routes £25.2k" [ref=f3e1564] [cursor=pointer]:
+                    - generic [ref=f3e1566]: FE-0990
+                    - generic [ref=f3e1567]: Cut bundle by 140kB without losing routes
+                    - generic [ref=f3e1568]: £25.2k
+                  - button "FE-0696 Cut bundle by 140kB without losing routes £26.6k" [ref=f3e1569] [cursor=pointer]:
+                    - generic [ref=f3e1571]: FE-0696
+                    - generic [ref=f3e1572]: Cut bundle by 140kB without losing routes
+                    - generic [ref=f3e1573]: £26.6k
+                  - button "TK-0570 Fee mechanism under adversarial ordering £6.3k" [ref=f3e1574] [cursor=pointer]:
+                    - generic [ref=f3e1576]: TK-0570
+                    - generic [ref=f3e1577]: Fee mechanism under adversarial ordering
+                    - generic [ref=f3e1578]: £6.3k
+                  - button "FE-0668 Cut bundle by 140kB without losing routes £8.8k" [ref=f3e1579] [cursor=pointer]:
+                    - generic [ref=f3e1581]: FE-0668
+                    - generic [ref=f3e1582]: Cut bundle by 140kB without losing routes
+                    - generic [ref=f3e1583]: £8.8k
+                  - button "IT-0717 Introduction to an audit firm with capacity £2.9k" [ref=f3e1584] [cursor=pointer]:
+                    - generic [ref=f3e1586]: IT-0717
+                    - generic [ref=f3e1587]: Introduction to an audit firm with capacity
+                    - generic [ref=f3e1588]: £2.9k
+                  - button "FE-0493 Cut bundle by 140kB without losing routes £25.0k" [ref=f3e1589] [cursor=pointer]:
+                    - generic [ref=f3e1591]: FE-0493
+                    - generic [ref=f3e1592]: Cut bundle by 140kB without losing routes
+                    - generic [ref=f3e1593]: £25.0k
+                  - button "IT-0549 Introduction to an audit firm with capacity £6.3k" [ref=f3e1594] [cursor=pointer]:
+                    - generic [ref=f3e1596]: IT-0549
+                    - generic [ref=f3e1597]: Introduction to an audit firm with capacity
+                    - generic [ref=f3e1598]: £6.3k
+                  - button "DS-0969 Interface design for the settlement surface £8.8k" [ref=f3e1599] [cursor=pointer]:
+                    - generic [ref=f3e1601]: DS-0969
+                    - generic [ref=f3e1602]: Interface design for the settlement surface
+                    - generic [ref=f3e1603]: £8.8k
+                  - button "IT-0374 Introduction to an audit firm with capacity £2.2k" [ref=f3e1604] [cursor=pointer]:
+                    - generic [ref=f3e1606]: IT-0374
+                    - generic [ref=f3e1607]: Introduction to an audit firm with capacity
+                    - generic [ref=f3e1608]: £2.2k
+                - generic [ref=f3e1609]:
+                  - button "All" [ref=f3e1610] [cursor=pointer]
+                  - button "None" [ref=f3e1611] [cursor=pointer]
+                  - button "Issue" [disabled] [ref=f3e1612]
+            - generic [ref=f3e1614]:
+              - generic [ref=f3e1615]: Rooms
+              - generic [ref=f3e1616]:
+                - link "The Bench" [ref=f3e1617] [cursor=pointer]:
+                  - /url: /society/the-bench
+                - link "The Assurance Room" [ref=f3e1619] [cursor=pointer]:
+                  - /url: /society/assurance
+                - link "Ostium Core" [ref=f3e1621] [cursor=pointer]:
+                  - /url: /society/ostium-core
+                - link "Reorg" [ref=f3e1623] [cursor=pointer]:
+                  - /url: /society/reorg
+                - link "First Cheque" [ref=f3e1625] [cursor=pointer]:
+                  - /url: /society/first-cheque
+            - generic [ref=f3e1628]:
+              - generic [ref=f3e1629]: The personal card
+              - generic [ref=f3e1630]: A second page for what no record can observe.
+              - link "Open it" [ref=f3e1631] [cursor=pointer]:
+                - /url: /life/ines

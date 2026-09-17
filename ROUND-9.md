@@ -91,10 +91,29 @@ the contrast debt, measured element by element. Their rows are in **WHAT CHANGED
 be re-derived.** The one thing deliberately NOT done is recorded under item 6: the clipped hero wordmark
 on `/welcome`, which is a composition decision for a round-three pass on that surface, not a patch.
 
-⛔ **NEXT: ROUND THREE.** 22 read-only agents, one per tab, all at once — the concurrency ceiling is 20,
-so two launch as slots free. Each writes only `notes/<tab>.md`, and that file IS its completion marker:
-after a compaction, re-launch only the tabs with no notes file for the current round. Delete or move
-round two's notes first so the markers are unambiguous.
+## ⛔ ROUND THREE — IN FLIGHT
+
+Round two's notes are archived at `notes/round-2/`. Every agent reads `notes/ROUND-3-AGENT.md`, which
+carries the six lenses, the measurement discipline, the two sources and the read-only contract.
+
+**Launched (20):** home · market · wire · work · inbox · record · money · analyst · make · network ·
+consensus · premium · race · societies · life · workroom · clerk · onboarding · trust · seo
+
+⛔ **NOT LAUNCHED — THE CEILING IS 20 CONCURRENT AGENTS. LAUNCH THESE TWO THE MOMENT SLOTS FREE:**
+
+| tab | why it matters |
+|---|---|
+| **`welcome`** | ⛔ **launch this one FIRST.** It carries the founder's harshest standing verdict — *"looking at the front page it looks sad and still"* — and `BRIEF-9.md` lens 5 names it explicitly. It also owns the one contrast item deliberately left open: the clipped hero wordmark at 2.60:1 |
+| **`flows`** | the surface that was entirely unreachable until round two; nobody has ever looked at it with the six lenses |
+
+⛔ **`notes/<tab>.md` IS THE COMPLETION MARKER.** A tab whose file exists for this round is done; one
+whose file is missing is not. After a compaction, run `ls notes/*.md` and re-launch only the missing
+tabs. Do not re-run a tab that has a file.
+
+**When all 22 land:** the co-ordinating pass — merge the notes, take the shared decisions that no single
+agent could take (the unlock logic in `progression.ts` is explicitly reserved for it, per `BRIEF-9.md`
+lens 6), apply the queued shared changes, implement per tab one commit at a time, re-run `npm run walk`,
+then round four.
 
 **Next, in this order.** Each has a `notes/<tab>.md` with measurements; work from the note, not from
 memory.

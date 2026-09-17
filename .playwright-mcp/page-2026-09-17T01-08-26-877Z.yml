@@ -1,0 +1,1368 @@
+- generic [ref=e2]:
+  - complementary [ref=e3]:
+    - generic [ref=e4]:
+      - link "Pantara home" [ref=e5] [cursor=pointer]:
+        - /url: /
+      - navigation [ref=e12]:
+        - link "01 Home" [ref=e14] [cursor=pointer]:
+          - /url: /
+          - generic [ref=e16]: "01"
+          - generic [ref=e21]: Home
+        - link "02 Market" [ref=e23] [cursor=pointer]:
+          - /url: /market
+          - generic [ref=e24]: "02"
+          - generic [ref=e31]: Market
+        - link "03 27 My Work" [ref=e34] [cursor=pointer]:
+          - /url: /work
+          - generic [ref=e35]: "03"
+          - generic [ref=e36]: "27"
+          - generic [ref=e41]: My Work
+        - link "04 25 Inbox" [ref=e44] [cursor=pointer]:
+          - /url: /inbox
+          - generic [ref=e45]: "04"
+          - generic [ref=e46]: "25"
+          - generic [ref=e50]: Inbox
+        - link "05 Wire" [ref=e53] [cursor=pointer]:
+          - /url: /wire
+          - generic [ref=e54]: "05"
+          - generic [ref=e59]: Wire
+        - button "⌘K All 20" [ref=e61] [cursor=pointer]:
+          - generic [ref=e62]: ⌘K
+          - generic [ref=e68]: All 20
+    - generic [ref=e69]:
+      - link "189 credits" [ref=e71] [cursor=pointer]:
+        - /url: /premium#credits
+        - generic [ref=e72]: "189"
+        - generic [ref=e77]: credits
+      - link "You" [ref=e78] [cursor=pointer]:
+        - /url: /record/ines
+      - link "Log out" [ref=e84] [cursor=pointer]:
+        - /url: /welcome
+  - generic [ref=e89]:
+    - banner [ref=e90]:
+      - generic [ref=e92]:
+        - generic [ref=e93]: You are in
+        - generic [ref=e94]: Home
+      - link "Ask Pantara anything ⌘K" [ref=e95] [cursor=pointer]:
+        - /url: /analyst
+        - text: Ask Pantara anything
+        - generic [ref=e100]: ⌘K
+    - main [ref=e101]:
+      - generic [ref=e103]:
+        - generic [ref=e106]:
+          - generic [ref=e107]:
+            - heading "Say what you want. Take what you want. Achieve anything you want." [level=1] [ref=e109]: Say what you want.Take what you want.Achieve anything you want.
+            - paragraph [ref=e111]: Every job carries a price, a deadline and a name, and it closes only when both sides tick it.
+            - generic [ref=e113]:
+              - link "Browse the market" [ref=e114] [cursor=pointer]:
+                - /url: /market
+              - link "Describe what you need" [ref=e115] [cursor=pointer]:
+                - /url: /analyst
+          - generic [ref=e117]:
+            - generic [ref=e118]:
+              - generic "75" [ref=e121]:
+                - generic [ref=e124]:
+                  - generic [ref=e126]:
+                    - generic [ref=e127]:
+                      - generic [ref=e128]: "8"
+                      - generic [ref=e129]: "9"
+                      - generic [ref=e130]: "0"
+                      - generic [ref=e131]: "1"
+                      - generic [ref=e132]: "2"
+                      - generic [ref=e133]: "3"
+                      - generic [ref=e134]: "4"
+                      - generic [ref=e135]: "5"
+                      - generic [ref=e136]: "6"
+                    - generic [ref=e137]: "7"
+                    - generic [ref=e138]:
+                      - generic [ref=e139]: "8"
+                      - generic [ref=e140]: "9"
+                      - generic [ref=e141]: "0"
+                      - generic [ref=e142]: "1"
+                      - generic [ref=e143]: "2"
+                      - generic [ref=e144]: "3"
+                      - generic [ref=e145]: "4"
+                      - generic [ref=e146]: "5"
+                      - generic [ref=e147]: "6"
+                  - generic [ref=e149]:
+                    - generic [ref=e150]:
+                      - generic [ref=e151]: "6"
+                      - generic [ref=e152]: "7"
+                      - generic [ref=e153]: "8"
+                      - generic [ref=e154]: "9"
+                      - generic [ref=e155]: "0"
+                      - generic [ref=e156]: "1"
+                      - generic [ref=e157]: "2"
+                      - generic [ref=e158]: "3"
+                      - generic [ref=e159]: "4"
+                    - generic [ref=e160]: "5"
+                    - generic [ref=e161]:
+                      - generic [ref=e162]: "6"
+                      - generic [ref=e163]: "7"
+                      - generic [ref=e164]: "8"
+                      - generic [ref=e165]: "9"
+                      - generic [ref=e166]: "0"
+                      - generic [ref=e167]: "1"
+                      - generic [ref=e168]: "2"
+                      - generic [ref=e169]: "3"
+                      - generic [ref=e170]: "4"
+              - generic [ref=e171]: jobs open right now
+            - generic [ref=e172]:
+              - generic [ref=e173]: £62.9m
+              - generic [ref=e174]: settled and paid
+            - generic [ref=e175]:
+              - generic "60" [ref=e178]:
+                - generic [ref=e181]:
+                  - generic [ref=e183]:
+                    - generic [ref=e184]:
+                      - generic [ref=e185]: "7"
+                      - generic [ref=e186]: "8"
+                      - generic [ref=e187]: "9"
+                      - generic [ref=e188]: "0"
+                      - generic [ref=e189]: "1"
+                      - generic [ref=e190]: "2"
+                      - generic [ref=e191]: "3"
+                      - generic [ref=e192]: "4"
+                      - generic [ref=e193]: "5"
+                    - generic [ref=e194]: "6"
+                    - generic [ref=e195]:
+                      - generic [ref=e196]: "7"
+                      - generic [ref=e197]: "8"
+                      - generic [ref=e198]: "9"
+                      - generic [ref=e199]: "0"
+                      - generic [ref=e200]: "1"
+                      - generic [ref=e201]: "2"
+                      - generic [ref=e202]: "3"
+                      - generic [ref=e203]: "4"
+                      - generic [ref=e204]: "5"
+                  - generic [ref=e206]:
+                    - generic [ref=e207]:
+                      - generic [ref=e208]: "1"
+                      - generic [ref=e209]: "2"
+                      - generic [ref=e210]: "3"
+                      - generic [ref=e211]: "4"
+                      - generic [ref=e212]: "5"
+                      - generic [ref=e213]: "6"
+                      - generic [ref=e214]: "7"
+                      - generic [ref=e215]: "8"
+                      - generic [ref=e216]: "9"
+                    - generic [ref=e217]: "0"
+                    - generic [ref=e218]:
+                      - generic [ref=e219]: "1"
+                      - generic [ref=e220]: "2"
+                      - generic [ref=e221]: "3"
+                      - generic [ref=e222]: "4"
+                      - generic [ref=e223]: "5"
+                      - generic [ref=e224]: "6"
+                      - generic [ref=e225]: "7"
+                      - generic [ref=e226]: "8"
+                      - generic [ref=e227]: "9"
+              - generic [ref=e228]: people with a record
+            - generic [ref=e229]:
+              - generic "807" [ref=e232]:
+                - generic [ref=e235]:
+                  - generic [ref=e237]:
+                    - generic [ref=e238]:
+                      - generic [ref=e239]: "9"
+                      - generic [ref=e240]: "0"
+                      - generic [ref=e241]: "1"
+                      - generic [ref=e242]: "2"
+                      - generic [ref=e243]: "3"
+                      - generic [ref=e244]: "4"
+                      - generic [ref=e245]: "5"
+                      - generic [ref=e246]: "6"
+                      - generic [ref=e247]: "7"
+                    - generic [ref=e248]: "8"
+                    - generic [ref=e249]:
+                      - generic [ref=e250]: "9"
+                      - generic [ref=e251]: "0"
+                      - generic [ref=e252]: "1"
+                      - generic [ref=e253]: "2"
+                      - generic [ref=e254]: "3"
+                      - generic [ref=e255]: "4"
+                      - generic [ref=e256]: "5"
+                      - generic [ref=e257]: "6"
+                      - generic [ref=e258]: "7"
+                  - generic [ref=e260]:
+                    - generic [ref=e261]:
+                      - generic [ref=e262]: "1"
+                      - generic [ref=e263]: "2"
+                      - generic [ref=e264]: "3"
+                      - generic [ref=e265]: "4"
+                      - generic [ref=e266]: "5"
+                      - generic [ref=e267]: "6"
+                      - generic [ref=e268]: "7"
+                      - generic [ref=e269]: "8"
+                      - generic [ref=e270]: "9"
+                    - generic [ref=e271]: "0"
+                    - generic [ref=e272]:
+                      - generic [ref=e273]: "1"
+                      - generic [ref=e274]: "2"
+                      - generic [ref=e275]: "3"
+                      - generic [ref=e276]: "4"
+                      - generic [ref=e277]: "5"
+                      - generic [ref=e278]: "6"
+                      - generic [ref=e279]: "7"
+                      - generic [ref=e280]: "8"
+                      - generic [ref=e281]: "9"
+                  - generic [ref=e283]:
+                    - generic [ref=e284]:
+                      - generic [ref=e285]: "8"
+                      - generic [ref=e286]: "9"
+                      - generic [ref=e287]: "0"
+                      - generic [ref=e288]: "1"
+                      - generic [ref=e289]: "2"
+                      - generic [ref=e290]: "3"
+                      - generic [ref=e291]: "4"
+                      - generic [ref=e292]: "5"
+                      - generic [ref=e293]: "6"
+                    - generic [ref=e294]: "7"
+                    - generic [ref=e295]:
+                      - generic [ref=e296]: "8"
+                      - generic [ref=e297]: "9"
+                      - generic [ref=e298]: "0"
+                      - generic [ref=e299]: "1"
+                      - generic [ref=e300]: "2"
+                      - generic [ref=e301]: "3"
+                      - generic [ref=e302]: "4"
+                      - generic [ref=e303]: "5"
+                      - generic [ref=e304]: "6"
+              - generic [ref=e305]: confirmed working relationships
+        - generic [ref=e306]:
+          - heading "How a job travels" [level=2] [ref=e309]
+          - generic [ref=e313]:
+            - link "1 Open Nobody has taken this yet 75 now" [ref=e315] [cursor=pointer]:
+              - /url: /market?s=open
+              - generic [ref=e316]:
+                - generic [ref=e317]: "1"
+                - generic [ref=e321]: Open
+                - generic [ref=e322]: Nobody has taken this yet
+                - generic [ref=e323]:
+                  - generic "75" [ref=e326]:
+                    - generic [ref=e329]:
+                      - generic [ref=e331]:
+                        - generic [ref=e332]:
+                          - generic [ref=e333]: "8"
+                          - generic [ref=e334]: "9"
+                          - generic [ref=e335]: "0"
+                          - generic [ref=e336]: "1"
+                          - generic [ref=e337]: "2"
+                          - generic [ref=e338]: "3"
+                          - generic [ref=e339]: "4"
+                          - generic [ref=e340]: "5"
+                          - generic [ref=e341]: "6"
+                        - generic [ref=e342]: "7"
+                        - generic [ref=e343]:
+                          - generic [ref=e344]: "8"
+                          - generic [ref=e345]: "9"
+                          - generic [ref=e346]: "0"
+                          - generic [ref=e347]: "1"
+                          - generic [ref=e348]: "2"
+                          - generic [ref=e349]: "3"
+                          - generic [ref=e350]: "4"
+                          - generic [ref=e351]: "5"
+                          - generic [ref=e352]: "6"
+                      - generic [ref=e354]:
+                        - generic [ref=e355]:
+                          - generic [ref=e356]: "6"
+                          - generic [ref=e357]: "7"
+                          - generic [ref=e358]: "8"
+                          - generic [ref=e359]: "9"
+                          - generic [ref=e360]: "0"
+                          - generic [ref=e361]: "1"
+                          - generic [ref=e362]: "2"
+                          - generic [ref=e363]: "3"
+                          - generic [ref=e364]: "4"
+                        - generic [ref=e365]: "5"
+                        - generic [ref=e366]:
+                          - generic [ref=e367]: "6"
+                          - generic [ref=e368]: "7"
+                          - generic [ref=e369]: "8"
+                          - generic [ref=e370]: "9"
+                          - generic [ref=e371]: "0"
+                          - generic [ref=e372]: "1"
+                          - generic [ref=e373]: "2"
+                          - generic [ref=e374]: "3"
+                          - generic [ref=e375]: "4"
+                  - generic [ref=e376]: now
+            - link "2 Held Somebody is doing it now 36 now" [ref=e378] [cursor=pointer]:
+              - /url: /market?s=held
+              - generic [ref=e379]:
+                - generic [ref=e380]: "2"
+                - generic [ref=e384]: Held
+                - generic [ref=e385]: Somebody is doing it now
+                - generic [ref=e386]:
+                  - generic "36" [ref=e389]:
+                    - generic [ref=e392]:
+                      - generic [ref=e394]:
+                        - generic [ref=e395]:
+                          - generic [ref=e396]: "4"
+                          - generic [ref=e397]: "5"
+                          - generic [ref=e398]: "6"
+                          - generic [ref=e399]: "7"
+                          - generic [ref=e400]: "8"
+                          - generic [ref=e401]: "9"
+                          - generic [ref=e402]: "0"
+                          - generic [ref=e403]: "1"
+                          - generic [ref=e404]: "2"
+                        - generic [ref=e405]: "3"
+                        - generic [ref=e406]:
+                          - generic [ref=e407]: "4"
+                          - generic [ref=e408]: "5"
+                          - generic [ref=e409]: "6"
+                          - generic [ref=e410]: "7"
+                          - generic [ref=e411]: "8"
+                          - generic [ref=e412]: "9"
+                          - generic [ref=e413]: "0"
+                          - generic [ref=e414]: "1"
+                          - generic [ref=e415]: "2"
+                      - generic [ref=e417]:
+                        - generic [ref=e418]:
+                          - generic [ref=e419]: "7"
+                          - generic [ref=e420]: "8"
+                          - generic [ref=e421]: "9"
+                          - generic [ref=e422]: "0"
+                          - generic [ref=e423]: "1"
+                          - generic [ref=e424]: "2"
+                          - generic [ref=e425]: "3"
+                          - generic [ref=e426]: "4"
+                          - generic [ref=e427]: "5"
+                        - generic [ref=e428]: "6"
+                        - generic [ref=e429]:
+                          - generic [ref=e430]: "7"
+                          - generic [ref=e431]: "8"
+                          - generic [ref=e432]: "9"
+                          - generic [ref=e433]: "0"
+                          - generic [ref=e434]: "1"
+                          - generic [ref=e435]: "2"
+                          - generic [ref=e436]: "3"
+                          - generic [ref=e437]: "4"
+                          - generic [ref=e438]: "5"
+                  - generic [ref=e439]: now
+            - link "3 Delivered Done, waiting on the other party's tick 18 now" [ref=e441] [cursor=pointer]:
+              - /url: /market?s=delivered
+              - generic [ref=e442]:
+                - generic [ref=e443]: "3"
+                - generic [ref=e447]: Delivered
+                - generic [ref=e448]: Done, waiting on the other party's tick
+                - generic [ref=e449]:
+                  - generic "18" [ref=e452]:
+                    - generic [ref=e455]:
+                      - generic [ref=e457]:
+                        - generic [ref=e458]:
+                          - generic [ref=e459]: "2"
+                          - generic [ref=e460]: "3"
+                          - generic [ref=e461]: "4"
+                          - generic [ref=e462]: "5"
+                          - generic [ref=e463]: "6"
+                          - generic [ref=e464]: "7"
+                          - generic [ref=e465]: "8"
+                          - generic [ref=e466]: "9"
+                          - generic [ref=e467]: "0"
+                        - generic [ref=e468]: "1"
+                        - generic [ref=e469]:
+                          - generic [ref=e470]: "2"
+                          - generic [ref=e471]: "3"
+                          - generic [ref=e472]: "4"
+                          - generic [ref=e473]: "5"
+                          - generic [ref=e474]: "6"
+                          - generic [ref=e475]: "7"
+                          - generic [ref=e476]: "8"
+                          - generic [ref=e477]: "9"
+                          - generic [ref=e478]: "0"
+                      - generic [ref=e480]:
+                        - generic [ref=e481]:
+                          - generic [ref=e482]: "9"
+                          - generic [ref=e483]: "0"
+                          - generic [ref=e484]: "1"
+                          - generic [ref=e485]: "2"
+                          - generic [ref=e486]: "3"
+                          - generic [ref=e487]: "4"
+                          - generic [ref=e488]: "5"
+                          - generic [ref=e489]: "6"
+                          - generic [ref=e490]: "7"
+                        - generic [ref=e491]: "8"
+                        - generic [ref=e492]:
+                          - generic [ref=e493]: "9"
+                          - generic [ref=e494]: "0"
+                          - generic [ref=e495]: "1"
+                          - generic [ref=e496]: "2"
+                          - generic [ref=e497]: "3"
+                          - generic [ref=e498]: "4"
+                          - generic [ref=e499]: "5"
+                          - generic [ref=e500]: "6"
+                          - generic [ref=e501]: "7"
+                  - generic [ref=e502]: now
+            - link "4 Both ticked Both parties ticked it 323 now" [ref=e504] [cursor=pointer]:
+              - /url: /market?s=verified
+              - generic [ref=e505]:
+                - generic [ref=e506]: "4"
+                - generic [ref=e510]: Both ticked
+                - generic [ref=e511]: Both parties ticked it
+                - generic [ref=e512]:
+                  - generic "323" [ref=e515]:
+                    - generic [ref=e518]:
+                      - generic [ref=e520]:
+                        - generic [ref=e521]:
+                          - generic [ref=e522]: "4"
+                          - generic [ref=e523]: "5"
+                          - generic [ref=e524]: "6"
+                          - generic [ref=e525]: "7"
+                          - generic [ref=e526]: "8"
+                          - generic [ref=e527]: "9"
+                          - generic [ref=e528]: "0"
+                          - generic [ref=e529]: "1"
+                          - generic [ref=e530]: "2"
+                        - generic [ref=e531]: "3"
+                        - generic [ref=e532]:
+                          - generic [ref=e533]: "4"
+                          - generic [ref=e534]: "5"
+                          - generic [ref=e535]: "6"
+                          - generic [ref=e536]: "7"
+                          - generic [ref=e537]: "8"
+                          - generic [ref=e538]: "9"
+                          - generic [ref=e539]: "0"
+                          - generic [ref=e540]: "1"
+                          - generic [ref=e541]: "2"
+                      - generic [ref=e543]:
+                        - generic [ref=e544]:
+                          - generic [ref=e545]: "3"
+                          - generic [ref=e546]: "4"
+                          - generic [ref=e547]: "5"
+                          - generic [ref=e548]: "6"
+                          - generic [ref=e549]: "7"
+                          - generic [ref=e550]: "8"
+                          - generic [ref=e551]: "9"
+                          - generic [ref=e552]: "0"
+                          - generic [ref=e553]: "1"
+                        - generic [ref=e554]: "2"
+                        - generic [ref=e555]:
+                          - generic [ref=e556]: "3"
+                          - generic [ref=e557]: "4"
+                          - generic [ref=e558]: "5"
+                          - generic [ref=e559]: "6"
+                          - generic [ref=e560]: "7"
+                          - generic [ref=e561]: "8"
+                          - generic [ref=e562]: "9"
+                          - generic [ref=e563]: "0"
+                          - generic [ref=e564]: "1"
+                      - generic [ref=e566]:
+                        - generic [ref=e567]:
+                          - generic [ref=e568]: "4"
+                          - generic [ref=e569]: "5"
+                          - generic [ref=e570]: "6"
+                          - generic [ref=e571]: "7"
+                          - generic [ref=e572]: "8"
+                          - generic [ref=e573]: "9"
+                          - generic [ref=e574]: "0"
+                          - generic [ref=e575]: "1"
+                          - generic [ref=e576]: "2"
+                        - generic [ref=e577]: "3"
+                        - generic [ref=e578]:
+                          - generic [ref=e579]: "4"
+                          - generic [ref=e580]: "5"
+                          - generic [ref=e581]: "6"
+                          - generic [ref=e582]: "7"
+                          - generic [ref=e583]: "8"
+                          - generic [ref=e584]: "9"
+                          - generic [ref=e585]: "0"
+                          - generic [ref=e586]: "1"
+                          - generic [ref=e587]: "2"
+                  - generic [ref=e588]: now
+            - link "5 Settled Both ticked, and paid 925 now" [ref=e590] [cursor=pointer]:
+              - /url: /market?s=settled
+              - generic [ref=e591]:
+                - generic [ref=e592]: "5"
+                - generic [ref=e594]: Settled
+                - generic [ref=e595]: Both ticked, and paid
+                - generic [ref=e596]:
+                  - generic "925" [ref=e599]:
+                    - generic [ref=e602]:
+                      - generic [ref=e604]:
+                        - generic [ref=e605]:
+                          - generic [ref=e606]: "0"
+                          - generic [ref=e607]: "1"
+                          - generic [ref=e608]: "2"
+                          - generic [ref=e609]: "3"
+                          - generic [ref=e610]: "4"
+                          - generic [ref=e611]: "5"
+                          - generic [ref=e612]: "6"
+                          - generic [ref=e613]: "7"
+                          - generic [ref=e614]: "8"
+                        - generic [ref=e615]: "9"
+                        - generic [ref=e616]:
+                          - generic [ref=e617]: "0"
+                          - generic [ref=e618]: "1"
+                          - generic [ref=e619]: "2"
+                          - generic [ref=e620]: "3"
+                          - generic [ref=e621]: "4"
+                          - generic [ref=e622]: "5"
+                          - generic [ref=e623]: "6"
+                          - generic [ref=e624]: "7"
+                          - generic [ref=e625]: "8"
+                      - generic [ref=e627]:
+                        - generic [ref=e628]:
+                          - generic [ref=e629]: "3"
+                          - generic [ref=e630]: "4"
+                          - generic [ref=e631]: "5"
+                          - generic [ref=e632]: "6"
+                          - generic [ref=e633]: "7"
+                          - generic [ref=e634]: "8"
+                          - generic [ref=e635]: "9"
+                          - generic [ref=e636]: "0"
+                          - generic [ref=e637]: "1"
+                        - generic [ref=e638]: "2"
+                        - generic [ref=e639]:
+                          - generic [ref=e640]: "3"
+                          - generic [ref=e641]: "4"
+                          - generic [ref=e642]: "5"
+                          - generic [ref=e643]: "6"
+                          - generic [ref=e644]: "7"
+                          - generic [ref=e645]: "8"
+                          - generic [ref=e646]: "9"
+                          - generic [ref=e647]: "0"
+                          - generic [ref=e648]: "1"
+                      - generic [ref=e650]:
+                        - generic [ref=e651]:
+                          - generic [ref=e652]: "6"
+                          - generic [ref=e653]: "7"
+                          - generic [ref=e654]: "8"
+                          - generic [ref=e655]: "9"
+                          - generic [ref=e656]: "0"
+                          - generic [ref=e657]: "1"
+                          - generic [ref=e658]: "2"
+                          - generic [ref=e659]: "3"
+                          - generic [ref=e660]: "4"
+                        - generic [ref=e661]: "5"
+                        - generic [ref=e662]:
+                          - generic [ref=e663]: "6"
+                          - generic [ref=e664]: "7"
+                          - generic [ref=e665]: "8"
+                          - generic [ref=e666]: "9"
+                          - generic [ref=e667]: "0"
+                          - generic [ref=e668]: "1"
+                          - generic [ref=e669]: "2"
+                          - generic [ref=e670]: "3"
+                          - generic [ref=e671]: "4"
+                  - generic [ref=e672]: now
+        - generic [ref=e673]:
+          - generic [ref=e674]:
+            - generic [ref=e675]:
+              - heading "Waiting on you" [level=2] [ref=e676]
+              - generic [ref=e677]: 13 jobs, soonest first
+            - generic [ref=e678]:
+              - link "Open My Work" [ref=e679] [cursor=pointer]:
+                - /url: /work
+              - generic [ref=e680]:
+                - button "Scroll left" [disabled] [ref=e681]
+                - button "Scroll right" [ref=e684] [cursor=pointer]
+          - generic [ref=e687]:
+            - link "Seventeen surfaces on one token set Delivered Waiting on Lucía to tick it" [ref=e689] [cursor=pointer]:
+              - /url: /brick/DS-0199
+              - generic [ref=e690]:
+                - generic [ref=e691]: Seventeen surfaces on one token set
+                - generic "Done, waiting on the other party's tick" [ref=e692]: Delivered
+              - generic [ref=e695]: Waiting on Lucía to tick it
+            - link "Relay operation with a 200ms latency ceiling Delivered Waiting on Meridian to tick it" [ref=e699] [cursor=pointer]:
+              - /url: /brick/IN-0171
+              - generic [ref=e700]:
+                - generic [ref=e701]: Relay operation with a 200ms latency ceiling
+                - generic "Done, waiting on the other party's tick" [ref=e702]: Delivered
+              - generic [ref=e705]: Waiting on Meridian to tick it
+            - link "Interface system from the published tokens Disputed Frozen until a person decides" [ref=e709] [cursor=pointer]:
+              - /url: /brick/FE-0199
+              - generic [ref=e710]:
+                - generic [ref=e711]: Interface system from the published tokens
+                - generic "The two sides disagree. Money is frozen" [ref=e712]: Disputed
+              - generic [ref=e715]: Frozen until a person decides
+            - link "Invariant suite for the vault accounting Delivered Waiting on Gustav to tick it" [ref=e719] [cursor=pointer]:
+              - /url: /brick/SC-0129
+              - generic [ref=e720]:
+                - generic [ref=e721]: Invariant suite for the vault accounting
+                - generic "Done, waiting on the other party's tick" [ref=e722]: Delivered
+              - generic [ref=e725]: Waiting on Gustav to tick it
+            - link "Prove liquidation cannot leave bad debt Held 3 days left" [ref=e729] [cursor=pointer]:
+              - /url: /brick/SC-0122
+              - generic [ref=e730]:
+                - generic [ref=e731]: Prove liquidation cannot leave bad debt
+                - generic "Somebody is doing it now" [ref=e732]: Held
+              - generic [ref=e739]:
+                - generic "3" [ref=e742]:
+                  - generic [ref=e747]:
+                    - generic [ref=e748]:
+                      - generic [ref=e749]: "4"
+                      - generic [ref=e750]: "5"
+                      - generic [ref=e751]: "6"
+                      - generic [ref=e752]: "7"
+                      - generic [ref=e753]: "8"
+                      - generic [ref=e754]: "9"
+                      - generic [ref=e755]: "0"
+                      - generic [ref=e756]: "1"
+                      - generic [ref=e757]: "2"
+                    - generic [ref=e758]: "3"
+                    - generic [ref=e759]:
+                      - generic [ref=e760]: "4"
+                      - generic [ref=e761]: "5"
+                      - generic [ref=e762]: "6"
+                      - generic [ref=e763]: "7"
+                      - generic [ref=e764]: "8"
+                      - generic [ref=e765]: "9"
+                      - generic [ref=e766]: "0"
+                      - generic [ref=e767]: "1"
+                      - generic [ref=e768]: "2"
+                - generic [ref=e769]: days left
+            - link "IP assignment for the contract work Held 6 days left" [ref=e772] [cursor=pointer]:
+              - /url: /brick/LE-0185
+              - generic [ref=e773]:
+                - generic [ref=e774]: IP assignment for the contract work
+                - generic "Somebody is doing it now" [ref=e775]: Held
+              - generic [ref=e782]:
+                - generic "6" [ref=e785]:
+                  - generic [ref=e790]:
+                    - generic [ref=e791]:
+                      - generic [ref=e792]: "7"
+                      - generic [ref=e793]: "8"
+                      - generic [ref=e794]: "9"
+                      - generic [ref=e795]: "0"
+                      - generic [ref=e796]: "1"
+                      - generic [ref=e797]: "2"
+                      - generic [ref=e798]: "3"
+                      - generic [ref=e799]: "4"
+                      - generic [ref=e800]: "5"
+                    - generic [ref=e801]: "6"
+                    - generic [ref=e802]:
+                      - generic [ref=e803]: "7"
+                      - generic [ref=e804]: "8"
+                      - generic [ref=e805]: "9"
+                      - generic [ref=e806]: "0"
+                      - generic [ref=e807]: "1"
+                      - generic [ref=e808]: "2"
+                      - generic [ref=e809]: "3"
+                      - generic [ref=e810]: "4"
+                      - generic [ref=e811]: "5"
+                - generic [ref=e812]: days left
+            - link "State pruning under the new spec Held 7 days left" [ref=e815] [cursor=pointer]:
+              - /url: /brick/PR-0269
+              - generic [ref=e816]:
+                - generic [ref=e817]: State pruning under the new spec
+                - generic "Somebody is doing it now" [ref=e818]: Held
+              - generic [ref=e825]:
+                - generic "7" [ref=e828]:
+                  - generic [ref=e833]:
+                    - generic [ref=e834]:
+                      - generic [ref=e835]: "8"
+                      - generic [ref=e836]: "9"
+                      - generic [ref=e837]: "0"
+                      - generic [ref=e838]: "1"
+                      - generic [ref=e839]: "2"
+                      - generic [ref=e840]: "3"
+                      - generic [ref=e841]: "4"
+                      - generic [ref=e842]: "5"
+                      - generic [ref=e843]: "6"
+                    - generic [ref=e844]: "7"
+                    - generic [ref=e845]:
+                      - generic [ref=e846]: "8"
+                      - generic [ref=e847]: "9"
+                      - generic [ref=e848]: "0"
+                      - generic [ref=e849]: "1"
+                      - generic [ref=e850]: "2"
+                      - generic [ref=e851]: "3"
+                      - generic [ref=e852]: "4"
+                      - generic [ref=e853]: "5"
+                      - generic [ref=e854]: "6"
+                - generic [ref=e855]: days left
+            - link "Diligence call, two prior counterparties Held 12 days left" [ref=e858] [cursor=pointer]:
+              - /url: /brick/IT-0157
+              - generic [ref=e859]:
+                - generic [ref=e860]: Diligence call, two prior counterparties
+                - generic "Somebody is doing it now" [ref=e861]: Held
+              - generic [ref=e868]:
+                - generic "12" [ref=e871]:
+                  - generic [ref=e874]:
+                    - generic [ref=e876]:
+                      - generic [ref=e877]:
+                        - generic [ref=e878]: "2"
+                        - generic [ref=e879]: "3"
+                        - generic [ref=e880]: "4"
+                        - generic [ref=e881]: "5"
+                        - generic [ref=e882]: "6"
+                        - generic [ref=e883]: "7"
+                        - generic [ref=e884]: "8"
+                        - generic [ref=e885]: "9"
+                        - generic [ref=e886]: "0"
+                      - generic [ref=e887]: "1"
+                      - generic [ref=e888]:
+                        - generic [ref=e889]: "2"
+                        - generic [ref=e890]: "3"
+                        - generic [ref=e891]: "4"
+                        - generic [ref=e892]: "5"
+                        - generic [ref=e893]: "6"
+                        - generic [ref=e894]: "7"
+                        - generic [ref=e895]: "8"
+                        - generic [ref=e896]: "9"
+                        - generic [ref=e897]: "0"
+                    - generic [ref=e899]:
+                      - generic [ref=e900]:
+                        - generic [ref=e901]: "3"
+                        - generic [ref=e902]: "4"
+                        - generic [ref=e903]: "5"
+                        - generic [ref=e904]: "6"
+                        - generic [ref=e905]: "7"
+                        - generic [ref=e906]: "8"
+                        - generic [ref=e907]: "9"
+                        - generic [ref=e908]: "0"
+                        - generic [ref=e909]: "1"
+                      - generic [ref=e910]: "2"
+                      - generic [ref=e911]:
+                        - generic [ref=e912]: "3"
+                        - generic [ref=e913]: "4"
+                        - generic [ref=e914]: "5"
+                        - generic [ref=e915]: "6"
+                        - generic [ref=e916]: "7"
+                        - generic [ref=e917]: "8"
+                        - generic [ref=e918]: "9"
+                        - generic [ref=e919]: "0"
+                        - generic [ref=e920]: "1"
+                - generic [ref=e921]: days left
+            - link "Dataset of settled professional rates, 40k rows Held 19 days left" [ref=e924] [cursor=pointer]:
+              - /url: /brick/RS-0115
+              - generic [ref=e925]:
+                - generic [ref=e926]: Dataset of settled professional rates, 40k rows
+                - generic "Somebody is doing it now" [ref=e927]: Held
+              - generic [ref=e934]:
+                - generic "19" [ref=e937]:
+                  - generic [ref=e940]:
+                    - generic [ref=e942]:
+                      - generic [ref=e943]:
+                        - generic [ref=e944]: "2"
+                        - generic [ref=e945]: "3"
+                        - generic [ref=e946]: "4"
+                        - generic [ref=e947]: "5"
+                        - generic [ref=e948]: "6"
+                        - generic [ref=e949]: "7"
+                        - generic [ref=e950]: "8"
+                        - generic [ref=e951]: "9"
+                        - generic [ref=e952]: "0"
+                      - generic [ref=e953]: "1"
+                      - generic [ref=e954]:
+                        - generic [ref=e955]: "2"
+                        - generic [ref=e956]: "3"
+                        - generic [ref=e957]: "4"
+                        - generic [ref=e958]: "5"
+                        - generic [ref=e959]: "6"
+                        - generic [ref=e960]: "7"
+                        - generic [ref=e961]: "8"
+                        - generic [ref=e962]: "9"
+                        - generic [ref=e963]: "0"
+                    - generic [ref=e965]:
+                      - generic [ref=e966]:
+                        - generic [ref=e967]: "0"
+                        - generic [ref=e968]: "1"
+                        - generic [ref=e969]: "2"
+                        - generic [ref=e970]: "3"
+                        - generic [ref=e971]: "4"
+                        - generic [ref=e972]: "5"
+                        - generic [ref=e973]: "6"
+                        - generic [ref=e974]: "7"
+                        - generic [ref=e975]: "8"
+                      - generic [ref=e976]: "9"
+                      - generic [ref=e977]:
+                        - generic [ref=e978]: "0"
+                        - generic [ref=e979]: "1"
+                        - generic [ref=e980]: "2"
+                        - generic [ref=e981]: "3"
+                        - generic [ref=e982]: "4"
+                        - generic [ref=e983]: "5"
+                        - generic [ref=e984]: "6"
+                        - generic [ref=e985]: "7"
+                        - generic [ref=e986]: "8"
+                - generic [ref=e987]: days left
+            - link "Cut bundle by 140kB without losing routes Held 24 days left" [ref=e990] [cursor=pointer]:
+              - /url: /brick/FE-0178
+              - generic [ref=e991]:
+                - generic [ref=e992]: Cut bundle by 140kB without losing routes
+                - generic "Somebody is doing it now" [ref=e993]: Held
+              - generic [ref=e1000]:
+                - generic "24" [ref=e1003]:
+                  - generic [ref=e1006]:
+                    - generic [ref=e1008]:
+                      - generic [ref=e1009]:
+                        - generic [ref=e1010]: "3"
+                        - generic [ref=e1011]: "4"
+                        - generic [ref=e1012]: "5"
+                        - generic [ref=e1013]: "6"
+                        - generic [ref=e1014]: "7"
+                        - generic [ref=e1015]: "8"
+                        - generic [ref=e1016]: "9"
+                        - generic [ref=e1017]: "0"
+                        - generic [ref=e1018]: "1"
+                      - generic [ref=e1019]: "2"
+                      - generic [ref=e1020]:
+                        - generic [ref=e1021]: "3"
+                        - generic [ref=e1022]: "4"
+                        - generic [ref=e1023]: "5"
+                        - generic [ref=e1024]: "6"
+                        - generic [ref=e1025]: "7"
+                        - generic [ref=e1026]: "8"
+                        - generic [ref=e1027]: "9"
+                        - generic [ref=e1028]: "0"
+                        - generic [ref=e1029]: "1"
+                    - generic [ref=e1031]:
+                      - generic [ref=e1032]:
+                        - generic [ref=e1033]: "5"
+                        - generic [ref=e1034]: "6"
+                        - generic [ref=e1035]: "7"
+                        - generic [ref=e1036]: "8"
+                        - generic [ref=e1037]: "9"
+                        - generic [ref=e1038]: "0"
+                        - generic [ref=e1039]: "1"
+                        - generic [ref=e1040]: "2"
+                        - generic [ref=e1041]: "3"
+                      - generic [ref=e1042]: "4"
+                      - generic [ref=e1043]:
+                        - generic [ref=e1044]: "5"
+                        - generic [ref=e1045]: "6"
+                        - generic [ref=e1046]: "7"
+                        - generic [ref=e1047]: "8"
+                        - generic [ref=e1048]: "9"
+                        - generic [ref=e1049]: "0"
+                        - generic [ref=e1050]: "1"
+                        - generic [ref=e1051]: "2"
+                        - generic [ref=e1052]: "3"
+                - generic [ref=e1053]: days left
+        - generic [ref=e1055]:
+          - generic [ref=e1056]:
+            - generic [ref=e1057]:
+              - heading "Open right now" [level=2] [ref=e1058]
+              - generic [ref=e1059]: most looked at this week
+            - generic [ref=e1060]:
+              - link "See all 75" [ref=e1061] [cursor=pointer]:
+                - /url: /market
+              - generic [ref=e1062]:
+                - button "Scroll left" [disabled] [ref=e1063]
+                - button "Scroll right" [ref=e1066] [cursor=pointer]
+          - generic [ref=e1069]:
+            - link "Review of the bridge withdrawal path SC £92.4k Security & Audit · 459 opens" [ref=e1071] [cursor=pointer]:
+              - /url: /brick/SC-0213
+              - generic [ref=e1072]:
+                - generic [ref=e1073]: Review of the bridge withdrawal path
+                - generic [ref=e1074]: SC
+              - generic [ref=e1076]:
+                - generic [ref=e1077]: £92.4k
+                - generic [ref=e1078]: Security & Audit · 459 opens
+            - link "WCAG 2.2 AA remediation across the app FE £37.6k Front End · 456 opens" [ref=e1081] [cursor=pointer]:
+              - /url: /brick/FE-0129
+              - generic [ref=e1082]:
+                - generic [ref=e1083]: WCAG 2.2 AA remediation across the app
+                - generic [ref=e1084]: FE
+              - generic [ref=e1086]:
+                - generic [ref=e1087]: £37.6k
+                - generic [ref=e1088]: Front End · 456 opens
+            - link "Cut bundle by 140kB without losing routes FE £29.2k Front End · 445 opens" [ref=e1091] [cursor=pointer]:
+              - /url: /brick/FE-0122
+              - generic [ref=e1092]:
+                - generic [ref=e1093]: Cut bundle by 140kB without losing routes
+                - generic [ref=e1094]: FE
+              - generic [ref=e1096]:
+                - generic [ref=e1097]: £29.2k
+                - generic [ref=e1098]: Front End · 445 opens
+            - link "Relay operation with a 200ms latency ceiling IN £8.2k Infrastructure · 435 opens" [ref=e1101] [cursor=pointer]:
+              - /url: /brick/IN-0115
+              - generic [ref=e1102]:
+                - generic [ref=e1103]: Relay operation with a 200ms latency ceiling
+                - generic [ref=e1104]: IN
+              - generic [ref=e1106]:
+                - generic [ref=e1107]: £8.2k
+                - generic [ref=e1108]: Infrastructure · 435 opens
+            - link "Dataset of settled professional rates, 40k rows RS £29.2k Research & Data · 423 opens" [ref=e1111] [cursor=pointer]:
+              - /url: /brick/RS-0199
+              - generic [ref=e1112]:
+                - generic [ref=e1113]: Dataset of settled professional rates, 40k rows
+                - generic [ref=e1114]: RS
+              - generic [ref=e1116]:
+                - generic [ref=e1117]: £29.2k
+                - generic [ref=e1118]: Research & Data · 423 opens
+            - link "Adversarial simulation, 10k runs TK £20.9k Mechanism & Tokenomics · 422 opens" [ref=e1121] [cursor=pointer]:
+              - /url: /brick/TK-0262
+              - generic [ref=e1122]:
+                - generic [ref=e1123]: Adversarial simulation, 10k runs
+                - generic [ref=e1124]: TK
+              - generic [ref=e1126]:
+                - generic [ref=e1127]: £20.9k
+                - generic [ref=e1128]: Mechanism & Tokenomics · 422 opens
+            - link "Replicate the liquidation cascade paper RS £28.2k Research & Data · 419 opens" [ref=e1131] [cursor=pointer]:
+              - /url: /brick/RS-0206
+              - generic [ref=e1132]:
+                - generic [ref=e1133]: Replicate the liquidation cascade paper
+                - generic [ref=e1134]: RS
+              - generic [ref=e1136]:
+                - generic [ref=e1137]: £28.2k
+                - generic [ref=e1138]: Research & Data · 419 opens
+            - link "Stateful invariants for the collateral engine SC £90.4k Security & Audit · 415 opens" [ref=e1141] [cursor=pointer]:
+              - /url: /brick/SC-0269
+              - generic [ref=e1142]:
+                - generic [ref=e1143]: Stateful invariants for the collateral engine
+                - generic [ref=e1144]: SC
+              - generic [ref=e1146]:
+                - generic [ref=e1147]: £90.4k
+                - generic [ref=e1148]: Security & Audit · 415 opens
+            - link "Settlement core with partial-fill accounting PR £11.0k Protocol Engineering · 409 opens" [ref=e1151] [cursor=pointer]:
+              - /url: /brick/PR-0255
+              - generic [ref=e1152]:
+                - generic [ref=e1153]: Settlement core with partial-fill accounting
+                - generic [ref=e1154]: PR
+              - generic [ref=e1156]:
+                - generic [ref=e1157]: £11.0k
+                - generic [ref=e1158]: Protocol Engineering · 409 opens
+            - link "State pruning under the new spec PR £4.2k Protocol Engineering · 407 opens" [ref=e1161] [cursor=pointer]:
+              - /url: /brick/PR-0318
+              - generic [ref=e1162]:
+                - generic [ref=e1163]: State pruning under the new spec
+                - generic [ref=e1164]: PR
+              - generic [ref=e1166]:
+                - generic [ref=e1167]: £4.2k
+                - generic [ref=e1168]: Protocol Engineering · 407 opens
+        - generic [ref=e1170]:
+          - generic [ref=e1173]:
+            - heading "The market, over six months" [level=3] [ref=e1176]
+            - generic [ref=e1182]:
+              - generic [ref=e1183]: 04-04
+              - generic [ref=e1184]: 09-12
+            - generic [ref=e1185]:
+              - generic [ref=e1186]: Open work by field
+              - generic [ref=e1187]:
+                - generic [ref=e1188]: PR
+                - generic [ref=e1192]: FE
+                - generic [ref=e1196]: SC
+                - generic [ref=e1200]: LE
+                - generic [ref=e1203]: TK
+                - generic [ref=e1206]: IN
+                - generic [ref=e1209]: RS
+                - generic [ref=e1212]: CP
+                - generic [ref=e1215]: DS
+                - generic [ref=e1218]: IT
+                - generic [ref=e1221]: GR
+                - generic [ref=e1224]: CM
+          - generic [ref=e1227]:
+            - generic [ref=e1230]:
+              - generic [ref=e1231]: Your standing
+              - generic [ref=e1232]:
+                - img "Standing 92 of 100, 90% interval 84 to 98" [ref=e1233]
+                - generic [ref=e1237]:
+                  - generic "92" [ref=e1240]:
+                    - generic [ref=e1243]:
+                      - generic [ref=e1245]:
+                        - generic [ref=e1246]:
+                          - generic [ref=e1247]: "0"
+                          - generic [ref=e1248]: "1"
+                          - generic [ref=e1249]: "2"
+                          - generic [ref=e1250]: "3"
+                          - generic [ref=e1251]: "4"
+                          - generic [ref=e1252]: "5"
+                          - generic [ref=e1253]: "6"
+                          - generic [ref=e1254]: "7"
+                          - generic [ref=e1255]: "8"
+                        - generic [ref=e1256]: "9"
+                        - generic [ref=e1257]:
+                          - generic [ref=e1258]: "0"
+                          - generic [ref=e1259]: "1"
+                          - generic [ref=e1260]: "2"
+                          - generic [ref=e1261]: "3"
+                          - generic [ref=e1262]: "4"
+                          - generic [ref=e1263]: "5"
+                          - generic [ref=e1264]: "6"
+                          - generic [ref=e1265]: "7"
+                          - generic [ref=e1266]: "8"
+                      - generic [ref=e1268]:
+                        - generic [ref=e1269]:
+                          - generic [ref=e1270]: "3"
+                          - generic [ref=e1271]: "4"
+                          - generic [ref=e1272]: "5"
+                          - generic [ref=e1273]: "6"
+                          - generic [ref=e1274]: "7"
+                          - generic [ref=e1275]: "8"
+                          - generic [ref=e1276]: "9"
+                          - generic [ref=e1277]: "0"
+                          - generic [ref=e1278]: "1"
+                        - generic [ref=e1279]: "2"
+                        - generic [ref=e1280]:
+                          - generic [ref=e1281]: "3"
+                          - generic [ref=e1282]: "4"
+                          - generic [ref=e1283]: "5"
+                          - generic [ref=e1284]: "6"
+                          - generic [ref=e1285]: "7"
+                          - generic [ref=e1286]: "8"
+                          - generic [ref=e1287]: "9"
+                          - generic [ref=e1288]: "0"
+                          - generic [ref=e1289]: "1"
+                  - generic [ref=e1290]: out of 100
+                - generic [ref=e1291]: 84–98 at 90%
+              - generic [ref=e1292]:
+                - generic [ref=e1293]:
+                  - generic "32" [ref=e1296]:
+                    - generic [ref=e1299]:
+                      - generic [ref=e1301]:
+                        - generic [ref=e1302]:
+                          - generic [ref=e1303]: "4"
+                          - generic [ref=e1304]: "5"
+                          - generic [ref=e1305]: "6"
+                          - generic [ref=e1306]: "7"
+                          - generic [ref=e1307]: "8"
+                          - generic [ref=e1308]: "9"
+                          - generic [ref=e1309]: "0"
+                          - generic [ref=e1310]: "1"
+                          - generic [ref=e1311]: "2"
+                        - generic [ref=e1312]: "3"
+                        - generic [ref=e1313]:
+                          - generic [ref=e1314]: "4"
+                          - generic [ref=e1315]: "5"
+                          - generic [ref=e1316]: "6"
+                          - generic [ref=e1317]: "7"
+                          - generic [ref=e1318]: "8"
+                          - generic [ref=e1319]: "9"
+                          - generic [ref=e1320]: "0"
+                          - generic [ref=e1321]: "1"
+                          - generic [ref=e1322]: "2"
+                      - generic [ref=e1324]:
+                        - generic [ref=e1325]:
+                          - generic [ref=e1326]: "3"
+                          - generic [ref=e1327]: "4"
+                          - generic [ref=e1328]: "5"
+                          - generic [ref=e1329]: "6"
+                          - generic [ref=e1330]: "7"
+                          - generic [ref=e1331]: "8"
+                          - generic [ref=e1332]: "9"
+                          - generic [ref=e1333]: "0"
+                          - generic [ref=e1334]: "1"
+                        - generic [ref=e1335]: "2"
+                        - generic [ref=e1336]:
+                          - generic [ref=e1337]: "3"
+                          - generic [ref=e1338]: "4"
+                          - generic [ref=e1339]: "5"
+                          - generic [ref=e1340]: "6"
+                          - generic [ref=e1341]: "7"
+                          - generic [ref=e1342]: "8"
+                          - generic [ref=e1343]: "9"
+                          - generic [ref=e1344]: "0"
+                          - generic [ref=e1345]: "1"
+                  - generic [ref=e1346]: delivered
+                - generic [ref=e1347]:
+                  - generic "24" [ref=e1350]:
+                    - generic [ref=e1353]:
+                      - generic [ref=e1355]:
+                        - generic [ref=e1356]:
+                          - generic [ref=e1357]: "3"
+                          - generic [ref=e1358]: "4"
+                          - generic [ref=e1359]: "5"
+                          - generic [ref=e1360]: "6"
+                          - generic [ref=e1361]: "7"
+                          - generic [ref=e1362]: "8"
+                          - generic [ref=e1363]: "9"
+                          - generic [ref=e1364]: "0"
+                          - generic [ref=e1365]: "1"
+                        - generic [ref=e1366]: "2"
+                        - generic [ref=e1367]:
+                          - generic [ref=e1368]: "3"
+                          - generic [ref=e1369]: "4"
+                          - generic [ref=e1370]: "5"
+                          - generic [ref=e1371]: "6"
+                          - generic [ref=e1372]: "7"
+                          - generic [ref=e1373]: "8"
+                          - generic [ref=e1374]: "9"
+                          - generic [ref=e1375]: "0"
+                          - generic [ref=e1376]: "1"
+                      - generic [ref=e1378]:
+                        - generic [ref=e1379]:
+                          - generic [ref=e1380]: "5"
+                          - generic [ref=e1381]: "6"
+                          - generic [ref=e1382]: "7"
+                          - generic [ref=e1383]: "8"
+                          - generic [ref=e1384]: "9"
+                          - generic [ref=e1385]: "0"
+                          - generic [ref=e1386]: "1"
+                          - generic [ref=e1387]: "2"
+                          - generic [ref=e1388]: "3"
+                        - generic [ref=e1389]: "4"
+                        - generic [ref=e1390]:
+                          - generic [ref=e1391]: "5"
+                          - generic [ref=e1392]: "6"
+                          - generic [ref=e1393]: "7"
+                          - generic [ref=e1394]: "8"
+                          - generic [ref=e1395]: "9"
+                          - generic [ref=e1396]: "0"
+                          - generic [ref=e1397]: "1"
+                          - generic [ref=e1398]: "2"
+                          - generic [ref=e1399]: "3"
+                  - generic [ref=e1400]: accepted their work
+                - generic [ref=e1401]:
+                  - generic "1" [ref=e1404]:
+                    - generic [ref=e1409]:
+                      - generic [ref=e1410]:
+                        - generic [ref=e1411]: "2"
+                        - generic [ref=e1412]: "3"
+                        - generic [ref=e1413]: "4"
+                        - generic [ref=e1414]: "5"
+                        - generic [ref=e1415]: "6"
+                        - generic [ref=e1416]: "7"
+                        - generic [ref=e1417]: "8"
+                        - generic [ref=e1418]: "9"
+                        - generic [ref=e1419]: "0"
+                      - generic [ref=e1420]: "1"
+                      - generic [ref=e1421]:
+                        - generic [ref=e1422]: "2"
+                        - generic [ref=e1423]: "3"
+                        - generic [ref=e1424]: "4"
+                        - generic [ref=e1425]: "5"
+                        - generic [ref=e1426]: "6"
+                        - generic [ref=e1427]: "7"
+                        - generic [ref=e1428]: "8"
+                        - generic [ref=e1429]: "9"
+                        - generic [ref=e1430]: "0"
+                  - generic [ref=e1431]: failed
+              - link "Open your record" [ref=e1432] [cursor=pointer]:
+                - /url: /record
+            - generic [ref=e1435]:
+              - heading "Every job on Pantara" [level=3] [ref=e1438]
+              - generic [ref=e1439]:
+                - generic [ref=e1440]:
+                  - generic "Open · 75" [ref=e1441]
+                  - generic "Held · 36" [ref=e1442]
+                  - generic "Delivered · 18" [ref=e1443]
+                  - generic "Both ticked · 323"
+                  - generic "Settled · 925"
+                - generic [ref=e1444]:
+                  - generic [ref=e1445]:
+                    - generic [ref=e1447]: Open
+                    - generic [ref=e1448]: "75"
+                  - generic [ref=e1449]:
+                    - generic [ref=e1451]: Held
+                    - generic [ref=e1452]: "36"
+                  - generic [ref=e1453]:
+                    - generic [ref=e1455]: Delivered
+                    - generic [ref=e1456]: "18"
+                  - generic [ref=e1457]:
+                    - generic [ref=e1459]: Both ticked
+                    - generic [ref=e1460]: "323"
+                  - generic [ref=e1461]:
+                    - generic [ref=e1463]: Settled
+                    - generic [ref=e1464]: "925"
+        - generic [ref=e1465]:
+          - generic [ref=e1466]:
+            - generic [ref=e1467]:
+              - heading "Every place in Pantara" [level=2] [ref=e1468]
+              - generic [ref=e1472]: 276 objectives, tracked in MANIFEST.tsv
+            - generic [ref=e1473]:
+              - generic [ref=e1474]:
+                - text: Built
+                - generic [ref=e1476]: "258"
+              - generic [ref=e1477]:
+                - text: Partial
+                - generic [ref=e1479]: "14"
+              - generic [ref=e1480]:
+                - text: Stated absent
+                - generic [ref=e1481]: "4"
+          - generic [ref=e1482]:
+            - generic [ref=e1483]: Find work
+            - generic [ref=e1484]:
+              - link "Built The Market Say what you want, or take what somebody else wants done. 26/31" [ref=e1486] [cursor=pointer]:
+                - /url: /market
+                - generic [ref=e1487]:
+                  - generic [ref=e1488]: Built
+                  - generic [ref=e1497]: The Market
+                  - generic [ref=e1498]: Say what you want, or take what somebody else wants done.
+                  - generic [ref=e1499]: 26/31
+              - link "Built Pantara Analyst Ask for anything. It answers from work that was actually finished. 11/14" [ref=e1505] [cursor=pointer]:
+                - /url: /analyst
+                - generic [ref=e1506]:
+                  - generic [ref=e1507]: Built
+                  - generic [ref=e1514]: Pantara Analyst
+                  - generic [ref=e1515]: Ask for anything. It answers from work that was actually finished.
+                  - generic [ref=e1516]: 11/14
+              - 'link "Built The Workshop Make the work: one job, or a whole project in order. 9/9" [ref=e1523] [cursor=pointer]':
+                - /url: /make
+                - generic [ref=e1524]:
+                  - generic [ref=e1525]: Built
+                  - generic [ref=e1532]: The Workshop
+                  - generic [ref=e1533]: "Make the work: one job, or a whole project in order."
+                  - generic [ref=e1534]: 9/9
+          - generic [ref=e1538]:
+            - generic [ref=e1539]: Do the work
+            - generic [ref=e1540]:
+              - link "Built The Clerk Turns what you agreed into a contract both sides sign. 16/17" [ref=e1542] [cursor=pointer]:
+                - /url: /clerk
+                - generic [ref=e1543]:
+                  - generic [ref=e1544]: Built
+                  - generic [ref=e1552]: The Clerk
+                  - generic [ref=e1553]: Turns what you agreed into a contract both sides sign.
+                  - generic [ref=e1554]: 16/17
+              - link "Built My Work Everything you took on, soonest deadline first. 5/6" [ref=e1560] [cursor=pointer]:
+                - /url: /work
+                - generic [ref=e1561]:
+                  - generic [ref=e1562]: Built
+                  - generic [ref=e1569]: My Work
+                  - generic [ref=e1570]: Everything you took on, soonest deadline first.
+                  - generic [ref=e1571]: 5/6
+              - link "Built My Record Your history. You cannot write a word of it. 7/7" [ref=e1577] [cursor=pointer]:
+                - /url: /record
+                - generic [ref=e1578]:
+                  - generic [ref=e1579]: Built
+                  - generic [ref=e1586]: My Record
+                  - generic [ref=e1587]: Your history. You cannot write a word of it.
+                  - generic [ref=e1588]: 7/7
+          - generic [ref=e1592]:
+            - generic [ref=e1593]: Get paid
+            - link "Built Money Owed, owing, held and paid — in cash and in everything else. 7/7" [ref=e1596] [cursor=pointer]:
+              - /url: /money
+              - generic [ref=e1597]:
+                - generic [ref=e1598]: Built
+                - generic [ref=e1605]: Money
+                - generic [ref=e1606]: Owed, owing, held and paid — in cash and in everything else.
+                - generic [ref=e1607]: 7/7
+          - generic [ref=e1611]:
+            - generic [ref=e1612]: Talk to people
+            - generic [ref=e1613]:
+              - link "Built The Wire The public feed. Every name shows work other people confirmed. 17/18" [ref=e1615] [cursor=pointer]:
+                - /url: /wire
+                - generic [ref=e1616]:
+                  - generic [ref=e1617]: Built
+                  - generic [ref=e1624]: The Wire
+                  - generic [ref=e1625]: The public feed. Every name shows work other people confirmed.
+                  - generic [ref=e1626]: 17/18
+              - link "Built The Inbox Private messages, and the rooms that build themselves. 7/8" [ref=e1632] [cursor=pointer]:
+                - /url: /inbox
+                - generic [ref=e1633]:
+                  - generic [ref=e1634]: Built
+                  - generic [ref=e1640]: The Inbox
+                  - generic [ref=e1641]: Private messages, and the rooms that build themselves.
+                  - generic [ref=e1642]: 7/8
+              - link "Built The Workroom Calls attached to the job they are about. 15/16" [ref=e1648] [cursor=pointer]:
+                - /url: /workroom
+                - generic [ref=e1649]:
+                  - generic [ref=e1650]: Built
+                  - generic [ref=e1657]: The Workroom
+                  - generic [ref=e1658]: Calls attached to the job they are about.
+                  - generic [ref=e1659]: 15/16
+          - generic [ref=e1664]:
+            - generic [ref=e1665]: Know the market
+            - generic [ref=e1666]:
+              - link "Built The Consensus What every kind of work costs and how fast it fills. 7/8" [ref=e1668] [cursor=pointer]:
+                - /url: /consensus
+                - generic [ref=e1669]:
+                  - generic [ref=e1670]: Built
+                  - generic [ref=e1676]: The Consensus
+                  - generic [ref=e1677]: What every kind of work costs and how fast it fills.
+                  - generic [ref=e1678]: 7/8
+              - link "Built The Network Who has worked with whom, and who could unblock you. 19/22" [ref=e1684] [cursor=pointer]:
+                - /url: /network
+                - generic [ref=e1685]:
+                  - generic [ref=e1686]: Built
+                  - generic [ref=e1695]: The Network
+                  - generic [ref=e1696]: Who has worked with whom, and who could unblock you.
+                  - generic [ref=e1697]: 19/22
+              - link "Built The Race Four leaderboards. Only your counterparties can move you. 11/11" [ref=e1703] [cursor=pointer]:
+                - /url: /race
+                - generic [ref=e1704]:
+                  - generic [ref=e1705]: Built
+                  - generic [ref=e1713]: The Race
+                  - generic [ref=e1714]: Four leaderboards. Only your counterparties can move you.
+                  - generic [ref=e1715]: 11/11
+              - link "Built SEO & GEO Where your business is invisible, and what to post about it. 14/14" [ref=e1720] [cursor=pointer]:
+                - /url: /seo
+                - generic [ref=e1721]:
+                  - generic [ref=e1722]: Built
+                  - generic [ref=e1728]: SEO & GEO
+                  - generic [ref=e1729]: Where your business is invisible, and what to post about it.
+                  - generic [ref=e1730]: 14/14
+          - generic [ref=e1734]:
+            - generic [ref=e1735]: Belong somewhere
+            - generic [ref=e1736]:
+              - link "Built Pantara Life The side of you that finished work cannot show. 14/14" [ref=e1738] [cursor=pointer]:
+                - /url: /life
+                - generic [ref=e1739]:
+                  - generic [ref=e1740]: Built
+                  - generic [ref=e1746]: Pantara Life
+                  - generic [ref=e1747]: The side of you that finished work cannot show.
+                  - generic [ref=e1748]: 14/14
+              - link "Built The Societies Closed rooms with their own door and their own work. 14/14" [ref=e1753] [cursor=pointer]:
+                - /url: /societies
+                - generic [ref=e1754]:
+                  - generic [ref=e1755]: Built
+                  - generic [ref=e1763]: The Societies
+                  - generic [ref=e1764]: Closed rooms with their own door and their own work.
+                  - generic [ref=e1765]: 14/14
+          - generic [ref=e1769]:
+            - generic [ref=e1770]: Run your account
+            - generic [ref=e1771]:
+              - link "Built Trust & Safety Report someone, block someone, or settle a disagreement. 10/11" [ref=e1773] [cursor=pointer]:
+                - /url: /trust
+                - generic [ref=e1774]:
+                  - generic [ref=e1775]: Built
+                  - generic [ref=e1782]: Trust & Safety
+                  - generic [ref=e1783]: Report someone, block someone, or settle a disagreement.
+                  - generic [ref=e1784]: 10/11
+              - link "Built Onboarding How you joined, and what you told us. 10/10" [ref=e1790] [cursor=pointer]:
+                - /url: /onboarding
+                - generic [ref=e1791]:
+                  - generic [ref=e1792]: Built
+                  - generic [ref=e1799]: Onboarding
+                  - generic [ref=e1800]: How you joined, and what you told us.
+                  - generic [ref=e1801]: 10/10
+              - link "Built Premium Three plans. The free one is whole. 16/16" [ref=e1806] [cursor=pointer]:
+                - /url: /premium
+                - generic [ref=e1807]:
+                  - generic [ref=e1808]: Built
+                  - generic [ref=e1814]: Premium
+                  - generic [ref=e1815]: Three plans. The free one is whole.
+                  - generic [ref=e1816]: 16/16
+              - 'link "Built Pantara Flows Automatic work: build it once and watch it run. 16/16" [ref=e1821] [cursor=pointer]':
+                - /url: /flows
+                - generic [ref=e1822]:
+                  - generic [ref=e1823]: Built
+                  - generic [ref=e1829]: Pantara Flows
+                  - generic [ref=e1830]: "Automatic work: build it once and watch it run."
+                  - generic [ref=e1831]: 16/16
+        - generic [ref=e1835]:
+          - generic [ref=e1837]:
+            - heading "Built beyond the seventeen" [level=2] [ref=e1838]
+            - generic [ref=e1842]: Routes with no objective behind them. They exist because somebody would reach for them.
+          - generic [ref=e1843]:
+            - link "The front face 1 page What a stranger sees before they have an account. The bricks assemble into the mark as you scroll. /welcome" [ref=e1844] [cursor=pointer]:
+              - /url: /welcome
+              - generic [ref=e1845]:
+                - generic [ref=e1846]:
+                  - generic [ref=e1847]: The front face
+                  - generic [ref=e1848]: 1 page
+                - generic [ref=e1849]: What a stranger sees before they have an account. The bricks assemble into the mark as you scroll.
+                - generic [ref=e1850]: /welcome
+            - link "The Market's lenses 9 pages Each a question somebody arrives with, including jobs cut after nobody took them. /market/cut" [ref=e1851] [cursor=pointer]:
+              - /url: /market/cut
+              - generic [ref=e1852]:
+                - generic [ref=e1853]:
+                  - generic [ref=e1854]: The Market's lenses
+                  - generic [ref=e1855]: 9 pages
+                - generic [ref=e1856]: Each a question somebody arrives with, including jobs cut after nobody took them.
+                - generic [ref=e1857]: /market/cut
+            - link "Money's four positions 7 pages Owed, owing, held and settled, each with the jobs behind the figure. /money/owed" [ref=e1858] [cursor=pointer]:
+              - /url: /money/owed
+              - generic [ref=e1859]:
+                - generic [ref=e1860]:
+                  - generic [ref=e1861]: Money's four positions
+                  - generic [ref=e1862]: 7 pages
+                - generic [ref=e1863]: Owed, owing, held and settled, each with the jobs behind the figure.
+                - generic [ref=e1864]: /money/owed
+            - link "The Consensus layers 3 pages What a field pays, the views you keep, and where the record runs out. /consensus/prices" [ref=e1865] [cursor=pointer]:
+              - /url: /consensus/prices
+              - generic [ref=e1866]:
+                - generic [ref=e1867]:
+                  - generic [ref=e1868]: The Consensus layers
+                  - generic [ref=e1869]: 3 pages
+                - generic [ref=e1870]: What a field pays, the views you keep, and where the record runs out.
+                - generic [ref=e1871]: /consensus/prices
+            - link "Followers and following 2 pages per person Who follows somebody, ordered by standing, and who they follow. /record/bea/followers" [ref=e1872] [cursor=pointer]:
+              - /url: /record/bea/followers
+              - generic [ref=e1873]:
+                - generic [ref=e1874]:
+                  - generic [ref=e1875]: Followers and following
+                  - generic [ref=e1876]: 2 pages per person
+                - generic [ref=e1877]: Who follows somebody, ordered by standing, and who they follow.
+                - generic [ref=e1878]: /record/bea/followers

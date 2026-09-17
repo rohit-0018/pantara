@@ -1,0 +1,359 @@
+- generic [ref=f5e2]:
+  - complementary [ref=f5e3]:
+    - generic [ref=f5e4]:
+      - link "Pantara home" [ref=f5e5] [cursor=pointer]:
+        - /url: /
+      - navigation [ref=f5e12]:
+        - link "01 Home" [ref=f5e14] [cursor=pointer]:
+          - /url: /
+          - generic [ref=f5e15]: "01"
+          - generic [ref=f5e20]: Home
+        - link "02 Market" [ref=f5e23] [cursor=pointer]:
+          - /url: /market
+          - generic [ref=f5e24]: "02"
+          - generic [ref=f5e31]: Market
+        - link "03 27 My Work" [ref=f5e34] [cursor=pointer]:
+          - /url: /work
+          - generic [ref=f5e35]: "03"
+          - generic [ref=f5e36]: "27"
+          - generic [ref=f5e41]: My Work
+        - link "04 25 Inbox" [ref=f5e44] [cursor=pointer]:
+          - /url: /inbox
+          - generic [ref=f5e45]: "04"
+          - generic [ref=f5e46]: "25"
+          - generic [ref=f5e50]: Inbox
+        - link "05 Wire" [ref=f5e53] [cursor=pointer]:
+          - /url: /wire
+          - generic [ref=f5e54]: "05"
+          - generic [ref=f5e59]: Wire
+        - button "⌘K All 20" [ref=f5e61] [cursor=pointer]:
+          - generic [ref=f5e62]: ⌘K
+          - generic [ref=f5e68]: All 20
+    - generic [ref=f5e69]:
+      - link "189 credits" [ref=f5e71] [cursor=pointer]:
+        - /url: /premium#credits
+        - generic [ref=f5e72]: "189"
+        - generic [ref=f5e77]: credits
+      - link "You" [ref=f5e78] [cursor=pointer]:
+        - /url: /record/ines
+      - link "Log out" [ref=f5e84] [cursor=pointer]:
+        - /url: /welcome
+  - generic [ref=f5e89]:
+    - banner [ref=f5e90]:
+      - generic [ref=f5e91]:
+        - generic [ref=f5e92]:
+          - generic [ref=f5e94]: You are in
+          - generic [ref=f5e95]: Make
+        - generic [ref=f5e96]: Bricks and blocks
+      - link "Ask Pantara anything ⌘K" [ref=f5e97] [cursor=pointer]:
+        - /url: /analyst
+        - text: Ask Pantara anything
+        - generic [ref=f5e102]: ⌘K
+    - main [ref=f5e103]:
+      - generic [ref=f5e105]:
+        - generic [ref=f5e106]:
+          - link "Make work" [ref=f5e107] [cursor=pointer]:
+            - /url: /make
+          - link "What you accept" [ref=f5e108] [cursor=pointer]:
+            - /url: /make?t=accept
+          - generic [ref=f5e109]: Running 2 of 1 blocks
+        - generic [ref=f5e110]:
+          - generic [ref=f5e111]:
+            - generic [ref=f5e112]:
+              - heading "Make the work" [level=1] [ref=f5e113]
+              - paragraph [ref=f5e114]: Describe what you need. The Analyst cuts it into jobs, prices each one from what the same type has settled at, and orders them. You change what you like and post it.
+            - generic [ref=f5e115]:
+              - generic [ref=f5e116]: What do you need done?
+              - textbox "What do you need done?" [ref=f5e117]: I want to launch a settlement layer for physical commodity delivery on mainnet in twelve weeks.
+              - generic [ref=f5e118]:
+                - generic [ref=f5e119]: Pantara Analyst · 3 credits a cut
+                - button "Cut it into jobs" [ref=f5e121] [cursor=pointer]
+            - paragraph [ref=f5e122]: Nothing here is posted until you say so. Every price below is a median of settled jobs of the same type, and where there are under three the row carries no price at all.
+            - generic [ref=f5e123]:
+              - generic [ref=f5e124]: Three ways to cut it. The difference is who carries it and how long it takes.
+              - generic [ref=f5e126]:
+                - button "One brick 1 One person, the whole thing 2 weeks 1 at once £309,000 Build this" [ref=f5e127] [cursor=pointer]:
+                  - generic [ref=f5e128]:
+                    - generic [ref=f5e129]: One brick
+                    - generic [ref=f5e130]: "1"
+                  - generic [ref=f5e131]: One person, the whole thing
+                  - generic [ref=f5e135]:
+                    - generic [ref=f5e136]: 2 weeks
+                    - generic [ref=f5e137]: 1 at once
+                    - generic [ref=f5e138]: £309,000
+                  - generic [ref=f5e139]: Build this
+                - button "A block of 9, in order 9 Every job waits on the one before it 20 weeks 1 at once £281,000 Build this" [ref=f5e140] [cursor=pointer]:
+                  - generic [ref=f5e141]:
+                    - generic [ref=f5e142]: A block of 9, in order
+                    - generic [ref=f5e143]: "9"
+                  - generic [ref=f5e144]: Every job waits on the one before it
+                  - generic [ref=f5e164]:
+                    - generic [ref=f5e165]: 20 weeks
+                    - generic [ref=f5e166]: 1 at once
+                    - generic [ref=f5e167]: £281,000
+                  - generic [ref=f5e168]: Build this
+                - button "A block of 9, run wide 9 Only the dependencies that are real 9 weeks 3 at once £281,000 Building this" [ref=f5e169] [cursor=pointer]:
+                  - generic [ref=f5e170]:
+                    - generic [ref=f5e171]: A block of 9, run wide
+                    - generic [ref=f5e172]: "9"
+                  - generic [ref=f5e173]: Only the dependencies that are real
+                  - generic [ref=f5e188]:
+                    - generic [ref=f5e189]: 9 weeks
+                    - generic [ref=f5e190]: 3 at once
+                    - generic [ref=f5e191]: £281,000
+                  - generic [ref=f5e192]: Building this
+          - generic [ref=f5e193]:
+            - generic [ref=f5e194]:
+              - heading "A block of 9, run wide" [level=2] [ref=f5e195]
+              - paragraph [ref=f5e196]: Fastest, and it needs several people free at once. Two jobs can be wrong at the same time before either is caught.
+            - paragraph [ref=f5e197]:
+              - strong [ref=f5e198]: You are running 2 of 1 blocks.
+              - text: A block holds several people’s work in an order, so the number you may run at once is capped. You can still post any of these jobs one at a time as solo bricks.
+              - link "See the plans" [ref=f5e199] [cursor=pointer]:
+                - /url: /premium
+              - text: .
+            - paragraph [ref=f5e200]:
+              - strong [ref=f5e201]: 3 overdue.
+              - text: You are overdue on work you hold. A block commits several people at once; it cannot be opened on top of a backlog.
+              - link "Deliver it, hand it back, or hand it on" [ref=f5e202] [cursor=pointer]:
+                - /url: /work
+              - text: .
+            - generic [ref=f5e203]:
+              - generic [ref=f5e204]:
+                - generic [ref=f5e205]: The jobs
+                - generic [ref=f5e206]: Each row is one brick. Change the title, take a row out, or set what it is paid in and when.
+              - generic [ref=f5e207]:
+                - generic [ref=f5e208]:
+                  - generic [ref=f5e209]: "#"
+                  - generic [ref=f5e210]: Job
+                  - generic [ref=f5e211]: Paid
+                  - generic [ref=f5e212]: When
+                  - generic [ref=f5e213]: Waits on
+                - generic [ref=f5e214]:
+                  - generic [ref=f5e215]: PR
+                  - generic [ref=f5e218]:
+                    - textbox "Job 1 title" [ref=f5e219]: Settlement core with partial-fill accounting
+                    - generic [ref=f5e220]:
+                      - generic [ref=f5e221]: PROTO.SOL.CORE
+                      - generic [ref=f5e222]: 2 settled, too thin to price
+                      - button "Take it out" [ref=f5e223] [cursor=pointer]
+                  - generic [ref=f5e224]: No price
+                  - generic [ref=f5e226]:
+                    - combobox "When job 1 is paid" [ref=f5e227]:
+                      - option "On signing"
+                      - option "On delivery"
+                      - option "On confirmation" [selected]
+                      - option "On a schedule"
+                    - generic [ref=f5e228]: the rest of it
+                  - generic [ref=f5e229]: nothing
+                - generic [ref=f5e231]:
+                  - generic [ref=f5e232]: TK
+                  - generic [ref=f5e235]:
+                    - textbox "Job 2 title" [ref=f5e236]: Fee mechanism under adversarial ordering
+                    - generic [ref=f5e237]:
+                      - generic [ref=f5e238]: TOKEN.MECH
+                      - generic [ref=f5e239]: median of 8 settled · TK-0927 · TK-0822 · TK-0500
+                      - button "Take it out" [ref=f5e240] [cursor=pointer]
+                  - generic [ref=f5e241]:
+                    - generic [ref=f5e242]: £47.1k
+                    - slider "Share of job 2 paid on signing" [ref=f5e243] [cursor=pointer]: "0"
+                    - generic [ref=f5e244]: nothing on signing
+                  - generic [ref=f5e245]:
+                    - combobox "When job 2 is paid" [ref=f5e246]:
+                      - option "On signing"
+                      - option "On delivery"
+                      - option "On confirmation" [selected]
+                      - option "On a schedule"
+                    - generic [ref=f5e247]: the rest of it
+                  - generic [ref=f5e248]: "#1"
+                - generic [ref=f5e250]:
+                  - generic [ref=f5e251]: SC
+                  - generic [ref=f5e254]:
+                    - textbox "Job 3 title" [ref=f5e255]: Stateful invariant suite against the core
+                    - generic [ref=f5e256]:
+                      - generic [ref=f5e257]: SEC.FUZZ
+                      - generic [ref=f5e258]: median of 8 settled · SC-0808 · SC-0199 · SC-0710
+                      - button "Take it out" [ref=f5e259] [cursor=pointer]
+                  - generic [ref=f5e260]:
+                    - generic [ref=f5e261]: £52.8k
+                    - slider "Share of job 3 paid on signing" [ref=f5e262] [cursor=pointer]: "0"
+                    - generic [ref=f5e263]: nothing on signing
+                  - generic [ref=f5e264]:
+                    - combobox "When job 3 is paid" [ref=f5e265]:
+                      - option "On signing"
+                      - option "On delivery"
+                      - option "On confirmation" [selected]
+                      - option "On a schedule"
+                    - generic [ref=f5e266]: the rest of it
+                  - generic [ref=f5e267]: "#1"
+                - generic [ref=f5e269]:
+                  - generic [ref=f5e270]: SC
+                  - generic [ref=f5e273]:
+                    - textbox "Job 4 title" [ref=f5e274]: Full review of the settlement core
+                    - generic [ref=f5e275]:
+                      - generic [ref=f5e276]: SEC.AUDIT.FULL
+                      - generic [ref=f5e277]: median of 8 settled · SC-0248 · SC-0143 · SC-0661
+                      - button "Take it out" [ref=f5e278] [cursor=pointer]
+                  - generic [ref=f5e279]:
+                    - generic [ref=f5e280]: £95.4k
+                    - slider "Share of job 4 paid on signing" [ref=f5e281] [cursor=pointer]: "0"
+                    - generic [ref=f5e282]: nothing on signing
+                  - generic [ref=f5e283]:
+                    - combobox "When job 4 is paid" [ref=f5e284]:
+                      - option "On signing"
+                      - option "On delivery"
+                      - option "On confirmation" [selected]
+                      - option "On a schedule"
+                    - generic [ref=f5e285]: the rest of it
+                  - generic [ref=f5e286]:
+                    - generic [ref=f5e287]: "#1"
+                    - generic [ref=f5e288]: "#3"
+                - generic [ref=f5e289]:
+                  - generic [ref=f5e290]: LE
+                  - generic [ref=f5e293]:
+                    - textbox "Job 5 title" [ref=f5e294]: Token issuance opinion, England and Wales
+                    - generic [ref=f5e295]:
+                      - generic [ref=f5e296]: LEG.EW.TOKEN
+                      - generic [ref=f5e297]: median of 8 settled · LE-0472 · LE-0892 · LE-0367
+                      - button "Take it out" [ref=f5e298] [cursor=pointer]
+                  - generic [ref=f5e299]:
+                    - generic [ref=f5e300]: £21.2k
+                    - slider "Share of job 5 paid on signing" [ref=f5e301] [cursor=pointer]: "0"
+                    - generic [ref=f5e302]: nothing on signing
+                  - generic [ref=f5e303]:
+                    - combobox "When job 5 is paid" [ref=f5e304]:
+                      - option "On signing"
+                      - option "On delivery"
+                      - option "On confirmation" [selected]
+                      - option "On a schedule"
+                    - generic [ref=f5e305]: the rest of it
+                  - generic [ref=f5e306]: nothing
+                - generic [ref=f5e308]:
+                  - generic [ref=f5e309]: PR
+                  - generic [ref=f5e312]:
+                    - textbox "Job 6 title" [ref=f5e313]: Reorg-tolerant indexer, depth 128
+                    - generic [ref=f5e314]:
+                      - generic [ref=f5e315]: PROTO.INDEX
+                      - generic [ref=f5e316]: median of 3 settled · PR-0430 · PR-0283 · PR-0136
+                      - button "Take it out" [ref=f5e317] [cursor=pointer]
+                  - generic [ref=f5e318]:
+                    - generic [ref=f5e319]: £19.9k
+                    - slider "Share of job 6 paid on signing" [ref=f5e320] [cursor=pointer]: "0"
+                    - generic [ref=f5e321]: nothing on signing
+                  - generic [ref=f5e322]:
+                    - combobox "When job 6 is paid" [ref=f5e323]:
+                      - option "On signing"
+                      - option "On delivery"
+                      - option "On confirmation" [selected]
+                      - option "On a schedule"
+                    - generic [ref=f5e324]: the rest of it
+                  - generic [ref=f5e325]: "#1"
+                - generic [ref=f5e327]:
+                  - generic [ref=f5e328]: FE
+                  - generic [ref=f5e331]:
+                    - textbox "Job 7 title" [ref=f5e332]: Position surface against the deployed core
+                    - generic [ref=f5e333]:
+                      - generic [ref=f5e334]: FE.APP.SURFACE
+                      - generic [ref=f5e335]: median of 8 settled · FE-1074 · FE-1018 · FE-1039
+                      - button "Take it out" [ref=f5e336] [cursor=pointer]
+                  - generic [ref=f5e337]:
+                    - generic [ref=f5e338]: £32.8k
+                    - slider "Share of job 7 paid on signing" [ref=f5e339] [cursor=pointer]: "0"
+                    - generic [ref=f5e340]: nothing on signing
+                  - generic [ref=f5e341]:
+                    - combobox "When job 7 is paid" [ref=f5e342]:
+                      - option "On signing"
+                      - option "On delivery"
+                      - option "On confirmation" [selected]
+                      - option "On a schedule"
+                    - generic [ref=f5e343]: the rest of it
+                  - generic [ref=f5e344]:
+                    - generic [ref=f5e345]: "#1"
+                    - generic [ref=f5e346]: "#6"
+                - generic [ref=f5e347]:
+                  - generic [ref=f5e348]: IN
+                  - generic [ref=f5e351]:
+                    - textbox "Job 8 title" [ref=f5e352]: Release pipeline with a stated rollback condition
+                    - generic [ref=f5e353]:
+                      - generic [ref=f5e354]: INFRA.RELEASE
+                      - generic [ref=f5e355]: median of 8 settled · IN-0269 · IN-0808 · IN-0682
+                      - button "Take it out" [ref=f5e356] [cursor=pointer]
+                  - generic [ref=f5e357]:
+                    - generic [ref=f5e358]: £11.8k
+                    - slider "Share of job 8 paid on signing" [ref=f5e359] [cursor=pointer]: "0"
+                    - generic [ref=f5e360]: nothing on signing
+                  - generic [ref=f5e361]:
+                    - combobox "When job 8 is paid" [ref=f5e362]:
+                      - option "On signing"
+                      - option "On delivery"
+                      - option "On confirmation" [selected]
+                      - option "On a schedule"
+                    - generic [ref=f5e363]: the rest of it
+                  - generic [ref=f5e364]: "#4"
+                - generic [ref=f5e366]:
+                  - generic [ref=f5e367]: PR
+                  - generic [ref=f5e370]:
+                    - textbox "Job 9 title" [ref=f5e371]: Ordering policy for the sequencer — no registry type fits
+                    - generic [ref=f5e372]:
+                      - generic [ref=f5e373]: GAP.MEV.POLICY
+                      - generic [ref=f5e374]: no registry type fits — flagged as a gap
+                      - button "Take it out" [ref=f5e375] [cursor=pointer]
+                  - generic [ref=f5e376]: No price
+                  - generic [ref=f5e378]:
+                    - combobox "When job 9 is paid" [ref=f5e379]:
+                      - option "On signing"
+                      - option "On delivery"
+                      - option "On confirmation" [selected]
+                      - option "On a schedule"
+                    - generic [ref=f5e380]: the rest of it
+                  - generic [ref=f5e381]: "#2"
+            - generic [ref=f5e383]:
+              - generic [ref=f5e384]:
+                - generic [ref=f5e385]: What it comes to
+                - generic [ref=f5e386]: A total, and how much of it lands before any work is done.
+              - generic [ref=f5e387]:
+                - generic [ref=f5e388]:
+                  - generic [ref=f5e389]: Total
+                  - generic [ref=f5e390]: £281,000
+                  - generic [ref=f5e391]: 9 jobs
+                - generic [ref=f5e392]:
+                  - generic [ref=f5e393]: Up front
+                  - generic [ref=f5e394]: £0
+                  - generic [ref=f5e395]: nothing before the work
+                - generic [ref=f5e396]:
+                  - generic [ref=f5e397]: Chain
+                  - generic [ref=f5e398]: "4"
+                  - generic [ref=f5e399]: jobs end to end
+                - generic [ref=f5e400]:
+                  - generic [ref=f5e401]: No price yet
+                  - generic [ref=f5e402]: "2"
+                  - generic [ref=f5e403]: under three settlements
+              - paragraph [ref=f5e404]: 2 rows have no price, because their type has settled under three times. They can still be posted — the market will price them — but the total above does not include them.
+            - generic [ref=f5e405]:
+              - button "Post the block · 9 jobs" [disabled] [ref=f5e406]
+              - generic [ref=f5e407]: Blocked by your plan's limit. The jobs can still go up one at a time.
+        - generic [ref=f5e408]:
+          - generic [ref=f5e410]:
+            - heading "Blocks you are running" [level=2] [ref=f5e411]
+            - generic [ref=f5e415]: Everything you have already put up as a project.
+          - generic [ref=f5e416]:
+            - link "BL-0104 3/5 closed Delivery layer to mainnet £949,680 1 ready 0 waiting" [ref=f5e417] [cursor=pointer]:
+              - /url: /block/BL-0104
+              - generic [ref=f5e418]:
+                - generic [ref=f5e419]: BL-0104
+                - generic [ref=f5e420]: 3/5 closed
+              - generic [ref=f5e421]: Delivery layer to mainnet
+              - generic [ref=f5e422]:
+                - generic [ref=f5e423]: £949,680
+                - generic [ref=f5e424]: 1 ready
+                - generic [ref=f5e425]: 0 waiting
+            - link "BL-0169 2/5 closed Bridge-failure book £101,000 2 ready 1 waiting" [ref=f5e426] [cursor=pointer]:
+              - /url: /block/BL-0169
+              - generic [ref=f5e427]:
+                - generic [ref=f5e428]: BL-0169
+                - generic [ref=f5e429]: 2/5 closed
+              - generic [ref=f5e430]: Bridge-failure book
+              - generic [ref=f5e431]:
+                - generic [ref=f5e432]: £101,000
+                - generic [ref=f5e433]: 2 ready
+                - generic [ref=f5e434]: 1 waiting
