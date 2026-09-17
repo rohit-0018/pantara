@@ -279,31 +279,64 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
                 {/* §M10 · a stagger over an uncapped group animates the whole
                     of a member's work list on load. Twenty-four today; at real
                     scale it is unbounded, and the count is stated below. */}
-                <Stagger style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 14 }} gap={0.03}>
+                {/* ⛔ ROUND THREE R3-8 · OPENING ONE DISCLOSURE PUNCHED TWO 194px
+                    HOLES. Measured on the Later row: heights [273, 273, 273] →
+                    click one → [467, 467, 467]. A grid stretches its items to the
+                    tallest in the row, and each card was also asked for
+                    `height: 100%`, so one card growing dragged every sibling with
+                    it and filled the gain with nothing. `align-items: start` lets
+                    a card be exactly as tall as it is. The cards no longer line up
+                    along their bottoms, and they were never meant to: what is on
+                    them differs by state, and pretending otherwise cost 388px of
+                    void every time somebody read a date. */}
+                <Stagger style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 14, alignItems: "start" }} gap={0.03}>
                   {group.slice(0, 36).map((b) => {
                     const c = custody(b, ME);
                     return (
-                      <StaggerItem key={b.code} style={{ height: "100%" }}>
+                      <StaggerItem key={b.code}>
                         <div style={{ background: "var(--color-surface)", borderRadius: "var(--r-card)", padding: 18, display: "grid", gap: 14, height: "100%", alignContent: "start", position: "relative", overflow: "hidden" }}>
                           <span aria-hidden style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 4, background: DOMAIN_HUE[b.domain].solid }} />
-                          <div style={{ display: "flex", justifyContent: "space-between", gap: 10, paddingLeft: 6 }}>
-                            <DomainMark id={b.domain} size={26} />
+                          {/* ⛔ ROUND THREE R3-6 · NOT ONE OF THE 27 CARDS CARRIED ITS
+                              CODE, and nine of them shared a title with another row on
+                              the same page — three cards headed "Cut bundle by 140kB
+                              without losing routes", and in the Ticked-not-paid band two
+                              cards headed "Fee mechanism under adversarial ordering" sat
+                              side by side, distinguishable only by £35.1k against £31.8k.
+                              This product identifies work by code on /market, /brick,
+                              /venture and /block, and on THIS PAGE the project tiles print
+                              BL-0156 while the job cards hid the job's own code. A row
+                              carries its identifier. */}
+                          <div style={{ display: "flex", justifyContent: "space-between", gap: 10, paddingLeft: 6, alignItems: "center" }}>
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: 9, minWidth: 0 }}>
+                              <DomainMark id={b.domain} size={26} />
+                              <span className="fig" style={{ fontSize: 11.5, fontWeight: 650, color: DOMAIN_HUE[b.domain].deep }}>{b.code}</span>
+                            </span>
                             <StateMark state={b.state} size="sm" />
                           </div>
-                          <Link href={`/brick/${b.code}`} style={{ paddingLeft: 6 }}>
+                          {/* ⛔ ROUND THREE R3-7 · THE TAB'S PRIMARY OBJECT WAS THE ONLY
+                              THING ON THE PAGE WITH NO HOVER STATE. On a 424x350 card the
+                              clickable region was the ~270x20 title and nothing said so:
+                              `closest('a[href]')` from the card centre was null, and
+                              hovering it changed neither transform nor background — while
+                              the nine project tiles and the NEXT UP card beside them are
+                              `.hoverable` and lift 3px. The whole card is the link now,
+                              and the controls inside it sit above that link rather than
+                              inside it, so pressing Declare done does not navigate. */}
+                          <Link href={`/brick/${b.code}`} className="hoverable wk-card-hit" aria-label={`${b.code} — ${b.title}`} />
+                          <span style={{ paddingLeft: 6, position: "relative" }}>
                             <span style={{ fontSize: 15.5, fontWeight: 650, letterSpacing: "-0.02em", lineHeight: 1.3 }}>{b.title}</span>
-                          </Link>
-                          <div style={{ paddingLeft: 6 }}><Consideration parts={b.consideration} /></div>
+                          </span>
+                          <div style={{ paddingLeft: 6, position: "relative" }}><Consideration parts={b.consideration} /></div>
                           {(b.block || unlocks(b.code).length > 0 || readiness(b).state === "waiting") && (
-                            <div style={{ display: "grid", gap: 5, paddingLeft: 6 }}>
+                            <div style={{ display: "grid", gap: 5, paddingLeft: 6, position: "relative" }}>
                               <BlockTag b={b} />
                               <Waits b={b} />
                               <Holding code={b.code} />
                             </div>
                           )}
-                          <div style={{ paddingLeft: 6 }}><Committed brick={b} viewer={ME} /></div>
+                          <div style={{ paddingLeft: 6, position: "relative" }}><Committed brick={b} viewer={ME} /></div>
                           {c && (
-                            <div style={{ display: "grid", gap: 5, padding: "11px 13px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)", marginLeft: 6 }}>
+                            <div style={{ display: "grid", gap: 5, padding: "11px 13px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)", marginLeft: 6, position: "relative" }}>
                               <Label>Next hand</Label>
                               {c.hand === "—"
                                 ? <span style={{ fontSize: 13, fontWeight: 650 }}>A person</span>
@@ -316,6 +349,7 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
                               happen is ABSENT rather than disabled. The issued side had
                               no verbs at all — nineteen jobs and £376k with nothing to
                               press — and it has its own set now. */}
+                          <span style={{ position: "relative" }}>
                           {b.holder === ME ? (
                             <WorkActs code={b.code} state={b.state} transferable={!!b.transferable}
                               issuer={b.issuer} at={b.deliveredAt ?? b.verifiedAt ?? b.claimedAt} />
@@ -327,6 +361,7 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
                               <Btn size="sm" href={`/brick/${b.code}`}>Open it</Btn>
                             </div>
                           )}
+                          </span>
                         </div>
                       </StaggerItem>
                     );

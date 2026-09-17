@@ -1606,3 +1606,12 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   background: var(--color-paper);
   padding: 8px 2px 10px;
 }
+
+/* ⛔ ROUND THREE R3-7 · THE WHOLE JOB CARD IS THE LINK.
+   An absolutely-positioned anchor filling the card, under everything else on
+   it — so the 424x350 surface is the target rather than the 270x20 title, and
+   the buttons, chips and disclosures inside keep their own clicks because they
+   carry `position: relative` and sit above it. The lift comes from
+   `.hoverable`, which the project tiles beside these cards have always had. */
+.wk-card-hit { position: absolute; inset: 0; z-index: 0; border-radius: var(--r-card); }
+.wk-card-hit:hover { background: color-mix(in srgb, var(--color-ink) 3%, transparent); }

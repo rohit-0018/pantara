@@ -107,7 +107,9 @@ export function Committed({
   const arithmetic = [
     ["Deadline on the brick", dateLong(brick.deadline)],
     ["The record's present", dateLong(NOW)],
-    [overdue ? "Days past" : "Days remaining", String(Math.abs(days))],
+    ...(["verified", "settled"].includes(brick.state)
+      ? []                     /* a closed job has no days remaining and no days past */
+      : [[overdue ? "Days past" : "Days remaining", String(Math.abs(days))]]),
     ["Grace after the deadline", AGREED_TERMS_PRESENT ? "from the agreed terms" : `${grace} days — the default, because no agreed terms exist on this brick`],
     ["Returns to the Market", dateLong(brick.deadline + grace * DAY)],
   ];
@@ -121,6 +123,18 @@ export function Committed({
     );
   }
 
+  /* ⛔ ROUND THREE R3-9 · A COUNTDOWN ON A CLOSED JOB, UP TO 1 002 DAYS.
+     Every "Both ticked" card rendered `If you do nothing · 1002d over`, and
+     nothing happens if you do nothing — both of you already ticked. Fourteen
+     instances. The clock is only a clock while a clock is running: on a closed,
+     disputed or expired job the control keeps its arithmetic, because the dates
+     are still true and still worth reading, and drops the figure that claims
+     something is counting down. */
+  const running = !["verified", "settled", "disputed", "expired", "returned"].includes(brick.state);
+  const LABEL = running ? "If you do nothing"
+    : brick.state === "disputed" ? "What is frozen, and since when"
+    : "The dates on this one";
+
   return (
     <div style={{ display: "grid", gap: 6 }}>
       <button type="button"
@@ -130,11 +144,13 @@ export function Committed({
       >
         <span style={{ color: "var(--color-ink-3)", display: "inline-flex" }}><Chev open={open} /></span>
         <Micro as="span" style={{ color: "var(--color-ink-2)", textDecoration: "underline", textUnderlineOffset: 3, textDecorationColor: "var(--color-line)" }}>
-          If you do nothing
+          {LABEL}
         </Micro>
-        <span className="fig" style={{ fontSize: 11, color: overdue ? "var(--color-ink)" : "var(--color-ink-3)" }}>
-          {overdue ? `${Math.abs(days)}d over` : `${days}d`}
-        </span>
+        {running && (
+          <span className="fig" style={{ fontSize: 11, color: overdue ? "var(--color-ink)" : "var(--color-ink-3)" }}>
+            {overdue ? `${Math.abs(days)}d over` : `${days}d`}
+          </span>
+        )}
       </button>
       <AnimatePresence initial={false}>
         {open && (
