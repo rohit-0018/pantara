@@ -243,7 +243,7 @@ slots free. Then the coherence pass, then one report — and only then.
 
 | tab | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|
-| **Home — the index** `home` |  ✅ note in ✅ note in ✅ note in |
+| **Home — the index** `home` |  ✅ note in ✅ note in | ✅ **BUILT — five commits** |
 | **The Market** `market` |  ✅ note in ✅ note in |  |
 | **The Wire** `wire` | ✅ sticky flank, working composer, targets ✅ note in ✅ note in ✅ note in |
 | **My Work** `work` |  ✅ note in ✅ note in |  |
@@ -362,10 +362,29 @@ unless somebody deliberately goes back for it.**
   bricks assemble into the mark as you scroll". No such mechanism exists or ever did, and the index is
   his only window.
 
+### `home` — ✅ FIVE COMMITS, `cbc54c1 … 94b2938`. Never implemented in round two either.
+
+| # | commit | what closed |
+|---|---|---|
+| 1 | `cbc54c1` | ⛔ **`.grow-x`, the shared half of `/seo`'s §11** — 14 bars at zero on the founder's own index at first paint, 66 on `/market` · ③ the index said 75 open and the Market said 70 · ④ three numbers for the member's own work on one screen · NEW-1 a bar headed "every job" that was five of eight states, carried no total, and painted 90.6% of itself in one hex in two pieces · ⑦ "Built beyond the seventeen" over twenty · NEW-7 a mutating `.sort()` |
+| 2 | `3a8ea0f` | ⛔ **the contrast lens skipped every string under three characters** — so no numeral in the product had ever been checked. Four of five step numerals were 2.15–3.31:1 · ⑧ the loop stopped being a loop below 860px, 0 of 4 arrows · NEW-3 the type hierarchy was inverted 6.0× · NEW-2 two domain hues spent as decoration |
+| 3 | `2ddcdae` | NEW-5 1,644px duplicating `⌘K All 20` · NEW-4 a status field with one value → **the build report: the eighteen outstanding objectives, by name** |
+| 4 | `6aaec7e` | NEW-6 nothing above the fold belonged to the member · ⑨ ten dead imports |
+| 5 | `94b2938` | NEW-8 the chart had no scale at rest and no line on the first painted frame |
+
+⛔ **THE HONEST PRODUCT-WIDE CONTRAST FIGURE IS NOW 223**, taken with a lens that
+can finally see figures. Every number this commission printed before `3a8ea0f` was taken with an
+instrument that skipped every numeral, so 284 was never the real number.
+
+**Open on `home`:** ⑥ 140px of dead space in the market room · ⑩ closed (`SURFACE_HUE.home` exists now)
+· the note's ① THE FLOOR — a full above-the-fold recomposition — is NOT started.
+
 ### NEXT, IN ORDER
 
-1. Then `home`, `market`, `record`, `make`, `workroom`, `trust`, and the unfinished majorities on
+1. `market`, `record`, `make`, `workroom`, `trust`, and the unfinished majorities on
    `wire` (10 of 12), `work` (19 of 20), `record` (10 of 11), `inbox`.
+2. **The 223.** Per-tab, with `npm run contrast -- /route` as the instrument — and every tab now has to
+   check its FIGURES, which none of them has ever done.
 3. **The shared pass, once the tabs are through:** §S3 the missing meters · §S8 `palette.ts:69` gives the
    onboarding surface the confirm hue · §S6 a floor prop on `StateDoor` · `.grow-x`, which has the same
    `backwards`-fill fault `settle` was written to fix and is used by ten elements across seven files.
