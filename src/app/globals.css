@@ -98,6 +98,17 @@
   --color-iron:      #46536b;
   --color-verdigris: #0e8f6f;
   --color-gold:      #b08514;
+  /* ⛔ ROUND THREE · THE THREE EARNED TIERS FILL A FACE AND THEY ALSO WROTE A
+     NAME, and two of the three cannot. Measured on paper: Iron 7.12:1,
+     Verdigris 4.06, Gold 3.12 — so a member who has delivered 200 verified jobs
+     had their name written in the least readable ink in the product, which is
+     precisely backwards. The tier colours are the MARK and are unchanged; these
+     are what the mark WRITES with, at the same hue and enough depth to clear
+     4.5:1 at 12.5px. Solid fills, deep writes, applied to the one place in the
+     palette that had no deep. */
+  --color-iron-deep:      #46536b;
+  --color-verdigris-deep: #0a6b53;
+  --color-gold-deep:      #7d5d0d;
 
   /* ── Type ──────────────────────────────────────────────────────────────── */
   --font-sans:    var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
@@ -773,6 +784,28 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .mk-late:hover { transform: translateY(-2px); }
 .mk-late b { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; }
 .mk-late i { font-style: normal; font-size: 11px; font-weight: 650; }
+
+/* ⛔ ROUND THREE §2 · FOUR OF THE NINE LENSES COLLAPSED THE COLUMN HOLDING THE
+   WORDS TO ZERO — OR TO 44 PIXELS — AT 390. Every one declares fixed px tracks
+   that exceed the 362px content box, and CSS Grid takes the whole deficit out of
+   the `minmax(0, …)` tracks, which are the ones holding the title. Measured:
+
+     /market/returned   96 · 0 · 0 · 128 · 92   ⛔ the title AND the dates AND
+                        who held it, all at 0px, on all 40 rows, and the row
+                        still overflowed by 28px
+     /market/quiet      44 · 190 · 88          ⛔ the title, its code and its
+                        date in 44px — while the opens bar kept 190
+     /market/barter     26 · 113 · 96 · 49      the title clipped by up to 193px
+     /market/rooms      26 · 209 · 49 · 0       a 4-track grid fed 3 children
+
+   `/market/quiet` is the sharpest: THE LENS WHOSE ENTIRE QUESTION IS "WHICH JOB
+   IS NOBODY LOOKING AT" HID WHICH JOB IT WAS AND GAVE THE ANSWER'S 190px TO A
+   BAR. One rule, applied wherever a lens declares fixed tracks: below 760 the
+   row is one column and the words get all of it. */
+@media (max-width: 760px) {
+  .ln-grid { grid-template-columns: minmax(0, 1fr) !important; gap: 6px !important; }
+  .ln-head { display: none !important; }
+}
 
 .idx-chip {
   display: inline-flex; align-items: center; gap: 8px; min-height: 36px;

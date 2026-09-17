@@ -279,9 +279,9 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                         <span className="fig" style={{ fontSize: 13, fontWeight: 700, color: "var(--color-ink-3)" }}>{i + 1}</span>
                         <Avatar handle={e.handle} size={26} />
                         <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
-                          <span style={{ fontSize: 14, fontWeight: 650, color: e.face ? e.face.ink : undefined, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.name}</span>
+                          <span style={{ fontSize: 14, fontWeight: 650, color: e.face ? e.face.write : undefined, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.name}</span>
                           <span style={{ display: "flex", gap: 9, alignItems: "center" }}>
-                            {e.face && <span style={{ fontSize: 11, fontWeight: 700, color: e.face.ink }}>{e.face.name}</span>}
+                            {e.face && <span style={{ fontSize: 11, fontWeight: 700, color: e.face.write }}>{e.face.name}</span>}
                             <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{e.accepters} accepted</span>
                           </span>
                         </span>
@@ -321,7 +321,10 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                     <div key={f.tier} style={{ display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto", gap: 12, alignItems: "center", padding: "13px 15px", borderRadius: "var(--r-sm)", background: holders ? "var(--color-sunk)" : "transparent", opacity: holders ? 1 : 0.6 }}>
                       <span style={{ width: 30, height: 30, borderRadius: 10, background: f.ink }} />
                       <span style={{ display: "grid", gap: 2 }}>
-                        <span style={{ fontSize: 14, fontWeight: 700, color: f.ink }}>{f.name}</span>
+                        {/* ⛔ the tier colour FILLS the 30px face beside this and WRITES
+                            nothing: Gold measured 3.12:1 as type on paper and Verdigris
+                            4.06. `write` is the same hue, deep enough to read. */}
+                        <span style={{ fontSize: 14, fontWeight: 700, color: f.write }}>{f.name}</span>
                         <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>at {f.at} confirmed</span>
                       </span>
                       <span style={{ display: "grid", gap: 1, justifyItems: "end" }}>

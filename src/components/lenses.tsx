@@ -123,7 +123,7 @@ export function Ignored({ bricks, median }: { bricks: Brick[]; median: number })
   const sorted = [...bricks].sort((a, z) => a.opens - z.opens);
   return (
     <div style={{ display: "grid", gap: 2 }}>
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 190px 88px", gap: 16, padding: "0 4px 8px", alignItems: "end" }}>
+      <div className="ln-grid ln-head" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 190px 88px", gap: 16, padding: "0 4px 8px", alignItems: "end" }}>
         <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>The job</span>
         <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
           Opens · the median is <span className="fig">{median}</span>
@@ -136,7 +136,7 @@ export function Ignored({ bricks, median }: { bricks: Brick[]; median: number })
         const medPct = (median / worst) * 100;
         return (
           <Link key={b.code} href={`/brick/${b.code}`} className="ln-row" style={{ display: "block" }}>
-            <div style={{
+            <div className="ln-grid" style={{
               display: "grid", gridTemplateColumns: "minmax(0,1fr) 190px 88px", gap: 16, alignItems: "center",
               padding: "11px 4px", borderBottom: "1px solid var(--color-line-2)",
               ["--delay" as string]: `${Math.min(300, i * 22)}ms`,
@@ -214,7 +214,7 @@ export function Banded({
               const total = totalGbp(b.consideration);
               return (
                 <Link key={b.code} href={`/brick/${b.code}`} className="ln-row" style={{ display: "block" }}>
-                  <div style={{
+                  <div className="ln-grid" style={{
                     display: "grid", gridTemplateColumns: "26px minmax(0,1fr) auto auto", gap: 14, alignItems: "center",
                     padding: "12px 18px", borderTop: i ? "1px solid var(--color-line-2)" : undefined,
                     ["--delay" as string]: `${Math.min(260, (gi * 4 + i) * 20)}ms`,
@@ -259,7 +259,7 @@ const ASSET_HUE: Partial<Record<AssetKind, string>> = {
 export function Ledger({ bricks }: { bricks: Brick[] }) {
   return (
     <div style={{ display: "grid", gap: 0, borderRadius: "var(--r-card)", overflow: "hidden", background: "var(--color-surface)" }}>
-      <div style={{
+      <div className="ln-grid ln-head" style={{
         display: "grid", gridTemplateColumns: "96px minmax(0,1.3fr) minmax(0,1fr) 128px 92px", gap: 14,
         padding: "11px 18px", background: "var(--color-ink)", color: "var(--color-paper)",
         fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase",
@@ -270,7 +270,7 @@ export function Ledger({ bricks }: { bricks: Brick[] }) {
         const s = STATE_HUE[b.state];
         return (
           <Link key={b.code} href={`/brick/${b.code}`} className="ln-row" style={{ display: "block" }}>
-            <div style={{
+            <div className="ln-grid" style={{
               display: "grid", gridTemplateColumns: "96px minmax(0,1.3fr) minmax(0,1fr) 128px 92px", gap: 14, alignItems: "center",
               padding: "12px 18px", borderTop: i ? "1px solid var(--color-line-2)" : undefined,
               ["--delay" as string]: `${Math.min(280, i * 20)}ms`,

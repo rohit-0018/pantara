@@ -62,7 +62,15 @@ export function LayerBar({
               {s.icon && <Icon name={s.icon} size={14} />}
               {s.name}
               {s.count !== undefined && (
-                <span className="fig" style={{ fontSize: 11, color: s.active ? `color-mix(in srgb, #fff 84%, ${hue.solid})` : "var(--color-ink-3)" }}>{s.count}</span>
+                /* ⛔ ROUND THREE · 84% WHITE MIXED WITH THE HUE, SET ON THE
+                   HUE'S OWN ROOM — 1.04:1, measured on /market/open,
+                   /market/quiet and /market/returned. The count on the ACTIVE
+                   lens, the one telling you how many rows you are looking at,
+                   was the same colour as the pill under it. A mix toward white
+                   on a pale ground is not a quieter ink, it is a disappearing
+                   one. It takes the hue's `deep` like every other figure on a
+                   room does, and the quiet is the 11px. */
+                <span className="fig" style={{ fontSize: 11, fontWeight: 500, color: s.active ? hue.deep : "var(--color-ink-3)" }}>{s.count}</span>
               )}
             </span>
           </Link>

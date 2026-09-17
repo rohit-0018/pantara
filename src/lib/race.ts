@@ -127,10 +127,19 @@ export function bands(list: Entry[], id: BoardId, weighted = false, topN = 3, cu
   return out;
 }
 
+/* ⛔ `ink` fills a face AND writes on a DARK ground; `write` writes on a LIGHT
+   one. "Solid fills, deep writes" is a rule about a light ground — I applied
+   `write` to the podium, whose ground is ink violet, and took two names from
+   4.06:1 to 2.43:1 in the same commit that was fixing them. Measured both ways
+   before this line was written down.
+   Two of the three tier colours
+   measure under AA as type on paper — Verdigris 4.06:1, Gold 3.12 — so the
+   member with the most delivered work had their name in the least readable ink
+   in the product. See `globals.css` beside the three deep tokens. */
 export const FACE_LADDER = [
-  { tier: 1, at: 75, ink: "var(--color-iron)", name: "Iron" },
-  { tier: 2, at: 125, ink: "var(--color-verdigris)", name: "Verdigris" },
-  { tier: 3, at: 200, ink: "var(--color-gold)", name: "Gold" },
+  { tier: 1, at: 75, ink: "var(--color-iron)", write: "var(--color-iron-deep)", name: "Iron" },
+  { tier: 2, at: 125, ink: "var(--color-verdigris)", write: "var(--color-verdigris-deep)", name: "Verdigris" },
+  { tier: 3, at: 200, ink: "var(--color-gold)", write: "var(--color-gold-deep)", name: "Gold" },
 ];
 
 export const DOMAIN_IDS = DOMAINS.map((d) => d.id);

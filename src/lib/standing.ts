@@ -157,9 +157,14 @@ export const ALL_STANDINGS = () =>
     .map(standingOf);
 
 /* Earned faces: 75, 125 and 200 deliveries verified by other people. */
-export function earnedFace(delivered: number): { tier: 1 | 2 | 3; ink: string; name: string } | null {
-  if (delivered >= 200) return { tier: 3, ink: "var(--color-gold)", name: "Gold" };
-  if (delivered >= 125) return { tier: 2, ink: "var(--color-verdigris)", name: "Verdigris" };
-  if (delivered >= 75) return { tier: 1, ink: "var(--color-iron)", name: "Iron" };
+export function earnedFace(delivered: number): { tier: 1 | 2 | 3; ink: string; write: string; name: string } | null {
+  /* `ink` FILLS the face; `write` WRITES the name. Two of the three tier
+     colours measure under AA as type on paper — Verdigris 4.06:1, Gold 3.12 —
+     so the member with the most delivered work had their name in the least
+     readable ink in the product. The mark is unchanged; see the note in
+     `globals.css` beside the three deep tokens. */
+  if (delivered >= 200) return { tier: 3, ink: "var(--color-gold)", write: "var(--color-gold-deep)", name: "Gold" };
+  if (delivered >= 125) return { tier: 2, ink: "var(--color-verdigris)", write: "var(--color-verdigris-deep)", name: "Verdigris" };
+  if (delivered >= 75) return { tier: 1, ink: "var(--color-iron)", write: "var(--color-iron-deep)", name: "Iron" };
   return null;
 }
