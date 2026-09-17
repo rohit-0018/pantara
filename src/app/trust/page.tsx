@@ -27,6 +27,28 @@ const REASON_LABEL: Record<ReportReason, string> = {
   "rate-abuse": "Flooding a mechanism",
 };
 
+/* ⛔ T9 · a sanction's own evidence, on the sanction. `REPORTS` is the record the
+   whole ladder is built on and the cards that state an outcome never named one. */
+function Reports({ of }: { of: string }) {
+  const rows = REPORTS.filter((r) => r.subjectKind === "member" && r.subject === of)
+    .sort((a, z) => a.at - z.at);
+  if (!rows.length) return null;
+  return (
+    <div style={{ display: "grid", gap: 6, paddingTop: 2 }}>
+      <Label>{rows.length === 1 ? "The report behind it" : `The ${rows.length} reports behind it`}</Label>
+      {rows.map((r) => (
+        <div key={r.id} style={{ display: "grid", gap: 3, padding: "9px 12px", borderRadius: "var(--r-xs)", background: "var(--color-paper)" }}>
+          <span style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "baseline", flexWrap: "wrap" }}>
+            <span style={{ fontSize: 12.5, fontWeight: 650 }}>{REASON_LABEL[r.reason]}</span>
+            <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{date(r.at)}</span>
+          </span>
+          <span style={{ fontSize: 12, color: "var(--color-ink-2)", lineHeight: 1.45 }}>{r.text}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function Trust() {
   const hue = SURFACE_HUE.trust;
   /* ⛔ ROUND THREE T6 · THE MOST COLOURFUL OBJECT ON THE TAB WAS THE ONE PLACE
@@ -304,6 +326,17 @@ export default function Trust() {
                         <Chip hue={STATE_HUE.delivered}>Restricted {date(m.restricted!.from)}</Chip>
                       </div>
                       <span style={{ fontSize: 13.5, lineHeight: 1.5 }}>{m.restricted!.reason}</span>
+                      {/* ⛔ ROUND THREE T9 · THE CAUSAL CHAIN THIS TAB EXISTS TO
+                          TEACH OCCURRED ZERO TIMES IN THE RECORD. Seven reports
+                          carried `state: "restricted"` and not one of their
+                          subjects was restricted; four carried `"removed"` and
+                          not one of theirs was removed — while the only
+                          restricted member had no report behind him and the only
+                          removed member had none either. The seed now puts the
+                          reports where the sanction is, and the card shows them,
+                          because a sanction whose evidence is not on the page is
+                          the exact fault this surface keeps finding elsewhere. */}
+                      <Reports of={m.handle} />
                     </div>
                   </Panel>
                 ))}
@@ -315,6 +348,9 @@ export default function Trust() {
                         <Chip tone="solid">Removed {date(m.removed!.at)}</Chip>
                       </div>
                       <span style={{ fontSize: 13.5, lineHeight: 1.5 }}>{m.removed!.reason}</span>
+                      {/* T9 · the reports that led here — see the note on the
+                          restricted card above */}
+                      <Reports of={m.handle} />
                       <div style={{ display: "grid", gap: 6, padding: 14, borderRadius: "var(--r-sm)", background: STATE_HUE.verified.room }}>
                         <span style={{ display: "inline-flex", gap: 8, alignItems: "center", fontSize: 13, fontWeight: 650, color: STATE_HUE.verified.deep }}>
                           <Seal size={15} /> What survives them

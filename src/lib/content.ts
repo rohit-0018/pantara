@@ -5,7 +5,7 @@ import { demandTemperature, priceReference, fillVelocity, typePrice } from "./co
 import type {
   Post, Thread, Message, Call, CallNote, Report, Dispute, AdminEvent,
   RequestRow, MeteringRow, Form, Contract, Blocked, RateLimitHit, AnalystTurn, ChartSpec,
-  DomainId,
+  DomainId, ReportReason,
 } from "./types";
 
 const HANDLES = ACTIVE.map((m) => m.handle);
@@ -575,14 +575,89 @@ export const ADMIN_TRAIL: AdminEvent[] = [];
     impersonation: "Using the name of a firm on the roll. They are not on the roll.",
     "rate-abuse": "Posted forty-one bricks in one hour, all the same text.",
   };
+  /* ⛔ ROUND THREE T8 · `subject` WAS A HANDLE WHATEVER `subjectKind` SAID, so a
+     report whose kind was "room" named a person as its subject, a report about a
+     "message" named a person, and the surface hid the incoherence by never
+     rendering the field at all. A report is about a thing; the thing it is about
+     has to exist and has to be of the kind claimed.
+
+     ⛔ ROUND THREE T9 · AND THE CAUSAL CHAIN THIS ENTIRE TAB EXISTS TO TEACH
+     OCCURRED ZERO TIMES IN THE RECORD IT IS DRAWN FROM. Seven reports carried
+     `state: "restricted"` and NOT ONE of their seven subjects was restricted.
+     Four carried `"removed"` and NOT ONE of their four subjects was removed. The
+     only restricted member, `dvolkov`, had no report behind him; the only
+     removed member, `roland`, had an `ADMIN_TRAIL` row and no report either. So
+     `/trust` taught report → restriction → removal on a tab where it had never
+     happened — including on `rep-25`, which the viewer filed herself.
+
+     An outcome state now names the member it was reached against, and only those
+     two members can carry it. Everything else is open, dismissed or appealed,
+     which is what the rest of the record supports. */
+  /* ⚑ AND NOT `HANDLES`, WHICH IS `ACTIVE` — a removed member is excluded from
+     it by construction, so filtering on it deleted the reports behind the one
+     removal, on the card headed "What survives them". A sanction's evidence has
+     to outlive the person it was reached against; that is the whole doctrine of
+     the section. */
+  /* when the sanction landed, off the member's own row */
+  const sanctionAt = (h: string) => {
+    const m = MEMBER_BY_HANDLE[h];
+    return m?.removed?.at ?? m?.restricted?.from ?? NOW;
+  };
+  const SANCTION_TEXT = {
+    restricted: [
+      "Claimed on the 3rd, nothing delivered by the 28th, no message since the 11th.",
+      "Second job from them this quarter with no handover and no reply.",
+      "Deadline passed a fortnight ago. I have asked twice and heard nothing.",
+    ],
+    removed: [
+      "These two have verified only each other, eleven times.",
+      "Every confirmation on their wall comes from one counterparty, and theirs comes from this one.",
+      "The pair have ticked each other's work and nobody else's since they joined.",
+    ],
+  } as const;
+  const SANCTIONED: { handle: string; state: "restricted" | "removed"; reason: ReportReason }[] = [
+    { handle: "dvolkov", state: "restricted", reason: "non-delivery" },
+    { handle: "roland", state: "removed", reason: "reciprocal-verification" },
+  ].filter((x) => !!MEMBER_BY_HANDLE[x.handle]) as { handle: string; state: "restricted" | "removed"; reason: ReportReason }[];
+
   for (let i = 0; i < 34; i++) {
-    const reason = pick(rr, REASONS);
+    const kind = pick(rr, ["member", "brick", "verification", "message", "room"] as const);
+    /* three reports stand behind the one restriction and two behind the one
+       removal — and they carry the REASON each sanction states. Dmitri's card
+       says "three non-delivery reports inside one window", so the three are
+       non-delivery reports inside one window; Roland's says "reciprocal
+       verification ring", so that is what was filed. Evidence that does not
+       match the finding is the fault this tab keeps catching elsewhere. */
+    const sanction = i < 3 ? SANCTIONED[0] : i < 5 ? SANCTIONED[1] : null;
+    const reason: ReportReason = sanction ? sanction.reason : pick(rr, REASONS);
+    const subjectKind = sanction ? "member" as const : kind;
+    const subject = sanction ? sanction.handle
+      /* ⚑ and never a sanctioned member: their reports are the ones that put
+         them there, and a stray fourth made the card say "three" over four rows.
+         A count on a card and the rows under it cannot disagree. */
+      : kind === "member" ? pick(rr, HANDLES.filter((h) => !SANCTIONED.some((x) => x.handle === h)))
+      : kind === "brick" ? pick(rr, BRICKS).code
+      : kind === "room" ? (pick(rr, SOCIETIES) as { id: string }).id
+      /* a verification report is about the tick on a job, so it names the job */
+      : kind === "verification" ? pick(rr, BRICKS).code
+      : pick(rr, HANDLES);
     REPORTS.push({
       id: `rep-${i}`, reporter: pick(rr, HANDLES),
-      subjectKind: pick(rr, ["member", "brick", "verification", "message", "room"] as const),
-      subject: pick(rr, HANDLES),
-      reason, text: TEXTS[reason], at: NOW - int(rr, 1, 120) * DAY,
-      state: pick(rr, ["open", "open", "dismissed", "restricted", "removed", "appealed"] as const),
+      subjectKind, subject,
+      reason,
+      /* ⚑ AND THREE IDENTICAL SENTENCES IN A ROW WOULD BE WORSE THAN THE
+         contradiction they replaced: `TEXTS` is keyed by reason, so the three
+         reports behind one restriction all read the same words. A sanction's
+         evidence is three separate people describing three separate incidents. */
+      text: sanction ? SANCTION_TEXT[sanction.state][i % 3] ?? TEXTS[reason] : TEXTS[reason],
+      /* ⚑ AND THEY ARE DATED BEFORE THE SANCTION THEY CAUSED. My first version
+         put one of Dmitri's three reports on 10 Sep and restricted him on
+         31 Aug — a report filed nine days after the restriction it produced,
+         which is the same class of fault as the one it was fixing. The window
+         is read from the member's own row. */
+      at: sanction ? sanctionAt(sanction.handle) - (2 + (i % 3) * 9) * DAY : NOW - int(rr, 1, 120) * DAY,
+      state: sanction ? sanction.state
+        : pick(rr, ["open", "open", "open", "dismissed", "appealed"] as const),
     });
   }
   const disputedBricks = BRICKS.filter((b) => b.state === "disputed");

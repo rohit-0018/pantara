@@ -3467,3 +3467,253 @@ Parsing ecmascript source code failed @ http://localhost:3300/_next/static/chunk
 [54819991ms] [LOG] [Fast Refresh] done in 95ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
 [54851021ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
 [54851136ms] [LOG] [Fast Refresh] done in 136ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55365390ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55365848ms] [WARNING] [Fast Refresh] performing full reload
+
+Fast Refresh will perform a full reload when you edit a file that's imported by modules outside of the React rendering tree.
+You might have a file which exports a React component but also exports a value that is imported by a non-React component file.
+Consider migrating the non-React component export to a separate file and importing it into both files.
+
+It is also possible the parent component of the component you edited is a class component, which disables Fast Refresh.
+Fast Refresh requires at least one parent function component in your React tree. @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55365930ms] [WARNING] [Fast Refresh] performing full reload
+
+Fast Refresh will perform a full reload when you edit a file that's imported by modules outside of the React rendering tree.
+You might have a file which exports a React component but also exports a value that is imported by a non-React component file.
+Consider migrating the non-React component export to a separate file and importing it into both files.
+
+It is also possible the parent component of the component you edited is a class component, which disables Fast Refresh.
+Fast Refresh requires at least one parent function component in your React tree. @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55366387ms] [LOG] [Fast Refresh] done in 1029ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55366457ms] [LOG] [Fast Refresh] done in 1029ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55366498ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://localhost:3300/societies:0
+[55366825ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:3300/_next/static/chunks/node_modules_react-dom_cjs_react-dom-client_development_1nq9a-7.js:16702
+[55366849ms] ReferenceError: APPROVALS is not defined
+    at Module.eval (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/%5Broot-of-the-server%5D__0j-n4r1._.js?id=%5Bproject%5D/src/lib/content.ts+%5Bapp-rsc%5D+(ecmascript):917:939)
+    at <unknown> (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1330:27)
+    at runWithHooks (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1592:9)
+    at instantiateModuleShared (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1328:9)
+    at instantiateModule (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1595:23)
+    at getOrInstantiateModuleFromParent (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1631:23)
+    at Context.esmImport [as i] (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:352:20)
+    at Module.eval (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/%5Broot-of-the-server%5D__0j-n4r1._.js?id=%5Bproject%5D/src/lib/credits.ts+%5Bapp-rsc%5D+(ecmascript):10:147)
+    at <unknown> (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1330:27)
+    at runWithHooks (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1592:9)
+    at instantiateModuleShared (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1328:9)
+    at instantiateModule (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1595:23)
+    at getOrInstantiateModuleFromParent (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1631:23)
+    at Context.esmImport [as i] (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:352:20)
+    at module evaluation (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[root-of-the-server]__0_6hrlg._.js:1535:147)
+    at <unknown> (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1330:27)
+    at runWithHooks (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1592:9)
+    at instantiateModuleShared (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1328:9)
+    at instantiateModule (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1595:23)
+    at getOrInstantiateModuleFromParent (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1631:23)
+    at Context.esmImport [as i] (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:352:20)
+    at module evaluation (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[root-of-the-server]__0_6hrlg._.js:36:153)
+    at <unknown> (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1330:27)
+    at runWithHooks (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1592:9)
+    at instantiateModuleShared (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1328:9)
+    at instantiateModule (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1595:23)
+    at getOrInstantiateModuleFromParent (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1631:23)
+    at Context.esmImport [as i] (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:352:20)
+    at module evaluation (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[root-of-the-server]__0_6hrlg._.js:149:47)
+    at <unknown> (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1330:27)
+    at runWithHooks (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1592:9)
+    at instantiateModuleShared (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1328:9)
+    at instantiateModule (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1595:23)
+    at getOrInstantiateModuleFromParent (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1631:23)
+    at Context.commonJsRequire [as r] (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:373:12)
+    at Array.<anonymous> (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/node_modules_1saorkt._.js:1701:300)
+    at createFlightRouterStateFromLoaderTreeImpl (file:///Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:166:9837)
+    at createFlightRouterStateFromLoaderTreeImpl (file:///Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:166:11345)
+    at createFlightRouterStateFromLoaderTreeImpl (file:///Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:166:11345)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at runNextTicks (node:internal/process/task_queues:69:3)
+    at process.processImmediate (node:internal/timers:472:9)
+    at process.callbackTrampoline (node:internal/async_hooks:130:17)
+[55366859ms] [LOG] [HMR] connected @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1gdrd03._.js:756
+[55367119ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:3300/favicon.ico:0
+[55375792ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1gdrd03._.js:756
+[55375793ms] [WARNING] [Fast Refresh] performing full reload because your application had an unrecoverable error @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1gdrd03._.js:756
+[55376047ms] [LOG] [Fast Refresh] done in 304ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1gdrd03._.js:756
+[55376078ms] [LOG] [Fast Refresh] done in 304ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1gdrd03._.js:756
+[55376127ms] [LOG] [Fast Refresh] done in 304ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1gdrd03._.js:756
+[55376142ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://localhost:3300/societies:0
+[55376410ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:3300/_next/static/chunks/node_modules_react-dom_cjs_react-dom-client_development_1nq9a-7.js:16702
+[55376413ms] ReferenceError: APPROVALS is not defined
+    at Module.eval (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/%5Broot-of-the-server%5D__0j-n4r1._.js?id=%5Bproject%5D/src/lib/content.ts+%5Bapp-rsc%5D+(ecmascript):917:939)
+    at <unknown> (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1330:27)
+    at runWithHooks (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1592:9)
+    at instantiateModuleShared (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1328:9)
+    at instantiateModule (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1595:23)
+    at getOrInstantiateModuleFromParent (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1631:23)
+    at Context.esmImport [as i] (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:352:20)
+    at Module.eval (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/%5Broot-of-the-server%5D__0j-n4r1._.js?id=%5Bproject%5D/src/lib/credits.ts+%5Bapp-rsc%5D+(ecmascript):10:147)
+    at <unknown> (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1330:27)
+    at runWithHooks (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1592:9)
+    at instantiateModuleShared (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1328:9)
+    at instantiateModule (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1595:23)
+    at getOrInstantiateModuleFromParent (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1631:23)
+    at Context.esmImport [as i] (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:352:20)
+    at module evaluation (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[root-of-the-server]__0_6hrlg._.js:1535:147)
+    at <unknown> (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1330:27)
+    at runWithHooks (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1592:9)
+    at instantiateModuleShared (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1328:9)
+    at instantiateModule (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1595:23)
+    at getOrInstantiateModuleFromParent (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1631:23)
+    at Context.esmImport [as i] (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:352:20)
+    at module evaluation (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[root-of-the-server]__0_6hrlg._.js:36:153)
+    at <unknown> (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1330:27)
+    at runWithHooks (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1592:9)
+    at instantiateModuleShared (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1328:9)
+    at instantiateModule (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1595:23)
+    at getOrInstantiateModuleFromParent (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1631:23)
+    at Context.esmImport [as i] (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:352:20)
+    at module evaluation (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[root-of-the-server]__0_6hrlg._.js:149:47)
+    at <unknown> (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1330:27)
+    at runWithHooks (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1592:9)
+    at instantiateModuleShared (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1328:9)
+    at instantiateModule (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1595:23)
+    at getOrInstantiateModuleFromParent (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:1631:23)
+    at Context.commonJsRequire [as r] (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/[turbopack]_runtime.js:373:12)
+    at Array.<anonymous> (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/node_modules_1saorkt._.js:1701:300)
+    at createFlightRouterStateFromLoaderTreeImpl (file:///Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:166:9837)
+    at createFlightRouterStateFromLoaderTreeImpl (file:///Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:166:11345)
+    at createFlightRouterStateFromLoaderTreeImpl (file:///Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:166:11345)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at runNextTicks (node:internal/process/task_queues:69:3)
+    at process.processImmediate (node:internal/timers:472:9)
+    at process.callbackTrampoline (node:internal/async_hooks:130:17)
+[55376426ms] [LOG] [HMR] connected @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1gdrd03._.js:756
+[55619347ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1gdrd03._.js:756
+[55619440ms] [LOG] [Fast Refresh] done in 47ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1gdrd03._.js:756
+[55619507ms] [LOG] [Fast Refresh] done in 47ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1gdrd03._.js:756
+[55619593ms] [LOG] [Fast Refresh] done in 47ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1gdrd03._.js:756
+[55619595ms] [LOG] [Fast Refresh] done in 47ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1gdrd03._.js:756
+[55619930ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55619988ms] [LOG] [HMR] connected @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55666266ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55667513ms] [LOG] [Fast Refresh] done in 1336ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55667636ms] [LOG] [Fast Refresh] done in 1336ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55667703ms] [LOG] [Fast Refresh] done in 1336ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55667766ms] [LOG] [Fast Refresh] done in 1336ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55676153ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55678036ms] [ERROR] ./src/lib/content.ts:8:12
+Error: Unexpected token `,`. Expected identifier or string
+   6 |   Post, Thread, Message, Call, CallNote, Report, Dispute, AdminEvent,
+   7 |   RequestRow, MeteringRow, Form, Contract, Blocked, RateLimitHit, AnalystTurn, ChartSpec,
+>  8 |   DomainId,, ReportReason,
+     |            ^
+   9 | } from "./types";
+  10 |
+  11 | const HANDLES = ACTIVE.map((m) => m.handle);
+
+Parsing ecmascript source code failed
+
+Import traces:
+  Server Component:
+    ./src/lib/content.ts
+    ./src/components/Shell.tsx
+    ./src/app/market/[lens]/page.tsx
+
+  Client Component Browser:
+    ./src/lib/content.ts [Client Component Browser]
+    ./src/components/Shell.tsx [Client Component Browser]
+    ./src/components/MobileNav.tsx [Client Component Browser]
+    ./src/components/MobileNav.tsx [Server Component]
+    ./src/components/Shell.tsx [Server Component]
+    ./src/app/market/[lens]/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/lib/content.ts [Client Component SSR]
+    ./src/components/Shell.tsx [Client Component SSR]
+    ./src/components/MobileNav.tsx [Client Component SSR]
+    ./src/components/MobileNav.tsx [Server Component]
+    ./src/components/Shell.tsx [Server Component]
+    ./src/app/market/[lens]/page.tsx [Server Component] @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[55678511ms] [ERROR] ./src/lib/content.ts:8:12
+Error: Unexpected token `,`. Expected identifier or string
+   6 |   Post, Thread, Message, Call, CallNote, Report, Dispute, AdminEvent,
+   7 |   RequestRow, MeteringRow, Form, Contract, Blocked, RateLimitHit, AnalystTurn, ChartSpec,
+>  8 |   DomainId,, ReportReason,
+     |            ^
+   9 | } from "./types";
+  10 |
+  11 | const HANDLES = ACTIVE.map((m) => m.handle);
+
+Parsing ecmascript source code failed
+
+Import traces:
+  Server Component:
+    ./src/lib/content.ts
+    ./src/components/Shell.tsx
+    ./src/app/market/[lens]/page.tsx
+
+  Client Component Browser:
+    ./src/lib/content.ts [Client Component Browser]
+    ./src/components/Shell.tsx [Client Component Browser]
+    ./src/components/MobileNav.tsx [Client Component Browser]
+    ./src/components/MobileNav.tsx [Server Component]
+    ./src/components/Shell.tsx [Server Component]
+    ./src/app/market/[lens]/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/lib/content.ts [Client Component SSR]
+    ./src/components/Shell.tsx [Client Component SSR]
+    ./src/components/MobileNav.tsx [Client Component SSR]
+    ./src/components/MobileNav.tsx [Server Component]
+    ./src/components/Shell.tsx [Server Component]
+    ./src/app/market/[lens]/page.tsx [Server Component] @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[55680039ms] [ERROR] ./src/lib/content.ts:8:12
+Error: Unexpected token `,`. Expected identifier or string
+   6 |   Post, Thread, Message, Call, CallNote, Report, Dispute, AdminEvent,
+   7 |   RequestRow, MeteringRow, Form, Contract, Blocked, RateLimitHit, AnalystTurn, ChartSpec,
+>  8 |   DomainId,, ReportReason,
+     |            ^
+   9 | } from "./types";
+  10 |
+  11 | const HANDLES = ACTIVE.map((m) => m.handle);
+
+Parsing ecmascript source code failed
+
+Import traces:
+  Server Component:
+    ./src/lib/content.ts
+    ./src/components/Shell.tsx
+    ./src/app/market/[lens]/page.tsx
+
+  Client Component Browser:
+    ./src/lib/content.ts [Client Component Browser]
+    ./src/components/Shell.tsx [Client Component Browser]
+    ./src/components/MobileNav.tsx [Client Component Browser]
+    ./src/components/MobileNav.tsx [Server Component]
+    ./src/components/Shell.tsx [Server Component]
+    ./src/app/market/[lens]/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/lib/content.ts [Client Component SSR]
+    ./src/components/Shell.tsx [Client Component SSR]
+    ./src/components/MobileNav.tsx [Client Component SSR]
+    ./src/components/MobileNav.tsx [Server Component]
+    ./src/components/Shell.tsx [Server Component]
+    ./src/app/market/[lens]/page.tsx [Server Component] @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[55680113ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55689500ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55690702ms] [LOG] [Fast Refresh] done in 1283ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55690791ms] [LOG] [Fast Refresh] done in 1283ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55690994ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55690995ms] [LOG] [Fast Refresh] done in 102ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55715310ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55715708ms] [LOG] [Fast Refresh] done in 494ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55715775ms] [LOG] [Fast Refresh] done in 494ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55715842ms] [LOG] [Fast Refresh] done in 494ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55715896ms] [LOG] [Fast Refresh] done in 494ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55715967ms] [LOG] [Fast Refresh] done in 494ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55732892ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55733368ms] [LOG] [Fast Refresh] done in 543ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55733464ms] [LOG] [Fast Refresh] done in 543ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55733572ms] [LOG] [Fast Refresh] done in 543ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55733573ms] [LOG] [Fast Refresh] done in 543ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55733658ms] [LOG] [Fast Refresh] done in 543ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[55733717ms] [LOG] [Fast Refresh] done in 543ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
