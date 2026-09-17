@@ -173,26 +173,26 @@ slots free. Then the coherence pass, then one report — and only then.
 
 | tab | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|
-| **Home — the index** `home` |  ✅ note in |  |  |
-| **The Market** `market` |  |  |  |  |
-| **The Wire** `wire` | ✅ sticky flank, working composer, targets ✅ note in |  |  |
-| **My Work** `work` |  |  |  |  |
-| **The Inbox** `inbox` | ✅ one composer box, Enter sends |  |  |  |
-| **My Record** `record` |  ✅ note in |  |  |
-| **Money** `money` | ✅ arithmetic, colour semantics, layout |  |  |  |
-| **Pantara Analyst** `analyst` | ✅ it answers now ✅ note in |  |  |
-| **The Workshop** `make` |  ✅ note in |  |  |
-| **The Network** `network` | ✅ pointer 82.6ms→16.6ms, counts, depth 3, the roll |  |  |  |
-| **The Consensus** `consensus` | ✅ the refusal branches render for the first time ✅ note in |  |  |
-| **Premium** `premium` | ✅ capacity ladder, real tier, caps enforced |  |  |  |
-| **The Race** `race` | ✅ one key per board, bands describe the page ✅ note in |  |  |
-| **The Societies** `societies` | ✅ both walls condition the read; five clauses read |  |  |  |
-| **Pantara Life** `life` |  ✅ note in |  |  |
-| **The Workroom** `workroom` |  ✅ note in |  |  |
-| **The Clerk** `clerk` |  ✅ note in |  |  |
-| **Onboarding** `onboarding` | ✅ it remembers, and the clears are real |  |  |  |
-| **Trust & Safety** `trust` |  |  |  |  |
-| **SEO & GEO** `seo` |  |  |  |  |
+| **Home — the index** `home` |  ✅ note in ✅ note in |  |
+| **The Market** `market` |  ✅ note in |  |  |
+| **The Wire** `wire` | ✅ sticky flank, working composer, targets ✅ note in ✅ note in |  |
+| **My Work** `work` |  ✅ note in |  |  |
+| **The Inbox** `inbox` | ✅ one composer box, Enter sends ✅ note in |  |  |
+| **My Record** `record` |  ✅ note in ✅ note in |  |
+| **Money** `money` | ✅ arithmetic, colour semantics, layout ✅ note in |  |  |
+| **Pantara Analyst** `analyst` | ✅ it answers now ✅ note in ✅ note in |  |
+| **The Workshop** `make` |  ✅ note in ✅ note in |  |
+| **The Network** `network` | ✅ pointer 82.6ms→16.6ms, counts, depth 3, the roll ✅ note in |  |  |
+| **The Consensus** `consensus` | ✅ the refusal branches render for the first time ✅ note in ✅ note in |  |
+| **Premium** `premium` | ✅ capacity ladder, real tier, caps enforced ✅ note in |  |  |
+| **The Race** `race` | ✅ one key per board, bands describe the page ✅ note in ✅ note in |  |
+| **The Societies** `societies` | ✅ both walls condition the read; five clauses read ✅ note in |  |  |
+| **Pantara Life** `life` |  ✅ note in ✅ note in |  |
+| **The Workroom** `workroom` |  ✅ note in ✅ note in |  |
+| **The Clerk** `clerk` |  ✅ note in ✅ note in |  |
+| **Onboarding** `onboarding` | ✅ it remembers, and the clears are real ✅ note in |  |  |
+| **Trust & Safety** `trust` |  ✅ note in |  |  |
+| **SEO & GEO** `seo` |  ✅ note in |  |  |
 | **Pantara Flows** `flows` |  |  |  |  |
 | **The Front Door** `welcome` |  |  |  |  |
 
