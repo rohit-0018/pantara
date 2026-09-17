@@ -148,6 +148,15 @@
   --r-card: 20px;
   --r-sm:   14px;
   --r-xs:   10px;
+  /* ⛔ ROUND THREE §18 · THE RUNG BELOW `--r-xs`, WHICH THE GRAMMAR NEVER HAD.
+     Round two filed 1.5 · 2 · 3 · 5px as surviving the radius rules; they do,
+     and they are NOT rule-16 violations, because the walk records a radius only
+     on elements 24px or larger and every one of these is an 8–10px swatch. The
+     real finding is the one the system left open: there was no token for a mark,
+     so 75 raw `borderRadius` numbers across about 40 files were each deciding
+     for themselves what a small corner is. This is it. A mark, a rule-end, a
+     segment: 4px, once, by name. */
+  --r-2xs: 4px;
   --r-pill: 9999px;
 
   /* type ladder */

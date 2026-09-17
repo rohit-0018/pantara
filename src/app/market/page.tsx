@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Shell } from "@/components/Shell";
-import { Room, Shelf } from "@/components/Room";
+import { Shelf } from "@/components/Room";
 import { Doorway } from "@/components/Doorway";
 import { Tape, type TapeRow } from "@/components/Tape";
 import type { IconName } from "@/components/icons";
@@ -8,17 +8,16 @@ import { LENSES, lensCount } from "@/lib/market";
 import { FilterBar, type Group } from "@/components/FilterBar";
 import { BrickWall } from "@/components/BrickWall";
 import { canTakeWork } from "@/lib/escalation";
-import { Label, Fig, Money, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, StateMark, DomainMark } from "@/components/prim";
+import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal } from "@/components/prim";
 import { BrickCard, Consideration } from "@/components/brick";
-import { SpringNum, Area, Columns, StackBar, Dial, Reveal, Stagger, StaggerItem } from "@/components/draw";
-import { Icon } from "@/components/icons";
+import { SpringNum, Area, Stagger, StaggerItem } from "@/components/draw";
 import { BRICKS, ME, SOCIETIES, MEMBERSHIPS } from "@/lib/seed";
-import { DOMAINS, DOMAIN_BY_ID, JURISDICTION_NAME, NOW, DAY } from "@/lib/taxonomy";
-import { DOMAIN_HUE, STATE_HUE, SURFACE_HUE, STATE_MEANS } from "@/lib/palette";
-import { demandSignal, priceReference, comparables, settledSeries } from "@/lib/consensus";
+import { DOMAINS, DOMAIN_BY_ID, NOW, DAY } from "@/lib/taxonomy";
+import { DOMAIN_HUE, STATE_HUE, SURFACE_HUE } from "@/lib/palette";
+import { demandSignal, priceReference, settledSeries } from "@/lib/consensus";
 import { matchesFor } from "@/lib/match";
 import { totalGbp, gbp, money } from "@/lib/fmt";
-import { BRICK_STATES, ASSET_LABEL, TIMING_LABEL } from "@/lib/types";
+import { BRICK_STATES, ASSET_LABEL } from "@/lib/types";
 import { BLOCKS } from "@/lib/seed";
 import { blockRoll, paySplit, readiness, type BlockRoll } from "@/lib/blocks";
 import type { AssetKind, BrickState, DomainId } from "@/lib/types";
@@ -56,6 +55,11 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
     b.visibility === "public" || (b.society && myRooms.includes(b.society)) || b.issuer === ME || b.holder === ME);
   const withheld = BRICKS.length - visible.length;
 
+  /* §6 · whether anything has actually been narrowed — the only condition
+     under which the door's two figures can differ, and the condition under
+     which §19's de-duplication is the wrong trade */
+  const filtering = !!(fDomain || fAsset || fRoom || fShape || fState !== "open");
+
   let rows = visible.filter((b) =>
     (!fDomain || b.domain === fDomain) &&
     (fState === "all" || b.state === fState) &&
@@ -68,6 +72,26 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
   if (fShape === "solo") rows = rows.filter((b) => !b.block);
   if (fShape === "ready") rows = rows.filter((b) => readiness(b).state !== "waiting");
   if (fShape === "upfront") rows = rows.filter((b) => paySplit(b.consideration).upfront > 0);
+  /* ⛔ ROUND THREE §19 · EIGHT JOBS APPEARED TWICE ON ONE SCREEN.
+     Measured at rest: 117 anchors, 105 unique hrefs, and eight /brick/FE-****
+     appearing exactly twice — once in the "Matched to you" shelf and once in
+     the wall below it, because both draw from the same open rows and nothing
+     excluded the shelf's codes. A member scrolls past the same job twice and
+     cannot tell it is the same job, which makes the wall's count wrong and the
+     shelf's recommendation worthless: it is recommending something already in
+     front of you.
+
+     The shelf keeps them, because being matched to you is the stronger claim
+     and it is the one that says WHY. The wall drops them and says how many it
+     dropped, because a count that quietly excludes rows is the fault this one
+     was. ⛔ Not when a lens or a filter has narrowed the view — there the wall
+     IS the answer to the question you asked, and the shelf is the aside. */
+  const shelfCodes = new Set(matches.map((m) => m.brick.code));
+  const alsoAbove = !filtering && lens === undefined
+    ? rows.filter((b) => shelfCodes.has(b.code)).length
+    : 0;
+  if (alsoAbove > 0) rows = rows.filter((b) => !shelfCodes.has(b.code));
+
   rows = rows.sort((a, z) =>
     sort === "price" ? totalGbp(z.consideration) - totalGbp(a.consideration)
     : sort === "due" ? a.deadline - z.deadline
@@ -86,16 +110,12 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
   const hue = fDomain ? DOMAIN_HUE[fDomain] : SURFACE_HUE.market;
   const sig = fDomain ? demandSignal(fDomain) : null;
   const price = priceReference().find((p) => p.domain === fDomain);
-  const comps = fDomain ? comparables(fDomain) : [];
   const series = settledSeries(fDomain ?? null, 20);
   /* S3 · everything on the door is counted INSIDE the field you are standing
      in. `openAll` was the whole market whatever you had picked, and every
      figure downstream inherited that lie. */
   const inField = <T extends { domain: DomainId }>(xs: T[]) => (fDomain ? xs.filter((x) => x.domain === fDomain) : xs);
   const openAll = inField(visible.filter((b) => b.state === "open"));
-  /* §6 · whether anything has actually been narrowed — the only condition
-     under which the two figures can differ */
-  const filtering = !!(fDomain || fAsset || fRoom || fShape || fState !== "open");
 
   /* Every row on the tape is a real settlement, newest first, and opens onto the
      job it settled. `tapeLive` is the same record in a different order, so the
@@ -118,8 +138,13 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
   };
   const tape = settledRows.slice(0, 22).map(row);
   const tapeLive = settledRows.slice(22, 60).map(row);
-  const closingSoon = openAll.filter((b) => b.deadline - NOW < WEEK && b.deadline > NOW).length;
-  const nonCash = openAll.filter((b) => b.consideration.some((c) => c.kind !== "cash")).length;
+  /* ⛔ ROUND THREE §20 · `closingSoon` and `nonCash` were computed on every
+     request and rendered nowhere, and the note called them the two most
+     decision-shaped facts on the page. They are — and they are ALREADY on it,
+     as the Closing-soon and Paid-without-cash lens tiles, which is where they
+     belong: a figure that is a door into a view belongs on the door. Printing
+     them a second time in the header is §6, the fault this same pass just
+     closed. Gone, not moved. */
 
   /* The bar renders on the client and builds no URLs of its own — the server
      hands it one href per option, which keeps every filter a real link. */
@@ -210,10 +235,6 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
     .sort((a, z) => blockKey(a) - blockKey(z))
     .slice(0, fShape === "block" ? 8 : 3);
 
-  const byDomain = DOMAINS.map((d) => ({
-    d, n: visible.filter((b) => b.domain === d.id && (fState === "all" || b.state === fState)).length,
-    open: openAll.filter((b) => b.domain === d.id).length,
-  }));
 
   return (
     <Shell title="The Market" sub={fDomain ? DOMAIN_BY_ID[fDomain].name : undefined} hue={hue} wide>
@@ -242,7 +263,9 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
             <Btn href="/analyst" tone="brand">Describe what you need</Btn>
             {fDomain && <Btn href="/market" tone="ghost">All fields</Btn>}
           </>}
-          ways={LENSES.filter((l) => l.id !== "open" || true).slice(0, 5).map((l) => ({
+          ways={/* §20 · this was `l.id !== "open" || true` — a predicate that is
+               always true, wrapped around a filter, in front of a slice. */
+            LENSES.slice(0, 5).map((l) => ({
             href: `/market/${l.id}`, name: l.name, icon: l.icon as IconName,
             figure: String(lensCount(l.id, fDomain)), label: l.id === "cut" ? "cut after nobody took them" : l.id === "fields" ? "fields open" : "listings",
             accent: l.accent,
@@ -405,8 +428,11 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
 
         {/* ── The results ────────────────────────────────────────────────── */}
         <section style={{ display: "grid", gap: 16 }}>
+          {/* ⛔ §19 · A COUNT THAT QUIETLY EXCLUDES ROWS IS THE FAULT THIS
+              ONE WAS — so the wall says what it took out and where it went. */}
           <H level={2} sub={[
             wallBlocks.length ? `${wallBlocks.length} ${wallBlocks.length === 1 ? "project" : "projects"} these belong to, shown first` : null,
+            alsoAbove > 0 ? `${alsoAbove} more are in Matched to you above, where they say why` : null,
             withheld > 0 ? `${withheld} more sit inside rooms you are not in` : null,
           ].filter(Boolean).join(" · ") || undefined}>
             {rows.length} {rows.length === 1 ? "job" : "jobs"}
@@ -433,14 +459,6 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
   );
 }
 
-function RoomFig({ v, l, prefix, compact, hue }: { v: number; l: string; prefix?: string; compact?: boolean; hue: string }) {
-  return (
-    <div style={{ display: "grid", gap: 3 }}>
-      <SpringNum value={v} prefix={prefix} compact={compact} size={34} weight={800} display tone={hue} />
-      <span style={{ fontSize: 12, color: "var(--room-ink-2)", maxWidth: "16ch", lineHeight: 1.3 }}>{l}</span>
-    </div>
-  );
-}
 
 function Spread({ p25, median, p75, low, high, hue }: { p25: number; median: number; p75: number; low: number; high: number; hue: string }) {
   const span = high - low || 1;

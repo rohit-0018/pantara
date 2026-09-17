@@ -202,7 +202,9 @@ export function Banded({
         <section key={g.id} style={{ display: "grid", gap: 0, borderRadius: "var(--r-card)", overflow: "hidden", background: "var(--color-surface)" }}>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 14, alignItems: "baseline", padding: "14px 18px", background: "var(--color-sunk)" }}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
-              <span aria-hidden style={{ width: 10, height: 10, borderRadius: 3, background: g.hue }} />
+              {/* §18 · `--r-2xs` is the rung below `--r-xs` that the grammar
+                  was missing, so a 10px mark stops being a raw 3. */}
+              <span aria-hidden style={{ width: 4, height: 15, borderRadius: "var(--r-2xs)", background: g.hue }} />
               <span className="display" style={{ fontSize: 19, letterSpacing: "-0.02em" }}>{g.name}</span>
             </span>
             <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>{g.note}</span>
@@ -249,11 +251,20 @@ export function Banded({
   );
 }
 
-const ASSET_HUE: Partial<Record<AssetKind, string>> = {
-  equity: DOMAIN_HUE.FE.solid, token: DOMAIN_HUE.TK.solid, convertible: DOMAIN_HUE.PR.solid,
-  "revenue-share": DOMAIN_HUE.GR.solid, introduction: DOMAIN_HUE.IT.solid,
-  "shelf-space": DOMAIN_HUE.DS.solid, guarantee: DOMAIN_HUE.CM.solid,
-};
+/* ⛔ ROUND THREE §16 · DOMAIN HUES SPENT ON SOMETHING THAT IS NOT A FIELD.
+   This mapped `equity → Front End violet`, `token → Amber`, `convertible →
+   Azure` and four more — so on /market/barter the band headed **Equity** wore
+   Front End's colour, and five pixels below it every row drew its bar in that
+   BRICK'S OWN domain hue. The header and its own rows disagreed about what the
+   colour meant inside one 96px column.
+
+   SYSTEM-9 §② is one sentence: a hue means a FIELD. An asset kind is not a
+   field — there are eight of them and twelve fields and no correspondence
+   between the two — so it gets no hue. The band is named, ruled and counted
+   like everything else in this product that is not a field, and the rows keep
+   their own colour, which is now the only colour in the column and means what
+   it means everywhere else. */
+const ASSET_HUE: Partial<Record<AssetKind, string>> = {};
 
 /* ── CAME BACK · a ledger, because that is what a return is ─────────────── */
 export function Ledger({ bricks }: { bricks: Brick[] }) {
