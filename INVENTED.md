@@ -563,3 +563,323 @@ read. A run costs the sum of its steps, every step states its own cost, and ther
 is no per-run overhead to hide. *Bound to:* every step in `STEPS` carrying a
 `cost`. *Reverse by:* re-adding the constant and adding it into `flowCost()` —
 and then the bar's figure stops being the sum of what the row shows.
+
+---
+
+## Round nine · SEO & GEO
+
+**The dead track is the finding.** Every bar in this product had been drawn as a
+fill toward a maximum nobody stated, so the empty part of the track meant
+nothing. Here the empty part IS the object: the wall draws each market at its
+true share and leaves the shortfall as a void with the missed volume written
+across it, and the voids are the reason to read the page at all — 284px minimum,
+787px on India, the whole column at 390. *Bound to:* the median being drawn as a
+tick on the same axis, so the void has an edge to be a void against. *Reverse
+by:* dropping the `.seo-void` layer and the tick — and then the tab is eight
+bars that say a bigger number is better.
+
+**A tab that prices an act has to offer the act.** The panel said "a full read of
+every market is 12 credits… you have 189 left" and no control on the page could
+spend one; the only thing that runs a read is a flow step. It is a real control
+now, and it declares what it is: it does not re-read the markets — nothing on a
+preview can — so it says where it WRITES instead of printing a confirmation for
+something that did not happen. *Bound to:* `PRICE.seoScan` being the same
+constant the flow canvas quotes, now asserted at load across the cycle boundary.
+*Reverse by:* returning it to an anchor into `/flows` — and then the price is a
+number beside a door.
+
+---
+
+## Round nine · The Front Door
+
+**The door counts itself, and it refuses to guess.** Every figure on the front
+door is read from the live record — open jobs, committed value, settled value,
+members — and where a figure would be a claim rather than a count the door prints
+the refusal instead of the number. *Bound to:* the seed being the same object the
+Market reads. *Reverse by:* hard-coding any one of them — and then the first
+screen a stranger sees is the one screen in the product that is not the record.
+
+**Twelve hues at once, on the door and nowhere else until the Board.** The front
+door is the one place that paints the whole palette, because its job is to say
+*this is a market with twelve fields in it* before a word is read. `walk` rule 12
+checks exactly that, on the door alone. *Bound to:* rule 12. *Reverse by:*
+reducing the door to the brand — and then the product's signature is invisible
+until the third click.
+
+---
+
+## Round nine · Home, the index
+
+**The index is a reading, not a menu.** It answers "what has changed since you
+last looked" with figures from the record rather than listing places you could
+go. *Bound to:* every tile carrying a live count. *Reverse by:* replacing the
+counts with names — and then it is the rail, twice.
+
+**`SURFACE_HUE.home` exists.** The index belonged to no field, so it fell through
+to the brand and the rail's active tile put white on Persimmon at 3.31:1. The
+index belongs to no field — that is the point of it — so the brand IS its colour,
+and `inkOn` decides what may be written on it rather than a reflex. *Bound to:*
+`inkOn` in `palette.ts`. *Reverse by:* deleting the key — and then the fall-through
+returns and takes the contrast with it.
+
+---
+
+## Round nine · The Market
+
+**A verb, on the surface that enforces the rule.** `.bw-take` was not hidden, it
+was NOT IN THE DOM: one member's three overdue jobs switched the market's only
+verb off on 70 listings across ten routes, and nothing said so. It renders at
+rest on every listing, and where the rule blocks it, it renders as its own
+refusal naming the job that blocks it. *Bound to:* `canTakeWork(ME)`. *Reverse
+by:* returning the control to a hover-only child — and then the market has no
+verb again and does not say why.
+
+**A figure is the count of what is under it.** Two headlines contradicted what
+they drew (`soon` printed 11 over 18, `fields` printed 70 over ten cards) and the
+door printed one fact twice. The correction lives in `lensCount` — already the
+one place every count on the door goes through — rather than at the three call
+sites, because a count that can be computed two ways will be. *Bound to:*
+`lensCount` staying the single reduction. *Reverse by:* reading `rows().length`
+at a call site — and then the rail and the head disagree again.
+
+**And the room is the one thing that should vary.** All nine lens heads were the
+same azure room, 258–328px, around nine different objects. There is no room: a
+monumental figure over 1px rules, 19–86 (`7a8c99db`), the lens's own accent as a
+3px rule. Four of the nine ARE states and take that state's colour; the five that
+are questions take ink, because a question is neither a field nor a state.
+*Bound to:* `LENSES[].accent` being declared for all nine. *Reverse by:*
+returning `LayerHead` to a filled room — and then nine views read as nine pages.
+
+---
+
+## Round nine · My Record
+
+**What the people who paid for it wrote.** 58 people had written 143 sentences
+about this member's work and the record showed the number 58 — `Approval.note`
+was computed, discarded and rendered nowhere. Every quotation now carries the job
+it is about and who wrote it. *Bound to:* the seed carrying 300 acceptance notes
+rather than 5. *Reverse by:* taking `.size` again — and then the wall is a
+counter.
+
+**A credential that does not contradict its own clause.** The one object this
+product makes FOR PEOPLE OUTSIDE IT stated a disclosure rule and broke it four
+lines later. The clause and the disclosure are read from one place. *Bound to:*
+the disclosure list being derived from the clause rather than written beside it.
+*Reverse by:* separating them — and then the product's only external artefact
+argues with itself.
+
+---
+
+## Round nine · The Workshop
+
+**Every headline figure in the product has an accessible value.** `draw.tsx` is
+read by eighteen tabs and the ARIA snapshot of a band tile was "Ready now nothing
+free to start" — the number absent. One attribute, `data-figure`, on every
+figure. *Bound to:* `walk`'s own reading of `data-figure`. *Reverse by:* removing
+it — and then eighteen tabs go silent to a screen reader at once.
+
+**A card that states four figures states this card's four figures.** The cut
+cards froze while the draft moved: the selected card asserted four numbers and
+three of them were the previous selection's. *Bound to:* the card deriving from
+the selected shape rather than holding a copy. *Reverse by:* caching the figures
+— and then the Workshop lies in four places at once.
+
+---
+
+## Round nine · The Workroom
+
+**Twelve diary rows that were unreachable by keyboard AND mouse.** 0 → 10 tab
+stops, and every row is a door into the job or into the call's subject. *Bound
+to:* each row carrying a real href. *Reverse by:* returning them to `<div>` — and
+then the tab's only list is furniture.
+
+**An overdue deadline does not read "now".** *Bound to:* `until()` returning a
+signed day count. *Reverse by:* clamping it at zero — and then the one state that
+needs saying is the one state that is not said.
+
+---
+
+## Round nine · Trust & Safety
+
+**The causal chain this tab exists to teach happens in the record.** Seven
+reports said "restricted" and none of their subjects was; the only restricted
+member had no report. The seed now contains report → restriction → removal as one
+chain, with dates that run forwards. *Bound to:* `SANCTIONED` being seeded from
+the reports rather than beside them. *Reverse by:* seeding them independently —
+and then the tab teaches a mechanism the record cannot show.
+
+**A ladder's rungs count one thing.** Its four rungs counted three different
+quantities and its bars were four hardcoded constants that rose smoothly while
+the data went 1 · 22 · 1 · 1. *Bound to:* every rung reading the same predicate
+over the same set. *Reverse by:* hardcoding a bar — and then the chart is a
+drawing of a chart.
+
+---
+
+## Round nine · The Wire
+
+**THE BOARD — a wire service has three registers and this tab had one.** The tape
+says what printed, the copy says what people said, and the BOARD says where the
+market is. There was no board: 9 982px of copy with a tape bolted on top, which
+is why the headline asked a question its 42 posts could not answer. Twelve fields
+× twelve months of settlements, Bloomberg Live (`ce1eb55d`), with margins that
+make every figure carry its own denominator. ⛔ **The granularity was measured and
+it changed the design twice:** 12 × 24 hours is 99% empty, 12 × 13 weeks — what
+the research proposed — is 0.35 per cell and two thirds blank, 12 × 12 months is
+2.1 per cell with 23 of 144 empty. *Bound to:* the settlement rate of the seed;
+`board(n)` takes the window so the granularity moves with the data. *Reverse by:*
+passing 13 weeks — and then it is a scatter of dots, not a matrix of figures.
+
+**An empty cell is content.** It is the only place in the product that says where
+the market is thin, which is the one thing both sides of it need to know. *Bound
+to:* the cell drawing `--color-sunk` and a mark rather than nothing. *Reverse
+by:* skipping empties — and then the board answers only the question you already
+knew to ask.
+
+**A selection lives in the address.** A cell, a row label and a column header are
+links; the drill-down panel names what is in that cell. Both parameters are
+checked against the board's own axes — the same fault as the unvalidated lens,
+not repeated. *Bound to:* `board()` exposing its axes. *Reverse by:* moving the
+selection into component state — and then a cell cannot be shared or reloaded.
+
+**And an offer is a claim about the person making it.** Every offer on the Wire
+said the identical sentence from thirty different people, several with no wall at
+all. Offers are written from the author's record — their real accepted count in
+the brick's own field, and how many different counterparties ticked it. The
+fourth shape is the one that matters: somebody with nothing behind them can say
+so and still bid. *Bound to:* `BRICKS` carrying `holder` and `state`. *Reverse
+by:* returning it to a sentence pool — and then the loudest thing on the tab is
+that it was generated.
+
+---
+
+## Round nine · My Work
+
+**An act that cannot legally happen is ABSENT, not disabled.** A disabled button
+still teaches a reader that the act exists here. The set is derived from the
+state on both sides, and where a state has one move left the card says what it is
+waiting on instead of offering three things it cannot do. *Bound to:*
+`HELD_ACTS` and `ISSUER_ACTS` being keyed by `BrickState`, so a state added to
+the model has to be given a set. *Reverse by:* passing the same three to every
+card — and then fourteen closed jobs offer to be declared done.
+
+**Only the five acts that really move a state move anything.** Chasing somebody
+is not a state and extending a deadline is not a state; those eight write a row
+and leave every figure alone. A product that flashed a change after every press
+would be teaching the opposite of what it means. *Bound to:* `MOVES` naming the
+five. *Reverse by:* moving the card on every act — and then the tab's feedback
+means nothing.
+
+**Urgency is weight, not colour.** Four of the six bands are TIME, and this
+product does not spend colour on time any more than on up and down. The two bands
+that really are states keep their state's hue, because there it is the same fact
+the StateMark is stating. *Bound to:* SYSTEM-9 §②. *Reverse by:* giving the time
+bands state inks — and then three uses of two state colours mean three different
+things within 300px.
+
+**And hands on the keys.** A work list is the one surface where somebody goes
+down a column making decisions, and its first control was the twelfth tab stop.
+The cursor is an OUTLINE ON THE ROW rather than a focus ring on a control,
+because the row is the object and the controls inside it are not. *Bound to:*
+every card carrying `data-job` and `data-href`. *Reverse by:* removing the
+listener — and the page is exactly what it was, which is the point: nothing here
+gates anything.
+
+---
+
+## Round nine · The Inbox
+
+**THE PAIR — what is open between you and one named person.** Two obligations
+with the same counterparty rendered 200px apart in different pastel grounds with
+no relation drawn, and nothing in the product answered *"what is open between me
+and this person?"* — the only question a both-parties-tick market is actually
+about. A list of unread messages is not that; a ledger of loops, each with its
+clock and its money, is. ⛔ **No new data:** `REQUESTS`, `THREADS` and `BRICKS`
+filtered to two handles — and `approvals`, which has always stored the two ticks
+SEPARATELY and which no surface had ever drawn, is what makes *who is waiting on
+whom* exact rather than guessed. *Bound to:* `Brick.approvals` keeping the two
+halves apart. *Reverse by:* deleting `/pair` — the Inbox is exactly what it was,
+because it is reachable only from a name.
+
+**The two ticks, drawn as two marks.** Filled or hollow, eighteen pixels, on
+every job row of the pair. It is the entire mechanism of this product and no
+surface had ever shown the asymmetry. *Bound to:* the same field. *Reverse by:*
+collapsing them to one state chip — and then "both ticked" and "one of you
+ticked" look the same.
+
+**A refusal that leaves you on a dead page is half a refusal.** `/pair/<you>` is
+an address somebody can type, so it refuses — a balance with yourself is always
+nil — and then lists everybody you DO have an open loop with, biggest first.
+⚑ The walk's sameness rule caught the first version of it sharing a skeleton with
+three other routes, which is how the second half got built. *Bound to:*
+`openPairs()`. *Reverse by:* returning it to a bare refusal — and rule 11 fails.
+
+**And unread is one fact, so it is one colour.** The outline carried unread in the
+SERVICE hue, so five stacked rows wore four different outline colours while the
+dot carried the service hue whether read or not — two encodings of one fact, one
+of them meaningless, and the row with the loudest label had no frame at all.
+*Bound to:* ink meaning "not yet read" and nothing else on the tab. *Reverse by:*
+returning the outline to `svc.hue` — and then the loudest row is the quietest
+frame again.
+
+---
+
+## Round nine · shared, across every tab
+
+**`--color-brand-ink`.** #ff4d2e is 3.31:1 as type on paper — it is a GROUND
+colour and a MARK colour, and every place the product set it as type sat under
+the floor, including the house account's own name wherever the institution
+speaks. #a32c17 is the same Persimmon two steps down at 6.8:1. **The brand is
+unchanged and still owns every ground it owned.** *Bound to:* the four rules in
+the contrast commit. *Reverse by:* pointing the token back at `--color-brand` —
+and then 3.31:1 returns on five surfaces at once.
+
+**A `lit` step on the earned tiers.** The tier colours are chosen to read on
+paper, so on the leaderboard's dark room the highest-earning member's name
+measured 2.43:1 — **a tier somebody EARNED made their name less readable than no
+tier at all**, on the one surface the tier exists for. `ink` fills the face,
+`write` writes on paper, `lit` writes on the dark room. *Bound to:*
+`earnedFace()` returning all three. *Reverse by:* using `ink` on a dark ground —
+and the fault returns exactly where it was.
+
+**`--r-2xs: 4px`.** There was no rung below `--r-xs`, so 75 raw `borderRadius`
+numbers across about 40 files were each deciding for themselves what a small
+corner is. *Bound to:* nothing — it is a token, and the walk cannot see a radius
+under 24px. *Reverse by:* deleting it and writing 3 again.
+
+**`scripts/vars.mjs`, a gate.** Eight custom properties were referenced by name
+across the tree and defined NOWHERE — including one written in the same session,
+which made a verified job card's seal rule render at zero width in no colour
+while the commit said it was there. A `var()` with no fallback and no definition
+resolves to `currentColor` for a colour and to nothing for a background: it fails
+silently and looks almost right, which is why five of the eight survived every
+sweep this product has. It runs first in `npm run walk`. *Bound to:* the
+definitions living in `globals.css`. *Reverse by:* removing it from the walk
+script — and the class becomes invisible again.
+
+**Four meters, not two.** `/seo` prices a full read out of the credit pool and a
+flow step spends from it, and neither could appear in the account of where the
+credits went. The scan price is now asserted across the `credits.ts` ↔
+`content.ts` cycle boundary and THROWS if the two places holding it drift.
+*Bound to:* `Meter` having one member per place that can spend. *Reverse by:*
+returning `Meter` to two — and the tab that takes the credits and the tab that
+accounts for them disagree again.
+
+**Heather, `#8a5589`.** `palette.ts` gave the ONBOARDING surface `#12b76a` —
+`STATE_HUE.verified` exactly, name and all — and on this platform that colour
+means one thing: both parties ticked the work. A surface cannot own it, least of
+all the door you meet BEFORE you have delivered anything. The solid is chosen so
+`inkOn` clears the floor rather than landing in the mid-tone trap where neither
+ink nor white passes. *Bound to:* `inkOn`. *Reverse by:* returning it to confirm
+green — and a promise about a thing that has not happened wears the colour of a
+thing that has.
+
+**And the record no longer contains things that have not happened.** 36 bricks
+carried a lifecycle stamp in the FUTURE — up to 34 days ahead — because the chain
+is a sum of forward offsets from a `postedAt` that can be three days old. It
+surfaced on the Wire's breaking strip: "£38k settled on RS-0164", dated
+thirty-four days from now, under a live dot. Each brick slides back by exactly
+its overshoot rather than re-drawing anything, so the ORDER of the random draws
+is untouched and no other figure in the product moves. *Bound to:* the slide
+being applied to every stamp on the brick, including the escrow release. *Reverse
+by:* dropping `slide` — and every surface that reads a date inherits it again.
