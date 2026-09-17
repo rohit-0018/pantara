@@ -131,10 +131,21 @@ their state, and `ROUND-9.md` carries the next action once it exists.*
 > `SYSTEM-9.md`, then `ROUND-9.md`, then the shared-chrome fixes — **each in its own commit, named for
 > what it is.** *Then `git log` alone tells a recovering session exactly how far round one got.*
 >
-> ⛔ **AND IN ROUNDS TWO TO FIVE, `notes/<tab>.md` IS THE COMPLETION MARKER.** *A tab whose notes file
-> exists for this round is done; one whose file is missing is not. **A tab agent writes its notes file
-> as its LAST act**, so a half-finished tab never looks finished. After a compaction, re-launch only the
-> tabs with no notes file for the current round.*
+> # ⛔ **A TAB IS DONE WHEN IT HAS A `ROUND-9.md` ROW. A NOTES FILE ALONE MEANS RESEARCHED-NOT-BUILT.**
+> **`BRIEF-9.md:323`: the row is written in the SAME COMMIT as the implementation.** *Right now 23
+> tabs have a notes file and 9 have a row — so thirteen tabs are researched and unbuilt, and one of
+> them is the tab you are holding.*
+>
+> ⛔ **CORRECTED 2026-09-17. THIS SENTENCE USED TO READ *"a tab whose notes file exists for this round
+> is done"*, AND IT WAS THE MOST DANGEROUS LINE IN THE ONLY FILE THAT SURVIVES A COMPACTION.** *Every
+> tab got its notes file when the research agents ran, so read literally it declared thirteen unbuilt
+> tabs finished — including the one in progress. It was TRUE in round two, when a notes file WAS the
+> deliverable, and became false the moment round three made implementation the deliverable. **An
+> inherited rule that does not restate its reason at the boundary dies at that boundary.***
+>
+> **WHAT SURVIVES UNCHANGED, because it was never the faulty half:** *a research agent writes its
+> `notes/<tab>.md` as its LAST act, so a half-finished RESEARCH pass never looks finished. When
+> re-launching research agents, re-launch only the tabs with no notes file for that round.*
 
 ### AFTER A COMPACTION, ORIENT FROM THE REPO AND NOT FROM A SUMMARY
 
