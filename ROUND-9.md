@@ -599,10 +599,28 @@ live.
 
 ### NEXT, IN ORDER
 
-1. Rounds four and five of `BRIEF-9.md`'s method over the whole product — 22 tabs, six lenses, one agent
-   per tab. **Round three's three unfinished majorities are all closed and its twelve unbuilt tabs are
-   all built**, so round four starts on a product where `walk` is clean across 63 routes and every string
-   in it clears its contrast floor.
+1. ⛔ **ROUNDS FOUR AND FIVE ARE CANCELLED. `BRIEF-9V.md` REPLACES THEM AND IT IS THE NEXT FILE.**
+   *Ruled 2026-09-17. Two more correctness passes over twenty-two tabs would be a third and fourth
+   helping of the work that has eaten every session — and the count says why: **0 of the last 32
+   commits added a visual; 4 of 450+ Motion+ examples are resolved into this repo; `AnimateNumber` is
+   in 4 files against 132 figures; `Carousel` 0, `Cursor` 0, `view()` 1.*** **Only the coherence pass
+   survives, as `BRIEF-9V.md` §F.**
+
+   ⚑ **ROUND THREE IS CLOSED, AND THIS IS WHAT IT EARNED:** its three unfinished majorities are done
+   and all twelve unbuilt tabs are built, so the visual round starts on a product where `walk` is
+   clean across 63 routes and every string clears its contrast floor. **That is exactly the ground a
+   visual round needs, and it is why this one comes now rather than came first.**
+
+   ⛔ **BEFORE OPENING IT, PAY THE TWO DEBTS ROUND THREE LEFT.** *Both are small, and they are the only
+   things round three did not record:*
+   - **`wire`, `work` and `inbox` have no row in the table at the top of this file** — despite 20
+     commits between them. **That table reads 9 of 12 while this section reads all twelve, and the
+     table is what a recovering session looks at.** ⚑ `BRIEF-9.md` §323: the row is written in the
+     same commit as the implementation. **Write the three rows.**
+   - **`INVENTED.md` has not moved since 11:20 on 17 September** and holds 11 entries, while **twelve
+     tabs have been built since.** ⛔ `CLAUDE.md` §⑤ rule 4 is two decisions per surface. *Those
+     inventions were made; only the record of them is missing — and an unrecorded decision is the one
+     thing a compaction takes permanently.*
 2. **The contrast debt: 223 → 137 → 80.** `/race`, `/clerk` and `/money` are the largest remaining, and
    every one is the same sentence — *solid fills, deep writes*, or *a quieter line is a different
    colour, not a faded one*.
