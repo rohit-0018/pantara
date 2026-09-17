@@ -184,7 +184,9 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
                     <span style={{ display: "inline-flex", gap: 12, alignItems: "center", minWidth: 0 }}>
                       <DomainMark id={nearest.domain} size={34} />
                       <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
-                        <span style={{ fontSize: 12, fontWeight: 700, color: hue.solid }}>NEXT UP</span>
+                        {/* the surface's own Persimmon is a GROUND colour: as
+                            12px type on white it reads 3.31:1 */}
+                        <span style={{ fontSize: 12, fontWeight: 700, color: hue.deep }}>NEXT UP</span>
                         <span style={{ fontSize: 19, fontWeight: 700, letterSpacing: "-0.024em" }}>{nearest.title}</span>
                       </span>
                     </span>
