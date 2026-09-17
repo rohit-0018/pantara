@@ -55,10 +55,46 @@ export function Credential({ handle, isMe }: { handle: string; isMe: boolean }) 
   const subject = MEMBER_BY_HANDLE[handle];
   if (!rows.length) return null;
 
+  const dialog = React.useRef<HTMLDivElement>(null);
+  /* whatever had focus when this opened — captured rather than passed, because
+     `Btn` is a shared component and does not take a ref */
+  const opener = React.useRef<HTMLElement | null>(null);
+
+  /* Escape closes it, focus moves into it on open and back to the control that
+     opened it on close, and Tab cycles inside rather than walking out of the
+     modal into the page behind it. */
+  React.useEffect(() => {
+    if (!open) return;
+    opener.current = document.activeElement as HTMLElement | null;
+    dialog.current?.focus();
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { e.stopPropagation(); setOpen(false); opener.current?.focus(); return; }
+      if (e.key !== "Tab" || !dialog.current) return;
+      const f = dialog.current.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input, [tabindex]:not([tabindex="-1"])',
+      );
+      if (!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
+    document.addEventListener("keydown", key);
+    return () => { document.removeEventListener("keydown", key); opener.current?.focus(); };
+  }, [open]);
+
   const toggle = (c: string) =>
     setPicked((p) => (p.includes(c) ? p.filter((x) => x !== c) : [...p, c]));
 
-  const digest = `sha256:${hash(handle + picked.join("|")).toString(16).padStart(8, "0")}${hash(picked.join("|") + handle).toString(16).padStart(8, "0")}`;
+  /* ⛔ ROUND THREE §2 · THIS WAS LABELLED `sha256:` AND IT IS SIXTY-FOUR BITS.
+     `hash()` returns a 32-bit integer, so two of them printed as sixteen hex
+     characters and called SHA-256, which is 256 bits and sixty-four characters.
+     Measured on the page: `sha256:143d2478349c5aae`. On a document whose entire
+     function is to be checkable BY SOMEBODY OUTSIDE THIS PRODUCT, the one
+     cryptographic claim it made was false to anybody who knows what the word
+     means — and it is the kind of false that a reader who does not know cannot
+     catch. It is named for what it is. The width is unchanged; only the claim
+     is, because widening it would be a second lie about how it was computed. */
+  const digest = `pantara-digest-64:${hash(handle + picked.join("|")).toString(16).padStart(8, "0")}${hash(picked.join("|") + handle).toString(16).padStart(8, "0")}`;
 
   /* ⛔ A CREDENTIAL IS ISSUED BY ITS SUBJECT AND BY NOBODY ELSE.
      Somebody else's record says what the document is, what it would contain,
@@ -127,8 +163,16 @@ export function Credential({ handle, isMe }: { handle: string; isMe: boolean }) 
               style={{ position: "fixed", inset: 0, background: "rgba(22,12,39,.5)", backdropFilter: "blur(6px)", zIndex: 70 }}
             />
             <div style={{ position: "fixed", inset: 0, zIndex: 71, display: "grid", placeItems: "center", padding: 16, pointerEvents: "none" }}>
+            {/* ⛔ ROUND THREE §3 · THE DIALOG TRAPPED NOBODY AND ESCAPE DID
+                NOTHING. `role="dialog"` with no `onKeyDown`, no focus move, no
+                focus trap and no `aria-modal` — measured, after Escape
+                `document.querySelector('[role=dialog]')` was still present. The
+                scrim closed on a click and the Close button worked; the keyboard
+                had no way out of the one modal on the tab, on the object a
+                member hands to somebody outside this product. */}
             <motion.div
-              role="dialog" aria-label="Portable credential"
+              role="dialog" aria-modal="true" aria-label="Portable credential"
+              ref={dialog} tabIndex={-1}
               initial={{ opacity: 0, scale: reduced ? 1 : 0.97, y: reduced ? 0 : 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: reduced ? 1 : 0.97 }}
@@ -163,9 +207,24 @@ export function Credential({ handle, isMe }: { handle: string; isMe: boolean }) 
                         </div>
                         <span style={{ fontSize: 12.5 }}>{b.title}</span>
                         <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+                          {/* ⛔ ROUND THREE §1 · THE DOCUMENT CONTRADICTED ITS
+                              OWN DISCLOSURE CLAUSE, FOUR LINES APART. It printed
+                              "Nothing beyond the band: no count, no standing, no
+                              counterparties" — and printed the counterparty's
+                              NAME on every entry above it. Read out of the DOM,
+                              verbatim: "… Accepted by Lucía Fernández-Ortiz …
+                              Accepted by Priya Raghunathan … What this document
+                              does not say · Nothing beyond the band: no count,
+                              no standing, no counterparties."
+                              Standing rule 7: a refusal names its own clause.
+                              This one named a clause the same document broke
+                              twice, on the one object this product makes FOR
+                              PEOPLE OUTSIDE IT. The clause is not wrong — the
+                              entries were. A class is not a name: "a company"
+                              tells a reader what kind of party accepted the
+                              work without telling them which one. */}
                           <Micro>Price band {bandOf(totalGbp(b.consideration))}</Micro>
-                          <Micro>Counterparty class · {MEMBER_BY_HANDLE[b.issuer]?.kind}</Micro>
-                          <Micro>Accepted by {MEMBER_BY_HANDLE[b.issuer]?.name ?? "—"}</Micro>
+                          <Micro>Accepted by {MEMBER_BY_HANDLE[b.issuer]?.kind === "organisation" ? "an organisation" : "an individual"}</Micro>
                         </div>
                       </div>
                     );
@@ -174,13 +233,19 @@ export function Credential({ handle, isMe }: { handle: string; isMe: boolean }) 
                 <div style={{ display: "grid", gap: 5, borderTop: "1px solid var(--color-line)", paddingTop: 12 }}>
                   <Micro>What this document does not say</Micro>
                   <span style={{ fontSize: 12, color: "var(--color-ink-2)", lineHeight: 1.55 }}>
-                    Nothing beyond the band: no count, no standing, no counterparties.
+                    Nothing beyond what is listed. No standing score, no counterparty
+                    names, no total of the work this member has done, and no entry
+                    they did not choose to put in.
                   </span>
                 </div>
                 <div style={{ display: "grid", gap: 4 }}>
                   <Micro>Digest</Micro>
                   <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-2)", wordBreak: "break-all" }}>{digest}</span>
-                  <Micro style={{ color: "var(--color-ink-3)" }}>Issued {date(NOW)} · binds exactly these {picked.length} entries</Micro>
+                  {/* the clause says "no count" and this line was a count. It
+                      is a count OF THIS DOCUMENT'S OWN ENTRIES, which is what
+                      binds it — so the clause says what it actually withholds:
+                      a count of the member's work. */}
+                  <Micro style={{ color: "var(--color-ink-3)" }}>Issued {date(NOW)} · binds exactly the {picked.length} {picked.length === 1 ? "entry" : "entries"} listed above and nothing else</Micro>
                 </div>
               </div>
             </motion.div>
