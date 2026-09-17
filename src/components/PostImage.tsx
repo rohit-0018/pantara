@@ -1,4 +1,13 @@
 import * as React from "react";
+import { inkOn } from "@/lib/palette";
+
+/** Mix a hex toward white by `pct`, returning a hex so `inkOn` can read it —
+ *  `color-mix` in CSS hides the result from both `inkOn` and the lens. */
+function mix(hex: string, pct: number): string {
+  const a = parseInt(hex.slice(1), 16);
+  const ch = (sh: number) => Math.round((((a >> sh) & 255) * pct + 255 * (100 - pct)) / 100);
+  return `#${[16, 8, 0].map((sh) => ch(sh).toString(16).padStart(2, "0")).join("")}`;
+}
 
 /* THE PICTURE ON A POST, AND IT IS NOW THE JOB.
 
@@ -55,10 +64,21 @@ export function PostImage({
           strength on the same ground is 4.85. The blocks over it are unchanged;
           they are what makes the letters change colour across the run. */}
       <Word tone={hue.deep} />
-      {slots.map((s, i) => (
+      {/* ⛔ THE TEXT TONE HAD NOTHING TO DO WITH THE BLOCK UNDER IT. The block
+          cycles through three grounds — the field's solid, its deep, and its
+          solid watered to 62% — and the letters over them branched on a
+          DIFFERENT condition, so white landed on Peach's solid at 2.2:1 and ink
+          landed on Teal's deep at 2.5:1, both under the 3:1 floor large text
+          gets. Each block computes its own ground as a hex and `inkOn` reads
+          that ground, with the same arithmetic the contrast lens uses. All
+          twelve hues are legible and the blocks still change the colour of the
+          letters across the run, which is the entire effect. */}
+      {slots.map((s, i) => {
+        const ground = i % 3 === 0 ? hue.solid : i % 3 === 1 ? hue.deep : mix(hue.solid, 62);
+        return (
         <span key={i} aria-hidden style={{
           position: "absolute", left: `${s.x}%`, top: `${s.y}%`, width: `${s.w}%`, height: `${s.h}%`,
-          background: i % 3 === 0 ? hue.solid : i % 3 === 1 ? hue.deep : `color-mix(in srgb, ${hue.solid} 62%, #fff)`,
+          background: ground,
           borderRadius: i % 2 === 0 ? "var(--r-xs)" : "var(--r-sm)",
           overflow: "hidden",
         }}>
@@ -67,10 +87,11 @@ export function PostImage({
             left: `${-s.x / s.w * 100}%`, top: `${-s.y / s.h * 100}%`,
             width: `${100 / s.w * 100}%`, height: `${100 / s.h * 100}%`,
           }}>
-            <Word tone={i % 3 === 2 ? hue.deep : "#fff"} />
+            <Word tone={inkOn(ground)} />
           </span>
         </span>
-      ))}
+        );
+      })}
     </span>
   );
 }
