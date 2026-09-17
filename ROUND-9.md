@@ -248,7 +248,7 @@ slots free. Then the coherence pass, then one report — and only then.
 | **The Wire** `wire` | ✅ sticky flank, working composer, targets ✅ note in ✅ note in ✅ note in |
 | **My Work** `work` |  ✅ note in ✅ note in |  |
 | **The Inbox** `inbox` | ✅ one composer box, Enter sends ✅ note in ✅ note in |  |
-| **My Record** `record` |  ✅ note in ✅ note in ✅ note in |
+| **My Record** `record` |  ✅ note in ✅ note in | ✅ **BUILT — three commits** |
 | **Money** `money` | ✅ arithmetic, colour semantics, layout ✅ note in ✅ note in |  |
 | **Pantara Analyst** `analyst` | ✅ it answers now ✅ note in ✅ note in ✅ note in |
 | **The Workshop** `make` |  ✅ note in ✅ note in ✅ note in |
@@ -396,10 +396,28 @@ takes 17.5% of the phone viewport · §16 domain hues on something that is not a
 in an owned file · §19 eight jobs appear twice on one screen · §20 dead code. **The note's §1 — one
 market chrome, nine views inside it — is the round-three move and is NOT started.**
 
+### `record` — ✅ THREE COMMITS, `535a66d … 686c5d8`.
+
+| # | commit | what closed |
+|---|---|---|
+| 1 | `535a66d` | ⛔ **§4 · 58 people wrote 143 sentences about this member's work and the record showed the number 58.** `Approval.note` was computed, discarded and rendered nowhere — one `grep` in the whole codebase reads `counterparty === handle` and it takes `.size`. **What the people who paid for it wrote**, grouped by who wrote them, every quotation carrying the job it is about · §5 the build's own QA script shipped as a member's acceptance note, and the seed widened from 5 notes to 300 so the object is worth rendering · §9 the Market's most important refusal at **1.91:1** |
+| 2 | `b376bc9` | ⛔ **§1 · the credential contradicted its own disclosure clause four lines apart** — on the one object this product makes FOR PEOPLE OUTSIDE IT · §2 `sha256:` was sixteen hex characters · §3 the dialog trapped nobody and Escape did nothing |
+| 3 | `686c5d8` | §7 the page asserted *p* and *¬p* 378px apart · §6 the empty record's analytical column was a formula run over nothing, and had no route out · §8 the same dead chip rendered twice |
+
+**Open on `record`:** §9 thirty-two 28px hit targets taking 33% of the keyboard path · §10 at 390 the
+wall drops its date column and clips 81 strings · R1 the countersignature index · R3 the proof page ·
+R4 the inversion. **R1 and R3 are the note's round-three move and are NOT started.**
+
+⚑ **Two mistakes of mine this pass, both caught by the rendered page rather than by a compiler**, and
+both written into their commits: a regex that appended twenty-four counterparty sentences into
+`CRITERIA_POOL` (a different table entirely — restored from `git show HEAD:` and the diff reviewed line
+by line), and a runtime regex that ate two sentences while stripping a doubled verdict. A sentence is
+not a place for a regular expression.
+
 ### NEXT, IN ORDER
 
-1. `record`, `make`, `workroom`, `trust`, and the unfinished majorities on
-   `wire` (10 of 12), `work` (19 of 20), `record` (10 of 11), `inbox`.
+1. `make`, `workroom`, `trust`, and the unfinished majorities on
+   `wire` (10 of 12), `work` (19 of 20), `inbox`.
 2. **The contrast debt, measured with a lens that can finally see figures: 223 → 137.**
    `/race` (5), `/clerk` (9) and `/money` are the largest remaining, and every one of them is the same
    sentence — *solid fills, deep writes*, or *a quieter line is a different colour, not a faded one*.
