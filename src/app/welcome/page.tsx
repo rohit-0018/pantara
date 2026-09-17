@@ -153,7 +153,8 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
       tests: b.criteria.length,
     }));
 
-  const flow = BRICK_STATES.slice(0, 5).map((st) => ({
+  /* §13 · all eight, not `slice(0, 5)` */
+  const flow = BRICK_STATES.map((st) => ({
     st, hue: STATE_HUE[st], n: BRICKS.filter((b) => b.state === st).length,
   }));
 
@@ -455,12 +456,24 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
         <div style={{ maxWidth: 1280, margin: "0 auto", display: "grid", gap: 32 }}>
           <div style={{ display: "grid", gap: 12, maxWidth: 760 }}>
             <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase" }}>How a job travels</span>
+            {/* ⛔ ROUND THREE §13 · "FIVE STATES, AND NO OTHERS" WAS FALSE, AND
+                THE PAGE CONTRADICTED IT 600px LOWER. `BRICK_STATES.slice(0, 5)`
+                against EIGHT in `types.ts` — `disputed`, `expired` and
+                `returned` were simply cut, and the refusals band below then
+                asserted "there is no third party to appeal to" while
+                `palette.ts` glosses disputed as "the two sides disagree, money
+                is frozen". On a page headed "The refusals are the product", a
+                false absolute is the most expensive line on it. All eight are
+                shown: five are the path a job takes and three are the ways it
+                ends without settling, which is a more honest thing to put on a
+                front door than a lifecycle with the failures deleted. */}
             <h2 className="display" style={{ fontSize: "clamp(30px, 5vw, 70px)", letterSpacing: "-0.035em", lineHeight: 1 }}>
-              Five states, and no others
+              {flow.length} states, and no others
             </h2>
             <p style={{ fontSize: 16, lineHeight: 1.5, maxWidth: "48ch" }}>
               A job is posted with a price, a deadline and a test. It is held, delivered, and then both
-              parties tick. Nothing counts until the other side agrees it works.
+              parties tick. Nothing counts until the other side agrees it works — and the last three are
+              the ways that does not happen, because a lifecycle with its failures removed is a brochure.
             </p>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(178px, 1fr))", gap: 10 }}>

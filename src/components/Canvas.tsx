@@ -27,10 +27,19 @@ import { StaggerReveal, StaggerRevealHeadline, StaggerRevealItem } from "./motio
    four numbers, which makes the effect exact at every width and free of any
    measurement at runtime.
 
-   §INVENTED · the slots are ordered by area and the fields are assigned to them
-   by real open volume, so the largest block on the page is the busiest field on
-   the record. The composition is a reading of the market, not an arrangement.
-   Reverse by sorting `fields` by id before it arrives here.
+   §INVENTED · the fields are assigned to slots by real open value, so the
+   composition is a reading of the market rather than an arrangement.
+   ⛔ ROUND THREE §12 · THAT CLAIM WAS FALSE AS WRITTEN, MEASURED FOUR WAYS. The
+   slots were NOT ordered by area, so painted px² inverted the value rank in four
+   places including the first: Security & Audit at rank 2 painted 70,631 against
+   Capital's 63,725 at rank 1, and Compliance at rank 12 painted 6,278 against
+   Growth's 4,237 at rank 11. `SLOT` is sorted by its own area now, so rank 1
+   takes the largest block and the ORDER is true.
+   ⛔ AND THE SCALE IS STILL NOT PROPORTIONAL, WHICH IS SAID RATHER THAN IMPLIED:
+   Capital is infinitely larger than Growth in value and ten times larger in
+   area. This is a RANKED composition, not a treemap. Making it proportional
+   would put eleven fields inside one block and is a different object.
+   Reverse by dropping the `.sort` below.
 
    §AB1 · AND IT MOVES. He said the page was still. Composer's blocks sit on an
    invisible modular grid, so the honest motion for them is DEPTH: each block
@@ -82,7 +91,9 @@ export function Canvas({
   fields: Field[];
   stats: { paid: string; open: number; people: number; edges: number; settled: number };
 }) {
-  const placed = fields.slice(0, SLOT.length).map((f, i) => ({ f, s: SLOT[i], i }));
+  /* §12 · biggest field, biggest block — the claim the header makes, made true */
+  const RANKED = [...SLOT].sort((a, z) => z.w * z.h - a.w * a.h);
+  const placed = fields.slice(0, RANKED.length).map((f, i) => ({ f, s: RANKED[i], i }));
   const busiestN = Math.max(...fields.map((f) => f.n));
   const ref = React.useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
@@ -369,7 +380,9 @@ function Drift({
   p: import("motion/react").MotionValue<number>; area: number; reduced: boolean;
   box: React.CSSProperties; children: (counter: import("motion/react").MotionValue<number> | null) => React.ReactNode;
 }) {
-  const big = 29 * 21;                       /* the largest slot */
+  /* §12 · `29 * 21` was not the largest slot — 25 × 27 is — so the biggest
+     block's drift rate clamped at 0 instead of resolving from its own area. */
+  const big = Math.max(...SLOT.map((s) => s.w * s.h));
   const rate = 1 - Math.min(1, area / big);  /* 0 for the biggest, → 1 for the smallest */
   const y = useTransform(p, [0, 1], [0, -40 - rate * 150]);
   const counter = useTransform(y, (v) => -v);
