@@ -71,7 +71,11 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
     const blkRoll = post.block ? blockRoll(post.block) : null;
     return {
       post, atRest, onDemand, aboveFold,
+      /* ⛔ ROUND THREE W9 · the rows, not just the count. */
       replies: repliesTo(post.id).length,
+      replyRows: repliesTo(post.id).map((r) => ({
+        id: r.id, author: r.author, body: r.body, at: r.at, likes: r.likes.length,
+      })),
       liked: post.likes.includes(ME),
       society: post.audience !== "everyone" ? SOCIETIES.find((s) => s.id === post.audience)?.name : undefined,
       joined: post.outsideEvent ? joinOutsideEvent(post.outsideEvent.instrument) : undefined,

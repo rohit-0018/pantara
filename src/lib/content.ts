@@ -118,6 +118,18 @@ const REPLIES = [
   "Counter: the clock is the constraint, not the price. It always is.",
   "Checked this against my own wall before replying. It holds for eleven of thirteen.",
   "Say the number. Everything above this is a feeling.",
+  "Which jurisdiction? The answer changes completely across two of mine.",
+  "I have taken four of these. The clock was the binding constraint on all four.",
+  "You are right and it is worse than you have written. The same thing happens on returns.",
+  "Source? Not being difficult — I want to read it.",
+  "Took the opposite position last quarter and lost money on it. Conceded.",
+  "This is the first time anybody has said that out loud on here.",
+  "It holds in Protocol. It does not hold in Capital, where the denominator is three.",
+  "Read the criteria on the last one you posted. That is what good looks like.",
+  "Half agree. The first sentence is a measurement and the second is a mood.",
+  "What would change your mind? Genuinely asking.",
+  "Ran your numbers against my own book. Same direction, about half the size.",
+  "The mechanism you are describing was removed in March. Worth re-checking.",
 ];
 
 /* After a verification. The post has already named the code — what follows has
@@ -366,6 +378,41 @@ export const POSTS: Post[] = [];
       });
     }
   }
+  /* ⛔ ROUND THREE W9 · 42 OF 42 POSTS DREW A RULE DOWN FROM THE AVATAR AND
+     ONLY 2 OF THEM HAD ANYTHING UNDER IT — both reading `1`. `repliesTo` was
+     called on every post, its `.length` was kept and the ROWS WERE THROWN AWAY,
+     so a thread line ran from every face on the tab to nothing.
+
+     Half of that is rendering and is fixed in `PostCard`. The other half is
+     here: the main loop makes about seven replies across 118 posts, and it
+     attaches them at generation time to whatever was recent THEN, so almost
+     none of them land near their parent in the 42 the feed shows. This pass
+     runs afterwards on its own stream — so the main loop's draw order, and
+     therefore every other figure in the product, is untouched — and gives half of
+     the last week's posts a real thread: one to three replies, from
+     people who are not the author, dated after the post and before now. */
+  {
+    const qq = mulberry(0xfeed02);
+    const replyD2 = deal(qq, REPLIES);
+    const recent = POSTS.filter((p) => p.at > NOW - 8 * DAY && !p.parent);
+    let k = 0;
+    for (const parent of recent) {
+      if (!chance(qq, 0.5)) continue;
+      const n = int(qq, 1, 3);
+      let at = parent.at;
+      for (let j = 0; j < n; j++) {
+        at += int(qq, 12, 400) * 60_000;
+        if (at > NOW) break;
+        let who = pick(qq, HANDLES);
+        if (who === parent.author) who = HANDLES[(HANDLES.indexOf(who) + 3) % HANDLES.length];
+        POSTS.push({
+          id: `pr${k++}`, author: who, kind: "say", parent: parent.id,
+          body: replyD2(), at, likes: some(qq, HANDLES, 0, 6), audience: parent.audience,
+        });
+      }
+    }
+  }
+
   POSTS.sort((a, z) => z.at - a.at);
   /* A member speaks first, always. */
   while (POSTS[0]?.house) POSTS.push(POSTS.shift()!);

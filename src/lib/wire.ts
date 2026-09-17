@@ -11,7 +11,11 @@ export type Lens = "following" | "trending" | "global";
 export function lensFeed(lens: Lens, viewer = ME): Post[] {
   const rooms = MEMBERSHIPS.filter((m) => m.handle === viewer).map((m) => m.society);
   /* objective 18: a post's audience is set on the post. Same object either way. */
-  const readable = POSTS.filter((p) => p.audience === "everyone" || rooms.includes(p.audience));
+  /* ⛔ ROUND THREE W9 · a reply is not a post in the feed. It was appearing at
+     top level, stripped of the thing it was answering — "Fair. I withdraw the
+     second half." on its own, between two strangers. Replies read under their
+     parent, where they mean something, and nowhere else. */
+  const readable = POSTS.filter((p) => !p.parent && (p.audience === "everyone" || rooms.includes(p.audience)));
 
   if (lens === "trending") return [...readable].sort((a, z) => z.likes.length - a.likes.length);
   if (lens === "following") {

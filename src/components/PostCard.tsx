@@ -2,7 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
-import { Tally, Burst, Views, Opener } from "./react";
+import { Tally, Burst, Opener } from "./react";
 import { Avatar } from "./Picture";
 import { PostImage } from "./PostImage";
 import { Micro, Fig, Money, Chip, Seal, MemberName, StateMark, Btn, Chev } from "./prim";
@@ -35,6 +35,10 @@ export interface FeedPost {
     total: number; done: number; ready: number; waiting: number; gbp: number;
   };
   replies: number;
+  /** ⛔ ROUND THREE W9 · the rows, not just the count. `repliesTo` returned
+      them and the page threw them away, so a rule ran from every avatar on the
+      tab to nothing. */
+  replyRows?: { id: string; author: string; body: string; at: number; likes: number }[];
   joined?: string[];
   aboveFold: boolean;
   liked: boolean;
@@ -48,7 +52,11 @@ export function PostCard({ p }: { p: FeedPost }) {
   const [liked, setLiked] = React.useState(p.liked);
   const [act, setAct] = React.useState<"reply" | "quote" | "offer" | null>(null);
   const [sent, setSent] = React.useState("");
+  const [allReplies, setAllReplies] = React.useState(false);
   const reduced = useReducedMotion();
+  const thread = p.replyRows ?? [];
+  const SHOWN = 2;
+  const shownThread = allReplies ? thread : thread.slice(0, SHOWN);
   const house = !!p.post.house;
   const KIND_VERB: Record<Post["kind"], string | null> = {
     say: null, ask: "asked", cut: "cut a brick", quote: "quoted", offer: "offered to fill", verify: "ticked it off",
@@ -64,10 +72,21 @@ export function PostCard({ p }: { p: FeedPost }) {
     }}>
       {/* Threads' thread line: the author's mark, and a rule running down from it
           through everything the post carries. It is what makes a column of posts
-          read as a column rather than a list of boxes. */}
+          read as a column rather than a list of boxes.
+
+          ⛔ ROUND THREE W9 · IT RAN FROM 42 OF 42 AVATARS TO NOTHING. A rule
+          under a face is a promise that there is a conversation below it, and
+          on this tab there almost never was. It is drawn now only when the post
+          actually carries a thread, and the replies hang off it — which is the
+          composition it was borrowed for in the first place. Source: Peerlist's
+          post page, refero screen 0b6fc990-6e66-483a-ab02-bb41901dcb47 — the
+          reply is the same row at two thirds the size, indented under the thing
+          it answers, and nothing else changes. */}
       <div style={{ display: "grid", gap: 8, justifyItems: "center", minWidth: 0 }}>
         <Avatar handle={p.post.author} size={38} title />
-        <span aria-hidden style={{ width: 2, flex: 1, borderRadius: 1, background: "var(--color-line-2)", minHeight: 8 }} />
+        {thread.length > 0 && (
+          <span aria-hidden style={{ width: 2, flex: 1, borderRadius: 1, background: "var(--color-line-2)", minHeight: 8 }} />
+        )}
       </div>
       <div style={{ display: "grid", gap: 7, minWidth: 0 }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
@@ -158,7 +177,21 @@ export function PostCard({ p }: { p: FeedPost }) {
           </button>
           <Act label="quote" on={act === "quote"} onClick={() => setAct(act === "quote" ? null : "quote")} />
           {p.brick && <Act label="offer to fill" on={act === "offer"} onClick={() => setAct(act === "offer" ? null : "offer")} />}
-          <span style={{ marginLeft: "auto" }}><Views start={p.replies * 37 + p.post.likes.length * 11 + 42} /></span>
+          {/* ⛔ ROUND THREE W10 · "SEEN" WAS ARITHMETIC WEARING A MEASUREMENT'S
+              CLOTHES: replies x 37 + likes x 11 + 42, which made the first six
+              posts read 153, 87, 87, 54, 54, 153 — two pairs of unrelated posts
+              with identical counts, because the formula had two inputs and one
+              of them shared a factor. This product does not measure who looked
+              at a post and will not pretend to. Where a post names a job it
+              shows that job's OPENS, which is a row the record actually holds,
+              and where it names nothing it shows nothing. */}
+          {p.brick && (
+            <Link href={`/brick/${p.brick.code}`} style={{ marginLeft: "auto" }}>
+              <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>
+                <b style={{ fontWeight: 700, color: "var(--color-ink-2)" }}>{p.brick.opens}</b> opens on {p.brick.code}
+              </span>
+            </Link>
+          )}
         </div>
 
         <AnimatePresence initial={false}>
@@ -178,6 +211,37 @@ export function PostCard({ p }: { p: FeedPost }) {
             </motion.div>
           )}
         </AnimatePresence>
+
+        {/* ⛔ ROUND THREE W9 · THE THREAD. Peerlist's composition, refero screen
+            0b6fc990-6e66-483a-ab02-bb41901dcb47: the reply is the same row at
+            two thirds the scale, hung under the post, name and clock on one
+            line and the words under them. Two at rest and the rest on a
+            control, because a post with nine replies should not be nine times
+            as tall as its neighbour before anybody asks. */}
+        {thread.length > 0 && (
+          <div style={{ display: "grid", gap: 0, marginTop: 2 }}>
+            {shownThread.map((r) => (
+              <div key={r.id} style={{ display: "grid", gridTemplateColumns: "22px minmax(0,1fr)", gap: 9, padding: "8px 0 8px 0", alignItems: "start" }}>
+                <Avatar handle={r.author} size={22} title />
+                <div style={{ display: "grid", gap: 3, minWidth: 0 }}>
+                  <span style={{ display: "flex", alignItems: "baseline", gap: 7, flexWrap: "wrap" }}>
+                    <MemberName handle={r.author} size={12} bold square={false} />
+                    <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>{ago(r.at)}</span>
+                  </span>
+                  <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.5, color: "var(--color-ink-2)", maxWidth: "62ch" }}>{r.body}</p>
+                </div>
+              </div>
+            ))}
+            {thread.length > SHOWN && (
+              <button type="button" onClick={() => setAllReplies((v) => !v)}
+                style={{ width: "fit-content", marginLeft: 31, padding: "4px 0" }} aria-expanded={allReplies}>
+                <Micro as="span" style={{ color: "var(--color-ink-2)" }}>
+                  {allReplies ? "Fewer replies" : `The other ${thread.length - SHOWN} ${thread.length - SHOWN === 1 ? "reply" : "replies"}`}
+                </Micro>
+              </button>
+            )}
+          </div>
+        )}
 
         {/* the row itself, written under the post it was written against */}
         {sent && (
