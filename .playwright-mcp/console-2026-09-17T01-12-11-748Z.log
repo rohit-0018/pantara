@@ -4980,3 +4980,40 @@ Fast Refresh requires at least one parent function component in your React tree.
 [61381244ms] [LOG] [Fast Refresh] done in 77354ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
 [61382698ms] [LOG] [Fast Refresh] done in 77354ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
 [61382799ms] [LOG] [Fast Refresh] done in 77354ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[61603541ms] [LOG] [Fast Refresh] done in 81703ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[61603628ms] [LOG] [Fast Refresh] done in 81703ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[61634671ms] [ERROR] ./src/app/work/page.tsx:159:28
+Error: Expected '</', got '}'
+  157 |               list of four did, and it sticks to the top of the viewport so it
+  158 |               is reachable from anywhere in the list rather than only from the
+> 159 |               top of it. */}
+      |                            ^
+  160 |           aside={<div style={{ width: "100%", textAlign: "left" }}>
+  161 |             {nearest && (
+  162 |               <Link href={`/brick/${nearest.code}`}>
+
+Parsing ecmascript source code failed @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[61634768ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[61644347ms] [ERROR] ./src/app/work/page.tsx:164:28
+Error: Expected '</', got '}'
+  162 |               list of four did, and it sticks to the top of the viewport so it
+  163 |               is reachable from anywhere in the list rather than only from the
+> 164 |               top of it. */}
+      |                            ^
+  165 |           aside={<div style={{ width: "100%", textAlign: "left" }}>
+  166 |             {nearest && (
+  167 |               <Link href={`/brick/${nearest.code}`}>
+
+Parsing ecmascript source code failed @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[61659620ms] [LOG] [Fast Refresh] done in 24897ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[61659687ms] [LOG] [Fast Refresh] done in 24897ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[61659747ms] [LOG] [Fast Refresh] done in 24897ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[61660741ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[61660777ms] [LOG] [Fast Refresh] done in 59ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[61669411ms] [LOG] [Fast Refresh] done in 8642ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[61669448ms] [LOG] [Fast Refresh] done in 8642ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[61670451ms] [LOG] [Fast Refresh] done in 8642ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[61670679ms] [LOG] [Fast Refresh] done in 8642ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[61670866ms] [LOG] [Fast Refresh] done in 8642ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[61671052ms] [LOG] [Fast Refresh] done in 8642ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[61671239ms] [LOG] [Fast Refresh] done in 8642ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776

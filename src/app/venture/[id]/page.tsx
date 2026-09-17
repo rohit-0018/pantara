@@ -55,7 +55,18 @@ export default async function Venture({ params }: { params: Promise<{ id: string
                 <p style={{ fontSize: 16, color: "var(--color-oink-2)", lineHeight: 1.5 }}>{v.blurb}</p>
                 <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
                   <Label tone="var(--color-oink-3)">Run by</Label>
-                  <MemberName handle={v.owner} size={14} squareSize={24} />
+                  {/* ⛔ ROUND THREE R3-5 · 1.05:1, AND IT IS THE WORST
+                      CONTRAST VALUE IN THE PRODUCT. `--color-ink` #1b1420 on
+                      `--color-brand-deep` #160c27 — the owner's name was a dark
+                      smear on a dark ground in the hero of all fourteen venture
+                      routes. `prim.tsx` documents this exact hazard in its own
+                      comment and the caller walked into it; round two named it
+                      and wrote the one-word fix; the shared contrast commit
+                      opened this file and stopped sixty-five lines short of it;
+                      and walk rule 17 is scoped to the shared chrome, so the
+                      product's one contrast gate cannot see it. The word is
+                      `onDark`. */}
+                  <MemberName handle={v.owner} size={14} squareSize={24} onDark />
                 </div>
               </div>
               <div style={{ display: "grid", gap: 18, justifyItems: "end" }}>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Shell } from "@/components/Shell";
-import { WorkActs } from "@/components/WorkActs";
+import { WorkActs, IssuerActs } from "@/components/WorkActs";
 import { Room, Shelf } from "@/components/Room";
 import { Doorway } from "@/components/Doorway";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, StateMark, DomainMark, Money, Fig } from "@/components/prim";
@@ -23,14 +23,19 @@ type SP = Record<string, string | string[] | undefined>;
 const one = (sp: SP, k: string) => (Array.isArray(sp[k]) ? sp[k]![0] : sp[k]) as string | undefined;
 
 type BandId = "overdue" | "week" | "later" | "frozen" | "owed" | "rest";
-const BANDS: { id: BandId; label: string; test: (b: Brick) => boolean; gloss: string; hue: string }[] = [
+/* ⛔ ROUND THREE R3-10 · A BAND HEADED "EVERYTHING ELSE YOU HOLD", FULL OF
+   WORK YOU DO NOT HOLD. The labels were written for the held side and printed
+   unchanged on the issued one. A label that is wrong on half its uses is a
+   label with a missing argument. */
+type Side = "held" | "issued";
+const BANDS: { id: BandId; label: (s: Side) => string; test: (b: Brick) => boolean; gloss: string; hue: string }[] = [
   /* §AA4 · ONE DEFINITION OF OVERDUE. This counted anything past its date
      including jobs already ticked, so My Work said 17 overdue while the Market
      and the brick page said 3 — and 3 is the number that actually blocks you
      from taking more work. A finished job cannot be late. */
-  { id: "overdue", label: "Overdue", test: (b) => b.deadline < NOW && (b.state === "held" || b.state === "delivered"), gloss: "The deadline has passed. Each of these is writing a consequence now, not later.", hue: "var(--color-disputed)" },
-  { id: "week", label: "This week", test: (b) => b.deadline >= NOW && b.deadline < NOW + 7 * DAY && b.state !== "disputed" && b.state !== "verified", gloss: "Inside seven days.", hue: "var(--color-delivered)" },
-  { id: "later", label: "Later", test: (b) => b.deadline >= NOW + 7 * DAY && b.state !== "disputed" && b.state !== "verified", gloss: "Beyond seven days.", hue: "var(--color-open)" },
+  { id: "overdue", label: () => "Overdue", test: (b) => b.deadline < NOW && (b.state === "held" || b.state === "delivered"), gloss: "The deadline has passed. Each of these is writing a consequence now, not later.", hue: "var(--color-disputed)" },
+  { id: "week", label: () => "This week", test: (b) => b.deadline >= NOW && b.deadline < NOW + 7 * DAY && b.state !== "disputed" && b.state !== "verified", gloss: "Inside seven days.", hue: "var(--color-delivered)" },
+  { id: "later", label: () => "Later", test: (b) => b.deadline >= NOW + 7 * DAY && b.state !== "disputed" && b.state !== "verified", gloss: "Beyond seven days.", hue: "var(--color-open)" },
   /* ⛔ ROUND NINE · THE PAGE COUNTED 30 AND DREW 16.
      The three deadline bands did not partition the list. A job past its date
      whose state is not `held` or `delivered` matched the first test's second
@@ -43,8 +48,8 @@ const BANDS: { id: BandId; label: string; test: (b: Brick) => boolean; gloss: st
      late, it is stopped; a verified job is not late, it is owed. So they get
      their own bands, ahead of the deadline ones, and every job the page counts
      is now a job the page draws. */
-  { id: "frozen", label: "Frozen", test: (b) => b.state === "disputed", gloss: "The two sides disagree. The money is held and nothing releases until it ends.", hue: "var(--color-disputed)" },
-  { id: "owed", label: "Ticked, not paid", test: (b) => b.state === "verified", gloss: "Both of you ticked it. The money has not moved yet.", hue: "var(--color-verified)" },
+  { id: "frozen", label: () => "Frozen", test: (b) => b.state === "disputed", gloss: "The two sides disagree. The money is held and nothing releases until it ends.", hue: "var(--color-disputed)" },
+  { id: "owed", label: () => "Ticked, not paid", test: (b) => b.state === "verified", gloss: "Both of you ticked it. The money has not moved yet.", hue: "var(--color-verified)" },
   /* ⛔ AND THE PARTITION IS STRUCTURAL, NOT CAREFUL. A predicate set that
      happens to cover everything today covers nothing tomorrow: this page
      counted 30 and drew 16 for exactly that reason. `rest` catches whatever
@@ -52,7 +57,7 @@ const BANDS: { id: BandId; label: string; test: (b: Brick) => boolean; gloss: st
      DRAWS, whatever states are added to the model later. If this band is ever
      non-empty for a state that deserves its own, that is the signal to add
      one — not a reason to hide it. */
-  { id: "rest", label: "Everything else you hold", test: () => true, gloss: "Not on a deadline clock: returned, expired, or waiting on somebody else's move.", hue: "var(--color-mute)" },
+  { id: "rest", label: (s: Side) => s === "held" ? "Everything else you hold" : "Everything else you issued", test: () => true, gloss: "Not on a deadline clock: returned, expired, or waiting on somebody else's move.", hue: "var(--color-mute)" },
 ];
 
 function custody(b: Brick, viewer: string): { hand: string; why: string } | null {
@@ -81,7 +86,19 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
   const chosen = BANDS.find((x) => x.id === band) ?? null;
   const rows = chosen ? all.filter(chosen.test) : all;
   const nearest = all.find((b) => b.state === "held") ?? all[0];
-  const counts = Object.fromEntries(BANDS.map((x) => [x.id, all.filter(x.test).length])) as Record<BandId, number>;
+  /* ⛔ ROUND THREE R3-2 · A CHIP THAT CLAIMED 27 AND CONTAINED 0.
+     `counts` filtered each band INDEPENDENTLY while the render loop is
+     first-match-wins, so the catch-all was counted against the whole list and
+     drawn against the remainder: "Everything else you hold · 27" over zero
+     cards, and its URL rendered the entire page unchanged. The partition is
+     right — it is what stopped the page counting 30 and drawing 16 — and its
+     count was taken from the wrong function. One reduction, the renderer's
+     own, used by both. */
+  const counts = Object.fromEntries(BANDS.map((x) => [x.id, 0])) as Record<BandId, number>;
+  for (const b of all) {
+    const first = BANDS.find((x) => x.test(b));
+    if (first) counts[first.id]++;
+  }
 
   const qs = (p: Record<string, string | undefined>) => {
     const q = new URLSearchParams();
@@ -96,8 +113,19 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
     .filter((x) => x.roll)
     .sort((a, z) => z.mine.length - a.mine.length);
 
-  const owed = held.filter((b) => ["delivered", "verified"].includes(b.state)).reduce((t, b) => t + totalGbp(b.consideration), 0);
-  const atRisk = held.filter((b) => b.deadline < NOW).reduce((t, b) => t + totalGbp(b.consideration), 0);
+  /* ⛔ ROUND THREE R3-4 · HALF THIS TAB'S HEADLINE FIGURES WERE THE OTHER
+     SIDE'S. Both read `held`, hard-coded, on both sides — so `/work?side=issued`
+     printed "0 overdue" and, 150px to its right, "£376k at risk if you do
+     nothing". You could read "nothing is late" and "£376k is late" in one
+     glance. They read the side you are on.
+
+     And `atRisk` was `deadline < NOW` with no state test, so it counted the
+     fourteen CLOSED jobs' money as at risk — which is most of what inflated
+     £376k. A job both parties have ticked is not late; it is owed. Only work
+     that is still running can be at risk. */
+  const owed = all.filter((b) => ["delivered", "verified"].includes(b.state)).reduce((t, b) => t + totalGbp(b.consideration), 0);
+  const RUNNING = ["open", "held", "delivered"];
+  const atRisk = all.filter((b) => RUNNING.includes(b.state) && b.deadline < NOW).reduce((t, b) => t + totalGbp(b.consideration), 0);
 
   return (
     <Shell title="My Work" sub={`${all.length} open`} hue={hue} wide>
@@ -120,12 +148,20 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
             </Btn>
             <Btn href="/market" tone="ghost">Take more on</Btn>
           </>}
-          ways={[
-            { href: qs({ band: "overdue" }), name: "Overdue", icon: "flame", figure: String(counts.overdue), label: "past the date", accent: "var(--color-disputed)" },
-            { href: qs({ band: "week" }), name: "This week", icon: "clock", figure: String(counts.week), label: "inside seven days", accent: "var(--color-delivered)" },
-            { href: qs({ band: "later" }), name: "Later", icon: "history", figure: String(counts.later), label: "beyond seven days" },
-            { href: qs({ band: undefined }), name: "Everything", icon: "box", figure: String(all.length), label: side === "held" ? "you hold" : "you issued" },
-          ]}
+          /* ⛔ ROUND THREE R3-3 · THE BAND CONTROL EXISTED TWICE, 345 PIXELS
+              APART, AND THE TWO COPIES HELD DIFFERENT SETS. The Doorway's four
+              ways reached 12 of 27 jobs; the chip row below reached all 27 —
+              so fifteen jobs, including every frozen and every unreleased one,
+              were unreachable from the control the Doorway presents as the
+              page's filter. And the ways were passed no `active`, so after
+              clicking Overdue the upper copy looked unselected while the lower
+              one looked selected.
+
+              A page has one filter. The chip row is it: it is generated from
+              BANDS, so it cannot fall behind the model the way a hand-written
+              list of four did, and it sticks to the top of the viewport so it
+              is reachable from anywhere in the list rather than only from the
+              top of it. */
           aside={<div style={{ width: "100%", textAlign: "left" }}>
             {nearest && (
               <Link href={`/brick/${nearest.code}`}>
@@ -148,11 +184,12 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
         />
 
 
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "space-between" }}>
+        <div className="wk-bar" style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "space-between" }}>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <Chip href={qs({ band: undefined })} active={!band} count={all.length}>Everything</Chip>
             {BANDS.map((x) => (
               <Chip key={x.id} href={qs({ band: band === x.id ? undefined : x.id })} active={band === x.id} count={counts[x.id]}
-                hue={{ solid: x.hue, room: "var(--color-sunk)", deep: "var(--color-ink-2)" }}>{x.label}</Chip>
+                hue={{ solid: x.hue, room: "var(--color-sunk)", deep: "var(--color-ink-2)" }}>{x.label(side)}</Chip>
             ))}
           </div>
           {issued.length > 0 && (
@@ -234,7 +271,7 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
                 <div style={{ display: "flex", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
                     <span style={{ width: 3, height: 14, borderRadius: 2, background: bd.hue }} />
-                    <h2 style={{ fontSize: 20, fontWeight: 700, letterSpacing: "-0.026em" }}>{bd.label}</h2>
+                    <h2 style={{ fontSize: 20, fontWeight: 700, letterSpacing: "-0.026em" }}>{bd.label(side)}</h2>
                     <SpringNum value={group.length} size={16} weight={700} tone="var(--color-ink-3)" />
                   </span>
                   <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>{bd.gloss}</span>
@@ -274,13 +311,20 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
                               <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.4 }}>{c.why}</span>
                             </div>
                           )}
+                          {/* ⛔ ROUND THREE R3-1 / R3-10 · the act set is derived from
+                              the state, on both sides, and an act that cannot legally
+                              happen is ABSENT rather than disabled. The issued side had
+                              no verbs at all — nineteen jobs and £376k with nothing to
+                              press — and it has its own set now. */}
                           {b.holder === ME ? (
-                            <WorkActs code={b.code} transferable={!!b.transferable} />
+                            <WorkActs code={b.code} state={b.state} transferable={!!b.transferable}
+                              issuer={b.issuer} at={b.deliveredAt ?? b.verifiedAt ?? b.claimedAt} />
+                          ) : b.issuer === ME ? (
+                            <IssuerActs code={b.code} state={b.state} holder={b.holder}
+                              at={b.deliveredAt ?? b.verifiedAt ?? b.claimedAt} />
                           ) : (
                             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", paddingLeft: 6 }}>
-                              {b.state === "delivered"
-                                ? <Btn size="sm" tone="brand" href={`/brick/${b.code}#approve`}>Decide on delivery</Btn>
-                                : <Btn size="sm" href={`/brick/${b.code}`}>Open it</Btn>}
+                              <Btn size="sm" href={`/brick/${b.code}`}>Open it</Btn>
                             </div>
                           )}
                         </div>
