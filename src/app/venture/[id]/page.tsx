@@ -4,16 +4,16 @@ import { Shell } from "@/components/Shell";
 import { KeyLine } from "@/components/Follow";
 import { keyInfoVenture } from "@/lib/social";
 import { Room } from "@/components/Room";
-import { Label, H, Panel, Chip, Btn, MemberName, Seal, Money, StateMark, DomainMark, Refusal } from "@/components/prim";
+import { Label, H, Panel, Chip, Btn, MemberName, Money, StateMark, DomainMark } from "@/components/prim";
 import { BrickCard } from "@/components/brick";
-import { SpringNum, StackBar, Columns, Deplete } from "@/components/draw";
+import { SpringNum, StackBar } from "@/components/draw";
 import { Avatar } from "@/components/Picture";
-import { VENTURES, BRICKS, ME, MEMBER_BY_HANDLE } from "@/lib/seed";
+import { VENTURES, BRICKS, ME } from "@/lib/seed";
 import { THREADS } from "@/lib/content";
-import { DOMAIN_BY_ID, JURISDICTION_NAME } from "@/lib/taxonomy";
+import { JURISDICTION_NAME } from "@/lib/taxonomy";
 import { DOMAIN_HUE, STATE_HUE, SURFACE_HUE } from "@/lib/palette";
-import { totalGbp, date, until } from "@/lib/fmt";
-import type { BrickState } from "@/lib/types";
+import { totalGbp, date } from "@/lib/fmt";
+import { BRICK_STATES } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +27,9 @@ export default async function Venture({ params }: { params: Promise<{ id: string
   const done = jobs.filter((b) => ["verified", "settled"].includes(b.state));
   const value = jobs.reduce((t, b) => t + totalGbp(b.consideration), 0);
   const holders = [...new Set(jobs.map((b) => b.holder).filter(Boolean))] as string[];
+  /* everybody who has ever issued or held in it — the KeyLine's denominator,
+     brought up here so the hero's figure can name what it is a fraction of */
+  const people = new Set(jobs.flatMap((b) => [b.issuer, b.holder].filter(Boolean) as string[])).size;
   const thread = THREADS.find((t) => t.venture === id);
   const blocking = jobs.filter((b) => {
     if (["verified", "settled"].includes(b.state)) return false;
@@ -35,9 +38,24 @@ export default async function Venture({ params }: { params: Promise<{ id: string
       || deps.some((d) => !["verified", "settled"].includes(d!.state));
   });
 
-  const byState = (["open", "held", "delivered", "verified", "settled", "disputed"] as BrickState[])
+  /* ⛔ ROUND THREE R3-12 · 13.6% OF THE BAR WAS UNEXPLAINED TRACK. The
+     enumeration named six states and the model has eight; `expired` and
+     `returned` were the two it omitted, and they are exactly the two that were
+     rendering as a tail with no legend — measured on /venture/ostium, four
+     segments summing to 86.3% of a 420px track, 38 jobs legended against 44.
+     A bar whose segments do not sum to its total is a bar that has told you
+     nothing about the difference. It is derived from the jobs themselves now,
+     in lifecycle order, so a state added to the model tomorrow appears here
+     without anybody remembering to add it.
+
+     `verified` and `settled` are both Confirm green and `expired` and
+     `returned` are both Mute — that is correct, because each pair means the
+     same thing about the work — and StackBar's 3px gap keeps two same-hue
+     segments readable as two while the legend names both. */
+  const byState = (BRICK_STATES)
     .map((st) => ({ label: STATE_HUE[st].label, value: jobs.filter((b) => b.state === st).length, hue: STATE_HUE[st].solid }))
     .filter((x) => x.value > 0);
+  const barSum = byState.reduce((t, x) => t + x.value, 0);
 
   return (
     <Shell title={v.name} hue={hue} wide>
@@ -71,12 +89,22 @@ export default async function Venture({ params }: { params: Promise<{ id: string
               </div>
               <div style={{ display: "grid", gap: 18, justifyItems: "end" }}>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(3, auto)", gap: 24 }}>
+                  {/* ⛔ ROUND THREE R3-13 · THE HERO REPEATED THE KEYLINE AND
+                      CONTRADICTED IT, 18 PIXELS APART: "32 of 44 confirmed" and
+                      "£2.4m committed" appeared twice, and "25 people holding
+                      work" sat beside "44 people who issued or hold" with
+                      nothing naming either denominator. The hero keeps the two
+                      figures that lead, and the people figure gains the
+                      denominator that was the whole disagreement — 25 OF 44,
+                      holding right now, against a KeyLine counting everybody
+                      who has ever issued or held. The KeyLine drops the two it
+                      was repeating. */}
                   <Fig v={done.length} l={`of ${jobs.length} confirmed`} hue="var(--color-verified)" />
                   <Fig v={value} l="committed across the venture" prefix="£" compact hue="var(--color-brand)" />
-                  <Fig v={holders.length} l="people holding work" hue="var(--color-d-it)" />
+                  <Fig v={holders.length} l={`of ${people} people are holding work right now`} hue="var(--color-d-it)" />
                 </div>
                 <div style={{ width: "min(420px, 70vw)", display: "grid", gap: 8 }}>
-                  <StackBar height={16} parts={byState} total={jobs.length} />
+                  <StackBar height={16} parts={byState} total={barSum} />
                   <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
                     {byState.map((b) => (
                       <span key={b.label} style={{ display: "inline-flex", gap: 6, alignItems: "center", fontSize: 11.5, color: "var(--color-oink-2)" }}>

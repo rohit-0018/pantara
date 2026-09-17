@@ -173,14 +173,17 @@ export function keyInfoVenture(id: string): KeyFigure[] {
   const committed = jobs.reduce((t, b) => t + b.consideration.reduce((s, p) => s + p.gbp, 0), 0);
   const settled = jobs.filter((b) => b.state === "settled").reduce((t, b) => t + b.consideration.reduce((s, p) => s + p.gbp, 0), 0);
   const open = jobs.filter((b) => b.state === "open").length;
+  /* ⛔ ROUND THREE R3-13 · THE HERO EIGHTEEN PIXELS ABOVE THIS LINE ALREADY
+     PRINTS "32 of 44 confirmed" AND "£2.4m committed". Repeating both here made
+     the KeyLine read as a second, disagreeing account of the same venture
+     rather than as the detail under it. It carries what the hero does not: how
+     many are still open, everybody who has ever issued or held — against the
+     hero's how-many-are-holding-now — and how much has actually settled against
+     how much is merely committed. */
   return [
-    { value: n(jobs.length), label: "jobs in it" },
-    { value: n(done.length), label: "confirmed" },
     { value: n(open), label: "still open" },
-    /* an agent read this beside "people holding work" and took them for the
-       same quantity. They are not — this counts issuers as well — so it says so. */
-    { value: n(people.size), label: "people who issued or hold" },
-    { value: `£${n(committed)}`, label: "committed" },
-    { value: `£${n(settled)}`, label: "settled" },
+    { value: n(jobs.length - done.length - open), label: "in progress" },
+    { value: n(people.size), label: "have issued or held in it" },
+    { value: `£${n(settled)}`, label: `settled, of £${n(committed)} committed` },
   ];
 }

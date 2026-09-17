@@ -1,15 +1,14 @@
 import Link from "next/link";
 import { Shell } from "@/components/Shell";
 import { WorkActs, IssuerActs } from "@/components/WorkActs";
-import { Room, Shelf } from "@/components/Room";
 import { Doorway } from "@/components/Doorway";
-import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, StateMark, DomainMark, Money, Fig } from "@/components/prim";
-import { BrickCard, Consideration } from "@/components/brick";
-import { SpringNum, Deplete, StackBar, Reveal, Stagger, StaggerItem, Columns } from "@/components/draw";
+import { Label, Panel, Chip, Btn, Refusal, Empty, MemberName, StateMark, DomainMark, Money } from "@/components/prim";
+import { Consideration } from "@/components/brick";
+import { SpringNum, Deplete, Stagger, StaggerItem } from "@/components/draw";
 import { Committed } from "@/components/Authored";
-import { BRICKS, ME, MEMBER_BY_HANDLE } from "@/lib/seed";
-import { NOW, DAY, DOMAIN_BY_ID } from "@/lib/taxonomy";
-import { SURFACE_HUE, STATE_HUE, DOMAIN_HUE, STATE_MEANS } from "@/lib/palette";
+import { BRICKS, ME } from "@/lib/seed";
+import { NOW, DAY } from "@/lib/taxonomy";
+import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
 import { date, dateLong, totalGbp, until, money } from "@/lib/fmt";
 
 const mfig = (v: number) => { const m = money(v); return `£${m.figure}${m.unit}`; };
@@ -27,15 +26,29 @@ type BandId = "overdue" | "week" | "later" | "frozen" | "owed" | "rest";
    WORK YOU DO NOT HOLD. The labels were written for the held side and printed
    unchanged on the issued one. A label that is wrong on half its uses is a
    label with a missing argument. */
+/* ⛔ ROUND THREE R3-18 · THE BAND COLOURS WERE STATE COLOURS, AND ONE CARD
+   PROVED IT. In the Overdue band a card wore an AMBER "Delivered" StateMark
+   inside a CRIMSON "Overdue" band rule beside an AMBER "This week" chip —
+   three uses of two state inks within 300px meaning three different things.
+   And `Frozen` took --color-disputed while the one card inside it IS disputed,
+   so there the colour was right, which is exactly what made the other three
+   wrong.
+
+   A band is not a state and it is not a field. Four of the six are TIME, and
+   this product does not spend colour on time any more than it spends colour on
+   up and down — urgency is WEIGHT: the overdue rule is full ink, this week is
+   ink-2, later is ink-3, the catch-all is ink-4. The two bands that really are
+   states, Frozen and Ticked-not-paid, keep their state's hue, because there it
+   is the same fact the StateMark on the card is stating. */
 type Side = "held" | "issued";
 const BANDS: { id: BandId; label: (s: Side) => string; test: (b: Brick) => boolean; gloss: string; hue: string }[] = [
   /* §AA4 · ONE DEFINITION OF OVERDUE. This counted anything past its date
      including jobs already ticked, so My Work said 17 overdue while the Market
      and the brick page said 3 — and 3 is the number that actually blocks you
      from taking more work. A finished job cannot be late. */
-  { id: "overdue", label: () => "Overdue", test: (b) => b.deadline < NOW && (b.state === "held" || b.state === "delivered"), gloss: "The deadline has passed. Each of these is writing a consequence now, not later.", hue: "var(--color-disputed)" },
-  { id: "week", label: () => "This week", test: (b) => b.deadline >= NOW && b.deadline < NOW + 7 * DAY && b.state !== "disputed" && b.state !== "verified", gloss: "Inside seven days.", hue: "var(--color-delivered)" },
-  { id: "later", label: () => "Later", test: (b) => b.deadline >= NOW + 7 * DAY && b.state !== "disputed" && b.state !== "verified", gloss: "Beyond seven days.", hue: "var(--color-open)" },
+  { id: "overdue", label: () => "Overdue", test: (b) => b.deadline < NOW && (b.state === "held" || b.state === "delivered"), gloss: "The deadline has passed. Each of these is writing a consequence now, not later.", hue: "var(--color-ink)" },
+  { id: "week", label: () => "This week", test: (b) => b.deadline >= NOW && b.deadline < NOW + 7 * DAY && b.state !== "disputed" && b.state !== "verified", gloss: "Inside seven days.", hue: "var(--color-ink-2)" },
+  { id: "later", label: () => "Later", test: (b) => b.deadline >= NOW + 7 * DAY && b.state !== "disputed" && b.state !== "verified", gloss: "Beyond seven days.", hue: "var(--color-ink-3)" },
   /* ⛔ ROUND NINE · THE PAGE COUNTED 30 AND DREW 16.
      The three deadline bands did not partition the list. A job past its date
      whose state is not `held` or `delivered` matched the first test's second
@@ -57,7 +70,7 @@ const BANDS: { id: BandId; label: (s: Side) => string; test: (b: Brick) => boole
      DRAWS, whatever states are added to the model later. If this band is ever
      non-empty for a state that deserves its own, that is the signal to add
      one — not a reason to hide it. */
-  { id: "rest", label: (s: Side) => s === "held" ? "Everything else you hold" : "Everything else you issued", test: () => true, gloss: "Not on a deadline clock: returned, expired, or waiting on somebody else's move.", hue: "var(--color-mute)" },
+  { id: "rest", label: (s: Side) => s === "held" ? "Everything else you hold" : "Everything else you issued", test: () => true, gloss: "Not on a deadline clock: returned, expired, or waiting on somebody else's move.", hue: "var(--color-ink-4)" },
 ];
 
 function custody(b: Brick, viewer: string): { hand: string; why: string } | null {
@@ -397,15 +410,6 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
         </div>
       </div>
     </Shell>
-  );
-}
-
-function Big({ v, l, prefix, compact, hue }: { v: number; l: string; prefix?: string; compact?: boolean; hue: string }) {
-  return (
-    <div style={{ display: "grid", gap: 3 }}>
-      <SpringNum value={v} prefix={prefix} compact={compact} size={32} weight={800} display tone={hue} />
-      <span style={{ fontSize: 12, color: "var(--room-ink-2)", maxWidth: "16ch", lineHeight: 1.3 }}>{l}</span>
-    </div>
   );
 }
 
