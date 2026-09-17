@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Shell } from "@/components/Shell";
-import { Label, H, Panel, Chip, MemberName, Empty, DomainMark } from "@/components/prim";
+import { Label, H, Panel, Chip, Btn, MemberName, Empty, DomainMark } from "@/components/prim";
+import { ActBtn } from "@/components/ActBtn";
 import { BrickRow } from "@/components/brick";
 import { DepGraph, PayTiming } from "@/components/block";
 import { Stagger, StaggerItem, SpringNum } from "@/components/draw";
@@ -110,6 +111,33 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
               </span>
             </div>
           </div>
+
+          {/* ⛔ ROUND THREE B7 · A PROJECT PAGE WITH NO VERB. Measured: ZERO
+              `<button>` in `<main>` and 28 links. The band said "Ready now 0 ·
+              nothing free to start" and there was no way to do anything about
+              it — not to say you want it when it opens, not to reach the person
+              holding it, not to see the field it belongs to. A reader who wants
+              this project could only leave.
+
+              The control declares what it is (`walk` rule 18): nothing on a
+              preview posts, so it says where the request is written rather than
+              printing a confirmation for something that did not happen. */}
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", paddingTop: 20 }}>
+            <ActBtn
+              kind="decides"
+              tone="solid"
+              label={roll.ready.length
+                ? `Take one of the ${roll.ready.length} that ${roll.ready.length === 1 ? "is" : "are"} open`
+                : "Tell me when a step opens"}
+              ask={roll.ready.length
+                ? `${roll.ready.length} ${roll.ready.length === 1 ? "job is" : "jobs are"} open in this project right now. Taking one commits you to its criteria and its date.`
+                : `Nothing here is takeable yet — ${roll.waiting.length} ${roll.waiting.length === 1 ? "job is" : "jobs are"} waiting on something else and ${roll.held.length} ${roll.held.length === 1 ? "is" : "are"} in hand. This asks to be told when one opens.`}
+              done="Written"
+              records={roll.ready.length ? "the issuer's inbox" : "this project's watch list"}
+            />
+            <Btn href={`/record/${block.owner}`} size="sm">Who is running it</Btn>
+            <Btn href={`/market?d=${block.domain}`} size="sm">Open work in this field</Btn>
+          </div>
         </section>
 
         {/* ── the graph ─────────────────────────────────────────────────── */}
@@ -134,7 +162,19 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
                  chain never moves. The tile carries the field's colour the
                  moment a step opens, so a reader sees how far the block has
                  actually unlocked without tracing a single edge. */
-              const free = rows.every((b) => readiness(b).state !== "waiting");
+              /* ⛔ ROUND THREE B8 · A STEP WHOSE ROWS ARE ALL CLOSED IS DONE,
+                 NOT FREE. `rows.every(b => readiness(b).state !== "waiting")` is
+                 TRUE when every row has settled, so three of six steps on
+                 BL-0130 invited you to take work — "Nothing comes before these.
+                 They can be taken today." — and not one of their bricks was
+                 takeable: step 1 and 2 Settled, step 3 Held and both-ticked.
+                 Four hundred pixels above, the band said "Ready now 0 · nothing
+                 free to start". Two elements on one page asserting opposite
+                 facts, and the band was the one telling the truth.
+                 Three states, because there are three: done, open, waiting. */
+              const closed = rows.every((b) => ["settled", "verified", "expired", "returned"].includes(b.state));
+              const takeable = rows.filter((b) => b.state === "open" && readiness(b).state !== "waiting");
+              const free = !closed && takeable.length > 0;
               return (
                 <div key={i} className="bl-step" style={{
                   display: "grid", gridTemplateColumns: "180px minmax(0,1fr)", gap: 24,
@@ -148,15 +188,17 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
                            solid took white to 2.11:1 on the step numeral. The
                            ink is chosen for the ground by the same formula the
                            contrast lens checks it with. */
-                        background: free ? hue.solid : "var(--color-sunk)",
-                        color: free ? inkOn(hue.solid) : "var(--color-ink-3)",
+                        background: free ? hue.solid : closed ? "var(--color-verified-room)" : "var(--color-sunk)",
+                        color: free ? inkOn(hue.solid) : closed ? "var(--color-verified-deep)" : "var(--color-ink-3)",
                         fontSize: 13, fontWeight: 700,
                       }} className="fig">{i + 1}</span>
                       <span style={{ fontSize: 14.5, fontWeight: 650 }}>Step {i + 1}</span>
                     </span>
                     <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
-                      {i === 0 ? "Nothing comes before these. They can be taken today."
-                        : free ? "Everything these waited on has closed. They are open now."
+                      {closed ? "Every job in this step has closed."
+                        : free && i === 0 ? `Nothing comes before ${takeable.length === 1 ? "this" : "these"}. ${takeable.length === 1 ? "It can" : `${takeable.length} can`} be taken today.`
+                        : free ? `Everything ${takeable.length === 1 ? "this" : "these"} waited on has closed. ${takeable.length === 1 ? "It is" : `${takeable.length} are`} open now.`
+                        : rows.some((b) => b.state === "held" || b.state === "delivered") ? "Somebody is on these already."
                         : `Waiting on something in step ${i}.`}
                     </span>
                     <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>
