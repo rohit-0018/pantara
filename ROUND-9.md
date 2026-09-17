@@ -533,16 +533,35 @@ contrast: every string clears its floor.**
 
 **`/inbox` and `/pair/lucia`: every string clears its floor. The walk carries 63 routes now.**
 
+### ✅ THE CONTRAST DEBT IS CLOSED. **284 → 223 → 137 → 80 → 5 → 1 → 0.**
+
+**Every string in the product clears its floor**, measured by `npm run contrast` across every route.
+Not one fix changed the palette: the twelve hues, the three faces, the five radii and the mark are
+exactly where they were. What changed is which STEP of a hue a given job asks for, and the four rules
+that decide it are written into the files where they were broken.
+
+| the rule | what it was costing |
+|---|---|
+| **solid fills, deep writes** | `/money`'s five headline figures at 2.05 and 2.5 — on the tab whose entire subject is those five figures · `/society`'s three header figures at 1.92 · `/life`'s Peach at 34px · `/clerk`'s eight contract placeholders · `/premium`'s usage reel |
+| **opacity is not a colour** | it multiplies the whole difference against the ground and the tokens are already at the floor — `/premium`'s tier line at 0.8 read 3.75, its chips at 0.7 put IT at 2.94 |
+| **a token's contrast is a fact about a PAIR, and a translucent layer changes the pair** | `--color-oink-3` clears 4.80 against the dark room and 3.21 against the room plus 5% of white, which is what the Network's panels and the Analyst's Ask box sit on |
+| **white is not a default** | `/societies`' "YOU ARE IN" 2.15 · `/race`'s podium ordinal 2.15 · the Network's lit mode tab and lit depth control — the two controls saying which map you are on |
+
+Two structural fixes and one new token: the Doorway's tiles inherited whatever ink was above them
+(4.31 and 4.43 across three routes, on the name and label a doorway exists to make readable); `Chip`'s
+count used `--room-ink-3` whatever the chip was filled with, so half the chips in the product failed and
+half passed; and the earned tiers gained a `lit` step, because on the leaderboard's dark room a tier
+somebody EARNED made their name **less** readable than no tier at all — 2.43:1, on the one surface the
+tier exists for.
+
 ### NEXT, IN ORDER
 
-1. **The contrast debt: 223 → 137 → 80 → lower.** `/race`, `/clerk` and `/money` are the largest
-   remaining.
-2. **The shared pass:** §S3 the missing meters · §S8 `palette.ts:69` gives the onboarding surface the
-   confirm hue · §S6 a floor prop on `StateDoor` · `.grow-x`, which has the same `backwards`-fill fault
-   `settle` was written to fix and is used by ten elements across seven files.
-3. **R3-14's outer half on `work`** — the band counts, topbar and rail badges do not move when an act
+1. **The shared pass:** §S3 the missing meters · §S8 `palette.ts:69` gives the onboarding surface the
+   confirm hue · §S6 a floor prop on `StateDoor`. (`.grow-x` is off this list — `arrive-x` already
+   translates rather than scales; it was `grow-y` that still scaled a figure from zero, and it is fixed.)
+2. **R3-14's outer half on `work`** — the band counts, topbar and rail badges do not move when an act
    lands. The Wire's `LensTabs` pattern is what closes it.
-4. Then rounds four and five of `BRIEF-9.md`'s method over the whole product.
+3. Then rounds four and five of `BRIEF-9.md`'s method over the whole product.
 2. **The contrast debt: 223 → 137 → 80.** `/race`, `/clerk` and `/money` are the largest remaining, and
    every one is the same sentence — *solid fills, deep writes*, or *a quieter line is a different
    colour, not a faded one*.
