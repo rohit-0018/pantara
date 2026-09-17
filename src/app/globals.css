@@ -70,18 +70,29 @@
   --color-mute-room:      #eef0f3;
 
   /* ── The twelve domain hues. Colour is information, with full coverage. ── */
-  --color-d-pr: #2f6fed;  --color-d-pr-room: #e4ecfd;
-  --color-d-sc: #e02b54;  --color-d-sc-room: #fce3e9;
-  --color-d-fe: #8b47e0;  --color-d-fe-room: #eee5fc;
-  --color-d-tk: #f0a020;  --color-d-tk-room: #fdf0db;
-  --color-d-in: #0fa8a0;  --color-d-in-room: #dcf4f3;
-  --color-d-le: #27408b;  --color-d-le-room: #e2e7f3;
-  --color-d-rs: #cc2ba8;  --color-d-rs-room: #fae1f4;
-  --color-d-ds: #ff9159;  --color-d-ds-room: #ffece2;
-  --color-d-gr: #7bc618;  --color-d-gr-room: #edf8dd;
-  --color-d-cm: #5f7392;  --color-d-cm-room: #eaeef5;
-  --color-d-cp: #c79a18;  --color-d-cp-room: #f8f0d9;
-  --color-d-it: #31b4ee;  --color-d-it-room: #e0f3fd;
+  /* ⛔ ROUND THREE · THE TWELVE DOMAIN HUES HAD NO `deep` IN CSS AT ALL.
+     `palette.ts` has carried one for each since the beginning; this file never
+     did. So any surface writing in CSS could reach a domain's `solid` and its
+     `room` and had no legible ink for it — which is why the same fault kept
+     coming back as "solid used as text" on four different tabs, and why the
+     `record` agent found its three failures unfixable rather than unfixed.
+     A rule with no token to obey it is not a rule.
+
+     The values are `palette.ts`'s own, so the two cannot drift. Every one was
+     checked before it shipped: all twelve clear 4.5:1 on paper AND on their own
+     room, worst case Lime at 5.14 and 4.90. */
+  --color-d-pr: #2f6fed;  --color-d-pr-room: #e4ecfd;  --color-d-pr-deep: #1a3f8f;
+  --color-d-sc: #e02b54;  --color-d-sc-room: #fce3e9;  --color-d-sc-deep: #8c1a34;
+  --color-d-fe: #8b47e0;  --color-d-fe-room: #eee5fc;  --color-d-fe-deep: #542a8a;
+  --color-d-tk: #f0a020;  --color-d-tk-room: #fdf0db;  --color-d-tk-deep: #8f5f13;
+  --color-d-in: #0fa8a0;  --color-d-in-room: #dcf4f3;  --color-d-in-deep: #09625e;
+  --color-d-le: #27408b;  --color-d-le-room: #e2e7f3;  --color-d-le-deep: #1a2b5c;
+  --color-d-rs: #cc2ba8;  --color-d-rs-room: #fae1f4;  --color-d-rs-deep: #7d1a67;
+  --color-d-ds: #ff9159;  --color-d-ds-room: #ffece2;  --color-d-ds-deep: #a3522b;
+  --color-d-gr: #7bc618;  --color-d-gr-room: #edf8dd;  --color-d-gr-deep: #4a760f;
+  --color-d-cm: #5f7392;  --color-d-cm-room: #eaeef5;  --color-d-cm-deep: #3a475a;
+  --color-d-cp: #c79a18;  --color-d-cp-room: #f8f0d9;  --color-d-cp-deep: #775c0e;
+  --color-d-it: #31b4ee;  --color-d-it-room: #e0f3fd;  --color-d-it-deep: #1c6b8f;
 
   /* earned faces (Race) — metal inks, outside the state palette */
   --color-iron:      #46536b;

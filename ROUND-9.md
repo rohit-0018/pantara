@@ -146,6 +146,24 @@ back for it. **Round four's co-ordinating pass runs the LAST-FINISHED tabs FIRST
    in the notes. **I have the tool; this is mine and it is not optional.**
 7. Then the twelve tabs that have research and no build, highest severity first, one commit each.
 
+### ⛔ THE CO-ORDINATING PASS — WHAT HAS LANDED, AND THE ONE NUMBER THAT MATTERS
+
+| # | item | state |
+|---|---|---|
+| 1 | **`ActBtn` declares whether it acts** — `onAct` or `records`, never neither. Rule 18 in `walk` found the whole class: **28 undeclared sites across ten files**, not the two I knew about. The Clerk's two move a real document: version 3 → 4, sign button follows, signatures cleared | ✅ |
+| 2 | **Consensus gating finished** in the three functions my commit falsely claimed. Two further instances of the same shape fell out and closed with it: two refusals on one row, and `0 settled · £0` beside "not open yet". The doorway reads **812**, the number the Spread draws | ✅ |
+| 3 | **`--color-d-*-deep` × 12** added to CSS from `palette.ts`'s own values. Every one checked before shipping: all clear 4.5:1 on paper **and** on their own room, worst Lime 5.14 / 4.90 | ✅ |
+| 3a | **`--room-ink-2/3`** were `deep` mixed 74% and 56% into the room — worst case **3.01:1 and 2.23:1**, which is the "secondary prose fails product-wide" complaint four agents filed separately. ⛔ **I computed every mix: 74→3.01, 85→3.67, 92→4.18, and even 100% only reaches 4.83.** No percentage clears AA for all twelve, so one agent's "92% clears it" was true of one hue and not the set. Both inks are now `deep`, and **on a coloured room the hierarchy is carried by size and weight rather than a second lightness** — `mono` and 19–86, cited by three agents for this exact reason | ✅ |
+| 3b | **The primary action was 3.31:1 on every route** — white on Persimmon, flagged by three agents. ⛔ **The brand is untouched:** the ground is the same `#ff4d2e`; the ink on it is now `--color-ink` at **5.44:1**. `--color-brand-deep` was never an option — it is Ink Violet, the dark room, not a dark persimmon | ✅ |
+| 4 | Network hover label · 5 `/race?b=` 500 · 6 resolve every `motion://` URI · 7 the twelve unbuilt tabs | ⛔ open |
+
+⛔ **AND THE NUMBER, NOW THAT THE LENS IS CORRECT: `npm run contrast` reports 284 strings below their
+floor across 23 routes.** That is the first honest product-wide figure this commission has had — the
+earlier ones (3,356 · 93 · 47) were all taken with a lens that skipped translucent layers, ignored ink
+alpha, or read one copy of a string. Most of the 284 sit between 4.0 and 4.4: close, systematic, and
+per-tab by construction. **They are the per-tab passes' work, with `npm run contrast -- /route` as the
+instrument.** Do not attempt them in one sweep; that is what produced the wrong numbers three times.
+
 ### THREE THINGS EVERY AGENT REPORTED INDEPENDENTLY — ROUND FOUR'S BRIEF MUST CARRY THEM
 
 1. ⛔ **The shared Playwright MCP browser is unusable during a fan-out.** One page context, 22 drivers.

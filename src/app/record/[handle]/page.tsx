@@ -170,7 +170,9 @@ export default async function Record({ params }: { params: Promise<{ handle: str
           <>
             {/* What the key line above cannot carry: money, and what went wrong. */}
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 14 }}>
-              <Stat v={settled.gbp} l="settled to them" prefix="£" compact hue="var(--color-d-cp)" />
+              {/* ⛔ Gold solid on white was 2.60:1 against a 3:1 floor, and it
+                  could not be fixed at all until `--color-d-cp-deep` existed. */}
+              <Stat v={settled.gbp} l="settled to them" prefix="£" compact hue="var(--color-d-cp-deep)" />
               <Stat v={s.acceptedBy} l="different people accepted their work" hue={hue.solid} />
               <Stat v={s.failed} l="failed or handed back" hue="var(--color-disputed)" />
             </div>

@@ -42,7 +42,9 @@ export function LayerBar({
         <span style={{ fontSize: 13, fontWeight: 600, color: "var(--color-ink-3)" }}>{homeName}</span>
       </Link>
       <span aria-hidden style={{ fontSize: 13, color: "var(--color-ink-3)" }}>/</span>
-      <span style={{ fontSize: 13.5, fontWeight: 700, color: hue.solid }}>{here}</span>
+      {/* ⛔ solid used to write, on paper — 2.80:1. Shared chrome, so it was
+          every route that uses a Layer. `deep` exists for every hue now. */}
+      <span style={{ fontSize: 13.5, fontWeight: 700, color: hue.deep }}>{here}</span>
 
       <LayerRail>
         {siblings.map((s) => (
@@ -50,8 +52,11 @@ export function LayerBar({
             <span style={{
               display: "inline-flex", alignItems: "center", gap: 7, height: 32, padding: "0 12px",
               borderRadius: 10, fontSize: 12.5, fontWeight: 600,
-              background: s.active ? hue.solid : "var(--color-surface)",
-              color: s.active ? "#fff" : "var(--color-ink-2)",
+              /* and white on the solid at 2.95:1 — the active pill takes the
+                 room/deep pair, which is the rule this product states. */
+              background: s.active ? hue.room : "var(--color-surface)",
+              color: s.active ? hue.deep : "var(--color-ink-2)",
+              outline: s.active ? `1.5px solid ${hue.solid}` : undefined, outlineOffset: -1.5,
               transition: "background-color var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out)",
             }}>
               {s.icon && <Icon name={s.icon} size={14} />}

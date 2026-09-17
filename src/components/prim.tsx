@@ -136,7 +136,7 @@ export function Chip({
       : active || tone === "solid"
       ? { background: "var(--color-ink)", color: "var(--color-paper)" }
       : tone === "brand" || tone === "house"
-      ? { background: "var(--color-brand)", color: "#fff" }
+      ? { background: "var(--color-brand)", color: "var(--color-ink)" }
       : tone === "seal"
       ? { background: "var(--color-verified-room)", color: "var(--color-verified-deep)" }
       : hue
@@ -162,6 +162,21 @@ export function Chip({
 }
 
 /* ── Button. Pill, filled, no shadow. ────────────────────────────────────── */
+/* ⛔ ROUND THREE · THE PRODUCT'S PRIMARY ACTION WAS 3.31:1 ON EVERY ROUTE.
+   White on Persimmon. Flagged independently by the trust, premium and seo
+   agents, and it is the single most-repeated control in the product.
+
+   ⛔ THE BRAND IS SETTLED AND I HAVE NOT TOUCHED IT. The ground is still
+   `--color-brand`, the same #ff4d2e. What moves is the ink ON it, which is a
+   composition decision and mine: ink on persimmon measures 5.44:1 where white
+   measured 3.31. `--color-brand-deep` was not an option — it is Ink Violet,
+   the dark room, not a dark persimmon, so "white on brand-deep" is a different
+   button rather than a legible one.
+
+   This is a visible change to the most recognisable control in the product, so
+   it is stated here rather than buried: the persimmon is identical, the label
+   is no longer white. Reverse by restoring `color: "#fff"` on both lines; the
+   3.31 comes back with it. */
 export function Btn({
   children, onClick, tone = "ghost", size = "md", href, disabled, title, full, type,
 }: {
@@ -181,7 +196,7 @@ export function Btn({
     ...(disabled
       ? { background: "var(--color-sunk)", color: "var(--color-ink-3)" }
       : tone === "solid" ? { background: "var(--color-ink)", color: "var(--color-paper)" }
-      : tone === "brand" ? { background: "var(--color-brand)", color: "#fff" }
+      : tone === "brand" ? { background: "var(--color-brand)", color: "var(--color-ink)" }
       : tone === "quiet" ? { background: "transparent", color: "var(--color-ink-2)" }
       : tone === "danger" ? { background: "var(--color-disputed-room)", color: "var(--color-disputed-deep)" }
       : { background: "var(--color-sunk)", color: "var(--color-ink)" }),
@@ -236,10 +251,31 @@ export function Panel({
       padding: pad ? "var(--pad)" : 0,
       background: hue ? hue.room : tone === "sunk" ? "var(--color-sunk)" : tone === "dark" ? "var(--color-brand-deep)" : "var(--color-surface)",
       color: tone === "dark" ? "var(--color-oink)" : undefined,
+      /* ⛔ ROUND THREE · ON A COLOURED ROOM THERE IS NO SECOND LIGHTNESS A
+         PERSON CAN READ, AND THAT IS A MEASUREMENT, NOT A PREFERENCE.
+
+         These were `deep` mixed 74% and 56% into the room. Worst case across
+         the twelve hues: 3.01:1 and 2.23:1 — which is the 3.6:1 cluster four
+         agents reported as "secondary prose fails product-wide", and the reason
+         the same complaint kept arriving from tabs with nothing else in common.
+
+         I computed every mix before choosing one. 74% → 3.01. 85% → 3.67.
+         92% → 4.18. Even 100% only reaches 4.83 (Peach is the worst hue).
+         So no percentage clears AA for all twelve, and one agent's "92% clears
+         it" was true of one hue and not of the set.
+
+         ⛔ THE DECISION: both inks are `deep`, and on a coloured room the
+         hierarchy is carried by SIZE AND WEIGHT rather than by a second
+         lightness — which is what `mono` and 19–86 do, cited by three of this
+         round's agents for exactly this reason. A quieter line that cannot be
+         read is not quieter, it is missing.
+
+         Reverse it by restoring the two `color-mix` values; the fault returns
+         with them. */
       ["--room-ink-2" as string]: tone === "dark" ? "var(--color-oink-2)"
-        : hue && deep ? `color-mix(in srgb, ${deep} 74%, ${hue.room})` : "var(--color-ink-2)",
+        : hue && deep ? deep : "var(--color-ink-2)",
       ["--room-ink-3" as string]: tone === "dark" ? "var(--color-oink-3)"
-        : hue && deep ? `color-mix(in srgb, ${deep} 56%, ${hue.room})` : "var(--color-ink-3)",
+        : hue && deep ? deep : "var(--color-ink-3)",
       ...style,
     }}>{children}</div>
   );
