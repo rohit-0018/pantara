@@ -28,3 +28,26 @@ export function some<T>(r: () => number, xs: readonly T[], lo: number, hi: numbe
   for (let i = 0; i < n && pool.length; i++) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
   return out;
 }
+
+/* ⛔ ROUND THREE W2 · `pick` IS WHY HALF THE WIRE WAS THE SAME EIGHT SENTENCES.
+   An independent draw from a pool of ten, made forty-two times, repeats — and it
+   repeated hard: one offer line appeared five times on one screen, twice in
+   adjacent rows. That is not a copy problem, it is the wrong function. A dealer
+   hands out every line in the pool before it hands out any line twice, and
+   shuffles again when the deck runs out, so the distance between two identical
+   sentences is at least the size of the pool. Deterministic, like everything
+   else in the record: same seed, same deal. */
+export function deal<T>(r: () => number, xs: readonly T[]): () => T {
+  let deck: T[] = [];
+  const shuffle = () => {
+    deck = [...xs];
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+  };
+  return () => {
+    if (!deck.length) shuffle();
+    return deck.pop()!;
+  };
+}

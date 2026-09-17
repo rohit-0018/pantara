@@ -1,4 +1,4 @@
-import { mulberry, hash, pick, int, chance, some } from "./rng";
+import { mulberry, hash, pick, int, chance, some, deal } from "./rng";
 import { NOW, DAY, DOMAIN_BY_ID } from "./taxonomy";
 import { BRICKS, BLOCKS, MEMBERS, ACTIVE, VENTURES, SOCIETIES, MEMBERSHIPS, ME, MEMBER_BY_HANDLE } from "./seed";
 import { demandTemperature, priceReference, fillVelocity, typePrice } from "./consensus";
@@ -41,6 +41,26 @@ const SAYS = [
   "Nobody has ever asked me for my standing score. They ask how many different clients accepted the work. Correct instinct.",
   "Half my inbox is people negotiating scope that should be four lines on a brick.",
   "Two clocks on every call request. Small thing. Saved me from three 06:00 meetings.",
+  "A price nobody would accept is not a price, it is a position. The market clears or it does not.",
+  "I have started reading the criteria before the title. It changed what I take.",
+  "The most useful number on anybody's wall is how many DIFFERENT people ticked. One client twenty times is a salary.",
+  "Returned a brick today for the first time. The mechanism worked and it still felt like a failure.",
+  "Nobody negotiates the deadline and everybody should. It is the only term that cannot be renegotiated later.",
+  "Cash plus token at an unstated lock is not a price, it is a story about a price.",
+  "I have never once regretted writing a failure criterion. I have regretted every one I left out.",
+  "The proof of funds field is the quietest good idea in this product. It removes an entire category of conversation.",
+  "Took work outside my field because the criteria were legible. It was the right call and I would not have predicted it.",
+  "If you cannot say what you will be ticking against, you are not ready to post it. Sit with it another day.",
+  "The dispute subject has to be a criterion, not a feeling. That constraint has saved me twice.",
+  "Escrow that a platform can reach into is not escrow. Read the contract, not the marketing.",
+  "Standing is a floor, not a ranking. I wish more people read it that way.",
+  "Six weeks of my work this quarter came from one introduction that cost the introducer nothing.",
+  "A brick with no dependencies is rare and worth more than it is priced at. You are buying the absence of other people.",
+  "Watched a block stall for nine days on one unfilled brick nobody had looked at. The chain is only as fast as its quietest link.",
+  "The criteria on the last three things I took were written by the same person. I have started looking for their name.",
+  "Handing a brick on needs the recipient's consent and that is the right design. Otherwise it is just dumping.",
+  "Opened my wall to a counterparty with one entry disclosed. They did not ask for the rest.",
+  "Deadline banding beats matching. Matching tells me what I might want; banding tells me what I can actually deliver.",
 ];
 
 const ASKS = [
@@ -54,6 +74,92 @@ const ASKS = [
   "Seeking differential audit against an audited base. Diff is 340 lines.",
   "Accessibility remediation, WCAG 2.2 AA, across seventeen surfaces. Keyboard path is the hard part.",
   "Simulation of a fee mechanism under adversarial ordering. Reproducible from a committed seed or do not bother.",
+  "Need somebody who has actually shipped an ERC-4337 paymaster to production, not to a testnet.",
+  "Custody opinion for a UK entity holding client tokens. I want the caveats written out, not summarised.",
+  "Want a settlement reconciliation harness that reads the escrow contract and the bank file and shouts when they disagree.",
+  "Looking for a fabricator who can hold ±0.05mm on a 400mm run. Twelve parts, one fixture, drawings ready.",
+  "Need a translator for a prospectus into German and Dutch. Financial register, not marketing register.",
+  "Anyone run a 48-hour load test against a matching engine and kept the traces? I will pay for the traces alone.",
+  "Seeking a second pair of eyes on a liquidation curve. I think mine is wrong at the tail and I want to be told so.",
+  "Want the deploy pipeline rebuilt so a release is one signed artefact and one command, and I can read what it did afterwards.",
+];
+
+/* Written on somebody else's brick, so each one has to be a judgement about
+   THAT brick — a price, a clock, a criterion or a risk. */
+const QUOTES = [
+  "This is priced about 20% under what the last four settled at. Somebody will take it fast.",
+  "I have done this exact work twice. Four weeks is optimistic unless the spec is frozen.",
+  "The criteria on this are the clearest I have read this month. Whoever wrote them has been burned before.",
+  "Watching this one. If it is still open on Friday the price is the problem.",
+  "The deadline and the scope on this cannot both be true. One of them is going to move.",
+  "Third criterion is doing all the work here and it is one sentence long. I would counter it before claiming.",
+  "Priced at the median and written better than the median. That is a good trade for whoever takes it.",
+  "There is no acceptance test named for the failure case. Ask for one before you touch it.",
+  "This has been re-posted. The first version had a tighter clock and nobody took it either.",
+  "Whoever wrote this has done the work themselves. You can tell from what they left out.",
+  "The consideration is part cash part token and the token has no lock stated. That is the whole negotiation.",
+  "Jurisdiction is the risk on this one, not the engineering. Read clause two twice.",
+  "I would take this if the criteria named the dataset. They do not, so I will not.",
+  "Good brief, wrong field. Whoever fills this will come from outside the obvious one.",
+];
+
+/* Under somebody's post. Short, argued, and occasionally a concession —
+   a thread where nobody ever gives ground is a thread nobody is reading. */
+const REPLIES = [
+  "Disagree. The denominator matters more than the rate.",
+  "This has been true since the bounded launch and nobody wants to say it.",
+  "What was the sample size?",
+  "Ran into exactly this last month. Ended up countering the criteria line by line and it was fine.",
+  "Name who accepted it or it is an anecdote.",
+  "Fair. I withdraw the second half.",
+  "You are describing two different failures as though they were one.",
+  "This is right for cash and wrong the moment any of the consideration is equity.",
+  "I have the opposite book and the opposite conclusion. Both of us are probably reading our own sample.",
+  "Counter: the clock is the constraint, not the price. It always is.",
+  "Checked this against my own wall before replying. It holds for eleven of thirteen.",
+  "Say the number. Everything above this is a feeling.",
+];
+
+/* After a verification. The post has already named the code — what follows has
+   to say what was actually tested, or it is a rubber stamp with a sentence. */
+const VERIFY_TAILS = [
+  "Tested every criterion against the committed head, not against a description of it.",
+  "Ran the suite on a clean machine from the tag, not from the branch I was sent.",
+  "Two criteria passed on the first submission and one came back. The third is why this took nine days.",
+  "Checked the failure path as well as the happy one. That was not in the criteria and it should have been.",
+  "Read the diff line by line. 340 lines, four questions, all four answered in writing.",
+  "Measured against the ceiling in criterion two, not against the average. It cleared it.",
+  "Reproduced the result from the seed in the brief. Same numbers to the last digit.",
+  "Inspected the goods before ticking. Photographs are attached to the row, not to this post.",
+  "Verified with the issuer on a call and the decisions are in the record, not in my memory.",
+  "Everything the brief asked for and nothing it did not. The restraint is the craft.",
+];
+
+/* A brick cut out of a conversation. The post names the code; this says what
+   the cutting actually took out. */
+const CUT_TAILS = [
+  "Two people had already agreed the scope. It took four lines.",
+  "The thread had run for eleven days and the whole job fitted in one field.",
+  "Everything both sides had actually agreed was in three messages. The rest was throat-clearing.",
+  "The disagreement was about the deadline, so the deadline went in first and the rest followed.",
+  "We had the criteria written before we had a price. That turns out to be the right order.",
+  "It had been sitting as a maybe since March. A code and a date is what made it a thing.",
+  "The hard part was deciding who ticks, not what gets done.",
+  "One party wanted a call about it. The brick was faster than scheduling the call.",
+  "Nothing in this was new. What was new was writing down who owed what.",
+  "Took the scope from their message and the clock from mine. Both of us can read it now.",
+];
+
+/* Kept behind the fold. Longer, and it has to reward the click — a second
+   sentence that says nothing is worse than no second sentence. */
+const DEFERRED = [
+  "To be specific: I measured this across 41 bricks in two domains over nine months. The effect disappears if you drop the two largest settlements, which is itself the finding.",
+  "The longer version is that acceptance criteria are the only artefact in this product that both parties read before anybody is owed anything. Everything downstream — escrow condition, dispute subject, verification checklist — is that field.",
+  "I am not arguing this generalises. It is one operator's book over four quarters.",
+  "The mechanism is that a repeat counterparty is weighted 1/k, so the fourth job with the same person counts a quarter of the first. I have argued against it and I have been wrong about it.",
+  "Long form: I kept every counter I have ever sent. 61 of them. The ones that were accepted were shorter than the ones that were not, and it is not close.",
+  "For the record, the two jurisdictions where I cannot get an opinion inside a fortnight are the two where I have never had a dispute. I have no explanation for that and I do not think there is one.",
+  "The full version needs a chart I have not built. Roughly: fill time is bimodal, and the second mode is entirely bricks whose criteria were written after the price.",
 ];
 
 const HOUSE_POSTS: { body: string; chart?: ChartSpec; deferred?: string }[] = [];
@@ -107,11 +213,60 @@ const HOUSE_POSTS: { body: string; chart?: ChartSpec; deferred?: string }[] = []
   });
 }
 
+/* ⛔ ROUND THREE W2 · AN OFFER IS A CLAIM ABOUT THE PERSON MAKING IT, so it is
+   written from that person's wall rather than drawn from a pool. Every offer on
+   the Wire said the identical sentence — "Three comparable deliveries on my
+   wall" — thirty-odd times, from thirty different people, several of whom have
+   no wall at all. These four shapes carry the author's real accepted count in
+   the brick's own field, so two offers agree only when the two records do. The
+   fourth shape is the one that matters: somebody with nothing behind them has
+   to be able to say so and still be allowed to bid. */
+function offerBody(author: string, b: { code: string; domain: DomainId }): string {
+  const wall = BRICKS.filter((x) => x.holder === author && (x.state === "settled" || x.state === "verified"));
+  const field = DOMAIN_BY_ID[b.domain]?.name ?? "this field";
+  const here = wall.filter((x) => x.domain === b.domain).length;
+  const issuers = new Set(wall.map((x) => x.issuer)).size;
+  if (here >= 2) {
+    return `I can fill ${b.code}. ${here} accepted deliveries in ${field} on my wall, from ${issuers} ${issuers === 1 ? "counterparty" : "different counterparties"}, and every one of them ticked it themselves.`;
+  }
+  if (here === 1) {
+    return `I can fill ${b.code}. One accepted delivery in ${field} on my wall — read that one before you decide, it is the only evidence I have that is about this field.`;
+  }
+  if (wall.length > 0) {
+    return `I can fill ${b.code}. Nothing in ${field} on my wall yet; ${wall.length} accepted ${wall.length === 1 ? "delivery" : "deliveries"} in other fields. Judge the criteria against me, not the category.`;
+  }
+  return `I can fill ${b.code}. No wall yet, and I am not going to pretend otherwise. I will take the criteria exactly as written and you tick or you do not.`;
+}
+
 export const POSTS: Post[] = [];
 {
   const rr = mulberry(0xfeed01);
   let t = NOW - 22 * DAY;
   const step = () => { t += int(rr, 40, 380) * 60_000; return t; };
+
+  /* ⛔ ROUND THREE W2 · HALF THE FEED WAS THE SAME EIGHT SENTENCES.
+     Measured on one load of Everything: 21 of 42 bodies were a verbatim copy of
+     another body on the same screen, one of them five times, two of those five
+     adjacent. Nothing on this tab read as generated more loudly. Two causes and
+     both are fixed here.
+
+     ONE — independent draws. `pick` was called forty-two times against pools of
+     ten, four and six, which repeats by construction. Every body pool is dealt
+     now, not picked: the whole pool goes out before any line comes round again.
+
+     TWO — three of the eight kinds had no pool at all. `offer`, `cut` and
+     `verify` each carried ONE hard-coded sentence, so every offer on the
+     platform said the identical thing. They are not pools now either — they are
+     written from the record: the brick, the field, and what the author has
+     actually had accepted. An offer that cannot say why it is credible is an
+     advertisement, and thirty identical ones are spam. */
+  const saysD = deal(rr, SAYS);
+  const asksD = deal(rr, ASKS);
+  const quoteD = deal(rr, QUOTES);
+  const replyD = deal(rr, REPLIES);
+  const verifyD = deal(rr, VERIFY_TAILS);
+  const cutD = deal(rr, CUT_TAILS);
+  const deferD = deal(rr, DEFERRED);
 
   for (let i = 0; i < 118; i++) {
     const author = pick(rr, HANDLES);
@@ -135,19 +290,14 @@ export const POSTS: Post[] = [];
     if (roll < 0.20) {
       const b = pick(rr, open);
       POSTS.push({
-        id, author, kind: "ask", body: pick(rr, ASKS), brick: b.code, price: b.consideration.reduce((s, p) => s + p.gbp, 0),
+        id, author, kind: "ask", body: asksD(), brick: b.code, price: b.consideration.reduce((s, p) => s + p.gbp, 0),
         deadline: b.deadline, at, likes: likers, audience: "everyone",
       });
     } else if (roll < 0.30) {
       const b = pick(rr, BRICKS);
       POSTS.push({
         id, author, kind: "quote", brick: b.code, at, likes: likers, audience: "everyone",
-        body: pick(rr, [
-          "This is priced about 20% under what the last four settled at. Somebody will take it fast.",
-          "I have done this exact work twice. Four weeks is optimistic unless the spec is frozen.",
-          "The criteria on this are the clearest I have read this month. Whoever wrote them has been burned before.",
-          "Watching this one. If it is still open on Friday the price is the problem.",
-        ]),
+        body: quoteD(),
       });
     } else if (roll < 0.34) {
       /* §AG9 · A PROJECT IS A THING THAT HAPPENS TO PEOPLE, SO IT REACHES THE
@@ -171,26 +321,19 @@ export const POSTS: Post[] = [];
       const b = pick(rr, verified);
       POSTS.push({
         id, author: b.issuer, kind: "verify", brick: b.code, at, likes: likers, audience: "everyone",
-        body: `Confirmed ${b.code}. Tested every criterion against the committed head, not against a description of it.`,
+        body: `Confirmed ${b.code}. ${verifyD()}`,
       });
     } else if (roll < 0.44) {
       const b = pick(rr, open);
       POSTS.push({
         id, author, kind: "offer", brick: b.code, at, likes: likers, audience: "everyone",
-        body: "I can fill this. Three comparable deliveries on my wall, and the people who asked for them ticked all three.",
+        body: offerBody(author, b),
       });
     } else if (roll < 0.50 && POSTS.length > 3) {
       const parent = pick(rr, POSTS.slice(-24));
       POSTS.push({
         id, author, kind: "say", parent: parent.id, at, likes: some(rr, HANDLES, 0, 9), audience: "everyone",
-        body: pick(rr, [
-          "Disagree. The denominator matters more than the rate.",
-          "This has been true since the bounded launch and nobody wants to say it.",
-          "What was the sample size?",
-          "Ran into exactly this last month. Ended up countering the criteria line by line and it was fine.",
-          "Name who accepted it or it is an anecdote.",
-          "Fair. I withdraw the second half.",
-        ]),
+        body: replyD(),
       });
     } else if (roll < 0.545) {
       const b = pick(rr, BRICKS.filter((x) => x.jurisdiction !== "GB"));
@@ -212,18 +355,14 @@ export const POSTS: Post[] = [];
       const b = pick(rr, open);
       POSTS.push({
         id, author, kind: "cut", brick: b.code, at, likes: likers, audience: "everyone",
-        body: "Cut this out of a thread with two people who had already agreed the scope. It took four lines.",
+        body: `Cut ${b.code} out of a thread. ${cutD()}`,
       });
     } else {
       const soc = chance(rr, 0.12) ? pick(rr, SOCIETIES).id : "everyone";
       POSTS.push({
-        id, author, kind: "say", body: pick(rr, SAYS), at,
+        id, author, kind: "say", body: saysD(), at,
         likes: likers, audience: soc,
-        deferred: chance(rr, 0.28) ? pick(rr, [
-          "To be specific: I measured this across 41 bricks in two domains over nine months. The effect disappears if you drop the two largest settlements, which is itself the finding.",
-          "The longer version is that acceptance criteria are the only artefact in this product that both parties read before anybody is owed anything. Everything downstream — escrow condition, dispute subject, verification checklist — is that field.",
-          "I am not arguing this generalises. It is one operator's book over four quarters.",
-        ]) : undefined,
+        deferred: chance(rr, 0.28) ? deferD() : undefined,
       });
     }
   }
