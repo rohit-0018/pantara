@@ -130,9 +130,10 @@ export function Canvas({
         {placed.map(({ f, s, i }) => (
           <Drift key={f.id} p={scrollYProgress} area={s.w * s.h} reduced={!!reduced}
             box={{ left: `${s.x}%`, top: `${s.y}%`, width: `${s.w}%`, height: `${s.h}%` }}>
+          {(counter) => (
           <Link
-            href={`/market?d=${f.id}`}
-            aria-label={`${f.name} — ${f.n} jobs open`}
+            href={f.n === 0 ? `/make?t=make&d=${f.id}` : `/market?d=${f.id}`}
+            aria-label={f.n === 0 ? `${f.name} — nothing open yet, post the first job` : `${f.name} — ${f.n} jobs open`}
             className="cv-block"
             style={{
               position: "absolute", inset: 0,
@@ -145,15 +146,25 @@ export function Canvas({
               ["--sy" as string]: s.dir === "x" ? "1" : "0",
             }}
           >
-            {/* the letters, repeated in white and clipped to this block */}
-            <span aria-hidden style={{
+            {/* ⛔ THE LETTERS, CLIPPED TO THIS BLOCK — IN AN INK CHOSEN FOR
+                THIS BLOCK'S GROUND. They were white on all twelve, and the
+                twelve field hues are a ladder of lightnesses: measured on the
+                painted pixel, six of twelve copies of "Pantara" failed, the
+                worst at 2.11:1, at 218.88px, on the front door. Twelve grounds
+                cannot share one ink — the label plate eighteen lines below
+                already says so — and a word this size cannot take a plate.
+                So each block asks its own ground which ink it can carry, and
+                `readableOn` answers with the measurement rather than a
+                preference. */}
+            <motion.span aria-hidden style={{
               position: "absolute",
               left: `${-s.x / s.w * 100}%`, top: `${-s.y / s.h * 100}%`,
               width: `${100 / s.w * 100}%`, height: `${100 / s.h * 100}%`,
               pointerEvents: "none",
+              ...(counter ? { y: counter } : {}),
             }}>
-              <Head tone="#fff" small="rgba(255,255,255,.9)" />
-            </span>
+              <Head tone={readableOn(f.hue)} small={readableOn(f.hue)} />
+            </motion.span>
 
             {/* The four largest said what they are — but the largest is the one
                 the headline is set across, so its label sat under the glyphs of
@@ -175,10 +186,14 @@ export function Canvas({
                 backdropFilter: "blur(3px)",
               }}>
                 <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: "-0.01em", lineHeight: 1.2 }}>{f.name}</span>
-                <span className="fig" style={{ fontSize: 11.5, color: "rgba(255,255,255,.92)" }}>{f.n} open</span>
+                {/* §1 · a field with nothing in it says what fills it, not `0 open` */}
+                <span className="fig" style={{ fontSize: 11.5, color: "#fff" }}>
+                  {f.n === 0 ? "nothing open yet" : `${f.n} open`}
+                </span>
               </span>
             )}
           </Link>
+          )}
           </Drift>
         ))}
 
@@ -246,6 +261,26 @@ export function Canvas({
 /* One headline, drawn twice: once in ink under the blocks, once in white inside
    each of them. Both copies are laid out identically, so the clip lines up
    without a single measurement. */
+/* ⛔ WHICH INK A GROUND CAN CARRY, ANSWERED BY MEASUREMENT.
+   The twelve field hues run from Growth's #7bc618 to Legal's #27408b — a ladder
+   of lightnesses that no single ink crosses. White clears 4.5:1 on the dark half
+   and measures 2.11:1 on the pale half; the product's ink does the reverse. So
+   the question is asked per ground and answered with the WCAG relative-luminance
+   formula, which is the same arithmetic `scripts/contrast.mjs` uses to check the
+   page afterwards — the code and the lens cannot disagree about what is legible.
+   Ink first, because the headline outside the blocks is ink and a word that
+   stays one colour across as many blocks as possible is the point. */
+function readableOn(bg: string): string {
+  const m = bg.match(/#?([0-9a-f]{6})/i);
+  if (!m) return "#fff";
+  const n = parseInt(m[1], 16);
+  const ch = (x: number) => { const c = x / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+  const L = 0.2126 * ch((n >> 16) & 255) + 0.7152 * ch((n >> 8) & 255) + 0.0722 * ch(n & 255);
+  const INK = 0.00773;                                   /* #1b1420, the product's ink */
+  const vsInk = (Math.max(L, INK) + 0.05) / (Math.min(L, INK) + 0.05);
+  return vsInk >= 4.5 ? "var(--color-ink)" : "#fff";
+}
+
 function Head({ tone, small }: { tone: string; small: string }) {
   return (
     <span style={{ position: "absolute", left: "6.5%", top: "13%", right: 0, display: "block" }}>
@@ -264,18 +299,35 @@ function Head({ tone, small }: { tone: string; small: string }) {
 /* Motion's parallax pattern: one scroll progress, many rates. A big block is
    near the eye and barely moves; a small one is far away and travels. The rate
    comes from the block's own area, so nothing here is a magic number. */
+/* ⛔ ROUND THREE §2 · THE BLOCKS DRIFT AND THE WORD DOES NOT, AND THAT IS THE
+   WHOLE FIX. Each block carries a white copy of the headline clipped to its own
+   box, so the word reads continuously across paper and colour. The clip math is
+   EXACT at rest — measured, twelve of twelve at dx 0, dy 0, both layers at
+   218.88px. Then `Drift` moved each block at its own rate and took the letters
+   with it:
+
+     scrollY 200   displacement −6.2 … −27.9   spread 21.7px
+     scrollY 480   displacement −20.7 … −93.0  spread 72.3px
+
+   The ink glyph's cap box is 188.2px, so by the second scroll notch the worst
+   fragment was half a letter out and the word was a doubled glyph soup. The
+   parallax is not the problem — a still front door is the thing he called sad.
+   So `Drift` hands its own `y` back, and the clipped layer subtracts it: the
+   coloured field slides behind a word that stays exactly where it is, which is
+   a better effect than the one that was breaking. */
 function Drift({
   p, area, reduced, box, children,
 }: {
   p: import("motion/react").MotionValue<number>; area: number; reduced: boolean;
-  box: React.CSSProperties; children: React.ReactNode;
+  box: React.CSSProperties; children: (counter: import("motion/react").MotionValue<number> | null) => React.ReactNode;
 }) {
   const big = 29 * 21;                       /* the largest slot */
   const rate = 1 - Math.min(1, area / big);  /* 0 for the biggest, → 1 for the smallest */
   const y = useTransform(p, [0, 1], [0, -40 - rate * 150]);
+  const counter = useTransform(y, (v) => -v);
   return (
     <motion.div style={{ position: "absolute", ...box, ...(reduced ? {} : { y }) }}>
-      {children}
+      {children(reduced ? null : counter)}
     </motion.div>
   );
 }

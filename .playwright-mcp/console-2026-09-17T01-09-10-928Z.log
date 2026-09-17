@@ -1438,3 +1438,15 @@ Parsing ecmascript source code failed @ http://localhost:3300/_next/static/chunk
 [36951113ms] [LOG] [Fast Refresh] done in 13729ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
 [36952605ms] [LOG] [Fast Refresh] done in 13729ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
 [36952731ms] [LOG] [Fast Refresh] done in 13729ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[37258424ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[37258552ms] [LOG] [Fast Refresh] done in 153ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[37258634ms] [LOG] [Fast Refresh] done in 153ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[37258713ms] [LOG] [Fast Refresh] done in 153ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[37345250ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[37345332ms] [LOG] [Fast Refresh] done in 13ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[37345399ms] [LOG] [Fast Refresh] done in 13ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[37345463ms] [LOG] [Fast Refresh] done in 13ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[37360248ms] [LOG] [Fast Refresh] done in 14917ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[37360320ms] [LOG] [Fast Refresh] done in 14917ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[37360398ms] [LOG] [Fast Refresh] done in 14917ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[37360405ms] [LOG] [Fast Refresh] done in 14917ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776

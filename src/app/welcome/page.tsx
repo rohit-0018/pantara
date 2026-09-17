@@ -139,18 +139,27 @@ export default function Welcome() {
       <section style={{ padding: "clamp(40px, 6vw, 88px) clamp(16px, 3.4vw, 44px)" }}>
         <div style={{ maxWidth: 1280, margin: "0 auto", display: "grid", gap: 26 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 24, flexWrap: "wrap" }}>
+            {/* §1 · the heading said "Twelve fields, and a price in each" over a
+                grid where two of the twelve read £0. A heading is a claim and it
+                has to be true of the data under it, so it counts what is there
+                and names what is not. */}
             <h2 className="display" style={{ fontSize: "clamp(28px, 4.2vw, 58px)", letterSpacing: "-0.03em", maxWidth: "15ch" }}>
-              Twelve fields, and a price in each
+              {fields.filter((f) => f.n > 0).length === fields.length
+                ? "Twelve fields, and a price in each"
+                : `Twelve fields. ${fields.filter((f) => f.n > 0).length} have work in them today`}
             </h2>
             <span style={{ fontSize: 14, color: "var(--color-ink-2)", maxWidth: "34ch", lineHeight: 1.5 }}>
               Every colour on this page is a field. Open one and you are in its market — no account, no
-              form, nothing hidden until you sign.
+              form, nothing hidden until you sign. An empty one opens the Workshop instead, because the
+              answer to a field with no work in it is somebody posting the first job.
             </span>
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(188px, 1fr))", gap: 12 }}>
             {fields.map((f, i) => (
-              <Link key={f.id} href={`/market?d=${f.id}`} className="rail-tile" style={{
+              <Link key={f.id} href={f.n === 0 ? `/make?t=make&d=${f.id}` : `/market?d=${f.id}`}
+                aria-label={f.n === 0 ? `${f.name} — nothing open yet, post the first job` : `${f.name} — ${f.n} jobs open, ${mfig(f.gbp)}`}
+                className="rail-tile" style={{
                 /* ⛔ ROUND NINE · white on a domain SOLID measured 2.22:1 for
                    Design and 2.36:1 for Introductions — the twelve fields are a
                    ladder of lightnesses and the pale end cannot carry white.
@@ -172,10 +181,33 @@ export default function Welcome() {
                 </span>
                 <span style={{ display: "grid", gap: 6 }}>
                   <span className="display" style={{ fontSize: 21, lineHeight: 1.08, letterSpacing: "-0.02em" }}>{f.name}</span>
+                  {/* ⛔ ROUND THREE §1 · TWO OF THE TWELVE FIELDS HAVE NO WORK
+                      IN THEM AND BOTH WERE SOLD AS DOORS. Measured at HEAD:
+                      Growth `£0 · 0 open` and Compliance `£0 · 0 open`, each a
+                      <Link> into an empty result, each announcing its own
+                      emptiness eighteen pixels under a heading that reads
+                      "Twelve fields, and a price in each" and a line that reads
+                      "Open one and you are in its market". The heading is false
+                      for two of twelve ON THE PAGE THAT PRINTS IT.
+                      ⛔ And it is not a one-off: round two measured Growth at
+                      "£53.1k · 4 open", so the seed has moved since and ANY field
+                      can empty at any time. SYSTEM-9 §⑤ rule 5 — an empty state
+                      says what fills it and who fills it. `£0` says neither, so
+                      an empty field stops selling a market it has not got and
+                      offers the thing a person can actually do about it. */}
+                  {f.n === 0 ? (
+                    <span style={{ display: "grid", gap: 3 }}>
+                      <span style={{ fontSize: 12.5, fontWeight: 650, lineHeight: 1.35 }}>Nothing open here yet</span>
+                      <span style={{ fontSize: 11.5, fontWeight: 600, lineHeight: 1.35 }}>
+                        Be the first to post one →
+                      </span>
+                    </span>
+                  ) : (
                   <span style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
                     <span className="fig" style={{ fontSize: 15, fontWeight: 700 }}>{mfig(f.gbp)}</span>
                     <span style={{ fontSize: 12, fontWeight: 600, color: f.deep }}>{f.n} open</span>
                   </span>
+                  )}
                 </span>
               </Link>
             ))}
