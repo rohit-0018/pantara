@@ -740,6 +740,21 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    from 19–86 (refero style 7a8c99db), the same grammar the run ledger and the
    front door's board use — so the three surfaces that report rows report them
    the same way. */
+/* the member's own line, above the fold, on the dark hero room */
+.idx-yours {
+  display: inline-flex; align-items: baseline; gap: 14px; flex-wrap: wrap;
+  min-height: 40px; padding: 8px 16px; border-radius: var(--r-pill);
+  background: color-mix(in srgb, #fff 9%, transparent);
+  color: var(--color-oink); text-decoration: none;
+  transition: background-color 170ms var(--ease-out);
+}
+.idx-yours:hover { background: color-mix(in srgb, #fff 15%, transparent); }
+.idx-yours b { font-size: 13.5px; font-weight: 750; }
+.idx-yours span { font-size: 13px; font-weight: 600; }
+/* the one thing going wrong is the one thing with a colour */
+.idx-yours em { font-style: normal; font-size: 13px; font-weight: 750; color: var(--color-delivered); }
+.idx-yours i { font-style: normal; font-size: 14px; }
+
 .idx-chip {
   display: inline-flex; align-items: center; gap: 8px; min-height: 36px;
   padding: 0 13px; border-radius: var(--r-pill);

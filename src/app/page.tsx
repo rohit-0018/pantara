@@ -2,19 +2,26 @@ import Link from "next/link";
 import { Shell } from "@/components/Shell";
 import { Room, Shelf, Tile } from "@/components/Room";
 import { SpringNum, Dial, StackBar, Deplete, Area, Columns, Reveal, Stagger, StaggerItem } from "@/components/draw";
-import { Label, Btn, Chip, H, MemberName, Seal, StateMark, DomainMark, Panel } from "@/components/prim";
-import { Icon, type IconName } from "@/components/icons";
+import { Label, Btn, Chip, H, StateMark, DomainMark } from "@/components/prim";
 import { SURFACES, JOBS, TOTAL_OBJECTIVES } from "@/lib/surfaces";
 import { SURFACE_STATUS, OBJECTIVES, OUTSTANDING, TOTALS } from "@/lib/manifest";
 import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE, STATE_MEANS, inkOn } from "@/lib/palette";
-import { BRICKS, ME, MEMBER_BY_HANDLE, VENTURES, SOCIETIES, ACTIVE } from "@/lib/seed";
+import { BRICKS, ME, MEMBER_BY_HANDLE, ACTIVE } from "@/lib/seed";
 import { NOW, DAY, DOMAIN_BY_ID, DOMAINS } from "@/lib/taxonomy";
 import { standingOf } from "@/lib/standing";
 import { edges } from "@/lib/network";
-import { settledSeries, priceReference } from "@/lib/consensus";
+/* ⛔ ROUND THREE ⑨ · TEN DEAD IMPORTS. `Seal`, `MemberName`, `Panel`,
+   `Icon`, `IconName`, `VENTURES`, `SOCIETIES`, `priceReference` and `date` were
+   imported and referenced zero times in the body — each one a module pulled into
+   the bundle of the founder's own index for nothing. (`NOW` was on that list and
+   is not any more: the overdue count below reads it, which is the right way to
+   answer a dead import — use it or delete it, never leave it.) */
+import { settledSeries } from "@/lib/consensus";
 import { visibleBricks } from "@/lib/market";
-import { totalGbp, until, date , money } from "@/lib/fmt";
+import { totalGbp, until, money } from "@/lib/fmt";
 import { BRICK_STATES, type BrickState } from "@/lib/types";
+
+const mfig = (v: number) => { const m = money(v); return `£${m.figure}${m.unit}`; };
 
 export const dynamic = "force-dynamic";
 
@@ -58,6 +65,11 @@ export default function Home() {
   /* the same definition the rail badge uses, read once: everything you hold
      that has not finished */
   const heldByMe = BRICKS.filter((b) => b.holder === ME && !["settled", "returned", "expired"].includes(b.state)).length;
+  const overdue = BRICKS.filter((b) => b.holder === ME && ["held", "delivered"].includes(b.state) && b.deadline < NOW).length;
+  /* delivered by you and not yet settled — the member's own money, which is the
+     figure `/work` opens on and the index never carried */
+  const owedToMe = BRICKS.filter((b) => b.holder === ME && ["delivered", "verified"].includes(b.state))
+    .reduce((t, b) => t + totalGbp(b.consideration), 0);
   const open = visibleBricks().filter((b) => b.state === "open");
   const openNow = [...open].sort((a, z) => z.opens - a.opens).slice(0, 10);
   const settled = BRICKS.filter((b) => b.state === "settled");
@@ -135,6 +147,28 @@ export default function Home() {
                   <Btn href="/analyst" size="lg" tone="ghost">Describe what you need</Btn>
                 </div>
               </Reveal>
+              {/* ⛔ ROUND THREE NEW-6 · NOTHING ABOVE THE FOLD BELONGED TO THE
+                  MEMBER. At 390 the first 844px was the hero and nothing else —
+                  four headings and links, all of them the platform's. At 1440
+                  the hero is 627px of 900 and its four figures are the
+                  platform's too. The member holds 27 jobs, 3 of them overdue,
+                  and £418k delivered and not yet paid, and NONE of it was on the
+                  first screen of the page they land on. The page did not say
+                  their name.
+                  One line, above the fold, made of figures that are theirs — and
+                  the overdue count leads when there is one, because that is the
+                  only thing on this page that is going wrong for them right now. */}
+              {heldByMe > 0 && (
+                <Reveal delay={0.22}>
+                  <Link href="/work" className="idx-yours">
+                    <b>{MEMBER_BY_HANDLE[ME]?.name?.split(" ")[0] ?? "You"}</b>
+                    {overdue > 0 && <em className="fig">{overdue} overdue</em>}
+                    <span className="fig">{heldByMe} in your hands</span>
+                    {owedToMe > 0 && <span className="fig">{mfig(owedToMe)} delivered and not yet paid</span>}
+                    <i aria-hidden>→</i>
+                  </Link>
+                </Reveal>
+              )}
             </div>
 
             <Reveal delay={0.24}>
