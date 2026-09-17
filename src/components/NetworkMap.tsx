@@ -37,6 +37,16 @@ const MODES: { id: string; name: string; icon: IconName; asks: string }[] = [
   { id: "growth", name: "Growth", icon: "clock", asks: "How the whole graph formed, line by line" },
 ];
 
+/* ⛔ ROUND THREE · THE PANELS ON THIS MAP SIT ON A TRANSLUCENT WHITE OVERLAY
+   OVER THE DARK ROOM, and an overlay LIGHTENS the ground it sits on — so the
+   quiet on-dark token, which clears 4.80:1 against the room itself, fell to
+   3.65 against the room plus 6% of white. Eleven strings: "standing", "jobs
+   confirmed", "people worked with", "first line drawn", "Fields on the line",
+   "Rooms in common" and the figures beside them. `--color-oink-2` is the step
+   above and it carries the same role on a ground that has been lifted.
+
+   The lesson, and it is not local to this file: a token's contrast is a fact
+   about a PAIR, and putting a translucent layer under it changes the pair. */
 export function NetworkMap({
   nodes, links, me, mode, depth, details, hueOf, counts, undrawn = 0, reachAt = [],
 }: {
@@ -214,7 +224,7 @@ export function NetworkMap({
               <button type="button" onClick={() => { if (t >= 1) setT(0); setPlaying((p) => !p); }}
                 style={{
                   display: "inline-flex", alignItems: "center", gap: 8, height: 34, padding: "0 14px",
-                  borderRadius: "var(--r-xs)", fontSize: 13, fontWeight: 650, background: "var(--color-brand)", color: "#fff",
+                  borderRadius: "var(--r-xs)", fontSize: 13, fontWeight: 650, background: "var(--color-brand)", color: "var(--color-ink)",
                 }}>
                 {playing ? "Pause" : t >= 1 ? "Replay" : "Play"}
               </button>
@@ -246,7 +256,7 @@ export function NetworkMap({
                     <span key={n} title={label} aria-label={label} style={{
                       display: "grid", placeItems: "center", width: 34, height: 34, borderRadius: "var(--r-xs)",
                       fontSize: 13, fontWeight: 700, background: "transparent",
-                      border: "1px dashed rgba(255,255,255,.22)", color: "var(--color-oink-3)", cursor: "default",
+                      border: "1px dashed rgba(255,255,255,.22)", color: "var(--color-oink-2)", cursor: "default",
                     }} className="fig">{n}</span>
                   ) : (
                     <Link key={n} href={`/network?m=${mode}&d=${n}`} scroll={false} title={label} aria-label={label}>
@@ -423,7 +433,7 @@ export function NetworkMap({
         </svg>
 
         <div style={{ padding: "0 16px 16px", display: "flex", justifyContent: "space-between", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
-          <span style={{ fontSize: 12.5, color: "var(--color-oink-3)" }}>
+          <span style={{ fontSize: 12.5, color: "var(--color-oink-2)" }}>
             {MODES.find((m) => m.id === mode)?.asks}
           </span>
           {mode === "growth" && (
@@ -464,7 +474,7 @@ export function NetworkMap({
           <Avatar handle={d.handle} size={38} />
           <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
             <span style={{ fontSize: 15.5, fontWeight: 700, letterSpacing: "-0.022em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.name}</span>
-            <span className="fig" style={{ fontSize: 11.5, color: "var(--color-oink-3)" }}>
+            <span className="fig" style={{ fontSize: 11.5, color: "var(--color-oink-2)" }}>
               {d.ring === 0 ? "you" : d.ring === 1 ? "worked with directly" : `${d.ring} introductions away`}
             </span>
           </span>
@@ -479,7 +489,7 @@ export function NetworkMap({
 
         {d.fields.length > 0 && (
           <div style={{ display: "grid", gap: 7 }}>
-            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--color-oink-3)" }}>Fields on the line</span>
+            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--color-oink-2)" }}>Fields on the line</span>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
               {d.fields.map((f) => (
                 <span key={f} style={{ fontSize: 11.5, fontWeight: 600, padding: "5px 10px", borderRadius: "var(--r-xs)", background: "rgba(255,255,255,.09)" }}>{f}</span>
@@ -490,7 +500,7 @@ export function NetworkMap({
 
         {d.rooms.length > 0 && (
           <div style={{ display: "grid", gap: 7 }}>
-            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--color-oink-3)" }}>Rooms in common</span>
+            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--color-oink-2)" }}>Rooms in common</span>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
               {d.rooms.map((r) => <span key={r} style={{ fontSize: 11.5, fontWeight: 600, padding: "5px 10px", borderRadius: "var(--r-xs)", background: "rgba(255,255,255,.09)" }}>{r}</span>)}
             </div>
@@ -499,7 +509,7 @@ export function NetworkMap({
 
         {d.route && d.route.length > 0 && (
           <div style={{ display: "grid", gap: 8 }}>
-            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--color-oink-3)" }}>How you get to them</span>
+            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--color-oink-2)" }}>How you get to them</span>
             {d.route.map((s, i) => (
               <span key={s.via} style={{ display: "flex", gap: 9, alignItems: "center", fontSize: 12.5 }}>
                 <span className="fig" style={{ width: 20, height: 20, borderRadius: "var(--r-xs)", background: "rgba(255,255,255,.1)", display: "grid", placeItems: "center", fontSize: 10.5, flex: "0 0 auto" }}>{i + 1}</span>
@@ -511,7 +521,7 @@ export function NetworkMap({
 
         <div style={{ display: "grid", gap: 8 }}>
           <Link href={`/record/${d.handle}`}>
-            <span style={{ display: "grid", placeItems: "center", minHeight: 38, borderRadius: "var(--r-xs)", background: "var(--color-brand)", color: "#fff", fontSize: 13.5, fontWeight: 650 }}>
+            <span style={{ display: "grid", placeItems: "center", minHeight: 38, borderRadius: "var(--r-xs)", background: "var(--color-brand)", color: "var(--color-ink)", fontSize: 13.5, fontWeight: 650 }}>
               Read their record
             </span>
           </Link>
@@ -601,7 +611,7 @@ function Stat({ v, l }: { v: string; l: string }) {
   return (
     <span style={{ display: "grid", gap: 2, padding: "11px 12px", borderRadius: 10, background: "rgba(255,255,255,.06)" }}>
       <span className="fig" data-figure={v} style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.02em" }}>{v}</span>
-      <span style={{ fontSize: 11, color: "var(--color-oink-3)", lineHeight: 1.3 }}>{l}</span>
+      <span style={{ fontSize: 11, color: "var(--color-oink-2)", lineHeight: 1.3 }}>{l}</span>
     </span>
   );
 }

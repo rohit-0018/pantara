@@ -10,7 +10,7 @@ import { SpringNum, Columns, StackBar, Area, Dial } from "@/components/draw";
 import { board, bands, entries, unranked, FACE_LADDER, DOMAIN_IDS, type BoardId } from "@/lib/race";
 import { blockRecordOf } from "@/lib/blocks";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
-import { DOMAIN_HUE, SURFACE_HUE, STATE_HUE } from "@/lib/palette";
+import { DOMAIN_HUE, SURFACE_HUE, STATE_HUE, inkOn } from "@/lib/palette";
 import { compact, ordinal, money } from "@/lib/fmt";
 import { standingOf } from "@/lib/standing";
 import { ME } from "@/lib/seed";
@@ -131,10 +131,21 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                     <Link key={e.handle} href={`/record/${e.handle}`}>
                       <div style={{ display: "grid", gap: 10, justifyItems: "center", alignContent: "end" }}>
                         <Avatar handle={e.handle} size={place === 1 ? 46 : 36} />
-                        <span style={{ fontSize: 13.5, fontWeight: 650, color: e.face ? e.face.ink : "var(--color-oink)", textAlign: "center" }}>{e.name}</span>
+                        {/* ⛔ THE EARNED FACE IS A LIGHT-GROUND INK. `face.ink` is
+                            the tier's dark step, and on the podium's dark room it
+                            read 2.43:1 — a tier the member earned made their name
+                            LESS readable than no tier at all. On a dark ground the
+                            tier's own solid is what carries it, which is the same
+                            grammar the twelve domain marks use — `ink` is the
+                            tier's fill and `write` is its dark step for paper. */}
+                        <span style={{ fontSize: 13.5, fontWeight: 650, color: e.face ? e.face.lit : "var(--color-oink)", textAlign: "center" }}>{e.name}</span>
                         <SpringNum value={hv} decimals={weighting ? 1 : 0} size={place === 1 ? 40 : 30} weight={800} display tone={hue.solid} />
                         <div style={{ width: "100%", height: Math.max(20, h), borderRadius: "var(--r-card) var(--r-card) 0 0", background: place === 1 ? hue.solid : "rgba(255,255,255,.16)", display: "grid", placeItems: "start center", paddingTop: 12 }}>
-                          <span className="display" style={{ fontSize: 20, color: place === 1 ? "#fff" : "var(--color-oink-2)" }}>{ordinal(place)}</span>
+                          {/* ⛔ white on the surface's Amber is 2.15:1, under even
+                              the 3:1 floor large text gets — on the ordinal that
+                              is the whole point of a podium. `inkOn` picks with
+                              the same arithmetic the contrast lens uses. */}
+                          <span className="display" style={{ fontSize: 20, color: place === 1 ? inkOn(hue.solid) : "var(--color-oink-2)" }}>{ordinal(place)}</span>
                         </div>
                         <span style={{ fontSize: 11.5, color: "var(--color-oink-3)" }}>{e.accepters} accepted their work</span>
                       </div>
@@ -157,7 +168,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                       <Link href={`/record/${e.handle}`}>
                         <span style={{ display: "inline-flex", gap: 8, alignItems: "center", minWidth: 0, height: 26 }}>
                           <Avatar handle={e.handle} size={18} />
-                          <span style={{ fontSize: 12.5, color: e.face ? e.face.ink : "var(--color-oink)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.name}</span>
+                          <span style={{ fontSize: 12.5, color: e.face ? e.face.lit : "var(--color-oink)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.name}</span>
                         </span>
                       </Link>
                       {DOMAIN_IDS.map((d) => (
@@ -180,7 +191,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                     <div style={{ display: "grid", gridTemplateColumns: "200px minmax(0,1fr) 100px", gap: 14, alignItems: "center" }} className="flow-row">
                       <span style={{ display: "inline-flex", gap: 9, alignItems: "center", minWidth: 0 }}>
                         <Avatar handle={e.handle} size={22} />
-                        <span style={{ fontSize: 13, color: e.face ? e.face.ink : "var(--color-oink)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.name}</span>
+                        <span style={{ fontSize: 13, color: e.face ? e.face.lit : "var(--color-oink)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.name}</span>
                       </span>
                       <span style={{ height: 22, borderRadius: "var(--r-pill)", background: "rgba(255,255,255,.07)", display: "block", overflow: "hidden" }}>
                         <span style={{ display: "block", height: "100%", width: `${(e.flow / (list[0]?.flow || 1)) * 100}%`, background: hue.solid, borderRadius: "var(--r-pill)" }} />
@@ -207,7 +218,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                       <div style={{ display: "grid", gridTemplateColumns: "200px minmax(0,1fr) 92px", gap: 14, alignItems: "center" }} className="flow-row">
                         <span style={{ display: "inline-flex", gap: 9, alignItems: "center", minWidth: 0 }}>
                           <Avatar handle={e.handle} size={22} />
-                          <span style={{ fontSize: 13, color: e.face ? e.face.ink : "var(--color-oink)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.name}</span>
+                          <span style={{ fontSize: 13, color: e.face ? e.face.lit : "var(--color-oink)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.name}</span>
                         </span>
                         <span style={{ display: "flex", gap: 5, alignItems: "center", flexWrap: "wrap" }}>
                           {rec.blocks.slice(0, 14).map((x) => (

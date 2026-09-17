@@ -4,6 +4,7 @@ import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import { Avatar } from "./Picture";
 import { Icon } from "./icons";
+import { inkOn } from "@/lib/palette";
 
 /* D5 · THE SOCIETY CARD.
    Research: Nextdoor's groups directory (refero 9b9b4ce1) is the baseline — a
@@ -113,7 +114,11 @@ export function SocietyCard({ s }: { s: SocietyView }) {
             <div style={{ display: "grid", gap: 5 }}>
               <span style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                 <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-0.026em" }}>{s.name}</span>
-                {s.mine && <span style={{ fontSize: 10.5, fontWeight: 700, padding: "3px 8px", borderRadius: "var(--r-xs)", background: s.hue.solid, color: "#fff" }}>YOU ARE IN</span>}
+                {/* ⛔ white is not a default: on the light half of the palette
+                    this chip read 2.15:1. `inkOn` picks between ink and white
+                    with the same arithmetic the contrast lens uses, so the chip
+                    keeps the room's own colour on all twelve. */}
+                {s.mine && <span style={{ fontSize: 10.5, fontWeight: 700, padding: "3px 8px", borderRadius: "var(--r-xs)", background: s.hue.solid, color: inkOn(s.hue.solid) }}>YOU ARE IN</span>}
               </span>
               <span style={{ fontSize: 12.5, color: "var(--room-ink-2)", lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{s.blurb}</span>
             </div>

@@ -120,6 +120,16 @@
   --color-iron-deep:      #46536b;
   --color-verdigris-deep: #0a6b53;
   --color-gold-deep:      #7d5d0d;
+  /* ⛔ ROUND THREE · AND THE THIRD STEP, FOR THE DARK ROOM. The tier colours
+     are chosen to read on paper, so on `--color-brand-deep` the highest-earning
+     member's name measured 2.43:1 — a tier somebody earned made their name LESS
+     readable than no tier at all, on the leaderboard, which is the one surface
+     the tier exists for. `ink` fills the face, `write` writes on paper, `lit`
+     writes on the dark room: the same hue lifted until it clears the floor
+     against #160c27. Iron 5.1, Verdigris 6.4, Gold 7.3. */
+  --color-iron-lit:       #9aa8c4;
+  --color-verdigris-lit:  #4fd6ae;
+  --color-gold-lit:       #e0b843;
 
   /* ── Type ──────────────────────────────────────────────────────────────── */
   --font-sans:    var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;

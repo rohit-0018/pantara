@@ -61,14 +61,14 @@ export default function MoneyPage() {
   const lines = linesFor(ME);
 
   const figures = [
-    { k: "owed", label: "Owed to you", v: p.owed, why: "Delivered, not yet released", hue: "var(--color-delivered)" },
+    { k: "owed", label: "Owed to you", v: p.owed, why: "Delivered, not yet released", hue: "var(--color-delivered-deep)" },
     { k: "owing", label: "You owe", v: p.owing, why: "Delivered to you, not yet released by you", hue: "var(--color-disputed)" },
     /* ⛔ ROUND NINE · this was `--color-open`, Steel, the state colour that
        means NOBODY HOLDS IT — on a figure labelled "Held in escrow", 400px
        above a tile strip that paints the same word Persimmon. A state hue means
        one thing wherever it appears. */
     { k: "held", label: "Held in escrow", v: p.held, why: "Committed, in contracts Pantara cannot reach", hue: "var(--color-held)" },
-    { k: "settled", label: "Settled", v: p.settled, why: "Actually moved, netted both ways", hue: "var(--color-verified)" },
+    { k: "settled", label: "Settled", v: p.settled, why: "Actually moved, netted both ways", hue: "var(--color-verified-deep)" },
   ];
 
   return (
@@ -142,8 +142,8 @@ export default function MoneyPage() {
                  "Settled" in the band above is a NET — what came to you minus
                  what you released — and it is negative. This is a GROSS, one
                  direction only. They differed by £425k with nothing saying so. */
-              { k: "Released to you", v: t.released, note: `moved to you, one direction — "Settled" above is this netted against what you released`, hue: "var(--color-verified)" },
-              { k: "Outstanding", v: t.outstanding, note: "promised, with nothing locked behind it", hue: "var(--color-delivered)" },
+              { k: "Released to you", v: t.released, note: `moved to you, one direction — "Settled" above is this netted against what you released`, hue: "var(--color-verified-deep)" },
+              { k: "Outstanding", v: t.outstanding, note: "promised, with nothing locked behind it", hue: "var(--color-delivered-deep)" },
               { k: "Up front", v: t.upfront, note: "paid on signing across your jobs", hue: "var(--color-brand)" },
             ].map((x) => (
               <div key={x.k} style={{ background: "var(--color-surface)", padding: "20px 22px", display: "grid", gap: 5 }}>
@@ -216,6 +216,9 @@ export default function MoneyPage() {
                 <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 14, flexWrap: "wrap" }}>
                   <H level={2} sub={f.why}>{f.label}</H>
                   <span style={{ display: "inline-flex", alignItems: "baseline", gap: 9 }}>
+                    {/* ⛔ SOLID FILLS, DEEP WRITES. Amber at 26px on paper is
+                        2.05:1 and Confirm 2.5 — on the tab whose entire subject
+                        is these five figures. */}
                     <span className="fig" data-figure={mfig(f.v)} style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-0.03em", color: f.hue }}>{mfig(f.v)}</span>
                     <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>{rows.length} {rows.length === 1 ? "job" : "jobs"}</span>
                   </span>

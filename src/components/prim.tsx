@@ -149,7 +149,13 @@ export function Chip({
     <>
       {hue && <span style={{ width: 3, height: 11, borderRadius: 2, background: active ? hue.room : hue.solid }} />}
       {children}
-      {count !== undefined && <span className="fig" style={{ fontSize: 11.5, color: "var(--room-ink-3)" }}>{count}</span>}
+      {/* ⛔ ROUND THREE · THE COUNT USED `--room-ink-3` NO MATTER WHAT THE CHIP
+          WAS FILLED WITH. On a hue's room tint that is 4.42:1 and on the
+          sunk ground it is fine — so the same token failed on half the chips
+          in the product and passed on the other half, which is how it survived.
+          A chip's count is written in the chip's OWN ink, one step quieter by
+          weight rather than by a different colour. */}
+      {count !== undefined && <span className="fig" style={{ fontSize: 11.5, fontWeight: 550, opacity: undefined, color: hue && !active ? hue.deep : active ? undefined : "var(--color-ink-2)" }}>{count}</span>}
     </>
   );
   if (href) return <Link href={href} style={style} title={title} className="chip">{inner}</Link>;

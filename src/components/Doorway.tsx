@@ -143,7 +143,18 @@ export function Doorway({
                 background: w.active
                   ? (w.accent ?? hue.solid)
                   : `color-mix(in srgb, ${w.accent ?? hue.solid} ${tone === "dark" ? 26 : 11}%, ${ground})`,
-                color: w.active ? "#fff" : undefined,
+                /* ⛔ ROUND THREE · THE TILE'S WORDS INHERITED WHATEVER WAS
+                   ABOVE, and on an 11% tint of the accent that put Lime deep at
+                   4.31:1 on /societies and IT deep at 4.43 on /network — three
+                   routes, six strings, every one of them the name and the label
+                   a doorway exists to make readable. The icon chip already
+                   solved this two lines down: take the accent most of the way to
+                   ink and it stays the accent's hue while clearing the floor.
+                   The words get the same treatment, one step darker, because
+                   they are smaller than the icon. */
+                color: w.active ? "#fff"
+                  : tone === "dark" ? undefined
+                  : `color-mix(in srgb, ${w.accent ?? hue.solid} 34%, #1b1420)`,
                 ["--way-lit" as string]: w.active ? (w.accent ?? hue.solid) : `color-mix(in srgb, ${w.accent ?? hue.solid} ${tone === "dark" ? 38 : 19}%, ${ground})`,
                 ["--delay" as string]: `${180 + i * 45}ms`,
               }}>
@@ -167,7 +178,9 @@ export function Doorway({
                     )}
                     {/* a label with no figure used to render nothing at all, so a
                         door could pass a sentence and show a bare word */}
-                    {w.label && <span style={{ fontSize: 11.5, color: w.active ? "rgba(255,255,255,.86)" : "var(--room-ink-2)", lineHeight: 1.35 }}>{w.label}</span>}
+                    {/* the label set `--room-ink-2` explicitly, which overrode
+                        the tile's own ink and left it at 4.31:1 */}
+                    {w.label && <span style={{ fontSize: 11.5, color: w.active ? "#fff" : tone === "dark" ? "var(--room-ink-2)" : undefined, lineHeight: 1.35 }}>{w.label}</span>}
                   </span>
                 </span>
               </Link>
@@ -242,7 +255,18 @@ function StateDoor({ eyebrow, icon, job, fact, hue, state, actions, ways, aside,
               <Link key={`${i}-${w.href}`} href={w.href} className="way arrive" style={{
                 display: "inline-flex", alignItems: "center", gap: 11, padding: "11px 16px", borderRadius: "var(--r-pill)",
                 background: w.active ? (w.accent ?? hue.solid) : `color-mix(in srgb, ${w.accent ?? hue.solid} 13%, ${hue.room})`,
-                color: w.active ? "#fff" : undefined,
+                /* ⛔ ROUND THREE · THE TILE'S WORDS INHERITED WHATEVER WAS
+                   ABOVE, and on an 11% tint of the accent that put Lime deep at
+                   4.31:1 on /societies and IT deep at 4.43 on /network — three
+                   routes, six strings, every one of them the name and the label
+                   a doorway exists to make readable. The icon chip already
+                   solved this two lines down: take the accent most of the way to
+                   ink and it stays the accent's hue while clearing the floor.
+                   The words get the same treatment, one step darker, because
+                   they are smaller than the icon. */
+                color: w.active ? "#fff"
+                  : tone === "dark" ? undefined
+                  : `color-mix(in srgb, ${w.accent ?? hue.solid} 34%, #1b1420)`,
                 ["--way-lit" as string]: w.active ? (w.accent ?? hue.solid) : `color-mix(in srgb, ${w.accent ?? hue.solid} 22%, ${hue.room})`,
                 ["--delay" as string]: `${200 + i * 40}ms`,
               }}>

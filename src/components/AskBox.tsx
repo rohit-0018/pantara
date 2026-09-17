@@ -27,6 +27,12 @@ import type { Step } from "@/lib/working";
 
    The allowance stays in the corner, where it is checked and not read. */
 
+/* ⛔ ROUND THREE · THE BOX SITS ON A TRANSLUCENT WHITE OVERLAY OVER THE DARK
+   ROOM, and an overlay lightens what is under it — so the quiet on-dark token,
+   which clears 4.80:1 against the room itself, fell to 3.21 against the room
+   plus 5% of white. "Ask" and the one line of placeholder text on the product's
+   single most prominent input. A token's contrast is a fact about a PAIR, and
+   putting a translucent layer under it changes the pair. */
 export function AskBox({
   allowance, used, examples, steps, rows,
 }: { allowance: number; used: number; examples: string[]; steps: Step[]; rows: number }) {
@@ -61,7 +67,7 @@ export function AskBox({
     }}>
       {/* ── the ask ──────────────────────────────────────────────────── */}
       <div style={{ display: "grid", gap: 22, minWidth: 0, alignContent: "center" }}>
-        <span className="arrive" style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: ".18em", textTransform: "uppercase", color: "var(--color-oink-3)" }}>
+        <span className="arrive" style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: ".18em", textTransform: "uppercase", color: "var(--color-oink-2)" }}>
           Pantara Analyst
         </span>
         <h1 className="display arrive" style={{ fontSize: "clamp(32px, 4.4vw, 58px)", textWrap: "balance", ["--delay" as string]: "60ms", lineHeight: 1.04 }}>
@@ -82,7 +88,7 @@ export function AskBox({
               style={{ gridArea: "1 / 1", fontSize: "clamp(15px, 1.4vw, 17px)", padding: "0 12px", minHeight: 46, color: "var(--color-oink)", background: "transparent" }} />
             {!live && (
               <span style={{ gridArea: "1 / 1", padding: "0 12px", display: "flex", alignItems: "center", pointerEvents: "none", overflow: "hidden" }}>
-                <span style={{ fontSize: "clamp(15px, 1.4vw, 17px)", color: "var(--color-oink-3)", whiteSpace: "nowrap", textOverflow: "ellipsis", overflow: "hidden" }}>
+                <span style={{ fontSize: "clamp(15px, 1.4vw, 17px)", color: "var(--color-oink-2)", whiteSpace: "nowrap", textOverflow: "ellipsis", overflow: "hidden" }}>
                   Say what you want, or ask it anything
                 </span>
               </span>
@@ -91,7 +97,7 @@ export function AskBox({
           <button type="submit" disabled={!live} style={{
             height: 46, padding: "0 22px", borderRadius: "var(--r-xs)", fontSize: 14.5, fontWeight: 700,
             background: live ? "var(--color-brand)" : "rgba(255,255,255,.1)",
-            color: live ? "#fff" : "var(--color-oink-3)",
+            color: live ? "#fff" : "var(--color-oink-2)",
             cursor: live ? "pointer" : "default",
             transition: "background-color 200ms var(--ease-out), color 200ms var(--ease-out)",
           }}>Ask</button>
@@ -112,7 +118,7 @@ export function AskBox({
         <div className="arrive" style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", ["--delay" as string]: "200ms" }}>
           <span style={{ display: "inline-flex", alignItems: "baseline", gap: 7 }}>
             <span className="fig" data-figure={String(left)} style={{ fontSize: 18, fontWeight: 700, letterSpacing: "-0.03em" }}>{left}</span>
-            <span style={{ fontSize: 12, color: "var(--color-oink-3)" }}>credits left — one pool, shared with the Clerk</span>
+            <span style={{ fontSize: 12, color: "var(--color-oink-2)" }}>credits left — one pool, shared with the Clerk</span>
           </span>
           <span style={{ width: 118, height: 3, borderRadius: "var(--r-pill)", background: "rgba(255,255,255,.14)", display: "block", overflow: "hidden" }}>
             <span className="grow-x" style={{ display: "block", height: "100%", width: `${pct * 100}%`, background: "var(--color-brand)", borderRadius: "var(--r-pill)" }} />

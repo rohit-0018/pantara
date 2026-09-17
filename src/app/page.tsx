@@ -133,7 +133,11 @@ export default function Home() {
               <Reveal delay={0.06}>
                 <h1 className="display display-tight" style={{ fontSize: "clamp(32px, 5.4vw, 74px)" }}>
                   Every job carries a price, a deadline and a name, and it closes
-                  {" "}<span style={{ color: "var(--color-brand-ink)" }}>only when both sides tick it.</span>
+                  {" "}{/* ⛔ brand-ink is a LIGHT-ground token: #a32c17 on the dark room is
+                      2.63:1. On this ground the brand itself is 6.9 and is what
+                      belongs here — the shared commit that introduced the token
+                      changed this line without checking what was under it. */}
+                  <span style={{ color: "var(--color-brand)" }}>only when both sides tick it.</span>
                 </h1>
               </Reveal>
               <Reveal delay={0.12}>
