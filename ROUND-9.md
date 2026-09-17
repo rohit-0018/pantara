@@ -635,9 +635,13 @@ live.
    `StateDoor` floor (`22a6a4e`) · and a **correction**: `.grow-x` was never the fault — `arrive-x`
    already translates rather than scales. It was **`grow-y`**, which still scaled a figure from zero
    under a `backwards` fill on the Trust chain and `Columns` (`3f7451c`).
-4. ⛔ **FOUR THINGS FOUND AND NOT FIXED, IN `FOUND-NOT-FIXED.md`.** They are lens 1 on tabs already
-   built, and **`BRIEF-9V.md` §2 shuts lens 1**. They are recorded with their evidence and they are not
-   to be worked until the visual round closes.
+4. ⛔ **FOUR THINGS FOUND AND NOT FIXED, IN `FOUND-NOT-FIXED.md`** — the Market's one chrome, the
+   Workroom's missing `/call/[id]`, My Record's countersignature index and proof page, and Home's
+   above-the-fold floor. They are lens 1 on tabs already built and **`BRIEF-9V.md` §2 shuts lens 1**.
+   Each carries its evidence, its size and **the one condition under which it may be picked up**, and
+   entry 1 carries a correction the next session would otherwise spend an hour re-deriving: **Next does
+   not pass `searchParams` to a layout**, so the Market's constant chrome must be a shared COMPONENT
+   both pages render, not the `market/layout.tsx` the research proposed.
 
 ### MOTION+ RESOLVED THIS SESSION
 

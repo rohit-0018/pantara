@@ -1,0 +1,165 @@
+# FOUND, NOT FIXED
+
+*Real faults and real proposals, measured, with the evidence attached — and
+**deliberately not worked**, because the round that is live has shut the lens
+they belong to.*
+
+⛔ **Opened 2026-09-18, at the close of round three.** Each entry names what it
+is, where the evidence is, what it would cost, and **the one condition under
+which it may be picked up.** Nothing here is a backlog item somebody might get
+to; each is a thing that was found, sized, and then put down on purpose.
+
+> **Why this file exists.** `BRIEF-9V.md` §2 shuts lens 1 — *what is broken*. The
+> four entries below are all lens 1 on tabs that are already built, and three of
+> them are structural recompositions of surfaces that now pass every machine
+> check the product has. Working them during a visual round would be the fourth
+> helping of correctness work in a commission that has had three, which is the
+> exact reason rounds four and five were cancelled.
+>
+> ⛔ **The condition on every entry here is the same: `BRIEF-9V.md` closes.**
+
+---
+
+## 1 · The Market's one chrome, nine views inside it
+
+**Where:** `notes/market.md` §1 (PROPOSED) · ledger line in `ROUND-9.md` under
+`market`.
+**Status of the tab:** round three's second pass closed §5, §6, §7, §11, §12,
+§16, §17, §18, §19 and §20. `/market` and every lens clear their contrast floor,
+`walk` is clean, and §5 took the repetition out of the nine heads — 258–328px of
+identical azure room became a 128–148px ruled band with the lens's own accent.
+
+**What is still true.** The filters, the sort, the price axis and the tape are
+thrown away at the door: they live on `/market` and do not survive a move to any
+of the nine lenses. A member who sets a field and a state and then opens *Closing
+soon* loses both. The nine views share a rail and a head and nothing else.
+
+⛔ **A CORRECTION TO THE RESEARCH, AND IT CHANGES THE SHAPE OF THE FIX.** The
+note proposes `src/app/market/layout.tsx` holding everything constant, with the
+lens as the child:
+
+```tsx
+/* src/app/market/layout.tsx — NEW. Everything constant lives here. */
+<Shell …><Tape …/><MarketDoor …/><StickyBar><FilterBar …/></StickyBar>…{children}</Shell>
+```
+
+**Next's App Router does not pass `searchParams` to a layout** — only to a page.
+The filter bar's entire state is in the query string (`?d=`, `?s=`, `?a=`,
+`?room=`, `?k=`, `?sort=`), and `hrefFor` is built on the server from it, so a
+layout cannot render the bar at all without either moving the whole thing to the
+client or reading the URL through `usePathname`/`useSearchParams` and losing the
+server-built hrefs that keep every filter a real link.
+
+**So the constant chrome must be a shared COMPONENT that both `market/page.tsx`
+and `market/[lens]/page.tsx` render**, taking the resolved state as props —
+`<MarketChrome tape={…} filters={…} sort={…} lens={…} />`. Same outcome, one
+definition, no fight with the framework. *This correction is the reason the entry
+is worth keeping rather than re-deriving: the next session would spend its first
+hour finding out why the layout will not work.*
+
+**Size:** one new component, two call sites, and the lens page gains a filter
+bar it has never had. Half a day.
+**Condition:** `BRIEF-9V.md` closes.
+
+---
+
+## 2 · The Workroom — a call has no page
+
+**Where:** `notes/workroom.md` N5, P1–P4 · ledger line in `ROUND-9.md`.
+**Status of the tab:** two commits. Twelve diary rows that were unreachable by
+keyboard AND mouse are now ten tab stops and real doors; an overdue deadline no
+longer reads "now".
+
+**What is still true, and it is most of the tab.**
+
+- **N5 · a call is the only first-class object in Pantara with no page.** There is
+  no `/call/[id]`. A call cannot be linked to, returned to, or be the destination
+  of the Inbox's own call-request row — which means the Inbox has a card whose
+  natural target does not exist, and `Book a call` writes a row nobody can open.
+- **N6 · the Workroom is 92% not about calls**, and that is a decision rather
+  than a rendering fault, so it wants an argument and not a patch.
+- **N4 · the tab has no input at all**, on a surface whose entire subject is
+  arranging something with another person.
+- N2 · 78% of the text is ≤13.5px with no middle. N3 · twenty-two white
+  rectangles and a hero 73.4% empty. Plus twenty-five round-two faults.
+
+⚑ **N5 is the one with reach beyond its own tab** — it is the missing half of the
+Inbox's call request, and of `WorkActs`' "Book a call". If any single entry in
+this file is promoted early, it is this one, and the reason would be the Inbox
+rather than the Workroom.
+
+**Size:** `/call/[id]` is a route, a `CALLS` read and a page; P1–P4 together are
+a tab rebuild.
+**Condition:** `BRIEF-9V.md` closes — **unless** a visual-round tab lands a
+control whose destination is a call, in which case N5 alone is promoted, because
+this product does not ship a control that leads nowhere (walk rule 13).
+
+---
+
+## 3 · My Record — the countersignature index and the proof page
+
+**Where:** `notes/record.md` R1, R3, R4 · ledger line in `ROUND-9.md`.
+**Status of the tab:** three commits. 58 people's 143 sentences render; the
+credential no longer contradicts its own disclosure clause four lines apart;
+`sha256:` is a real length; the dialog traps focus and Escape works.
+
+**What is still true.**
+
+- **R1 · the countersignature index** — the record shows what was accepted but
+  not the shape of who accepted it: one client twenty times reads identically to
+  twenty clients once, and the second is the thing this market is for. The
+  denominator exists in the data (`Approval.counterparty`) and is not drawn.
+- **R3 · the proof page** — a public, linkable artefact for one delivery, which
+  is what somebody outside Pantara would actually be sent.
+- R4 · the inversion. R9 · thirty-two 28px hit targets taking 33% of the keyboard
+  path. R10 · at 390 the wall drops its date column and clips 81 strings.
+
+⚑ **R9 and R10 are lens-1 faults that a visual round will touch anyway**, since
+both are about what the page looks like at 390. They are listed here so nobody
+re-finds them; if the visual round rebuilds the wall, they close as a
+side-effect and this entry shrinks to R1 and R3.
+
+**Size:** R1 is a component and a reduction over data that already exists. R3 is
+a route.
+**Condition:** `BRIEF-9V.md` closes.
+
+---
+
+## 4 · Home — THE FLOOR, the above-the-fold recomposition
+
+**Where:** `notes/home.md` ① THE FLOOR · ledger line in `ROUND-9.md`.
+**Status of the tab:** five commits. Every figure on the index is read from the
+record, `SURFACE_HUE.home` exists so the rail's active tile is no longer white on
+Persimmon at 3.31:1, and ⑩ is closed.
+
+**What is still true.** ⑥ · 140px of dead space in the market room. And the
+note's ① — **the hero IS the data, plotted, edge to edge**, taken from Operate
+(refero style `a0f473eb-0310-4df5-b5f6-5bc124ad5954`, preview image opened and
+read in full, not judged from the description) — is not started. It is a full
+recomposition of the first screen a member sees.
+
+⛔ **THIS IS THE ONE ENTRY THAT MAY NOT SURVIVE CONTACT WITH `BRIEF-9V.md`.** A
+visual round with a per-tab floor and one signature moment per tab is going to
+have an opinion about the index's above-the-fold, and that opinion will be made
+against the product as it stands in September rather than against a note written
+before twelve tabs were rebuilt. **Read the note's ① as evidence, not as a
+specification.** The measurement in it — 140px of dead room, the hero carrying no
+data — is what should be inherited; the composition is a proposal that the
+visual round is entitled to overrule.
+
+**Size:** the index's whole first screen.
+**Condition:** `BRIEF-9V.md` closes, **or** the visual round reaches `home` and
+supersedes it — in which case this entry is struck rather than done.
+
+---
+
+## HOW AN ENTRY LEAVES THIS FILE
+
+1. **Done** — struck through, with the commit.
+2. **Superseded** — struck through, naming the file or the round that overruled
+   it, as entry 4 anticipates.
+3. **Refuted** — if the evidence turns out not to hold, the refutation is written
+   here in one line and the entry stays visible, because a thing that was found
+   and then found to be wrong is worth exactly as much as a thing that was fixed.
+
+⛔ **Nothing leaves this file by being forgotten.**
