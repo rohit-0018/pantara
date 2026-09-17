@@ -356,7 +356,14 @@ export function DomainMark({ id, withName, size = 24, onSolid }: { id: DomainId;
     <span style={{ display: "inline-flex", alignItems: "center", gap: 8, minWidth: 0 }}>
       <span className="fig" style={{
         width: size, height: size, borderRadius: "var(--r-xs)",
-        background: onSolid ? "rgba(255,255,255,.22)" : h.room, color: onSolid ? "#fff" : h.deep,
+        /* ⛔ ROUND THREE · `onSolid` PUT A 22%-WHITE WASH OVER THE FIELD'S OWN
+           SOLID AND WROTE WHITE ON IT. Measured on /market: CP 2.08:1, TK 2.15,
+           DS 2.22, IT 2.36, IN 2.95, SC 3.43, FE 3.48 — the two-letter code that
+           IS the field, on the card whose whole picture slot is that field, and
+           the twelve hues are a ladder of lightnesses so no single ink crosses
+           them. An opaque plate of the hue's own `deep` carries any of the
+           twelve, and it reads as a mark rather than as a ghost. */
+        background: onSolid ? h.deep : h.room, color: onSolid ? "#fff" : h.deep,
         display: "grid", placeItems: "center", fontSize: size * 0.42, fontWeight: 700, flex: "0 0 auto",
       }}>{id}</span>
       {withName && <span style={{ fontSize: 13, color: "var(--color-ink-2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{h.name}</span>}

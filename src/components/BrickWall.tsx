@@ -103,12 +103,19 @@ export function BrickLead({ b, take, blockedBy }: { b: Brick; take?: boolean; bl
         display: "grid", gridTemplateRows: "auto 1fr", background: "var(--color-surface)",
       }}>
         {/* the picture slot, and the picture is the field */}
-        <div style={{ background: h.solid, color: "#fff", padding: "14px 18px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+        {/* ⛔ ROUND THREE · THE PICTURE SLOT IS THE FIELD, AND IT CARRIES TEXT.
+            `h.solid` with white on it measured 2.6:1 for the field's name and
+            2.31:1 for the code across the pale half of the twelve. Solid fills;
+            deep writes — the same call the flow canvas and the SEO findings
+            already make, and the picture is still unmistakably the field. */}
+        <div style={{ background: h.deep, color: "#fff", padding: "14px 18px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
-            <DomainMark id={b.domain} size={22} onSolid />
+            <DomainMark id={b.domain} size={22} />
             <span style={{ fontSize: 12.5, fontWeight: 700, letterSpacing: "0.02em" }}>{DOMAIN_BY_ID[b.domain].name}</span>
           </span>
-          <span className="fig" style={{ fontSize: 11.5, color: "rgba(255,255,255,.86)" }}>{b.code}</span>
+          {/* not a transparent copy — SYSTEM-9 §②, and opacity on ink is a
+              contrast change the lens folds in */}
+          <span className="fig" style={{ fontSize: 11.5, color: "#fff" }}>{b.code}</span>
         </div>
 
         <div style={{ padding: "20px 18px 18px", display: "grid", gap: 14, alignContent: "space-between" }}>

@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { inkOn } from "@/lib/palette";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Ticker as MotionTicker } from "motion-plus/react";
@@ -120,7 +121,11 @@ function Row({ r, fresh }: { r: TapeRow; fresh?: boolean }) {
         display: "inline-flex", alignItems: "baseline", gap: 9, padding: "0 18px", height: 46, lineHeight: "46px",
         background: fresh ? "rgba(255,255,255,.09)" : undefined,
       }}>
-        <span className="fig" style={{ fontSize: 10, fontWeight: 700, padding: "3px 7px", borderRadius: "var(--r-xs)", background: r.hue, color: "#fff" }}>{r.domain}</span>
+        {/* ⛔ the field's two-letter code, white on the field's own solid:
+            TK 2.15:1, DS 2.22, IT 2.36, CP 2.60, IN 2.95. The twelve hues are a
+            ladder of lightnesses, so the ink is chosen for the ground by the
+            same formula the lens checks it with. */}
+        <span className="fig" style={{ fontSize: 10, fontWeight: 700, padding: "3px 7px", borderRadius: "var(--r-xs)", background: r.hue, color: inkOn(r.hue) }}>{r.domain}</span>
         <span className="fig" style={{ fontSize: 13.5, fontWeight: 700, color: "var(--color-oink)" }}>{r.price}</span>
         {r.delta !== null && (
           <span className="fig" style={{ fontSize: 10.5, color: r.delta >= 0 ? "var(--color-verified)" : "var(--color-brand)" }}>

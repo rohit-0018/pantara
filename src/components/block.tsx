@@ -69,7 +69,13 @@ export function BlockTag({ b, size = 11.5, linked }: { b: Brick; size?: number; 
   const inner = (
     <>
       <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{blk.name}</span>
-      <span className="fig" style={{ opacity: 0.66, whiteSpace: "nowrap" }}>{i + 1}/{rows.length}</span>
+      {/* ⛔ ROUND THREE · `opacity: 0.66` ON THE INK. SYSTEM-9 §②: a quieter
+          line is a different colour, not a faded one — opacity on ink IS a
+          contrast change, and the lens folds it exactly as the compositor does.
+          Measured across the twelve on /market: 2.63:1 to 3.65:1, on the figure
+          that says how far through a project this job is. The quiet is carried
+          by the weight, which is what a `fig` beside a name is for. */}
+      <span className="fig" style={{ fontWeight: 500, whiteSpace: "nowrap" }}>{i + 1}/{rows.length}</span>
     </>
   );
   if (!linked) return <span style={style}>{inner}</span>;
