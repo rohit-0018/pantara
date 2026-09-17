@@ -242,6 +242,7 @@ export function Area({
   const w = 300;
   const real = values.filter((v): v is number => v !== null);
   const max = Math.max(...real, 1), min = Math.min(...real, 0), span = max - min || 1;
+  const gaps = values.length - real.length;
   const pt = (v: number, i: number): [number, number] => [
     (i / Math.max(1, values.length - 1)) * w,
     height - ((v - min) / span) * (height - 10) - 5,
@@ -288,7 +289,7 @@ export function Area({
           </defs>
           {!flat && <path d={area} fill={`url(#g${id})`} className="area-fill" />}
           <path d={line} fill="none" stroke={hue} strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round"
-            vectorEffect="non-scaling-stroke" className="area-line" pathLength={1} />
+            vectorEffect="non-scaling-stroke" pathLength={1} />
         </svg>
         {at !== null && (
           <>
@@ -318,15 +319,46 @@ export function Area({
           </>
         )}
       </div>
-      {labels && (
-        <div style={{ display: "flex", justifyContent: "space-between" }}>
-          <span className="fig ink-3" style={{ fontSize: 10.5 }}>{labels[0]}</span>
-          <span className="fig ink-3" style={{ fontSize: 10.5 }}>{labels[labels.length - 1]}</span>
+      {/* ⛔ ROUND THREE NEW-8 · THE CHART'S REFUSAL EXISTED ONLY UNDER THE
+          POINTER, AND SO DID ITS SCALE. At rest the SVG contained ZERO <text>
+          nodes: a reader saw a line with an unexplained gap in it, no y scale at
+          all, and values running £6.1k to £68.1k with neither bound stated
+          anywhere on the page. SYSTEM-9 §⑤4 — a refusal states what is missing —
+          and standing rule 1 — complete at rest. A refusal that only appears on
+          hover is a refusal the page has not made, and a scale that only appears
+          on hover is a chart you cannot read.
+          Both bounds, and the gap counted, in words, before anything is
+          touched. */}
+      {(labels || real.length > 0) && (
+        <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline", flexWrap: "wrap" }}>
+          <span className="fig ink-3" style={{ fontSize: 10.5 }}>
+            {labels?.[0]}
+            {/* the REAL low, not the plot's baseline. `min` is forced to 0 so a
+                money chart sits on zero, and printing that as "low £0" would say
+                a week settled nothing — which is precisely the claim the null
+                break exists to avoid making. */}
+            {real.length > 0 && <> · low {fmtv(Math.min(...real))}</>}
+          </span>
+          {gaps > 0 && (
+            <span className="ink-3" style={{ fontSize: 10.5 }}>
+              {gaps} {gaps === 1 ? "week" : "weeks"} settled nothing — the line breaks rather than drawing a zero
+            </span>
+          )}
+          <span className="fig ink-3" style={{ fontSize: 10.5 }}>
+            {real.length > 0 && <>high {fmtv(max)} · </>}
+            {labels?.[labels.length - 1]}
+          </span>
         </div>
       )}
       <style>{`
-        .area-line { animation: draw-line 1s cubic-bezier(.16,1,.3,1) backwards; stroke-dasharray: 1; }
-        .area-fill { animation: fade 340ms ease-out backwards; animation-delay: 120ms; }
+        /* ⛔ ROUND THREE · THE LINE NO LONGER DRAWS ITSELF FROM NOTHING.
+           \`draw-line\` with a \`backwards\` fill and \`stroke-dasharray: 1\` paints
+           the FROM keyframe — an empty path — for the whole delay and the whole
+           approach, so the chart on the founder's index had no line at all on
+           the first painted frame. A chart is a figure. The line is complete at
+           rest and the FILL under it arrives, which is the half of the gesture
+           that hides nothing. */
+        .area-fill { animation: fade 340ms ease-out both; animation-delay: 120ms; }
       `}</style>
     </div>
   );
