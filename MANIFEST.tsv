@@ -19,7 +19,7 @@ The Market	17	Price reference	built	/market, /consensus	Median and quartiles fro
 The Market	18	Bounded launch	built	src/lib/taxonomy.ts	Growth and Compliance are closed; the other ten are open. Closed fields are labelled on every surface that lists them.
 The Market	19	Non custodial escrow	partial	/brick/[code]	Escrow state, contract address and lock/release are on the record. No contract is deployed.
 The Market	20	Milestone acceptance	partial	/brick/[code]	Release binds to the criteria and partial acceptance is visible per criterion. Review windows and automatic release are not implemented.
-The Market	21	Dispute resolution	built	/trust, /brick/[code]	Structured evidence against each criterion, routed to a named arbitrator, bound to release.
+The Market	21	Dispute resolution	built	/trust, /brick/[code]	Structured evidence against each criterion, bound to release. There is no third party to appeal to, and the surface says so: one appeal, to a different reviewer inside the platform.
 The Market	22	Cash rails	built	/money	Stated on the surface: licensed mutual processors, platform outside the flow of funds, no client money at any point.
 The Market	23	Token and equity settlement	partial	/money/pending	Vesting, cliffs and milestone release are modelled and drawn. No contracts or instrument generation.
 The Market	24	Split settlement	built	/money/cascade	The cascade distributes one settlement across holder, sub-brick holder, accepter and platform, each linking to its record.

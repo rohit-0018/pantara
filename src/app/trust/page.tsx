@@ -8,6 +8,7 @@ import { SpringNum, Columns, StackBar } from "@/components/draw";
 import { REPORTS, DISPUTES, BLOCKED_PAIRS, RATE_LIMITS, ADMIN_TRAIL } from "@/lib/content";
 import { BRICKS, BRICK_BY_CODE, MEMBER_BY_HANDLE, ME, APPROVALS } from "@/lib/seed";
 import { SURFACE_HUE, STATE_HUE, DOMAIN_HUE } from "@/lib/palette";
+import { ringPairs } from "@/lib/rings";
 import { date, dateLong, totalGbp , money } from "@/lib/fmt";
 import { NOW, DAY } from "@/lib/taxonomy";
 import { DISPUTE_STATE } from "@/lib/types";
@@ -109,42 +110,19 @@ export default function Trust() {
     .slice(0, 4);
   const frozen = liveDisputes.reduce((t, d) => { const b = BRICK_BY_CODE[d.brick]; return t + (b ? totalGbp(b.consideration) : 0); }, 0);
 
-  /* ⛔ ROUND NINE · THIS DETECTOR COULD NEVER RETURN ANYTHING.
-     The key was built from a SORTED pair and then looked up REVERSED, so the
-     second clause was false by construction unless the two handles were equal.
-     Run against the real record: 816 pairs, 814 with two or more rows, result
-     zero. On screen that printed "Flagged 0" and "0 pairs currently carry the
-     mark" beside a ladder step called "A mark on both walls" and a member
-     struck through for a reciprocal verification ring. Three statements
-     contradicting each other on one screen, and nothing to find them.
+  /* ⛔ ROUND THREE T17 · THE DETECTOR LIVED IN THIS FILE, SO THE MARK IT
+     COMPUTES LANDED ON ZERO WALLS. `MANIFEST.tsv:61` and `manifest.ts` both
+     claim "the mark lands on both walls", and driven against the record:
 
-     And the sorted key was hiding the thing it was meant to measure. Merging
-     both directions into one bucket loses direction, and DIRECTION IS THE
-     WHOLE SIGNAL: two people confirming each other is not suspicious, two
-     people confirming ONLY each other is. So ticks are counted directionally,
-     a pair qualifies when they flow both ways, and it is flagged only when
-     that pair is most of what BOTH parties have ever confirmed. */
-  const RING_SHARE = 0.6;
-  const out = new Map<string, number>();          /* who ticked whom, directed */
-  const total = new Map<string, number>();        /* how much each has ticked  */
-  for (const v of APPROVALS) {
-    out.set(`${v.handle}|${v.counterparty}`, (out.get(`${v.handle}|${v.counterparty}`) ?? 0) + 1);
-    total.set(v.handle, (total.get(v.handle) ?? 0) + 1);
-  }
-  const reciprocal = [...new Set(APPROVALS.map((v) => [v.handle, v.counterparty].sort().join("|")))]
-    .map((k) => {
-      const [a, b] = k.split("|");
-      const ab = out.get(`${a}|${b}`) ?? 0, ba = out.get(`${b}|${a}`) ?? 0;
-      const shareA = ab / Math.max(1, total.get(a) ?? 0);
-      const shareB = ba / Math.max(1, total.get(b) ?? 0);
-      return { k, a, b, both: ab + ba, shareA, shareB };
-    })
-    /* ticks in BOTH directions, more than once each way, and for both of them
-       this one counterparty is most of their confirming */
-    .filter((r) => r.both >= 4 && Math.min(r.shareA, r.shareB) >= RING_SHARE)
-    .sort((x, z) => Math.min(z.shareA, z.shareB) - Math.min(x.shareA, x.shareB))
-    .slice(0, 4)
-    .map((r) => [r.k, r.both] as [string, number]);
+       /record/junia   200 → 0 occurrences of "reciprocal" / "carries the mark"
+       /record/roland  200 → 2, and both are his removal REASON string, not the
+                             detector's mark
+
+     So the one place it appeared to land was a member whose wall says it only
+     because he had already been removed. A rule enforced on one route and
+     claimed on two is a rule the product does not have. It is
+     `src/lib/rings.ts` now, and `/record/[handle]` reads it. */
+  const reciprocal = ringPairs();
 
   /* every rung counts PEOPLE — see the note beside `liveDisputes` */
   const flaggedPeople = new Set(reciprocal.flatMap(([k]) => k.split("|"))).size;
@@ -402,8 +380,18 @@ export default function Trust() {
                   <Rule t="You cannot confirm your own work" d="Refused at the write, not warned about afterwards." ok />
                   <Rule t="Pairs who only ever confirm each other get flagged" d={`${reciprocal.length} ${reciprocal.length === 1 ? "pair carries" : "pairs carry"} the mark, and it lands on both walls.`} />
                 </div>
+                {/* ⛔ ROUND THREE T15 · TWO SENTENCES FOUR INCHES APART SAID
+                    OPPOSITE THINGS ABOUT THE SAME RULE, INSIDE ONE PANEL. The
+                    line above says pairs who only confirm each other ARE flagged
+                    — so they can and they are marked for it. This said they
+                    cannot. The mechanism the product implements is the first,
+                    and `walk` rule 15 cannot catch this because each line is
+                    defensible on its own. It says what the flag is FOR. */}
                 <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
-                  Two people cannot confirm each other's work.
+                  Two people confirming each other is not refused — a great deal of real work
+                  happens between the same two people. What is measured is whether that pair is
+                  all either of them has, and the mark says so without deciding anything about
+                  the work.
                 </span>
               </div>
             </Panel>

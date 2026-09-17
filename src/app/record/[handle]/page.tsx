@@ -14,6 +14,7 @@ import { standingOf, settledTo, domainsWorked, earnedFace } from "@/lib/standing
 import { mutuals, route, neighbours, other } from "@/lib/network";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
+import { ringFor } from "@/lib/rings";
 import { date, totalGbp, compact , money } from "@/lib/fmt";
 import type { DomainId } from "@/lib/types";
 import { myBlocks, blockRecordOf } from "@/lib/blocks";
@@ -73,6 +74,8 @@ export default async function Record({ params }: { params: Promise<{ handle: str
       first: [...rows].sort((a, z) => a.at - z.at)[0],
     }));
   const hue = SURFACE_HUE.record;
+  /* T17 · the mark, read from the one place it is computed */
+  const ring = ringFor(handle);
 
   const series = (() => {
     const pts: number[] = []; let a = 2, b = 2;
@@ -188,6 +191,32 @@ export default async function Record({ params }: { params: Promise<{ handle: str
             <div style={{ display: "grid", gap: 7 }}>
               <Label tone="var(--color-disputed-deep)">This member was removed</Label>
               <span style={{ fontSize: 14, lineHeight: 1.5 }}>{m.removed.reason} Their confirmed rows stay in place and stay marked, because deleting them would rewrite the record of everybody who dealt with them.</span>
+            </div>
+          </Panel>
+        )}
+
+        {/* ⛔ ROUND THREE T17 · THE MARK LANDED ON NEITHER WALL. `MANIFEST.tsv:61`
+            and `manifest.ts` both say a reciprocal-verification pair gets "a mark
+            on both walls", and the detector that finds them lived inside
+            `src/app/trust/page.tsx`, exported nowhere. Driven: `/record/junia`
+            had ZERO occurrences of it, and `/record/roland` had two — both his
+            removal reason string, not the detector's mark. So the rule was
+            enforced on one route and claimed on two, which is a rule the product
+            does not have.
+            It is the whole point of the mark that it lands where a person
+            reading this member's work will see it, and it names the other half
+            of the pair, because a ring is a fact about two people. */}
+        {ring && (
+          <Panel hue={STATE_HUE.delivered}>
+            <div style={{ display: "grid", gap: 7 }}>
+              <Label tone="var(--color-delivered-deep)">Flagged for reciprocal verification</Label>
+              <span style={{ fontSize: 14, lineHeight: 1.5 }}>
+                {m.name.split(" ")[0]} and <MemberName handle={ring.with} size={14} squareSize={20} /> have
+                confirmed each other {ring.ticks} times, and that pair is most of what either of them has
+                ever confirmed. The mark is on both walls. It does not remove anything and it decides
+                nothing about the work — it says that these confirmations rest on one relationship.
+              </span>
+              <Btn href="/trust#restricted" size="sm">How this is measured</Btn>
             </div>
           </Panel>
         )}

@@ -36,8 +36,11 @@ export function Follow({
         style={{
           display: "inline-flex", alignItems: "center", gap: 8, height: 40, padding: "0 20px",
           borderRadius: "var(--r-sm)", fontSize: 14, fontWeight: 700,
+          /* ⛔ white on Persimmon is 3.31:1 at 14px. The brand ground is
+             untouched — it is the primary action on this page — and the ink on
+             it is the one the rest of the product already uses on brand. */
           background: on ? "var(--color-sunk)" : "var(--color-brand)",
-          color: on ? "var(--color-ink-2)" : "#fff",
+          color: on ? "var(--color-ink-2)" : "var(--color-ink)",
           transition: "background-color 180ms var(--ease-out), color 180ms var(--ease-out)",
         }}>
         <AnimatePresence mode="popLayout" initial={false}>
