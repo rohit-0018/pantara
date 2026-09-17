@@ -355,8 +355,11 @@ function scheduledAt(flow: Flow, at: number): number {
   if (!m) return at;
   const d = new Date(at);
   d.setUTCHours(Number(m[1]), Number(m[2]), 0, 0);
-  /* never move a run into the future */
-  return d.getTime() > at ? d.getTime() - DAY : d.getTime();
+  /* never move a run into the future — measured against NOW and not against the
+     unsnapped time, because a run seeded at 04:00 today really did fire at 07:00
+     today; comparing against `at` pushed it back a whole day and the Doorway
+     chip then said "last ran 5h ago" beside a sheet whose newest row said 1d */
+  return d.getTime() > NOW ? d.getTime() - DAY : d.getTime();
 }
 
 const LEDGER: Record<string, FlowRun[]> = {};
@@ -407,7 +410,84 @@ export function runsFor(flow: Flow): FlowRun[] {
 /* ⛔ THE FIGURES ARE THE ROWS. `runs` stays as the generator's input — it is how
    many times this flow has fired — and `spent` is replaced by what the ledger
    actually adds up to, so the Doorway cannot assert a total no row supports. */
-for (const f of FLOWS) f.spent = runsFor(f).reduce((t, x) => t + x.spent, 0);
+for (const f of FLOWS) {
+  const l = runsFor(f);
+  f.spent = l.reduce((t, x) => t + x.spent, 0);
+  /* and the same for the time: `lastRun` seeded a round offset from NOW, and
+     once the sheet snapped a scheduled run to its scheduled hour the chip and
+     the newest row disagreed. The ledger is the record; the chip reads it. */
+  if (l[0]) f.lastRun = l[0].at;
+}
+
+/* ── W2d · THE DAY RULE ───────────────────────────────────────────────────
+
+   ⛔ THE TAB IS CALLED "WHAT IS RUNNING WITHOUT YOU" AND SHOWED NOTHING
+   RUNNING. `house.ts` says the india flow fires at 07:00 every day and both
+   flows carry a `lastRun`; those facts were in the seed and on no screen, spent
+   instead on the string "07:00, every day" inside a card below the fold. */
+
+export interface DayMark {
+  at: number; minute: number; flow: string; flowName: string;
+  runN: number; spent: number; reached: number; steps: number; outcome: FlowRun["outcome"];
+  /** the surface that took the most of this run's money — the one fact a 4px
+      stem has room to carry, computed from the run's own segments rather than
+      guessed from the flow's name */
+  surface: string;
+}
+
+export interface Day {
+  /** minutes past midnight, 0–1440 */
+  nowMinute: number;
+  nowLabel: string;
+  marks: DayMark[];
+  /** the next scheduled fire, if anything on this account is on a clock */
+  next: { minute: number; tomorrow: boolean; flow: string; flowName: string; cost: number } | null;
+}
+
+export function dayOf(now = NOW): Day {
+  const start = new Date(now); start.setUTCHours(0, 0, 0, 0);
+  const t0 = start.getTime();
+  const minute = (at: number) => Math.round((at - t0) / 60_000);
+
+  const marks: DayMark[] = [];
+  for (const f of FLOWS) {
+    for (const r of runsFor(f)) {
+      if (r.at < t0 || r.at >= t0 + DAY) continue;
+      const bySurface = new Map<string, number>();
+      for (const sg of r.segments) if (sg.ran) bySurface.set(sg.surface, (bySurface.get(sg.surface) ?? 0) + sg.cost);
+      const surface = [...bySurface.entries()].sort((a, z) => z[1] - a[1])[0]?.[0] ?? "flows";
+      marks.push({
+        at: r.at, minute: minute(r.at), flow: f.id, flowName: f.name,
+        runN: r.n, spent: r.spent, reached: r.reached, steps: r.segments.length, outcome: r.outcome,
+        surface,
+      });
+    }
+  }
+  marks.sort((a, z) => a.minute - z.minute);
+
+  /* the next fire belongs to a flow that is ON and on a clock. A flow woken by
+     a message has no next: saying otherwise would be the tab inventing a figure
+     it cannot point at, which is the one rule this file opens with. */
+  let next: Day["next"] = null;
+  for (const f of FLOWS) {
+    if (!f.on) continue;
+    const n0 = f.nodes[0];
+    if (n0?.kind !== "trigger-schedule") continue;
+    const m = /(\d{1,2}):(\d{2})/.exec(n0.note ?? "");
+    if (!m) continue;
+    const at = Number(m[1]) * 60 + Number(m[2]);
+    const tomorrow = at <= minute(now);
+    const cand = { minute: at, tomorrow, flow: f.id, flowName: f.name, cost: flowCost(f) };
+    const rank = (x: typeof cand) => (x.tomorrow ? 1440 : 0) + x.minute;
+    if (!next || rank(cand) < rank(next)) next = cand;
+  }
+
+  return {
+    nowMinute: minute(now),
+    nowLabel: new Date(now).toISOString().slice(11, 16),
+    marks, next,
+  };
+}
 
 export function flowCost(flow: Flow): number {
   return flow.nodes.reduce((t, n) => t + STEP_BY_KIND[n.kind].cost, 0);

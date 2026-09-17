@@ -3,8 +3,9 @@ import { Shell } from "@/components/Shell";
 import { Doorway } from "@/components/Doorway";
 import { Panel, Label, H, Btn, Refusal } from "@/components/prim";
 import { FlowCanvas } from "@/components/FlowCanvas";
+import { DayRule } from "@/components/DayRule";
 import { HouseGate } from "@/components/HouseGate";
-import { FLOWS, traceFor, flowCost, runsFor, isHouse, STEPS } from "@/lib/house";
+import { FLOWS, traceFor, flowCost, runsFor, dayOf, isHouse, STEPS } from "@/lib/house";
 import { creditsOf } from "@/lib/credits";
 import { CAPS } from "@/lib/escalation";
 import { SURFACE_HUE } from "@/lib/palette";
@@ -32,6 +33,7 @@ export default async function FlowsPage({ searchParams }: { searchParams: Promis
   const totalRuns = FLOWS.reduce((t, f) => t + f.runs, 0);
   const totalSpent = FLOWS.reduce((t, f) => t + f.spent, 0);
   const house = CAPS.house.credits;
+  const day = dayOf();
 
   return (
     <Shell title="Pantara Flows" sub={flow.name} hue={hue} wide>
@@ -94,6 +96,12 @@ export default async function FlowsPage({ searchParams }: { searchParams: Promis
             active: f.id === flow.id,
             accent: f.on ? hue.solid : "var(--color-ink-3)",
           }))}
+          /* ⛔ THE 312px OF EMPTY LAVENDER, EARNED. Three rounds of agents have
+             measured this room at 776px tall and 1300 wide with its rightmost
+             text ending at x 988 — and the tab's own object at y 1101. It was
+             not too tall. It was empty. The day goes in it, and the tab answers
+             its headline above the fold for the first time. */
+          aside={<DayRule day={day} hue={hue} />}
         />
 
         <section style={{ display: "grid", gap: 14 }}>
