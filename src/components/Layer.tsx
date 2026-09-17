@@ -84,7 +84,7 @@ export function LayerHead({
       background: hue.room, color: hue.deep, borderRadius: "var(--r-room)",
       padding: "clamp(24px, 3.4vw, 40px) clamp(20px, 3vw, 38px)",
       display: "flex", justifyContent: "space-between", gap: 28, flexWrap: "wrap", alignItems: "flex-end",
-      ["--room-ink-2" as string]: `color-mix(in srgb, ${hue.deep} 74%, ${hue.room})`,
+      ["--room-ink-2" as string]: hue.deep,
     }}>
       <div style={{ display: "grid", gap: 12, maxWidth: 640, minWidth: 0 }}>
         {icon && (

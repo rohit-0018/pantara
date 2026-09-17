@@ -871,9 +871,81 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   .rl-step-line { grid-area: line; } .rl-step-cost { grid-area: cost; }
   .rl-step-door { grid-area: door; }
 }
-.seo-row, .seo-gap { animation: rise 420ms var(--ease-out) backwards; animation-delay: var(--delay, 0ms); }
+/* ⛔ §11 · THE WHOLE TAB RENDERED ITS ANIMATION START VALUE AT FIRST PAINT.
+   Captured on the first `requestAnimationFrame` after DOMContentLoaded at 147ms:
+   eight market rows at `opacity: 0`, four finding cards at `opacity: 0`, eight
+   bars at `scaleX(0)` — every piece of content on the tab, invisible, together.
+   At 150ms three rows were still at 0 and three bars still at 0px. The cause is
+   `rise`'s `from { opacity: 0 }` plus `backwards`, which paints the FROM
+   keyframe for the whole of `animation-delay` and then for the whole approach.
+
+   Standing rule 1 is the law of this build: every surface is complete, legible
+   and correct AT REST, and motion never gates a resting state. So the entrance
+   here carries no opacity at all — it is a MOVEMENT, 10px of settle, and the
+   text is at full strength in the first frame the browser paints. `both` keeps
+   the delay honest without ever hiding anything, because there is nothing to
+   hide: the only property that animates is transform.
+   ⚑ `rise` itself is not touched — `.arrive` is a hero entrance on a Doorway and
+   a different argument. This is a list of eight figures.
+
+   MOTION SOURCE · `settle` is `rise` with its opacity track removed, and `rise`
+   is the CSS form of Motion's mount transition on a `y` offset
+   (motion://docs/react/react-animate-presence, the `initial → animate` pair,
+   with the curve being the Motion-generated spring in `--spring-arrive`). The
+   duration and the easing are unchanged from the keyframe it comes from, so the
+   two entrances still feel like one product; only the property that could hide
+   content is gone. */
+@keyframes settle { from { transform: translate3d(0, var(--rise, 10px), 0); } to { transform: none; } }
+.seo-row, .seo-gap { animation: settle 420ms var(--ease-out) both; animation-delay: var(--delay, 0ms); }
 .seo-row { transition: background-color 170ms var(--ease-out); }
 .seo-row:hover { background: var(--color-sunk); }
+
+/* ── THE MARKET LIST ─────────────────────────────────────────────────────────
+   Five columns, and the `%` has its OWN — a figure that floats on top of the
+   mark it is compared against has to move. Tabular alignment from 19–86 (refero
+   style 7a8c99db): crisp 1px rules, tight columns, full width. */
+.seo-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) minmax(0, 1fr) 52px 88px 92px;
+  gap: 16px; align-items: center;
+}
+.seo-head {
+  padding: 0 4px 8px;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--color-ink-3);
+}
+.seo-head > span:nth-child(n+3) { text-align: right; }
+.seo-row { padding: 13px 4px; border-top: 1px solid var(--color-line-2); }
+.seo-name { display: grid; gap: 2px; min-width: 0; }
+.seo-name b { font-size: 13.5px; font-weight: 650; }
+.seo-name i { font-style: normal; font-size: 10.5px; color: var(--color-ink-3); }
+.seo-bar { position: relative; display: block; height: 22px; }
+.seo-track { position: absolute; inset: 8px 0; border-radius: var(--r-pill); background: var(--color-sunk); }
+.seo-fill { position: absolute; left: 0; top: 8px; bottom: 8px; border-radius: var(--r-pill); }
+.seo-tick { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--color-ink); }
+.seo-pct { font-size: 13px; font-weight: 750; text-align: right; font-variant-numeric: tabular-nums; }
+.seo-searches { font-size: 13px; text-align: right; color: var(--color-ink-2); }
+.seo-trend { font-size: 13px; font-weight: 700; text-align: right; white-space: nowrap; }
+
+/* ⛔ AT 390 THE BAR GETS ITS OWN ROW RATHER THAN ZERO PIXELS. Five tracks plus
+   64px of gap cannot fit in a 354px content box; before this the `1fr` column
+   resolved to exactly 0 and the visualisation simply was not on the phone. */
+@media (max-width: 760px) {
+  .seo-grid {
+    grid-template-columns: minmax(0, 1fr) 52px;
+    grid-template-areas: "name pct" "bar bar" "searches trend";
+    gap: 7px 12px;
+  }
+  .seo-head { display: none; }
+  .seo-name { grid-area: name; }
+  .seo-bar { grid-area: bar; }
+  .seo-pct { grid-area: pct; }
+  .seo-searches { grid-area: searches; text-align: left; }
+  .seo-trend { grid-area: trend; text-align: right; }
+  /* the two figures that lost their header get one, inline and once */
+  .seo-searches::before { content: "searches "; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-ink-3); }
+  .seo-trend::after { content: " m/m"; font-size: 10.5px; letter-spacing: 0.08em; color: var(--color-ink-3); }
+}
 .seo-post { transition: filter 180ms var(--ease-out), transform 180ms var(--ease-out); }
 .seo-post:hover { filter: brightness(1.1); transform: translateY(-1px); }
 @media (prefers-reduced-motion: reduce) { .seo-row, .seo-gap { animation: none; } }

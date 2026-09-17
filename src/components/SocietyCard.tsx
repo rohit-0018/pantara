@@ -51,7 +51,7 @@ export function SocietyCard({ s }: { s: SocietyView }) {
         <div style={{
           borderRadius: "var(--r-card)", overflow: "hidden", background: s.hue.room, color: s.hue.deep,
           display: "grid", gap: 0, height: "100%",
-          ["--room-ink-2" as string]: `color-mix(in srgb, ${s.hue.deep} 74%, ${s.hue.room})`,
+          ["--room-ink-2" as string]: s.hue.deep,
         }}>
           {/* THE FIELD */}
           <span style={{ display: "block", position: "relative", height: 128, background: s.hue.solid, overflow: "hidden" }}>

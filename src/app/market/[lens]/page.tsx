@@ -122,7 +122,7 @@ export default async function MarketLayer({
                   background: h.room, color: h.deep, borderRadius: "var(--r-card)", padding: 20,
                   display: "grid", gap: 14, alignContent: "start",
                   ["--way-lit" as string]: `color-mix(in srgb, ${h.solid} 18%, ${h.room})`,
-                  ["--room-ink-2" as string]: `color-mix(in srgb, ${h.deep} 74%, ${h.room})`,
+                  ["--room-ink-2" as string]: h.deep,
                   ["--delay" as string]: `${Math.min(i * 34, 200)}ms`,
                 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start" }}>

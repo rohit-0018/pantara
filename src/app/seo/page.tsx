@@ -70,50 +70,82 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
             Every market, read this month
           </H>
           <div style={{ display: "grid", gap: 0 }}>
-            <div style={{ display: "grid", gridTemplateColumns: "minmax(0,220px) minmax(0,1fr) 108px 96px", gap: 16, padding: "0 4px 8px" }}>
-              {["Market", `Visibility against the ${Math.round(MEDIAN * 100)}% median`, "Searches", "Month on month"].map((h2, i) => (
-                <span key={h2} style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-ink-3)", textAlign: i >= 2 ? "right" : "left" }}>{h2}</span>
+            {/* ⛔ §5 · AT 390 THE VISUALISATION DID NOT EXIST. The four tracks
+                `minmax(0,220px) minmax(0,1fr) 108px 96px` plus 48px of gap need
+                472px; the content box at 390 is 354px, so `minmax(0,220px)` took
+                everything left and the `1fr` bar column resolved to EXACTLY ZERO
+                on all eight rows. Measured at HEAD: track.width 0, fill.width 0,
+                tick.width 2 — a phone showed a 2px black dash eight times,
+                reading as a bullet point, with the `%` overflowing into the
+                Searches column and the header wrapping to five lines so the word
+                "Searches" never appeared at all.
+                The columns are a class now, so a narrow screen can give the bar
+                its own full-width row instead of nothing. And the `%` takes its
+                OWN column — §6, below. */}
+            <div className="seo-grid seo-head">
+              {["Market", `Against the ${Math.round(MEDIAN * 100)}% median`, "Visible", "Searches", "Month on month"].map((h2) => (
+                <span key={h2}>{h2}</span>
               ))}
             </div>
             {ms.map((m, i) => {
               const short = m.visibility < MEDIAN;
-              /* ⛔ `tint` is used BOTH as a fill (the bar) and as 11.5px text
-                 (the percentage label on paper). As text the solid measured
-                 2.05:1, so the two uses take the two tones the rule gives
-                 them: solid fills, deep writes. */
-              const tint = m.visibility < 0.12 ? "var(--color-disputed)" : short ? "var(--color-delivered)" : hue.solid;
-              const tintInk = m.visibility < 0.12 ? "var(--color-disputed-deep)" : short ? "var(--color-delivered-deep)" : hue.deep;
+              /* ⛔ §12 · SEVERITY IS DEPTH IN THIS TAB'S OWN HUE, NOT TWO
+                 BORROWED STATE COLOURS. The bar was painted `--color-disputed`
+                 below 12% and `--color-delivered` below 38%. `palette.ts`
+                 STATE_MEANS says what those mean everywhere else in this
+                 product: disputed is "the two sides disagree, money is frozen",
+                 delivered is "done, waiting on the other party's tick". A market
+                 you are invisible in is neither a dispute nor a delivery, and
+                 spending two of the eight state colours on a severity scale is
+                 how a colour stops meaning one thing.
+
+                 One hue, three depths. The tab's Jade gets darker as the gap
+                 gets worse, and a market at or above the median goes pale —
+                 because it is fine, and a row that is fine should not shout in
+                 the same voice as one that is not.
+
+                 ⛔ AND `tint` fills while `tintInk` writes: the solid measured
+                 2.05:1 as 11.5px text on paper. */
+              const tint = m.visibility < 0.12 ? hue.deep
+                : short ? hue.solid
+                : `color-mix(in srgb, ${hue.solid} 34%, var(--color-sunk))`;
+              const tintInk = short ? hue.deep : "var(--color-ink-2)";
               return (
-                <div key={m.id} className="seo-row" style={{
-                  display: "grid", gridTemplateColumns: "minmax(0,220px) minmax(0,1fr) 108px 96px", gap: 16, alignItems: "center",
-                  padding: "13px 4px", borderTop: "1px solid var(--color-line-2)",
+                <div key={m.id} className="seo-grid seo-row" style={{
                   ["--delay" as string]: `${Math.min(280, i * 30)}ms`,
                 }}>
-                  <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
-                    <span style={{ fontSize: 13.5, fontWeight: 650 }}>{m.name}</span>
-                    <span style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>{m.region}</span>
+                  <span className="seo-name">
+                    <b>{m.name}</b>
+                    <i>{m.region}</i>
                   </span>
-                  <span style={{ position: "relative", display: "block", height: 22 }}>
-                    <span aria-hidden style={{ position: "absolute", inset: "8px 0", borderRadius: "var(--r-pill)", background: "var(--color-sunk)" }} />
-                    <span aria-hidden className="grow-x" style={{
-                      position: "absolute", left: 0, top: 8, bottom: 8, width: `${m.visibility * 100 / 0.9 * 0.9}%`,
-                      borderRadius: "var(--r-pill)", background: tint, transformOrigin: "left center",
-                    }} />
-                    <span aria-hidden title={`the median competitor, ${Math.round(MEDIAN * 100)}%`} style={{
-                      position: "absolute", left: `${MEDIAN * 100}%`, top: 0, bottom: 0, width: 2, background: "var(--color-ink)",
-                    }} />
-                    {/* the label sits over the median tick at 34-37%, so it
-                        carries the page's own ground rather than colliding */}
-                    <span className="fig" style={{
-                      position: "absolute", left: `calc(${m.visibility * 100}% + 7px)`, top: 2,
-                      fontSize: 11.5, fontWeight: 750, color: tintInk, zIndex: 2,
-                      background: "var(--color-paper)", padding: "0 4px", borderRadius: 4,
-                    }}>{Math.round(m.visibility * 100)}%</span>
+                  <span className="seo-bar">
+                    <span aria-hidden className="seo-track" />
+                    {/* ⛔ §11 · THE BAR NO LONGER ANIMATES ITS OWN VALUE.
+                        It carried `.grow-x`, whose `backwards` fill paints the
+                        `from` keyframe — so at the first painted frame all eight
+                        bars were `scaleX(0)`, width 0px, and stayed under their
+                        true width for 644ms. Standing rule 1: no figure may
+                        display its animation start value, and a bar IS the
+                        figure. The row's entrance is the motion here; the data
+                        is correct from the first frame the browser paints. */}
+                    <span aria-hidden className="seo-fill" style={{ width: `${m.visibility * 100}%`, background: tint }} />
+                    <span aria-hidden className="seo-tick" style={{ left: `${MEDIAN * 100}%` }} />
                   </span>
-                  <span className="fig" style={{ fontSize: 13, textAlign: "right", color: "var(--color-ink-2)" }}>{compact(m.searches)}</span>
+                  {/* ⛔ §6 · THE `%` LABEL SWALLOWED THE MEDIAN TICK ON THE TWO
+                      ROWS WHERE THE COMPARISON IS THE FINDING. Measured: the
+                      label spanned 654.2→681.9 and the tick sits at 663.6→665.6
+                      (United States); 662.4→690.1 for South Africa. The label
+                      carried zIndex 2 and the tick carried auto. The old comment
+                      claimed the arrangement solved the collision; it caused it.
+                      A figure that floats on top of the mark it is being compared
+                      against has to move, and the place it belongs is its own
+                      column — which is also what makes the rows scan as a
+                      table (19–86: tight tabular alignment). */}
+                  <span className="fig seo-pct" style={{ color: tintInk }}>{Math.round(m.visibility * 100)}%</span>
+                  <span className="fig seo-searches">{compact(m.searches)}</span>
                   {/* ⛔ solid as 13px text on paper — 2.50:1 measured. A trend
                       figure is text and takes the writing tone. */}
-                  <span className="fig" style={{ fontSize: 13, fontWeight: 700, textAlign: "right", color: m.trend >= 0 ? "var(--color-verified-deep)" : "var(--color-disputed-deep)" }}>
+                  <span className="fig seo-trend" style={{ color: m.trend >= 0 ? "var(--color-verified-deep)" : "var(--color-disputed-deep)" }}>
                     {m.trend >= 0 ? "▲" : "▼"} {Math.abs(Math.round(m.trend * 100))}%
                   </span>
                 </div>
@@ -136,13 +168,20 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
               }}>
                 <div style={{
                   padding: "14px 18px", display: "flex", gap: 14, alignItems: "baseline", flexWrap: "wrap",
-                  background: g.severity === "wide" ? "var(--color-disputed)" : g.severity === "open" ? "var(--color-delivered)" : hue.solid,
+                  /* §12 · the same scale as the bars above, so a finding and
+                     the row that produced it are the same colour. `deep` rather
+                     than `solid`, because this band carries white TEXT: Jade
+                     solid against white is 4.02:1 and its deep is 8.98. */
+                  background: g.severity === "wide" ? hue.deep : g.severity === "open" ? hue.solid : `color-mix(in srgb, ${hue.solid} 70%, var(--color-ink))`,
                   color: "#fff",
                 }}>
                   <span style={{ fontSize: 15.5, fontWeight: 700, letterSpacing: "-0.02em" }}>{g.headline}</span>
                   <span className="fig" style={{
                     fontSize: 10.5, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase",
-                    padding: "3px 8px", borderRadius: "var(--r-pill)", background: "rgba(255,255,255,.22)",
+                    /* a 22%-white wash over the band lightened the ground just
+                       enough to take white text to 3.99:1. An opaque pill with
+                       the hue's own deep on it reads as a tag and measures 8.98. */
+                    padding: "3px 8px", borderRadius: "var(--r-pill)", background: "#fff", color: hue.deep,
                   }}>{g.auto ? "found on its own" : "found in a conversation"}</span>
                   <span className="fig" style={{ marginLeft: "auto", fontSize: 12, color: "rgba(255,255,255,.85)" }}>{ago(g.found)}</span>
                 </div>
@@ -198,11 +237,40 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
                               </span>
                             )}
                             {d.posted ? (
-                              <span style={{ fontSize: 11.5, fontWeight: 650, color: "var(--color-verified-deep)" }}>Posted · it is in the Market</span>
+                              <Link href={`/market?d=${d.domain}`} style={{ fontSize: 11.5, fontWeight: 650, color: "var(--color-verified-deep)", textDecoration: "underline", textUnderlineOffset: 3 }}>
+                                Posted · find it in the Market
+                              </Link>
                             ) : (
-                              <Link href={g.shape === "block" ? "/make" : "/market"} className="seo-post" style={{
-                                display: "inline-flex", alignItems: "center", justifyContent: "center", height: 34,
-                                borderRadius: "var(--r-xs)", background: dh.solid, color: "#fff", fontSize: 12.5, fontWeight: 650,
+                              /* ⛔ §9 · SEVEN CTAs, ALL FAILING AA, FIVE UNDER
+                                 3:1 — `dh.solid` with `#fff` on it. Measured
+                                 2.11 ×3 (eight copies of "Open the project" on
+                                 the page), 2.22, 2.36, 4.69 ×2. A domain solid is
+                                 a FILL and it was carrying the only text on the
+                                 only button this tab has. `deep` writes.
+                                 ⛔ §10 · AND SEVEN BUTTONS SHARED TWO
+                                 DESTINATIONS: bare `/make` and bare `/market`,
+                                 so pressing "Post it at £11.2k" landed on the
+                                 Market index with nothing selected.
+                                 ⚑ THE NOTE PROPOSED `/block/${g.id}` and
+                                 `/brick/${d.code}` AND I CHECKED BEFORE WIRING
+                                 THEM: both 404. `curl /block/gap-in` → 404,
+                                 `curl /brick/DR-0001` → 404 — and rightly, because
+                                 a DRAFT has no brick page until somebody posts
+                                 it, and a gap that would make a project is not
+                                 yet a project. Linking there would have replaced
+                                 a vague destination with a broken one.
+                                 So each button goes where the work would
+                                 actually appear: a project to the Workshop, a
+                                 job to the Market filtered to its own field.
+                                 ⛔ The real answer is §13 — this button should
+                                 POST the draft, and that needs the tab's first
+                                 control. Named in ROUND-9.md, not faked here. */
+                              <Link
+                                href={g.shape === "block" ? "/make?t=make" : `/market?d=${d.domain}`}
+                                className="seo-post" style={{
+                                display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 40,
+                                padding: "0 12px",
+                                borderRadius: "var(--r-xs)", background: dh.deep, color: "#fff", fontSize: 12.5, fontWeight: 650,
                               }}>{g.shape === "block" ? `Open the project` : `Post it at ${mfig(d.gbp)}`}</Link>
                             )}
                           </div>

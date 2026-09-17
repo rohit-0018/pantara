@@ -265,9 +265,17 @@ function StateDoor({ eyebrow, icon, job, fact, hue, state, actions, ways, aside,
 function DoctrineDoor({ eyebrow, icon, job, fact, hue, state, actions, ways, aside, tone, lit }: DoorProps) {
   return (
     <Room tone={tone} hue={hue} lit={lit} flush style={{ borderRadius: "var(--r-room)", overflow: "hidden" }}>
-      {/* the saturated field, full bleed across the top (Pop Manifesto) */}
+      {/* the saturated field, full bleed across the top (Pop Manifesto).
+          ⛔ ROUND NINE · `solid` FILLS, `deep` WRITES — and this band is the one
+          place on a doctrine door that does BOTH. Measured on /seo: the eyebrow
+          "SEO & GEO" at 4.02:1 white on Jade solid, and the line beside it at
+          3.05:1 because it was `rgba(255,255,255,.78)` on top of that. A hue
+          solid is a fill; every one of the twelve carries white text somewhere
+          between 2.1 and 4.7:1. On `deep`, white clears 5.5:1 on the worst of
+          them — measured across the set when the same fault was fixed on the
+          flow canvas. */}
       <div style={{
-        background: hue.solid, color: "#fff", padding: "13px clamp(20px, 3vw, 38px)",
+        background: hue.deep, color: "#fff", padding: "13px clamp(20px, 3vw, 38px)",
         display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap",
       }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
@@ -276,7 +284,11 @@ function DoctrineDoor({ eyebrow, icon, job, fact, hue, state, actions, ways, asi
         </span>
         {/* the strip used to list the same figures that sit in the rule row
             eighteen pixels below it, so the door said everything twice */}
-        <span className="fig" style={{ fontSize: 11.5, color: "rgba(255,255,255,.78)" }}>
+        {/* SYSTEM-9 §②: secondary ink is an OPAQUE blend, never a transparent
+            copy — a washed-out string cannot be contrast-checked. On a dark
+            ground the quiet is carried by size and letter-spacing, which is the
+            same decision the room inks take one level up. */}
+        <span className="fig" style={{ fontSize: 11, letterSpacing: "0.04em", color: "#fff" }}>
           read from the record, live
         </span>
       </div>

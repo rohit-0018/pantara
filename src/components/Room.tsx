@@ -52,15 +52,32 @@ export function Room({
   /* Secondary text on a coloured ground is an opaque blend of that ground's own
      ink with the ground itself — never a transparent copy of the primary. A
      washed-out string cannot be checked for contrast and reads as unfinished. */
+/* ⛔ ROUND NINE · A CORRECTION TO A FIX I ALREADY CLAIMED WAS COMPLETE.
+   `Co-ordinating pass 3` moved these two inks off a `color-mix` and onto the
+   hue's own `deep`, and its commit message said the two shared inks were now
+   legible. It changed ONE of the FIVE files that set them. `/seo`'s Doorway
+   still measured 4.11:1 on four of its state labels afterwards, because this
+   file — not `prim.tsx` — is what paints that room.
+
+   THE ARITHMETIC, COMPUTED ACROSS ALL TWELVE HUES BEFORE CHOOSING:
+     74% → 3.01   ·   85% → 3.67   ·   92% → 4.18   ·   even 100% → 4.83
+   No percentage clears AA for all twelve, so a mix was never going to work.
+
+   ⛔ THE DECISION: both inks are `deep`, and on a coloured room the hierarchy is
+   carried by SIZE AND WEIGHT rather than by a second lightness — which is what
+   `mono` and 19–86 do, cited by three of this round's agents for exactly this
+   reason. A quieter line that cannot be read is not quieter, it is missing.
+   Reverse it by restoring the two `color-mix` values; the fault returns with
+   them, in five places instead of one. */
   const ink2 =
     tone === "dark" ? "var(--color-oink-2)"
     : tone === "brand" ? "rgba(255,255,255,.86)"
-    : tone === "hue" && hue ? `color-mix(in srgb, ${hue.deep} 74%, ${hue.room})`
+    : tone === "hue" && hue ? hue.deep
     : "var(--color-ink-2)";
   const ink3 =
     tone === "dark" ? "var(--color-oink-3)"
     : tone === "brand" ? "rgba(255,255,255,.74)"
-    : tone === "hue" && hue ? `color-mix(in srgb, ${hue.deep} 56%, ${hue.room})`
+    : tone === "hue" && hue ? hue.deep
     : "var(--color-ink-3)";
 
   return (
