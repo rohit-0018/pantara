@@ -5,7 +5,7 @@ import { Icon, type IconName } from "./icons";
 import { SURFACE_HUE } from "@/lib/palette";
 import { SpringNum } from "./draw";
 import { RunLedger } from "./RunLedger";
-import { STEP_BY_KIND, STEPS, wavesOf, type Flow, type FlowEdge, type FlowNode, type FlowRun, type StepKind, type Trace } from "@/lib/house";
+import { STEP_BY_KIND, STEPS, SURFACE_NAME, wavesOf, type Flow, type FlowEdge, type FlowNode, type FlowRun, type StepKind, type Trace } from "@/lib/house";
 
 /* ⛔ §W2 · THE FLOW BUILDER.
 
@@ -162,7 +162,36 @@ export function FlowCanvas({
   }).filter(Boolean) as { key: string; d: string; hue: string; lit: boolean; travelling: boolean }[],
   [edges, byId, fired, running, step, waves]);
 
-  const liveCost = nodes.reduce((t, n) => t + STEP_BY_KIND[n.kind].cost, 0);
+  /* ⛔ THE PRICE IS WHAT THE RUN WILL REACH, not what is on the canvas. Detach
+     the step that feeds the chain and five steps become unreachable — a run
+     costs what it can actually get to, and a bar still reading "17 credits a
+     run" over a flow that can now only fire its trigger would be the same class
+     of lie as the button that said the version had moved. */
+  const liveCost = order.reduce((t, id) => t + (byId[id] ? STEP_BY_KIND[byId[id].kind].cost : 0), 0);
+
+  const selStep = React.useMemo(() => {
+    const n = sel ? byId[sel] : undefined;
+    if (!n) return null;
+    return {
+      node: n, spec: STEP_BY_KIND[n.kind],
+      hue: SURFACE_HUE[STEP_BY_KIND[n.kind].surface] ?? SURFACE_HUE.flows,
+      trace: trace.find((x) => x.node === n.id) ?? null,
+    };
+  }, [sel, byId, trace]);
+
+  /* detach cuts what runs INTO a step, which turns it into an orphan — and the
+     canvas already says what an orphan is, so the consequence of the verb is
+     drawn rather than described */
+  function detach() {
+    if (!sel) return;
+    setEdges((es) => es.filter((e) => e.to !== sel));
+  }
+  function removeStep() {
+    if (!sel) return;
+    setNodes((ns) => ns.filter((n) => n.id !== sel));
+    setEdges((es) => es.filter((e) => e.from !== sel && e.to !== sel));
+    setSel(null);
+  }
 
   /* a plain substring over the name, the description and the role — thirteen
      tiles do not need a fuzzy matcher, they need a filter */
@@ -238,6 +267,25 @@ export function FlowCanvas({
     setDrag({ id: n.id });
     setSel(n.id);
   }
+  /* ⛔ THE KEYBOARD MOVES A STEP, because a canvas whose only verb is a drag has
+     no verb at all for anybody not using a pointer. 20px a press, 4px with
+     Shift, and A opens the palette anchored on this step. */
+  function onNodeKey(e: React.KeyboardEvent, n: FlowNode) {
+    const d = e.shiftKey ? 4 : 20;
+    const move = (dx: number, dy: number) => {
+      e.preventDefault();
+      setSel(n.id);
+      setNodes((ns) => ns.map((x) => (x.id === n.id
+        ? { ...x, x: Math.max(0, Math.min(x.x + dx, SURFACE_W - W)), y: Math.max(0, Math.min(x.y + dy, SURFACE_H - H)) }
+        : x)));
+    };
+    if (e.key === "ArrowLeft") move(-d, 0);
+    else if (e.key === "ArrowRight") move(d, 0);
+    else if (e.key === "ArrowUp") move(0, -d);
+    else if (e.key === "ArrowDown") move(0, d);
+    else if (e.key.toLowerCase() === "a") { e.preventDefault(); setSel(n.id); setAdding(true); }
+  }
+
   function onMove(e: React.PointerEvent) {
     if (!drag || !last.current) return;
     const dx = e.clientX - last.current.x;
@@ -322,6 +370,12 @@ export function FlowCanvas({
             </button>
           </span>
         )}
+        {/* the page had ZERO aria-live regions, so a run announced nothing */}
+        <span aria-live="polite" className="sr-only">
+          {running
+            ? `Step ${live?.reached ?? 0} of ${order.length}. ${(waves[step] ?? []).map((id) => STEP_BY_KIND[byId[id].kind].name).join(" and ")}. ${spent} credits so far.${heldAt ? " Waiting on you." : ""}`
+            : ""}
+        </span>
         <span style={{ marginLeft: "auto", display: "inline-flex", gap: 8 }}>
           <button ref={addBtn} type="button" onClick={() => (adding ? closePalette() : setAdding(true))} aria-expanded={adding}
             style={{
@@ -332,6 +386,58 @@ export function FlowCanvas({
           </button>
         </span>
       </div>
+
+      {/* ⛔ §B5b · SELECTING A STEP WAS A DEAD CONTROL. Measured across a click:
+          page height 2147 → 2147, controls in `main` 7 → 7,
+          `body.innerText.length` 2259 → 2259 — an outline changed by one colour
+          and NOTHING ELSE IN THE DOCUMENT CHANGED. No inspector, no delete, no
+          detach, no open, no add-after. Standing rule 6: a control that does
+          nothing cannot be shipped. */}
+      <AnimatePresence initial={false}>
+        {selStep && (
+          <motion.div
+            initial={reduced ? { height: "auto" } : { height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={reduced ? { height: 0 } : { height: 0, opacity: 0 }}
+            transition={{ duration: 0.26, ease: [0.26, 0.02, 0.23, 0.94] }}
+            style={{ overflow: "hidden" }}
+          >
+            <div role="group" aria-label={`${selStep.spec.name}, selected`} style={{
+              display: "grid", gap: 7, padding: "12px 15px", borderRadius: "var(--r-sm)",
+              background: selStep.hue.room, color: selStep.hue.deep,
+            }}>
+              <span style={{ display: "flex", gap: 10, alignItems: "baseline", flexWrap: "wrap" }}>
+                <b style={{ fontSize: 14, fontWeight: 750 }}>{selStep.spec.name}</b>
+                <span className="fig" style={{ fontSize: 12 }}>
+                  {selStep.spec.cost ? `${selStep.spec.cost} credits` : "free"}
+                  {" · "}
+                  {selStep.spec.role === "when" ? "starts the flow"
+                    : selStep.spec.role === "read" ? `reads from ${SURFACE_NAME[selStep.spec.surface] ?? selStep.spec.surface}`
+                    : selStep.node.kind === "hold-for-approval" ? "stops the run until you say so"
+                    : `acts on ${SURFACE_NAME[selStep.spec.surface] ?? selStep.spec.surface}`}
+                </span>
+              </span>
+              <span style={{ fontSize: 12.5, lineHeight: 1.45 }}>{selStep.node.note ?? selStep.spec.what}</span>
+              {selStep.trace && (
+                <span style={{ fontSize: 12.5, lineHeight: 1.45 }}>
+                  <b style={{ fontWeight: 700 }}>Last run:</b> {selStep.trace.line}
+                  {selStep.trace.href && !preview && (
+                    <> <a href={selStep.trace.href} style={{ fontWeight: 700, textDecoration: "underline", textUnderlineOffset: 3 }}>open {selStep.trace.door} →</a></>
+                  )}
+                </span>
+              )}
+              <span style={{ display: "flex", gap: 8, flexWrap: "wrap", paddingTop: 2 }}>
+                <button type="button" onClick={() => setAdding(true)} style={insBtn}>Add a step after this</button>
+                <button type="button" onClick={detach} style={insBtn} disabled={!edges.some((e) => e.to === selStep.node.id)}>
+                  Detach it
+                </button>
+                <button type="button" onClick={removeStep} style={insBtn}>Delete it</button>
+                <button type="button" onClick={() => setSel(null)} style={insBtn}>Done</button>
+              </span>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* ⛔ THE LEDGER LEADS AND THE GRAPH IS WHAT YOU OPEN UNDER IT.
           The tab asks "what is running without you" — a question about time and
@@ -503,8 +609,19 @@ export function FlowCanvas({
             const isOrphan = orphan.has(n.id);
             const t = trace.find((x) => x.node === n.id);
             return (
-              <motion.div
+              <motion.button
                 key={n.id}
+                type="button"
+                /* ⛔ R2-12 · THE CANVAS WAS ONE TAB STOP AND NO STEP WAS
+                   REACHABLE. Thirty Tab presses landed "…17 Run · 18 Add a step
+                   · 19 DIV.fl-canvas · 20 BODY": the nodes had role null,
+                   tabindex null and aria-label null, and `[aria-live]` on the
+                   whole page was zero, so pressing Run announced nothing at all.
+                   Each step is a button that says what it is, where it reaches
+                   and what it costs, and the bar announces every wave. */
+                aria-label={`Step ${order.indexOf(n.id) + 1} of ${order.length}, ${b.name}, ${b.role === "when" ? "starts the flow" : b.role === "read" ? `reads from ${SURFACE_NAME[b.surface] ?? b.surface}` : b.kind === "hold-for-approval" ? "stops the run until you say so" : `acts on ${SURFACE_NAME[b.surface] ?? b.surface}`}, ${b.cost ? `costs ${b.cost} credits` : "free"}${isOrphan ? ", nothing runs into it so it will not run" : ""}`}
+                aria-pressed={sel === n.id}
+                onKeyDown={(e) => onNodeKey(e, n)}
                 onPointerDown={(e) => onDown(e, n)}
                 animate={now && !reduced ? { scale: [1, 1.03, 1] } : { scale: 1 }}
                 transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
@@ -595,7 +712,7 @@ export function FlowCanvas({
                   borderRadius: "var(--r-pill)", background: hasFired ? h.solid : "var(--color-ink-4)",
                   outline: "2px solid var(--color-paper)",
                 }} />
-              </motion.div>
+              </motion.button>
             );
           })}
         </div>
@@ -619,6 +736,11 @@ export function FlowCanvas({
    are steps, not blocks. And a TRIGGER kind gets its own mark, because both
    flows declared `icon: "split"` and the two chips differed only in their text:
    a clock and an envelope say at a glance what wakes each one. */
+const insBtn: React.CSSProperties = {
+  minHeight: 32, padding: "0 12px", borderRadius: "var(--r-pill)",
+  background: "var(--color-paper)", color: "inherit", fontSize: 12.5, fontWeight: 650,
+};
+
 const ROLE_ICON: Record<string, IconName> = {
   when: "flame", read: "eye", do: "split",
   "trigger-schedule": "clock", "trigger-message": "inbox", "trigger-figure": "wire", "trigger-job": "market",

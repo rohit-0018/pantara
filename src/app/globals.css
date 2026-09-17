@@ -692,6 +692,16 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .fl-pal { transition: transform 170ms var(--ease-out), filter 170ms var(--ease-out); }
 .fl-pal:hover { transform: translateY(-2px); filter: brightness(1.04); }
 
+/* ⛔ THE PRODUCT HAD NO VISUALLY-HIDDEN CLASS, WHICH IS WHY IT HAD NO LIVE
+   REGIONS. `[aria-live]` count across /flows was zero, so pressing Run — the
+   one control on the tab whose whole purpose is to make something happen —
+   announced nothing at all. The standard clip-rect pattern, once, so a surface
+   that needs to say something to a screen reader has somewhere to say it. */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+
 /* ── THE DAY RULE ────────────────────────────────────────────────────────────
    A full-width ruled line with marks and no container, from 19–86 (refero style
    7a8c99db, whose don't-list says not to cap the width and not to use shadows).

@@ -197,6 +197,16 @@ export const STEPS: StepSpec[] = [
 
 export const STEP_BY_KIND = Object.fromEntries(STEPS.map((b) => [b.kind, b])) as Record<StepKind, StepSpec>;
 
+/* A surface id is a slug and a slug is not a sentence. The step's own aria-label
+   and its inspector both say where it reaches in the words the rail uses, so
+   "reads from seo" does not get read out loud to anybody. */
+export const SURFACE_NAME: Record<string, string> = {
+  seo: "SEO & GEO", market: "the Market", inbox: "the Inbox", analyst: "the Analyst",
+  network: "the Network", make: "the Workshop", flows: "Pantara Flows", trust: "Trust & Safety",
+  clerk: "the Clerk", money: "Money", work: "My Work", record: "your record",
+  hold: "nothing — it stops here", onboarding: "your setup",
+};
+
 export interface FlowNode { id: string; kind: StepKind; x: number; y: number; note?: string }
 export interface FlowEdge { from: string; to: string }
 export interface Flow {
