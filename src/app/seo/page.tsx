@@ -3,6 +3,7 @@ import { Shell } from "@/components/Shell";
 import { Doorway } from "@/components/Doorway";
 import { Panel, Label, H, Btn, Refusal, DomainMark } from "@/components/prim";
 import { HouseGate } from "@/components/HouseGate";
+import { ActBtn } from "@/components/ActBtn";
 import { markets, gaps, unseenSearches, shortfall, MEDIAN, BUSINESS, isHouse } from "@/lib/house";
 import { creditsOf, PRICE } from "@/lib/credits";
 import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
@@ -383,7 +384,38 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
                 A flow that reads these figures every morning costs that every morning, and the flow says so
                 before you switch it on.
               </span>
-              <Btn href="/flows" size="sm">See the flow that reads them</Btn>
+              {/* ⛔ §13 · THE TAB STATED A PRICE FOR AN ACTION IT DOES NOT
+                  OFFER. "A full read of every market is 12 credits… You have 189
+                  left" — and zero controls on the page could spend them. The
+                  only thing that runs a read is a flow STEP, and this panel's
+                  one link went to /flows. A price list for a button that does
+                  not exist. §1: the tab had 0 buttons, 0 inputs, 0 disclosures,
+                  and eleven anchors, so the one thing a member could do with any
+                  figure on this surface was leave the page.
+
+                  This is the tab's first control, and it declares what it is
+                  (walk rule 18): it does not re-read the markets — nothing on
+                  this preview can — so it says where it writes instead of
+                  printing a confirmation for something that did not happen. On
+                  House it becomes an `onAct`. The price comes off `PRICE.seoScan`
+                  and the balance off the same pool, so the tab and the flow
+                  canvas cannot quote different numbers. */}
+              <span style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+                <ActBtn
+                  kind="decides"
+                  tone="solid"
+                  label={`Read every market now · ${PRICE.seoScan} credits`}
+                  ask={`This spends ${PRICE.seoScan} of your ${cr.left} credits and reads all eight markets. A read is not run on part of them.`}
+                  done="Queued"
+                  records="the next scan, ahead of tomorrow's 07:00"
+                />
+                <Btn href="/flows?preview=1" size="sm">See the flow that reads them</Btn>
+              </span>
+              {cr.left < PRICE.seoScan && (
+                <span style={{ fontSize: 12, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
+                  A read is not run on part of the markets. It runs on all eight or it does not run.
+                </span>
+              )}
             </div>
           </Panel>
           <Panel tone="sunk">
