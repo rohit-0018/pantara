@@ -28,10 +28,21 @@ export function lensFeed(lens: Lens, viewer = ME): Post[] {
    fold, which is the first FOLD posts. */
 export const FOLD = 6;
 
+/* ⛔ ROUND THREE W2/P6 · THE FEED'S OWN GUARD AGAINST ITSELF.
+   The seed is fixed upstream — every body pool is dealt rather than picked, and
+   offers are written from the author's wall — but a feed that WILL print the
+   same sentence twice is broken regardless of who wrote the rows, and the
+   sentence was printed five times before anybody looked. So the rule lives here
+   too, where the order is decided: a body already on this screen is deferred
+   past the rest, exactly as a second house post in a row is deferred, and only
+   printed again if the queue runs out of anything else. Deferred, never
+   dropped — the post exists, it just does not sit next to its own twin. */
 export function applyHouseRules(posts: Post[]): Post[] {
   const out: Post[] = [];
   const queue = [...posts];
+  const seen = new Set<string>();
   let houseAboveFold = 0;
+  let pushedBack = 0;
   while (queue.length) {
     const next = queue.shift()!;
     const isHouse = !!next.house;
@@ -43,6 +54,13 @@ export function applyHouseRules(posts: Post[]): Post[] {
       const swapAt = queue.findIndex((p) => !p.house);
       if (swapAt >= 0) { queue.splice(swapAt + 1, 0, next); continue; }
     }
+    /* `pushedBack` is the termination proof: once every remaining post in the
+       queue has been passed over once, the queue is all twins and they print. */
+    if (seen.has(next.body) && pushedBack < queue.length) {
+      queue.push(next); pushedBack++; continue;
+    }
+    pushedBack = 0;
+    seen.add(next.body);
     if (isHouse && aboveFold) houseAboveFold++;
     out.push(next);
   }
@@ -269,4 +287,44 @@ export function worthFollowing(me: string, k = 4): Suggestion[] {
   return rows
     .sort((a, z) => z.shared.length - a.shared.length || (seconds.get(z.handle)?.length ?? 0) - (seconds.get(a.handle)?.length ?? 0))
     .slice(0, k);
+}
+
+/* ⛔ ROUND THREE W4 · THE MISSING AXIS OF A CHRONOLOGICAL SURFACE.
+   "What just happened" sat over a column whose newest post is four minutes old
+   and whose oldest is six days, with NO day marker anywhere in 9 982px. Nothing
+   on the page told a reader they had crossed out of today. The headline was not
+   wrong — the top seven posts are from today — it was unsupported, and a claim
+   nobody can check reads as a claim nobody meant.
+
+   The marker is Clay's, refero screen 5713e05d-2f08-4283-beda-10271fd5b82a: a
+   small flush-left all-caps label above the group, no rule, no chrome, carried
+   entirely by the space around it. Pantara's addition is the count — a day on
+   this platform is a quantity of work, so the label says how much happened. */
+export function dayKey(ms: number): number {
+  return Math.floor(ms / DAY);
+}
+
+export function dayLabel(ms: number): string {
+  const d = dayKey(NOW) - dayKey(ms);
+  if (d <= 0) return "Today";
+  if (d === 1) return "Yesterday";
+  const dt = new Date(ms);
+  return `${WEEKDAYS[dt.getUTCDay()]} ${dt.getUTCDate()} ${MONTHS_LONG[dt.getUTCMonth()]}`;
+}
+
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const MONTHS_LONG = ["January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December"];
+
+/** Marks the first post of each day, with how many posts that day holds. */
+export function dayMarks<T extends { at: number }>(rows: T[]): (null | { label: string; n: number })[] {
+  const counts = new Map<number, number>();
+  for (const r of rows) counts.set(dayKey(r.at), (counts.get(dayKey(r.at)) ?? 0) + 1);
+  let last: number | null = null;
+  return rows.map((r) => {
+    const k = dayKey(r.at);
+    if (k === last) return null;
+    last = k;
+    return { label: dayLabel(r.at), n: counts.get(k) ?? 1 };
+  });
 }
