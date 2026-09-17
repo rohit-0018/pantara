@@ -418,7 +418,7 @@ function NearestClock({ b }: { b: Brick }) {
   const totalDays = Math.max(1, Math.round((b.deadline - (b.claimedAt ?? b.postedAt)) / DAY));
   return (
     <div style={{ display: "grid", gap: 10 }}>
-      <Deplete elapsed={totalDays - u.days} total={totalDays} overdue={u.overdue} height={10} />
+      <Deplete elapsed={totalDays - u.days} total={totalDays} overdue={u.overdue} over={u.overdue ? Math.abs(u.days) : 0} height={10} />
       <div style={{ display: "flex", justifyContent: "space-between", gap: 16, flexWrap: "wrap", alignItems: "baseline" }}>
         <span style={{ display: "inline-flex", alignItems: "baseline", gap: 7 }}>
           <SpringNum value={Math.abs(u.days)} size={30} weight={800} display tone={u.overdue ? "var(--color-disputed)" : undefined} />

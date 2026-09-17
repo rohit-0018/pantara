@@ -147,7 +147,7 @@ export function BrickLead({ b, take, blockedBy }: { b: Brick; take?: boolean; bl
           <div style={{ display: "grid", gap: 10 }}>
             {live && (
               <div style={{ display: "grid", gap: 5 }}>
-                <Deplete elapsed={totalDays - u.days} total={totalDays} overdue={u.overdue} />
+                <Deplete elapsed={totalDays - u.days} total={totalDays} overdue={u.overdue} over={u.overdue ? Math.abs(u.days) : 0} />
                 <span style={{ fontSize: 12, color: u.overdue ? "var(--color-disputed-deep)" : "var(--color-ink-3)" }}>
                   {u.overdue ? `${Math.abs(u.days)} days over` : `${u.days} days left`} · <span className="fig">{b.opens}</span> opens
                 </span>

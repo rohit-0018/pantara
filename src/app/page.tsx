@@ -259,7 +259,7 @@ export default function Home() {
                   figure={
                     b.state === "held" ? (
                       <div style={{ display: "grid", gap: 7 }}>
-                        <Deplete elapsed={totalDays - u.days} total={totalDays} overdue={u.overdue} />
+                        <Deplete elapsed={totalDays - u.days} total={totalDays} overdue={u.overdue} over={u.overdue ? Math.abs(u.days) : 0} />
                         <span style={{ display: "flex", alignItems: "baseline", gap: 5 }}>
                           <SpringNum value={Math.abs(u.days)} size={22} weight={800} display
                             tone={u.overdue ? "var(--color-disputed)" : undefined} />

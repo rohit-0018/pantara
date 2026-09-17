@@ -224,7 +224,7 @@ export function BrickCard({
         {live && <div style={{ paddingLeft: 6 }}><PayShape parts={b.consideration} /></div>}
         {showDeadline && live && (
           <div style={{ display: "grid", gap: 6, paddingLeft: 6 }}>
-            <Deplete elapsed={totalDays - u.days} total={totalDays} overdue={u.overdue} />
+            <Deplete elapsed={totalDays - u.days} total={totalDays} overdue={u.overdue} over={u.overdue ? Math.abs(u.days) : 0} />
             <span style={{ fontSize: 12, color: u.overdue ? "var(--color-disputed-deep)" : "var(--color-ink-3)" }}>
               {u.overdue ? `${Math.abs(u.days)} days over` : `${u.days} days left`}
             </span>

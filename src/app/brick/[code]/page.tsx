@@ -110,7 +110,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                 </span>
                 {live && (
                   <div style={{ display: "grid", gap: 7, width: 200 }}>
-                    <Deplete elapsed={totalDays - u.days} total={totalDays} overdue={u.overdue} height={8} />
+                    <Deplete elapsed={totalDays - u.days} total={totalDays} overdue={u.overdue} over={u.overdue ? Math.abs(u.days) : 0} height={8} />
                     <span style={{ fontSize: 12.5, color: "var(--room-ink-2)", textAlign: "right" }}>
                       {u.overdue ? `${Math.abs(u.days)} days past the deadline` : `${u.days} days left · due ${dateLong(b.deadline)}`}
                     </span>

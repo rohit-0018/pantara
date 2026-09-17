@@ -1615,3 +1615,16 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    `.hoverable`, which the project tiles beside these cards have always had. */
 .wk-card-hit { position: absolute; inset: 0; z-index: 0; border-radius: var(--r-card); }
 .wk-card-hit:hover { background: color-mix(in srgb, var(--color-ink) 3%, transparent); }
+
+/* ⛔ ROUND THREE R3-11 · TIME PAST THE DEADLINE, DRAWN BEYOND IT.
+   A fill cannot say "over" — a full bar is a full bar — so the overrun is a
+   hatch past the deadline rule, in the dispute ink at low weight. Hatching,
+   not a solid, because what is past the date is not more of the same thing:
+   it is the consequence accruing. */
+.dp-over {
+  background-image: repeating-linear-gradient(
+    45deg,
+    var(--color-disputed) 0 2px,
+    color-mix(in srgb, var(--color-disputed) 28%, var(--color-paper)) 2px 5px
+  );
+}

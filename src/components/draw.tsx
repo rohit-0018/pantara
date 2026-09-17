@@ -227,19 +227,52 @@ export function StackBar({
   );
 }
 
-/** A deadline, depleting toward the day it bites. */
-export function Deplete({ elapsed, total, overdue, height = 6, hue }: { elapsed: number; total: number; overdue?: boolean; height?: number; hue?: string }) {
+/** A deadline, and how much of its window has been spent. */
+export function Deplete({ elapsed, total, overdue, height = 6, hue, over }: {
+  elapsed: number; total: number; overdue?: boolean; height?: number; hue?: string;
+  /** days past the deadline — drawn as an overrun beyond the track's end */
+  over?: number;
+}) {
   const p = Math.max(0, Math.min(1, 1 - elapsed / Math.max(1, total)));
   /* THE DRAIN. The bar warms as it empties — held, then delivered-amber under a
      quarter left, then the dispute red once the date has passed — and the last
      tenth pulses, because a deadline inside its final tenth is the only state on
-     this surface that wants your eye. */
+     this surface that wants your eye.
+
+     ⛔ ROUND THREE R3-11 · AND IT DREW THE REMAINDER, WHICH IS BACKWARDS.
+     `width: overdue ? 100 : max(p * 100, 1.5)` meant the MOST urgent bar was
+     the SHORTEST one, and under a 1.5% floor it stopped being a reading at all:
+     measured on /work, NEXT UP had three days left and drew a 17px crimson fill
+     in a 1 160px track. Seventeen pixels of crimson and a track filled 100% with
+     the same crimson both meant "out of time", with no axis, no end labels and
+     no anchor to tell them apart.
+
+     It draws what has been SPENT. Three days left of two hundred is a bar
+     almost at its end, which is what three days left looks like. The deadline
+     is a 2px ink rule at the end of the track — the anchor that was missing —
+     and time past it is an overrun drawn BEYOND that rule, hatched, so a job one
+     day over and a job two hundred days over are visibly different things
+     instead of two identical full bars. */
+  const spent = Math.max(0, Math.min(1, elapsed / Math.max(1, total)));
   const hot = !overdue && p < 0.1;
   const colour = hue ?? (overdue ? "var(--color-disputed)" : p < 0.1 ? "var(--color-disputed)" : p < 0.25 ? "var(--color-delivered)" : "var(--color-held)");
+  /* the overrun's share of the drawing, capped so a 1 002-day overrun does not
+     squeeze the window it ran past down to nothing */
+  const runOver = overdue ? Math.min(0.42, (over ?? 0) / Math.max(1, total + (over ?? 0))) : 0;
   return (
-    <div style={{ height, borderRadius: "var(--r-pill)", background: "var(--color-sunk)", overflow: "hidden", width: "100%", position: "relative" }}>
-      <div className={`grow-x${hot || overdue ? " drain-hot" : ""}`}
-        style={{ height: "100%", background: colour, borderRadius: "var(--r-pill)", width: `${overdue ? 100 : Math.max(p * 100, 1.5)}%` }} />
+    <div style={{ display: "flex", alignItems: "stretch", gap: 0, width: "100%", height }}>
+      <div style={{
+        flex: `1 1 ${100 - runOver * 100}%`, minWidth: 0, height: "100%", position: "relative",
+        borderRadius: "var(--r-pill)", background: "var(--color-sunk)", overflow: "hidden",
+      }}>
+        <div className={`grow-x${hot || overdue ? " drain-hot" : ""}`}
+          style={{ height: "100%", background: colour, borderRadius: "var(--r-pill)", width: `${overdue ? 100 : Math.max(spent * 100, 2)}%` }} />
+      </div>
+      {/* the deadline itself — the anchor the bar never had */}
+      <span aria-hidden style={{ width: 2, background: "var(--color-ink)", flex: "0 0 auto", borderRadius: 1 }} />
+      {runOver > 0 && (
+        <span aria-hidden className="dp-over" style={{ flex: `0 0 ${runOver * 100}%`, height: "100%", borderRadius: "0 var(--r-pill) var(--r-pill) 0" }} />
+      )}
     </div>
   );
 }

@@ -5036,3 +5036,9 @@ Parsing ecmascript source code failed @ http://localhost:3300/_next/static/chunk
 [62620965ms] [LOG] [Fast Refresh] done in 11ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
 [62621000ms] [LOG] [Fast Refresh] done in 11ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
 [62621042ms] [LOG] [Fast Refresh] done in 11ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[62921904ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[62922001ms] [LOG] [Fast Refresh] done in 60ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[62922120ms] [LOG] [Fast Refresh] done in 60ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[62987223ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[62987443ms] [LOG] [Fast Refresh] done in 270ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[62987554ms] [LOG] [Fast Refresh] done in 270ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776

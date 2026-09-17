@@ -3,9 +3,12 @@ import * as React from "react";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Btn } from "./prim";
-import { MEMBER_BY_HANDLE } from "@/lib/seed";
+import { MEMBER_BY_HANDLE, ACTIVE, ME } from "@/lib/seed";
 import { ago, date } from "@/lib/fmt";
 import type { BrickState } from "@/lib/types";
+
+/** Who a job may be handed to: anybody active who is not you. */
+const CANDIDATES = ACTIVE.map((m) => m.handle).filter((h) => h !== ME).slice(0, 40);
 
 /* MOTION SOURCE · the disclosure collapse.
    An element mounts and unmounts under AnimatePresence, animating height and
@@ -152,20 +155,72 @@ function standing(state: BrickState, side: "held" | "issued", other: string | nu
   return null;
 }
 
-function Acts({ code, acts, note }: { code: string; acts: Act[]; note: string | null }) {
+/* ⛔ ROUND THREE R3-15 · `HAND ON` SENT AN OFFER TO NOBODY. Measured in the
+   open panel: 0 inputs, 0 selects, 0 textareas, 0 links. Two buttons — "Send
+   the offer" and "Not yet" — and ten enabled Hand on buttons on /work, none of
+   which could name a recipient, a price or an expiry. Three of the thirteen
+   acts cannot be performed without a value, and a confirmation that asks for
+   none of them is a confirmation of nothing. The act declares what it needs;
+   the panel will not confirm until it has it. */
+type FieldSpec = { key: string; label: string; kind: "member" | "money" | "date" | "text"; hint?: string };
+const NEEDS: Partial<Record<Act, FieldSpec[]>> = {
+  on: [
+    { key: "to", label: "Hand it to", kind: "member", hint: "They have to accept. Until they do, you still hold it." },
+    { key: "by", label: "They have until", kind: "date", hint: "After this the offer lapses and nothing has changed." },
+  ],
+  reprice: [
+    { key: "gbp", label: "New price", kind: "money", hint: "Both prices go on the row. Anybody watching sees that it changed." },
+  ],
+  extend: [
+    { key: "by", label: "New deadline", kind: "date", hint: "Both records say you extended, and by how much." },
+  ],
+  dispute: [
+    { key: "criterion", label: "Which criterion failed", kind: "text", hint: "The subject has to be a criterion, not a feeling." },
+  ],
+  evidence: [
+    { key: "what", label: "What you are attaching", kind: "text", hint: "Both sides see it, and it cannot be withdrawn once the arbitrator has read it." },
+  ],
+};
+
+/** ⛔ ROUND THREE R3-14 · the row an act writes, named. Every act confirmed
+ *  with the same shaped sentence and nothing said where anything went. This is
+ *  the same grammar the Wire's composer and the Wire's notifications use. */
+const WRITES: Record<Act, (code: string) => string> = {
+  back: (c) => `bricks[${c}].holder → null, bricks[${c}].state → open`,
+  on: (c) => `requests[offer, subject=${c}]`,
+  done: (c) => `bricks.approvals[${c}].holder`,
+  nudge: (c) => `requests[nudge, subject=${c}]`,
+  "chase-pay": (c) => `requests[release, subject=${c}]`,
+  evidence: (c) => `disputes[${c}].evidence`,
+  withdraw: (c) => `bricks[${c}].state → withdrawn, escrow[${c}].releasedAt`,
+  reprice: (c) => `bricks[${c}].consideration, and the previous value beside it`,
+  chase: (c) => `requests[chase, subject=${c}]`,
+  extend: (c) => `bricks[${c}].deadline, and the previous date beside it`,
+  tick: (c) => `bricks.approvals[${c}].issuer`,
+  dispute: (c) => `disputes[${c}]`,
+  repost: () => `bricks[a new code], carrying this one's criteria`,
+};
+
+function Acts({ code, acts, note, holder }: { code: string; acts: Act[]; note: string | null; holder?: string | null }) {
   const reduced = useReducedMotion();
   const [ask, setAsk] = React.useState<Act | null>(null);
-  const [did, setDid] = React.useState<string>("");
+  const [did, setDid] = React.useState<{ text: string; row: string } | null>(null);
+  const [vals, setVals] = React.useState<Record<string, string>>({});
+  const needs = ask ? NEEDS[ask] ?? [] : [];
+  const ready = needs.every((f) => (vals[f.key] ?? "").trim());
 
   if (did) {
     return (
-      <div style={{ display: "flex", gap: 9, alignItems: "center", flexWrap: "wrap", paddingLeft: 6 }}>
-        <span style={{
-          display: "inline-flex", alignItems: "center", gap: 7, minHeight: 30, padding: "4px 12px",
-          borderRadius: "var(--r-pill)", background: "var(--color-verified-room)", color: "var(--color-verified-deep)",
-          fontSize: 12, fontWeight: 650,
-        }}>{did}</span>
-        <Link href={`/brick/${code}`} style={{ fontSize: 12, color: "var(--color-ink-3)" }}>See the row</Link>
+      <div style={{ display: "grid", gap: 7, paddingLeft: 6 }}>
+        <span style={{ display: "flex", gap: 9, alignItems: "center", flexWrap: "wrap" }}>
+          <span style={{
+            display: "inline-flex", alignItems: "center", gap: 7, minHeight: 30, padding: "4px 12px",
+            borderRadius: "var(--r-pill)", background: "var(--color-verified-room)", color: "var(--color-verified-deep)",
+            fontSize: 12, fontWeight: 650,
+          }}>{did.text}</span>
+          <Link href={`/brick/${code}`} style={{ fontSize: 12, color: "var(--color-ink-3)" }}>See the row</Link>
+        </span>
+        <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-3)", lineHeight: 1.4 }}>{did.row}</span>
       </div>
     );
   }
@@ -197,11 +252,45 @@ function Acts({ code, acts, note }: { code: string; acts: Act[]; note: string | 
             <div style={{ display: "grid", gap: 9, padding: 13, borderRadius: "var(--r-sm)", background: "var(--color-sunk)" }}>
               <span style={{ fontSize: 13.5, fontWeight: 700 }}>{ASK[ask].q}</span>
               <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.45 }}>{ASK[ask].note}</span>
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <Btn size="sm" tone={ASK[ask].tone ?? "solid"} onClick={() => { setDid(ASK[ask!].done); setAsk(null); }}>
+              {needs.map((f) => (
+                <label key={f.key} style={{ display: "grid", gap: 4 }}>
+                  <span style={{ fontSize: 11.5, fontWeight: 650 }}>{f.label}</span>
+                  {f.kind === "member" ? (
+                    <select value={vals[f.key] ?? ""} onChange={(e) => setVals((v) => ({ ...v, [f.key]: e.target.value }))}
+                      style={{ minHeight: 34, border: "1px solid var(--color-line)", background: "var(--color-surface)", padding: "0 10px", fontSize: 12.5, borderRadius: "var(--r-xs)" }}>
+                      <option value="">Name somebody —</option>
+                      {CANDIDATES.filter((h) => h !== holder).map((h) => (
+                        <option key={h} value={h}>{MEMBER_BY_HANDLE[h]?.name ?? h}</option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      type={f.kind === "date" ? "date" : f.kind === "money" ? "number" : "text"}
+                      value={vals[f.key] ?? ""} onChange={(e) => setVals((v) => ({ ...v, [f.key]: e.target.value }))}
+                      placeholder={f.kind === "money" ? "£" : undefined}
+                      style={{ minHeight: 34, border: "1px solid var(--color-line)", background: "var(--color-surface)", padding: "0 10px", fontSize: 12.5, borderRadius: "var(--r-xs)", width: "100%" }}
+                    />
+                  )}
+                  {f.hint && <span style={{ fontSize: 11, color: "var(--color-ink-3)", lineHeight: 1.4 }}>{f.hint}</span>}
+                </label>
+              ))}
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                <Btn size="sm" tone={ASK[ask].tone ?? "solid"} disabled={!ready}
+                  onClick={() => {
+                    if (!ready) return;
+                    const a = ask!;
+                    const named = NEEDS[a]?.[0] ? ` · ${MEMBER_BY_HANDLE[vals[NEEDS[a]![0].key]]?.name.split(" ")[0] ?? vals[NEEDS[a]![0].key]}` : "";
+                    setDid({ text: ASK[a].done + named, row: `wrote ${WRITES[a](code)}` });
+                    setAsk(null); setVals({});
+                  }}>
                   {ASK[ask].yes}
                 </Btn>
-                <Btn size="sm" onClick={() => setAsk(null)}>Not yet</Btn>
+                <Btn size="sm" onClick={() => { setAsk(null); setVals({}); }}>Not yet</Btn>
+                {!ready && needs.length > 0 && (
+                  <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
+                    {needs.length === 1 ? "Fill the field above first." : "Fill both fields above first."}
+                  </span>
+                )}
               </div>
             </div>
           </motion.div>
@@ -218,11 +307,11 @@ export function WorkActs({
      issued. Elsewhere it is not disabled — it is absent, for the same reason
      every other illegal act is. */
   const acts = HELD_ACTS[state].filter((a) => a !== "on" || transferable);
-  return <Acts code={code} acts={acts} note={standing(state, "held", issuer, at)} />;
+  return <Acts code={code} acts={acts} note={standing(state, "held", issuer, at)} holder={ME} />;
 }
 
 export function IssuerActs({
   code, state, holder, at,
 }: { code: string; state: BrickState; holder: string | null; at?: number }) {
-  return <Acts code={code} acts={ISSUER_ACTS[state]} note={standing(state, "issued", holder, at)} />;
+  return <Acts code={code} acts={ISSUER_ACTS[state]} note={standing(state, "issued", holder, at)} holder={holder} />;
 }
