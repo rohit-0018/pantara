@@ -42,6 +42,18 @@ const MECHANISMS = [
   [/\b(useSpring|useScroll|useTransform|useAnimationFrame|useTime|useMotionTemplate)\s*\(/g, (m) => `${m[1]}()`],
   [/(?<![.\w])animate\s*\(/g, () => "animate()"],
   [/<AnimatePresence/g, () => "<AnimatePresence>"],
+  /* ⛔ ROUND NINE §S2 · SMIL IS AN ANIMATION AND THIS RULE COULD NOT SEE IT.
+     `/flows` carried an `<animateMotion>` token that never moved — measured, 60
+     samples over 2.4s and every circle was born at its destination — and
+     `node scripts/provenance.mjs` returned ZERO findings for `FlowCanvas.tsx`,
+     because none of the patterns above matches an SVG animation element. So the
+     one animation on that tab that did not work was also the one animation the
+     provenance rule had never read. Three tags, and the class closes.
+     (The token itself is gone — motion://examples/react/motion-path replaces it
+     with `offsetPath` — but the blind spot was the finding.) */
+  [/<(animate|animateMotion|animateTransform|set)\b/g, (m) => `<${m[1]}> (SMIL)`],
+  /* and CSS offset-path / offset-distance, which is how it is done now */
+  [/\boffsetPath\s*:/g, () => "offsetPath:"],
 ];
 
 const PROVENANCE = [

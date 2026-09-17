@@ -368,7 +368,12 @@ export function runsFor(flow: Flow): FlowRun[] {
   if (LEDGER[flow.id]) return LEDGER[flow.id];
   const r = mulberry(hash("ledger" + flow.id));
   const trace = traceFor(flow);
-  const holdAt = flow.nodes.findIndex((n) => n.kind === "hold-for-approval");
+  /* the ledger counts steps in the order the RUN reaches them, which after §B14
+     is wave order and not array order — otherwise a row could say "4 of 6" and
+     mean a different four than the canvas lights */
+  const order = wavesOf(flow.nodes, flow.edges).waves.flat();
+  const rank = new Map(order.map((id, i) => [id, i]));
+  const holdAt = order.findIndex((id) => flow.nodes.find((n) => n.id === id)?.kind === "hold-for-approval");
   const first = flow.nodes[0]?.kind;
   const by: FlowRun["by"] = first === "trigger-schedule" ? "schedule" : first === "trigger-message" ? "message" : "hand";
 
@@ -381,19 +386,20 @@ export function runsFor(flow: Flow): FlowRun[] {
       /* the newest run of a held flow is the one still waiting on you — which is
          what the canvas has always shown and never written down */
       if (k === 0) { reached = holdAt + 1; outcome = "held"; }
-      else if (roll < 0.7) { reached = flow.nodes.length; outcome = "released"; }
+      else if (roll < 0.7) { reached = order.length; outcome = "released"; }
       else if (roll < 0.87) { reached = holdAt + 1; outcome = "held"; }
       else { reached = 2 + int(r, 0, Math.max(0, holdAt - 2)); outcome = "stopped"; }
     } else {
-      if (roll < 0.87) { reached = flow.nodes.length; outcome = "finished"; }
-      else { reached = 1 + int(r, 1, flow.nodes.length - 1); outcome = "stopped"; }
+      if (roll < 0.87) { reached = order.length; outcome = "finished"; }
+      else { reached = 1 + int(r, 1, Math.max(1, order.length - 1)); outcome = "stopped"; }
     }
-    const segments: RunSegment[] = flow.nodes.map((n, i) => {
+    const segments: RunSegment[] = order.map((id) => {
+      const n = flow.nodes.find((x) => x.id === id)!;
       const b = STEP_BY_KIND[n.kind];
-      const t = trace[i];
+      const t = trace.find((x) => x.node === id)!;
       return {
         node: n.id, kind: n.kind, name: b.name, surface: b.surface, role: b.role, cost: b.cost,
-        ran: i < reached, line: t.line, href: t.href, door: t.door,
+        ran: (rank.get(id) ?? 0) < reached, line: t.line, href: t.href, door: t.door,
       };
     });
     out.push({
@@ -487,6 +493,60 @@ export function dayOf(now = NOW): Day {
     nowLabel: new Date(now).toISOString().slice(11, 16),
     marks, next,
   };
+}
+
+/* ⛔ §B14 · THE RUN WALKS THE EDGES, IN WAVES — IT DID NOT BEFORE.
+
+   `house.ts` gives the india flow `n2→n3` AND `n2→n4`: a fan-out, two branches,
+   rejoining at `n5`. The canvas drew it, and the EDGE lighting agreed with it —
+   measured, both branch tokens lit in the same frame at 1500ms. The NODE
+   sequencer did not: it was `nodes.map(n => n.id)` walked by one integer, so n3
+   and n4 fired 720ms apart. The drawing said "and", the run said "and then",
+   on the same screen at the same moment.
+
+   Kahn's algorithm over the declared edges. A wave is every step whose inputs
+   have all arrived, so a fan-out fires two steps together and a fan-in waits for
+   both. And anything the edges never reach falls out of it for free — which is
+   the orphan a member makes the first time they press Add a step.
+
+   ⛔ THE ORPHAN IS A FINDING, NOT A CRASH. R2-5: adding a step gave `nodes 6→7,
+   edges 6→6` — a card with no connector, no price in the bar and no ground,
+   parked at x 1200 on a 1360 surface, and a second add landed on top of the
+   first. A step nothing runs into cannot run, and the canvas now says so on the
+   step rather than leaving it to be discovered. */
+export function wavesOf(nodes: FlowNode[], edges: FlowEdge[]): { waves: string[][]; orphans: string[] } {
+  const has = new Set(nodes.map((n) => n.id));
+  const indeg = new Map(nodes.map((n) => [n.id, 0]));
+  const out = new Map<string, string[]>(nodes.map((n) => [n.id, []]));
+  for (const e of edges) {
+    if (!has.has(e.from) || !has.has(e.to)) continue;
+    indeg.set(e.to, (indeg.get(e.to) ?? 0) + 1);
+    out.get(e.from)!.push(e.to);
+  }
+
+  /* the run STARTS at the triggers. A step with no inputs that is not a trigger
+     is an orphan, not a second beginning — which is the distinction that makes
+     `Add a step` legible instead of silently prepending a step to the run. */
+  let layer = nodes
+    .filter((n) => (indeg.get(n.id) ?? 0) === 0 && STEP_BY_KIND[n.kind]?.role === "when")
+    .map((n) => n.id);
+  if (!layer.length && nodes[0]) layer = [nodes[0].id];
+
+  const seen = new Set(layer);
+  const waves: string[][] = [];
+  let guard = nodes.length + 2;
+  while (layer.length && guard-- > 0) {
+    waves.push(layer);
+    const next: string[] = [];
+    for (const id of layer) {
+      for (const to of out.get(id) ?? []) {
+        indeg.set(to, (indeg.get(to) ?? 1) - 1);
+        if ((indeg.get(to) ?? 0) <= 0 && !seen.has(to)) { seen.add(to); next.push(to); }
+      }
+    }
+    layer = next;
+  }
+  return { waves, orphans: nodes.filter((n) => !seen.has(n.id)).map((n) => n.id) };
 }
 
 export function flowCost(flow: Flow): number {

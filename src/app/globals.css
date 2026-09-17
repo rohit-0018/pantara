@@ -677,8 +677,18 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    because line on sunk is 1.02:1 — present in the stylesheet, invisible on the
    screen, which is how a reference gets credited and then lost. */
 .fl-canvas { background-image: radial-gradient(var(--color-ink-4) 1px, transparent 1px); background-size: 22px 22px; }
-.fl-node { transition: outline-color 200ms var(--ease-out); user-select: none; }
-.fl-node:hover { outline-color: var(--color-ink-3) !important; }
+/* ⛔ §B5 · A SELECTED STEP AND A HOVERED STEP WERE THE SAME COLOUR — and you
+   select a step by CLICKING it, which leaves the pointer on it. Measured:
+   selected with the pointer away → rgb(27,20,32); hovered, not selected →
+   rgb(111,102,118); SELECTED WITH THE POINTER ON IT → rgb(111,102,118),
+   identical. The mark was invisible at the instant of selection and appeared
+   only once you looked away, because `!important` beat the inline style.
+   Hover is a WEIGHT change now and selection is a COLOUR change, so a selected
+   step under the cursor still reads as selected. */
+.fl-node { transition: outline-color 200ms var(--ease-out), outline-width 200ms var(--ease-out); user-select: none; }
+.fl-node:hover { outline-width: 2.25px; }
+/* a step nothing runs into is drawn as what it is */
+.fl-node[data-orphan] { outline-style: dashed !important; }
 .fl-pal { transition: transform 170ms var(--ease-out), filter 170ms var(--ease-out); }
 .fl-pal:hover { transform: translateY(-2px); filter: brightness(1.04); }
 

@@ -1,12 +1,11 @@
 "use client";
 import * as React from "react";
-import { useBoxRect } from "./usebox";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Icon, type IconName } from "./icons";
 import { SURFACE_HUE } from "@/lib/palette";
 import { SpringNum } from "./draw";
 import { RunLedger } from "./RunLedger";
-import { STEP_BY_KIND, STEPS, type Flow, type FlowNode, type FlowRun, type StepKind, type Trace } from "@/lib/house";
+import { STEP_BY_KIND, STEPS, wavesOf, type Flow, type FlowEdge, type FlowNode, type FlowRun, type StepKind, type Trace } from "@/lib/house";
 
 /* ⛔ §W2 · THE FLOW BUILDER.
 
@@ -56,7 +55,13 @@ export function FlowCanvas({
 }) {
   const reduced = useReducedMotion();
   const [nodes, setNodes] = React.useState<FlowNode[]>(flow.nodes);
-  const [drag, setDrag] = React.useState<{ id: string; dx: number; dy: number } | null>(null);
+  /* ⛔ R2-5 · THE EDGES ARE STATE NOW, because adding a step has to be able to
+     join it to something. Before: `nodes 6→7, edges 6→6` — a card with no
+     connector, no price in the bar and no ground, parked at x 1200 on a 1360
+     surface, and a second add landed on top of the first. */
+  const [edges, setEdges] = React.useState<FlowEdge[]>(flow.edges);
+  const [drag, setDrag] = React.useState<{ id: string } | null>(null);
+  const last = React.useRef<{ x: number; y: number } | null>(null);
   const [sel, setSel] = React.useState<string | null>(null);
   const [step, setStep] = React.useState(-1);       /* -1 idle, else index reached */
   const [released, setReleased] = React.useState(false);
@@ -67,35 +72,52 @@ export function FlowCanvas({
      a row that is already there. Nothing it produced can be unwritten. */
   const [mine, setMine] = React.useState<FlowRun[]>([]);
   const [adding, setAdding] = React.useState(false);
-  const { ref: box, onEnter, rect } = useBoxRect<HTMLDivElement>();
 
-  const order = React.useMemo(() => nodes.map((n) => n.id), [nodes]);
+  /* ⛔ §B14 · THE RUN WALKS THE EDGES, IN WAVES. It used to walk
+     `nodes.map(n => n.id)` with one integer, so the fan-out this flow declares —
+     n2→n3 AND n2→n4 — fired 720ms apart while the EDGES lit both branches in the
+     same frame at 1500ms. The drawing said "and" and the run said "and then".
+     `wavesOf` is Kahn over the declared edges: a wave is every step whose inputs
+     have arrived, so two branches fire together and the fan-in waits for both.
+     And whatever the edges never reach falls out as an orphan for free. */
+  const { waves, orphans } = React.useMemo(() => wavesOf(nodes, edges), [nodes, edges]);
+  const orphan = React.useMemo(() => new Set(orphans), [orphans]);
+  const order = React.useMemo(() => waves.flat(), [waves]);
   const byId = Object.fromEntries(nodes.map((n) => [n.id, n]));
-  const spent = trace.slice(0, Math.max(0, step + 1)).reduce((t, x) => t + x.cost, 0);
+
+  /* which steps have fired: a SET of ids, because a wave is more than one */
+  const fired = React.useMemo(
+    () => new Set(step < 0 ? [] : waves.slice(0, step + 1).flat()),
+    [waves, step],
+  );
+  const spent = nodes.filter((n) => fired.has(n.id)).reduce((t, n) => t + STEP_BY_KIND[n.kind].cost, 0);
 
   const running = step >= 0;
-  const holdIdx = nodes.findIndex((n) => n.kind === "hold-for-approval");
-  const heldAt = running && !released && holdIdx >= 0 && step === holdIdx;
+  const holdWave = waves.findIndex((w) => w.some((id) => byId[id]?.kind === "hold-for-approval"));
+  const heldAt = running && !released && holdWave >= 0 && step === holdWave;
 
   /* the live row, derived — not a second copy of the run kept in step with the
      first. The sheet draws this; the canvas lights from the same `step`. */
   const live = React.useMemo<FlowRun | null>(() => {
     if (!running) return null;
-    const reached = step + 1;
-    const segments = nodes.map((n, i) => {
+    /* the row is written in the order the run REACHES the steps, so a row's
+       "4 of 6" means the same four the canvas has lit */
+    const segments = order.map((id) => {
+      const n = byId[id];
       const b = STEP_BY_KIND[n.kind];
-      const t = trace.find((x) => x.node === n.id);
+      const t = trace.find((x) => x.node === id);
       return {
-        node: n.id, kind: n.kind, name: b.name, surface: b.surface, role: b.role, cost: b.cost,
-        ran: i < reached, line: t?.line ?? b.what, href: t?.href ?? null, door: t?.door ?? null,
+        node: id, kind: n.kind, name: b.name, surface: b.surface, role: b.role, cost: b.cost,
+        ran: fired.has(id), line: t?.line ?? b.what, href: t?.href ?? null, door: t?.door ?? null,
       };
     });
     return {
       n: flow.runs + mine.length + 1, at: 0, by: "hand" as const,
-      segments, reached, outcome: "running" as const, preview,
+      segments, reached: segments.filter((x) => x.ran).length,
+      outcome: "running" as const, preview,
       spent: segments.filter((x) => x.ran).reduce((t, x) => t + x.cost, 0),
     };
-  }, [running, step, nodes, trace, flow.runs, mine.length, preview]);
+  }, [running, order, byId, fired, trace, flow.runs, mine.length, preview]);
 
   /* Stop, the hold and the end all do the SAME thing: they write an outcome onto
      the live row and file it. That is the whole of §B1. */
@@ -109,9 +131,38 @@ export function FlowCanvas({
     setReleased(false);
   }, [live]);
 
-  const belowLeft = holdIdx >= 0 ? nodes.length - holdIdx - 1 : 0;
-  const belowCost = holdIdx >= 0
-    ? nodes.slice(holdIdx + 1).reduce((t, n) => t + STEP_BY_KIND[n.kind].cost, 0) : 0;
+  /* ⛔ THE SURFACE GROWS WITH THE FLOW. It was a hard 1360×440, so a seventh
+     step at x 1200 pushed `scrollWidth` to 1418 on a 1360 surface and a second
+     one stacked at y 450 on a 460 box. The surface is now whatever the steps
+     need, with a margin, and the drag clamp reads the same two numbers. */
+  const SURFACE_W = Math.min(2400, Math.max(1360, ...nodes.map((n) => n.x + W + 40)));
+  const SURFACE_H = Math.min(900, Math.max(440, ...nodes.map((n) => n.y + H + 30)));
+
+  /* one bezier per edge, resolved once — the token and the line must be the
+     SAME string or the token travels somewhere the line does not go */
+  const paths = React.useMemo(() => edges.map((e, i) => {
+    const a = byId[e.from], b = byId[e.to];
+    if (!a || !b) return null;
+    const x1 = a.x + W, y1 = a.y + H / 2;
+    const x2 = b.x, y2 = b.y + H / 2;
+    const h = SURFACE_HUE[STEP_BY_KIND[a.kind].surface] ?? SURFACE_HUE.flows;
+    return {
+      key: `${e.from}-${e.to}-${i}`,
+      d: `M${x1} ${y1} C${x1 + 70} ${y1}, ${x2 - 70} ${y2}, ${x2} ${y2}`,
+      hue: h.solid,
+      lit: fired.has(e.from),
+      /* a token travels only while the wave it belongs to is the current one,
+         so four tokens do not sit frozen on four finished edges */
+      travelling: running && step >= 0 && (waves[step] ?? []).includes(e.from),
+    };
+  }).filter(Boolean) as { key: string; d: string; hue: string; lit: boolean; travelling: boolean }[],
+  [edges, byId, fired, running, step, waves]);
+
+  const liveCost = nodes.reduce((t, n) => t + STEP_BY_KIND[n.kind].cost, 0);
+
+  const below = holdWave >= 0 ? waves.slice(holdWave + 1).flat() : [];
+  const belowLeft = below.length;
+  const belowCost = below.reduce((t, id) => t + (byId[id] ? STEP_BY_KIND[byId[id].kind].cost : 0), 0);
 
   /* the run: one node at a time, and it stops where the flow says it stops */
   React.useEffect(() => {
@@ -119,40 +170,67 @@ export function FlowCanvas({
     /* R2-7 · a run that reached its end used to just stop being a run — the
        button still said Stop at 8000ms and the counter still said "4 credits so
        far", forever, because `running` had no third state. It files itself. */
-    if (step >= order.length - 1) {
+    if (step >= waves.length - 1) {
       const t = setTimeout(() => file("finished"), reduced ? 240 : 900);
       return () => clearTimeout(t);
     }
-    if (!released && STEP_BY_KIND[byId[order[step]]?.kind]?.kind === "hold-for-approval") return;
+    if (!released && waves[step]?.some((id) => byId[id]?.kind === "hold-for-approval")) return;
     const t = setTimeout(() => setStep((s) => s + 1), reduced ? 120 : 760);
     return () => clearTimeout(t);
-  }, [step, order, reduced, released, file]);
+  }, [step, waves, reduced, released, file]);
 
-  /* §M10 · the canvas is measured when a drag STARTS, not on every move of it.
-     Reading the rect per pointer event forced a synchronous layout while the
-     node being dragged was already writing new positions into the same frame —
-     the read/write pair that thrashes layout hardest. The canvas cannot resize
-     during a drag; if it somehow does, the ResizeObserver in `useBoxRect`
-     re-measures it. */
+  /* ⛔ R2-3 + R2-4 · THE DRAG IS A DELTA NOW, AND READS NO GEOMETRY AT ALL.
+     §M10 moved the rect read from every pointer event to the start of the drag,
+     which fixed the layout thrash and left two faults standing:
+
+     R2-3 · scrolling mid-drag teleported the step by exactly the scroll
+     distance — measured, `left 90 / top 150 @ scrollY 700` → scroll +120 → a 1px
+     nudge → `left 91 / top 270`. The cached rect went stale the moment the page
+     moved under it.
+     R2-4 · the clamp used the rect's WIDTH, which is the scroll viewport and not
+     the surface: at 1440 a step stopped at left 1082 where the surface allows
+     1142, and at 390 every node was confined to a 144px band, so grabbing the
+     last step threw it 926px left with no undo.
+
+     A DELTA NEEDS NO RECTANGLE. The page can scroll all it likes: the pointer
+     did not move, so neither does the step. And the clamp is against the
+     surface, which is the thing the step actually lives on. Zero geometry reads
+     per move rather than one per drag, so §M10's own argument holds harder. */
   function onDown(e: React.PointerEvent, n: FlowNode) {
-    (e.target as Element).setPointerCapture?.(e.pointerId);
-    onEnter();
-    const r = rect(); if (!r) return;
-    setDrag({ id: n.id, dx: e.clientX - r.left - n.x, dy: e.clientY - r.top - n.y });
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    last.current = { x: e.clientX, y: e.clientY };
+    setDrag({ id: n.id });
     setSel(n.id);
   }
   function onMove(e: React.PointerEvent) {
-    if (!drag) return;
-    const r = rect(); if (!r) return;
-    const x = Math.max(0, Math.min(e.clientX - r.left - drag.dx, r.width - W));
-    const y = Math.max(0, Math.min(e.clientY - r.top - drag.dy, r.height - H));
-    setNodes((ns) => ns.map((n) => (n.id === drag.id ? { ...n, x: Math.round(x), y: Math.round(y) } : n)));
+    if (!drag || !last.current) return;
+    const dx = e.clientX - last.current.x;
+    const dy = e.clientY - last.current.y;
+    last.current = { x: e.clientX, y: e.clientY };
+    setNodes((ns) => ns.map((n) => (n.id === drag.id
+      ? {
+          ...n,
+          x: Math.round(Math.max(0, Math.min(n.x + dx, SURFACE_W - W))),
+          y: Math.round(Math.max(0, Math.min(n.y + dy, SURFACE_H - H))),
+        }
+      : n)));
   }
 
   function addStep(kind: StepKind) {
     const id = `x${nodes.length + 1}-${kind}`;
-    const last = nodes[nodes.length - 1];
-    setNodes((ns) => [...ns, { id, kind, x: Math.min(1200, (last?.x ?? 0) + 260), y: (last?.y ?? 120) + 150 }]);
+    /* it joins the SELECTED step, or the last one the run reaches. A step added
+       to a flow is added to the flow, not dropped beside it. */
+    const parentId = sel && byId[sel] ? sel : order[order.length - 1] ?? nodes[nodes.length - 1]?.id;
+    const parent = parentId ? byId[parentId] : undefined;
+    const siblings = edges.filter((e) => e.from === parentId).length;
+    setNodes((ns) => [...ns, {
+      id, kind,
+      x: (parent?.x ?? 0) + 260,
+      /* a second child of the same parent goes BELOW the first, which is the
+         shape the flow already uses for its own fan-out */
+      y: Math.max(10, (parent?.y ?? 120) + siblings * 150),
+    }]);
+    if (parentId) setEdges((es) => [...es, { from: parentId, to: id }]);
     setAdding(false);
     setSel(id);
   }
@@ -171,13 +249,18 @@ export function FlowCanvas({
           <span aria-hidden>{running ? "■" : "▶"}</span>
         </button>
         <span className="fig" style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
-          {/* motion://docs/react/react-animate-number — Motion+ `AnimateNumber`,
-              already in this product on four other surfaces. The spend rolls
-              rather than cutting, because a figure that jumps while you are
-              reading it is a figure you have to re-read. */}
+          {/* motion://docs/react/react-animate-number — Motion+ `AnimateNumber`
+              through the product's own `SpringNum`, already on four other
+              surfaces. The spend rolls rather than cutting, because a figure
+              that jumps while you are reading it is a figure you have to
+              re-read.
+              ⛔ AND THE PRICE IS COMPUTED FROM THE STEPS ON THE CANVAS, not
+              passed in from the server. Adding a 3-credit step left the bar
+              saying "17 credits a run" — the one figure on this tab whose whole
+              job is to tell you what a change costs before you commit to it. */}
           {running
             ? <><SpringNum value={spent} size={12.5} weight={650} /> credits so far</>
-            : `${cost} credits a run`}
+            : <>{liveCost} credits a run{liveCost !== cost && ` · was ${cost} before you changed it`}</>}
         </span>
         {/* ⛔ R2-6 · THE HOLD STOPPED THE RUN AND OFFERED NO RELEASE. The india
             flow halted at step 5 of 6 with a pill that carried no control, and
@@ -224,7 +307,7 @@ export function FlowCanvas({
         live={live}
         spent={flow.spent + mine.reduce((t, r) => t + r.spent, 0)}
         spentAll={spentAll + mine.reduce((t, r) => t + r.spent, 0)}
-        cost={cost}
+        cost={liveCost}
         houseAllowance={houseAllowance}
         preview={preview}
       />
@@ -261,10 +344,9 @@ export function FlowCanvas({
 
       {/* ── the canvas ────────────────────────────────────────────────── */}
       <div
-        ref={box}
         onPointerMove={onMove}
-        onPointerUp={() => setDrag(null)}
-        onPointerLeave={() => setDrag(null)}
+        onPointerUp={() => { setDrag(null); last.current = null; }}
+        onPointerLeave={() => { setDrag(null); last.current = null; }}
         className="fl-canvas noscroll" data-scroller
         style={{
           position: "relative", height: 460, borderRadius: "var(--r-card)", overflow: "auto",
@@ -292,39 +374,64 @@ export function FlowCanvas({
           backgroundColor: "var(--color-sunk)",
         }}
       >
-        <div style={{ position: "relative", width: 1360, height: 440 }}>
-          <svg width="1360" height="440" style={{ position: "absolute", inset: 0, pointerEvents: "none" }} aria-hidden>
-            {flow.edges.map((e, i) => {
-              const a = byId[e.from], b = byId[e.to];
-              if (!a || !b) return null;
-              const x1 = a.x + W, y1 = a.y + H - 18;
-              const x2 = b.x, y2 = b.y + H / 2;
-              const lit = running && order.indexOf(e.from) <= step;
-              const h = SURFACE_HUE[STEP_BY_KIND[a.kind].surface] ?? SURFACE_HUE.flows;
-              return (
-                <g key={i}>
-                  {/* §B10b · the connector was `--color-line` on white: 1.28:1, the
-                      faintest mark on the canvas, and it is the thing that makes a
-                      flow a flow. `--color-ink-4` on sunk reads without shouting. */}
-                  <path d={`M${x1} ${y1} C${x1 + 70} ${y1}, ${x2 - 70} ${y2}, ${x2} ${y2}`}
-                    fill="none" stroke={lit ? h.solid : "var(--color-ink-4)"} strokeWidth={lit ? 2.5 : 1.5} />
-                  {lit && !reduced && (
-                    <circle r="4.5" fill={h.solid}>
-                      <animateMotion dur="0.7s" repeatCount="1" fill="freeze"
-                        path={`M${x1} ${y1} C${x1 + 70} ${y1}, ${x2 - 70} ${y2}, ${x2} ${y2}`} />
-                    </circle>
-                  )}
-                </g>
-              );
-            })}
+        <div style={{ position: "relative", width: SURFACE_W, height: SURFACE_H }}>
+          <svg width={SURFACE_W} height={SURFACE_H} style={{ position: "absolute", inset: 0, pointerEvents: "none" }} aria-hidden>
+            {paths.map((e) => (
+              <g key={e.key}>
+                {/* §B10b · the connector was `--color-line` on white: 1.28:1, the
+                    faintest mark on the canvas, and it is the thing that makes a
+                    flow a flow. `--color-ink-4` on sunk reads without shouting.
+                    §④ · both ends leave and enter at the vertical middle, because
+                    leaving at `y + H - 18` and entering at `y + H/2` is why every
+                    curve on this canvas read as untidy. */}
+                <path d={e.d} fill="none"
+                  stroke={e.lit ? e.hue : "var(--color-ink-4)"} strokeWidth={e.lit ? 2.5 : 1.5} />
+              </g>
+            ))}
           </svg>
 
-          {nodes.map((n, i) => {
+          {/* ⛔ R2-1 · THE TOKEN NEVER TRAVELLED, AND NOW IT DOES.
+              It was `<animateMotion>` — SMIL, which runs on the SVG DOCUMENT
+              timeline and not on mount. Measured: 60 samples over 2.4s, four
+              tokens, and every circle was born at its destination x and never
+              moved, because `begin="0s" dur="0.7s" fill="freeze"` had ended long
+              before anyone pressed Run. Caught at `svg.getCurrentTime() = 0.47`
+              one crept 18px of a 260px path: the animation's output was a
+              function of how long the page had been open. Nothing in
+              `motion.theme.ts` could reach it, and `scripts/provenance.mjs` did
+              not know it was an animation at all.
+
+              MOTION SOURCE · motion://examples/react/motion-path (MotionScore B),
+              RESOLVED this session and on disk at `notes/motion/motion-path.tsx`.
+              Taken: a DOM element carrying `offsetPath: path(<the same d>)`,
+              animated on `offsetDistance` from 0% to 100% — driven by Motion, so
+              it starts when the element MOUNTS, it is tunable from the theme, and
+              it runs on the compositor. ⛔ Not taken: its `repeat: Infinity,
+              repeatType: "reverse"`, which would say the run never ends. */}
+          <AnimatePresence>
+            {!reduced && paths.filter((e) => e.travelling).map((e) => (
+              <motion.span
+                key={`tok-${e.key}`}
+                aria-hidden
+                initial={{ offsetDistance: "0%", opacity: 0 }}
+                animate={{ offsetDistance: "100%", opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ offsetDistance: { duration: 0.62, ease: [0.32, 0.72, 0, 1] }, opacity: { duration: 0.16 } }}
+                style={{
+                  position: "absolute", top: 0, left: 0, width: 9, height: 9, marginLeft: -4.5, marginTop: -4.5,
+                  borderRadius: "var(--r-pill)", background: e.hue, zIndex: 4, pointerEvents: "none",
+                  offsetPath: `path("${e.d}")`, offsetRotate: "0deg",
+                }}
+              />
+            ))}
+          </AnimatePresence>
+
+          {nodes.map((n) => {
             const b = STEP_BY_KIND[n.kind];
             const h = SURFACE_HUE[b.surface] ?? SURFACE_HUE.flows;
-            const idx = order.indexOf(n.id);
-            const fired = running && idx <= step;
-            const now = running && idx === step;
+            const hasFired = fired.has(n.id);
+            const now = running && (waves[step] ?? []).includes(n.id);
+            const isOrphan = orphan.has(n.id);
             const t = trace.find((x) => x.node === n.id);
             return (
               <motion.div
@@ -332,18 +439,21 @@ export function FlowCanvas({
                 onPointerDown={(e) => onDown(e, n)}
                 animate={now && !reduced ? { scale: [1, 1.03, 1] } : { scale: 1 }}
                 transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
-                className="fl-node"
+                className="fl-node" data-orphan={isOrphan ? "" : undefined}
                 style={{
                   position: "absolute", left: n.x, top: n.y, width: W, minHeight: H,
                   borderRadius: "var(--r-sm)", background: "var(--color-paper)",
-                  outline: `2px solid ${fired ? h.solid : sel === n.id ? "var(--color-ink)" : "var(--color-line)"}`,
-                  outlineOffset: -2, cursor: drag?.id === n.id ? "grabbing" : "grab",
+                  /* §④ · 1.25px, from Operate (a0f473eb), whose card definition
+                     is a hairline inset border and whose don't-list reads "do not
+                     introduce heavy drop shadows; prefer subtle inset borders" */
+                  outline: `1.25px solid ${hasFired ? h.solid : sel === n.id ? "var(--color-ink)" : "var(--color-ink-4)"}`,
+                  outlineOffset: -1.25, cursor: drag?.id === n.id ? "grabbing" : "grab",
                   display: "grid", gap: 0, overflow: "hidden", zIndex: sel === n.id ? 3 : 2,
                 }}
               >
                 <span style={{
                   display: "flex", alignItems: "center", gap: 8, padding: "7px 10px",
-                  background: fired ? h.solid : h.room, color: fired ? "#fff" : h.deep,
+                  background: hasFired ? h.solid : h.room, color: hasFired ? "#fff" : h.deep,
                   transition: "background-color 260ms var(--ease-out), color 260ms var(--ease-out)",
                 }}>
                   <Icon name={(BLOCK_ICON[b.role]) as IconName} size={13} />
@@ -359,8 +469,16 @@ export function FlowCanvas({
                   <span style={{ fontSize: 11, color: "var(--color-ink-3)", lineHeight: 1.35 }}>
                     {n.note ?? b.what}
                   </span>
+                  {/* ⛔ R2-5 · a step nothing runs into cannot run, and the canvas
+                      says so on the step. It used to be discovered by pressing
+                      Run and watching it sit there. */}
+                  {isOrphan && (
+                    <span style={{ fontSize: 11, fontWeight: 650, color: "var(--color-ink-2)", lineHeight: 1.35 }}>
+                      Nothing runs into this step, so it will not run.
+                    </span>
+                  )}
                   <AnimatePresence>
-                    {fired && t && (
+                    {hasFired && t && (
                       <motion.span
                         initial={reduced ? { opacity: 1 } : { opacity: 0, height: 0 }}
                         animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}
@@ -374,10 +492,13 @@ export function FlowCanvas({
                     )}
                   </AnimatePresence>
                 </span>
-                {/* the port, the thing a connector leaves from */}
+                {/* §④ · the port sits at the vertical middle, where the connector
+                    now leaves from. It used to leave at `y + H - 18` and enter the
+                    next card at `y + H/2`, and that asymmetry is why every curve
+                    on this canvas read as untidy. */}
                 <span aria-hidden style={{
-                  position: "absolute", right: -5, bottom: 13, width: 10, height: 10,
-                  borderRadius: "var(--r-pill)", background: fired ? h.solid : "var(--color-ink-4)",
+                  position: "absolute", right: -5, top: "50%", marginTop: -5, width: 10, height: 10,
+                  borderRadius: "var(--r-pill)", background: hasFired ? h.solid : "var(--color-ink-4)",
                   outline: "2px solid var(--color-paper)",
                 }} />
               </motion.div>
