@@ -3,6 +3,7 @@ import * as React from "react";
 import Link from "next/link";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { StaggerReveal, StaggerRevealHeadline, StaggerRevealItem } from "./motion-ui/stagger-reveal";
+import { inkOn } from "@/lib/palette";
 
 /* THE ALGORITHMIC CANVAS — the front face's hero.
 
@@ -205,7 +206,7 @@ export function Canvas({
               pointerEvents: "none",
               ...(counter ? { y: counter } : {}),
             }}>
-              <Head tone={readableOn(f.hue)} small={readableOn(f.hue)} />
+              <Head tone={inkOn(f.hue)} small={inkOn(f.hue)} />
             </motion.span>
 
             {/* The four largest said what they are — but the largest is the one
@@ -320,25 +321,8 @@ export function Canvas({
 /* One headline, drawn twice: once in ink under the blocks, once in white inside
    each of them. Both copies are laid out identically, so the clip lines up
    without a single measurement. */
-/* ⛔ WHICH INK A GROUND CAN CARRY, ANSWERED BY MEASUREMENT.
-   The twelve field hues run from Growth's #7bc618 to Legal's #27408b — a ladder
-   of lightnesses that no single ink crosses. White clears 4.5:1 on the dark half
-   and measures 2.11:1 on the pale half; the product's ink does the reverse. So
-   the question is asked per ground and answered with the WCAG relative-luminance
-   formula, which is the same arithmetic `scripts/contrast.mjs` uses to check the
-   page afterwards — the code and the lens cannot disagree about what is legible.
-   Ink first, because the headline outside the blocks is ink and a word that
-   stays one colour across as many blocks as possible is the point. */
-function readableOn(bg: string): string {
-  const m = bg.match(/#?([0-9a-f]{6})/i);
-  if (!m) return "#fff";
-  const n = parseInt(m[1], 16);
-  const ch = (x: number) => { const c = x / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
-  const L = 0.2126 * ch((n >> 16) & 255) + 0.7152 * ch((n >> 8) & 255) + 0.0722 * ch(n & 255);
-  const INK = 0.00773;                                   /* #1b1420, the product's ink */
-  const vsInk = (Math.max(L, INK) + 0.05) / (Math.min(L, INK) + 0.05);
-  return vsInk >= 4.5 ? "var(--color-ink)" : "#fff";
-}
+/* the ink each block can carry is decided in `palette.ts` by `inkOn`, because
+   the rail's active tile had the identical fault in a different file. */
 
 function Head({ tone, small }: { tone: string; small: string }) {
   return (

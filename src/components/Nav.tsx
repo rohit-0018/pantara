@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { SURFACES } from "@/lib/surfaces";
-import { SURFACE_HUE } from "@/lib/palette";
+import { SURFACE_HUE, inkOn } from "@/lib/palette";
 import { Icon, type IconName } from "./icons";
 import { Switcher } from "./Switcher";
 import { DEFAULT_RAIL, readRail, writeRail } from "@/lib/rail";
@@ -75,7 +75,12 @@ export function Nav({ counts, index }: { counts: Record<string, number>; index?:
         {rail.map(entry).map((r, i) => {
           const href = `/${r.slug}`;
           const active = r.slug === "" ? path === "/" : path === href || path.startsWith(`${href}/`);
-          const hue = r.slug ? SURFACE_HUE[r.slug] : { solid: "var(--color-brand)", room: "var(--color-brand-soft)", deep: "var(--color-ink)" };
+          /* ⛔ THE HOME ENTRY'S HUE WAS THREE CSS VARIABLE NAMES, not colours —
+             so anything that has to MEASURE the ground (`inkOn`) could not read
+             it and fell back to white, which is the 3.31:1 the lens kept
+             reporting. `SURFACE_HUE.home` is real hex, stated in `palette.ts`
+             beside the other twenty. */
+          const hue = SURFACE_HUE[r.slug || "home"] ?? SURFACE_HUE.home;
           const n = counts[r.slug];
           return (
             <motion.div key={r.slug} layout
@@ -88,7 +93,14 @@ export function Nav({ counts, index }: { counts: Record<string, number>; index?:
               style={{
                 position: "relative", display: "grid", justifyItems: "center", gap: 4,
                 padding: "9px 4px 8px", borderRadius: "var(--r-sm)",
-                color: active ? "#fff" : "var(--color-ink-2)",
+                /* ⛔ ROUND THREE · WHITE ON THE ACTIVE TILE MEASURED 3.31:1 ON
+                   PERSIMMON — the rail is on every screen in the product, so
+                   that was the most-repeated contrast failure in the build. The
+                   ink is chosen for the ground it lands on, by the same formula
+                   the contrast lens checks it with. `inkOn` is in `palette.ts`
+                   because the front door had the identical fault in its own
+                   file and two hand-fixes drift. */
+                color: active ? inkOn(hue.solid) : "var(--color-ink-2)",
                 transition: "color 220ms var(--ease-out)",
               }}
               className="rail-item"
@@ -109,7 +121,11 @@ export function Nav({ counts, index }: { counts: Record<string, number>; index?:
                    and effectively invisible, so the shortcut was undiscoverable
                    on every screen in the product. `--color-ink-2` is 7:1 and
                    still reads quieter than the label under it. */
-                color: active ? "rgba(255,255,255,.92)" : "var(--color-ink-2)",
+                /* and not a transparent copy of it — SYSTEM-9 §②: a washed-out
+                   string cannot be contrast-checked, and opacity on ink IS a
+                   contrast change. The quiet is carried by the size, which is
+                   already 11px against the 20px icon beside it. */
+                color: active ? inkOn(hue.solid) : "var(--color-ink-2)",
               }}>{String(i + 1).padStart(2, "0")}</span>
               <span style={{ position: "relative", zIndex: 1 }}>
                 <Icon name={r.icon} size={20} />

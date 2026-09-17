@@ -89,6 +89,37 @@ export const SURFACE_HUE: Record<string, Hue> = {
 
 export const hueOf = (d: DomainId) => DOMAIN_HUE[d];
 
+/* ⛔ WHICH INK A GROUND CAN CARRY, ANSWERED BY MEASUREMENT AND STATED ONCE.
+   The twelve field hues and the surface hues run from Growth's #7bc618 to
+   Legal's #27408b — a ladder of lightnesses that no single ink crosses. White
+   clears 4.5:1 on the dark half and measures 2.11:1 on the pale half; the
+   product's ink does the reverse. Persimmon is the sharpest case: the rail's
+   ACTIVE tile and the front door's headline both sat on it at 3.31:1 and 2.11:1,
+   in different files, each fixed by hand and each about to drift.
+
+   So it is one function, and it uses the WCAG relative-luminance formula — the
+   same arithmetic `scripts/contrast.mjs` uses to check the page afterwards, so
+   the code and the lens cannot disagree about what is legible.
+
+   Ink first, because the product's ink is the default everywhere else and a
+   ground that can carry it should. */
+export function inkOn(bg: string): string {
+  const m = bg.match(/#?([0-9a-fA-F]{6})/);
+  if (!m) return "#fff";
+  const n = parseInt(m[1], 16);
+  const ch = (x: number) => { const c = x / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+  const L = 0.2126 * ch((n >> 16) & 255) + 0.7152 * ch((n >> 8) & 255) + 0.0722 * ch(n & 255);
+  const INK = 0.00773;                                   /* #1b1420 */
+  return (Math.max(L, INK) + 0.05) / (Math.min(L, INK) + 0.05) >= 4.5 ? "var(--color-ink)" : "#fff";
+}
+
+/* ⛔ ROUND THREE · `/` AND `/welcome` HAD NO KEY HERE, so both fell through to
+   the brand and the rail's active tile put white on Persimmon at 3.31:1. The
+   index belongs to no field — that is the point of it — so the brand IS its
+   colour, and `inkOn` decides what can be written on it rather than a reflex. */
+SURFACE_HUE.home = { solid: "#ff4d2e", room: "#ffe9e3", deep: "#a32c17", name: "Persimmon" };
+SURFACE_HUE.welcome = SURFACE_HUE.home;
+
 /* ⛔ ASSET KINDS ARE NOT A HUE QUESTION, AND ROUND NINE FOUND THEM TREATED AS
    ONE. `/money` painted cash with Confirm green — the colour SYSTEM-9 §② says
    means one thing, both parties ticked — and gave the other seven kinds six
