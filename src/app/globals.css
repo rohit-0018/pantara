@@ -1388,7 +1388,16 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    `initial → animate` pair), with the same duration and curve it had before. */
 @keyframes grow-x   { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes arrive-x { from { transform: translate3d(-8px, 0, 0); } to { transform: none; } }
-@keyframes grow-y   { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+/* ⛔ ROUND THREE · `grow-y` PAINTED ITS OWN FIGURE AT ZERO.
+   `scaleY(0)` under a `backwards` fill means the first painted frame — and
+   every frame of the animation-delay before it — draws the bar at NO HEIGHT,
+   and both of its call sites are bars whose HEIGHT IS THE FIGURE: the Trust
+   tab's chain of steps and `Columns` in `draw.tsx`. Standing rule 1 says no
+   figure may display its animation start value, and `settle` and `arrive-x`
+   were both written to fix exactly this. This is the third one and the last:
+   the bar arrives at its true height, nudged six pixels, the same grammar as
+   `arrive-x`. Nothing in the product scales a figure from zero any more. */
+@keyframes grow-y   { from { transform: translate3d(0, 6px, 0); } to { transform: none; } }
 @keyframes dial-draw { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
 @keyframes draw-line { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes tape-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
