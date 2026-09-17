@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Shell } from "@/components/Shell";
 import { WorkActs, IssuerActs } from "@/components/WorkActs";
+import { WorkKeys } from "@/components/WorkKeys";
 import { Doorway } from "@/components/Doorway";
 import { Label, Panel, Chip, Btn, Refusal, Empty, MemberName, StateMark, DomainMark, Money } from "@/components/prim";
 import { Consideration } from "@/components/brick";
@@ -205,12 +206,13 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
                 hue={{ solid: x.hue, room: "var(--color-sunk)", deep: "var(--color-ink-2)" }}>{x.label(side)}</Chip>
             ))}
           </div>
-          {issued.length > 0 && (
-            <div style={{ display: "flex", gap: 8 }}>
+          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            {issued.length > 0 && (<>
               <Chip href={qs({ side: undefined, band: undefined })} active={side === "held"} count={held.length}>You are doing</Chip>
               <Chip href={qs({ side: "issued", band: undefined })} active={side === "issued"} count={issued.length}>You are waiting on</Chip>
-            </div>
-          )}
+            </>)}
+            <WorkKeys side={side} />
+          </div>
         </div>
 
         {/* §AG3 · WHAT YOU HOLD INSIDE SOMEBODY ELSE'S PROJECT.
@@ -307,7 +309,8 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
                     const c = custody(b, ME);
                     return (
                       <StaggerItem key={b.code}>
-                        <div style={{ background: "var(--color-surface)", borderRadius: "var(--r-card)", padding: 18, display: "grid", gap: 14, height: "100%", alignContent: "start", position: "relative", overflow: "hidden" }}>
+                        <div data-job={b.code} data-href={`/brick/${b.code}`}
+                          style={{ background: "var(--color-surface)", borderRadius: "var(--r-card)", padding: 18, display: "grid", gap: 14, alignContent: "start", position: "relative", overflow: "hidden" }}>
                           <span aria-hidden style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 4, background: DOMAIN_HUE[b.domain].solid }} />
                           {/* ⛔ ROUND THREE R3-6 · NOT ONE OF THE 27 CARDS CARRIED ITS
                               CODE, and nine of them shared a title with another row on
