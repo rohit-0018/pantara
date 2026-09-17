@@ -19,6 +19,11 @@ import { SURFACE_HUE, STATE_HUE } from "@/lib/palette";
    participant encodes one for every other — four is the ceiling and a fifth is
    refused at the participant row, not in the interface. */
 
+/* ⛔ ROUND THREE · `--color-oink-3` ON THE ROOM'S OWN GROUND IS 4.14:1 at 11.5px
+   and 3.72 on the lighter plate — under the floor on every explanatory line in
+   this room, including the three that state what the product refuses to do
+   ("Four is the ceiling", "Attendance and punctuality write nothing"). The
+   dark-ground ink family has a second step and these are what it is for. */
 export function CallRoom({
   participants, subject, subjectKind, brickTitle, brickCode, brickPrice,
 }: {
@@ -42,13 +47,13 @@ export function CallRoom({
             <motion.span
               animate={reduced ? {} : { opacity: live ? [1, 0.35, 1] : 1 }}
               transition={{ duration: 1.6, repeat: live ? Infinity : 0 }}
-              style={{ width: 3, height: 13, borderRadius: 2, background: live ? "var(--color-brand)" : "var(--color-oink-3)" }} />
+              style={{ width: 3, height: 13, borderRadius: 2, background: live ? "var(--color-brand)" : "var(--color-oink-2)" }} />
             {live ? "Live" : "Not joined"}
           </span>
           <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-0.024em" }}>
             {brickTitle ?? subject}
           </span>
-          <span style={{ fontSize: 12, color: "var(--color-oink-3)" }}>
+          <span style={{ fontSize: 12, color: "var(--color-oink-2)" }}>
             This call is attached to the {subjectKind} it is about, so what is decided lands on the record.
           </span>
         </div>
@@ -70,11 +75,21 @@ export function CallRoom({
               {off ? (
                 <div style={{ display: "grid", gap: 10, justifyItems: "center" }}>
                   <Avatar handle={p.handle} size={54} />
-                  <span style={{ fontSize: 12, color: "var(--color-oink-3)" }}>camera off — audio still going</span>
+                  <span style={{ fontSize: 12, color: "var(--color-oink-2)" }}>camera off — audio still going</span>
                 </div>
               ) : (
+                /* ⛔ ROUND THREE N8 · AT REST THIS TILE SHOWED A VALUE THAT IS
+                   NOT TRUE. `animate` on a keyframe array starts the loop at
+                   mount, so an untouched page measured opacity 0.663 mid-cycle
+                   while the value the state says is 0.4. Standing rule 1: no
+                   element renders an animation start value, and a breathing
+                   element renders one for most of every cycle. `initial` pins
+                   the resting value, so the served frame and the first painted
+                   frame are both the truth and the breath is a departure from
+                   it rather than a replacement for it. */
                 <motion.div
-                  animate={reduced ? {} : { opacity: live ? [0.55, 0.8, 0.55] : 0.4 }}
+                  initial={{ opacity: live ? 0.55 : 0.4 }}
+                  animate={reduced ? { opacity: live ? 0.55 : 0.4 } : { opacity: live ? [0.55, 0.8, 0.55] : 0.4 }}
                   transition={{ duration: 3.4, repeat: Infinity }}
                   style={{ position: "absolute", inset: 0, background: `linear-gradient(140deg, hsl(${(p.handle.charCodeAt(0) * 7) % 360} 45% 34%), var(--color-brand-deep2))` }} />
               )}
@@ -93,7 +108,7 @@ export function CallRoom({
         <Ctrl on={!camOff[me]} onClick={() => setCamOff((c) => ({ ...c, [me]: !c[me] }))}
           labelOn="Camera on" labelOff="Camera off" />
         <Ctrl on={sharing} onClick={() => setSharing((s) => !s)} labelOn="Sharing the job" labelOff="Share the job" />
-        <span style={{ fontSize: 11.5, color: "var(--color-oink-3)", marginLeft: "auto" }}>
+        <span style={{ fontSize: 11.5, color: "var(--color-oink-2)", marginLeft: "auto" }}>
           Each control reports what the track is doing.
         </span>
       </div>
@@ -108,11 +123,11 @@ export function CallRoom({
             <div style={{ margin: "0 24px 20px", padding: 20, borderRadius: "var(--r-card)", background: "var(--color-brand-deep2)", display: "grid", gap: 14 }}>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
                 <Label tone="var(--color-oink-2)">The job itself, live for both of you</Label>
-                <span className="fig" style={{ fontSize: 12, color: "var(--color-oink-3)" }}>{brickCode}</span>
+                <span className="fig" style={{ fontSize: 12, color: "var(--color-oink-2)" }}>{brickCode}</span>
               </div>
               <span style={{ fontSize: 15, fontWeight: 650 }}>{brickTitle}</span>
               <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-                <Label tone="var(--color-oink-3)">Price</Label>
+                <Label tone="var(--color-oink-2)">Price</Label>
                 <input type="range" min={Math.round((brickPrice ?? 10000) * 0.4)} max={Math.round((brickPrice ?? 10000) * 1.8)}
                   value={price} onChange={(e) => setPrice(Number(e.target.value))}
                   style={{ accentColor: "var(--color-brand)", flex: 1, minWidth: 160 }} aria-label="Agreed price" />
@@ -121,7 +136,7 @@ export function CallRoom({
                   Write it to the job
                 </Btn>
               </div>
-              <span style={{ fontSize: 12, color: "var(--color-oink-3)", lineHeight: 1.45 }}>
+              <span style={{ fontSize: 12, color: "var(--color-oink-2)", lineHeight: 1.45 }}>
                 The job itself. A price changed here changes the record.
               </span>
               <AnimatePresence>
@@ -138,10 +153,10 @@ export function CallRoom({
       </AnimatePresence>
 
       <div style={{ padding: "0 24px 22px", display: "flex", gap: 20, flexWrap: "wrap" }}>
-        <span style={{ fontSize: 11.5, color: "var(--color-oink-3)", maxWidth: "40ch", lineHeight: 1.45 }}>
+        <span style={{ fontSize: 11.5, color: "var(--color-oink-2)", maxWidth: "40ch", lineHeight: 1.45 }}>
           Four is the ceiling; a fifth is refused at the participant row.
         </span>
-        <span style={{ fontSize: 11.5, color: "var(--color-oink-3)", maxWidth: "40ch", lineHeight: 1.45 }}>
+        <span style={{ fontSize: 11.5, color: "var(--color-oink-2)", maxWidth: "40ch", lineHeight: 1.45 }}>
           Attendance and punctuality write nothing to standing.
         </span>
       </div>
@@ -154,7 +169,7 @@ function Ctrl({ on, onClick, labelOn, labelOff }: { on: boolean; onClick: () => 
     <button type="button" onClick={onClick} style={{
       height: 38, padding: "0 16px", borderRadius: "var(--r-pill)", fontSize: 13, fontWeight: 600,
       background: on ? "rgba(255,255,255,.14)" : "rgba(255,255,255,.05)",
-      color: on ? "var(--color-oink)" : "var(--color-oink-3)",
+      color: on ? "var(--color-oink)" : "var(--color-oink-2)",
       transition: "background-color var(--d-fast) var(--ease-out)",
     }}>{on ? labelOn : labelOff}</button>
   );

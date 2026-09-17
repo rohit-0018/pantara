@@ -3325,3 +3325,157 @@ Fast Refresh requires at least one parent function component in your React tree.
 [52907439ms] [LOG] [Fast Refresh] done in 958ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
 [52907555ms] [LOG] [Fast Refresh] done in 958ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
 [52907620ms] [LOG] [Fast Refresh] done in 958ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53208062ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53208335ms] [ERROR] ./src/components/CallRoom.tsx:86:19
+Error: Expected '</', got 'ident'
+  84 |                     it rather than a replacement for it. */}
+  85 |                 <motion.div
+> 86 |                   initial={{ opacity: live ? 0.55 : 0.4 }}
+     |                   ^^^^^^^
+  87 |                   animate={reduced ? { opacity: live ? 0.55 : 0.4 } : { opacity: live ? [0...
+  88 |                   transition={{ duration: 3.4, repeat: Infinity }}
+  89 |                   style={{ position: "absolute", inset: 0, background: `linear-gradient(14...
+
+Parsing ecmascript source code failed
+
+Import trace:
+  Server Component:
+    ./src/components/CallRoom.tsx
+    ./src/app/workroom/page.tsx @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[53208335ms] [ERROR] ./src/app/workroom/page.tsx:65:30
+Error: Expected '</', got '}'
+  63 |               is what a door is for. The `state` says the things the doors cannot:
+  64 |               how much of your week this is, and how long the answers have been
+> 65 |               outstanding. */}
+     |                              ^
+  66 |           state={[
+  67 |             { figure: String(upcoming.length + pending.length + past.length), label: "call...
+  68 |             { figure: String(upcoming.length), label: "in the next seven days" },
+
+Parsing ecmascript source code failed @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[53215266ms] [ERROR] ./src/components/CallRoom.tsx:86:19
+Error: Expected '</', got 'ident'
+  84 |                     it rather than a replacement for it. */}
+  85 |                 <motion.div
+> 86 |                   initial={{ opacity: live ? 0.55 : 0.4 }}
+     |                   ^^^^^^^
+  87 |                   animate={reduced ? { opacity: live ? 0.55 : 0.4 } : { opacity: live ? [0...
+  88 |                   transition={{ duration: 3.4, repeat: Infinity }}
+  89 |                   style={{ position: "absolute", inset: 0, background: `linear-gradient(14...
+
+Parsing ecmascript source code failed
+
+Import trace:
+  Server Component:
+    ./src/components/CallRoom.tsx
+    ./src/app/workroom/page.tsx @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[53215266ms] [ERROR] ./src/app/workroom/page.tsx:70:30
+Error: Expected '</', got '}'
+  68 |               is what a door is for. The `state` says the things the doors cannot:
+  69 |               how much of your week this is, and how long the answers have been
+> 70 |               outstanding. */}
+     |                              ^
+  71 |           state={[
+  72 |             { figure: String(upcoming.length + pending.length + past.length), label: "call...
+  73 |             { figure: String(upcoming.length), label: "in the next seven days" },
+
+Parsing ecmascript source code failed @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[53215325ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53236040ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53236040ms] [LOG] [Fast Refresh] done in 87ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53262232ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53262245ms] [LOG] [Fast Refresh] done in 115ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53283528ms] [LOG] [Fast Refresh] done in 21250ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53283631ms] [LOG] [Fast Refresh] done in 21250ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53283631ms] [LOG] [Fast Refresh] done in 21250ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53284137ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53284245ms] [LOG] [Fast Refresh] done in 210ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53528487ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53528630ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53528675ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53530128ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53530454ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53531514ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53531785ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53550853ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53551315ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53552802ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53552941ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53554419ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53554616ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53556118ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53556258ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53557743ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53557942ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53559439ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53559642ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53561126ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53561281ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53562824ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53562979ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53564428ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53564559ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53566026ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53566211ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53567666ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53567794ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53569249ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53569393ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53570856ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53571025ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53572538ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53572707ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53574181ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53574388ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53575928ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53576086ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53577604ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53577761ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53579301ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53579450ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53580945ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53581094ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53582609ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53582757ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53584237ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53584698ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53586211ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53586595ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53588083ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53589609ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53591096ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53591432ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53592965ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53593147ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53594673ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53594805ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53596298ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53596448ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53597925ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53598075ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53599568ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53599702ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53601195ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53601333ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53602813ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53602951ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53604431ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53604565ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53606054ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53606196ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53607703ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53607836ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53609311ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53609553ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53611122ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53611266ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53612753ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53612889ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53614373ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53614527ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53616025ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53616172ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53617663ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53617806ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53619286ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53619550ms] [LOG] [Fast Refresh] done in 26ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776

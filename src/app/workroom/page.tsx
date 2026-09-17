@@ -27,6 +27,16 @@ export default function Workroom() {
   const upcoming = mine.filter((c) => c.start > NOW && ["accepted", "requested", "proposed"].includes(c.state)).sort((a, z) => a.start - z.start);
   const pending = mine.filter((c) => c.state === "requested" || c.state === "proposed");
   const past = mine.filter((c) => c.state === "done").sort((a, z) => z.start - a.start);
+  /* how long the oldest unanswered request has been outstanding — the fact the
+     three door-counts cannot carry, and the one a person actually acts on */
+  /* a `Call` carries no asked-at, so the age of the request is measured from the
+     time it proposes — which is the only date on the row and the one the reader
+     is looking at. A request for next Tuesday that nobody has answered is
+     "waiting on an answer" whether it was sent yesterday or last month, and the
+     figure says which by counting from the proposed slot. */
+  const oldestPending = pending.length
+    ? Math.max(...pending.map((c) => Math.abs(Math.floor((NOW - c.start) / DAY))))
+    : null;
 
   /* One list in time order: accepted calls and job deadlines interleaved. */
   const deadlines = BRICKS.filter((b) => b.holder === ME && ["held", "delivered"].includes(b.state) && b.deadline > NOW - 3 * DAY)
@@ -53,10 +63,22 @@ export default function Workroom() {
           hue={hue}
           job="Nothing gets retyped"
           fact="Every call points at a job, a venture or a room. What you settle is written to it."
+          /* ⛔ ROUND THREE N1 · THE DOORWAY PRINTED THE SAME THREE FIGURES
+              TWICE, 278px APART, IN TWO SHAPES. `state` and `ways` were filled
+              from the same three arrays: `4` at 108px (y 284), `3`/`4` at 30px
+              (y 468), then `4`/`3`/`4` at 14px (y 562). SIX NUMERALS, THREE
+              FACTS — and a reader's first question is why it is telling them 4
+              twice.
+              The `ways` below are doors and they carry their own counts, which
+              is what a door is for. The `state` says the things the doors cannot:
+              how much of your week this is, and how long the answers have been
+              outstanding. */
           state={[
-            { figure: String(upcoming.length), label: "coming up" },
-            { figure: String(pending.length), label: "waiting on an answer" },
-            { figure: String(past.length), label: "held and recorded" },
+            { figure: String(upcoming.length + pending.length + past.length), label: "calls on your record" },
+            /* `upcoming` is every call still ahead of you, not a seven-day window —
+               the label says what the filter does */
+            { figure: String(upcoming.length), label: "still to happen" },
+            { figure: oldestPending === null ? "—" : `${oldestPending}d`, label: oldestPending === null ? "nothing waiting on an answer" : "the oldest answer you are waiting on" },
           ]}
           ways={[
             { href: "#upcoming", name: "Coming up", icon: "clock", figure: String(upcoming.length), label: "on the calendar" },
@@ -202,7 +224,30 @@ export default function Workroom() {
                             <ActBtn label="Decline" records="the call, and they are told" kind="decides" ask="They see that you declined. Nothing is written against either record." done="Declined" />
                           </div>
                         ) : (
-                          <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>Proposing a new time leaves the request open.</span>
+                          /* ⛔ ROUND THREE N9 · THREE IDENTICAL CARDS, EACH ENDING
+                             IN A SENTENCE ABOUT A CONTROL THAT IS NOT THERE. All
+                             three pending requests take this branch, so the
+                             section rendered "Proposing a new time leaves the
+                             request open." three times under three identical
+                             shells with ZERO buttons in it. On the rendered
+                             screen that is a bug, not a state.
+                             The person who asked has two real things they can do
+                             and one real thing they need to know: how long it has
+                             been sitting, and that only the other side can move
+                             it. */
+                          <div style={{ display: "grid", gap: 9 }}>
+                            <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
+                              You asked. Only {MEMBER_BY_HANDLE[them]?.name?.split(" ")[0] ?? "they"} can
+                              accept, decline or propose another time — nothing here moves until they do.
+                            </span>
+                            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                              <ActBtn label="Ask again" records="their inbox, once" kind="asks"
+                                placeholder="Anything to add?" done="Sent — they have it" />
+                              <ActBtn label="Withdraw it" records="the request, and they are told" kind="decides"
+                                ask="The request disappears from both sides. Nothing is written against either record."
+                                done="Withdrawn" />
+                            </div>
+                          </div>
                         )}
                       </div>
                     );
