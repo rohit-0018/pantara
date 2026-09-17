@@ -3429,3 +3429,6 @@ Parsing ecmascript source code failed @ http://localhost:3300/_next/static/chunk
 [53798625ms] [LOG] [Fast Refresh] done in 25ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
 [53800106ms] [LOG] [Fast Refresh] done in 25ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
 [53800370ms] [LOG] [Fast Refresh] done in 25ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53978568ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53979537ms] [LOG] [Fast Refresh] done in 746ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[53979605ms] [LOG] [Fast Refresh] done in 746ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776

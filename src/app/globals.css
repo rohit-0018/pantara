@@ -830,6 +830,10 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 }
 .rc-voice-said a:hover { color: var(--color-ink); border-bottom-color: var(--color-ink-4); }
 
+/* the diary's rows are doors now, so they behave like doors */
+.wr-row { text-decoration: none; color: inherit; transition: background-color 160ms var(--ease-out), transform 160ms var(--ease-out); }
+.wr-row:hover, .wr-row:focus-visible { background: var(--color-sunk) !important; transform: translateX(2px); }
+
 .idx-chip {
   display: inline-flex; align-items: center; gap: 8px; min-height: 36px;
   padding: 0 13px; border-radius: var(--r-pill);

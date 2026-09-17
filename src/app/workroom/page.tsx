@@ -156,7 +156,27 @@ export default function Workroom() {
                 return (
                   <React.Fragment key={d.kind === "call" ? d.call.id : d.brick.code}>
                     {band !== prevBand && <Label style={{ marginTop: i ? 10 : 0 }}>{band}</Label>}
-                    <div style={{ display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto", gap: 14, alignItems: "center", padding: "14px 18px", borderRadius: "var(--r-sm)", background: "var(--color-surface)" }}>
+                    {/* ⛔ ROUND THREE N7 · KEYBOARD USERS GOT TWELVE ROWS OF
+                        NOTHING, AND SO DID EVERYBODY ELSE. The full tab order was
+                        twenty stops and not one of them was a diary item — and
+                        with `cursor: auto` and no handler a mouse user had
+                        nothing to click either. The largest section of the tab
+                        was unreachable by any means.
+                        ⛔ AND N6 IS WHY IT MATTERS: eleven of the twelve items
+                        are JOB DEADLINES drawn from `BRICKS.filter(holder ===
+                        ME)`, which is what /work is for. If the Workroom is
+                        going to show another tab's content it can at least be a
+                        door into it — a deadline row opens the job, a call row
+                        opens what the call is about. Both destinations already
+                        exist; the row simply was not one. */}
+                    <Link
+                      href={d.kind === "call"
+                        ? (d.call.subjectKind === "brick" ? `/brick/${d.call.subject}`
+                          : d.call.subjectKind === "venture" ? `/venture/${d.call.subject}`
+                          : `/society/${d.call.subject}`)
+                        : `/brick/${d.brick.code}`}
+                      className="wr-row"
+                      style={{ display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto", gap: 14, alignItems: "center", padding: "14px 18px", borderRadius: "var(--r-sm)", background: "var(--color-surface)" }}>
                       <span style={{
                         width: 40, height: 40, borderRadius: "var(--r-xs)", display: "grid", placeItems: "center",
                         background: d.kind === "call" ? hue.room : DOMAIN_HUE[d.brick.domain].room,
@@ -175,9 +195,14 @@ export default function Workroom() {
                       </span>
                       <span style={{ display: "grid", gap: 3, justifyItems: "end" }}>
                         <span style={{ fontSize: 13, fontWeight: 650 }}>{date(d.at)}</span>
-                        <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{days <= 0 ? "now" : `in ${days}d`}</span>
+                        {/* ⛔ [R2 B19] · AN OVERDUE DEADLINE READ "now". A date
+                            that has gone is not a date that is here, and this is
+                            a list a person scans for what is late. */}
+                        <span style={{ fontSize: 11.5, fontWeight: days < 0 ? 700 : 400, color: days < 0 ? "var(--color-held-deep)" : "var(--color-ink-3)" }}>
+                          {days < 0 ? `${Math.abs(days)}d over` : days === 0 ? "today" : `in ${days}d`}
+                        </span>
                       </span>
-                    </div>
+                    </Link>
                     {/* I2 · every upcoming call carries its door. The choice is
                         made here, before the call, never inside it. */}
                     {d.kind === "call" && d.at >= NOW && (
