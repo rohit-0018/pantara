@@ -469,6 +469,24 @@ for (let i = 0; i < TOTAL_BRICKS; i++) {
   const verifiedAt = closed ? issuerTick : undefined;
   const settledAt = state === "settled" ? (verifiedAt ?? postedAt) + int(rr, 0, 4) * DAY : undefined;
 
+  /* ⛔ ROUND THREE · THE RECORD CONTAINED THINGS THAT HAVE NOT HAPPENED YET.
+     36 bricks carried a lifecycle stamp in the future — 7 settled, 15 verified,
+     13 delivered, 1 claimed — because the chain is drawn as a sum of forward
+     offsets from a postedAt that can be as recent as three days ago, and the
+     offsets can total sixty-four. The Wire's breaking strip is where it showed
+     up: "£38k settled on RS-0164", dated thirty-four days from now, at the top
+     of a column headed by a live dot. Every surface that reads these dates
+     inherited it — the wall, the money tab, the brick page, the settled series.
+
+     The fix slides the whole brick back by exactly its overshoot rather than
+     re-drawing anything, so the ORDER of the random draws is untouched and no
+     other figure in the product moves. A brick's internal spacing is preserved;
+     only its position on the calendar changes, which is the thing that was
+     wrong. One day of margin, because "settled this second" is not a state the
+     record has. */
+  const lastStamp = settledAt ?? verifiedAt ?? deliveredAt ?? claimedAt ?? postedAt;
+  const slide = Math.max(0, lastStamp - (NOW - DAY));
+
   const pool = CRITERIA_POOL[domain];
   const nCrit = int(rr, 2, 5);
   const criteria: AcceptanceCriterion[] = some(rr, pool, nCrit, nCrit).map((text, k) => ({
@@ -484,6 +502,11 @@ for (let i = 0; i < TOTAL_BRICKS; i++) {
   const societyPick = chance(rr, 0.2) ? pick(rr, SOCIETIES).id : null;
   const visibility: Brick["visibility"] = societyPick ? (chance(rr, 0.3) ? "room" : "society") : "public";
 
+  if (slide > 0) {
+    if (approvals.holder !== undefined) approvals.holder -= slide;
+    if (approvals.issuer !== undefined) approvals.issuer -= slide;
+  }
+
   BRICKS.push({
     code: nextCode(domain),
     typeCode: type.code,
@@ -494,7 +517,12 @@ for (let i = 0; i < TOTAL_BRICKS; i++) {
     venture: chance(rr, 0.68) ? VENTURES[(i * 3) % VENTURES.length].id : null,
     society: societyPick,
     visibility,
-    postedAt, deadline, claimedAt, deliveredAt, verifiedAt, settledAt,
+    postedAt: postedAt - slide,
+    deadline: slide > 0 ? deadline - slide : deadline,
+    claimedAt: claimedAt === undefined ? undefined : claimedAt - slide,
+    deliveredAt: deliveredAt === undefined ? undefined : deliveredAt - slide,
+    verifiedAt: verifiedAt === undefined ? undefined : verifiedAt - slide,
+    settledAt: settledAt === undefined ? undefined : settledAt - slide,
     consideration: makeConsideration(rr, domain, base),
     criteria,
     jurisdiction: pick(rr, JURISDICTIONS),
@@ -507,7 +535,7 @@ for (let i = 0; i < TOTAL_BRICKS; i++) {
     escrow: state === "open" ? undefined : {
       locked: !["settled", "returned", "expired"].includes(state),
       contract: `0x${hash(`esc${i}`).toString(16).padStart(8, "0")}${hash(`esc2${i}`).toString(16).padStart(8, "0")}`,
-      releasedAt: settledAt,
+      releasedAt: settledAt === undefined ? undefined : settledAt - slide,
     },
   });
 }
