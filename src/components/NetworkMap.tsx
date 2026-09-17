@@ -210,8 +210,10 @@ export function NetworkMap({
                 <span style={{
                   display: "inline-flex", alignItems: "center", gap: 7, height: 34, padding: "0 13px",
                   borderRadius: "var(--r-xs)", fontSize: 13, fontWeight: 650,
+                  /* ⛔ the lit mode tab was white on #ff4d2e — 3.31:1 — and it
+                     is the control that says which map you are looking at */
                   background: mode === m.id ? "var(--color-brand)" : "rgba(255,255,255,.08)",
-                  color: mode === m.id ? "#fff" : "var(--color-oink-2)",
+                  color: mode === m.id ? "var(--color-ink)" : "var(--color-oink-2)",
                   transition: "background-color var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out)",
                 }}>
                   <Icon name={m.icon} size={15} />{m.name}
@@ -263,8 +265,10 @@ export function NetworkMap({
                       <span style={{
                         display: "grid", placeItems: "center", width: 34, height: 34, borderRadius: "var(--r-xs)",
                         fontSize: 13, fontWeight: 700,
+                        /* the same on the depth control: the lit one was the
+                           least readable figure on the map */
                         background: depth === n ? "var(--color-brand)" : "rgba(255,255,255,.08)",
-                        color: depth === n ? "#fff" : "var(--color-oink-2)",
+                        color: depth === n ? "var(--color-ink)" : "var(--color-oink-2)",
                         transition: "background-color var(--d-fast) var(--ease-out)",
                       }} className="fig">{n}</span>
                     </Link>
