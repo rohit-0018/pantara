@@ -25,10 +25,36 @@ import { Btn } from "./prim";
    tick and My Work already follow, and it is now the only way to add a control
    that does something. */
 
+/* ⛔ ROUND THREE · A CONTROL THAT LIES IS WORSE THAN A DEAD ONE.
+
+   This component had no callback and could not change anything outside its own
+   subtree, and it rendered confident past-tense sentences anyway. On `/clerk`
+   the pill read "Accepted — the version moved and the signatures are cleared"
+   and, measured immediately after: version still 3, the signature row still
+   there, the clause still saying 30 days when the proposal said 60, the page
+   height identical to the pixel. On the Intake door it read "Posted — it is on
+   the Market as a Legal brick" with `location.href` unchanged.
+
+   Round two of this commission replaced two CRASHING buttons with this, and
+   called it a fix. It made them quieter, not truer. `walk` rule 13 could not
+   see it because rule 13 looks for a control with no handler and this has one.
+
+   ⛔ SO AN `ActBtn` NOW DECLARES, STRUCTURALLY, WHICH OF TWO THINGS IT IS:
+
+     `onAct`   — the surface changes. The callback fires with the typed note and
+                 the caller moves the thing the copy says moved.
+     `records` — it changes nothing, and it SAYS so. The pill reads as a
+                 statement about the request rather than about the world.
+
+   One or the other, never neither. `scripts/act.mjs` fails the build for an
+   `ActBtn` that declares nothing, which is the rule that would have caught the
+   Clerk. */
+
 type Kind = "says" | "asks" | "decides";
 
 export function ActBtn({
   label, done, kind = "says", tone = "ghost", size = "sm", ask, placeholder, full,
+  onAct, records,
 }: {
   label: string;
   /** what the surface says afterwards, as a sentence about the row */
@@ -40,6 +66,11 @@ export function ActBtn({
   ask?: string;
   placeholder?: string;
   full?: boolean;
+  /** ⛔ the surface changes. Fires with the typed note, or "" for says/decides. */
+  onAct?: (note: string) => void;
+  /** ⛔ nothing outside this button changes, and the pill says only that the
+      request was written. Name what it was written to. */
+  records?: string;
 }) {
   const reduced = useReducedMotion();
   const [open, setOpen] = React.useState(false);
@@ -47,17 +78,30 @@ export function ActBtn({
   const [did, setDid] = React.useState("");
 
   if (did) {
+    /* a recorded request is not a confirmed change, and the two do not get the
+       same colour: Confirm green means both parties ticked. */
+    const moved = !!onAct;
     return (
       <span style={{
         display: "inline-flex", alignItems: "center", gap: 8, minHeight: 30, padding: "5px 12px",
-        borderRadius: "var(--r-pill)", background: "var(--color-verified-room)", color: "var(--color-verified-deep)",
+        borderRadius: "var(--r-pill)",
+        background: moved ? "var(--color-verified-room)" : "var(--color-sunk)",
+        color: moved ? "var(--color-verified-deep)" : "var(--color-ink-2)",
         fontSize: 12, fontWeight: 650, maxWidth: "100%",
       }}>{did}</span>
     );
   }
 
   const commit = () => {
-    setDid(kind === "asks" && v.trim() ? `${done} — “${v.trim()}”` : done);
+    const note = v.trim();
+    /* ⛔ THE COPY IS BOUND TO WHAT ACTUALLY HAPPENS. A button that only records
+       does not get to describe a change it did not make. */
+    setDid(
+      onAct
+        ? (kind === "asks" && note ? `${done} — “${note}”` : done)
+        : `Written to ${records} — nothing has moved yet${kind === "asks" && note ? `: “${note}”` : ""}`,
+    );
+    onAct?.(note);
     setOpen(false);
   };
 

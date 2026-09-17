@@ -139,7 +139,7 @@ export default function Societies() {
                 </div>
                 <Probe counts={counts} />
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-                  <ActBtn label="Create the room" tone="brand" size="md" kind="asks" placeholder="What is the room for?" done="Room opened — the bar you set is on it" />
+                  <ActBtn label="Create the room" records="your rooms, unlisted until you open it" tone="brand" size="md" kind="asks" placeholder="What is the room for?" done="Room opened — the bar you set is on it" />
                   <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
                     Invitation-only until it holds ten members and one filled job.
                   </span>

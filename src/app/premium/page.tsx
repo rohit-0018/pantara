@@ -493,7 +493,7 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
               <span style={{ fontSize: 14.5, lineHeight: 1.55 }}>
                 It reads a company, cuts jobs from the analysis and sends them to the market.
               </span>
-              <ActBtn label="Have it read your company" tone="brand" kind="asks" placeholder="Your site, or what you sell" done="Reading — the first figures land in SEO &amp; GEO" />
+              <ActBtn label="Have it read your company" records="the Engine's queue" tone="brand" kind="asks" placeholder="Your site, or what you sell" done="Reading — the first figures land in SEO &amp; GEO" />
             </div>
           </Panel>
         </div>

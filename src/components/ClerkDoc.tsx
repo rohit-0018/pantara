@@ -49,6 +49,23 @@ export function ClerkDoc({
   const [silenced, setSilenced] = React.useState(false);
   const [answers, setAnswers] = React.useState<Record<number, boolean>>({});
   const [signed, setSigned] = React.useState(false);
+  /* ⛔ ROUND THREE · ACCEPTING A CLAUSE NOW ACCEPTS THE CLAUSE.
+     Round two replaced two crashing buttons here with an `ActBtn` that had no
+     way to change anything, and it printed "Accepted — the version moved and
+     the signatures are cleared" over a document whose version, signature row
+     and clause text were all identical a frame later. Measured, page height to
+     the pixel.
+
+     A change to a clause is the one act on this surface that genuinely alters
+     what both parties are signing, so it is the one that gets real state: the
+     version increments, the accepted wording replaces the current text, and
+     every signature already on the document is voided — which is the product's
+     own version-binding rule, applied rather than described. */
+  const [accepted, setAccepted] = React.useState<Record<string, string>>({});
+  const bumps = Object.values(accepted).filter((x) => x === "accepted").length;
+  const version = contract.version + bumps;
+  /* a signature binds the version it was made on; a new version voids it */
+  const liveSignatures = bumps ? [] : contract.signatures;
   const reduced = useReducedMotion();
 
   const blocking = contract.checks.find((c) => c.blocking);
@@ -82,7 +99,7 @@ export function ClerkDoc({
               <Panel>
                 <div style={{ display: "grid", gap: 20 }}>
                   <div style={{ display: "grid", gap: 6, paddingBottom: 16, borderBottom: "1px solid var(--color-line-2)" }}>
-                    <span style={{ fontSize: 12, fontWeight: 700, color: hue.solid }}>VERSION {contract.version} · {contract.path.toUpperCase()} PATH</span>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: hue.solid }}>VERSION {version} · {contract.path.toUpperCase()} PATH</span>
                     <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: "-0.026em" }}>{form.name}</span>
                     <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
                       Built on a form signed by {form.solicitor} of {form.firm}. Machine generated. No solicitor has
@@ -142,7 +159,7 @@ export function ClerkDoc({
                       Pantara is not a law firm.
                     </span>
                     <div style={{ display: "grid", gap: 10 }}>
-                      {contract.signatures.map((s) => (
+                      {liveSignatures.map((s) => (
                         <div key={s.handle} style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", padding: 15, borderRadius: "var(--r-sm)", background: STATE_HUE.verified.room }}>
                           <span style={{ display: "grid", gap: 3 }}>
                             <span style={{ display: "inline-flex", gap: 8, alignItems: "center", fontSize: 13.5, fontWeight: 650 }}><Seal size={16} />{s.name} signed</span>
@@ -155,7 +172,7 @@ export function ClerkDoc({
                           style={{ display: "flex", gap: 12, alignItems: "center", padding: 15, borderRadius: "var(--r-sm)", background: STATE_HUE.verified.room }}>
                           <Seal size={18} />
                           <span style={{ display: "grid", gap: 3 }}>
-                            <span style={{ fontSize: 13.5, fontWeight: 650 }}>You signed version {contract.version}</span>
+                            <span style={{ fontSize: 13.5, fontWeight: 650 }}>You signed version {version}</span>
                             <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>
                               identity + timestamp + {contract.hash.slice(0, 22)}… — the second signature is the acceptance itself
                             </span>
@@ -163,7 +180,7 @@ export function ClerkDoc({
                         </motion.div>
                       ) : (
                         <Btn tone="brand" size="lg" full disabled={!!blocking && !blocking.passed} onClick={() => setSigned(true)}>
-                          {blocking && !blocking.passed ? "Blocked — a figure disagrees with the record" : `Sign version ${contract.version}`}
+                          {blocking && !blocking.passed ? "Blocked — a figure disagrees with the record" : `Sign version ${version}`}
                         </Btn>
                       )}
                       <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
@@ -288,7 +305,9 @@ export function ClerkDoc({
                 {contract.changes.length > 0 && (
                   <div style={{ display: "grid", gap: 12 }}>
                     <Label>Tracked changes</Label>
-                    {contract.changes.map((ch) => (
+                    {contract.changes.map((ch0) => {
+                      const ch = { ...ch0, state: accepted[ch0.id] ?? ch0.state };
+                      return (
                       <div key={ch.id} style={{ display: "grid", gap: 9, padding: 16, borderRadius: "var(--r-sm)", background: ch.state === "rejected" ? "var(--color-sunk)" : STATE_HUE.delivered.room, opacity: ch.state === "rejected" ? 0.66 : 1 }}>
                         <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
                           <span style={{ fontSize: 13, fontWeight: 650 }}>Clause {ch.clause}</span>
@@ -317,16 +336,24 @@ export function ClerkDoc({
                         {ch.state === "open" && (
                           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                             <ActBtn label="Accept" kind="decides" tone="brand" size="sm"
+                              onAct={() => setAccepted((a) => ({ ...a, [ch.id]: "accepted" }))}
                               ask={`The clause changes to the proposed wording. The document's version increments and every signature already on it is voided — both parties sign again, against the new text.`}
                               done="Accepted — the version moved and the signatures are cleared" />
                             <ActBtn label="Reject" kind="asks" size="sm"
+                              onAct={() => setAccepted((a) => ({ ...a, [ch.id]: "rejected" }))}
                               ask="Say why, in one line. It is written beside the change on the record so the other side can read the reason rather than guess it."
                               placeholder="Why this wording does not work"
                               done="Rejected" />
                           </div>
                         )}
+                        {accepted[ch.id] === "accepted" && (
+                          <span style={{ fontSize: 12, color: "var(--color-verified-deep)", fontWeight: 650 }}>
+                            In the document at version {version}. Signatures cleared.
+                          </span>
+                        )}
                       </div>
-                    ))}
+                      );
+                    })}
                     <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
                       A change carries the current text, the proposed text and the rule.
                     </span>
@@ -367,7 +394,7 @@ export function ClerkDoc({
                         </span>
                         {/* the same crash, on the Intake tab: answering Yes to a
                             disqualifier threw and replaced the route. */}
-                        <ActBtn label="Post it as a job for a solicitor" kind="decides" tone="brand"
+                        <ActBtn label="Post it as a job for a solicitor" records="the Market as a Legal brick, once you price it" kind="decides" tone="brand"
                           ask="This leaves the Clerk. It posts a Legal brick against the registry type for the answer you gave, priced from what that type has settled at, and a solicitor takes it like any other job."
                           done="Posted — it is on the Market as a Legal brick" />
                       </div>

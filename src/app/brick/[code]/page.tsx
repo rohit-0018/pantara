@@ -451,16 +451,16 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                   {mine ? (
                     <>
                       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                        <ActBtn label="Hand it back" kind="decides" size="sm"
+                        <ActBtn label="Hand it back" records="this job's record, and the issuer's inbox" kind="decides" size="sm"
                           ask="The job returns to the Market carrying its history, and the hold is released. Your record keeps the row."
                           done="Handed back — it is on the Market again" />
                         {b.transferable
-                          ? <ActBtn label="Hand it on" kind="asks" size="sm"
+                          ? <ActBtn label="Hand it on" records="this job's record, and the issuer's inbox" kind="asks" size="sm"
                               ask="Name who you are offering it to. They have to accept; nothing moves until they do."
                               placeholder="Their handle" done="Offered on" />
                           : <Btn size="sm" disabled title="Not marked transferable at issuance">Hand it on</Btn>}
                       </div>
-                      <ActBtn label="Declare it done" kind="decides" tone="brand" full
+                      <ActBtn label="Declare it done" records="this job's record — it closes when they tick it too" kind="decides" tone="brand" full
                         ask="This is your tick. It says the work was handed over as agreed. It releases nothing on its own — the job closes when the issuer ticks it too."
                         done="Ticked — waiting on the issuer" />
                       <span style={{ fontSize: 12, color: "var(--room-ink-2)", lineHeight: 1.45 }}>
@@ -469,10 +469,10 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                     </>
                   ) : (
                     <div style={{ display: "grid", gap: 8 }}>
-                      <ActBtn label="Tick that it is done" kind="decides" size="sm" full
+                      <ActBtn label="Tick that it is done" records="this job's record — it closes when they tick it too" kind="decides" size="sm" full
                         ask="This says the work does what was agreed. It is the second tick, it closes the job, and it is the row that writes their standing."
                         done="Ticked — the job is closed and the money releases" />
-                      <ActBtn label="Re-scope it outward" kind="decides" size="sm" full
+                      <ActBtn label="Re-scope it outward" records="this job's record, for the holder to accept or refuse" kind="decides" size="sm" full
                         ask="Nobody inside the room took it. Re-scoping widens the audience and the job carries its history with it."
                         done="Re-scoped — it is visible to the whole market" />
                     </div>
@@ -495,7 +495,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                       <span style={{ fontSize: 13, lineHeight: 1.5 }}>
                         Taking it holds the money and starts the clock, in one transaction.
                       </span>
-                      <ActBtn label="Take it" kind="decides" tone="brand" full
+                      <ActBtn label="Take it" records="this job's record, for the issuer's one decision" kind="decides" tone="brand" full
                         ask="Taking it holds the money and starts the clock, in one transaction. The deadline is binding from that moment."
                         done="Taken — the money is held and the clock is running" />
                     </>

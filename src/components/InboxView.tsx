@@ -159,8 +159,8 @@ export function InboxView({
                 </div>
               </div>
               <div style={{ display: "flex", gap: 8 }}>
-                <ActBtn label="Book a call" kind="asks" placeholder="When suits you?" done="Proposed — it is in the Workroom" />
-                <ActBtn label="Cut a job from this" tone="brand" kind="decides" ask="It drafts a job from what was agreed in this thread. Nothing reaches the Market until you post it." done="Drafted — it is waiting in My Work" />
+                <ActBtn label="Book a call" records="this thread, for them to accept a time" kind="asks" placeholder="When suits you?" done="Proposed — it is in the Workroom" />
+                <ActBtn label="Cut a job from this" records="this thread, as a draft job" tone="brand" kind="decides" ask="It drafts a job from what was agreed in this thread. Nothing reaches the Market until you post it." done="Drafted — it is waiting in My Work" />
               </div>
             </div>
 

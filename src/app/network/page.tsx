@@ -285,8 +285,8 @@ export default async function Network({ searchParams }: { searchParams: Promise<
                     ))}
                   </div>
                   <div style={{ display: "flex", gap: 8, marginTop: "auto" }}>
-                    <ActBtn label="Ask for an introduction" tone="brand" kind="asks" placeholder="Why you want it, in one line" done="Asked — it is in their inbox at their stated price" />
-                    <ActBtn label="Not relevant" done="Hidden — it will not be suggested again" />
+                    <ActBtn label="Ask for an introduction" records="the introducer's inbox" tone="brand" kind="asks" placeholder="Why you want it, in one line" done="Asked — it is in their inbox at their stated price" />
+                    <ActBtn label="Not relevant" records="your own suggestions, and nobody else sees it" done="Hidden — it will not be suggested again" />
                   </div>
                 </div>
               </div>
@@ -420,7 +420,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
                 The map, or any part of it, exported as data you own — consistent with the portable credential on
                 your record. {formation.length} events, {myEdges.length} relationships.
               </span>
-              <ActBtn label="Export the subgraph" done="Exported — every edge names the job behind it" />
+              <ActBtn label="Export the subgraph" records="your exports" done="Exported — every edge names the job behind it" />
             </div>
           </Panel>
         </div>

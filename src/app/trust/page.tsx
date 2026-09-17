@@ -256,7 +256,7 @@ export default function Trust() {
                 </select>
                 <textarea placeholder="What happened? This is held separately from the reason above."
                   rows={4} style={{ padding: "14px 16px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)", fontSize: 13.5, resize: "vertical" }} />
-                <ActBtn label="File it" tone="brand" size="md" kind="decides" ask="A report is read by a person. It can restrict or remove a member on a pattern. It will not move money, and it cannot be deleted once filed." done="Filed — a person reads it, and the row is permanent" />
+                <ActBtn label="File it" records="Trust & Safety, where a person reads it" tone="brand" size="md" kind="decides" ask="A report is read by a person. It can restrict or remove a member on a pattern. It will not move money, and it cannot be deleted once filed." done="Filed — a person reads it, and the row is permanent" />
                 <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
                   The reason comes from a fixed list. Your text is stored beside it.
                 </span>

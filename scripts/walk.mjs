@@ -27,6 +27,7 @@
 import { chromium } from "playwright";
 import { provenanceFindings } from "./provenance.mjs";
 import { jargonFindings } from "./jargon.mjs";
+import { actFindings } from "./act.mjs";
 
 const BASE = process.argv.includes("--base")
   ? process.argv[process.argv.indexOf("--base") + 1] : "http://localhost:3300";
@@ -422,6 +423,13 @@ for (const f of provenanceFindings())
    reading did not hold it; a list that runs does. */
 for (const f of jargonFindings())
   add(f.f, String(f.i), "15 · a line that could be on any product", `[${f.name}] ${f.line}`);
+
+/* 18 · an act that does not declare whether it acts. Rule 13 fails a control
+   with NO handler; this fails one whose handler changes nothing while the copy
+   says it did. A dead control is obvious to anybody who presses it. A lying one
+   is not, and it teaches a member to trust a confirmation that means nothing. */
+for (const f of actFindings())
+  add(f.file, String(f.line), "18 · an act that does not declare whether it acts", `"${f.label}" — ${f.why}`);
 
 /* 11 · more than three routes wearing one fingerprint is the sameness he keeps
    naming. Reported as a group, because the fix is to differentiate the group. */
