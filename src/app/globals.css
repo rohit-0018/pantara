@@ -734,6 +734,56 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   .loop { grid-template-columns: minmax(0, 1fr) !important; }
 }
 
+/* ── THE INDEX: THE SURFACE CHIPS AND THE BUILD REPORT ───────────────────────
+   1,644px of 236px cards became one line per surface plus the eighteen
+   objectives the product has not finished. Tabular alignment and hairline rules
+   from 19–86 (refero style 7a8c99db), the same grammar the run ledger and the
+   front door's board use — so the three surfaces that report rows report them
+   the same way. */
+.idx-chip {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 36px;
+  padding: 0 13px; border-radius: var(--r-pill);
+  background: var(--idx-room); color: var(--idx-deep); text-decoration: none;
+  transition: transform 160ms var(--ease-out), filter 160ms var(--ease-out);
+}
+.idx-chip:hover { transform: translateY(-2px); filter: brightness(0.97); }
+.idx-dot { width: 7px; height: 7px; border-radius: var(--r-pill); background: var(--idx-hue); flex: 0 0 auto; }
+.idx-chip b { font-size: 13px; font-weight: 650; letter-spacing: -0.01em; }
+.idx-chip i { font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; }
+
+.idx-head, .idx-row {
+  display: grid; grid-template-columns: 104px minmax(0, 250px) minmax(0, 1fr) 150px;
+  gap: 16px; align-items: baseline;
+}
+.idx-head {
+  padding: 0 4px 10px; border-bottom: 1px solid var(--color-ink-4);
+  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.16em;
+  text-transform: uppercase; color: var(--color-ink-3);
+}
+.idx-row { padding: 11px 4px 12px; border-bottom: 1px solid var(--color-line); }
+.idx-st {
+  font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em;
+  color: var(--color-delivered-deep);
+}
+.idx-row[data-status="absent"] .idx-st { color: var(--color-ink-2); }
+.idx-obj { display: grid; gap: 2px; min-width: 0; }
+.idx-obj b { font-size: 13.5px; font-weight: 700; letter-spacing: -0.01em; }
+.idx-obj i { font-style: normal; font-size: 11px; color: var(--color-ink-3); }
+.idx-note { font-size: 12.5px; line-height: 1.45; color: var(--color-ink-2); }
+.idx-where { font-size: 11.5px; text-align: right; color: var(--color-ink-3); word-break: break-word; }
+.idx-foot { padding: 12px 4px 0; font-size: 12.5px; line-height: 1.5; color: var(--color-ink-3); max-width: 78ch; }
+
+@media (max-width: 860px) {
+  .idx-head { display: none; }
+  .idx-row {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    grid-template-areas: "obj st" "note note" "where where";
+    gap: 4px 12px;
+  }
+  .idx-st { grid-area: st; } .idx-obj { grid-area: obj; }
+  .idx-note { grid-area: note; } .idx-where { grid-area: where; text-align: left; }
+}
+
 /* ── THE FRONT DOOR'S STRIP AND BOARD ────────────────────────────────────────
    §6 · a stranger could read the whole front door and never see one job; 900px
    of it held zero text elements. The strip is what closed, the board is what is

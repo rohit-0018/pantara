@@ -29,6 +29,39 @@ export const SURFACE_STATUS: Record<string, { status: Status; note: string }> = 
   flows:      { status: "built",   note: "House only. A run built from blocks, watched while it executes, and changed by dragging. Every block is a real function of the platform and every run costs credits." },
 };
 
+/* ⛔ ROUND THREE NEW-4 · A STATUS FIELD WITH ONE VALUE IS NOT A STATUS FIELD.
+   `SURFACE_STATUS` is `built` for all twenty-one keys, and the index rendered
+   that word on twenty cards across 1,644px — 36% of the page at 1440 and 46.1%
+   at 390 — while the real signal, WHICH objectives are outstanding, was
+   compressed into a 74px five-pixel bar and a `26/31` at 10.5px with no way to
+   find out which five. Twenty-nine pixels above it, three chips read
+   `Built 258 · Partial 14 · Stated absent 4` — and those are OBJECTIVES, so the
+   word "Built" meant two different things on one screen.
+
+   Eighteen rows. Generated from MANIFEST.tsv like everything else here, so the
+   index and the manifest still cannot disagree — and the index can now name what
+   it is short of instead of printing the same word twenty times. */
+export const OUTSTANDING: { part: string; n: number; objective: string; status: Status; where: string; note: string }[] = [
+  { part: "The Market", n: 12, objective: "Credential verification", status: "partial", where: "/market, /record", note: "Credentials are held on the member row and shown; category access reads them. No upload or check flow exists." },
+  { part: "The Market", n: 13, objective: "Splitting and assembly", status: "partial", where: "/brick/[code]", note: "Split jobs carry both names and a split marker. Assembling several jobs into one engagement is not built." },
+  { part: "The Market", n: 19, objective: "Non custodial escrow", status: "partial", where: "/brick/[code]", note: "Escrow state, contract address and lock/release are on the record. No contract is deployed." },
+  { part: "The Market", n: 20, objective: "Milestone acceptance", status: "partial", where: "/brick/[code]", note: "Release binds to the criteria and partial acceptance is visible per criterion. Review windows and automatic release are not implemented." },
+  { part: "The Market", n: 23, objective: "Token and equity settlement", status: "partial", where: "/money/pending", note: "Vesting, cliffs and milestone release are modelled and drawn. No contracts or instrument generation." },
+  { part: "Pantara Analyst", n: 9, objective: "Assessment", status: "partial", where: "/record/[handle], /venture/[id]", note: "A venture and a counterparty can be read from their rows. There is no single generated assessment document." },
+  { part: "Pantara Analyst", n: 10, objective: "Communications", status: "absent", where: "—", note: "No external channels are linked, so there is nothing to summarise, prioritise or draft replies for." },
+  { part: "Pantara Analyst", n: 11, objective: "Delegated action", status: "partial", where: "/analyst", note: "Drafts are authorised and posted from the Analyst, and the authorising instruction is shown. Claiming, tagging and splitting are not delegated." },
+  { part: "The Clerk", n: 1, objective: "The acceptance event", status: "partial", where: "/brick/[code]", note: "Acceptance moves the job into a hand, writes the hold and starts the clock. The offer row with one terminal decision is in the Inbox, not modelled as its own event." },
+  { part: "Trust and Safety", n: 7, objective: "Appeal", status: "partial", where: "/trust", note: "One appeal inside a stated window by a different reviewer is stated on the surface; no appeal flow is built." },
+  { part: "The Wire", n: 15, objective: "Tagging the Analyst in the feed", status: "partial", where: "/society/[id]", note: "The Analyst answers a mention in a room, scoped to that room. Tagging in the public feed is not wired." },
+  { part: "My Work", n: 6, objective: "Capacity limits for newcomers", status: "absent", where: "/work", note: "Printed as absent on the surface with its reason: the holds table carries no per-member constraint and the claim verb counts nothing." },
+  { part: "The Inbox", n: 8, objective: "Consent over reach", status: "absent", where: "/inbox", note: "Printed as absent on the surface: the member's contact rules exist on their record and card, and the messaging layer does not read them yet." },
+  { part: "The Workroom", n: 12, objective: "External calendars, read and written", status: "partial", where: "/workroom", note: "Stated on the surface with the three providers; no integration exists." },
+  { part: "The Consensus", n: 6, objective: "Policy and event overlay", status: "absent", where: "/consensus/limits", note: "Printed as a refusal: the overlay needs an events table that does not exist, and one assembled from keywords would be a claim the record cannot support." },
+  { part: "The Network", n: 10, objective: "Refusal and tuning", status: "partial", where: "/network", note: "A vertical can be dismissed. The reason is not yet applied to future detection." },
+  { part: "The Network", n: 19, objective: "Demand publication", status: "partial", where: "/network", note: "A gap is identified and shown to its owner. Publishing it as a signal to others is not built." },
+  { part: "The Network", n: 22, objective: "Export", status: "partial", where: "/network", note: "The export control is present and states what it would produce. No file is generated." },
+];
+
 /* Generated from MANIFEST.tsv by /tmp/gen_manifest.py. The index and the
    manifest read the same numbers, so they cannot disagree. */
 export const OBJECTIVES: Record<string, { built: number; partial: number; absent: number }> = {

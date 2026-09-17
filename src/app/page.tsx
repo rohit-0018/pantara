@@ -5,7 +5,7 @@ import { SpringNum, Dial, StackBar, Deplete, Area, Columns, Reveal, Stagger, Sta
 import { Label, Btn, Chip, H, MemberName, Seal, StateMark, DomainMark, Panel } from "@/components/prim";
 import { Icon, type IconName } from "@/components/icons";
 import { SURFACES, JOBS, TOTAL_OBJECTIVES } from "@/lib/surfaces";
-import { SURFACE_STATUS, OBJECTIVES, TOTALS } from "@/lib/manifest";
+import { SURFACE_STATUS, OBJECTIVES, OUTSTANDING, TOTALS } from "@/lib/manifest";
 import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE, STATE_MEANS, inkOn } from "@/lib/palette";
 import { BRICKS, ME, MEMBER_BY_HANDLE, VENTURES, SOCIETIES, ACTIVE } from "@/lib/seed";
 import { NOW, DAY, DOMAIN_BY_ID, DOMAINS } from "@/lib/taxonomy";
@@ -317,69 +317,86 @@ export default function Home() {
             }>
             Every place in Pantara
           </H>
-          {JOBS.map((job) => {
-            const items = SURFACES.filter((x) => x.job === job);
-            if (!items.length) return null;
-            return (
-              <div key={job} style={{ display: "grid", gap: 12 }}>
-                <Label>{job}</Label>
-                <Stagger style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(236px, 1fr))", gap: 12 }}>
-                  {items.map((x) => {
-                    const h = SURFACE_HUE[x.slug];
-                    const st = SURFACE_STATUS[x.slug].status;
-                    const live = st !== "absent";
-                    const inner = (
-                      <div className={live ? "hoverable" : undefined} style={{
-                        background: live ? h.room : "var(--color-sunk)",
-                        color: live ? h.deep : "var(--color-ink-3)",
-                        borderRadius: "var(--r-card)", padding: 18, display: "grid", gap: 9,
-                        minHeight: 148, alignContent: "start", position: "relative", overflow: "hidden",
-                        opacity: live ? 1 : 0.78,
-                      }}>
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-                          <span style={{
-                            width: 36, height: 36, borderRadius: "var(--r-xs)",
-                            background: live ? h.solid : "var(--color-ink-4)", color: "#fff",
-                            display: "grid", placeItems: "center",
-                          }}><Icon name={x.icon as IconName} size={19} /></span>
-                          <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11, fontWeight: 600, color: "var(--room-ink-2)" }}>
-                            <span style={{
-                              width: 3, height: 11, borderRadius: 2,
-                              background: st === "built" ? "var(--color-verified)" : st === "partial" ? "var(--color-delivered)" : "transparent",
-                              boxShadow: st === "absent" ? "inset 0 0 0 1.5px var(--color-ink-4)" : undefined,
-                            }} />
-                            {st === "built" ? "Built" : st === "partial" ? "Partial" : "Not yet"}
-                          </span>
-                        </div>
-                        <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.022em" }}>{x.name}</span>
-                        <span style={{ fontSize: 12.5, lineHeight: 1.42, color: "var(--room-ink-2)" }}>{x.plain}</span>
-                        <span style={{ marginTop: "auto", display: "flex", gap: 4, alignItems: "center" }}>
-                          {(() => {
-                            const o = OBJECTIVES[x.slug];
-                            return (
-                              <>
-                                <span style={{ display: "flex", height: 5, width: 74, borderRadius: "var(--r-pill)", overflow: "hidden", gap: 1.5 }}>
-                                  <span style={{ flex: o.built, background: "var(--color-verified)" }} />
-                                  {o.partial > 0 && <span style={{ flex: o.partial, background: "var(--color-delivered)" }} />}
-                                  {o.absent > 0 && <span style={{ flex: o.absent, background: "var(--color-ink-4)" }} />}
-                                </span>
-                                <span className="fig" style={{ fontSize: 10.5, color: "var(--room-ink-3)" }}>{o.built}/{x.objectives}</span>
-                              </>
-                            );
-                          })()}
-                        </span>
-                      </div>
-                    );
-                    return (
-                      <StaggerItem key={x.slug}>
-                        {live ? <Link href={`/${x.slug}`}>{inner}</Link> : inner}
-                      </StaggerItem>
-                    );
-                  })}
-                </Stagger>
+          {/* ⛔ ROUND THREE NEW-5 · 1,644px OF THE FOUNDER'S INDEX WAS A
+              STRICTLY WORSE COPY OF A CONTROL THAT NEVER LEAVES THE SCREEN.
+              `Nav.tsx` carries a permanent `All 20` button with ⌘K printed on
+              it; `Switcher.tsx` imports the SAME `SURFACES`, filters on the SAME
+              name/plain/job strings and groups by the SAME `JOBS`. So this
+              section spent 36.0% of the page at 1440 and 46.1% at 390
+              duplicating something that is on every route, keyboard-reachable,
+              searchable and 0px tall at rest — and the duplicate was worse on
+              every axis except that it carried a build status.
+
+              ⛔ AND THE BUILD STATUS HAD ONE VALUE. `SURFACE_STATUS` is `built`
+              for all twenty-one keys, so twenty cards each rendered the word
+              "Built" while, twenty-nine pixels above, three chips read
+              `Built 258 · Partial 14 · Stated absent 4` about OBJECTIVES — the
+              same word meaning two different things on one screen.
+
+              Navigation is not removed: every surface is still one click away,
+              one line each instead of a 236px card. What replaces the 1,400px is
+              the thing the switcher cannot give and the founder actually needs —
+              WHICH eighteen objectives are outstanding, by name. */}
+          <div style={{ display: "grid", gap: 14 }}>
+            {JOBS.map((job) => {
+              const items = SURFACES.filter((x) => x.job === job);
+              if (!items.length) return null;
+              return (
+                <div key={job} style={{ display: "grid", gap: 8 }}>
+                  <Label>{job}</Label>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    {items.map((x) => {
+                      const h = SURFACE_HUE[x.slug] ?? SURFACE_HUE.home;
+                      const o = OBJECTIVES[x.slug];
+                      const short = o ? o.partial + o.absent : 0;
+                      return (
+                        <Link key={x.slug} href={`/${x.slug}`} className="idx-chip" style={{
+                          ["--idx-hue" as string]: h.solid,
+                          ["--idx-room" as string]: h.room,
+                          ["--idx-deep" as string]: h.deep,
+                        }}>
+                          <span aria-hidden className="idx-dot" />
+                          <b>{x.name}</b>
+                          {/* the only figure worth carrying here is what the
+                              surface is SHORT of, which is the one thing that
+                              differs between them */}
+                          {/* not "open" — that word means an open JOB everywhere
+                              else on this page, and this is an outstanding
+                              objective. The report below names them. */}
+                          {short > 0 && <i className="fig">{short} short</i>}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* ⛔ THE BUILD REPORT — the eighteen objectives this product has not
+              finished, by name, on the page whose whole job is to be honest
+              about what is here. They were a five-pixel bar. */}
+          <div style={{ display: "grid", gap: 0, paddingTop: 8 }}>
+            <div className="idx-head">
+              <span>outstanding</span><span>objective</span>
+              <span>what is there, and what is not</span>
+              <span style={{ textAlign: "right" }}>where</span>
+            </div>
+            {OUTSTANDING.map((o) => (
+              <div key={`${o.part}-${o.n}`} className="idx-row" data-status={o.status}>
+                <span className="fig idx-st">{o.status === "absent" ? "stated absent" : "partial"}</span>
+                <span className="idx-obj"><b>{o.objective}</b><i>{o.part}</i></span>
+                <span className="idx-note">{o.note}</span>
+                <span className="fig idx-where">{o.where}</span>
               </div>
-            );
-          })}
+            ))}
+            <div className="idx-foot">
+              {OUTSTANDING.filter((o) => o.status === "partial").length} partial and
+              {" "}{OUTSTANDING.filter((o) => o.status === "absent").length} stated absent,
+              out of {TOTAL_OBJECTIVES}. Every one of them is a row in MANIFEST.tsv and this
+              list is generated from it, so the index cannot claim more than the manifest does.
+            </div>
+          </div>
         </section>
 
         {/* ── And what was built that SPEC does not number ────────────────
