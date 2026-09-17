@@ -518,9 +518,31 @@ Shared, taken while there: the record held **36 lifecycle stamps in the future**
 when an act lands. The Wire's `LensTabs` pattern is what closes it. **`/work` and `/venture/ostium`
 contrast: every string clears its floor.**
 
+### `inbox` — ✅ FOUR COMMITS, `c070a59 … a97c4d3`. All 8 BROKEN closed, plus the pair.
+
+| # | what it was | what it is |
+|---|---|---|
+| N1 | the **first card on the tab** offered to hand over CP-0738 — `Settled · Both ticked, and paid`, £648,120 — and said the offer "is valid". **85% of the tab's headline figure** | `transferable` AND still running AND held by somebody else. It resolves to IN-0108, which reads "Somebody is doing it now" |
+| N2 | **not one message in the thread carried a time**, on a tab headed "What needs an answer" | every line carries its clock, and the day is said once where the thread crosses one |
+| N3 | the service row **lifted under the cursor** and the thing it lifted toward was a `<span>` with `cursor: auto` | a button that states the scope it would take and writes a row; Disconnect exists and says what survives it |
+| N4 | **40 of 61 controls under 44px at 390** — the whole decision surface at 32px on the width where a thumb decides | 40 → 12, product-wide below 560; the padding grows with the height or a 44px pill with a two-letter label is a circle |
+| N5 | the unread encoding **doubled and one half inverted** — five rows, four outline colours, the loudest label with no frame | unread is one fact so it is one colour: ink. The dot stays the service |
+| N6 | the decision surface was **41 tab stops deep** with no shortcuts | `j`/`k` open as they go, 1 2 3 switch the lens, `?` says all of it |
+| N7 | two obligations with **the same counterparty drawn as strangers**, 200px apart, and nothing in the product answered *"what is open between me and this person?"* | **`/pair/<handle>`** — who is waiting on whom as one sentence with numbers, every loop in both directions, and the two ticks drawn separately from `approvals`, which no surface had ever done |
+| N8 | Outside the only lens with no count · a confirmation surviving a thread change · Book-a-call on a 27-person room · a ragged button row · a hole in the 4+3 grid · the identity twice on one fold · 16 dead symbols | all of it |
+
+**`/inbox` and `/pair/lucia`: every string clears its floor. The walk carries 63 routes now.**
+
 ### NEXT, IN ORDER
 
-1. `inbox`, the last unbuilt tab of round three.
+1. **The contrast debt: 223 → 137 → 80 → lower.** `/race`, `/clerk` and `/money` are the largest
+   remaining.
+2. **The shared pass:** §S3 the missing meters · §S8 `palette.ts:69` gives the onboarding surface the
+   confirm hue · §S6 a floor prop on `StateDoor` · `.grow-x`, which has the same `backwards`-fill fault
+   `settle` was written to fix and is used by ten elements across seven files.
+3. **R3-14's outer half on `work`** — the band counts, topbar and rail badges do not move when an act
+   lands. The Wire's `LensTabs` pattern is what closes it.
+4. Then rounds four and five of `BRIEF-9.md`'s method over the whole product.
 2. **The contrast debt: 223 → 137 → 80.** `/race`, `/clerk` and `/money` are the largest remaining, and
    every one is the same sentence — *solid fills, deep writes*, or *a quieter line is a different
    colour, not a faded one*.
