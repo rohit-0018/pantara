@@ -3,11 +3,9 @@ import { ActBtn } from "./ActBtn";
 import * as React from "react";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
-import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, StateMark, DomainMark, Money } from "./prim";
+import { Label, H, Panel, Chip, Btn, Empty, MemberName, Seal } from "./prim";
 import { Avatar } from "./Picture";
-import { SpringNum } from "./draw";
-import { Mark } from "./Shell";
-import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
+import { SURFACE_HUE, STATE_HUE } from "@/lib/palette";
 import { clock, stamp, dateLong } from "@/lib/fmt";
 import { NOW, DAY } from "@/lib/taxonomy";
 
@@ -254,8 +252,22 @@ export function InboxView({
                 </div>
               </div>
               <div style={{ display: "flex", gap: 8 }}>
-                <ActBtn label="Book a call" records="this thread, for them to accept a time" kind="asks" placeholder="When suits you?" done="Proposed — it is in the Workroom" />
-                <ActBtn label="Cut a job from this" records="this thread, as a draft job" tone="brand" kind="decides" ask="It drafts a job from what was agreed in this thread. Nothing reaches the Market until you post it." done="Drafted — it is waiting in My Work" />
+                {/* ⛔ ROUND THREE N8 · TWO FAULTS ON ONE LINE.
+                    `did` lived in `ActBtn` and was not keyed by the thread, so
+                    a confirmation from one conversation was still showing after
+                    you moved to another — the button said "Proposed" about a
+                    thread you were no longer in. `key={open.id}` remounts them,
+                    which is the whole fix and is also the honest one: a
+                    per-thread act has per-thread state.
+
+                    And `Book a call` rendered on a twenty-seven-person venture
+                    room, where there is nobody to book a call WITH. Booking is
+                    a two-party act; cutting a job from what was agreed is not,
+                    so that one stays everywhere. */}
+                {open.kind === "direct" && (
+                  <ActBtn key={`call-${open.id}`} label="Book a call" records="this thread, for them to accept a time" kind="asks" placeholder="When suits you?" done="Proposed — it is in the Workroom" />
+                )}
+                <ActBtn key={`cut-${open.id}`} label="Cut a job from this" records="this thread, as a draft job" tone="brand" kind="decides" ask="It drafts a job from what was agreed in this thread. Nothing reaches the Market until you post it." done="Drafted — it is waiting in My Work" />
               </div>
             </div>
 
@@ -336,7 +348,16 @@ export function InboxView({
           <H level={3} >
             Waiting for an answer
           </H>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(304px, 1fr))", gap: 12 }}>
+          {/* ⛔ ROUND THREE N8 · SEVEN CARDS IN AN AUTO-FILL GRID LAY OUT 4 + 3
+              AND LEFT A HOLE BOTTOM-RIGHT AT 1440. A hole is what a grid does
+              when nothing in it has been ranked; the answer is not a tighter
+              track, it is a hierarchy. The first card — the oldest unanswered
+              obligation, because the list is ordered by age — spans two columns
+              and is read first, and the remainder pack behind it with no gap.
+              Source: Prime Video's shelf head, refero screen
+              bda0bdc6-14b4-4245-8177-d808653d0b90, where the first tile in a row
+              is the one carrying the weight. */}
+          <div className="ib-reqs" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(304px, 1fr))", gap: 12 }}>
             <AnimatePresence mode="popLayout">
               {pending.map((r, i) => {
                 const h = KIND_HUE[r.kind] ?? SURFACE_HUE.inbox;

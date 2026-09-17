@@ -1,14 +1,12 @@
 import { Shell } from "@/components/Shell";
-import { Room } from "@/components/Room";
 import { Icon } from "@/components/icons";
-import { Label, H, Panel, Chip, Btn, Refusal } from "@/components/prim";
-import { SpringNum } from "@/components/draw";
+import { Label, Panel, Btn } from "@/components/prim";
 import { Outside } from "@/components/Outside";
 import { services, outsideMessages, dailyBrief, contactsOnPantara } from "@/lib/outside";
 import { InboxView, type ThreadLite, type RequestLite } from "@/components/InboxView";
 import { openPairs } from "@/lib/pair";
 import { THREADS, REQUESTS } from "@/lib/content";
-import { ME, VENTURES, SOCIETIES, BRICKS, MEMBER_BY_HANDLE, MEMBERS, MEMBERSHIPS } from "@/lib/seed";
+import { ME, MEMBER_BY_HANDLE, MEMBERS, MEMBERSHIPS } from "@/lib/seed";
 import { mutuals } from "@/lib/network";
 import { SURFACE_HUE } from "@/lib/palette";
 import { ago } from "@/lib/fmt";
@@ -67,6 +65,10 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<SP
 
   const unread = threads.filter((t) => t.unread).length;
   const derived = threads.filter((t) => t.kind === "venture").length;
+  /* the one figure the topbar does not carry: how long the oldest unanswered
+     thing has been waiting — the question the headline asks */
+  const openReqs = REQUESTS.filter((r) => r.state === "open");
+  const oldest = openReqs.length ? ago(Math.min(...openReqs.map((r) => r.at))) : null;
 
   return (
     <Shell title="The Inbox" sub={`${unread} unread`} hue={hue} wide>
@@ -81,13 +83,23 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<SP
           gap: 20, flexWrap: "wrap", padding: "2px 2px 4px",
         }}>
           <div style={{ display: "grid", gap: 6 }}>
+            {/* ⛔ ROUND THREE N8 · THE IDENTITY WAS STATED TWICE ON ONE FOLD.
+                The topbar says "You are in The Inbox · 20 unread" and 55px
+                below it this eyebrow said "THE INBOX" again. The mark stays —
+                it is the surface's colour and a reader learns the twelve hues
+                from marks like it — and the word goes, because the word is
+                already on the screen. What takes its place is the one figure
+                the topbar does NOT carry: how long the oldest unanswered thing
+                has been waiting, which is the question the headline asks. */}
             <span style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
               <span style={{ width: 24, height: 24, borderRadius: "var(--r-xs)", background: hue.solid, color: "#fff", display: "grid", placeItems: "center" }}>
                 <Icon name="inbox" size={14} />
               </span>
-              <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.16em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
-                The Inbox
-              </span>
+              {oldest && (
+                <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.16em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
+                  Oldest has waited <span className="fig" style={{ color: "var(--color-ink-2)" }}>{oldest}</span>
+                </span>
+              )}
             </span>
             <h1 className="display" style={{ fontSize: "clamp(26px, 3.2vw, 40px)" }}>What needs an answer</h1>
           </div>
@@ -154,11 +166,3 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<SP
   );
 }
 
-function Fig({ v, l, hue }: { v: number; l: string; hue: string }) {
-  return (
-    <div style={{ display: "grid", gap: 3 }}>
-      <SpringNum value={v} size={32} weight={800} display tone={hue} />
-      <span style={{ fontSize: 12, color: "var(--room-ink-2)", maxWidth: "14ch", lineHeight: 1.3 }}>{l}</span>
-    </div>
-  );
-}

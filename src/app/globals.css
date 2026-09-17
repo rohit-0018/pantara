@@ -1661,3 +1661,13 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 @media (max-width: 720px) {
   .pr-job { grid-template-columns: auto minmax(0,1fr) auto; row-gap: 6px; }
 }
+
+/* ⛔ ROUND THREE N8 · THE INBOX'S REQUEST GRID. Seven cards in an auto-fill
+   track lay out 4 + 3 and leave a hole bottom-right. The first card — the
+   oldest unanswered obligation — takes two columns, so the row packs and the
+   thing that has waited longest is also the largest. Below three columns the
+   span would be the whole row, which is a card and not a hierarchy, so it is
+   only spent where there is room for it. */
+@media (min-width: 1000px) {
+  .ib-reqs > *:first-child { grid-column: span 2; }
+}
