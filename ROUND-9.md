@@ -87,8 +87,14 @@ full · Money in full · the Network's map and counts · the Analyst's answer pa
 the Societies' walls and door · Onboarding's persistence and clears · the Consensus's refusal branches ·
 the contrast debt, measured element by element. Their rows are in **WHAT CHANGED, PER TAB** below.
 
-⛔ **ROUND TWO'S IMPLEMENTATION QUEUE IS DOWN TO ONE ITEM — number 7 below.** Items 1 to 6 are done and
-must not be re-derived.
+⛔ **ROUND TWO'S IMPLEMENTATION IS CLOSED. All seven items are landed and struck below; none of them may
+be re-derived.** The one thing deliberately NOT done is recorded under item 6: the clipped hero wordmark
+on `/welcome`, which is a composition decision for a round-three pass on that surface, not a patch.
+
+⛔ **NEXT: ROUND THREE.** 22 read-only agents, one per tab, all at once — the concurrency ceiling is 20,
+so two launch as slots free. Each writes only `notes/<tab>.md`, and that file IS its completion marker:
+after a compaction, re-launch only the tabs with no notes file for the current round. Delete or move
+round two's notes first so the markers are unambiguous.
 
 **Next, in this order.** Each has a `notes/<tab>.md` with measurements; work from the note, not from
 memory.
@@ -128,7 +134,7 @@ memory.
    the way the browser does, including absolutely-positioned siblings, or it will report hundreds of
    failures that are not there and stop being a signal.
 
-7. **The Network's tail** — B12 (mode switcher behind the topbar at 390), B13 (sixty tap targets under
+7. ~~**The Network's tail**~~ ✅ landed — — B12 (mode switcher behind the topbar at 390), B13 (sixty tap targets under
    24px at 390), B15 (~280px of empty inspector column at 1440). Measured in `notes/network.md`.
 
 Then **rounds three, four and five**: 22 read-only agents each, concurrency ceiling 20, so two launch as
@@ -149,7 +155,7 @@ slots free. Then the coherence pass, then one report — and only then.
 | **Money** `money` | ✅ arithmetic, colour semantics, layout |  |  |  |
 | **Pantara Analyst** `analyst` | ✅ it answers now |  |  |  |
 | **The Workshop** `make` |  |  |  |  |
-| **The Network** `network` | ✅ pointer 82.6ms→16.6ms, counts, depth 3 |  |  |  |
+| **The Network** `network` | ✅ pointer 82.6ms→16.6ms, counts, depth 3, the roll |  |  |  |
 | **The Consensus** `consensus` | ✅ the refusal branches render for the first time |  |  |  |
 | **Premium** `premium` | ✅ capacity ladder, real tier, caps enforced |  |  |  |
 | **The Race** `race` | ✅ one key per board, bands describe the page |  |  |  |
@@ -300,6 +306,21 @@ category is OPEN, at the module, so no surface can forget it; and `closed` trave
 separate fact, because "not open yet — no distribution" and "under three settlements" are two different
 refusals and a surface that says the wrong one is still lying. Measured after: 2 fields with no figure,
 10 of 12 with a distribution, both branches rendering, Growth no longer priced.
+
+### The Network · round 2, second pass — `NetworkMap.tsx`, `globals.css`
+**Found:** three faults that turned out to be one missing object. The inspector was ~280px of empty
+painted ground below "Read their record" at 1440, on every mode. At 390 the graph is a 362×224 SVG
+holding sixty nodes, and every one of the sixty hit-boxes measured under 44px with fifty-nine under
+24px — the radius floor of 9 viewBox units is 3.3 CSS pixels at that scale, and no CSS fixes that
+because the geometry is bound by the width. And the mode switcher sat at the top of `.netmap` with no
+`scroll-margin-top`, so it was completely covered by the sticky topbar whenever the map was scrolled
+to, and clipped besides: scrollWidth 373 in a 330px box, with "Growth" off the end.
+**Taken:** nothing. **Invented:** THE ROLL — every person the map draws, as rows, ordered the way the
+map is ordered. It fills the dead ground at 1440 and it is the touch surface at 390, 44px a row.
+Hovering a row pulls its node through the same class-writing path the pointer uses, so the list and the
+canvas are one instrument rather than two views, and nothing is removed — the discs still take a
+pointer, a focus ring and Enter. Measured after: 18px of gap below the roll instead of 280, 60 rows at
+390 with **zero under 44px**, the mode row unclipped at 330/330 and sitting 30px clear of the topbar.
 
 ### Premium · round 2 — `Tiers.tsx`, `Switch.tsx`, `Frames.tsx`, `premium/page.tsx`, `escalation.ts`, `credits.ts`, `lib/frames.ts`
 **Found:** the bar under every limit row scaled by the tier's index, so `1` and `360` drew identically;

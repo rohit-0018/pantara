@@ -849,3 +849,21 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   stroke: var(--color-brand);
   stroke-width: 3;
 }
+
+/* ⛔ ROUND NINE · THE NETWORK MAP, NARROW.
+   The inline `<style>` that carried the one-column rule moved here: a `<style>`
+   element inside a page stops the walk's band counter, and this file is where
+   this product's media queries live.
+
+   `scroll-margin-top` is the fix for the mode switcher that was completely
+   covered by the sticky topbar at 390 — anything scrolling to the map now
+   clears the chrome. And the modes wrap rather than scroll: four arrangements
+   in a 373px row inside a 330px box put "Growth" off the end, and a control
+   nobody can see is a control that does not exist. */
+.netmap { scroll-margin-top: calc(var(--topbar) + 14px); }
+@media (max-width: 900px) {
+  .netmap { grid-template-columns: minmax(0,1fr) !important; }
+}
+@media (max-width: 560px) {
+  .nmap-modes { flex-wrap: wrap !important; overflow-x: visible !important; }
+}

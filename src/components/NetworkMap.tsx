@@ -187,7 +187,14 @@ export function NetworkMap({
       {/* ── the canvas ─────────────────────────────────────────────────── */}
       <div style={{ position: "relative", minWidth: 0 }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: 16, flexWrap: "wrap" }}>
-          <div className="noscroll" data-scroller style={{ display: "flex", gap: 6, overflowX: "auto", maxWidth: "100%" }}>
+          {/* ⛔ ROUND NINE · at 390 this row sat at the very top of `.netmap`
+              and was COMPLETELY COVERED by the sticky topbar the moment the map
+              was scrolled into view — the tab's four arrangements invisible on a
+              phone. And it was clipped inside its own scroller besides:
+              scrollWidth 373 in a 330px box, so "Growth" was off the end. It
+              wraps at narrow widths instead of scrolling, and `.netmap` clears
+              the topbar when anything scrolls to it. */}
+          <div className="noscroll nmap-modes" data-scroller style={{ display: "flex", gap: 6, overflowX: "auto", maxWidth: "100%" }}>
             {MODES.map((m) => (
               <Link key={m.id} href={`/network?m=${m.id}&d=${depth}`} scroll={false} title={m.asks} style={{ flex: "0 0 auto" }}>
                 <span style={{
@@ -419,7 +426,28 @@ export function NetworkMap({
       </div>
 
       {/* ── the inspector ──────────────────────────────────────────────── */}
-      <aside style={{ background: "rgba(255,255,255,.05)", padding: 18, display: "grid", gap: 16, alignContent: "start", minWidth: 0 }}>
+      {/* ⛔ ROUND NINE · THREE FAULTS ON THIS TAB TURNED OUT TO BE ONE MISSING
+          OBJECT.
+
+          ① The inspector was ~280px of empty painted ground below "Read their
+             record" at 1440, on every mode — `alignContent: start` in a 752px
+             row.
+          ② At 390 the graph is a 362x224 SVG holding sixty nodes. Measured:
+             every one of the sixty hit-boxes is under 44px and fifty-nine are
+             under 24px, because the radius floor of 9 viewBox units is 3.3 CSS
+             pixels at that scale. No amount of CSS fixes that — the geometry is
+             bound by the width.
+          ③ And the map could not answer the plainest question a person brings
+             to it: who else is on here.
+
+          So the empty space becomes THE ROLL: every person the map is drawing,
+          as rows. At 1440 it fills the ground that was empty. At 390 it is the
+          touch surface, 44px a row, and the sixty discs stop being the only way
+          in. Hovering a row pulls its node on the canvas through the same
+          class-writing path as the pointer, so the list and the map are one
+          instrument rather than two views. Nothing is removed: the discs still
+          take a pointer, a focus ring and Enter. */}
+      <aside style={{ background: "rgba(255,255,255,.05)", padding: 18, display: "flex", flexDirection: "column", gap: 16, minWidth: 0, minHeight: 0 }}>
         <div style={{ display: "flex", gap: 11, alignItems: "center", minWidth: 0 }}>
           <Avatar handle={d.handle} size={38} />
           <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
@@ -471,20 +499,88 @@ export function NetworkMap({
 
         <div style={{ display: "grid", gap: 8 }}>
           <Link href={`/record/${d.handle}`}>
-            <span style={{ display: "grid", placeItems: "center", height: 38, borderRadius: 10, background: "var(--color-brand)", color: "#fff", fontSize: 13.5, fontWeight: 650 }}>
+            <span style={{ display: "grid", placeItems: "center", minHeight: 38, borderRadius: "var(--r-xs)", background: "var(--color-brand)", color: "#fff", fontSize: 13.5, fontWeight: 650 }}>
               Read their record
             </span>
           </Link>
           {d.h !== me && (
             <button type="button" onClick={() => setSel(me)}
-              style={{ height: 34, borderRadius: 10, background: "rgba(255,255,255,.09)", color: "var(--color-oink-2)", fontSize: 12.5, fontWeight: 650 }}>
+              style={{ minHeight: 34, borderRadius: "var(--r-xs)", background: "rgba(255,255,255,.09)", color: "var(--color-oink-2)", fontSize: 12.5, fontWeight: 650 }}>
               Back to you
             </button>
           )}
         </div>
+
+        <Roll nodes={liveNodes} me={me} sel={sel} setSel={setSel} pull={pull} />
       </aside>
 
-      <style>{`@media (max-width: 900px) { .netmap { grid-template-columns: minmax(0,1fr) !important; } }`}</style>
+    </div>
+  );
+}
+
+/* THE ROLL. Everybody the map is drawing, in one column, ordered the way the
+   map is ordered: you, then the people you have worked with, then each ring
+   out, and inside a ring by confirmed jobs. It fills the inspector's dead space
+   at 1440 and it is the whole touch surface at 390.
+
+   MOTION SOURCE · none, deliberately. A list that reorders under a thumb while
+   you are aiming at a row is a list that cannot be used. The only state it
+   carries is the pull, and the pull is the canvas's, written through the same
+   DOM path the pointer uses. */
+function Roll({ nodes, me, sel, setSel, pull }: {
+  nodes: GNode[]; me: string; sel: string;
+  setSel: (h: string) => void; pull: (h: string | null) => void;
+}) {
+  const rows = React.useMemo(
+    () => [...nodes].sort((a, z) =>
+      (a.h === me ? -1 : z.h === me ? 1 : 0) || a.ring - z.ring || z.jobs - a.jobs || a.name.localeCompare(z.name)),
+    [nodes, me],
+  );
+  if (rows.length < 2) return null;
+
+  return (
+    <div style={{ display: "grid", gap: 7, flex: "1 1 auto", minHeight: 0 }}>
+      <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--color-oink-2)" }}>
+        Everybody on the map · {rows.length}
+      </span>
+      <div className="noscroll nmap-roll" style={{
+        display: "grid", gap: 2, overflowY: "auto", overscrollBehavior: "contain",
+        minHeight: 132, maxHeight: "clamp(132px, 34vh, 420px)",
+      }}>
+        {rows.map((n) => {
+          const on = n.h === sel;
+          return (
+            <button key={n.h} type="button"
+              onClick={() => setSel(n.h)}
+              onMouseEnter={() => pull(n.h)} onMouseLeave={() => pull(null)}
+              onFocus={() => pull(n.h)} onBlur={() => pull(null)}
+              aria-pressed={on}
+              style={{
+                display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto", gap: 10, alignItems: "center",
+                minHeight: 44, padding: "0 10px", textAlign: "left", cursor: "pointer",
+                borderRadius: "var(--r-xs)",
+                background: on ? "rgba(255,255,255,.14)" : "transparent",
+                color: "var(--color-oink)",
+              }}>
+              <span aria-hidden style={{
+                width: 8, height: 8, borderRadius: "var(--r-pill)", flex: "0 0 auto",
+                background: n.h === me ? "var(--color-brand)" : on ? "var(--color-oink)" : "rgba(255,255,255,.4)",
+              }} />
+              <span style={{ display: "grid", gap: 1, minWidth: 0 }}>
+                <span style={{ fontSize: 13, fontWeight: on ? 700 : 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {n.h === me ? "You" : n.name}
+                </span>
+                <span style={{ fontSize: 11, color: "var(--color-oink-2)" }}>
+                  {n.ring === 0 ? "the centre of this map" : n.ring === 1 ? "worked with directly" : `${n.ring} introductions away`}
+                </span>
+              </span>
+              <span className="fig" style={{ fontSize: 12, fontWeight: 650, color: "var(--color-oink-2)", flex: "0 0 auto" }}>
+                {n.jobs}
+              </span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
