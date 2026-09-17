@@ -121,8 +121,26 @@ export function lensRows(id: LensId, d?: DomainId): Brick[] {
   return d ? rows.filter((b) => b.domain === d) : rows;
 }
 
+/* ⛔ ROUND THREE §7 · A LENS'S OWN COUNT IS THE COUNT OF WHAT IT DRAWS.
+   This is already the one place every count on the door goes through, and it
+   returned `rows().length` for all nine — but two of the nine do not draw
+   their rows. `soon` draws them PLUS the overdue ones, because a deadline axis
+   with no overdue column asserts the market has none; `fields` draws one card
+   per field, not one per listing. So the rail said "Closing soon 11" beside a
+   view of eighteen and "By field 70" beside twelve cards, and the door's own
+   figure repeated both.
+
+   The correction lives HERE rather than at the two call sites, for the same
+   reason the function exists: a count that can be computed two ways will be. */
 export function lensCount(id: LensId, d?: DomainId): number {
-  return lensRows(id, d).length;
+  const rows = lensRows(id, d);
+  if (id === "soon") {
+    const overdue = visibleBricks().filter((b) =>
+      b.state === "open" && b.deadline < NOW && (!d || b.domain === d));
+    return rows.length + overdue.length;
+  }
+  if (id === "fields") return new Set(rows.map((b) => b.domain)).size;
+  return rows.length;
 }
 
 /* ── §AA2 · WHAT HAS CHANGED SINCE IT WAS POSTED ──────────────────────────

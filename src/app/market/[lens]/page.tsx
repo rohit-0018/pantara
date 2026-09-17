@@ -8,7 +8,7 @@ import { BrickWall } from "@/components/BrickWall";
 import { Deadlines, Ignored, Banded, Ledger, Ranked } from "@/components/lenses";
 import { canTakeWork } from "@/lib/escalation";
 import { ME, BRICKS } from "@/lib/seed";
-import { LENSES, LENS_BY_ID, repriceOf, type LensId } from "@/lib/market";
+import { LENSES, LENS_BY_ID, lensCount, repriceOf, type LensId } from "@/lib/market";
 import { matchesFor } from "@/lib/match";
 import { DOMAINS, DOMAIN_BY_ID, NOW, DAY } from "@/lib/taxonomy";
 import { DOMAIN_HUE, SURFACE_HUE } from "@/lib/palette";
@@ -43,7 +43,9 @@ export default async function MarketLayer({
 
   const siblings = LENSES.map((l) => ({
     href: `/market/${l.id}`, name: l.name, icon: l.icon as IconName,
-    count: l.rows().length, active: l.id === lens.id,
+    /* ⛔ §7 · the rail's own figure is what the lens DRAWS, not what it
+       filtered — `lensCount` is the one place that arithmetic lives. */
+    count: lensCount(l.id), active: l.id === lens.id,
   }));
 
   const committed = rows.reduce((t, b) => t + totalGbp(b.consideration), 0);
@@ -65,6 +67,25 @@ export default async function MarketLayer({
      print "Showing N of M". An uncapped list is a volume bomb at seed scale
      and a silent truncation of nothing at real scale. */
   const CAP = 48;
+
+  /* ⛔ §7 · THE FIGURE IS THE COUNT OF WHAT IS DRAWN, OR IT SAYS WHAT IT IS
+     THE COUNT OF. Two of the nine lenses draw something other than `rows`:
+     `soon` draws the rows PLUS the overdue ones, because a deadline axis with
+     no overdue column asserts the market has none; and `fields` draws twelve
+     field cards, not seventy listings. Both said `rows.length` and the word
+     "listings". The table below is keyed by lens so a view that changes what it
+     draws has to change this line in the same edit. */
+  const FIGURE: Record<string, (n: number) => string> = {
+    cut: () => mfig(cutTotal),
+    soon: () => String(lensCount("soon", fDomain)),
+    fields: () => String(lensCount("fields", fDomain)),
+  };
+  const LABEL: Record<string, (n: number) => string> = {
+    cut: () => "taken off these listings",
+    soon: (n) => `on the axis · ${overdueOpen.length} of them already past their date`,
+    fields: () => `fields, holding ${all.filter((b) => b.state === "open").length} open listings between them`,
+  };
+
   const shownCount =
     lens.id === "fields" ? null
     : lens.id === "for-you" ? Math.min(24, rows.length)
@@ -89,8 +110,16 @@ export default async function MarketLayer({
           fact={lens.fact}
           hue={hue}
           icon={lens.icon as IconName}
-          figure={lens.id === "cut" ? mfig(cutTotal) : String(rows.length)}
-          label={lens.id === "cut" ? "taken off these listings" : rows.length === 1 ? "listing" : "listings"}
+          /* ⛔ ROUND THREE §7 · TWO HEADLINES CONTRADICTED WHAT WAS DRAWN
+             UNDER THEM. /market/soon printed 11 and drew 18, because the lens
+             filters `deadline > NOW` and the view is fed the overdue rows as
+             well — correctly, since a deadline axis with no overdue column
+             asserts the market has none. And /market/fields printed 70 over
+             TWELVE CARDS, under the generic word "listings", with the door's
+             own tile repeating it. A figure that is not the count of what is
+             under it has to say what it IS the count of. */
+          figure={FIGURE[lens.id]?.(rows.length) ?? String(rows.length)}
+          label={LABEL[lens.id]?.(rows.length) ?? (rows.length === 1 ? "listing" : "listings")}
           actions={<>
             <Btn href="/analyst" tone="brand">Describe what you need</Btn>
             {fDomain && <Btn href={`/market/${lens.id}`} tone="ghost">All fields</Btn>}

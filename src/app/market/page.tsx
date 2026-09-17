@@ -93,6 +93,9 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
      figure downstream inherited that lie. */
   const inField = <T extends { domain: DomainId }>(xs: T[]) => (fDomain ? xs.filter((x) => x.domain === fDomain) : xs);
   const openAll = inField(visible.filter((b) => b.state === "open"));
+  /* §6 · whether anything has actually been narrowed — the only condition
+     under which the two figures can differ */
+  const filtering = !!(fDomain || fAsset || fRoom || fShape || fState !== "open");
 
   /* Every row on the tape is a real settlement, newest first, and opens onto the
      job it settled. `tapeLive` is the same record in a different order, so the
@@ -224,8 +227,15 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
           job={fDomain ? DOMAIN_BY_ID[fDomain].name : "What are you looking for?"}
           fact={fDomain ? DOMAIN_BY_ID[fDomain].gloss : undefined}
           state={[
-            { figure: String(rows.length), label: "matching now" },
-            { figure: String(openAll.length), label: "open across the market" },
+            /* ⛔ ROUND THREE §6 · TWO THIRDS OF THE FIRST THING A STRANGER
+               READS WAS ONE FACT PRINTED TWICE. With no filters the door said
+               "70 matching now · 70 open across the market" — `rows` defaults
+               to `state === "open"`, so it IS `openAll`, and the two figures
+               can only differ in a state a new visitor is never in. One figure
+               where there is one fact: the count, and what it is a count OF,
+               which changes the moment a filter is on. */
+            { figure: String(rows.length),
+              label: filtering ? `of ${openAll.length} open, matching what you set` : "open right now" },
             { figure: (() => { const m = money(openAll.reduce((t, b) => t + totalGbp(b.consideration), 0)); return `£${m.figure}${m.unit}`; })(), label: "committed and unclaimed" },
           ]}
           actions={<>
