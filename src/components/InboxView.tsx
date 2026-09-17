@@ -8,6 +8,8 @@ import { Avatar } from "./Picture";
 import { SpringNum } from "./draw";
 import { Mark } from "./Shell";
 import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
+import { clock, stamp, dateLong } from "@/lib/fmt";
+import { NOW, DAY } from "@/lib/taxonomy";
 
 /* MOTION SOURCE · the overlay, opened.
    A scrim fades and a panel arrives behind it, both mounted and unmounted under
@@ -73,6 +75,22 @@ export function InboxView({
      the selection is not in this list, the lens opens on its own first row,
      which is the only thing that can be true of both panes at once. */
   const open = list.find((t) => t.id === openId) ?? list[0];
+
+  /* ⛔ ROUND THREE N2 · the day said once, where the thread crosses one. */
+  const dayOf = (ms: number) => Math.floor(ms / DAY);
+  const dayLabelOf = (ms: number) => {
+    const d = dayOf(NOW) - dayOf(ms);
+    return d <= 0 ? "Today" : d === 1 ? "Yesterday" : dateLong(ms);
+  };
+  const dayMark: (string | null)[] = (() => {
+    let last: number | null = null;
+    return (open?.messages ?? []).map((m) => {
+      const k = dayOf(m.at);
+      if (k === last) return null;
+      last = k;
+      return dayLabelOf(m.at);
+    });
+  })();
   const askRef = React.useRef<HTMLElement>(null);
   React.useEffect(() => { if (openOn === "requests") askRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [openOn]);
   const unreadDirect = threads.filter((t) => t.kind !== "society" && t.unread).length;
@@ -183,7 +201,30 @@ export function InboxView({
                     style={{ ["--rise" as string]: "8px", ["--delay" as string]: `${Math.min(i * 26, 170)}ms`, display: "flex", justifyContent: mineMsg ? "flex-end" : "flex-start" }}
                   >
                     <div style={{ maxWidth: "78%", display: "grid", gap: 6, justifyItems: mineMsg ? "end" : "start" }}>
-                      {!mineMsg && <MemberName handle={msg.author} size={12.5} squareSize={20} />}
+                      {/* ⛔ ROUND THREE N2 · NOT ONE MESSAGE IN THE THREAD CARRIED A
+                          TIME. `msg.at` was carried onto the client and never read; a
+                          regex for `\d+[hdmw]`, `ago` and `HH:MM` over the pane's text
+                          returned null. On a tab whose h1 is "What needs an answer",
+                          you could not tell whether "Read. The third one is the only
+                          one I would argue with" arrived an hour ago or nine days ago
+                          — which is the single fact that decides whether it needs an
+                          answer. The list row outside said `1d`; inside, nothing.
+
+                          The clock is on every line, and where a line lands on a
+                          different day from the one above it the day is said once,
+                          across the thread, the way a record dates a page. */}
+                      {dayMark[i] && (
+                        <span style={{
+                          justifySelf: "center", fontSize: 9.5, fontWeight: 700, letterSpacing: "0.16em",
+                          textTransform: "uppercase", color: "var(--color-ink-3)", padding: "6px 0 2px",
+                        }}>{dayMark[i]}</span>
+                      )}
+                      <span style={{ display: "inline-flex", alignItems: "baseline", gap: 8, flexDirection: mineMsg ? "row-reverse" : "row" }}>
+                        {!mineMsg && <MemberName handle={msg.author} size={12.5} squareSize={20} />}
+                        <span className="fig" title={stamp(msg.at)} style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>
+                          {clock(msg.at)}
+                        </span>
+                      </span>
                       <div style={{
                         padding: "13px 17px", fontSize: 14.5, lineHeight: 1.5,
                         borderRadius: mineMsg ? "20px 20px 6px 20px" : "20px 20px 20px 6px",

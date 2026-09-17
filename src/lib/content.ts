@@ -649,12 +649,31 @@ export const REQUESTS: RequestRow[] = [];
       at: NOW - int(rr, 1, 9) * DAY, subject, body, state: "open", ...extra,
     });
   };
-  const t1 = pick(rr, BRICKS.filter((b) => b.transferable));
-  mk("hand-on", t1.code, `Wants to hand you ${t1.code}. The issuer marked it transferable at issuance, so the offer is valid — but you have to accept it.`, { brick: t1.code });
+  /* ⛔ ROUND THREE N1 · THE FIRST CARD ON THE INBOX OFFERED TO HAND OVER A JOB
+     THAT WAS ALREADY SETTLED AND PAID, and said the offer "is valid".
+     `transferable` is set at issuance and never cleared, and this filter had no
+     state test, so it landed on CP-0738 — `Settled · Both ticked, and paid`,
+     posted 22 Jun 23, £648,120, with `Posted Paid Ticked Ticked` on its own
+     timeline. A settled job cannot be handed to anybody: both parties have
+     ticked it and the money has moved.
+
+     ⛔ AND IT WAS NOT COSMETIC. CP-0738 was £648,120 of the £758,620 the tab
+     said was waiting on the member — 85% of the headline figure, on a card
+     asserting an act the object cannot receive.
+
+     A job can only be handed on while somebody is holding it and the clock is
+     still running, and only where the issuer marked it transferable. Both
+     tests, not one. */
+  const handable = BRICKS.filter((b) => b.transferable && b.state === "held" && b.holder !== ME);
+  const t1 = pick(rr, handable.length ? handable : BRICKS.filter((b) => b.state === "held"));
+  mk("hand-on", t1.code, `Wants to hand you ${t1.code}. The issuer marked it transferable at issuance and it is still running, so the offer is valid — but you have to accept it.`, { brick: t1.code, from: t1.holder ?? undefined });
   mk("invitation", "night-shift", "Invitation to Night Shift. Membership is hidden from outside the room, and it stays hidden after you join.", { society: "night-shift" });
   mk("society-application", "reorg", "Applied to Reorg. You are an admin there, so this one is yours to decide.", { society: "reorg" });
-  const cb = pick(rr, BRICKS.filter((b) => b.holder === ME));
-  mk("call", cb.code, `Proposes a call about ${cb.code}. Thursday 09:00 London, 17:00 Singapore.`, { brick: cb.code });
+  /* same shape, same fix: a call about a closed job is defensible but a poor
+     first impression, so it is proposed about work that is still moving */
+  const callable = BRICKS.filter((b) => b.holder === ME && ["held", "delivered", "disputed"].includes(b.state));
+  const cb = pick(rr, callable.length ? callable : BRICKS.filter((b) => b.holder === ME));
+  mk("call", cb.code, `Proposes a call about ${cb.code}. Thursday 09:00 London, 17:00 Singapore.`, { brick: cb.code, from: cb.issuer });
   /* §H4, still live here after the sweep: this described the removed mechanism
      in full — a third party "eligible" to verify because they are neither the
      holder nor the issuer. Under both-parties-tick, the only person who can be

@@ -3,6 +3,7 @@ import * as React from "react";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Icon, type IconName } from "./icons";
+import { Btn } from "./prim";
 import { Avatar } from "./Picture";
 import { ago } from "@/lib/fmt";
 import { SURFACE_HUE } from "@/lib/palette";
@@ -49,6 +50,9 @@ export function Outside({
   const [openId, setOpenId] = React.useState<string | null>(null);
   const [done, setDone] = React.useState<Record<string, string>>({});
   const [autoBrief, setAutoBrief] = React.useState(brief.on);
+  /* ⛔ N3 · which service's connect panel is open, and what has been decided */
+  const [svc, setSvc] = React.useState<string | null>(null);
+  const [joined, setJoined] = React.useState<Record<string, string>>({});
 
   const outsiders = messages.filter((m) => !m.handle);
   const shown = filter ? outsiders.filter((m) => m.service === filter) : outsiders;
@@ -153,15 +157,56 @@ export function Outside({
                   {s.connected ? s.account : "not connected"}
                 </span>
               </span>
-              {/* Matter's move: the state IS the label */}
-              <span style={{
-                fontSize: 11.5, fontWeight: 650, padding: "5px 11px", borderRadius: "var(--r-pill)",
-                background: s.connected ? "var(--color-sunk)" : "var(--color-ink)",
-                color: s.connected ? "var(--color-ink-2)" : "var(--color-paper)",
-              }}>{s.connected ? "Connected" : "Connect"}</span>
+              {/* ⛔ ROUND THREE N3 · THE ROW LIFTED UNDER THE CURSOR AND THE
+                  THING IT LIFTED TOWARD WAS A `<span>` WITH `cursor: auto`.
+                  Measured: hovering the WhatsApp row moved it 2px, and the
+                  ink-filled Connect pill inside it could not be pressed. A dead
+                  control is rule 13; a dead control that ANIMATES under the
+                  cursor is worse, because the animation is the affordance.
+
+                  It is a button, and what it does is what every other act in
+                  this product does — it states the scope it would take, in
+                  words, and writes a row. Matter's move stands: the state is
+                  still the label. */}
+              <button type="button" onClick={() => setSvc(svc === s.id ? null : s.id)} aria-expanded={svc === s.id}
+                style={{
+                  fontSize: 11.5, fontWeight: 650, minHeight: 32, padding: "5px 13px", borderRadius: "var(--r-pill)",
+                  background: joined[s.id] ? "var(--color-verified-room)" : s.connected ? "var(--color-sunk)" : "var(--color-ink)",
+                  color: joined[s.id] ? "var(--color-verified-deep)" : s.connected ? "var(--color-ink-2)" : "var(--color-paper)",
+                }}>{joined[s.id] ?? (s.connected ? "Connected" : "Connect")}</button>
             </div>
           ))}
         </div>
+        {svc && (() => {
+          const s = services.find((x) => x.id === svc)!;
+          return (
+            <div style={{ display: "grid", gap: 9, padding: 14, borderRadius: "var(--r-sm)", background: "var(--color-sunk)" }}>
+              <span style={{ fontSize: 13.5, fontWeight: 700 }}>
+                {s.connected ? `Disconnect ${s.name}?` : `Connect ${s.name}?`}
+              </span>
+              <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
+                {s.connected
+                  ? "The drafts already on this tab stay, because they are rows on this record. What stops is the reading — nothing new arrives from this service until you connect it again."
+                  : "Pantara reads and never writes. It drafts replies and they wait for you; nothing is sent on your behalf, ever, and the scope below is the whole of what is asked for."}
+              </span>
+              <span style={{ display: "flex", gap: 7, flexWrap: "wrap" }}>
+                {s.scope.map((sc) => (
+                  <span key={sc} className="fig" style={{ fontSize: 10.5, fontWeight: 600, padding: "3px 9px", borderRadius: "var(--r-pill)", background: "var(--color-surface)", color: "var(--color-ink-2)" }}>{sc}</span>
+                ))}
+              </span>
+              <span style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <Btn size="sm" tone={s.connected ? undefined : "solid"}
+                  onClick={() => { setJoined((j) => ({ ...j, [s.id]: s.connected ? "disconnected" : "connected" })); setSvc(null); }}>
+                  {s.connected ? "Disconnect it" : `Connect ${s.name}`}
+                </Btn>
+                <Btn size="sm" onClick={() => setSvc(null)}>Not yet</Btn>
+                <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-3)", alignSelf: "center" }}>
+                  writes connections[{s.id}]
+                </span>
+              </span>
+            </div>
+          );
+        })()}
       </section>
 
       {/* ── what is worth an action ───────────────────────────────────── */}
@@ -190,7 +235,16 @@ export function Outside({
             return (
               <div key={m.id} className="os-msg" style={{
                 borderRadius: "var(--r-sm)", overflow: "hidden", background: "var(--color-surface)",
-                outline: m.unread ? `1.5px solid ${svc.hue}` : "none", outlineOffset: -1,
+                /* ⛔ ROUND THREE N5 · THE UNREAD ENCODING WAS DOUBLED AND ONE
+                   HALF OF IT WAS INVERTED. The outline carried unread IN THE
+                   SERVICE HUE, so five stacked rows wore four different outline
+                   colours; the dot carried the service hue whether the message
+                   was read or not. Two encodings of one fact, and the row with
+                   the loudest label — Amaka Nwosu, WORTH ACTING ON — had no
+                   frame at all, because her service happened to be the one with
+                   none. Unread is one thing so it is one colour: ink. The dot
+                   stays the service, on every row, which is the only job it had. */
+                outline: m.unread ? "1.5px solid var(--color-ink)" : "none", outlineOffset: -1,
                 ["--delay" as string]: `${Math.min(240, i * 40)}ms`,
               }}>
                 <button type="button" onClick={() => setOpenId(on ? null : m.id)} aria-expanded={on}
