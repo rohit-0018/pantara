@@ -262,7 +262,7 @@ slots free. Then the coherence pass, then one report — and only then.
 | **The Clerk** `clerk` |  ✅ note in ✅ note in ✅ note in |
 | **Onboarding** `onboarding` | ✅ it remembers, and the clears are real ✅ note in ✅ note in |  |
 | **Trust & Safety** `trust` |  ✅ note in ✅ note in |  |
-| **SEO & GEO** `seo` |  ✅ note in ✅ note in |  |
+| **SEO & GEO** `seo` |  ✅ note in | ✅ **BUILT — four commits** |  |
 | **Pantara Flows** `flows` |  ✅ note in | ✅ **BUILT — six commits** |  |
 | **The Front Door** `welcome` |  ✅ note in |  |  |
 
@@ -306,13 +306,38 @@ unless somebody deliberately goes back for it.**
   governance needs (on/off, ceiling) want `motion://ui/react/pricing-usage-slider`, which needs
   `npx shadcn@latest add`. **Queued, named, not guessed at.**
 
+### `seo` — ✅ FOUR COMMITS, `cba683b … ab2a3dd`. The big ones are closed.
+
+| # | commit | what closed |
+|---|---|---|
+| 1 | `cba683b` | §11 the WHOLE TAB rendered its animation start value at first paint — 12 opacities `[0×12]` and 8 bars `[0×8]` on the first painted frame, now `[1×12]` and real widths · §5 at 390 the bar column resolved to EXACTLY ZERO on all eight rows · §6 the `%` label swallowed the median tick on the two rows where the comparison IS the finding · §12 severity stops borrowing two state colours · §9 seven CTAs all failing AA, five under 3:1 · §10 seven buttons, two destinations — and the note's proposed hrefs were CHECKED and 404, so they went somewhere real instead |
+| 2 | `fff3a71` | §2 the headline figure was the wrong quantity by 4.4× · §3 a percent of a percent printed as points · §4 a slice where it meant a filter, and a branch one rng draw from fabricating · §14 a floor on reading and none on recommending — £18,000 against 880 searches a month · §8 three bricks in the market waiting on a draft · §15 `versus` computed and never read · §20 arithmetic that cancels |
+| 3 | `09d88ef` | ⛔ **THE SIGNATURE — the wall and the voids.** The dead track (284px minimum, 787px on India, 100% of the column at 390) becomes the finding |
+| 4 | `ab2a3dd` | §1 + §13 the tab's FIRST control — 0 buttons → 1 — and the price that finally points at a button |
+
+**Open on `seo`, named not patched:**
+
+- **§S3 · `Meter` still has no `seo` row.** `/seo` prices a scan at 12 credits against a pool `/premium`
+  says is the Analyst and the Clerk. `/flows` stopped asserting against it, so the contradiction is no
+  longer *rendered* — but the meter is still missing. **It is a `credits.ts` + `content.ts` change read
+  by four tabs and it belongs to a shared pass.**
+- **§19 · the two sections still do not know about each other.** P3's disclosure — the row opens and its
+  finding folds into it — is the next build on this tab and needs the market list to become a client
+  component. **That is the first task of the next session on `seo`.**
+- **§16 · the tab is named for two channels and measures one.** There is no figure anywhere for the G in
+  GEO. That is a model change (`Market` carries one `visibility`), not a surface one.
+- **§17 · the rows offer a hover affordance they do not have** — now that the row is a grid class this is
+  one rule, and it closes with §19's disclosure.
+
 ### NEXT, IN ORDER
 
-1. **`seo`** — 12 of 14 round-two faults still open, `notes/seo.md`, 1,066 lines. It also owns §S3.
-2. **`welcome`** — no pass at all. Its clipped hero wordmark (2 strings) has a solution written in
+1. **`welcome`** — no pass at all. Its clipped hero wordmark (2 strings) has a solution written in
    `notes/welcome.md`: move the twelve hues from letterforms into row rules.
-3. Then `home`, `market`, `record`, `make`, `workroom`, `trust`, and the unfinished majorities on
+2. Then `home`, `market`, `record`, `make`, `workroom`, `trust`, and the unfinished majorities on
    `wire` (10 of 12), `work` (19 of 20), `record` (10 of 11), `inbox`.
+3. **The shared pass, once the tabs are through:** §S3 the missing meters · §S8 `palette.ts:69` gives the
+   onboarding surface the confirm hue · §S6 a floor prop on `StateDoor` · `.grow-x`, which has the same
+   `backwards`-fill fault `settle` was written to fix and is used by ten elements across seven files.
 
 ### MOTION+ RESOLVED THIS SESSION
 
