@@ -32,13 +32,40 @@ export function Tape({ rows, live }: { rows: TapeRow[]; live: TapeRow[] }) {
   const [head, setHead] = React.useState<TapeRow[]>([]);
   const k = React.useRef(0);
 
-  /* An arrival every eight seconds, from the real settlements this surface
-     already holds. Nothing is invented; the order is the record's. */
+  /* ⛔ ROUND THREE §1 · THE TAPE ATE ITSELF, AND IT WAS THE MARKET'S ONLY LIVE
+     OBJECT. `head` was pushed every 8,000ms, capped at three, and NEVER
+     DRAINED — and each arrival rendered as a SIBLING of the ticker at
+     `flex: 0 0 auto`, inside a 46px row whose ticker is `flex: 1, minWidth: 0`.
+     Three arrivals are ~1,206px. The tape is 1,300px. Measured, the moving
+     ticker's width over time:
+
+       t       1440        390
+       0s      1,201px     263px
+       9s        794px     ⛔ 0px
+       17s       379px       0px
+       26s     ⛔  0px        0px
+
+     ON A PHONE THE MARKET'S LIVE TAPE IS GONE NINE SECONDS AFTER THE PAGE
+     LOADS, and on a laptop it survives twenty-six. The founder's words are "the
+     front page looks sad and still"; this is a surface that is genuinely live
+     for nine seconds and then permanently still, and nothing at rest reveals it.
+
+     ⛔ AND THE FIX IS IN THE COMPONENT'S OWN SHIPPED CONTRACT, NOT IN MY TASTE.
+     `node_modules/motion-plus/dist/react-entry.d.ts` — `TickerProps` takes
+     `items: ReactNode[]` and the component clones only what the container needs.
+     AN ARRIVAL BELONGS AT THE HEAD OF `items`, not beside the ticker. It cannot
+     then compete with the thing it is arriving into, at any width.
+
+     ⚑ WHAT IS TRADED, SAID PLAINLY: the arrival no longer springs in under
+     `AnimatePresence`, because an item inside a ticker is positioned by the
+     ticker. What is bought is a tape that is still moving after nine seconds.
+     The newest settlement is still marked as new — `fresh` — so the arrival is
+     visible, it is simply not a separate animation. */
   React.useEffect(() => {
     if (reduced || live.length === 0) return;
     const t = setInterval(() => {
       k.current = (k.current + 1) % live.length;
-      setHead((h) => [live[k.current], ...h].slice(0, 3));
+      setHead((h) => [live[k.current], ...h].slice(0, 8));
     }, 8000);
     return () => clearInterval(t);
   }, [reduced, live]);
@@ -64,25 +91,13 @@ export function Tape({ rows, live }: { rows: TapeRow[]; live: TapeRow[] }) {
         <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: ".13em", textTransform: "uppercase", color: "var(--color-oink-2)" }}>Settled</span>
       </span>
 
-      {/* the arrivals: the newest settlement enters at the head */}
-      <AnimatePresence mode="popLayout" initial={false}>
-        {head.map((r) => (
-          <motion.span key={`${r.code}-${r.price}-${head.indexOf(r)}`} layout
-            initial={reduced ? false : { opacity: 0, x: -28, scale: 0.9 }}
-            animate={{ opacity: 1, x: 0, scale: 1 }}
-            exit={reduced ? { opacity: 0 } : { opacity: 0, x: 20 }}
-            transition={{ type: "spring", stiffness: 320, damping: 30 }}
-            style={{ flex: "0 0 auto", zIndex: 1 }}
-          >
-            <Row r={r} fresh />
-          </motion.span>
-        ))}
-      </AnimatePresence>
-
       <div style={{ overflow: "hidden", flex: 1, minWidth: 0 }}>
         <MotionTicker velocity={22} hoverFactor={0.15} gap={0} fade={28}
           style={{ alignItems: "center" }}
-          items={rows.map((r, i) => <Row key={`${r.code}-${i}`} r={r} />)} />
+          items={[
+            ...head.map((r, i) => <Row key={`new-${r.code}-${i}`} r={r} fresh />),
+            ...rows.map((r, i) => <Row key={`${r.code}-${i}`} r={r} />),
+          ]} />
       </div>
 
       <style>{`
@@ -96,7 +111,11 @@ export function Tape({ rows, live }: { rows: TapeRow[]; live: TapeRow[] }) {
 
 function Row({ r, fresh }: { r: TapeRow; fresh?: boolean }) {
   return (
-    <Link href={`/brick/${r.code}`}>
+    /* ⛔ §13 · THE TAPE'S LINKS WERE 17-PIXEL TAP TARGETS. The `<Link>` rendered
+       as an inline box taking its height from the line, while the 46px belonged
+       to the span INSIDE it — so the thing a finger has to hit was a third of
+       the thing a finger can see. The anchor is the target. */
+    <Link href={`/brick/${r.code}`} style={{ display: "inline-flex", alignItems: "center", height: 46 }}>
       <span style={{
         display: "inline-flex", alignItems: "baseline", gap: 9, padding: "0 18px", height: 46, lineHeight: "46px",
         background: fresh ? "rgba(255,255,255,.09)" : undefined,
@@ -108,8 +127,13 @@ function Row({ r, fresh }: { r: TapeRow; fresh?: boolean }) {
             {r.delta >= 0 ? "▲" : "▼"}{Math.abs(r.delta * 100).toFixed(1)}%
           </span>
         )}
-        <span style={{ fontSize: 11, color: "var(--color-oink-3)", maxWidth: 190, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.label}</span>
-        <span className="fig" style={{ fontSize: 9.5, color: "var(--color-oink-3)" }}>{r.code}</span>
+        {/* ⛔ §13 · AND 66 OF THIS TAB'S BELOW-AA STRINGS WERE IN THIS ROW.
+            `--color-oink-3` on `--color-brand-deep` measures 4.14:1 for the
+            label and 4.24:1 for the code — under the 4.5 floor at 11px and
+            9.5px, on every row of a strip that repeats sixty-six of them. The
+            dark-ground ink family has a second step for exactly this. */}
+        <span style={{ fontSize: 11, color: "var(--color-oink-2)", maxWidth: 190, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.label}</span>
+        <span className="fig" style={{ fontSize: 10, color: "var(--color-oink-2)" }}>{r.code}</span>
       </span>
     </Link>
   );

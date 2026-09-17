@@ -2547,3 +2547,7 @@ Fast Refresh requires at least one parent function component in your React tree.
 [43936095ms] [LOG] [Fast Refresh] done in 88ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
 [43937562ms] [LOG] [Fast Refresh] done in 88ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
 [43937809ms] [LOG] [Fast Refresh] done in 88ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[44155607ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[44155855ms] [LOG] [Fast Refresh] done in 220ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[44155926ms] [LOG] [Fast Refresh] done in 220ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[44156022ms] [LOG] [Fast Refresh] done in 220ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
