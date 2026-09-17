@@ -465,6 +465,29 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .act { transition: color var(--d-fast) var(--ease-out); }
 .act:hover { color: var(--color-ink); }
 
+/* ⛔ ROUND THREE W3 · THE WIRE'S ACTION ROW, MADE HITTABLE.
+   reply · like · quote · offer to fill were 16x16 glyphs — 11x11 for like —
+   with no padding and no expanded target, 102 of them on one narrow screen.
+   The walk's dead-control rule is blind to them because they are wired and do
+   fire; the fault is that a finger cannot land on them. 40px is the floor in
+   every platform guideline there is. The glyph is unchanged: what grew is the
+   silence around it. Source: Patreon's post row, refero screen
+   1cd91023-4465-4ca1-901c-49e63af1ed92 — the icon is small, the pill under it
+   is not, and the pill only paints when you are on it. */
+.act-row > button {
+  min-height: 40px;
+  min-width: 40px;
+  padding: 0 10px;
+  /* rule 6 · the pill I reached for first made 200 forty-pixel circles. This
+     product's shape is the rounded square, at every size, without exception. */
+  border-radius: var(--r-xs);
+  justify-content: center;
+  transition: background-color var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out);
+}
+.act-row > button:hover { background: var(--color-sunk); }
+.act-row > button:active { background: var(--color-line-2); }
+.act-row > button[aria-expanded="true"] { background: var(--color-sunk); }
+
 /* M1 · the frames. Cosmetic, cheap, and still for anybody who asks for less
    motion — a frame says nothing about the record, which is why it is safe. */
 /* MOTION SOURCE · THE FIVE FRAMES, WHICH ARE THE ONES THE AUDIT NAMED.
@@ -1377,15 +1400,61 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    654d0238-ed16-49d7-b0af-562a3f1b2cd1 — the persistent column is chrome and
    chrome does not scroll away with the content. */
 .wire-flank {
+  grid-column: 2;
+  grid-row: 1 / span 2;
   position: sticky;
   top: calc(var(--topbar) + 14px);
   max-height: calc(100dvh - var(--topbar) - 28px);
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* ⛔ ROUND THREE W7 · 332 OF THIS COLUMN'S PIXELS WERE BEHIND A SCROLLBAR
+     THAT WAS NOT DRAWN. `overflow-y: auto` and the `noscroll` class together
+     made five of the seven notification rows exist, render, and be
+     unreachable — the column never left scrollTop 0 through the whole page
+     scroll, because nothing on it said it could move. The class is off the
+     element and the bar is drawn, thin and in the line ramp. A scroll nobody
+     can see is a scroll nobody takes. */
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line) transparent;
 }
+.wire-flank::-webkit-scrollbar { width: 7px; }
+.wire-flank::-webkit-scrollbar-thumb { background: var(--color-line); border-radius: var(--r-pill); }
+.wire-flank::-webkit-scrollbar-track { background: transparent; }
+.wire-a { grid-column: 1; grid-row: 1; border-radius: var(--r-room) var(--r-room) 0 0; }
+.wire-b { grid-column: 1; grid-row: 2; border-radius: 0 0 var(--r-room) var(--r-room); }
+
+/* ⛔ ROUND THREE W1 · THE NARROW FIX THAT MOVED THE FAULT INSTEAD OF CLOSING IT.
+   Round two stopped the media query from DELETING this column and left it
+   below the feed, which put Breaking, Hot bricks, Worth following and
+   Notifications at document y 11 677 of 12 901 at 390 — present in the DOM and
+   reachable by nobody. *Not deleted* is not *reachable*.
+
+   So the feed is cut in two around it. At 1440 the two halves stack in column
+   one and the flank sticks beside them, exactly as before. Under 1100 the
+   three become one column in source order — four posts, then the flank as a
+   horizontal shelf, then the rest of the feed — and the reader meets it at
+   about 1 200px instead of 11 677.
+
+   The shelf itself is Prime Video's, refero screen
+   bda0bdc6-14b4-4245-8177-d808653d0b90: cards of one width on a snapping
+   horizontal rail, and the next card deliberately CUT by the viewport edge,
+   because the sliver is the only thing on the screen that says the row moves.
+   72vw leaves ~67px of the next card showing at 390. */
 @media (max-width: 1100px) {
-  .wire { grid-template-columns: minmax(0,1fr) !important; }
-  .wire-flank { position: static; max-height: none; overflow: visible; }
+  .wire { grid-template-columns: minmax(0,1fr) !important; row-gap: 16px !important; }
+  .wire-a, .wire-b { grid-column: auto; grid-row: auto; border-radius: var(--r-room); }
+  .wire-flank {
+    grid-column: auto; grid-row: auto;
+    position: static; max-height: none; overflow-y: visible;
+    grid-auto-flow: column;
+    grid-auto-columns: min(72vw, 320px);
+    align-items: start;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    overscroll-behavior-x: contain;
+    padding-bottom: 8px;
+  }
+  .wire-flank > * { scroll-snap-align: start; }
 }
 
 /* ⛔ ROUND NINE · THE CAPACITY LADDER, NARROW.

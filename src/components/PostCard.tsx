@@ -134,14 +134,21 @@ export function PostCard({ p }: { p: FeedPost }) {
         {/* ⛔ §AA1 · these three were labelled actions that did nothing. He named
             quote specifically. Each now opens what it says it opens, writes
             what it says it writes, and says where the row went. */}
-        <div style={{ display: "flex", gap: 18, alignItems: "center", paddingTop: 2 }}>
+        {/* ⛔ ROUND THREE W3 · 102 SIXTEEN-PIXEL TARGETS AT 390. Every action on
+            every post was the glyph and nothing else — no padding, no hit-box,
+            no pressed ground — and the like mark was ELEVEN pixels. The glyphs
+            keep their size, because the row is meant to be quiet; the buttons
+            around them are 40px tall in `globals.css`, with a ground that
+            appears under the finger. Spacing moved from an 18px gap into the
+            padding, so the row looks the same and can be hit. */}
+        <div className="act-row" style={{ display: "flex", gap: 2, alignItems: "center", paddingTop: 2, marginLeft: -10 }}>
           <Act label="reply" count={p.replies} on={act === "reply"} onClick={() => setAct(act === "reply" ? null : "reply")} />
           <button type="button" onClick={() => setLiked((l) => !l)}
             style={{ display: "inline-flex", gap: 7, alignItems: "center" }} aria-pressed={liked}
             aria-label={liked ? "Remove your like" : "Like this"}>
             <Burst on={liked} tint="var(--color-brand)">
               <span style={{
-                width: 11, height: 11, borderRadius: 3,
+                width: 13, height: 13, borderRadius: 3.5,
                 border: `1.5px solid ${liked ? "var(--color-brand)" : "var(--color-ink-3)"}`,
                 background: liked ? "var(--color-brand)" : "transparent", display: "block",
                 transition: "background-color 160ms var(--ease-out), border-color 160ms var(--ease-out)",

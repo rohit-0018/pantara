@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { Shell } from "@/components/Shell";
 import { Icon, type IconName } from "@/components/icons";
@@ -8,7 +9,7 @@ import { Ticker } from "@/components/Ticker";
 import { BrickCompact } from "@/components/brick";
 import { StandingInline } from "@/components/Standing";
 import { LineChart, StackedBars, Bar } from "@/components/charts";
-import { lensFeed, applyHouseRules, foldSplit, FOLD, hotBricks, HOT_WINDOWS, breaking, worthFollowing, ticker, joinOutsideEvent, notices, repliesTo, type Lens } from "@/lib/wire";
+import { lensFeed, applyHouseRules, foldSplit, FOLD, hotBricks, HOT_WINDOWS, breaking, worthFollowing, ticker, joinOutsideEvent, notices, repliesTo, dayMarks, dayLabel, type Lens } from "@/lib/wire";
 import { Hot, Breaking } from "@/components/WireFlank";
 import { Avatar } from "@/components/Picture";
 import { BRICKS, BRICK_BY_CODE, ME, MEMBER_BY_HANDLE, SOCIETIES, ACTIVE } from "@/lib/seed";
@@ -41,7 +42,20 @@ function rowWords(row: string): string {
 
 export default async function Wire({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
-  const lens = (one(sp, "lens") ?? "global") as Lens;
+  /* ⛔ ROUND THREE W8 · `as Lens` IS NOT VALIDATION. /wire?lens=nonsense
+     returned 200, the Everything feed, the Everything tab lit, and no word
+     anywhere that the thing asked for did not exist. An assertion tells the
+     compiler to stop checking; it does not make the value true. The set is
+     checked against the same array the tabs are built from, so the two can
+     never drift, and an address outside it gets a refusal that names what the
+     three lenses actually are. */
+  const asked = one(sp, "lens");
+  const isLens = (v: string): v is Lens => LENSES.some((l) => l.id === v);
+  const lens: Lens = asked !== undefined && isLens(asked) ? asked : "global";
+  const unknownLens = asked !== undefined && !isLens(asked) ? asked.slice(0, 40) : null;
+
+  /* At 1100 and under the flank sits between these two — see `globals.css`. */
+  const SPLIT = 4;
 
   /* §AA4 · the lens tabs printed the whole set (75 / 112 / 112) while the feed
      rendered 42 of it and said nothing about the difference. The tab keeps the
@@ -100,6 +114,13 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
 
   const chartDomains = [...demand.rows].filter((r) => !r.thin).sort((a, z) => z.shrunk - a.shrunk).slice(0, 6);
 
+  /* ⛔ ROUND THREE W4 · the day axis, and the head line that makes the headline
+     checkable. Both read the feed that is actually on the screen. */
+  const marks = dayMarks(ordered);
+  const today = ordered.filter((p) => dayLabel(p.at) === "Today").length;
+  const newest = ordered[0] ? ago(ordered[0].at) : null;
+  const reach = ordered.length ? dayLabel(ordered[ordered.length - 1].at) : null;
+
   return (
     <Shell title="The Wire" hue={SURFACE_HUE.wire} wide>
       <div style={{ display: "grid", gap: 18, paddingTop: 6 }}>
@@ -119,6 +140,17 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
             <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.16em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>The Wire</span>
           </span>
           <h1 className="display" style={{ fontSize: "clamp(26px, 3.2vw, 40px)" }}>What just happened</h1>
+          {/* ⛔ ROUND THREE W4 · THE HEADLINE WAS FALSIFIED BY ITS OWN TIMESTAMPS —
+              not because it is wrong, but because nothing on the page let anybody
+              check it. This line is read off the feed below it, so the claim and
+              the evidence move together or not at all. */}
+          {newest && (
+            <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
+              Newest <span className="fig" style={{ color: "var(--color-ink-2)", fontWeight: 650 }}>{newest}</span> ago
+              {today > 0 && <> · <span className="fig" style={{ color: "var(--color-ink-2)", fontWeight: 650 }}>{today}</span> today</>}
+              {reach && reach !== "Today" && <> · reaching back to {reach}</>}
+            </span>
+          )}
         </div>
         <div className="noscroll fade-x" data-scroller style={{ display: "flex", gap: 8, overflowX: "auto", paddingRight: 30, paddingBottom: 2 }}>
           {LENSES.map((l) => (
@@ -142,8 +174,27 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
       </div>
 
       <Ticker rows={tick} />
-      <div className="wire" style={{ display: "grid", gridTemplateColumns: "minmax(0,620px) minmax(0,330px)", gap: 22, alignItems: "start", justifyContent: "center" }}>
-        <section style={{ background: "var(--color-surface)", borderRadius: "var(--r-room)", minWidth: 0 }}>
+      {/* ⛔ ROUND THREE W1 · THE FEED IS CUT IN TWO AROUND THE FLANK. At 1440
+          both halves sit in column one and nothing about the read changes. Under
+          1100 the three children become one column in source order, so the
+          flank arrives after four posts rather than after ten thousand pixels
+          of them. The rounding is in `globals.css`: the top half closes square
+          and the bottom half opens square, so at 1440 the seam is invisible and
+          the two read as the one room they were. */}
+      <div className="wire" style={{ display: "grid", gridTemplateColumns: "minmax(0,620px) minmax(0,330px)", columnGap: 22, rowGap: 0, alignItems: "start", justifyContent: "center" }}>
+        <section className="wire-a" style={{ background: "var(--color-surface)", minWidth: 0 }}>
+          {unknownLens && (
+            <div style={{ padding: "16px 18px 4px" }}>
+              <Refusal label="There is no such lens">
+                The address asked for <b style={{ fontWeight: 650 }}>“{unknownLens}”</b>. The Wire has three lenses and
+                that is not one of them — Following reads the people you have worked with, Trending ranks by likes
+                and never by time, and Everything is every post on the platform. You are reading Everything.
+                A surface that quietly serves a different thing than the one it was asked for is worse than one
+                that says no.
+              </Refusal>
+            </div>
+          )}
+
           {lens === "trending" && (
             <div style={{ padding: "12px 18px", background: SURFACE_HUE.wire.room }}>
               <span style={{ fontSize: 12.5, color: SURFACE_HUE.wire.deep }}>
@@ -158,15 +209,12 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
             <Empty title="Nothing in this lens">
               Reads from the people you have confirmed work with.
             </Empty>
-          ) : feed.map((f) => <PostCard key={f.post.id} p={f} />)}
-
-          <div style={{ padding: "18px 20px" }}>
-            <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.6 }}>
-              Showing {ordered.length} of {full.length} in this lens. Above the fold: {FOLD} posts, {houseAbove} of
-              them from Pantara itself — the ceiling is {Math.floor(FOLD / 3)}. A member speaks first, always. The
-              institution never opens the feed and never sits next to itself.
-            </span>
-          </div>
+          ) : feed.slice(0, SPLIT).map((f, i) => (
+            <Fragment key={f.post.id}>
+              {marks[i] && <DayMark label={marks[i]!.label} n={marks[i]!.n} first={i === 0} />}
+              <PostCard p={f} />
+            </Fragment>
+          ))}
         </section>
 
         {/* ⛔ ROUND NINE · THIS COLUMN WAS 540px OF BLANK PAPER FOR 8,038 OF THE
@@ -181,7 +229,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
             The measurements are in `notes/wire.md`; the sticky rule is in
             `globals.css` because a `<style>` element inside a page stops the
             walk's band counter. */}
-        <aside className="wire-flank noscroll" style={{ display: "grid", gap: 14, alignContent: "start" }}>
+        <aside className="wire-flank" style={{ display: "grid", gap: 14, alignContent: "start" }}>
           {/* J2 · breaking, rotating, every item from the record */}
           <Breaking rows={breakRows} />
 
@@ -244,8 +292,50 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
             </div>
           </Panel>
         </aside>
+
+        <section className="wire-b" style={{ background: "var(--color-surface)", minWidth: 0 }}>
+          {feed.slice(SPLIT).map((f, i) => (
+            <Fragment key={f.post.id}>
+              {marks[i + SPLIT] && <DayMark label={marks[i + SPLIT]!.label} n={marks[i + SPLIT]!.n} first={i === 0} />}
+              <PostCard p={f} />
+            </Fragment>
+          ))}
+
+          <div style={{ padding: "18px 20px" }}>
+            <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.6 }}>
+              Showing {ordered.length} of {full.length} in this lens. Above the fold: {FOLD} posts, {houseAbove} of
+              them from Pantara itself — the ceiling is {Math.floor(FOLD / 3)}. A member speaks first, always. The
+              institution never opens the feed and never sits next to itself.
+            </span>
+          </div>
+        </section>
       </div>
       </div>
     </Shell>
+  );
+}
+
+/* ⛔ ROUND THREE W4 · THE DAY RULE. Clay's marker, refero screen
+   5713e05d-2f08-4283-beda-10271fd5b82a: flush left, all caps, wide tracking, no
+   divider line and no box — the space above it is the whole separation, which is
+   why it reads as an axis rather than as another row of content. Pantara's own
+   addition is the count on the right: on this platform a day is a quantity of
+   work, so the label says how much of it there was. `Today` carries the wire
+   hue; every other day is ink-3, because only one of them is news. */
+function DayMark({ label, n, first }: { label: string; n: number; first?: boolean }) {
+  const today = label === "Today";
+  return (
+    <div style={{
+      display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 14,
+      padding: first ? "16px 20px 6px" : "30px 20px 8px",
+    }}>
+      <span style={{
+        fontSize: 10.5, fontWeight: 700, letterSpacing: "0.17em", textTransform: "uppercase",
+        color: today ? SURFACE_HUE.wire.deep : "var(--color-ink-3)",
+      }}>{label}</span>
+      <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>
+        {n} {n === 1 ? "post" : "posts"}
+      </span>
+    </div>
   );
 }
