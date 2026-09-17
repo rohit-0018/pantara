@@ -46,9 +46,29 @@ export function AnalystChat({ turns, drafts, asked }: { turns: AnalystTurn[]; dr
      spinner because there is nothing to wait for — a median over local rows
      does not need to look like it is thinking, and making it look that way is
      the theatre this product exists not to perform. */
-  const [sent, setSent] = React.useState<{ q: string; a: AnalystTurn }[]>(
-    asked ? [{ q: asked, a: answerFor(asked, "a-asked") }] : [],
+  /* ⛔ ROUND THREE · ROUND TWO'S OWN FIX BROKE THE CONTROL IT WAS SPEEDING UP.
+     Round two replaced `window.location.href` with `router.push` in
+     `AskBox.tsx` — 1,466ms to 352ms, and the hero ask stopped producing an
+     answer. `asked` is a prop from the server component, and a `useState`
+     INITIALISER reads it exactly once, on mount. A client-side push
+     re-renders; it does not remount. So the largest control on the flagship
+     surface moved the address bar and nothing else: no answer, no error, no
+     spinner, no refusal. A full load at the same URL worked, which is why the
+     round-two verification passed — it tested the wrong path.
+
+     The question from the URL is not state. It is a prop, and it is derived
+     every render. Only what somebody types here is state. */
+  const fromUrl = React.useMemo(
+    () => (asked ? { q: asked, a: answerFor(asked, "a-asked") } : null),
+    [asked],
   );
+  const [typed, setTyped] = React.useState<{ q: string; a: AnalystTurn }[]>([]);
+  const sent = React.useMemo(
+    () => (fromUrl ? [fromUrl, ...typed] : typed),
+    [fromUrl, typed],
+  );
+  const setSent = (f: (x: { q: string; a: AnalystTurn }[]) => { q: string; a: AnalystTurn }[]) =>
+    setTyped((t) => f(fromUrl ? [fromUrl, ...t] : t).filter((x) => x !== fromUrl));
   const [authorised, setAuthorised] = React.useState<number[]>([]);
   const [posted, setPosted] = React.useState<number[] | null>(null);
   const reduced = useReducedMotion();
