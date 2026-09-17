@@ -405,9 +405,25 @@ instrument that skipped every numeral, so 284 was never the real number.
 | §17 | raw durations and a raw easing in `Approve.tsx`, the component where both parties tick | resolved by name from `motion.theme.ts` |
 | §8 | verified separately and **closed**: the confirm tick renders on a settled brick, and 0 of 1 248 closed bricks are missing either half of the pair | |
 
-**Open on `market`:** §5 nine lenses in one room. **The note's §1 — one market chrome, nine views inside
-it, `market/layout.tsx` holding everything constant — is the round-three move and is NOT started.** It
-is the largest single restructure left in the product.
+**§5 · closed, `1b97b5f`.** All nine `LayerHead`s were the same azure room, 258–328px, around nine
+different objects — and `market.ts` had declared an `accent` for three of them since round two while the
+component had no such prop, so the field died at the door's tiles. **The room is the one thing that
+should vary and it was the one thing they shared.** There is no room: a monumental figure over 1px
+rules, from 19–86 (`7a8c99db`), with the lens's accent as a 3px rule. Heights **258–328 → 128–148**, one
+rule → four. Every lens declares its own, by doctrine: the four that ARE states take that state's colour,
+the five that are questions take ink.
+
+⛔ **And the head's own accent turned up a whole class of fault:** `--color-expired` did not exist.
+**Eight custom properties were referenced by name across the tree and defined nowhere** — including one
+written in this same session, which made the seal's rule on a verified job card render at zero width in
+no colour while the commit said it was there. `scripts/vars.mjs` is a gate in `npm run walk` now.
+
+**Open on `market`:** the note's §1 — `market/layout.tsx` holding the tape, the door, the filter bar and
+the lens rail, with the nine as children. ⛔ **A correction to the research: Next's App Router does not
+pass `searchParams` to a layout, and the filter bar's entire state is in the query string — so the
+constant chrome has to be a shared COMPONENT both pages render, not a layout.** §5 took the repetition
+out of the heads, which was most of what made nine views read as nine pages; the chrome is what would
+make the filters and the sort survive a lens change.
 
 ### `record` — ✅ THREE COMMITS, `535a66d … 686c5d8`.
 
