@@ -112,9 +112,14 @@ And inside the tabs that were worked, coverage was partial. Measured by the roun
 
 ## ⛔ ROUND THREE — 20 OF 22 IN. THIS IS THE STATE, AND THE CO-ORDINATING PASS STARTS HERE.
 
-All 22 read `notes/ROUND-3-AGENT.md`. **Twenty notes are in and committed — 15,115 lines.**
-⛔ **`welcome` and `flows` are still running**; they were queued behind the 20-agent ceiling. Their notes
-are their completion markers: `ls notes/*.md` and re-launch only what is missing.
+All 22 read `notes/ROUND-3-AGENT.md`. ⛔ **ALL TWENTY-TWO NOTES ARE IN AND COMMITTED.**
+Round three's RESEARCH is closed. What follows is the co-ordinating pass and then the build.
+
+⛔ **AND THE TWO TABS THAT CAME LAST EXPLAIN THE WHOLE STRUCTURAL FAULT.** `flows` and `seo` were the
+two queued on round TWO's concurrency ceiling as well — their notes landed after that sweep had already
+moved on to implementation, so neither was ever built. `flows` reproduces **18 of 19** round-two faults
+to the pixel; `seo` 12 of 14. A tab that finishes last in a fan-out gets dropped unless somebody goes
+back for it. **Round four's co-ordinating pass runs the LAST-FINISHED tabs FIRST.**
 
 ### TWO OF MY FOUR BROKEN FIXES ARE ALREADY REPAIRED — DO NOT RE-DO THEM
 
@@ -217,28 +222,28 @@ slots free. Then the coherence pass, then one report — and only then.
 
 | tab | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|
-| **Home — the index** `home` |  ✅ note in ✅ note in |  |
-| **The Market** `market` |  ✅ note in |  |  |
-| **The Wire** `wire` | ✅ sticky flank, working composer, targets ✅ note in ✅ note in |  |
-| **My Work** `work` |  ✅ note in |  |  |
-| **The Inbox** `inbox` | ✅ one composer box, Enter sends ✅ note in |  |  |
-| **My Record** `record` |  ✅ note in ✅ note in |  |
-| **Money** `money` | ✅ arithmetic, colour semantics, layout ✅ note in |  |  |
-| **Pantara Analyst** `analyst` | ✅ it answers now ✅ note in ✅ note in |  |
-| **The Workshop** `make` |  ✅ note in ✅ note in |  |
-| **The Network** `network` | ✅ pointer 82.6ms→16.6ms, counts, depth 3, the roll ✅ note in |  |  |
-| **The Consensus** `consensus` | ✅ the refusal branches render for the first time ✅ note in ✅ note in |  |
-| **Premium** `premium` | ✅ capacity ladder, real tier, caps enforced ✅ note in |  |  |
-| **The Race** `race` | ✅ one key per board, bands describe the page ✅ note in ✅ note in |  |
-| **The Societies** `societies` | ✅ both walls condition the read; five clauses read ✅ note in |  |  |
-| **Pantara Life** `life` |  ✅ note in ✅ note in |  |
-| **The Workroom** `workroom` |  ✅ note in ✅ note in |  |
-| **The Clerk** `clerk` |  ✅ note in ✅ note in |  |
-| **Onboarding** `onboarding` | ✅ it remembers, and the clears are real ✅ note in |  |  |
-| **Trust & Safety** `trust` |  ✅ note in |  |  |
-| **SEO & GEO** `seo` |  ✅ note in |  |  |
-| **Pantara Flows** `flows` |  |  |  |  |
-| **The Front Door** `welcome` |  |  |  |  |
+| **Home — the index** `home` |  ✅ note in ✅ note in ✅ note in |
+| **The Market** `market` |  ✅ note in ✅ note in |  |
+| **The Wire** `wire` | ✅ sticky flank, working composer, targets ✅ note in ✅ note in ✅ note in |
+| **My Work** `work` |  ✅ note in ✅ note in |  |
+| **The Inbox** `inbox` | ✅ one composer box, Enter sends ✅ note in ✅ note in |  |
+| **My Record** `record` |  ✅ note in ✅ note in ✅ note in |
+| **Money** `money` | ✅ arithmetic, colour semantics, layout ✅ note in ✅ note in |  |
+| **Pantara Analyst** `analyst` | ✅ it answers now ✅ note in ✅ note in ✅ note in |
+| **The Workshop** `make` |  ✅ note in ✅ note in ✅ note in |
+| **The Network** `network` | ✅ pointer 82.6ms→16.6ms, counts, depth 3, the roll ✅ note in ✅ note in |  |
+| **The Consensus** `consensus` | ✅ the refusal branches render for the first time ✅ note in ✅ note in ✅ note in |
+| **Premium** `premium` | ✅ capacity ladder, real tier, caps enforced ✅ note in ✅ note in |  |
+| **The Race** `race` | ✅ one key per board, bands describe the page ✅ note in ✅ note in ✅ note in |
+| **The Societies** `societies` | ✅ both walls condition the read; five clauses read ✅ note in ✅ note in |  |
+| **Pantara Life** `life` |  ✅ note in ✅ note in ✅ note in |
+| **The Workroom** `workroom` |  ✅ note in ✅ note in ✅ note in |
+| **The Clerk** `clerk` |  ✅ note in ✅ note in ✅ note in |
+| **Onboarding** `onboarding` | ✅ it remembers, and the clears are real ✅ note in ✅ note in |  |
+| **Trust & Safety** `trust` |  ✅ note in ✅ note in |  |
+| **SEO & GEO** `seo` |  ✅ note in ✅ note in |  |
+| **Pantara Flows** `flows` |  ✅ note in |  |  |
+| **The Front Door** `welcome` |  ✅ note in |  |  |
 
 ---
 
