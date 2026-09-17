@@ -4,10 +4,11 @@ import { Doorway } from "@/components/Doorway";
 import { Panel, Label, H, Btn, Refusal } from "@/components/prim";
 import { FlowCanvas } from "@/components/FlowCanvas";
 import { HouseGate } from "@/components/HouseGate";
-import { FLOWS, traceFor, flowCost, isHouse, STEPS } from "@/lib/house";
+import { FLOWS, traceFor, flowCost, runsFor, isHouse, STEPS } from "@/lib/house";
 import { creditsOf } from "@/lib/credits";
+import { CAPS } from "@/lib/escalation";
 import { SURFACE_HUE } from "@/lib/palette";
-import { ago } from "@/lib/fmt";
+import { ago, compact } from "@/lib/fmt";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,7 @@ export default async function FlowsPage({ searchParams }: { searchParams: Promis
   const cost = flowCost(flow);
   const totalRuns = FLOWS.reduce((t, f) => t + f.runs, 0);
   const totalSpent = FLOWS.reduce((t, f) => t + f.spent, 0);
+  const house = CAPS.house.credits;
 
   return (
     <Shell title="Pantara Flows" sub={flow.name} hue={hue} wide>
@@ -39,7 +41,17 @@ export default async function FlowsPage({ searchParams }: { searchParams: Promis
             display: "flex", justifyContent: "space-between", gap: 14, alignItems: "center", flexWrap: "wrap",
             padding: "12px 17px", borderRadius: "var(--r-card)", background: hue.room, color: hue.deep,
           }}>
-            <span style={{ fontSize: 13.5, fontWeight: 650 }}>You are looking at House without being on it. You can watch a run; nothing it would do is carried out.</span>
+            {/* ⛔ §B10 · THE POOL THE FIGURES BELOW ARE DRAWN AGAINST, NAMED.
+                The tab printed the flows' spend directly beside `cr.left` — ines's
+                STANDARD remainder — as if one came out of the other. It never
+                did: `METERING` generates analyst and clerk rows and nothing
+                else, and the arithmetic proved it (if the spend had come out of
+                the 360, `left` would not still be 189). Two accounts, two
+                sentences, and neither pretending to be the other. */}
+            <span style={{ fontSize: 13.5, fontWeight: 650 }}>
+              You are looking at House without being on it. A run reads your real record and posts nothing,
+              and your own {cr.left} credits are not touched by anything on this screen.
+            </span>
             <Btn href="/premium" size="sm" tone="brand">See what House opens</Btn>
           </div>
         )}
@@ -52,11 +64,18 @@ export default async function FlowsPage({ searchParams }: { searchParams: Promis
           job="What is running without you"
           fact="A flow is steps joined in an order. Every step is a real function of this platform, and every
                 one that costs credits says so before you switch anything on."
+          /* ⛔ §B13 · THE LEAD FIGURE WAS THE LEAST INFORMATIVE OF THE FOUR.
+             "1", set at clamp(56px, 8.4vw, 108px), meaning one of two flows is
+             switched on — while 85 runs, the spend and the pool sat at a third
+             of that size. The tab's headline asks what is RUNNING. Lead with it.
+             And every figure here is now the sum of rows on the sheet below,
+             not a seeded literal: `runsFor()` generates the ledger and `spent`
+             is what those rows add up to. */
           state={[
-            { figure: String(FLOWS.filter((f) => f.on).length), label: `of ${FLOWS.length} switched on` },
-            { figure: String(totalRuns), label: "runs so far" },
-            { figure: String(totalSpent), label: "credits they have spent" },
-            { figure: String(cr.left), label: "credits left in the pool" },
+            { figure: String(totalRuns), label: "runs, every one on the sheet below" },
+            { figure: String(totalSpent), label: "credits these two have spent between them" },
+            { figure: `${FLOWS.filter((f) => f.on).length} of ${FLOWS.length}`, label: "switched on" },
+            { figure: compact(house), label: "credits a month, the pool House runs on" },
           ]}
           actions={<>
             <Btn href="/seo" tone="ghost">Where the figures come from</Btn>
@@ -96,7 +115,8 @@ export default async function FlowsPage({ searchParams }: { searchParams: Promis
           {/* R2-13b · `nodes` is initial-value-only state, so without a key the
               canvas kept the FIRST flow's steps when you switched flows. It was
               unreachable while §B4 ejected every switch; it is reachable now. */}
-          <FlowCanvas key={flow.id} flow={flow} trace={traceFor(flow)} cost={cost} preview={preview && !isHouse()} />
+          <FlowCanvas key={flow.id} flow={flow} trace={traceFor(flow)} cost={cost}
+            runs={runsFor(flow)} spentAll={totalSpent} houseAllowance={CAPS.house.credits} preview={preview && !isHouse()} />
         </section>
 
         <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 14 }}>

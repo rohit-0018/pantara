@@ -4,7 +4,9 @@ import { useBoxRect } from "./usebox";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Icon, type IconName } from "./icons";
 import { SURFACE_HUE } from "@/lib/palette";
-import { STEP_BY_KIND, STEPS, type Flow, type FlowNode, type StepKind } from "@/lib/house";
+import { SpringNum } from "./draw";
+import { RunLedger } from "./RunLedger";
+import { STEP_BY_KIND, STEPS, type Flow, type FlowNode, type FlowRun, type StepKind, type Trace } from "@/lib/house";
 
 /* ⛔ §W2 · THE FLOW BUILDER.
 
@@ -36,11 +38,18 @@ import { STEP_BY_KIND, STEPS, type Flow, type FlowNode, type StepKind } from "@/
 const W = 218, H = 92;
 
 export function FlowCanvas({
-  flow, trace, cost, preview = false,
+  flow, trace, cost, runs, spentAll, houseAllowance, preview = false,
 }: {
   flow: Flow;
-  trace: { node: string; line: string; cost: number }[];
+  trace: Trace[];
   cost: number;
+  /** every run this flow has already made, newest first — §B1 */
+  runs: FlowRun[];
+  /** every flow on the account, summed: the pool is shared between them */
+  spentAll: number;
+  /** the allowance the tier this tab is SOLD on actually holds, so the sheet
+      prices a run against the right pool — §B11 */
+  houseAllowance: number;
   /** §B12 · watching House from Standard. A run reads your real record and
       posts nothing, and the surface has to say which of the two it is doing. */
   preview?: boolean;
@@ -50,6 +59,13 @@ export function FlowCanvas({
   const [drag, setDrag] = React.useState<{ id: string; dx: number; dy: number } | null>(null);
   const [sel, setSel] = React.useState<string | null>(null);
   const [step, setStep] = React.useState(-1);       /* -1 idle, else index reached */
+  const [released, setReleased] = React.useState(false);
+  /* ⛔ §B1 · THE RUNS MADE IN THIS SESSION. `step` used to be the ONLY record a
+     run had, and Stop set it to -1: measured, every trace line, the spend and
+     the lit path vanished on one press, and there was no row, no log and no
+     undo. A run is now WRITTEN BEFORE IT RUNS and Stop writes an outcome onto
+     a row that is already there. Nothing it produced can be unwritten. */
+  const [mine, setMine] = React.useState<FlowRun[]>([]);
   const [adding, setAdding] = React.useState(false);
   const { ref: box, onEnter, rect } = useBoxRect<HTMLDivElement>();
 
@@ -57,14 +73,60 @@ export function FlowCanvas({
   const byId = Object.fromEntries(nodes.map((n) => [n.id, n]));
   const spent = trace.slice(0, Math.max(0, step + 1)).reduce((t, x) => t + x.cost, 0);
 
+  const running = step >= 0;
+  const holdIdx = nodes.findIndex((n) => n.kind === "hold-for-approval");
+  const heldAt = running && !released && holdIdx >= 0 && step === holdIdx;
+
+  /* the live row, derived — not a second copy of the run kept in step with the
+     first. The sheet draws this; the canvas lights from the same `step`. */
+  const live = React.useMemo<FlowRun | null>(() => {
+    if (!running) return null;
+    const reached = step + 1;
+    const segments = nodes.map((n, i) => {
+      const b = STEP_BY_KIND[n.kind];
+      const t = trace.find((x) => x.node === n.id);
+      return {
+        node: n.id, kind: n.kind, name: b.name, surface: b.surface, role: b.role, cost: b.cost,
+        ran: i < reached, line: t?.line ?? b.what, href: t?.href ?? null, door: t?.door ?? null,
+      };
+    });
+    return {
+      n: flow.runs + mine.length + 1, at: 0, by: "hand" as const,
+      segments, reached, outcome: "running" as const, preview,
+      spent: segments.filter((x) => x.ran).reduce((t, x) => t + x.cost, 0),
+    };
+  }, [running, step, nodes, trace, flow.runs, mine.length, preview]);
+
+  /* Stop, the hold and the end all do the SAME thing: they write an outcome onto
+     the live row and file it. That is the whole of §B1. */
+  const file = React.useCallback((outcome: FlowRun["outcome"]) => {
+    /* the clock is read HERE and not in render: a timestamp taken while
+       rendering is a different number on the server and in the browser, and
+       React would rightly call that a hydration mismatch. A run is filed by a
+       click, which only ever happens in a browser. */
+    setMine((m) => (live ? [{ ...live, outcome, at: Date.now() }, ...m] : m));
+    setStep(-1);
+    setReleased(false);
+  }, [live]);
+
+  const belowLeft = holdIdx >= 0 ? nodes.length - holdIdx - 1 : 0;
+  const belowCost = holdIdx >= 0
+    ? nodes.slice(holdIdx + 1).reduce((t, n) => t + STEP_BY_KIND[n.kind].cost, 0) : 0;
+
   /* the run: one node at a time, and it stops where the flow says it stops */
   React.useEffect(() => {
-    if (step < 0 || step >= order.length - 1) return;
-    const held = STEP_BY_KIND[byId[order[step]]?.kind]?.kind === "hold-for-approval";
-    if (held) return;
+    if (step < 0) return;
+    /* R2-7 · a run that reached its end used to just stop being a run — the
+       button still said Stop at 8000ms and the counter still said "4 credits so
+       far", forever, because `running` had no third state. It files itself. */
+    if (step >= order.length - 1) {
+      const t = setTimeout(() => file("finished"), reduced ? 240 : 900);
+      return () => clearTimeout(t);
+    }
+    if (!released && STEP_BY_KIND[byId[order[step]]?.kind]?.kind === "hold-for-approval") return;
     const t = setTimeout(() => setStep((s) => s + 1), reduced ? 120 : 760);
     return () => clearTimeout(t);
-  }, [step, order, reduced]);
+  }, [step, order, reduced, released, file]);
 
   /* §M10 · the canvas is measured when a drag STARTS, not on every move of it.
      Reading the rect per pointer event forced a synchronous layout while the
@@ -95,32 +157,50 @@ export function FlowCanvas({
     setSel(id);
   }
 
-  const running = step >= 0;
-  const heldAt = running && STEP_BY_KIND[byId[order[step]]?.kind]?.kind === "hold-for-approval";
-
   return (
     <div style={{ display: "grid", gap: 12 }}>
       {/* ── the bar ───────────────────────────────────────────────────── */}
       <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-        <button type="button" onClick={() => setStep(running ? -1 : 0)}
+        <button type="button" onClick={() => (running ? file("stopped") : setStep(0))}
           style={{
             display: "inline-flex", alignItems: "center", gap: 9, height: 38, padding: "0 18px",
             borderRadius: "var(--r-pill)", fontSize: 13.5, fontWeight: 700,
             background: running ? "var(--color-ink)" : SURFACE_HUE.flows.solid, color: "#fff",
           }}>
-          {running ? "Stop" : "Run it and watch"}
+          {running ? "Stop it here" : "Run it and watch"}
           <span aria-hidden>{running ? "■" : "▶"}</span>
         </button>
         <span className="fig" style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
-          {running ? `${spent} credits so far` : `${cost} credits a run`}
+          {/* motion://docs/react/react-animate-number — Motion+ `AnimateNumber`,
+              already in this product on four other surfaces. The spend rolls
+              rather than cutting, because a figure that jumps while you are
+              reading it is a figure you have to re-read. */}
+          {running
+            ? <><SpringNum value={spent} size={12.5} weight={650} /> credits so far</>
+            : `${cost} credits a run`}
         </span>
+        {/* ⛔ R2-6 · THE HOLD STOPPED THE RUN AND OFFERED NO RELEASE. The india
+            flow halted at step 5 of 6 with a pill that carried no control, and
+            the only step that would post anything could never fire — while the
+            page 900px below said "a release is a decision a person takes, on a
+            row that cannot be deleted". Both halves are now true: there is a
+            release, and it lands on a row. */}
         {heldAt && (
-          <span style={{
-            display: "inline-flex", alignItems: "center", gap: 8, height: 32, padding: "0 13px",
+          <span role="group" aria-label="This run is waiting on you" style={{
+            display: "inline-flex", alignItems: "center", gap: 10, minHeight: 44, padding: "6px 8px 6px 14px",
             borderRadius: "var(--r-pill)", background: "var(--color-delivered-room)", color: "var(--color-delivered-deep)",
-            fontSize: 12.5, fontWeight: 650,
+            fontSize: 12.5, fontWeight: 650, flexWrap: "wrap",
           }}>
-            Stopped, and waiting on you — nothing below this has run
+            {belowLeft === 1
+              ? `Waiting on you. One step below has not run, and it costs ${belowCost} credits.`
+              : `Waiting on you. The ${belowLeft} steps below have not run, and they cost ${belowCost} credits.`}
+            <button type="button" onClick={() => { setReleased(true); setStep((x) => x + 1); }}
+              style={{
+                minHeight: 32, padding: "0 13px", borderRadius: "var(--r-pill)",
+                background: "var(--color-delivered-deep)", color: "#fff", fontSize: 12.5, fontWeight: 700,
+              }}>
+              Release it — {belowCost} credits
+            </button>
           </span>
         )}
         <span style={{ marginLeft: "auto", display: "inline-flex", gap: 8 }}>
@@ -133,6 +213,21 @@ export function FlowCanvas({
           </button>
         </span>
       </div>
+
+      {/* ⛔ THE LEDGER LEADS AND THE GRAPH IS WHAT YOU OPEN UNDER IT.
+          The tab asks "what is running without you" — a question about time and
+          money — and answered it with a graph, which answers what is connected.
+          85 runs, 610 credits and a 07:00 fire were all in the seed and on no
+          screen. `RunLedger.tsx` carries the argument and every reference. */}
+      <RunLedger
+        runs={[...mine, ...runs]}
+        live={live}
+        spent={flow.spent + mine.reduce((t, r) => t + r.spent, 0)}
+        spentAll={spentAll + mine.reduce((t, r) => t + r.spent, 0)}
+        cost={cost}
+        houseAllowance={houseAllowance}
+        preview={preview}
+      />
 
       {/* ── the palette ───────────────────────────────────────────────── */}
       <AnimatePresence initial={false}>

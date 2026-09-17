@@ -681,6 +681,110 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .fl-node:hover { outline-color: var(--color-ink-3) !important; }
 .fl-pal { transition: transform 170ms var(--ease-out), filter 170ms var(--ease-out); }
 .fl-pal:hover { transform: translateY(-2px); filter: brightness(1.04); }
+
+/* ── THE RUN LEDGER ──────────────────────────────────────────────────────────
+   Composition from 19–86 (refero style 7a8c99db): a full-bleed ruled sheet,
+   crisp 1px horizontal rules, tabular alignment, row padding 5px top / 8px
+   bottom, header cell 12px to its rule. Its don't-list says avoid shadows and
+   do not cap the width, and both are obeyed. Its palette is NOT taken — it is
+   #000 on #fff with one grey; this is Pantara's paper, ink and twelve hues. */
+.rl-head, .rl-row {
+  display: grid;
+  grid-template-columns: 54px 104px minmax(0, 1fr) 62px 124px;
+  gap: 14px; align-items: center; text-align: left; width: 100%;
+}
+.rl-head {
+  padding: 0 4px 12px; border-bottom: 1px solid var(--color-ink-4);
+  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.16em;
+  text-transform: uppercase; color: var(--color-ink-3);
+}
+.rl-row {
+  padding: 5px 4px 8px; border-bottom: 1px solid var(--color-line);
+  background: transparent; cursor: pointer;
+  transition: background-color 150ms var(--ease-out);
+}
+.rl-row:hover, .rl-row:focus-visible { background: var(--color-sunk); }
+.rl-row[data-open] { background: var(--color-sunk); border-bottom-color: var(--color-ink-4); }
+/* the run in progress: the sheet's own ink marks it, not a badge */
+.rl-row[data-live] { background: var(--rl-room); }
+
+.rl-n { font-size: 12.5px; font-weight: 700; color: var(--color-ink-3); }
+.rl-n[data-by="hand"]::after { content: "·"; margin-left: 4px; color: var(--rl-hue); }
+.rl-when { display: grid; gap: 1px; font-size: 12.5px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.rl-when b { font-weight: 500; font-size: 10.5px; color: var(--color-ink-3); }
+
+/* ⛔ THE ROW IS THE RUN. Each segment's WIDTH is what that step cost, so one
+   look says that a single step is 70% of what this flow costs you; each
+   segment's COLOUR is the surface it reached into. No other product can draw
+   this, because no other product has twelve fields with a settled hue each. */
+.rl-ribbon { display: flex; align-items: stretch; gap: 2px; height: 22px; min-width: 0; }
+.rl-seg { border-radius: 2px; min-width: 11px; transform-origin: left center; }
+.rl-tick { width: 4px; flex: 0 0 4px; border-radius: 2px; }
+/* the hold, drawn across the row at the credit position it sits at */
+.rl-gate { width: 2px; flex: 0 0 2px; background: var(--color-ink); margin: -3px 3px; }
+.rl-sum {
+  flex: 0 0 auto; align-self: center; margin-left: 8px;
+  font-size: 10.5px; letter-spacing: 0.06em; color: var(--color-ink-3);
+}
+
+.rl-credits { font-size: 13px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.rl-steps { display: grid; gap: 1px; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; }
+.rl-steps b { font-weight: 600; font-size: 10.5px; color: var(--color-ink-3); }
+.rl-steps[data-outcome="held"] b { color: var(--color-delivered-deep); }
+.rl-steps[data-outcome="stopped"] b { color: var(--color-ink-3); }
+/* ⛔ NOT confirm green. SYSTEM-9 §②: green means both parties ticked, and it is
+   never a general success colour — a flow reaching its last step is neither a
+   delivery nor an agreement. It is ordinary, so it is written in ordinary ink.
+   Amber is right for the hold, though: it already means "done, waiting on the
+   other party", which is exactly what a hold is. */
+.rl-steps[data-outcome="released"] b, .rl-steps[data-outcome="finished"] b { color: var(--color-ink-2); }
+
+/* the row opened: every step, and the door into what it produced */
+.rl-open { display: grid; gap: 2px; padding: 9px 4px 13px; background: var(--color-sunk); }
+.rl-step {
+  display: grid; grid-template-columns: 22px 168px minmax(0, 1fr) 46px auto;
+  gap: 12px; align-items: baseline; padding: 6px 9px; border-radius: var(--r-xs);
+  border-left: 3px solid var(--step-room); background: var(--color-paper);
+  text-decoration: none; color: inherit;
+}
+.rl-step[data-ran] { border-left-color: var(--step-hue); }
+.rl-step:not([data-ran]) { background: transparent; }
+.rl-step:not([data-ran]) .rl-step-name, .rl-step:not([data-ran]) .rl-step-line { color: var(--color-ink-3); }
+.rl-step-n { font-size: 10.5px; color: var(--color-ink-3); }
+.rl-step-name { font-size: 12.5px; font-weight: 700; }
+.rl-step-line { font-size: 12px; line-height: 1.4; color: var(--color-ink-2); }
+.rl-step-cost { font-size: 11px; text-align: right; color: var(--color-ink-3); letter-spacing: 0.06em; }
+.rl-step-door { font-size: 11.5px; font-weight: 650; color: var(--step-deep); white-space: nowrap; }
+.rl-step-door[data-dead] { color: var(--color-ink-3); font-weight: 500; font-style: italic; }
+.rl-step[data-door] { transition: transform 160ms var(--ease-out), background-color 160ms var(--ease-out); }
+.rl-step[data-door]:hover { background: var(--step-room); transform: translateX(2px); }
+
+.rl-foot {
+  display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap;
+  padding: 11px 4px 0; font-size: 12px; color: var(--color-ink-3);
+}
+.rl-foot button {
+  font-size: 12px; font-weight: 650; color: var(--rl-deep);
+  text-decoration: underline; text-underline-offset: 3px; background: none;
+}
+.rl-pool { margin-left: auto; font-weight: 650; color: var(--color-ink-2); }
+
+/* ⛔ AT 390 THE SHEET STAYS A SHEET. The ribbon is the row and it keeps the
+   full width; the columns that carry a label fold under it. 19–86's rhythm
+   survives because the rule between rows is the thing doing the work. */
+@media (max-width: 720px) {
+  .rl-head { display: none; }
+  .rl-row { grid-template-columns: 46px minmax(0, 1fr) 58px; grid-template-areas: "n when credits" "ribbon ribbon ribbon" "steps steps steps"; gap: 6px 10px; padding: 9px 2px 10px; }
+  .rl-n { grid-area: n; } .rl-when { grid-area: when; }
+  .rl-credits { grid-area: credits; } .rl-steps { grid-area: steps; text-align: left; }
+  .rl-when { display: flex; gap: 7px; align-items: baseline; }
+  .rl-steps { display: flex; gap: 7px; align-items: baseline; }
+  .rl-ribbon { grid-area: ribbon; margin-top: 2px; }
+  .rl-step { grid-template-columns: 20px minmax(0, 1fr) 40px; grid-template-areas: "n name cost" ". line line" ". door door"; gap: 3px 9px; }
+  .rl-step-n { grid-area: n; } .rl-step-name { grid-area: name; }
+  .rl-step-line { grid-area: line; } .rl-step-cost { grid-area: cost; }
+  .rl-step-door { grid-area: door; }
+}
 .seo-row, .seo-gap { animation: rise 420ms var(--ease-out) backwards; animation-delay: var(--delay, 0ms); }
 .seo-row { transition: background-color 170ms var(--ease-out); }
 .seo-row:hover { background: var(--color-sunk); }

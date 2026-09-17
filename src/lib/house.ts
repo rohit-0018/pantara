@@ -6,10 +6,18 @@ import type { DomainId } from "./types";
 
 /* ⛔ §W · THE TWO HOUSE PLACES.
 
-   §AA4 · the seeded run totals were written without reference to the pool they
-   come out of, so /flows claimed 192 spent beside 189 left against a monthly
-   allowance of 360 — the flows alone had spent more than the account holds.
-   They now sum inside the 171 the metering rows actually account for.
+   ⛔ ROUND NINE SUPERSEDES §AA4 ON THE FLOWS' ARITHMETIC. §AA4 shrank the
+   seeded run totals until they fitted "inside the 171 the metering rows account
+   for" — and that was the wrong repair, because those 171 credits are already
+   fully itemised by two meters (analyst and clerk) that are not this one, and
+   `/premium` says so in the product's own words: "Credits a month, for the
+   Analyst and the Clerk together". The flows' spend was never in ines's pool.
+   It could not have been: if it had, `left` would not still read 189.
+
+   So the totals are no longer written down at all. `runsFor()` generates the
+   ledger, `spent` is what those rows add up to, and the tab prints them beside
+   the pool they DO come out of — House's, the tier this surface is sold on.
+   Two accounts, named, neither pretending to be the other.
 
    Both of them do the same unusual thing — they look at your business and write
    jobs — so they share one honesty rule: NOTHING HERE INVENTS A FIGURE IT
@@ -222,24 +230,184 @@ export const FLOWS: Flow[] = [
   },
 ];
 
-/* What a run actually did, so "watch them execute" has something true to show. */
-export function traceFor(flow: Flow): { node: string; line: string; cost: number }[] {
+/* ⛔ R2-14 · WHAT A STEP DID, KEYED ON THE STEP AND NOT ON ITS KIND.
+   The old version keyed the line on the STEP KIND, so both flows shared one
+   answer and the reply flow — whose Analyst step asks "Are they on Pantara, and
+   what have they finished?" — printed the india flow's answer about athlete
+   partnerships, live, on the rendered page. Five of the thirteen kinds fell
+   through to "Added to tomorrow's brief." Keying on the node means a step's own
+   `note` is what it answers.
+
+   ⛔ AND EVERY LINE IS A DOOR. A run that has already happened should be the
+   fastest route into the work it produced; before this, the tab drew fifteen
+   anchors and the run — the only thing on the page that produces anything —
+   contributed none of them. Each href is a real route with a real parameter
+   (`walk` rule 19 drives every one of them with junk to prove the route holds). */
+export interface Trace { node: string; line: string; cost: number; href: string | null; door: string | null }
+
+export function traceFor(flow: Flow): Trace[] {
   const r = mulberry(hash("run" + flow.id));
   return flow.nodes.map((n) => {
     const b = STEP_BY_KIND[n.kind];
-    const line =
-      n.kind === "trigger-schedule" ? "Fired at 07:00."
-      : n.kind === "trigger-message" ? `${int(r, 2, 9)} messages matched.`
-      : n.kind === "read-seo" ? "India read at 4% of 1,980k searches. Down 1 point."
-      : n.kind === "ask-analyst" ? "Named athlete partnerships and answer-engine coverage, in that order."
-      : n.kind === "find-people" ? `${int(r, 3, 11)} people with confirmed work in Growth in that market.`
-      : n.kind === "hold-for-approval" ? "Waiting on you. Nothing below this has run."
-      : n.kind === "post-job" ? "4 drafts ready. None posted without you."
-      : n.kind === "draft-reply" ? `${int(r, 1, 5)} replies written, none sent.`
-      : "Added to tomorrow's brief.";
-    return { node: n.id, line, cost: b.cost };
+    const q = n.note ? encodeURIComponent(n.note) : "";
+    switch (n.kind) {
+      case "trigger-schedule":
+        return { node: n.id, cost: b.cost, line: `Fired at ${n.note?.split(",")[0] ?? "07:00"}.`, href: null, door: null };
+      case "trigger-message":
+        return { node: n.id, cost: b.cost, line: `${int(r, 2, 9)} messages mentioned distribution.`, href: "/inbox?open=unread", door: "the messages" };
+      case "trigger-figure":
+        return { node: n.id, cost: b.cost, line: "A figure you set a line under crossed it.", href: "/seo?preview=1", door: "the figures" };
+      case "trigger-job":
+        return { node: n.id, cost: b.cost, line: "Something opened in a field you named.", href: "/market?s=open", door: "the market" };
+      case "read-seo":
+        return { node: n.id, cost: b.cost, line: "India read at 4% of 1,980k searches. Down 1 point.", href: "/seo?preview=1", door: "the reading" };
+      case "ask-analyst":
+        return {
+          node: n.id, cost: b.cost,
+          line: n.note === "What would close this gap fastest?"
+            ? "Named athlete partnerships and answer-engine coverage, in that order."
+            : "Two of them are on Pantara, with four settled pieces of work between them.",
+          href: q ? `/analyst?q=${q}` : "/analyst", door: "the answer",
+        };
+      case "find-people":
+        return { node: n.id, cost: b.cost, line: `${int(r, 3, 11)} people with confirmed work in Growth in that market.`, href: "/network?m=fields", door: "the people" };
+      case "hold-for-approval":
+        return { node: n.id, cost: b.cost, line: "Waiting on you. Nothing below this has run.", href: null, door: null };
+      case "post-job":
+        return { node: n.id, cost: b.cost, line: "4 jobs drafted at the median for their type. None posted without you.", href: "/market?s=open&sort=opens", door: "the drafts" };
+      case "post-block":
+        return { node: n.id, cost: b.cost, line: "Four jobs with the order between them kept, as one project.", href: "/make?t=make", door: "the project" };
+      case "draft-reply":
+        return { node: n.id, cost: b.cost, line: `${int(r, 1, 5)} replies written, none sent.`, href: "/inbox?open=derived", door: "the drafts" };
+      case "send-intro":
+        return { node: n.id, cost: b.cost, line: "One introduction offered, at the price the consent row sets.", href: "/network?m=reach", door: "the introduction" };
+      case "add-brief":
+        return { node: n.id, cost: b.cost, line: "Added to tomorrow's brief.", href: "/inbox?open=derived", door: "the brief" };
+    }
   });
 }
+
+/* ── W2b · THE RUN LEDGER ─────────────────────────────────────────────────
+
+   ⛔ ROUND THREE §B1 · NOTHING A RUN PRODUCED SURVIVED THE STOP BUTTON, AND
+   THE 85 RUNS THIS TAB COUNTED WERE READABLE NOWHERE IN THE PRODUCT.
+
+   `step` was the only record a run had, and Stop set it to -1: measured, every
+   trace line, the spend and the lit path all vanished on one press, and there
+   was no row, no log and no undo. Meanwhile the surface printed "85 runs so
+   far" and the copy beside it promised that removing a hold "is logged". There
+   was no log in this repo — `grep -rn "flowRun\|runLog\|RUNS" src/lib/`
+   returned one dead price constant.
+
+   So a run is written BEFORE it runs, and the row is the thing that animates.
+   The record and the animation are the same object, which is precisely why Stop
+   can no longer erase anything: it writes an outcome onto a row that is already
+   there.
+
+   ⛔ AND THE FIGURES BECOME DERIVED. `runs` and `spent` were seeded literals —
+   24 runs at 17 credits a run beside a claimed spend of 62, which is not what 24
+   runs of that flow costs by a factor of six. Both now come off this ledger, so
+   the Doorway's totals are the sum of rows a person can read and count. */
+
+export interface RunSegment {
+  node: string; kind: StepKind; name: string; surface: string;
+  /** what starts it, what it reads, what it does — and in a preview only the
+      first two produced anything a door could open onto */
+  role: "when" | "read" | "do";
+  cost: number;
+  /** false for the steps below a hold or a stop: drawn, at half weight, because
+      they are part of the flow and they did not happen */
+  ran: boolean;
+  line: string; href: string | null; door: string | null;
+}
+
+export interface FlowRun {
+  n: number;                 /* #24 — the run's number, which never moves */
+  at: number;
+  by: "schedule" | "message" | "hand";
+  segments: RunSegment[];
+  spent: number;
+  reached: number;
+  /* `running` is the live row's outcome while it is being written. A run that
+     has an outcome the moment it starts is the shape that let Stop erase one. */
+  outcome: "running" | "finished" | "released" | "held" | "stopped";
+  /** true for a run watched from a preview: half weight, out of every total */
+  preview?: boolean;
+}
+
+/* the gap between two fires: a schedule is exact, a message is not */
+function cadence(flow: Flow, r: () => number): number {
+  const first = flow.nodes[0]?.kind;
+  if (first === "trigger-schedule") return DAY;
+  return Math.round((6 + r() * 12) * 3600_000);
+}
+
+/* ⛔ A SCHEDULED RUN FIRES AT ITS SCHEDULED HOUR. The seeded `lastRun` was a
+   round offset from NOW, so the first row of the ledger read 04:00 while the
+   step it opens on read "Fired at 07:00." — two times for one event, twelve
+   pixels apart, which is exactly the class of fault this whole tab was full of.
+   The hour comes off the trigger step's own note, so changing the note changes
+   the sheet. */
+function scheduledAt(flow: Flow, at: number): number {
+  const n0 = flow.nodes[0];
+  if (n0?.kind !== "trigger-schedule") return at;
+  const m = /(\d{1,2}):(\d{2})/.exec(n0.note ?? "");
+  if (!m) return at;
+  const d = new Date(at);
+  d.setUTCHours(Number(m[1]), Number(m[2]), 0, 0);
+  /* never move a run into the future */
+  return d.getTime() > at ? d.getTime() - DAY : d.getTime();
+}
+
+const LEDGER: Record<string, FlowRun[]> = {};
+
+export function runsFor(flow: Flow): FlowRun[] {
+  if (LEDGER[flow.id]) return LEDGER[flow.id];
+  const r = mulberry(hash("ledger" + flow.id));
+  const trace = traceFor(flow);
+  const holdAt = flow.nodes.findIndex((n) => n.kind === "hold-for-approval");
+  const first = flow.nodes[0]?.kind;
+  const by: FlowRun["by"] = first === "trigger-schedule" ? "schedule" : first === "trigger-message" ? "message" : "hand";
+
+  const out: FlowRun[] = [];
+  let at = flow.lastRun;
+  for (let k = 0; k < flow.runs; k++) {
+    const roll = r();
+    let reached: number, outcome: FlowRun["outcome"];
+    if (holdAt >= 0) {
+      /* the newest run of a held flow is the one still waiting on you — which is
+         what the canvas has always shown and never written down */
+      if (k === 0) { reached = holdAt + 1; outcome = "held"; }
+      else if (roll < 0.7) { reached = flow.nodes.length; outcome = "released"; }
+      else if (roll < 0.87) { reached = holdAt + 1; outcome = "held"; }
+      else { reached = 2 + int(r, 0, Math.max(0, holdAt - 2)); outcome = "stopped"; }
+    } else {
+      if (roll < 0.87) { reached = flow.nodes.length; outcome = "finished"; }
+      else { reached = 1 + int(r, 1, flow.nodes.length - 1); outcome = "stopped"; }
+    }
+    const segments: RunSegment[] = flow.nodes.map((n, i) => {
+      const b = STEP_BY_KIND[n.kind];
+      const t = trace[i];
+      return {
+        node: n.id, kind: n.kind, name: b.name, surface: b.surface, role: b.role, cost: b.cost,
+        ran: i < reached, line: t.line, href: t.href, door: t.door,
+      };
+    });
+    out.push({
+      n: flow.runs - k, at: scheduledAt(flow, at), by: k > 0 && chance(r, 0.08) ? "hand" : by,
+      segments, reached, outcome,
+      spent: segments.filter((s) => s.ran).reduce((t, s) => t + s.cost, 0),
+    });
+    at -= cadence(flow, r);
+  }
+  LEDGER[flow.id] = out;
+  return out;
+}
+
+/* ⛔ THE FIGURES ARE THE ROWS. `runs` stays as the generator's input — it is how
+   many times this flow has fired — and `spent` is replaced by what the ledger
+   actually adds up to, so the Doorway cannot assert a total no row supports. */
+for (const f of FLOWS) f.spent = runsFor(f).reduce((t, x) => t + x.spent, 0);
 
 export function flowCost(flow: Flow): number {
   return flow.nodes.reduce((t, n) => t + STEP_BY_KIND[n.kind].cost, 0);

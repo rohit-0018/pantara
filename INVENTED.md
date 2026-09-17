@@ -511,3 +511,55 @@ dropped; the rest rank by weight; the count of what is not drawn is stated.
 sweeping jargon by eye, five times undone by the next caption. The word list is
 not the point and will never be complete — it keeps the mechanical half swept so
 a person can spend their attention on the question it cannot ask.
+
+---
+
+## Round nine · Pantara Flows
+
+**A run is written before it runs, and Stop cannot unwrite it.** Pressing Run
+appends the row first — `#25 · now · started by you · 0 of 6 · 0c` — and every
+step writes into that row as it fires, so the record and the animation are the
+same object. Stop then writes an *outcome* onto a row that already exists
+(`stopped by you at step 3 of 6 · 13 credits spent`) instead of erasing the only
+copy. Measured before: one press of Stop destroyed every trace line, the spend
+and the lit path, and 85 runs were readable nowhere in the product while the
+tab's own copy promised that removing a hold "is logged". *Bound to:* the run
+reducer being an append to `mine` rather than a single `step` integer, and the
+live row being derived from `step` rather than a second copy kept in sync with
+it. *Reverse by:* returning `onClick` to `setStep(running ? -1 : 0)` — and then
+nothing a run produces survives the button next to it.
+
+**Width is money and colour is place.** In the run ledger each segment's width
+is what that step cost and its colour is the surface it reached into, so one
+look says that a single step is 70% of what a flow costs you (india: `read-seo`
+is 12 of 17, measured at 592px of an 840px ribbon) and *which parts of your
+business an automation touched*. Every other product in the reference set draws
+spend in one colour because it has only one kind of spend; this one has twelve
+fields with a settled hue each. *Bound to:* `src/lib/palette.ts` keeping one hue
+per surface, and every step declaring the surface it reaches into
+(`STEPS[].surface`). *Reverse by:* giving `.rl-seg` a fixed width — and then the
+row is a progress bar, which is what every competitor already has.
+
+**In a preview, a read is real and a do is not, and the doors follow that line.**
+The banner says a run reads your real record and posts nothing. So the figures it
+read, the answer it got and the people it found are live links out of the row;
+the jobs it would have posted are not, and the row says *not carried out* rather
+than leaving a dead string or sending someone to look for four postings that were
+never made. *Bound to:* `RunSegment.role` — `when`/`read` open, `do` does not.
+*Reverse by:* dropping the `dead` test in `Step` — and then a preview links into
+work the product did not do.
+
+**Confirm green is not "it worked".** A flow reaching its last step is neither a
+delivery nor an agreement, so the ledger writes `ran to the end` in ordinary ink.
+Amber — which already means *done, waiting on the other party's tick* — carries
+the hold, because that is exactly what a hold is. *Bound to:* SYSTEM-9 §②.
+*Reverse by:* pointing `[data-outcome="finished"]` at `--color-verified-deep`,
+and then green means two different things in one product.
+
+**`PRICE.flowRun` is deleted rather than wired.** It said a flow run costs 5
+credits, was referenced by nothing, and contradicted the surface by 3.4× — the
+one file whose comment says a price is "stated once" held a price no surface
+read. A run costs the sum of its steps, every step states its own cost, and there
+is no per-run overhead to hide. *Bound to:* every step in `STEPS` carrying a
+`cost`. *Reverse by:* re-adding the constant and adding it into `flowCost()` —
+and then the bar's figure stops being the sum of what the row shows.

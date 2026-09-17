@@ -32,7 +32,15 @@ export const PRICE = {
   clerkMinute: 1,
   inboxDailyBrief: 2,
   inboxSuggestion: 1,
-  flowRun: 5,
+  /* ⛔ ROUND NINE · `flowRun: 5` IS GONE, NOT WIRED.
+     This constant said a flow run costs 5 credits. It was referenced by nothing
+     — `grep -rn "flowRun" src/` returned its own definition and no reader — and
+     it contradicted the surface by 3.4×, because `/flows` sums the steps and
+     renders "17 credits a run". So the one file whose comment says a price is
+     "stated once so a surface can quote it" held a price no surface read and
+     that no surface agreed with. A run costs the sum of its steps, each step
+     states its own cost on the step, and the ledger row adds them up in front
+     of you. There is no per-run overhead to hide. */
   seoScan: 12,
 } as const;
 
