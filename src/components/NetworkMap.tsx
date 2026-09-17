@@ -379,7 +379,7 @@ export function NetworkMap({
                      where it belongs now and only fades and grows in place. */
                   <motion.g key={n.h}
                     data-n={n.h}
-                    className={`nmap-node${lit ? "" : " dim"}`}
+                    className={`nmap-node${lit ? "" : " dim"}${isMe ? " me" : ""}${isSel ? " sel" : ""}`}
                     initial={mounted && !reduced ? { x: n.x, y: n.y, opacity: 0, scale: 0.4 } : false}
                     animate={{ x: n.x, y: n.y, opacity: 1, scale: 1 }}
                     exit={mounted && !reduced ? { opacity: 0, scale: 0.4 } : { opacity: 0 }}
@@ -397,12 +397,24 @@ export function NetworkMap({
                     <circle r={n.r}
                       fill={isMe ? "var(--color-brand)" : isSel ? "#fff" : "rgba(255,255,255,.82)"}
                       stroke={isSel ? "var(--color-brand)" : "none"} strokeWidth={2.5} />
-                    {(isMe || isSel || (pulling && lit)) && (
-                      <text y={n.r + 15} textAnchor="middle"
-                        style={{ fontSize: 11.5, fontWeight: 600, fill: lit ? "var(--color-oink)" : "var(--color-oink-3)" }}>
-                        {isMe ? "You" : n.name.split(" ")[0]}
-                      </text>
-                    )}
+                    {/* ⛔ ROUND THREE · THE PERFORMANCE FIX SILENTLY DELETED THE
+                        HOVER LABEL. This gate read `pulling` — React state the
+                        pointer correctly no longer writes once hover moved to
+                        the DOM — so hovering a node lit 25 elements and named
+                        nobody. Measured: `<text>` count stayed at 1 ("You") on
+                        hover and only reached 13 on click. A map that lights a
+                        person without saying who they are is worse than one
+                        that does nothing.
+
+                        The label is in the served markup for every node now and
+                        CSS shows it: the same `.lit` class the pointer already
+                        writes. No React, no new state, and the 82.6 → 17.1ms
+                        win is untouched because nothing here runs on a pointer
+                        move that did not run before. */}
+                    <text className="nmap-name" y={n.r + 15} textAnchor="middle"
+                      style={{ fontSize: 11.5, fontWeight: 600, fill: "var(--color-oink)" }}>
+                      {isMe ? "You" : n.name.split(" ")[0]}
+                    </text>
                   </motion.g>
                 );
               })}

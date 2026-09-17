@@ -878,3 +878,15 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 @media (max-width: 560px) {
   .nmap-modes { flex-wrap: wrap !important; overflow-x: visible !important; }
 }
+
+/* ⛔ ROUND NINE · THE MAP'S NAMES.
+   Every node carries its label in the served markup. At rest only you and the
+   selected person are named — sixty names at once is a hairball, which is why
+   the gate existed at all. Hovering a node names it and its neighbours through
+   the same `.lit` class the pointer already writes, so naming somebody costs
+   one class toggle rather than a React render of two hundred and fifty
+   elements. `pointer-events: none` so a label never eats its own node's hover. */
+.nmap .nmap-name { opacity: 0; transition: opacity 160ms var(--ease-out); pointer-events: none; }
+.nmap .nmap-node.me .nmap-name,
+.nmap .nmap-node.sel .nmap-name { opacity: 1; }
+.nmap.pulling .nmap-node.lit .nmap-name { opacity: 1; }
