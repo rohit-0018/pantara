@@ -28,11 +28,17 @@ export interface DemandRow {
 
 export function demandTemperature(): { rows: DemandRow[]; marketMean: number; k: number } {
   const K = 8;
+  /* ⛔ ROUND THREE · MY OWN COMMIT MESSAGE SAID THIS GATING WAS "AT THE
+     MODULE". It landed in two of the four functions it named. So Growth's card
+     said "there is no market" and then printed `0.00 open per filled`, a
+     days-to-taken figure and a sparkline, three routes apart — the same
+     contradiction the gating exists to end, moved rather than closed.
+     Measured by the round-three consensus agent. */
   const per = DOMAINS.map((d) => {
-    const all = BRICKS.filter((b) => b.domain === d.id);
+    const all = priceable(d.id) ? BRICKS.filter((b) => b.domain === d.id) : [];
     const open = all.filter((b) => b.state === "open").length;
     const fills = all.filter((b) => ["held", "delivered", "verified", "settled"].includes(b.state)).length;
-    return { domain: d.id, open, fills, n: all.length };
+    return { domain: d.id, open, fills, n: all.length, closed: !priceable(d.id) };
   });
   const totOpen = per.reduce((s, p) => s + p.open, 0);
   const totFill = per.reduce((s, p) => s + p.fills, 0);
@@ -102,7 +108,12 @@ export function priceReference(): PriceRow[] {
       p75: Math.round(quantile(settled, 0.75)),
       n: settled.length,
       closed: !priceable(d.id),
-      thin: settled.length < THIN,
+      /* ⛔ TWO REFUSALS ON ONE ROW. Gating the distribution emptied the settled
+         set for a closed field, which made `thin` true — so the Spread printed
+         "too thin to price" AND "not open yet — no distribution" on the same
+         row, the first claiming fewer than three settlements about a field
+         holding 82. They are different facts and only one of them applies. */
+      thin: priceable(d.id) && settled.length < THIN,
       low: settled[0] ?? 0,
       high: settled[settled.length - 1] ?? 0,
     };
@@ -149,7 +160,7 @@ export interface VelocityRow {
 
 export function fillVelocity(): VelocityRow[] {
   return DOMAINS.map((d) => {
-    const claimed = BRICKS
+    const claimed = (priceable(d.id) ? BRICKS : [])
       .filter((b) => b.domain === d.id && b.claimedAt)
       .map((b) => ({ days: (b.claimedAt! - b.postedAt) / DAY, at: b.claimedAt! }))
       .sort((a, z) => a.at - z.at);
@@ -269,7 +280,9 @@ export function settledSeries(domain: DomainId | null, weeks = 26): SeriesPoint[
   for (let w = weeks - 1; w >= 0; w--) {
     const hi = NOW - w * 7 * DAY;
     const lo = hi - 7 * DAY;
-    const rows = BRICKS.filter(
+    /* a closed category has no series either — the same rule, in the third of
+       the four places my commit claimed it already was */
+    const rows = (domain && !priceable(domain) ? [] : BRICKS).filter(
       (b) => b.state === "settled" && b.settledAt! > lo && b.settledAt! <= hi && (!domain || b.domain === domain),
     );
     const vals = rows.map(gbpOf).sort((a, z) => a - z);
@@ -316,7 +329,7 @@ export function spread(): { rows: SpreadRow[]; low: number; high: number } {
       low: vals[0] ?? 0,
       high: vals[vals.length - 1] ?? 0,
       n: vals.length,
-      thin: vals.length < THIN,
+      thin: priceable(d.id) && vals.length < THIN,
       closed: !priceable(d.id),
     };
   }).sort((a, z) => z.median - a.median);

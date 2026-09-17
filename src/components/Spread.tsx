@@ -92,12 +92,18 @@ export function Spread({ rows, low, high }: { rows: SpreadRow[]; low: number; hi
               }}>
                 <span aria-hidden style={{ width: 8, height: 8, borderRadius: 2, background: h.solid }} />
                 <span style={{ fontSize: 12.5, fontWeight: 650, letterSpacing: "-0.01em" }}>{DOMAIN_BY_ID[r.domain].name}</span>
-                <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>
-                  {r.thin ? "too thin to price" : `${r.n} settled`}
+                {/* ⛔ A CLOSED FIELD HAS NO COUNT, NOT A ZERO. Gating the
+                    distribution emptied the settled set, and the row started
+                    printing "0 settled · £0" beside a caption saying the field
+                    is not open — a figure contradicting its own refusal, which
+                    is the third time this round the same shape has appeared.
+                    Absence, not zero. */}
+                <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-2)" }}>
+                  {r.closed ? "" : r.thin ? "too thin to price" : `${r.n} settled`}
                 </span>
               </span>
 
-              {!r.thin && (
+              {!r.thin && !r.closed && (
                 <>
                   {/* the density band: where the middle half of the field landed */}
                   <span aria-hidden className="sp-band" style={{

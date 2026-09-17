@@ -43,7 +43,13 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
   const thin = price.filter((p) => p.thin).length;
   const bm = blockMarket();
   const fills = fillByShape();
-  const settled = BRICKS.filter((b) => b.state === "settled");
+  /* ⛔ ROUND THREE · THE DOORWAY'S LARGEST FIGURE USED THE WORD "DISTRIBUTION"
+     FOR THE SET THE GATING EXISTS TO EXCLUDE. It printed 925 settlements "in
+     the distribution" while the Spread 800px below drew 812, because this
+     counted every settled brick including the 113 in categories nothing can be
+     posted to. The word is defined on this tab now, so the figure has to obey
+     the definition. */
+  const settled = BRICKS.filter((b) => b.state === "settled" && DOMAIN_BY_ID[b.domain]?.open);
 
   return (
     <Shell title="The Consensus" hue={hue} wide>
