@@ -110,6 +110,50 @@ And inside the tabs that were worked, coverage was partial. Measured by the roun
   immediately after: version still 3, signature row still present, clause unchanged, page height
   identical. ⛔ **A control that lies is worse than a dead one, and `walk` rule 13 cannot see it.**
 
+## ⛔ ROUND THREE — 20 OF 22 IN. THIS IS THE STATE, AND THE CO-ORDINATING PASS STARTS HERE.
+
+All 22 read `notes/ROUND-3-AGENT.md`. **Twenty notes are in and committed — 15,115 lines.**
+⛔ **`welcome` and `flows` are still running**; they were queued behind the 20-agent ceiling. Their notes
+are their completion markers: `ls notes/*.md` and re-launch only what is missing.
+
+### TWO OF MY FOUR BROKEN FIXES ARE ALREADY REPAIRED — DO NOT RE-DO THEM
+
+| | state |
+|---|---|
+| **the Analyst's hero ask** — the question from the URL is a prop, derived every render, not `useState` | ✅ fixed, verified on the client path: first ask, second ask from the same session, and a typed question alongside |
+| **Pantara Life's payload leak** — the redaction moved to the server; a withheld field crosses as `null` and the level still crosses | ✅ fixed, verified by reading the props out of the Flight payload per member |
+
+### ⛔ THE CO-ORDINATING PASS, IN ORDER
+
+1. ⛔ **`ActBtn` gets a callback, and `walk` gets the rule that would have caught it.** It cannot change
+   anything outside its own subtree and it renders confident past-tense confirmations. This is the worst
+   fault class in the product — a control that lies — and it is on every tab that uses `ActBtn`.
+2. ⛔ **Finish the Consensus gating** in `demandTemperature`, `fillVelocity` and `settledSeries`.
+3. ⛔ **`--color-d-*-deep`** — the twelve domain hues have no `deep` token, so a whole class of contrast
+   fix cannot be written at all. Blocks `record`, `life`, `seo`, `race`, `societies`.
+4. ⛔ **Restore the Network's hover label** — the pointer fix holds (82.6 → 17.1ms, 14 long tasks → 0,
+   re-verified by the agent with every node above the fold) but it silently deleted the label, because
+   the gate reads `pulling`, the React state the pointer no longer writes. One `<text>` moved by `pull()`.
+5. ⛔ **`/race?b=<anything>` returns HTTP 500** — `BOARDS.find(...)!` on an unvalidated URL param. Two-line
+   fix, and nothing in `walk` looks for it.
+6. ⛔ **Resolve every `motion://` URI.** No agent has had `ReadMcpResourceTool` for three rounds running,
+   so not one line of Motion+ example source has ever been read by an agent. Every URI is named exactly
+   in the notes. **I have the tool; this is mine and it is not optional.**
+7. Then the twelve tabs that have research and no build, highest severity first, one commit each.
+
+### THREE THINGS EVERY AGENT REPORTED INDEPENDENTLY — ROUND FOUR'S BRIEF MUST CARRY THEM
+
+1. ⛔ **The shared Playwright MCP browser is unusable during a fan-out.** One page context, 22 drivers.
+   Agents got another tab's DOM back *with the right URL in the address bar* — a plausible wrong page,
+   not an obvious one. Every agent re-measured in a private `chromium.launch()`.
+   ⛔ **And the scratchpad is shared: a sibling overwrote another agent's output file.** Per-agent
+   directories, and the instruction to use a private browser, go in round four's brief.
+2. ⛔ **`ReadMcpResourceTool` is absent from every agent's toolset.** Say so in the brief so no agent
+   spends a tool call discovering it.
+3. Several agents caught **their own** measurement artefacts before filing — a parent-started
+   background walk, a `color(srgb …)` parse failure, a below-fold sample against the viewport centre.
+   Round four's brief should keep the "verify a second way" instruction; it is working.
+
 ⛔ **THE RULE THIS BUYS, AND IT BINDS ME AND NOT THE AGENTS:** a commit message says what it changed and
 nothing more. "In full" is a claim about a set, and a claim about a set has to be counted before it is
 written. Round four's ledger carries a fault count per tab — closed and open — or it does not carry the
