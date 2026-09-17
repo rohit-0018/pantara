@@ -224,7 +224,7 @@ export function BrickCard({
         {showDeadline && live && (
           <div style={{ display: "grid", gap: 6, paddingLeft: 6 }}>
             <Deplete elapsed={totalDays - u.days} total={totalDays} overdue={u.overdue} />
-            <span style={{ fontSize: 12, color: u.overdue ? "var(--color-disputed)" : "var(--color-ink-3)" }}>
+            <span style={{ fontSize: 12, color: u.overdue ? "var(--color-disputed-deep)" : "var(--color-ink-3)" }}>
               {u.overdue ? `${Math.abs(u.days)} days over` : `${u.days} days left`}
             </span>
           </div>
@@ -288,7 +288,7 @@ export function BrickRow({ b, counterparty, dense, hideBlock }: { b: Brick; coun
         <span className="brick-row-meta" style={{ display: "flex", alignItems: "center", gap: 14, flex: "0 0 auto" }}>
           <StateMark state={b.state} size="sm" />
           <Consideration parts={b.consideration} />
-          <span style={{ fontSize: 12, color: u.overdue ? "var(--color-disputed)" : "var(--color-ink-3)", minWidth: 42, textAlign: "right" }}>
+          <span style={{ fontSize: 12, color: u.overdue ? "var(--color-disputed-deep)" : "var(--color-ink-3)", minWidth: 42, textAlign: "right" }}>
             {["verified", "settled", "returned"].includes(b.state) ? "—" : u.overdue ? `${Math.abs(u.days)}d over` : `${u.days}d`}
           </span>
         </span>
@@ -311,7 +311,11 @@ export function Deadline({ ms, state }: { ms: number; state: Brick["state"] }) {
   if (["verified", "settled", "returned"].includes(state))
     return <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>—</span>;
   return (
-    <span style={{ fontSize: 13, fontWeight: 600, color: u.overdue ? "var(--color-disputed)" : "var(--color-ink-2)", whiteSpace: "nowrap" }}>
+    /* ⛔ solid fills, deep writes. Crimson as TYPE measures 3.73:1 on its own
+       room and 4.06 on paper — under the floor on the word that tells a member
+       a job is past its date, which is the one word on a row that has to be
+       read. The state colour is unchanged; this is its writing step. */
+    <span style={{ fontSize: 13, fontWeight: 600, color: u.overdue ? "var(--color-disputed-deep)" : "var(--color-ink-2)", whiteSpace: "nowrap" }}>
       {u.overdue ? `${Math.abs(u.days)}d over` : `${u.days}d left`}
     </span>
   );

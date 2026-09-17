@@ -415,8 +415,9 @@ export function ClerkDoc({
 }
 
 function Side({ on, label }: { on: boolean; label: string }) {
+  /* `--color-ink-4` is never text — see the palette */
   return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12, color: on ? "var(--color-ink)" : "var(--color-ink-4)" }}>
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12, color: on ? "var(--color-ink)" : "var(--color-ink-3)" }}>
       <span style={{
         width: 16, height: 16, borderRadius: "var(--r-xs)",
         background: on ? "var(--color-verified)" : "transparent",

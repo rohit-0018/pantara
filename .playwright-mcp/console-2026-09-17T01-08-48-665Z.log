@@ -2607,3 +2607,171 @@ Parsing ecmascript source code failed @ http://localhost:3300/_next/static/chunk
 [45877816ms] [LOG] [Fast Refresh] done in 308ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
 [45877888ms] [LOG] [Fast Refresh] done in 308ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
 [45877929ms] [LOG] [Fast Refresh] done in 308ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[46224925ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[46225172ms] [LOG] [Fast Refresh] done in 259ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[46225252ms] [LOG] [Fast Refresh] done in 259ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[46225291ms] [LOG] [Fast Refresh] done in 259ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[46235825ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[46236358ms] [ERROR] ./src/components/ClerkDoc.tsx:420:11
+Error: Expected ',', got 'ident'
+  418 |   return (
+  419 |     {/* `--color-ink-4` is never text — see the palette */}
+> 420 |     <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12, co...
+      |           ^^^^^
+  421 |       <span style={{
+  422 |         width: 16, height: 16, borderRadius: "var(--r-xs)",
+  423 |         background: on ? "var(--color-verified)" : "transparent",
+
+Parsing ecmascript source code failed
+
+Import trace:
+  Server Component:
+    ./src/components/ClerkDoc.tsx
+    ./src/app/clerk/page.tsx @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[46237155ms] [ERROR] ./src/components/ClerkDoc.tsx:420:11
+Error: Expected ',', got 'ident'
+  418 |   return (
+  419 |     {/* `--color-ink-4` is never text — see the palette */}
+> 420 |     <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12, co...
+      |           ^^^^^
+  421 |       <span style={{
+  422 |         width: 16, height: 16, borderRadius: "var(--r-xs)",
+  423 |         background: on ? "var(--color-verified)" : "transparent",
+
+Parsing ecmascript source code failed
+
+Import trace:
+  Server Component:
+    ./src/components/ClerkDoc.tsx
+    ./src/app/clerk/page.tsx @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[46237351ms] [ERROR] ./src/components/ClerkDoc.tsx:420:11
+Error: Expected ',', got 'ident'
+  418 |   return (
+  419 |     {/* `--color-ink-4` is never text — see the palette */}
+> 420 |     <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12, co...
+      |           ^^^^^
+  421 |       <span style={{
+  422 |         width: 16, height: 16, borderRadius: "var(--r-xs)",
+  423 |         background: on ? "var(--color-verified)" : "transparent",
+
+Parsing ecmascript source code failed
+
+Import trace:
+  Server Component:
+    ./src/components/ClerkDoc.tsx
+    ./src/app/clerk/page.tsx @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[46237981ms] [ERROR] ./src/components/ClerkDoc.tsx:420:11
+Error: Expected ',', got 'ident'
+  418 |   return (
+  419 |     {/* `--color-ink-4` is never text — see the palette */}
+> 420 |     <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12, co...
+      |           ^^^^^
+  421 |       <span style={{
+  422 |         width: 16, height: 16, borderRadius: "var(--r-xs)",
+  423 |         background: on ? "var(--color-verified)" : "transparent",
+
+Parsing ecmascript source code failed
+
+Import trace:
+  Server Component:
+    ./src/components/ClerkDoc.tsx
+    ./src/app/clerk/page.tsx @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[46238145ms] [ERROR] ./src/components/ClerkDoc.tsx:420:11
+Error: Expected ',', got 'ident'
+  418 |   return (
+  419 |     {/* `--color-ink-4` is never text — see the palette */}
+> 420 |     <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12, co...
+      |           ^^^^^
+  421 |       <span style={{
+  422 |         width: 16, height: 16, borderRadius: "var(--r-xs)",
+  423 |         background: on ? "var(--color-verified)" : "transparent",
+
+Parsing ecmascript source code failed
+
+Import trace:
+  Server Component:
+    ./src/components/ClerkDoc.tsx
+    ./src/app/clerk/page.tsx @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[46238739ms] [ERROR] ./src/components/ClerkDoc.tsx:420:11
+Error: Expected ',', got 'ident'
+  418 |   return (
+  419 |     {/* `--color-ink-4` is never text — see the palette */}
+> 420 |     <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12, co...
+      |           ^^^^^
+  421 |       <span style={{
+  422 |         width: 16, height: 16, borderRadius: "var(--r-xs)",
+  423 |         background: on ? "var(--color-verified)" : "transparent",
+
+Parsing ecmascript source code failed
+
+Import trace:
+  Server Component:
+    ./src/components/ClerkDoc.tsx
+    ./src/app/clerk/page.tsx @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[46238897ms] [ERROR] ./src/components/ClerkDoc.tsx:420:11
+Error: Expected ',', got 'ident'
+  418 |   return (
+  419 |     {/* `--color-ink-4` is never text — see the palette */}
+> 420 |     <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12, co...
+      |           ^^^^^
+  421 |       <span style={{
+  422 |         width: 16, height: 16, borderRadius: "var(--r-xs)",
+  423 |         background: on ? "var(--color-verified)" : "transparent",
+
+Parsing ecmascript source code failed
+
+Import trace:
+  Server Component:
+    ./src/components/ClerkDoc.tsx
+    ./src/app/clerk/page.tsx @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[46239507ms] [ERROR] ./src/components/ClerkDoc.tsx:420:11
+Error: Expected ',', got 'ident'
+  418 |   return (
+  419 |     {/* `--color-ink-4` is never text — see the palette */}
+> 420 |     <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12, co...
+      |           ^^^^^
+  421 |       <span style={{
+  422 |         width: 16, height: 16, borderRadius: "var(--r-xs)",
+  423 |         background: on ? "var(--color-verified)" : "transparent",
+
+Parsing ecmascript source code failed
+
+Import trace:
+  Server Component:
+    ./src/components/ClerkDoc.tsx
+    ./src/app/clerk/page.tsx @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[46239672ms] [ERROR] ./src/components/ClerkDoc.tsx:420:11
+Error: Expected ',', got 'ident'
+  418 |   return (
+  419 |     {/* `--color-ink-4` is never text — see the palette */}
+> 420 |     <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12, co...
+      |           ^^^^^
+  421 |       <span style={{
+  422 |         width: 16, height: 16, borderRadius: "var(--r-xs)",
+  423 |         background: on ? "var(--color-verified)" : "transparent",
+
+Parsing ecmascript source code failed
+
+Import trace:
+  Server Component:
+    ./src/components/ClerkDoc.tsx
+    ./src/app/clerk/page.tsx @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[46248653ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[46248774ms] [LOG] [Fast Refresh] done in 8ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[46248884ms] [LOG] [Fast Refresh] done in 8ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[46248901ms] [LOG] [Fast Refresh] done in 8ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[46255611ms] [LOG] [Fast Refresh] done in 8ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[46255991ms] [LOG] [Fast Refresh] done in 8ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[46548199ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[46548226ms] [LOG] [Fast Refresh] done in 69ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[46548302ms] [LOG] [Fast Refresh] done in 69ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[46548352ms] [LOG] [Fast Refresh] done in 69ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[46548453ms] [LOG] [Fast Refresh] done in 69ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[46550502ms] [LOG] [Fast Refresh] done in 69ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[46551366ms] [LOG] [Fast Refresh] done in 69ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[46552433ms] [LOG] [Fast Refresh] done in 69ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[46553211ms] [LOG] [Fast Refresh] done in 69ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[46554296ms] [LOG] [Fast Refresh] done in 69ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[46554598ms] [LOG] [Fast Refresh] done in 69ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[46555686ms] [LOG] [Fast Refresh] done in 69ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[46555962ms] [LOG] [Fast Refresh] done in 69ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776

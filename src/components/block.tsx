@@ -140,7 +140,9 @@ export function PayShape({ parts, size = 13, always }: { parts: ConsiderationPar
       }}>
         <span style={{ width: `${Math.round(s.share * 100)}%`, background: "var(--color-brand)" }} />
       </span>
-      <span style={{ fontSize: size, color: s.upfront ? "var(--color-ink-2)" : "var(--color-ink-4)", fontWeight: s.upfront ? 600 : 500 }}>
+      {/* ⛔ `--color-ink-4` is MARKS, RULES AND DISABLED, never text — the
+          palette says so in capitals. `ink-3` is the quietest text there is. */}
+      <span style={{ fontSize: size, color: s.upfront ? "var(--color-ink-2)" : "var(--color-ink-3)", fontWeight: s.upfront ? 600 : 500 }}>
         {s.upfront ? `${gbp(s.upfront)} up front` : "Nothing up front"}
       </span>
     </span>

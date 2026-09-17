@@ -75,7 +75,7 @@ export function Deadlines({ bricks, overdue = [] }: { bricks: Brick[]; overdue?:
                 padding: "10px 12px", borderBottom: `2px solid ${over ? "var(--color-disputed)" : "var(--color-line)"}`,
                 display: "grid", gap: 2,
               }}>
-                <span style={{ fontSize: 12.5, fontWeight: 700, color: over ? "var(--color-disputed)" : "var(--color-ink)" }}>{c.label}</span>
+                <span style={{ fontSize: 12.5, fontWeight: 700, color: over ? "var(--color-disputed-deep)" : "var(--color-ink)" }}>{c.label}</span>
                 <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{rows.length || "—"}</span>
               </div>
               <div style={{ display: "grid", gap: 6, padding: "10px 8px", alignContent: "start", minHeight: tallest * 64 + 20 }}>
@@ -104,7 +104,7 @@ export function Deadlines({ bricks, overdue = [] }: { bricks: Brick[]; overdue?:
                   );
                 })}
                 {rows.length === 0 && (
-                  <span style={{ fontSize: 11.5, color: over ? "var(--color-verified)" : "var(--color-ink-4)", padding: "4px 2px", fontWeight: over ? 650 : 400 }}>
+                  <span style={{ fontSize: 11.5, color: over ? "var(--color-verified-deep)" : "var(--color-ink-3)", padding: "4px 2px", fontWeight: over ? 650 : 400 }}>
                     {over ? "none past its date" : "nothing"}
                   </span>
                 )}
@@ -346,7 +346,14 @@ export function Ranked({
                   fontSize: lead ? 20 : 14.5, fontWeight: lead ? 700 : 600, letterSpacing: "-0.02em", lineHeight: 1.22,
                   overflow: "hidden", textOverflow: "ellipsis", whiteSpace: lead ? "normal" : "nowrap",
                 }}>{b.title}</span>
-                <span className="fig" style={{ fontSize: 11, color: lead ? "var(--room-ink-2)" : "var(--color-ink-4)" }}>
+                {/* ⛔ ROUND THREE · `--color-ink-4` USED AS TEXT, AND THE
+                    PALETTE SAYS IN CAPITALS WHAT IT IS FOR: "MARKS, RULES AND
+                    DISABLED. NEVER TEXT." Measured at 2.09:1 on the room, 11px,
+                    on every non-lead row of the lens that recommends work —
+                    the line carrying the job's code, its field and its deadline.
+                    `--color-ink-3` is the quietest text this product has and it
+                    is 5.5:1. */}
+                <span className="fig" style={{ fontSize: 11, color: lead ? "var(--room-ink-2)" : "var(--color-ink-3)" }}>
                   {b.code} · {DOMAIN_BY_ID[b.domain].name} · closes {date(b.deadline)}
                 </span>
               </span>
