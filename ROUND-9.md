@@ -554,14 +554,26 @@ half passed; and the earned tiers gained a `lit` step, because on the leaderboar
 somebody EARNED made their name **less** readable than no tier at all — 2.43:1, on the one surface the
 tier exists for.
 
+### ✅ THE SHARED PASS IS CLOSED.
+
+| item | what it was | commit |
+|---|---|---|
+| **§S3** | the pool had **four spenders and two meters** — `/seo` prices a read at 12 credits out of it and a flow step spends from it, and neither could appear in `/premium`'s account of where the credits went. The price is now asserted across the cycle boundary and THROWS if the two places holding it drift; and the seeded volume is tuned, because the first pass took the member to 468 of 360 and the rail read `low · 0 left` on **53 routes** | `a175f05` |
+| **§S8** | onboarding owned `#12b76a` — `STATE_HUE.verified` exactly. Heather `#8a5589`, chosen so `inkOn` clears rather than landing in the mid-tone trap | `22a6a4e` |
+| **§S6** | a hard-coded full-viewport floor on every `StateDoor`. It is a prop, and `/money` measured its way out of one: 183px of void, 27% of the room | `22a6a4e` |
+| **`grow-y`** | ⛔ the ledger had `.grow-x` on this list and it was **wrong** — `arrive-x` already translates. It was `grow-y` that still scaled a figure from zero under a `backwards` fill, on the Trust chain and `Columns` | `150d12d` |
+| **R3-14 outer** | the band counts did not move when an act landed. They do, using the RENDERER'S OWN reduction — re-implementing the tests client-side would have been R3-2 in a new place | `1b48ca1` |
+
+⛔ **Still open, and named:** the topbar's "27 open" and the rail badges are computed in `Shell` on every
+route and do not listen. That is the chrome, not a tab, and it belongs with whatever makes the chrome
+live.
+
 ### NEXT, IN ORDER
 
-1. **The shared pass:** §S3 the missing meters · §S8 `palette.ts:69` gives the onboarding surface the
-   confirm hue · §S6 a floor prop on `StateDoor`. (`.grow-x` is off this list — `arrive-x` already
-   translates rather than scales; it was `grow-y` that still scaled a figure from zero, and it is fixed.)
-2. **R3-14's outer half on `work`** — the band counts, topbar and rail badges do not move when an act
-   lands. The Wire's `LensTabs` pattern is what closes it.
-3. Then rounds four and five of `BRIEF-9.md`'s method over the whole product.
+1. Rounds four and five of `BRIEF-9.md`'s method over the whole product — 22 tabs, six lenses, one agent
+   per tab. **Round three's three unfinished majorities are all closed and its twelve unbuilt tabs are
+   all built**, so round four starts on a product where `walk` is clean across 63 routes and every string
+   in it clears its contrast floor.
 2. **The contrast debt: 223 → 137 → 80.** `/race`, `/clerk` and `/money` are the largest remaining, and
    every one is the same sentence — *solid fills, deep writes*, or *a quieter line is a different
    colour, not a faded one*.
