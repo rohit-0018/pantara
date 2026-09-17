@@ -263,8 +263,64 @@ slots free. Then the coherence pass, then one report — and only then.
 | **Onboarding** `onboarding` | ✅ it remembers, and the clears are real ✅ note in ✅ note in |  |
 | **Trust & Safety** `trust` |  ✅ note in ✅ note in |  |
 | **SEO & GEO** `seo` |  ✅ note in ✅ note in |  |
-| **Pantara Flows** `flows` |  ✅ note in |  |  |
+| **Pantara Flows** `flows` |  ✅ note in | ✅ **BUILT — six commits** |  |
 | **The Front Door** `welcome` |  ✅ note in |  |  |
+
+---
+
+## ⛔ ROUND THREE · IMPLEMENTATION — CO-ORDINATING ITEM 7, THE TWELVE UNBUILT TABS
+
+**The state a recovering session needs, in one place. `git log --oneline -20` is the other half.**
+
+Items 1–6 of the co-ordinating pass closed in `804538e … bbaff99`. **Item 7 — the tabs that had
+research and no build — is in progress, in the order `ROUND-9.md` argued for: the tabs that finished
+LAST in the round-three fan-out go FIRST, because a tab that finishes last in a fan-out gets dropped
+unless somebody deliberately goes back for it.**
+
+### `flows` — ✅ DONE. Six commits, `b230317 … 3976723`.
+
+| # | commit | what closed |
+|---|---|---|
+| 1 | `b230317` | §B2 the scroll trap (0px → 599px at 1440, 0px → 762px at 390, and 0 → 672px of horizontal pan) · §B3 the dotted ground credited to fal that had never painted, because an inline `background:` shorthand reset the class rule · §B4 the switcher that ejected you to the paywall · R2-13b the missing `key` · §B12 the two sentences that contradicted each other |
+| 2 | `1cd17a9` | ⛔ **THE SIGNATURE — the run ledger.** §B1 a run is written before it runs and Stop cannot unwrite it · R2-6 the hold offers a release · R2-7 a finished run files itself · R2-14 a step's answer keys on the step · §⑪ every trace line is a door, and in preview a read is real and a do is not · §B9 `PRICE.flowRun` deleted · §B10/§B11 the figures became the sum of rows, drawn against House's pool · §B13 the lead figure |
+| 3 | `717cdb1` | ⛔ **INVENTION ⓐ — the Day Rule**, in the Doorway's 312px of empty lavender. And two figures that disagreed: `lastRun` now reads off the ledger |
+| 4 | `5b1fd6e` | §B14 the run walks the EDGES in waves (Kahn) — the fan-out fires as one wave · R2-1 the token travels (`offsetPath`, SMIL deleted) · §S2 provenance now knows SMIL is an animation · R2-3 + R2-4 the drag is a delta and reads no geometry · R2-5 Add a step joins the flow · §B5 hover vs selection |
+| 5 | `f3e9c37` | **solid fills, deep writes** — measuring the fired card caught four of six headers below AA (Amber 2.15) · §B7 the 80%-opacity price · §B8 nine-and-a-half pixels · §⑬ confirm green leaves the canvas, the hold goes Amber · §B6 the palette gets Escape, click-away, focus and a search · R2-18 the duplicate list |
+| 6 | `3976723` | R2-12 six tab stops that did not exist, and the first `aria-live` region in the product · the keyboard moves a step · §B5b selection stopped being a dead control |
+
+**Open on `flows`, deliberately, and why:**
+
+- **§S8 · `palette.ts:69` gives the ONBOARDING surface the confirm hue, name and all.** Two agents raised
+  it. Removing confirm green from the flow canvas did not fix the palette, and the palette is shared —
+  it belongs to a shared pass, not to a tab commit. **Named, not patched.**
+- **§S6 · `StateDoor`'s `minHeight: calc(100dvh - var(--topbar) - 160px)`.** Three tabs have measured it.
+  On `flows` the room was not too tall, it was EMPTY, and the Day Rule earned the height. The other two
+  tabs still want a floor prop.
+- **§S3 · `Meter` has no `flows` or `seo` row.** `/flows` stopped asserting spend against ines's pool, so
+  the contradiction is no longer rendered — but `/seo` still prices a scan at 12 credits against a pool
+  `/premium` says is the Analyst and the Clerk. **That closes on the `seo` tab, next.**
+- **§⑨ · at ≤700px the canvas should stop being a canvas** and stack as rows on a spine. The scroll trap
+  and the pan are fixed, so a phone can now reach all of it; the stacked shape is a round-four want, not
+  a fault.
+- **S4 · a flow still has no switch.** `flow.on` is a constant and no control changes it. The verbs the
+  governance needs (on/off, ceiling) want `motion://ui/react/pricing-usage-slider`, which needs
+  `npx shadcn@latest add`. **Queued, named, not guessed at.**
+
+### NEXT, IN ORDER
+
+1. **`seo`** — 12 of 14 round-two faults still open, `notes/seo.md`, 1,066 lines. It also owns §S3.
+2. **`welcome`** — no pass at all. Its clipped hero wordmark (2 strings) has a solution written in
+   `notes/welcome.md`: move the twelve hues from letterforms into row rules.
+3. Then `home`, `market`, `record`, `make`, `workroom`, `trust`, and the unfinished majorities on
+   `wire` (10 of 12), `work` (19 of 20), `record` (10 of 11), `inbox`.
+
+### MOTION+ RESOLVED THIS SESSION
+
+`notes/motion/` now holds four files of real source: `line-graph.tsx`, `number-trend.tsx`,
+**`use-time.tsx`** (cited 31×) and **`motion-path.tsx`**. Both new ones are IN the product —
+`use-time` drives the Day Rule's single clock, `motion-path` replaced the frozen SMIL token. The queue
+in `notes/motion/README.md` is still ranked by citation; `react-svg-animation` (75×) and
+`exit-animation` (70×) head it.
 
 ---
 
