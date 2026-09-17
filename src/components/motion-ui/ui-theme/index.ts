@@ -47,6 +47,16 @@ export interface TransitionTokens {
   lively: TransitionToken;
   /** Continuous background motion. `duration` is the cycle length. */
   ambient: TransitionToken;
+  /** ⛔ ROUND 9V · A WHOLE ROUTE ARRIVING. Distinct from `ui` because it moves
+      a PAGE and not a menu: more damping, because a page that overshoots reads
+      as unstable, and a shorter duration, because navigation must never feel
+      like waiting. V-F4 caps it at 300ms and this is 0.22. */
+  page: TransitionToken;
+  /** ⛔ ROUND 9V · A TAB'S SIGNATURE MOMENT. One per tab, twenty-three of them,
+      and they have to feel like one product — so the physics is a token and
+      only the shape is bespoke. Slower and higher-amplitude than `lively`, with
+      a little overshoot and no bounce. */
+  signature: TransitionToken;
 }
 
 export type TransitionName = keyof TransitionTokens;
@@ -61,6 +71,12 @@ export type StaggerName = keyof StaggerTokens;
 export interface TravelTokens { hover: number; enter: number; section: number }
 export type TravelName = keyof TravelTokens;
 
+/** ⛔ ROUND 9V · V-F6 wants press and hover to be IDENTICAL on every tab, and
+    a scale is unitless so it cannot live in `travel`, which is px. Two numbers
+    the whole product resolves from. */
+export interface ScaleTokens { hover: number; press: number }
+export type ScaleName = keyof ScaleTokens;
+
 export interface InViewTokens { amount: number; once: boolean }
 
 /** `"calm"` kills travel and keeps fades; `"off"` animates nothing. */
@@ -70,8 +86,14 @@ export interface MotionUITheme {
   transitions: TransitionTokens;
   stagger: StaggerTokens;
   travel: TravelTokens;
+  scale: ScaleTokens;
   inView: InViewTokens;
   reducedMotion: ReducedMotionStrategy;
+  /** ⛔ ROUND 9V · V-H5, THE KILL-SWITCH. One flag that globally minimises all
+      motion without a revert — it puts the whole product into the `calm` path
+      whatever the member's own preference says. Insurance against a signature
+      moment turning out to be a mistake in front of somebody who matters. */
+  minimal: boolean;
 }
 
 export type DeepPartial<T> = {
@@ -96,11 +118,15 @@ export const defaultTheme: MotionUITheme = {
     gentle: transition(0.5, 109.6622711232151, 19.896753472735355, defaultOut),
     lively: transition(0.21, 621.668203646344, 17.453292519943293, defaultOut),
     ambient: transition(0.8, 42.8368246575059, 13.089969389957473, defaultInOut),
+    page: transition(0.24, 420, 42, defaultOut),
+    signature: transition(0.5, 240, 22, defaultOut),
   },
   stagger: { tight: 0.04, base: 0.08, relaxed: 0.15 },
   travel: { hover: 4, enter: 24, section: 48 },
+  scale: { hover: 1.02, press: 0.97 },
   inView: { amount: 0.4, once: true },
   reducedMotion: "calm",
+  minimal: false,
 };
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
@@ -134,6 +160,9 @@ export interface ResolvedReducedMotion {
 }
 
 export function resolveReducedMotion(theme: MotionUITheme, prefersReducedMotion: boolean): ResolvedReducedMotion {
+  /* ⛔ V-H5 · the kill-switch is checked FIRST and it is not a preference: it
+     is the product deciding, for everybody, that this is not the day. */
+  if (theme.minimal) return { strategy: theme.reducedMotion, animate: theme.reducedMotion !== "off", travel: false, opacityOnly: true };
   if (!prefersReducedMotion) return { strategy: "full", animate: true, travel: true, opacityOnly: false };
   if (theme.reducedMotion === "off") return { strategy: "off", animate: false, travel: false, opacityOnly: false };
   return { strategy: "calm", animate: true, travel: false, opacityOnly: true };
@@ -163,6 +192,13 @@ export function themeToCssVars(theme: MotionUITheme): Record<string, string> {
   }
   for (const [name, value] of Object.entries(theme.stagger)) vars[`--motion-ui-stagger-${name}`] = `${num(value)}s`;
   for (const [name, value] of Object.entries(theme.travel)) vars[`--motion-ui-travel-${name}`] = `${num(value)}px`;
+  /* unitless, so a CSS `transform: scale(var(--motion-ui-scale-press))` and a
+     JS `whileTap={{ scale: theme.scale.press }}` are the same number */
+  for (const [name, value] of Object.entries(theme.scale)) vars[`--motion-ui-scale-${name}`] = num(value);
+  /* ⛔ V-H5 · so a pure-CSS transition can be killed by the same flag. Every
+     duration in the product multiplies by this. */
+  vars["--motion-ui-minimal"] = theme.minimal ? "1" : "0";
+  vars["--motion-ui-gain"] = theme.minimal ? "0" : "1";
   return vars;
 }
 
