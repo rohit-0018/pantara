@@ -66,7 +66,20 @@ export const SURFACE_HUE: Record<string, Hue> = {
   clerk:      DOMAIN_HUE.CM,
   trust:      { solid: "#e0402b", room: "#fde6e2", deep: "#8a2519", name: "Flare" },
   premium:    { solid: "#c79a18", room: "#f8f0d9", deep: "#775c0e", name: "Gold" },
-  onboarding: { solid: "#12b76a", room: "#ddf6ea", deep: "#0a6e40", name: "Confirm" },
+  /* ⛔ ROUND THREE §S8 · ONBOARDING OWNED THE CONFIRM HUE, NAME AND ALL.
+     `#12b76a` is `STATE_HUE.verified` exactly, and on this platform that colour
+     means ONE thing: both parties ticked the work. A surface cannot own it —
+     least of all the door you meet BEFORE you have delivered anything, where
+     the green is a promise about a thing that has not happened. Two agents
+     raised it independently and both were told it belonged to a shared pass,
+     because the palette is shared.
+
+     Heather: a muted mauve nothing else on the platform uses — clear of Violet
+     (brighter, bluer), Magenta (hot), Iris (the Analyst's blue-violet) and
+     Steel. It reads calm and unclaimed, which is what a door before membership
+     is. The solid is chosen so `inkOn` clears the floor rather than landing in
+     the mid-tone trap: white on it is 5.7:1, and the deep on the room is 8.7. */
+  onboarding: { solid: "#8a5589", room: "#f2e8f2", deep: "#54325a", name: "Heather" },
   /* §AE1 · the workshop. Nothing else on the platform is brown, and the place
      where work is MADE should not be mistaken at a glance for the place where
      it is found (azure) or the place where it is done (persimmon). */

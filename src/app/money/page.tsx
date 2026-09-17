@@ -77,6 +77,14 @@ export default function MoneyPage() {
 
         <Doorway
           shape="state"
+          /* ⛔ §S6 · MEASURED: this door is 680px tall and its contents are 497
+             — 183px, 27% of the room, held open by a hard-coded full-viewport
+             floor and filled with nothing. /work and /workroom measure 18%,
+             which is breathing room around a centred block; a quarter of a
+             screen is a room asserting an importance its contents do not have.
+             The floor is a prop now, and this is the door that measured its way
+             out of one. */
+          floor="auto"
           eyebrow="Money"
           icon="money"
           hue={hue}

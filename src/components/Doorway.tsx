@@ -47,7 +47,7 @@ export type Way = {
 };
 
 export function Doorway({
-  eyebrow, icon, job, fact, hue, state, actions, ways, aside, tone = "hue", lit, shape = "ask",
+  eyebrow, icon, job, fact, hue, state, actions, ways, aside, tone = "hue", lit, shape = "ask", floor,
 }: {
   eyebrow: string;
   icon: IconName;
@@ -57,6 +57,9 @@ export function Doorway({
   state?: { figure: string; label: string }[];
   actions?: React.ReactNode;
   ways?: Way[];
+  /** ⛔ §S6 · the door's minimum height. Defaults to a full viewport less the
+   *  chrome; pass `"auto"` where the contents do not earn it. */
+  floor?: string;
   aside?: React.ReactNode;
   tone?: "hue" | "dark";
   lit?: boolean;
@@ -64,7 +67,7 @@ export function Doorway({
 }) {
   const ground = tone === "dark" ? "var(--color-brand-deep)" : hue.room;
 
-  if (shape === "state") return <StateDoor {...{ eyebrow, icon, job, fact, hue, state, actions, ways, aside, tone, lit, ground }} />;
+  if (shape === "state") return <StateDoor {...{ eyebrow, icon, job, fact, hue, state, actions, ways, aside, tone, lit, ground, floor }} />;
   if (shape === "doctrine") return <DoctrineDoor {...{ eyebrow, icon, job, fact, hue, state, actions, ways, aside, tone, lit, ground }} />;
 
   return (
@@ -200,14 +203,24 @@ type DoorProps = {
   state?: { figure: string; label: string }[];
   actions?: React.ReactNode; ways?: Way[]; aside?: React.ReactNode;
   tone?: "hue" | "dark"; lit?: boolean; ground: string;
+  /** ⛔ §S6 · the door's minimum height; `"auto"` where the contents do not
+   *  earn a full viewport. */
+  floor?: string;
 };
 
 /* ── STATE · the number is the news ─────────────────────────────────────── */
-function StateDoor({ eyebrow, icon, job, fact, hue, state, actions, ways, aside, tone, lit }: DoorProps) {
+/* ⛔ ROUND THREE §S6 · A HARD-CODED FLOOR OF A FULL VIEWPORT, ON EVERY DOOR.
+   `calc(100dvh - var(--topbar) - 160px)` was written once and three tabs have
+   measured it since. On `flows` the room was not too tall — it was EMPTY, and
+   building the Day Rule earned the height. On the other two it is a door with
+   four lines in it stretched to fill a screen, which is a room asserting an
+   importance its contents do not have. The floor is a prop now: doors that fill
+   it keep it, doors that do not can say so, and neither has to fight the CSS. */
+function StateDoor({ eyebrow, icon, job, fact, hue, state, actions, ways, aside, tone, lit, floor }: DoorProps) {
   const [lead, ...rest] = state ?? [];
   return (
     <Room tone={tone} hue={hue} lit={lit} style={{ borderRadius: "var(--r-room)" }}>
-      <div style={{ display: "grid", gap: "clamp(22px, 3vw, 32px)", alignContent: "center", minHeight: "calc(100dvh - var(--topbar) - 160px)" }}>
+      <div style={{ display: "grid", gap: "clamp(22px, 3vw, 32px)", alignContent: "center", minHeight: floor ?? "calc(100dvh - var(--topbar) - 160px)" }}>
         <div className="arrive" style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
           <span style={{ width: 26, height: 26, borderRadius: "var(--r-xs)", background: hue.solid, color: "#fff", display: "grid", placeItems: "center" }}>
             <Icon name={icon} size={15} />
