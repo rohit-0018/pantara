@@ -1,0 +1,708 @@
+- generic [ref=f2e2]:
+  - complementary [ref=f2e3]:
+    - generic [ref=f2e4]:
+      - link "Pantara home" [ref=f2e5] [cursor=pointer]:
+        - /url: /
+      - navigation [ref=f2e12]:
+        - link "01 Home" [ref=f2e14] [cursor=pointer]:
+          - /url: /
+          - generic [ref=f2e15]: "01"
+          - generic [ref=f2e20]: Home
+        - link "02 Market" [ref=f2e23] [cursor=pointer]:
+          - /url: /market
+          - generic [ref=f2e24]: "02"
+          - generic [ref=f2e31]: Market
+        - link "03 27 My Work" [ref=f2e34] [cursor=pointer]:
+          - /url: /work
+          - generic [ref=f2e35]: "03"
+          - generic [ref=f2e36]: "27"
+          - generic [ref=f2e41]: My Work
+        - link "04 25 Inbox" [ref=f2e44] [cursor=pointer]:
+          - /url: /inbox
+          - generic [ref=f2e45]: "04"
+          - generic [ref=f2e46]: "25"
+          - generic [ref=f2e50]: Inbox
+        - link "05 Wire" [ref=f2e53] [cursor=pointer]:
+          - /url: /wire
+          - generic [ref=f2e54]: "05"
+          - generic [ref=f2e59]: Wire
+        - button "⌘K All 20" [ref=f2e61] [cursor=pointer]:
+          - generic [ref=f2e62]: ⌘K
+          - generic [ref=f2e68]: All 20
+    - generic [ref=f2e69]:
+      - link "189 credits" [ref=f2e71] [cursor=pointer]:
+        - /url: /premium#credits
+        - generic [ref=f2e72]: "189"
+        - generic [ref=f2e77]: credits
+      - link "You" [ref=f2e78] [cursor=pointer]:
+        - /url: /record/ines
+      - link "Log out" [ref=f2e84] [cursor=pointer]:
+        - /url: /welcome
+  - generic [ref=f2e89]:
+    - banner [ref=f2e90]:
+      - generic [ref=f2e92]:
+        - generic [ref=f2e94]: You are in
+        - generic [ref=f2e95]: Premium
+      - link "Ask Pantara anything ⌘K" [ref=f2e96] [cursor=pointer]:
+        - /url: /analyst
+        - text: Ask Pantara anything
+        - generic [ref=f2e101]: ⌘K
+    - main [ref=f2e102]:
+      - generic [ref=f2e104]:
+        - generic [ref=f2e106]:
+          - generic [ref=f2e107]:
+            - generic [ref=f2e108]: Premium
+            - generic [ref=f2e112]: read from the record, live
+          - generic [ref=f2e113]:
+            - generic [ref=f2e114]:
+              - heading "Pay extra to make extra. Logical, no?" [level=1] [ref=f2e115]
+              - paragraph [ref=f2e116]: Money buys capacity. It cannot buy a better place in anything anybody sees.
+            - generic [ref=f2e117]:
+              - generic [ref=f2e118]:
+                - generic [ref=f2e119]: "3"
+                - generic [ref=f2e120]: plans
+              - generic [ref=f2e121]:
+                - generic [ref=f2e122]: "3"
+                - generic [ref=f2e123]: caps you are against
+              - generic [ref=f2e124]:
+                - generic [ref=f2e125]: "8"
+                - generic [ref=f2e126]: things money can never buy
+            - link "Compare the plans" [ref=f2e128] [cursor=pointer]:
+              - /url: "#plans"
+            - generic [ref=f2e129]:
+              - link "Standard Free and whole" [ref=f2e130] [cursor=pointer]:
+                - /url: "#plan-standard"
+                - generic [ref=f2e135]: Standard
+                - generic [ref=f2e136]:
+                  - generic [ref=f2e137]: Free
+                  - generic [ref=f2e138]: and whole
+                - generic [aria-hidden] [ref=f2e139]: →
+              - link "Operator £48 a month" [ref=f2e140] [cursor=pointer]:
+                - /url: "#plan-operator"
+                - generic [ref=f2e145]: Operator
+                - generic [ref=f2e146]:
+                  - generic [ref=f2e147]: £48
+                  - generic [ref=f2e148]: a month
+                - generic [aria-hidden] [ref=f2e149]: →
+              - link "House £320 a month" [ref=f2e150] [cursor=pointer]:
+                - /url: "#plan-house"
+                - generic [ref=f2e154]: House
+                - generic [ref=f2e155]:
+                  - generic [ref=f2e156]: £320
+                  - generic [ref=f2e157]: a month
+                - generic [aria-hidden] [ref=f2e158]: →
+        - generic [ref=f2e160]:
+          - generic [ref=f2e161]: You have reached a limit
+          - generic [ref=f2e162]:
+            - generic [ref=f2e163]:
+              - strong [ref=f2e164]: "Projects running:"
+              - text: 2 running, 1 allowed. Operator allows 6.
+            - generic [ref=f2e165]:
+              - strong [ref=f2e166]: "Ventures:"
+              - text: 13 running, 2 allowed. Operator allows 10.
+            - generic [ref=f2e167]:
+              - strong [ref=f2e168]: "Rooms:"
+              - text: 5 running, 3 allowed. Operator allows 15.
+          - generic [ref=f2e169]: Named at the point of the limit.
+        - generic [ref=f2e170]:
+          - heading "What each plan allows" [level=2] [ref=f2e173]
+          - generic [ref=f2e177]:
+            - generic [ref=f2e178]:
+              - generic [ref=f2e179]:
+                - generic [ref=f2e180]: Capacity
+                - generic [ref=f2e181]:
+                  - button "Standard" [ref=f2e182] [cursor=pointer]
+                  - button "Operator" [ref=f2e185] [cursor=pointer]
+                  - button "House" [ref=f2e188] [cursor=pointer]
+                  - generic [ref=f2e191]: You, now
+                - generic [ref=f2e194]: hover a plan
+              - generic [ref=f2e195]:
+                - generic [ref=f2e196]: Projects running at once
+                - 'generic "You: 2" [ref=f2e202]'
+                - generic [ref=f2e203]: "you: 2"
+              - generic [ref=f2e205]:
+                - generic [ref=f2e206]: Jobs open at once
+                - 'generic "You: 9" [ref=f2e212]'
+                - generic [ref=f2e213]: "you: 9"
+              - generic [ref=f2e215]:
+                - generic [ref=f2e216]: Ventures running in parallel
+                - 'generic "You: 13" [ref=f2e222]'
+                - generic [ref=f2e223]: "you: 13"
+              - generic [ref=f2e225]:
+                - generic [ref=f2e226]: Rooms held
+                - 'generic "You: 5" [ref=f2e232]'
+                - generic [ref=f2e233]: "you: 5"
+              - generic [ref=f2e235]:
+                - generic [ref=f2e236]: Credits a month, for the Analyst and the Clerk together
+                - 'generic "You: 171" [ref=f2e242]'
+                - generic [ref=f2e243]: "you: 171"
+              - generic [ref=f2e245]:
+                - generic [ref=f2e246]: Network reach
+                - generic [ref=f2e252]: —
+              - generic [ref=f2e254]:
+                - generic [ref=f2e255]: Routes requested a month
+                - generic [ref=f2e261]: —
+              - generic [ref=f2e263]:
+                - generic [ref=f2e264]: Jobs one brief can be cut into
+                - 'generic "You: 5" [ref=f2e270]'
+                - generic [ref=f2e271]: "you: 5"
+              - generic [ref=f2e273]: The notches move when you pay. The black tick does not — it is where your record put you, and nothing on this page can move it. Scale is logarithmic so one and two thousand read on the same rule; an arrow at the end is no cap, which is not the same fact as a full bar.
+            - generic [ref=f2e274]:
+              - generic [ref=f2e277]:
+                - generic [ref=f2e284]:
+                  - generic [ref=f2e285]: Standard
+                  - generic [ref=f2e288]:
+                    - generic [ref=f2e289]: Free
+                    - generic [ref=f2e290]: and whole
+                - generic [ref=f2e291]:
+                  - generic [ref=f2e292]:
+                    - generic [ref=f2e293]: Projects at once
+                    - generic [ref=f2e294]: "1"
+                  - generic [ref=f2e295]:
+                    - generic [ref=f2e296]: Jobs open
+                    - generic [ref=f2e297]: "12"
+                  - generic [ref=f2e298]:
+                    - generic [ref=f2e299]: Ventures in parallel
+                    - generic [ref=f2e300]: "2"
+                  - generic [ref=f2e301]:
+                    - generic [ref=f2e302]: Rooms held
+                    - generic [ref=f2e303]: "3"
+                  - generic [ref=f2e304]:
+                    - generic [ref=f2e305]: Credits a month
+                    - generic [ref=f2e306]: "360"
+                  - generic [ref=f2e307]:
+                    - generic [ref=f2e308]: Network reach
+                    - generic [ref=f2e309]: the people you have worked with
+                  - generic [ref=f2e310]:
+                    - generic [ref=f2e311]: Routes a month
+                    - generic [ref=f2e312]: "10"
+                  - generic [ref=f2e313]:
+                    - generic [ref=f2e314]: Jobs per brief
+                    - generic [ref=f2e315]: "9"
+                - generic [ref=f2e316]:
+                  - generic [ref=f2e317]: What opens here
+                  - generic [ref=f2e320]:
+                    - generic [ref=f2e321]: The
+                    - generic [ref=f2e322]: Societies
+                    - generic [ref=f2e323]: —
+                    - generic [ref=f2e324]: apply
+                    - generic [ref=f2e325]: to
+                    - generic [ref=f2e326]: rooms
+                    - generic [ref=f2e327]: that
+                    - generic [ref=f2e328]: decide
+                    - generic [ref=f2e329]: who
+                    - generic [ref=f2e330]: gets
+                    - text: in
+                  - generic [ref=f2e333]:
+                    - generic [ref=f2e334]: Trust
+                    - generic [ref=f2e335]: "&"
+                    - generic [ref=f2e336]: Safety
+                    - generic [ref=f2e337]: —
+                    - generic [ref=f2e338]: report,
+                    - generic [ref=f2e339]: and
+                    - generic [ref=f2e340]: be
+                    - generic [ref=f2e341]: reported
+                    - text: to
+                - generic [ref=f2e342]: You are here
+              - generic [ref=f2e346]:
+                - generic [ref=f2e353]:
+                  - generic [ref=f2e354]: Operator
+                  - generic [ref=f2e357]:
+                    - generic [ref=f2e358]: £48
+                    - generic [ref=f2e359]: a month
+                - generic [ref=f2e360]:
+                  - generic [ref=f2e361]:
+                    - generic [ref=f2e362]: Projects at once
+                    - generic [ref=f2e363]: "6"
+                  - generic [ref=f2e364]:
+                    - generic [ref=f2e365]: Jobs open
+                    - generic [ref=f2e366]: "60"
+                  - generic [ref=f2e367]:
+                    - generic [ref=f2e368]: Ventures in parallel
+                    - generic [ref=f2e369]: "10"
+                  - generic [ref=f2e370]:
+                    - generic [ref=f2e371]: Rooms held
+                    - generic [ref=f2e372]: "15"
+                  - generic [ref=f2e373]:
+                    - generic [ref=f2e374]: Credits a month
+                    - generic [ref=f2e375]: 2,000
+                  - generic [ref=f2e376]:
+                    - generic [ref=f2e377]: Network reach
+                    - generic [ref=f2e378]: one introduction out
+                  - generic [ref=f2e379]:
+                    - generic [ref=f2e380]: Routes a month
+                    - generic [ref=f2e381]: "200"
+                  - generic [ref=f2e382]:
+                    - generic [ref=f2e383]: Jobs per brief
+                    - generic [ref=f2e384]: "40"
+                - generic [ref=f2e385]:
+                  - generic [ref=f2e386]: What opens here
+                  - generic [ref=f2e389]:
+                    - generic [ref=f2e390]: The
+                    - generic [ref=f2e391]: Clerk
+                    - generic [ref=f2e392]: —
+                    - generic [ref=f2e393]: "on"
+                    - generic [ref=f2e394]: your
+                    - generic [ref=f2e395]: calls,
+                    - generic [ref=f2e396]: and
+                    - generic [ref=f2e397]: drafting
+                    - generic [ref=f2e398]: from
+                    - text: them
+                  - generic [ref=f2e401]:
+                    - generic [ref=f2e402]: Pantara
+                    - generic [ref=f2e403]: Life
+                    - generic [ref=f2e404]: —
+                    - generic [ref=f2e405]: the
+                    - generic [ref=f2e406]: matching
+                    - text: place
+                - button "Move to Operator" [ref=f2e408] [cursor=pointer]
+              - generic [ref=f2e412]:
+                - generic [ref=f2e413]:
+                  - generic [ref=f2e414]: Clears every cap you are against
+                  - generic [ref=f2e419]:
+                    - generic [ref=f2e420]: House
+                    - generic [ref=f2e423]:
+                      - generic [ref=f2e424]: £320
+                      - generic [ref=f2e425]: a month
+                - generic [ref=f2e426]:
+                  - generic [ref=f2e427]:
+                    - generic [ref=f2e428]: Projects at once
+                    - generic [ref=f2e429]: no cap
+                  - generic [ref=f2e430]:
+                    - generic [ref=f2e431]: Jobs open
+                    - generic [ref=f2e432]: no cap
+                  - generic [ref=f2e433]:
+                    - generic [ref=f2e434]: Ventures in parallel
+                    - generic [ref=f2e435]: no cap
+                  - generic [ref=f2e436]:
+                    - generic [ref=f2e437]: Rooms held
+                    - generic [ref=f2e438]: "50"
+                  - generic [ref=f2e439]:
+                    - generic [ref=f2e440]: Credits a month
+                    - generic [ref=f2e441]: 12,000
+                  - generic [ref=f2e442]:
+                    - generic [ref=f2e443]: Network reach
+                    - generic [ref=f2e444]: two introductions out
+                  - generic [ref=f2e445]:
+                    - generic [ref=f2e446]: Routes a month
+                    - generic [ref=f2e447]: no cap
+                  - generic [ref=f2e448]:
+                    - generic [ref=f2e449]: Jobs per brief
+                    - generic [ref=f2e450]: no cap
+                - generic [ref=f2e451]:
+                  - generic [ref=f2e452]: What opens here
+                  - generic [ref=f2e455]:
+                    - generic [ref=f2e456]: SEO
+                    - generic [ref=f2e457]: "&"
+                    - generic [ref=f2e458]: GEO
+                    - generic [ref=f2e459]: —
+                    - generic [ref=f2e460]: your
+                    - generic [ref=f2e461]: own
+                    - generic [ref=f2e462]: figures,
+                    - generic [ref=f2e463]: read
+                    - generic [ref=f2e464]: and
+                    - generic [ref=f2e465]: turned
+                    - generic [ref=f2e466]: into
+                    - text: jobs
+                  - generic [ref=f2e469]:
+                    - generic [ref=f2e470]: Pantara
+                    - generic [ref=f2e471]: Flows
+                    - generic [ref=f2e472]: —
+                    - generic [ref=f2e473]: build
+                    - generic [ref=f2e474]: it
+                    - generic [ref=f2e475]: once,
+                    - generic [ref=f2e476]: watch
+                    - generic [ref=f2e477]: it
+                    - text: run
+                - button "Move to House" [ref=f2e479] [cursor=pointer]
+        - generic [ref=f2e481]:
+          - generic [ref=f2e482]:
+            - heading "Where you stand against your caps" [level=2] [ref=f2e485]
+            - generic [ref=f2e490]:
+              - generic [ref=f2e491]:
+                - generic [ref=f2e492]:
+                  - generic [ref=f2e493]: Projects running
+                  - generic [ref=f2e494]:
+                    - generic "2" [ref=f2e497]:
+                      - generic [ref=f2e502]:
+                        - generic [ref=f2e503]:
+                          - generic [ref=f2e504]: "3"
+                          - generic [ref=f2e505]: "4"
+                          - generic [ref=f2e506]: "5"
+                          - generic [ref=f2e507]: "6"
+                          - generic [ref=f2e508]: "7"
+                          - generic [ref=f2e509]: "8"
+                          - generic [ref=f2e510]: "9"
+                          - generic [ref=f2e511]: "0"
+                          - generic [ref=f2e512]: "1"
+                        - generic [ref=f2e513]: "2"
+                        - generic [ref=f2e514]:
+                          - generic [ref=f2e515]: "3"
+                          - generic [ref=f2e516]: "4"
+                          - generic [ref=f2e517]: "5"
+                          - generic [ref=f2e518]: "6"
+                          - generic [ref=f2e519]: "7"
+                          - generic [ref=f2e520]: "8"
+                          - generic [ref=f2e521]: "9"
+                          - generic [ref=f2e522]: "0"
+                          - generic [ref=f2e523]: "1"
+                    - generic [ref=f2e524]: / 1
+                - generic [ref=f2e526]:
+                  - generic "used · 1" [ref=f2e527]
+                  - generic "over · 1" [ref=f2e528]
+                  - generic "left · 0"
+              - generic [ref=f2e529]:
+                - generic [ref=f2e530]:
+                  - generic [ref=f2e531]: Jobs open
+                  - generic [ref=f2e532]:
+                    - generic "9" [ref=f2e535]:
+                      - generic [ref=f2e540]:
+                        - generic [ref=f2e541]:
+                          - generic [ref=f2e542]: "0"
+                          - generic [ref=f2e543]: "1"
+                          - generic [ref=f2e544]: "2"
+                          - generic [ref=f2e545]: "3"
+                          - generic [ref=f2e546]: "4"
+                          - generic [ref=f2e547]: "5"
+                          - generic [ref=f2e548]: "6"
+                          - generic [ref=f2e549]: "7"
+                          - generic [ref=f2e550]: "8"
+                        - generic [ref=f2e551]: "9"
+                        - generic [ref=f2e552]:
+                          - generic [ref=f2e553]: "0"
+                          - generic [ref=f2e554]: "1"
+                          - generic [ref=f2e555]: "2"
+                          - generic [ref=f2e556]: "3"
+                          - generic [ref=f2e557]: "4"
+                          - generic [ref=f2e558]: "5"
+                          - generic [ref=f2e559]: "6"
+                          - generic [ref=f2e560]: "7"
+                          - generic [ref=f2e561]: "8"
+                    - generic [ref=f2e562]: / 12
+                - generic [ref=f2e564]:
+                  - generic "used · 9" [ref=f2e565]
+                  - generic "left · 3" [ref=f2e566]
+              - generic [ref=f2e567]:
+                - generic [ref=f2e568]:
+                  - generic [ref=f2e569]: Ventures
+                  - generic [ref=f2e570]:
+                    - generic "13" [ref=f2e573]:
+                      - generic [ref=f2e576]:
+                        - generic [ref=f2e578]:
+                          - generic [ref=f2e579]:
+                            - generic [ref=f2e580]: "2"
+                            - generic [ref=f2e581]: "3"
+                            - generic [ref=f2e582]: "4"
+                            - generic [ref=f2e583]: "5"
+                            - generic [ref=f2e584]: "6"
+                            - generic [ref=f2e585]: "7"
+                            - generic [ref=f2e586]: "8"
+                            - generic [ref=f2e587]: "9"
+                            - generic [ref=f2e588]: "0"
+                          - generic [ref=f2e589]: "1"
+                          - generic [ref=f2e590]:
+                            - generic [ref=f2e591]: "2"
+                            - generic [ref=f2e592]: "3"
+                            - generic [ref=f2e593]: "4"
+                            - generic [ref=f2e594]: "5"
+                            - generic [ref=f2e595]: "6"
+                            - generic [ref=f2e596]: "7"
+                            - generic [ref=f2e597]: "8"
+                            - generic [ref=f2e598]: "9"
+                            - generic [ref=f2e599]: "0"
+                        - generic [ref=f2e601]:
+                          - generic [ref=f2e602]:
+                            - generic [ref=f2e603]: "4"
+                            - generic [ref=f2e604]: "5"
+                            - generic [ref=f2e605]: "6"
+                            - generic [ref=f2e606]: "7"
+                            - generic [ref=f2e607]: "8"
+                            - generic [ref=f2e608]: "9"
+                            - generic [ref=f2e609]: "0"
+                            - generic [ref=f2e610]: "1"
+                            - generic [ref=f2e611]: "2"
+                          - generic [ref=f2e612]: "3"
+                          - generic [ref=f2e613]:
+                            - generic [ref=f2e614]: "4"
+                            - generic [ref=f2e615]: "5"
+                            - generic [ref=f2e616]: "6"
+                            - generic [ref=f2e617]: "7"
+                            - generic [ref=f2e618]: "8"
+                            - generic [ref=f2e619]: "9"
+                            - generic [ref=f2e620]: "0"
+                            - generic [ref=f2e621]: "1"
+                            - generic [ref=f2e622]: "2"
+                    - generic [ref=f2e623]: / 2
+                - generic [ref=f2e625]:
+                  - generic "used · 2" [ref=f2e626]
+                  - generic "over · 11" [ref=f2e627]
+                  - generic "left · 0"
+              - generic [ref=f2e628]:
+                - generic [ref=f2e629]:
+                  - generic [ref=f2e630]: Rooms
+                  - generic [ref=f2e631]:
+                    - generic "5" [ref=f2e634]:
+                      - generic [ref=f2e639]:
+                        - generic [ref=f2e640]:
+                          - generic [ref=f2e641]: "6"
+                          - generic [ref=f2e642]: "7"
+                          - generic [ref=f2e643]: "8"
+                          - generic [ref=f2e644]: "9"
+                          - generic [ref=f2e645]: "0"
+                          - generic [ref=f2e646]: "1"
+                          - generic [ref=f2e647]: "2"
+                          - generic [ref=f2e648]: "3"
+                          - generic [ref=f2e649]: "4"
+                        - generic [ref=f2e650]: "5"
+                        - generic [ref=f2e651]:
+                          - generic [ref=f2e652]: "6"
+                          - generic [ref=f2e653]: "7"
+                          - generic [ref=f2e654]: "8"
+                          - generic [ref=f2e655]: "9"
+                          - generic [ref=f2e656]: "0"
+                          - generic [ref=f2e657]: "1"
+                          - generic [ref=f2e658]: "2"
+                          - generic [ref=f2e659]: "3"
+                          - generic [ref=f2e660]: "4"
+                    - generic [ref=f2e661]: / 3
+                - generic [ref=f2e663]:
+                  - generic "used · 3" [ref=f2e664]
+                  - generic "over · 2" [ref=f2e665]
+                  - generic "left · 0"
+              - generic [ref=f2e666]:
+                - generic [ref=f2e667]:
+                  - generic [ref=f2e668]: Credits
+                  - generic [ref=f2e669]:
+                    - generic "171" [ref=f2e672]:
+                      - generic [ref=f2e675]:
+                        - generic [ref=f2e677]:
+                          - generic [ref=f2e678]:
+                            - generic [ref=f2e679]: "2"
+                            - generic [ref=f2e680]: "3"
+                            - generic [ref=f2e681]: "4"
+                            - generic [ref=f2e682]: "5"
+                            - generic [ref=f2e683]: "6"
+                            - generic [ref=f2e684]: "7"
+                            - generic [ref=f2e685]: "8"
+                            - generic [ref=f2e686]: "9"
+                            - generic [ref=f2e687]: "0"
+                          - generic [ref=f2e688]: "1"
+                          - generic [ref=f2e689]:
+                            - generic [ref=f2e690]: "2"
+                            - generic [ref=f2e691]: "3"
+                            - generic [ref=f2e692]: "4"
+                            - generic [ref=f2e693]: "5"
+                            - generic [ref=f2e694]: "6"
+                            - generic [ref=f2e695]: "7"
+                            - generic [ref=f2e696]: "8"
+                            - generic [ref=f2e697]: "9"
+                            - generic [ref=f2e698]: "0"
+                        - generic [ref=f2e700]:
+                          - generic [ref=f2e701]:
+                            - generic [ref=f2e702]: "8"
+                            - generic [ref=f2e703]: "9"
+                            - generic [ref=f2e704]: "0"
+                            - generic [ref=f2e705]: "1"
+                            - generic [ref=f2e706]: "2"
+                            - generic [ref=f2e707]: "3"
+                            - generic [ref=f2e708]: "4"
+                            - generic [ref=f2e709]: "5"
+                            - generic [ref=f2e710]: "6"
+                          - generic [ref=f2e711]: "7"
+                          - generic [ref=f2e712]:
+                            - generic [ref=f2e713]: "8"
+                            - generic [ref=f2e714]: "9"
+                            - generic [ref=f2e715]: "0"
+                            - generic [ref=f2e716]: "1"
+                            - generic [ref=f2e717]: "2"
+                            - generic [ref=f2e718]: "3"
+                            - generic [ref=f2e719]: "4"
+                            - generic [ref=f2e720]: "5"
+                            - generic [ref=f2e721]: "6"
+                        - generic [ref=f2e723]:
+                          - generic [ref=f2e724]:
+                            - generic [ref=f2e725]: "2"
+                            - generic [ref=f2e726]: "3"
+                            - generic [ref=f2e727]: "4"
+                            - generic [ref=f2e728]: "5"
+                            - generic [ref=f2e729]: "6"
+                            - generic [ref=f2e730]: "7"
+                            - generic [ref=f2e731]: "8"
+                            - generic [ref=f2e732]: "9"
+                            - generic [ref=f2e733]: "0"
+                          - generic [ref=f2e734]: "1"
+                          - generic [ref=f2e735]:
+                            - generic [ref=f2e736]: "2"
+                            - generic [ref=f2e737]: "3"
+                            - generic [ref=f2e738]: "4"
+                            - generic [ref=f2e739]: "5"
+                            - generic [ref=f2e740]: "6"
+                            - generic [ref=f2e741]: "7"
+                            - generic [ref=f2e742]: "8"
+                            - generic [ref=f2e743]: "9"
+                            - generic [ref=f2e744]: "0"
+                    - generic [ref=f2e745]: / 360
+                - generic [ref=f2e747]:
+                  - generic "used · 171" [ref=f2e748]
+                  - generic "left · 189" [ref=f2e749]
+          - generic [ref=f2e750]:
+            - generic [ref=f2e752]:
+              - generic [ref=f2e753]: What the money buys back
+              - generic [ref=f2e754]:
+                - text: Operator adds 48 open-job slots. At £34,900, the median settled rate across these fields, that is £1,675,200 of work you could have open at once —
+                - strong [ref=f2e755]: if you fill them
+                - text: . Slots are not income. The distribution below is where those medians come from; it is suppressed under nine settlements.
+              - generic [ref=f2e756]:
+                - generic [ref=f2e758]:
+                  - generic [ref=f2e759]: Protocol Engineering
+                  - generic [ref=f2e760]: £34,900
+                - generic [ref=f2e766]:
+                  - generic [ref=f2e767]: Security & Audit
+                  - generic [ref=f2e768]: £71,300
+                - generic [ref=f2e774]:
+                  - generic [ref=f2e775]: Front End
+                  - generic [ref=f2e776]: £26,100
+                - generic [ref=f2e782]:
+                  - generic [ref=f2e783]: Mechanism & Tokenomics
+                  - generic [ref=f2e784]: £38,200
+                - generic [ref=f2e790]:
+                  - generic [ref=f2e791]: Infrastructure
+                  - generic [ref=f2e792]: £15,300
+                - generic [ref=f2e798]:
+                  - generic [ref=f2e799]: Legal
+                  - generic [ref=f2e800]: £18,700
+            - generic [ref=f2e806]:
+              - generic [ref=f2e807]: If you stop paying
+              - generic [ref=f2e808]: You keep your record, standing, history and rooms. Only capacity changes.
+            - generic [ref=f2e810]:
+              - generic [ref=f2e811]:
+                - generic [ref=f2e812]: The 8 things money can never buy
+                - generic [ref=f2e813]:
+                  - generic [ref=f2e814]:
+                    - generic [aria-hidden] [ref=f2e815]: ✓
+                    - text: Post a job
+                  - generic [ref=f2e816]:
+                    - generic [aria-hidden] [ref=f2e817]: ✓
+                    - text: Take a job
+                  - generic [ref=f2e818]:
+                    - generic [aria-hidden] [ref=f2e819]: ✓
+                    - text: Fill a job
+                  - generic [ref=f2e820]:
+                    - generic [aria-hidden] [ref=f2e821]: ✓
+                    - text: Tick a delivery you received
+                  - generic [ref=f2e822]:
+                    - generic [aria-hidden] [ref=f2e823]: ✓
+                    - text: Be paid
+                  - generic [ref=f2e824]:
+                    - generic [aria-hidden] [ref=f2e825]: ✓
+                    - text: Hold standing
+                  - generic [ref=f2e826]:
+                    - generic [aria-hidden] [ref=f2e827]: ✓
+                    - text: Join a room
+                  - generic [ref=f2e828]:
+                    - generic [aria-hidden] [ref=f2e829]: ✓
+                    - text: Be found
+                - generic [ref=f2e830]: Free on every plan, and they always will be. A tier buys capacity and places, never position on anybody's screen.
+              - generic [ref=f2e831]: Where tier is allowed to matter, and where it is not
+              - generic [ref=f2e832]:
+                - generic [ref=f2e833]:
+                  - generic [ref=f2e834]: It may enter a queue
+                  - generic [ref=f2e835]: A paying member can be answered, verified or supported sooner.
+                - generic [ref=f2e836]:
+                  - generic [ref=f2e837]: It never enters a score
+                  - generic [ref=f2e838]: No match, search result or board moves. No category opens because you paid.
+        - generic [ref=f2e839]:
+          - generic [ref=f2e840]:
+            - generic [ref=f2e841]: What Operator actually covers
+            - heading "Protection you buy before you need it" [level=2] [ref=f2e842]
+            - paragraph [ref=f2e843]: A job closes when both parties tick it. When they disagree, Pantara will read the contract and decide — but only for members on Operator or above, and only where a Clerk contract was signed on that job. Both conditions, not either.
+          - generic [ref=f2e844]:
+            - generic [ref=f2e845]:
+              - generic [ref=f2e846]: Standard, no contract
+              - generic [ref=f2e847]: You report it. A person reads the report and can restrict or remove on a pattern. No money moves.
+            - generic [ref=f2e848]:
+              - generic [ref=f2e849]: Standard, contract signed
+              - generic [ref=f2e850]: Still a report. The document exists but the cover does not.
+            - generic [ref=f2e851]:
+              - generic [ref=f2e852]: Operator, no contract
+              - generic [ref=f2e853]: Still a report. There is no agreed test to decide against.
+            - generic [ref=f2e854]:
+              - generic [ref=f2e855]: Operator, contract signed
+              - generic [ref=f2e856]: Escalation. Nothing releases either way while it runs, a person decides against the signed criteria, and there is one appeal to a different reviewer.
+        - generic [ref=f2e857]:
+          - generic [ref=f2e859]:
+            - heading "How many projects you may run" [level=2] [ref=f2e860]
+            - generic [ref=f2e864]: A brick is one job and always free to post. A block is a project — it holds other people's work in an order, and that order is a claim on their time.
+          - generic [ref=f2e866]:
+            - generic [ref=f2e867]:
+              - generic [ref=f2e868]:
+                - generic [ref=f2e869]: Standard
+                - generic [ref=f2e870]: "1"
+                - generic [ref=f2e871]: one project at a time
+              - generic [ref=f2e872]:
+                - generic [ref=f2e873]: Operator
+                - generic [ref=f2e874]: "6"
+                - generic [ref=f2e875]: 6 projects at a time
+              - generic [ref=f2e876]:
+                - generic [ref=f2e877]: House
+                - generic [ref=f2e878]: No cap
+                - generic [ref=f2e879]: run as many as you like
+            - generic [ref=f2e880]:
+              - generic [ref=f2e881]: You are running 2 of 1. Closing one frees the slot; so does moving up a plan.
+              - generic [ref=f2e882]:
+                - link "Delivery layer to mainnet 3/5" [ref=f2e883] [cursor=pointer]:
+                  - /url: /block/BL-0104
+                  - text: Delivery layer to mainnet
+                  - generic [ref=f2e885]: 3/5
+                - link "Bridge-failure book 2/5" [ref=f2e886] [cursor=pointer]:
+                  - /url: /block/BL-0169
+                  - text: Bridge-failure book
+                  - generic [ref=f2e888]: 2/5
+        - generic [ref=f2e889]:
+          - generic [ref=f2e891]:
+            - heading "Frames you can equip" [level=2] [ref=f2e892]
+            - generic [ref=f2e896]: A frame is cosmetic and says nothing about the record, which is exactly why it is safe to sell.
+          - generic [ref=f2e897]:
+            - generic [ref=f2e898]:
+              - generic [ref=f2e904]:
+                - generic [ref=f2e905]: No frame
+                - generic [ref=f2e906]: The mark on its own.
+              - button "Equipped" [ref=f2e907] [cursor=pointer]
+            - generic [ref=f2e908]:
+              - generic [ref=f2e916]:
+                - generic [ref=f2e917]: Halo
+                - generic [ref=f2e918]: A soft ring that breathes.
+              - link "Operator" [ref=f2e919] [cursor=pointer]:
+                - /url: /premium?frame=halo#plan-operator
+            - generic [ref=f2e924]:
+              - generic [ref=f2e932]:
+                - generic [ref=f2e933]: Orbit
+                - generic [ref=f2e934]: One point travelling the edge.
+              - link "Operator" [ref=f2e935] [cursor=pointer]:
+                - /url: /premium?frame=orbit#plan-operator
+            - generic [ref=f2e940]:
+              - generic [ref=f2e948]:
+                - generic [ref=f2e949]: Pulse
+                - generic [ref=f2e950]: A ring that leaves, every few seconds.
+              - link "Operator" [ref=f2e951] [cursor=pointer]:
+                - /url: /premium?frame=pulse#plan-operator
+            - generic [ref=f2e956]:
+              - generic [ref=f2e964]:
+                - generic [ref=f2e965]: Prism
+                - generic [ref=f2e966]: A turning gradient edge.
+              - link "House" [ref=f2e967] [cursor=pointer]:
+                - /url: /premium?frame=prism#plan-house
+            - generic [ref=f2e972]:
+              - generic [ref=f2e980]:
+                - generic [ref=f2e981]: Crown
+                - generic [ref=f2e982]: The prism, and a mark above it.
+              - link "House" [ref=f2e983] [cursor=pointer]:
+                - /url: /premium?frame=crown#plan-house
+        - generic [ref=f2e988]:
+          - generic [ref=f2e990]:
+            - generic [ref=f2e991]: Paying for a team
+            - generic [ref=f2e992]: One payment, several named members. The record stays with the members.
+          - generic [ref=f2e994]:
+            - generic [ref=f2e995]: The Engine, above the tiers
+            - generic [ref=f2e996]: It reads a company, cuts jobs from the analysis and sends them to the market.
+            - button "Have it read your company" [ref=f2e998] [cursor=pointer]

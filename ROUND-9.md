@@ -126,32 +126,40 @@ memory.
    `notes/onboarding.md`.
 5. ~~**The Consensus**~~ ✅ landed — — `thin` is 0, so four refusal branches have never rendered once.
    `notes/consensus.md`.
-6. ⛔ **The contrast debt — MEASURED ELEMENT BY ELEMENT, AND THE COUNT WAS WRONG TWICE.**
-   Rule 17's scope was widened to the whole product and the walk re-run. Not 93 failures: **47 distinct
-   strings on six routes**. `solid` used as ink was then fixed product-wide (14 files) — which cleared
-   `/clerk?preview=1`, whose panel headed *"Read this before you sign anything"* was 1.91:1.
+6. ⛔ **THE CONTRAST DEBT — AND A CORRECTION I HAVE TO MAKE IN MY OWN WORDS.**
 
-   ⛔ **Then the walk's own numbers were checked against the browser, and MOST OF THE REMAINING 43 WERE
-   FALSE POSITIVES.** `/welcome`'s "Meet" measured 17.13:1 in the DOM and 2.11:1 in the walk;
-   `/life`'s "Open to collaborating" measured 9.72:1 and 2.15:1. Rule 17's ancestor-fill walk-down is
-   still wrong outside `.rail, header` — the same class of bug that once produced 3,770 of them — which
-   is exactly why its scope is narrow and why widening it needs the rule fixed FIRST.
+   I reported that most of the 43 remaining failures were false positives in `walk` rule 17. **That was
+   wrong, and the artefact was in MY probe, not in the rule.** My probe used `.find()` — the FIRST
+   element carrying a string — on strings that appear many times on a page. Re-run enumerating EVERY
+   match, with the walk's own fill resolution including positioned siblings:
 
-   **The genuinely broken ones were found by reading the computed background of each element, and all
-   are fixed:** `ClerkDoor.tsx:177`, a ternary the sweep's pattern missed (2.30 → 5.56:1) ·
-   `/seo`'s trend figure and its `tint` used as both a fill and 11.5px text (2.50 → 6.03, 2.05 → 5.24) ·
-   `/welcome`'s field tiles, white on a domain solid (2.22 → 4.83) · `Canvas.tsx`'s block labels, white
-   on twelve grounds of different lightness, which now take a plate of their own (2.15 → 18.82:1).
+   | route | what is actually there |
+   |---|---|
+   | `/welcome` | "Pantara" has **17 copies** and "Meet" **14** — one base layer at 17.13:1 plus one clipped copy inside each `cv-block`. **Seven of the twelve blocks are under 4.5:1 and four are under 3:1** (2.11, 2.15, 2.22, 2.36). The base layer is what my `.find()` returned |
+   | `/life?preview=1` | "Open to collaborating" — **all ten copies at 2.15:1**. "Will teach a field" — all seven at 2.22:1. I measured 9.72:1 by matching a different element entirely |
+   | `/record/bea/followers` · `/following` | two copies: the topbar's at 5.21:1, and a second at **2.80:1** |
 
-   ⚑ **One left, and it is a design decision rather than a defect:** the clipped hero wordmark on
-   `/welcome` — "Pantara" at 219px and "Meet" at 52px, painted white and cut across the coloured blocks
-   — measures 2.60:1 over some blocks and 4.52:1 over others, because the twelve hues are a ladder of
-   lightnesses and one ink cannot serve them. Large-text AA is 3:1. Fixing it changes the hero's whole
-   composition, so it belongs to a round-three pass on `/welcome` and not to a patch.
+   **The rule was right about every one of them.** What landed and is confirmed clear: `/seo`'s trend
+   figure (6.03:1) and visibility label (5.24:1), `/workroom`'s ClerkDoor pill (5.56:1), `/life`'s
+   BOTH WAYS badge (4.83:1), `/welcome`'s field tiles (4.83 / 5.19:1), `/clerk` entirely.
 
-   ⚑ **Before rule 17 is widened, the rule itself has to be fixed** — it must resolve the painted fill
-   the way the browser does, including absolutely-positioned siblings, or it will report hundreds of
-   failures that are not there and stop being a signal.
+   **STILL BROKEN, and none of it is fixed:**
+   - ⛔ `Canvas.tsx` — the clipped wordmark over twelve grounds of twelve lightnesses. **Owned by the
+     `welcome` agent**, whose brief names it. One ink cannot serve twelve hues; this is a composition
+     decision, not a token swap.
+   - ⛔ `lib/life.ts` / the offer-and-want chips — `solid` as 11.5px ink, ten and seven copies.
+   - ⛔ `/record/[handle]/[list]` — one label at 2.80:1.
+
+   ⛔ **NOT FIXED YET ON PURPOSE:** the `life` and `record` agents are measuring those exact files right
+   now. Editing under a read-only agent mid-flight makes its note describe a page that no longer exists.
+   They land in the co-ordinating pass.
+
+   ⛔ **AND THE LESSON, WHICH IS WORTH MORE THAN THE FIX:** never probe a rendered page with a
+   first-match selector. Enumerate every element carrying the string and report the worst. Two wrong
+   conclusions this round came from the same habit.
+
+   ⚑ Rule 17's scope stays `.rail, header` — not because it is wrong, but because widening it while the
+   three faults above are open makes every walk red.
 
 7. ~~**The Network's tail**~~ ✅ landed — — B12 (mode switcher behind the topbar at 390), B13 (sixty tap targets under
    24px at 390), B15 (~280px of empty inspector column at 1440). Measured in `notes/network.md`.

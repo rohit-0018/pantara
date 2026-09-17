@@ -1,0 +1,392 @@
+- generic [ref=e2]:
+  - complementary [ref=e3]:
+    - generic [ref=e4]:
+      - link "Pantara home" [ref=e5] [cursor=pointer]:
+        - /url: /
+      - navigation [ref=e12]:
+        - link "01 Home" [ref=e14] [cursor=pointer]:
+          - /url: /
+          - generic [ref=e15]: "01"
+          - generic [ref=e20]: Home
+        - link "02 Market" [ref=e23] [cursor=pointer]:
+          - /url: /market
+          - generic [ref=e24]: "02"
+          - generic [ref=e31]: Market
+        - link "03 27 My Work" [ref=e34] [cursor=pointer]:
+          - /url: /work
+          - generic [ref=e35]: "03"
+          - generic [ref=e36]: "27"
+          - generic [ref=e41]: My Work
+        - link "04 25 Inbox" [ref=e44] [cursor=pointer]:
+          - /url: /inbox
+          - generic [ref=e45]: "04"
+          - generic [ref=e46]: "25"
+          - generic [ref=e50]: Inbox
+        - link "05 Wire" [ref=e53] [cursor=pointer]:
+          - /url: /wire
+          - generic [ref=e54]: "05"
+          - generic [ref=e59]: Wire
+        - button "⌘K All 20" [ref=e61] [cursor=pointer]:
+          - generic [ref=e62]: ⌘K
+          - generic [ref=e68]: All 20
+    - generic [ref=e69]:
+      - link "189 credits" [ref=e71] [cursor=pointer]:
+        - /url: /premium#credits
+        - generic [ref=e72]: "189"
+        - generic [ref=e77]: credits
+      - link "You" [ref=e78] [cursor=pointer]:
+        - /url: /record/ines
+      - link "Log out" [ref=e84] [cursor=pointer]:
+        - /url: /welcome
+  - generic [ref=e89]:
+    - banner [ref=e90]:
+      - generic [ref=e92]:
+        - generic [ref=e94]: You are in
+        - generic [ref=e95]: The Societies
+      - link "Ask Pantara anything ⌘K" [ref=e96] [cursor=pointer]:
+        - /url: /analyst
+        - text: Ask Pantara anything
+        - generic [ref=e101]: ⌘K
+    - main [ref=e102]:
+      - generic [ref=e104]:
+        - generic [ref=e107]:
+          - generic [ref=e108]: The Societies
+          - generic [ref=e115]:
+            - heading "Rooms that decide who gets in" [level=1] [ref=e116]
+            - paragraph [ref=e117]: A room decides who sees and takes which work.
+          - generic [ref=e118]:
+            - generic [ref=e119]:
+              - generic [ref=e120]: "9"
+              - generic [ref=e121]: rooms on the platform
+            - generic [ref=e122]:
+              - generic [ref=e123]: "163"
+              - generic [ref=e124]: memberships held
+            - generic [ref=e125]:
+              - generic [ref=e126]: "184"
+              - generic [ref=e127]: jobs that never reached the open market
+          - generic [ref=e128]:
+            - link "Your rooms 5 you are a member" [ref=e129] [cursor=pointer]:
+              - /url: "#mine"
+              - generic [ref=e135]:
+                - generic [ref=e136]: Your rooms
+                - generic [ref=e137]:
+                  - generic [ref=e138]: "5"
+                  - generic [ref=e139]: you are a member
+            - link "Open to apply 2 taking applications" [ref=e140] [cursor=pointer]:
+              - /url: "#open"
+              - generic [ref=e145]:
+                - generic [ref=e146]: Open to apply
+                - generic [ref=e147]:
+                  - generic [ref=e148]: "2"
+                  - generic [ref=e149]: taking applications
+            - link "Work behind a door 98 scoped to your rooms" [ref=e150] [cursor=pointer]:
+              - /url: "#work"
+              - generic [ref=e155]:
+                - generic [ref=e156]: Work behind a door
+                - generic [ref=e157]:
+                  - generic [ref=e158]: "98"
+                  - generic [ref=e159]: scoped to your rooms
+        - generic [ref=e160]:
+          - heading "Your rooms" [level=2] [ref=e163]
+          - generic [ref=e167]:
+            - link "+19 The Assurance Room YOU ARE IN Audit firms and independent reviewers. Work priced before scope is shared. 26 members 11 jobs scoped 6 confirmed By a stated bar" [ref=e170] [cursor=pointer]:
+              - /url: /society/assurance
+              - generic [ref=e171]:
+                - generic [ref=e172]: "+19"
+                - generic [ref=e220]:
+                  - generic [ref=e221]:
+                    - generic [ref=e222]:
+                      - generic [ref=e223]: The Assurance Room
+                      - generic [ref=e224]: YOU ARE IN
+                    - generic [ref=e225]: Audit firms and independent reviewers. Work priced before scope is shared.
+                  - generic [ref=e226]:
+                    - generic [ref=e227]:
+                      - generic [ref=e228]: "26"
+                      - generic [ref=e229]: members
+                    - generic [ref=e230]:
+                      - generic [ref=e231]: "11"
+                      - generic [ref=e232]: jobs scoped
+                    - generic [ref=e233]:
+                      - generic [ref=e234]: "6"
+                      - generic [ref=e235]: confirmed
+                  - generic [ref=e236]: By a stated bar
+            - link "+13 First Cheque YOU ARE IN Capital that settles through the same object as the work. Proof of funds on the door. 20 members 22 jobs scoped 18 confirmed By a stated bar" [ref=e242] [cursor=pointer]:
+              - /url: /society/first-cheque
+              - generic [ref=e243]:
+                - generic [ref=e244]: "+13"
+                - generic [ref=e295]:
+                  - generic [ref=e296]:
+                    - generic [ref=e297]:
+                      - generic [ref=e298]: First Cheque
+                      - generic [ref=e299]: YOU ARE IN
+                    - generic [ref=e300]: Capital that settles through the same object as the work. Proof of funds on the door.
+                  - generic [ref=e301]:
+                    - generic [ref=e302]:
+                      - generic [ref=e303]: "20"
+                      - generic [ref=e304]: members
+                    - generic [ref=e305]:
+                      - generic [ref=e306]: "22"
+                      - generic [ref=e307]: jobs scoped
+                    - generic [ref=e308]:
+                      - generic [ref=e309]: "18"
+                      - generic [ref=e310]: confirmed
+                  - generic [ref=e311]: By a stated bar
+            - link "+22 The Bench YOU ARE IN Members who have verified work for at least eight distinct counterparties. 29 members 21 jobs scoped 17 confirmed By a stated bar" [ref=e317] [cursor=pointer]:
+              - /url: /society/the-bench
+              - generic [ref=e318]:
+                - generic [ref=e319]: "+22"
+                - generic [ref=e372]:
+                  - generic [ref=e373]:
+                    - generic [ref=e374]:
+                      - generic [ref=e375]: The Bench
+                      - generic [ref=e376]: YOU ARE IN
+                    - generic [ref=e377]: Members who have verified work for at least eight distinct counterparties.
+                  - generic [ref=e378]:
+                    - generic [ref=e379]:
+                      - generic [ref=e380]: "29"
+                      - generic [ref=e381]: members
+                    - generic [ref=e382]:
+                      - generic [ref=e383]: "21"
+                      - generic [ref=e384]: jobs scoped
+                    - generic [ref=e385]:
+                      - generic [ref=e386]: "17"
+                      - generic [ref=e387]: confirmed
+                  - generic [ref=e388]: By a stated bar
+            - link "+7 Ostium Core YOU ARE IN The people holding Ostium's bricks. Deal flow stays in the room. 14 members 22 jobs scoped 17 confirmed By invitation" [ref=e394] [cursor=pointer]:
+              - /url: /society/ostium-core
+              - generic [ref=e395]:
+                - generic [ref=e396]: "+7"
+                - generic [ref=e452]:
+                  - generic [ref=e453]:
+                    - generic [ref=e454]:
+                      - generic [ref=e455]: Ostium Core
+                      - generic [ref=e456]: YOU ARE IN
+                    - generic [ref=e457]: The people holding Ostium's bricks. Deal flow stays in the room.
+                  - generic [ref=e458]:
+                    - generic [ref=e459]:
+                      - generic [ref=e460]: "14"
+                      - generic [ref=e461]: members
+                    - generic [ref=e462]:
+                      - generic [ref=e463]: "22"
+                      - generic [ref=e464]: jobs scoped
+                    - generic [ref=e465]:
+                      - generic [ref=e466]: "17"
+                      - generic [ref=e467]: confirmed
+                  - generic [ref=e468]: By invitation
+            - link "+1 Reorg YOU ARE IN Indexing, reorg depth, and arguments about finality. 8 members 22 jobs scoped 19 confirmed By invitation" [ref=e475] [cursor=pointer]:
+              - /url: /society/reorg
+              - generic [ref=e476]:
+                - generic [ref=e477]: "+1"
+                - generic [ref=e527]:
+                  - generic [ref=e528]:
+                    - generic [ref=e529]:
+                      - generic [ref=e530]: Reorg
+                      - generic [ref=e531]: YOU ARE IN
+                    - generic [ref=e532]: Indexing, reorg depth, and arguments about finality.
+                  - generic [ref=e533]:
+                    - generic [ref=e534]:
+                      - generic [ref=e535]: "8"
+                      - generic [ref=e536]: members
+                    - generic [ref=e537]:
+                      - generic [ref=e538]: "22"
+                      - generic [ref=e539]: jobs scoped
+                    - generic [ref=e540]:
+                      - generic [ref=e541]: "19"
+                      - generic [ref=e542]: confirmed
+                  - generic [ref=e543]: By invitation
+        - generic [ref=e548]:
+          - heading "How doors work" [level=2] [ref=e551]
+          - generic [ref=e555]:
+            - generic [ref=e557]:
+              - generic [ref=e558]: By invitation
+              - generic [ref=e559]: Somebody inside has to bring you, or you arrive on a private code that resolves to one room.
+              - generic [ref=e560]: 4 rooms use this
+            - generic [ref=e562]:
+              - generic [ref=e563]: By application
+              - generic [ref=e564]: You apply and an admin decides. A refusal names the clause you failed.
+              - generic [ref=e565]: 1 room uses this
+            - generic [ref=e567]:
+              - generic [ref=e568]: By a stated bar
+              - generic [ref=e569]: Clear the numbers and you are in. The bar is built from columns the product already writes.
+              - generic [ref=e570]: 4 rooms use this
+        - generic [ref=e571]:
+          - generic [ref=e572]:
+            - heading "Build a room" [level=2] [ref=e575]
+            - generic [ref=e580]:
+              - generic [ref=e581]:
+                - textbox "Name the room" [ref=e582]
+                - textbox "What is it for?" [ref=e583]
+              - generic [ref=e584]:
+                - generic [ref=e585]: Try a bar before you set it
+                - generic [ref=e586]:
+                  - generic [ref=e587]:
+                    - generic [ref=e588]:
+                      - generic [ref=e589]: Jobs confirmed, at least
+                      - generic [ref=e590]: "6"
+                    - slider "Jobs confirmed, at least 6" [ref=e591] [cursor=pointer]: "6"
+                  - generic [ref=e592]:
+                    - generic [ref=e593]:
+                      - generic [ref=e594]: Standing, at least
+                      - generic [ref=e595]: "62"
+                    - slider "Standing, at least 62" [ref=e596] [cursor=pointer]: "62"
+                - generic [ref=e597]:
+                  - button "How many clear it?" [ref=e598] [cursor=pointer]
+                  - generic [ref=e599]: 10 questions left
+                - generic [ref=e600]: A band, not a count. Ten questions a window.
+              - generic [ref=e601]:
+                - button "Create the room" [ref=e603] [cursor=pointer]
+                - generic [ref=e604]: Invitation-only until it holds ten members and one filled job.
+          - generic [ref=e605]:
+            - generic [ref=e607]:
+              - generic [ref=e608]: The wall a room may not build
+              - generic [ref=e609]: Conversation, membership and deal flow hide separately. An outsider gets no count, not a zero.
+              - generic [ref=e610]:
+                - generic [ref=e611]: What it can never hide
+                - generic [ref=e615]: A confirmed delivery, landing on both public records.
+            - generic [ref=e617]:
+              - generic [ref=e618]: Earned discovery
+              - generic [ref=e619]: Invitation-only until ten members and one filled job. Then the directory. Capped at fifty.
+              - generic [ref=e620]:
+                - generic [ref=e621]:
+                  - generic "in the directory · 5" [ref=e622]
+                  - generic "not yet discoverable · 4" [ref=e623]
+                - generic [ref=e624]:
+                  - generic [ref=e625]:
+                    - generic [ref=e627]: in the directory
+                    - generic [ref=e628]: "5"
+                  - generic [ref=e629]:
+                    - generic [ref=e631]: not yet discoverable
+                    - generic [ref=e632]: "4"
+            - generic [ref=e634]:
+              - generic [ref=e635]: Rooms you cannot see from here
+              - generic [ref=e636]: 2 rooms exist that are not in the directory and that you are not in. This page will tell you they exist and will not tell you anything else about them.
+        - generic [ref=e637]:
+          - heading "The trail" [level=2] [ref=e640]
+          - generic [ref=e644]:
+            - generic [ref=e645]:
+              - generic [ref=e646]: post
+              - generic [ref=e647]:
+                - generic [ref=e648]:
+                  - generic [ref=e649]: Vera Novak
+                  - generic [ref=e657]: →
+                  - generic [ref=e658]:
+                    - generic [ref=e664]: Aleksandra Wiśniewska
+                    - generic "Operator member" [ref=e665]
+                  - generic [ref=e668]: in First Cheque
+                - generic [ref=e669]: Posted a brick into the room.
+              - generic [ref=e670]: 03 Sep 26
+            - generic [ref=e671]:
+              - generic [ref=e672]: removal
+              - generic [ref=e673]:
+                - generic [ref=e674]:
+                  - generic [ref=e675]: Joon-ho Park
+                  - generic [ref=e681]: →
+                  - generic [ref=e682]:
+                    - generic [ref=e687]: Chidinma Eze
+                    - generic "Operator member" [ref=e688]
+                  - generic [ref=e691]: in England & Wales Counsel
+                - generic [ref=e692]: Removed. Completed and verified rows remain in place and marked.
+              - generic [ref=e693]: 02 Sep 26
+            - generic [ref=e694]:
+              - generic [ref=e695]: removal
+              - generic [ref=e696]:
+                - generic [ref=e697]:
+                  - generic [ref=e698]: Elena Petrova
+                  - generic [ref=e704]: →
+                  - generic [ref=e705]:
+                    - generic [ref=e710]: Samir Chatterjee
+                    - generic "Operator member" [ref=e711]
+                  - generic [ref=e714]: in Ostium Core
+                - generic [ref=e715]: Removed. Completed and verified rows remain in place and marked.
+              - generic [ref=e716]: 31 Aug 26
+            - generic [ref=e717]:
+              - generic [ref=e718]: promotion
+              - generic [ref=e719]:
+                - generic [ref=e720]:
+                  - generic [ref=e721]: Tomas Lindqvist
+                  - generic [ref=e728]: →
+                  - generic [ref=e729]:
+                    - generic [ref=e734]: Blackwater Audit Collective
+                    - generic "Operator member" [ref=e735]
+                  - generic [ref=e738]: in England & Wales Counsel
+                - generic [ref=e739]: Promoted to admin.
+              - generic [ref=e740]: 26 Aug 26
+            - generic [ref=e741]:
+              - generic [ref=e742]: dispute-decision
+              - generic [ref=e743]:
+                - generic [ref=e744]:
+                  - generic [ref=e745]: Kwame Asante
+                  - generic [ref=e751]: →
+                  - generic [ref=e752]: Priya Raghunathan
+                  - generic [ref=e759]: in First Cheque
+                - generic [ref=e760]: Released to the holder. A person decided; no automated check may conclude this.
+              - generic [ref=e761]: 16 Aug 26
+            - generic [ref=e762]:
+              - generic [ref=e763]: promotion
+              - generic [ref=e764]:
+                - generic [ref=e765]:
+                  - generic [ref=e766]: Larissa Kowalczyk
+                  - generic [ref=e772]: →
+                  - generic [ref=e773]: Signe Dahl
+                  - generic [ref=e779]: in England & Wales Counsel
+                - generic [ref=e780]: Promoted to admin.
+              - generic [ref=e781]: 14 Aug 26
+            - generic [ref=e782]:
+              - generic [ref=e783]: restriction
+              - generic [ref=e784]:
+                - generic [ref=e785]:
+                  - generic [ref=e786]: Tarek Mansour
+                  - generic [ref=e792]: →
+                  - generic [ref=e793]: Greta Söderberg
+                  - generic [ref=e799]: in The Bench
+                - generic [ref=e800]: Barred from taking new bricks. May finish the ones already held.
+              - generic [ref=e801]: 10 Aug 26
+            - generic [ref=e802]:
+              - generic [ref=e803]: removal
+              - generic [ref=e804]:
+                - generic [ref=e805]:
+                  - generic [ref=e806]:
+                    - generic [ref=e811]: Zainab Suleiman
+                    - generic "Operator member" [ref=e812]
+                  - generic [ref=e815]: →
+                  - generic [ref=e816]:
+                    - generic [ref=e822]: Ferrous Labs
+                    - generic "Operator member" [ref=e823]
+                  - generic [ref=e826]: in England & Wales Counsel
+                - generic [ref=e827]: Removed. Completed and verified rows remain in place and marked.
+              - generic [ref=e828]: 09 Aug 26
+        - generic [ref=e829]:
+          - heading "In the directory" [level=2] [ref=e832]
+          - generic [ref=e836]:
+            - link "+19 England & Wales Counsel Solicitors on the roll. Instructions arrive as bricks with a jurisdiction field. 26 members — jobs scoped — confirmed By a stated bar" [ref=e839] [cursor=pointer]:
+              - /url: /society/ew-counsel
+              - generic [ref=e840]:
+                - generic [ref=e841]: "+19"
+                - generic [ref=e892]:
+                  - generic [ref=e893]:
+                    - generic [ref=e894]: England & Wales Counsel
+                    - generic [ref=e896]: Solicitors on the roll. Instructions arrive as bricks with a jurisdiction field.
+                  - generic [ref=e897]:
+                    - generic [ref=e898]:
+                      - generic [ref=e899]: "26"
+                      - generic [ref=e900]: members
+                    - generic [ref=e901]:
+                      - generic [ref=e902]: —
+                      - generic [ref=e903]: jobs scoped
+                    - generic [ref=e904]:
+                      - generic [ref=e905]: —
+                      - generic [ref=e906]: confirmed
+                  - generic [ref=e907]: By a stated bar
+            - link "Night Shift Incident response. Pager rotation across four timezones. Membership is hidden. members jobs confirmed No count from outside. Not a zero. By invitation" [ref=e913] [cursor=pointer]:
+              - /url: /society/night-shift
+              - generic [ref=e929]:
+                - generic [ref=e930]:
+                  - generic [ref=e931]: Night Shift
+                  - generic [ref=e933]: Incident response. Pager rotation across four timezones. Membership is hidden.
+                - generic [ref=e934]:
+                  - generic [ref=e935]:
+                    - generic [ref=e936]: members
+                    - generic [ref=e939]: jobs
+                    - generic [ref=e942]: confirmed
+                  - generic [ref=e945]: No count from outside. Not a zero.
+                - generic [ref=e946]: By invitation

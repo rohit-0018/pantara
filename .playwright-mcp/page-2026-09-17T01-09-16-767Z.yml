@@ -1,0 +1,483 @@
+- generic [ref=e2]:
+  - complementary [ref=e3]:
+    - generic [ref=e4]:
+      - link "Pantara home" [ref=e5] [cursor=pointer]:
+        - /url: /
+      - navigation [ref=e12]:
+        - link "01 Home" [ref=e14] [cursor=pointer]:
+          - /url: /
+          - generic [ref=e15]: "01"
+          - generic [ref=e20]: Home
+        - link "02 Market" [ref=e23] [cursor=pointer]:
+          - /url: /market
+          - generic [ref=e24]: "02"
+          - generic [ref=e31]: Market
+        - link "03 27 My Work" [ref=e34] [cursor=pointer]:
+          - /url: /work
+          - generic [ref=e35]: "03"
+          - generic [ref=e36]: "27"
+          - generic [ref=e41]: My Work
+        - link "04 25 Inbox" [ref=e44] [cursor=pointer]:
+          - /url: /inbox
+          - generic [ref=e45]: "04"
+          - generic [ref=e46]: "25"
+          - generic [ref=e50]: Inbox
+        - link "05 Wire" [ref=e53] [cursor=pointer]:
+          - /url: /wire
+          - generic [ref=e54]: "05"
+          - generic [ref=e59]: Wire
+        - button "⌘K All 20" [ref=e61] [cursor=pointer]:
+          - generic [ref=e62]: ⌘K
+          - generic [ref=e68]: All 20
+    - generic [ref=e69]:
+      - link "189 credits" [ref=e71] [cursor=pointer]:
+        - /url: /premium#credits
+        - generic [ref=e72]: "189"
+        - generic [ref=e77]: credits
+      - link "You" [ref=e78] [cursor=pointer]:
+        - /url: /record/ines
+      - link "Log out" [ref=e84] [cursor=pointer]:
+        - /url: /welcome
+  - generic [ref=e89]:
+    - banner [ref=e90]:
+      - generic [ref=e92]:
+        - generic [ref=e94]: You are in
+        - generic [ref=e95]: Pantara Analyst
+      - link "Ask Pantara anything ⌘K" [ref=e96] [cursor=pointer]:
+        - /url: /analyst
+        - text: Ask Pantara anything
+        - generic [ref=e101]: ⌘K
+    - main [ref=e102]:
+      - generic [ref=e104]:
+        - generic [ref=e105]:
+          - generic [ref=e106]:
+            - generic [ref=e107]: Pantara Analyst
+            - heading "Say what you want in a sentence." [level=1] [ref=e108]: Say what you wantin a sentence.
+            - generic [ref=e109]:
+              - generic [ref=e110]:
+                - textbox "Ask the analyst" [ref=e111]
+                - generic: Say what you want, or ask it anything
+              - button "Ask" [disabled] [ref=e112]
+            - generic [ref=e113]:
+              - button "Break this objective into priced jobs" [ref=e114] [cursor=pointer]
+              - button "Who has actually delivered audit work?" [ref=e115] [cursor=pointer]
+              - button "What does a token opinion cost, and how long does it take?" [ref=e116] [cursor=pointer]
+              - button "What is my network missing?" [ref=e117] [cursor=pointer]
+              - button "Find me somebody who has settled in three jurisdictions" [ref=e118] [cursor=pointer]
+            - generic [ref=e120]:
+              - generic [ref=e121]: "189"
+              - generic [ref=e122]: credits left — one pool, shared with the Clerk
+          - generic [ref=e125]:
+            - generic [ref=e126]:
+              - generic [ref=e127]: The working
+              - generic [ref=e129]: 55 rows
+            - generic [ref=e130]:
+              - generic [ref=e136]:
+                - generic [ref=e137]: Read the objective
+                - generic [ref=e138]: One sentence resolved to 6 fields. Nothing was inferred that the sentence did not say.
+                - generic [ref=e139]:
+                  - link "Protocol Engineering" [ref=e140] [cursor=pointer]:
+                    - /url: /market?d=PR
+                  - link "Mechanism & Tokenomics" [ref=e144] [cursor=pointer]:
+                    - /url: /market?d=TK
+                  - link "Security & Audit" [ref=e148] [cursor=pointer]:
+                    - /url: /market?d=SC
+                  - link "Legal" [ref=e152] [cursor=pointer]:
+                    - /url: /market?d=LE
+              - generic [ref=e159]:
+                - generic [ref=e160]: Matched the type registry
+                - generic [ref=e161]: 9 jobs, each one an existing type rather than a description. A type carries its own required terms.
+                - generic [ref=e162]:
+                  - link "PROTO.SOL.CORE" [ref=e163] [cursor=pointer]:
+                    - /url: /consensus/prices?t=PROTO.SOL.CORE
+                  - link "TOKEN.MECH" [ref=e167] [cursor=pointer]:
+                    - /url: /consensus/prices?t=TOKEN.MECH
+                  - link "SEC.FUZZ" [ref=e171] [cursor=pointer]:
+                    - /url: /consensus/prices?t=SEC.FUZZ
+                  - link "SEC.AUDIT.FULL" [ref=e175] [cursor=pointer]:
+                    - /url: /consensus/prices?t=SEC.AUDIT.FULL
+              - generic [ref=e182]:
+                - generic [ref=e183]: Priced each from what settled
+                - generic [ref=e184]: Opening prices are the median of the same type's settlements. 1 of these have under three, so they carry no price at all.
+                - generic [ref=e185]:
+                  - link "PROTO · no price, 2 settled" [ref=e186] [cursor=pointer]:
+                    - /url: /brick/PR-0304
+                  - link "£34.3k · 29 settled" [ref=e190] [cursor=pointer]:
+                    - /url: /brick/TK-0927
+                  - link "£50.8k · 14 settled" [ref=e194] [cursor=pointer]:
+                    - /url: /brick/SC-0808
+                  - link "£77.6k · 14 settled" [ref=e198] [cursor=pointer]:
+                    - /url: /brick/SC-0248
+              - generic [ref=e205]:
+                - generic [ref=e206]: Ordered by dependency
+                - generic [ref=e207]: 7 of 9 cannot open until something else is delivered. The order is the constraint, not a preference.
+                - generic [ref=e208]:
+                  - link "2 after 1" [ref=e209] [cursor=pointer]:
+                    - /url: /consensus/prices?t=TOKEN.MECH
+                  - link "3 after 1" [ref=e213] [cursor=pointer]:
+                    - /url: /consensus/prices?t=SEC.FUZZ
+                  - link "4 after 1, 3" [ref=e217] [cursor=pointer]:
+                    - /url: /consensus/prices?t=SEC.AUDIT.FULL
+                  - link "6 after 1" [ref=e221] [cursor=pointer]:
+                    - /url: /consensus/prices?t=PROTO.INDEX
+              - generic [ref=e228]:
+                - generic [ref=e229]: Named who could take the first one
+                - generic [ref=e230]: Ranked on deliveries both parties ticked. Profile text was not read, because nobody confirmed it.
+                - generic [ref=e231]:
+                  - link "Ravi Subramanian · 86" [ref=e232] [cursor=pointer]:
+                    - /url: /record/ravi
+                  - link "Orrery Systems · 72" [ref=e235] [cursor=pointer]:
+                    - /url: /record/orrery
+                  - link "Bea Whitmore · 55" [ref=e238] [cursor=pointer]:
+                    - /url: /record/bea
+                  - link "Oscar Bergström · 42" [ref=e241] [cursor=pointer]:
+                    - /url: /record/oscarb
+            - generic [ref=e244]: Every chip is a row. Open one and you land on the thing itself.
+        - generic [ref=e246]:
+          - generic [ref=e247]:
+            - generic [ref=e248]: Measured against what you said you accept
+            - link "Change it" [ref=e249] [cursor=pointer]:
+              - /url: /make?t=accept
+          - generic [ref=e250]: 4 of the 9 drafts below fall inside your own declaration — the fields you work in, the sizes you take and the payment shapes you will carry. You could hold those yourself instead of posting them. Across the whole market your declaration catches 6 open jobs.
+        - generic [ref=e251]:
+          - generic [ref=e253]:
+            - generic [ref=e254]: I want to launch a settlement layer for physical commodity delivery on mainnet in twelve weeks.
+            - generic [ref=e266]:
+              - generic [ref=e267]: Nine bricks, ordered. Eight map onto the registry. The ninth does not, and I have written a flagged gap row rather than forcing it into a type that does not fit. Opening prices come from settled comparables of the same type, adjusted for nothing yet — tell me the jurisdiction and the urgency and I will adjust them and show you what moved.
+              - generic [ref=e268]:
+                - generic [ref=e269]:
+                  - generic [ref=e270]:
+                    - generic [ref=e271]: One block · 9 bricks
+                    - generic [ref=e272]: 4 deep, so nothing closes it faster than 4 jobs in sequence. 2 can start on day one.
+                  - generic [ref=e273]:
+                    - generic [ref=e274]: £244k
+                    - generic [ref=e275]: at opening prices
+                - generic [ref=e276]:
+                  - generic [ref=e277]:
+                    - generic [ref=e278]: "1"
+                    - generic [ref=e279]: PR
+                    - generic [ref=e281]:
+                      - generic [ref=e282]: Settlement core with partial-fill accounting
+                      - generic [ref=e283]: PROTO.SOL.CORE
+                    - generic [ref=e285]: unpriced
+                    - button "Authorise Settlement core with partial-fill accounting" [ref=e286] [cursor=pointer]
+                  - generic [ref=e288]:
+                    - generic [ref=e289]: "2"
+                    - generic [ref=e290]: TK
+                    - generic [ref=e292]:
+                      - generic [ref=e293]: Fee mechanism under adversarial ordering
+                      - generic [ref=e294]:
+                        - generic [ref=e295]: TOKEN.MECH
+                        - generic [ref=e296]: after 1
+                    - generic [ref=e297]: £34.3k
+                    - button "Authorise Fee mechanism under adversarial ordering" [ref=e298] [cursor=pointer]
+                  - generic [ref=e300]:
+                    - generic [ref=e301]: "3"
+                    - generic [ref=e302]: SC
+                    - generic [ref=e304]:
+                      - generic [ref=e305]: Stateful invariant suite against the core
+                      - generic [ref=e306]:
+                        - generic [ref=e307]: SEC.FUZZ
+                        - generic [ref=e308]: after 1
+                    - generic [ref=e309]: £50.8k
+                    - button "Authorise Stateful invariant suite against the core" [ref=e310] [cursor=pointer]
+                  - generic [ref=e312]:
+                    - generic [ref=e313]: "4"
+                    - generic [ref=e314]: SC
+                    - generic [ref=e316]:
+                      - generic [ref=e317]: Full review of the settlement core
+                      - generic [ref=e318]:
+                        - generic [ref=e319]: SEC.AUDIT.FULL
+                        - generic [ref=e320]: after 1, 3
+                    - generic [ref=e321]: £77.6k
+                    - button "Authorise Full review of the settlement core" [ref=e322] [cursor=pointer]
+                  - generic [ref=e324]:
+                    - generic [ref=e325]: "5"
+                    - generic [ref=e326]: LE
+                    - generic [ref=e328]:
+                      - generic [ref=e329]: Token issuance opinion, England and Wales
+                      - generic [ref=e330]: LEG.EW.TOKEN
+                    - generic [ref=e332]: £19.9k
+                    - button "Authorise Token issuance opinion, England and Wales" [ref=e333] [cursor=pointer]
+                  - generic [ref=e335]:
+                    - generic [ref=e336]: "6"
+                    - generic [ref=e337]: PR
+                    - generic [ref=e339]:
+                      - generic [ref=e340]: Reorg-tolerant indexer, depth 128
+                      - generic [ref=e341]:
+                        - generic [ref=e342]: PROTO.INDEX
+                        - generic [ref=e343]: after 1
+                    - generic [ref=e344]: £19.9k
+                    - button "Authorise Reorg-tolerant indexer, depth 128" [ref=e345] [cursor=pointer]
+                  - generic [ref=e347]:
+                    - generic [ref=e348]: "7"
+                    - generic [ref=e349]: FE
+                    - generic [ref=e351]:
+                      - generic [ref=e352]: Position surface against the deployed core
+                      - generic [ref=e353]:
+                        - generic [ref=e354]: FE.APP.SURFACE
+                        - generic [ref=e355]: after 1, 6
+                    - generic [ref=e356]: £27.6k
+                    - button "Authorise Position surface against the deployed core" [ref=e357] [cursor=pointer]
+                  - generic [ref=e359]:
+                    - generic [ref=e360]: "8"
+                    - generic [ref=e361]: IN
+                    - generic [ref=e363]:
+                      - generic [ref=e364]: Release pipeline with a stated rollback condition
+                      - generic [ref=e365]:
+                        - generic [ref=e366]: INFRA.RELEASE
+                        - generic [ref=e367]: after 4
+                    - generic [ref=e368]: £13.5k
+                    - button "Authorise Release pipeline with a stated rollback condition" [ref=e369] [cursor=pointer]
+                  - generic [ref=e371]:
+                    - generic [ref=e372]: "9"
+                    - generic [ref=e373]: PR
+                    - generic [ref=e375]:
+                      - generic [ref=e376]: Ordering policy for the sequencer — no registry type fits
+                      - generic [ref=e377]:
+                        - generic [ref=e378]: GAP.MEV.POLICY
+                        - generic [ref=e379]: after 2
+                        - generic [ref=e380]: gap row — flagged, not forced
+                    - generic [ref=e381]: unpriced
+                    - button "Authorise Ordering policy for the sequencer — no registry type fits" [ref=e382] [cursor=pointer]
+                - generic [ref=e384]:
+                  - generic [ref=e385]: Nothing here reaches the Market until you authorise it. 0 of 9 ticked. Posting all of them keeps the order; posting some of them posts solo bricks.
+                  - generic [ref=e386]:
+                    - link "Open it in the workshop" [ref=e387] [cursor=pointer]:
+                      - /url: /make
+                    - button "Tick what to post" [disabled] [ref=e388]
+              - generic [ref=e389]:
+                - generic [ref=e390]: Where that came from
+                - generic [ref=e391]:
+                  - generic [ref=e392]:
+                    - generic [ref=e393]: opening prices
+                    - generic [ref=e394]: bricks · state = settled
+                    - link "PR-0136" [ref=e395] [cursor=pointer]:
+                      - /url: /brick/PR-0136
+                    - link "PR-0143" [ref=e396] [cursor=pointer]:
+                      - /url: /brick/PR-0143
+                    - link "FE-0108" [ref=e397] [cursor=pointer]:
+                      - /url: /brick/FE-0108
+                    - generic [ref=e398]: "+3"
+                  - generic [ref=e399]:
+                    - generic [ref=e400]: type registry
+                    - generic [ref=e401]: registry_types
+                    - link "PROTO.SOL.CORE" [ref=e402] [cursor=pointer]:
+                      - /url: /consensus/prices?t=PROTO.SOL.CORE
+                    - link "TOKEN.MECH" [ref=e403] [cursor=pointer]:
+                      - /url: /consensus/prices?t=TOKEN.MECH
+                    - link "SEC.FUZZ" [ref=e404] [cursor=pointer]:
+                      - /url: /consensus/prices?t=SEC.FUZZ
+                    - generic [ref=e405]: "+6"
+                  - generic [ref=e406]:
+                    - generic [ref=e407]: sequence
+                    - generic [ref=e408]: bricks.depends_on
+                    - generic [ref=e409]: 1→3→4
+                    - generic [ref=e410]: 1→6→7
+                    - generic [ref=e411]: 4→8
+              - generic [ref=e412]: 3 credits · written as a metering row against you, out of the one pool
+            - generic [ref=e413]: Who has actually delivered the audit half of this?
+            - generic [ref=e425]:
+              - generic [ref=e426]: Ranked on completion and verification rows, not on what anybody wrote about themselves. I am naming the work that placed each one where it is.
+              - generic [ref=e427]:
+                - generic [ref=e428]: Where that came from
+                - generic [ref=e429]:
+                  - generic [ref=e430]:
+                    - generic [ref=e431]: ranking inputs
+                    - generic [ref=e432]: bricks · verified + settled
+                    - link "SC-0136" [ref=e433] [cursor=pointer]:
+                      - /url: /brick/SC-0136
+                    - link "SC-0143" [ref=e434] [cursor=pointer]:
+                      - /url: /brick/SC-0143
+                    - link "SC-0150" [ref=e435] [cursor=pointer]:
+                      - /url: /brick/SC-0150
+                    - generic [ref=e436]: "+2"
+                  - generic [ref=e437]:
+                    - generic [ref=e438]: both parties ticked
+                    - generic [ref=e439]: approvals · one row per side, issuer ≠ holder
+                    - generic [ref=e440]: enforced at write
+              - generic [ref=e441]: 2 credits · written as a metering row against you, out of the one pool
+            - generic [ref=e442]: What does the record say about how long the opinion will take?
+            - generic [ref=e454]:
+              - generic [ref=e455]: It does not say. Eleven legal bricks have settled and only four carry a claim date, which is not enough to give you a median I would stand behind. What I can tell you is that of those four, none was claimed inside six days of posting.
+              - generic [ref=e456]:
+                - generic [ref=e457]: What it will not do
+                - generic [ref=e458]: Sample under the threshold. I am not going to compute a median over four rows and print it as if it were a market.
+              - generic [ref=e459]:
+                - generic [ref=e460]: Where that came from
+                - generic [ref=e462]:
+                  - generic [ref=e463]: legal settlements
+                  - generic [ref=e464]: bricks · domain = LE · state = settled
+                  - link "LE-0115" [ref=e465] [cursor=pointer]:
+                    - /url: /brick/LE-0115
+                  - link "LE-0122" [ref=e466] [cursor=pointer]:
+                    - /url: /brick/LE-0122
+                  - link "LE-0157" [ref=e467] [cursor=pointer]:
+                    - /url: /brick/LE-0157
+                  - generic [ref=e468]: "+1"
+              - generic [ref=e469]: 1 credits · written as a metering row against you, out of the one pool
+            - generic [ref=e470]: Draft the brief for the core contract.
+            - generic [ref=e482]:
+              - generic [ref=e483]:
+                - generic [ref=e484]: Written by the Analyst — not a claim from the record
+                - text: "Below is writing, not a claim from the record. It was drafted against the jobs your venture already has, and it will not reach the Market until you authorise it. The settlement core holds positions as claims against delivered lots rather than against a token balance. Partial fill is the normal case, not an exception: a lot may be delivered against several claims, and a claim may be satisfied from several lots. The contract must therefore keep a per-lot remainder and a per-claim remainder, and must never permit their sum to drift from the recorded total. Upgrade path is a two-step timelock with a public queue. Anything that can change accounting is behind it."
+              - generic [ref=e485]: 2 credits · written as a metering row against you, out of the one pool
+            - generic [ref=e486]:
+              - generic [ref=e487]:
+                - button "Break this objective into priced jobs" [ref=e488] [cursor=pointer]
+                - button "Who has actually delivered audit work?" [ref=e489] [cursor=pointer]
+                - button "What does a token opinion cost and how long does it take?" [ref=e490] [cursor=pointer]
+                - button "What is my network missing?" [ref=e491] [cursor=pointer]
+              - generic [ref=e492]:
+                - textbox "Ask anything, or state an objective" [ref=e493]
+                - button "Ask" [disabled] [ref=e494]
+          - complementary [ref=e495]:
+            - generic [ref=e497]:
+              - generic [ref=e498]: One pool, and what has come out of it
+              - generic [ref=e499]:
+                - generic "189" [ref=e502]:
+                  - generic [ref=e505]:
+                    - generic [ref=e507]:
+                      - generic [ref=e508]:
+                        - generic [ref=e509]: "2"
+                        - generic [ref=e510]: "3"
+                        - generic [ref=e511]: "4"
+                        - generic [ref=e512]: "5"
+                        - generic [ref=e513]: "6"
+                        - generic [ref=e514]: "7"
+                        - generic [ref=e515]: "8"
+                        - generic [ref=e516]: "9"
+                        - generic [ref=e517]: "0"
+                      - generic [ref=e518]: "1"
+                      - generic [ref=e519]:
+                        - generic [ref=e520]: "2"
+                        - generic [ref=e521]: "3"
+                        - generic [ref=e522]: "4"
+                        - generic [ref=e523]: "5"
+                        - generic [ref=e524]: "6"
+                        - generic [ref=e525]: "7"
+                        - generic [ref=e526]: "8"
+                        - generic [ref=e527]: "9"
+                        - generic [ref=e528]: "0"
+                    - generic [ref=e530]:
+                      - generic [ref=e531]:
+                        - generic [ref=e532]: "9"
+                        - generic [ref=e533]: "0"
+                        - generic [ref=e534]: "1"
+                        - generic [ref=e535]: "2"
+                        - generic [ref=e536]: "3"
+                        - generic [ref=e537]: "4"
+                        - generic [ref=e538]: "5"
+                        - generic [ref=e539]: "6"
+                        - generic [ref=e540]: "7"
+                      - generic [ref=e541]: "8"
+                      - generic [ref=e542]:
+                        - generic [ref=e543]: "9"
+                        - generic [ref=e544]: "0"
+                        - generic [ref=e545]: "1"
+                        - generic [ref=e546]: "2"
+                        - generic [ref=e547]: "3"
+                        - generic [ref=e548]: "4"
+                        - generic [ref=e549]: "5"
+                        - generic [ref=e550]: "6"
+                        - generic [ref=e551]: "7"
+                    - generic [ref=e553]:
+                      - generic [ref=e554]:
+                        - generic [ref=e555]: "0"
+                        - generic [ref=e556]: "1"
+                        - generic [ref=e557]: "2"
+                        - generic [ref=e558]: "3"
+                        - generic [ref=e559]: "4"
+                        - generic [ref=e560]: "5"
+                        - generic [ref=e561]: "6"
+                        - generic [ref=e562]: "7"
+                        - generic [ref=e563]: "8"
+                      - generic [ref=e564]: "9"
+                      - generic [ref=e565]:
+                        - generic [ref=e566]: "0"
+                        - generic [ref=e567]: "1"
+                        - generic [ref=e568]: "2"
+                        - generic [ref=e569]: "3"
+                        - generic [ref=e570]: "4"
+                        - generic [ref=e571]: "5"
+                        - generic [ref=e572]: "6"
+                        - generic [ref=e573]: "7"
+                        - generic [ref=e574]: "8"
+                - generic [ref=e575]: credits left of 360
+              - generic [ref=e577]:
+                - generic "the Analyst · 171" [ref=e578]
+                - generic "the Clerk · 0"
+                - generic "left · 189" [ref=e579]
+              - generic [ref=e580]:
+                - generic [ref=e581]:
+                  - generic [ref=e582]: "47"
+                  - generic [ref=e585]: analyst
+                - generic [ref=e586]:
+                  - generic [ref=e587]: "38"
+                  - generic [ref=e590]: search
+                - generic [ref=e591]:
+                  - generic [ref=e592]: "25"
+                  - generic [ref=e595]: decomposition
+                - generic [ref=e596]:
+                  - generic [ref=e597]: "18"
+                  - generic [ref=e599]: delegated
+                - generic [ref=e600]:
+                  - generic [ref=e601]: "43"
+                  - generic [ref=e603]: route
+              - generic [ref=e604]: Each question writes a metering row.
+              - generic [ref=e605]:
+                - generic [ref=e606]:
+                  - generic [ref=e607]:
+                    - generic [ref=e608]: the Analyst
+                    - generic [ref=e611]: "171"
+                    - generic [ref=e612]: questions, searches, decompositions
+                  - generic [ref=e613]:
+                    - generic [ref=e614]: the Clerk
+                    - generic [ref=e617]: "0"
+                    - generic [ref=e618]: 0 calls, 8 to open and 1 a minute
+                - generic [ref=e619]: One pool. Anything you set to run on its own draws on it too, and every surface that can be automated says what it costs before you turn it on.
+              - link "See what each plan allows" [ref=e620] [cursor=pointer]:
+                - /url: /premium
+            - generic [ref=e622]:
+              - generic [ref=e623]: What it can do
+              - generic [ref=e624]:
+                - generic [ref=e625]: Break an objective into priced jobs
+                - generic [ref=e626]: Ordered, with dependencies, at prices drawn from what the same type actually settled for.
+              - generic [ref=e627]:
+                - generic [ref=e628]: Find people from a description
+                - generic [ref=e629]: Ranked on confirmed work, never on profile text, and it names the jobs that put each one where it is.
+              - generic [ref=e630]:
+                - generic [ref=e631]: Read the market
+                - generic [ref=e632]: Movements in demand, settled pricing and fill speed, by field and by period.
+              - generic [ref=e633]:
+                - generic [ref=e634]: Assess a venture or a counterparty
+                - generic [ref=e635]: What is proven, what is open, who is attached — and what the record does not hold.
+              - generic [ref=e636]:
+                - generic [ref=e637]: Act on your instruction
+                - generic [ref=e638]: Post, filter, claim, tag, split, prepare settlement. Every act writes the rows your own would, plus the instruction that authorised it.
+              - generic [ref=e639]:
+                - generic [ref=e640]: Write things
+                - generic [ref=e641]: Briefs, specifications, tokenomics, artwork. Marked as writing, never as something the record says.
+            - generic [ref=e643]:
+              - generic [ref=e644]: What it will not do
+              - generic [ref=e645]:
+                - generic [ref=e646]: Return anything you are not allowed to see
+                - generic [ref=e647]: Permission rows are read before every retrieval, so consent settings, visibility, category access and your autonomy setting all hold. It stays usable around private rooms without disclosing what is in them.
+              - generic [ref=e648]:
+                - generic [ref=e649]: Judge a counterparty for you
+                - generic [ref=e650]: It will show you what the record says and let you decide.
+              - generic [ref=e651]:
+                - generic [ref=e652]: Post anything without you
+                - generic [ref=e653]: Nothing it drafts reaches the Market until you authorise it.
+              - generic [ref=e654]:
+                - generic [ref=e655]: Compute a figure from too few rows
+                - generic [ref=e656]: Under three settlements it says so instead of printing a median.
+            - generic [ref=e658]:
+              - generic [ref=e659]: Gaps it has flagged
+              - generic [ref=e660]: Where nothing in the registry fits, it flags a gap.
+              - generic [ref=e661]:
+                - generic [ref=e662]: GAP.MEV.POLICY
+                - generic [ref=e663]: MEV policy authoring for an appchain
+              - generic [ref=e664]:
+                - generic [ref=e665]: GAP.DAO.PAYROLL
+                - generic [ref=e666]: Multi-jurisdiction contributor payroll

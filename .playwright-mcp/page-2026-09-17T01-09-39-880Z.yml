@@ -1,0 +1,259 @@
+- generic [ref=f4e2]:
+  - complementary [ref=f4e3]:
+    - generic [ref=f4e4]:
+      - link "Pantara home" [ref=f4e5] [cursor=pointer]:
+        - /url: /
+      - navigation [ref=f4e12]:
+        - link "01 Home" [ref=f4e14] [cursor=pointer]:
+          - /url: /
+          - generic [ref=f4e15]: "01"
+          - generic [ref=f4e20]: Home
+        - link "02 Market" [ref=f4e23] [cursor=pointer]:
+          - /url: /market
+          - generic [ref=f4e24]: "02"
+          - generic [ref=f4e31]: Market
+        - link "03 27 My Work" [ref=f4e34] [cursor=pointer]:
+          - /url: /work
+          - generic [ref=f4e35]: "03"
+          - generic [ref=f4e36]: "27"
+          - generic [ref=f4e41]: My Work
+        - link "04 25 Inbox" [ref=f4e44] [cursor=pointer]:
+          - /url: /inbox
+          - generic [ref=f4e45]: "04"
+          - generic [ref=f4e46]: "25"
+          - generic [ref=f4e50]: Inbox
+        - link "05 Wire" [ref=f4e53] [cursor=pointer]:
+          - /url: /wire
+          - generic [ref=f4e54]: "05"
+          - generic [ref=f4e59]: Wire
+        - button "⌘K All 20" [ref=f4e61] [cursor=pointer]:
+          - generic [ref=f4e62]: ⌘K
+          - generic [ref=f4e68]: All 20
+    - generic [ref=f4e69]:
+      - link "189 credits" [ref=f4e71] [cursor=pointer]:
+        - /url: /premium#credits
+        - generic [ref=f4e72]: "189"
+        - generic [ref=f4e77]: credits
+      - link "You" [ref=f4e78] [cursor=pointer]:
+        - /url: /record/ines
+      - link "Log out" [ref=f4e84] [cursor=pointer]:
+        - /url: /welcome
+  - generic [ref=f4e89]:
+    - banner [ref=f4e90]:
+      - generic [ref=f4e92]:
+        - generic [ref=f4e94]: You are in
+        - generic [ref=f4e95]: The Consensus
+      - link "Ask Pantara anything ⌘K" [ref=f4e96] [cursor=pointer]:
+        - /url: /analyst
+        - text: Ask Pantara anything
+        - generic [ref=f4e101]: ⌘K
+    - main [ref=f4e102]:
+      - generic [ref=f4e104]:
+        - generic [ref=f4e106]:
+          - generic [ref=f4e107]:
+            - generic [ref=f4e108]: The Consensus
+            - generic [ref=f4e112]: read from the record, live
+          - generic [ref=f4e113]:
+            - generic [ref=f4e114]:
+              - heading "What everything actually costs" [level=1] [ref=f4e115]: What everythingactually costs
+              - paragraph [ref=f4e116]: From work finished and confirmed here. Off-platform settlements never enter these numbers.
+            - generic [ref=f4e117]:
+              - generic [ref=f4e118]:
+                - generic [ref=f4e119]: "925"
+                - generic [ref=f4e120]: settlements in the distribution
+              - generic [ref=f4e121]:
+                - generic [ref=f4e122]: "75"
+                - generic [ref=f4e123]: unclaimed right now
+              - generic [ref=f4e124]:
+                - generic [ref=f4e125]: "2"
+                - generic [ref=f4e126]: fields with no figure
+            - generic [ref=f4e127]:
+              - link "What a field pays 10 of 12 fields with a distribution" [ref=f4e128] [cursor=pointer]:
+                - /url: /consensus/prices
+                - generic [ref=f4e133]: What a field pays
+                - generic [ref=f4e134]:
+                  - generic [ref=f4e135]: 10 of 12
+                  - generic [ref=f4e136]: fields with a distribution
+                - generic [aria-hidden] [ref=f4e137]: →
+              - link "How fast it gets taken 12 fields timed" [ref=f4e138] [cursor=pointer]:
+                - /url: /consensus/prices
+                - generic [ref=f4e143]: How fast it gets taken
+                - generic [ref=f4e144]:
+                  - generic [ref=f4e145]: "12"
+                  - generic [ref=f4e146]: fields timed
+                - generic [aria-hidden] [ref=f4e147]: →
+              - link "Your saved views 10 you can pin" [ref=f4e148] [cursor=pointer]:
+                - /url: /consensus/views
+                - generic [ref=f4e153]: Your saved views
+                - generic [ref=f4e154]:
+                  - generic [ref=f4e155]: "10"
+                  - generic [ref=f4e156]: you can pin
+                - generic [aria-hidden] [ref=f4e157]: →
+              - link "What it cannot tell you 6 questions it refuses to answer" [ref=f4e158] [cursor=pointer]:
+                - /url: /consensus/limits
+                - generic [ref=f4e162]: What it cannot tell you
+                - generic [ref=f4e163]:
+                  - generic [ref=f4e164]: "6"
+                  - generic [ref=f4e165]: questions it refuses to answer
+                - generic [aria-hidden] [ref=f4e166]: →
+        - generic [ref=f4e167]:
+          - generic [ref=f4e168]:
+            - generic [ref=f4e169]:
+              - generic [ref=f4e170]: Every settlement, plotted
+              - heading "Where the money actually landed" [level=2] [ref=f4e171]
+              - paragraph [ref=f4e172]: One outlined circle per settled job, on a log axis because this market settles at £400 and at £1.03m. The filled marker is the median and the band behind it is the middle half of the field. A field under three settlements is left blank rather than given a number nobody can stand behind, and a category that has not opened is left blank whatever the record holds in it.
+            - link "The figures as a table" [ref=f4e173] [cursor=pointer]:
+              - /url: /consensus/prices
+          - generic [ref=f4e174]:
+            - generic [ref=f4e175]:
+              - generic [ref=f4e176]: £500
+              - generic [ref=f4e177]: £1.0k
+              - generic [ref=f4e178]: £2.0k
+              - generic [ref=f4e179]: £5.0k
+              - generic [ref=f4e180]: £10.0k
+              - generic [ref=f4e181]: £20.0k
+              - generic [ref=f4e182]: £50.0k
+              - generic [ref=f4e183]: £100k
+              - generic [ref=f4e184]: £200k
+              - generic [ref=f4e185]: £500k
+              - generic [ref=f4e186]: £1.00m
+            - link "Capital 87 settled £441k" [ref=f4e187] [cursor=pointer]:
+              - /url: /market?d=CP
+              - generic [ref=f4e188]:
+                - generic [ref=f4e189]:
+                  - generic [ref=f4e191]: Capital
+                  - generic [ref=f4e192]: 87 settled
+                - generic [ref=f4e282]: £441k
+            - link "Security & Audit 67 settled £71.3k" [ref=f4e283] [cursor=pointer]:
+              - /url: /market?d=SC
+              - generic [ref=f4e284]:
+                - generic [ref=f4e285]:
+                  - generic [ref=f4e287]: Security & Audit
+                  - generic [ref=f4e288]: 67 settled
+                - generic [ref=f4e358]: £71.3k
+            - link "Mechanism & Tokenomics 96 settled £38.2k" [ref=f4e359] [cursor=pointer]:
+              - /url: /market?d=TK
+              - generic [ref=f4e360]:
+                - generic [ref=f4e361]:
+                  - generic [ref=f4e363]: Mechanism & Tokenomics
+                  - generic [ref=f4e364]: 96 settled
+                - generic [ref=f4e463]: £38.2k
+            - link "Protocol Engineering 107 settled £34.9k" [ref=f4e464] [cursor=pointer]:
+              - /url: /market?d=PR
+              - generic [ref=f4e465]:
+                - generic [ref=f4e466]:
+                  - generic [ref=f4e468]: Protocol Engineering
+                  - generic [ref=f4e469]: 107 settled
+                - generic [ref=f4e579]: £34.9k
+            - link "Research & Data 62 settled £27.1k" [ref=f4e580] [cursor=pointer]:
+              - /url: /market?d=RS
+              - generic [ref=f4e581]:
+                - generic [ref=f4e582]:
+                  - generic [ref=f4e584]: Research & Data
+                  - generic [ref=f4e585]: 62 settled
+                - generic [ref=f4e650]: £27.1k
+            - link "Front End 94 settled £26.1k" [ref=f4e651] [cursor=pointer]:
+              - /url: /market?d=FE
+              - generic [ref=f4e652]:
+                - generic [ref=f4e653]:
+                  - generic [ref=f4e655]: Front End
+                  - generic [ref=f4e656]: 94 settled
+                - generic [ref=f4e753]: £26.1k
+            - link "Design 81 settled £19.3k" [ref=f4e754] [cursor=pointer]:
+              - /url: /market?d=DS
+              - generic [ref=f4e755]:
+                - generic [ref=f4e756]:
+                  - generic [ref=f4e758]: Design
+                  - generic [ref=f4e759]: 81 settled
+                - generic [ref=f4e843]: £19.3k
+            - link "Legal 91 settled £18.7k" [ref=f4e844] [cursor=pointer]:
+              - /url: /market?d=LE
+              - generic [ref=f4e845]:
+                - generic [ref=f4e846]:
+                  - generic [ref=f4e848]: Legal
+                  - generic [ref=f4e849]: 91 settled
+                - generic [ref=f4e943]: £18.7k
+            - link "Infrastructure 61 settled £15.3k" [ref=f4e944] [cursor=pointer]:
+              - /url: /market?d=IN
+              - generic [ref=f4e945]:
+                - generic [ref=f4e946]:
+                  - generic [ref=f4e948]: Infrastructure
+                  - generic [ref=f4e949]: 61 settled
+                - generic [ref=f4e1013]: £15.3k
+            - link "Introductions 66 settled £3.1k" [ref=f4e1014] [cursor=pointer]:
+              - /url: /market?d=IT
+              - generic [ref=f4e1015]:
+                - generic [ref=f4e1016]:
+                  - generic [ref=f4e1018]: Introductions
+                  - generic [ref=f4e1019]: 66 settled
+                - generic [ref=f4e1088]: £3.1k
+            - link "Growth too thin to price not open yet — no distribution" [ref=f4e1089] [cursor=pointer]:
+              - /url: /market?d=GR
+              - generic [ref=f4e1090]:
+                - generic [ref=f4e1091]:
+                  - generic [ref=f4e1093]: Growth
+                  - generic [ref=f4e1094]: too thin to price
+                - generic [ref=f4e1095]: not open yet — no distribution
+            - link "Compliance too thin to price not open yet — no distribution" [ref=f4e1096] [cursor=pointer]:
+              - /url: /market?d=CM
+              - generic [ref=f4e1097]:
+                - generic [ref=f4e1098]:
+                  - generic [ref=f4e1100]: Compliance
+                  - generic [ref=f4e1101]: too thin to price
+                - generic [ref=f4e1102]: not open yet — no distribution
+            - generic [ref=f4e1103]:
+              - generic [ref=f4e1104]: ⊦ £400 cheapest settled
+              - generic [ref=f4e1105]: dearest settled £1.03m ⊣
+        - generic [ref=f4e1106]:
+          - generic [ref=f4e1107]:
+            - generic [ref=f4e1108]: Projects, not only jobs
+            - heading "What a whole project costs, and how many finish" [level=2] [ref=f4e1109]
+            - paragraph [ref=f4e1110]: 24 blocks are running or finished. 2 closed entirely, which is too few to say how long one takes. 0 are stalled — every unfinished brick in them is waiting on another.
+          - generic [ref=f4e1111]:
+            - generic [ref=f4e1112]:
+              - generic [ref=f4e1113]: Three to four bricks
+              - generic [ref=f4e1114]: £124k
+              - generic [ref=f4e1115]: median across 5, at 4 bricks each
+              - generic [ref=f4e1116]:
+                - generic [ref=f4e1118]:
+                  - generic "closed · 0"
+                  - generic "running · 1" [ref=f4e1119]
+                - generic [ref=f4e1120]:
+                  - generic [ref=f4e1121]: 0%
+                  - text: of them have closed
+            - generic [ref=f4e1122]:
+              - generic [ref=f4e1123]: Five to six
+              - generic [ref=f4e1124]: £210k
+              - generic [ref=f4e1125]: median across 6, at 5 bricks each
+              - generic [ref=f4e1126]:
+                - generic [ref=f4e1128]:
+                  - generic "closed · 0"
+                  - generic "running · 1" [ref=f4e1129]
+                - generic [ref=f4e1130]:
+                  - generic [ref=f4e1131]: 0%
+                  - text: of them have closed
+            - generic [ref=f4e1132]:
+              - generic [ref=f4e1133]: Seven and over
+              - generic [ref=f4e1134]: £549k
+              - generic [ref=f4e1135]: median across 13, at 8 bricks each
+              - generic [ref=f4e1136]:
+                - generic [ref=f4e1138]:
+                  - generic "closed · 0.15384615384615385" [ref=f4e1139]
+                  - generic "running · 0.8461538461538461" [ref=f4e1140]
+                - generic [ref=f4e1141]:
+                  - generic [ref=f4e1142]: 15%
+                  - text: of them have closed
+          - generic [ref=f4e1144]:
+            - generic [ref=f4e1145]:
+              - generic [ref=f4e1146]: How fast each shape of job gets taken
+              - generic [ref=f4e1147]: Median days from posting to somebody claiming it. A brick with people waiting behind it does not fill like one that stands alone.
+            - generic [ref=f4e1148]:
+              - generic [ref=f4e1149]:
+                - generic [ref=f4e1150]: Stands alone
+                - generic [ref=f4e1153]: 6 days
+              - generic [ref=f4e1154]:
+                - generic [ref=f4e1155]: Inside a project
+                - generic [ref=f4e1158]: 4.5 days
+              - generic [ref=f4e1159]:
+                - generic [ref=f4e1160]: Had something before it
+                - generic [ref=f4e1163]: 6 days
