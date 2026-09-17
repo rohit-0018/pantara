@@ -118,6 +118,7 @@ export default async function MarketLayer({
              TWELVE CARDS, under the generic word "listings", with the door's
              own tile repeating it. A figure that is not the count of what is
              under it has to say what it IS the count of. */
+          accent={lens.accent}
           figure={FIGURE[lens.id]?.(rows.length) ?? String(rows.length)}
           label={LABEL[lens.id]?.(rows.length) ?? (rows.length === 1 ? "listing" : "listings")}
           actions={<>

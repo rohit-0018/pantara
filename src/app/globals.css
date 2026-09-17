@@ -157,6 +157,35 @@
      for themselves what a small corner is. This is it. A mark, a rule-end, a
      segment: 4px, once, by name. */
   --r-2xs: 4px;
+
+  /* ⛔ ROUND THREE · EIGHT CUSTOM PROPERTIES REFERENCED BY NAME AND DEFINED
+     NOWHERE. Found by diffing every `var(--x)` in the tree against every `--x:`
+     in this file: `--color-seal`, `--color-seal-dim`, `--color-house`,
+     `--color-expired`, `--color-orule`, `--color-block-2`. A `var()` with no
+     fallback and no definition resolves to `currentColor` for a colour and to
+     nothing for a background — so the seal's rule on a verified brick card was
+     TRANSPARENT, the Wire's house posts wore an ink border instead of the
+     institution's own, the Breaking strip's returned items had no hue, and two
+     chart rules on the dark ground were drawn in the text colour.
+
+     ⛔ AND ONE OF THEM WAS MINE, THIS SESSION: `Wire 6` gave the job card its
+     field's hue and kept the seal as "a second inner rule" — in
+     `var(--color-seal)`, which has never existed. The rule rendered at zero
+     width in no colour. A token you invent at the call site is a token that
+     does not exist.
+
+     They are aliases, not new colours: the seal IS confirm, the house IS the
+     brand's readable ink, expired IS mute. `scripts/vars.mjs` checks the diff
+     from now on. */
+  --color-seal:      var(--color-verified);
+  --color-seal-dim:  var(--color-verified-room);
+  --color-house:     var(--color-brand-ink);
+  --color-expired:   var(--color-mute);
+  --color-orule:     rgba(255, 255, 255, 0.14);
+  --color-block-2:   var(--color-brand-deep2);
+  /* the ink a saturated block tile carries — dark on bright, the same choice
+     `inkOn` makes everywhere else, named because the Cartogram asked for it */
+  --color-block:     var(--color-brand-deep);
   --r-pill: 9999px;
 
   /* type ladder */
@@ -1719,4 +1748,39 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 @media (max-width: 560px) {
   .fb-toggle { display: inline-flex !important; }
   .fb-more[data-open="false"] { display: none !important; }
+}
+
+/* ⛔ ROUND THREE §5 · THE LENS HEAD, AS A RULED BAND.
+   19–86, refero style 7a8c99db-5ce7-4fa4-b491-8f1fcac18991: a monumental
+   display figure, 1px rules as the only structural device, no cards, no page
+   max-width. The nine lens heads were the same 258–328px azure ROOM nine
+   times; the room is the one thing that should vary and it was the one thing
+   they shared. There is no room now. The lens's own accent — declared in
+   `market.ts` since round two and read by nothing — is a 3px rule, which is
+   all the colour a head needs when the figure is doing the work.
+   ⛔ AT REST the figure, the question and the fact are all in the served
+   markup; `.arrive` adds the entrance and never gates one. */
+.lh {
+  display: grid;
+  grid-template-columns: minmax(150px, auto) minmax(0, 1fr) auto;
+  gap: clamp(20px, 3vw, 40px);
+  align-items: end;
+  padding: clamp(14px, 2vw, 22px) 0 clamp(16px, 2vw, 24px);
+  border-top: 3px solid var(--lh-accent);
+  border-bottom: 1px solid var(--color-line);
+}
+.lh-fig { display: grid; gap: 2px; align-content: end; }
+.lh-fig .fig {
+  font-size: clamp(40px, 5.4vw, 68px); font-weight: 800;
+  letter-spacing: -0.045em; line-height: 0.92; color: var(--color-ink);
+}
+.lh-fig i { font-style: normal; font-size: 12.5px; color: var(--color-ink-3); line-height: 1.35; max-width: 26ch; }
+.lh-name { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.lh-name h1 { font-size: clamp(22px, 2.6vw, 34px); letter-spacing: -0.03em; line-height: 1.1; text-wrap: balance; }
+.lh-said { display: grid; gap: 8px; align-content: end; min-width: 0; }
+.lh-said p { font-size: 14px; color: var(--color-ink-2); line-height: 1.45; max-width: 56ch; margin: 0; }
+.lh-do { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+@media (max-width: 900px) {
+  .lh { grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+  .lh-fig, .lh-said, .lh-do { align-content: start; }
 }

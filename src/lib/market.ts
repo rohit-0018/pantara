@@ -39,18 +39,32 @@ export function visibleBricks(): Brick[] {
     b.visibility === "public" || (b.society && rooms.includes(b.society)) || b.issuer === ME || b.holder === ME);
 }
 
+/* ⛔ ROUND THREE §5 · EVERY LENS DECLARES ITS OWN RULE, AND FOUR OF THEM ARE
+   NOT A COLOUR. `accent` existed for three of the nine since round two and was
+   read by nothing until the head was rebuilt; the other six fell through to the
+   Market's azure, which is how nine views ended up wearing one room.
+
+   The rule follows the doctrine rather than taste. FOUR of the nine ARE states
+   — open, marked down, closing soon, came back — and they take that state's own
+   colour, which is the same fact the StateMark on every card in them is
+   stating. The other five are questions, not states: matched to you, nobody has
+   looked, paid without cash, in your rooms, by field. A question is not a field
+   and it is not a state, so it gets ink — the absence of a claim, which is what
+   this product spends on everything that is neither. */
 export const LENSES: {
   id: LensId; name: string; question: string; fact: string; icon: string; accent?: string;
   rows: () => Brick[];
 }[] = [
   {
     id: "for-you", name: "Matched to you", question: "What fits what you have already finished",
+    accent: "var(--color-ink)",
     fact: "Matched on the fields you have confirmed work in, not on what you say you can do.",
     icon: "spark",
     rows: () => matchesFor(ME, "assisted", 40).map((m) => m.brick),
   },
   {
     id: "open", name: "Open now", question: "Everything nobody has taken",
+    accent: "var(--color-open)",
     fact: "Unclaimed, money already committed, criteria already written.",
     icon: "request",
     rows: () => visibleBricks().filter((b) => b.state === "open"),
@@ -64,6 +78,7 @@ export const LENSES: {
   },
   {
     id: "quiet", name: "Nobody has looked", question: "Open, and barely opened",
+    accent: "var(--color-ink)",
     fact: "Posted more than a fortnight ago and opened fewer than twenty times.",
     icon: "eye",
     rows: () => visibleBricks().filter((b) => b.state === "open" && NOW - b.postedAt > 14 * DAY && b.opens < 20)
@@ -78,6 +93,7 @@ export const LENSES: {
   },
   {
     id: "barter", name: "Paid without cash", question: "Equity, tokens, revenue, an introduction",
+    accent: "var(--color-ink)",
     fact: "Part or all of the consideration is something other than money.",
     icon: "offer",
     rows: () => visibleBricks().filter((b) => b.state === "open" && b.consideration.some((c) => c.kind !== "cash")),
@@ -85,18 +101,20 @@ export const LENSES: {
   {
     id: "returned", name: "Came back", question: "Handed back, or nobody came",
     fact: "Returned or expired. The record says who held them and what happened.",
-    icon: "history", accent: "var(--color-expired)",
+    icon: "history", accent: "var(--color-expired)",   /* now a real token — it never was */
     rows: () => visibleBricks().filter((b) => ["returned", "expired"].includes(b.state))
       .sort((a, z) => z.postedAt - a.postedAt),
   },
   {
     id: "rooms", name: "In your rooms", question: "Behind a door you are already through",
+    accent: "var(--color-ink)",
     fact: "Scoped to a society you belong to. Nobody outside it can see these.",
     icon: "societies",
     rows: () => { const rooms = myRooms(); return visibleBricks().filter((b) => b.society && rooms.includes(b.society)); },
   },
   {
     id: "fields", name: "By field", question: "Twelve fields, each priced on its own record",
+    accent: "var(--color-ink)",
     fact: "A field is a separate market with its own reference price and its own fill speed.",
     icon: "grid",
     rows: () => visibleBricks().filter((b) => b.state === "open"),

@@ -9,8 +9,9 @@
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "at-rest": "node scripts/at-rest.mjs",
-    "walk": "node scripts/walk.mjs",
-    "contrast": "node scripts/contrast.mjs"
+    "walk": "node scripts/vars.mjs && node scripts/walk.mjs",
+    "contrast": "node scripts/contrast.mjs",
+    "vars": "node scripts/vars.mjs"
   },
   "dependencies": {
     "clsx": "2.1.1",

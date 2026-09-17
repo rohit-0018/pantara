@@ -80,36 +80,64 @@ export function LayerBar({
   );
 }
 
+/* ⛔ ROUND THREE §5 · NINE LENSES, ONE ROOM, TO THE BYTE.
+   Measured: all nine `LayerHead`s were `rgb(228,236,253)` on `rgb(26,63,143)`
+   at 40px, 258–328px tall — the same azure room nine times, around nine
+   different objects. That is "certain tabs are repetitive" with a hex value
+   attached, and it was nine pages of it inside one tab. And `market.ts` has
+   declared an `accent` for `cut`, `soon` and `returned` since round two while
+   this component had no such prop, so the field was read by the door's tiles
+   and died here.
+
+   ⛔ THE ROOM IS THE ONE THING THAT SHOULD VARY AND IT WAS THE ONE THING THEY
+   SHARED. Inverted: there is no room. Source, opened in full — 19–86, refero
+   style 7a8c99db-5ce7-4fa4-b491-8f1fcac18991, which is the furthest thing in
+   the corpus from a wall of coloured cards (BRIEF-4 §T) and whose entire
+   mechanism is two lines from its own do/don't list: "structure content in
+   tabular or list formats with clear 1px solid dividers" and "do not use a
+   pageMaxWidth". Its page is a MONUMENTAL DISPLAY FIGURE over a full-bleed
+   ruled list with 1px rules as the only structural device, and no cards at all.
+
+   Taken: the monumental figure as the anchor, 1px rules as the only structure,
+   and the lens's own accent as a 3px rule rather than a 300px fill. NOT taken:
+   its black and white, its 0px radius, its 490px Montserrat, its single 400
+   weight. Pantara is paper, ink and twelve hues.
+
+   ⛔ It costs about 180px on every one of the nine, and the thing that now
+   differs between them is what they are about. */
 export function LayerHead({
-  title, fact, figure, label, hue, icon, actions,
+  title, fact, figure, label, hue, icon, actions, accent,
 }: {
   title: string; fact?: string; figure?: string; label?: string;
   hue: { solid: string; room: string; deep: string }; icon?: IconName;
   actions?: React.ReactNode;
+  /** the lens's own colour — declared in `market.ts` since round two and read
+   *  by nothing until now */
+  accent?: string;
 }) {
+  const ink = accent ?? hue.solid;
   return (
-    <div className="arrive" style={{
-      background: hue.room, color: hue.deep, borderRadius: "var(--r-room)",
-      padding: "clamp(24px, 3.4vw, 40px) clamp(20px, 3vw, 38px)",
-      display: "flex", justifyContent: "space-between", gap: 28, flexWrap: "wrap", alignItems: "flex-end",
-      ["--room-ink-2" as string]: hue.deep,
-    }}>
-      <div style={{ display: "grid", gap: 12, maxWidth: 640, minWidth: 0 }}>
-        {icon && (
-          <span style={{ width: 30, height: 30, borderRadius: "var(--r-xs)", background: hue.solid, color: "#fff", display: "grid", placeItems: "center" }}>
-            <Icon name={icon} size={17} />
-          </span>
+    <div className="arrive lh" style={{ ["--lh-accent" as string]: ink }}>
+      <div className="lh-fig">
+        {figure !== undefined && (
+          <>
+            <span className="fig" data-figure={figure}>{figure}</span>
+            {label && <i>{label}</i>}
+          </>
         )}
-        <h1 className="display" style={{ fontSize: "clamp(30px, 4.4vw, 54px)", textWrap: "balance" }}>{title}</h1>
-        {fact && <p style={{ fontSize: 15.5, color: "var(--room-ink-2)", lineHeight: 1.45, maxWidth: "52ch" }}>{fact}</p>}
-        {actions && <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 2 }}>{actions}</div>}
       </div>
-      {figure !== undefined && (
-        <div style={{ display: "grid", gap: 2, justifyItems: "end", textAlign: "right" }}>
-          <span className="fig" data-figure={figure} style={{ fontSize: "clamp(40px, 5.4vw, 68px)", fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1 }}>{figure}</span>
-          {label && <span style={{ fontSize: 13, color: "var(--room-ink-2)" }}>{label}</span>}
-        </div>
-      )}
+      <div className="lh-said">
+        <span className="lh-name">
+          {icon && (
+            <span aria-hidden style={{ width: 22, height: 22, borderRadius: "var(--r-xs)", background: ink, color: "#fff", display: "grid", placeItems: "center", flex: "0 0 auto" }}>
+              <Icon name={icon} size={13} />
+            </span>
+          )}
+          <h1 className="display">{title}</h1>
+        </span>
+        {fact && <p>{fact}</p>}
+      </div>
+      {actions && <div className="lh-do">{actions}</div>}
     </div>
   );
 }
