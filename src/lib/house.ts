@@ -125,6 +125,11 @@ export function unseenSearches(): number {
   return markets().reduce((t, m) => t + Math.round(m.searches * (1 - m.visibility)), 0);
 }
 
+/** the searches a market would recover by reaching the median — the quantity the
+    tab's whole visualisation is about, stated once so the row and the finding
+    cannot disagree about it */
+export const shortfall = (m: Market) => Math.max(0, Math.round(m.searches * (MEDIAN - m.visibility)));
+
 export function gaps(): Gap[] {
   const ms = markets();
   const out: Gap[] = [];
@@ -143,7 +148,7 @@ export function gaps(): Gap[] {
      tab has always said it is, so that is what it now selects. */
   for (const m of ms.filter((x) => x.visibility < MEDIAN)) {
     const r = mulberry(hash("gap" + m.id));
-    const lost = Math.round(m.searches * (MEDIAN - m.visibility));
+    const lost = shortfall(m);
     const wide = m.visibility < 0.12;
     const drafts: DraftJob[] = [];
     const specs = wide

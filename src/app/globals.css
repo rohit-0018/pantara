@@ -919,10 +919,36 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .seo-name { display: grid; gap: 2px; min-width: 0; }
 .seo-name b { font-size: 13.5px; font-weight: 650; }
 .seo-name i { font-style: normal; font-size: 10.5px; color: var(--color-ink-3); }
-.seo-bar { position: relative; display: block; height: 22px; }
-.seo-track { position: absolute; inset: 8px 0; border-radius: var(--r-pill); background: var(--color-sunk); }
-.seo-fill { position: absolute; left: 0; top: 8px; bottom: 8px; border-radius: var(--r-pill); }
-.seo-tick { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--color-ink); }
+/* ⛔ THE WALL AND THE VOID — the tab's signature object. The row is the canvas:
+   the wall runs floor to ceiling through it (the negative insets cancel the
+   row's own 13px padding, so two adjacent rows make ONE continuous rule down
+   the whole list), and the void is a solid panel of the distance not covered.
+   The bar itself keeps its 6px, because the bar is not the point — the gap is. */
+.seo-bar { position: relative; display: block; height: 30px; align-self: stretch; }
+.seo-track { position: absolute; inset: 12px 0; border-radius: var(--r-pill); background: var(--color-sunk); }
+.seo-fill { position: absolute; left: 0; top: 12px; bottom: 12px; border-radius: var(--r-pill); }
+
+.seo-void {
+  position: absolute; top: -13px; bottom: -13px;
+  display: flex; align-items: center; justify-content: center; overflow: visible;
+}
+.seo-void i {
+  font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+/* a void two points wide has no room for a figure inside it, so the figure
+   stands just past the wall instead of being clipped by its own panel */
+.seo-void-out {
+  position: absolute; top: 50%; transform: translateY(-50%); margin-left: 9px;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.04em; white-space: nowrap;
+}
+.seo-wall { position: absolute; top: -13px; bottom: -13px; width: 2px; background: var(--color-ink); }
+.seo-best { position: absolute; top: -13px; bottom: -13px; width: 1px; background: var(--color-ink-4); }
+/* the first and last rows close the wall rather than letting it bleed */
+.seo-row:first-of-type .seo-wall, .seo-row:first-of-type .seo-best,
+.seo-row:first-of-type .seo-void { top: 0; }
+.seo-row:last-of-type .seo-wall, .seo-row:last-of-type .seo-best,
+.seo-row:last-of-type .seo-void { bottom: 0; }
 .seo-pct { font-size: 13px; font-weight: 750; text-align: right; font-variant-numeric: tabular-nums; }
 .seo-searches { font-size: 13px; text-align: right; color: var(--color-ink-2); }
 .seo-trend { font-size: 13px; font-weight: 700; text-align: right; white-space: nowrap; }
@@ -932,7 +958,10 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    resolved to exactly 0 and the visualisation simply was not on the phone. */
 @media (max-width: 760px) {
   .seo-grid {
-    grid-template-columns: minmax(0, 1fr) 52px;
+    /* the second column is `max-content`, not 52px: the trend cell carries
+       "▼ 0.8 pts m/m" on one nowrap line and a fixed 52px pushed 34px of the
+       page off the right edge of a 390 screen */
+    grid-template-columns: minmax(0, 1fr) max-content;
     grid-template-areas: "name pct" "bar bar" "searches trend";
     gap: 7px 12px;
   }
@@ -943,6 +972,11 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   .seo-searches { grid-area: searches; text-align: left; }
   .seo-trend { grid-area: trend; text-align: right; }
   /* the two figures that lost their header get one, inline and once */
+  .seo-bar { height: 30px; align-self: auto; }
+  .seo-void, .seo-wall, .seo-best { top: 0; bottom: 0; }
+  /* a figure hanging 9px past the wall pushed 34px of the page off the right
+     edge of a 390 screen; on a narrow row it sits at the end of the track */
+  .seo-void-out { left: auto !important; right: 0; margin-left: 0; }
   .seo-searches::before { content: "searches "; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-ink-3); }
   .seo-trend::after { content: " m/m"; font-size: 10.5px; letter-spacing: 0.08em; color: var(--color-ink-3); }
 }

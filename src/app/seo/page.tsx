@@ -3,7 +3,7 @@ import { Shell } from "@/components/Shell";
 import { Doorway } from "@/components/Doorway";
 import { Panel, Label, H, Btn, Refusal, DomainMark } from "@/components/prim";
 import { HouseGate } from "@/components/HouseGate";
-import { markets, gaps, unseenSearches, MEDIAN, BUSINESS, isHouse } from "@/lib/house";
+import { markets, gaps, unseenSearches, shortfall, MEDIAN, BUSINESS, isHouse } from "@/lib/house";
 import { creditsOf, PRICE } from "@/lib/credits";
 import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
@@ -38,6 +38,8 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
      "NOTHING HERE INVENTS A FIGURE IT CANNOT POINT AT". Both quantities are
      real and both are now on the page, each under its own words. */
   const unseen = unseenSearches();
+  /* your own best market — the second wall. `ms` is sorted worst-first. */
+  const best = ms[ms.length - 1]?.visibility ?? 0;
 
   return (
     <Shell title="SEO & GEO" sub={BUSINESS.name} hue={hue} wide>
@@ -135,6 +137,55 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
                   </span>
                   <span className="seo-bar">
                     <span aria-hidden className="seo-track" />
+                    {/* ⛔ THE SIGNATURE — THE WALL, AND THE VOID.
+                        This tab is the only one in the product whose subject is a
+                        thing that is NOT there. My Work draws what you hold, the
+                        Race draws where you stand, the Consensus draws what a
+                        price is, the Network draws who reaches whom — and this
+                        one was drawing an absence as empty paper: measured, the
+                        narrowest dead track on any row was 284px at 1440 (India's
+                        was 787px, 96% of the cell) and 100% of the column at 390.
+
+                        So the dead track becomes the finding. One continuous ink
+                        wall floor-to-ceiling at the median — the field — and a
+                        hairline at your own best market, because a line you have
+                        already cleared once is an argument rather than a verdict.
+                        The bars grow toward the wall, and the distance a bar does
+                        NOT cover is filled: a panel of the market's own severity
+                        running from where the bar stops to where the wall stands,
+                        with the searches it costs printed inside it.
+
+                        A market past the wall has no void and prints nothing. It
+                        is not news. The eye reads one object — a wall with four
+                        bites taken out of it, biggest at the top.
+
+                        ⛔ IT IS LEGIBLE AT REST WITH NO MOTION AT ALL: the walls
+                        are backgrounds, the voids are backgrounds, the figures are
+                        text. That is the only way it could answer §11 rather than
+                        inherit it. */}
+                    {short && (
+                      <span aria-hidden className="seo-void" style={{
+                        left: `${m.visibility * 100}%`,
+                        width: `${(MEDIAN - m.visibility) * 100}%`,
+                        background: `color-mix(in srgb, ${tint} 16%, var(--color-paper))`,
+                      }}>
+                        {(MEDIAN - m.visibility) * 100 >= 8 && (
+                          <i className="fig" style={{ color: tintInk }}>{compact(shortfall(m))} missed</i>
+                        )}
+                      </span>
+                    )}
+                    <span aria-hidden className="seo-fill" style={{ width: `${m.visibility * 100}%`, background: tint }} />
+                    <span aria-hidden className="seo-wall" style={{ left: `${MEDIAN * 100}%` }} />
+                    {/* the second wall: your own best market. A line you cleared
+                        once is a different kind of claim from a line you have not. */}
+                    {best > MEDIAN && (
+                      <span aria-hidden className="seo-best" style={{ left: `${best * 100}%` }} />
+                    )}
+                    {short && (MEDIAN - m.visibility) * 100 < 8 && (
+                      <span aria-hidden className="fig seo-void-out" style={{ left: `${MEDIAN * 100}%`, color: tintInk }}>
+                        {compact(shortfall(m))} missed
+                      </span>
+                    )}
                     {/* ⛔ §11 · THE BAR NO LONGER ANIMATES ITS OWN VALUE.
                         It carried `.grow-x`, whose `backwards` fill paints the
                         `from` keyframe — so at the first painted frame all eight
@@ -143,11 +194,7 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
                         display its animation start value, and a bar IS the
                         figure. The row's entrance is the motion here; the data
                         is correct from the first frame the browser paints. */}
-                    {/* §20 · the width carried `* 100 / 0.9 * 0.9` — an identity,
-                        a removed decision left in the file, reading as if the bar
-                        were scaled to a 90% ceiling. It is not. */}
-                    <span aria-hidden className="seo-fill" style={{ width: `${m.visibility * 100}%`, background: tint }} />
-                    <span aria-hidden className="seo-tick" style={{ left: `${MEDIAN * 100}%` }} />
+
                   </span>
                   {/* ⛔ §6 · THE `%` LABEL SWALLOWED THE MEDIAN TICK ON THE TWO
                       ROWS WHERE THE COMPARISON IS THE FINDING. Measured: the
