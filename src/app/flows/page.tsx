@@ -5,7 +5,7 @@ import { Panel, Label, H, Btn, Refusal } from "@/components/prim";
 import { FlowCanvas } from "@/components/FlowCanvas";
 import { DayRule } from "@/components/DayRule";
 import { HouseGate } from "@/components/HouseGate";
-import { FLOWS, traceFor, flowCost, runsFor, dayOf, isHouse, STEPS } from "@/lib/house";
+import { FLOWS, traceFor, flowCost, runsFor, dayOf, isHouse } from "@/lib/house";
 import { creditsOf } from "@/lib/credits";
 import { CAPS } from "@/lib/escalation";
 import { SURFACE_HUE } from "@/lib/palette";
@@ -127,25 +127,15 @@ export default async function FlowsPage({ searchParams }: { searchParams: Promis
             runs={runsFor(flow)} spentAll={totalSpent} houseAllowance={CAPS.house.credits} preview={preview && !isHouse()} />
         </section>
 
+        {/* ⛔ R2-18 · TWO LISTS OF THE SAME THIRTEEN THINGS, 500px APART. This
+            panel printed every step in `STEPS` with the interaction and the
+            prices removed, 500px under a palette that prints the same thirteen
+            WITH both — and the palette now has a search over them. A second copy
+            of a list is not a summary of it; it is a copy that will go stale.
+            The space it freed went to the sheet. What a flow may NEVER do stays,
+            because that list exists nowhere else and it is the best writing on
+            the tab. */}
         <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 14 }}>
-          <Panel>
-            <div style={{ display: "grid", gap: 11 }}>
-              <Label>What a flow may reach</Label>
-              <div style={{ display: "grid", gap: 8 }}>
-                {(["when", "read", "do"] as const).map((role) => (
-                  <div key={role} style={{ display: "grid", gap: 4 }}>
-                    <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
-                      {role === "when" ? "What starts it" : role === "read" ? "What it may read" : "What it may do"}
-                    </span>
-                    <span style={{ fontSize: 13, lineHeight: 1.5 }}>
-                      {STEPS.filter((b) => b.role === role).map((b) => b.name).join(" · ")}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </Panel>
-
           <Panel tone="sunk">
             <div style={{ display: "grid", gap: 12 }}>
               <Label>What a flow may never do</Label>

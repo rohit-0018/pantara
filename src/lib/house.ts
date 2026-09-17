@@ -170,7 +170,15 @@ export const STEPS: StepSpec[] = [
   { kind: "trigger-figure", name: "A figure moves", what: "Visibility, demand or a settled median crosses a line you set.", surface: "seo", role: "when", cost: 0 },
   { kind: "trigger-job", name: "A job appears", what: "Something opens in a field, a room or a price band you named.", surface: "market", role: "when", cost: 0 },
   { kind: "trigger-message", name: "A message arrives", what: "From Gmail, Telegram, WhatsApp or X, matching what you said.", surface: "inbox", role: "when", cost: 0 },
-  { kind: "trigger-schedule", name: "Every morning", what: "At a time you set, whether or not anything happened.", surface: "onboarding", role: "when", cost: 0 },
+  /* ⛔ ROUND NINE §⑬ · A SCHEDULE IS NOT AN ONBOARDING FUNCTION, and
+     `SURFACE_HUE.onboarding` is Confirm green verbatim — so this step painted
+     the canvas's first card, and the edge leaving it, in the colour SYSTEM-9 §②
+     reserves for "both parties ticked". A clock is the flow's OWN function and
+     wears the tab's own Amethyst. Confirm green leaves this canvas.
+     ⚑ The wider fault stays open and is not mine to close here: `palette.ts:69`
+     gives the onboarding SURFACE the confirm hue, name and all, which is why
+     this was reachable at all. Named in ROUND-9.md as §S8. */
+  { kind: "trigger-schedule", name: "Every morning", what: "At a time you set, whether or not anything happened.", surface: "flows", role: "when", cost: 0 },
 
   { kind: "read-seo", name: "Read your figures", what: "Pull this month's visibility by market and find what moved.", surface: "seo", role: "read", cost: PRICE.seoScan },
   { kind: "ask-analyst", name: "Ask the Analyst", what: "A question in your own words, answered from the record.", surface: "analyst", role: "read", cost: PRICE.analystQuestion },
@@ -184,7 +192,7 @@ export const STEPS: StepSpec[] = [
   { kind: "draft-reply", name: "Draft a reply", what: "In Gmail or the Inbox, held for you to send.", surface: "inbox", role: "do", cost: PRICE.inboxSuggestion },
   { kind: "send-intro", name: "Offer an introduction", what: "Only where consent rows allow it, at the price they set.", surface: "network", role: "do", cost: PRICE.delegatedAction },
   { kind: "add-brief", name: "Add to the daily brief", what: "It waits for you rather than interrupting.", surface: "inbox", role: "do", cost: PRICE.inboxDailyBrief },
-  { kind: "hold-for-approval", name: "Hold for you", what: "Nothing after this runs until you say so.", surface: "trust", role: "do", cost: 0 },
+  { kind: "hold-for-approval", name: "Hold for you", what: "Nothing after this runs until you say so.", surface: "hold", role: "do", cost: 0 },
 ];
 
 export const STEP_BY_KIND = Object.fromEntries(STEPS.map((b) => [b.kind, b])) as Record<StepKind, StepSpec>;

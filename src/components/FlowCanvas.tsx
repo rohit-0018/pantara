@@ -72,6 +72,10 @@ export function FlowCanvas({
      a row that is already there. Nothing it produced can be unwritten. */
   const [mine, setMine] = React.useState<FlowRun[]>([]);
   const [adding, setAdding] = React.useState(false);
+  const [q, setQ] = React.useState("");
+  const palette = React.useRef<HTMLDivElement>(null);
+  const search = React.useRef<HTMLInputElement>(null);
+  const addBtn = React.useRef<HTMLButtonElement>(null);
 
   /* ⛔ §B14 · THE RUN WALKS THE EDGES, IN WAVES. It used to walk
      `nodes.map(n => n.id)` with one integer, so the fan-out this flow declares —
@@ -159,6 +163,38 @@ export function FlowCanvas({
   [edges, byId, fired, running, step, waves]);
 
   const liveCost = nodes.reduce((t, n) => t + STEP_BY_KIND[n.kind].cost, 0);
+
+  /* a plain substring over the name, the description and the role — thirteen
+     tiles do not need a fuzzy matcher, they need a filter */
+  const matches = React.useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    if (!needle) return STEPS;
+    const role = (r: string) => (r === "when" ? "what starts it" : r === "read" ? "what it may read" : "what it may do");
+    return STEPS.filter((b) => `${b.name} ${b.what} ${role(b.role)} ${b.surface}`.toLowerCase().includes(needle));
+  }, [q]);
+
+  const closePalette = React.useCallback(() => {
+    setAdding(false); setQ("");
+    addBtn.current?.focus();
+  }, []);
+
+  /* Escape closes it and a click outside closes it — the two exits every
+     disclosure of this size is expected to have, and neither existed */
+  React.useEffect(() => {
+    if (!adding) return;
+    search.current?.focus();
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); closePalette(); } };
+    const away = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (palette.current?.contains(t) || addBtn.current?.contains(t)) return;
+      closePalette();
+    };
+    document.addEventListener("keydown", key);
+    /* pointerdown, not click: a click that starts inside and ends outside should
+       not close it, and vice versa */
+    document.addEventListener("pointerdown", away);
+    return () => { document.removeEventListener("keydown", key); document.removeEventListener("pointerdown", away); };
+  }, [adding, closePalette]);
 
   const below = holdWave >= 0 ? waves.slice(holdWave + 1).flat() : [];
   const belowLeft = below.length;
@@ -287,7 +323,7 @@ export function FlowCanvas({
           </span>
         )}
         <span style={{ marginLeft: "auto", display: "inline-flex", gap: 8 }}>
-          <button type="button" onClick={() => setAdding((a) => !a)} aria-expanded={adding}
+          <button ref={addBtn} type="button" onClick={() => (adding ? closePalette() : setAdding(true))} aria-expanded={adding}
             style={{
               display: "inline-flex", alignItems: "center", gap: 8, height: 38, padding: "0 16px",
               borderRadius: "var(--r-pill)", background: "var(--color-surface)", fontSize: 13, fontWeight: 650,
@@ -312,16 +348,42 @@ export function FlowCanvas({
         preview={preview}
       />
 
-      {/* ── the palette ───────────────────────────────────────────────── */}
+      {/* ── the palette ───────────────────────────────────────────────────
+          ⛔ §B6 · IT HAD NO WAY OUT. Measured: open it → 13 tiles, 254×74 each,
+          ~250px of page pushed down. Press Escape → 13 tiles. Click an empty
+          part of the page → 13 tiles. No onKeyDown, no backdrop, no click-away,
+          no focus trap and no focus moved into it: a modal disclosure with a
+          modal's cost and none of a modal's exits. And no search over thirteen
+          tiles, so a member wanting "Post a project" reads all thirteen. ────── */}
       <AnimatePresence initial={false}>
         {adding && (
           <motion.div
+            ref={palette}
             initial={reduced ? { height: "auto" } : { height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }} exit={reduced ? { height: 0 } : { height: 0, opacity: 0 }}
             transition={{ duration: 0.26, ease: [0.26, 0.02, 0.23, 0.94] }} style={{ overflow: "hidden" }}
           >
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(212px, 1fr))", gap: 8, paddingBottom: 2 }}>
-              {STEPS.map((b) => {
+            <div style={{ display: "grid", gap: 8, paddingBottom: 2 }}>
+              <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+                <input
+                  ref={search} type="search" value={q} onChange={(e) => setQ(e.target.value)}
+                  placeholder={`Search ${STEPS.length} steps — what starts it, what it reads, what it does`}
+                  aria-label="Search the steps a flow may use"
+                  style={{
+                    flex: "1 1 260px", minHeight: 40, padding: "0 14px", borderRadius: "var(--r-pill)",
+                    background: "var(--color-surface)", fontSize: 13, color: "var(--color-ink)",
+                  }}
+                />
+                <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
+                  {matches.length} of {STEPS.length} · joins {sel && byId[sel] ? STEP_BY_KIND[byId[sel].kind].name : "the last step"}
+                </span>
+                <button type="button" onClick={closePalette}
+                  style={{ minHeight: 40, padding: "0 14px", borderRadius: "var(--r-pill)", fontSize: 12.5, fontWeight: 650, background: "var(--color-sunk)" }}>
+                  Close · Esc
+                </button>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(212px, 1fr))", gap: 8 }}>
+              {matches.map((b) => {
                 const h = SURFACE_HUE[b.surface] ?? SURFACE_HUE.flows;
                 return (
                   <button key={b.kind} type="button" onClick={() => addStep(b.kind)} className="fl-pal"
@@ -337,6 +399,13 @@ export function FlowCanvas({
                   </button>
                 );
               })}
+              </div>
+              {matches.length === 0 && (
+                <p style={{ fontSize: 13, color: "var(--color-ink-3)", margin: "4px 2px 2px" }}>
+                  Nothing here matches “{q}”. A flow may only reach real functions of this platform,
+                  and there are {STEPS.length} of them.
+                </p>
+              )}
             </div>
           </motion.div>
         )}
@@ -453,14 +522,39 @@ export function FlowCanvas({
               >
                 <span style={{
                   display: "flex", alignItems: "center", gap: 8, padding: "7px 10px",
-                  background: hasFired ? h.solid : h.room, color: hasFired ? "#fff" : h.deep,
+                  /* ⛔ SOLID FILLS. DEEP WRITES. A fired card lit to the hue's
+                     SOLID and wrote white on it, and measured live through a run
+                     that is: Amethyst 5.61, Iris 5.12, Jade 4.02, Azure 2.36,
+                     Amber 2.15. Four of six below AA and two of them barely
+                     visible — on the header that carries the step's role and its
+                     price. The solid keeps every job it is good at on this canvas
+                     (the connectors, the ports, the ledger's ribbon) and the one
+                     place that carries TEXT lights to `deep` instead, where white
+                     clears 5.5:1 on the worst of the twelve. It also reads better
+                     as "this one is running": a card that darkens is on. */
+                  background: hasFired ? h.deep : h.room, color: hasFired ? "#fff" : h.deep,
                   transition: "background-color 260ms var(--ease-out), color 260ms var(--ease-out)",
                 }}>
-                  <Icon name={(BLOCK_ICON[b.role]) as IconName} size={13} />
-                  <span className="fig" style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase" }}>
+                  <Icon name={ROLE_ICON[n.kind] ?? ROLE_ICON[b.role]} size={13} />
+                  {/* ⛔ §B8 · NINE AND A HALF PIXELS. Nothing else in this product
+                      is set below 10px, and this was the role label and the price
+                      — one of only two figures a step carries. Operate
+                      (a0f473eb), whose style record reserves mono for "data
+                      labels" and sets them at 14–16px with 0.050–0.300em, says a
+                      data label gets BIGGER AND WIDER, not smaller and tighter. */}
+                  <span className="fig" style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.18em", textTransform: "uppercase" }}>
                     {b.role === "when" ? "when" : b.role === "read" ? "read" : "do"}
                   </span>
-                  <span className="fig" style={{ marginLeft: "auto", fontSize: 9.5, opacity: 0.8 }}>
+                  {/* ⛔ §B7 · AND THE PRICE WAS DRAWN AT 80% OPACITY. Folding the
+                      element's own opacity into the foreground the way the
+                      compositor does: 12c on the SEO jade room measured 4.72 not
+                      7.64, and 1c on the Network room measured 3.55 — below AA,
+                      at 9.5px, on a PRICE. SYSTEM-9 §②: secondary ink is an
+                      opaque blend of the ground with its own ink, never a
+                      transparent copy. On a fired card the ground is the hue's
+                      solid and white is the only legible ink; at rest it is the
+                      room, and `deep` writes on a room. */}
+                  <span className="fig" style={{ marginLeft: "auto", fontSize: 11, letterSpacing: "0.06em", fontWeight: 650 }}>
                     {b.cost ? `${b.cost}c` : ""}
                   </span>
                 </span>
@@ -521,4 +615,11 @@ export function FlowCanvas({
   );
 }
 
-const BLOCK_ICON: Record<string, string> = { when: "flame", read: "eye", do: "split" };
+/* §⑭ · `BLOCK_ICON` was round-eight vocabulary drift in an identifier — these
+   are steps, not blocks. And a TRIGGER kind gets its own mark, because both
+   flows declared `icon: "split"` and the two chips differed only in their text:
+   a clock and an envelope say at a glance what wakes each one. */
+const ROLE_ICON: Record<string, IconName> = {
+  when: "flame", read: "eye", do: "split",
+  "trigger-schedule": "clock", "trigger-message": "inbox", "trigger-figure": "wire", "trigger-job": "market",
+};

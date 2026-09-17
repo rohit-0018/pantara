@@ -76,6 +76,15 @@ export const SURFACE_HUE: Record<string, Hue> = {
      glance in the rail. */
   seo:        { solid: "#0e8f7a", room: "#d9f2ec", deep: "#075347", name: "Jade" },
   flows:      { solid: "#7a4bd0", room: "#ece3fb", deep: "#432878", name: "Amethyst" },
+  /* ⛔ ROUND NINE §⑬ · A HOLD IS NOT A SURFACE, AND IT SHOULD NOT BORROW ONE.
+     `hold-for-approval` claimed `trust`, whose Flare (#e0402b) is a hair from
+     Crimson — so the step that stops a run before it acts in public was drawn in
+     the dispute colour, thirty pixels under a pill already painted in Amber.
+     Amber is the right hue and the product already agrees on what it means:
+     `STATE_MEANS.delivered` is "done, waiting on the other party's tick", which
+     is exactly what a hold is. It is read from the state table rather than typed
+     again, so the two can never drift. */
+  hold:       STATE_HUE.delivered,
 };
 
 export const hueOf = (d: DomainId) => DOMAIN_HUE[d];
