@@ -424,6 +424,39 @@ for (const f of provenanceFindings())
 for (const f of jargonFindings())
   add(f.f, String(f.i), "15 · a line that could be on any product", `[${f.name}] ${f.line}`);
 
+/* ⛔ 19 · A URL A PERSON CAN TYPE IS AN INPUT.
+   `/race?b=bogus` returned HTTP 500 — a non-null assertion over a query
+   parameter, `BOARDS.find(...)!`. The round-three race agent found it with four
+   curls. Probing for the class found a SECOND: `/work?band=bogus`, the same
+   shape in a different file. Nothing here looked for either, because the walk
+   drove only the URLs the product links to — and the fault is in the URLs it
+   does not.
+
+   So every query parameter this walk already knows about is driven a second
+   time carrying a junk value, and an unknown value must degrade rather than
+   throw. A 200 or a 404 is an answer; a 500 is a crash a member reaches by
+   editing the address bar. */
+{
+  const params = new Set();
+  for (const r of ROUTES) {
+    const q = r.split("?")[1];
+    if (!q) continue;
+    for (const pair of q.split("&")) params.add(`${r.split("?")[0]}::${pair.split("=")[0]}`);
+  }
+  /* the two that were crashing are not in any linked URL, so they are named */
+  params.add("/race::b");
+  params.add("/work::band");
+  for (const entry of [...params]) {
+    const [path, key] = entry.split("::");
+    const url = `${BASE}${path}?${key}=zzz-not-a-real-value`;
+    let status = 0;
+    try { status = (await fetch(url)).status; } catch { status = 0; }
+    if (status >= 500 || status === 0)
+      add(`${path}?${key}=…`, "-", "19 · a typed URL that crashes the route",
+          `an unknown \`${key}\` returns ${status || "no response"} — it must degrade, not throw`);
+  }
+}
+
 /* 18 · an act that does not declare whether it acts. Rule 13 fails a control
    with NO handler; this fails one whose handler changes nothing while the copy
    says it did. A dead control is obvious to anybody who presses it. A lying one

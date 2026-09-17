@@ -30,7 +30,13 @@ const one = (sp: SP, k: string) => (Array.isArray(sp[k]) ? sp[k]![0] : sp[k]) as
 
 export default async function Market({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
-  const fDomain = one(sp, "d") as DomainId | undefined;
+  /* ⛔ ROUND THREE · THE THIRD INSTANCE, AND RULE 19 FOUND THIS ONE ITSELF.
+     `?d=` was cast to a DomainId and then indexed into `DOMAIN_BY_ID`, so
+     `/market?d=zzz` returned 500 on `.name` of undefined. Nobody reported it —
+     the rule written for the Race and My Work caught it on its first run, which
+     is the argument for a rule over a sweep. An unknown field is no filter. */
+  const askedDomain = one(sp, "d");
+  const fDomain = (askedDomain && DOMAIN_BY_ID[askedDomain as DomainId] ? askedDomain : undefined) as DomainId | undefined;
   const fState = (one(sp, "s") ?? "open") as BrickState | "all";
   const fAsset = one(sp, "a") as AssetKind | undefined;
   const fRoom = one(sp, "room");

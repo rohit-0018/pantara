@@ -73,7 +73,13 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
   const held = BRICKS.filter((b) => b.holder === ME && !["settled", "returned", "expired"].includes(b.state));
   const issued = BRICKS.filter((b) => b.issuer === ME && b.state !== "settled");
   const all = (side === "held" ? held : issued).sort((a, z) => a.deadline - z.deadline);
-  const rows = band ? all.filter(BANDS.find((x) => x.id === band)!.test) : all;
+  /* ⛔ ROUND THREE · THE SAME CRASH THE RACE HAD. `/work?band=bogus` returned
+     500 on a non-null assertion over a URL parameter. The race agent found one
+     instance; this is the second, and both are the same sentence: a URL a
+     person can type is an input. An unknown band shows everything rather than
+     taking the route down. */
+  const chosen = BANDS.find((x) => x.id === band) ?? null;
+  const rows = chosen ? all.filter(chosen.test) : all;
   const nearest = all.find((b) => b.state === "held") ?? all[0];
   const counts = Object.fromEntries(BANDS.map((x) => [x.id, all.filter(x.test).length])) as Record<BandId, number>;
 

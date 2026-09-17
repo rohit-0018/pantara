@@ -38,10 +38,19 @@ const BOARD_WORD = WORDS[BOARDS.length] ?? String(BOARDS.length);
 
 export default async function Race({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
-  const which = (one(sp, "b") ?? "height") as BoardId;
+  /* ⛔ ROUND THREE · `/race?b=<anything>` RETURNED HTTP 500.
+     `BOARDS.find(...)!` on an unvalidated URL parameter. `?b=bogus`, `?b=` and
+     `?b=HEIGHT` all threw `Cannot read properties of undefined (reading
+     'hue')`. Four curls found it and nothing in `walk` looks for it — a URL a
+     person can type is an input, and an input this product does not validate is
+     an input it crashes on. An unknown board falls back to the default rather
+     than taking the route down. */
+  const asked = one(sp, "b");
+  const meta = BOARDS.find((b) => b.id === asked) ?? BOARDS[0];
+  const which = meta.id;
   const weighted = one(sp, "w") === "1";
-  const meta = BOARDS.find((b) => b.id === which)!;
   const hue = meta.hue;
+  const unknownBoard = !!asked && asked !== which;
 
   const all = entries();
   /* ⛔ ROUND NINE · `w=1` WAS A LIVE URL PARAMETER THAT DID NOTHING ON THREE OF
