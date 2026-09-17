@@ -34,8 +34,12 @@ export function LifeCard({
 }: {
   handle: string; isMe: boolean;
   personal: {
-    hobbies: string[]; interests: string[]; causes: string[];
-    nationality: string; age: number; industry: string;
+    /* ⛔ NULL IS NOT "EMPTY", IT IS "WITHHELD, AND IT NEVER LEFT THE SERVER".
+       The redaction is in `life/[handle]/page.tsx`, because a gate that runs
+       after the prop has crossed into a client component is not a gate — the
+       value is in the Flight payload either way. */
+    hobbies: string[] | null; interests: string[] | null; causes: string[] | null;
+    nationality: string | null; age: number | null; industry: string | null;
     fieldVisibility: Record<string, string>;
     bars: { minRungs: number; minStanding: number; capital: string[]; entityKind: string[] | null; domains: string[] };
   };
@@ -54,11 +58,11 @@ export function LifeCard({
   const reduced = useReducedMotion();
 
   const FIELDS: { key: string; label: string; value: React.ReactNode }[] = [
-    { key: "hobbies", label: "Hobbies", value: personal.hobbies.join(" · ") },
-    { key: "interests", label: "Interests", value: personal.interests.join(" · ") },
-    { key: "causes", label: "Causes", value: personal.causes.length ? personal.causes.join(" · ") : "None declared" },
+    { key: "hobbies", label: "Hobbies", value: personal.hobbies?.join(" · ") ?? null },
+    { key: "interests", label: "Interests", value: personal.interests?.join(" · ") ?? null },
+    { key: "causes", label: "Causes", value: personal.causes ? (personal.causes.length ? personal.causes.join(" · ") : "None declared") : null },
     { key: "nationality", label: "Nationality", value: personal.nationality },
-    { key: "age", label: "Age", value: String(personal.age) },
+    { key: "age", label: "Age", value: personal.age === null ? null : String(personal.age) },
     { key: "industry", label: "Industry", value: personal.industry },
     { key: "workedWith", label: "People worked with", value: `${workedWithTotal ?? workedWith.length} — derived from confirmed jobs, not typed` },
   ];
@@ -84,9 +88,11 @@ export function LifeCard({
                  means. A room-scoped field is readable only by its owner here —
                  this surface does not know which room, and guessing would be
                  the same fault in a different place. */
-              const readable = isMe || derived
-                || level === "open"
-                || (level === "mutuals" && mutualCount > 0);
+              /* ⛔ THE SERVER HAS ALREADY DECIDED. A withheld field arrives as
+                 `null` and never left the machine; this test now only agrees
+                 with it, so the two can never disagree the way they did when
+                 the value was here and the gate was here too. */
+              const readable = derived || f.value !== null;
               return (
                 <div key={f.key} style={{
                   display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 16, alignItems: "center",

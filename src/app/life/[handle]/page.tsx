@@ -28,6 +28,45 @@ export default async function LifePage({ params }: { params: Promise<{ handle: s
   const isMe = handle === ME;
   const s = standingOf(handle);
   const shared = isMe ? [] : mutuals(ME, handle);
+
+  /* ⛔ ROUND THREE · THE PRIVACY FIX I CLAIMED IN ROUND TWO DID NOT HOLD, AND
+     I VERIFIED THAT MYSELF WITH `curl` BEFORE CHANGING ANYTHING.
+
+     Round two moved the readability test into `LifeCard` and the commit said
+     "a field the viewer does not clear is never serialised". `LifeCard` carries
+     `"use client"`. Every prop a client component receives is written into the
+     RSC Flight payload whether it is rendered or not — so
+     `curl /life/finn | grep Estonian` returns a hit, and the whole
+     `fieldVisibility` map sits beside it. Twenty-eight of twenty-eight member
+     pages. My round-two verification grepped the RENDERED TEXT and missed the
+     payload underneath it, which is the same class of mistake as measuring the
+     first copy of a string and calling the rest absent.
+
+     ⛔ A GATE THAT RUNS AFTER THE DATA HAS CROSSED THE BOUNDARY IS NOT A GATE.
+     The redaction happens here, on the server, and a withheld field crosses as
+     `null`. The LEVEL still crosses, because the interface says "open inside
+     one room" out loud and that sentence is the honest part. The value does
+     not.
+
+     The rule is `LifeCard`'s own, moved rather than rewritten: yours, or
+     derived from the record, or open, or scoped to mutuals and you have one. */
+  const mutualCount = shared.length;
+  const vis = (m.personal?.fieldVisibility ?? {}) as Record<string, string>;
+  const canRead = (key: string) => {
+    if (isMe) return true;
+    const level = vis[key] ?? "private";
+    return level === "open" || (level === "mutuals" && mutualCount > 0);
+  };
+  /* what actually crosses the boundary, per field */
+  const p0 = m.personal;
+  const safe = p0 && {
+    hobbies: canRead("hobbies") ? p0.hobbies : null,
+    interests: canRead("interests") ? p0.interests : null,
+    causes: canRead("causes") ? p0.causes : null,
+    nationality: canRead("nationality") ? p0.nationality : null,
+    age: canRead("age") ? p0.age : null,
+    industry: canRead("industry") ? p0.industry : null,
+  };
   /* the distinct PEOPLE, and the true total separately from the list we show —
      the card was printing the length of a list capped at twelve as if it were
      the count, while keyInfoFor printed the number of EDGES (36) under the same
@@ -86,10 +125,15 @@ export default async function LifePage({ params }: { params: Promise<{ handle: s
               about: `${m.kind === "person" ? "Person" : "Organisation"} in ${m.location}. ${lp ? `Confirmed work in ${lp.fields.length} ${lp.fields.length === 1 ? "field" : "fields"}.` : ""}`.trim(),
               open: lp ? lp.offers.map((o) => INTENT_BY_ID[o].offer).join(", ") : "",
             },
+            /* ⛔ AND `TwoCards` HAD NO GATE AT ALL — not a leaky one, none. It
+               read `m.personal` directly, so on `/life/finn` "OUTSIDE WORK ·
+               bread, amateur radio" sat at y=667 and "Hobbies · Not readable by
+               you — it is open inside one room" at y=882, both in one
+               viewport, on eighteen of twenty-eight member pages. */
             life: {
               line: lp?.line ?? "",
-              hobbies: m.personal?.hobbies.join(", ") ?? "",
-              causes: m.personal?.causes.join(", ") ?? "",
+              hobbies: safe?.hobbies?.join(", ") ?? "",
+              causes: safe?.causes?.join(", ") ?? "",
               place: m.location,
             },
           }} />
@@ -100,8 +144,8 @@ export default async function LifePage({ params }: { params: Promise<{ handle: s
           <LifeCard
             handle={handle} isMe={isMe}
             personal={{
-              hobbies: m.personal.hobbies, interests: m.personal.interests, causes: m.personal.causes,
-              nationality: m.personal.nationality, age: m.personal.age, industry: m.personal.industry,
+              hobbies: safe!.hobbies, interests: safe!.interests, causes: safe!.causes,
+              nationality: safe!.nationality, age: safe!.age, industry: safe!.industry,
               fieldVisibility: m.personal.fieldVisibility,
               bars: {
                 minRungs: m.personal.bars.minRungs,
