@@ -19,7 +19,12 @@ export const dynamic = "force-dynamic";
 
 /* Routes no objective asked for. INVENTED.md says why each exists. */
 const EXTRA = [
-  { href: "/welcome", name: "The front face", n: "1 page", d: "What a stranger sees before they have an account. The bricks assemble into the mark as you scroll." },
+  /* ⛔ ROUND THREE · THIS DESCRIBED A MECHANISM THAT DOES NOT EXIST. "The bricks
+     assemble into the mark as you scroll" — there is no such animation on
+     /welcome and there never was. The index is the founder's only window onto
+     this build, so a line in it that describes something the product does not do
+     is the most expensive kind of wrong. It says what the page actually is. */
+  { href: "/welcome", name: "The front face", n: "1 page", d: "What a stranger sees before they have an account: the twelve fields as a ranked board, what has settled running as a strip, and the eight newest open jobs with the test each one must pass." },
   { href: "/market/cut", name: "The Market's lenses", n: "9 pages", d: "Each a question somebody arrives with, including jobs cut after nobody took them." },
   { href: "/money/owed", name: "Money's four positions", n: "7 pages", d: "Owed, owing, held and settled, each with the jobs behind the figure." },
   { href: "/consensus/prices", name: "The Consensus layers", n: "3 pages", d: "What a field pays, the views you keep, and where the record runs out." },

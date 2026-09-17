@@ -264,7 +264,7 @@ slots free. Then the coherence pass, then one report — and only then.
 | **Trust & Safety** `trust` |  ✅ note in ✅ note in |  |
 | **SEO & GEO** `seo` |  ✅ note in | ✅ **BUILT — four commits** |  |
 | **Pantara Flows** `flows` |  ✅ note in | ✅ **BUILT — six commits** |  |
-| **The Front Door** `welcome` |  ✅ note in | ✅ **BUILT — two commits, partial** |  |
+| **The Front Door** `welcome` |  ✅ note in | ✅ **BUILT — six commits** |  |
 
 ---
 
@@ -329,29 +329,38 @@ unless somebody deliberately goes back for it.**
 - **§17 · the rows offer a hover affordance they do not have** — now that the row is a grid class this is
   one rule, and it closes with §19's disclosure.
 
-### `welcome` — ✅ TWO COMMITS, `d2dccd0 … ` — the front door's first implementation pass ever.
+### `welcome` — ✅ SIX COMMITS, `d2dccd0 … ce44883` — the front door's first implementation pass ever.
 
 | # | commit | what closed |
 |---|---|---|
 | 1 | `d2dccd0` | §2 the clipped wordmark destroyed itself on scroll — spread 0 → 21.7px → **72.3px**, half a cap height, by the second scroll notch; now 0.0 at 0, 200 AND 480, with the blocks still drifting · and the half round two got wrong: the at-rest failure was CONTRAST, six of twelve copies of "Pantara" failing, worst 2.11:1 at 218.88px · §1 two of twelve fields sold as doors into an empty result under a heading that denied it |
-| 2 | `— this commit` | §11 six of twelve blocks said nothing → two, and the two are the ones the word stands on |
+| 2 | `d6d038b` | §11 six of twelve blocks said nothing → two, and the two are the ones the word stands on |
 
-**Open on `welcome`, and it is most of the tab:**
+| 3 | `cc6ec3b` | §9 "the busiest field" was the wrong field and `12 / 12` meant nothing · §10 the one accent that matters never fired · §8 operator precedence, and twelve 32px targets that do not fit a phone · §7 the two saturated bands are rooms and `--r-room` was used zero times on the page that teaches the grammar |
+| 4 | `969a105` | ⛔ **§6 · 900px of nothing, and 34% of the page the hero retyped.** Screenfuls went `68 · 42 · 0 · … ` → `68 · 42 · 58 · 62 · …`. **THE STRIP** (Motion+ `Ticker`, each bar as wide as it settled for, in its field's hue) and **THE BOARD** (the eight newest open jobs, the acceptance test leading) |
+| 5 | `12b0ed8` | ⛔ **§5 · the front door had no controls and one door.** INVENTION ② — a switch that does not navigate, it RE-READS the twelve fields as *what is open to take* or *who has finished work here and at what price*. And `DISTRIBUTION_FLOOR`: a refusal named "nine settlements" twice in copy and `grep -rn "= 9" src/lib/` returned nothing |
+| 6 | `ce44883` | §12 the treemap claim was false in four places including the first — 0 inversions now · §13 "five states, and no others" against EIGHT in `types.ts`, with the refusals band asserting "no third party to appeal to" 600px lower |
 
-- **§5 · THE FRONT DOOR HAS NO CONTROLS AT ALL.** Same class as `/seo` §1, not yet built.
-- **§6 · 900 PIXELS OF IT CONTAIN NOTHING** (`Statement.tsx:61`), and §3 of the note measures 3,600px —
-  68% of the page — carrying no mechanism at all. **The founder's "the front page looks sad and still"
-  is THIS, and it is still true below the fold.**
-- **§12 the treemap claim, §13 "five states and no others" contradicted 600px lower, §9 "the busiest
-  field" is the wrong field, §10 `ticks` never paints, §4 a hue used as type on ink, §7 the amber and
-  ink bands are rooms and do not say so, §8 operator precedence in the 390 hero.**
+**Open on `welcome`:**
+
 - The note's **P1 — the board replaces the canvas** — is a full hero rewrite and the biggest single
   proposal in round three. It is NOT started. **Read `notes/welcome.md` §P1 before touching the hero
   again.**
-- ⚑ `readableOn()` in `Canvas.tsx` now chooses an ink per ground by the WCAG formula. It makes the word
-  ink on the pale hues and white on the dark ones, so the headline changes colour mid-word where a dark
-  block sits under it. **That is legible and measured, and it is not yet beautiful.** P1's recomposition
-  is the proper answer; this is the correct interim.
+- ⚑ `readableOn()` in `Canvas.tsx` chooses an ink per ground by the WCAG formula, so the headline is ink
+  on the pale hues and white on the dark ones — it changes colour mid-word where a dark block sits under
+  it. **That is legible and measured, and it is not yet beautiful.** P1's recomposition is the proper
+  answer; this is the correct interim.
+- **§4** a hue used as type on ink · **§14 #11** four decorative domain-coloured squares · **§14 #8**
+  "Sign in" → `/` with no sign-in page anywhere (the whole product assumes one member, so the
+  destination is right and the LABEL is the thing that is off) · **§14 #14** "Log out" lands on
+  /welcome, which greets a departing member with "Meet Pantara" — that needs a greeting state and
+  belongs with P1.
+- ⚑ **§14 #13 checked and NOT a fault.** The note said "Six answers" is hard-coded against SYSTEM-9's
+  ten. `/onboarding` renders "Step 1 of 6" and ships six. The copy is true; SYSTEM-9 wants a different
+  product, which is a proposal and not a contradiction.
+- ✅ **§14 #12 closed in this pass** — `src/app/page.tsx` told the founder the front face makes "the
+  bricks assemble into the mark as you scroll". No such mechanism exists or ever did, and the index is
+  his only window.
 
 ### NEXT, IN ORDER
 
