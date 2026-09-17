@@ -414,14 +414,14 @@ both written into their commits: a regex that appended twenty-four counterparty 
 by line), and a runtime regex that ate two sentences while stripping a doubled verdict. A sentence is
 not a place for a regular expression.
 
-### `make` — ✅ FOUR COMMITS, `b614141 … `.
+### `make` — ✅ FOUR COMMITS, `b614141 … ec1c5b1`.
 
 | # | commit | what closed |
 |---|---|---|
 | 1 | `b614141` | ⛔ **N4 · EVERY HEADLINE FIGURE IN THE PRODUCT HAD NO ACCESSIBLE VALUE** — `draw.tsx` is read by eighteen tabs, and the ARIA snapshot of a band tile was "Ready now nothing free to start" with the number absent. One attribute · N3 the project graph faded the work that is LEFT and drew the finished work at full strength · N5 the tab's lowest-contrast string was its default state, 1.99:1 on fourteen copies · B12 and four more fills used as ink |
 | 2 | `c6b213a` | B1 the tab's primary button was a no-op · **N1 the cut cards froze while the draft moved** — the selected card stated four figures and three were wrong · **N2 a refusal rendered and never enforced beside an enabled button** · B4 a promise with no control · B3 "Running 2 of 1 blocks" |
 | 3 | `dc4f4f1` | ⛔ **B5 · the declaration's count never moved.** Turn Token off and the panel still recommended three Token jobs; press the master Off and six rows still rendered under "Nothing is being matched to you". `pantara:accept` had zero listeners in the entire tree |
-| 4 | `— this commit` | B8 three of six steps invited you to take work that had already settled · B7 the project page had 0 buttons in `main` |
+| 4 | `ec1c5b1` | B8 three of six steps invited you to take work that had already settled · B7 the project page had 0 buttons in `main` |
 
 **Open on `make`:** B6 77% of the block graph is off-screen at 390 with no count and no affordance ·
 B9 nine 56×17px destructive targets with no undo · B10 390 strips the labels off the only table ·
