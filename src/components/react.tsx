@@ -18,7 +18,7 @@ const EASE = [0.26, 0.02, 0.23, 0.94] as const;
 
 /** A figure that swaps when it changes, and never counts up from nothing. */
 export function Tally({
-  value, size = 11, weight = 600, tone = "var(--color-ink-3)", up,
+  value, size = 11.5, weight = 600, tone = "var(--color-ink-3)", up,
 }: { value: number | string; size?: number; weight?: number; tone?: string; up?: boolean }) {
   const reduced = useReducedMotion();
   const text = typeof value === "number" ? value.toLocaleString("en-GB") : value;
@@ -88,7 +88,7 @@ export function Burst({
 }
 
 /** A view count that ticks up while the thing is actually on screen. */
-export function Views({ start, size = 11 }: { start: number; size?: number }) {
+export function Views({ start, size = 11.5 }: { start: number; size?: number }) {
   const [n, setN] = React.useState(start);
   const ref = React.useRef<HTMLSpanElement>(null);
   const counted = React.useRef(false);

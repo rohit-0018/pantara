@@ -341,7 +341,7 @@ export function InboxView({
                         }}>{dayMark[i]}</span>
                       )}
                       <span style={{ display: "inline-flex", alignItems: "baseline", gap: 8, flexDirection: mineMsg ? "row-reverse" : "row" }}>
-                        {!mineMsg && <MemberName handle={msg.author} size={12.5} squareSize={20} />}
+                        {!mineMsg && <MemberName handle={msg.author} size={13} squareSize={20} />}
                         <span className="fig" title={stamp(msg.at)} style={{ fontSize: 10, color: "var(--color-ink-3)" }}>
                           {clock(msg.at)}
                         </span>
@@ -407,7 +407,7 @@ export function InboxView({
                         <span style={{ fontSize: 11.5, fontWeight: 700 }}>{KIND_LABEL[r.kind] ?? r.kind}</span>
                         {r.brick && <span className="fig" style={{ fontSize: 11.5, color: "var(--room-ink-2)" }}>{r.brick}</span>}
                       </div>
-                      <MemberName handle={r.from} size={13.5} squareSize={22} />
+                      <MemberName handle={r.from} size={13} squareSize={22} />
                       <span style={{ fontSize: 13, lineHeight: 1.45, color: "var(--room-ink-2)" }}>{r.body}</span>
                       {/* ⛔ ROUND THREE N7 · TWO OBLIGATIONS WITH THE SAME
                           COUNTERPARTY WERE DRAWN AS STRANGERS. Lucía is the

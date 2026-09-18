@@ -270,7 +270,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
               <div key={v.who + v.domain} style={{ width: 300, flex: "0 0 auto", scrollSnapAlign: "start" }}>
                 <div style={{ padding: 18, borderRadius: "var(--r-card)", background: v.bridging ? SURFACE_HUE.analyst.room : "var(--color-surface)", display: "grid", gap: 12, height: "100%", alignContent: "start" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
-                    <MemberName handle={v.who} size={14} squareSize={26} />
+                    <MemberName handle={v.who} size={13} squareSize={26} />
                     <DomainMark id={v.domain} size={26} />
                   </div>
                   {v.bridging && <Chip hue={SURFACE_HUE.analyst}>Bridges two clusters</Chip>}
@@ -355,7 +355,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
               <div style={{ display: "grid", gap: 8 }}>
                 {conc.top.slice(0, 4).map((t) => (
                   <div key={t.who} style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
-                    <MemberName handle={t.who} size={12.5} squareSize={20} />
+                    <MemberName handle={t.who} size={13} squareSize={20} />
                     <span style={{ display: "inline-flex", gap: 8, alignItems: "baseline" }}>
                       <Money gbp={t.volume} size={13} />
                       <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{(t.share * 100).toFixed(0)}%</span>

@@ -95,7 +95,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
             <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 34, alignItems: "end" }} className="bk-hero">
               <div style={{ display: "grid", gap: 14, minWidth: 0 }}>
                 <span className="fig" style={{ fontSize: 13, fontWeight: 600, color: "var(--room-ink-3)" }}>{b.code}</span>
-                <h1 className="display" style={{ fontSize: "clamp(28px, 4.2vw, 52px)" }}>{b.title}</h1>
+                <h1 className="display" style={{ fontSize: "clamp(24px, 4.2vw, 52px)" }}>{b.title}</h1>
                 <p style={{ fontSize: 15, color: "var(--room-ink-2)", lineHeight: 1.5, maxWidth: "58ch" }}>{b.brief}</p>
               </div>
               <div style={{ display: "grid", gap: 12, justifyItems: "end" }}>
@@ -293,7 +293,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                       <Party label="Against" handle={dispute.against} />
                       <div style={{ display: "grid", gap: 5 }}>
                         <Label tone="var(--color-disputed-deep)">Arbitrator</Label>
-                        {dispute.arbitrator ? <MemberName handle={dispute.arbitrator} size={13.5} /> : <span style={{ fontSize: 13 }}>Not yet routed</span>}
+                        {dispute.arbitrator ? <MemberName handle={dispute.arbitrator} size={13} /> : <span style={{ fontSize: 13 }}>Not yet routed</span>}
                       </div>
                     </div>
                     {dispute.criteria.slice(0, 3).map((c) => (
@@ -631,7 +631,7 @@ function Party({ label, handle, standing }: { label: string; handle: string; sta
   return (
     <div style={{ display: "grid", gap: 6, minWidth: 0 }}>
       <Label>{label}</Label>
-      <MemberName handle={handle} size={14.5} squareSize={26} />
+      <MemberName handle={handle} size={15} squareSize={26} />
       {standing && s.delivered > 0 && (
         <span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11.5, color: "var(--color-ink-3)" }}>
           <span style={{ display: "inline-flex", width: 44, height: 5, borderRadius: "var(--r-pill)", background: "var(--color-sunk)", overflow: "hidden" }}>

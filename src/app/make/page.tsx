@@ -101,7 +101,7 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
           <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.35fr) minmax(0,1fr)", gap: 26, alignItems: "start" }} className="mk-split">
             <section style={{ display: "grid", gap: 4 }}>
               <div style={{ display: "grid", gap: 9, paddingBottom: 6 }}>
-                <h1 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(26px, 3.4vw, 40px)", letterSpacing: "-0.035em", lineHeight: 1.06, margin: 0 }}>
+                <h1 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(24px, 3.4vw, 44px)", letterSpacing: "-0.035em", lineHeight: 1.06, margin: 0 }}>
                   What you will accept
                 </h1>
                 <p style={{ fontSize: 15, color: "var(--color-ink-2)", lineHeight: 1.5, margin: 0, maxWidth: "60ch" }}>

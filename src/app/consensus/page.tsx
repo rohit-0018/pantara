@@ -90,7 +90,7 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
               <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
                 Every settlement, plotted
               </span>
-              <h2 className="display" style={{ fontSize: "clamp(24px, 3vw, 38px)", letterSpacing: "-0.03em" }}>
+              <h2 className="display" style={{ fontSize: "clamp(24px, 3vw, 32px)", letterSpacing: "-0.03em" }}>
                 Where the money actually landed
               </h2>
               <p style={{ fontSize: 15, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
@@ -117,7 +117,7 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
             <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
               Projects, not only jobs
             </span>
-            <h2 className="display" style={{ fontSize: "clamp(24px, 3vw, 38px)", letterSpacing: "-0.03em" }}>
+            <h2 className="display" style={{ fontSize: "clamp(24px, 3vw, 32px)", letterSpacing: "-0.03em" }}>
               What a whole project costs, and how many finish
             </h2>
             <p style={{ fontSize: 15, color: "var(--color-ink-2)", lineHeight: 1.5 }}>

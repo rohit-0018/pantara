@@ -225,7 +225,7 @@ export function PostCard({ p }: { p: FeedPost }) {
                 <Avatar handle={r.author} size={20} title />
                 <div style={{ display: "grid", gap: 3, minWidth: 0 }}>
                   <span style={{ display: "flex", alignItems: "baseline", gap: 7, flexWrap: "wrap" }}>
-                    <MemberName handle={r.author} size={12} bold square={false} />
+                    <MemberName handle={r.author} size={11.5} bold square={false} />
                     <span className="fig" style={{ fontSize: 10, color: "var(--color-ink-3)" }}>{ago(r.at)}</span>
                   </span>
                   <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: "var(--color-ink-2)", maxWidth: "62ch" }}>{r.body}</p>

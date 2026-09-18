@@ -84,7 +84,7 @@ export function BlockTag({ b, size = 11.5, linked }: { b: Brick; size?: number; 
 
 /** §AD6 · what must finish first, by name. A waiting job is not a worse job —
     it is a job whose turn has not come, and the record says whose turn it is. */
-export function Waits({ b, size = 12, linked }: { b: Brick; size?: number; linked?: boolean }) {
+export function Waits({ b, size = 11.5, linked }: { b: Brick; size?: number; linked?: boolean }) {
   const r = readiness(b);
   if (r.state !== "waiting") return null;
   const d = depth(b.code);
@@ -107,7 +107,7 @@ export function Waits({ b, size = 12, linked }: { b: Brick; size?: number; linke
 }
 
 /** And the other half of the edge: what is sitting behind this one. */
-export function Holding({ code, size = 12 }: { code: string; size?: number }) {
+export function Holding({ code, size = 11.5 }: { code: string; size?: number }) {
   const rows = unlocks(code);
   if (!rows.length) return null;
   return (

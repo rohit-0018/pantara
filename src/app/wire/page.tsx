@@ -169,7 +169,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
             </span>
             <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.16em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>The Wire</span>
           </span>
-          <h1 className="display" style={{ fontSize: "clamp(26px, 3.2vw, 40px)" }}>What just happened</h1>
+          <h1 className="display" style={{ fontSize: "clamp(24px, 3.2vw, 44px)" }}>What just happened</h1>
           {/* ⛔ ROUND THREE W4 · THE HEADLINE WAS FALSIFIED BY ITS OWN TIMESTAMPS —
               not because it is wrong, but because nothing on the page let anybody
               check it. This line is read off the feed below it, so the claim and

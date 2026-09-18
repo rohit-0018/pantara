@@ -86,7 +86,7 @@ export default async function LifePage({ params }: { params: Promise<{ handle: s
               <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
                 <Avatar handle={handle} size={54} title />
                 <div style={{ display: "grid", gap: 3 }}>
-                  <h1 className="display" style={{ fontSize: "clamp(26px, 3.6vw, 44px)" }}>{m.name}</h1>
+                  <h1 className="display" style={{ fontSize: "clamp(24px, 3.6vw, 44px)" }}>{m.name}</h1>
                   <span className="fig" style={{ fontSize: 13, color: "var(--room-ink-2)" }}>@{handle}</span>
                 </div>
               </div>

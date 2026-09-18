@@ -74,7 +74,7 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
               </span>
             </div>
             <h1 style={{
-              fontFamily: "var(--font-display)", fontSize: "clamp(28px, 4.2vw, 46px)",
+              fontFamily: "var(--font-display)", fontSize: "clamp(24px, 4.2vw, 46px)",
               letterSpacing: "-0.038em", lineHeight: 1.02, margin: 0,
             }}>{block.name}</h1>
             <p style={{ fontSize: 15, color: "var(--color-oink-2)", lineHeight: 1.5, maxWidth: "62ch", margin: 0 }}>

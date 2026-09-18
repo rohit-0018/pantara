@@ -391,14 +391,14 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
         {/* H2 · the reason to pay, stated as protection rather than capacity. */}
         <section style={{
           background: "var(--color-brand-deep)", color: "var(--color-oink)",
-          borderRadius: "var(--r-room)", padding: "clamp(26px, 4vw, 48px)",
+          borderRadius: "var(--r-room)", padding: "clamp(24px, 4vw, 48px)",
           display: "grid", gap: 20,
         }}>
           <div style={{ display: "grid", gap: 10, maxWidth: 640 }}>
             <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: ".16em", textTransform: "uppercase", color: "var(--color-oink-3)" }}>
               What Operator actually covers
             </span>
-            <h2 className="display" style={{ fontSize: "clamp(26px, 3.6vw, 46px)" }}>
+            <h2 className="display" style={{ fontSize: "clamp(24px, 3.6vw, 46px)" }}>
               Protection you buy before you need it
             </h2>
             <p style={{ fontSize: 15, color: "var(--color-oink-2)", lineHeight: 1.5 }}>

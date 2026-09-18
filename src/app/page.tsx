@@ -151,7 +151,7 @@ export default function Home() {
                 </SplitLines>
               </Reveal>
               <Reveal delay={0.12}>
-                <p style={{ fontSize: "clamp(15px, 1.5vw, 19px)", color: "var(--color-oink-2)", maxWidth: "54ch", lineHeight: 1.45 }}>
+                <p style={{ fontSize: "clamp(15px, 1.5vw, 20px)", color: "var(--color-oink-2)", maxWidth: "54ch", lineHeight: 1.45 }}>
                   Ask for anything. Offer anything in return. Nothing counts until the other side agrees it works.
                 </p>
               </Reveal>

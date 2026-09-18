@@ -62,7 +62,7 @@ export function AskBox({
     <div className="ask-room" style={{
       position: "relative", borderRadius: "var(--r-room)", overflow: "hidden",
       background: "var(--color-brand-deep)", color: "var(--color-oink)",
-      padding: "clamp(26px, 4vw, 54px)",
+      padding: "clamp(24px, 4vw, 54px)",
       display: "grid", gridTemplateColumns: "minmax(0,1.15fr) minmax(0,.85fr)",
       gap: "clamp(24px, 4vw, 56px)", alignItems: "center",
     }}>
@@ -86,10 +86,10 @@ export function AskBox({
         }}>
           <span style={{ position: "relative", flex: 1, minWidth: 0, display: "grid" }}>
             <input value={v} onChange={(e) => setV(e.target.value)} aria-label="Ask the analyst"
-              style={{ gridArea: "1 / 1", fontSize: "clamp(15px, 1.4vw, 17px)", padding: "0 12px", minHeight: 46, color: "var(--color-oink)", background: "transparent" }} />
+              style={{ gridArea: "1 / 1", fontSize: "clamp(15px, 1.4vw, 17.5px)", padding: "0 12px", minHeight: 46, color: "var(--color-oink)", background: "transparent" }} />
             {!live && (
               <span style={{ gridArea: "1 / 1", padding: "0 12px", display: "flex", alignItems: "center", pointerEvents: "none", overflow: "hidden" }}>
-                <span style={{ fontSize: "clamp(15px, 1.4vw, 17px)", color: "var(--color-oink-2)", whiteSpace: "nowrap", textOverflow: "ellipsis", overflow: "hidden" }}>
+                <span style={{ fontSize: "clamp(15px, 1.4vw, 17.5px)", color: "var(--color-oink-2)", whiteSpace: "nowrap", textOverflow: "ellipsis", overflow: "hidden" }}>
                   Say what you want, or ask it anything
                 </span>
               </span>
@@ -132,7 +132,7 @@ export function AskBox({
       </div>
 
       {/* ── the working, beside it ───────────────────────────────────── */}
-      <div className="ask-trail" style={{ minWidth: 0, borderLeft: "1px solid rgba(255,255,255,.1)", paddingLeft: "clamp(20px, 3vw, 40px)" }}>
+      <div className="ask-trail" style={{ minWidth: 0, borderLeft: "1px solid rgba(255,255,255,.1)", paddingLeft: "clamp(20px, 3vw, 44px)" }}>
         <Working steps={steps} runKey={runKey} rows={rows} />
       </div>
     </div>

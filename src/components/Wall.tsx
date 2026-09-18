@@ -46,7 +46,7 @@ export function Wall({ handle, limit, sealed }: { handle: string; limit?: number
                 {!redact && <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{b.code}</span>}
                 {b.approvals.issuer && b.approvals.holder && (
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11.5, color: "var(--color-ink-3)" }}>
-                    <Seal size={13} /> accepted by <MemberName handle={b.issuer} size={12} squareSize={16} noLink />
+                    <Seal size={13} /> accepted by <MemberName handle={b.issuer} size={11.5} squareSize={16} noLink />
                   </span>
                 )}
               </span>

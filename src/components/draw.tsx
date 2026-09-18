@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { below, rung } from "@/lib/type";
 import { motion, useInView, useMotionValue, useSpring, useReducedMotion, animate } from "motion/react";
 import { useBoxRect } from "./usebox";
 import { AnimateNumber } from "motion-plus/react";
@@ -65,7 +66,7 @@ export function FigText({ value, size, weight, className, style, tone }: {
 
 /** A figure. Always shows its true value; springs to a new one when the record moves. */
 export function SpringNum({
-  value, decimals = 0, prefix, suffix, size = 28, weight = 700, tone, compact, display, className,
+  value, decimals = 0, prefix, suffix, size = 32, weight = 700, tone, compact, display, className,
 }: {
   value: number; decimals?: number; prefix?: string; suffix?: string; size?: number;
   weight?: number; tone?: string; compact?: boolean; display?: boolean; className?: string;
@@ -101,8 +102,14 @@ export function SpringNum({
     whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums",
   };
   const cls = `${display ? "display" : "fig"}${className ? ` ${className}` : ""}`;
-  const pre = prefix ? <span style={{ fontSize: size * 0.66, color: "var(--room-ink-3)" }}>{prefix}</span> : null;
-  const post = suffix ? <span style={{ fontSize: size * 0.56, color: "var(--room-ink-3)", marginLeft: 1 }}>{suffix}</span> : null;
+  /* ⛔ ROUND ELEVEN · T5 · THE UNIT TAKES A RUNG, NOT A RATIO. `size * 0.66`
+     and `size * 0.56` put two off-ladder values on screen for every money
+     figure in the product — measured as `8.4 · 9.9 · 10.9 · 11.8 · 21.1`,
+     every one of them a £ or a k. Two rungs below the figure keeps the unit
+     subordinate and keeps it countable. */
+  const unit = below(size, 2);
+  const pre = prefix ? <span style={{ fontSize: unit, color: "var(--room-ink-3)" }}>{prefix}</span> : null;
+  const post = suffix ? <span style={{ fontSize: unit, color: "var(--room-ink-3)", marginLeft: 1 }}>{suffix}</span> : null;
 
   /* §M4 · MOTION SOURCE · Motion+'s `AnimateNumber`
      (motion://docs/react/react-animate-number, demonstrated at
@@ -206,7 +213,11 @@ export function Dial({
           <span style={{ fontSize: 13, fontWeight: 650, color: "var(--color-ink-3)" }}>No record</span>
         ) : (
           <>
-            <SpringNum value={score} size={size * 0.29} weight={700} display />
+            {/* ⛔ T5 · THE DIAL'S SCORE TAKES A RUNG. `size * 0.29` is a ratio of the
+                DIAL'S DIAMETER, so a 176px dial drew its figure at 51px and a
+                110px dial at 31.9 — two more values on no ladder, on the one
+                figure the Record is read for. */}
+            <SpringNum value={score} size={rung(size * 0.29)} weight={700} display />
             {label && <span style={{ fontSize: 11.5, fontWeight: 600, color: "var(--color-ink-3)" }}>{label}</span>}
           </>
         )}

@@ -218,7 +218,7 @@ export function BrickCard({
         </div>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, paddingLeft: 6 }}>
           <Consideration parts={b.consideration} />
-          {confirmed && <Seal size={17} title="Both parties ticked it" />}
+          {confirmed && <Seal size={17.5} title="Both parties ticked it" />}
         </div>
         {/* §AF2 · what lands before the work does, without reading a paragraph */}
         {live && <div style={{ paddingLeft: 6 }}><PayShape parts={b.consideration} /></div>}
@@ -231,7 +231,7 @@ export function BrickCard({
           </div>
         )}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, paddingLeft: 6 }}>
-          <MemberName handle={who} size={12.5} squareSize={20} noLink />
+          <MemberName handle={who} size={13} squareSize={20} noLink />
           <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
             <span className="fig">{b.opens}</span> opens
           </span>
@@ -283,7 +283,7 @@ export function BrickRow({ b, counterparty, dense, hideBlock }: { b: Brick; coun
           <span style={{ display: "flex", gap: 8, alignItems: "center", minWidth: 0 }}>
             <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)", flex: "0 0 auto" }}>{b.code}</span>
             <MemberName handle={who} size={11.5} squareSize={16} noLink />
-            {!hideBlock && <span className="hide-sm" style={{ minWidth: 0 }}><BlockTag b={b} size={11} /></span>}
+            {!hideBlock && <span className="hide-sm" style={{ minWidth: 0 }}><BlockTag b={b} size={11.5} /></span>}
           </span>
         </span>
         <span className="brick-row-meta" style={{ display: "flex", alignItems: "center", gap: 14, flex: "0 0 auto" }}>

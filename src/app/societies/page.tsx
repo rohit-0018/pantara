@@ -214,9 +214,9 @@ export default function Societies() {
                 <Chip>{e.kind}</Chip>
                 <span style={{ display: "grid", gap: 3, minWidth: 0 }}>
                   <span style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                    <MemberName handle={e.actor} size={12.5} squareSize={18} noLink />
+                    <MemberName handle={e.actor} size={13} squareSize={18} noLink />
                     <span style={{ color: "var(--color-ink-3)", fontSize: 11.5 }}>→</span>
-                    <MemberName handle={e.subject} size={12.5} squareSize={18} noLink />
+                    <MemberName handle={e.subject} size={13} squareSize={18} noLink />
                     <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>in {SOCIETIES.find((s) => s.id === e.scope)?.name ?? e.scope}</span>
                   </span>
                   <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>{e.detail}</span>

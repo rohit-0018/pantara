@@ -91,11 +91,11 @@ export default async function Society({ params }: { params: Promise<{ id: string
                 {!s.inDirectory && <Chip>Not in the directory</Chip>}
                 {s.house && <Chip hue={{ solid: "var(--color-brand)", room: "rgba(255,255,255,.6)", deep: "var(--color-brand)" }}>A Pantara room</Chip>}
               </div>
-              <h1 className="display" style={{ fontSize: "clamp(28px, 4.2vw, 52px)" }}>{s.name}</h1>
+              <h1 className="display" style={{ fontSize: "clamp(24px, 4.2vw, 44px)" }}>{s.name}</h1>
               <p style={{ fontSize: 15, color: "var(--room-ink-2)", lineHeight: 1.45 }}>{s.blurb}</p>
               <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
                 <Label tone={hue.deep}>Run by</Label>
-                <MemberName handle={s.owner} size={14} squareSize={24} />
+                <MemberName handle={s.owner} size={13} squareSize={24} />
               </div>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, auto)", gap: 26 }}>

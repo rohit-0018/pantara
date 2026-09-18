@@ -91,7 +91,7 @@ export function Shell({
         <header className="topbar" style={{
           height: "var(--topbar)", background: "var(--color-paper)",
           display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16,
-          padding: "0 clamp(14px, 2.4vw, 28px)", position: "sticky", top: 0, zIndex: 40,
+          padding: "0 clamp(13px, 2.4vw, 24px)", position: "sticky", top: 0, zIndex: 40,
         }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
             <MobileNav />
@@ -122,7 +122,7 @@ export function Shell({
         </header>
         <main style={{
           flex: 1, minWidth: 0,
-          padding: flush ? 0 : "6px clamp(14px, 2.4vw, 28px) 80px",
+          padding: flush ? 0 : "6px clamp(13px, 2.4vw, 24px) 80px",
           maxWidth: wide ? undefined : 1280, width: "100%",
         }}>
           <PageIn>{children}</PageIn>
@@ -152,7 +152,7 @@ export function Mark({ size = 30 }: { size?: number }) {
   );
 }
 
-export function Wordmark({ size = 17 }: { size?: number }) {
+export function Wordmark({ size = 17.5 }: { size?: number }) {
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
       <Mark size={24} />

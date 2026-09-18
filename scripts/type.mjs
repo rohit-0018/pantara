@@ -78,9 +78,37 @@ const scan = (d) => {
          than the one it claims to cover. The line number is recovered from the
          match offset. */
       const lineAt = (idx) => t.slice(0, idx).split("\n").length;
-      for (const m of t.matchAll(/<(?:SpringNum|FigText|Money|Tally|Fig)\s[\s\S]*?size=\{([0-9]+(?:\.[0-9]+)?)\}/g)) {
+      /* ⛔ AND A COMPONENT'S DEFAULT SIZE IS A RENDERED SIZE — FIFTH TIME.
+         `Tally`'s `size = 11` and `SpringNum`'s `size = 28` are numbers in a
+         destructuring pattern, not props, so a gate reading `size={…}` never
+         sees them — and `Tally` at its default drew **1,213 digits at 11px on
+         the Wire alone**. A default is the size a component renders when
+         nobody says otherwise, which is most of the time. */
+      for (const m of t.matchAll(/\bsize\s*=\s*([0-9]+(?:\.[0-9]+)?)\s*[,}]/g)) {
         const px = parseFloat(m[1]);
-        if (!RUNGS.includes(px)) off.push(`${q}:${lineAt(m.index)}  size prop ${px} → ${rung(px)}`);
+        if (!RUNGS.includes(px) && !/\b(Icon|Avatar|MarkGrid|Loading|Dial|IdentitySquare|Seal|squareSize)\b/.test(t.slice(Math.max(0, m.index - 900), m.index))) {
+          off.push(`${q}:${lineAt(m.index)}  default size ${px} → ${rung(px)}`);
+        }
+      }
+
+      /* ⛔ EVERY NUMBER INSIDE `size={…}`, NOT JUST A BARE ONE — AND THIS IS
+         THE FOURTH TIME THE HOLE HAS BEEN THE SAME SHAPE. `size={19}` was
+         caught and `size={f.absent ? 14 : 19}` was not, so the Record's key
+         line rendered **360 digits at 19px** with the gate reporting clean.
+         A ternary is not an exception to a scale. */
+      for (const m of t.matchAll(/<(?:SpringNum|FigText|Money|Tally|Fig|MemberName|BlockTag|Waits|Holding|PayShape)\s[\s\S]*?\ssize=\{([^{}]*)\}/g)) {
+        /* a literal on the right of a comparison is a CONDITION, not a size —
+           `place === 1 ? 44 : 32` has one size on each branch and no `1`. */
+        /* ⚑ and a number inside `rung(…)` or `below(…)` has already been put
+           on the scale BY the scale — reading it raw would fail the one call
+           that is doing the right thing. */
+        const expr = m[1]
+          .replace(/[=!]==?\s*[0-9.]+/g, "")
+          .replace(/\b(?:rung|below)\([^)]*\)/g, "");
+        for (const num of expr.matchAll(/(?<![\w.])([0-9]+(?:\.[0-9]+)?)(?![0-9.])/g)) {
+          const px = parseFloat(num[1]);
+          if (!RUNGS.includes(px)) off.push(`${q}:${lineAt(m.index)}  size prop ${px} → ${rung(px)}`);
+        }
       }
       t.split("\n").forEach((line, i) => {
         /* ⛔ AND THE STYLESHEET, WHICH THE FIRST VERSION OF THIS GATE DID NOT
@@ -97,9 +125,29 @@ const scan = (d) => {
            was reported as an illegal `11`. Twenty-two false failures on values
            that were already on the scale. A lookahead for "not another digit
            or dot" cannot backtrack into the middle of a number. */
-        for (const m of line.matchAll(/(?:fontSize:\s*|font-size:\s*)([0-9]+(?:\.[0-9]+)?)(?![0-9.])/g)) {
-          const px = parseFloat(m[1]);
-          if (!RUNGS.includes(px)) off.push(`${q}:${i + 1}  ${px} → ${rung(px)}`);
+        /* ⛔ ANY NUMBER IN A `fontSize:` VALUE, NOT ONLY A BARE ONE — SIXTH
+           TIME THIS HOLE HAS HAD THE SAME SHAPE. `Btn` set
+           `fontSize: size === "sm" ? 13 : size === "lg" ? 16 : 14` and the
+           gate read none of the three, so every button in the product carried
+           an off-ladder label while the check reported clean. ⚑ Quoted values
+           are skipped here and checked as clamps below; `rung(…)`/`below(…)`
+           are skipped because the scale computed them. */
+        for (const m of line.matchAll(/(?:fontSize:|font-size:)\s*([^,;}\n]+)/g)) {
+          const raw = m[1].trim();
+          /* ⛔ SKIP A VALUE THAT *IS* A STRING, STRIP A STRING INSIDE ONE —
+             SEVENTH TIME. `fontSize: size === "sm" ? 11 : 12` contains a quote
+             in its CONDITION, and skipping on "contains a quote" skipped the
+             two sizes with it. A clamp starts with a quote; a ternary does
+             not. */
+          if (/^["'`]/.test(raw)) continue;
+          const expr = raw
+            .replace(/["'`][^"'`]*["'`]/g, "")
+            .replace(/[=!]==?\s*[0-9.]+/g, "")
+            .replace(/\b(?:rung|below)\([^)]*\)/g, "");
+          for (const num of expr.matchAll(/(?<![\w.])([0-9]+(?:\.[0-9]+)?)(?![0-9.])/g)) {
+            const px = parseFloat(num[1]);
+            if (!RUNGS.includes(px)) off.push(`${q}:${i + 1}  ${px} → ${rung(px)}`);
+          }
         }
       });
     }

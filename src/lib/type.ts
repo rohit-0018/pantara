@@ -74,3 +74,19 @@ export const RUNGS: readonly number[] = Object.values(TYPE);
 export function rung(px: number): number {
   return RUNGS.reduce((best, r) => (Math.abs(r - px) < Math.abs(best - px) ? r : best), RUNGS[0]);
 }
+
+/* ⛔ ROUND ELEVEN · T5 · THE RUNG BELOW — and it is what the oracle found.
+   The source sweep put every WRITTEN size on the scale and the rendered spread
+   stayed wide, because **the figure components DERIVE two more sizes from the
+   one they are given**: `SpringNum` draws its prefix at `size * 0.66` and its
+   suffix at `size * 0.56`, `prim`'s `Fig` at `0.74` and `0.62`. Every money
+   figure in the product therefore renders THREE sizes, two of them off any
+   ladder — measured product-wide: `8.4×159 · 9.9×159 · 10.9×83 · 11.8×68 ·
+   21.1×26`, all of them a £ or a k.
+
+   ⚑ **A scale that only governs what is typed is half a scale.** A derived
+   size is still a rendered size, and the instrument counts what renders. */
+export function below(px: number, steps = 1): number {
+  const i = RUNGS.indexOf(rung(px));
+  return RUNGS[Math.max(0, i - steps)];
+}

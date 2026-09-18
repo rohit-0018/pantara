@@ -1,4 +1,5 @@
 import * as React from "react";
+import { rung } from "@/lib/type";
 import { inkOn } from "@/lib/palette";
 
 /** Mix a hex toward white by `pct`, returning a hex so `inkOn` can read it —
@@ -48,7 +49,7 @@ export function PostImage({
       position: "absolute", inset: 0, display: "grid", placeItems: "center", pointerEvents: "none",
     }}>
       <span className="display" style={{
-        fontSize: r1(height * 0.86), lineHeight: 0.8, letterSpacing: "-0.06em", color: tone, whiteSpace: "nowrap",
+        fontSize: rung(height * 0.86), lineHeight: 0.8, letterSpacing: "-0.06em", color: tone, whiteSpace: "nowrap",
       }}>{word}</span>
     </span>
   );

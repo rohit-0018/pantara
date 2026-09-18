@@ -109,9 +109,9 @@ export function Doorway({
             Onboarding  1,095px →   790px — the first question is above the fold
             Societies   directory at 87% → 63% of the page */}
       <div style={{
-        display: "grid", gap: "clamp(20px, 2.4vw, 30px)", justifyItems: "center", textAlign: "center",
+        display: "grid", gap: "clamp(20px, 2.4vw, 32px)", justifyItems: "center", textAlign: "center",
         minHeight: "clamp(260px, 42svh, 400px)", alignContent: "center",
-        paddingBlock: "clamp(18px, 3vh, 36px)",
+        paddingBlock: "clamp(17.5px, 3vh, 32px)",
       }}>
         <div className="arrive" style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
           <span style={{
@@ -124,7 +124,7 @@ export function Doorway({
         </div>
 
         <div style={{ display: "grid", gap: 14, justifyItems: "center", maxWidth: 880 }}>
-          <h1 className="display arrive" style={{ fontSize: "clamp(36px, 6vw, 74px)", textWrap: "balance", ["--delay" as string]: "50ms" }}>
+          <h1 className="display arrive" style={{ fontSize: "clamp(32px, 6vw, 74px)", textWrap: "balance", ["--delay" as string]: "50ms" }}>
             {job}
           </h1>
           {fact && (
@@ -237,7 +237,7 @@ function StateDoor({ eyebrow, icon, job, fact, hue, state, actions, ways, aside,
   const [lead, ...rest] = state ?? [];
   return (
     <Room tone={tone} hue={hue} lit={lit} style={{ borderRadius: "var(--r-room)" }}>
-      <div style={{ display: "grid", gap: "clamp(22px, 3vw, 32px)", alignContent: "center", minHeight: floor ?? "calc(100dvh - var(--topbar) - 160px)" }}>
+      <div style={{ display: "grid", gap: "clamp(20px, 3vw, 32px)", alignContent: "center", minHeight: floor ?? "calc(100dvh - var(--topbar) - 160px)" }}>
         <div className="arrive" style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
           <span style={{ width: 26, height: 26, borderRadius: "var(--r-xs)", background: hue.solid, color: "#fff", display: "grid", placeItems: "center" }}>
             <Icon name={icon} size={15} />
@@ -246,7 +246,7 @@ function StateDoor({ eyebrow, icon, job, fact, hue, state, actions, ways, aside,
         </div>
 
         <div style={{ display: "grid", gap: 10, maxWidth: 940 }}>
-          <span className="arrive" style={{ fontSize: "clamp(17px, 2vw, 24px)", fontWeight: 600, color: "var(--room-ink-2)", letterSpacing: "-0.02em", ["--delay" as string]: "50ms" }}>
+          <span className="arrive" style={{ fontSize: "clamp(17.5px, 2vw, 24px)", fontWeight: 600, color: "var(--room-ink-2)", letterSpacing: "-0.02em", ["--delay" as string]: "50ms" }}>
             {job}
           </span>
           {lead && (
@@ -266,7 +266,7 @@ function StateDoor({ eyebrow, icon, job, fact, hue, state, actions, ways, aside,
           <div className="arrive" style={{ display: "flex", flexWrap: "wrap", ["--delay" as string]: "140ms" }}>
             {rest.map((sx, i) => (
               <span key={sx.label} style={{
-                display: "grid", gap: 3, padding: "0 clamp(18px, 2.6vw, 34px)",
+                display: "grid", gap: 3, padding: "0 clamp(17.5px, 2.6vw, 32px)",
                 borderLeft: i ? "1px solid color-mix(in srgb, currentColor 16%, transparent)" : undefined,
                 paddingLeft: i ? undefined : 0,
               }}>
@@ -329,7 +329,7 @@ function DoctrineDoor({ eyebrow, icon, job, fact, hue, state, actions, ways, asi
           them — measured across the set when the same fault was fixed on the
           flow canvas. */}
       <div style={{
-        background: hue.deep, color: "#fff", padding: "13px clamp(20px, 3vw, 38px)",
+        background: hue.deep, color: "#fff", padding: "13px clamp(20px, 3vw, 32px)",
         display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap",
       }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
@@ -347,13 +347,13 @@ function DoctrineDoor({ eyebrow, icon, job, fact, hue, state, actions, ways, asi
         </span>
       </div>
 
-      <div style={{ padding: "clamp(28px, 4vw, 54px) clamp(20px, 3vw, 38px)", display: "grid", gap: "clamp(24px, 3vw, 36px)", alignContent: "center", minHeight: "calc(100dvh - var(--topbar) - 220px)" }}>
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.35fr) minmax(0, 1fr)", gap: "clamp(22px, 4vw, 56px)", alignItems: "end" }} className="dr-split">
-          <h1 className="display arrive" style={{ fontSize: "clamp(34px, 5.4vw, 78px)", letterSpacing: "-0.04em", lineHeight: 0.98, textWrap: "balance" }}>
+      <div style={{ padding: "clamp(24px, 4vw, 54px) clamp(20px, 3vw, 32px)", display: "grid", gap: "clamp(24px, 3vw, 32px)", alignContent: "center", minHeight: "calc(100dvh - var(--topbar) - 220px)" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.35fr) minmax(0, 1fr)", gap: "clamp(20px, 4vw, 56px)", alignItems: "end" }} className="dr-split">
+          <h1 className="display arrive" style={{ fontSize: "clamp(32px, 5.4vw, 78px)", letterSpacing: "-0.04em", lineHeight: 0.98, textWrap: "balance" }}>
             {job}
           </h1>
           {fact && (
-            <p className="arrive" style={{ fontSize: "clamp(15px, 1.5vw, 18px)", color: "var(--room-ink-2)", lineHeight: 1.5, maxWidth: "40ch", ["--delay" as string]: "70ms" }}>
+            <p className="arrive" style={{ fontSize: "clamp(15px, 1.5vw, 17.5px)", color: "var(--room-ink-2)", lineHeight: 1.5, maxWidth: "40ch", ["--delay" as string]: "70ms" }}>
               {fact}
             </p>
           )}
@@ -367,11 +367,11 @@ function DoctrineDoor({ eyebrow, icon, job, fact, hue, state, actions, ways, asi
           }}>
             {state.map((sx, i) => (
               <span key={sx.label} style={{
-                display: "grid", gap: 4, padding: "16px clamp(12px, 2vw, 24px) 4px",
+                display: "grid", gap: 4, padding: "16px clamp(11.5px, 2vw, 24px) 4px",
                 borderLeft: i ? "1px solid color-mix(in srgb, currentColor 14%, transparent)" : undefined,
                 paddingLeft: i ? undefined : 0,
               }}>
-                <span className="fig" data-figure={sx.figure} style={{ fontSize: "clamp(26px, 3vw, 40px)", fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1 }}>{sx.figure}</span>
+                <span className="fig" data-figure={sx.figure} style={{ fontSize: "clamp(24px, 3vw, 44px)", fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1 }}>{sx.figure}</span>
                 <span style={{ fontSize: 13, color: "var(--room-ink-2)", lineHeight: 1.35 }}>{sx.label}</span>
               </span>
             ))}

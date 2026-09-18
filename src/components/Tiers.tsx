@@ -392,7 +392,7 @@ export function Tiers({
                       </span>
                     </span>
                     <span style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
-                      <span className="display" data-figure={t.price} style={{ fontSize: "clamp(34px, 4vw, 46px)", lineHeight: 0.9 }}>{t.price}</span>
+                      <span className="display" data-figure={t.price} style={{ fontSize: "clamp(32px, 4vw, 46px)", lineHeight: 0.9 }}>{t.price}</span>
                       <span style={{ fontSize: 13, color: "var(--color-oink-2)" }}>{t.per}</span>
                     </span>
                   </div>

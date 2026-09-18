@@ -58,7 +58,7 @@ export default async function Pair({ params }: { params: Promise<{ handle: strin
                 <Link key={o.handle} href={`/pair/${o.handle}`}>
                   <div className="row-hover pr-row" style={{ gridTemplateColumns: "34px minmax(0,1fr) auto auto" }}>
                     <Avatar handle={o.handle} size={34} />
-                    <MemberName handle={o.handle} size={14} bold square={false} noLink />
+                    <MemberName handle={o.handle} size={13} bold square={false} noLink />
                     <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)", whiteSpace: "nowrap" }}>
                       {o.n} {o.n === 1 ? "loop" : "loops"}
                     </span>
@@ -86,7 +86,7 @@ export default async function Pair({ params }: { params: Promise<{ handle: strin
           <div style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
             <Avatar handle={handle} size={44} />
             <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
-              <MemberName handle={handle} size={18} bold square={false} />
+              <MemberName handle={handle} size={17.5} bold square={false} />
               <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>@{handle}</span>
             </span>
             <span style={{ flex: 1 }} />

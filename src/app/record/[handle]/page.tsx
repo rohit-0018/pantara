@@ -102,7 +102,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
               <div style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
                 <Avatar handle={handle} size={64} title />
                 <div style={{ display: "grid", gap: 6, minWidth: 0 }}>
-                  <h1 className="display" style={{ fontSize: "clamp(28px, 3.8vw, 48px)", color: face ? face.ink : undefined }}>{m.name}</h1>
+                  <h1 className="display" style={{ fontSize: "clamp(24px, 3.8vw, 44px)", color: face ? face.ink : undefined }}>{m.name}</h1>
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
                     <span className="fig" style={{ fontSize: 13, color: "var(--room-ink-2)" }}>@{handle}</span>
                     <Chip hue={{ solid: face ? face.ink : hue.solid, room: "rgba(255,255,255,.55)", deep: hue.deep }}>
@@ -218,7 +218,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
             <div style={{ display: "grid", gap: 7 }}>
               <Label tone="var(--color-delivered-deep)">Flagged for reciprocal verification</Label>
               <span style={{ fontSize: 13, lineHeight: 1.5 }}>
-                {m.name.split(" ")[0]} and <MemberName handle={ring.with} size={14} squareSize={20} /> have
+                {m.name.split(" ")[0]} and <MemberName handle={ring.with} size={13} squareSize={20} /> have
                 confirmed each other {ring.ticks} times, and that pair is most of what either of them has
                 ever confirmed. The mark is on both walls. It does not remove anything and it decides
                 nothing about the work — it says that these confirmations rest on one relationship.
@@ -371,7 +371,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                       {voices.slice(0, 6).map((v) => (
                         <div key={v.who} className="rc-voice">
                           <span className="rc-voice-who">
-                            <MemberName handle={v.who} size={13.5} squareSize={26} />
+                            <MemberName handle={v.who} size={13} squareSize={26} />
                             <i className="fig">
                               {v.n} {v.n === 1 ? "acceptance" : "acceptances"}
                               {v.n > 1 && <> · {date(v.first.at)} to {date(v.latest.at)}</>}
@@ -420,7 +420,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                             <Seal size={18} />
                             <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
                               <span style={{ fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{v.note}</span>
-                              <MemberName handle={v.counterparty} size={12} squareSize={16} noLink />
+                              <MemberName handle={v.counterparty} size={11.5} squareSize={16} noLink />
                             </span>
                             <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{date(v.at)}</span>
                           </div>

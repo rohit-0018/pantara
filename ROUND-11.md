@@ -1,0 +1,74 @@
+# ROUND ELEVEN — THE LEDGER
+
+*One row per line of `BRIEF-11.md`, **ticked in the same commit as its work**.*
+
+---
+
+## ⛔ §① THE TYPE SCALE — CLOSED
+
+| | | |
+|---|---|---|
+| **T1** | ✅ | **Nine rungs, derived from the measurement.** `micro 10 · meta 11.5 · body 13 · lead 15 · title 17.5 · head 20 · room 24 · display 32 · hero 44`, in `src/lib/type.ts` and as `--t-*` in `globals.css`. **Min gap 1.5px** against `§FOUR-S`'s 1.0px. The bottom four carry **95%** of every declaration; `meta`+`body` carry **79%**. |
+| **T2** | ✅ | **No snap makes a contrast floor harder — proven before a string moved.** All 32 observed sizes walked at both weight classes against WCAG's `>=24px / >=18.66px @700` boundaries. The check is check ② of the gate and is silent. Re-verified after: **every string on all 24 routes clears its floor.** |
+| **T3** | ✅ | **The sweep, whole. 1,245 values moved** — 1,016 in `src/**`, 94 in `globals.css`, 93 clamp bounds, 42 in the seven later passes. |
+| **T4** | ✅ | **`scripts/type.mjs` is the first thing `npm run walk` runs.** Three checks: the scale is a ladder · no snap raises a floor · every rendered size is on the scale. |
+| **T5** | ✅ | **RUN, AND THE ANSWER IS NO.** See below. |
+
+### ⛔ T5 · THE ORACLE'S VERDICT: IT MOVED AND IT DID NOT CLEAR
+
+| | before | after |
+|---|---|---|
+| rendered rungs, per place | **8–10** | **5–7**, median 6 |
+| places losing on `type rungs` | **22 of 22** | **22 of 22** |
+| the axis, distance closed | 72% | **76%** |
+
+**The scale is no longer the fault.** Nine rungs exist, no two inside 1.5px, and
+a gate holds them. A typical page renders five to seven of them **because a
+typical page has five to seven levels of hierarchy** — a micro label, a caption,
+body rows, a card title, a section heading, a room heading, a figure.
+
+> ⛔ **THE REFERENCE MEDIAN OF 3 IS NOT A STATEMENT ABOUT A SCALE. IT IS A
+> STATEMENT ABOUT COMPOSITION.** A product that renders three sizes on a screen
+> has three things to say on it. Closing the last of this axis means removing
+> LEVELS, not values — which is `§②`'s recomposition work and `FB3`/`FB6`, not
+> `§①`'s. **`§①` did everything a type scale can do.**
+
+⚑ **AND THE TWO TYPE AXES PULL AGAINST EACH OTHER, WHICH IS WORTH KNOWING BEFORE
+THE NEXT PASS.** `largest over smallest` wants a wide range (ours 2.4–2.7,
+median 4) and `type rungs` wants few values. Compressing the top — 52 and 48 to
+44 — and raising the bottom — 8.5 and 9.5 to 10 — narrowed the ratio to buy the
+rungs. The oracle has rungs at 76% closed and the ratio at 94%, so the trade was
+the right way round, but it is a trade and not a free win.
+
+### ⛔ SEVEN TIMES THE GATE READ A SMALLER THING THAN IT CLAIMED
+
+*The scale was clean at source and the render stayed wide, seven times over.
+Each is the same shape — the false green this build keeps finding — and each was
+found by driving the page, never by reading the file.*
+
+| what the gate could not see | what it cost |
+|---|---|
+| `size` PROPS on the figure components | 117 rendered sizes; two hero figures at 44 and 52 |
+| `globals.css` — inside `src/`, filtered out by `.tsx?` | 135 more across 15 values |
+| `\b` after a number | matched inside `11.5px`, **22 false failures** |
+| a ternary — `size={f.absent ? 14 : 19}` | the Record's key line, **360 digits at 19px** |
+| a component's DEFAULT — `size = 11` | `Tally` drew **1,213 digits at 11px on the Wire alone** |
+| a quote anywhere in the value | `fontSize: size === "sm" ? 11 : 12` — every button in the product |
+| a DERIVED size — `size * 0.66` | every money figure rendered two off-ladder values, the £ and the k |
+
+⛔ **AND THE ONE THE ROUND EXISTS FOR: A TYPE LADDER WAS ALREADY THERE.** Ten
+tokens at `globals.css:192` — `micro 11 · label 12 · sm 13 · body 14.5 · lede 17
+· h3 20 · h2 27 · h1 38 · display 64 · mega 104` — declared in an early round
+and **used twice in the whole product**, on `body` and `.label`. Fourteen
+hundred declarations went past it. It also re-declared three names the new scale
+uses, at different values, so the two live call sites were reading one scale's
+name and another's number.
+
+> **A scale nobody uses is not a scale.** It is the fifth mechanism this
+> commission has found declared and unwired — after `.thinking`'s dead CSS,
+> `--motion-ui-gain`'s unread multiplier, and the Approve kick Motion refused
+> outright. **The gate is the difference this time.**
+
+⚑ And one defect of mine found by driving: Onboarding's destination map pointed
+at **`/home`, a 404** — the index is `/`. On the tab headed "six answers, and
+none of them are decoration".

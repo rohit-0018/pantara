@@ -160,7 +160,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                             grammar the twelve domain marks use — `ink` is the
                             tier's fill and `write` is its dark step for paper. */}
                         <span style={{ fontSize: 13, fontWeight: 650, color: e.face ? e.face.lit : "var(--color-oink)", textAlign: "center" }}>{e.name}</span>
-                        <SpringNum value={hv} decimals={weighting ? 1 : 0} size={place === 1 ? 40 : 30} weight={800} display tone={hue.solid} />
+                        <SpringNum value={hv} decimals={weighting ? 1 : 0} size={place === 1 ? 44 : 32} weight={800} display tone={hue.solid} />
                         <div style={{ width: "100%", height: Math.max(20, h), borderRadius: "var(--r-card) var(--r-card) 0 0", background: place === 1 ? hue.solid : "rgba(255,255,255,.16)", display: "grid", placeItems: "start center", paddingTop: 12 }}>
                           {/* ⛔ white on the surface's Amber is 2.15:1, under even
                               the 3:1 floor large text gets — on the ordinal that

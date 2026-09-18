@@ -349,7 +349,7 @@ export default function MoneyPage() {
                       <span style={{ display: "grid", gap: 3, minWidth: 0 }}>
                         <span style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                           <span style={{ fontSize: 13, fontWeight: 650 }}>{seg.label}</span>
-                          {seg.to && <MemberName handle={seg.to} size={12.5} squareSize={18} />}
+                          {seg.to && <MemberName handle={seg.to} size={13} squareSize={18} />}
                         </span>
                         <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.4 }}>{seg.why}</span>
                       </span>

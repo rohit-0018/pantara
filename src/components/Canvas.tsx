@@ -102,7 +102,7 @@ export function Canvas({
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
 
   return (
-    <section ref={ref} className="canvas" aria-label="Pantara" style={{ position: "relative", overflow: "hidden", padding: "0 clamp(16px, 3.4vw, 44px)" }}>
+    <section ref={ref} className="canvas" aria-label="Pantara" style={{ position: "relative", overflow: "hidden", padding: "0 clamp(15px, 3.4vw, 44px)" }}>
 
       {/* ── narrow: the same hero, laid out in flow. The clip trick needs width
           to read, so below 900 the twelve hues arrive as a spectrum under the
@@ -110,7 +110,7 @@ export function Canvas({
       <div className="cv-narrow" style={{ display: "none", paddingTop: 26, paddingBottom: 30 }}>
         <div style={{ display: "grid", gap: 20 }}>
           <div style={{ display: "grid", gap: 2 }}>
-            <span className="display" style={{ fontSize: "clamp(24px, 7vw, 40px)", letterSpacing: "-0.02em", lineHeight: 1 }}>Meet</span>
+            <span className="display" style={{ fontSize: "clamp(24px, 7vw, 44px)", letterSpacing: "-0.02em", lineHeight: 1 }}>Meet</span>
             <span className="display" style={{ fontSize: "clamp(54px, 17vw, 96px)", letterSpacing: "-0.055em", lineHeight: 0.88 }}>{HEAD}</span>
           </div>
           {/* ⛔ §8 · AND TWELVE BANDS DO NOT FIT ACROSS A PHONE. Even with the
@@ -282,7 +282,7 @@ export function Canvas({
           display: "grid", gap: 20, zIndex: 4,
         }}>
           <StaggerRevealHeadline as="h2" style={{
-            fontSize: "clamp(15px, 1.5vw, 19px)", lineHeight: 1.45, color: "var(--color-ink)",
+            fontSize: "clamp(15px, 1.5vw, 20px)", lineHeight: 1.45, color: "var(--color-ink)",
             fontWeight: 400, fontFamily: "var(--font-sans)", letterSpacing: 0, margin: 0,
           }}>
             A market for work. Every job is a row with a price, a deadline and two names, and nothing counts until both of you tick it.
@@ -304,7 +304,7 @@ export function Canvas({
         {/* ── the record, along the foot ─────────────────────────────────── */}
         <div className="cv-foot" style={{
           position: "absolute", left: "6.5%", right: "6.5%", bottom: 18, zIndex: 4,
-          display: "flex", gap: "clamp(16px, 3vw, 46px)", flexWrap: "wrap",
+          display: "flex", gap: "clamp(15px, 3vw, 46px)", flexWrap: "wrap",
         }}>
           {[
             [stats.paid, "settled and paid"],
@@ -333,7 +333,7 @@ function Head({ tone, small }: { tone: string; small: string }) {
   return (
     <span style={{ position: "absolute", left: "6.5%", top: "13%", right: 0, display: "block" }}>
       <span className="display" style={{
-        display: "block", fontSize: "clamp(26px, 3.6vw, 52px)", color: small,
+        display: "block", fontSize: "clamp(24px, 3.6vw, 52px)", color: small,
         letterSpacing: "-0.02em", lineHeight: 1, marginBottom: "0.06em",
       }}>Meet</span>
       <span className="display" style={{

@@ -69,7 +69,7 @@ export default async function Venture({ params }: { params: Promise<{ id: string
                   <Chip>{JURISDICTION_NAME[v.jurisdiction] ?? v.jurisdiction}</Chip>
                   <Chip>Started {date(v.startedAt)}</Chip>
                 </div>
-                <h1 className="display" style={{ fontSize: "clamp(30px, 5vw, 62px)" }}>{v.name}</h1>
+                <h1 className="display" style={{ fontSize: "clamp(32px, 5vw, 62px)" }}>{v.name}</h1>
                 <p style={{ fontSize: 15, color: "var(--color-oink-2)", lineHeight: 1.5 }}>{v.blurb}</p>
                 <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
                   <Label tone="var(--color-oink-3)">Run by</Label>
@@ -84,7 +84,7 @@ export default async function Venture({ params }: { params: Promise<{ id: string
                       and walk rule 17 is scoped to the shared chrome, so the
                       product's one contrast gate cannot see it. The word is
                       `onDark`. */}
-                  <MemberName handle={v.owner} size={14} squareSize={24} onDark />
+                  <MemberName handle={v.owner} size={13} squareSize={24} onDark />
                 </div>
               </div>
               <div style={{ display: "grid", gap: 18, justifyItems: "end" }}>

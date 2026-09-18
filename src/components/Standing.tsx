@@ -18,7 +18,7 @@ import type { Standing } from "@/lib/standing";
    thick record cannot read alike. Bound to the real α and β, not decoration. */
 
 export function StandingFigure({
-  s, size = 16, inline,
+  s, size = 15, inline,
 }: { s: Standing; size?: number; inline?: boolean }) {
   const [open, setOpen] = React.useState(false);
   const reduced = useReducedMotion();

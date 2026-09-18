@@ -146,7 +146,7 @@ export default async function Life({ searchParams }: { searchParams: Promise<SP>
             ledger with different rows. */}
         <div style={{
           background: "var(--color-life-room, #f6efe6)", borderRadius: "var(--r-room)",
-          padding: "clamp(28px, 4.4vw, 56px) clamp(20px, 3.4vw, 44px)",
+          padding: "clamp(24px, 4.4vw, 56px) clamp(20px, 3.4vw, 44px)",
           display: "grid", gap: 20, justifyItems: "center", textAlign: "center",
         }}>
           <span className="arrive" style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>

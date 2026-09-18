@@ -69,7 +69,7 @@ export function Statement({
     <section ref={ref} style={{ minHeight: stage, position: "relative" }} aria-label={text}>
       <div style={{
         position: "sticky", top: 0, minHeight: "100dvh", display: "flex", alignItems: "center",
-        padding: "clamp(48px, 8vh, 96px) clamp(16px, 3.4vw, 44px)",
+        padding: "clamp(48px, 8vh, 96px) clamp(15px, 3.4vw, 44px)",
       }}>
         <div style={{
           width: "100%", maxWidth: 1180, margin: "0 auto",
@@ -81,13 +81,13 @@ export function Statement({
               style={{ position: "absolute", inset: 0, display: "block", background: "var(--color-ink)", transformOrigin: "top", scaleY: reduced ? 1 : scrollYProgress }}
             />
           </span>
-          <div style={{ display: "grid", gap: "clamp(22px, 3vh, 38px)" }}>
+          <div style={{ display: "grid", gap: "clamp(20px, 3vh, 32px)" }}>
             <span className="fig" style={{ fontSize: 11.5, fontWeight: 600, letterSpacing: "0.16em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
               {kicker}
             </span>
             <p aria-hidden style={{
               margin: 0, maxWidth: "30ch",
-              fontSize: "clamp(25px, 3.3vw, 48px)", lineHeight: 1.16, letterSpacing: "-0.032em",
+              fontSize: "clamp(24px, 3.3vw, 48px)", lineHeight: 1.16, letterSpacing: "-0.032em",
               fontWeight: 700, textWrap: "balance",
             }} className="display">
               {words.map((w, i) => (

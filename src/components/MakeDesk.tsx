@@ -153,7 +153,7 @@ export function MakeDesk({
       }}>
         <div style={{ display: "grid", gap: 10, justifyItems: "center", textAlign: "center" }}>
           <h1 style={{
-            fontFamily: "var(--font-display)", fontSize: "clamp(30px, 4.6vw, 52px)",
+            fontFamily: "var(--font-display)", fontSize: "clamp(32px, 4.6vw, 52px)",
             letterSpacing: "-0.04em", lineHeight: 1.02, margin: 0, color: hue.deep,
           }}>Make the work</h1>
           <p style={{ fontSize: 15, color: `color-mix(in srgb, ${hue.deep} 74%, ${hue.room})`, margin: 0, maxWidth: "56ch", lineHeight: 1.5 }}>

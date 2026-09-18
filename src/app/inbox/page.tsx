@@ -102,9 +102,9 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<SP
                 </span>
               )}
             </span>
-            <h1 className="display" style={{ fontSize: "clamp(26px, 3.2vw, 40px)" }}>What needs an answer</h1>
+            <h1 className="display" style={{ fontSize: "clamp(24px, 3.2vw, 44px)" }}>What needs an answer</h1>
           </div>
-          <div style={{ display: "flex", gap: "clamp(18px, 3vw, 34px)", flexWrap: "wrap" }}>
+          <div style={{ display: "flex", gap: "clamp(17.5px, 3vw, 32px)", flexWrap: "wrap" }}>
             {[
               { v: requests.length, l: "waiting on you" },
               { v: unread, l: "unread" },

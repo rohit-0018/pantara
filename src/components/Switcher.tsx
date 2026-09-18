@@ -88,12 +88,12 @@ export function Switcher({
             transition={{ type: "spring", stiffness: 320, damping: 34 }}
             style={{
               width: "min(1080px, 100%)", maxHeight: "88dvh", overflowY: "auto", overscrollBehavior: "contain", pointerEvents: "auto",
-              background: "var(--color-paper)", borderRadius: "var(--r-room)", padding: "clamp(20px,3vw,34px)",
+              background: "var(--color-paper)", borderRadius: "var(--r-room)", padding: "clamp(20px,3vw,32px)",
             }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 20, flexWrap: "wrap", marginBottom: 22 }}>
               <div style={{ display: "grid", gap: 6 }}>
-                <h2 className="display" style={{ fontSize: "clamp(28px,4vw,44px)" }}>Everywhere you can get to</h2>
+                <h2 className="display" style={{ fontSize: "clamp(24px,4vw,44px)" }}>Everywhere you can get to</h2>
                 <span style={{ fontSize: 13, color: "var(--color-ink-2)" }}>
                   In the order you reach them. Four stages are earned and two are bought — and you can
                   read every one you have not got to yet.

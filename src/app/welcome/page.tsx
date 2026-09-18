@@ -172,13 +172,13 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
       <header style={{
         position: "relative", zIndex: 30,
         display: "flex", alignItems: "center", justifyContent: "space-between",
-        padding: "20px clamp(16px, 3.4vw, 44px)",
+        padding: "20px clamp(15px, 3.4vw, 44px)",
       }}>
         <Link href="/welcome" style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
           <MarkGrid size={26} n={2} filled={[0, 3]} />
           <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.02em" }}>Pantara</span>
         </Link>
-        <nav style={{ display: "flex", gap: "clamp(12px, 1.8vw, 26px)", alignItems: "center" }}>
+        <nav style={{ display: "flex", gap: "clamp(11.5px, 1.8vw, 24px)", alignItems: "center" }}>
           <Link href="/market" className="nav-wide" style={{ fontSize: 13, fontWeight: 500, color: "var(--color-ink-2)" }}>Market</Link>
           <Link href="/trust" className="nav-wide" style={{ fontSize: 13, fontWeight: 500, color: "var(--color-ink-2)" }}>How it holds</Link>
           <Link href="/" style={{ fontSize: 13, fontWeight: 500, color: "var(--color-ink-2)" }}>Sign in</Link>
@@ -221,10 +221,10 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
 
       {/* ── what has settled, and what is open ────────────────────────────
           §6 · a stranger could read this entire page and never see one job. */}
-      <section style={{ padding: "clamp(24px, 3vw, 40px) 0 0" }}>
-        <div style={{ padding: "0 clamp(16px, 3.4vw, 44px)" }}>
+      <section style={{ padding: "clamp(24px, 3vw, 44px) 0 0" }}>
+        <div style={{ padding: "0 clamp(15px, 3.4vw, 44px)" }}>
           <div style={{ maxWidth: 1280, margin: "0 auto", display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 18, flexWrap: "wrap", paddingBottom: 14 }}>
-            <h2 className="display" style={{ fontSize: "clamp(22px, 2.6vw, 34px)", letterSpacing: "-0.03em" }}>
+            <h2 className="display" style={{ fontSize: "clamp(20px, 2.6vw, 32px)", letterSpacing: "-0.03em" }}>
               {settled.length.toLocaleString("en-GB")} closed, {open.length} open right now
             </h2>
             <span style={{ fontSize: 13, color: "var(--color-ink-2)", maxWidth: "40ch", lineHeight: 1.5 }}>
@@ -235,7 +235,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
         </div>
         <SettledStrip items={strip} total={settled.length} />
 
-        <div style={{ padding: "clamp(18px, 2.4vw, 30px) clamp(16px, 3.4vw, 44px) 0" }}>
+        <div style={{ padding: "clamp(17.5px, 2.4vw, 32px) clamp(15px, 3.4vw, 44px) 0" }}>
           <div style={{ maxWidth: 1280, margin: "0 auto" }}>
             <div className="wb-head">
               <span>job</span><span>what closing it means</span>
@@ -269,14 +269,14 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
       </section>
 
       {/* ── the rail: twelve numbered tiles, each a door (Raw Materials) ─── */}
-      <section style={{ padding: "clamp(40px, 6vw, 88px) clamp(16px, 3.4vw, 44px)" }}>
+      <section style={{ padding: "clamp(44px, 6vw, 88px) clamp(15px, 3.4vw, 44px)" }}>
         <div style={{ maxWidth: 1280, margin: "0 auto", display: "grid", gap: 26 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 24, flexWrap: "wrap" }}>
             {/* §1 · the heading said "Twelve fields, and a price in each" over a
                 grid where two of the twelve read £0. A heading is a claim and it
                 has to be true of the data under it, so it counts what is there
                 and names what is not. */}
-            <h2 className="display" style={{ fontSize: "clamp(28px, 4.2vw, 58px)", letterSpacing: "-0.03em", maxWidth: "15ch" }}>
+            <h2 className="display" style={{ fontSize: "clamp(24px, 4.2vw, 58px)", letterSpacing: "-0.03em", maxWidth: "15ch" }}>
               {side === "need"
                 ? `Twelve fields. ${fields.filter((f) => f.people > 0).length} have somebody who has finished work in them`
                 : fields.filter((f) => f.n > 0).length === fields.length
@@ -451,7 +451,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
           saturation (the Pop Manifesto reference is about colour, not about
           bleeding to the viewport edge) and take the radius the rest of the
           product would give them. */}
-      <section style={{ padding: "0 clamp(16px, 3.4vw, 44px)" }}>
+      <section style={{ padding: "0 clamp(15px, 3.4vw, 44px)" }}>
       <div style={{ maxWidth: 1400, margin: "0 auto", background: DOMAIN_HUE.TK.solid, color: "var(--color-ink)", borderRadius: "var(--r-room)", padding: "clamp(44px, 6.5vw, 96px) clamp(20px, 3.4vw, 44px)" }}>
         <div style={{ maxWidth: 1280, margin: "0 auto", display: "grid", gap: 32 }}>
           <div style={{ display: "grid", gap: 12, maxWidth: 760 }}>
@@ -467,7 +467,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
                 shown: five are the path a job takes and three are the ways it
                 ends without settling, which is a more honest thing to put on a
                 front door than a lifecycle with the failures deleted. */}
-            <h2 className="display" style={{ fontSize: "clamp(30px, 5vw, 70px)", letterSpacing: "-0.035em", lineHeight: 1 }}>
+            <h2 className="display" style={{ fontSize: "clamp(32px, 5vw, 70px)", letterSpacing: "-0.035em", lineHeight: 1 }}>
               {flow.length} states, and no others
             </h2>
             <p style={{ fontSize: 15, lineHeight: 1.5, maxWidth: "48ch" }}>
@@ -503,14 +503,14 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
       </section>
 
       {/* ── the refusals, on ink ─────────────────────────────────────────── */}
-      <section style={{ padding: "clamp(28px, 4vw, 52px) clamp(16px, 3.4vw, 44px) 0" }}>
+      <section style={{ padding: "clamp(24px, 4vw, 52px) clamp(15px, 3.4vw, 44px) 0" }}>
       <div style={{ maxWidth: 1400, margin: "0 auto", background: "var(--color-ink)", color: "var(--color-paper)", borderRadius: "var(--r-room)", padding: "clamp(44px, 6.5vw, 96px) clamp(20px, 3.4vw, 44px)" }}>
         <div style={{ maxWidth: 1280, margin: "0 auto", display: "grid", gap: 32 }}>
           <div style={{ display: "grid", gap: 12, maxWidth: 780 }}>
             <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: DOMAIN_HUE.GR.solid }}>
               What it refuses to do
             </span>
-            <h2 className="display" style={{ fontSize: "clamp(30px, 5vw, 70px)", letterSpacing: "-0.035em", lineHeight: 1 }}>
+            <h2 className="display" style={{ fontSize: "clamp(32px, 5vw, 70px)", letterSpacing: "-0.035em", lineHeight: 1 }}>
               The refusals are the product
             </h2>
           </div>
@@ -534,9 +534,9 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
       </section>
 
       {/* ── the close ────────────────────────────────────────────────────── */}
-      <section style={{ padding: "clamp(52px, 8vw, 120px) clamp(16px, 3.4vw, 44px)" }}>
+      <section style={{ padding: "clamp(52px, 8vw, 120px) clamp(15px, 3.4vw, 44px)" }}>
         <div style={{ maxWidth: 1280, margin: "0 auto", display: "grid", gap: 26, justifyItems: "start" }}>
-          <h2 className="display" style={{ fontSize: "clamp(34px, 6.4vw, 92px)", letterSpacing: "-0.04em", lineHeight: 0.98, maxWidth: "13ch" }}>
+          <h2 className="display" style={{ fontSize: "clamp(32px, 6.4vw, 92px)", letterSpacing: "-0.04em", lineHeight: 0.98, maxWidth: "13ch" }}>
             Say what you want. Take what you want.
           </h2>
           <p style={{ fontSize: 17.5, color: "var(--color-ink-2)", lineHeight: 1.5, maxWidth: "46ch" }}>
@@ -558,7 +558,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
         </div>
       </section>
 
-      <footer style={{ borderTop: "1px solid var(--color-line)", padding: "22px clamp(16px, 3.4vw, 44px)" }}>
+      <footer style={{ borderTop: "1px solid var(--color-line)", padding: "22px clamp(15px, 3.4vw, 44px)" }}>
         <div style={{ maxWidth: 1280, margin: "0 auto", display: "flex", justifyContent: "space-between", gap: 18, flexWrap: "wrap" }}>
           <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>Pantara · a market where the record is the product</span>
           <span className="fig" style={{ fontSize: 13, color: "var(--color-ink-3)" }}>{settled.length} settled · {people} members</span>

@@ -291,7 +291,7 @@ function Posted({ me, p, onClear }: {
       <Avatar handle={me} size={34} />
       <div style={{ display: "grid", gap: 8, minWidth: 0 }}>
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-          <MemberName handle={me} size={13.5} />
+          <MemberName handle={me} size={13} />
           <Chip>{spec.label}</Chip>
           {p.object && <Fig value={p.object} size={11.5} />}
           <Micro style={{ color: "var(--color-ink-3)", marginLeft: "auto" }}>

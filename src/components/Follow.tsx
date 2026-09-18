@@ -100,7 +100,7 @@ export function KeyLine({
                 and it rendered ten strings. `FigText` routes the numeric ones to
                 `SpringNum` and leaves the rest exactly as they are — "14mo"
                 keeps its unit, an absent figure keeps its dash. */}
-            <FigText value={f.value} size={f.absent ? 14 : 19} weight={700} className="fig"
+            <FigText value={f.value} size={f.absent ? 13 : 20} weight={700} className="fig"
               tone={f.absent ? "var(--color-ink-3)" : "var(--color-ink)"}
               style={{ letterSpacing: "-0.03em", lineHeight: 1.3 }} />
             <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", whiteSpace: "nowrap" }}>{f.label}</span>

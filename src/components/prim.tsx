@@ -1,4 +1,5 @@
 import * as React from "react";
+import { below } from "@/lib/type";
 import Link from "next/link";
 import { Avatar, PremiumMark } from "./Picture";
 import { MarkGrid, MarkRule } from "./Mark";
@@ -25,9 +26,10 @@ export function Fig({
 }: { value: string | number; unit?: string; size?: number; weight?: number; dim?: boolean; className?: string; prefix?: string; tone?: string }) {
   return (
     <span className={cx("fig", className)} style={{ fontSize: size, fontWeight: weight, color: tone ?? (dim ? "var(--color-ink-3)" : undefined), whiteSpace: "nowrap", letterSpacing: "-0.03em" }}>
-      {prefix && <span style={{ fontSize: size * 0.74, color: "var(--room-ink-3)" }}>{prefix}</span>}
+      {/* ⛔ T5 · the same rule as `SpringNum`: the unit takes a rung. */}
+      {prefix && <span style={{ fontSize: below(size, 2), color: "var(--room-ink-3)" }}>{prefix}</span>}
       {value}
-      {unit && <span style={{ fontSize: size * 0.62, color: "var(--room-ink-3)", marginLeft: 1 }}>{unit}</span>}
+      {unit && <span style={{ fontSize: below(size, 2), color: "var(--room-ink-3)", marginLeft: 1 }}>{unit}</span>}
     </span>
   );
 }
@@ -74,7 +76,7 @@ export function StateMark({ state, size = "md", showMeaning }: { state: BrickSta
         display: "inline-flex", alignItems: "center", gap: 6,
         height: size === "sm" ? 20 : 24, padding: size === "sm" ? "0 8px" : "0 10px",
         borderRadius: "var(--r-pill)", background: h.room, color: h.deep,
-        fontSize: size === "sm" ? 11 : 12, fontWeight: 600,
+        fontSize: size === "sm" ? 11.5 : 11.5, fontWeight: 600,
         maxWidth: "100%", minWidth: 0, flex: "0 1 auto", overflow: "hidden",
       }}
     >
@@ -102,7 +104,7 @@ export function Seal({ size = 18, title }: { size?: number; title?: string }) {
 
 /* ── Member name, carrying the identity square and any earned ink. ──────── */
 export function MemberName({
-  handle, size = 14, showHandle, square = true, squareSize = 22, bold, noLink, onDark,
+  handle, size = 13, showHandle, square = true, squareSize = 22, bold, noLink, onDark,
 }: { handle: string; size?: number; showHandle?: boolean; square?: boolean; squareSize?: number; bold?: boolean; noLink?: boolean;
   /** ⛔ On a dark ground the earned-face ink and the default ink are both
       near-black, so the name renders invisible AT REST. Any caller placing a
@@ -124,7 +126,7 @@ export function MemberName({
         textDecoration: m.removed ? "line-through" : undefined,
       }}>{m.name}</span>
       <PremiumMark handle={handle} size={Math.max(12, Math.round(size * 0.86))} />
-      {showHandle && <span className="fig" style={{ fontSize: size * 0.85, color: onDark ? "var(--color-oink-2)" : "var(--color-ink-3)" }}>@{handle}</span>}
+      {showHandle && <span className="fig" style={{ fontSize: below(size, 1), color: onDark ? "var(--color-oink-2)" : "var(--color-ink-3)" }}>@{handle}</span>}
     </span>
   );
   if (noLink) return inner;
@@ -228,7 +230,12 @@ export function Btn({
     display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
     height: h, padding: size === "sm" ? "0 14px" : size === "lg" ? "0 26px" : "0 18px",
     borderRadius: "var(--r-pill)",
-    fontSize: size === "sm" ? 13 : size === "lg" ? 16 : 14, fontWeight: 600, whiteSpace: "nowrap",
+    /* ⛔ ROUND ELEVEN · A BUTTON'S LABEL IS BODY TYPE, AND THE SIZE PROP
+       CHANGES THE BOX. It was `13 / 14 / 16` — three sizes for one control,
+       none of them on a ladder, inside a ternary the gate could not read.
+       `sm` and `md` share the rung and differ in height and padding, which is
+       what "small" means on a control; `lg` takes the next rung up. */
+    fontSize: size === "lg" ? 15 : 13, fontWeight: 600, whiteSpace: "nowrap",
     width: full ? "100%" : undefined,
     cursor: disabled ? "not-allowed" : "pointer",
     transition: "background-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap), color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap), transform var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap)",
@@ -339,7 +346,12 @@ export function PanelHead({ title, right, sub }: { title: React.ReactNode; right
 export function H({
   level = 2, children, sub, right, display, onDark,
 }: { level?: 1 | 2 | 3; children: React.ReactNode; sub?: React.ReactNode; right?: React.ReactNode; display?: boolean; onDark?: boolean }) {
-  const size = level === 1 ? "clamp(30px, 4.4vw, var(--t-h1))" : level === 2 ? "var(--t-h2)" : "var(--t-h3)";
+  /* ⛔ ROUND ELEVEN · EVERY HEADING IN THE PRODUCT CAME THROUGH HERE AND OFF
+     THE DELETED LADDER — `--t-h2: 27px` and `--t-h1: 38px`, which is why 27
+     rendered on fourteen of sixteen pages and no `fontSize` in `src/**`
+     said so. `h2` takes the `room` rung and `h1`'s clamp is bounded by two
+     real rungs, so a heading is on the scale at every width. */
+  const size = level === 1 ? "clamp(var(--t-room), 4.4vw, var(--t-hero))" : level === 2 ? "var(--t-room)" : "var(--t-head)";
   const Tag = (`h${level}` as unknown) as React.ElementType;
   return (
     <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 20, flexWrap: "wrap" }}>
@@ -403,7 +415,7 @@ export function DomainMark({ id, withName, size = 24, onSolid }: { id: DomainId;
            them. An opaque plate of the hue's own `deep` carries any of the
            twelve, and it reads as a mark rather than as a ghost. */
         background: onSolid ? h.deep : h.room, color: onSolid ? "#fff" : h.deep,
-        display: "grid", placeItems: "center", fontSize: size * 0.42, fontWeight: 700, flex: "0 0 auto",
+        display: "grid", placeItems: "center", fontSize: below(size, 3), fontWeight: 700, flex: "0 0 auto",
       }}>{id}</span>
       {withName && <span style={{ fontSize: 13, color: "var(--color-ink-2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{h.name}</span>}
     </span>

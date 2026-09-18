@@ -297,7 +297,7 @@ export function Ledger({ bricks }: { bricks: Brick[] }) {
               <span style={{ minWidth: 0, overflow: "hidden" }}>
                 {b.holder
                   ? <span style={{ display: "block", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={MEMBER_NAME(b.holder)}>
-                      <MemberName handle={b.holder} size={12.5} squareSize={20} noLink />
+                      <MemberName handle={b.holder} size={13} squareSize={20} noLink />
                     </span>
                   : <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>nobody took it</span>}
               </span>
@@ -344,7 +344,7 @@ export function Ranked({
               {/* the rank, and how strong it is relative to the best one */}
               <span style={{ display: "grid", gap: 5, justifyItems: "start" }}>
                 <span className="fig" style={{
-                  fontSize: lead ? 30 : 19, fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1,
+                  fontSize: lead ? 32 : 20, fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1,
                   color: lead ? h.deep : "var(--color-ink-3)",
                 }}>{String(i + 1).padStart(2, "0")}</span>
                 <span aria-hidden style={{ display: "block", width: 38, height: 4, borderRadius: "var(--r-pill)", background: lead ? "rgba(0,0,0,.12)" : "var(--color-sunk)", overflow: "hidden" }}>
@@ -354,7 +354,7 @@ export function Ranked({
 
               <span style={{ display: "grid", gap: 4, minWidth: 0 }}>
                 <span style={{
-                  fontSize: lead ? 20 : 14.5, fontWeight: lead ? 700 : 600, letterSpacing: "-0.02em", lineHeight: 1.22,
+                  fontSize: lead ? 20 : 15, fontWeight: lead ? 700 : 600, letterSpacing: "-0.02em", lineHeight: 1.22,
                   overflow: "hidden", textOverflow: "ellipsis", whiteSpace: lead ? "normal" : "nowrap",
                 }}>{b.title}</span>
                 {/* ⛔ ROUND THREE · `--color-ink-4` USED AS TEXT, AND THE
@@ -383,7 +383,7 @@ export function Ranked({
               </span>
 
               <span style={{ display: "grid", gap: 4, justifyItems: "end" }}>
-                <span className="fig" style={{ fontSize: lead ? 22 : 15, fontWeight: 800, letterSpacing: "-0.03em" }}>
+                <span className="fig" style={{ fontSize: lead ? 24 : 15, fontWeight: 800, letterSpacing: "-0.03em" }}>
                   {mfig(totalGbp(b.consideration))}
                 </span>
                 {(take || blockedBy) && (

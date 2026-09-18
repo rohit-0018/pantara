@@ -57,7 +57,7 @@ export function HouseGate({
               hue's `deep` step exists precisely so white can sit on it, and a
               paywall's header reading as a seal rather than a swatch is the
               better drawing anyway. One decision, three tabs. */}
-          <div style={{ background: hue.deep, color: "#fff", padding: "13px clamp(20px, 3vw, 38px)", display: "flex", gap: 12, alignItems: "center" }}>
+          <div style={{ background: hue.deep, color: "#fff", padding: "13px clamp(20px, 3vw, 32px)", display: "flex", gap: 12, alignItems: "center" }}>
             <Icon name="premium" size={17} />
             <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.17em", textTransform: "uppercase" }}>{tier === "house" ? "House only" : "Operator and above"}</span>
             {/* ⛔ white at 80% on the gate's own solid reads 3.74:1 against a 4.5 floor at
@@ -67,7 +67,7 @@ export function HouseGate({
     tabs. */}
 <span className="fig" style={{ marginLeft: "auto", fontSize: 11.5 }}>{PRICE_OF[tier].label}</span>
           </div>
-          <div style={{ padding: "clamp(30px, 5vw, 62px) clamp(20px, 3vw, 38px)", display: "grid", gap: 22, maxWidth: 780 }}>
+          <div style={{ padding: "clamp(32px, 5vw, 62px) clamp(20px, 3vw, 32px)", display: "grid", gap: 22, maxWidth: 780 }}>
             <h1 className="display" style={{ fontSize: "clamp(32px, 5vw, 64px)", letterSpacing: "-0.04em", lineHeight: 1 }}>
               {name}
             </h1>

@@ -321,7 +321,7 @@ export default function Trust() {
                   <Panel key={m.handle} hue={STATE_HUE.delivered}>
                     <div style={{ display: "grid", gap: 9 }}>
                       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center" }}>
-                        <MemberName handle={m.handle} size={14} squareSize={24} />
+                        <MemberName handle={m.handle} size={13} squareSize={24} />
                         <Chip hue={STATE_HUE.delivered}>Restricted {date(m.restricted!.from)}</Chip>
                       </div>
                       <span style={{ fontSize: 13, lineHeight: 1.5 }}>{m.restricted!.reason}</span>
@@ -343,7 +343,7 @@ export default function Trust() {
                   <Panel key={m.handle} tone="sunk">
                     <div style={{ display: "grid", gap: 9 }}>
                       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center" }}>
-                        <MemberName handle={m.handle} size={14} squareSize={24} />
+                        <MemberName handle={m.handle} size={13} squareSize={24} />
                         <Chip tone="solid">Removed {date(m.removed!.at)}</Chip>
                       </div>
                       <span style={{ fontSize: 13, lineHeight: 1.5 }}>{m.removed!.reason}</span>
