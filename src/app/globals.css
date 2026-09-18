@@ -2093,3 +2093,46 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
               color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap);
 }
 .fb-by button[data-on] { background: var(--color-surface); color: var(--room-ink-1, var(--color-ink)); }
+
+/* ─── ROUND 9V · THE MINUTE — the Wire's signature band ───────────────────────
+   MOTION SOURCE · the hairline's scaleX is driven per-frame from ONE `useTime()`
+   in `WireClock.tsx` (motion://examples/react/use-time); this rule only states
+   its resting geometry and its colour. There is no CSS animation here on
+   purpose: a keyframed sweep would run on the component's own mount, and the
+   whole argument of the band is that it runs on the WALL CLOCK. ⛔ At rest,
+   with no JavaScript, the line is a 1px rule and the reading beside it is the
+   server's own — complete, and true at the moment it was served. */
+.wc { display: grid; gap: 8px; justify-items: start; }
+.wc-line {
+  position: relative; display: block; height: 2px; width: min(430px, 100%);
+  background: var(--color-line-2); border-radius: var(--r-pill);
+}
+.wc-line i {
+  display: block; height: 100%; width: 100%; border-radius: var(--r-pill);
+  background: var(--wc-hue, var(--color-brand));
+  transform-origin: left center; opacity: 0.32;
+}
+.wc-line b {
+  position: absolute; top: 50%; width: 6px; height: 6px; border-radius: var(--r-pill);
+  margin: -3px 0 0 -3px; background: var(--wc-hue, var(--color-brand));
+}
+.wc-read { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; font-size: 12.5px; color: var(--color-ink-3); }
+.wc-dot {
+  width: 5px; height: 5px; border-radius: var(--r-pill); align-self: center;
+  background: var(--color-line-3); flex: 0 0 auto;
+}
+.wc[data-live="true"] .wc-dot { background: var(--wc-hue, var(--color-brand)); }
+.wc-newest, .wc-today { display: inline-flex; align-items: baseline; gap: 5px; }
+.wc-newest > i, .wc-today > i { font-style: normal; display: inline-block; }
+.wc .wc-fig { display: inline-block; }
+.wc-newest b, .wc-today b { font-weight: 700; color: var(--color-ink); }
+.wc-sep, .wc-reach { font-style: normal; }
+@media (max-width: 560px) {
+  .wc-sep-reach { display: none; }
+  .wc-reach { flex-basis: 100%; }
+}
+.wc-state {
+  font-size: 10.5px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase;
+  color: var(--color-ink-3); align-self: center;
+}
+.wc[data-live="true"] .wc-state { color: var(--wc-hue, var(--color-brand)); }

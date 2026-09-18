@@ -163,3 +163,34 @@ supersedes it — in which case this entry is struck rather than done.
    and then found to be wrong is worth exactly as much as a thing that was fixed.
 
 ⛔ **Nothing leaves this file by being forgotten.**
+
+---
+
+## 5 · THREE MONEY FORMATTERS, AND THEY DISAGREE UNDER £100 000
+
+**Found:** 9V, building the Wire's F1 pass.
+
+**The evidence.** Three functions format the same quantity in this product:
+
+| where | £5 900 000 | £6 300 | £558 000 |
+|---|---|---|---|
+| `gbpShort` in `Board.tsx` | `£5.9m` | `£6k` | `£558k` |
+| `fmt` in `draw.tsx` (`SpringNum compact`) | `£5.9m` | `£6.3k` | `£558k` |
+| `money` in `fmt.ts` | figure + unit, split | | |
+
+They agree at millions and at six figures and **disagree between £1 000 and
+£100 000**, which is where most of this market's jobs sit: `gbpShort` rounds to
+the nearest thousand and `fmt` keeps a decimal. So the Board's row totals and a
+`SpringNum` beside them can print two different numbers for the same money.
+
+⚑ **Nothing on screen is wrong today** — the one figure this round converted, the
+Board's grand total, is £5.9m, where all three agree. This is recorded because
+the next conversion under £100k will silently disagree with the column beside
+it, and because a record product with three opinions about what a number looks
+like has a §F problem, not a formatting problem.
+
+**Size:** one afternoon. One formatter, three call sites, and a walk rule that
+fails a second one appearing.
+
+**The one condition under which it may be picked up:** `BRIEF-9V.md` closes. It
+is lens 1 — correctness — and lens 1 is shut.

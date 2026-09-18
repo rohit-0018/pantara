@@ -883,3 +883,66 @@ its overshoot rather than re-drawing anything, so the ORDER of the random draws
 is untouched and no other figure in the product moves. *Bound to:* the slide
 being applied to every stamp on the brick, including the escrow release. *Reverse
 by:* dropping `slide` — and every surface that reads a date inherits it again.
+
+## Round 9V · The Wire
+
+### ⛔ THE MINUTE — the masthead clock, and its origin
+**Visual / motion.** The Wire's masthead line was a server-rendered string on a
+`force-dynamic` route, under a headline reading *"What just happened"* — true at
+the instant of render and wrong from the next second on. It is now a clock: the
+age of the newest post, a state word that reads **Live** or **Quiet**, and a
+second hand that crosses the rule once per minute.
+
+**The condition it is bound to:** that the Wire's subject is time. It is the only
+tab in the product ordered by *when* rather than by field, member or value. If
+the Wire ever becomes a ranked surface rather than a dated one, the clock is
+decoration and comes out.
+
+**⚑ And the decision inside the decision:** the clock's origin is `NOW` from
+`lib/taxonomy.ts` — `Date.UTC(2026, 8, 12, 9, 0, 0)` — and **not** `Date.now()`.
+The first version used the wall clock and the band immediately read *"Newest 6
+days ago"* beside rows that said `4m` and a day mark that said **Today**. This
+product's present is a fixed constant and sixty-three routes measure against it;
+a live clock that disagrees with the fixture does not make the page honest, it
+makes it argue with itself. The clock therefore CONTINUES the record's present
+rather than contradicting it.
+
+*Reverse by:* dating the seed against the wall clock, at which point `NOW`
+becomes `Date.now()` in one file and `WireClock.tsx` needs no change at all —
+which is the test that the origin is held in the right place.
+
+### ⛔ THE STATE WORD — a masthead that can admit a quiet hour
+**Functional.** The band says **Live** or **Quiet** in a word, and the threshold
+is one hour against the newest post in the feed. Round three made exactly this
+argument about the Breaking dot — *a strip that cannot admit a quiet day is a
+strip nobody will believe on a loud one* — and then left the line above it
+unable to admit one. On the current seed the Wire is **Quiet**: newest five
+hours ago, two posts today. The masthead now says so.
+
+*Reverse by:* deciding an hour is the wrong threshold. It is one constant,
+`HOUR`, in `WireClock.tsx`, and nothing else reads it.
+
+### ⛔ ONE FIGURE MECHANISM, CHOSEN BY THE TYPE OF THE VALUE
+**Functional, and it is a SHARED fix.** `Tally` swapped a whole figure while
+`SpringNum` rolled its digits, and both were called "a figure that changed" —
+two grammars for one job, which is exactly what §F's coherence pass exists to
+catch. `Tally` now routes a **number** to `SpringNum` and keeps the swap for a
+**string**, because a value that is a word has no digits to roll and can only be
+exchanged. Neither call site changed a line.
+
+*Reverse by:* passing a number as a string — which is the escape hatch, and also
+the way to tell the split is working.
+
+### ⛔ `ScrambleText` ON THE BREAKING HEADLINE, AND NOWHERE ELSE
+**Visual / motion.** A scramble is a teleprinter. This is the one object in
+twenty-three tabs that is literally a wire service — a strip that replaces its
+own lead every few seconds with whatever the record just did — so the mechanism
+is the metaphor rather than decoration on a ledger.
+
+**The condition it is bound to:** `active={rotated}`, false until the strip has
+turned over once. `ScrambleText` runs on mount as well as on change, so left at
+its default the Wire's lead headline would arrive as a field of nonsense — V-H1's
+fault in letters instead of opacity.
+
+*Reverse by:* deleting the component and restoring the plain `<span>`; the text
+is the child either way.

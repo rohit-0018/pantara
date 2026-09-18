@@ -11,6 +11,8 @@ import { lensFeed, applyHouseRules, foldSplit, FOLD, hotBricks, HOT_WINDOWS, bre
 import { Hot, Breaking } from "@/components/WireFlank";
 import { Board } from "@/components/Board";
 import { LensTabs } from "@/components/LensTabs";
+import { WireClock } from "@/components/WireClock";
+import { SpringNum } from "@/components/draw";
 import { Avatar } from "@/components/Picture";
 import { BRICKS, BRICK_BY_CODE, ME, MEMBER_BY_HANDLE, SOCIETIES } from "@/lib/seed";
 import { blockRoll } from "@/lib/blocks";
@@ -147,7 +149,6 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
      checkable. Both read the feed that is actually on the screen. */
   const marks = dayMarks(ordered);
   const today = ordered.filter((p) => dayLabel(p.at) === "Today").length;
-  const newest = ordered[0] ? ago(ordered[0].at) : null;
   const reach = ordered.length ? dayLabel(ordered[ordered.length - 1].at) : null;
 
   return (
@@ -173,13 +174,12 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
               not because it is wrong, but because nothing on the page let anybody
               check it. This line is read off the feed below it, so the claim and
               the evidence move together or not at all. */}
-          {newest && (
-            <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
-              Newest <span className="fig" style={{ color: "var(--color-ink-2)", fontWeight: 650 }}>{newest}</span> ago
-              {today > 0 && <> · <span className="fig" style={{ color: "var(--color-ink-2)", fontWeight: 650 }}>{today}</span> today</>}
-              {reach && reach !== "Today" && <> · reaching back to {reach}</>}
-            </span>
-          )}
+          {/* ⛔ 9V V-F3 · THE MINUTE. This line was a server-rendered string on a
+              `force-dynamic` route under a headline reading "What just happened"
+              — true at the instant of render and wrong from the next second on.
+              It is now the Wire's clock, and it runs. See `WireClock.tsx`. */}
+          <WireClock newestAt={ordered[0]?.at ?? null}
+            today={today} reach={reach} tone={SURFACE_HUE.wire.solid} />
         </div>
         <LensTabs hue={SURFACE_HUE.wire} active={lens}
           lenses={LENSES.map((l) => ({ id: l.id, name: l.name, icon: l.icon, count: applyHouseRules(lensFeed(l.id)).length }))} />
@@ -217,8 +217,8 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
                 <span style={{ fontSize: 15.5, fontWeight: 650, letterSpacing: "-0.02em" }}>{drill.what}</span>
               </span>
               <span style={{ display: "inline-flex", alignItems: "baseline", gap: 12 }}>
-                <span className="fig" style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
-                  <b style={{ fontWeight: 750, color: "var(--color-ink)" }}>{drill.rows.length}</b> settled
+                <span className="fig" style={{ fontSize: 12.5, color: "var(--color-ink-3)", display: "inline-flex", alignItems: "baseline", gap: 5 }}>
+                  <SpringNum value={drill.rows.length} size={12.5} weight={750} tone="var(--color-ink)" /> settled
                 </span>
                 <Link href="/wire"><span style={{ fontSize: 12.5, fontWeight: 650, color: "var(--color-ink-2)" }}>Clear</span></Link>
               </span>
@@ -240,7 +240,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
                       <span className="fig" style={{ fontSize: 11, fontWeight: 650, color: DOMAIN_HUE[b.domain].deep }}>{b.code}</span>
                       <span style={{ fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.title}</span>
                       <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{date(b.settledAt!)}</span>
-                      <span className="fig" style={{ fontSize: 12.5, fontWeight: 700 }}>£{money(totalGbp(b.consideration)).figure}{money(totalGbp(b.consideration)).unit}</span>
+                      <SpringNum value={totalGbp(b.consideration)} prefix="£" compact size={12.5} weight={700} tone="var(--color-ink)" />
                     </div>
                   </Link>
                 ))}

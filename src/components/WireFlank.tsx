@@ -2,6 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { ScrambleText } from "motion-plus/react";
 import { Avatar } from "./Picture";
 import { Icon } from "./icons";
 
@@ -111,10 +112,20 @@ export function Breaking({ rows, meta }: { rows: BreakRow[]; meta: BreakMeta }) 
   const reduced = useReducedMotion();
   const [i, setI] = React.useState(0);
   const [held, setHeld] = React.useState(false);
+  /* ⛔ 9V · FALSE UNTIL THE FIRST ROTATION, AND THAT IS STANDING RULE 1, NOT A
+     TASTE. `ScrambleText` runs its effect on MOUNT as well as on change, so
+     left at its default the leading headline of the Wire would be a field of
+     nonsense characters for six hundred milliseconds after hydration — a page
+     that arrives illegible, which is the exact fault V-H1 spent this round
+     rooting out, in letters instead of opacity. `active={false}` calls the
+     instance's own `.finish()`, so the first headline is simply the headline.
+     It scrambles from the SECOND item on, when a scramble is describing
+     something that actually happened: the strip moved. */
+  const [rotated, setRotated] = React.useState(false);
 
   React.useEffect(() => {
     if (reduced || held || rows.length < 2) return;
-    const t = setInterval(() => setI((k) => (k + 1) % rows.length), 5200);
+    const t = setInterval(() => { setRotated(true); setI((k) => (k + 1) % rows.length); }, 5200);
     return () => clearInterval(t);
   }, [reduced, held, rows.length]);
 
@@ -165,7 +176,28 @@ export function Breaking({ rows, meta }: { rows: BreakRow[]; meta: BreakMeta }) 
             transition={{ duration: 0.3, ease: [0.26, 0.02, 0.23, 0.94] }}
             style={{ padding: "0 14px 14px", display: "grid", gap: 5 }}
           >
-            <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.022em", lineHeight: 1.25, color: r.hue }}>{r.headline}</span>
+            {/* ⛔ 9V · V-F2 · THE HEADLINE RESOLVES OUT OF NOISE.
+                MOTION SOURCE · Motion+'s `ScrambleText`, motion://docs/react/
+                react-scramble-text, resolved through the MCP and its compiled
+                source read in `node_modules/motion-plus/dist/es/components/
+                ScrambleText/index.mjs` — it holds the string in a motion value
+                initialised to the real text, so the served markup is the
+                sentence and never a placeholder.
+
+                ⛔ WHY HERE AND NOWHERE ELSE IN THE PRODUCT. A scramble is a
+                teleprinter, and this is the one object in twenty-three tabs
+                that is literally a wire service: a strip that replaces its own
+                lead every few seconds with whatever the record just did. The
+                mechanism IS the metaphor, which is the test §④ sets. Anywhere
+                else in Pantara it would be decoration on a ledger.
+
+                ⚑ The DETAIL line below it does not scramble — two lines
+                resolving at once is noise, and the detail is the part a reader
+                is actually trying to read. */}
+            <ScrambleText as="span" active={rotated && !reduced}
+              duration={0.45} interval={0.03}
+              style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.022em", lineHeight: 1.25, color: r.hue }}
+            >{r.headline}</ScrambleText>
             <span style={{ fontSize: 12.5, color: "var(--color-oink-2)", lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{r.detail}</span>
             <span style={{ fontSize: 11, color: "var(--color-oink-3)" }}>from the record · {r.ago} · {meta.window}</span>
           </motion.div>

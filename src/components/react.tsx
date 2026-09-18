@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { SpringNum } from "./draw";
 
 /* THE ANSWERS — what the product does when you do something.
    Research: Motion's AnimatePresence modes example (motion://examples/react/
@@ -21,6 +22,26 @@ export function Tally({
 }: { value: number | string; size?: number; weight?: number; tone?: string; up?: boolean }) {
   const reduced = useReducedMotion();
   const text = typeof value === "number" ? value.toLocaleString("en-GB") : value;
+
+  /* ⛔ ROUND 9V · V-F1 · A NUMBER GOES TO `SpringNum`, AND THE REASON IS THAT
+     THIS PRODUCT HAD TWO MECHANISMS FOR ONE JOB. `Tally` swapped the whole
+     figure — 16 left, 17 arrived — while `SpringNum` rolled its digits, and
+     both were called "a figure that changed". A like count that swaps beside a
+     money figure that rolls is two products' worth of grammar on one row, and
+     §F's question is whether this is ONE product.
+
+     ⚑ The swap is not deleted, because it is still right for the thing it is
+     right for: a value that is a WORD — "low", "held", a handle — has no digits
+     to roll and can only be exchanged. So the type of the value decides the
+     mechanism, which means no call site has to know and neither of the two
+     usages changed a line.
+
+     *Reverse by:* passing a number as a string, which is the escape hatch and
+     also the way to tell that the split is doing its job. */
+  if (typeof value === "number") {
+    return <SpringNum value={value} size={size} weight={weight} tone={tone} />;
+  }
+
   if (reduced) return <span className="fig" data-figure={text} style={{ fontSize: size, fontWeight: weight, color: tone }}>{text}</span>;
   return (
     <span className="fig" data-figure={text} style={{ position: "relative", display: "inline-grid", fontSize: size, fontWeight: weight, color: tone, lineHeight: 1.1 }}>

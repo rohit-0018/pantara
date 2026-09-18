@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SpringNum } from "./draw";
 import { DOMAIN_HUE, inkOn } from "@/lib/palette";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
 import type { BoardCell, BoardMonth } from "@/lib/wire";
@@ -181,9 +182,16 @@ export function Board({
           {cols.map((c, i) => (
             <span key={months[i].key} className="bd-cell bd-foot">{c.n || "·"}</span>
           ))}
+          {/* ⛔ 9V V-F1 · THE GRAND TOTAL MOVES AND THE TWELVE ROW TOTALS DO
+              NOT, AND THAT IS A DECISION. This is the board's denominator —
+              every cell above it is a share of this — and it is the one figure
+              on the grid that changes when the window does. Twelve row totals
+              springing in one column would be twelve motions in a single
+              glance, which fails §⑥d.5's simultaneity check, and the grid
+              already carries that comparison in colour. See `STILL.md`. */}
           <span className="bd-tot bd-foot">
-            <b className="fig">{grand.n}</b>
-            <i className="fig">{gbpShort(grand.gbp)}</i>
+            <SpringNum value={grand.n} size={12} weight={750} tone="var(--color-ink)" />
+            <SpringNum value={grand.gbp} prefix="£" compact size={10.5} weight={600} tone="var(--color-ink-3)" />
           </span>
         </div>
       </div>
