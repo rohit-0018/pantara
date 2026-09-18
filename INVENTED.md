@@ -1258,3 +1258,27 @@ recorded in `STILL.md` as a retraction rather than quietly dropped.
 15px — and `AnimateNumber` renders a **digit ladder**, so the contrast lens
 measured every digit 0–9 and reported ten failures for one token. ⚑ Worth
 knowing generally: **an animated figure multiplies a colour mistake by ten.**
+
+## Round 9V · The Race
+
+### ⛔ YOUR FOUR PLACES — the door answered one of its own four questions
+**Functional and visual.** The door read **"10th — you, on height"** beside the
+line *"Four shapes, not one table with four filters."* It answered one of the
+four about you; the other three were four clicks away, one board at a time —
+which is precisely the one-table-with-filters reading the headline refuses.
+
+All four axes at once, your mark on each. **Measured: 4th on one quantity and
+28th on another.** That spread is the only evidence the headline's claim has,
+and it was not on the page.
+
+**The condition it is bound to:** *"Only the other party moves you."* Every mark
+here moves when a counterparty confirms and never when the member does anything.
+Unranked on a board draws no mark and says why.
+
+*Reverse by:* deleting the component; the door's three figures are unchanged.
+
+### ⛔ TWO GUARDS THE SEED WILL EVENTUALLY NEED
+`pos()` returns 0 for a board of one, because 1st of 1 is both ends of an axis —
+a board of one is a real state in a market this size. And the far label was
+hardcoded `{of}th`, which prints **"61th"** the day a board reaches sixty-one;
+the suffix function was already in the file.

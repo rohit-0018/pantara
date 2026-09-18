@@ -7,13 +7,14 @@ import type { IconName } from "@/components/icons";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, Money } from "@/components/prim";
 import { Avatar } from "@/components/Picture";
 import { SpringNum, Columns, StackBar, Area, Dial } from "@/components/draw";
+import { FourPlaces } from "@/components/FourPlaces";
 import { board, bands, entries, unranked, FACE_LADDER, DOMAIN_IDS, type BoardId } from "@/lib/race";
 import { blockRecordOf } from "@/lib/blocks";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { DOMAIN_HUE, SURFACE_HUE, STATE_HUE, inkOn } from "@/lib/palette";
 import { compact, ordinal, money } from "@/lib/fmt";
 import { standingOf } from "@/lib/standing";
-import { ME } from "@/lib/seed";
+import { ME, MEMBER_BY_HANDLE } from "@/lib/seed";
 
 export const dynamic = "force-dynamic";
 
@@ -112,6 +113,26 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
           })}
           aside={<div style={{ width: "100%", textAlign: "left", display: "grid", gap: 26 }}>
             <span style={{ fontSize: 13.5, color: "var(--color-oink-2)" }}>{meta.gloss}</span>
+
+            {/* ⛔ 9V V-F3 · YOUR FOUR PLACES. The door said "10th — you, on
+                height" beside a line reading "four shapes, not one table with
+                four filters" — and answered only one of the four about you. The
+                other three were four clicks away, one board at a time, which is
+                the one-table-with-filters reading the headline refuses. All
+                four at once, so the claim is checkable in a glance. */}
+            <FourPlaces total={all.length}
+              rows={BOARDS.map((b) => {
+                const list = board(b.id, b.id === "height" && weighted);
+                const i = list.findIndex((e) => e.handle === ME);
+                const lead = list[0];
+                return {
+                  id: b.id, name: b.name, hue: b.hue.solid,
+                  place: i >= 0 ? i + 1 : null, of: list.length,
+                  top: lead ? (MEMBER_BY_HANDLE[lead.handle]?.name ?? lead.handle).split(" ")[0] : "—",
+                  href: `/race?b=${b.id}${b.id === "height" && weighted ? "&w=1" : ""}`,
+                };
+              })}
+            />
 
             {/* Shape 1 — height is a podium of columns */}
             {which === "height" && (
