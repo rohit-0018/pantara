@@ -19,10 +19,20 @@ in return. It serves 32 page routes on `localhost:3300`. `SPEC.md` is the functi
 | **`BRIEF-9V.md`** | ⛔ **LIVE — START HERE. Opened 2026-09-18**, the moment all twelve tabs had a `ROUND-9.md` row. ⚑ **IT REPLACES ROUNDS FOUR AND FIVE OF `BRIEF-9.md`**, which are cancelled. **It is the VISUAL round — LENS 1 IS SHUT: anything broken you find goes into `FOUND-NOT-FIXED.md`, not into a fix.** A per-tab FLOOR of seven items, one signature moment per tab. **`ROUND-9V.md` carries the grid; `STILL.md` carries what you deliberately left alone.** §⑧'s order is not optional and its first three steps — the theme, the keyframe sweep, the interaction layer and the route transition — are **DONE and built once for every tab** |
 | `BRIEF-10.md` | ⛔ **QUEUED, NOT LIVE. Do not open it until `BRIEF-9V.md` closes** — round five's coherence pass done and `walk` clean. Profiles split in two, the company profile and its tree, attachments with visibility bars, the market's view-bar, and Pantara Swipe. **Its new surfaces then get their own five rounds of `BRIEF-9.md`'s method** |
 
-⛔ **`BRIEF-9.md` IS LIVE AND IT IS THE BIGGEST ROUND SO FAR.** It is not a list of
-features. It is a method: six lenses applied together by one agent per tab, all
-tabs in parallel, repeated **five times** over the whole product. The standing
-rules below bind every pass, in particular `BRIEF-4.md` §T.
+> # ⛔ **`BRIEF-9V.md` IS THE LIVE FILE. `BRIEF-9.md` IS CLOSED.**
+> **This paragraph used to read *"`BRIEF-9.md` IS LIVE AND IT IS THE BIGGEST ROUND SO FAR"* and it
+> contradicted the table four lines above it.** *Corrected 2026-09-18. `BRIEF-9.md` is read for its
+> method and never for the next action; rounds four and five of it are cancelled.*
+
+**`BRIEF-9V.md` is the VISUAL round and it is not a list of features either — it is a FLOOR.** Seven
+items per tab, one signature moment per tab, twenty-three tabs. **LENS 1 IS SHUT:** anything broken
+goes into `FOUND-NOT-FIXED.md`, never into a fix.
+
+> ⛔ **AND THE THING THAT DECIDES A TURN: A TAB IS NOT A STOPPING POINT. `ROUND-9V.md` READING 23 OF
+> 23 IS.** *A tab's last commit and the next tab's first commit are the SAME TURN. If a context
+> boundary forces a turn to end, end it INSIDE a tab, never between two.* **See `BRIEF-9V.md`'s header.**
+
+**The standing rules below bind every pass, in particular `BRIEF-4.md` §T.**
 
 **Work top to bottom. Tick each line in the same commit as its work. Never re-derive a ticked line.**
 
