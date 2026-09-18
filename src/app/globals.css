@@ -2254,3 +2254,34 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 }
 .ib-draft-body { font-size: 13.5px; line-height: 1.5; color: var(--color-ink-2); }
 .ib-draft-none { font-size: 13px; line-height: 1.5; color: var(--color-ink-2); }
+
+/* ─── ROUND 9V · THE LEDGER — a standing replayed from its own log ────────────
+   MOTION SOURCE · the only moving parts are the dial's figures, which are
+   Motion+'s `AnimateNumber` through `SpringNum` inside `Dial`, and the step
+   line, which moves on the product's own `ui` token from `motion.theme.ts`.
+   ⛔ There is no CSS animation here and that is the point: the band, the line
+   and the failure mark are all drawn at their true values in the served HTML,
+   and the selected step at rest is the LAST one — so the dial reads exactly
+   what it read before this object existed. */
+.lg { display: grid; justify-items: center; gap: 12px; width: 100%; }
+.lg-chart { position: relative; width: 100%; max-width: 340px; touch-action: pan-y; }
+.lg-svg { display: block; width: 100%; height: 118px; overflow: visible; }
+.lg-band { fill: var(--lg-hue, var(--color-brand)); opacity: 0.16; }
+.lg-line { fill: none; stroke: var(--lg-hue, var(--color-brand)); stroke-width: 2; stroke-linejoin: round; }
+.lg-fail, .lg-now {
+  position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px;
+  border-radius: var(--r-pill); pointer-events: none;
+}
+.lg-fail { background: var(--color-paper); box-shadow: inset 0 0 0 2px var(--color-disputed); }
+.lg-at {
+  stroke: var(--room-ink-2, var(--color-ink-2)); stroke-width: 1; opacity: 0.55;
+  transition: transform var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui);
+}
+.lg-now { background: var(--lg-hue, var(--color-brand)); box-shadow: 0 0 0 2px var(--color-paper); }
+.lg-stops { position: absolute; inset: 0; display: flex; }
+.lg-stops button { flex: 1; background: transparent; border: 0; padding: 0; cursor: pointer; }
+.lg-read {
+  font-size: 12px; line-height: 1.45; text-align: center; max-width: 34ch;
+  color: var(--room-ink-2, var(--color-ink-2));
+}
+.lg-read b { font-weight: 700; color: var(--room-ink, var(--color-ink)); }

@@ -26,6 +26,43 @@ function fmt(v: number, d: number, compact?: boolean) {
   return `${sign}${n.toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d })}`;
 }
 
+/* ─── ROUND 9V · V-F1 · ONE PARSER FOR A FIGURE THAT ARRIVES AS A STRING ─────
+   Half the figures in this product are handed to a component already formatted
+   — "£387k", "14mo", "43" — because the server did the formatting and a string
+   is what crosses the boundary. `Doorway` grew a parser for exactly this while
+   the Market's door was built, and `KeyLine` needed the same one an hour later.
+   Two copies of a number parser is how £6.71m became £6.7m the first time.
+
+   ⛔ IT REFUSES RATHER THAN GUESSES. Anything that is not `[prefix]digits
+   [suffix]` comes back untouched as the string it was — "14mo" keeps its unit,
+   "—" stays a dash, and a label that merely looks numeric is never coerced into
+   a figure. And the decimals are read OFF THE STRING, never assumed, which is
+   the whole of the £6.71m fault. */
+export function FigText({ value, size, weight, className, style, tone }: {
+  value: string; size: number; weight: number; className?: string; style?: React.CSSProperties; tone?: string;
+}) {
+  const m = /^([£$€]?)(-?[\d,.]+)([kmb%]?)$/i.exec(value.trim());
+  const n = m ? Number(m[2].replace(/,/g, "")) : NaN;
+  /* ⛔ THE REFUSAL PATH HAS TO CARRY THE TYPE, AND THE FIRST VERSION DROPPED IT.
+     "14mo" takes this branch — the unit is two letters, not one — and rendered
+     at the inherited size beside nine figures at 19px, so the key line had one
+     figure visibly smaller than the rest. A fallback that changes how a value
+     LOOKS is not a fallback; it is a second design. */
+  if (!m || !Number.isFinite(n)) {
+    return (
+      <span className={className} data-figure={value}
+        style={{ fontSize: size, fontWeight: weight, color: tone, ...style }}>{value}</span>
+    );
+  }
+  return (
+    <span className={className} style={{ color: tone, ...style }}>
+      <SpringNum value={n} prefix={m[1] || undefined} suffix={m[3] || undefined}
+        decimals={(m[2].split(".")[1] ?? "").length} size={size} weight={weight} tone={tone}
+        display={className?.includes("display")} />
+    </span>
+  );
+}
+
 /** A figure. Always shows its true value; springs to a new one when the record moves. */
 export function SpringNum({
   value, decimals = 0, prefix, suffix, size = 28, weight = 700, tone, compact, display, className,

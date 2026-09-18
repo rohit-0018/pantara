@@ -1032,3 +1032,46 @@ the content's own background — a `layoutId` element carrying text re-measures
 the text on every move.
 
 *Reverse by:* deleting the `motion.span` and restoring `background` on the row.
+
+## Round 9V · My Record
+
+### ⛔ THE LEDGER — the standing replayed from its own log
+**Visual / motion.** The dial read **92** with "84–98 at 90%" and the sentence
+"the wide arc is the credible interval", while the append-only log those two
+numbers are computed from sat on disk undrawn. `standingSeries()` folds the same
+accumulator `standingOf` already runs and emits the posterior at every prefix.
+
+**Measured:** the first accepted delivery reads **60, interval 25–90**. The
+thirty-third reads **92, 84–98**. The figure moved thirty-two points; **the
+interval closed by fifty-one**, and the second number is the one that says
+whether to trust the first.
+
+**The condition it is bound to:** that `STANDING_LOG` is append-only and the
+posterior is a pure fold over it. If standing ever gains an input that is not an
+accepted or refused delivery, the replay is a lie and the chart comes out.
+
+**⚑ The axis is EVIDENCE, not time** — one step is one delivery. Two jobs a year
+apart are adjacent because what the posterior knows changed twice, not because
+fifty-two weeks passed; spacing them by date would draw a flat line through a
+quiet year and call it evidence. *Reverse by:* using `at` for x.
+
+### ⛔ THE ONE HANDED BACK IS A MARK
+**Functional.** Thirty-three events, one failure. On a record whose entire claim
+is that it is honest, that is the point a reader is hunting for, and it is drawn
+— a ring, not a dot, in the disputed tone — with a caption that leads on the
+event rather than on the count. ⚑ The first caption read *"After 24 accepted
+deliveries … this is the one that was handed back"*, which is true and
+confusing: `delivered` does not increase on a failure, so the sentence opened on
+a count the event did not change.
+
+### ⛔ ONE PARSER FOR A FIGURE THAT ARRIVES AS A STRING
+**Functional, shared.** Half this product's figures cross the server boundary
+already formatted — "£387k", "14mo", "43". `Doorway` grew a parser for it while
+the Market's door was built and `KeyLine` needed the same one an hour later;
+two copies of a number parser is how £6.71m became £6.7m the first time. It is
+`FigText` in `draw.tsx` now, and `Doorway` aliases it.
+
+**⚑ And the refusal path carries the type, which the first version dropped.**
+"14mo" takes the non-numeric branch — the unit is two letters — and rendered at
+the inherited size beside nine figures at 19px. A fallback that changes how a
+value LOOKS is not a fallback, it is a second design.

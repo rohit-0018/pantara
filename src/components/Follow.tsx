@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { FigText } from "./draw";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Avatar } from "./Picture";
@@ -95,10 +96,13 @@ export function KeyLine({
       {figures.map((f, i) => {
         const inner = (
           <span style={{ display: "grid", gap: 2, padding: "0 18px", flex: "0 0 auto", borderLeft: i ? "1px solid var(--color-line)" : undefined }}>
-            <span className="fig" data-figure={f.value}
-              style={{ fontSize: f.absent ? 14 : 19, fontWeight: 700, letterSpacing: "-0.03em", color: f.absent ? "var(--color-ink-3)" : "var(--color-ink)", lineHeight: 1.3 }}>
-              {f.value}
-            </span>
+            {/* ⛔ 9V V-F1 · the key line is ten figures the record is read FOR,
+                and it rendered ten strings. `FigText` routes the numeric ones to
+                `SpringNum` and leaves the rest exactly as they are — "14mo"
+                keeps its unit, an absent figure keeps its dash. */}
+            <FigText value={f.value} size={f.absent ? 14 : 19} weight={700} className="fig"
+              tone={f.absent ? "var(--color-ink-3)" : "var(--color-ink)"}
+              style={{ letterSpacing: "-0.03em", lineHeight: 1.3 }} />
             <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", whiteSpace: "nowrap" }}>{f.label}</span>
           </span>
         );

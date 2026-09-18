@@ -2,7 +2,7 @@ import * as React from "react";
 import Link from "next/link";
 import { Room } from "./Room";
 import { Icon, type IconName } from "./icons";
-import { SpringNum } from "./draw";
+import { SpringNum, FigText } from "./draw";
 
 /* THE DOORWAY — the first screen of every surface.
    Research: Netflix Tudum (9a2c4b14) puts the mark, one line of purpose and one
@@ -58,20 +58,10 @@ export type Way = {
    hardcoded one decimal place for anything containing a dot, which turned
    "£6.71m" — the Market's committed total — into "£6.7m". A formatter that
    rounds the figure it was handed is worse than no formatter. */
-function Fig({ value, size, weight, className, style }: {
-  value: string; size: number; weight: number; className?: string; style?: React.CSSProperties;
-}) {
-  const m = /^([£$€]?)(-?[\d,.]+)([kmb%]?)$/i.exec(value.trim());
-  if (!m) return <span className={className} style={style} data-figure={value}>{value}</span>;
-  const n = Number(m[2].replace(/,/g, ""));
-  if (!Number.isFinite(n)) return <span className={className} style={style} data-figure={value}>{value}</span>;
-  return (
-    <span className={className} style={style}>
-      <SpringNum value={n} prefix={m[1] || undefined} suffix={m[3] || undefined}
-        decimals={(m[2].split(".")[1] ?? "").length} size={size} weight={weight} display={className?.includes("display")} />
-    </span>
-  );
-}
+/* ⛔ 9V · the parser that lived here is now `FigText` in `draw.tsx`. It was
+   written for this door and needed again by `KeyLine` within the hour; two
+   copies of a number parser is how £6.71m became £6.7m the first time. */
+const Fig = FigText;
 
 export function Doorway({
   eyebrow, icon, job, fact, hue, state, actions, ways, aside, tone = "hue", lit, shape = "ask", floor,

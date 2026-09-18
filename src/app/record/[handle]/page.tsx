@@ -10,7 +10,9 @@ import { Dial, SpringNum, Columns, StackBar, Area, Reveal, Stagger, StaggerItem 
 import { Wall } from "@/components/Wall";
 import { Credential } from "@/components/Credential";
 import { BRICKS, MEMBER_BY_HANDLE, ME, APPROVALS, MEMBERSHIPS, SOCIETIES } from "@/lib/seed";
-import { standingOf, settledTo, domainsWorked, earnedFace } from "@/lib/standing";
+import { standingOf, standingSeries, settledTo, domainsWorked, earnedFace } from "@/lib/standing";
+import { Ledger } from "@/components/Ledger";
+import { SharedJob } from "@/components/SharedJob";
 import { mutuals, route, neighbours, other } from "@/lib/network";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
@@ -127,11 +129,16 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                     count={followers.length} followers={followers} />}
             </div>
 
-            <div style={{ display: "grid", justifyItems: "center", gap: 12 }}>
-              <Dial score={s.score} lo={s.lo} hi={s.hi} size={176} tone={hue.solid} label="standing" sub={`${s.lo}–${s.hi} at 90%`} empty={s.delivered === 0} />
-              <span style={{ fontSize: 12, color: "var(--room-ink-2)", textAlign: "center", maxWidth: "26ch", lineHeight: 1.4 }}>
-                The wide arc is the credible interval at 90%.
-              </span>
+            {/* ⛔ 9V V-F3 · THE LEDGER. The dial drew the posterior's MEAN and
+                its interval and said "the wide arc is the credible interval" —
+                while the log those two numbers are computed from sat on disk
+                undrawn. The dial is still the dial; the log under it is the
+                evidence, and scrubbing it moves the dial to what the record
+                said at that point. At rest the selected step is the last one,
+                so the figure is the figure it has always been. */}
+            <div style={{ display: "grid", justifyItems: "center", gap: 12, minWidth: 0 }}>
+              <Ledger steps={standingSeries(handle)} tone={hue.solid} label="standing"
+                sub={`${s.lo}–${s.hi} at 90%`} empty={s.delivered === 0} />
             </div>
           </div>
         </Room>
@@ -399,8 +406,16 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                       Work they accepted from other people
                     </H>
                     <div style={{ display: "grid", gap: 8 }}>
+                      {/* ⛔ 9V V-F2 · A ROW HERE IS THE SAME OBJECT AS THE JOB'S
+                          OWN PAGE, so it BECOMES it rather than being replaced
+                          by it — `SharedJob` wraps `AnimateView` and was built
+                          in §8.3b for exactly this, on `/work`. The record is
+                          the other place in the product where you arrive at a
+                          job from a list of jobs, and it was the one list that
+                          did not carry the continuity. */}
                       {accepted.slice(0, 8).map((v) => (
                         <Link key={v.id} href={`/brick/${v.brick}`}>
+                          <SharedJob code={v.brick}>
                           <div className="hoverable" style={{ display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto", gap: 14, alignItems: "center", padding: "13px 16px", borderRadius: "var(--r-sm)", background: "var(--color-surface)" }}>
                             <Seal size={18} />
                             <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
@@ -409,6 +424,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                             </span>
                             <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>{date(v.at)}</span>
                           </div>
+                          </SharedJob>
                         </Link>
                       ))}
                     </div>

@@ -136,6 +136,51 @@ export function standingOf(handle: string): Standing {
   return s;
 }
 
+/* ─── ROUND 9V · THE LEDGER — the standing replayed from its own log ──────────
+
+   ⛔ THE POSTERIOR AT EVERY PREFIX OF THE EVENT LOG, AND IT IS THE SAME
+   ARITHMETIC `standingOf` RUNS ABOVE — the same accumulator, the same prior,
+   the same `betaQuantile` at the same two probabilities. A second copy of this
+   fold would be R3-2 in a new place: two functions computing one number, drifting
+   the first time either is touched. `step()` is the single statement they share.
+
+   What this makes drawable is the one thing a record product should be able to
+   show and could not: **a standing being EARNED**. The score moves as work is
+   accepted or handed back, and the 90% interval — which is the honest half —
+   starts enormous on a Beta(2,2) prior with no evidence and narrows every time
+   somebody accepts something. A thin record and a thick record cannot read
+   alike, which is the rule `StandingFigure` already states in words. */
+export interface StandingStep {
+  at: number;
+  /** the score after this event, 1–100 */
+  score: number;
+  lo: number;
+  hi: number;
+  kind: StandingEvent["kind"];
+  counterparty: string;
+  /** deliveries accepted so far — the denominator at this point */
+  delivered: number;
+}
+
+function step(a: number, b: number) {
+  return {
+    score: Math.round((a / (a + b)) * 100),
+    lo: Math.round(betaQuantile(0.05, a, b) * 100),
+    hi: Math.round(betaQuantile(0.95, a, b) * 100),
+  };
+}
+
+export function standingSeries(handle: string): StandingStep[] {
+  const events = STANDING_LOG.filter((e) => e.handle === handle);
+  let a = PRIOR_A, b = PRIOR_B, delivered = 0;
+  const out: StandingStep[] = [];
+  for (const e of events) {
+    if (e.kind === "completion") { a += e.weight; delivered++; } else { b += e.weight; }
+    out.push({ at: e.at, ...step(a, b), kind: e.kind, counterparty: e.counterparty, delivered });
+  }
+  return out;
+}
+
 /** Settled cash flowed to a member, by asset kind. */
 export function settledTo(handle: string) {
   const rows = BRICKS.filter((b) => b.holder === handle && b.state === "settled");

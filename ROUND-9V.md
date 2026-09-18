@@ -53,7 +53,7 @@ are done.*
 | **The Wire** `wire` | ✅ | ✅ **4** | ✅ **THE MINUTE** | ✅ | ✅ | ✅ | ✅ | **4 mechanisms:** `ScrambleText` (**0 uses before this**, and it goes on the one object in the product that is literally a wire service) · `useTime`+`useTransform` (ONE clock, two rates — 60fps for the second hand, 1Hz for the reading) · `AnimateNumber` · `AnimatePresence mode="wait"` on the unit word. **F1:** the clock, the board's denominator, the drill-down's count and money, and **`Tally` folded into `SpringNum`** — one figure grammar, which reaches `Follow` too. **4 still, all argued.** **0 open** | `3afb188` |
 | **My Work** `work` | ✅ | ✅ **4** | ✅ **THE RUN-OUT** | ✅ shared | ✅ | ✅ | ✅ | **4 mechanisms:** `usePointerPosition` (**0 uses before this**) · Motion's `layoutId` shared-layout ring — ONE ring that travels the axis, not 27 that fade · `AnimateNumber` · `AnimateView` (`SharedJob`, already here). **F1: `Money` in `prim.tsx` now springs — the product's single biggest lever, more call sites than `SpringNum`'s 32 files together.** **3 still, all argued.** **0 open** | `2a77e91` |
 | **The Inbox** `inbox` | ✅ | ✅ **3** | ✅ **THE CUT** | ✅ | ✅ | ✅ | ✅ | **3 mechanisms:** Motion's `layoutId` shared-layout selection travelling the thread list · `layout` + `AnimatePresence mode="popLayout"` on the waiting grid (fires when a request is answered) · `AnimateNumber`. ⛔ **`Typewriter` was built, measured and REFUSED** — it arrives empty and it restarts on every re-render; see `STILL.md`. **F1:** the door's three figures, and chip counts through the shared `Tally`. **3 still, all argued.** **0 open** | `27ea176` |
-| **My Record** `record` | | | | ✅ | | ✅ | | | |
+| **My Record** `record` | ✅ | ✅ **3** | ✅ **THE LEDGER** | ✅ | ✅ | ✅ | ✅ | **3 mechanisms:** `AnimateNumber` driving the dial AND both ends of the interval, so the NARROWING is watched rather than replaced · `AnimateView` (`SharedJob`) on the accepted-work rows — the record was the one list of jobs with no continuity into the job · `AnimatePresence` on the standing disclosure. **F1: `FigText` in `draw.tsx`** — one parser for a figure that arrives as a string, shared by `KeyLine`'s ten figures and every `Doorway` in the product. **3 still, all argued.** **0 open** | `pending` |
 | **Money** `money` | | | | ✅ | | ✅ | | | |
 | **Pantara Analyst** `analyst` | | | | ✅ | | ✅ | | | |
 | **The Workshop** `make` | | | | ✅ | | ✅ | | | |
@@ -113,38 +113,5 @@ still a tick. Everything else is earned on the tab.*
 
 ---
 
-## ⛔ IN FLIGHT — `record`, and this is the next action
-
-*Written mid-tab so a recovering session resumes at the line and not at the top
-of the file. `BRIEF-9V.md`'s unit is the GRID reading 23 of 23, not a tab.*
-
-**THE SIGNATURE IS DECIDED: THE LEDGER — the standing replayed from its own log.**
-
-The door draws a dial reading **92** with a credible interval of **84–98 at
-90%**, and beside it the sentence "The wide arc is the credible interval at
-90%". Every input to that figure is already on disk and none of it is drawn:
-`standingOf(handle).events` is the append-only log the posterior is computed
-from, and `betaQuantile` gives the interval at any prefix of it.
-
-So: replay the log. For each event compute the score and the 90% interval at
-that point, draw the band narrowing as evidence accumulates and the line moving
-as work is accepted or handed back, and let the dial read any moment in it.
-**That is a record product's own argument — a number you can watch being earned,
-with its uncertainty shrinking — and nothing in twenty-three tabs draws it.**
-
-Concretely, in order:
-1. `src/lib/standing.ts` — export `standingSeries(handle)`: fold the events,
-   emitting `{ at, score, lo, hi, kind, counterparty }` per step. The fold is
-   the same arithmetic `standingOf` already runs; it must be the SAME code path,
-   not a second copy, or it is R3-2 again.
-2. `src/components/Ledger.tsx` — the band + line in SVG, drawn complete at rest,
-   with a scrub that moves the dial. Marks for the failures, which are the two
-   points a reader actually wants to find.
-3. Wire it under the `Dial` at `src/app/record/[handle]/page.tsx:131`.
-4. F1 across the tab, F7 row in `STILL.md`, then this row.
-
-⚑ Open question already answered, so it is not re-litigated: this is the third
-object in a row with a horizontal axis (`FieldBar`, `RunOut`, this). It is not
-sameness — the axis here is EVIDENCE, not time, the object is a band of
-uncertainty rather than marks or segments, and §F's coherence pass is where a
-family of related objects is judged as a family.
+## ⛔ DISCHARGED — `record` landed. The in-flight note that stood here is in
+the git history at `8a44a6c`; its four steps are all done and its row is above.
