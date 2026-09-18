@@ -1,4 +1,5 @@
 import { Shell } from "@/components/Shell";
+import { SpringNum } from "@/components/draw";
 import { Icon } from "@/components/icons";
 import { Label, Panel, Btn } from "@/components/prim";
 import { Outside } from "@/components/Outside";
@@ -105,12 +106,12 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<SP
           </div>
           <div style={{ display: "flex", gap: "clamp(18px, 3vw, 34px)", flexWrap: "wrap" }}>
             {[
-              { v: String(requests.length), l: "waiting on you" },
-              { v: String(unread), l: "unread" },
-              { v: String(derived), l: "conversations that built themselves" },
+              { v: requests.length, l: "waiting on you" },
+              { v: unread, l: "unread" },
+              { v: derived, l: "conversations that built themselves" },
             ].map((x) => (
               <span key={x.l} style={{ display: "grid", gap: 1 }}>
-                <span className="fig" data-figure={x.v} style={{ fontSize: 24, fontWeight: 800, letterSpacing: "-0.035em" }}>{x.v}</span>
+                <SpringNum value={x.v} size={24} weight={800} />
                 <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{x.l}</span>
               </span>
             ))}

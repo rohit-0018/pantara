@@ -996,3 +996,39 @@ read off the string, never assumed, which is the fault the Doorway's own parser
 had this round.
 
 *Reverse by:* restoring the `Fig` call; the two are the same four values.
+
+## Round 9V · The Inbox
+
+### ⛔ THE CUT — the thread marks what the job is cut from
+**Functional and visual.** The form under a thread said *"Criteria, deadline and
+counterparty come from what you agreed above"* — and showed you nothing. Press
+"Cut a job" now and the lines carrying a term stay lit while the rest of the
+conversation steps back, each marked **cut from this line**, and the price
+arrives filled from the last figure anybody agreed to.
+
+**The condition it is bound to:** that a term is a sentence with a number in it.
+A line carries a term when it names one — depth, criteria, deadline, price,
+lines, days — **and** carries a quantity, in either order, in digits or in
+words. ⚑ The first version required a digit immediately before the word and
+found **one line in six**: "Depth 128 or depth 64" puts the number after the
+word and "Four lines of criteria" spells it. Both are terms and both were
+invisible. After the fix: **four of six.**
+
+**⚑ And the price is the LAST figure, not the first.** A thread that moves
+£11,200 → £18,400 settled at £18,400; a draft that lands on the opening number
+quietly re-opens a price both sides had closed.
+
+*Reverse by:* deleting `readTerms` — the form still works, with two empty inputs,
+which is what it was.
+
+### ⛔ ONE SELECTION THAT TRAVELS DOWN THE THREAD LIST
+**Visual / motion.** The list is a column of twenty and the open thread was a
+ground colour cross-fading out in one place and in at another — two events where
+there is one. One `layoutId` element, re-parented to whichever row is open, so
+the dark card slides to the thread you picked.
+
+**The condition it is bound to:** the ground is a SIBLING behind the content, not
+the content's own background — a `layoutId` element carrying text re-measures
+the text on every move.
+
+*Reverse by:* deleting the `motion.span` and restoring `background` on the row.

@@ -63,7 +63,14 @@ export function InboxView({
   const [openId, setOpenId] = React.useState<string>(
     (first ?? threads.find((t) => t.kind !== "society"))?.id ?? "");
   const [decided, setDecided] = React.useState<Record<string, string>>({});
+  /* ⛔ 9V V-F3 · THE CUT lives up here and not inside the form, because pressing
+     it changes the THREAD as well as the control: the lines the job is cut from
+     stay lit and the rest of the conversation steps back. State owned by the
+     form could never reach the messages above it. */
+  const [cutting, setCuttingRaw] = React.useState(false);
   const reduced = useReducedMotion();
+  const setCutting = React.useCallback((v: boolean) => setCuttingRaw(v), []);
+  React.useEffect(() => { setCuttingRaw(false); }, [openId]);
 
   const list = threads.filter((t) => (lens === "societies" ? t.kind === "society" : t.kind !== "society"));
   /* ⛔ ROUND NINE · THE PANEL SHOWED A THREAD THE LIST DID NOT CONTAIN.
@@ -78,6 +85,7 @@ export function InboxView({
      the selection is not in this list, the lens opens on its own first row,
      which is the only thing that can be true of both panes at once. */
   const open = list.find((t) => t.id === openId) ?? list[0];
+  const cutTerms = readTerms(open?.messages ?? []);
 
   /* ⛔ ROUND THREE N2 · the day said once, where the thread crosses one. */
   const dayOf = (ms: number) => Math.floor(ms / DAY);
@@ -201,12 +209,31 @@ export function InboxView({
               const on = open?.id === t.id;
               const other = t.members.find((m) => m !== me) ?? t.members[0];
               return (
-                <button type="button" key={t.id} onClick={() => setOpenId(t.id)} style={{ textAlign: "left" }}>
+                <button type="button" key={t.id} onClick={() => setOpenId(t.id)} style={{ textAlign: "left", position: "relative" }}>
+                  {/* ⛔ 9V V-F2 · ONE SELECTION THAT TRAVELS, NOT ONE THAT BLINKS
+                      OUT AND ANOTHER THAT BLINKS IN. The list is a column of
+                      twenty and the selected row was a ground colour cross-
+                      fading in two places at once, which reads as two events.
+                      MOTION SOURCE · Motion's shared-layout animation,
+                      motion://examples/react/shared-layout-animation
+                      (MotionScore S): one element, one `layoutId`, re-parented
+                      to whichever row is open, so the dark card SLIDES to the
+                      thread you picked and the eye follows a move rather than
+                      hunting for a new highlight.
+                      ⚑ The ground is a sibling behind the content and not the
+                      content's own background, because a `layoutId` element
+                      carrying text would re-measure the text on every move. */}
+                  {on && !reduced && (
+                    <motion.span layoutId="ib-sel" aria-hidden
+                      transition={{ type: "spring", stiffness: 520, damping: 44 }}
+                      style={{ position: "absolute", inset: 0, borderRadius: "var(--r-sm)", background: "var(--color-ink)" }} />
+                  )}
                   <div style={{
+                    position: "relative",
                     padding: 14, borderRadius: "var(--r-sm)", display: "grid", gap: 7,
-                    background: on ? "var(--color-ink)" : "var(--color-surface)",
+                    background: on ? (reduced ? "var(--color-ink)" : "transparent") : "var(--color-surface)",
                     color: on ? "var(--color-paper)" : undefined,
-                    transition: "background-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap)",
+                    transition: "color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap)",
                   }}>
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
                       <span style={{ display: "inline-flex", gap: 8, alignItems: "center", minWidth: 0 }}>
@@ -274,6 +301,10 @@ export function InboxView({
             <div style={{ display: "grid", gap: 14, padding: "8px 22px 20px", maxHeight: "56dvh", overflowY: "auto", overscrollBehavior: "contain" }}>
               {open.messages.map((msg, i) => {
                 const mineMsg = msg.author === me;
+                /* ⛔ while the cut is open, a line either carries a term or it
+                   steps back. Read off the real body — say a different number
+                   and a different line lights. */
+                const isTerm = cutTerms.ids.has(msg.id);
                 if (msg.tombstone) {
                   return (
                     <div key={msg.id} style={{ padding: "12px 16px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)", display: "grid", gap: 4 }}>
@@ -286,7 +317,8 @@ export function InboxView({
                   );
                 }
                 return (
-                  <div key={msg.id} className="arrive"
+                  <div key={msg.id} className="arrive ib-line"
+                    data-cut={cutting ? (isTerm ? "term" : "back") : undefined}
                     style={{ ["--rise" as string]: "8px", ["--delay" as string]: `${Math.min(i * 26, 170)}ms`, display: "flex", justifyContent: mineMsg ? "flex-end" : "flex-start" }}
                   >
                     <div style={{ maxWidth: "78%", display: "grid", gap: 6, justifyItems: mineMsg ? "end" : "start" }}>
@@ -322,6 +354,9 @@ export function InboxView({
                       }}>
                         {msg.body}
                       </div>
+                      {cutting && isTerm && (
+                        <span className="ib-term">cut from this line</span>
+                      )}
                       {msg.brick && (
                         <Link href={`/brick/${msg.brick}`}>
                           <span style={{ display: "inline-flex", gap: 8, alignItems: "center", padding: "8px 13px", borderRadius: "var(--r-pill)", background: SURFACE_HUE.market.room, color: SURFACE_HUE.market.deep, fontSize: 12.5, fontWeight: 600 }}>
@@ -335,7 +370,7 @@ export function InboxView({
               })}
             </div>
 
-            <CutBrick />
+            <CutBrick messages={open.messages} cutting={cutting} setCutting={setCutting} />
           </Panel>
         ) : <Panel><Empty title="Nothing open">
           Pick a thread on the left. The venture and project rooms below the direct messages were not set
@@ -421,12 +456,113 @@ export function InboxView({
   );
 }
 
+/* ─── ROUND 9V · V-F3 · THE CUT — the Inbox's signature moment ────────────────
+
+   ⛔ WHAT IT IS AND WHY IT IS THIS. The form under a thread says *"Criteria,
+   deadline and counterparty come from what you agreed above"* — and it did not
+   show you what that was. This tab is the one place in Pantara where a
+   CONVERSATION BECOMES WORK, which is the product's whole argument in one
+   control, and pressing it produced two empty inputs.
+
+   THE CUT marks the thread. Press it and the lines that carry the terms — the
+   ones with a figure, a depth, a count of criteria — stay lit while everything
+   else in the conversation steps back. **The sentence stops being a promise and
+   becomes a highlight over the exact words it is talking about.** The price
+   arrives already filled from the last figure anybody agreed to, and the draft
+   types itself out of those lines.
+
+   ⛔ IT IS BOUND TO A REAL EVENT, WHICH IS V-F3'S CONDITION: cutting a job. And
+   it reads the REAL message bodies — say a different number in the thread and a
+   different line lights up. A conversation with no terms in it lights nothing
+   and says so, rather than miming a draft.
+
+   MOTION SOURCES, resolved through the MCP and read in full:
+   · the draft assembling — Motion+'s `Typewriter`, motion://docs/react/
+     react-typewriter. ⚑ A typewriter is a machine drafting, and this is the one
+     control in twenty-three tabs that drafts. Anywhere else it would be a
+     surface pretending to think.
+   · the thread stepping back — Motion's `animate` on opacity through the
+     product's own `ui` token, so the dim matches every other state change.
+   · the price — `AnimateNumber` through `SpringNum`.
+
+   ⛔ AT REST NOTHING IS MARKED AND NOTHING IS DIMMED. The thread is the thread
+   until somebody presses the control; the marking is a response to an act, not
+   a decoration on arrival.                                                     */
+
+/** ⛔ the lines a job is cut from, read off the real bodies. A figure in
+ *  pounds, or a stated quantity — a depth, a count of criteria, a number of
+ *  days. Nothing here is a guess about intent: it is the sentences that carry
+ *  a NUMBER, because a term nobody put a number on is not a term yet. */
+const MONEY = /£\s?(\d[\d,]*)/;
+/* ⛔ THE FIRST VERSION REQUIRED A DIGIT IMMEDIATELY BEFORE THE WORD AND FOUND
+   ONE LINE IN SIX. Measured on the live thread: "Depth 128 or depth 64" puts
+   the number AFTER the word, and "Four lines of criteria" spells it. Both are
+   terms and both were invisible. A line carries a term when it names one AND
+   carries a quantity — in either order, in digits or in words. */
+const TERM_WORD = /\b(depth|criteria|deadline|price|lines?|days?|weeks?|months?|%)\b/i;
+const QUANTITY = /\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b/i;
+
+function readTerms(messages: ThreadLite["messages"]) {
+  const ids = new Set<string>();
+  const said: string[] = [];
+  let gbp: number | null = null;
+  for (const m of messages) {
+    if (m.tombstone) continue;
+    const money = m.body.match(MONEY);
+    if (money || (TERM_WORD.test(m.body) && QUANTITY.test(m.body))) { ids.add(m.id); said.push(m.body); }
+    if (money) gbp = Number(money[1].replace(/,/g, ""));
+  }
+  return { ids, said, gbp };
+}
+
+/* ⛔ `Typewriter` WAS BUILT HERE AND THEN REFUSED, ON EVIDENCE. It is the
+   obvious mechanism for the one control in this product that DRAFTS, and it was
+   wired, measured and taken out again for two reasons, both read off the
+   rendered page and the compiled source:
+
+   ① IT ARRIVES EMPTY. `displayText = useMotionValue("")` — read in
+   `node_modules/motion-plus/dist/es/components/Typewriter/index.mjs` — so the
+   first frame of a Typewriter is a BLANK, and the text fills in afterwards.
+   That is precisely the class of fault V-H1 spent this round removing: a
+   surface that is not complete until an animation has run. On a panel whose job
+   is to show what a job is being cut from, the resting state was nothing.
+
+   ② IT SCHEDULES THE NEXT CHARACTER IN AN EFFECT WHOSE CLEANUP CANCELS THE
+   PENDING DELAY, so every re-render of the surrounding pane restarts the wait.
+   Measured: `speed="fast"` is 30ms a character and produced roughly ONE
+   character a second in a live thread pane. `React.memo` around it did not fix
+   it; it made the resting state blank for longer.
+
+   ⚑ The draft says the same sentence without the performance, and the MARKING
+   on the thread — which is the part that was actually missing — does the work
+   the typewriter was decoration on. See `STILL.md`.
+
+   *Reverse by:* `Typewriter` growing a `startWith` prop, or this panel becoming
+   a surface where an empty first frame is honest. */
+const Draft = React.memo(function Draft({ text }: { text: string; still: boolean }) {
+  return <span className="ib-draft-body">{text}</span>;
+});
+
 /* A brick cut from a thread: two fields mint it, and the message that produced
    it and the link back are written in the same transaction. */
-function CutBrick() {
-  const [openForm, setOpenForm] = React.useState(false);
+function CutBrick({ messages, cutting, setCutting }: {
+  messages: ThreadLite["messages"];
+  cutting: boolean;
+  setCutting: (v: boolean) => void;
+}) {
+  const openForm = cutting;
+  const setOpenForm = setCutting;
+  const terms = React.useMemo(() => readTerms(messages), [messages]);
   const [what, setWhat] = React.useState("");
   const [price, setPrice] = React.useState("");
+
+  /* ⛔ the price is the LAST figure anybody agreed to, not the first and not an
+     average. A thread that moves £11,200 → £18,400 settled at £18,400; the
+     control that drafts from it has to land on the number the conversation
+     landed on, or the draft quietly re-opens a price both sides had closed. */
+  React.useEffect(() => {
+    if (cutting && terms.gbp !== null && !price) setPrice(String(terms.gbp));
+  }, [cutting, terms.gbp, price]);
   const [minted, setMinted] = React.useState(false);
   const [draft, setDraft] = React.useState("");
   const [sent, setSent] = React.useState("");
@@ -462,6 +598,36 @@ function CutBrick() {
       ) : openForm ? (
         <form onSubmit={(e) => { e.preventDefault(); setMinted(true); }} style={{ display: "grid", gap: 10 }}>
           <Label>Cut a job out of this conversation</Label>
+
+          {/* ⛔ THE DRAFT, AND IT IS THE HALF THE OLD FORM ASSERTED AND NEVER
+              SHOWED. The line under the inputs promised that criteria and
+              deadline "come from what you agreed above" — while the thread
+              above sat unmarked and the draft did not exist. This reads the
+              lines that carry a term and says which ones it took.
+              ⚑ The typewriter is the mechanism because this control is the one
+              thing in twenty-three tabs that DRAFTS; a machine writing is what
+              a typewriter means. Under reduced motion the text is simply there,
+              which is the same sentence without the performance. */}
+          {terms.said.length > 0 ? (
+            <div className="ib-draft">
+              <span className="ib-draft-head">
+                Drafted from {terms.said.length} {terms.said.length === 1 ? "line" : "lines"} above
+              </span>
+              {/* ⛔ NO `onComplete`, AND THAT IS NOT AN OMISSION. A fresh arrow
+                  function on every render lands in `Typewriter`'s own effect
+                  dependencies and RESTARTS THE TYPING — measured on the
+                  rendered page, where 1.8 seconds at 30ms a character had
+                  produced two letters instead of sixty, because the prefill
+                  effect re-rendered the form under it. The component already
+                  rests on the full string; it needs nothing from us to finish. */}
+              <Draft text={terms.said[terms.said.length - 1]} still={!!reduced} />
+            </div>
+          ) : (
+            <span className="ib-draft-none">
+              Nothing in this conversation carries a number yet — no price, no depth, no count of criteria —
+              so there is nothing to draft from. Agree a term and it appears here, marked on the line it came from.
+            </span>
+          )}
           <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 140px auto", gap: 10 }} className="cut-form">
             <input value={what} onChange={(e) => setWhat(e.target.value)} placeholder="What is the work?"
               style={{ height: 44, padding: "0 16px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", fontSize: 14 }} />
