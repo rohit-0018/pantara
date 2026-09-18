@@ -2,6 +2,7 @@ import Link from "next/link";
 import { SpringNum } from "./draw";
 import { DOMAIN_HUE, inkOn } from "@/lib/palette";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
+import { money } from "@/lib/fmt";
 import type { BoardCell, BoardMonth } from "@/lib/wire";
 import type { DomainId } from "@/lib/types";
 
@@ -54,10 +55,20 @@ function deepest(hex: string, wanted: number): number {
   return p;
 }
 
+/* ⛔ ROUND ELEVEN · N5 · `gbpShort` IS DELETED AND THIS IS `money()`.
+   It was the third of three formatters and the only one that could print a
+   figure the record does not hold: **£12,500 came out as £13k**, rounded UP,
+   on a board whose whole claim is that every cell is a settlement. `£6,300`
+   came out as `£6k`, losing three hundred pounds on a job in the band where
+   most of this market sits.
+
+   ⚑ The em-dash for nothing is kept, because an empty cell saying `£0` is the
+   fault this board already fixed once — see the note on the mid-tone trap
+   below. `money()` has no opinion about emptiness, so that part stays here. */
 function gbpShort(v: number): string {
-  if (v >= 1_000_000) return `£${(v / 1_000_000).toFixed(1)}m`;
-  if (v >= 1_000) return `£${Math.round(v / 1000)}k`;
-  return v > 0 ? `£${v}` : "—";
+  if (v <= 0) return "—";
+  const m = money(v);
+  return `£${m.figure}${m.unit}`;
 }
 
 export function Board({

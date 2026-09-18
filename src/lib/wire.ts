@@ -1,3 +1,4 @@
+import { money } from "./fmt";
 import { POSTS, POST_BY_ID, DISPUTES } from "./content";
 import { BRICKS, BLOCKS, SOCIETIES, MEMBER_BY_HANDLE, ME, SETTLEMENTS, MEMBERSHIPS } from "./seed";
 import { NOW, DAY } from "./taxonomy";
@@ -369,10 +370,15 @@ export function breakingAge(rows: { at: number }[]): number | null {
   return rows.length ? NOW - Math.max(...rows.map((r) => r.at)) : null;
 }
 
+/* ⛔ ROUND ELEVEN · N5 · THE FOURTH FORMATTER, AND `FOUND-NOT-FIXED.md` 5 SAID
+   THERE WERE THREE. This one is byte-for-byte the rounding `gbpShort` had —
+   **£12,500 → £13k, rounded UP past a figure the record holds** — on the
+   Breaking strip, which is the Wire's loudest claim about what just happened.
+   Counting the copies before fixing them is how you find out the entry was
+   itself short by one. `money()` is the product's formatter. */
 function fmtGbp(v: number) {
-  if (v >= 1_000_000) return `£${(v / 1_000_000).toFixed(1)}m`;
-  if (v >= 1_000) return `£${Math.round(v / 1000)}k`;
-  return `£${v}`;
+  const m = money(v);
+  return `£${m.figure}${m.unit}`;
 }
 
 /* J4 · PEOPLE WORTH FOLLOWING, RELEVANT TO YOU.

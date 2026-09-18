@@ -108,6 +108,12 @@ export function keyInfoFor(handle: string): KeyFigure[] {
   ];
 }
 
+/* ⚑ ROUND ELEVEN · N5 · THIS ONE IS NOT A MONEY FORMATTER AND IT STAYS.
+   N5 folded four money formatters into `money()`; this formats a COUNT — a
+   follower total — and its thresholds are deliberately different: it only
+   abbreviates past ten thousand, because "1.2k followers" reads as evasive
+   where "1,200" is a fact. A shared function would have to be told which of
+   the two it was being, which is two functions wearing one name. */
 function n(v: number) {
   if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}m`;
   if (v >= 10_000) return `${Math.round(v / 1000)}k`;

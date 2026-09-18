@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
+import { money } from "@/lib/fmt";
 import { below, rung } from "@/lib/type";
 import { motion, useInView, useMotionValue, useSpring, useReducedMotion, animate } from "motion/react";
 import { useBoxRect } from "./usebox";
@@ -19,11 +20,25 @@ import { AnimateNumber } from "motion-plus/react";
 const UI_SPRING = { type: "spring" as const, stiffness: 380, damping: 32 };
 const FIG_SPRING = { stiffness: 160, damping: 24, restDelta: 0.01 };
 
+/* ⛔ ROUND ELEVEN · N5 · THE COMPACT BRANCH IS `money()` AND NOT A SECOND
+   OPINION. `FOUND-NOT-FIXED.md` 5 recorded three formatters disagreeing; driven
+   again for this fix, they are worse than recorded:
+
+       £6,300     gbpShort £6k      · this file £6.3k  · money £6.3k
+       £12,500    gbpShort £13k     · this file £12.5k · money £12.5k
+       £5,900,000 gbpShort £5.9m    · this file £5.9m  · money £5.90m
+
+   **`gbpShort` rounds £12,500 UP to £13k** — a price a reader could quote that
+   the record does not hold — and this file printed one decimal at millions
+   where `money` prints two. `fmt.ts`'s `money` is the canonical one: it is
+   what `Money` renders, it splits figure from unit for the product's own
+   typographic grammar, and its two-decimals-under-£10m is a stated decision
+   with a comment. One function, three call sites. */
 function fmt(v: number, d: number, compact?: boolean) {
   const n = Math.abs(v), sign = v < 0 ? "−" : "";
   if (compact) {
-    if (n >= 1_000_000) return `${sign}${(n / 1_000_000).toFixed(1)}m`;
-    if (n >= 1_000) return `${sign}${(n / 1_000).toFixed(n >= 100_000 ? 0 : 1)}k`;
+    const m = money(n);
+    return `${sign}${m.figure}${m.unit}`;
   }
   return `${sign}${n.toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d })}`;
 }
