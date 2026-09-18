@@ -11,13 +11,23 @@ import type { AnalystTurn, DraftBrick } from "@/lib/types";
 import { gbp } from "@/lib/fmt";
 
 /* MOTION SOURCE · the Analyst answering.
-   Two mechanisms. The turn fades in under AnimatePresence — Motion's
+   ONE mechanism: the turn fades in under AnimatePresence — Motion's
    exit-animation pattern, motion://examples/react/exit-animation (MotionScore S).
-   The thinking indicator is a CSS `steps()` keyframe on the `content` of a
-   pseudo-element, which is a stylesheet mechanism rather than a Motion one and
-   is named here because nothing else in the file explains it.
-   SOURCE: hand-rolled CSS steps() ellipsis. It holds at "…" under
-   `prefers-reduced-motion`, so the state is legible without the loop. */
+
+   ⛔ ROUND 9V · IT USED TO SAY "TWO MECHANISMS" AND DESCRIBE A THINKING
+   INDICATOR THAT THIS FILE HAD ALREADY DELETED. Round three removed the spinner
+   with the argument written thirty lines below — *"a median over local rows does
+   not need to look like it is thinking, and making it look that way is the
+   theatre this product exists not to perform"* — and took the `className` with
+   it, leaving three CSS rules nothing in the tree used and a provenance note
+   attributing a mechanism that was not there.
+
+   ⚑ It survived `npm run walk` because every gate this round added asks the
+   opposite question: `vars.mjs` fails an animation naming a keyframe that does
+   not exist, and `provenance.mjs` fails an animation with no source named. Both
+   of them pass a fully-sourced rule for a class nobody renders. **The one thing
+   a machine cannot see is a mechanism's absence**, which is why the comment is
+   the thing that had to be corrected, not the rule. */
 
 /* Pantara Analyst. Everything it says is attributed to the rows behind it, and
    nothing it drafts reaches the Market until the member authorises it. */
@@ -180,11 +190,6 @@ export function AnalystChat({ turns, drafts, asked }: { turns: AnalystTurn[]; dr
           <Btn type="submit" tone="brand" disabled={!input.trim()}>Ask</Btn>
         </form>
       </div>
-      <style>{`
-        .thinking { opacity: .7; }
-        .thinking::after { content: "…"; animation: dots 1.4s steps(4,end) infinite; }
-        @media (prefers-reduced-motion: reduce) { .thinking::after { animation: none; content: "…" } }
-      `}</style>
     </div>
   );
 }

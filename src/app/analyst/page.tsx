@@ -83,13 +83,13 @@ export default async function AnalystPage({ searchParams }: { searchParams: Prom
               <Btn href="/make?t=accept" size="sm">Change it</Btn>
             </div>
             <span style={{ fontSize: 14.5, lineHeight: 1.55, maxWidth: "78ch" }}>
-              <span className="fig" style={{ fontWeight: 700 }}>{mineCount}</span> of the {drafts.length} drafts below fall inside
+              <SpringNum value={mineCount} size={13.5} weight={700} /> of the {drafts.length} drafts below fall inside
               your own declaration — the fields you work in, the sizes you take and the payment shapes you will carry.
               {mineCount > 0
                 ? <> You could hold {mineCount === 1 ? "that one" : "those"} yourself instead of posting {mineCount === 1 ? "it" : "them"}.</>
                 : <> None of them are work you have said you want, so all of it goes to the market.</>}
               {" "}Across the whole market your declaration catches{" "}
-              <span className="fig" style={{ fontWeight: 700 }}>{acceptCount}</span> open {acceptCount === 1 ? "job" : "jobs"}.
+              <SpringNum value={acceptCount} size={13.5} weight={700} /> open {acceptCount === 1 ? "job" : "jobs"}.
             </span>
           </div>
         </Panel>
@@ -132,7 +132,7 @@ export default async function AnalystPage({ searchParams }: { searchParams: Prom
                           <span aria-hidden style={{ width: 8, height: 8, borderRadius: 2, background: x.t }} />
                           <span style={{ fontSize: 12, fontWeight: 650 }}>{x.l}</span>
                         </span>
-                        <span className="fig" data-figure={String(x.n)} style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-0.035em" }}>{x.n}</span>
+                        <SpringNum value={x.n} size={22} weight={800} />
                         <span style={{ fontSize: 11, color: "var(--color-ink-3)", lineHeight: 1.35 }}>{x.note}</span>
                       </div>
                     ))}

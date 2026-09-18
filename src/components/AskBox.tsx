@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { SpringNum } from "./draw";
 import { useRouter } from "next/navigation";
 import { Working } from "./Working";
 import type { Step } from "@/lib/working";
@@ -117,7 +118,11 @@ export function AskBox({
 
         <div className="arrive" style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", ["--delay" as string]: "200ms" }}>
           <span style={{ display: "inline-flex", alignItems: "baseline", gap: 7 }}>
-            <span className="fig" data-figure={String(left)} style={{ fontSize: 18, fontWeight: 700, letterSpacing: "-0.03em" }}>{left}</span>
+            {/* ⛔ 9V V-F1 · the credits figure is the one number on this hero
+                that CHANGES while you are looking at it — every question spends
+                one — so it is the one that most deserves to travel rather than
+                be replaced. */}
+            <SpringNum value={left} size={18} weight={700} />
             <span style={{ fontSize: 12, color: "var(--color-oink-2)" }}>credits left — one pool, shared with the Clerk</span>
           </span>
           <span style={{ width: 118, height: 3, borderRadius: "var(--r-pill)", background: "rgba(255,255,255,.14)", display: "block", overflow: "hidden" }}>

@@ -1107,3 +1107,28 @@ four bars and a total will assume four terms, and that assumption is wrong by
 
 *Reverse by:* dropping the `aside` prop; the sum is unaffected, which is the
 point.
+
+## Round 9V · Pantara Analyst
+
+### ⛔ THE DEAD INDICATOR, AND WHAT IT SAYS ABOUT THE GATES
+**Functional.** `.thinking` was three CSS rules, a keyframe reference and a
+provenance note in the file's header calling it one of the file's "two
+mechanisms" — for a class nothing in the tree rendered. Round three deleted the
+spinner and left its costume on.
+
+**⚑ Why no gate caught it.** Every machine check this round added asks the
+opposite question: `vars.mjs` fails an animation naming a keyframe that does not
+exist, `provenance.mjs` fails an animation with no source named. Both pass a
+fully-sourced rule for a class nobody uses. **A machine can see a mechanism
+without provenance; it cannot see provenance without a mechanism.** That is why
+the header comment was the thing that had to be corrected and not the rule.
+
+*Reverse by:* nothing to reverse — it was already not running.
+
+### ⛔ THE CREDITS FIGURE TRAVELS
+**Visual.** It is the one number on the Analyst's hero that changes while you are
+looking at it — every question spends one — so it is the one that most deserves
+to travel rather than be replaced.
+
+**The condition it is bound to:** that asking costs a credit. If the Analyst ever
+becomes free, the figure is a constant and the mechanism is spent on nothing.
