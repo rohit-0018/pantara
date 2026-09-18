@@ -249,7 +249,7 @@ function Drafts({ drafts, authorised, setAuthorised, posted, setPosted }: {
                 width: 22, height: 22, borderRadius: "var(--r-xs)", display: "grid", placeItems: "center",
                 background: on(d.seq) ? "var(--color-verified)" : "var(--color-surface)",
                 border: on(d.seq) ? "none" : "2px solid var(--color-line)",
-                transition: "background-color var(--d-fast) var(--ease-out)",
+                transition: "background-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap)",
               }}>
                 {on(d.seq) && <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden><path d="M2.6 6.2l2.3 2.3 4.5-5" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>}
               </span>

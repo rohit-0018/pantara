@@ -57,7 +57,7 @@ export function ClerkDoor({
       borderRadius: "var(--r-card)", overflow: "hidden",
       background: both ? "var(--color-clerk-room, var(--color-surface))" : "var(--color-surface)",
       outline: both ? "2px solid var(--color-d-le)" : "none", outlineOffset: -2,
-      transition: "outline-color 260ms var(--ease-out)",
+      transition: "outline-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",
     }}>
       <div style={{ padding: "15px 17px", display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 11, minWidth: 0 }}>
@@ -65,7 +65,7 @@ export function ClerkDoor({
             width: 32, height: 32, borderRadius: 10, display: "grid", placeItems: "center",
             background: both ? "var(--color-d-le)" : "var(--color-sunk)",
             color: both ? "#fff" : "var(--color-ink-3)",
-            transition: "background-color 260ms var(--ease-out), color 260ms var(--ease-out)",
+            transition: "background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui), color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",
           }}><Icon name="clerk" size={17} /></span>
           <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
             <span style={{ fontSize: 14, fontWeight: 700, letterSpacing: "-0.02em" }}>The Clerk on this call</span>
@@ -80,7 +80,7 @@ export function ClerkDoor({
             width: 56, height: 34, borderRadius: "var(--r-xs)", padding: 4, flex: "0 0 auto",
             background: on ? "var(--color-d-le)" : "var(--color-sunk)",
             display: "flex", justifyContent: on ? "flex-end" : "flex-start",
-            transition: "background-color 220ms var(--ease-out)",
+            transition: "background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",
           }}>
           <motion.span layout transition={{ type: "spring", stiffness: 520, damping: 34 }}
             style={{ width: 26, height: 26, borderRadius: "var(--r-xs)", background: "var(--color-paper)", display: "block" }} />
@@ -108,7 +108,7 @@ export function ClerkDoor({
                         height: 32, padding: "0 13px", borderRadius: 10, fontSize: 12.5, fontWeight: 650,
                         background: produce === o.id ? "var(--color-ink)" : "var(--color-sunk)",
                         color: produce === o.id ? "var(--color-paper)" : "var(--color-ink-2)",
-                        transition: "background-color 180ms var(--ease-out), color 180ms var(--ease-out)",
+                        transition: "background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui), color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",
                       }}>{o.t}</button>
                   ))}
                 </div>
@@ -136,7 +136,7 @@ export function ClerkDoor({
                             borderRadius: "var(--r-xs)", background: "var(--color-sunk)",
                             fontSize: 13, lineHeight: 1.45, color: "var(--color-ink)",
                             outline: task.trim() ? "1.5px solid var(--color-d-le)" : "1.5px solid var(--color-line)",
-                            outlineOffset: -1, transition: "outline-color 180ms var(--ease-out)",
+                            outlineOffset: -1, transition: "outline-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",
                           }}
                         />
                         <span style={{ fontSize: 11.5, color: customReady ? "var(--color-verified)" : "var(--color-ink-3)", lineHeight: 1.4 }}>

@@ -82,7 +82,7 @@ export function Outside({
                 width: 48, height: 28, borderRadius: "var(--r-xs)", padding: 3, flex: "0 0 auto",
                 background: autoBrief ? "rgba(255,255,255,.9)" : "rgba(255,255,255,.28)",
                 display: "flex", justifyContent: autoBrief ? "flex-end" : "flex-start",
-                transition: "background-color 200ms var(--ease-out)",
+                transition: "background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",
               }}>
               <motion.span layout transition={{ type: "spring", stiffness: 520, damping: 34 }}
                 style={{ width: 22, height: 22, borderRadius: "var(--r-xs)", background: autoBrief ? SURFACE_HUE.analyst.solid : "#fff", display: "block" }} />
@@ -341,7 +341,7 @@ export function Outside({
 const fchip: React.CSSProperties = {
   display: "inline-flex", alignItems: "center", gap: 7, height: 30, padding: "0 12px",
   borderRadius: "var(--r-pill)", fontSize: 12.5, fontWeight: 650,
-  transition: "background-color 170ms var(--ease-out), color 170ms var(--ease-out)",
+  transition: "background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui), color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",
 };
 const ACT_LABEL: Record<string, string> = {
   draft: "Draft a reply", intro: "Ask for the introduction", job: "Post the drafted job", watch: "Watch",

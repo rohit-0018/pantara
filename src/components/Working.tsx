@@ -58,7 +58,7 @@ export function Working({ steps, runKey = 0, rows }: { steps: Step[]; runKey?: n
           The working
         </span>
         <span aria-hidden style={{ flex: 1, height: 1, background: "rgba(255,255,255,.12)" }} />
-        <span className="fig" style={{ fontSize: 11.5, color: live ? "var(--color-brand)" : "var(--color-oink-3)", transition: "color 260ms var(--ease-out)" }}>
+        <span className="fig" style={{ fontSize: 11.5, color: live ? "var(--color-brand)" : "var(--color-oink-3)", transition: "color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)" }}>
           {live ? "reading" : `${rows} rows`}
         </span>
       </div>

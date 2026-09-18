@@ -53,7 +53,7 @@ export function Cartogram({
                   background: v === 0 ? "rgba(255,255,255,.05)" : `rgba(246,246,247,${0.12 + t * 0.84})`,
                   borderRadius: "var(--r-xs)", outline: active ? "2px solid var(--color-brand)" : "none", outlineOffset: -1,
                   display: "grid", placeItems: "center", minHeight: 26,
-                  transition: "background-color var(--d-fast) var(--ease-out), border-color var(--d-fast) var(--ease-out)",
+                  transition: "background-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap), border-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap)",
                 }}
               >
                 <span className="fig" style={{

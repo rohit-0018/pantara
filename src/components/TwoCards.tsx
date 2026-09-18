@@ -112,7 +112,7 @@ function Card({
       background: "var(--color-surface)", borderRadius: "var(--r-card)", padding: 20,
       display: "grid", gap: 15, alignContent: "start",
       outline: editing ? `2px solid ${hue}` : "none", outlineOffset: -2,
-      transition: "outline-color 220ms var(--ease-out)",
+      transition: "outline-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",
     }}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start" }}>
         <span style={{ display: "grid", gap: 4, minWidth: 0 }}>

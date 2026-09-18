@@ -144,7 +144,7 @@ export function Approve({
         <div style={{ borderTop: "1px solid var(--color-line-2)", padding: "13px 18px", display: "grid", gap: 10 }}>
           <button type="button" onClick={() => setDisputing((d) => !d)}
             style={{ display: "inline-flex", alignItems: "center", gap: 8, width: "fit-content", fontSize: 12.5, fontWeight: 650, color: "var(--color-ink-2)" }}>
-            <span style={{ display: "inline-flex", transform: disputing ? "rotate(90deg)" : "none", transition: "transform var(--d-fast) var(--ease-out)" }}>
+            <span style={{ display: "inline-flex", transform: disputing ? "rotate(90deg)" : "none", transition: "transform var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap)" }}>
               <Icon name="split" size={14} />
             </span>
             If you do not agree

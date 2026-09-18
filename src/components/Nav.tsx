@@ -101,7 +101,7 @@ export function Nav({ counts, index }: { counts: Record<string, number>; index?:
                    because the front door had the identical fault in its own
                    file and two hand-fixes drift. */
                 color: active ? inkOn(hue.solid) : "var(--color-ink-2)",
-                transition: "color 220ms var(--ease-out)",
+                transition: "color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",
               }}
               className="rail-item"
             >

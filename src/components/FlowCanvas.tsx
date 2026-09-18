@@ -650,7 +650,7 @@ export function FlowCanvas({
                      clears 5.5:1 on the worst of the twelve. It also reads better
                      as "this one is running": a card that darkens is on. */
                   background: hasFired ? h.deep : h.room, color: hasFired ? "#fff" : h.deep,
-                  transition: "background-color 260ms var(--ease-out), color 260ms var(--ease-out)",
+                  transition: "background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui), color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",
                 }}>
                   <Icon name={ROLE_ICON[n.kind] ?? ROLE_ICON[b.role]} size={13} />
                   {/* ⛔ §B8 · NINE AND A HALF PIXELS. Nothing else in this product

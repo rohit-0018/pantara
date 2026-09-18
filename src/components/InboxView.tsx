@@ -206,7 +206,7 @@ export function InboxView({
                     padding: 14, borderRadius: "var(--r-sm)", display: "grid", gap: 7,
                     background: on ? "var(--color-ink)" : "var(--color-surface)",
                     color: on ? "var(--color-paper)" : undefined,
-                    transition: "background-color var(--d-fast) var(--ease-out)",
+                    transition: "background-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap)",
                   }}>
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
                       <span style={{ display: "inline-flex", gap: 8, alignItems: "center", minWidth: 0 }}>

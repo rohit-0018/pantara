@@ -465,10 +465,10 @@ export function Columns({
                 height: `${Math.max(3, (it.value / max) * 100)}%`,
                 ["--delay" as string]: `${Math.min(i * 45, 180)}ms`,
                 filter: dim ? "saturate(.5) brightness(1.08)" : undefined,
-                transition: "filter 180ms var(--ease-out)",
+                transition: "filter var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",
               }} />
           </div>
-          <span style={{ fontSize: 10.5, fontWeight: lit ? 700 : 600, textAlign: "center", color: lit ? "var(--color-ink)" : "var(--color-ink-3)", transition: "color 160ms var(--ease-out)" }}>{it.label}</span>
+          <span style={{ fontSize: 10.5, fontWeight: lit ? 700 : 600, textAlign: "center", color: lit ? "var(--color-ink)" : "var(--color-ink-3)", transition: "color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap)" }}>{it.label}</span>
         </div>
         );
       })}

@@ -150,7 +150,7 @@ function Arrow({ dir, disabled, onClick }: { dir: 1 | -1; disabled: boolean; onC
         width: 32, height: 32, borderRadius: 10, background: "var(--color-sunk)",
         display: "grid", placeItems: "center", opacity: disabled ? 0.3 : 1,
         cursor: disabled ? "default" : "pointer",
-        transition: "background-color var(--d-fast) var(--ease-out), opacity var(--d-fast) var(--ease-out)",
+        transition: "background-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap), opacity var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap)",
       }}>
       <svg width="13" height="13" viewBox="0 0 13 13" aria-hidden style={{ transform: dir === -1 ? "rotate(180deg)" : undefined }}>
         <path d="M4.5 2.5L8.5 6.5L4.5 10.5" fill="none" stroke="var(--color-ink)" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />

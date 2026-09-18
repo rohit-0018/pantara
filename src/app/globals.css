@@ -330,11 +330,9 @@ button { background: none; border: 0; padding: 0; cursor: pointer; text-align: i
   inset: 0;
   background: radial-gradient(460px circle at var(--mx, 50%) var(--my, 30%), rgba(255,120,80,0.24), transparent 64%);
   pointer-events: none;
-  transition: opacity var(--d-slow) var(--ease-out);
+  transition: opacity var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui);
 }
 
-.hoverable { transition: transform var(--d) var(--ease-out), background-color var(--d-fast) var(--ease-out); }
-.hoverable:hover { transform: translateY(-3px); }
 
 /* MOTION SOURCE · three entrances that are not the standard one.
    `bloom` scales a thing into place, `draw` runs a stroke on with
@@ -471,11 +469,9 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 
 /* A door on a doorway: it lights and lifts, and it does both without JavaScript. */
 .way {
-  transition: transform var(--d-fast) var(--ease-out), background-color var(--d-fast) var(--ease-out);
+  transition: transform var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap), background-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap);
 }
-.way:hover { transform: translateY(-3px); background: var(--way-lit) !important; }
-.way:active { transform: translateY(-1px); }
-@media (prefers-reduced-motion: reduce) { .way:hover, .way:active { transform: none; } }
+.way:hover { background: var(--way-lit) !important; }
 
 /* A row that scrolls sideways says so: the last few pixels fade rather than
    ending on a hard cut that reads as a clipping bug. */
@@ -525,7 +521,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 @media (prefers-reduced-motion: reduce) { .drain-hot { animation: none; } }
 
 /* A key figure you can open says so on approach. */
-.keyfig { transition: opacity var(--d-fast) var(--ease-out); }
+.keyfig { transition: opacity var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap); }
 .keyfig:hover { opacity: .62; }
 
 /* The confirmation strike draws down the card's edge on arrival. */
@@ -569,7 +565,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 }
 
 /* An action on a post answers on approach. */
-.act { transition: color var(--d-fast) var(--ease-out); }
+.act { transition: color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap); }
 .act:hover { color: var(--color-ink); }
 
 /* ⛔ ROUND THREE W3 · THE WIRE'S ACTION ROW, MADE HITTABLE.
@@ -589,7 +585,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
      product's shape is the rounded square, at every size, without exception. */
   border-radius: var(--r-xs);
   justify-content: center;
-  transition: background-color var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out);
+  transition: background-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap), color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap);
 }
 .act-row > button:hover { background: var(--color-sunk); }
 .act-row > button:active { background: var(--color-line-2); }
@@ -677,7 +673,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   display: inline-flex; align-items: center; justify-content: center; gap: 10px;
   padding: 17px 44px; border: 1px solid currentColor; border-radius: 0;
   background: transparent;
-  transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out);
+  transition: background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui), color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui);
 }
 .sl-ghost:hover { background: currentColor; }
 .sl-ghost:hover > * { color: var(--sl-black); }
@@ -686,7 +682,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 /* The tiled field, from the HBO Max hero (refero 1ebc6639): the product's own
    content, edge to edge, under a scrim. Nothing is invented for it. */
 .sl-field { filter: grayscale(0.34) contrast(0.92); }
-.sl-row { transition: background-color 180ms var(--ease-out), padding-left 180ms var(--ease-out); }
+.sl-row { transition: background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui), padding-left var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui); }
 .sl-row:hover { background: #e4e3e2; padding-left: 14px; }
 
 /* the Analyst's ask room: the trail drops under the field before it is squeezed */
@@ -708,12 +704,11 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   transform-origin: var(--o, center);
   animation: cv-in 420ms cubic-bezier(.16,1,.3,1) backwards;
   animation-delay: var(--delay, 0ms);
-  transition: filter 220ms var(--ease-out);
+  transition: filter var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui);
   z-index: 2;
 }
 .cv-block:hover { filter: brightness(1.08); }
-.rail-tile { transition: transform 220ms var(--ease-out), filter 220ms var(--ease-out); }
-.rail-tile:hover { transform: translateY(-3px); filter: brightness(1.06); }
+.rail-tile:hover { filter: brightness(1.06); }
 @media (prefers-reduced-motion: reduce) { .cv-block { animation: none; } }
 /* MOTION SOURCE · a bar growing into a chart.
    `cv-in` scales a bar up from its own bottom edge with `backwards` fill — the
@@ -725,7 +720,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    same file promising "at rest every block is at full size and full opacity".
    A bar's height is its figure. It arrives at its true height, from six pixels
    down, and `cv-in` is left alone because `.cv-block` uses it honestly. */
-.cv-bar { transition: filter 200ms var(--ease-out); animation: rise 400ms cubic-bezier(.16,1,.3,1) backwards; animation-delay: var(--delay, 0ms); --rise: 6px; }
+.cv-bar { transition: filter var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui); animation: rise 400ms cubic-bezier(.16,1,.3,1) backwards; animation-delay: var(--delay, 0ms); --rise: 6px; }
 .cv-bar:hover { filter: brightness(1.1); }
 @media (max-width: 900px) {
   .cv-wide { display: none !important; }
@@ -740,21 +735,19 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    Hover lifts the tile and floats the take control in from under it. */
 /* the wall reuses the `rise` arrival keyframe sourced further up this file. */
 .bw-cell { animation: rise 420ms var(--ease-out) backwards; animation-delay: var(--delay, 0ms); }
-.bw-lead > div, .bw-cell .hoverable { transition: transform 260ms var(--ease-out), box-shadow 260ms var(--ease-out); }
-.bw-lead:hover > div, .bw-cell a:hover .hoverable { transform: translateY(-3px); }
+.bw-lead > div, .bw-cell .hoverable { transition: transform var(--motion-ui-transition-ui-spring-duration) var(--motion-ui-transition-ui-spring), box-shadow var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui); }
 /* ⛔ ROUND THREE §3 + §14 · THE VERB WAS BEHIND HOVER, so it was unreachable by
    a keyboard and invisible on a phone even when it rendered — and standing rule
    1 says a surface is complete AT REST. The control is visible at rest now;
    hover and focus only lift the card that carries it.
    Reference, image opened: Mercury transactions (refero `a8eed6a7`) — every row
    carries its own live controls at rest, nothing behind hover. */
-.bw-take { transition: filter 200ms var(--ease-out), transform 200ms var(--ease-out); }
+.bw-take { transition: filter var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui), transform var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui); }
 .bw-lead:hover .bw-take, .bw-cell a:hover .bw-take,
 .bw-lead:focus-within .bw-take, .bw-cell a:focus-visible .bw-take { filter: brightness(0.96); }
 /* a refusal does not brighten on hover: it is not an invitation */
 .bw-take[data-blocked] { filter: none !important; }
-.bw-lead:focus-within > div, .bw-cell a:focus-visible .hoverable { transform: translateY(-3px); }
-.bw-brief > div { transition: background-color 180ms var(--ease-out), padding-left 180ms var(--ease-out); }
+.bw-brief > div { transition: background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui), padding-left var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui); }
 .bw-brief:hover > div { background: var(--color-sunk); padding-left: 8px; }
 @media (prefers-reduced-motion: reduce) { .bw-cell { animation: none; } }
 
@@ -773,9 +766,9 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 /* the lens objects: rows and slots arrive, and answer on hover */
 /* the lens objects reuse the `rise` arrival keyframe sourced further up. */
 .ln-slot > span, .ln-row > div { animation: rise 380ms var(--ease-out) backwards; animation-delay: var(--delay, 0ms); }
-.ln-slot { transition: transform 200ms var(--ease-out), filter 200ms var(--ease-out); }
+.ln-slot { transition: transform var(--motion-ui-transition-ui-spring-duration) var(--motion-ui-transition-ui-spring), filter var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui); }
 .ln-slot:hover { transform: translateX(2px); filter: brightness(1.04); }
-.ln-row > div { transition: background-color 170ms var(--ease-out); }
+.ln-row > div { transition: background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui); }
 .ln-row:hover > div { background: var(--color-sunk); }
 @media (prefers-reduced-motion: reduce) { .ln-slot > span, .ln-row > div { animation: none; } }
 
@@ -785,9 +778,9 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 @media (max-width: 700px) { .span2 { grid-column: span 1 !important; } }
 
 /* the doctrine door: hairline ways that answer rather than lift */
-.dr-way { transition: padding-left 180ms var(--ease-out), background-color 180ms var(--ease-out); }
+.dr-way { transition: padding-left var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui), background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui); }
 .dr-way:hover { padding-left: 14px; background: color-mix(in srgb, currentColor 5%, transparent); }
-.dr-arrow { transition: transform 180ms var(--ease-out); }
+.dr-arrow { transition: transform var(--motion-ui-transition-ui-spring-duration) var(--motion-ui-transition-ui-spring); }
 .dr-way:hover .dr-arrow { transform: translateX(4px); }
 @media (max-width: 860px) { .dr-split { grid-template-columns: minmax(0,1fr) !important; align-items: start !important; } }
 @media (max-width: 560px) {
@@ -797,7 +790,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 
 /* the spread: rows arrive, and the band answers */
 .sp-row > div { animation: rise 420ms var(--ease-out) backwards; animation-delay: var(--delay, 0ms); }
-.sp-row .sp-band { transition: transform 220ms var(--ease-out), background-color 220ms var(--ease-out); }
+.sp-row .sp-band { transition: transform var(--motion-ui-transition-ui-spring-duration) var(--motion-ui-transition-ui-spring), background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui); }
 .sp-row:hover .sp-band { transform: scaleY(1.35); }
 .sp-row:hover > div { background: color-mix(in srgb, var(--color-sunk) 60%, transparent); }
 @media (prefers-reduced-motion: reduce) { .sp-row > div { animation: none; } }
@@ -808,7 +801,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   .sp-cell > span:first-child { position: static !important; display: flex !important; padding: 5px 0 0 !important; }
   .sp-cell > span:not(:first-child) { margin-top: 18px; }
 }
-.cr { transition: background-color 180ms var(--ease-out); }
+.cr { transition: background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui); }
 .cr:hover { background: var(--color-sunk) !important; }
 
 /* the progression: a locked place is legible, never hidden */
@@ -818,8 +811,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   background: repeating-linear-gradient(-38deg, rgba(0,0,0,.028) 0 6px, transparent 6px 14px);
 }
 .sw-locked:hover { background: var(--color-line) !important; }
-.sw-buy { transition: transform 200ms var(--ease-out), filter 200ms var(--ease-out); }
-.sw-buy:hover { transform: translateY(-2px); filter: brightness(1.08); }
+.sw-buy:hover { filter: brightness(1.08); }
 
 /* the flow builder */
 /* §B3 · this rule has existed since round one and has NEVER painted: the
@@ -837,12 +829,12 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    only once you looked away, because `!important` beat the inline style.
    Hover is a WEIGHT change now and selection is a COLOUR change, so a selected
    step under the cursor still reads as selected. */
-.fl-node { transition: outline-color 200ms var(--ease-out), outline-width 200ms var(--ease-out); user-select: none; }
+.fl-node { transition: outline-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui), outline-width var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui); user-select: none; }
 .fl-node:hover { outline-width: 2.25px; }
 /* a step nothing runs into is drawn as what it is */
 .fl-node[data-orphan] { outline-style: dashed !important; }
-.fl-pal { transition: transform 170ms var(--ease-out), filter 170ms var(--ease-out); }
-.fl-pal:hover { transform: translateY(-2px); filter: brightness(1.04); }
+.fl-pal { transition: transform var(--motion-ui-transition-ui-spring-duration) var(--motion-ui-transition-ui-spring), filter var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui); }
+.fl-pal:hover { filter: brightness(1.04); }
 
 /* ⛔ THE PRODUCT HAD NO VISUALLY-HIDDEN CLASS, WHICH IS WHY IT HAD NO LIVE
    REGIONS. `[aria-live]` count across /flows was zero, so pressing Run — the
@@ -864,7 +856,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   display: grid; gap: 1px; padding: 9px 18px; border-radius: var(--r-pill);
   text-decoration: none; color: var(--color-ink-2);
   font-size: 13.5px; font-weight: 700; min-height: 44px; align-content: center;
-  transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+  transition: background-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap), color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap);
 }
 .wsw-opt i { font-style: normal; font-size: 11px; font-weight: 550; color: var(--color-ink-3); }
 .wsw-opt:hover { background: var(--color-line-2); }
@@ -898,7 +890,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   min-height: 40px; padding: 8px 16px; border-radius: var(--r-pill);
   background: color-mix(in srgb, #fff 9%, transparent);
   color: var(--color-oink); text-decoration: none;
-  transition: background-color 170ms var(--ease-out);
+  transition: background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui);
 }
 .idx-yours:hover { background: color-mix(in srgb, #fff 15%, transparent); }
 .idx-yours b { font-size: 13.5px; font-weight: 750; }
@@ -913,9 +905,8 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   padding: 0 11px; border-radius: var(--r-pill);
   background: var(--color-paper); color: var(--color-delivered-deep);
   text-decoration: none;
-  transition: transform 160ms var(--ease-out);
+  transition: transform var(--motion-ui-transition-ui-spring-duration) var(--motion-ui-transition-ui-spring);
 }
-.mk-late:hover { transform: translateY(-2px); }
 .mk-late b { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; }
 .mk-late i { font-style: normal; font-size: 11px; font-weight: 650; }
 
@@ -965,16 +956,16 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .rc-voice-said a:hover { color: var(--color-ink); border-bottom-color: var(--color-ink-4); }
 
 /* the diary's rows are doors now, so they behave like doors */
-.wr-row { text-decoration: none; color: inherit; transition: background-color 160ms var(--ease-out), transform 160ms var(--ease-out); }
-.wr-row:hover, .wr-row:focus-visible { background: var(--color-sunk) !important; transform: translateX(2px); }
+.wr-row { text-decoration: none; color: inherit; transition: background-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap), transform var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap); }
+.wr-row:hover, .wr-row:focus-visible { background: var(--color-sunk) !important; }
 
 .idx-chip {
   display: inline-flex; align-items: center; gap: 8px; min-height: 36px;
   padding: 0 13px; border-radius: var(--r-pill);
   background: var(--idx-room); color: var(--idx-deep); text-decoration: none;
-  transition: transform 160ms var(--ease-out), filter 160ms var(--ease-out);
+  transition: transform var(--motion-ui-transition-ui-spring-duration) var(--motion-ui-transition-ui-spring), filter var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap);
 }
-.idx-chip:hover { transform: translateY(-2px); filter: brightness(0.97); }
+.idx-chip:hover { filter: brightness(0.97); }
 .idx-dot { width: 7px; height: 7px; border-radius: var(--r-pill); background: var(--idx-hue); flex: 0 0 auto; }
 .idx-chip b { font-size: 13px; font-weight: 650; letter-spacing: -0.01em; }
 .idx-chip i { font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; }
@@ -1024,9 +1015,9 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   display: grid; gap: 5px; align-content: center;
   padding: 8px 12px; border-radius: var(--r-xs);
   background: var(--it-room); color: var(--it-deep); text-decoration: none;
-  transition: transform 180ms var(--ease-out), filter 180ms var(--ease-out);
+  transition: transform var(--motion-ui-transition-ui-spring-duration) var(--motion-ui-transition-ui-spring), filter var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui);
 }
-.ws-item:hover { transform: translateY(-2px); filter: brightness(0.97); }
+.ws-item:hover { filter: brightness(0.97); }
 .ws-bar { display: block; height: 5px; border-radius: 3px; background: var(--it-hue); }
 .ws-meta { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .ws-meta b { flex: 0 0 auto; font-family: var(--font-mono); font-size: 12.5px; font-weight: 700; letter-spacing: -0.01em; }
@@ -1057,7 +1048,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   text-decoration: none; color: inherit;
   border-left: 3px solid var(--wb-hue);
   padding-left: 12px;
-  transition: background-color 160ms var(--ease-out);
+  transition: background-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap);
 }
 .wb-row:hover, .wb-row:focus-visible { background: var(--color-sunk); }
 .wb-job { display: grid; gap: 2px; min-width: 0; }
@@ -1171,7 +1162,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .rl-row {
   padding: 5px 4px 8px; border-bottom: 1px solid var(--color-line);
   background: transparent; cursor: pointer;
-  transition: background-color 150ms var(--ease-out);
+  transition: background-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap);
 }
 .rl-row:hover, .rl-row:focus-visible { background: var(--color-sunk); }
 .rl-row[data-open] { background: var(--color-sunk); border-bottom-color: var(--color-ink-4); }
@@ -1226,7 +1217,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .rl-step-cost { font-size: 11px; text-align: right; color: var(--color-ink-3); letter-spacing: 0.06em; }
 .rl-step-door { font-size: 11.5px; font-weight: 650; color: var(--step-deep); white-space: nowrap; }
 .rl-step-door[data-dead] { color: var(--color-ink-3); font-weight: 500; font-style: italic; }
-.rl-step[data-door] { transition: transform 160ms var(--ease-out), background-color 160ms var(--ease-out); }
+.rl-step[data-door] { transition: transform var(--motion-ui-transition-ui-spring-duration) var(--motion-ui-transition-ui-spring), background-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap); }
 .rl-step[data-door]:hover { background: var(--step-room); transform: translateX(2px); }
 
 .rl-foot {
@@ -1281,7 +1272,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    content is gone. */
 @keyframes settle { from { transform: translate3d(0, var(--rise, 10px), 0); } to { transform: none; } }
 .seo-row, .seo-gap { animation: settle 420ms var(--ease-out) both; animation-delay: var(--delay, 0ms); }
-.seo-row { transition: background-color 170ms var(--ease-out); }
+.seo-row { transition: background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui); }
 .seo-row:hover { background: var(--color-sunk); }
 
 /* ── THE MARKET LIST ─────────────────────────────────────────────────────────
@@ -1364,26 +1355,29 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   .seo-searches::before { content: "searches "; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-ink-3); }
   .seo-trend::after { content: " m/m"; font-size: 10.5px; letter-spacing: 0.08em; color: var(--color-ink-3); }
 }
-.seo-post { transition: filter 180ms var(--ease-out), transform 180ms var(--ease-out); }
-.seo-post:hover { filter: brightness(1.1); transform: translateY(-1px); }
+.seo-post { transition: filter var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui), transform var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui); }
+.seo-post:hover { filter: brightness(1.1); }
 @media (prefers-reduced-motion: reduce) { .seo-row, .seo-gap { animation: none; } }
 
-/* the outside world */
-.os-msg { animation: rise 380ms var(--ease-out) backwards; animation-delay: var(--delay, 0ms); transition: outline-color 180ms var(--ease-out); }
+/* the outside world.
+   MOTION SOURCE · the same shared arrival as `.arrive`, named above
+   `@keyframes rise` — this row is one more member of that set, not a mechanism
+   of its own. ⚑ The retoken pass caught this line's `animation` shorthand along
+   with its `transition`, because both were on it; the animation is restored to
+   the product's one arrival duration and only the transition is tokenised. */
+.os-msg { animation: rise 400ms cubic-bezier(0.16, 1, 0.3, 1) backwards; animation-delay: var(--delay, 0ms); transition: outline-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui); }
 .os-msg:hover { background: var(--color-sunk); }
-.os-svc { transition: transform 180ms var(--ease-out); }
-.os-svc:hover { transform: translateY(-2px); }
-.os-chip, .os-act, .os-f { transition: filter 170ms var(--ease-out), transform 170ms var(--ease-out); }
-.os-chip:hover, .os-act:hover { filter: brightness(1.06); transform: translateY(-1px); }
+.os-svc { transition: transform var(--motion-ui-transition-ui-spring-duration) var(--motion-ui-transition-ui-spring); }
+.os-chip, .os-act, .os-f { transition: filter var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui), transform var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui); }
+.os-chip:hover, .os-act:hover { filter: brightness(1.06); }
 @media (prefers-reduced-motion: reduce) { .os-msg { animation: none; } }
 @media (max-width: 600px) { .st-grid { grid-template-columns: minmax(0,1fr) !important; } .st-rule { display: none !important; } }
 /* ⛔ ROUND NINE · this was `filter: brightness(1.12)` on a button already at
    2.60:1, so hovering the purchase control made it harder to read. It lifts
    and its accent rule widens instead; the contrast never changes. */
-.tier-cta:hover { transform: translateY(-1px); }
 .tier-cta:hover .tier-cta-rule { width: 9px; }
-.mm-pool { transition: transform 200ms var(--ease-out), background-color 200ms var(--ease-out); }
-.mm-pool:hover { transform: translateY(-3px); background: var(--color-sunk); }
+.mm-pool { transition: transform var(--motion-ui-transition-ui-spring-duration) var(--motion-ui-transition-ui-spring), background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui); }
+.mm-pool:hover { background: var(--color-sunk); }
 
 /* ─── §AD6 · the brick row, and the block it belongs to ────────────────────
    Five columns crushed the title to two letters at 390. The row is three cells
@@ -1397,10 +1391,9 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 
 /* §AE1 · the make desk. Zapier's per-row Delete is red on sight; nine of them
    is a wall of alarm, so it is quiet until it is reached for. */
-.mk-drop { transition: color 140ms var(--ease-out); }
+.mk-drop { transition: color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap); }
 .mk-drop:hover { color: var(--color-disputed) !important; }
-.mk-cut { transition: outline-color 160ms var(--ease-out), transform 160ms var(--ease-out); }
-.mk-cut:hover { transform: translateY(-2px); }
+.mk-cut { transition: outline-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap), transform var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap); }
 
 /* ⛔ PAGE CSS LIVES HERE, NOT IN AN INLINE <style> INSIDE THE PAGE.
    A <style> element is a child of the content column, so it stops `walk`'s
@@ -1623,7 +1616,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .nmap.pulling .nmap-node { opacity: .3 !important; }
 .nmap.pulling .nmap-node.lit { opacity: 1 !important; }
 .nmap .nmap-node.dim { opacity: .3; }
-.nmap .nmap-node { transition: opacity 200ms var(--ease-out); }
+.nmap .nmap-node { transition: opacity var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui); }
 /* the map is operable from a keyboard, so the focus ring has to be visible on it */
 .nmap .nmap-node:focus-visible circle:nth-of-type(2) {
   stroke: var(--color-brand);
@@ -1655,7 +1648,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    the same `.lit` class the pointer already writes, so naming somebody costs
    one class toggle rather than a React render of two hundred and fifty
    elements. `pointer-events: none` so a label never eats its own node's hover. */
-.nmap .nmap-name { opacity: 0; transition: opacity 160ms var(--ease-out); pointer-events: none; }
+.nmap .nmap-name { opacity: 0; transition: opacity var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap); pointer-events: none; }
 .nmap .nmap-node.me .nmap-name,
 .nmap .nmap-node.sel .nmap-name { opacity: 1; }
 .nmap.pulling .nmap-node.lit .nmap-name { opacity: 1; }
@@ -1697,7 +1690,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .bd-tot i { font-style: normal; font-size: 10.5px; font-weight: 600; letter-spacing: -0.02em; color: var(--color-ink-3); }
 .bd-foot { color: var(--color-ink-2); background: var(--color-sunk); border-bottom: 0; }
 .bd-tot.bd-foot { background: transparent; }
-.bd-ctl { transition: outline-color var(--d-fast) var(--ease-out); outline: 1.5px solid transparent; outline-offset: -1.5px; }
+.bd-ctl { transition: outline-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap); outline: 1.5px solid transparent; outline-offset: -1.5px; }
 .bd-ctl:hover { outline-color: var(--color-ink); }
 .bd-scroll { scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; }
 .bd-scroll::-webkit-scrollbar { height: 7px; }
@@ -1836,4 +1829,63 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 @media (max-width: 900px) {
   .lh { grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
   .lh-fig, .lh-said, .lh-do { align-content: start; }
+}
+
+/* ⛔⛔ ROUND 9V · §⑧.3 · V-F6 — THE INTERACTION LAYER, BUILT ONCE.
+   ═══════════════════════════════════════════════════════════════════════════
+   **Hover elevation, press scale and focus ring are ONE behaviour in this
+   product, not seventeen.** Measured before this block: **nineteen hover lifts
+   at four different distances** — −1px, −2px, −3px and a stray translateX(2px)
+   — decided file by file, while `motion.theme.ts` carried `travel.hover: 3`
+   that NOTHING read. And **three `:active` states in the whole product**, so
+   sixteen of the nineteen had no press at all.
+
+   ⛔ V-D1 · A MECHANISM THAT ONLY EXISTS ON HOVER DOES NOT EXIST ON A PHONE,
+   and he reads this product at 390. Every liftable thing now presses. The press
+   is DEEPER than the hover is tall, because a press is a commitment and a hover
+   is a question — 0.975 against a 3px rise.
+
+   Everything here resolves from `--motion-ui-*`, which `MotionRoot` emits from
+   `motion.theme.ts`, so **a CSS `:hover` and a JS spring are the same number**
+   and retuning is one file. ⛔ Zero hardcoded values below this line.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.hoverable, .way, .rail-tile, .sw-buy, .fl-pal, .mk-late, .idx-chip, .ws-item,
+.seo-post, .os-svc, .os-chip, .os-act, .tier-cta, .mm-pool, .mk-cut, .wr-row {
+  transition:
+    transform var(--motion-ui-transition-ui-spring-duration) var(--motion-ui-transition-ui-spring),
+    filter var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui),
+    background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui),
+    outline-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap);
+  will-change: transform;
+}
+.hoverable:hover, .way:hover, .rail-tile:hover, .sw-buy:hover, .fl-pal:hover,
+.mk-late:hover, .idx-chip:hover, .ws-item:hover, .seo-post:hover, .os-svc:hover,
+.os-chip:hover, .os-act:hover, .tier-cta:hover, .mm-pool:hover, .mk-cut:hover,
+.bw-lead:hover > div, .bw-cell a:hover .hoverable,
+.bw-lead:focus-within > div, .bw-cell a:focus-visible .hoverable {
+  transform: translate3d(0, calc(-1 * var(--motion-ui-travel-hover)), 0);
+}
+/* ⛔ THE PRESS. It lands, it does not lift: a thing being pressed goes back to
+   the surface and gets slightly smaller, which is what a real control does. */
+.hoverable:active, .way:active, .rail-tile:active, .sw-buy:active, .fl-pal:active,
+.mk-late:active, .idx-chip:active, .ws-item:active, .seo-post:active, .os-svc:active,
+.os-chip:active, .os-act:active, .tier-cta:active, .mm-pool:active, .mk-cut:active,
+.wr-row:active, .btn:active, .chip:active {
+  transform: translate3d(0, 0, 0) scale(var(--motion-ui-scale-press));
+}
+/* a row does not lift — it slides, because it is part of a list and lifting one
+   row out of a ruled column breaks the column */
+.wr-row:hover, .wr-row:focus-visible {
+  transform: translate3d(var(--motion-ui-travel-hover), 0, 0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hoverable, .way, .rail-tile, .sw-buy, .fl-pal, .mk-late, .idx-chip, .ws-item,
+  .seo-post, .os-svc, .os-chip, .os-act, .tier-cta, .mm-pool, .mk-cut, .wr-row,
+  .btn, .chip { transition: none !important; }
+  .hoverable:hover, .way:hover, .rail-tile:hover, .sw-buy:hover, .fl-pal:hover,
+  .mk-late:hover, .idx-chip:hover, .ws-item:hover, .seo-post:hover, .os-svc:hover,
+  .os-chip:hover, .os-act:hover, .tier-cta:hover, .mm-pool:hover, .mk-cut:hover,
+  .wr-row:hover, .bw-lead:hover > div, .bw-cell a:hover .hoverable,
+  .bw-lead:focus-within > div, .bw-cell a:focus-visible .hoverable,
+  .hoverable:active, .way:active, .btn:active, .chip:active { transform: none !important; }
 }

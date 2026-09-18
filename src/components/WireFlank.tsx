@@ -43,7 +43,7 @@ export function Hot({ sets }: { sets: HotSet[] }) {
                 flex: 1, height: 32, borderRadius: "var(--r-xs)", fontSize: 11.5, fontWeight: 700,
                 background: w === s.id ? "var(--color-ink)" : "var(--color-sunk)",
                 color: w === s.id ? "var(--color-paper)" : "var(--color-ink-3)",
-                transition: "background-color 180ms var(--ease-out), color 180ms var(--ease-out)",
+                transition: "background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui), color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",
               }}>{s.label}</button>
           ))}
         </div>
@@ -150,7 +150,7 @@ export function Breaking({ rows, meta }: { rows: BreakRow[]; meta: BreakMeta }) 
               <span style={{
                 display: "block", width: k === i ? 14 : 5, height: 5, borderRadius: 3,
                 background: k === i ? "var(--color-brand)" : "rgba(255,255,255,.24)",
-                transition: "width 260ms var(--ease-out), background-color 260ms var(--ease-out)",
+                transition: "width var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui), background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",
               }} />
             </button>
           ))}

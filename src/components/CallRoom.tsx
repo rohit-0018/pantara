@@ -170,7 +170,7 @@ function Ctrl({ on, onClick, labelOn, labelOff }: { on: boolean; onClick: () => 
       height: 38, padding: "0 16px", borderRadius: "var(--r-pill)", fontSize: 13, fontWeight: 600,
       background: on ? "rgba(255,255,255,.14)" : "rgba(255,255,255,.05)",
       color: on ? "var(--color-oink)" : "var(--color-oink-2)",
-      transition: "background-color var(--d-fast) var(--ease-out)",
+      transition: "background-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap)",
     }}>{on ? labelOn : labelOff}</button>
   );
 }

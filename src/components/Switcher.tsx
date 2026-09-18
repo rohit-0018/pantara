@@ -289,7 +289,7 @@ function PinButton({
         display: "grid", placeItems: "center", zIndex: 2,
         background: pinned ? hue.solid : "rgba(255,255,255,.62)",
         color: pinned ? "#fff" : hue.deep,
-        transition: "background-color var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out)",
+        transition: "background-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap), color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap)",
       }}>
       <motion.span animate={{ rotate: pinned ? 0 : -32, scale: pinned ? 1 : 0.92 }}
         transition={{ type: "spring", stiffness: 420, damping: 26 }} style={{ display: "grid" }}>

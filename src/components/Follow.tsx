@@ -41,7 +41,7 @@ export function Follow({
              it is the one the rest of the product already uses on brand. */
           background: on ? "var(--color-sunk)" : "var(--color-brand)",
           color: on ? "var(--color-ink-2)" : "var(--color-ink)",
-          transition: "background-color 180ms var(--ease-out), color 180ms var(--ease-out)",
+          transition: "background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui), color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",
         }}>
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.span key={on ? "on" : "off"}
@@ -146,7 +146,7 @@ export function FollowRow({
               height: 32, padding: "0 15px", borderRadius: 10, fontSize: 12.5, fontWeight: 700,
               background: on ? "var(--color-sunk)" : "var(--color-ink)",
               color: on ? "var(--color-ink-2)" : "var(--color-paper)",
-              transition: "background-color 180ms var(--ease-out), color 180ms var(--ease-out)",
+              transition: "background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui), color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",
             }}>
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.span key={on ? "on" : "off"}

@@ -214,7 +214,7 @@ export function NetworkMap({
                      is the control that says which map you are looking at */
                   background: mode === m.id ? "var(--color-brand)" : "rgba(255,255,255,.08)",
                   color: mode === m.id ? "var(--color-ink)" : "var(--color-oink-2)",
-                  transition: "background-color var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out)",
+                  transition: "background-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap), color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap)",
                 }}>
                   <Icon name={m.icon} size={15} />{m.name}
                 </span>
@@ -269,7 +269,7 @@ export function NetworkMap({
                            least readable figure on the map */
                         background: depth === n ? "var(--color-brand)" : "rgba(255,255,255,.08)",
                         color: depth === n ? "var(--color-ink)" : "var(--color-oink-2)",
-                        transition: "background-color var(--d-fast) var(--ease-out)",
+                        transition: "background-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap)",
                       }} className="fig">{n}</span>
                     </Link>
                   );
@@ -328,7 +328,7 @@ export function NetworkMap({
                   stroke={lit ? hueOf[l.domain] ?? "var(--color-brand)" : rim ? "rgba(255,255,255,.03)" : "rgba(255,255,255,.1)"}
                   strokeWidth={lit ? Math.min(4.5, 1.8 + l.w * 0.6) : rim ? 0.6 : Math.min(1.7, 0.7 + l.w * 0.2)}
                   style={{
-                    transition: "stroke 220ms var(--ease-out), stroke-width 220ms var(--ease-out), opacity 220ms var(--ease-out)",
+                    transition: "stroke var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui), stroke-width var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui), opacity var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",
                     /* what this edge becomes when a pointer reaches one of its
                        ends. Carried per line so the CSS rule needs no parameter
                        and the value never changes between renders. */

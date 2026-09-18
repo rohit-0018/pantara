@@ -162,7 +162,7 @@ export function Composer({ me, openBricks }: { me: string; openBricks: { code: s
               fontWeight: act === a.id ? 560 : 450,
               color: act === a.id ? "var(--color-ink)" : "var(--color-ink-3)",
               borderBottom: act === a.id ? "2px solid var(--color-ink)" : "2px solid transparent",
-              transition: "color var(--d-fast) var(--ease-out)",
+              transition: "color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap)",
             }}>
             {a.label}
             {a.bound && <span className="micro" style={{ marginLeft: 6, color: "var(--color-ink-3)" }}>· {a.bound}</span>}

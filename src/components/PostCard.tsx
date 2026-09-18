@@ -170,7 +170,7 @@ export function PostCard({ p }: { p: FeedPost }) {
                 width: 13, height: 13, borderRadius: 3.5,
                 border: `1.5px solid ${liked ? "var(--color-brand)" : "var(--color-ink-3)"}`,
                 background: liked ? "var(--color-brand)" : "transparent", display: "block",
-                transition: "background-color 160ms var(--ease-out), border-color 160ms var(--ease-out)",
+                transition: "background-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap), border-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap)",
               }} />
             </Burst>
             <Tally value={p.post.likes.length + (liked && !p.liked ? 1 : 0)} tone={liked ? "var(--color-brand-ink)" : "var(--color-ink-3)"} />

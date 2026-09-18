@@ -57,7 +57,7 @@ export function LayerBar({
               background: s.active ? hue.room : "var(--color-surface)",
               color: s.active ? hue.deep : "var(--color-ink-2)",
               outline: s.active ? `1.5px solid ${hue.solid}` : undefined, outlineOffset: -1.5,
-              transition: "background-color var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out)",
+              transition: "background-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap), color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap)",
             }}>
               {s.icon && <Icon name={s.icon} size={14} />}
               {s.name}

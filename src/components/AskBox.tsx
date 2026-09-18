@@ -81,7 +81,7 @@ export function AskBox({
           background: "rgba(255,255,255,.05)",
           outline: live ? "1.5px solid var(--color-brand)" : "1.5px solid rgba(255,255,255,.14)",
           outlineOffset: -1,
-          transition: "outline-color 200ms var(--ease-out), background-color 200ms var(--ease-out)",
+          transition: "outline-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui), background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",
         }}>
           <span style={{ position: "relative", flex: 1, minWidth: 0, display: "grid" }}>
             <input value={v} onChange={(e) => setV(e.target.value)} aria-label="Ask the analyst"
@@ -99,7 +99,7 @@ export function AskBox({
             background: live ? "var(--color-brand)" : "rgba(255,255,255,.1)",
             color: live ? "#fff" : "var(--color-oink-2)",
             cursor: live ? "pointer" : "default",
-            transition: "background-color 200ms var(--ease-out), color 200ms var(--ease-out)",
+            transition: "background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui), color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",
           }}>Ask</button>
         </form>
 
@@ -109,7 +109,7 @@ export function AskBox({
               style={{
                 height: 34, padding: "0 13px", borderRadius: "var(--r-xs)", fontSize: 12.5, fontWeight: 600,
                 background: "rgba(255,255,255,.07)", color: "var(--color-oink-2)",
-                transition: "background-color var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out)",
+                transition: "background-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap), color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap)",
               }}
               className="ask-eg">{ex}</button>
           ))}

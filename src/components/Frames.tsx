@@ -68,7 +68,7 @@ export function Frames({ handle, tier }: { handle: string; tier: "standard" | "o
                      5.5 — brand is a ground, and what goes on it is ink */
                   background: equipped ? "var(--color-brand)" : "var(--color-ink)",
                   color: equipped ? "var(--color-ink)" : "var(--color-paper)",
-                  transition: "background-color 200ms var(--ease-out)",
+                  transition: "background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",
                 }}>
                 {equipped ? "Equipped" : "Equip"}
               </button>

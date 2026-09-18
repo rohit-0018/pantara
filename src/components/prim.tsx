@@ -123,7 +123,7 @@ export function Chip({
     textAlign: wrap ? "left" : undefined,
     flex: wrap ? "0 1 auto" : "0 0 auto",
     lineHeight: wrap ? 1.35 : undefined,
-    transition: "background-color var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out), transform var(--d-fast) var(--ease-out)",
+    transition: "background-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap), color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap), transform var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap)",
     /* ⛔ ROUND NINE · SELECTING A FIELD DELETED ITS COLOUR.
        Two round-two agents found this independently, on the Workshop and on
        Onboarding: a Chip carrying a domain hue drops it entirely when `active`
@@ -200,7 +200,7 @@ export function Btn({
     fontSize: size === "sm" ? 13 : size === "lg" ? 16 : 14, fontWeight: 600, whiteSpace: "nowrap",
     width: full ? "100%" : undefined,
     cursor: disabled ? "not-allowed" : "pointer",
-    transition: "background-color var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out), transform var(--d-fast) var(--ease-out)",
+    transition: "background-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap), color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap), transform var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap)",
     ...(disabled
       ? { background: "var(--color-sunk)", color: "var(--color-ink-3)" }
       : tone === "solid" ? { background: "var(--color-ink)", color: "var(--color-paper)" }
@@ -351,7 +351,7 @@ export function Empty({ title, children, hue }: { title: string; children?: Reac
 export function Chev({ open, size = 12 }: { open?: boolean; size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 12 12" aria-hidden
-      style={{ display: "block", flex: "0 0 auto", transform: open ? "rotate(90deg)" : "none", transition: "transform var(--d-fast) var(--ease-out)" }}>
+      style={{ display: "block", flex: "0 0 auto", transform: open ? "rotate(90deg)" : "none", transition: "transform var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap)" }}>
       <path d="M4 2.5L8 6L4 9.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );

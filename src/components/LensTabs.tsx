@@ -51,7 +51,7 @@ export function LensTabs({ lenses, active, hue }: {
               borderRadius: "var(--r-xs)", fontSize: 13, fontWeight: 650,
               background: on ? hue.solid : "var(--color-surface)",
               color: on ? "#fff" : "var(--color-ink-2)",
-              transition: "background-color var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out)",
+              transition: "background-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap), color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap)",
             }}>
               <Icon name={l.icon} size={15} />
               {l.name}

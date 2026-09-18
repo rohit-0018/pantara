@@ -185,11 +185,11 @@ export function SwitchTier({
         height: 46, borderRadius: "var(--r-pill)", fontSize: 14, fontWeight: 700,
         display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center",
         padding: "0 16px", width: "100%", background: "var(--color-paper)", color: "var(--color-ink)",
-        cursor: "pointer", transition: "transform 180ms var(--ease-out)",
+        cursor: "pointer", transition: "transform var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",
       }}>
         <span aria-hidden className="tier-cta-rule" style={{
           position: "absolute", left: 0, top: 0, bottom: 0, width: 5, background: "var(--tier-accent)",
-          transition: "width 180ms var(--ease-out)",
+          transition: "width var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",
         }} />
         Move to {name}
       </button>

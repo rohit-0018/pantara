@@ -147,7 +147,7 @@ function Card({ r, asked, onAsk, onPass }: { r: MatchRow; asked: boolean; onAsk:
               background: asked ? "var(--color-verified-room)" : (!r.via.length && !r.direct) ? "var(--color-sunk)" : "var(--color-ink)",
               color: asked ? "var(--color-verified)" : (!r.via.length && !r.direct) ? "var(--color-ink-4)" : "var(--color-paper)",
               cursor: asked || (!r.via.length && !r.direct) ? "default" : "pointer",
-              transition: "background-color 220ms var(--ease-out), color 220ms var(--ease-out)",
+              transition: "background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui), color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",
             }}>
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.span key={asked ? "on" : "off"}
