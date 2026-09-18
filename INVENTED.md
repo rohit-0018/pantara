@@ -1166,3 +1166,33 @@ jobs land in different steps without reading a word. The Workshop's own brown
 was on all nine and said nothing. ⚑ And the type code had to move from ink-3 to
 ink-2 — 4.39:1 against a 4.5 floor on a 13% tint — **because a label on a ground
 that can be any of twelve hues cannot take a colour that assumes one of them.**
+
+## Round 9V · The Network
+
+### ⛔ THE ROUTE, DRAWN — the panel said it in words beside a picture that could show it
+**Visual / functional.** The detail panel has carried **"How you get to them"** as
+a numbered list since round three, and the map has carried every node's position
+since round two, and the two never met. The tab's own subtitle is *"A line exists
+only where both parties ticked the job"* — drawn for the graph at large and
+written in prose for the one person you had selected.
+
+Select somebody past your first ring and the chain you → each via → them is drawn
+in the brand over the canvas, with the hop numbered **on the node that makes the
+introduction**, because a list of numbers is only a route if the numbers are on
+the thing they describe.
+
+**The condition it is bound to:** that `route` is a real path through people who
+have both ticked a job together. It comes from the same reach computation the
+depth control uses.
+
+### ⛔ THE CHAIN IS DRAWN IN ITS OWN RIGHT, NOT BY LIGHTING EXISTING EDGES
+**Functional, and the rendered page found it.** The canvas draws **180 of the 705
+lines** inside your reach — it says so in its own header — so a hop can sit on an
+edge that was never drawn. **Measured: a person two introductions away lit two
+segments of a three-segment route.** A route with a missing middle is worse than
+no route: it shows a shorter path than the one that exists. The route now draws
+every segment it claims, over whatever the canvas chose to show. After the fix:
+**3 segments, 2 hop badges**, for the same person.
+
+*Reverse by:* dropping the explicit chain lines and keeping only the per-edge
+override — which is the version that was wrong.

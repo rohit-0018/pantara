@@ -134,8 +134,8 @@ export default async function Network({ searchParams }: { searchParams: Promise<
                         <span style={{ fontSize: 18, fontWeight: 700, letterSpacing: "-0.024em" }}>{roll.block.name}</span>
                       </Link>
                       <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
-                        <span className="fig" style={{ fontWeight: 650, color: "var(--color-ink)" }}>{roll.done}</span> of {roll.total} closed ·{" "}
-                        <span className="fig" style={{ fontWeight: 650, color: "var(--color-ink)" }}>{roll.waiting.length}</span> waiting
+                        <SpringNum value={roll.done} size={13} weight={650} /> of {roll.total} closed ·{" "}
+                        <SpringNum value={roll.waiting.length} size={13} weight={650} /> waiting
                       </span>
                     </div>
                     <div style={{ display: "grid", gap: 8 }}>

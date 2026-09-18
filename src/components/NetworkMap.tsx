@@ -186,6 +186,33 @@ export function NetworkMap({
   const ringOf = React.useCallback((h: string) => byH[h]?.ring ?? 9, [byH]);
 
   const d = details[sel] ?? details[me];
+
+  /* ─── ROUND 9V · V-F3 · THE ROUTE, DRAWN ───────────────────────────────────
+     ⛔ THE PANEL SAID "HOW YOU GET TO THEM" IN A NUMBERED LIST, BESIDE A
+     PICTURE THAT COULD HAVE SHOWN IT. The map knows every node's position and
+     the detail record already carries `route` — the people who introduce you,
+     in order — and the two never met. So the whole of this tab's argument,
+     *a line exists only where both parties ticked the job*, was drawn for the
+     graph at large and written in words for the one person you had selected.
+
+     The chain is you → each via → them. An edge on it is drawn in the brand,
+     heavier than any other line on the canvas, and the hop is numbered on the
+     map where the introduction actually happens.
+
+     ⛔ AT REST THERE IS NO ROUTE, because at rest you are selected and there is
+     no path from you to yourself. Nothing is hidden waiting to be revealed:
+     the route appears in answer to an act, which is V-F3's condition, and the
+     act is choosing a person. */
+  const routeEdges = React.useMemo(() => {
+    if (!d?.route?.length || d.h === me) return null;
+    const chain = [me, ...d.route.map((r) => r.via), d.h];
+    const set = new Map<string, number>();
+    for (let i = 0; i < chain.length - 1; i++) {
+      const [a, b] = [chain[i], chain[i + 1]].sort();
+      set.set(`${a}|${b}`, i + 1);
+    }
+    return { set, chain };
+  }, [d, me]);
   const dateOf = (ms: number) => new Date(ms).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "2-digit", timeZone: "UTC" });
 
   return (
@@ -315,9 +342,11 @@ export function NetworkMap({
               /* At rest the lines that are YOURS carry their field's colour —
                  that is the graph's resting statement. Reach for a node and the
                  statement becomes that node's instead. */
-              const lit = pulling
+              /* a hop on the route outranks every other reason a line is lit */
+              const hop = routeEdges?.set.get([l.a, l.b].sort().join("|"));
+              const lit = hop !== undefined || (pulling
                 ? touching.has(l.a) && touching.has(l.b) && (l.a === near || l.b === near)
-                : l.a === me || l.b === me;
+                : l.a === me || l.b === me);
               const rim = ringOf(l.a) > 1 && ringOf(l.b) > 1;
               return (
                 <motion.line key={`${l.a}|${l.b}`}
@@ -325,8 +354,10 @@ export function NetworkMap({
                   initial={false}
                   animate={{ x1: A.x, y1: A.y, x2: B.x, y2: B.y }}
                   transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 120, damping: 22 }}
-                  stroke={lit ? hueOf[l.domain] ?? "var(--color-brand)" : rim ? "rgba(255,255,255,.03)" : "rgba(255,255,255,.1)"}
-                  strokeWidth={lit ? Math.min(4.5, 1.8 + l.w * 0.6) : rim ? 0.6 : Math.min(1.7, 0.7 + l.w * 0.2)}
+                  stroke={hop !== undefined ? "var(--color-brand)"
+                    : lit ? hueOf[l.domain] ?? "var(--color-brand)" : rim ? "rgba(255,255,255,.03)" : "rgba(255,255,255,.1)"}
+                  strokeWidth={hop !== undefined ? 5
+                    : lit ? Math.min(4.5, 1.8 + l.w * 0.6) : rim ? 0.6 : Math.min(1.7, 0.7 + l.w * 0.2)}
                   style={{
                     transition: "stroke var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui), stroke-width var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui), opacity var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",
                     /* what this edge becomes when a pointer reaches one of its
@@ -434,6 +465,45 @@ export function NetworkMap({
               })}
             </AnimatePresence>
           </g>
+
+          {/* ⛔ THE HOPS ARE NUMBERED WHERE THE INTRODUCTION HAPPENS. The panel
+              beside the map lists them 1, 2, 3 — and a list of numbers is only
+              a route if the numbers are ON the thing they describe. Each one
+              sits on the node that makes that introduction, so the words and
+              the picture are the same statement. */}
+          {routeEdges && (
+            <g>
+              {/* ⛔ THE CHAIN IS DRAWN IN ITS OWN RIGHT AND NOT BY LIGHTING
+                  EXISTING EDGES, AND THE RENDERED PAGE IS WHY. The canvas draws
+                  180 of the 705 lines inside your reach — it says so in its own
+                  header — so a hop can sit on an edge that was never drawn.
+                  Measured: a person two introductions away lit **two** segments
+                  of a **three**-segment route, and a route with a missing
+                  middle is worse than no route, because it shows a shorter path
+                  than the one that exists. The route draws every segment it
+                  claims, over whatever the canvas chose to show. */}
+              {routeEdges.chain.slice(0, -1).map((h, i) => {
+                const A = byH[h], B = byH[routeEdges.chain[i + 1]];
+                if (!A || !B) return null;
+                return (
+                  <line key={`r${i}`} x1={A.x} y1={A.y} x2={B.x} y2={B.y}
+                    stroke="var(--color-brand)" strokeWidth={5} strokeLinecap="round"
+                    style={{ pointerEvents: "none" }} />
+                );
+              })}
+              {routeEdges.chain.slice(1, -1).map((h, i) => {
+                const n = byH[h];
+                if (!n) return null;
+                return (
+                  <g key={h} transform={`translate(${n.x},${n.y})`} style={{ pointerEvents: "none" }}>
+                    <circle cx={13} cy={-13} r={8.5} fill="var(--color-brand)" />
+                    <text x={13} y={-13} textAnchor="middle" dominantBaseline="central"
+                      style={{ fontSize: 10, fontWeight: 800, fill: "var(--color-ink)" }}>{i + 1}</text>
+                  </g>
+                );
+              })}
+            </g>
+          )}
         </svg>
 
         <div style={{ padding: "0 16px 16px", display: "flex", justifyContent: "space-between", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
