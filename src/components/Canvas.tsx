@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { FigText } from "./draw";
 import Link from "next/link";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { StaggerReveal, StaggerRevealHeadline, StaggerRevealItem } from "./motion-ui/stagger-reveal";
@@ -154,7 +155,11 @@ export function Canvas({
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, paddingTop: 4 }}>
             {[[stats.paid, "settled and paid"], [String(stats.open), "open right now"], [String(stats.people), "with a record"], [String(stats.edges), "confirmed lines"]].map(([v, l]) => (
               <span key={l} style={{ display: "grid", gap: 1 }}>
-                <span className="fig" data-figure={v} style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-0.03em" }}>{v}</span>
+                {/* ⛔ 9V V-F1 · THE FOUR FIGURES ON THE FRONT DOOR ARE THE
+                    PRODUCT'S PROOF, and they were four strings. `FigText`
+                    routes "£62.9m" and "807" to `AnimateNumber` and leaves
+                    anything it cannot parse exactly as it was. */}
+                <FigText value={v} size={19} weight={800} className="fig" />
                 <span style={{ fontSize: 10.5, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>{l}</span>
               </span>
             ))}
@@ -308,7 +313,7 @@ export function Canvas({
             [String(stats.edges), "confirmed lines"],
           ].map(([v, l], i) => (
             <span key={l} className="arrive" style={{ display: "grid", gap: 1, ["--delay" as string]: `${410 + i * 34}ms` }}>
-              <span className="fig" data-figure={v} style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-0.03em" }}>{v}</span>
+              <FigText value={v} size={19} weight={800} className="fig" />
               <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>{l}</span>
             </span>
           ))}

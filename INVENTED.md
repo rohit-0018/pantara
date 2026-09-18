@@ -1504,3 +1504,31 @@ looking perfectly legible in the browser. **Four times this round:** the Wire's
 clock, My Work's NOW, Premium's cap, Trust's boundary. Written into `STILL.md`
 as a standing rule: *a figure positioned outside its parent is still measured
 inside it.*
+
+## Round 9V · The Front Door
+
+### ⛔ THE PROOF SPRINGS
+**Visual.** `£62.9m settled and paid · 75 open right now · 60 with a record ·
+807 confirmed lines` are the four figures a stranger reads before anything else
+in this product, and they were four strings. `FigText` routes them through
+`AnimateNumber` and leaves anything it cannot parse untouched.
+
+**The condition it is bound to:** these are live counts over the record. If the
+front door ever prints a marketing number rather than a measured one, the motion
+becomes a claim the figure cannot keep and comes off.
+
+### ⛔ `Cursor`'s REVERSAL CONDITION IS MET, AND IT STAYS REFUSED
+**A decision about a decision.** `STILL.md`'s product-wide refusal of `Cursor`
+named its own escape: *"deciding the front door is a marketing surface after all
+and giving it to `/welcome` alone."* It **is** the marketing surface, so the
+condition is met.
+
+It stays refused on the half of the argument the condition never touched: **V-D2
+makes a magnetic cursor desktop-only, and this product is read at 390** — the
+single most-cited premium mechanism in the catalogue would be invisible to the
+person judging it. ⚑ And a new reason found by looking: the hero is a field of
+overlapping LINKS, and replacing the pointer on the one page whose job is to be
+entered is a flourish charging admission.
+
+**A reversal condition being met is not the same as the reversal being right.**
+Recorded rather than quietly skipped, because the next reader will check.
