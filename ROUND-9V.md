@@ -121,3 +121,34 @@ the git history at `8a44a6c`; its four steps are all done and its row is above.
 
 ## ⛔ DISCHARGED — `money` landed. The in-flight note that stood here is in
 the git history at `4e7bf3f`; its four steps are done and its row is above.
+
+---
+
+## ⛔ IN FLIGHT — `premium`, and this is the next action
+
+*Mid-tab. The unit is the grid reading 23 of 23.*
+
+**THE SIGNATURE IS DECIDED: THE CEILING.**
+
+The door says **"3 caps you are against"** and the section under it says, in
+prose: *"Projects running: 2 running, 1 allowed. Operator allows 6. Ventures: 13
+running, 2 allowed. Operator allows 10."* — **a pricing page arguing its
+upgrade in sentences.** The one thing a pricing page must do honestly is show
+you where you are against your ceiling and where the next ceiling is, and every
+number for that is already computed.
+
+One bar per cap: what you are running, your plan's allowance, and the next
+plan's allowance marked on the same axis. Over the cap is drawn as over, not
+clamped — the seed has **13 ventures running against 2 allowed**, and a bar that
+cannot show 650% of its own ceiling is a bar that flatters the plan.
+
+⚑ **AND `Carousel` GOES ON THE TIER CARDS HERE, WHICH IS THE BRIEF'S OWN
+PLACEMENT** — `STILL.md`'s Home row already says so in writing: *"It belongs on
+`/premium`'s tier cards, which he named as plain."* That refusal was recorded on
+the index specifically so the mechanism would land here.
+
+In order:
+1. `src/components/Ceiling.tsx` — one bar per cap, drawn complete at rest, over
+   the cap drawn as over.
+2. `Carousel` on the three tier cards.
+3. F1 across the tab, F7 row in `STILL.md`, then this row.
