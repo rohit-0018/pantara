@@ -122,7 +122,8 @@ is inert · the Analyst page prints one sentence twice.
 
 | source | items | where it lives now |
 |---|---|---|
-| **`BRIEF-9V.md`** | 16 tabs left of 23, plus §F the coherence pass | ⛔ **LIVE** |
+| **`BRIEF-11.md`** | §① the type scale · §② six defects · §③ `FOUND-NOT-FIXED` 1–5 · §④ FB1/2/3/6 · §⑤ two blocked · §⑦ four gates | ⛔ **LIVE** |
+| `BRIEF-9V.md` | ✅ **CLOSED 23 of 23.** V-P4 left open on purpose → `BRIEF-11` §① | done |
 | **`BRIEF-10.md`** | AI1–4 profiles · AJ1–4 company profile and tree · AK1–5 attachments · AL1–2 market view-bar · AM1–4 **Pantara Swipe** | on disk, queued |
 | **`FOUND-NOT-FIXED.md`** | 7 entries — Market chrome · a call has no page · countersignature index · Home above-the-fold · three money formatters · **B6 the signing defect** · **the GEO visibility trap** | on disk |
 | **`FOUNDER-FEEDBACK-2026-09-18.md`** | FB1–FB10, verbatim | on disk |
