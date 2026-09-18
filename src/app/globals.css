@@ -2649,3 +2649,30 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   color: var(--color-ink);
 }
 .tl-card-sub { font-size: 11.5px; color: var(--color-ink-3); }
+
+/* ─── ROUND 9V · WHAT IS LEFT — the Brick's remaining sequence ────────────────
+   MOTION SOURCE · the remaining count is `AnimateNumber` through `SpringNum`
+   in `WhatIsLeft.tsx`; a line being struck resolves the product's own `ui`
+   token. ⛔ The list does not assemble on arrival: a job's remaining work is
+   the first thing a reader looks for, and a list that arrives in pieces is a
+   list they have to wait to count. */
+.wl { display: grid; gap: 9px; }
+.wl-head { display: inline-flex; align-items: baseline; gap: 6px; }
+.wl-head i { font-style: normal; font-size: 12.5px; color: var(--room-ink-2, var(--color-ink-2)); }
+.wl-list { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.wl-row {
+  display: flex; align-items: baseline; gap: 9px; font-size: 12.5px;
+  color: var(--room-ink, var(--color-ink));
+  transition: opacity var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui);
+}
+.wl-row[data-done="true"] { opacity: 0.45; }
+.wl-row[data-done="true"] .wl-what { text-decoration: line-through; }
+.wl-mark {
+  width: 7px; height: 7px; border-radius: var(--r-pill); flex: 0 0 auto; align-self: center;
+  box-shadow: inset 0 0 0 1.5px var(--room-ink-3, var(--color-line-3));
+}
+.wl-row[data-done="true"] .wl-mark {
+  background: var(--color-verified-deep); box-shadow: none;
+}
+.wl-who { font-size: 11.5px; color: var(--room-ink-2, var(--color-ink-2)); margin-left: auto; }
+.wl-done { font-size: 12.5px; line-height: 1.5; color: var(--room-ink-2, var(--color-ink-2)); max-width: 54ch; }

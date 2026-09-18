@@ -1532,3 +1532,39 @@ entered is a flourish charging admission.
 
 **A reversal condition being met is not the same as the reversal being right.**
 Recorded rather than quietly skipped, because the next reader will check.
+
+## Round 9V · The Brick
+
+### ⛔ WHAT IS LEFT — the answer was in two places that never appear together
+**Functional and visual.** This page is the object the whole product points at,
+and the answer to *"what still has to happen before this pays"* lived in **two
+separate sections**: the criteria a third of the way down, and the five stages
+further down again. A reader had to assemble it themselves.
+
+One object at the door, in order: every criterion, the holder's tick, the
+issuer's tick, the release. **Measured on `SC-0122`: six things left, and the
+page had never said six.** A settled brick says *"Nothing is left"* and why,
+rather than drawing an empty list.
+
+**The condition it is bound to:** these six being the whole of what closes a
+job. If a seventh condition is ever added to settlement, it belongs in this list
+in the same commit or the object is lying by omission.
+
+### ⛔ AND A MECHANISM THAT HAS NEVER RUN, FOUND IN THE CONSOLE
+`Approve.tsx` animated the tick's kick as `scale: [1, 1.34, 1]` with `T.ui` — a
+**spring**. Motion, in the browser console: *"Only two keyframes currently
+supported with spring and inertia animations."* It refused the animation
+outright, so the kick on **the product's most important act — ticking a job** —
+has been landing with nothing at all.
+
+⚑ The same kick exists in `react.tsx` and `Working.tsx` with a duration and an
+easing, and both have always worked. **One mechanism, three call sites, one
+silently dead** — and no gate can see it: `provenance.mjs` checks that a source
+is NAMED, not that the animation RUNS. The console is the only place it showed,
+and only on the page where the control appears.
+
+### ⚑ AND A GROUND COLOUR USED AS INK, twice on one page
+`--color-verified` reads **2.27:1** as 11.5px type and `--color-disputed` is the
+same trap — the one Premium hit an hour earlier. **Every state hue has a `deep`
+step and it exists for exactly this.** Two swaps on the settled brick: the
+criterion status and *"Closed by both parties"*.

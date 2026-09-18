@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Shell } from "@/components/Shell";
 import { SharedJob } from "@/components/SharedJob";
+import { WhatIsLeft } from "@/components/WhatIsLeft";
 import { Room } from "@/components/Room";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, StateMark, DomainMark, Money as M, Fig } from "@/components/prim";
 import { Consideration, BrickCard, BrickRow } from "@/components/brick";
@@ -125,6 +126,25 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                 )}
               </div>
             </div>
+
+            {/* ⛔ 9V V-F3 · WHAT IS LEFT. This page held the answer to "what
+                still has to happen before this pays" in TWO SEPARATE PLACES —
+                the criteria a third of the way down, and the five stages
+                further down again — and a reader had to assemble it from two
+                lists that never appear on screen together. Six things, in
+                order, at the door. */}
+            <WhatIsLeft closed={!!b.settledAt}
+              rows={[
+                ...b.criteria.map((c, i) => ({
+                  key: `c${i}`, label: `Criterion ${i + 1} · ${c.text}`,
+                  done: c.status === "met",
+                  who: c.status === "failed" ? "failed" : c.status === "met" ? undefined : "open",
+                })),
+                { key: "h", label: "The holder ticks that it is done as agreed", done: !!b.approvals.holder, who: b.holder ?? "unclaimed" },
+                { key: "i", label: "The issuer ticks that it works", done: !!b.approvals.issuer, who: b.issuer },
+                { key: "p", label: "The held money is released", done: !!b.settledAt },
+              ]}
+            />
           </div>
         </Room>
         </SharedJob>
@@ -154,7 +174,12 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                   </div>
                   <div style={{ display: "grid", gap: 10 }}>
                     {b.criteria.map((c, i) => {
-                      const tone = c.status === "met" ? "var(--color-verified)" : c.status === "failed" ? "var(--color-disputed)" : "var(--color-ink-3)";
+                      /* ⛔ 9V · THE DEEP STEP, NOT THE SOLID. `--color-verified`
+                         is a GROUND colour and reads 2.27:1 as 11.5px type;
+                         `--color-disputed` is the same trap and this round hit
+                         it on Premium too. Every state hue has a `deep` step
+                         and it exists for exactly this. */
+                      const tone = c.status === "met" ? "var(--color-verified-deep)" : c.status === "failed" ? "var(--color-disputed-deep)" : "var(--color-ink-3)";
                       return (
                         <div key={c.id} style={{ display: "grid", gridTemplateColumns: "22px minmax(0,1fr) auto", gap: 14, alignItems: "start", padding: "14px 16px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)" }}>
                           {c.status === "met"

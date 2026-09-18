@@ -81,7 +81,7 @@ export function Approve({
           }}>
             <Icon name={closed ? "onboarding" : "request"} size={15} />
           </span>
-          <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: ".14em", textTransform: "uppercase", color: closed ? "var(--color-verified)" : "var(--color-ink-3)" }}>
+          <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: ".14em", textTransform: "uppercase", color: closed ? "var(--color-verified-deep)" : "var(--color-ink-3)" }}>
             {closed ? "Closed by both parties" : "Two ticks close this"}
           </span>
         </span>
@@ -231,8 +231,23 @@ function Tick({ on }: { on: boolean }) {
           />
         )}
       </AnimatePresence>
+      {/* ⛔ 9V · A THREE-KEYFRAME KICK CANNOT TAKE A SPRING, AND THIS ONE DID —
+          SO IT NEVER RAN. Motion, in the browser console: *"Only two keyframes
+          currently supported with spring and inertia animations. Trying to
+          animate 1,1.34,1."* `T.ui` carries `stiffness` and `damping`, so
+          Motion refused the animation outright and the tick on **the product's
+          most important act — ticking a job** — has been landing with no kick
+          at all. Nothing broke, nothing logged in a gate, and the surface
+          looked finished.
+
+          ⚑ It is a TWEEN now, on the same duration and easing the two other
+          copies of this kick already use (`react.tsx`, `Working.tsx`) — which
+          is why those two always worked and this one never did. A single
+          product-wide mechanism with three call sites and one of them silently
+          dead is the thing `provenance.mjs` cannot see: it checks that a source
+          is NAMED, not that the animation RUNS. */}
       <motion.span animate={reduced ? {} : { scale: on ? [1, 1.34, 1] : 1 }}
-        transition={T.ui}
+        transition={{ duration: T.ui.duration, ease: T.ui.ease }}
         style={{ gridArea: "1 / 1", display: "grid", placeItems: "center" }}>
         <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
           <rect x="0.9" y="0.9" width="12.2" height="12.2" rx="3.6" fill={on ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.5" />
