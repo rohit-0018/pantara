@@ -32,10 +32,15 @@ import { Icon } from "./icons";
 type Produce = "summary" | "contract-basis" | "both" | "custom";
 
 export function ClerkDoor({
-  callId, minutes, perCall, perMinute, them, theyAgreed, initial,
+  callId, minutes, perCall, perMinute, them, theyAgreed, initial, paid,
 }: {
   callId: string; minutes: number; perCall: number; perMinute: number;
   them: string; theyAgreed: boolean; initial?: boolean;
+  /* ⛔ ROUND ELEVEN · B4 · THE PAID CLERK WAS FREE IF YOU FOUND IT. `/clerk` is
+   *  behind Operator and this control — the same feature, one click from the
+   *  Workroom's first screen — **had no tier check of any kind**. A free
+   *  account switched it on and read the price. */
+  paid: boolean;
 }) {
   const reduced = useReducedMotion();
   const [on, setOn] = React.useState(!!initial);
@@ -75,6 +80,20 @@ export function ClerkDoor({
           </span>
         </span>
 
+        {/* ⛔ REFUSED, NOT HIDDEN — which is this product's own rule and the
+            one `HouseGate` was rebuilt around in 9V: *nothing about what it
+            does is a secret, and you can read all of it before you decide.*
+            The four choices and both halves of the price stay on screen; the
+            switch is the thing Operator buys. ⚑ And it goes to `/clerk`, which
+            since B3 is where the Clerk's own name goes from every menu — the
+            gate there says what is behind it and carries the route to the
+            till. Sending this button straight to `/premium` would re-open the
+            fault B3 just closed. */}
+        {!paid ? (
+          <Link href="/clerk" className="btn" style={{ flex: "0 0 auto", whiteSpace: "nowrap" }}>
+            Operator opens this
+          </Link>
+        ) : (
         <button type="button" role="switch" aria-checked={on} onClick={() => setOn((v) => !v)}
           style={{
             width: 56, height: 34, borderRadius: "var(--r-xs)", padding: 4, flex: "0 0 auto",
@@ -85,10 +104,11 @@ export function ClerkDoor({
           <motion.span layout transition={{ type: "spring", stiffness: 520, damping: 34 }}
             style={{ width: 26, height: 26, borderRadius: "var(--r-xs)", background: "var(--color-paper)", display: "block" }} />
         </button>
+        )}
       </div>
 
       <AnimatePresence initial={false}>
-        {on && (
+        {on && paid && (
           <motion.div
             initial={reduced ? { height: "auto" } : { height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}

@@ -81,6 +81,10 @@ none of them are decoration".
 | | | |
 |---|---|---|
 | **B1** | ✅ | **The lag — and the stated cause was not it.** See below. |
+| **B3** | ✅ | **One destination per name.** `Switcher` sent five locked rows to `/premium` while the mobile menu and the profile used the slug. The place's gate is what answers the reader — 9V built those gates — so the name goes to the place. Verified: `/premium /clerk /life /seo /flows`. |
+| **B4** | ✅ | **The paid Clerk was free if you found it.** The Workroom toggle had **no tier check**, and `ME` is `standard`. `paid={isOperator()}` on both call sites; refused, not hidden. Measured: **0 switches, 1 door, → /clerk**. |
+| **B5** | ✅ | **A false green.** "Above the fold: 6 posts" against **zero posts above the fold at either width** — first article top at **978px / 1,145px**. The check counts a LIST and now says so; the distance is `FB3`. |
+| **B6** | ✅ | **A contract signable while blocked.** `find` where `.filter` was needed. Latent on this seed — one blocking check, passing — and **proven on a two-check case: old TRUE, new FALSE**. The button names the check. |
 | **B2** | ✅ | **The filter destroyed the chart.** `?d=PR` collapsed ten segments to **one solid rectangle**; the chart now keeps the whole market as its denominator while every figure stays counted inside the field. ⛔ **Walk rule 11 overruled the second half**: giving the bar to every lens made four routes share one design, and bisecting found **two lenses can carry it, three cannot** — and `for-you` stayed grouped after its bar was removed. **The lens routes were already alike enough that any two more gaining one object merges them.** Recorded as composition work. |
 
 ### ⛔ B1 · DRIVEN TO FAIL FIRST, WHICH IS WHY THE BRIEF IS CORRECTED

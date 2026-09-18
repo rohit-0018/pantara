@@ -68,7 +68,27 @@ export function ClerkDoc({
   const liveSignatures = bumps ? [] : contract.signatures;
   const reduced = useReducedMotion();
 
-  const blocking = contract.checks.find((c) => c.blocking);
+  /* ⛔ ROUND ELEVEN · B6 · A CONTRACT COULD BE SIGNED WHILE A BLOCKING CHECK
+     WAS FAILING, AND IT IS THE MATCH-THE-FIRST-CASE READER FAULT IN THE ACT
+     THAT BINDS A DEAL.
+
+     `find(c => c.blocking)` returns the FIRST blocking check and the Sign
+     button was gated on that one alone. The line directly under it already
+     computed a list with `.filter` — and the gate read the wrong one. With two
+     blocking checks where the first passes and the second does not, the button
+     enables and the contract is signed against a failing condition.
+
+     ⚑ LATENT ON THIS SEED AND SAID SO PLAINLY: `CONTRACTS` holds one contract
+     with one blocking check, and it passes. **Verified by evaluating both
+     expressions — the old one and the new — over a two-check case: old says
+     "signable", new says "blocked".** A bug that cannot fire today in an act
+     this consequential is still the bug; the seed is not the specification.
+
+     And the button names WHICH check blocks, because "blocked" without the
+     clause is a refusal nobody can act on — the same rule `/pair`'s refusal
+     and the Market's `canTakeWork` already follow. */
+  const blockers = contract.checks.filter((c) => c.blocking && !c.passed);
+  const blocking = blockers[0];
   const failed = contract.checks.filter((c) => !c.passed);
   const disqualified = intake.some((q, i) => answers[i] === true && q.disqualifying);
 
@@ -179,8 +199,12 @@ export function ClerkDoc({
                           </span>
                         </motion.div>
                       ) : (
-                        <Btn tone="brand" size="lg" full disabled={!!blocking && !blocking.passed} onClick={() => setSigned(true)}>
-                          {blocking && !blocking.passed ? "Blocked — a figure disagrees with the record" : `Sign version ${version}`}
+                        <Btn tone="brand" size="lg" full disabled={blockers.length > 0} onClick={() => setSigned(true)}>
+                          {blockers.length === 0
+                            ? `Sign version ${version}`
+                            : blockers.length === 1
+                              ? `Blocked — ${blocking.name}`
+                              : `Blocked — ${blockers.length} checks, starting with ${blocking.name}`}
                         </Btn>
                       )}
                       <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>

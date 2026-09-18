@@ -223,7 +223,29 @@ export function Switcher({
                               whileHover={reduced || locked ? undefined : { y: -3 }}
                             >
                               <div style={{ position: "relative" }}>
-                                <Link href={locked ? "/premium" : `/${pl.slug}`} onClick={onClose}
+                                {/* ⛔ ROUND ELEVEN · B3 · ONE DESTINATION PER NAME.
+                                    "Pantara Life" went to `/premium` here and to
+                                    `/life` in the mobile menu, straight through from
+                                    the profile — and **four more rows carry the same
+                                    split**: The Clerk, SEO & GEO, Flows, Unlock
+                                    Operator. The same name meaning two places is the
+                                    fault; which place is the question.
+
+                                    ⛔ IT IS THE PLACE, AND ROUND 9V IS WHY. Every
+                                    locked surface serves a gate that says what is
+                                    behind it — **1 contract · 3 forms · 6 questions**
+                                    on the Clerk, **8 markets · 3.8m searches · 5
+                                    drafts** on SEO, **85 runs · 1 of 2 on · 610
+                                    credits** on Flows — and each of those gates
+                                    carries its own route to `/premium`. Sending the
+                                    reader straight to the till skips the surface
+                                    built to answer them, and answers a question they
+                                    have not asked yet.
+
+                                    ⚑ The lock MARK stays. Honest signage about where
+                                    a door leads is not the same as changing the
+                                    door. */}
+                                <Link href={`/${pl.slug}`} onClick={onClose}
                                   className={locked ? "sw-locked" : undefined}
                                   style={{
                                     display: "grid", gap: 7, padding: 14, borderRadius: "var(--r-sm)",

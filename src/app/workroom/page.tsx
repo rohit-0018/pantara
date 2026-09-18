@@ -8,6 +8,7 @@ import { TwoClocks } from "@/components/TwoClocks";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, Money, DomainMark, StateMark } from "@/components/prim";
 import { CallRoom } from "@/components/CallRoom";
 import { ClerkDoor } from "@/components/ClerkDoor";
+import { isOperator } from "@/lib/house";
 import { SpringNum, Deplete, StackBar } from "@/components/draw";
 import { CALLS, CALL_NOTES , CLERK_PRICE } from "@/lib/content";
 import { BRICKS, BRICK_BY_CODE, ME, MEMBER_BY_HANDLE, VENTURES, SOCIETIES } from "@/lib/seed";
@@ -129,6 +130,7 @@ export default function Workroom() {
                   them={MEMBER_BY_HANDLE[next.call.requester === ME ? next.call.recipient : next.call.requester]?.name.split(" ")[0] ?? "them"}
                   theyAgreed={!!next.call.clerk.agreed[next.call.requester === ME ? next.call.recipient : next.call.requester]}
                   initial={next.call.clerk.on}
+                  paid={isOperator()}
                 />
               </div>
             )}
@@ -219,6 +221,7 @@ export default function Workroom() {
                         them={MEMBER_BY_HANDLE[d.call.requester === ME ? d.call.recipient : d.call.requester]?.name.split(" ")[0] ?? "them"}
                         theyAgreed={!!d.call.clerk.agreed[d.call.requester === ME ? d.call.recipient : d.call.requester]}
                         initial={d.call.clerk.on}
+                        paid={isOperator()}
                       />
                     )}
                   </React.Fragment>

@@ -383,9 +383,32 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
 
           <div style={{ padding: "18px 20px" }}>
             <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.6 }}>
-              Showing {ordered.length} of {full.length} in this lens. Above the fold: {FOLD} posts, {houseAbove} of
-              them from Pantara itself — the ceiling is {Math.floor(FOLD / 3)}. A member speaks first, always. The
-              institution never opens the feed and never sits next to itself.
+              {/* ⛔ ROUND ELEVEN · B5 · THIS CERTIFIED SOMETHING UNTRUE ABOUT
+                  ITSELF, AND IT IS A FALSE GREEN, WHICH IS WORTH MORE THAN ITS
+                  SIZE. It read "Above the fold: 6 posts". **Measured: ZERO
+                  posts are above the fold at either width** — the first
+                  article's top sits at **978px at 1440 and 1,145px at 390**,
+                  a full screen and more below it.
+
+                  The check was never wrong about what it counts; the SENTENCE
+                  was wrong about what the check counts. `applyHouseRules`
+                  tests `out.length < FOLD` — a position in a LIST. A fold is a
+                  position on a SCREEN, and a server that does not know the
+                  viewport cannot know one.
+
+                  ⛔ SO THE RULE SAYS WHAT IT GOVERNS: the first six posts of
+                  the feed. And because a rule about the first six posts is
+                  worth nothing if the first post is a screen and a half down,
+                  the sentence now says THAT too, from the same place, rather
+                  than leaving it for somebody to discover. ⚑ The distance
+                  itself is `④ FB3`'s work — *"the Market and the Wire do not
+                  show their own content until roughly two screens down"* — and
+                  this is the Wire's half of it, measured. */}
+              Showing {ordered.length} of {full.length} in this lens. Of the first {FOLD} posts, {houseAbove}{" "}
+              {houseAbove === 1 ? "is" : "are"} from Pantara itself — the ceiling is {Math.floor(FOLD / 3)}. A member
+              speaks first, always. The institution never opens the feed and never sits next to itself.
+              {" "}⛔ The rule counts POSITION IN THIS LIST, not position on your screen: the feed itself begins
+              below the board above, and how far down is a separate fault this page does not yet fix.
             </span>
           </div>
         </section>
