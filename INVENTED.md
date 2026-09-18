@@ -1075,3 +1075,35 @@ two copies of a number parser is how £6.71m became £6.7m the first time. It is
 "14mo" takes the non-numeric branch — the unit is two letters — and rendered at
 the inherited size beside nine figures at 19px. A fallback that changes how a
 value LOOKS is not a fallback, it is a second design.
+
+## Round 9V · Money
+
+### ⛔ THE NET, BUILT — a waterfall under the headline figure
+**Visual.** The door read **−£1.22m** with the caption *"net · settled plus
+owed, minus owing"* — **the arithmetic spelled out in words beside a figure that
+did not show it.** A difference is the one kind of figure a single digit cannot
+explain. A zero rule, the terms stepping from it in the state hues they already
+own on this tab, and the landing as its own bar.
+
+**The condition it is bound to:** that the net is a sum of exactly three signed
+terms. Add a fourth and the chart must gain a bar in the same commit, or it is
+drawing an arithmetic the page does not believe.
+
+*Reverse by:* passing `terms={[]}`, which draws the empty state and says so.
+
+### ⛔ THE VALUE IS SIGNED AND THE COMPONENT DOES NOT DECIDE ITS DIRECTION
+**Functional.** The first version took a magnitude plus a `sign`, and the door
+passed `Math.max(0, p.settled)` — borrowed from the "paid in what" bar, where
+clamping IS right — which drew **£0 settled** on a position whose settled term
+is **−£530k**, because settling is netted both ways. **A waterfall whose first
+bar silently drops half a million is worse than no waterfall.** One number, its
+own sign, and the running total is the sum by construction.
+
+### ⛔ `held` IS DRAWN BESIDE THE SUM AND NEVER INSIDE IT
+**Functional.** Escrow is money "committed, in contracts Pantara cannot reach" —
+the page's own words — and it is in neither side of the net. A reader who sees
+four bars and a total will assume four terms, and that assumption is wrong by
+£346k. It has its own line, with the reason attached.
+
+*Reverse by:* dropping the `aside` prop; the sum is unaffected, which is the
+point.

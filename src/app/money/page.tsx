@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Shell } from "@/components/Shell";
+import { Waterfall } from "@/components/Waterfall";
 import { MoneyMap } from "@/components/MoneyMap";
 import { Room } from "@/components/Room";
 import { Doorway } from "@/components/Doorway";
@@ -99,7 +100,29 @@ export default function MoneyPage() {
             href: `/money/${f.k}`, name: f.label, icon: WAY_ICON[f.k],
             figure: mfig(f.v), label: f.why, accent: f.hue,
           }))}
-          aside={<div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
+          /* ⛔ 9V V-F3 · THE NET, BUILT. The door's own caption spelled the
+              arithmetic out in words — "net · settled plus owed, minus owing" —
+              beside a figure that did not show it. A difference is the one kind
+              of figure a single digit cannot explain. The three links stay
+              under it; they are how you leave the door, and the waterfall is
+              what you read before you do. */
+          aside={<div style={{ display: "grid", gap: 22, width: "100%" }}>
+            <Waterfall
+              net={p.net}
+              terms={[
+                /* ⛔ SIGNED, AND `settled` IS NEGATIVE ON THIS POSITION. It is
+                   netted both ways, so −£530k is what it is; clamping it at
+                   zero — which the first version did, borrowing the clamp from
+                   the "paid in what" bar where it IS right — drew £0 and lost
+                   half a million out of a sum that has to add up. */
+                { key: "settled", label: "settled", v: p.settled, hue: "var(--color-verified-deep)" },
+                { key: "owed", label: "owed to you", v: p.owed, hue: "var(--color-delivered-deep)" },
+                { key: "owing", label: "you owe", v: -Math.abs(p.owing), hue: "var(--color-disputed)" },
+              ]}
+              aside={{ label: "held in escrow", v: p.held, hue: "var(--color-held)",
+                       why: "committed, in contracts Pantara cannot reach" }}
+            />
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
             {[["assets", "Paid in what"], ["cascade", "The cascade"], ["pending", "Still to come"]].map(([id, name]) => (
               <Link key={id} href={`/money/${id}`} className="way" style={{
                 display: "inline-flex", alignItems: "center", height: 34, padding: "0 15px",
@@ -108,6 +131,7 @@ export default function MoneyPage() {
                 ["--way-lit" as string]: `color-mix(in srgb, ${hue.solid} 19%, ${hue.room})`,
               }}>{name}</Link>
             ))}
+            </div>
           </div>}
         />
 

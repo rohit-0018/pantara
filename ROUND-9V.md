@@ -54,7 +54,7 @@ are done.*
 | **My Work** `work` | ✅ | ✅ **4** | ✅ **THE RUN-OUT** | ✅ shared | ✅ | ✅ | ✅ | **4 mechanisms:** `usePointerPosition` (**0 uses before this**) · Motion's `layoutId` shared-layout ring — ONE ring that travels the axis, not 27 that fade · `AnimateNumber` · `AnimateView` (`SharedJob`, already here). **F1: `Money` in `prim.tsx` now springs — the product's single biggest lever, more call sites than `SpringNum`'s 32 files together.** **3 still, all argued.** **0 open** | `2a77e91` |
 | **The Inbox** `inbox` | ✅ | ✅ **3** | ✅ **THE CUT** | ✅ | ✅ | ✅ | ✅ | **3 mechanisms:** Motion's `layoutId` shared-layout selection travelling the thread list · `layout` + `AnimatePresence mode="popLayout"` on the waiting grid (fires when a request is answered) · `AnimateNumber`. ⛔ **`Typewriter` was built, measured and REFUSED** — it arrives empty and it restarts on every re-render; see `STILL.md`. **F1:** the door's three figures, and chip counts through the shared `Tally`. **3 still, all argued.** **0 open** | `27ea176` |
 | **My Record** `record` | ✅ | ✅ **3** | ✅ **THE LEDGER** | ✅ | ✅ | ✅ | ✅ | **3 mechanisms:** `AnimateNumber` driving the dial AND both ends of the interval, so the NARROWING is watched rather than replaced · `AnimateView` (`SharedJob`) on the accepted-work rows — the record was the one list of jobs with no continuity into the job · `AnimatePresence` on the standing disclosure. **F1: `FigText` in `draw.tsx`** — one parser for a figure that arrives as a string, shared by `KeyLine`'s ten figures and every `Doorway` in the product. **3 still, all argued.** **0 open** | `aedd0ec` |
-| **Money** `money` | | | | ✅ | | ✅ | | | |
+| **Money** `money` | ✅ | ✅ **3** | ✅ **THE NET, BUILT** | ✅ | ✅ | ✅ | ✅ | **3 mechanisms:** `AnimateNumber` on every bar's own figure, so a term and its bar move together · `FigText` through the door's four ways and its three state figures · `AnimateView` (`SharedJob`) inherited on the settlement rows. **F1:** `Money` in `prim.tsx` already springs product-wide as of `2a77e91`, so this tab's figures were carried by the shared fix. **3 still, all argued.** **0 open** | `pending` |
 | **Pantara Analyst** `analyst` | | | | ✅ | | ✅ | | | |
 | **The Workshop** `make` | | | | ✅ | | ✅ | | | |
 | **The Network** `network` | | | | ✅ | | ✅ | | | |
@@ -119,36 +119,5 @@ the git history at `8a44a6c`; its four steps are all done and its row is above.
 
 ---
 
-## ⛔ IN FLIGHT — `money`, and this is the next action
-
-*Written mid-tab so a recovering session resumes at the line. The unit is the
-grid reading 23 of 23, not a tab.*
-
-**THE SIGNATURE IS DECIDED: THE NET, BUILT — a waterfall.**
-
-The door reads **−£1.22m** under the headline "Where it all stands", with the
-caption *"net · settled plus owed, minus owing"* — **the arithmetic spelled out
-in words beside a figure that does not show it.** That is the whole opportunity:
-the most striking number on the tab is a difference, and a difference is the one
-kind of figure a single digit cannot explain.
-
-A waterfall: a zero line, `settled` and `owed` building up from it, `owing`
-pulling down past it, and the resting position the net. Every term is already
-computed in `src/app/money/page.tsx` as `p.settled`, `p.owed`, `p.owing`,
-`p.held`, `p.net`, and each already owns a state hue in the list at lines 64–71.
-
-⚑ It is deliberately NOT a fourth horizontal strip. The Market's field bar is
-one segmented band, My Work's run-out is marks on a lane, the Record's ledger is
-a band of uncertainty — this is vertical bars stepping down to a line. §F is
-where the family gets judged as a family.
-
-In order:
-1. `src/components/Waterfall.tsx` — bars from a zero rule, the net as the
-   landing, drawn complete at rest. ⛔ `held` is NOT a term in the net and must
-   not appear as one: it is money in contracts Pantara cannot reach. Draw it
-   beside the waterfall as context, never inside the sum.
-2. Replace the Doorway's three `state` figures with it, or sit it in the door's
-   `aside` — the door already has `mfig(p.net)`, `mfig(p.owed)`, `mfig(p.held)`.
-3. F1 across the tab — `Money` already springs product-wide, so check what is
-   left raw. F2 needs three named mechanisms; `AnimateNumber` is one.
-4. F7 row in `STILL.md`, then this row.
+## ⛔ DISCHARGED — `money` landed. The in-flight note that stood here is in
+the git history at `4e7bf3f`; its four steps are done and its row is above.

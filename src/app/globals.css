@@ -2285,3 +2285,52 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   color: var(--room-ink-2, var(--color-ink-2));
 }
 .lg-read b { font-weight: 700; color: var(--room-ink, var(--color-ink)); }
+
+/* ─── ROUND 9V · THE NET, BUILT — Money's waterfall ───────────────────────────
+   MOTION SOURCE · the only moving parts are the bars' own figures, which are
+   Motion+'s `AnimateNumber` through `SpringNum` in `Waterfall.tsx`. ⛔ There is
+   no CSS animation here on purpose: a chart of money that arrives empty and
+   grows is a chart that is briefly WRONG about how much money there is, and
+   this is the one tab where that is unforgivable. Every bar is at its true
+   height in the served HTML. */
+.wf { display: grid; gap: 14px; width: 100%; justify-items: start; }
+/* ⛔ the tags hang BELOW their bars and a bar can reach the bottom of the plot,
+   so the box reserves the tag's own depth. Without it the deepest label — the
+   one under the largest negative term, which is the most important number on
+   the chart — printed on top of the escrow line underneath. */
+.wf-plot { position: relative; width: 100%; max-width: 560px; margin-bottom: 46px; }
+.wf-zero {
+  position: absolute; left: 0; right: 0; height: 1px;
+  background: var(--room-ink-3, var(--color-line-3));
+}
+.wf-zero-lab {
+  position: absolute; left: 0; font-style: normal;
+  font-size: 10px; font-weight: 700; color: var(--room-ink-2, var(--color-ink-2));
+}
+.wf-col { position: absolute; top: 0; bottom: 0; }
+/* ⛔ `--r-xs` AND NOT THE 4px MARK RADIUS. Walk rule 16 measures any element
+   over 24 square and the platform has five radii; a bar this size is a panel,
+   not a mark, and it takes a panel's corner. */
+.wf-bar {
+  position: absolute; left: 14%; right: 14%; border-radius: var(--r-xs);
+}
+/* ⛔ NOT `--room-ink`. On Money's own gold ground the room's ink IS the gold the
+   "owed to you" bar is drawn in, so the landing and a term read as the same
+   thing — which is the one confusion a waterfall exists to prevent. The total
+   is the product's ink, at full strength, and it is the only bar that is. */
+.wf-bar-net { background: var(--color-ink); }
+.wf-tag {
+  position: absolute; left: 0; right: 0; display: grid; gap: 1px; justify-items: start;
+  padding-left: 14%;
+}
+.wf-tag i {
+  font-style: normal; font-size: 10.5px; line-height: 1.25;
+  color: var(--room-ink-2, var(--color-ink-3));
+}
+.wf-aside {
+  display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
+  font-size: 11.5px; color: var(--room-ink-2, var(--color-ink-3));
+}
+.wf-aside b { width: 8px; height: 8px; border-radius: 2px; align-self: center; }
+.wf-aside i { font-style: normal; max-width: 46ch; line-height: 1.4; }
+.wf-none { font-size: 13px; line-height: 1.5; color: var(--room-ink-2, var(--color-ink-2)); max-width: 52ch; }
