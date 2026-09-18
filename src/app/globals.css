@@ -2368,3 +2368,32 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .cp-type { font-family: var(--font-mono); font-size: 9.5px; color: var(--color-ink-2); }
 .cp-title { font-size: 12px; line-height: 1.35; color: var(--color-ink); }
 .cp-none { font-size: 13px; line-height: 1.5; color: var(--color-ink-2); max-width: 54ch; }
+
+/* ─── ROUND 9V · THE PRICE, PLACED — the Consensus's instrument ───────────────
+   MOTION SOURCE · the rule and the per-field reading move on the product's own
+   `ui` token from `motion.theme.ts`, so checking a price feels like every other
+   state change in Pantara. ⛔ No CSS animation and no entrance: at rest there
+   is no price, no rule and no reading — the plot is exactly what it was, and
+   the instrument appears in answer to an act. */
+.sp-ask { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding-bottom: 14px; }
+.sp-ask label { display: inline-flex; align-items: center; gap: 10px; }
+.sp-ask label > span:first-child { font-size: 12.5px; font-weight: 650; color: var(--color-ink-2); }
+.sp-ask-field {
+  display: inline-flex; align-items: center; gap: 2px; height: 36px; padding: 0 14px;
+  border-radius: var(--r-pill); background: var(--color-sunk);
+}
+.sp-ask-field i { font-style: normal; font-size: 13px; color: var(--color-ink-3); }
+.sp-ask-field input {
+  width: 92px; background: transparent; border: 0; outline: none;
+  font-size: 14px; font-weight: 650; color: var(--color-ink);
+}
+.sp-ask-say { font-size: 12px; color: var(--color-ink-3); max-width: 58ch; line-height: 1.4; }
+.sp-mark {
+  position: absolute; top: 0; bottom: 0; width: 2px; z-index: 2;
+  background: var(--color-brand); border-radius: var(--r-pill);
+  transition: left var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui);
+}
+.sp-pct {
+  font-size: 10.5px; color: var(--color-brand-ink); white-space: nowrap;
+}
+.sp-pct b { font-weight: 800; }

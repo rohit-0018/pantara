@@ -1196,3 +1196,36 @@ every segment it claims, over whatever the canvas chose to show. After the fix:
 
 *Reverse by:* dropping the explicit chain lines and keeping only the per-edge
 override — which is the version that was wrong.
+
+## Round 9V · The Consensus
+
+### ⛔ THE PRICE, PLACED — the tab could not be asked anything
+**Functional and visual.** This surface is titled "What everything actually
+costs" and it drew every settled price in every field — **and there was nothing
+you could ask it.** A consensus is not a picture of a distribution; it is the
+thing you check a number against, and somebody arrives here holding a price.
+
+Name one and it lands on the plot: a rule down all twelve fields, and every row
+says where the figure sits in ITS OWN market. **Measured with £24,000: 0%, 13%,
+22%, 31%, 47%, 45%, 64%, 68%, 84%, 100% across the ten fields that have a
+distribution.** The same figure is the whole of one field and nothing in
+another, and twelve answers to one question is the only honest reading this page
+can give.
+
+**The condition it is bound to:** that the percentile is COUNTED over the
+field's real settled points, never modelled. A field too thin to price answers
+nothing, exactly as its row already says.
+
+### ⛔ V-H2 · A PRECISION A STYLESHEET CANNOT HOLD
+**Functional, and it is the hydration finding of the round.** Making this file a
+client component to carry the instrument turned an invisible problem into a
+console error. `at()` returned a raw double — `40.834022408040006` — into an
+inline `left`. Two things then disagree: **the browser parses the declaration
+and rounds it to six significant digits**, so the DOM reads `40.834%` while
+React's client value is still the long string; and **Node and the browser print
+the same double's last digit differently** (`…04001` against `…040006`).
+
+Three decimals is finer than a pixel at any width this product renders at.
+**Zero console errors after.** ⚑ And the same commit longhanded every inline
+`background` and `border` shorthand in the plot — a shorthand in an inline style
+is a hydration hazard the moment a server component becomes a client one.

@@ -1,3 +1,5 @@
+"use client";
+import * as React from "react";
 import Link from "next/link";
 import { DOMAIN_HUE } from "@/lib/palette";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
@@ -28,11 +30,52 @@ import type { SpreadRow } from "@/lib/consensus";
 
 const mfig = (v: number) => { const m = money(v); return `£${m.figure}${m.unit}`; };
 
+/* ─── ROUND 9V · V-F3 · THE PRICE, PLACED — the Consensus's signature ────────
+
+   ⛔ WHAT IT IS AND WHY IT IS THIS. This tab is titled "What everything
+   actually costs" and it drew every settled price in every field — **and there
+   was nothing you could ask it.** A consensus is not a picture of a
+   distribution; it is the thing you check a number against. Somebody arrives
+   here holding a price in their head, and the page could not take it.
+
+   Name a price and it lands on the plot: a rule down all twelve fields at that
+   figure, and every row says where the number sits in ITS OWN market — "above
+   68% of what Security & Audit has settled". The same £24,000 is generous in
+   one field and derisory in another, and twelve answers to one question is the
+   only honest reading this page can give.
+
+   ⛔ IT IS BOUND TO A REAL EVENT, WHICH IS V-F3'S CONDITION: naming a price.
+   The percentile is counted over the field's real settled points, not modelled
+   — so a field that is too thin to price says so instead of answering, exactly
+   as its row already does.
+
+   MOTION SOURCE · the rule and the per-row reading move on the product's own
+   `ui` token from `motion.theme.ts`, in `globals.css`, so placing a price feels
+   like every other state change in Pantara. ⛔ There is no entrance: at rest
+   there is no price and no rule, the plot is exactly what it was, and the
+   instrument appears in answer to an act rather than on arrival. */
 export function Spread({ rows, low, high }: { rows: SpreadRow[]; low: number; high: number }) {
+  const [ask, setAsk] = React.useState("");
+  const mark = ask ? Number(ask.replace(/[^0-9]/g, "")) : NaN;
+  const placed = Number.isFinite(mark) && mark > 0 ? mark : null;
   /* the ruled grid: decade gridlines inside the actual range */
   const lo = Math.log10(Math.max(1, low));
   const hi = Math.log10(Math.max(10, high));
-  const at = (v: number) => ((Math.log10(Math.max(1, v)) - lo) / (hi - lo)) * 100;
+  /* ⛔ 9V · V-H2 · ROUNDED, AND THE HYDRATION LOG IS WHY. This returned a raw
+     double — `40.834022408040006` — straight into an inline `left`. Two things
+     then go wrong at once and both are invisible until you read the console:
+     the BROWSER parses the declaration and rounds it to six significant digits,
+     so the DOM says `40.834%` while React's client value is still the long
+     string; and Node and V8's DOM print the same double's last digit
+     differently (`…04001` against `…040006`). React compares the two and
+     reports a tree that "hydrated but some attributes didn't match".
+
+     ⚑ It only became visible when this file turned into a client component to
+     carry the price instrument — as a server component nothing ever compared
+     the two. **A precision a stylesheet cannot hold is a precision that will
+     disagree with itself the moment anything hydrates.** Three decimals is
+     finer than a pixel on any width this product renders at. */
+  const at = (v: number) => Number(((Math.log10(Math.max(1, v)) - lo) / (hi - lo) * 100).toFixed(3));
 
   const ticks: { v: number; major: boolean }[] = [];
   for (let e = Math.floor(lo); e <= Math.ceil(hi); e++) {
@@ -52,6 +95,24 @@ export function Spread({ rows, low, high }: { rows: SpreadRow[]; low: number; hi
             backgroundImage: "repeating-linear-gradient(to bottom, var(--color-line) 0 3px, transparent 3px 7px)",
           }} />
         ))}
+      </div>
+
+      {/* ⛔ THE INSTRUMENT. It is an input and not a slider: a person checking a
+          price has an exact number in mind, and a slider would make them
+          approximate the one thing they are certain about. */}
+      <div className="sp-ask">
+        <label>
+          <span>Where does a price sit?</span>
+          <span className="sp-ask-field">
+            <i>£</i>
+            <input value={ask} inputMode="numeric" placeholder="24,000"
+              onChange={(e) => setAsk(e.target.value.replace(/[^0-9,]/g, ""))}
+              className="fig" aria-label="A price, in pounds" />
+          </span>
+        </label>
+        {placed !== null
+          ? <span className="sp-ask-say">Every field below says where {mfig(placed)} sits in its own settled history.</span>
+          : <span className="sp-ask-say">The same figure is generous in one field and derisory in another. This says which.</span>}
       </div>
 
       {/* the axis, capped the way Operate caps its own */}
@@ -78,6 +139,10 @@ export function Spread({ rows, low, high }: { rows: SpreadRow[]; low: number; hi
 
       {rows.map((r, i) => {
         const h = DOMAIN_HUE[r.domain];
+        /* counted over the field's REAL settled points, never modelled */
+        const pct = placed === null || r.thin || r.closed || !r.points.length
+          ? null
+          : Math.round((r.points.filter((p) => p.gbp <= placed).length / r.points.length) * 100);
         return (
           <Link key={r.domain} href={`/market?d=${r.domain}`} className="sp-row" style={{ display: "block", position: "relative" }}>
             <div className="sp-cell" style={{
@@ -101,7 +166,17 @@ export function Spread({ rows, low, high }: { rows: SpreadRow[]; low: number; hi
                 <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-2)" }}>
                   {r.closed ? "" : r.thin ? "too thin to price" : `${r.n} settled`}
                 </span>
+                {pct !== null && (
+                  <span className="sp-pct">
+                    above <b>{pct}%</b> of it
+                  </span>
+                )}
               </span>
+
+              {/* the named price, down every field at once */}
+              {placed !== null && !r.closed && (
+                <span aria-hidden className="sp-mark" style={{ left: `${at(placed)}%` }} />
+              )}
 
               {!r.thin && !r.closed && (
                 <>
@@ -109,7 +184,16 @@ export function Spread({ rows, low, high }: { rows: SpreadRow[]; low: number; hi
                   <span aria-hidden className="sp-band" style={{
                     position: "absolute", left: `${at(r.p25)}%`, width: `${at(r.p75) - at(r.p25)}%`,
                     top: 26, height: 14, borderRadius: "var(--r-pill)",
-                    background: `color-mix(in srgb, ${h.solid} 20%, transparent)`,
+                    /* ⛔ 9V · LONGHAND. Making this file a client component to
+                       carry the price instrument meant it now renders on the
+                       server AND hydrates, and React reported a mismatch on
+                       every inline `background` and `border` SHORTHAND in the
+                       plot — the server serialises the shorthand, the client
+                       sets longhands, and the two are not the same property
+                       set. A shorthand in an inline style is a hydration
+                       hazard the moment a server component becomes a client
+                       one, which is V-H2 in one line. */
+                    backgroundColor: `color-mix(in srgb, ${h.solid} 20%, transparent)`,
                     transformOrigin: "left center",
                   }} />
 
@@ -118,7 +202,8 @@ export function Spread({ rows, low, high }: { rows: SpreadRow[]; low: number; hi
                     <span key={p.code} title={`${p.code} · ${mfig(p.gbp)}`} aria-hidden style={{
                       position: "absolute", left: `${at(p.gbp)}%`, top: 27,
                       width: 12, height: 12, marginLeft: -6, borderRadius: "var(--r-pill)",
-                      border: `1.5px solid ${h.solid}`, background: "var(--color-paper)", zIndex: 1,
+                      borderWidth: 1.5, borderStyle: "solid", borderColor: h.solid,
+                      backgroundColor: "var(--color-paper)", zIndex: 1,
                     }} />
                   ))}
 
@@ -126,7 +211,8 @@ export function Spread({ rows, low, high }: { rows: SpreadRow[]; low: number; hi
                   <span aria-hidden style={{
                     position: "absolute", left: `${at(r.median)}%`, top: 24,
                     width: 18, height: 18, marginLeft: -9, borderRadius: "var(--r-pill)",
-                    background: h.solid, border: "2px solid var(--color-paper)", zIndex: 2,
+                    backgroundColor: h.solid,
+                    borderWidth: 2, borderStyle: "solid", borderColor: "var(--color-paper)", zIndex: 2,
                   }} />
                   <span className="fig" style={{
                     position: "absolute", left: `${at(r.median)}%`, top: 3, transform: "translateX(-50%)",

@@ -1,0 +1,1574 @@
+[     206ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[     217ms] [LOG] [HMR] connected @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[     554ms] [ERROR] A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:
+
+- A server/client branch `if (typeof window !== 'undefined')`.
+- Variable input such as `Date.now()` or `Math.random()` which changes each time it's called.
+- Date formatting in a user's locale which doesn't match the server.
+- External changing data without sending a snapshot of it along with the HTML.
+- Invalid HTML tag nesting.
+
+It can also happen if the client has a browser extension installed which messes with the HTML before React loaded.
+
+%s%s https://react.dev/link/hydration-mismatch 
+
+  ...
+    <main style={{flex:1,minWidth:0, ...}}>
+      <PageIn>
+        <AnimateView transition={{duration:0.2, ...}} enter={{opacity:1, ...}} exit={{opacity:0, ...}}>
+          <div className="arrive" style={{--rise:"10px", ...}}>
+            <div style={{display:"grid", ...}}>
+              <Room>
+              <section style={{display:"grid", ...}}>
+                <div>
+                <Spread rows={[...]} low={400} high={1034760}>
+                  <div style={{display:"grid", ...}}>
+                    <div>
+                    <div>
+                    <div>
+                    <LinkComponent>
+                    <LinkComponent href="/market?d=SC" className="sp-row" style={{display:"b...", ...}}>
+                      <a className="sp-row" style={{display:"b...", ...}} ref={function} onClick={function onClick} ...>
+                        <div className="sp-cell" style={{position:"...", ...}}>
+                          <span>
+                          <span>
+                          <span
+                            title="SC-0654 · £9.9k"
+                            aria-hidden={true}
+                            style={{
++                             position: "absolute"
+-                             position: "absolute"
++                             left: "40.83402240804001%"
+-                             left: "40.834%"
++                             top: 27
+-                             top: "27px"
++                             width: 12
+-                             width: "12px"
++                             height: 12
+-                             height: "12px"
++                             marginLeft: -6
++                             borderRadius: "var(--r-pill)"
++                             borderWidth: 1.5
++                             borderStyle: "solid"
++                             borderColor: "#e02b54"
++                             backgroundColor: "var(--color-paper)"
++                             zIndex: 1
+-                             margin-left: "-6px"
+-                             border-top-left-radius: ""
+-                             border-top-right-radius: ""
+-                             border-bottom-right-radius: ""
+-                             border-bottom-left-radius: ""
+-                             border-top-width: "1.5px"
+-                             border-right-width: "1.5px"
+-                             border-bottom-width: "1.5px"
+-                             border-left-width: "1.5px"
+-                             border-top-style: "solid"
+-                             border-right-style: "solid"
+-                             border-bottom-style: "solid"
+-                             border-left-style: "solid"
+-                             border-top-color: "rgb(224, 43, 84)"
+-                             border-right-color: "rgb(224, 43, 84)"
+-                             border-bottom-color: "rgb(224, 43, 84)"
+-                             border-left-color: "rgb(224, 43, 84)"
+-                             background-color: "var(--color-paper)"
+-                             z-index: "1"
+                            }}
+                          >
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span
+                            title="SC-0696 · £55.7k"
+                            aria-hidden={true}
+                            style={{
++                             position: "absolute"
+-                             position: "absolute"
++                             left: "62.81668989710931%"
+-                             left: "62.8167%"
++                             top: 27
+-                             top: "27px"
++                             width: 12
+-                             width: "12px"
++                             height: 12
+-                             height: "12px"
++                             marginLeft: -6
++                             borderRadius: "var(--r-pill)"
++                             borderWidth: 1.5
++                             borderStyle: "solid"
++                             borderColor: "#e02b54"
++                             backgroundColor: "var(--color-paper)"
++                             zIndex: 1
+-                             margin-left: "-6px"
+-                             border-top-left-radius: ""
+-                             border-top-right-radius: ""
+-                             border-bottom-right-radius: ""
+-                             border-bottom-left-radius: ""
+-                             border-top-width: "1.5px"
+-                             border-right-width: "1.5px"
+-                             border-bottom-width: "1.5px"
+-                             border-left-width: "1.5px"
+-                             border-top-style: "solid"
+-                             border-right-style: "solid"
+-                             border-bottom-style: "solid"
+-                             border-left-style: "solid"
+-                             border-top-color: "rgb(224, 43, 84)"
+-                             border-right-color: "rgb(224, 43, 84)"
+-                             border-bottom-color: "rgb(224, 43, 84)"
+-                             border-left-color: "rgb(224, 43, 84)"
+-                             background-color: "var(--color-paper)"
+-                             z-index: "1"
+                            }}
+                          >
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span
+                            title="SC-0444 · £125k"
+                            aria-hidden={true}
+                            style={{
++                             position: "absolute"
+-                             position: "absolute"
++                             left: "73.14382432751322%"
+-                             left: "73.1438%"
++                             top: 27
+-                             top: "27px"
++                             width: 12
+-                             width: "12px"
++                             height: 12
+-                             height: "12px"
++                             marginLeft: -6
++                             borderRadius: "var(--r-pill)"
++                             borderWidth: 1.5
++                             borderStyle: "solid"
++                             borderColor: "#e02b54"
++                             backgroundColor: "var(--color-paper)"
++                             zIndex: 1
+-                             margin-left: "-6px"
+-                             border-top-left-radius: ""
+-                             border-top-right-radius: ""
+-                             border-bottom-right-radius: ""
+-                             border-bottom-left-radius: ""
+-                             border-top-width: "1.5px"
+-                             border-right-width: "1.5px"
+-                             border-bottom-width: "1.5px"
+-                             border-left-width: "1.5px"
+-                             border-top-style: "solid"
+-                             border-right-style: "solid"
+-                             border-bottom-style: "solid"
+-                             border-left-style: "solid"
+-                             border-top-color: "rgb(224, 43, 84)"
+-                             border-right-color: "rgb(224, 43, 84)"
+-                             border-bottom-color: "rgb(224, 43, 84)"
+-                             border-left-color: "rgb(224, 43, 84)"
+-                             background-color: "var(--color-paper)"
+-                             z-index: "1"
+                            }}
+                          >
+                          ...
+                          ...
+                    <LinkComponent href="/market?d=TK" className="sp-row" style={{display:"b...", ...}}>
+                      <a className="sp-row" style={{display:"b...", ...}} ref={function} onClick={function onClick} ...>
+                        <div className="sp-cell" style={{position:"...", ...}}>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span
+                            title="TK-0969 · £47.1k"
+                            aria-hidden={true}
+                            style={{
++                             position: "absolute"
+-                             position: "absolute"
++                             left: "60.68252667210465%"
+-                             left: "60.6825%"
++                             top: 27
+-                             top: "27px"
++                             width: 12
+-                             width: "12px"
++                             height: 12
+-                             height: "12px"
++                             marginLeft: -6
++                             borderRadius: "var(--r-pill)"
++                             borderWidth: 1.5
++                             borderStyle: "solid"
++                             borderColor: "#f0a020"
++                             backgroundColor: "var(--color-paper)"
++                             zIndex: 1
+-                             margin-left: "-6px"
+-                             border-top-left-radius: ""
+-                             border-top-right-radius: ""
+-                             border-bottom-right-radius: ""
+-                             border-bottom-left-radius: ""
+-                             border-top-width: "1.5px"
+-                             border-right-width: "1.5px"
+-                             border-bottom-width: "1.5px"
+-                             border-left-width: "1.5px"
+-                             border-top-style: "solid"
+-                             border-right-style: "solid"
+-                             border-bottom-style: "solid"
+-                             border-left-style: "solid"
+-                             border-top-color: "rgb(240, 160, 32)"
+-                             border-right-color: "rgb(240, 160, 32)"
+-                             border-bottom-color: "rgb(240, 160, 32)"
+-                             border-left-color: "rgb(240, 160, 32)"
+-                             background-color: "var(--color-paper)"
+-                             z-index: "1"
+                            }}
+                          >
+                          ...
+                          ...
+                    <LinkComponent href="/market?d=PR" className="sp-row" style={{display:"b...", ...}}>
+                      <a className="sp-row" style={{display:"b...", ...}} ref={function} onClick={function onClick} ...>
+                        <div className="sp-cell" style={{position:"...", ...}}>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span
+                            title="PR-0689 · £9.9k"
+                            aria-hidden={true}
+                            style={{
++                             position: "absolute"
+-                             position: "absolute"
++                             left: "40.83402240804001%"
+-                             left: "40.834%"
++                             top: 27
+-                             top: "27px"
++                             width: 12
+-                             width: "12px"
++                             height: 12
+-                             height: "12px"
++                             marginLeft: -6
++                             borderRadius: "var(--r-pill)"
++                             borderWidth: 1.5
++                             borderStyle: "solid"
++                             borderColor: "#2f6fed"
++                             backgroundColor: "var(--color-paper)"
++                             zIndex: 1
+-                             margin-left: "-6px"
+-                             border-top-left-radius: ""
+-                             border-top-right-radius: ""
+-                             border-bottom-right-radius: ""
+-                             border-bottom-left-radius: ""
+-                             border-top-width: "1.5px"
+-                             border-right-width: "1.5px"
+-                             border-bottom-width: "1.5px"
+-                             border-left-width: "1.5px"
+-                             border-top-style: "solid"
+-                             border-right-style: "solid"
+-                             border-bottom-style: "solid"
+-                             border-left-style: "solid"
+-                             border-top-color: "rgb(47, 111, 237)"
+-                             border-right-color: "rgb(47, 111, 237)"
+-                             border-bottom-color: "rgb(47, 111, 237)"
+-                             border-left-color: "rgb(47, 111, 237)"
+-                             background-color: "var(--color-paper)"
+-                             z-index: "1"
+                            }}
+                          >
+                          ...
+                          ...
+                    <LinkComponent href="/market?d=RS" className="sp-row" style={{display:"b...", ...}}>
+                      <a className="sp-row" style={{display:"b...", ...}} ref={function} onClick={function onClick} ...>
+                        <div className="sp-cell" style={{position:"...", ...}}>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span
+                            title="RS-0430 · £6.0k"
+                            aria-hidden={true}
+                            style={{
++                             position: "absolute"
+-                             position: "absolute"
++                             left: "34.46138874565588%"
+-                             left: "34.4614%"
++                             top: 27
+-                             top: "27px"
++                             width: 12
+-                             width: "12px"
++                             height: 12
+-                             height: "12px"
++                             marginLeft: -6
++                             borderRadius: "var(--r-pill)"
++                             borderWidth: 1.5
++                             borderStyle: "solid"
++                             borderColor: "#cc2ba8"
++                             backgroundColor: "var(--color-paper)"
++                             zIndex: 1
+-                             margin-left: "-6px"
+-                             border-top-left-radius: ""
+-                             border-top-right-radius: ""
+-                             border-bottom-right-radius: ""
+-                             border-bottom-left-radius: ""
+-                             border-top-width: "1.5px"
+-                             border-right-width: "1.5px"
+-                             border-bottom-width: "1.5px"
+-                             border-left-width: "1.5px"
+-                             border-top-style: "solid"
+-                             border-right-style: "solid"
+-                             border-bottom-style: "solid"
+-                             border-left-style: "solid"
+-                             border-top-color: "rgb(204, 43, 168)"
+-                             border-right-color: "rgb(204, 43, 168)"
+-                             border-bottom-color: "rgb(204, 43, 168)"
+-                             border-left-color: "rgb(204, 43, 168)"
+-                             background-color: "var(--color-paper)"
+-                             z-index: "1"
+                            }}
+                          >
+                          <span>
+                          <span>
+                          <span>
+                          <span
+                            title="RS-0703 · £9.9k"
+                            aria-hidden={true}
+                            style={{
++                             position: "absolute"
+-                             position: "absolute"
++                             left: "40.83402240804001%"
+-                             left: "40.834%"
++                             top: 27
+-                             top: "27px"
++                             width: 12
+-                             width: "12px"
++                             height: 12
+-                             height: "12px"
++                             marginLeft: -6
++                             borderRadius: "var(--r-pill)"
++                             borderWidth: 1.5
++                             borderStyle: "solid"
++                             borderColor: "#cc2ba8"
++                             backgroundColor: "var(--color-paper)"
++                             zIndex: 1
+-                             margin-left: "-6px"
+-                             border-top-left-radius: ""
+-                             border-top-right-radius: ""
+-                             border-bottom-right-radius: ""
+-                             border-bottom-left-radius: ""
+-                             border-top-width: "1.5px"
+-                             border-right-width: "1.5px"
+-                             border-bottom-width: "1.5px"
+-                             border-left-width: "1.5px"
+-                             border-top-style: "solid"
+-                             border-right-style: "solid"
+-                             border-bottom-style: "solid"
+-                             border-left-style: "solid"
+-                             border-top-color: "rgb(204, 43, 168)"
+-                             border-right-color: "rgb(204, 43, 168)"
+-                             border-bottom-color: "rgb(204, 43, 168)"
+-                             border-left-color: "rgb(204, 43, 168)"
+-                             background-color: "var(--color-paper)"
+-                             z-index: "1"
+                            }}
+                          >
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span
+                            title="RS-0220 · £45.8k"
+                            aria-hidden={true}
+                            style={{
++                             position: "absolute"
+-                             position: "absolute"
++                             left: "60.326352807855244%"
+-                             left: "60.3264%"
++                             top: 27
+-                             top: "27px"
++                             width: 12
+-                             width: "12px"
++                             height: 12
+-                             height: "12px"
++                             marginLeft: -6
++                             borderRadius: "var(--r-pill)"
++                             borderWidth: 1.5
++                             borderStyle: "solid"
++                             borderColor: "#cc2ba8"
++                             backgroundColor: "var(--color-paper)"
++                             zIndex: 1
+-                             margin-left: "-6px"
+-                             border-top-left-radius: ""
+-                             border-top-right-radius: ""
+-                             border-bottom-right-radius: ""
+-                             border-bottom-left-radius: ""
+-                             border-top-width: "1.5px"
+-                             border-right-width: "1.5px"
+-                             border-bottom-width: "1.5px"
+-                             border-left-width: "1.5px"
+-                             border-top-style: "solid"
+-                             border-right-style: "solid"
+-                             border-bottom-style: "solid"
+-                             border-left-style: "solid"
+-                             border-top-color: "rgb(204, 43, 168)"
+-                             border-right-color: "rgb(204, 43, 168)"
+-                             border-bottom-color: "rgb(204, 43, 168)"
+-                             border-left-color: "rgb(204, 43, 168)"
+-                             background-color: "var(--color-paper)"
+-                             z-index: "1"
+                            }}
+                          >
+                          <span
+                            title="RS-0675 · £45.8k"
+                            aria-hidden={true}
+                            style={{
++                             position: "absolute"
+-                             position: "absolute"
++                             left: "60.326352807855244%"
+-                             left: "60.3264%"
++                             top: 27
+-                             top: "27px"
++                             width: 12
+-                             width: "12px"
++                             height: 12
+-                             height: "12px"
++                             marginLeft: -6
++                             borderRadius: "var(--r-pill)"
++                             borderWidth: 1.5
++                             borderStyle: "solid"
++                             borderColor: "#cc2ba8"
++                             backgroundColor: "var(--color-paper)"
++                             zIndex: 1
+-                             margin-left: "-6px"
+-                             border-top-left-radius: ""
+-                             border-top-right-radius: ""
+-                             border-bottom-right-radius: ""
+-                             border-bottom-left-radius: ""
+-                             border-top-width: "1.5px"
+-                             border-right-width: "1.5px"
+-                             border-bottom-width: "1.5px"
+-                             border-left-width: "1.5px"
+-                             border-top-style: "solid"
+-                             border-right-style: "solid"
+-                             border-bottom-style: "solid"
+-                             border-left-style: "solid"
+-                             border-top-color: "rgb(204, 43, 168)"
+-                             border-right-color: "rgb(204, 43, 168)"
+-                             border-bottom-color: "rgb(204, 43, 168)"
+-                             border-left-color: "rgb(204, 43, 168)"
+-                             background-color: "var(--color-paper)"
+-                             z-index: "1"
+                            }}
+                          >
+                          ...
+                    <LinkComponent href="/market?d=FE" className="sp-row" style={{display:"b...", ...}}>
+                      <a className="sp-row" style={{display:"b...", ...}} ref={function} onClick={function onClick} ...>
+                        <div className="sp-cell" style={{position:"...", ...}}>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span
+                            title="FE-0381 · £27.6k"
+                            aria-hidden={true}
+                            style={{
++                             position: "absolute"
+-                             position: "absolute"
++                             left: "53.88127228440885%"
+-                             left: "53.8813%"
++                             top: 27
+-                             top: "27px"
++                             width: 12
+-                             width: "12px"
++                             height: 12
+-                             height: "12px"
++                             marginLeft: -6
++                             borderRadius: "var(--r-pill)"
++                             borderWidth: 1.5
++                             borderStyle: "solid"
++                             borderColor: "#8b47e0"
++                             backgroundColor: "var(--color-paper)"
++                             zIndex: 1
+-                             margin-left: "-6px"
+-                             border-top-left-radius: ""
+-                             border-top-right-radius: ""
+-                             border-bottom-right-radius: ""
+-                             border-bottom-left-radius: ""
+-                             border-top-width: "1.5px"
+-                             border-right-width: "1.5px"
+-                             border-bottom-width: "1.5px"
+-                             border-left-width: "1.5px"
+-                             border-top-style: "solid"
+-                             border-right-style: "solid"
+-                             border-bottom-style: "solid"
+-                             border-left-style: "solid"
+-                             border-top-color: "rgb(139, 71, 224)"
+-                             border-right-color: "rgb(139, 71, 224)"
+-                             border-bottom-color: "rgb(139, 71, 224)"
+-                             border-left-color: "rgb(139, 71, 224)"
+-                             background-color: "var(--color-paper)"
+-                             z-index: "1"
+                            }}
+                          >
+                          <span
+                            title="FE-0682 · £27.6k"
+                            aria-hidden={true}
+                            style={{
++                             position: "absolute"
+-                             position: "absolute"
++                             left: "53.88127228440885%"
+-                             left: "53.8813%"
++                             top: 27
+-                             top: "27px"
++                             width: 12
+-                             width: "12px"
++                             height: 12
+-                             height: "12px"
++                             marginLeft: -6
++                             borderRadius: "var(--r-pill)"
++                             borderWidth: 1.5
++                             borderStyle: "solid"
++                             borderColor: "#8b47e0"
++                             backgroundColor: "var(--color-paper)"
++                             zIndex: 1
+-                             margin-left: "-6px"
+-                             border-top-left-radius: ""
+-                             border-top-right-radius: ""
+-                             border-bottom-right-radius: ""
+-                             border-bottom-left-radius: ""
+-                             border-top-width: "1.5px"
+-                             border-right-width: "1.5px"
+-                             border-bottom-width: "1.5px"
+-                             border-left-width: "1.5px"
+-                             border-top-style: "solid"
+-                             border-right-style: "solid"
+-                             border-bottom-style: "solid"
+-                             border-left-style: "solid"
+-                             border-top-color: "rgb(139, 71, 224)"
+-                             border-right-color: "rgb(139, 71, 224)"
+-                             border-bottom-color: "rgb(139, 71, 224)"
+-                             border-left-color: "rgb(139, 71, 224)"
+-                             background-color: "var(--color-paper)"
+-                             z-index: "1"
+                            }}
+                          >
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span
+                            title="FE-0318 · £29.0k"
+                            aria-hidden={true}
+                            style={{
++                             position: "absolute"
+-                             position: "absolute"
++                             left: "54.51093250555851%"
+-                             left: "54.5109%"
++                             top: 27
+-                             top: "27px"
++                             width: 12
+-                             width: "12px"
++                             height: 12
+-                             height: "12px"
++                             marginLeft: -6
++                             borderRadius: "var(--r-pill)"
++                             borderWidth: 1.5
++                             borderStyle: "solid"
++                             borderColor: "#8b47e0"
++                             backgroundColor: "var(--color-paper)"
++                             zIndex: 1
+-                             margin-left: "-6px"
+-                             border-top-left-radius: ""
+-                             border-top-right-radius: ""
+-                             border-bottom-right-radius: ""
+-                             border-bottom-left-radius: ""
+-                             border-top-width: "1.5px"
+-                             border-right-width: "1.5px"
+-                             border-bottom-width: "1.5px"
+-                             border-left-width: "1.5px"
+-                             border-top-style: "solid"
+-                             border-right-style: "solid"
+-                             border-bottom-style: "solid"
+-                             border-left-style: "solid"
+-                             border-top-color: "rgb(139, 71, 224)"
+-                             border-right-color: "rgb(139, 71, 224)"
+-                             border-bottom-color: "rgb(139, 71, 224)"
+-                             border-left-color: "rgb(139, 71, 224)"
+-                             background-color: "var(--color-paper)"
+-                             z-index: "1"
+                            }}
+                          >
+                          ...
+                          ...
+                    <LinkComponent href="/market?d=DS" className="sp-row" style={{display:"b...", ...}}>
+                      <a className="sp-row" style={{display:"b...", ...}} ref={function} onClick={function onClick} ...>
+                        <div className="sp-cell" style={{position:"...", ...}}>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span
+                            title="DS-1025 · £8.1k"
+                            aria-hidden={true}
+                            style={{
++                             position: "absolute"
+-                             position: "absolute"
++                             left: "38.28038036574418%"
+-                             left: "38.2804%"
++                             top: 27
+-                             top: "27px"
++                             width: 12
+-                             width: "12px"
++                             height: 12
+-                             height: "12px"
++                             marginLeft: -6
++                             borderRadius: "var(--r-pill)"
++                             borderWidth: 1.5
++                             borderStyle: "solid"
++                             borderColor: "#ff9159"
++                             backgroundColor: "var(--color-paper)"
++                             zIndex: 1
+-                             margin-left: "-6px"
+-                             border-top-left-radius: ""
+-                             border-top-right-radius: ""
+-                             border-bottom-right-radius: ""
+-                             border-bottom-left-radius: ""
+-                             border-top-width: "1.5px"
+-                             border-right-width: "1.5px"
+-                             border-bottom-width: "1.5px"
+-                             border-left-width: "1.5px"
+-                             border-top-style: "solid"
+-                             border-right-style: "solid"
+-                             border-bottom-style: "solid"
+-                             border-left-style: "solid"
+-                             border-top-color: "rgb(255, 145, 89)"
+-                             border-right-color: "rgb(255, 145, 89)"
+-                             border-bottom-color: "rgb(255, 145, 89)"
+-                             border-left-color: "rgb(255, 145, 89)"
+-                             background-color: "var(--color-paper)"
+-                             z-index: "1"
+                            }}
+                          >
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span
+                            title="DS-0332 · £9.9k"
+                            aria-hidden={true}
+                            style={{
++                             position: "absolute"
+-                             position: "absolute"
++                             left: "40.83402240804001%"
+-                             left: "40.834%"
++                             top: 27
+-                             top: "27px"
++                             width: 12
+-                             width: "12px"
++                             height: 12
+-                             height: "12px"
++                             marginLeft: -6
++                             borderRadius: "var(--r-pill)"
++                             borderWidth: 1.5
++                             borderStyle: "solid"
++                             borderColor: "#ff9159"
++                             backgroundColor: "var(--color-paper)"
++                             zIndex: 1
+-                             margin-left: "-6px"
+-                             border-top-left-radius: ""
+-                             border-top-right-radius: ""
+-                             border-bottom-right-radius: ""
+-                             border-bottom-left-radius: ""
+-                             border-top-width: "1.5px"
+-                             border-right-width: "1.5px"
+-                             border-bottom-width: "1.5px"
+-                             border-left-width: "1.5px"
+-                             border-top-style: "solid"
+-                             border-right-style: "solid"
+-                             border-bottom-style: "solid"
+-                             border-left-style: "solid"
+-                             border-top-color: "rgb(255, 145, 89)"
+-                             border-right-color: "rgb(255, 145, 89)"
+-                             border-bottom-color: "rgb(255, 145, 89)"
+-                             border-left-color: "rgb(255, 145, 89)"
+-                             background-color: "var(--color-paper)"
+-                             z-index: "1"
+                            }}
+                          >
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span
+                            title="DS-0591 · £27.6k"
+                            aria-hidden={true}
+                            style={{
++                             position: "absolute"
+-                             position: "absolute"
++                             left: "53.88127228440885%"
+-                             left: "53.8813%"
++                             top: 27
+-                             top: "27px"
++                             width: 12
+-                             width: "12px"
++                             height: 12
+-                             height: "12px"
++                             marginLeft: -6
++                             borderRadius: "var(--r-pill)"
++                             borderWidth: 1.5
++                             borderStyle: "solid"
++                             borderColor: "#ff9159"
++                             backgroundColor: "var(--color-paper)"
++                             zIndex: 1
+-                             margin-left: "-6px"
+-                             border-top-left-radius: ""
+-                             border-top-right-radius: ""
+-                             border-bottom-right-radius: ""
+-                             border-bottom-left-radius: ""
+-                             border-top-width: "1.5px"
+-                             border-right-width: "1.5px"
+-                             border-bottom-width: "1.5px"
+-                             border-left-width: "1.5px"
+-                             border-top-style: "solid"
+-                             border-right-style: "solid"
+-                             border-bottom-style: "solid"
+-                             border-left-style: "solid"
+-                             border-top-color: "rgb(255, 145, 89)"
+-                             border-right-color: "rgb(255, 145, 89)"
+-                             border-bottom-color: "rgb(255, 145, 89)"
+-                             border-left-color: "rgb(255, 145, 89)"
+-                             background-color: "var(--color-paper)"
+-                             z-index: "1"
+                            }}
+                          >
+                          ...
+                          ...
+                    <LinkComponent href="/market?d=LE" className="sp-row" style={{display:"b...", ...}}>
+                      <a className="sp-row" style={{display:"b...", ...}} ref={function} onClick={function onClick} ...>
+                        <div className="sp-cell" style={{position:"...", ...}}>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span
+                            title="LE-0731 · £27.6k"
+                            aria-hidden={true}
+                            style={{
++                             position: "absolute"
+-                             position: "absolute"
++                             left: "53.88127228440885%"
+-                             left: "53.8813%"
++                             top: 27
+-                             top: "27px"
++                             width: 12
+-                             width: "12px"
++                             height: 12
+-                             height: "12px"
++                             marginLeft: -6
++                             borderRadius: "var(--r-pill)"
++                             borderWidth: 1.5
++                             borderStyle: "solid"
++                             borderColor: "#27408b"
++                             backgroundColor: "var(--color-paper)"
++                             zIndex: 1
+-                             margin-left: "-6px"
+-                             border-top-left-radius: ""
+-                             border-top-right-radius: ""
+-                             border-bottom-right-radius: ""
+-                             border-bottom-left-radius: ""
+-                             border-top-width: "1.5px"
+-                             border-right-width: "1.5px"
+-                             border-bottom-width: "1.5px"
+-                             border-left-width: "1.5px"
+-                             border-top-style: "solid"
+-                             border-right-style: "solid"
+-                             border-bottom-style: "solid"
+-                             border-left-style: "solid"
+-                             border-top-color: "rgb(39, 64, 139)"
+-                             border-right-color: "rgb(39, 64, 139)"
+-                             border-bottom-color: "rgb(39, 64, 139)"
+-                             border-left-color: "rgb(39, 64, 139)"
+-                             background-color: "var(--color-paper)"
+-                             z-index: "1"
+                            }}
+                          >
+                          ...
+                          ...
+                    <LinkComponent href="/market?d=IN" className="sp-row" style={{display:"b...", ...}}>
+                      <a className="sp-row" style={{display:"b...", ...}} ref={function} onClick={function onClick} ...>
+                        <div className="sp-cell" style={{position:"...", ...}}>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span
+                            title="IN-0521 · £15.8k"
+                            aria-hidden={true}
+                            style={{
++                             position: "absolute"
+-                             position: "absolute"
++                             left: "46.78289440459452%"
+-                             left: "46.7829%"
++                             top: 27
+-                             top: "27px"
++                             width: 12
+-                             width: "12px"
++                             height: 12
+-                             height: "12px"
++                             marginLeft: -6
++                             borderRadius: "var(--r-pill)"
++                             borderWidth: 1.5
++                             borderStyle: "solid"
++                             borderColor: "#0fa8a0"
++                             backgroundColor: "var(--color-paper)"
++                             zIndex: 1
+-                             margin-left: "-6px"
+-                             border-top-left-radius: ""
+-                             border-top-right-radius: ""
+-                             border-bottom-right-radius: ""
+-                             border-bottom-left-radius: ""
+-                             border-top-width: "1.5px"
+-                             border-right-width: "1.5px"
+-                             border-bottom-width: "1.5px"
+-                             border-left-width: "1.5px"
+-                             border-top-style: "solid"
+-                             border-right-style: "solid"
+-                             border-bottom-style: "solid"
+-                             border-left-style: "solid"
+-                             border-top-color: "rgb(15, 168, 160)"
+-                             border-right-color: "rgb(15, 168, 160)"
+-                             border-bottom-color: "rgb(15, 168, 160)"
+-                             border-left-color: "rgb(15, 168, 160)"
+-                             background-color: "var(--color-paper)"
+-                             z-index: "1"
+                            }}
+                          >
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span
+                            title="IN-0815 · £23.5k"
+                            aria-hidden={true}
+                            style={{
++                             position: "absolute"
+-                             position: "absolute"
++                             left: "51.83481083233883%"
+-                             left: "51.8348%"
++                             top: 27
+-                             top: "27px"
++                             width: 12
+-                             width: "12px"
++                             height: 12
+-                             height: "12px"
++                             marginLeft: -6
++                             borderRadius: "var(--r-pill)"
++                             borderWidth: 1.5
++                             borderStyle: "solid"
++                             borderColor: "#0fa8a0"
++                             backgroundColor: "var(--color-paper)"
++                             zIndex: 1
+-                             margin-left: "-6px"
+-                             border-top-left-radius: ""
+-                             border-top-right-radius: ""
+-                             border-bottom-right-radius: ""
+-                             border-bottom-left-radius: ""
+-                             border-top-width: "1.5px"
+-                             border-right-width: "1.5px"
+-                             border-bottom-width: "1.5px"
+-                             border-left-width: "1.5px"
+-                             border-top-style: "solid"
+-                             border-right-style: "solid"
+-                             border-bottom-style: "solid"
+-                             border-left-style: "solid"
+-                             border-top-color: "rgb(15, 168, 160)"
+-                             border-right-color: "rgb(15, 168, 160)"
+-                             border-bottom-color: "rgb(15, 168, 160)"
+-                             border-left-color: "rgb(15, 168, 160)"
+-                             background-color: "var(--color-paper)"
+-                             z-index: "1"
+                            }}
+                          >
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span
+                            title="IN-0731 · £27.6k"
+                            aria-hidden={true}
+                            style={{
++                             position: "absolute"
+-                             position: "absolute"
++                             left: "53.88127228440885%"
+-                             left: "53.8813%"
++                             top: 27
+-                             top: "27px"
++                             width: 12
+-                             width: "12px"
++                             height: 12
+-                             height: "12px"
++                             marginLeft: -6
++                             borderRadius: "var(--r-pill)"
++                             borderWidth: 1.5
++                             borderStyle: "solid"
++                             borderColor: "#0fa8a0"
++                             backgroundColor: "var(--color-paper)"
++                             zIndex: 1
+-                             margin-left: "-6px"
+-                             border-top-left-radius: ""
+-                             border-top-right-radius: ""
+-                             border-bottom-right-radius: ""
+-                             border-bottom-left-radius: ""
+-                             border-top-width: "1.5px"
+-                             border-right-width: "1.5px"
+-                             border-bottom-width: "1.5px"
+-                             border-left-width: "1.5px"
+-                             border-top-style: "solid"
+-                             border-right-style: "solid"
+-                             border-bottom-style: "solid"
+-                             border-left-style: "solid"
+-                             border-top-color: "rgb(15, 168, 160)"
+-                             border-right-color: "rgb(15, 168, 160)"
+-                             border-bottom-color: "rgb(15, 168, 160)"
+-                             border-left-color: "rgb(15, 168, 160)"
+-                             background-color: "var(--color-paper)"
+-                             z-index: "1"
+                            }}
+                          >
+                          ...
+                          ...
+                    <LinkComponent href="/market?d=IT" className="sp-row" style={{display:"b...", ...}}>
+                      <a className="sp-row" style={{display:"b...", ...}} ref={function} onClick={function onClick} ...>
+                        <div className="sp-cell" style={{position:"...", ...}}>
+                          <span>
+                          <span
+                            aria-hidden={true}
+                            className="sp-band"
+                            style={{
++                             position: "absolute"
+-                             position: "absolute"
++                             left: "17.641337991082562%"
+-                             left: "17.6413%"
++                             width: "13.438835708578328%"
+-                             width: "13.4388%"
++                             top: 26
+-                             top: "26px"
++                             height: 14
+-                             height: "14px"
++                             borderRadius: "var(--r-pill)"
++                             backgroundColor: "color-mix(in srgb, #31b4ee 20%, transparent)"
++                             transformOrigin: "left center"
+-                             border-top-left-radius: ""
+-                             border-top-right-radius: ""
+-                             border-bottom-right-radius: ""
+-                             border-bottom-left-radius: ""
+-                             background-color: "color-mix(in srgb, rgb(49, 180, 238) 20%, transparent)"
+-                             transform-origin: "left center"
+                            }}
+                          >
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span
+                            title="IT-0283 · £1.6k"
+                            aria-hidden={true}
+                            style={{
++                             position: "absolute"
+-                             position: "absolute"
++                             left: "17.641337991082562%"
+-                             left: "17.6413%"
++                             top: 27
+-                             top: "27px"
++                             width: 12
+-                             width: "12px"
++                             height: 12
+-                             height: "12px"
++                             marginLeft: -6
++                             borderRadius: "var(--r-pill)"
++                             borderWidth: 1.5
++                             borderStyle: "solid"
++                             borderColor: "#31b4ee"
++                             backgroundColor: "var(--color-paper)"
++                             zIndex: 1
+-                             margin-left: "-6px"
+-                             border-top-left-radius: ""
+-                             border-top-right-radius: ""
+-                             border-bottom-right-radius: ""
+-                             border-bottom-left-radius: ""
+-                             border-top-width: "1.5px"
+-                             border-right-width: "1.5px"
+-                             border-bottom-width: "1.5px"
+-                             border-left-width: "1.5px"
+-                             border-top-style: "solid"
+-                             border-right-style: "solid"
+-                             border-bottom-style: "solid"
+-                             border-left-style: "solid"
+-                             border-top-color: "rgb(49, 180, 238)"
+-                             border-right-color: "rgb(49, 180, 238)"
+-                             border-bottom-color: "rgb(49, 180, 238)"
+-                             border-left-color: "rgb(49, 180, 238)"
+-                             background-color: "var(--color-paper)"
+-                             z-index: "1"
+                            }}
+                          >
+                          <span
+                            title="IT-0472 · £1.6k"
+                            aria-hidden={true}
+                            style={{
++                             position: "absolute"
+-                             position: "absolute"
++                             left: "17.641337991082562%"
+-                             left: "17.6413%"
++                             top: 27
+-                             top: "27px"
++                             width: 12
+-                             width: "12px"
++                             height: 12
+-                             height: "12px"
++                             marginLeft: -6
++                             borderRadius: "var(--r-pill)"
++                             borderWidth: 1.5
++                             borderStyle: "solid"
++                             borderColor: "#31b4ee"
++                             backgroundColor: "var(--color-paper)"
++                             zIndex: 1
+-                             margin-left: "-6px"
+-                             border-top-left-radius: ""
+-                             border-top-right-radius: ""
+-                             border-bottom-right-radius: ""
+-                             border-bottom-left-radius: ""
+-                             border-top-width: "1.5px"
+-                             border-right-width: "1.5px"
+-                             border-bottom-width: "1.5px"
+-                             border-left-width: "1.5px"
+-                             border-top-style: "solid"
+-                             border-right-style: "solid"
+-                             border-bottom-style: "solid"
+-                             border-left-style: "solid"
+-                             border-top-color: "rgb(49, 180, 238)"
+-                             border-right-color: "rgb(49, 180, 238)"
+-                             border-bottom-color: "rgb(49, 180, 238)"
+-                             border-left-color: "rgb(49, 180, 238)"
+-                             background-color: "var(--color-paper)"
+-                             z-index: "1"
+                            }}
+                          >
+                          <span
+                            title="IT-0857 · £1.6k"
+                            aria-hidden={true}
+                            style={{
++                             position: "absolute"
+-                             position: "absolute"
++                             left: "17.641337991082562%"
+-                             left: "17.6413%"
++                             top: 27
+-                             top: "27px"
++                             width: 12
+-                             width: "12px"
++                             height: 12
+-                             height: "12px"
++                             marginLeft: -6
++                             borderRadius: "var(--r-pill)"
++                             borderWidth: 1.5
++                             borderStyle: "solid"
++                             borderColor: "#31b4ee"
++                             backgroundColor: "var(--color-paper)"
++                             zIndex: 1
+-                             margin-left: "-6px"
+-                             border-top-left-radius: ""
+-                             border-top-right-radius: ""
+-                             border-bottom-right-radius: ""
+-                             border-bottom-left-radius: ""
+-                             border-top-width: "1.5px"
+-                             border-right-width: "1.5px"
+-                             border-bottom-width: "1.5px"
+-                             border-left-width: "1.5px"
+-                             border-top-style: "solid"
+-                             border-right-style: "solid"
+-                             border-bottom-style: "solid"
+-                             border-left-style: "solid"
+-                             border-top-color: "rgb(49, 180, 238)"
+-                             border-right-color: "rgb(49, 180, 238)"
+-                             border-bottom-color: "rgb(49, 180, 238)"
+-                             border-left-color: "rgb(49, 180, 238)"
+-                             background-color: "var(--color-paper)"
+-                             z-index: "1"
+                            }}
+                          >
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span>
+                          <span
+                            title="IT-0808 · £6.0k"
+                            aria-hidden={true}
+                            style={{
++                             position: "absolute"
+-                             position: "absolute"
++                             left: "34.46138874565588%"
+-                             left: "34.4614%"
++                             top: 27
+-                             top: "27px"
++                             width: 12
+-                             width: "12px"
++                             height: 12
+-                             height: "12px"
++                             marginLeft: -6
++                             borderRadius: "var(--r-pill)"
++                             borderWidth: 1.5
++                             borderStyle: "solid"
++                             borderColor: "#31b4ee"
++                             backgroundColor: "var(--color-paper)"
++                             zIndex: 1
+-                             margin-left: "-6px"
+-                             border-top-left-radius: ""
+-                             border-top-right-radius: ""
+-                             border-bottom-right-radius: ""
+-                             border-bottom-left-radius: ""
+-                             border-top-width: "1.5px"
+-                             border-right-width: "1.5px"
+-                             border-bottom-width: "1.5px"
+-                             border-left-width: "1.5px"
+-                             border-top-style: "solid"
+-                             border-right-style: "solid"
+-                             border-bottom-style: "solid"
+-                             border-left-style: "solid"
+-                             border-top-color: "rgb(49, 180, 238)"
+-                             border-right-color: "rgb(49, 180, 238)"
+-                             border-bottom-color: "rgb(49, 180, 238)"
+-                             border-left-color: "rgb(49, 180, 238)"
+-                             background-color: "var(--color-paper)"
+-                             z-index: "1"
+                            }}
+                          >
+                          ...
+                          ...
+                    ...
+                    ...
+              ...
+ @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:1052
+[   25190ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[   25300ms] [LOG] [Fast Refresh] done in 38ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[   25300ms] [LOG] [Fast Refresh] done in 38ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[   25362ms] [LOG] [Fast Refresh] done in 38ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[   25594ms] [LOG] [Fast Refresh] done in 38ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[   26538ms] [LOG] [Fast Refresh] done in 38ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
