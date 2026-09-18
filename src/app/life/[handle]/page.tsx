@@ -90,7 +90,7 @@ export default async function LifePage({ params }: { params: Promise<{ handle: s
                   <span className="fig" style={{ fontSize: 13, color: "var(--room-ink-2)" }}>@{handle}</span>
                 </div>
               </div>
-              <p style={{ fontSize: 15.5, color: "var(--room-ink-2)", lineHeight: 1.5 }}>
+              <p style={{ fontSize: 15, color: "var(--room-ink-2)", lineHeight: 1.5 }}>
                 Two cards you write, and a third assembled from the record that you cannot touch.
               </p>
               <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
@@ -103,7 +103,7 @@ export default async function LifePage({ params }: { params: Promise<{ handle: s
                 <span style={{ width: 3, height: 13, borderRadius: 2, background: hue.solid }} />
                 Declared · nobody checked this
               </span>
-              <span style={{ fontSize: 12.5, color: "var(--room-ink-2)", maxWidth: "28ch", textAlign: "right", lineHeight: 1.4 }}>
+              <span style={{ fontSize: 13, color: "var(--room-ink-2)", maxWidth: "28ch", textAlign: "right", lineHeight: 1.4 }}>
                 A declared value never contributes to standing.
               </span>
             </div>
@@ -183,9 +183,9 @@ export default async function LifePage({ params }: { params: Promise<{ handle: s
               <Link key={b.code} href={`/brick/${b.code}`}>
                 <div className="hoverable" style={{ padding: 18, borderRadius: "var(--r-card)", background: DOMAIN_HUE.IT.room, color: DOMAIN_HUE.IT.deep, display: "grid", gap: 10, height: "100%", alignContent: "start" }}>
                   <DomainMark id="IT" size={28} />
-                  <span style={{ fontSize: 14.5, fontWeight: 650, lineHeight: 1.3 }}>{b.title}</span>
+                  <span style={{ fontSize: 15, fontWeight: 650, lineHeight: 1.3 }}>{b.title}</span>
                   <Money gbp={totalGbp(b.consideration)} size={20} />
-                  <span style={{ fontSize: 12, color: "var(--room-ink-2)", lineHeight: 1.4 }}>
+                  <span style={{ fontSize: 11.5, color: "var(--room-ink-2)", lineHeight: 1.4 }}>
                     Consented in a row written before the introduction existed.
                   </span>
                 </div>
@@ -194,7 +194,7 @@ export default async function LifePage({ params }: { params: Promise<{ handle: s
             <Panel hue={hue}>
               <div style={{ display: "grid", gap: 9 }}>
                 <Label tone={hue.deep}>Where an accepted introduction goes</Label>
-                <span style={{ fontSize: 13.5, lineHeight: 1.5 }}>
+                <span style={{ fontSize: 13, lineHeight: 1.5 }}>
                   Into a conversation, then a call.
                 </span>
                 <Btn size="sm" href="/inbox">Open the Inbox</Btn>
@@ -214,8 +214,8 @@ export default async function LifePage({ params }: { params: Promise<{ handle: s
                 ["No mirroring somebody's positions", "What another member holds is theirs to disclose."],
               ].map(([t, d]) => (
                 <div key={t} style={{ display: "grid", gap: 4 }}>
-                  <span style={{ fontSize: 13.5, fontWeight: 650 }}>{t}</span>
-                  <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>{d}</span>
+                  <span style={{ fontSize: 13, fontWeight: 650 }}>{t}</span>
+                  <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.45 }}>{d}</span>
                 </div>
               ))}
             </div>

@@ -109,7 +109,7 @@ export function Waterfall({ terms, net, aside }: {
           <span className="wf-bar wf-bar-net"
             style={{ top: Math.min(y(0), y(net)), height: Math.max(2, Math.abs(y(net) - y(0))) }} />
           <span className="wf-tag" style={{ top: Math.min(y(0), y(net)) + Math.max(2, Math.abs(y(net) - y(0))) + 6 }}>
-            <SpringNum value={Math.abs(net)} prefix={net < 0 ? "−£" : "£"} compact size={14} weight={800} />
+            <SpringNum value={Math.abs(net)} prefix={net < 0 ? "−£" : "£"} compact size={13} weight={800} />
             <i>where it lands</i>
           </span>
         </span>

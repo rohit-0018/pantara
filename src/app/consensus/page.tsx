@@ -93,7 +93,7 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
               <h2 className="display" style={{ fontSize: "clamp(24px, 3vw, 38px)", letterSpacing: "-0.03em" }}>
                 Where the money actually landed
               </h2>
-              <p style={{ fontSize: 14.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+              <p style={{ fontSize: 15, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
                 One outlined circle per settled job, on a log axis because this market settles at
                 {" "}{`£${money(sp2.low).figure}${money(sp2.low).unit}`} and at {`£${money(sp2.high).figure}${money(sp2.high).unit}`}. The filled marker is the median
                 and the band behind it is the middle half of the field. A field under three settlements is
@@ -120,7 +120,7 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
             <h2 className="display" style={{ fontSize: "clamp(24px, 3vw, 38px)", letterSpacing: "-0.03em" }}>
               What a whole project costs, and how many finish
             </h2>
-            <p style={{ fontSize: 14.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+            <p style={{ fontSize: 15, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
               <span className="fig" style={{ fontWeight: 700 }}>{bm.total}</span> blocks are running or finished.{" "}
               <span className="fig" style={{ fontWeight: 700 }}>{bm.closed}</span> closed entirely
               {bm.medianDays > 0
@@ -136,15 +136,15 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
                 <Label>{b.label}</Label>
                 {b.thin ? (
                   <>
-                    <span style={{ fontSize: 22, fontWeight: 700, color: "var(--color-ink-3)" }}>No figure</span>
-                    <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.4 }}>
+                    <span style={{ fontSize: 20, fontWeight: 700, color: "var(--color-ink-3)" }}>No figure</span>
+                    <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.4 }}>
                       {b.n} {b.n === 1 ? "block" : "blocks"} of this size. Under three is not a distribution.
                     </span>
                   </>
                 ) : (
                   <>
-                    <SpringNum value={b.medianGbp} prefix="£" compact size={30} weight={750} display tone={hue.solid} />
-                    <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
+                    <SpringNum value={b.medianGbp} prefix="£" compact size={32} weight={750} display tone={hue.solid} />
+                    <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
                       median across <span className="fig" style={{ fontWeight: 650 }}>{b.n}</span>, at{" "}
                       <span className="fig" style={{ fontWeight: 650 }}>{b.medianBricks}</span> bricks each
                     </span>
@@ -167,7 +167,7 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
           <Panel>
             <div style={{ display: "grid", gap: 14 }}>
               <div style={{ display: "grid", gap: 4 }}>
-                <span style={{ fontSize: 17, fontWeight: 650, letterSpacing: "-0.02em" }}>How fast each shape of job gets taken</span>
+                <span style={{ fontSize: 17.5, fontWeight: 650, letterSpacing: "-0.02em" }}>How fast each shape of job gets taken</span>
                 <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
                   Median days from posting to somebody claiming it. A brick with people waiting behind it does not fill like one that stands alone.
                 </span>
@@ -177,7 +177,7 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
                   const max = Math.max(...fills.map((x) => x.medianDays), 1);
                   return (
                     <div key={f.shape} style={{ display: "grid", gridTemplateColumns: "190px minmax(0,1fr) 92px", gap: 14, alignItems: "center" }} className="cons-fill">
-                      <span style={{ fontSize: 13.5, fontWeight: 600 }}>{f.label}</span>
+                      <span style={{ fontSize: 13, fontWeight: 600 }}>{f.label}</span>
                       <span style={{ height: 18, borderRadius: "var(--r-pill)", background: "var(--color-sunk)", display: "block", overflow: "hidden" }}>
                         <span style={{
                           display: "block", height: "100%", borderRadius: "var(--r-pill)",
@@ -203,8 +203,8 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
 function Big({ v, l, hue }: { v: number; l: string; hue: string }) {
   return (
     <div style={{ display: "grid", gap: 3 }}>
-      <SpringNum value={v} size={34} weight={800} display tone={hue} />
-      <span style={{ fontSize: 12, color: "var(--color-oink-2)", maxWidth: "16ch", lineHeight: 1.3 }}>{l}</span>
+      <SpringNum value={v} size={32} weight={800} display tone={hue} />
+      <span style={{ fontSize: 11.5, color: "var(--color-oink-2)", maxWidth: "16ch", lineHeight: 1.3 }}>{l}</span>
     </div>
   );
 }
@@ -213,8 +213,8 @@ function Cell({ l, v, note }: { l: string; v: string; note: string }) {
   return (
     <div style={{ display: "grid", gap: 2 }}>
       <span style={{ fontSize: 11.5, fontWeight: 700, color: "var(--color-ink-3)" }}>{l}</span>
-      <span className="fig" style={{ fontSize: 17, fontWeight: 700 }}>{v}</span>
-      <span style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{note}</span>
+      <span className="fig" style={{ fontSize: 17.5, fontWeight: 700 }}>{v}</span>
+      <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{note}</span>
     </div>
   );
 }

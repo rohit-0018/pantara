@@ -180,8 +180,8 @@ export default function MoneyPage() {
             ].map((x) => (
               <div key={x.k} style={{ background: "var(--color-surface)", padding: "20px 22px", display: "grid", gap: 5 }}>
                 <Label>{x.k}</Label>
-                <SpringNum value={x.v} prefix="£" compact size={28} weight={750} display tone={x.hue} />
-                <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.4 }}>{x.note}</span>
+                <SpringNum value={x.v} prefix="£" compact size={24} weight={750} display tone={x.hue} />
+                <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.4 }}>{x.note}</span>
               </div>
             ))}
           </div>
@@ -194,7 +194,7 @@ export default function MoneyPage() {
                     FIGURE IT ITEMISED, AND THE PAGE NEVER SAID SO. The set is
                     the same set now, and this panel adds up out loud so it can
                     never silently drift from the figure above it again. */}
-                <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+                <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
                   <span className="fig" style={{ fontWeight: 700 }}>{t.exposure.length}</span>{" "}
                   {t.exposure.length === 1 ? "job" : "jobs"} where nothing is locked behind the promise, coming to{" "}
                   <span className="fig" style={{ fontWeight: 700 }}>{gbp(t.exposure.reduce((s, x) => s + x.gbp, 0))}</span> —
@@ -216,7 +216,7 @@ export default function MoneyPage() {
                     </div>
                   ))}
                   {t.exposure.length > 4 && (
-                    <span style={{ fontSize: 12, color: "var(--color-ink-2)" }}>
+                    <span style={{ fontSize: 11.5, color: "var(--color-ink-2)" }}>
                       and <span className="fig" style={{ fontWeight: 650 }}>{t.exposure.length - 4}</span> more,{" "}
                       <span className="fig" style={{ fontWeight: 650 }}>{gbp(t.exposure.slice(4).reduce((s, x) => s + x.gbp, 0))}</span> between them.
                     </span>
@@ -229,7 +229,7 @@ export default function MoneyPage() {
           <Panel tone="sunk">
             <div style={{ display: "grid", gap: 6 }}>
               <Label>And what the market is offering</Label>
-              <span style={{ fontSize: 14, lineHeight: 1.5 }}>
+              <span style={{ fontSize: 13, lineHeight: 1.5 }}>
                 <span className="fig" style={{ fontWeight: 700 }}>{mkt.jobs}</span> open jobs pay something on signing —
                 <span className="fig" style={{ fontWeight: 700 }}> {gbp(mkt.upfront)}</span> across the whole open market,
                 which is <span className="fig" style={{ fontWeight: 700 }}>{Math.round(mkt.share * 100)}%</span> of everything committed and unclaimed.{" "}
@@ -251,8 +251,8 @@ export default function MoneyPage() {
                     {/* ⛔ SOLID FILLS, DEEP WRITES. Amber at 26px on paper is
                         2.05:1 and Confirm 2.5 — on the tab whose entire subject
                         is these five figures. */}
-                    <span className="fig" data-figure={mfig(f.v)} style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-0.03em", color: f.hue }}>{mfig(f.v)}</span>
-                    <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>{rows.length} {rows.length === 1 ? "job" : "jobs"}</span>
+                    <span className="fig" data-figure={mfig(f.v)} style={{ fontSize: 24, fontWeight: 800, letterSpacing: "-0.03em", color: f.hue }}>{mfig(f.v)}</span>
+                    <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>{rows.length} {rows.length === 1 ? "job" : "jobs"}</span>
                   </span>
                 </div>
                 {rows.length === 0 ? <Panel><Empty title={`Nothing ${f.label.toLowerCase()}`} hue={hue}>{f.why}</Empty></Panel> : (
@@ -263,18 +263,18 @@ export default function MoneyPage() {
                           <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
                             <span style={{ display: "inline-flex", gap: 9, alignItems: "center", minWidth: 0 }}>
                               <DomainMark id={r.brick.domain} size={26} />
-                              <span style={{ fontSize: 13.5, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.brick.title}</span>
+                              <span style={{ fontSize: 13, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.brick.title}</span>
                             </span>
                             <M gbp={Math.abs(r.gbp)} size={15} />
                           </div>
-                          <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.4 }}>{r.why}</span>
+                          <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.4 }}>{r.why}</span>
                         </div>
                       </Link>
                     ))}
                   </div>
                 )}
                 {rows.length > 6 && (
-                  <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>and {rows.length - 6} more behind this figure</span>
+                  <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>and {rows.length - 6} more behind this figure</span>
                 )}
               </section>
             );
@@ -306,7 +306,7 @@ export default function MoneyPage() {
                   const r = p.byAsset[a];
                   return (
                     <div key={a} style={{ padding: 16, borderRadius: "var(--r-sm)", background: "var(--color-sunk)", display: "grid", gap: 9 }}>
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13.5, fontWeight: 650 }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 650 }}>
                         <span style={{ width: 3, height: 13, borderRadius: 2, background: KIND_HUE[a] }} />{ASSET_LABEL[a]}
                       </span>
                       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
@@ -348,19 +348,19 @@ export default function MoneyPage() {
                       <span style={{ width: 3, height: 14, borderRadius: 2, background: [hue.solid, "var(--color-d-fe)", "var(--color-d-it)", "var(--color-ink-4)"][i % 4], marginTop: 5 }} />
                       <span style={{ display: "grid", gap: 3, minWidth: 0 }}>
                         <span style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                          <span style={{ fontSize: 13.5, fontWeight: 650 }}>{seg.label}</span>
+                          <span style={{ fontSize: 13, fontWeight: 650 }}>{seg.label}</span>
                           {seg.to && <MemberName handle={seg.to} size={12.5} squareSize={18} />}
                         </span>
-                        <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.4 }}>{seg.why}</span>
+                        <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.4 }}>{seg.why}</span>
                       </span>
                       <span style={{ display: "grid", gap: 2, justifyItems: "end" }}>
                         <M gbp={seg.gbp} size={15} />
-                        <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{(seg.share * 100).toFixed(1)}%</span>
+                        <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{(seg.share * 100).toFixed(1)}%</span>
                       </span>
                     </div>
                   ))}
                 </div>
-                <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
+                <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
                   Fixed shares, not a computation.
                 </span>
               </div>
@@ -402,7 +402,7 @@ export default function MoneyPage() {
                             </span>
                             <M gbp={d.part.gbp} size={15} />
                           </div>
-                          <span style={{ fontSize: 12.5, color: "var(--color-ink-2)" }}>{d.part.note}</span>
+                          <span style={{ fontSize: 13, color: "var(--color-ink-2)" }}>{d.part.note}</span>
                           {vested === null ? (
                             <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 11.5, color: "var(--color-ink-2)" }}>
                               <span aria-hidden style={{ width: 7, height: 7, borderRadius: "var(--r-pill)", border: "1.5px solid var(--color-ink-4)" }} />
@@ -419,7 +419,7 @@ export default function MoneyPage() {
                               </span>
                             </span>
                           )}
-                          <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>{d.releasesOn}</span>
+                          <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{d.releasesOn}</span>
                         </div>
                       </Link>
                     );
@@ -429,7 +429,7 @@ export default function MoneyPage() {
                        with nothing saying where the others went. Every other
                        truncated list on this tab carries its remainder; these two
                        did not. A cap nobody states reads as "that is all of it". */
-                    <span style={{ fontSize: 12, color: "var(--color-ink-2)" }}>
+                    <span style={{ fontSize: 11.5, color: "var(--color-ink-2)" }}>
                       and <span className="fig" style={{ fontWeight: 650 }}>{deferred.length - 6}</span> more deferred{" "}
                       {deferred.length - 6 === 1 ? "part" : "parts"}, <span className="fig" style={{ fontWeight: 650 }}>
                       {gbp(deferred.slice(6).reduce((s, d) => s + d.part.gbp, 0))}</span> between them.
@@ -446,7 +446,7 @@ export default function MoneyPage() {
                   <Panel key={dispute.id} hue={STATE_HUE.disputed}>
                     <div style={{ display: "grid", gap: 9 }}>
                       <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
-                        <span className="fig" style={{ fontSize: 12, fontWeight: 600 }}>{brick.code}</span>
+                        <span className="fig" style={{ fontSize: 11.5, fontWeight: 600 }}>{brick.code}</span>
                         <M gbp={totalGbp(brick.consideration)} size={15} />
                       </div>
                       <span style={{ fontSize: 13, lineHeight: 1.45 }}>
@@ -470,12 +470,12 @@ export default function MoneyPage() {
                           <StateMark state={u.brick.state} size="sm" />
                           <M gbp={u.returned} size={15} />
                         </div>
-                        <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>{u.reason}</span>
+                        <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.45 }}>{u.reason}</span>
                       </div>
                     </Panel>
                   ))}
                   {unwound.length > 4 && (
-                    <span style={{ fontSize: 12, color: "var(--color-ink-2)" }}>
+                    <span style={{ fontSize: 11.5, color: "var(--color-ink-2)" }}>
                       and <span className="fig" style={{ fontWeight: 650 }}>{unwound.length - 4}</span> more that came back,{" "}
                       <span className="fig" style={{ fontWeight: 650 }}>{gbp(unwound.slice(4).reduce((s, u) => s + u.returned, 0))}</span> between them.
                     </span>
@@ -504,7 +504,7 @@ export default function MoneyPage() {
 function Small({ l, v }: { l: string; v: number }) {
   return (
     <span style={{ display: "grid", gap: 1 }}>
-      <span style={{ fontSize: 10.5, color: "var(--color-ink-3)", fontWeight: 600 }}>{l}</span>
+      <span style={{ fontSize: 10, color: "var(--color-ink-3)", fontWeight: 600 }}>{l}</span>
       <M gbp={v} size={13} weight={650} />
     </span>
   );

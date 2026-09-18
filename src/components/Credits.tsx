@@ -63,7 +63,7 @@ export function CreditMeter({ c }: { c: Credits }) {
             ))}
           </svg>
           <span className="fig" style={{
-            position: "absolute", fontSize: 10.5, fontWeight: 750, letterSpacing: "-0.05em",
+            position: "absolute", fontSize: 10, fontWeight: 750, letterSpacing: "-0.05em",
             color: c.low ? "var(--color-delivered-deep)" : "var(--color-ink)",
           }}>{c.left}</span>
         </span>
@@ -74,7 +74,7 @@ export function CreditMeter({ c }: { c: Credits }) {
             because the seeded member was never low; the moment the pool gained
             two more spenders it was low on 53 routes at once. Solid fills, deep
             writes, in the state that matters most. */}
-        <span style={{ fontSize: 9.5, fontWeight: 600, color: c.low ? "var(--color-delivered-deep)" : "var(--color-ink-2)", lineHeight: 1, whiteSpace: "nowrap" }}>
+        <span style={{ fontSize: 10, fontWeight: 600, color: c.low ? "var(--color-delivered-deep)" : "var(--color-ink-2)", lineHeight: 1, whiteSpace: "nowrap" }}>
           {c.low ? "low" : "credits"}
         </span>
       </Link>
@@ -104,11 +104,11 @@ export function CreditMeter({ c }: { c: Credits }) {
               {c.byMeter.map((m) => (
                 <span key={m.meter} style={{ display: "grid", gap: 4 }}>
                   <span style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "baseline" }}>
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12, fontWeight: 600 }}>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 11.5, fontWeight: 600 }}>
                       <span aria-hidden style={{ width: 8, height: 8, borderRadius: 2, background: m.hue }} />
                       {m.label}
                     </span>
-                    <span className="fig" style={{ fontSize: 12, fontWeight: 700 }}>{m.spent}</span>
+                    <span className="fig" style={{ fontSize: 11.5, fontWeight: 700 }}>{m.spent}</span>
                   </span>
                   <span style={{ display: "block", height: 4, borderRadius: "var(--r-pill)", background: "var(--color-sunk)", overflow: "hidden" }}>
                     <span className="grow-x" style={{ display: "block", height: "100%", width: `${(m.spent / c.allowance) * 100}%`, background: m.hue, transformOrigin: "left center" }} />

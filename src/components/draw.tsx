@@ -207,12 +207,12 @@ export function Dial({
         ) : (
           <>
             <SpringNum value={score} size={size * 0.29} weight={700} display />
-            {label && <span style={{ fontSize: 11, fontWeight: 600, color: "var(--color-ink-3)" }}>{label}</span>}
+            {label && <span style={{ fontSize: 11.5, fontWeight: 600, color: "var(--color-ink-3)" }}>{label}</span>}
           </>
         )}
       </div>
       {sub && !empty && (
-        <span className="fig" style={{ position: "absolute", bottom: 2, fontSize: 10.5, color: "var(--color-ink-3)" }}>{sub}</span>
+        <span className="fig" style={{ position: "absolute", bottom: 2, fontSize: 10, color: "var(--color-ink-3)" }}>{sub}</span>
       )}
       <style>{`
         /* MOTION SOURCE · the dial's arc, drawn.
@@ -257,7 +257,7 @@ export function StackBar({
       {showLegend && (
         <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
           {parts.filter((p) => p.value > 0).map((p) => (
-            <span key={p.label} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12 }}>
+            <span key={p.label} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11.5 }}>
               <span style={{ width: 3, height: 12, borderRadius: 2, background: p.hue }} />
               <span className="ink-2">{p.label}</span>
               {/* ⛔ ROUND 9V · V-F1 · A LEGEND FIGURE IS A FIGURE. `StackBar` is
@@ -266,7 +266,7 @@ export function StackBar({
                 were the only thing that moved. One edit, every caller. */}
             {p.display !== undefined
               ? <span className="fig" style={{ fontWeight: 600 }}>{p.display}</span>
-              : <SpringNum value={p.value} size={12} weight={600} />}
+              : <SpringNum value={p.value} size={11.5} weight={600} />}
             </span>
           ))}
         </div>
@@ -421,9 +421,9 @@ export function Area({
               padding: "7px 11px", borderRadius: 10, whiteSpace: "nowrap", pointerEvents: "none", zIndex: 3,
               display: "grid", gap: 1, justifyItems: px > 70 ? "end" : "start",
             }}>
-              <span className="fig" style={{ fontSize: 13.5, fontWeight: 700 }}>{fmtv(values[at])}</span>
+              <span className="fig" style={{ fontSize: 13, fontWeight: 700 }}>{fmtv(values[at])}</span>
               {(labels?.[at] || name) && (
-                <span style={{ fontSize: 10.5, color: "var(--color-oink-3)" }}>{labels?.[at] ?? name}</span>
+                <span style={{ fontSize: 10, color: "var(--color-oink-3)" }}>{labels?.[at] ?? name}</span>
               )}
             </span>
           </>
@@ -441,7 +441,7 @@ export function Area({
           touched. */}
       {(labels || real.length > 0) && (
         <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline", flexWrap: "wrap" }}>
-          <span className="fig ink-3" style={{ fontSize: 10.5 }}>
+          <span className="fig ink-3" style={{ fontSize: 10 }}>
             {labels?.[0]}
             {/* the REAL low, not the plot's baseline. `min` is forced to 0 so a
                 money chart sits on zero, and printing that as "low £0" would say
@@ -450,11 +450,11 @@ export function Area({
             {real.length > 0 && <> · low {fmtv(Math.min(...real))}</>}
           </span>
           {gaps > 0 && (
-            <span className="ink-3" style={{ fontSize: 10.5 }}>
+            <span className="ink-3" style={{ fontSize: 10 }}>
               {gaps} {gaps === 1 ? "week" : "weeks"} settled nothing — the line breaks rather than drawing a zero
             </span>
           )}
-          <span className="fig ink-3" style={{ fontSize: 10.5 }}>
+          <span className="fig ink-3" style={{ fontSize: 10 }}>
             {real.length > 0 && <>high {fmtv(max)} · </>}
             {labels?.[labels.length - 1]}
           </span>
@@ -498,7 +498,7 @@ export function Columns({
         return (
         <div key={it.label + i} style={{ display: "flex", flexDirection: "column", gap: 6, position: "relative" }}
           onPointerEnter={() => setAt(i)}>
-          {showValues && <span className="fig ink-2" style={{ fontSize: 11, textAlign: "center" }}>{it.display ?? it.value}</span>}
+          {showValues && <span className="fig ink-2" style={{ fontSize: 11.5, textAlign: "center" }}>{it.display ?? it.value}</span>}
           <div style={{ height, display: "flex", alignItems: "flex-end", position: "relative" }}>
             {/* the readout: the value under the pointer, named */}
             {lit && (
@@ -508,7 +508,7 @@ export function Columns({
                 whiteSpace: "nowrap", zIndex: 3, pointerEvents: "none", display: "grid", gap: 1, justifyItems: "center",
               }}>
                 <span className="fig" style={{ fontSize: 13, fontWeight: 700 }}>{it.display ?? it.value.toLocaleString("en-GB")}</span>
-                <span style={{ fontSize: 10.5, color: "var(--color-oink-3)" }}>{it.label}</span>
+                <span style={{ fontSize: 10, color: "var(--color-oink-3)" }}>{it.label}</span>
               </span>
             )}
             <div className="grow-y"
@@ -520,7 +520,7 @@ export function Columns({
                 transition: "filter var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",
               }} />
           </div>
-          <span style={{ fontSize: 10.5, fontWeight: lit ? 700 : 600, textAlign: "center", color: lit ? "var(--color-ink)" : "var(--color-ink-3)", transition: "color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap)" }}>{it.label}</span>
+          <span style={{ fontSize: 10, fontWeight: lit ? 700 : 600, textAlign: "center", color: lit ? "var(--color-ink)" : "var(--color-ink-3)", transition: "color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap)" }}>{it.label}</span>
         </div>
         );
       })}

@@ -64,12 +64,12 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
           <span aria-hidden style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 6, background: hue.solid }} />
           <div style={{ display: "grid", gap: 12, paddingLeft: 10 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-              <span className="fig" style={{ fontSize: 12.5, color: "var(--color-oink-2)" }}>{block.id}</span>
+              <span className="fig" style={{ fontSize: 13, color: "var(--color-oink-2)" }}>{block.id}</span>
               <span style={{
                 fontSize: 11.5, fontWeight: 650, padding: "3px 10px", borderRadius: "var(--r-pill)",
                 background: "color-mix(in srgb, var(--color-oink) 14%, transparent)",
               }}>{BLOCK_STATE_LABEL[roll.state]}</span>
-              <span style={{ fontSize: 12.5, color: "var(--color-oink-2)" }}>
+              <span style={{ fontSize: 13, color: "var(--color-oink-2)" }}>
                 {roll.total} bricks · {roll.critical} deep · opened {date(block.openedAt)}
               </span>
             </div>
@@ -77,14 +77,14 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
               fontFamily: "var(--font-display)", fontSize: "clamp(28px, 4.2vw, 46px)",
               letterSpacing: "-0.038em", lineHeight: 1.02, margin: 0,
             }}>{block.name}</h1>
-            <p style={{ fontSize: 16, color: "var(--color-oink-2)", lineHeight: 1.5, maxWidth: "62ch", margin: 0 }}>
+            <p style={{ fontSize: 15, color: "var(--color-oink-2)", lineHeight: 1.5, maxWidth: "62ch", margin: 0 }}>
               {block.objective}
             </p>
             <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", paddingTop: 2 }}>
               <MemberName handle={block.owner} size={13} squareSize={22} onDark />
               {/* oink-3 on this ground is 4.14:1 — oink-2 is the readable step */}
-              <span style={{ fontSize: 12, color: "var(--color-oink-2)" }}>holds the block</span>
-              {venture && <Link href={`/venture/${venture.id}`} className="hoverable" style={{ fontSize: 12.5, fontWeight: 600, color: "var(--color-oink-2)" }}>{venture.name} →</Link>}
+              <span style={{ fontSize: 11.5, color: "var(--color-oink-2)" }}>holds the block</span>
+              {venture && <Link href={`/venture/${venture.id}`} className="hoverable" style={{ fontSize: 13, fontWeight: 600, color: "var(--color-oink-2)" }}>{venture.name} →</Link>}
             </div>
           </div>
 
@@ -96,17 +96,17 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
               { k: "Closed", v: roll.done, note: `of ${roll.total}` },
             ].map((x) => (
               <div key={x.k} style={{ display: "grid", gap: 2, minWidth: 108 }}>
-                <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-oink-2)" }}>{x.k}</span>
-                <SpringNum value={x.v} size={34} display />
-                <span style={{ fontSize: 12, color: "var(--color-oink-2)" }}>{x.note}</span>
+                <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-oink-2)" }}>{x.k}</span>
+                <SpringNum value={x.v} size={32} display />
+                <span style={{ fontSize: 11.5, color: "var(--color-oink-2)" }}>{x.note}</span>
               </div>
             ))}
             <div style={{ display: "grid", gap: 2, minWidth: 150 }}>
               {/* `--color-oink-3` on this ground is 4.14:1 at 11px — the
                   dark-ground family's second step reads. */}
-              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-oink-2)" }}>Worth</span>
-              <span className="fig" style={{ fontSize: 34, fontWeight: 700, letterSpacing: "-0.035em" }}>{gbp(roll.gbp)}</span>
-              <span style={{ fontSize: 12, color: "var(--color-oink-2)" }}>
+              <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-oink-2)" }}>Worth</span>
+              <span className="fig" style={{ fontSize: 32, fontWeight: 700, letterSpacing: "-0.035em" }}>{gbp(roll.gbp)}</span>
+              <span style={{ fontSize: 11.5, color: "var(--color-oink-2)" }}>
                 {roll.upfront ? `${gbp(roll.upfront)} of it up front` : "nothing up front"}
               </span>
             </div>
@@ -192,16 +192,16 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
                         color: free ? inkOn(hue.solid) : closed ? "var(--color-verified-deep)" : "var(--color-ink-3)",
                         fontSize: 13, fontWeight: 700,
                       }} className="fig">{i + 1}</span>
-                      <span style={{ fontSize: 14.5, fontWeight: 650 }}>Step {i + 1}</span>
+                      <span style={{ fontSize: 15, fontWeight: 650 }}>Step {i + 1}</span>
                     </span>
-                    <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
+                    <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
                       {closed ? "Every job in this step has closed."
                         : free && i === 0 ? `Nothing comes before ${takeable.length === 1 ? "this" : "these"}. ${takeable.length === 1 ? "It can" : `${takeable.length} can`} be taken today.`
                         : free ? `Everything ${takeable.length === 1 ? "this" : "these"} waited on has closed. ${takeable.length === 1 ? "It is" : `${takeable.length} are`} open now.`
                         : rows.some((b) => b.state === "held" || b.state === "delivered") ? "Somebody is on these already."
                         : `Waiting on something in step ${i}.`}
                     </span>
-                    <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>
+                    <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
                       {rows.filter(isClosed).length} of {rows.length} closed
                     </span>
                   </div>
@@ -214,7 +214,7 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
                       <StaggerItem key={b.code}>
                         <div style={{ display: "grid", gap: 5 }}>
                           <BrickRow b={b} hideBlock />
-                          <span style={{ display: "flex", gap: 14, flexWrap: "wrap", fontSize: 12, color: "var(--color-ink-3)", paddingLeft: 16 }}>
+                          <span style={{ display: "flex", gap: 14, flexWrap: "wrap", fontSize: 11.5, color: "var(--color-ink-3)", paddingLeft: 16 }}>
                             {readiness(b).state === "waiting" && (
                               <span>Cannot be taken until {b.dependsOn.join(" and ")} {b.dependsOn.length > 1 ? "close" : "closes"}.</span>
                             )}
@@ -260,7 +260,7 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
               {block.fromAsk && (
                 <div style={{ padding: "14px 16px", background: "var(--color-sunk)", borderRadius: "var(--r-sm)" }}>
                   <Label>Decomposed from</Label>
-                  <p style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.5, margin: "6px 0 0" }}>&ldquo;{block.fromAsk}&rdquo;</p>
+                  <p style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5, margin: "6px 0 0" }}>&ldquo;{block.fromAsk}&rdquo;</p>
                 </div>
               )}
             </div>

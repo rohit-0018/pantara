@@ -138,18 +138,18 @@ export function Canvas({
                 }} />
             ))}
           </div>
-          <p style={{ fontSize: 16, lineHeight: 1.45 }}>
+          <p style={{ fontSize: 15, lineHeight: 1.45 }}>
             A market for work. Every job is a row with a price, a deadline and two names, and nothing
             counts until both of you tick it.
           </p>
           <div style={{ display: "grid", gap: 9 }}>
             <Link href="/onboarding" style={{
               display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, height: 50, padding: "0 26px",
-              borderRadius: "var(--r-pill)", background: "var(--color-ink)", color: "var(--color-paper)", fontSize: 15.5, fontWeight: 650,
+              borderRadius: "var(--r-pill)", background: "var(--color-ink)", color: "var(--color-paper)", fontSize: 15, fontWeight: 650,
             }}>Get started <span aria-hidden>→</span></Link>
             <Link href="/market" style={{
               display: "inline-flex", alignItems: "center", justifyContent: "center", height: 50, padding: "0 26px",
-              borderRadius: "var(--r-pill)", background: "var(--color-surface)", color: "var(--color-ink)", fontSize: 15.5, fontWeight: 650,
+              borderRadius: "var(--r-pill)", background: "var(--color-surface)", color: "var(--color-ink)", fontSize: 15, fontWeight: 650,
             }}>Look around first</Link>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, paddingTop: 4 }}>
@@ -159,8 +159,8 @@ export function Canvas({
                     PRODUCT'S PROOF, and they were four strings. `FigText`
                     routes "£62.9m" and "807" to `AnimateNumber` and leaves
                     anything it cannot parse exactly as it was. */}
-                <FigText value={v} size={19} weight={800} className="fig" />
-                <span style={{ fontSize: 10.5, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>{l}</span>
+                <FigText value={v} size={20} weight={800} className="fig" />
+                <span style={{ fontSize: 10, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>{l}</span>
               </span>
             ))}
           </div>
@@ -254,7 +254,7 @@ export function Canvas({
                 position: "absolute", left: 6, bottom: 6, right: 6,
                 textAlign: "center", color: "#fff",
                 background: "rgba(22,12,39,.74)", padding: "4px 0", borderRadius: "var(--r-xs)",
-                fontSize: 10.5, fontWeight: 700, letterSpacing: "0.06em",
+                fontSize: 10, fontWeight: 700, letterSpacing: "0.06em",
               }}>{f.id}</span>
             )}
           </Link>
@@ -291,12 +291,12 @@ export function Canvas({
             <Link href="/onboarding" style={{
               display: "inline-flex", alignItems: "center", gap: 10, height: 52, padding: "0 30px",
               borderRadius: "var(--r-pill)", background: "var(--color-ink)", color: "var(--color-paper)",
-              fontSize: 15.5, fontWeight: 650,
+              fontSize: 15, fontWeight: 650,
             }}>Get started <span aria-hidden>→</span></Link>
             <Link href="/market" style={{
               display: "inline-flex", alignItems: "center", height: 52, padding: "0 28px",
               borderRadius: "var(--r-pill)", background: "var(--color-surface)", color: "var(--color-ink)",
-              fontSize: 15.5, fontWeight: 650,
+              fontSize: 15, fontWeight: 650,
             }}>Look around first</Link>
           </StaggerRevealItem>
         </StaggerReveal>
@@ -313,8 +313,8 @@ export function Canvas({
             [String(stats.edges), "confirmed lines"],
           ].map(([v, l], i) => (
             <span key={l} className="arrive" style={{ display: "grid", gap: 1, ["--delay" as string]: `${410 + i * 34}ms` }}>
-              <FigText value={v} size={19} weight={800} className="fig" />
-              <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>{l}</span>
+              <FigText value={v} size={20} weight={800} className="fig" />
+              <span style={{ fontSize: 11.5, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>{l}</span>
             </span>
           ))}
         </div>

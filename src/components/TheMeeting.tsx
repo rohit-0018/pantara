@@ -67,7 +67,7 @@ export function TheMeeting({ rows, unanswered }: {
           <span className="tm-offer">
             {r.supply > 0 ? (
               <>
-                <SpringNum value={r.supply} size={14} weight={800} />
+                <SpringNum value={r.supply} size={13} weight={800} />
                 <i>{r.supply === 1 ? "person" : "people"} — {r.offer.toLowerCase()}</i>
               </>
             ) : (

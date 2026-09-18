@@ -52,10 +52,10 @@ export function Ticker({ rows }: { rows: { domain: string; gbp: number; prev: nu
                     colour here means one thing: both parties ticked the work.
                     The glyph and the sign carry the direction, as the comment
                     always said they did. */}
-                <span className="fig" style={{ fontSize: 10.5, color: "var(--color-oink-2)" }}>
+                <span className="fig" style={{ fontSize: 10, color: "var(--color-oink-2)" }}>
                   {up ? "▲" : "▼"}{Math.abs(delta * 100).toFixed(1)}%
                 </span>
-                <span className="fig" style={{ fontSize: 9.5, color: "var(--color-oink-3)" }}>
+                <span className="fig" style={{ fontSize: 10, color: "var(--color-oink-3)" }}>
                   90d median · n={r.n}
                 </span>
               </span>

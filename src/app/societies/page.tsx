@@ -128,9 +128,9 @@ export default function Societies() {
             {Object.entries(ROUTES).map(([k, r]) => (
               <Panel key={k} hue={k === "bar" ? hue : undefined}>
                 <div style={{ display: "grid", gap: 8 }}>
-                  <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.022em" }}>{r.label}</span>
-                  <span style={{ fontSize: 13.5, color: k === "bar" ? undefined : "var(--color-ink-2)", lineHeight: 1.5 }}>{r.how}</span>
-                  <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>
+                  <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.022em" }}>{r.label}</span>
+                  <span style={{ fontSize: 13, color: k === "bar" ? undefined : "var(--color-ink-2)", lineHeight: 1.5 }}>{r.how}</span>
+                  <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
                     {(() => { const n = SOCIETIES.filter((s) => s.route === k).length; return `${n} ${n === 1 ? "room uses" : "rooms use"} this`; })()}
                   </span>
                 </div>
@@ -148,12 +148,12 @@ export default function Societies() {
               <div style={{ display: "grid", gap: 20 }}>
                 <div style={{ display: "grid", gap: 10 }}>
                   <input placeholder="Name the room" style={{ height: 46, padding: "0 18px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", fontSize: 15 }} />
-                  <input placeholder="What is it for?" style={{ height: 46, padding: "0 18px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", fontSize: 14 }} />
+                  <input placeholder="What is it for?" style={{ height: 46, padding: "0 18px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", fontSize: 13 }} />
                 </div>
                 <Probe counts={counts} />
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
                   <ActBtn label="Create the room" records="your rooms, unlisted until you open it" tone="brand" size="md" kind="asks" placeholder="What is the room for?" done="Room opened — the bar you set is on it" />
-                  <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
+                  <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
                     Invitation-only until it holds ten members and one filled job.
                   </span>
                 </div>
@@ -165,11 +165,11 @@ export default function Societies() {
             <Panel>
               <div style={{ display: "grid", gap: 12 }}>
                 <Label>The wall a room may not build</Label>
-                <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.55 }}>
+                <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.55 }}>
                   Conversation, membership and deal flow hide separately. An outsider gets no count, not a zero.
                 </span>
                 <div style={{ padding: 16, borderRadius: "var(--r-sm)", background: "var(--color-verified-room)", display: "grid", gap: 7 }}>
-                  <span style={{ display: "inline-flex", gap: 9, alignItems: "center", fontSize: 13.5, fontWeight: 700, color: "var(--color-verified-deep)" }}>
+                  <span style={{ display: "inline-flex", gap: 9, alignItems: "center", fontSize: 13, fontWeight: 700, color: "var(--color-verified-deep)" }}>
                     <Seal size={16} /> What it can never hide
                   </span>
                   <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
@@ -182,7 +182,7 @@ export default function Societies() {
             <Panel>
               <div style={{ display: "grid", gap: 12 }}>
                 <Label>Earned discovery</Label>
-                <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.55 }}>
+                <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.55 }}>
                   Invitation-only until ten members and one filled job. Then the directory. Capped at fifty.
                 </span>
                 <StackBar height={14} showLegend parts={[
@@ -215,13 +215,13 @@ export default function Societies() {
                 <span style={{ display: "grid", gap: 3, minWidth: 0 }}>
                   <span style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                     <MemberName handle={e.actor} size={12.5} squareSize={18} noLink />
-                    <span style={{ color: "var(--color-ink-3)", fontSize: 12 }}>→</span>
+                    <span style={{ color: "var(--color-ink-3)", fontSize: 11.5 }}>→</span>
                     <MemberName handle={e.subject} size={12.5} squareSize={18} noLink />
                     <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>in {SOCIETIES.find((s) => s.id === e.scope)?.name ?? e.scope}</span>
                   </span>
-                  <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>{e.detail}</span>
+                  <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>{e.detail}</span>
                 </span>
-                <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>{date(e.at)}</span>
+                <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{date(e.at)}</span>
               </div>
             ))}
           </div>
@@ -249,7 +249,7 @@ function Fig({ v, l, hue }: { v: number; l: string; hue: string }) {
   return (
     <div style={{ display: "grid", gap: 3 }}>
       <SpringNum value={v} size={32} weight={800} display tone={hue} />
-      <span style={{ fontSize: 12, color: "var(--room-ink-2)", maxWidth: "14ch", lineHeight: 1.3 }}>{l}</span>
+      <span style={{ fontSize: 11.5, color: "var(--room-ink-2)", maxWidth: "14ch", lineHeight: 1.3 }}>{l}</span>
     </div>
   );
 }

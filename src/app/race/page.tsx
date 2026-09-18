@@ -112,7 +112,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
             };
           })}
           aside={<div style={{ width: "100%", textAlign: "left", display: "grid", gap: 26 }}>
-            <span style={{ fontSize: 13.5, color: "var(--color-oink-2)" }}>{meta.gloss}</span>
+            <span style={{ fontSize: 13, color: "var(--color-oink-2)" }}>{meta.gloss}</span>
 
             {/* ⛔ 9V V-F3 · YOUR FOUR PLACES. The door said "10th — you, on
                 height" beside a line reading "four shapes, not one table with
@@ -159,7 +159,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                             tier's own solid is what carries it, which is the same
                             grammar the twelve domain marks use — `ink` is the
                             tier's fill and `write` is its dark step for paper. */}
-                        <span style={{ fontSize: 13.5, fontWeight: 650, color: e.face ? e.face.lit : "var(--color-oink)", textAlign: "center" }}>{e.name}</span>
+                        <span style={{ fontSize: 13, fontWeight: 650, color: e.face ? e.face.lit : "var(--color-oink)", textAlign: "center" }}>{e.name}</span>
                         <SpringNum value={hv} decimals={weighting ? 1 : 0} size={place === 1 ? 40 : 30} weight={800} display tone={hue.solid} />
                         <div style={{ width: "100%", height: Math.max(20, h), borderRadius: "var(--r-card) var(--r-card) 0 0", background: place === 1 ? hue.solid : "rgba(255,255,255,.16)", display: "grid", placeItems: "start center", paddingTop: 12 }}>
                           {/* ⛔ white on the surface's Amber is 2.15:1, under even
@@ -182,14 +182,14 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                 <div style={{ display: "grid", gridTemplateColumns: `190px repeat(${DOMAIN_IDS.length}, 30px)`, gap: 5, minWidth: 560 }}>
                   <span />
                   {DOMAIN_IDS.map((d) => (
-                    <span key={d} className="fig" style={{ fontSize: 9.5, color: "var(--color-oink-3)", textAlign: "center", fontWeight: 700 }}>{d}</span>
+                    <span key={d} className="fig" style={{ fontSize: 10, color: "var(--color-oink-3)", textAlign: "center", fontWeight: 700 }}>{d}</span>
                   ))}
                   {list.slice(0, 12).map((e) => (
                     <React.Fragment key={e.handle}>
                       <Link href={`/record/${e.handle}`}>
                         <span style={{ display: "inline-flex", gap: 8, alignItems: "center", minWidth: 0, height: 26 }}>
-                          <Avatar handle={e.handle} size={18} />
-                          <span style={{ fontSize: 12.5, color: e.face ? e.face.lit : "var(--color-oink)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.name}</span>
+                          <Avatar handle={e.handle} size={17.5} />
+                          <span style={{ fontSize: 13, color: e.face ? e.face.lit : "var(--color-oink)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.name}</span>
                         </span>
                       </Link>
                       {DOMAIN_IDS.map((d) => (
@@ -218,7 +218,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                         <span style={{ display: "block", height: "100%", width: `${(e.flow / (list[0]?.flow || 1)) * 100}%`, background: hue.solid, borderRadius: "var(--r-pill)" }} />
                       </span>
                       <span style={{ textAlign: "right" }}>
-                        <SpringNum value={e.flow} prefix="£" compact size={17} weight={700} tone="var(--color-oink)" />
+                        <SpringNum value={e.flow} prefix="£" compact size={17.5} weight={700} tone="var(--color-oink)" />
                       </span>
                     </div>
                   </Link>
@@ -251,12 +251,12 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                               }} />
                           ))}
                           {rec.blocks.length === 0 && (
-                            <span style={{ fontSize: 12, color: "var(--color-oink-3)" }}>no project work</span>
+                            <span style={{ fontSize: 11.5, color: "var(--color-oink-3)" }}>no project work</span>
                           )}
                         </span>
                         <span style={{ textAlign: "right", display: "grid", gap: 1 }}>
-                          <SpringNum value={rec.landed} size={17} weight={700} tone="var(--color-oink)" />
-                          <span style={{ fontSize: 10.5, color: "var(--color-oink-3)" }}>of {rec.carried} carried</span>
+                          <SpringNum value={rec.landed} size={17.5} weight={700} tone="var(--color-oink)" />
+                          <span style={{ fontSize: 10, color: "var(--color-oink-3)" }}>of {rec.carried} carried</span>
                         </span>
                       </div>
                     </Link>
@@ -292,10 +292,10 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                             height board "37.33333333333333 — 35.5". `bands()`
                             formats its own label with the board's own
                             formatter; this renders that label. */}
-                        <span style={{ fontSize: 12.5, fontWeight: 700, color: "var(--color-ink-2)" }}>
+                        <span style={{ fontSize: 13, fontWeight: 700, color: "var(--color-ink-2)" }}>
                           {bandStart.label}
                         </span>
-                        <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>
+                        <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
                           {bandStart.hi === bandStart.lo
                             ? "everyone here has exactly this many"
                             : "cut at a real gap in the distribution"}
@@ -311,9 +311,9 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                         <span className="fig" style={{ fontSize: 13, fontWeight: 700, color: "var(--color-ink-3)" }}>{i + 1}</span>
                         <Avatar handle={e.handle} size={26} />
                         <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
-                          <span style={{ fontSize: 14, fontWeight: 650, color: e.face ? e.face.write : undefined, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.name}</span>
+                          <span style={{ fontSize: 13, fontWeight: 650, color: e.face ? e.face.write : undefined, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.name}</span>
                           <span style={{ display: "flex", gap: 9, alignItems: "center" }}>
-                            {e.face && <span style={{ fontSize: 11, fontWeight: 700, color: e.face.write }}>{e.face.name}</span>}
+                            {e.face && <span style={{ fontSize: 11.5, fontWeight: 700, color: e.face.write }}>{e.face.name}</span>}
                             <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{e.accepters} accepted</span>
                           </span>
                         </span>
@@ -323,7 +323,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                             <span style={{ position: "absolute", left: `${e.standing.lo}%`, width: `${Math.max(2, e.standing.hi - e.standing.lo)}%`, top: 0, bottom: 0, borderRadius: "var(--r-pill)", background: hue.solid, opacity: 0.4 }} />
                             <span style={{ position: "absolute", left: `calc(${e.standing.score}% - 1.5px)`, top: -2, bottom: -2, width: 3, borderRadius: "var(--r-pill)", background: hue.solid }} />
                           </span>
-                          <span style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>standing {e.standing.score}, {e.standing.lo}–{e.standing.hi}</span>
+                          <span style={{ fontSize: 10, color: "var(--color-ink-3)" }}>standing {e.standing.score}, {e.standing.lo}–{e.standing.hi}</span>
                         </span>
                       </div>
                     </Link>
@@ -331,7 +331,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                 );
               })}
             </div>
-            <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
+            <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
               Every position carries the width of its own evidence.
             </span>
           </section>
@@ -356,12 +356,12 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                         {/* ⛔ the tier colour FILLS the 30px face beside this and WRITES
                             nothing: Gold measured 3.12:1 as type on paper and Verdigris
                             4.06. `write` is the same hue, deep enough to read. */}
-                        <span style={{ fontSize: 14, fontWeight: 700, color: f.write }}>{f.name}</span>
+                        <span style={{ fontSize: 13, fontWeight: 700, color: f.write }}>{f.name}</span>
                         <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>at {f.at} confirmed</span>
                       </span>
                       <span style={{ display: "grid", gap: 1, justifyItems: "end" }}>
-                        <SpringNum value={holders} size={19} weight={800} display tone={holders ? f.ink : "var(--color-ink-3)"} />
-                        <span style={{ fontSize: 11, color: "var(--color-ink-2)" }}>
+                        <SpringNum value={holders} size={20} weight={800} display tone={holders ? f.ink : "var(--color-ink-3)"} />
+                        <span style={{ fontSize: 11.5, color: "var(--color-ink-2)" }}>
                           {holders === 1 ? "wears it" : "wear it"}
                           {atOrAbove > holders && <> · {atOrAbove} past it</>}
                         </span>
@@ -369,7 +369,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                     </div>
                   );
                 })}
-                <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
+                <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
                   A face changes the ink on a name everywhere it appears. Nobody has reached Gold.
                 </span>
               </div>
@@ -379,10 +379,10 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
               <div style={{ display: "grid", gap: 12 }}>
                 <Label>No position without a record</Label>
                 <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
-                  <SpringNum value={none.length} size={30} weight={800} display />
+                  <SpringNum value={none.length} size={32} weight={800} display />
                   <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>members hold no rank at all</span>
                 </div>
-                <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+                <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
                   Zero confirmed deliveries. Not ranked last.
                 </span>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -396,10 +396,10 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                 <Label>What no board reads</Label>
                 <div style={{ display: "flex", gap: 7, flexWrap: "wrap" }}>
                   {["logins", "posts", "follows", "replies", "messages", "likes", "days present", "your tier", "payment"].map((x) => (
-                    <span key={x} style={{ fontSize: 12, padding: "5px 11px", borderRadius: "var(--r-pill)", background: "var(--color-surface)", color: "var(--color-ink-3)", textDecoration: "line-through" }}>{x}</span>
+                    <span key={x} style={{ fontSize: 11.5, padding: "5px 11px", borderRadius: "var(--r-pill)", background: "var(--color-surface)", color: "var(--color-ink-3)", textDecoration: "line-through" }}>{x}</span>
                   ))}
                 </div>
-                <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+                <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
                   A board ranks only on things the ranked member cannot produce alone.
                 </span>
               </div>
@@ -409,7 +409,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
               <Panel hue={hue}>
                 <div style={{ display: "grid", gap: 12, justifyItems: "center", textAlign: "center" }}>
                   <Label tone={hue.deep}>You, on this board</Label>
-                  <span className="display" style={{ fontSize: 42, color: hue.deep }}>{ordinal(meRank + 1)}</span>
+                  <span className="display" style={{ fontSize: 44, color: hue.deep }}>{ordinal(meRank + 1)}</span>
                   <span style={{ fontSize: 13 }}>of {list.length} ranked</span>
                   <Dial score={standingOf(ME).score} lo={standingOf(ME).lo} hi={standingOf(ME).hi} size={110} tone={hue.solid} label="standing" />
                 </div>

@@ -57,7 +57,7 @@ export function Cartogram({
                 }}
               >
                 <span className="fig" style={{
-                  fontSize: 9.5, fontWeight: 600,
+                  fontSize: 10, fontWeight: 600,
                   color: v === 0 ? "var(--color-oink-3)" : t > 0.45 ? "var(--color-block)" : "var(--color-oink)",
                 }}>{iso}</span>
               </button>
@@ -74,7 +74,7 @@ export function Cartogram({
           <Micro as="span" style={{ color: "var(--color-oink-3)" }}>{max} unclaimed</Micro>
         </div>
         <figcaption>
-          <Micro data-declares="unclaimed bricks per jurisdiction" style={{ color: "var(--color-oink-3)", fontSize: 9.5 }}>
+          <Micro data-declares="unclaimed bricks per jurisdiction" style={{ color: "var(--color-oink-3)", fontSize: 10 }}>
             draws · unclaimed bricks per jurisdiction, from the jurisdiction each brick's code implies
           </Micro>
         </figcaption>
@@ -92,7 +92,7 @@ export function Cartogram({
       {cur ? (
         <div style={{ borderRadius: "var(--r-sm)", background: "rgba(255,255,255,.07)", padding: "14px 16px", display: "grid", gap: 8 }}>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline", flexWrap: "wrap" }}>
-            <span style={{ fontSize: 14, fontWeight: 520, color: "var(--color-oink)" }}>{cur.name}</span>
+            <span style={{ fontSize: 13, fontWeight: 520, color: "var(--color-oink)" }}>{cur.name}</span>
             <span style={{ display: "flex", gap: 14 }}>
               <span><Fig value={cur.open} size={15} weight={560} /><Micro style={{ color: "var(--color-oink-3)" }}>unclaimed</Micro></span>
               <span style={{ color: "var(--color-oink)" }}><Fig value={`£${(cur.gbp / 1000).toFixed(0)}k`} size={15} weight={560} /><Micro style={{ color: "var(--color-oink-3)" }}>committed</Micro></span>

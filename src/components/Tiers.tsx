@@ -132,7 +132,7 @@ function CapacityLadder({
         display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(220px, 42%) 128px",
         gap: 16, alignItems: "center", padding: "12px 18px 10px", background: "var(--color-sunk)",
       }} className="lad-head">
-        <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".13em", textTransform: "uppercase", color: "var(--color-ink-2)" }}>
+        <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: ".13em", textTransform: "uppercase", color: "var(--color-ink-2)" }}>
           Capacity
         </span>
         <span style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
@@ -143,14 +143,14 @@ function CapacityLadder({
               onClick={() => { document.getElementById(`plan-${t.id}`)?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" }); }}
               style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 32, background: "transparent", cursor: "pointer" }}>
               <span aria-hidden style={{ width: 9, height: 9, borderRadius: "var(--r-pill)", background: t.accent }} />
-              <span style={{ fontSize: 12, fontWeight: lit === t.id ? 750 : 600, color: lit === t.id ? "var(--color-ink)" : "var(--color-ink-2)" }}>
+              <span style={{ fontSize: 11.5, fontWeight: lit === t.id ? 750 : 600, color: lit === t.id ? "var(--color-ink)" : "var(--color-ink-2)" }}>
                 {t.name}
               </span>
             </button>
           ))}
           <span style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 32 }}>
             <span aria-hidden style={{ width: 3, height: 14, borderRadius: "var(--r-pill)", background: "var(--color-ink)" }} />
-            <span style={{ fontSize: 12, fontWeight: 600, color: "var(--color-ink-2)" }}>You, now</span>
+            <span style={{ fontSize: 11.5, fontWeight: 600, color: "var(--color-ink-2)" }}>You, now</span>
           </span>
         </span>
         <span style={{ fontSize: 11.5, color: "var(--color-ink-2)", textAlign: "right", minHeight: 18 }}>
@@ -244,7 +244,7 @@ function Axis({
       <span style={{ display: "flex", justifyContent: "flex-end", alignItems: "baseline", gap: 5, minHeight: 18 }}>
         {litRow ? (
           <>
-            <span className="fig" data-figure={litRow.display} style={{ fontSize: 13.5, fontWeight: 700, letterSpacing: "-0.02em" }}>
+            <span className="fig" data-figure={litRow.display} style={{ fontSize: 13, fontWeight: 700, letterSpacing: "-0.02em" }}>
               {litRow.display}
             </span>
             {gap !== null && gap !== 0 && (
@@ -254,7 +254,7 @@ function Axis({
             )}
           </>
         ) : (
-          <span className="fig" style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
+          <span className="fig" style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
             {mine !== undefined ? `you: ${mine}` : "—"}
           </span>
         )}
@@ -413,9 +413,9 @@ export function Tiers({
                         display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline",
                         paddingBottom: 6, borderBottom: "1px solid rgba(255,255,255,.07)",
                       }}>
-                        <span style={{ fontSize: 12.5, color: "var(--color-oink-2)", lineHeight: 1.3 }}>{c.short ?? c.label}</span>
+                        <span style={{ fontSize: 13, color: "var(--color-oink-2)", lineHeight: 1.3 }}>{c.short ?? c.label}</span>
                         <span className="fig" data-figure={c.display} style={{
-                          fontSize: 13.5, fontWeight: 700, letterSpacing: "-0.02em", whiteSpace: "nowrap",
+                          fontSize: 13, fontWeight: 700, letterSpacing: "-0.02em", whiteSpace: "nowrap",
                           color: differs ? "var(--color-oink)" : "var(--color-oink-2)",
                         }}>
                           <ScrambleText active={lit === t.id && differs && !reduced} duration={0.55} chars={c.display}>{c.display}</ScrambleText>
@@ -429,7 +429,7 @@ export function Tiers({
                   <span style={{
                     position: "relative", display: "inline-flex", alignItems: "center", gap: 8, alignSelf: "start",
                     padding: "7px 13px", borderRadius: "var(--r-pill)",
-                    background: "var(--color-oink)", color: "var(--color-brand-deep)", fontSize: 12, fontWeight: 700,
+                    background: "var(--color-oink)", color: "var(--color-brand-deep)", fontSize: 11.5, fontWeight: 700,
                   }}>
                     The {t.came} frame is here
                   </span>
@@ -437,7 +437,7 @@ export function Tiers({
 
                 {t.opens && t.opens.length > 0 && (
                   <div style={{ display: "grid", gap: 8, position: "relative", paddingTop: 4, borderTop: "1px solid rgba(255,255,255,.1)" }}>
-                    <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".13em", textTransform: "uppercase", color: "var(--color-oink-2)" }}>
+                    <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: ".13em", textTransform: "uppercase", color: "var(--color-oink-2)" }}>
                       What opens here
                     </span>
                     {t.opens.map((line, k) => (
@@ -489,7 +489,7 @@ function Unlock({
         transition={{ duration: reduced ? 0 : 0.3, delay: reduced ? 0 : delay + words.length * 0.028 }}
         style={{ width: 8, height: 8, borderRadius: 2, marginTop: 5 }}
       />
-      <span style={{ fontSize: 12.5, lineHeight: 1.45 }}>
+      <span style={{ fontSize: 13, lineHeight: 1.45 }}>
         {words.map((w, i) => (
           <motion.span key={`${w}-${i}`}
             variants={{ rest: { color: "var(--color-oink-2)" }, lit: { color: "var(--color-oink)" } }}

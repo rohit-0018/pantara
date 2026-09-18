@@ -138,9 +138,9 @@ export function Credential({ handle, isMe }: { handle: string; isMe: boolean }) 
                   borderBottom: "1px solid var(--color-line-2)", textAlign: "left",
                 }}>
                 <span style={{ width: 11, height: 11, border: `1px solid ${on ? "var(--color-ink)" : "var(--color-line)"}`, background: on ? "var(--color-ink)" : "transparent", display: "block" }} />
-                <Fig value={b.code} size={10.5} />
-                <span style={{ fontSize: 11, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: "var(--color-ink-2)" }}>{b.title}</span>
-                <Money gbp={totalGbp(b.consideration)} size={10.5} weight={400} />
+                <Fig value={b.code} size={10} />
+                <span style={{ fontSize: 11.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: "var(--color-ink-2)" }}>{b.title}</span>
+                <Money gbp={totalGbp(b.consideration)} size={10} weight={400} />
               </button>
             );
           })}
@@ -190,7 +190,7 @@ export function Credential({ handle, isMe }: { handle: string; isMe: boolean }) 
                 <div style={{ display: "grid", gap: 4 }}>
                   <Micro>Subject</Micro>
                   <span style={{ fontSize: 15, fontWeight: 520 }}>{subject?.name}</span>
-                  <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>pantara:member:{handle}</span>
+                  <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>pantara:member:{handle}</span>
                 </div>
                 <div style={{ display: "grid", gap: 6 }}>
                   <Micro>Disclosed entries</Micro>
@@ -201,11 +201,11 @@ export function Credential({ handle, isMe }: { handle: string; isMe: boolean }) 
                         <div style={{ display: "flex", gap: 8, alignItems: "center", justifyContent: "space-between" }}>
                           <span style={{ display: "inline-flex", gap: 7, alignItems: "center" }}>
                             <Seal size={11} />
-                            <Fig value={b.code} size={11} />
+                            <Fig value={b.code} size={11.5} />
                           </span>
-                          <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>{date(b.verifiedAt ?? b.deadline)}</span>
+                          <span className="fig" style={{ fontSize: 10, color: "var(--color-ink-3)" }}>{date(b.verifiedAt ?? b.deadline)}</span>
                         </div>
-                        <span style={{ fontSize: 12.5 }}>{b.title}</span>
+                        <span style={{ fontSize: 13 }}>{b.title}</span>
                         <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
                           {/* ⛔ ROUND THREE §1 · THE DOCUMENT CONTRADICTED ITS
                               OWN DISCLOSURE CLAUSE, FOUR LINES APART. It printed
@@ -232,7 +232,7 @@ export function Credential({ handle, isMe }: { handle: string; isMe: boolean }) 
                 </div>
                 <div style={{ display: "grid", gap: 5, borderTop: "1px solid var(--color-line)", paddingTop: 12 }}>
                   <Micro>What this document does not say</Micro>
-                  <span style={{ fontSize: 12, color: "var(--color-ink-2)", lineHeight: 1.55 }}>
+                  <span style={{ fontSize: 11.5, color: "var(--color-ink-2)", lineHeight: 1.55 }}>
                     Nothing beyond what is listed. No standing score, no counterparty
                     names, no total of the work this member has done, and no entry
                     they did not choose to put in.
@@ -240,7 +240,7 @@ export function Credential({ handle, isMe }: { handle: string; isMe: boolean }) 
                 </div>
                 <div style={{ display: "grid", gap: 4 }}>
                   <Micro>Digest</Micro>
-                  <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-2)", wordBreak: "break-all" }}>{digest}</span>
+                  <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-2)", wordBreak: "break-all" }}>{digest}</span>
                   {/* the clause says "no count" and this line was a count. It
                       is a count OF THIS DOCUMENT'S OWN ENTRIES, which is what
                       binds it — so the clause says what it actually withholds:

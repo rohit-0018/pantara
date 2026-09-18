@@ -75,8 +75,8 @@ export function Deadlines({ bricks, overdue = [] }: { bricks: Brick[]; overdue?:
                 padding: "10px 12px", borderBottom: `2px solid ${over ? "var(--color-disputed)" : "var(--color-line)"}`,
                 display: "grid", gap: 2,
               }}>
-                <span style={{ fontSize: 12.5, fontWeight: 700, color: over ? "var(--color-disputed-deep)" : "var(--color-ink)" }}>{c.label}</span>
-                <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{rows.length || "—"}</span>
+                <span style={{ fontSize: 13, fontWeight: 700, color: over ? "var(--color-disputed-deep)" : "var(--color-ink)" }}>{c.label}</span>
+                <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{rows.length || "—"}</span>
               </div>
               <div style={{ display: "grid", gap: 6, padding: "10px 8px", alignContent: "start", minHeight: tallest * 64 + 20 }}>
                 {rows.map((b, i) => {
@@ -90,12 +90,12 @@ export function Deadlines({ bricks, overdue = [] }: { bricks: Brick[]; overdue?:
                     }}>
                       <span style={{ display: "grid", gap: 3 }}>
                         <span style={{
-                          fontSize: 12.5, fontWeight: 620, lineHeight: 1.25,
+                          fontSize: 13, fontWeight: 620, lineHeight: 1.25,
                           display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden",
                         }}>{b.title}</span>
                         <span style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "baseline" }}>
-                          <span className="fig" style={{ fontSize: 12, fontWeight: 750 }}>{mfig(totalGbp(b.consideration))}</span>
-                          <span className="fig" style={{ fontSize: 10.5, color: "var(--room-ink-2)" }}>
+                          <span className="fig" style={{ fontSize: 11.5, fontWeight: 750 }}>{mfig(totalGbp(b.consideration))}</span>
+                          <span className="fig" style={{ fontSize: 10, color: "var(--room-ink-2)" }}>
                             {over ? `${Math.abs(Math.round(hrs / 24))}d over` : hrs < 48 ? `${hrs}h` : `${Math.round(hrs / 24)}d`}
                           </span>
                         </span>
@@ -144,8 +144,8 @@ export function Ignored({ bricks, median }: { bricks: Brick[]; median: number })
               <span style={{ display: "flex", gap: 10, alignItems: "center", minWidth: 0 }}>
                 <span aria-hidden style={{ width: 4, height: 20, borderRadius: "var(--r-pill)", background: h.solid, flex: "0 0 auto" }} />
                 <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
-                  <span style={{ fontSize: 13.5, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.title}</span>
-                  <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>
+                  <span style={{ fontSize: 13, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.title}</span>
+                  <span className="fig" style={{ fontSize: 10, color: "var(--color-ink-3)" }}>
                     {b.code} · posted {ago(b.postedAt)}
                   </span>
                 </span>
@@ -159,11 +159,11 @@ export function Ignored({ bricks, median }: { bricks: Brick[]; median: number })
                 <span aria-hidden title={`median ${median}`} style={{
                   position: "absolute", left: `${medPct}%`, top: 0, bottom: 0, width: 2, background: "var(--color-ink)",
                 }} />
-                <span className="fig" style={{ position: "absolute", right: -2, top: 0, fontSize: 10.5, color: "var(--color-ink-3)", transform: "translateX(100%)", paddingLeft: 6 }}>
+                <span className="fig" style={{ position: "absolute", right: -2, top: 0, fontSize: 10, color: "var(--color-ink-3)", transform: "translateX(100%)", paddingLeft: 6 }}>
                   {b.opens}
                 </span>
               </span>
-              <span className="fig" style={{ fontSize: 14, fontWeight: 750, textAlign: "right", letterSpacing: "-0.02em" }}>{mfig(totalGbp(b.consideration))}</span>
+              <span className="fig" style={{ fontSize: 13, fontWeight: 750, textAlign: "right", letterSpacing: "-0.02em" }}>{mfig(totalGbp(b.consideration))}</span>
             </div>
           </Link>
         );
@@ -205,9 +205,9 @@ export function Banded({
               {/* §18 · `--r-2xs` is the rung below `--r-xs` that the grammar
                   was missing, so a 10px mark stops being a raw 3. */}
               <span aria-hidden style={{ width: 4, height: 15, borderRadius: "var(--r-2xs)", background: g.hue }} />
-              <span className="display" style={{ fontSize: 19, letterSpacing: "-0.02em" }}>{g.name}</span>
+              <span className="display" style={{ fontSize: 20, letterSpacing: "-0.02em" }}>{g.name}</span>
             </span>
-            <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>{g.note}</span>
+            <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>{g.note}</span>
           </div>
           <div style={{ display: "grid" }}>
             {g.rows.slice(0, 8).map((b, i) => {
@@ -223,8 +223,8 @@ export function Banded({
                   }}>
                     <DomainMark id={b.domain} size={26} />
                     <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
-                      <span style={{ fontSize: 13.5, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.title}</span>
-                      <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>{b.code} · {DOMAIN_BY_ID[b.domain].name}</span>
+                      <span style={{ fontSize: 13, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.title}</span>
+                      <span className="fig" style={{ fontSize: 10, color: "var(--color-ink-3)" }}>{b.code} · {DOMAIN_BY_ID[b.domain].name}</span>
                     </span>
                     {by === "asset" && total > 0 && (
                       <span style={{ display: "grid", gap: 3, width: 96 }}>
@@ -234,13 +234,13 @@ export function Banded({
                         <span className="fig" style={{ fontSize: 10, color: "var(--color-ink-3)" }}>{Math.round((share / total) * 100)}% not cash</span>
                       </span>
                     )}
-                    <span className="fig" style={{ fontSize: 14, fontWeight: 750, letterSpacing: "-0.02em" }}>{mfig(total)}</span>
+                    <span className="fig" style={{ fontSize: 13, fontWeight: 750, letterSpacing: "-0.02em" }}>{mfig(total)}</span>
                   </div>
                 </Link>
               );
             })}
             {g.rows.length > 8 && (
-              <span style={{ fontSize: 12, color: "var(--color-ink-3)", padding: "10px 18px", borderTop: "1px solid var(--color-line-2)" }}>
+              <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", padding: "10px 18px", borderTop: "1px solid var(--color-line-2)" }}>
                 and {g.rows.length - 8} more in this group
               </span>
             )}
@@ -273,7 +273,7 @@ export function Ledger({ bricks }: { bricks: Brick[] }) {
       <div className="ln-grid ln-head" style={{
         display: "grid", gridTemplateColumns: "96px minmax(0,1.3fr) minmax(0,1fr) 128px 92px", gap: 14,
         padding: "11px 18px", background: "var(--color-ink)", color: "var(--color-paper)",
-        fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase",
+        fontSize: 11.5, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase",
       }}>
         <span>Row</span><span>What it was</span><span>Who held it</span><span>What happened</span><span style={{ textAlign: "right" }}>Price</span>
       </div>
@@ -286,10 +286,10 @@ export function Ledger({ bricks }: { bricks: Brick[] }) {
               padding: "12px 18px", borderTop: i ? "1px solid var(--color-line-2)" : undefined,
               ["--delay" as string]: `${Math.min(280, i * 20)}ms`,
             }}>
-              <span className="fig" style={{ fontSize: 12, color: "var(--color-ink-3)" }}>{b.code}</span>
+              <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{b.code}</span>
               <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
-                <span style={{ fontSize: 13.5, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.title}</span>
-                <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>posted {date(b.postedAt)} · due {date(b.deadline)}</span>
+                <span style={{ fontSize: 13, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.title}</span>
+                <span className="fig" style={{ fontSize: 10, color: "var(--color-ink-3)" }}>posted {date(b.postedAt)} · due {date(b.deadline)}</span>
               </span>
               {/* §AA4 · a 150px cell held names needing 202px, so "Callum
                   Fraser-Mackenzie" clipped mid-word and pushed the pill out of
@@ -299,12 +299,12 @@ export function Ledger({ bricks }: { bricks: Brick[] }) {
                   ? <span style={{ display: "block", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={MEMBER_NAME(b.holder)}>
                       <MemberName handle={b.holder} size={12.5} squareSize={20} noLink />
                     </span>
-                  : <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>nobody took it</span>}
+                  : <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>nobody took it</span>}
               </span>
-              <span style={{ fontSize: 12, fontWeight: 650, color: s.deep, background: s.room, borderRadius: "var(--r-pill)", padding: "4px 10px", justifySelf: "start", whiteSpace: "nowrap" }}>
+              <span style={{ fontSize: 11.5, fontWeight: 650, color: s.deep, background: s.room, borderRadius: "var(--r-pill)", padding: "4px 10px", justifySelf: "start", whiteSpace: "nowrap" }}>
                 {b.state === "returned" ? "handed back" : "ran out of time"}
               </span>
-              <span className="fig" style={{ fontSize: 14, fontWeight: 750, textAlign: "right", letterSpacing: "-0.02em" }}>{mfig(totalGbp(b.consideration))}</span>
+              <span className="fig" style={{ fontSize: 13, fontWeight: 750, textAlign: "right", letterSpacing: "-0.02em" }}>{mfig(totalGbp(b.consideration))}</span>
             </div>
           </Link>
         );
@@ -364,7 +364,7 @@ export function Ranked({
                     the line carrying the job's code, its field and its deadline.
                     `--color-ink-3` is the quietest text this product has and it
                     is 5.5:1. */}
-                <span className="fig" style={{ fontSize: 11, color: lead ? "var(--room-ink-2)" : "var(--color-ink-3)" }}>
+                <span className="fig" style={{ fontSize: 11.5, color: lead ? "var(--room-ink-2)" : "var(--color-ink-3)" }}>
                   {b.code} · {DOMAIN_BY_ID[b.domain].name} · closes {date(b.deadline)}
                 </span>
               </span>
@@ -374,7 +374,7 @@ export function Ranked({
                   <span key={k} title={r.detail} style={{
                     display: "inline-flex", alignItems: "center", gap: 5, height: 23, padding: "0 9px",
                     borderRadius: "var(--r-pill)", background: "var(--color-verified-room)", color: "var(--color-verified-deep)",
-                    fontSize: 10.5, fontWeight: 650, whiteSpace: "nowrap", maxWidth: "100%", overflow: "hidden",
+                    fontSize: 10, fontWeight: 650, whiteSpace: "nowrap", maxWidth: "100%", overflow: "hidden",
                   }}>
                     <span aria-hidden>✓</span>
                     <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{r.label}</span>
@@ -390,7 +390,7 @@ export function Ranked({
                   <span className="bw-take" data-blocked={blockedBy ? "" : undefined} style={{
                     display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 32, padding: "0 12px",
                     textAlign: "center", lineHeight: 1.2,
-                    borderRadius: "var(--r-xs)", fontSize: 12.5, fontWeight: 650,
+                    borderRadius: "var(--r-xs)", fontSize: 13, fontWeight: 650,
                     background: blockedBy ? "var(--color-sunk)" : h.deep,
                     color: blockedBy ? "var(--color-ink-2)" : "#fff",
                   }}>{blockedBy ? `Clear ${blockedBy}` : "Take this"}</span>

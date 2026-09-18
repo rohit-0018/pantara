@@ -96,7 +96,7 @@ export function AskBox({
             )}
           </span>
           <button type="submit" disabled={!live} style={{
-            height: 46, padding: "0 22px", borderRadius: "var(--r-xs)", fontSize: 14.5, fontWeight: 700,
+            height: 46, padding: "0 22px", borderRadius: "var(--r-xs)", fontSize: 15, fontWeight: 700,
             background: live ? "var(--color-brand)" : "rgba(255,255,255,.1)",
             color: live ? "#fff" : "var(--color-oink-2)",
             cursor: live ? "pointer" : "default",
@@ -108,7 +108,7 @@ export function AskBox({
           {examples.map((ex) => (
             <button key={ex} type="button" onClick={() => setV(ex)}
               style={{
-                height: 34, padding: "0 13px", borderRadius: "var(--r-xs)", fontSize: 12.5, fontWeight: 600,
+                height: 34, padding: "0 13px", borderRadius: "var(--r-xs)", fontSize: 13, fontWeight: 600,
                 background: "rgba(255,255,255,.07)", color: "var(--color-oink-2)",
                 transition: "background-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap), color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap)",
               }}
@@ -122,8 +122,8 @@ export function AskBox({
                 that CHANGES while you are looking at it — every question spends
                 one — so it is the one that most deserves to travel rather than
                 be replaced. */}
-            <SpringNum value={left} size={18} weight={700} />
-            <span style={{ fontSize: 12, color: "var(--color-oink-2)" }}>credits left — one pool, shared with the Clerk</span>
+            <SpringNum value={left} size={17.5} weight={700} />
+            <span style={{ fontSize: 11.5, color: "var(--color-oink-2)" }}>credits left — one pool, shared with the Clerk</span>
           </span>
           <span style={{ width: 118, height: 3, borderRadius: "var(--r-pill)", background: "rgba(255,255,255,.14)", display: "block", overflow: "hidden" }}>
             <span className="grow-x" style={{ display: "block", height: "100%", width: `${pct * 100}%`, background: "var(--color-brand)", borderRadius: "var(--r-pill)" }} />

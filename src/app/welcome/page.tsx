@@ -176,16 +176,16 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
       }}>
         <Link href="/welcome" style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
           <MarkGrid size={26} n={2} filled={[0, 3]} />
-          <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.02em" }}>Pantara</span>
+          <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.02em" }}>Pantara</span>
         </Link>
         <nav style={{ display: "flex", gap: "clamp(12px, 1.8vw, 26px)", alignItems: "center" }}>
-          <Link href="/market" className="nav-wide" style={{ fontSize: 14, fontWeight: 500, color: "var(--color-ink-2)" }}>Market</Link>
-          <Link href="/trust" className="nav-wide" style={{ fontSize: 14, fontWeight: 500, color: "var(--color-ink-2)" }}>How it holds</Link>
-          <Link href="/" style={{ fontSize: 14, fontWeight: 500, color: "var(--color-ink-2)" }}>Sign in</Link>
+          <Link href="/market" className="nav-wide" style={{ fontSize: 13, fontWeight: 500, color: "var(--color-ink-2)" }}>Market</Link>
+          <Link href="/trust" className="nav-wide" style={{ fontSize: 13, fontWeight: 500, color: "var(--color-ink-2)" }}>How it holds</Link>
+          <Link href="/" style={{ fontSize: 13, fontWeight: 500, color: "var(--color-ink-2)" }}>Sign in</Link>
           <Link href="/onboarding" style={{
             display: "inline-flex", alignItems: "center", height: 40, padding: "0 22px",
             borderRadius: "var(--r-pill)", background: "var(--color-ink)", color: "var(--color-paper)",
-            fontSize: 14, fontWeight: 650,
+            fontSize: 13, fontWeight: 650,
           }}>Join</Link>
         </nav>
       </header>
@@ -227,7 +227,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
             <h2 className="display" style={{ fontSize: "clamp(22px, 2.6vw, 34px)", letterSpacing: "-0.03em" }}>
               {settled.length.toLocaleString("en-GB")} closed, {open.length} open right now
             </h2>
-            <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", maxWidth: "40ch", lineHeight: 1.5 }}>
+            <span style={{ fontSize: 13, color: "var(--color-ink-2)", maxWidth: "40ch", lineHeight: 1.5 }}>
               Every bar below is a job that closed, as wide as it settled for and in the colour of its
               field. Every row under it is one you could take today.
             </span>
@@ -283,7 +283,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
                 ? "Twelve fields, and a price in each"
                 : `Twelve fields. ${fields.filter((f) => f.n > 0).length} have work in them today`}
             </h2>
-            <span style={{ fontSize: 14, color: "var(--color-ink-2)", maxWidth: "34ch", lineHeight: 1.5 }}>
+            <span style={{ fontSize: 13, color: "var(--color-ink-2)", maxWidth: "34ch", lineHeight: 1.5 }}>
               Every colour on this page is a field. Open one and you are in its market — no account, no
               form, nothing hidden until you sign. An empty one opens the Workshop instead, because the
               answer to a field with no work in it is somebody posting the first job.
@@ -339,7 +339,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
                   {String(i + 1).padStart(2, "0")}
                 </span>
                 <span style={{ display: "grid", gap: 6 }}>
-                  <span className="display" style={{ fontSize: 21, lineHeight: 1.08, letterSpacing: "-0.02em" }}>{f.name}</span>
+                  <span className="display" style={{ fontSize: 20, lineHeight: 1.08, letterSpacing: "-0.02em" }}>{f.name}</span>
                   {/* ⛔ ROUND THREE §1 · TWO OF THE TWELVE FIELDS HAVE NO WORK
                       IN THEM AND BOTH WERE SOLD AS DOORS. Measured at HEAD:
                       Growth `£0 · 0 open` and Compliance `£0 · 0 open`, each a
@@ -362,12 +362,12 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
                        the clause that withheld it, by name and by number. */
                     f.people === 0 ? (
                       <span style={{ display: "grid", gap: 3 }}>
-                        <span style={{ fontSize: 12.5, fontWeight: 650, lineHeight: 1.35 }}>Nobody has finished work here yet</span>
+                        <span style={{ fontSize: 13, fontWeight: 650, lineHeight: 1.35 }}>Nobody has finished work here yet</span>
                         <span style={{ fontSize: 11.5, fontWeight: 600, lineHeight: 1.35 }}>Post the first job →</span>
                       </span>
                     ) : f.settledN < THIN ? (
                       <span style={{ display: "grid", gap: 3 }}>
-                        <span style={{ fontSize: 12.5, fontWeight: 650, lineHeight: 1.35 }}>
+                        <span style={{ fontSize: 13, fontWeight: 650, lineHeight: 1.35 }}>
                           {f.people} {f.people === 1 ? "person" : "people"}, {f.settledN} settled
                         </span>
                         <span style={{ fontSize: 11.5, fontWeight: 600, lineHeight: 1.35 }}>
@@ -378,7 +378,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
                       <span style={{ display: "grid", gap: 3 }}>
                         <span style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
                           <span className="fig" style={{ fontSize: 15, fontWeight: 700 }}>{mfig(f.median)}</span>
-                          <span style={{ fontSize: 12, fontWeight: 600, color: f.deep }}>median</span>
+                          <span style={{ fontSize: 11.5, fontWeight: 600, color: f.deep }}>median</span>
                         </span>
                         <span style={{ fontSize: 11.5, fontWeight: 600 }}>
                           {f.people} {f.people === 1 ? "person" : "people"} · {f.settledN} settled
@@ -388,7 +388,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
                     )
                   ) : f.n === 0 ? (
                     <span style={{ display: "grid", gap: 3 }}>
-                      <span style={{ fontSize: 12.5, fontWeight: 650, lineHeight: 1.35 }}>Nothing open here yet</span>
+                      <span style={{ fontSize: 13, fontWeight: 650, lineHeight: 1.35 }}>Nothing open here yet</span>
                       <span style={{ fontSize: 11.5, fontWeight: 600, lineHeight: 1.35 }}>
                         Be the first to post one →
                       </span>
@@ -396,7 +396,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
                   ) : (
                   <span style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
                     <span className="fig" style={{ fontSize: 15, fontWeight: 700 }}>{mfig(f.gbp)}</span>
-                    <span style={{ fontSize: 12, fontWeight: 600, color: f.deep }}>{f.n} open</span>
+                    <span style={{ fontSize: 11.5, fontWeight: 600, color: f.deep }}>{f.n} open</span>
                   </span>
                   )}
                 </span>
@@ -431,7 +431,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
                 ? `You are now entering ( ${deepest.name} ) — ${deepest.people} people have finished work in it, more than any other field`
                 : `You are now entering ( ${busiest.name} ) — ${busiest.n} of the ${totalOpen} jobs open right now are in it, more than any other field`}
             </span>
-            <span className="fig" style={{ fontSize: 12, color: "var(--color-paper)" }}>
+            <span className="fig" style={{ fontSize: 11.5, color: "var(--color-paper)" }}>
               {side === "need"
                 ? `${deepest.settledN} settled, median ${mfig(deepest.median)}`
                 : richest.id === busiest.id
@@ -455,7 +455,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
       <div style={{ maxWidth: 1400, margin: "0 auto", background: DOMAIN_HUE.TK.solid, color: "var(--color-ink)", borderRadius: "var(--r-room)", padding: "clamp(44px, 6.5vw, 96px) clamp(20px, 3.4vw, 44px)" }}>
         <div style={{ maxWidth: 1280, margin: "0 auto", display: "grid", gap: 32 }}>
           <div style={{ display: "grid", gap: 12, maxWidth: 760 }}>
-            <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase" }}>How a job travels</span>
+            <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase" }}>How a job travels</span>
             {/* ⛔ ROUND THREE §13 · "FIVE STATES, AND NO OTHERS" WAS FALSE, AND
                 THE PAGE CONTRADICTED IT 600px LOWER. `BRICK_STATES.slice(0, 5)`
                 against EIGHT in `types.ts` — `disputed`, `expired` and
@@ -470,7 +470,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
             <h2 className="display" style={{ fontSize: "clamp(30px, 5vw, 70px)", letterSpacing: "-0.035em", lineHeight: 1 }}>
               {flow.length} states, and no others
             </h2>
-            <p style={{ fontSize: 16, lineHeight: 1.5, maxWidth: "48ch" }}>
+            <p style={{ fontSize: 15, lineHeight: 1.5, maxWidth: "48ch" }}>
               A job is posted with a price, a deadline and a test. It is held, delivered, and then both
               parties tick. Nothing counts until the other side agrees it works — and the last three are
               the ways that does not happen, because a lifecycle with its failures removed is a brochure.
@@ -486,14 +486,14 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
                 <span className="fig" style={{ fontSize: 11.5, fontWeight: 700, color: "rgba(255,255,255,.72)" }}>{String(i + 1).padStart(2, "0")}</span>
                 <span style={{ display: "grid", gap: 8 }}>
                   <span aria-hidden style={{ width: 34, height: 6, borderRadius: "var(--r-pill)", background: hue.solid, display: "block" }} />
-                  <span className="display" style={{ fontSize: 22, letterSpacing: "-0.02em" }}>{hue.label}</span>
+                  <span className="display" style={{ fontSize: 20, letterSpacing: "-0.02em" }}>{hue.label}</span>
                   {/* ⛔ "solid fills, deep writes" IS A RULE ABOUT A LIGHT
                       GROUND. This card is `--color-ink`. The solid read 3.73:1
                       and `deep` made it worse (2.51) — on a dark ground it is
                       `room` that writes. I reached for `deep` by reflex and the
                       lens caught it in one run, which is the argument for
                       having the lens. */}
-                  <span className="fig" style={{ fontSize: 14, fontWeight: 700, color: hue.room }}>{n} right now</span>
+                  <span className="fig" style={{ fontSize: 13, fontWeight: 700, color: hue.room }}>{n} right now</span>
                 </span>
               </div>
             ))}
@@ -507,7 +507,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
       <div style={{ maxWidth: 1400, margin: "0 auto", background: "var(--color-ink)", color: "var(--color-paper)", borderRadius: "var(--r-room)", padding: "clamp(44px, 6.5vw, 96px) clamp(20px, 3.4vw, 44px)" }}>
         <div style={{ maxWidth: 1280, margin: "0 auto", display: "grid", gap: 32 }}>
           <div style={{ display: "grid", gap: 12, maxWidth: 780 }}>
-            <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: DOMAIN_HUE.GR.solid }}>
+            <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: DOMAIN_HUE.GR.solid }}>
               What it refuses to do
             </span>
             <h2 className="display" style={{ fontSize: "clamp(30px, 5vw, 70px)", letterSpacing: "-0.035em", lineHeight: 1 }}>
@@ -523,8 +523,8 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
                   background: "rgba(255,255,255,.05)", display: "grid", gap: 10, alignContent: "start",
                 }}>
                   <span aria-hidden style={{ width: 28, height: 28, borderRadius: "var(--r-xs)", background: tint, display: "block" }} />
-                  <span className="display" style={{ fontSize: 19, lineHeight: 1.16, letterSpacing: "-0.015em" }}>{t}</span>
-                  <span style={{ fontSize: 13.5, lineHeight: 1.5, color: "rgba(255,255,255,.66)" }}>{d}</span>
+                  <span className="display" style={{ fontSize: 20, lineHeight: 1.16, letterSpacing: "-0.015em" }}>{t}</span>
+                  <span style={{ fontSize: 13, lineHeight: 1.5, color: "rgba(255,255,255,.66)" }}>{d}</span>
                 </div>
               );
             })}
@@ -539,7 +539,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
           <h2 className="display" style={{ fontSize: "clamp(34px, 6.4vw, 92px)", letterSpacing: "-0.04em", lineHeight: 0.98, maxWidth: "13ch" }}>
             Say what you want. Take what you want.
           </h2>
-          <p style={{ fontSize: 17, color: "var(--color-ink-2)", lineHeight: 1.5, maxWidth: "46ch" }}>
+          <p style={{ fontSize: 17.5, color: "var(--color-ink-2)", lineHeight: 1.5, maxWidth: "46ch" }}>
             Six answers and you have a record. Everything after that is work other people can see you
             finished.
           </p>
@@ -547,12 +547,12 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
             <Link href="/onboarding" style={{
               display: "inline-flex", alignItems: "center", gap: 10, height: 52, padding: "0 30px",
               borderRadius: "var(--r-pill)", background: "var(--color-ink)", color: "var(--color-paper)",
-              fontSize: 15.5, fontWeight: 650,
+              fontSize: 15, fontWeight: 650,
             }}>Start with six answers <span aria-hidden>→</span></Link>
             <Link href="/market" style={{
               display: "inline-flex", alignItems: "center", height: 52, padding: "0 28px",
               borderRadius: "var(--r-pill)", background: "var(--color-surface)", color: "var(--color-ink)",
-              fontSize: 15.5, fontWeight: 650,
+              fontSize: 15, fontWeight: 650,
             }}>Look around first</Link>
           </div>
         </div>
@@ -560,8 +560,8 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
 
       <footer style={{ borderTop: "1px solid var(--color-line)", padding: "22px clamp(16px, 3.4vw, 44px)" }}>
         <div style={{ maxWidth: 1280, margin: "0 auto", display: "flex", justifyContent: "space-between", gap: 18, flexWrap: "wrap" }}>
-          <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>Pantara · a market where the record is the product</span>
-          <span className="fig" style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>{settled.length} settled · {people} members</span>
+          <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>Pantara · a market where the record is the product</span>
+          <span className="fig" style={{ fontSize: 13, color: "var(--color-ink-3)" }}>{settled.length} settled · {people} members</span>
         </div>
       </footer>
     </div>

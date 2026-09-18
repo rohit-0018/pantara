@@ -71,7 +71,7 @@ export function HouseGate({
             <h1 className="display" style={{ fontSize: "clamp(32px, 5vw, 64px)", letterSpacing: "-0.04em", lineHeight: 1 }}>
               {name}
             </h1>
-            <p style={{ fontSize: 17, lineHeight: 1.5, color: "var(--room-ink-2)" }}>
+            <p style={{ fontSize: 17.5, lineHeight: 1.5, color: "var(--room-ink-2)" }}>
               Where you {what}. It is not on your plan, so the figures are not shown — but nothing about what
               it does is a secret, and you can read all of it before you decide.
             </p>
@@ -81,7 +81,7 @@ export function HouseGate({
                 <div className="hg-behind-row">
                   {behind.map((b) => (
                     <span key={b.label} className="hg-behind-fig">
-                      <FigText value={b.figure} size={26} weight={800} className="display" />
+                      <FigText value={b.figure} size={24} weight={800} className="display" />
                       <i>{b.label}</i>
                     </span>
                   ))}

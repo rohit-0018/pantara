@@ -100,10 +100,10 @@ export function LifeCard({
                 }} className="life-row">
                   <div style={{ display: "grid", gap: 4, minWidth: 0 }}>
                     <span style={{ display: "flex", gap: 9, alignItems: "center", flexWrap: "wrap" }}>
-                      <span style={{ fontSize: 12.5, fontWeight: 700, color: "var(--color-ink-3)" }}>{f.label}</span>
+                      <span style={{ fontSize: 13, fontWeight: 700, color: "var(--color-ink-3)" }}>{f.label}</span>
                       {derived
                         ? <Chip hue={{ solid: "var(--color-verified)", room: "var(--color-verified-room)", deep: "var(--color-verified)" }}>derived from the record</Chip>
-                        : <span style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "2px 9px", borderRadius: "var(--r-pill)", background: hue.room, color: hue.deep, fontSize: 11, fontWeight: 650 }}>
+                        : <span style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "2px 9px", borderRadius: "var(--r-pill)", background: hue.room, color: hue.deep, fontSize: 11.5, fontWeight: 650 }}>
                             <span style={{ width: 3, height: 10, borderRadius: 2, background: hue.solid }} />declared
                           </span>}
                     </span>
@@ -121,9 +121,9 @@ export function LifeCard({
                         this product says what it is withholding and from whom
                         — a refusal names itself. */}
                     {readable ? (
-                      <span style={{ fontSize: 14.5, lineHeight: 1.45 }}>{f.value}</span>
+                      <span style={{ fontSize: 15, lineHeight: 1.45 }}>{f.value}</span>
                     ) : (
-                      <span style={{ fontSize: 14.5, lineHeight: 1.45, color: "var(--color-ink-3)" }}>
+                      <span style={{ fontSize: 15, lineHeight: 1.45, color: "var(--color-ink-3)" }}>
                         Not readable by you —{" "}
                         <span style={{ fontWeight: 600 }}>
                           {level === "private" ? "they keep this to themselves"
@@ -136,7 +136,7 @@ export function LifeCard({
                   {isMe ? (
                     <select value={vis[f.key] ?? "private"} onChange={(e) => setVis((v) => ({ ...v, [f.key]: e.target.value }))}
                       aria-label={`Who can see ${f.label}`}
-                      style={{ height: 34, padding: "0 12px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", fontSize: 12.5, fontWeight: 600 }}>
+                      style={{ height: 34, padding: "0 12px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", fontSize: 13, fontWeight: 600 }}>
                       {LEVELS.map((l) => <option key={l} value={l}>{LEVEL_LABEL[l]}</option>)}
                     </select>
                   ) : (
@@ -158,8 +158,8 @@ export function LifeCard({
                 <Bar l="Jobs confirmed" v={personal.bars.minRungs} />
                 <Bar l="Standing" v={personal.bars.minStanding} />
                 <div style={{ display: "grid", gap: 4 }}>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: "var(--color-ink-3)" }}>Entity</span>
-                  <span style={{ fontSize: 14.5, fontWeight: 650 }}>{personal.bars.entityKind ? personal.bars.entityKind.join(" or ") : "Either"}</span>
+                  <span style={{ fontSize: 11.5, fontWeight: 700, color: "var(--color-ink-3)" }}>Entity</span>
+                  <span style={{ fontSize: 15, fontWeight: 650 }}>{personal.bars.entityKind ? personal.bars.entityKind.join(" or ") : "Either"}</span>
                 </div>
               </div>
               {personal.bars.domains.length > 0 && (
@@ -170,10 +170,10 @@ export function LifeCard({
               )}
               <div style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap", padding: 16, borderRadius: "var(--r-sm)", background: hue.room }}>
                 <span style={{ display: "grid", gap: 2 }}>
-                  <span className="display" style={{ fontSize: 26, color: hue.deep }}>{band}</span>
-                  <span style={{ fontSize: 12, color: "var(--room-ink-2)" }}>members clear this bar</span>
+                  <span className="display" style={{ fontSize: 24, color: hue.deep }}>{band}</span>
+                  <span style={{ fontSize: 11.5, color: "var(--room-ink-2)" }}>members clear this bar</span>
                 </span>
-                <span style={{ fontSize: 12.5, color: "var(--room-ink-2)", maxWidth: "40ch", lineHeight: 1.45 }}>
+                <span style={{ fontSize: 13, color: "var(--room-ink-2)", maxWidth: "40ch", lineHeight: 1.45 }}>
                   A band, not a figure. Rate limited.
                 </span>
               </div>
@@ -192,13 +192,13 @@ export function LifeCard({
           <Panel hue={hue}>
             <div style={{ display: "grid", gap: 8 }}>
               <Label tone={hue.deep}>What an introduction costs</Label>
-              <span style={{ fontSize: 17, fontWeight: 700 }}>
+              <span style={{ fontSize: 17.5, fontWeight: 700 }}>
                 {consent.price.kind === "share" ? `${consent.price.value}% of the resulting job`
                   : consent.price.kind === "flat" ? `£${consent.price.value.toLocaleString("en-GB")} flat`
                   : consent.price.kind === "equity" ? `${consent.price.value}% equity`
                   : "Nothing"}
               </span>
-              <span style={{ fontSize: 12.5, lineHeight: 1.45 }}>
+              <span style={{ fontSize: 13, lineHeight: 1.45 }}>
                 Set by the person being introduced. It attaches to the introduction, not its outcome.
               </span>
             </div>
@@ -213,12 +213,12 @@ export function LifeCard({
             <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
               {/* ⛔ SOLID FILLS, DEEP WRITES. Peach solid as a 34px figure on
                   white is 2.22:1, under the 3:1 floor large text gets. */}
-              <SpringNum value={isMe ? (workedWithTotal ?? workedWith.length) : mutualCount} size={34} weight={800} display tone={hue.deep} />
+              <SpringNum value={isMe ? (workedWithTotal ?? workedWith.length) : mutualCount} size={32} weight={800} display tone={hue.deep} />
               <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
                 {isMe ? "hold confirmed work with you" : "people hold confirmed work on both walls"}
               </span>
             </div>
-            <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
+            <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
               Read from the graph of confirmed jobs, not from a contacts list.
             </span>
             {(isMe ? workedWith.length : (mutualNames ?? []).length) > 0 && (
@@ -231,7 +231,7 @@ export function LifeCard({
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap", paddingTop: 6 }}>
                     {(isMe ? workedWith : (mutualNames ?? [])).slice(0, 10).map((w) => (
                       <Link key={w.handle} href={`/record/${w.handle}`}>
-                        <span style={{ display: "inline-flex", gap: 7, alignItems: "center", padding: "6px 12px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", fontSize: 12.5 }}>
+                        <span style={{ display: "inline-flex", gap: 7, alignItems: "center", padding: "6px 12px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", fontSize: 13 }}>
                           <Avatar handle={w.handle} size={18} />{w.name.split(" ")[0]}
                         </span>
                       </Link>
@@ -246,10 +246,10 @@ export function LifeCard({
         <Panel>
           <div style={{ display: "grid", gap: 10 }}>
             <Label>The reason line</Label>
-            <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+            <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
               It travels with the fact wherever the fact is shown.
             </span>
-            <div style={{ padding: "13px 15px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)", fontSize: 13.5, lineHeight: 1.5, fontStyle: "italic" }}>
+            <div style={{ padding: "13px 15px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)", fontSize: 13, lineHeight: 1.5, fontStyle: "italic" }}>
               “I took this one because the criteria were the clearest I had read that year.”
             </div>
           </div>
@@ -258,7 +258,7 @@ export function LifeCard({
         <Panel>
           <div style={{ display: "grid", gap: 10 }}>
             <Label>Closing this card</Label>
-            <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+            <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
               Removes everything declared, touches nothing derived.
             </span>
             {isMe && <ActBtn label="Close the personal card" records="your settings — the card stops being readable by anyone" tone="danger" kind="decides" ask="Everything you declared here is removed. Nothing derived from the record is touched, and your work stays exactly where it is." done="Closed — nothing derived was touched" />}
@@ -276,7 +276,7 @@ export function LifeCard({
 function Bar({ l, v }: { l: string; v: number }) {
   return (
     <div style={{ display: "grid", gap: 4 }}>
-      <span style={{ fontSize: 12, fontWeight: 700, color: "var(--color-ink-3)" }}>{l}</span>
+      <span style={{ fontSize: 11.5, fontWeight: 700, color: "var(--color-ink-3)" }}>{l}</span>
       <SpringNum value={v} size={24} weight={800} display />
     </div>
   );
@@ -286,7 +286,7 @@ function Toggle({ l, on, note }: { l: string; on: boolean; note?: string }) {
   return (
     <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", padding: "14px 16px", borderRadius: "var(--r-sm)", background: "var(--color-surface)" }}>
       <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
-        <span style={{ fontSize: 13.5, fontWeight: 600 }}>{l}</span>
+        <span style={{ fontSize: 13, fontWeight: 600 }}>{l}</span>
         {note && <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{note}</span>}
       </span>
       <span style={{

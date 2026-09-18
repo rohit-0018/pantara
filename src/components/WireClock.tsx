@@ -126,7 +126,7 @@ export function WireClock({
 
   if (newestAt === null) {
     return (
-      <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
+      <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
         Nothing has been posted yet. When the first line goes up it is dated, and this says how old it is.
       </span>
     );

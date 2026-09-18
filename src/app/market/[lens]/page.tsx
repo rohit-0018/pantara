@@ -160,10 +160,10 @@ export default async function MarketLayer({
                     {/* §AA4 · this read the taxonomy's `open` flag, which means something else
                         entirely, and stamped NOT OPEN YET on Growth and Compliance
                         directly above "3 open now". A field with listings in it is open. */}
-                    {n === 0 && <span style={{ fontSize: 11, fontWeight: 700, padding: "4px 9px", borderRadius: "var(--r-xs)", background: h.solid, color: "#fff" }}>NOTHING OPEN</span>}
+                    {n === 0 && <span style={{ fontSize: 11.5, fontWeight: 700, padding: "4px 9px", borderRadius: "var(--r-xs)", background: h.solid, color: "#fff" }}>NOTHING OPEN</span>}
                   </div>
                   <div style={{ display: "grid", gap: 5 }}>
-                    <span style={{ fontSize: 18, fontWeight: 700, letterSpacing: "-0.026em" }}>{d.name}</span>
+                    <span style={{ fontSize: 17.5, fontWeight: 700, letterSpacing: "-0.026em" }}>{d.name}</span>
                     <span style={{ fontSize: 13, color: "var(--room-ink-2)", lineHeight: 1.4 }}>{d.gloss}</span>
                   </div>
                   <div style={{ display: "flex", gap: 20, alignItems: "baseline" }}>
@@ -222,12 +222,12 @@ export default async function MarketLayer({
                       borderRadius: "var(--r-card) var(--r-card) 0 0", padding: "10px 16px",
                       display: "flex", justifyContent: "space-between", gap: 10, alignItems: "baseline",
                     }}>
-                      <span style={{ fontSize: 12.5, fontWeight: 700 }}>
+                      <span style={{ fontSize: 13, fontWeight: 700 }}>
                         {cut.cuts === 2 ? "Cut twice" : "Cut once"} · {ago(cut.at)}
                       </span>
                       <span style={{ display: "inline-flex", gap: 8, alignItems: "baseline" }}>
-                        <span className="fig" style={{ fontSize: 12.5, textDecoration: "line-through", color: "color-mix(in srgb, #fff 76%, var(--color-disputed))" }}>{mfig(cut.from)}</span>
-                        <span className="fig" data-figure={`−${Math.round(cut.pct * 100)}%`} style={{ fontSize: 14, fontWeight: 800 }}>−{Math.round(cut.pct * 100)}%</span>
+                        <span className="fig" style={{ fontSize: 13, textDecoration: "line-through", color: "color-mix(in srgb, #fff 76%, var(--color-disputed))" }}>{mfig(cut.from)}</span>
+                        <span className="fig" data-figure={`−${Math.round(cut.pct * 100)}%`} style={{ fontSize: 13, fontWeight: 800 }}>−{Math.round(cut.pct * 100)}%</span>
                       </span>
                     </div>
                   )}
@@ -255,7 +255,7 @@ export default async function MarketLayer({
         {lens.id !== "fields" && rows.length > 0 && (
           <Panel tone="sunk">
             <div style={{ display: "flex", justifyContent: "space-between", gap: 18, flexWrap: "wrap", alignItems: "center" }}>
-              <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", maxWidth: "56ch", lineHeight: 1.45 }}>
+              <span style={{ fontSize: 13, color: "var(--color-ink-2)", maxWidth: "56ch", lineHeight: 1.45 }}>
                 {mfig(committed)} is committed across these {rows.length}. Money on an open listing is not held yet — it is
                 held the moment somebody takes it.
               </span>

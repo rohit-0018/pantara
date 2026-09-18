@@ -855,10 +855,10 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .wsw-opt {
   display: grid; gap: 1px; padding: 9px 18px; border-radius: var(--r-pill);
   text-decoration: none; color: var(--color-ink-2);
-  font-size: 13.5px; font-weight: 700; min-height: 44px; align-content: center;
+  font-size: 13px; font-weight: 700; min-height: 44px; align-content: center;
   transition: background-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap), color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap);
 }
-.wsw-opt i { font-style: normal; font-size: 11px; font-weight: 550; color: var(--color-ink-3); }
+.wsw-opt i { font-style: normal; font-size: 11.5px; font-weight: 550; color: var(--color-ink-3); }
 .wsw-opt:hover { background: var(--color-line-2); }
 .wsw-opt[data-on] { background: var(--color-ink); color: var(--color-paper); }
 .wsw-opt[data-on] i { color: var(--color-oink-2); }
@@ -893,11 +893,11 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   transition: background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui);
 }
 .idx-yours:hover { background: color-mix(in srgb, #fff 15%, transparent); }
-.idx-yours b { font-size: 13.5px; font-weight: 750; }
+.idx-yours b { font-size: 13px; font-weight: 750; }
 .idx-yours span { font-size: 13px; font-weight: 600; }
 /* the one thing going wrong is the one thing with a colour */
 .idx-yours em { font-style: normal; font-size: 13px; font-weight: 750; color: var(--color-delivered); }
-.idx-yours i { font-style: normal; font-size: 14px; }
+.idx-yours i { font-style: normal; font-size: 13px; }
 
 /* the three overdue jobs, named in the banner that names the rule */
 .mk-late {
@@ -907,8 +907,8 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   text-decoration: none;
   transition: transform var(--motion-ui-transition-ui-spring-duration) var(--motion-ui-transition-ui-spring);
 }
-.mk-late b { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; }
-.mk-late i { font-style: normal; font-size: 11px; font-weight: 650; }
+.mk-late b { font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; }
+.mk-late i { font-style: normal; font-size: 11.5px; font-weight: 650; }
 
 /* ⛔ ROUND THREE §2 · FOUR OF THE NINE LENSES COLLAPSED THE COLUMN HOLDING THE
    WORDS TO ZERO — OR TO 44 PIXELS — AT 390. Every one declares fixed px tracks
@@ -946,7 +946,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .rc-voice-who i { font-style: normal; font-size: 11.5px; color: var(--color-ink-3); }
 .rc-voice-said {
   margin: 0; padding-left: 14px; display: grid; gap: 5px;
-  font-size: 14px; line-height: 1.45; color: var(--color-ink);
+  font-size: 13px; line-height: 1.45; color: var(--color-ink);
   border-left: 2px solid var(--color-line-2);
 }
 .rc-voice-said a {
@@ -968,7 +968,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .idx-chip:hover { filter: brightness(0.97); }
 .idx-dot { width: 7px; height: 7px; border-radius: var(--r-pill); background: var(--idx-hue); flex: 0 0 auto; }
 .idx-chip b { font-size: 13px; font-weight: 650; letter-spacing: -0.01em; }
-.idx-chip i { font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; }
+.idx-chip i { font-style: normal; font-size: 11.5px; font-weight: 700; letter-spacing: 0.02em; }
 
 .idx-head, .idx-row {
   display: grid; grid-template-columns: 104px minmax(0, 250px) minmax(0, 1fr) 150px;
@@ -976,21 +976,21 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 }
 .idx-head {
   padding: 0 4px 10px; border-bottom: 1px solid var(--color-ink-4);
-  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.16em;
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.16em;
   text-transform: uppercase; color: var(--color-ink-3);
 }
 .idx-row { padding: 11px 4px 12px; border-bottom: 1px solid var(--color-line); }
 .idx-st {
-  font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.06em;
   color: var(--color-delivered-deep);
 }
 .idx-row[data-status="absent"] .idx-st { color: var(--color-ink-2); }
 .idx-obj { display: grid; gap: 2px; min-width: 0; }
-.idx-obj b { font-size: 13.5px; font-weight: 700; letter-spacing: -0.01em; }
-.idx-obj i { font-style: normal; font-size: 11px; color: var(--color-ink-3); }
-.idx-note { font-size: 12.5px; line-height: 1.45; color: var(--color-ink-2); }
+.idx-obj b { font-size: 13px; font-weight: 700; letter-spacing: -0.01em; }
+.idx-obj i { font-style: normal; font-size: 11.5px; color: var(--color-ink-3); }
+.idx-note { font-size: 13px; line-height: 1.45; color: var(--color-ink-2); }
 .idx-where { font-size: 11.5px; text-align: right; color: var(--color-ink-3); word-break: break-word; }
-.idx-foot { padding: 12px 4px 0; font-size: 12.5px; line-height: 1.5; color: var(--color-ink-3); max-width: 78ch; }
+.idx-foot { padding: 12px 4px 0; font-size: 13px; line-height: 1.5; color: var(--color-ink-3); max-width: 78ch; }
 
 @media (max-width: 860px) {
   .idx-head { display: none; }
@@ -1020,18 +1020,18 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .ws-item:hover { filter: brightness(0.97); }
 .ws-bar { display: block; height: 5px; border-radius: 3px; background: var(--it-hue); }
 .ws-meta { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-.ws-meta b { flex: 0 0 auto; font-family: var(--font-mono); font-size: 12.5px; font-weight: 700; letter-spacing: -0.01em; }
+.ws-meta b { flex: 0 0 auto; font-family: var(--font-mono); font-size: 13px; font-weight: 700; letter-spacing: -0.01em; }
 /* `min-width: 0` is the half that matters: without it a flex child will not
    shrink below its content and the ellipsis never fires, so the field name ran
    straight through the price on every narrow item */
 .ws-meta i {
   flex: 1 1 auto; min-width: 0;
-  font-style: normal; font-size: 10.5px; font-weight: 600; white-space: nowrap;
+  font-style: normal; font-size: 10px; font-weight: 600; white-space: nowrap;
   overflow: hidden; text-overflow: ellipsis;
 }
 .ws-strip-empty {
   margin: 0 auto; max-width: 1280px; padding: 0 clamp(16px, 3.4vw, 44px);
-  font-size: 13.5px; color: var(--color-ink-2); line-height: 1.5;
+  font-size: 13px; color: var(--color-ink-2); line-height: 1.5;
 }
 
 .wb-head, .wb-row {
@@ -1040,7 +1040,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 }
 .wb-head {
   padding: 0 4px 10px; border-bottom: 1px solid var(--color-ink-4);
-  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.16em;
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.16em;
   text-transform: uppercase; color: var(--color-ink-3);
 }
 .wb-row {
@@ -1052,16 +1052,16 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 }
 .wb-row:hover, .wb-row:focus-visible { background: var(--color-sunk); }
 .wb-job { display: grid; gap: 2px; min-width: 0; }
-.wb-job b { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--wb-deep); }
-.wb-job i { font-style: normal; font-size: 14px; font-weight: 650; line-height: 1.25; letter-spacing: -0.01em; }
-.wb-test { font-size: 12.5px; line-height: 1.45; color: var(--color-ink-2); }
+.wb-job b { font-size: 11.5px; font-weight: 700; letter-spacing: 0.08em; color: var(--wb-deep); }
+.wb-job i { font-style: normal; font-size: 13px; font-weight: 650; line-height: 1.25; letter-spacing: -0.01em; }
+.wb-test { font-size: 13px; line-height: 1.45; color: var(--color-ink-2); }
 .wb-test em { font-style: normal; font-weight: 650; color: var(--color-ink-3); }
 .wb-price { font-size: 15px; font-weight: 800; text-align: right; letter-spacing: -0.03em; }
-.wb-due { font-size: 12.5px; text-align: right; color: var(--color-ink-2); }
+.wb-due { font-size: 13px; text-align: right; color: var(--color-ink-2); }
 .wb-due[data-late] { color: var(--color-held-deep); font-weight: 700; }
 .wb-foot {
   display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap;
-  padding: 12px 4px 0; font-size: 12.5px; color: var(--color-ink-3);
+  padding: 12px 4px 0; font-size: 13px; color: var(--color-ink-3);
 }
 .wb-foot a { font-weight: 650; color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; }
 
@@ -1085,7 +1085,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .dr { margin: 0; display: grid; gap: 9px; }
 .dr-cap {
   display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
-  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.18em;
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.18em;
   text-transform: uppercase; color: var(--room-ink-2);
 }
 .dr-cap-runs { letter-spacing: 0.06em; text-transform: none; font-size: 11.5px; }
@@ -1128,10 +1128,10 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 }
 .dr-now-label {
   position: absolute; top: -20px; transform: translateX(-50%);
-  font-family: var(--font-mono); font-size: 10.5px; font-weight: 700;
+  font-family: var(--font-mono); font-size: 10px; font-weight: 700;
   letter-spacing: 0.06em; white-space: nowrap;
 }
-.dr-next-line { margin: 12px 0 0; font-size: 12.5px; color: var(--room-ink-2); line-height: 1.45; }
+.dr-next-line { margin: 12px 0 0; font-size: 13px; color: var(--room-ink-2); line-height: 1.45; }
 .dr-next-line b { font-weight: 700; color: inherit; }
 .dr-empty { margin: 0; font-size: 13px; color: var(--room-ink-2); line-height: 1.5; }
 
@@ -1156,7 +1156,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 }
 .rl-head {
   padding: 0 4px 12px; border-bottom: 1px solid var(--color-ink-4);
-  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.16em;
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.16em;
   text-transform: uppercase; color: var(--color-ink-3);
 }
 .rl-row {
@@ -1169,10 +1169,10 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 /* the run in progress: the sheet's own ink marks it, not a badge */
 .rl-row[data-live] { background: var(--rl-room); }
 
-.rl-n { font-size: 12.5px; font-weight: 700; color: var(--color-ink-3); }
+.rl-n { font-size: 13px; font-weight: 700; color: var(--color-ink-3); }
 .rl-n[data-by="hand"]::after { content: "·"; margin-left: 4px; color: var(--rl-hue); }
-.rl-when { display: grid; gap: 1px; font-size: 12.5px; font-weight: 650; font-variant-numeric: tabular-nums; }
-.rl-when b { font-weight: 500; font-size: 10.5px; color: var(--color-ink-3); }
+.rl-when { display: grid; gap: 1px; font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.rl-when b { font-weight: 500; font-size: 10px; color: var(--color-ink-3); }
 
 /* ⛔ THE ROW IS THE RUN. Each segment's WIDTH is what that step cost, so one
    look says that a single step is 70% of what this flow costs you; each
@@ -1185,12 +1185,12 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .rl-gate { width: 2px; flex: 0 0 2px; background: var(--color-ink); margin: -3px 3px; }
 .rl-sum {
   flex: 0 0 auto; align-self: center; margin-left: 8px;
-  font-size: 10.5px; letter-spacing: 0.06em; color: var(--color-ink-3);
+  font-size: 10px; letter-spacing: 0.06em; color: var(--color-ink-3);
 }
 
 .rl-credits { font-size: 13px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
-.rl-steps { display: grid; gap: 1px; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; }
-.rl-steps b { font-weight: 600; font-size: 10.5px; color: var(--color-ink-3); }
+.rl-steps { display: grid; gap: 1px; text-align: right; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.rl-steps b { font-weight: 600; font-size: 10px; color: var(--color-ink-3); }
 .rl-steps[data-outcome="held"] b { color: var(--color-delivered-deep); }
 .rl-steps[data-outcome="stopped"] b { color: var(--color-ink-3); }
 /* ⛔ NOT confirm green. SYSTEM-9 §②: green means both parties ticked, and it is
@@ -1211,10 +1211,10 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .rl-step[data-ran] { border-left-color: var(--step-hue); }
 .rl-step:not([data-ran]) { background: transparent; }
 .rl-step:not([data-ran]) .rl-step-name, .rl-step:not([data-ran]) .rl-step-line { color: var(--color-ink-3); }
-.rl-step-n { font-size: 10.5px; color: var(--color-ink-3); }
-.rl-step-name { font-size: 12.5px; font-weight: 700; }
-.rl-step-line { font-size: 12px; line-height: 1.4; color: var(--color-ink-2); }
-.rl-step-cost { font-size: 11px; text-align: right; color: var(--color-ink-3); letter-spacing: 0.06em; }
+.rl-step-n { font-size: 10px; color: var(--color-ink-3); }
+.rl-step-name { font-size: 13px; font-weight: 700; }
+.rl-step-line { font-size: 11.5px; line-height: 1.4; color: var(--color-ink-2); }
+.rl-step-cost { font-size: 11.5px; text-align: right; color: var(--color-ink-3); letter-spacing: 0.06em; }
 .rl-step-door { font-size: 11.5px; font-weight: 650; color: var(--step-deep); white-space: nowrap; }
 .rl-step-door[data-dead] { color: var(--color-ink-3); font-weight: 500; font-style: italic; }
 .rl-step[data-door] { transition: transform var(--motion-ui-transition-ui-spring-duration) var(--motion-ui-transition-ui-spring), background-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap); }
@@ -1222,10 +1222,10 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 
 .rl-foot {
   display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap;
-  padding: 11px 4px 0; font-size: 12px; color: var(--color-ink-3);
+  padding: 11px 4px 0; font-size: 11.5px; color: var(--color-ink-3);
 }
 .rl-foot button {
-  font-size: 12px; font-weight: 650; color: var(--rl-deep);
+  font-size: 11.5px; font-weight: 650; color: var(--rl-deep);
   text-decoration: underline; text-underline-offset: 3px; background: none;
 }
 .rl-pool { margin-left: auto; font-weight: 650; color: var(--color-ink-2); }
@@ -1286,14 +1286,14 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 }
 .seo-head {
   padding: 0 4px 8px;
-  font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+  font-size: 11.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
   color: var(--color-ink-3);
 }
 .seo-head > span:nth-child(n+3) { text-align: right; }
 .seo-row { padding: 13px 4px; border-top: 1px solid var(--color-line-2); }
 .seo-name { display: grid; gap: 2px; min-width: 0; }
-.seo-name b { font-size: 13.5px; font-weight: 650; }
-.seo-name i { font-style: normal; font-size: 10.5px; color: var(--color-ink-3); }
+.seo-name b { font-size: 13px; font-weight: 650; }
+.seo-name i { font-style: normal; font-size: 10px; color: var(--color-ink-3); }
 /* ⛔ THE WALL AND THE VOID — the tab's signature object. The row is the canvas:
    the wall runs floor to ceiling through it (the negative insets cancel the
    row's own 13px padding, so two adjacent rows make ONE continuous rule down
@@ -1308,14 +1308,14 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   display: flex; align-items: center; justify-content: center; overflow: visible;
 }
 .seo-void i {
-  font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: 0.04em;
+  font-style: normal; font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em;
   white-space: nowrap;
 }
 /* a void two points wide has no room for a figure inside it, so the figure
    stands just past the wall instead of being clipped by its own panel */
 .seo-void-out {
   position: absolute; top: 50%; transform: translateY(-50%); margin-left: 9px;
-  font-size: 11px; font-weight: 700; letter-spacing: 0.04em; white-space: nowrap;
+  font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; white-space: nowrap;
 }
 .seo-wall { position: absolute; top: -13px; bottom: -13px; width: 2px; background: var(--color-ink); }
 .seo-best { position: absolute; top: -13px; bottom: -13px; width: 1px; background: var(--color-ink-4); }
@@ -1352,8 +1352,8 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   /* a figure hanging 9px past the wall pushed 34px of the page off the right
      edge of a 390 screen; on a narrow row it sits at the end of the track */
   .seo-void-out { left: auto !important; right: 0; margin-left: 0; }
-  .seo-searches::before { content: "searches "; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-ink-3); }
-  .seo-trend::after { content: " m/m"; font-size: 10.5px; letter-spacing: 0.08em; color: var(--color-ink-3); }
+  .seo-searches::before { content: "searches "; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-ink-3); }
+  .seo-trend::after { content: " m/m"; font-size: 10px; letter-spacing: 0.08em; color: var(--color-ink-3); }
 }
 .seo-post { transition: filter var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui), transform var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui); }
 .seo-post:hover { filter: brightness(1.1); }
@@ -1664,7 +1664,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    ⛔ AT REST every cell carries its true fill and its true figure in the served
    markup. Nothing here waits for a scroll, an observer or a hover. */
 .bd-h {
-  font-size: 9.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
   color: var(--color-ink-3); padding: 5px 2px 8px; line-height: 1.15;
   border-bottom: 1px solid var(--color-line);
 }
@@ -1686,8 +1686,8 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   display: flex; align-items: baseline; justify-content: flex-end; gap: 7px;
   padding: 5px 2px 5px 8px; border-bottom: 1px solid var(--color-line-2);
 }
-.bd-tot b { font-size: 12px; font-weight: 750; letter-spacing: -0.02em; }
-.bd-tot i { font-style: normal; font-size: 10.5px; font-weight: 600; letter-spacing: -0.02em; color: var(--color-ink-3); }
+.bd-tot b { font-size: 11.5px; font-weight: 750; letter-spacing: -0.02em; }
+.bd-tot i { font-style: normal; font-size: 10px; font-weight: 600; letter-spacing: -0.02em; color: var(--color-ink-3); }
 .bd-foot { color: var(--color-ink-2); background: var(--color-sunk); border-bottom: 0; }
 .bd-tot.bd-foot { background: transparent; }
 .bd-ctl { transition: outline-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap); outline: 1.5px solid transparent; outline-offset: -1.5px; }
@@ -1820,11 +1820,11 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   font-size: clamp(40px, 5.4vw, 68px); font-weight: 800;
   letter-spacing: -0.045em; line-height: 0.92; color: var(--color-ink);
 }
-.lh-fig i { font-style: normal; font-size: 12.5px; color: var(--color-ink-3); line-height: 1.35; max-width: 26ch; }
+.lh-fig i { font-style: normal; font-size: 13px; color: var(--color-ink-3); line-height: 1.35; max-width: 26ch; }
 .lh-name { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .lh-name h1 { font-size: clamp(22px, 2.6vw, 34px); letter-spacing: -0.03em; line-height: 1.1; text-wrap: balance; }
 .lh-said { display: grid; gap: 8px; align-content: end; min-width: 0; }
-.lh-said p { font-size: 14px; color: var(--color-ink-2); line-height: 1.45; max-width: 56ch; margin: 0; }
+.lh-said p { font-size: 13px; color: var(--color-ink-2); line-height: 1.45; max-width: 56ch; margin: 0; }
 .lh-do { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
 @media (max-width: 900px) {
   .lh { grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
@@ -1959,9 +1959,9 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 }
 .cl-out { display: flex; align-items: baseline; gap: clamp(16px, 2.4vw, 34px); }
 .cl-gap { display: grid; gap: 1px; justify-items: end; text-align: right; }
-.cl-gap b { font-size: 19px; font-weight: 800; letter-spacing: -0.03em; color: var(--color-oink); }
+.cl-gap b { font-size: 20px; font-weight: 800; letter-spacing: -0.03em; color: var(--color-oink); }
 .cl-gap i, .cl-money i {
-  font-style: normal; font-size: 10.5px; color: var(--color-oink-3);
+  font-style: normal; font-size: 10px; color: var(--color-oink-3);
   max-width: 16ch; line-height: 1.3;
 }
 /* the figure sets its own type through `SpringNum`; this only reserves the
@@ -1988,7 +1988,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   display: grid; justify-items: center; align-content: center; gap: 16px;
   min-height: 46vh; padding: 40px 20px; text-align: center;
 }
-.ld-said { font-size: 13.5px; color: var(--color-ink-3); max-width: 34ch; line-height: 1.5; }
+.ld-said { font-size: 13px; color: var(--color-ink-3); max-width: 34ch; line-height: 1.5; }
 .ld-bones { display: grid; gap: 10px; width: min(420px, 100%); justify-items: center; }
 .ld-bones > span {
   display: block; height: 12px; border-radius: var(--r-xs);
@@ -2080,14 +2080,14 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   min-height: 20px; font-size: 13px; color: var(--room-ink-2, var(--color-ink-2));
 }
 .fb-read b { font-weight: 700; color: var(--room-ink-1, var(--color-ink)); }
-.fb-read i { font-style: normal; color: var(--room-ink-3, var(--color-ink-3)); font-size: 12.5px; }
+.fb-read i { font-style: normal; color: var(--room-ink-3, var(--color-ink-3)); font-size: 13px; }
 .fb-dot { width: 8px; height: 8px; border-radius: var(--r-2xs); display: block; align-self: center; }
 .fb-by { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--color-ink) 7%, transparent); align-self: center; }
 /* ⛔ rule 5's floor is 32px and the first version of this was 22 — a toggle is
    a control, and a control a thumb cannot land on is a control nobody uses
    twice. The PILL is 22px tall; the target around it is not. */
 .fb-by button {
-  min-height: 32px; padding: 0 11px; border-radius: var(--r-pill); font-size: 11px; font-weight: 650;
+  min-height: 32px; padding: 0 11px; border-radius: var(--r-pill); font-size: 11.5px; font-weight: 650;
   color: var(--room-ink-3, var(--color-ink-3));
   transition: background-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap),
               color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap);
@@ -2116,7 +2116,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   position: absolute; top: 50%; width: 6px; height: 6px; border-radius: var(--r-pill);
   margin: -3px 0 0 -3px; background: var(--wc-hue, var(--color-brand));
 }
-.wc-read { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; font-size: 12.5px; color: var(--color-ink-3); }
+.wc-read { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; font-size: 13px; color: var(--color-ink-3); }
 .wc-dot {
   width: 5px; height: 5px; border-radius: var(--r-pill); align-self: center;
   background: var(--color-line-3); flex: 0 0 auto;
@@ -2132,7 +2132,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   .wc-reach { flex-basis: 100%; }
 }
 .wc-state {
-  font-size: 10.5px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase;
   color: var(--color-ink-3); align-self: center;
 }
 .wc[data-live="true"] .wc-state { color: var(--wc-hue, var(--color-brand)); }
@@ -2146,7 +2146,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    rest every mark is drawn, in its field's hue, at its true position on the
    axis, and the object answers the tab's headline with no script at all. */
 .ro-head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
-.ro-legend { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--color-ink-3); }
+.ro-legend { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--color-ink-3); }
 .ro-legend i { width: 7px; height: 7px; border-radius: var(--r-pill); display: inline-block; margin-left: 8px; }
 .ro-legend i:first-child { margin-left: 0; }
 .ro-legend i[data-side="biting"] { background: var(--color-ink-2); }
@@ -2165,7 +2165,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    rule beside it is full ink; the word naming it has to be readable too. */
 .ro-now-lab {
   position: absolute; left: 50%; bottom: -3px; transform: translate(-50%, 100%);
-  font-style: normal; font-size: 9.5px; font-weight: 700; letter-spacing: 0.12em;
+  font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: 0.12em;
   text-transform: uppercase; color: var(--color-ink);
 }
 .ro-hand {
@@ -2200,7 +2200,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 }
 .ro-axis {
   display: flex; justify-content: space-between; gap: 10px;
-  font-size: 10.5px; color: var(--color-ink-3); padding-top: 6px;
+  font-size: 10px; color: var(--color-ink-3); padding-top: 6px;
 }
 .ro-axis span:nth-child(2) { color: var(--color-ink-2); font-weight: 650; }
 
@@ -2209,13 +2209,13 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   border-radius: var(--r-card); padding: 16px 18px;
 }
 .ro-read-top { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; align-items: center; }
-.ro-kicker { font-size: 12px; font-weight: 700; color: var(--color-ink-3); letter-spacing: 0.04em; }
-.ro-title { font-size: 19px; font-weight: 700; letter-spacing: -0.024em; }
+.ro-kicker { font-size: 11.5px; font-weight: 700; color: var(--color-ink-3); letter-spacing: 0.04em; }
+.ro-title { font-size: 20px; font-weight: 700; letter-spacing: -0.024em; }
 .ro-read-foot { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: baseline; }
 
 @media (max-width: 640px) {
   .ro-lane { height: 64px; }
-  .ro-title { font-size: 16.5px; }
+  .ro-title { font-size: 17.5px; }
 }
 
 /* ─── ROUND 9V · THE CUT — the Inbox marking what a job is cut from ───────────
@@ -2245,10 +2245,10 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   background: var(--color-sunk); border-left: 3px solid var(--color-brand);
 }
 .ib-draft-head {
-  font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase;
   color: var(--color-ink-3);
 }
-.ib-draft-body { font-size: 13.5px; line-height: 1.5; color: var(--color-ink-2); }
+.ib-draft-body { font-size: 13px; line-height: 1.5; color: var(--color-ink-2); }
 .ib-draft-none { font-size: 13px; line-height: 1.5; color: var(--color-ink-2); }
 
 /* ─── ROUND 9V · THE LEDGER — a standing replayed from its own log ────────────
@@ -2277,7 +2277,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .lg-stops { position: absolute; inset: 0; display: flex; }
 .lg-stops button { flex: 1; background: transparent; border: 0; padding: 0; cursor: pointer; }
 .lg-read {
-  font-size: 12px; line-height: 1.45; text-align: center; max-width: 34ch;
+  font-size: 11.5px; line-height: 1.45; text-align: center; max-width: 34ch;
   color: var(--room-ink-2, var(--color-ink-2));
 }
 .lg-read b { font-weight: 700; color: var(--room-ink, var(--color-ink)); }
@@ -2320,7 +2320,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   padding-left: 14%;
 }
 .wf-tag i {
-  font-style: normal; font-size: 10.5px; line-height: 1.25;
+  font-style: normal; font-size: 10px; line-height: 1.25;
   color: var(--room-ink-2, var(--color-ink-3));
 }
 .wf-aside {
@@ -2340,7 +2340,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    an answer you have to wait for. */
 .cp { display: grid; gap: 12px; }
 .cp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
-.cp-say { font-size: 12.5px; color: var(--color-ink-3); }
+.cp-say { font-size: 13px; color: var(--color-ink-3); }
 .cp-say b { font-weight: 700; color: var(--color-ink); }
 .cp-grid { display: grid; gap: 8px; align-items: start; overflow-x: auto; }
 .cp-col { display: grid; gap: 8px; align-content: start; }
@@ -2357,8 +2357,8 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    and it reads differently under each of twelve hues, which is exactly why a
    type code cannot be given a colour that assumes one ground. It takes ink-2,
    which clears under all twelve. */
-.cp-type { font-family: var(--font-mono); font-size: 9.5px; color: var(--color-ink-2); }
-.cp-title { font-size: 12px; line-height: 1.35; color: var(--color-ink); }
+.cp-type { font-family: var(--font-mono); font-size: 10px; color: var(--color-ink-2); }
+.cp-title { font-size: 11.5px; line-height: 1.35; color: var(--color-ink); }
 .cp-none { font-size: 13px; line-height: 1.5; color: var(--color-ink-2); max-width: 54ch; }
 
 /* ─── ROUND 9V · THE PRICE, PLACED — the Consensus's instrument ───────────────
@@ -2369,7 +2369,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    the instrument appears in answer to an act. */
 .sp-ask { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding-bottom: 14px; }
 .sp-ask label { display: inline-flex; align-items: center; gap: 10px; }
-.sp-ask label > span:first-child { font-size: 12.5px; font-weight: 650; color: var(--color-ink-2); }
+.sp-ask label > span:first-child { font-size: 13px; font-weight: 650; color: var(--color-ink-2); }
 .sp-ask-field {
   display: inline-flex; align-items: center; gap: 2px; height: 36px; padding: 0 14px;
   border-radius: var(--r-pill); background: var(--color-sunk);
@@ -2377,16 +2377,16 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .sp-ask-field i { font-style: normal; font-size: 13px; color: var(--color-ink-3); }
 .sp-ask-field input {
   width: 92px; background: transparent; border: 0; outline: none;
-  font-size: 14px; font-weight: 650; color: var(--color-ink);
+  font-size: 13px; font-weight: 650; color: var(--color-ink);
 }
-.sp-ask-say { font-size: 12px; color: var(--color-ink-3); max-width: 58ch; line-height: 1.4; }
+.sp-ask-say { font-size: 11.5px; color: var(--color-ink-3); max-width: 58ch; line-height: 1.4; }
 .sp-mark {
   position: absolute; top: 0; bottom: 0; width: 2px; z-index: 2;
   background: var(--color-brand); border-radius: var(--r-pill);
   transition: left var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui);
 }
 .sp-pct {
-  font-size: 10.5px; color: var(--color-brand-ink); white-space: nowrap;
+  font-size: 10px; color: var(--color-brand-ink); white-space: nowrap;
 }
 .sp-pct b { font-weight: 800; }
 
@@ -2417,7 +2417,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 }
 .ce-next-lab { color: var(--color-verified-deep); }
 .ce-read { display: flex; align-items: baseline; gap: 6px; padding-top: 16px; }
-.ce-read i { font-style: normal; font-size: 12px; color: var(--color-ink-3); }
+.ce-read i { font-style: normal; font-size: 11.5px; color: var(--color-ink-3); }
 
 /* ─── ROUND 9V · YOUR FOUR PLACES — the Race's four axes ──────────────────────
    MOTION SOURCE · the only moving parts are the place figures, `AnimateNumber`
@@ -2426,7 +2426,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    stand. Every mark is at its true position in the served HTML. */
 .fp { display: grid; gap: 12px; }
 .fp-head { display: grid; gap: 4px; }
-.fp-say { font-size: 12.5px; color: var(--color-oink-2); line-height: 1.45; max-width: 60ch; }
+.fp-say { font-size: 13px; color: var(--color-oink-2); line-height: 1.45; max-width: 60ch; }
 .fp-say b { font-weight: 800; color: var(--color-oink); }
 .fp-row {
   display: grid; grid-template-columns: 92px minmax(0, 1fr) 62px; gap: 14px; align-items: center;
@@ -2449,9 +2449,9 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 }
 .fp-first { left: 0; }
 .fp-last { right: 0; }
-.fp-none { font-style: normal; font-size: 11px; color: var(--color-oink-2); }
+.fp-none { font-style: normal; font-size: 11.5px; color: var(--color-oink-2); }
 .fp-place { display: inline-flex; align-items: baseline; gap: 1px; justify-content: flex-end; }
-.fp-place i { font-style: normal; font-size: 11px; color: var(--color-oink-2); }
+.fp-place i { font-style: normal; font-size: 11.5px; color: var(--color-oink-2); }
 .fp-dash { font-size: 15px; }
 .fp-foot { font-size: 11.5px; color: var(--color-oink-2); }
 .fp-foot b { font-weight: 700; color: var(--color-oink); }
@@ -2464,7 +2464,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    this object must never say. Every door is drawn in its true state. */
 .td { display: grid; gap: 14px; }
 .td-head { display: grid; gap: 3px; }
-.td-say { font-size: 12.5px; color: var(--room-ink-2, var(--color-ink-2)); line-height: 1.45; }
+.td-say { font-size: 13px; color: var(--room-ink-2, var(--color-ink-2)); line-height: 1.45; }
 .td-say b { font-weight: 700; color: var(--room-ink, var(--color-ink)); }
 .td-row { display: flex; gap: 10px; flex-wrap: wrap; }
 .td-door { display: grid; gap: 5px; justify-items: center; width: 92px; }
@@ -2481,10 +2481,10 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   clip-path: polygon(50% 0%, 78% 14%, 78% 44%, 66% 56%, 74% 100%, 26% 100%, 34% 56%, 22% 44%, 22% 14%);
 }
 .td-name {
-  font-size: 10.5px; font-weight: 650; line-height: 1.25; text-align: center;
+  font-size: 10px; font-weight: 650; line-height: 1.25; text-align: center;
   color: var(--room-ink, var(--color-ink));
 }
-.td-route { font-size: 9.5px; color: var(--room-ink-2, var(--color-ink-2)); text-align: center; }
+.td-route { font-size: 10px; color: var(--room-ink-2, var(--color-ink-2)); text-align: center; }
 
 /* ─── ROUND 9V · THE MEETING — Pantara Life's two columns ─────────────────────
    MOTION SOURCE · the only moving parts are the supply counts, `AnimateNumber`
@@ -2506,7 +2506,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   align-items: center; padding: 9px 0;
   border-top: 1px solid var(--room-line, var(--color-line-2));
 }
-.tm-want { font-size: 13.5px; font-weight: 650; color: var(--room-ink, var(--color-ink)); }
+.tm-want { font-size: 13px; font-weight: 650; color: var(--room-ink, var(--color-ink)); }
 .tm-link {
   display: block; height: 2px; border-radius: var(--r-pill);
   background: var(--room-line, var(--color-line-2));
@@ -2547,8 +2547,8 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .tc-face[data-awkward="true"] .tc-hour,
 .tc-face[data-awkward="true"] .tc-min { stroke: var(--color-delivered-deep); }
 .tc-read { display: grid; gap: 0; }
-.tc-read b { font-size: 16px; font-weight: 700; letter-spacing: -0.02em; }
-.tc-read i { font-style: normal; font-size: 11px; color: var(--color-ink-3); }
+.tc-read b { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; }
+.tc-read i { font-style: normal; font-size: 11.5px; color: var(--color-ink-3); }
 .tc-sub { max-width: 16ch; line-height: 1.3; }
 
 /* ─── ROUND 9V · WHAT IS BEHIND A GATE ────────────────────────────────────────
@@ -2562,8 +2562,8 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 
 .hg-behind-row { display: flex; gap: clamp(20px, 4vw, 40px); flex-wrap: wrap; }
 .hg-behind-fig { display: grid; gap: 2px; }
-.hg-behind-fig i { font-style: normal; font-size: 12px; color: var(--room-ink-2); max-width: 22ch; line-height: 1.3; }
-.hg-behind-foot { font-size: 12px; line-height: 1.45; color: var(--room-ink-2); max-width: 62ch; }
+.hg-behind-fig i { font-style: normal; font-size: 11.5px; color: var(--room-ink-2); max-width: 22ch; line-height: 1.3; }
+.hg-behind-foot { font-size: 11.5px; line-height: 1.45; color: var(--room-ink-2); max-width: 62ch; }
 
 /* ─── ROUND 9V · WHERE THE ANSWER LANDS — Onboarding's destinations ───────────
    MOTION SOURCE · a destination lighting resolves the product's own `ui` token
@@ -2614,7 +2614,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 }
 .tl-rule-lab {
   display: block; font-style: normal; margin-bottom: 14px;
-  font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
   color: var(--room-ink, var(--color-ink));
 }
 .tl-human { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -2622,9 +2622,9 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   display: grid; gap: 2px; padding: 13px 16px; border-radius: var(--r-card);
   background: var(--color-paper); min-width: 172px;
 }
-.tl-card-label { font-size: 12.5px; font-weight: 700; color: var(--color-ink); }
+.tl-card-label { font-size: 13px; font-weight: 700; color: var(--color-ink); }
 .tl-card-fig {
-  font-family: var(--font-display); font-size: 27px; letter-spacing: -0.04em; line-height: 1.05;
+  font-family: var(--font-display); font-size: 24px; letter-spacing: -0.04em; line-height: 1.05;
   color: var(--color-ink);
 }
 .tl-card-sub { font-size: 11.5px; color: var(--color-ink-3); }
@@ -2637,10 +2637,10 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    list they have to wait to count. */
 .wl { display: grid; gap: 9px; }
 .wl-head { display: inline-flex; align-items: baseline; gap: 6px; }
-.wl-head i { font-style: normal; font-size: 12.5px; color: var(--room-ink-2, var(--color-ink-2)); }
+.wl-head i { font-style: normal; font-size: 13px; color: var(--room-ink-2, var(--color-ink-2)); }
 .wl-list { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
 .wl-row {
-  display: flex; align-items: baseline; gap: 9px; font-size: 12.5px;
+  display: flex; align-items: baseline; gap: 9px; font-size: 13px;
   color: var(--room-ink, var(--color-ink));
   transition: opacity var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui);
 }
@@ -2654,7 +2654,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   background: var(--color-verified-deep); box-shadow: none;
 }
 .wl-who { font-size: 11.5px; color: var(--room-ink-2, var(--color-ink-2)); margin-left: auto; }
-.wl-done { font-size: 12.5px; line-height: 1.5; color: var(--room-ink-2, var(--color-ink-2)); max-width: 54ch; }
+.wl-done { font-size: 13px; line-height: 1.5; color: var(--room-ink-2, var(--color-ink-2)); max-width: 54ch; }
 
 /* ─── ROUND 9V · V-D3 · REDUCED DURATIONS ON A PHONE ──────────────────────────
    ⛔ ONE NUMBER, AND IT REACHES EVERY CSS TRANSITION IN THE PRODUCT. The
@@ -2718,6 +2718,28 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    dot and a trailing clause, which is a different object wearing the same
    type, and collapsing it would be the opposite mistake. */
 .eyebrow {
-  font-size: 10.5px; font-weight: 700; letter-spacing: 0.17em; text-transform: uppercase;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.17em; text-transform: uppercase;
   color: var(--eyebrow-ink, var(--room-ink-3, var(--color-ink-3)));
+}
+
+/* ─── ROUND ELEVEN · T1 · THE TYPE SCALE, AS TOKENS ───────────────────────────
+   The same nine rungs `src/lib/type.ts` defines and `scripts/type.mjs` gates,
+   available to a stylesheet rule. ⛔ They are the SAME NUMBERS by hand and not
+   by import, because CSS cannot read a TS module — so the gate is what keeps
+   the two honest, and it fails if either drifts.
+
+   micro   labels, legends, axis ticks        ·  meta  secondary text, captions
+   body    THE WORKHORSE — rows, descriptions ·  lead  a card title
+   title   a heading inside a panel           ·  head  a section heading
+   room    a room's heading, a stated figure  ·  display / hero  a figure     */
+:root {
+  --t-micro: 10px;
+  --t-meta: 11.5px;
+  --t-body: 13px;
+  --t-lead: 15px;
+  --t-title: 17.5px;
+  --t-head: 20px;
+  --t-room: 24px;
+  --t-display: 32px;
+  --t-hero: 44px;
 }

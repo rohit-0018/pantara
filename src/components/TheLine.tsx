@@ -39,7 +39,7 @@ export function TheLine({ automatic, human }: {
         <div className="tl-auto">
           {automatic.map((a) => (
             <span key={a.label} className="tl-chip">
-              {a.n !== null && <SpringNum value={a.n} size={12} weight={750} />}
+              {a.n !== null && <SpringNum value={a.n} size={11.5} weight={750} />}
               <i>{a.label}</i>
             </span>
           ))}

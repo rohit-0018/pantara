@@ -82,7 +82,7 @@ export function Statement({
             />
           </span>
           <div style={{ display: "grid", gap: "clamp(22px, 3vh, 38px)" }}>
-            <span className="fig" style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.16em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
+            <span className="fig" style={{ fontSize: 11.5, fontWeight: 600, letterSpacing: "0.16em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
               {kicker}
             </span>
             <p aria-hidden style={{

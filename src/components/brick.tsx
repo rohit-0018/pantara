@@ -57,10 +57,10 @@ export function Consideration({
           }}>
             <span style={{ width: 3, height: 14, borderRadius: 2, background: KIND_HUE[p.kind], marginTop: 5 }} />
             <span style={{ display: "grid", gap: 3, minWidth: 0 }}>
-              <span style={{ fontSize: 13.5, fontWeight: 650 }}>{ASSET_LABEL[p.kind]}</span>
+              <span style={{ fontSize: 13, fontWeight: 650 }}>{ASSET_LABEL[p.kind]}</span>
               <span style={{ fontSize: 13, color: "var(--color-ink-2)" }}>{p.note}</span>
               {(p.vesting || p.milestone) && (
-                <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>
+                <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
                   {p.vesting && `${p.vesting.months}-month vest · ${p.vesting.cliffMonths}-month cliff`}
                   {p.vesting && p.milestone && " · "}
                   {p.milestone && `Releases on ${p.milestone}`}
@@ -70,7 +70,7 @@ export function Consideration({
             <span style={{ display: "grid", gap: 4, justifyItems: "end" }}>
               <Money gbp={p.gbp} size={15} />
               <span style={{
-                fontSize: 11, fontWeight: 600, padding: "2px 8px", borderRadius: "var(--r-pill)",
+                fontSize: 11.5, fontWeight: 600, padding: "2px 8px", borderRadius: "var(--r-pill)",
                 background: p.released ? "var(--color-verified-room)" : "var(--color-open-room)",
                 /* a state solid on its own room: 4.14:1 at 11px. deep writes. */
                 color: p.released ? "var(--color-verified-deep)" : "var(--color-open-deep)",
@@ -225,7 +225,7 @@ export function BrickCard({
         {showDeadline && live && (
           <div style={{ display: "grid", gap: 6, paddingLeft: 6 }}>
             <Deplete elapsed={totalDays - u.days} total={totalDays} overdue={u.overdue} over={u.overdue ? Math.abs(u.days) : 0} />
-            <span style={{ fontSize: 12, color: u.overdue ? "var(--color-disputed-deep)" : "var(--color-ink-3)" }}>
+            <span style={{ fontSize: 11.5, color: u.overdue ? "var(--color-disputed-deep)" : "var(--color-ink-3)" }}>
               {u.overdue ? `${Math.abs(u.days)} days over` : `${u.days} days left`}
             </span>
           </div>
@@ -243,7 +243,7 @@ export function BrickCard({
             marginLeft: 6, display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 34,
             padding: "0 9px", textAlign: "center", lineHeight: 1.2,
             whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%",
-            borderRadius: "var(--r-xs)", fontSize: 12.5, fontWeight: 650,
+            borderRadius: "var(--r-xs)", fontSize: 13, fontWeight: 650,
             background: blockedBy ? "var(--color-sunk)" : h.room,
             color: blockedBy ? "var(--color-ink-2)" : h.deep,
           }}>{blockedBy ? `Clear ${blockedBy}` : "Take this"}</span>
@@ -279,9 +279,9 @@ export function BrickRow({ b, counterparty, dense, hideBlock }: { b: Brick; coun
           hue={h.solid} waiting={readiness(b).state === "waiting"} />
         <DomainMark id={b.domain} size={30} />
         <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
-          <span style={{ fontSize: 14, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.title}</span>
+          <span style={{ fontSize: 13, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.title}</span>
           <span style={{ display: "flex", gap: 8, alignItems: "center", minWidth: 0 }}>
-            <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)", flex: "0 0 auto" }}>{b.code}</span>
+            <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)", flex: "0 0 auto" }}>{b.code}</span>
             <MemberName handle={who} size={11.5} squareSize={16} noLink />
             {!hideBlock && <span className="hide-sm" style={{ minWidth: 0 }}><BlockTag b={b} size={11} /></span>}
           </span>
@@ -289,7 +289,7 @@ export function BrickRow({ b, counterparty, dense, hideBlock }: { b: Brick; coun
         <span className="brick-row-meta" style={{ display: "flex", alignItems: "center", gap: 14, flex: "0 0 auto" }}>
           <StateMark state={b.state} size="sm" />
           <Consideration parts={b.consideration} />
-          <span style={{ fontSize: 12, color: u.overdue ? "var(--color-disputed-deep)" : "var(--color-ink-3)", minWidth: 42, textAlign: "right" }}>
+          <span style={{ fontSize: 11.5, color: u.overdue ? "var(--color-disputed-deep)" : "var(--color-ink-3)", minWidth: 42, textAlign: "right" }}>
             {["verified", "settled", "returned"].includes(b.state) ? "—" : u.overdue ? `${Math.abs(u.days)}d over` : `${u.days}d`}
           </span>
         </span>
@@ -310,7 +310,7 @@ export function BrickCompact({ b, note }: { b: Brick; note?: React.ReactNode }) 
 export function Deadline({ ms, state }: { ms: number; state: Brick["state"] }) {
   const u = until(ms);
   if (["verified", "settled", "returned"].includes(state))
-    return <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>—</span>;
+    return <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>—</span>;
   return (
     /* ⛔ solid fills, deep writes. Crimson as TYPE measures 3.73:1 on its own
        room and 4.06 on paper — under the floor on the word that tells a member

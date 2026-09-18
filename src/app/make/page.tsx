@@ -54,7 +54,7 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
               cap is 1, and she owns two — so the chrome asserted an impossible
               ratio on every load of the tab. Over the cap is a real state and it
               deserves its own sentence; "2 of 1" is not one. */}
-          <span style={{ fontSize: 12.5, color: allow.limit !== Infinity && allow.used > allow.limit ? "var(--color-delivered-deep)" : "var(--color-ink-3)" }}>
+          <span style={{ fontSize: 13, color: allow.limit !== Infinity && allow.used > allow.limit ? "var(--color-delivered-deep)" : "var(--color-ink-3)" }}>
             {allow.limit === Infinity
               ? <>Running <span className="fig" style={{ fontWeight: 650 }}>{allow.used}</span> blocks, no cap</>
               : allow.used > allow.limit
@@ -81,12 +81,12 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
                       <span style={{ display: "flex", alignItems: "center", gap: 9 }}>
                         <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{r.block.id}</span>
                         <span style={{
-                          fontSize: 11, fontWeight: 650, padding: "2px 8px", borderRadius: "var(--r-pill)",
+                          fontSize: 11.5, fontWeight: 650, padding: "2px 8px", borderRadius: "var(--r-pill)",
                           background: DOMAIN_HUE[r.block.domain].room, color: DOMAIN_HUE[r.block.domain].deep,
                         }}>{r.done}/{r.total} closed</span>
                       </span>
-                      <span style={{ fontSize: 15.5, fontWeight: 650, letterSpacing: "-0.02em", lineHeight: 1.25 }}>{r.block.name}</span>
-                      <span style={{ display: "flex", gap: 12, fontSize: 12, color: "var(--color-ink-3)", flexWrap: "wrap" }}>
+                      <span style={{ fontSize: 15, fontWeight: 650, letterSpacing: "-0.02em", lineHeight: 1.25 }}>{r.block.name}</span>
+                      <span style={{ display: "flex", gap: 12, fontSize: 11.5, color: "var(--color-ink-3)", flexWrap: "wrap" }}>
                         <span className="fig" style={{ fontWeight: 650, color: "var(--color-ink)" }}>{gbp(r.gbp)}</span>
                         <span>{r.ready.length} ready</span>
                         <span>{r.waiting.length} waiting</span>

@@ -80,14 +80,14 @@ export function Board({
     }}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
         <div style={{ display: "grid", gap: 3 }}>
-          <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: "0.17em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
+          <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.17em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
             The board
           </span>
-          <h2 style={{ margin: 0, fontFamily: "var(--font-display)", fontSize: 21, letterSpacing: "-0.03em", lineHeight: 1.1 }}>
+          <h2 style={{ margin: 0, fontFamily: "var(--font-display)", fontSize: 20, letterSpacing: "-0.03em", lineHeight: 1.1 }}>
             Where the market is
           </h2>
         </div>
-        <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.45, maxWidth: "46ch" }}>
+        <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.45, maxWidth: "46ch" }}>
           Every settlement of the last {months.length} months, by field and by month. A cell is that field&rsquo;s
           hue, deeper where more of it closed. <b style={{ fontWeight: 650, color: "var(--color-ink-2)" }}>An empty cell
           is the answer to a question</b> — it is where nothing has settled at all.
@@ -117,9 +117,9 @@ export function Board({
                     against the ground, and the token was already at the floor.
                     Full strength, one size smaller. */}
                 {partial ? (
-                  <i style={{ fontStyle: "normal", display: "block", fontSize: 8.5, letterSpacing: "0.02em" }}>to date</i>
+                  <i style={{ fontStyle: "normal", display: "block", fontSize: 10, letterSpacing: "0.02em" }}>to date</i>
                 ) : (i === 0 || m.label === "Jan") && yearsShown.length > 1 ? (
-                  <i style={{ fontStyle: "normal", display: "block", fontSize: 8.5 }}>{String(m.year).slice(2)}</i>
+                  <i style={{ fontStyle: "normal", display: "block", fontSize: 10 }}>{String(m.year).slice(2)}</i>
                 ) : null}
               </Link>
             );
@@ -135,7 +135,7 @@ export function Board({
                   title={`${DOMAIN_BY_ID[r.domain]?.name ?? r.domain} — the whole year`}
                   style={{ background: rowSel ? "var(--color-ink)" : undefined, color: rowSel ? "var(--color-paper)" : undefined }}>
                   <span aria-hidden style={{ width: 7, height: 7, borderRadius: 2, background: hue.solid, flex: "0 0 auto" }} />
-                  <span className="fig" style={{ fontSize: 11, fontWeight: 700 }}>{r.domain}</span>
+                  <span className="fig" style={{ fontSize: 11.5, fontWeight: 700 }}>{r.domain}</span>
                 </Link>
 
                 {r.cells.map((c, i) => {
@@ -178,7 +178,7 @@ export function Board({
 
           {/* the margin row — Bloomberg's `Yearly`, which is what stops every
               figure above it from being a number with no denominator */}
-          <span className="bd-lab" style={{ color: "var(--color-ink-3)", fontWeight: 650, fontSize: 10.5, letterSpacing: "0.07em", textTransform: "uppercase" }}>All</span>
+          <span className="bd-lab" style={{ color: "var(--color-ink-3)", fontWeight: 650, fontSize: 10, letterSpacing: "0.07em", textTransform: "uppercase" }}>All</span>
           {cols.map((c, i) => (
             <span key={months[i].key} className="bd-cell bd-foot">{c.n || "·"}</span>
           ))}
@@ -190,8 +190,8 @@ export function Board({
               glance, which fails §⑥d.5's simultaneity check, and the grid
               already carries that comparison in colour. See `STILL.md`. */}
           <span className="bd-tot bd-foot">
-            <SpringNum value={grand.n} size={12} weight={750} tone="var(--color-ink)" />
-            <SpringNum value={grand.gbp} prefix="£" compact size={10.5} weight={600} tone="var(--color-ink-3)" />
+            <SpringNum value={grand.n} size={11.5} weight={750} tone="var(--color-ink)" />
+            <SpringNum value={grand.gbp} prefix="£" compact size={10} weight={600} tone="var(--color-ink-3)" />
           </span>
         </div>
       </div>

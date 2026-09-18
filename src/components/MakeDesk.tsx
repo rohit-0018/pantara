@@ -168,16 +168,16 @@ export function MakeDesk({
           outline: "2px solid var(--color-ink)", outlineOffset: -2,
           padding: "16px 18px 12px", display: "grid", gap: 10, maxWidth: 780, width: "100%", justifySelf: "center",
         }}>
-          <label htmlFor="mk-ask" style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
+          <label htmlFor="mk-ask" style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
             What do you need done?
           </label>
           <textarea id="mk-ask" value={ask} onChange={(e) => setAsk(e.target.value)} rows={3}
             style={{
               width: "100%", resize: "vertical", minHeight: 74, border: 0, outline: "none", padding: 0,
-              background: "transparent", fontSize: 16, lineHeight: 1.5, color: "var(--color-ink)", fontFamily: "inherit",
+              background: "transparent", fontSize: 15, lineHeight: 1.5, color: "var(--color-ink)", fontFamily: "inherit",
             }} />
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12, color: "var(--color-ink-3)" }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 11.5, color: "var(--color-ink-3)" }}>
               <span aria-hidden style={{ width: 7, height: 7, borderRadius: 2, background: "var(--color-brand)" }} />
               Pantara Analyst · 3 credits a cut
             </span>
@@ -190,7 +190,7 @@ export function MakeDesk({
             ink by mixing toward the ground" reflex found on five other surfaces
             this round, and it fails for the same reason. On a coloured room the
             hierarchy is size and weight; the ink is `deep`. */}
-        <p style={{ fontSize: 12.5, color: hue.deep, margin: 0, textAlign: "center" }}>
+        <p style={{ fontSize: 13, color: hue.deep, margin: 0, textAlign: "center" }}>
           {/* B1 · say what the cut did, and say what it did not. The rows and
               their prices come from the record; the one thing your sentence
               decides is the job it becomes if you post it whole. */}
@@ -207,7 +207,7 @@ export function MakeDesk({
         {/* ── the three cuts ───────────────────────────────────────────────── */}
         <div style={{ display: "grid", gap: 12 }}>
           <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 14, flexWrap: "wrap" }}>
-            <span style={{ fontSize: 14.5, fontWeight: 600, color: hue.deep }}>
+            <span style={{ fontSize: 15, fontWeight: 600, color: hue.deep }}>
               Three ways to cut it. The difference is who carries it and how long it takes.
             </span>
           </div>
@@ -248,13 +248,13 @@ export function MakeDesk({
                   cursor: "pointer", minHeight: 210,
                 }}>
                   <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-                    <span style={{ fontSize: 15.5, fontWeight: 650, letterSpacing: "-0.02em" }}>{s.name}</span>
-                    <span className="fig" style={{ fontSize: 12, color: "var(--color-ink-3)" }}>{live.length}</span>
+                    <span style={{ fontSize: 15, fontWeight: 650, letterSpacing: "-0.02em" }}>{s.name}</span>
+                    <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{live.length}</span>
                   </span>
                   <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.45 }}>{s.headline}</span>
                   {/* the shape of the cut, drawn: one column per rank */}
                   <CutGlyph b={{ ...s, bricks: live }} hue={hue.solid} />
-                  <span style={{ display: "flex", gap: 14, flexWrap: "wrap", fontSize: 12, color: "var(--color-ink-3)" }}>
+                  <span style={{ display: "flex", gap: 14, flexWrap: "wrap", fontSize: 11.5, color: "var(--color-ink-3)" }}>
                     <span><span className="fig" style={{ fontWeight: 650, color: "var(--color-ink)" }}>{liveWeeks}</span> weeks</span>
                     <span><span className="fig" style={{ fontWeight: 650, color: "var(--color-ink)" }}>{liveWidth}</span> at once</span>
                     <span className="fig" style={{ fontWeight: 650, color: "var(--color-ink)" }}>{gbp(liveGbp)}</span>
@@ -366,8 +366,8 @@ export function MakeDesk({
               ].map((x) => (
                 <div key={x.k} style={{ background: "var(--color-sunk)", padding: "16px 18px", display: "grid", gap: 3 }}>
                   <Label>{x.k}</Label>
-                  <span className="fig" style={{ fontSize: 22, fontWeight: 700, letterSpacing: "-0.03em" }}>{x.v}</span>
-                  <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>{x.note}</span>
+                  <span className="fig" style={{ fontSize: 20, fontWeight: 700, letterSpacing: "-0.03em" }}>{x.v}</span>
+                  <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{x.note}</span>
                 </div>
               ))}
             </div>
@@ -388,7 +388,7 @@ export function MakeDesk({
               <span style={{
                 display: "inline-flex", alignItems: "center", gap: 9, minHeight: 40, padding: "8px 16px",
                 borderRadius: "var(--r-pill)", background: "var(--color-verified-room)", color: "var(--color-verified-deep)",
-                fontSize: 13.5, fontWeight: 650,
+                fontSize: 13, fontWeight: 650,
               }}>
                 Posted — {draft.length} {draft.length === 1 ? "job" : "jobs"}{isBlock ? " as one block" : ""}, {gbp(total)} committed
               </span>
@@ -397,7 +397,7 @@ export function MakeDesk({
                 {isBlock ? `Post the block · ${draft.length} jobs` : "Post the brick"}
               </Btn>
             )}
-            <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
+            <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
               {posted ? "Money is held when somebody takes a job, not now."
                 : blocked ? "Blocked by your plan's limit. The jobs can still go up one at a time."
                 : "Not posted. Nothing is visible to anybody until you post it."}
@@ -437,8 +437,8 @@ function CutGlyph({ b, hue }: { b: DraftBlock; hue: string }) {
 function Head({ title, note }: { title: string; note: string }) {
   return (
     <div style={{ display: "grid", gap: 7, paddingBottom: 22 }}>
-      <h2 style={{ fontFamily: "var(--font-display)", fontSize: 26, letterSpacing: "-0.03em", margin: 0 }}>{title}</h2>
-      <p style={{ fontSize: 14, color: "var(--color-ink-2)", lineHeight: 1.5, margin: 0, maxWidth: "70ch" }}>{note}</p>
+      <h2 style={{ fontFamily: "var(--font-display)", fontSize: 24, letterSpacing: "-0.03em", margin: 0 }}>{title}</h2>
+      <p style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5, margin: 0, maxWidth: "70ch" }}>{note}</p>
     </div>
   );
 }
@@ -447,7 +447,7 @@ function Section({ title, note, children }: { title: string; note?: string; chil
   return (
     <section style={{ display: "grid", gap: 16, padding: "26px 0", borderTop: "1px solid var(--color-line)" }}>
       <div style={{ display: "grid", gap: 5 }}>
-        <span style={{ fontSize: 17, fontWeight: 650, letterSpacing: "-0.02em" }}>{title}</span>
+        <span style={{ fontSize: 17.5, fontWeight: 650, letterSpacing: "-0.02em" }}>{title}</span>
         {note && <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.45 }}>{note}</span>}
       </div>
       {children}
@@ -462,7 +462,7 @@ function Callout({ tone, children }: { tone: "open" | "delivered" | "disputed"; 
       padding: "13px 16px", margin: "0 0 14px",
       borderRadius: "var(--r-sm)", background: `var(--color-${c}-room)`,
       borderLeft: `3px solid var(--color-${c})`,
-      fontSize: 13.5, lineHeight: 1.55, color: "var(--color-ink)", maxWidth: "84ch",
+      fontSize: 13, lineHeight: 1.55, color: "var(--color-ink)", maxWidth: "84ch",
     }}>{children}</p>
   );
 }
@@ -487,10 +487,10 @@ function Row({ r, i, rows, price, onChange, onDrop }: {
         <input value={r.title} onChange={(e) => onChange({ title: e.target.value })} aria-label={`Job ${i + 1} title`}
           style={{
             width: "100%", border: 0, outline: "none", background: "transparent", padding: 0,
-            fontSize: 14.5, fontWeight: 600, color: "var(--color-ink)", fontFamily: "inherit",
+            fontSize: 15, fontWeight: 600, color: "var(--color-ink)", fontFamily: "inherit",
           }} />
         <span style={{ display: "flex", gap: 9, alignItems: "center", flexWrap: "wrap" }}>
-          <span className="fig" style={{ fontSize: 11, color: h.deep, background: h.room, padding: "2px 7px", borderRadius: "var(--r-pill)" }}>{r.typeCode}</span>
+          <span className="fig" style={{ fontSize: 11.5, color: h.deep, background: h.room, padding: "2px 7px", borderRadius: "var(--r-pill)" }}>{r.typeCode}</span>
           {thin ? (
             <span style={{ fontSize: 11.5, color: "var(--color-open-deep)" }}>
               {r.gap ? "no registry type fits — flagged as a gap" : `${price?.n ?? 0} settled, too thin to price`}
@@ -512,7 +512,7 @@ function Row({ r, i, rows, price, onChange, onDrop }: {
           <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>No price</span>
         ) : (
           <>
-            <Money gbp={r.openingPrice} size={14} />
+            <Money gbp={r.openingPrice} size={13} />
             <input type="range" min={0} max={0.6} step={0.05} value={r.upfront ?? 0}
               aria-label={`Share of job ${i + 1} paid on signing`}
               onChange={(e) => onChange({ upfront: Number(e.target.value), timing: Number(e.target.value) > 0 ? "on-signing" : "on-confirmation" })}
@@ -536,12 +536,12 @@ function Row({ r, i, rows, price, onChange, onDrop }: {
         <select value={r.timing ?? "on-confirmation"} onChange={(e) => onChange({ timing: e.target.value as PaymentTiming })}
           aria-label={`When job ${i + 1} is paid`}
           style={{
-            width: "100%", fontSize: 12, padding: "6px 6px", borderRadius: "var(--r-xs)",
+            width: "100%", fontSize: 11.5, padding: "6px 6px", borderRadius: "var(--r-xs)",
             background: "var(--color-sunk)", color: "var(--color-ink)", border: 0, fontFamily: "inherit",
           }}>
           {TIMINGS.map((t) => <option key={t} value={t}>{TIMING_LABEL[t]}</option>)}
         </select>
-        <span style={{ fontSize: 11, color: "var(--color-ink-3)" }}>the rest of it</span>
+        <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>the rest of it</span>
       </span>
 
       <span style={{ display: "grid", gap: 3, fontSize: 11.5, color: "var(--color-ink-3)" }}>

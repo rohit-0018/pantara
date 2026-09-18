@@ -69,7 +69,7 @@ export function FourPlaces({ rows, total }: {
 
           <span className="fp-place">
             {r.place !== null
-              ? <><SpringNum value={r.place} size={16} weight={800} /><i>{suffix(r.place)}</i></>
+              ? <><SpringNum value={r.place} size={15} weight={800} /><i>{suffix(r.place)}</i></>
               : <i className="fp-dash">—</i>}
           </span>
         </Link>

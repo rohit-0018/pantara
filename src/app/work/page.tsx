@@ -189,7 +189,7 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
               <span style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
                 <span style={{ width: 3, height: 14, borderRadius: 2, background: "var(--color-brand)" }} />
                 <h2 style={{ fontSize: 20, fontWeight: 700, letterSpacing: "-0.026em" }}>Inside a project</h2>
-                <SpringNum value={inBlocks.length} size={16} weight={700} tone="var(--color-ink-3)" />
+                <SpringNum value={inBlocks.length} size={15} weight={700} tone="var(--color-ink-3)" />
               </span>
               <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
                 Other people&rsquo;s start dates depend on these.
@@ -207,7 +207,7 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
                     <span aria-hidden style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 5, background: DOMAIN_HUE[roll.block.domain].solid }} />
                     <span style={{ display: "flex", alignItems: "center", gap: 9, paddingLeft: 8, flexWrap: "wrap" }}>
                       <span className="fig" style={{ fontSize: 11.5, color: "var(--color-oink-2)" }}>{roll.block.id}</span>
-                      <span style={{ fontSize: 15.5, fontWeight: 650, letterSpacing: "-0.02em" }}>{roll.block.name}</span>
+                      <span style={{ fontSize: 15, fontWeight: 650, letterSpacing: "-0.02em" }}>{roll.block.name}</span>
                     </span>
                     <span style={{ display: "flex", gap: 3, paddingLeft: 8 }}>
                       {roll.bricks.map((x) => (
@@ -220,7 +220,7 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
                         }} />
                       ))}
                     </span>
-                    <span style={{ fontSize: 12.5, color: "var(--color-oink-2)", paddingLeft: 8, lineHeight: 1.5 }}>
+                    <span style={{ fontSize: 13, color: "var(--color-oink-2)", paddingLeft: 8, lineHeight: 1.5 }}>
                       You hold <span className="fig" style={{ fontWeight: 700, color: "var(--color-oink)" }}>{yours.length}</span> of {roll.total}.{" "}
                       {freeing > 0
                         ? <>Closing {yours.length === 1 ? "it" : "them"} frees <span className="fig" style={{ fontWeight: 700, color: "var(--color-oink)" }}>{freeing}</span> {freeing === 1 ? "job" : "jobs"} for other people.</>
@@ -251,7 +251,7 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
                     <span style={{ width: 3, height: 14, borderRadius: 2, background: bd.hue }} />
                     <h2 style={{ fontSize: 20, fontWeight: 700, letterSpacing: "-0.026em" }}>{bd.label(side)}</h2>
-                    <SpringNum value={group.length} size={16} weight={700} tone="var(--color-ink-3)" />
+                    <SpringNum value={group.length} size={15} weight={700} tone="var(--color-ink-3)" />
                   </span>
                   <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>{bd.gloss}</span>
                 </div>
@@ -310,7 +310,7 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
                               inside it, so pressing Declare done does not navigate. */}
                           <Link href={`/brick/${b.code}`} className="hoverable wk-card-hit" aria-label={`${b.code} — ${b.title}`} />
                           <span style={{ paddingLeft: 6, position: "relative" }}>
-                            <span style={{ fontSize: 15.5, fontWeight: 650, letterSpacing: "-0.02em", lineHeight: 1.3 }}>{b.title}</span>
+                            <span style={{ fontSize: 15, fontWeight: 650, letterSpacing: "-0.02em", lineHeight: 1.3 }}>{b.title}</span>
                           </span>
                           <div style={{ paddingLeft: 6, position: "relative" }}><Consideration parts={b.consideration} /></div>
                           {(b.block || unlocks(b.code).length > 0 || readiness(b).state === "waiting") && (
@@ -327,7 +327,7 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
                               {c.hand === "—"
                                 ? <span style={{ fontSize: 13, fontWeight: 650 }}>A person</span>
                                 : <MemberName handle={c.hand} size={13} squareSize={18} noLink />}
-                              <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.4 }}>{c.why}</span>
+                              <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.4 }}>{c.why}</span>
                             </div>
                           )}
                           {/* ⛔ ROUND THREE R3-1 / R3-10 · the act set is derived from
@@ -355,7 +355,7 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
                   })}
                 </Stagger>
                 {group.length > 36 && (
-                  <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
+                  <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
                     Showing 36 of {group.length} in this band. Narrow it with the state filter above.
                   </span>
                 )}
@@ -368,7 +368,7 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
           <Panel>
             <div style={{ display: "grid", gap: 9 }}>
               <Label>Why there is no grouping by field or price</Label>
-              <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.55 }}>
+              <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.55 }}>
                 Sorted by deadline. The date is what a missed job costs you.
               </span>
             </div>

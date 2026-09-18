@@ -144,8 +144,8 @@ export function Shelf({
     <section id={id} style={{ display: "grid", gap: 14 }}>
       <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
         <div style={{ display: "grid", gap: 4, minWidth: 0 }}>
-          <h2 style={{ fontSize: 21, fontWeight: 700, letterSpacing: "-0.028em" }}>{title}</h2>
-          {sub && <span style={{ fontSize: 13.5, color: "var(--color-ink-3)" }}>{sub}</span>}
+          <h2 style={{ fontSize: 20, fontWeight: 700, letterSpacing: "-0.028em" }}>{title}</h2>
+          {sub && <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>{sub}</span>}
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           {right ? <React.Fragment key="right">{right}</React.Fragment> : null}
@@ -233,7 +233,7 @@ export function Tile({
         {children ? <React.Fragment key="kids">{children}</React.Fragment> : null}
         <div style={{ display: "grid", gap: 3 }}>
           {figure ? <React.Fragment key="fig">{figure}</React.Fragment> : null}
-          {sub && <span style={{ fontSize: 12, color: "var(--room-ink-2)", lineHeight: 1.35 }}>{sub}</span>}
+          {sub && <span style={{ fontSize: 11.5, color: "var(--room-ink-2)", lineHeight: 1.35 }}>{sub}</span>}
         </div>
         <span aria-hidden style={{
           position: "absolute", right: -26, bottom: -26, width: 92, height: 92,

@@ -58,7 +58,7 @@ export function LensTabs({ lenses, active, hue }: {
               <span className="fig" title={mine > 0 && l.id === "following"
                 ? "Following reads the people you have worked with. You are not one of them, so your own post is not in it."
                 : undefined}
-                style={{ fontSize: 11, color: on ? "#fff" : "var(--color-ink-3)" }}>
+                style={{ fontSize: 11.5, color: on ? "#fff" : "var(--color-ink-3)" }}>
                 {n}
               </span>
             </span>

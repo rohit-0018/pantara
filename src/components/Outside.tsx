@@ -104,14 +104,14 @@ export function Outside({
                 }}>
                   <Icon name={l.service ? SERVICE_ICON[l.service] : l.kind === "act" ? "spark" : "eye"} size={11} />
                 </span>
-                <span style={{ fontSize: 13.5, lineHeight: 1.5, color: "var(--color-ink)" }}>{l.text}</span>
+                <span style={{ fontSize: 13, lineHeight: 1.5, color: "var(--color-ink)" }}>{l.text}</span>
               </motion.span>
             ))}
           </div>
 
           {contacts.length > 0 && (
             <div style={{ display: "grid", gap: 8, paddingTop: 11, borderTop: "1px solid var(--color-line-2)" }}>
-              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
+              <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
                 Already on Pantara — their messages are in their own threads
               </span>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -121,8 +121,8 @@ export function Outside({
                     borderRadius: "var(--r-pill)", background: "var(--color-sunk)", color: "var(--color-ink)",
                   }} title={c.why}>
                     <Avatar handle={c.handle} size={22} />
-                    <span style={{ fontSize: 12.5, fontWeight: 600 }}>{c.name}</span>
-                    <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{c.delivered}</span>
+                    <span style={{ fontSize: 13, fontWeight: 600 }}>{c.name}</span>
+                    <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{c.delivered}</span>
                   </Link>
                 ))}
               </div>
@@ -134,10 +134,10 @@ export function Outside({
       {/* ── the four services, Matter's plain rows ────────────────────── */}
       <section style={{ display: "grid", gap: 10 }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 14, alignItems: "baseline", flexWrap: "wrap" }}>
-          <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
+          <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
             What is connected
           </span>
-          <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>
+          <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
             Pantara never sends on your behalf. Every reply is drafted and waits for you.
           </span>
         </div>
@@ -153,7 +153,7 @@ export function Outside({
               }}><Icon name={SERVICE_ICON[s.id]} size={15} /></span>
               <span style={{ display: "grid", gap: 1, minWidth: 0 }}>
                 <span style={{ fontSize: 13, fontWeight: 650 }}>{s.name}</span>
-                <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-3)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                <span className="fig" style={{ fontSize: 10, color: "var(--color-ink-3)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {s.connected ? s.account : "not connected"}
                 </span>
               </span>
@@ -181,17 +181,17 @@ export function Outside({
           const s = services.find((x) => x.id === svc)!;
           return (
             <div style={{ display: "grid", gap: 9, padding: 14, borderRadius: "var(--r-sm)", background: "var(--color-sunk)" }}>
-              <span style={{ fontSize: 13.5, fontWeight: 700 }}>
+              <span style={{ fontSize: 13, fontWeight: 700 }}>
                 {s.connected ? `Disconnect ${s.name}?` : `Connect ${s.name}?`}
               </span>
-              <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
+              <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
                 {s.connected
                   ? "The drafts already on this tab stay, because they are rows on this record. What stops is the reading — nothing new arrives from this service until you connect it again."
                   : "Pantara reads and never writes. It drafts replies and they wait for you; nothing is sent on your behalf, ever, and the scope below is the whole of what is asked for."}
               </span>
               <span style={{ display: "flex", gap: 7, flexWrap: "wrap" }}>
                 {s.scope.map((sc) => (
-                  <span key={sc} className="fig" style={{ fontSize: 10.5, fontWeight: 600, padding: "3px 9px", borderRadius: "var(--r-pill)", background: "var(--color-surface)", color: "var(--color-ink-2)" }}>{sc}</span>
+                  <span key={sc} className="fig" style={{ fontSize: 10, fontWeight: 600, padding: "3px 9px", borderRadius: "var(--r-pill)", background: "var(--color-surface)", color: "var(--color-ink-2)" }}>{sc}</span>
                 ))}
               </span>
               <span style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -200,7 +200,7 @@ export function Outside({
                   {s.connected ? "Disconnect it" : `Connect ${s.name}`}
                 </Btn>
                 <Btn size="sm" onClick={() => setSvc(null)}>Not yet</Btn>
-                <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-3)", alignSelf: "center" }}>
+                <span className="fig" style={{ fontSize: 10, color: "var(--color-ink-3)", alignSelf: "center" }}>
                   writes connections[{s.id}]
                 </span>
               </span>
@@ -212,7 +212,7 @@ export function Outside({
       {/* ── what is worth an action ───────────────────────────────────── */}
       <section style={{ display: "grid", gap: 11 }}>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-          <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-ink-3)", marginRight: 4 }}>
+          <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-ink-3)", marginRight: 4 }}>
             From people who are not on Pantara
           </span>
           <button type="button" onClick={() => setFilter(null)} className="os-f"
@@ -222,7 +222,7 @@ export function Outside({
           {services.filter((s) => s.connected && s.count > 0).map((s) => (
             <button key={s.id} type="button" onClick={() => setFilter(filter === s.id ? null : s.id)} className="os-f"
               style={{ ...fchip, background: filter === s.id ? s.hue : "var(--color-sunk)", color: filter === s.id ? "#fff" : "var(--color-ink-2)" }}>
-              {s.name} <span className="fig" style={{ fontSize: 11, opacity: 0.75 }}>{s.count}</span>
+              {s.name} <span className="fig" style={{ fontSize: 11.5, opacity: 0.75 }}>{s.count}</span>
             </button>
           ))}
         </div>
@@ -252,17 +252,17 @@ export function Outside({
                   <span aria-hidden style={{ width: 8, height: 8, borderRadius: 2, background: svc.hue }} />
                   <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
                     <span style={{ display: "flex", gap: 9, alignItems: "baseline", minWidth: 0 }}>
-                      <span style={{ fontSize: 13.5, fontWeight: 650, whiteSpace: "nowrap" }}>{m.from}</span>
-                      <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-3)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.address}</span>
+                      <span style={{ fontSize: 13, fontWeight: 650, whiteSpace: "nowrap" }}>{m.from}</span>
+                      <span className="fig" style={{ fontSize: 10, color: "var(--color-ink-3)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.address}</span>
                     </span>
-                    <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.subject}</span>
+                    <span style={{ fontSize: 13, color: "var(--color-ink-2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.subject}</span>
                   </span>
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
                     {m.found && m.found.act !== "watch" && !acted && (
-                      <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--color-brand-ink)" }}>worth acting on</span>
+                      <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--color-brand-ink)" }}>worth acting on</span>
                     )}
-                    {acted && <span style={{ fontSize: 11, fontWeight: 650, color: "var(--color-verified-deep)" }}>{acted}</span>}
-                    <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{ago(m.at)}</span>
+                    {acted && <span style={{ fontSize: 11.5, fontWeight: 650, color: "var(--color-verified-deep)" }}>{acted}</span>}
+                    <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{ago(m.at)}</span>
                   </span>
                 </button>
 
@@ -274,19 +274,19 @@ export function Outside({
                       transition={{ duration: 0.28, ease: [0.26, 0.02, 0.23, 0.94] }} style={{ overflow: "hidden" }}
                     >
                       <div style={{ padding: "0 15px 15px", display: "grid", gap: 12, borderTop: "1px solid var(--color-line-2)", paddingTop: 13 }}>
-                        <p style={{ fontSize: 13.5, lineHeight: 1.55, color: "var(--color-ink)", margin: 0, maxWidth: "70ch" }}>{m.body}</p>
+                        <p style={{ fontSize: 13, lineHeight: 1.55, color: "var(--color-ink)", margin: 0, maxWidth: "70ch" }}>{m.body}</p>
 
                         {m.found && (
                           <div style={{ display: "grid", gap: 9, padding: 14, borderRadius: "var(--r-xs)", background: SURFACE_HUE.analyst.room }}>
                             <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
                               <Icon name="analyst" size={13} />
-                              <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: SURFACE_HUE.analyst.deep }}>
+                              <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: SURFACE_HUE.analyst.deep }}>
                                 What it established
                               </span>
                             </span>
-                            <span style={{ fontSize: 13.5, fontWeight: 600, lineHeight: 1.45, color: SURFACE_HUE.analyst.deep }}>{m.found.line}</span>
+                            <span style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.45, color: SURFACE_HUE.analyst.deep }}>{m.found.line}</span>
                             {/* the source before the suggestion, every time */}
-                            <span style={{ fontSize: 12, lineHeight: 1.45, color: SURFACE_HUE.analyst.deep, opacity: 0.8 }}>{m.found.source}</span>
+                            <span style={{ fontSize: 11.5, lineHeight: 1.45, color: SURFACE_HUE.analyst.deep, opacity: 0.8 }}>{m.found.source}</span>
                             <span style={{ fontSize: 13, lineHeight: 1.5, color: SURFACE_HUE.analyst.deep, paddingTop: 5, borderTop: `1px solid color-mix(in srgb, ${SURFACE_HUE.analyst.deep} 16%, transparent)` }}>
                               {m.found.suggestion}
                             </span>
@@ -302,7 +302,7 @@ export function Outside({
                                 fontSize: 13, fontWeight: 650,
                               }}>
                               {ACT_LABEL[m.found.act]}
-                              <span className="fig" style={{ fontSize: 11, opacity: 0.82 }}>{m.found.cost ? `${m.found.cost}c` : "free"}</span>
+                              <span className="fig" style={{ fontSize: 11.5, opacity: 0.82 }}>{m.found.cost ? `${m.found.cost}c` : "free"}</span>
                             </button>
                           )}
                           {/* §Z6 · the other view of the same message */}
@@ -320,7 +320,7 @@ export function Outside({
                           <Link href="/flows" className="os-act" style={{
                             marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 7, height: 30, padding: "0 12px",
                             borderRadius: "var(--r-pill)", background: SURFACE_HUE.flows.room, color: SURFACE_HUE.flows.deep,
-                            fontSize: 12, fontWeight: 650,
+                            fontSize: 11.5, fontWeight: 650,
                           }}>
                             <Icon name="split" size={13} /> Do this automatically
                           </Link>
@@ -340,7 +340,7 @@ export function Outside({
 
 const fchip: React.CSSProperties = {
   display: "inline-flex", alignItems: "center", gap: 7, height: 30, padding: "0 12px",
-  borderRadius: "var(--r-pill)", fontSize: 12.5, fontWeight: 650,
+  borderRadius: "var(--r-pill)", fontSize: 13, fontWeight: 650,
   transition: "background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui), color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",
 };
 const ACT_LABEL: Record<string, string> = {

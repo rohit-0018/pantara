@@ -101,7 +101,7 @@ export default async function ConsensusLayer({ params, searchParams }: { params:
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "flex-start" }}>
                       <span style={{ display: "grid", gap: 6, minWidth: 0 }}>
                         <DomainMark id={d.id} size={30} />
-                        <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.022em" }}>{d.name}</span>
+                        <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.022em" }}>{d.name}</span>
                       </span>
                       {!d.open && <Chip>not open yet</Chip>}
                     </div>
@@ -109,7 +109,7 @@ export default async function ConsensusLayer({ params, searchParams }: { params:
                     {pri.closed ? (
                       <div style={{ display: "grid", gap: 6 }}>
                         <span style={{ fontSize: 15, fontWeight: 650, color: "var(--color-ink-2)" }}>No price, because there is no market</span>
-                        <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
+                        <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
                           This category is listed because the taxonomy holds it and priced at nothing because the
                           market does not. A category opens when its deliverables are objectively verifiable and
                           demand exists — not before, and not to make a grid look full.
@@ -118,15 +118,15 @@ export default async function ConsensusLayer({ params, searchParams }: { params:
                     ) : pri.thin ? (
                       <div style={{ display: "grid", gap: 6 }}>
                         <span style={{ fontSize: 15, fontWeight: 650, color: "var(--color-ink-2)" }}>Too thin to price</span>
-                        <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
+                        <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
                           {pri.n} settled, and the floor is {THIN}. A median over that is one opinion with a decimal point.
                         </span>
                       </div>
                     ) : (
                       <>
                         <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
-                          <SpringNum value={pri.median} prefix="£" compact size={34} weight={800} display tone={h.solid} />
-                          <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>median of {pri.n}</span>
+                          <SpringNum value={pri.median} prefix="£" compact size={32} weight={800} display tone={h.solid} />
+                          <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>median of {pri.n}</span>
                         </div>
                         <div style={{ display: "grid", gap: 6 }}>
                           <div style={{ position: "relative", height: 8 }}>
@@ -141,7 +141,7 @@ export default async function ConsensusLayer({ params, searchParams }: { params:
                               left: `${((pri.median - pri.low) / Math.max(1, pri.high - pri.low)) * 100}%`,
                             }} />
                           </div>
-                          <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>
+                          <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
                             Half land between {gbp(pri.p25)} and {gbp(pri.p75)}
                           </span>
                         </div>
@@ -185,8 +185,8 @@ export default async function ConsensusLayer({ params, searchParams }: { params:
               missing: "events table — does not exist",
             }].map((r, i) => (
               <div key={i} style={{ padding: 20, borderRadius: "var(--r-card)", background: "var(--color-surface)", display: "grid", gap: 9, alignContent: "start" }}>
-                <span style={{ fontSize: 15.5, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.35 }}>{r.question}</span>
-                <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.55 }}>{r.why}</span>
+                <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.35 }}>{r.question}</span>
+                <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.55 }}>{r.why}</span>
                 {r.missing && (
                   <span style={{ display: "inline-flex", width: "fit-content", alignItems: "center", gap: 7, padding: "5px 11px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", fontSize: 11.5, fontWeight: 600, color: "var(--color-ink-3)" }}>
                     {r.missing}
@@ -200,7 +200,7 @@ export default async function ConsensusLayer({ params, searchParams }: { params:
         <Panel tone="sunk">
           <div style={{ display: "grid", gap: 12 }}>
             <Label>One computation</Label>
-            <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.55, maxWidth: "76ch" }}>
+            <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.55, maxWidth: "76ch" }}>
               This page, the Market's price reference and the Analyst's pricing read the same six functions.
             </span>
             <div style={{ display: "grid", gap: 8 }}>
@@ -213,7 +213,7 @@ export default async function ConsensusLayer({ params, searchParams }: { params:
                 ["refusals()", "the questions the record cannot answer, and the row that is missing"],
               ].map(([fn, what]) => (
                 <div key={fn} style={{ display: "grid", gridTemplateColumns: "210px minmax(0,1fr)", gap: 14, alignItems: "baseline" }} className="cons-fn">
-                  <span className="fig" style={{ fontSize: 12.5, fontWeight: 600 }}>{fn}</span>
+                  <span className="fig" style={{ fontSize: 13, fontWeight: 600 }}>{fn}</span>
                   <span style={{ fontSize: 13, color: "var(--color-ink-2)" }}>{what}</span>
                 </div>
               ))}
@@ -231,8 +231,8 @@ function Cell({ l, v, note }: { l: string; v: string; note: string }) {
   return (
     <div style={{ display: "grid", gap: 2 }}>
       <span style={{ fontSize: 11.5, fontWeight: 700, color: "var(--color-ink-3)" }}>{l}</span>
-      <span className="fig" style={{ fontSize: 17, fontWeight: 700 }}>{v}</span>
-      <span style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{note}</span>
+      <span className="fig" style={{ fontSize: 17.5, fontWeight: 700 }}>{v}</span>
+      <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{note}</span>
     </div>
   );
 }

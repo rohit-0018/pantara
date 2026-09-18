@@ -94,12 +94,12 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
 
             <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 34, alignItems: "end" }} className="bk-hero">
               <div style={{ display: "grid", gap: 14, minWidth: 0 }}>
-                <span className="fig" style={{ fontSize: 14, fontWeight: 600, color: "var(--room-ink-3)" }}>{b.code}</span>
+                <span className="fig" style={{ fontSize: 13, fontWeight: 600, color: "var(--room-ink-3)" }}>{b.code}</span>
                 <h1 className="display" style={{ fontSize: "clamp(28px, 4.2vw, 52px)" }}>{b.title}</h1>
-                <p style={{ fontSize: 15.5, color: "var(--room-ink-2)", lineHeight: 1.5, maxWidth: "58ch" }}>{b.brief}</p>
+                <p style={{ fontSize: 15, color: "var(--room-ink-2)", lineHeight: 1.5, maxWidth: "58ch" }}>{b.brief}</p>
               </div>
               <div style={{ display: "grid", gap: 12, justifyItems: "end" }}>
-                <SpringNum value={totalGbp(b.consideration)} prefix="£" compact size={52} weight={800} display tone={hue.solid} />
+                <SpringNum value={totalGbp(b.consideration)} prefix="£" compact size={44} weight={800} display tone={hue.solid} />
                 <span style={{ fontSize: 13, color: "var(--room-ink-2)" }}>{b.consideration.length === 1 ? ASSET_LABEL[b.consideration[0].kind] : `${b.consideration.length} instruments`}</span>
                 {/* §AF2 · WHAT YOU GET UP FRONT AND WHAT YOU GET LATER, without
                     reading a paragraph. A job paying half on signing and a job
@@ -119,7 +119,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                 {live && (
                   <div style={{ display: "grid", gap: 7, width: 200 }}>
                     <Deplete elapsed={totalDays - u.days} total={totalDays} overdue={u.overdue} over={u.overdue ? Math.abs(u.days) : 0} height={8} />
-                    <span style={{ fontSize: 12.5, color: "var(--room-ink-2)", textAlign: "right" }}>
+                    <span style={{ fontSize: 13, color: "var(--room-ink-2)", textAlign: "right" }}>
                       {u.overdue ? `${Math.abs(u.days)} days past the deadline` : `${u.days} days left · due ${dateLong(b.deadline)}`}
                     </span>
                   </div>
@@ -161,7 +161,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                 <div style={{ display: "grid", gap: 18 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
                     <span style={{ display: "inline-flex", alignItems: "baseline", gap: 8 }}>
-                      <SpringNum value={metCount} size={30} weight={800} display tone="var(--color-verified-deep)" />
+                      <SpringNum value={metCount} size={32} weight={800} display tone="var(--color-verified-deep)" />
                       <span style={{ fontSize: 15, color: "var(--color-ink-3)" }}>of {b.criteria.length} met</span>
                     </span>
                     <div style={{ flex: 1, minWidth: 140 }}>
@@ -188,9 +188,9 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                                 <span style={{ fontSize: 10, fontWeight: 700, color: tone }}>{i + 1}</span>
                               </span>}
                           <span style={{ display: "grid", gap: 6, minWidth: 0 }}>
-                            <span style={{ fontSize: 14, lineHeight: 1.5 }}>{c.text}</span>
+                            <span style={{ fontSize: 13, lineHeight: 1.5 }}>{c.text}</span>
                             {c.counteredText && (
-                              <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", padding: "9px 12px", borderRadius: 10, background: "var(--color-surface)" }}>
+                              <span style={{ fontSize: 13, color: "var(--color-ink-2)", padding: "9px 12px", borderRadius: 10, background: "var(--color-surface)" }}>
                                 <strong style={{ fontWeight: 700 }}>Countered · </strong>{c.counteredText}
                               </span>
                             )}
@@ -225,7 +225,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                     ].map((x) => (
                       <div key={x.k} style={{ background: "var(--color-sunk)", padding: "14px 16px", display: "grid", gap: 3 }}>
                         <Label>{x.k}</Label>
-                        <span className="fig" style={{ fontSize: 19, fontWeight: 700, letterSpacing: "-0.03em", color: x.v ? "var(--color-ink)" : "var(--color-ink-3)" }}>{gbp(x.v)}</span>
+                        <span className="fig" style={{ fontSize: 20, fontWeight: 700, letterSpacing: "-0.03em", color: x.v ? "var(--color-ink)" : "var(--color-ink-3)" }}>{gbp(x.v)}</span>
                         <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{x.note}</span>
                       </div>
                     ))}
@@ -249,17 +249,17 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                     <div key={i} style={{ display: "grid", gridTemplateColumns: "auto minmax(0,1fr)", gap: 13, alignItems: "start" }}>
                       <span style={{
                         display: "inline-flex", alignItems: "center", height: 24, padding: "0 10px",
-                        borderRadius: "var(--r-pill)", fontSize: 11, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase",
+                        borderRadius: "var(--r-pill)", fontSize: 11.5, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase",
                         background: "var(--color-disputed-room)", color: "var(--color-disputed-deep)",
                       }}>{c.what === "price" ? "price cut" : "date moved"}</span>
                       <span style={{ display: "grid", gap: 4, minWidth: 0 }}>
                         <span style={{ display: "inline-flex", alignItems: "baseline", gap: 9, flexWrap: "wrap" }}>
-                          <span className="fig" style={{ fontSize: 14, textDecoration: "line-through", color: "var(--color-ink-3)" }}>{c.from}</span>
+                          <span className="fig" style={{ fontSize: 13, textDecoration: "line-through", color: "var(--color-ink-3)" }}>{c.from}</span>
                           <span aria-hidden style={{ color: "var(--color-ink-3)" }}>→</span>
                           <span className="fig" style={{ fontSize: 15, fontWeight: 800, letterSpacing: "-0.03em" }}>{c.to}</span>
                           <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{date(c.at)}</span>
                         </span>
-                        <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.45 }}>{c.note}</span>
+                        <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.45 }}>{c.note}</span>
                       </span>
                     </div>
                   ))}
@@ -270,12 +270,12 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                   <div style={{ display: "grid", gap: 8 }}>
                     <Label>Escrow</Label>
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 14, flexWrap: "wrap", alignItems: "center" }}>
-                      <span className="fig" style={{ fontSize: 12, color: "var(--color-ink-2)", wordBreak: "break-all" }}>{b.escrow.contract}</span>
+                      <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-2)", wordBreak: "break-all" }}>{b.escrow.contract}</span>
                       <Chip hue={b.escrow.locked ? STATE_HUE.open : STATE_HUE.verified}>
                         {b.escrow.locked ? "Locked to the state of this job" : b.escrow.releasedAt ? `Released ${date(b.escrow.releasedAt)}` : "Returned"}
                       </Chip>
                     </div>
-                    <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
+                    <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
                       Pantara cannot reach this contract and holds no client money.
                     </span>
                   </div>
@@ -298,8 +298,8 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                     </div>
                     {dispute.criteria.slice(0, 3).map((c) => (
                       <div key={c.id} style={{ display: "grid", gap: 5, padding: "13px 15px", borderRadius: "var(--r-sm)", background: "var(--color-surface)" }}>
-                        <span style={{ fontSize: 13.5, fontWeight: 650 }}>{c.claim}</span>
-                        <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.45 }}>{c.evidence}</span>
+                        <span style={{ fontSize: 13, fontWeight: 650 }}>{c.claim}</span>
+                        <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.45 }}>{c.evidence}</span>
                         {c.finding && <Chip hue={c.finding === "failed" ? STATE_HUE.disputed : STATE_HUE.verified}>Found: {c.finding}</Chip>}
                       </div>
                     ))}
@@ -350,12 +350,12 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                         this product already has, at full strength. */}
                     <div style={{ display: "grid", gap: 5, paddingBottom: 22, color: t.done ? undefined : "var(--color-ink-3)" }}>
                       <div style={{ display: "flex", gap: 12, alignItems: "baseline", flexWrap: "wrap" }}>
-                        <span style={{ fontSize: 15.5, fontWeight: 700, letterSpacing: "-0.02em" }}>{t.label}</span>
-                        {t.at && <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>{dateLong(t.at)}</span>}
-                        {!t.done && <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>not yet</span>}
+                        <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.02em" }}>{t.label}</span>
+                        {t.at && <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>{dateLong(t.at)}</span>}
+                        {!t.done && <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>not yet</span>}
                       </div>
                       {t.who && t.done && <MemberName handle={t.who} size={13} squareSize={20} />}
-                      <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.45, maxWidth: "62ch" }}>{t.note}</span>
+                      <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.45, maxWidth: "62ch" }}>{t.note}</span>
                     </div>
                   </div>
                 ))}
@@ -395,7 +395,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                     <span aria-hidden style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 5, background: DOMAIN_HUE[blk.domain].solid }} />
                     <span style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", paddingLeft: 8 }}>
                       <span className="fig" style={{ fontSize: 11.5, color: "var(--color-oink-2)" }}>{blk.id}</span>
-                      <span style={{ fontSize: 17, fontWeight: 650, letterSpacing: "-0.02em" }}>{blk.name}</span>
+                      <span style={{ fontSize: 17.5, fontWeight: 650, letterSpacing: "-0.02em" }}>{blk.name}</span>
                     </span>
                     <span style={{ display: "flex", gap: 3, paddingLeft: 8 }}>
                       {roll.bricks.map((x) => (
@@ -408,7 +408,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                         }} />
                       ))}
                     </span>
-                    <span style={{ fontSize: 12.5, color: "var(--color-oink-2)", paddingLeft: 8 }}>
+                    <span style={{ fontSize: 13, color: "var(--color-oink-2)", paddingLeft: 8 }}>
                       Job {roll.bricks.findIndex((x) => x.code === b.code) + 1} of {roll.total} · {roll.ready.length} of them can be taken today →
                     </span>
                   </Link>
@@ -455,20 +455,20 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                 <Label>Who is on it</Label>
                 <Party label="Issued by" handle={b.issuer} standing />
                 {b.holder ? <Party label="Held by" handle={b.holder} standing /> : (
-                  <div style={{ display: "grid", gap: 5 }}><Label>Held by</Label><span style={{ fontSize: 13.5, color: "var(--color-ink-3)" }}>Nobody has taken it</span></div>
+                  <div style={{ display: "grid", gap: 5 }}><Label>Held by</Label><span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>Nobody has taken it</span></div>
                 )}
                 {b.splitWith && <Party label="Split with" handle={b.splitWith} standing />}
                 {wait.closed ? (
                   <div style={{ display: "grid", gap: 5 }}>
                     <Label>Closed by</Label>
-                    <span style={{ fontSize: 13.5, color: "var(--color-verified-deep)" }}>Both parties ticked it</span>
+                    <span style={{ fontSize: 13, color: "var(--color-verified-deep)" }}>Both parties ticked it</span>
                   </div>
                 ) : (
                   <div style={{ display: "grid", gap: 5 }}>
                     <Label>Waiting on</Label>
                     {/* §AA4 · this read "The holder's tick" on a job with no
                         holder, which is a tick nobody can give. */}
-                    <span style={{ fontSize: 13.5, color: "var(--color-ink-3)" }}>
+                    <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
                       {!b.holder ? "Nobody has taken it, so there is no tick to wait for"
                         : wait.waitingOn === "issuer" ? "The issuer's tick"
                         : wait.waitingOn === "holder" ? "The holder's tick" : "Nobody"}
@@ -517,7 +517,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                       <ActBtn label="Declare it done" records="this job's record — it closes when they tick it too" kind="decides" tone="brand" full
                         ask="This is your tick. It says the work was handed over as agreed. It releases nothing on its own — the job closes when the issuer ticks it too."
                         done="Ticked — waiting on the issuer" />
-                      <span style={{ fontSize: 12, color: "var(--room-ink-2)", lineHeight: 1.45 }}>
+                      <span style={{ fontSize: 11.5, color: "var(--room-ink-2)", lineHeight: 1.45 }}>
                         This is your tick. It closes when the issuer ticks it too.
                       </span>
                     </>
@@ -562,8 +562,8 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                     <div style={{ display: "grid", gap: 9 }}>
                       {refusals.map((r) => (
                         <div key={r.rule} style={{ display: "grid", gap: 4, padding: 12, borderRadius: "var(--r-sm)", background: "var(--color-surface)" }}>
-                          <span style={{ fontSize: 12.5, fontWeight: 700 }}>{r.rule}</span>
-                          <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.45 }}>{r.why}</span>
+                          <span style={{ fontSize: 13, fontWeight: 700 }}>{r.rule}</span>
+                          <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.45 }}>{r.why}</span>
                           <span style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", paddingTop: 2 }}>
                             <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{r.clears}</span>
                             {r.href && <Btn size="sm" href={r.href}>Go</Btn>}
@@ -579,12 +579,12 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
             <Panel>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
                 <div style={{ display: "grid", gap: 3 }}>
-                  <SpringNum value={b.opens} size={26} weight={800} display />
-                  <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>opens</span>
+                  <SpringNum value={b.opens} size={24} weight={800} display />
+                  <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>opens</span>
                 </div>
                 <div style={{ display: "grid", gap: 3 }}>
-                  <SpringNum value={b.watchers} size={26} weight={800} display />
-                  <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>watching</span>
+                  <SpringNum value={b.watchers} size={24} weight={800} display />
+                  <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>watching</span>
                 </div>
               </div>
             </Panel>
@@ -608,7 +608,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                   {comps.slice(0, 5).map((c) => (
                     <Link key={c.brick} href={`/brick/${c.brick}`}>
                       <div className="hoverable" style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "9px 20px" }}>
-                        <span className="fig" style={{ fontSize: 12, color: "var(--color-ink-3)" }}>{c.brick}</span>
+                        <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{c.brick}</span>
                         <M gbp={c.gbp} size={13.5} />
                       </div>
                     </Link>
@@ -633,7 +633,7 @@ function Party({ label, handle, standing }: { label: string; handle: string; sta
       <Label>{label}</Label>
       <MemberName handle={handle} size={14.5} squareSize={26} />
       {standing && s.delivered > 0 && (
-        <span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--color-ink-3)" }}>
+        <span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11.5, color: "var(--color-ink-3)" }}>
           <span style={{ display: "inline-flex", width: 44, height: 5, borderRadius: "var(--r-pill)", background: "var(--color-sunk)", overflow: "hidden" }}>
             <span style={{ width: `${s.score}%`, background: "var(--color-verified)", borderRadius: "var(--r-pill)" }} />
           </span>
@@ -648,7 +648,7 @@ function Flank({ href, l, v }: { href: string; l: string; v: string }) {
   return (
     <Link href={href} className="hoverable">
       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "10px 20px", alignItems: "center" }}>
-        <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>{l}</span>
+        <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>{l}</span>
         <span style={{ fontSize: 13, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{v}</span>
       </div>
     </Link>

@@ -82,14 +82,14 @@ export default async function AnalystPage({ searchParams }: { searchParams: Prom
               <Label>Measured against what you said you accept</Label>
               <Btn href="/make?t=accept" size="sm">Change it</Btn>
             </div>
-            <span style={{ fontSize: 14.5, lineHeight: 1.55, maxWidth: "78ch" }}>
-              <SpringNum value={mineCount} size={13.5} weight={700} /> of the {drafts.length} drafts below fall inside
+            <span style={{ fontSize: 15, lineHeight: 1.55, maxWidth: "78ch" }}>
+              <SpringNum value={mineCount} size={13} weight={700} /> of the {drafts.length} drafts below fall inside
               your own declaration — the fields you work in, the sizes you take and the payment shapes you will carry.
               {mineCount > 0
                 ? <> You could hold {mineCount === 1 ? "that one" : "those"} yourself instead of posting {mineCount === 1 ? "it" : "them"}.</>
                 : <> None of them are work you have said you want, so all of it goes to the market.</>}
               {" "}Across the whole market your declaration catches{" "}
-              <SpringNum value={acceptCount} size={13.5} weight={700} /> open {acceptCount === 1 ? "job" : "jobs"}.
+              <SpringNum value={acceptCount} size={13} weight={700} /> open {acceptCount === 1 ? "job" : "jobs"}.
             </span>
           </div>
         </Panel>
@@ -116,7 +116,7 @@ export default async function AnalystPage({ searchParams }: { searchParams: Prom
                   { label: "left", value: cr.left, hue: "var(--color-sunk)" },
                 ]} />
                 <Columns height={64} items={byKind} showValues />
-                <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
+                <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
                   Each question writes a metering row.
                 </span>
 
@@ -130,14 +130,14 @@ export default async function AnalystPage({ searchParams }: { searchParams: Prom
                       <div key={x.l} style={{ display: "grid", gap: 3 }}>
                         <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
                           <span aria-hidden style={{ width: 8, height: 8, borderRadius: 2, background: x.t }} />
-                          <span style={{ fontSize: 12, fontWeight: 650 }}>{x.l}</span>
+                          <span style={{ fontSize: 11.5, fontWeight: 650 }}>{x.l}</span>
                         </span>
-                        <SpringNum value={x.n} size={22} weight={800} />
-                        <span style={{ fontSize: 11, color: "var(--color-ink-3)", lineHeight: 1.35 }}>{x.note}</span>
+                        <SpringNum value={x.n} size={20} weight={800} />
+                        <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.35 }}>{x.note}</span>
                       </div>
                     ))}
                   </div>
-                  <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
+                  <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
                     One pool. Anything you set to run on its own draws on it too, and every surface that
                     can be automated says what it costs before you turn it on.
                   </span>
@@ -152,8 +152,8 @@ export default async function AnalystPage({ searchParams }: { searchParams: Prom
                 <Label>What it can do</Label>
                 {CAN.map(([t, d]) => (
                   <div key={t} style={{ display: "grid", gap: 3 }}>
-                    <span style={{ fontSize: 13.5, fontWeight: 650 }}>{t}</span>
-                    <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>{d}</span>
+                    <span style={{ fontSize: 13, fontWeight: 650 }}>{t}</span>
+                    <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.45 }}>{d}</span>
                   </div>
                 ))}
               </div>
@@ -164,8 +164,8 @@ export default async function AnalystPage({ searchParams }: { searchParams: Prom
                 <Label>What it will not do</Label>
                 {WONT.map(([t, d]) => (
                   <div key={t} style={{ display: "grid", gap: 3 }}>
-                    <span style={{ fontSize: 13.5, fontWeight: 650 }}>{t}</span>
-                    <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.45 }}>{d}</span>
+                    <span style={{ fontSize: 13, fontWeight: 650 }}>{t}</span>
+                    <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.45 }}>{d}</span>
                   </div>
                 ))}
               </div>
@@ -174,12 +174,12 @@ export default async function AnalystPage({ searchParams }: { searchParams: Prom
             <Panel hue={{ room: "var(--color-delivered-room)" }}>
               <div style={{ display: "grid", gap: 10 }}>
                 <Label tone="var(--color-delivered-deep)">Gaps it has flagged</Label>
-                <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
+                <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
                   Where nothing in the registry fits, it flags a gap.
                 </span>
                 {gaps.map((g) => (
                   <div key={g.code} style={{ padding: "11px 13px", borderRadius: "var(--r-sm)", background: "var(--color-surface)", display: "grid", gap: 3 }}>
-                    <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{g.code}</span>
+                    <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{g.code}</span>
                     <span style={{ fontSize: 13, fontWeight: 600 }}>{g.name}</span>
                   </div>
                 ))}

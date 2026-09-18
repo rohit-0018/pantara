@@ -48,7 +48,12 @@ const READS: Record<number, { to: string; what: string }[]> = {
   2: [{ to: "/market", what: "which of the twelve fields you are shown first" }, { to: "/race", what: "the boards you have a place on" }],
   3: [{ to: "/societies", what: "the rooms whose stated bar you clear" }, { to: "/premium", what: "the caps you are against" }],
   4: [{ to: "/record", what: "what a stranger reads on your record" }],
-  5: [{ to: "/home", what: "the screen you land on" }, { to: "/work", what: "what is waiting when you arrive" }],
+  /* ⛔ `/` AND NOT `/home`. I wrote `/home` here in 9V and it is a 404 — the
+     index is `/`. On the tab whose headline is "none of them are decoration",
+     one of the eleven destinations pointed at nothing. Found by driving the
+     route, not by reading the file: every other destination resolved, so
+     nothing looked wrong. */
+  5: [{ to: "/", what: "the screen you land on" }, { to: "/work", what: "what is waiting when you arrive" }],
 };
 
 export function Onboard({
@@ -134,7 +139,7 @@ export function Onboard({
         <div style={{ display: "grid", gap: 14 }}>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 14, flexWrap: "wrap", alignItems: "baseline" }}>
             <Label>Step {step + 1} of {STEPS.length} · {STEPS[step]}</Label>
-            <span style={{ fontSize: 12.5, color: "var(--color-ink-2)" }}>
+            <span style={{ fontSize: 13, color: "var(--color-ink-2)" }}>
               Leave now and this browser brings you back to this step.
             </span>
           </div>
@@ -179,9 +184,9 @@ export function Onboard({
                 <Field title="Claim a handle" why="This becomes the key of every row you ever appear on — standing, confirmations, settlements all point at it. You claim it once and it cannot be transferred.">
                   <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
                     <span style={{ display: "flex", alignItems: "center", gap: 8, height: 52, padding: "0 20px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", flex: 1, minWidth: 240 }}>
-                      <span className="fig" style={{ fontSize: 17, color: "var(--color-ink-3)" }}>@</span>
+                      <span className="fig" style={{ fontSize: 17.5, color: "var(--color-ink-3)" }}>@</span>
                       <input value={handle} onChange={(e) => setHandle(e.target.value.toLowerCase().replace(/[^a-z0-9]/g, ""))}
-                        placeholder="yourname" className="fig" style={{ flex: 1, fontSize: 17 }} />
+                        placeholder="yourname" className="fig" style={{ flex: 1, fontSize: 17.5 }} />
                     </span>
                     {handle.length >= 3 && (
                       <motion.span initial={{ scale: reduced ? 1 : 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
@@ -190,7 +195,7 @@ export function Onboard({
                     )}
                   </div>
                   {handle.length >= 3 && (
-                    <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
+                    <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
                       Derived from the handle.
                     </span>
                   )}
@@ -207,8 +212,8 @@ export function Onboard({
                           background: kind === k ? hue.room : "var(--color-sunk)",
                           outline: kind === k ? `2px solid ${hue.solid}` : "none", outlineOffset: -2,
                         }}>
-                          <span style={{ fontSize: 16, fontWeight: 700 }}>{k === "person" ? "A person" : "A company"}</span>
-                          <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
+                          <span style={{ fontSize: 15, fontWeight: 700 }}>{k === "person" ? "A person" : "A company"}</span>
+                          <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
                             {k === "person" ? "You settle as yourself." : "You settle as an entity, and it will need an entity check before it can be paid."}
                           </span>
                         </div>
@@ -247,7 +252,7 @@ export function Onboard({
                           padding: "15px 18px", borderRadius: "var(--r-sm)", display: "flex", justifyContent: "space-between", alignItems: "center",
                           background: capital === c ? hue.room : "var(--color-sunk)",
                         }}>
-                          <span style={{ fontSize: 14.5, fontWeight: 600 }}>{c}</span>
+                          <span style={{ fontSize: 15, fontWeight: 600 }}>{c}</span>
                           {capital === c && <Seal size={18} />}
                         </div>
                       </button>
@@ -265,7 +270,7 @@ export function Onboard({
                       { k: "contact", label: "Who may contact you", opts: ["Anyone", "People we both know", "One room", "Nobody"] },
                     ].map((f) => (
                       <div key={f.k} style={{ display: "grid", gap: 9 }}>
-                        <span style={{ fontSize: 14, fontWeight: 650 }}>{f.label}</span>
+                        <span style={{ fontSize: 13, fontWeight: 650 }}>{f.label}</span>
                         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                           {f.opts.map((o) => (
                             <Chip key={o} active={consent[f.k] === o} onClick={() => setConsent((c) => ({ ...c, [f.k]: o }))}>{o}</Chip>
@@ -295,7 +300,7 @@ export function Onboard({
                       <Label>What your record says on day one</Label>
                       <div style={{ display: "flex", gap: 18, alignItems: "center", flexWrap: "wrap" }}>
                         <Dial score={0} lo={0} hi={0} size={96} empty />
-                        <span style={{ fontSize: 14, color: "var(--color-ink-2)", lineHeight: 1.55, maxWidth: "44ch" }}>
+                        <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.55, maxWidth: "44ch" }}>
                           <strong style={{ fontWeight: 700 }}>No record yet</strong> — not a low score. An absent history and a poor
                           one are different facts, and Pantara refuses to blur them. You start blank, not at the bottom.
                         </span>
@@ -312,8 +317,8 @@ export function Onboard({
                               background: finishedBy === k ? STATE_HUE.verified.room : "var(--color-sunk)",
                               outline: finishedBy === k ? "2px solid var(--color-verified)" : "none", outlineOffset: -2,
                             }}>
-                              <span style={{ fontSize: 16, fontWeight: 700 }}>{l}</span>
-                              <span style={{ fontSize: 12.5, color: "var(--color-ink-2)" }}>
+                              <span style={{ fontSize: 15, fontWeight: 700 }}>{l}</span>
+                              <span style={{ fontSize: 13, color: "var(--color-ink-2)" }}>
                                 The record notes which of the two it was.
                               </span>
                             </div>
@@ -354,7 +359,7 @@ export function Onboard({
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               {clearsFor.map((sid) => <Chip key={sid} href={`/society/${sid}`}>{societies.find((x) => x.id === sid)?.name ?? sid}</Chip>)}
             </div>
-            <span style={{ fontSize: 12.5, lineHeight: 1.45 }}>
+            <span style={{ fontSize: 13, lineHeight: 1.45 }}>
               Every clause of their bar, against what you have answered so far — including the capital band and
               the fields, which is what this panel used to skip.
             </span>
@@ -370,7 +375,7 @@ function Field({ title, why, children }: { title: string; why: string; children:
     <div style={{ display: "grid", gap: 16 }}>
       <div style={{ display: "grid", gap: 7 }}>
         <h2 style={{ fontSize: 24, fontWeight: 700, letterSpacing: "-0.028em" }}>{title}</h2>
-        <p style={{ fontSize: 14, color: "var(--color-ink-2)", lineHeight: 1.55, maxWidth: "68ch" }}>{why}</p>
+        <p style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.55, maxWidth: "68ch" }}>{why}</p>
       </div>
       {children}
     </div>
@@ -381,9 +386,9 @@ function Stat({ v, l, hue, empty }: { v: number; l: string; hue: string; empty?:
   return (
     <div style={{ padding: 18, borderRadius: "var(--r-sm)", background: "var(--color-sunk)", display: "grid", gap: 4 }}>
       {empty
-        ? <span className="display" style={{ fontSize: 28, color: "var(--color-ink-3)" }}>None</span>
-        : <SpringNum value={v} size={28} weight={800} display tone={hue} />}
-      <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.35 }}>{l}</span>
+        ? <span className="display" style={{ fontSize: 24, color: "var(--color-ink-3)" }}>None</span>
+        : <SpringNum value={v} size={24} weight={800} display tone={hue} />}
+      <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.35 }}>{l}</span>
     </div>
   );
 }

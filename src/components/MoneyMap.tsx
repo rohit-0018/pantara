@@ -68,11 +68,11 @@ export function MoneyMap({ pools, settled, settledWhy }: { pools: Pool[]; settle
           }}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
               <span aria-hidden style={{ width: 9, height: 9, borderRadius: 2, background: p.hue }} />
-              <span style={{ fontSize: 12.5, fontWeight: 650 }}>{p.label}</span>
+              <span style={{ fontSize: 13, fontWeight: 650 }}>{p.label}</span>
             </span>
             <Rise value={p.v} delay={0.1 + i * 0.08} reduced={!!reduced} />
             <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.4 }}>{p.why}</span>
-            <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>
+            <span className="fig" style={{ fontSize: 10, color: "var(--color-ink-3)" }}>
               {Math.round((Math.abs(p.v) / total) * 100)}% of everything in play
             </span>
           </Link>
@@ -100,7 +100,7 @@ function Rise({ value, delay, reduced }: { value: number; delay: number; reduced
     return () => { clearTimeout(t); cancelAnimationFrame(raf); };
   }, [value, delay, reduced]);
   return (
-    <span className="fig" data-figure={mfig(value)} style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-0.035em" }}>
+    <span className="fig" data-figure={mfig(value)} style={{ fontSize: 20, fontWeight: 800, letterSpacing: "-0.035em" }}>
       {mfig(n)}
     </span>
   );

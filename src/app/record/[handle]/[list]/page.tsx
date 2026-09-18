@@ -72,7 +72,7 @@ export default async function RecordList({ params }: { params: Promise<{ handle:
 
         {alsoNew.length > 0 && (
           <section style={{ display: "grid", gap: 12 }}>
-            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".13em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
+            <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: ".13em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
               Strongest records you do not follow
             </span>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(290px, 1fr))", gap: 12 }}>

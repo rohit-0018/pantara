@@ -118,7 +118,7 @@ export function BrickLead({ b, take, blockedBy }: { b: Brick; take?: boolean; bl
         <div style={{ background: h.deep, color: "#fff", padding: "14px 18px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
             <DomainMark id={b.domain} size={22} />
-            <span style={{ fontSize: 12.5, fontWeight: 700, letterSpacing: "0.02em" }}>{DOMAIN_BY_ID[b.domain].name}</span>
+            <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: "0.02em" }}>{DOMAIN_BY_ID[b.domain].name}</span>
           </span>
           {/* not a transparent copy — SYSTEM-9 §②, and opacity on ink is a
               contrast change the lens folds in */}
@@ -134,21 +134,21 @@ export function BrickLead({ b, take, blockedBy }: { b: Brick; take?: boolean; bl
                 one file. `SpringNum` keeps the product's own compact formatter —
                 "£68.1k", not Intl's "68K". */}
             <SpringNum value={totalGbp(b.consideration)} prefix="£" compact display
-              size={38} weight={800} />
+              size={32} weight={800} />
             <span className="display" style={{ fontSize: 20, lineHeight: 1.18, letterSpacing: "-0.02em" }}>{b.title}</span>
             {/* the lead earns its extra room the way a newspaper lead earns a
                 picture: with something no other item on the page carries. Here
                 it is what this TYPE has actually settled at, three real rows. */}
             {comps.length >= 2 && (
               <div style={{ display: "grid", gap: 6, paddingTop: 2 }}>
-                <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
+                <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
                   {b.typeCode} has settled at
                 </span>
                 <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
                   {comps.slice(0, 3).map((c) => (
                     <span key={c.brick} style={{ display: "grid", gap: 1 }}>
-                      <SpringNum value={c.gbp} prefix="£" compact size={14} weight={750} tone={h.deep} />
-                      <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>{c.brick}</span>
+                      <SpringNum value={c.gbp} prefix="£" compact size={13} weight={750} tone={h.deep} />
+                      <span className="fig" style={{ fontSize: 10, color: "var(--color-ink-3)" }}>{c.brick}</span>
                     </span>
                   ))}
                 </div>
@@ -160,8 +160,8 @@ export function BrickLead({ b, take, blockedBy }: { b: Brick; take?: boolean; bl
             {live && (
               <div style={{ display: "grid", gap: 5 }}>
                 <Deplete elapsed={totalDays - u.days} total={totalDays} overdue={u.overdue} over={u.overdue ? Math.abs(u.days) : 0} />
-                <span style={{ fontSize: 12, color: u.overdue ? "var(--color-disputed-deep)" : "var(--color-ink-3)" }}>
-                  {u.overdue ? `${Math.abs(u.days)} days over` : `${u.days} days left`} · <SpringNum value={b.opens} size={12} weight={600} tone="inherit" /> opens
+                <span style={{ fontSize: 11.5, color: u.overdue ? "var(--color-disputed-deep)" : "var(--color-ink-3)" }}>
+                  {u.overdue ? `${Math.abs(u.days)} days over` : `${u.days} days left`} · <SpringNum value={b.opens} size={11.5} weight={600} tone="inherit" /> opens
                 </span>
               </div>
             )}
@@ -198,11 +198,11 @@ export function BrickBrief({ b }: { b: Brick }) {
       }}>
         <span aria-hidden style={{ width: 4, height: 22, borderRadius: "var(--r-pill)", background: h.solid, display: "block" }} />
         <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
-          <span style={{ fontSize: 14, fontWeight: 600, letterSpacing: "-0.01em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.title}</span>
-          <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{b.code} · {DOMAIN_BY_ID[b.domain].name}</span>
+          <span style={{ fontSize: 13, fontWeight: 600, letterSpacing: "-0.01em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.title}</span>
+          <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{b.code} · {DOMAIN_BY_ID[b.domain].name}</span>
         </span>
         <span style={{ fontSize: 11.5, fontWeight: 650, color: s.deep, background: s.room, borderRadius: "var(--r-pill)", padding: "3px 10px" }}>{s.label}</span>
-        <SpringNum value={totalGbp(b.consideration)} prefix="£" compact size={14} weight={750} />
+        <SpringNum value={totalGbp(b.consideration)} prefix="£" compact size={13} weight={750} />
       </div>
     </Link>
   );

@@ -59,7 +59,7 @@ export default async function Pair({ params }: { params: Promise<{ handle: strin
                   <div className="row-hover pr-row" style={{ gridTemplateColumns: "34px minmax(0,1fr) auto auto" }}>
                     <Avatar handle={o.handle} size={34} />
                     <MemberName handle={o.handle} size={14} bold square={false} noLink />
-                    <span className="fig" style={{ fontSize: 12, color: "var(--color-ink-3)", whiteSpace: "nowrap" }}>
+                    <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)", whiteSpace: "nowrap" }}>
                       {o.n} {o.n === 1 ? "loop" : "loops"}
                     </span>
                     <span className="fig" style={{ fontSize: 13, fontWeight: 700, whiteSpace: "nowrap" }}>{gbp(o.gbp)}</span>
@@ -87,7 +87,7 @@ export default async function Pair({ params }: { params: Promise<{ handle: strin
             <Avatar handle={handle} size={44} />
             <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
               <MemberName handle={handle} size={18} bold square={false} />
-              <span className="fig" style={{ fontSize: 12, color: "var(--color-ink-3)" }}>@{handle}</span>
+              <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>@{handle}</span>
             </span>
             <span style={{ flex: 1 }} />
             <Btn href={`/record/${handle}`} size="sm">Their record</Btn>
@@ -112,13 +112,13 @@ export default async function Pair({ params }: { params: Promise<{ handle: strin
                 <div key={x.sub} style={{ display: "grid", gap: 7 }}>
                   <Label>{x.who}</Label>
                   <span style={{ display: "inline-flex", alignItems: "baseline", gap: 10 }}>
-                    <span className="fig" data-figure={String(x.side.n)} style={{ fontSize: 34, fontWeight: 800, letterSpacing: "-0.04em", color: x.tone }}>{x.side.n}</span>
-                    <span style={{ fontSize: 13.5, color: "var(--color-ink-2)" }}>
+                    <span className="fig" data-figure={String(x.side.n)} style={{ fontSize: 32, fontWeight: 800, letterSpacing: "-0.04em", color: x.tone }}>{x.side.n}</span>
+                    <span style={{ fontSize: 13, color: "var(--color-ink-2)" }}>
                       {x.side.n === 1 ? "open loop" : "open loops"}
                       {x.side.gbp > 0 && <> · <span className="fig" style={{ fontWeight: 650 }}>{gbp(x.side.gbp)}</span></>}
                     </span>
                   </span>
-                  <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
+                  <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
                     {x.side.what.length ? x.side.what.slice(0, 4).join(" · ") : "nothing"}
                   </span>
                 </div>
@@ -130,16 +130,16 @@ export default async function Pair({ params }: { params: Promise<{ handle: strin
         {/* ── the loops themselves ──────────────────────────────────── */}
         {p.reqs.length > 0 && (
           <section style={{ display: "grid", gap: 10 }}>
-            <h2 style={{ fontSize: 19, fontWeight: 700, letterSpacing: "-0.026em", margin: 0 }}>Waiting on an answer</h2>
+            <h2 style={{ fontSize: 20, fontWeight: 700, letterSpacing: "-0.026em", margin: 0 }}>Waiting on an answer</h2>
             <div style={{ display: "grid", gap: 0, background: "var(--color-surface)", borderRadius: "var(--r-card)", overflow: "hidden" }}>
               {p.reqs.map((r) => (
                 <Link key={r.id} href={r.brick ? `/brick/${r.brick}` : "/inbox"}>
                   <div className="row-hover pr-row">
-                    <span className="fig" style={{ fontSize: 11, fontWeight: 700, color: "var(--color-ink-3)", whiteSpace: "nowrap" }}>
+                    <span className="fig" style={{ fontSize: 11.5, fontWeight: 700, color: "var(--color-ink-3)", whiteSpace: "nowrap" }}>
                       {r.from === ME ? "you asked" : "they asked"}
                     </span>
-                    <span style={{ fontSize: 13.5, lineHeight: 1.45 }}>{r.body}</span>
-                    <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)", whiteSpace: "nowrap" }}>{ago(r.at)}</span>
+                    <span style={{ fontSize: 13, lineHeight: 1.45 }}>{r.body}</span>
+                    <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)", whiteSpace: "nowrap" }}>{ago(r.at)}</span>
                   </div>
                 </Link>
               ))}
@@ -149,7 +149,7 @@ export default async function Pair({ params }: { params: Promise<{ handle: strin
 
         {p.jobs.length > 0 && (
           <section style={{ display: "grid", gap: 10 }}>
-            <h2 style={{ fontSize: 19, fontWeight: 700, letterSpacing: "-0.026em", margin: 0 }}>
+            <h2 style={{ fontSize: 20, fontWeight: 700, letterSpacing: "-0.026em", margin: 0 }}>
               Every job between you
             </h2>
             <div style={{ display: "grid", gap: 0, background: "var(--color-surface)", borderRadius: "var(--r-card)", overflow: "hidden" }}>
@@ -157,8 +157,8 @@ export default async function Pair({ params }: { params: Promise<{ handle: strin
                 <Link key={b.code} href={`/brick/${b.code}`}>
                   <div className="row-hover pr-job">
                     <span className="fig" style={{ fontSize: 11.5, fontWeight: 650, color: DOMAIN_HUE[b.domain].deep, whiteSpace: "nowrap" }}>{b.code}</span>
-                    <span style={{ fontSize: 13.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.title}</span>
-                    <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)", whiteSpace: "nowrap" }}>
+                    <span style={{ fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.title}</span>
+                    <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)", whiteSpace: "nowrap" }}>
                       {b.issuer === ME ? "you issued" : "you hold"}
                     </span>
                     {/* ⛔ THE TWO TICKS, SEPARATELY. `approvals` has always stored
@@ -175,7 +175,7 @@ export default async function Pair({ params }: { params: Promise<{ handle: strin
                       ))}
                     </span>
                     <StateMark state={b.state} size="sm" />
-                    <span className="fig" style={{ fontSize: 12.5, fontWeight: 700, whiteSpace: "nowrap" }}>{gbp(totalGbp(b.consideration))}</span>
+                    <span className="fig" style={{ fontSize: 13, fontWeight: 700, whiteSpace: "nowrap" }}>{gbp(totalGbp(b.consideration))}</span>
                   </div>
                 </Link>
               ))}
@@ -185,20 +185,20 @@ export default async function Pair({ params }: { params: Promise<{ handle: strin
 
         {p.threads.length > 0 && (
           <section style={{ display: "grid", gap: 10 }}>
-            <h2 style={{ fontSize: 19, fontWeight: 700, letterSpacing: "-0.026em", margin: 0 }}>What you have said to each other</h2>
+            <h2 style={{ fontSize: 20, fontWeight: 700, letterSpacing: "-0.026em", margin: 0 }}>What you have said to each other</h2>
             <div style={{ display: "grid", gap: 0, background: "var(--color-surface)", borderRadius: "var(--r-card)", overflow: "hidden" }}>
               {p.threads.map((t) => {
                 const last = t.messages.at(-1);
                 return (
                   <Link key={t.id} href="/inbox">
                     <div className="row-hover pr-row">
-                      <span className="fig" style={{ fontSize: 11, fontWeight: 700, color: "var(--color-ink-3)", whiteSpace: "nowrap" }}>
+                      <span className="fig" style={{ fontSize: 11.5, fontWeight: 700, color: "var(--color-ink-3)", whiteSpace: "nowrap" }}>
                         {t.messages.length} {t.messages.length === 1 ? "line" : "lines"}
                       </span>
-                      <span style={{ fontSize: 13.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      <span style={{ fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                         {last?.body ?? t.title}
                       </span>
-                      <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)", whiteSpace: "nowrap" }}>{last ? ago(last.at) : "—"}</span>
+                      <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)", whiteSpace: "nowrap" }}>{last ? ago(last.at) : "—"}</span>
                     </div>
                   </Link>
                 );
@@ -226,7 +226,7 @@ export default async function Pair({ params }: { params: Promise<{ handle: strin
                   }}>
                     <Avatar handle={o.handle} size={26} />
                     {MEMBER_BY_HANDLE[o.handle]?.name.split(" ")[0] ?? o.handle}
-                    <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{o.n} · {gbp(o.gbp)}</span>
+                    <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{o.n} · {gbp(o.gbp)}</span>
                   </span>
                 </Link>
               ))}

@@ -131,7 +131,7 @@ export function Spread({ rows, low, high }: { rows: SpreadRow[]; low: number; hi
             <span key={t.v} className={`fig ${t.major ? "" : "sp-minor"}`} style={{
               position: "absolute", top: 4,
               ...(edge === "start" ? { left: 0 } : edge === "end" ? { right: 0 } : { left: `${pos}%`, transform: "translateX(-50%)" }),
-              fontSize: 10.5, color: "var(--color-ink-3)", whiteSpace: "nowrap",
+              fontSize: 10, color: "var(--color-ink-3)", whiteSpace: "nowrap",
             }}>{mfig(t.v)}</span>
           );
         })}
@@ -156,14 +156,14 @@ export function Spread({ rows, low, high }: { rows: SpreadRow[]; low: number; hi
                 background: "var(--color-paper)", paddingRight: 9,
               }}>
                 <span aria-hidden style={{ width: 8, height: 8, borderRadius: 2, background: h.solid }} />
-                <span style={{ fontSize: 12.5, fontWeight: 650, letterSpacing: "-0.01em" }}>{DOMAIN_BY_ID[r.domain].name}</span>
+                <span style={{ fontSize: 13, fontWeight: 650, letterSpacing: "-0.01em" }}>{DOMAIN_BY_ID[r.domain].name}</span>
                 {/* ⛔ A CLOSED FIELD HAS NO COUNT, NOT A ZERO. Gating the
                     distribution emptied the settled set, and the row started
                     printing "0 settled · £0" beside a caption saying the field
                     is not open — a figure contradicting its own refusal, which
                     is the third time this round the same shape has appeared.
                     Absence, not zero. */}
-                <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-2)" }}>
+                <span className="fig" style={{ fontSize: 10, color: "var(--color-ink-2)" }}>
                   {r.closed ? "" : r.thin ? "too thin to price" : `${r.n} settled`}
                 </span>
                 {pct !== null && (
@@ -216,7 +216,7 @@ export function Spread({ rows, low, high }: { rows: SpreadRow[]; low: number; hi
                   }} />
                   <span className="fig" style={{
                     position: "absolute", left: `${at(r.median)}%`, top: 3, transform: "translateX(-50%)",
-                    fontSize: 12, fontWeight: 750, color: h.deep, zIndex: 3, whiteSpace: "nowrap",
+                    fontSize: 11.5, fontWeight: 750, color: h.deep, zIndex: 3, whiteSpace: "nowrap",
                     background: "var(--color-paper)", padding: "0 4px",
                   }}>{mfig(r.median)}</span>
                 </>
@@ -228,11 +228,11 @@ export function Spread({ rows, low, high }: { rows: SpreadRow[]; low: number; hi
                   fields reach it now — and they reach it for a different reason
                   from "too few rows", so they say a different thing. */}
               {r.closed ? (
-                <span style={{ position: "absolute", left: "50%", top: 16, transform: "translateX(-50%)", fontSize: 12, color: "var(--color-ink-2)" }}>
+                <span style={{ position: "absolute", left: "50%", top: 16, transform: "translateX(-50%)", fontSize: 11.5, color: "var(--color-ink-2)" }}>
                   not open yet — no distribution
                 </span>
               ) : r.thin ? (
-                <span style={{ position: "absolute", left: "50%", top: 16, transform: "translateX(-50%)", fontSize: 12, color: "var(--color-ink-2)" }}>
+                <span style={{ position: "absolute", left: "50%", top: 16, transform: "translateX(-50%)", fontSize: 11.5, color: "var(--color-ink-2)" }}>
                   under three settlements — no figure is printed
                 </span>
               ) : null}
@@ -242,8 +242,8 @@ export function Spread({ rows, low, high }: { rows: SpreadRow[]; low: number; hi
       })}
 
       <div style={{ position: "relative", height: 30, borderTop: "1px solid var(--color-line-2)", paddingTop: 9 }}>
-        <span className="fig" style={{ position: "absolute", left: 0, fontSize: 11, color: "var(--color-ink-3)" }}>⊦ {mfig(low)} cheapest settled</span>
-        <span className="fig" style={{ position: "absolute", right: 0, fontSize: 11, color: "var(--color-ink-3)" }}>dearest settled {mfig(high)} ⊣</span>
+        <span className="fig" style={{ position: "absolute", left: 0, fontSize: 11.5, color: "var(--color-ink-3)" }}>⊦ {mfig(low)} cheapest settled</span>
+        <span className="fig" style={{ position: "absolute", right: 0, fontSize: 11.5, color: "var(--color-ink-3)" }}>dearest settled {mfig(high)} ⊣</span>
       </div>
     </div>
   );

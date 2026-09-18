@@ -328,7 +328,7 @@ export function PanelHead({ title, right, sub }: { title: React.ReactNode; right
     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, padding: "16px 20px 10px", flexWrap: "wrap" }}>
       <div style={{ display: "grid", gap: 2, minWidth: 0 }}>
         <span style={{ fontSize: 15, fontWeight: 650, letterSpacing: "-0.02em" }}>{title}</span>
-        {sub && <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.35 }}>{sub}</span>}
+        {sub && <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.35 }}>{sub}</span>}
       </div>
       {right}
     </div>
@@ -348,7 +348,7 @@ export function H({
           {level === 2 && <MarkRule tone={onDark ? "var(--color-brand)" : undefined} />}
           {children}
         </Tag>
-        {sub && <div style={{ fontSize: 14, color: onDark ? "var(--color-oink-2)" : "var(--color-ink-2)", marginTop: 8, maxWidth: "62ch", lineHeight: 1.5 }}>{sub}</div>}
+        {sub && <div style={{ fontSize: 13, color: onDark ? "var(--color-oink-2)" : "var(--color-ink-2)", marginTop: 8, maxWidth: "62ch", lineHeight: 1.5 }}>{sub}</div>}
       </div>
       {right}
     </div>
@@ -359,11 +359,11 @@ export function H({
 export function Refusal({ children, label = "What the record cannot say" }: { children: React.ReactNode; label?: string }) {
   return (
     <div style={{ background: "var(--color-sunk)", borderRadius: "var(--r-sm)", padding: "14px 16px", display: "grid", gap: 6 }}>
-      <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12.5, fontWeight: 650, color: "var(--color-ink-2)" }}>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 13, fontWeight: 650, color: "var(--color-ink-2)" }}>
         <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden><circle cx="7" cy="7" r="6.2" fill="none" stroke="currentColor" strokeWidth="1.4" /><path d="M7 4v4M7 10.2v.1" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
         {label}
       </span>
-      <div style={{ fontSize: 13.5, color: "var(--color-ink-2)", maxWidth: "72ch", lineHeight: 1.55 }}>{children}</div>
+      <div style={{ fontSize: 13, color: "var(--color-ink-2)", maxWidth: "72ch", lineHeight: 1.55 }}>{children}</div>
     </div>
   );
 }
@@ -374,7 +374,7 @@ export function Empty({ title, children, hue }: { title: string; children?: Reac
       {/* Nothing placed. The mark's own grid, waiting. */}
       <MarkGrid size={52} n={2} filled={[]} tint={hue?.room ?? "var(--color-sunk)"} drop />
       <span style={{ fontSize: 15, fontWeight: 650 }}>{title}</span>
-      {children && <div style={{ fontSize: 13.5, color: "var(--color-ink-3)", maxWidth: "46ch", lineHeight: 1.5 }}>{children}</div>}
+      {children && <div style={{ fontSize: 13, color: "var(--color-ink-3)", maxWidth: "46ch", lineHeight: 1.5 }}>{children}</div>}
     </div>
   );
 }

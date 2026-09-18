@@ -78,7 +78,7 @@ export default async function Clerk({ searchParams }: { searchParams: Promise<SP
             </span>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
               <Btn size="sm" href="/trust">Report a fault in a form</Btn>
-              <span style={{ fontSize: 12.5, color: "var(--color-ink-2)" }}>
+              <span style={{ fontSize: 13, color: "var(--color-ink-2)" }}>
                 In the room, on page one, in the metadata, above the sign button. Not dismissible.
               </span>
             </div>
@@ -114,14 +114,14 @@ export default async function Clerk({ searchParams }: { searchParams: Promise<SP
                   return (
                     <div key={f.id} style={{ display: "grid", gap: 6, padding: 15, borderRadius: "var(--r-sm)", background: dead ? "var(--color-sunk)" : "var(--color-sunk)", opacity: dead ? 0.72 : 1 }}>
                       <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
-                        <span style={{ fontSize: 13.5, fontWeight: 650 }}>{f.name}</span>
+                        <span style={{ fontSize: 13, fontWeight: 650 }}>{f.name}</span>
                         <Chip hue={dead ? STATE_HUE.disputed : STATE_HUE.verified}>{dead ? "past review" : "in review date"}</Chip>
                       </div>
-                      <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
+                      <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
                         {f.solicitor}, {f.firm} · {f.jurisdiction} · expires {dateLong(f.reviewExpiry)}
                       </span>
                       {dead && (
-                        <span style={{ fontSize: 12.5, color: STATE_HUE.disputed.deep, fontWeight: 600 }}>
+                        <span style={{ fontSize: 13, color: STATE_HUE.disputed.deep, fontWeight: 600 }}>
                           A form past its review date cannot be used.
                         </span>
                       )}
@@ -137,19 +137,19 @@ export default async function Clerk({ searchParams }: { searchParams: Promise<SP
               <Label>The two paths, and neither is the default</Label>
               <div style={{ display: "grid", gap: 10 }}>
                 <div style={{ padding: 15, borderRadius: "var(--r-sm)", background: "var(--color-sunk)", display: "grid", gap: 4 }}>
-                  <span style={{ fontSize: 13.5, fontWeight: 650 }}>The fast path</span>
-                  <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
+                  <span style={{ fontSize: 13, fontWeight: 650 }}>The fast path</span>
+                  <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
                     The terms are pre-answered when the job is posted. Accepting the job accepts them.
                   </span>
                 </div>
                 <div style={{ padding: 15, borderRadius: "var(--r-sm)", background: hue.room, color: hue.deep, display: "grid", gap: 4 }}>
-                  <span style={{ fontSize: 13.5, fontWeight: 650 }}>The agreed path · this one</span>
-                  <span style={{ fontSize: 12.5, color: "var(--room-ink-2)", lineHeight: 1.45 }}>
+                  <span style={{ fontSize: 13, fontWeight: 650 }}>The agreed path · this one</span>
+                  <span style={{ fontSize: 13, color: "var(--room-ink-2)", lineHeight: 1.45 }}>
                     You settle the terms line by line. A signature binds one version only.
                   </span>
                 </div>
               </div>
-              <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
+              <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
                 Chosen when the job is issued. The Clerk is picked per job and is never required before work begins.
               </span>
             </div>
@@ -163,7 +163,7 @@ export default async function Clerk({ searchParams }: { searchParams: Promise<SP
                 <KV k="The negotiation thread" v={`Kept ${c.retentionDays} days, then deletable by either member`} hue="var(--color-delivered)" />
                 <KV k="Standing, evidence grade, any gate" v="Touched by none of this" hue="var(--color-ink-3)" />
               </div>
-              <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
+              <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
                 A contract writes nothing a match, a door or a board reads.
               </span>
             </div>
@@ -180,7 +180,7 @@ function KV({ k, v, hue }: { k: string; v: string; hue: string }) {
       <span style={{ display: "inline-flex", gap: 8, alignItems: "center", fontSize: 13, fontWeight: 600 }}>
         <span style={{ width: 3, height: 12, borderRadius: 2, background: hue }} />{k}
       </span>
-      <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", paddingLeft: 16 }}>{v}</span>
+      <span style={{ fontSize: 13, color: "var(--color-ink-3)", paddingLeft: 16 }}>{v}</span>
     </div>
   );
 }
@@ -189,7 +189,7 @@ function Fig({ v, l, hue }: { v: number; l: string; hue: string }) {
   return (
     <div style={{ display: "grid", gap: 3 }}>
       <SpringNum value={v} size={32} weight={800} display tone={hue} />
-      <span style={{ fontSize: 12, color: "var(--room-ink-2)", maxWidth: "14ch", lineHeight: 1.3 }}>{l}</span>
+      <span style={{ fontSize: 11.5, color: "var(--room-ink-2)", maxWidth: "14ch", lineHeight: 1.3 }}>{l}</span>
     </div>
   );
 }

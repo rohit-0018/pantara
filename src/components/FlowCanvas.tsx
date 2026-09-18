@@ -326,13 +326,13 @@ export function FlowCanvas({
         <button type="button" onClick={() => (running ? file("stopped") : setStep(0))}
           style={{
             display: "inline-flex", alignItems: "center", gap: 9, height: 38, padding: "0 18px",
-            borderRadius: "var(--r-pill)", fontSize: 13.5, fontWeight: 700,
+            borderRadius: "var(--r-pill)", fontSize: 13, fontWeight: 700,
             background: running ? "var(--color-ink)" : SURFACE_HUE.flows.solid, color: "#fff",
           }}>
           {running ? "Stop it here" : "Run it and watch"}
           <span aria-hidden>{running ? "■" : "▶"}</span>
         </button>
-        <span className="fig" style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
+        <span className="fig" style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
           {/* motion://docs/react/react-animate-number — Motion+ `AnimateNumber`
               through the product's own `SpringNum`, already on four other
               surfaces. The spend rolls rather than cutting, because a figure
@@ -343,7 +343,7 @@ export function FlowCanvas({
               saying "17 credits a run" — the one figure on this tab whose whole
               job is to tell you what a change costs before you commit to it. */}
           {running
-            ? <><SpringNum value={spent} size={12.5} weight={650} /> credits so far</>
+            ? <><SpringNum value={spent} size={13} weight={650} /> credits so far</>
             : <>{liveCost} credits a run{liveCost !== cost && ` · was ${cost} before you changed it`}</>}
         </span>
         {/* ⛔ R2-6 · THE HOLD STOPPED THE RUN AND OFFERED NO RELEASE. The india
@@ -356,7 +356,7 @@ export function FlowCanvas({
           <span role="group" aria-label="This run is waiting on you" style={{
             display: "inline-flex", alignItems: "center", gap: 10, minHeight: 44, padding: "6px 8px 6px 14px",
             borderRadius: "var(--r-pill)", background: "var(--color-delivered-room)", color: "var(--color-delivered-deep)",
-            fontSize: 12.5, fontWeight: 650, flexWrap: "wrap",
+            fontSize: 13, fontWeight: 650, flexWrap: "wrap",
           }}>
             {belowLeft === 1
               ? `Waiting on you. One step below has not run, and it costs ${belowCost} credits.`
@@ -364,7 +364,7 @@ export function FlowCanvas({
             <button type="button" onClick={() => { setReleased(true); setStep((x) => x + 1); }}
               style={{
                 minHeight: 32, padding: "0 13px", borderRadius: "var(--r-pill)",
-                background: "var(--color-delivered-deep)", color: "#fff", fontSize: 12.5, fontWeight: 700,
+                background: "var(--color-delivered-deep)", color: "#fff", fontSize: 13, fontWeight: 700,
               }}>
               Release it — {belowCost} credits
             </button>
@@ -407,8 +407,8 @@ export function FlowCanvas({
               background: selStep.hue.room, color: selStep.hue.deep,
             }}>
               <span style={{ display: "flex", gap: 10, alignItems: "baseline", flexWrap: "wrap" }}>
-                <b style={{ fontSize: 14, fontWeight: 750 }}>{selStep.spec.name}</b>
-                <span className="fig" style={{ fontSize: 12 }}>
+                <b style={{ fontSize: 13, fontWeight: 750 }}>{selStep.spec.name}</b>
+                <span className="fig" style={{ fontSize: 11.5 }}>
                   {selStep.spec.cost ? `${selStep.spec.cost} credits` : "free"}
                   {" · "}
                   {selStep.spec.role === "when" ? "starts the flow"
@@ -417,9 +417,9 @@ export function FlowCanvas({
                     : `acts on ${SURFACE_NAME[selStep.spec.surface] ?? selStep.spec.surface}`}
                 </span>
               </span>
-              <span style={{ fontSize: 12.5, lineHeight: 1.45 }}>{selStep.node.note ?? selStep.spec.what}</span>
+              <span style={{ fontSize: 13, lineHeight: 1.45 }}>{selStep.node.note ?? selStep.spec.what}</span>
               {selStep.trace && (
-                <span style={{ fontSize: 12.5, lineHeight: 1.45 }}>
+                <span style={{ fontSize: 13, lineHeight: 1.45 }}>
                   <b style={{ fontWeight: 700 }}>Last run:</b> {selStep.trace.line}
                   {selStep.trace.href && !preview && (
                     <> <a href={selStep.trace.href} style={{ fontWeight: 700, textDecoration: "underline", textUnderlineOffset: 3 }}>open {selStep.trace.door} →</a></>
@@ -484,7 +484,7 @@ export function FlowCanvas({
                   {matches.length} of {STEPS.length} · joins {sel && byId[sel] ? STEP_BY_KIND[byId[sel].kind].name : "the last step"}
                 </span>
                 <button type="button" onClick={closePalette}
-                  style={{ minHeight: 40, padding: "0 14px", borderRadius: "var(--r-pill)", fontSize: 12.5, fontWeight: 650, background: "var(--color-sunk)" }}>
+                  style={{ minHeight: 40, padding: "0 14px", borderRadius: "var(--r-pill)", fontSize: 13, fontWeight: 650, background: "var(--color-sunk)" }}>
                   Close · Esc
                 </button>
               </div>
@@ -498,10 +498,10 @@ export function FlowCanvas({
                       background: h.room, color: h.deep,
                     }}>
                     <span style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
-                      <span style={{ fontSize: 12.5, fontWeight: 700 }}>{b.name}</span>
-                      <span className="fig" style={{ fontSize: 10.5, opacity: 0.75 }}>{b.cost ? `${b.cost}c` : "free"}</span>
+                      <span style={{ fontSize: 13, fontWeight: 700 }}>{b.name}</span>
+                      <span className="fig" style={{ fontSize: 10, opacity: 0.75 }}>{b.cost ? `${b.cost}c` : "free"}</span>
                     </span>
-                    <span style={{ fontSize: 11, lineHeight: 1.35, opacity: 0.86 }}>{b.what}</span>
+                    <span style={{ fontSize: 11.5, lineHeight: 1.35, opacity: 0.86 }}>{b.what}</span>
                   </button>
                 );
               })}
@@ -659,7 +659,7 @@ export function FlowCanvas({
                       (a0f473eb), whose style record reserves mono for "data
                       labels" and sets them at 14–16px with 0.050–0.300em, says a
                       data label gets BIGGER AND WIDER, not smaller and tighter. */}
-                  <span className="fig" style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.18em", textTransform: "uppercase" }}>
+                  <span className="fig" style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.18em", textTransform: "uppercase" }}>
                     {b.role === "when" ? "when" : b.role === "read" ? "read" : "do"}
                   </span>
                   {/* ⛔ §B7 · AND THE PRICE WAS DRAWN AT 80% OPACITY. Folding the
@@ -671,20 +671,20 @@ export function FlowCanvas({
                       transparent copy. On a fired card the ground is the hue's
                       solid and white is the only legible ink; at rest it is the
                       room, and `deep` writes on a room. */}
-                  <span className="fig" style={{ marginLeft: "auto", fontSize: 11, letterSpacing: "0.06em", fontWeight: 650 }}>
+                  <span className="fig" style={{ marginLeft: "auto", fontSize: 11.5, letterSpacing: "0.06em", fontWeight: 650 }}>
                     {b.cost ? `${b.cost}c` : ""}
                   </span>
                 </span>
                 <span style={{ display: "grid", gap: 3, padding: "9px 11px 11px" }}>
                   <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: "-0.01em", lineHeight: 1.2 }}>{b.name}</span>
-                  <span style={{ fontSize: 11, color: "var(--color-ink-3)", lineHeight: 1.35 }}>
+                  <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.35 }}>
                     {n.note ?? b.what}
                   </span>
                   {/* ⛔ R2-5 · a step nothing runs into cannot run, and the canvas
                       says so on the step. It used to be discovered by pressing
                       Run and watching it sit there. */}
                   {isOrphan && (
-                    <span style={{ fontSize: 11, fontWeight: 650, color: "var(--color-ink-2)", lineHeight: 1.35 }}>
+                    <span style={{ fontSize: 11.5, fontWeight: 650, color: "var(--color-ink-2)", lineHeight: 1.35 }}>
                       Nothing runs into this step, so it will not run.
                     </span>
                   )}
@@ -695,7 +695,7 @@ export function FlowCanvas({
                         animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}
                         transition={{ duration: 0.24 }}
                         style={{
-                          fontSize: 11, color: h.deep, background: h.room, borderRadius: "var(--r-xs)",
+                          fontSize: 11.5, color: h.deep, background: h.room, borderRadius: "var(--r-xs)",
                           padding: "6px 8px", lineHeight: 1.35, marginTop: 3, overflow: "hidden",
                         }}>
                         {t.line}
@@ -718,7 +718,7 @@ export function FlowCanvas({
         </div>
       </div>
 
-      <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
+      <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
         Drag a step to move it. Every step is a real function of the platform and wears the colour of the
         place it reaches into, so a run reads as a path through Pantara rather than as a diagram.
         {/* §B12 · the page said BOTH "nothing it would do is carried out" and
@@ -738,7 +738,7 @@ export function FlowCanvas({
    a clock and an envelope say at a glance what wakes each one. */
 const insBtn: React.CSSProperties = {
   minHeight: 32, padding: "0 12px", borderRadius: "var(--r-pill)",
-  background: "var(--color-paper)", color: "inherit", fontSize: 12.5, fontWeight: 650,
+  background: "var(--color-paper)", color: "inherit", fontSize: 13, fontWeight: 650,
 };
 
 const ROLE_ICON: Record<string, IconName> = {

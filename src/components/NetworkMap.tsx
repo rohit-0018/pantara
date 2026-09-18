@@ -259,7 +259,7 @@ export function NetworkMap({
               </button>
             ) : (
               <>
-                <span style={{ fontSize: 12, color: "var(--color-oink-2)", paddingRight: 2 }}>Depth</span>
+                <span style={{ fontSize: 11.5, color: "var(--color-oink-2)", paddingRight: 2 }}>Depth</span>
                 {/* ⛔ ROUND NINE · RULE 13 ON THE PAGE: `?d=3` RENDERED A
                     BYTE-FOR-BYTE IDENTICAL MAP TO `?d=2`. Same 60 nodes, same
                     180 lines, same transforms, same "563 not drawn" — because
@@ -309,7 +309,7 @@ export function NetworkMap({
         {undrawn > 0 && (
           <div style={{
             display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap",
-            padding: "0 4px 10px", fontSize: 12.5, color: "var(--color-oink-2)",
+            padding: "0 4px 10px", fontSize: 13, color: "var(--color-oink-2)",
           }}>
             {/* ⛔ ROUND NINE · THREE TRUE NUMBERS AND ONE NOUN BETWEEN THEM.
                 803 lines on the platform, 743 inside this reach, 180 drawn —
@@ -507,7 +507,7 @@ export function NetworkMap({
         </svg>
 
         <div style={{ padding: "0 16px 16px", display: "flex", justifyContent: "space-between", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
-          <span style={{ fontSize: 12.5, color: "var(--color-oink-2)" }}>
+          <span style={{ fontSize: 13, color: "var(--color-oink-2)" }}>
             {MODES.find((m) => m.id === mode)?.asks}
           </span>
           {mode === "growth" && (
@@ -515,7 +515,7 @@ export function NetworkMap({
               <input type="range" min={0} max={1000} value={Math.round(t * 1000)} aria-label="Replay position"
                 onChange={(e) => { setPlaying(false); setT(Number(e.target.value) / 1000); }}
                 style={{ flex: 1 }} />
-              <span className="fig" data-figure={dateOf(cut)} style={{ fontSize: 12.5, color: "var(--color-oink)", minWidth: 74 }}>{dateOf(cut)}</span>
+              <span className="fig" data-figure={dateOf(cut)} style={{ fontSize: 13, color: "var(--color-oink)", minWidth: 74 }}>{dateOf(cut)}</span>
             </span>
           )}
         </div>
@@ -547,7 +547,7 @@ export function NetworkMap({
         <div style={{ display: "flex", gap: 11, alignItems: "center", minWidth: 0 }}>
           <Avatar handle={d.handle} size={38} />
           <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
-            <span style={{ fontSize: 15.5, fontWeight: 700, letterSpacing: "-0.022em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.name}</span>
+            <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.022em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.name}</span>
             <span className="fig" style={{ fontSize: 11.5, color: "var(--color-oink-2)" }}>
               {d.ring === 0 ? "you" : d.ring === 1 ? "worked with directly" : `${d.ring} introductions away`}
             </span>
@@ -563,7 +563,7 @@ export function NetworkMap({
 
         {d.fields.length > 0 && (
           <div style={{ display: "grid", gap: 7 }}>
-            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--color-oink-2)" }}>Fields on the line</span>
+            <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--color-oink-2)" }}>Fields on the line</span>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
               {d.fields.map((f) => (
                 <span key={f} style={{ fontSize: 11.5, fontWeight: 600, padding: "5px 10px", borderRadius: "var(--r-xs)", background: "rgba(255,255,255,.09)" }}>{f}</span>
@@ -574,7 +574,7 @@ export function NetworkMap({
 
         {d.rooms.length > 0 && (
           <div style={{ display: "grid", gap: 7 }}>
-            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--color-oink-2)" }}>Rooms in common</span>
+            <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--color-oink-2)" }}>Rooms in common</span>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
               {d.rooms.map((r) => <span key={r} style={{ fontSize: 11.5, fontWeight: 600, padding: "5px 10px", borderRadius: "var(--r-xs)", background: "rgba(255,255,255,.09)" }}>{r}</span>)}
             </div>
@@ -583,10 +583,10 @@ export function NetworkMap({
 
         {d.route && d.route.length > 0 && (
           <div style={{ display: "grid", gap: 8 }}>
-            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--color-oink-2)" }}>How you get to them</span>
+            <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--color-oink-2)" }}>How you get to them</span>
             {d.route.map((s, i) => (
-              <span key={s.via} style={{ display: "flex", gap: 9, alignItems: "center", fontSize: 12.5 }}>
-                <span className="fig" style={{ width: 20, height: 20, borderRadius: "var(--r-xs)", background: "rgba(255,255,255,.1)", display: "grid", placeItems: "center", fontSize: 10.5, flex: "0 0 auto" }}>{i + 1}</span>
+              <span key={s.via} style={{ display: "flex", gap: 9, alignItems: "center", fontSize: 13 }}>
+                <span className="fig" style={{ width: 20, height: 20, borderRadius: "var(--r-xs)", background: "rgba(255,255,255,.1)", display: "grid", placeItems: "center", fontSize: 10, flex: "0 0 auto" }}>{i + 1}</span>
                 <span style={{ color: "var(--color-oink-2)", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{s.name} introduces you</span>
               </span>
             ))}
@@ -595,13 +595,13 @@ export function NetworkMap({
 
         <div style={{ display: "grid", gap: 8 }}>
           <Link href={`/record/${d.handle}`}>
-            <span style={{ display: "grid", placeItems: "center", minHeight: 38, borderRadius: "var(--r-xs)", background: "var(--color-brand)", color: "var(--color-ink)", fontSize: 13.5, fontWeight: 650 }}>
+            <span style={{ display: "grid", placeItems: "center", minHeight: 38, borderRadius: "var(--r-xs)", background: "var(--color-brand)", color: "var(--color-ink)", fontSize: 13, fontWeight: 650 }}>
               Read their record
             </span>
           </Link>
           {d.h !== me && (
             <button type="button" onClick={() => setSel(me)}
-              style={{ minHeight: 34, borderRadius: "var(--r-xs)", background: "rgba(255,255,255,.09)", color: "var(--color-oink-2)", fontSize: 12.5, fontWeight: 650 }}>
+              style={{ minHeight: 34, borderRadius: "var(--r-xs)", background: "rgba(255,255,255,.09)", color: "var(--color-oink-2)", fontSize: 13, fontWeight: 650 }}>
               Back to you
             </button>
           )}
@@ -636,7 +636,7 @@ function Roll({ nodes, me, sel, setSel, pull }: {
 
   return (
     <div style={{ display: "grid", gap: 7, flex: "1 1 auto", minHeight: 0 }}>
-      <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--color-oink-2)" }}>
+      <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--color-oink-2)" }}>
         Everybody on the map · {rows.length}
       </span>
       <div className="noscroll nmap-roll" style={{
@@ -666,11 +666,11 @@ function Roll({ nodes, me, sel, setSel, pull }: {
                 <span style={{ fontSize: 13, fontWeight: on ? 700 : 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {n.h === me ? "You" : n.name}
                 </span>
-                <span style={{ fontSize: 11, color: "var(--color-oink-2)" }}>
+                <span style={{ fontSize: 11.5, color: "var(--color-oink-2)" }}>
                   {n.ring === 0 ? "the centre of this map" : n.ring === 1 ? "worked with directly" : `${n.ring} introductions away`}
                 </span>
               </span>
-              <span className="fig" style={{ fontSize: 12, fontWeight: 650, color: "var(--color-oink-2)", flex: "0 0 auto" }}>
+              <span className="fig" style={{ fontSize: 11.5, fontWeight: 650, color: "var(--color-oink-2)", flex: "0 0 auto" }}>
                 {n.jobs}
               </span>
             </button>
@@ -684,8 +684,8 @@ function Roll({ nodes, me, sel, setSel, pull }: {
 function Stat({ v, l }: { v: string; l: string }) {
   return (
     <span style={{ display: "grid", gap: 2, padding: "11px 12px", borderRadius: 10, background: "rgba(255,255,255,.06)" }}>
-      <span className="fig" data-figure={v} style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.02em" }}>{v}</span>
-      <span style={{ fontSize: 11, color: "var(--color-oink-2)", lineHeight: 1.3 }}>{l}</span>
+      <span className="fig" data-figure={v} style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.02em" }}>{v}</span>
+      <span style={{ fontSize: 11.5, color: "var(--color-oink-2)", lineHeight: 1.3 }}>{l}</span>
     </span>
   );
 }

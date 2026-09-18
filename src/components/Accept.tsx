@@ -155,7 +155,7 @@ export function AcceptForm({
           placeholder="e.g. Invariant work only, and I want the spec before I quote."
           style={{
             width: "100%", resize: "vertical", minHeight: 62, padding: "11px 13px", border: 0,
-            borderRadius: "var(--r-sm)", background: "var(--color-sunk)", fontSize: 14,
+            borderRadius: "var(--r-sm)", background: "var(--color-sunk)", fontSize: 13,
             lineHeight: 1.5, color: "var(--color-ink)", fontFamily: "inherit",
           }} />
       </Sec>
@@ -174,7 +174,7 @@ export function AcceptForm({
         <motion.span
           initial={false}
           transition={{ duration: 0.2 }}
-          style={{ fontSize: 12.5, color: saved ? "var(--color-verified-deep)" : "var(--color-ink-3)", fontWeight: saved ? 650 : 400 }}>
+          style={{ fontSize: 13, color: saved ? "var(--color-verified-deep)" : "var(--color-ink-3)", fontWeight: saved ? 650 : 400 }}>
           {saved ? "Saved. Matching reads it from now on." : "Kept in this browser only. It never reaches the record."}
         </motion.span>
       </div>
@@ -205,7 +205,7 @@ export function AcceptForm({
                     <span key={m} style={{
                       display: "inline-flex", alignItems: "center", gap: 5, height: 22, padding: "0 8px",
                       borderRadius: "var(--r-pill)", background: "var(--color-verified-room)",
-                      color: "var(--color-verified-deep)", fontSize: 11, fontWeight: 650,
+                      color: "var(--color-verified-deep)", fontSize: 11.5, fontWeight: 650,
                     }}><span aria-hidden>✓</span>{m}</span>
                   ))}
                 </div>
@@ -227,7 +227,7 @@ function Sec({ title, note, children }: { title: string; note: string; children:
   return (
     <section style={{ display: "grid", gap: 14, padding: "24px 0", borderTop: "1px solid var(--color-line)" }}>
       <div style={{ display: "grid", gap: 5 }}>
-        <span style={{ fontSize: 16, fontWeight: 650, letterSpacing: "-0.02em" }}>{title}</span>
+        <span style={{ fontSize: 15, fontWeight: 650, letterSpacing: "-0.02em" }}>{title}</span>
         <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.45, maxWidth: "72ch" }}>{note}</span>
       </div>
       {children}
@@ -240,7 +240,7 @@ function Field({ label, v, children }: { label: string; v: string; children: Rea
     <div style={{ display: "grid", gap: 7 }}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "baseline" }}>
         <Label>{label}</Label>
-        <span className="fig" style={{ fontSize: 13.5, fontWeight: 650 }}>{v}</span>
+        <span className="fig" style={{ fontSize: 13, fontWeight: 650 }}>{v}</span>
       </div>
       {children}
     </div>
@@ -256,11 +256,11 @@ function Toggle({ on, set, label, off }: { on: boolean; set: (v: boolean) => voi
       <span aria-hidden style={{
         width: 20, height: 20, borderRadius: "var(--r-xs)", marginTop: 1,
         background: on ? "var(--color-ink)" : "var(--color-sunk)",
-        display: "grid", placeItems: "center", color: "var(--color-paper)", fontSize: 12, fontWeight: 700,
+        display: "grid", placeItems: "center", color: "var(--color-paper)", fontSize: 11.5, fontWeight: 700,
       }}>{on ? "✓" : ""}</span>
       <span style={{ display: "grid", gap: 2 }}>
-        <span style={{ fontSize: 14, fontWeight: 600 }}>{label}</span>
-        {!on && <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>{off}</span>}
+        <span style={{ fontSize: 13, fontWeight: 600 }}>{label}</span>
+        {!on && <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>{off}</span>}
       </span>
     </button>
   );

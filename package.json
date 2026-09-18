@@ -9,7 +9,7 @@
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "at-rest": "node scripts/at-rest.mjs",
-    "walk": "node scripts/vars.mjs && node scripts/atrest.mjs && node scripts/walk.mjs",
+    "walk": "node scripts/type.mjs && node scripts/vars.mjs && node scripts/atrest.mjs && node scripts/walk.mjs",
     "contrast": "node scripts/contrast.mjs",
     "vars": "node scripts/vars.mjs",
     "atrest": "node scripts/atrest.mjs"

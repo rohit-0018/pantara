@@ -121,11 +121,11 @@ export default async function MoneyLayer({ params }: { params: Promise<{ view: s
                       <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
                         <span style={{ display: "inline-flex", gap: 9, alignItems: "center", minWidth: 0 }}>
                           <DomainMark id={r.brick.domain} size={28} />
-                          <span style={{ fontSize: 14, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.brick.title}</span>
+                          <span style={{ fontSize: 13, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.brick.title}</span>
                         </span>
                         <M gbp={Math.abs(r.gbp)} size={16} />
                       </div>
-                      <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.4 }}>{r.why}</span>
+                      <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.4 }}>{r.why}</span>
                       <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
                         <StateMark state={r.brick.state} size="sm" />
                         <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{r.brick.code}</span>
@@ -151,7 +151,7 @@ export default async function MoneyLayer({ params }: { params: Promise<{ view: s
                   const r = p.byAsset[a];
                   return (
                     <div key={a} style={{ padding: 16, borderRadius: "var(--r-sm)", background: "var(--color-sunk)", display: "grid", gap: 9 }}>
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13.5, fontWeight: 650 }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 650 }}>
                         <span style={{ width: 3, height: 13, borderRadius: 2, background: KIND_HUE[a] }} />{ASSET_LABEL[a]}
                       </span>
                       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
@@ -186,19 +186,19 @@ export default async function MoneyLayer({ params }: { params: Promise<{ view: s
                       <span style={{ width: 3, height: 14, borderRadius: 2, background: [hue.solid, "var(--color-d-fe)", "var(--color-d-it)", "var(--color-ink-4)"][i % 4], marginTop: 5 }} />
                       <span style={{ display: "grid", gap: 3, minWidth: 0 }}>
                         <span style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                          <span style={{ fontSize: 13.5, fontWeight: 650 }}>{seg.label}</span>
+                          <span style={{ fontSize: 13, fontWeight: 650 }}>{seg.label}</span>
                           {seg.to && <MemberName handle={seg.to} size={12.5} squareSize={18} />}
                         </span>
-                        <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.4 }}>{seg.why}</span>
+                        <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.4 }}>{seg.why}</span>
                       </span>
                       <span style={{ display: "grid", gap: 2, justifyItems: "end" }}>
                         <M gbp={seg.gbp} size={15} />
-                        <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{(seg.share * 100).toFixed(1)}%</span>
+                        <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{(seg.share * 100).toFixed(1)}%</span>
                       </span>
                     </div>
                   ))}
                 </div>
-                <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
+                <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
                   Fixed shares, not a computation.
                 </span>
               </div>
@@ -242,7 +242,7 @@ export default async function MoneyLayer({ params }: { params: Promise<{ view: s
                             </span>
                             <M gbp={d.part.gbp} size={15} />
                           </div>
-                          <span style={{ fontSize: 12.5, color: "var(--color-ink-2)" }}>{d.part.note}</span>
+                          <span style={{ fontSize: 13, color: "var(--color-ink-2)" }}>{d.part.note}</span>
                           {vested === null ? (
                             <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 11.5, color: "var(--color-ink-2)" }}>
                               <span aria-hidden style={{ width: 7, height: 7, borderRadius: "var(--r-pill)", border: "1.5px solid var(--color-ink-4)" }} />
@@ -259,7 +259,7 @@ export default async function MoneyLayer({ params }: { params: Promise<{ view: s
                               </span>
                             </span>
                           )}
-                          <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>{d.releasesOn}</span>
+                          <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{d.releasesOn}</span>
                         </div>
                       </Link>
                     );
@@ -269,7 +269,7 @@ export default async function MoneyLayer({ params }: { params: Promise<{ view: s
                        with nothing saying where the others went. Every other
                        truncated list on this tab carries its remainder; these two
                        did not. A cap nobody states reads as "that is all of it". */
-                    <span style={{ fontSize: 12, color: "var(--color-ink-2)" }}>
+                    <span style={{ fontSize: 11.5, color: "var(--color-ink-2)" }}>
                       and <span className="fig" style={{ fontWeight: 650 }}>{deferred.length - 6}</span> more deferred{" "}
                       {deferred.length - 6 === 1 ? "part" : "parts"}, <span className="fig" style={{ fontWeight: 650 }}>
                       {gbp(deferred.slice(6).reduce((s, d) => s + d.part.gbp, 0))}</span> between them.
@@ -286,7 +286,7 @@ export default async function MoneyLayer({ params }: { params: Promise<{ view: s
                   <Panel key={dispute.id} hue={STATE_HUE.disputed}>
                     <div style={{ display: "grid", gap: 9 }}>
                       <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
-                        <span className="fig" style={{ fontSize: 12, fontWeight: 600 }}>{brick.code}</span>
+                        <span className="fig" style={{ fontSize: 11.5, fontWeight: 600 }}>{brick.code}</span>
                         <M gbp={totalGbp(brick.consideration)} size={15} />
                       </div>
                       <span style={{ fontSize: 13, lineHeight: 1.45 }}>
@@ -310,12 +310,12 @@ export default async function MoneyLayer({ params }: { params: Promise<{ view: s
                           <StateMark state={u.brick.state} size="sm" />
                           <M gbp={u.returned} size={15} />
                         </div>
-                        <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>{u.reason}</span>
+                        <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.45 }}>{u.reason}</span>
                       </div>
                     </Panel>
                   ))}
                   {unwound.length > 4 && (
-                    <span style={{ fontSize: 12, color: "var(--color-ink-2)" }}>
+                    <span style={{ fontSize: 11.5, color: "var(--color-ink-2)" }}>
                       and <span className="fig" style={{ fontWeight: 650 }}>{unwound.length - 4}</span> more that came back,{" "}
                       <span className="fig" style={{ fontWeight: 650 }}>{gbp(unwound.slice(4).reduce((s, u) => s + u.returned, 0))}</span> between them.
                     </span>
@@ -348,7 +348,7 @@ export default async function MoneyLayer({ params }: { params: Promise<{ view: s
 function Small({ l, v }: { l: string; v: number }) {
   return (
     <span style={{ display: "grid", gap: 1 }}>
-      <span style={{ fontSize: 10.5, color: "var(--color-ink-3)", fontWeight: 600 }}>{l}</span>
+      <span style={{ fontSize: 10, color: "var(--color-ink-3)", fontWeight: 600 }}>{l}</span>
       <M gbp={v} size={13} weight={650} />
     </span>
   );

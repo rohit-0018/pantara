@@ -131,9 +131,9 @@ export default async function Network({ searchParams }: { searchParams: Promise<
                   <div style={{ display: "grid", gap: 14 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 16, flexWrap: "wrap", alignItems: "baseline" }}>
                       <Link href={`/block/${roll.block.id}`} className="hoverable">
-                        <span style={{ fontSize: 18, fontWeight: 700, letterSpacing: "-0.024em" }}>{roll.block.name}</span>
+                        <span style={{ fontSize: 17.5, fontWeight: 700, letterSpacing: "-0.024em" }}>{roll.block.name}</span>
                       </Link>
-                      <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
+                      <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
                         <SpringNum value={roll.done} size={13} weight={650} /> of {roll.total} closed ·{" "}
                         <SpringNum value={roll.waiting.length} size={13} weight={650} /> waiting
                       </span>
@@ -147,9 +147,9 @@ export default async function Network({ searchParams }: { searchParams: Promise<
                           <DomainMark id={x.brick.domain} size={26} />
                           <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
                             <Link href={`/brick/${x.brick.code}`} className="hoverable">
-                              <span style={{ fontSize: 13.5, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: "block" }}>{x.brick.title}</span>
+                              <span style={{ fontSize: 13, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: "block" }}>{x.brick.title}</span>
                             </Link>
-                            <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>
+                            <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
                               {x.why}{x.who && x.who !== ME ? "" : x.who === ME ? " You are holding it." : ""}
                             </span>
                           </span>
@@ -179,12 +179,12 @@ export default async function Network({ searchParams }: { searchParams: Promise<
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 16, flexWrap: "wrap", alignItems: "center" }}>
                       <div style={{ display: "grid", gap: 4, minWidth: 0 }}>
                         <Link href={`/venture/${bv.venture.id}`}>
-                          <span style={{ fontSize: 19, fontWeight: 700, letterSpacing: "-0.024em" }}>{bv.venture.name}</span>
+                          <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: "-0.024em" }}>{bv.venture.name}</span>
                         </Link>
                         <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>{bv.venture.blurb}</span>
                       </div>
                       <div style={{ display: "grid", gap: 6, minWidth: 200 }}>
-                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
                           <span style={{ color: "var(--color-ink-3)" }}>confirmed</span>
                           <span className="fig" style={{ fontWeight: 650 }}>{bv.done}/{bv.total}</span>
                         </div>
@@ -200,7 +200,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
                               <span style={{ display: "inline-flex", gap: 10, alignItems: "center", minWidth: 0 }}>
                                 <DomainMark id={brick.domain} size={28} />
                                 <Link href={`/brick/${brick.code}`}>
-                                  <span style={{ fontSize: 14, fontWeight: 650 }}>{brick.title}</span>
+                                  <span style={{ fontSize: 13, fontWeight: 650 }}>{brick.title}</span>
                                 </Link>
                               </span>
                               <StateMark state={brick.state} size="sm" />
@@ -218,10 +218,10 @@ export default async function Network({ searchParams }: { searchParams: Promise<
                                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                                   {un.direct.slice(0, 3).map((c) => (
                                     <Link key={c.handle} href={`/record/${c.handle}`}>
-                                      <span style={{ display: "inline-flex", gap: 8, alignItems: "center", padding: "7px 13px", borderRadius: "var(--r-pill)", background: "var(--color-surface)", fontSize: 12.5 }}>
+                                      <span style={{ display: "inline-flex", gap: 8, alignItems: "center", padding: "7px 13px", borderRadius: "var(--r-pill)", background: "var(--color-surface)", fontSize: 13 }}>
                                         <Avatar handle={c.handle} size={18} />
                                         {MEMBER_BY_HANDLE[c.handle]?.name}
-                                        <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{c.verified} confirmed</span>
+                                        <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{c.verified} confirmed</span>
                                         {/* ⛔ ROUND NINE · this was `STATE_HUE.verified`.
                                             Confirm green means one thing on this
                                             platform — both parties ticked — and here
@@ -241,10 +241,10 @@ export default async function Network({ searchParams }: { searchParams: Promise<
                                       introduces you, not a reason to be unclickable. */}
                                   {un.oneIntroduction.slice(0, 2).map((c) => (
                                     <Link key={c.handle} href={`/record/${c.handle}`}>
-                                      <span style={{ display: "inline-flex", gap: 8, alignItems: "center", padding: "7px 13px", borderRadius: "var(--r-pill)", background: "var(--color-surface)", fontSize: 12.5 }}>
+                                      <span style={{ display: "inline-flex", gap: 8, alignItems: "center", padding: "7px 13px", borderRadius: "var(--r-pill)", background: "var(--color-surface)", fontSize: 13 }}>
                                         <Avatar handle={c.handle} size={18} />
                                         {MEMBER_BY_HANDLE[c.handle]?.name}
-                                        <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-2)" }}>{c.verified} confirmed</span>
+                                        <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-2)" }}>{c.verified} confirmed</span>
                                         <Chip>via {MEMBER_BY_HANDLE[c.via[0]]?.name.split(" ")[0]}</Chip>
                                       </span>
                                     </Link>
@@ -276,12 +276,12 @@ export default async function Network({ searchParams }: { searchParams: Promise<
                   {v.bridging && <Chip hue={SURFACE_HUE.analyst}>Bridges two clusters</Chip>}
                   <div style={{ display: "grid", gap: 5 }}>
                     {v.evidence.map((e, i) => (
-                      <span key={i} style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.4 }}>· {e}</span>
+                      <span key={i} style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.4 }}>· {e}</span>
                     ))}
                   </div>
                   <div style={{ display: "flex", gap: 7, flexWrap: "wrap" }}>
                     {v.theirBricks.map((c) => (
-                      <Link key={c} href={`/brick/${c}`}><span className="fig" style={{ fontSize: 11, padding: "3px 9px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)" }}>{c}</span></Link>
+                      <Link key={c} href={`/brick/${c}`}><span className="fig" style={{ fontSize: 11.5, padding: "3px 9px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)" }}>{c}</span></Link>
                     ))}
                   </div>
                   <div style={{ display: "flex", gap: 8, marginTop: "auto" }}>
@@ -303,7 +303,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
               }))} />
               <div style={{ display: "grid", gap: 7 }}>
                 {cap.covered.slice(0, 4).map((c) => (
-                  <span key={c.domain} style={{ fontSize: 12.5, color: "var(--color-ink-2)" }}>
+                  <span key={c.domain} style={{ fontSize: 13, color: "var(--color-ink-2)" }}>
                     <strong style={{ fontWeight: 650 }}>{DOMAIN_BY_ID[c.domain].name}</strong> · {c.people.length} people,{" "}
                     {c.verified} confirmed jobs, {c.jurisdictions.length} jurisdictions
                   </span>
@@ -324,14 +324,14 @@ export default async function Network({ searchParams }: { searchParams: Promise<
                 { label: "direct", value: r.direct.length, hue: hue.solid },
                 { label: "one introduction away", value: r.second.size, hue: "var(--color-d-fe)" },
               ]} />
-              <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
+              <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
                 Counts only people whose terms allow an introduction.
               </span>
               <div style={{ display: "grid", gap: 8 }}>
                 <Label>Who would have to make it</Label>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   {[...r.second.entries()].slice(0, 5).map(([who, via]) => (
-                    <span key={who} style={{ display: "inline-flex", alignItems: "center", gap: 7, padding: "6px 12px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", fontSize: 12 }}>
+                    <span key={who} style={{ display: "inline-flex", alignItems: "center", gap: 7, padding: "6px 12px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", fontSize: 11.5 }}>
                       <Avatar handle={who} size={17} />
                       {MEMBER_BY_HANDLE[who]?.name.split(" ")[0]}
                       <span style={{ color: "var(--color-ink-3)" }}>via</span>
@@ -358,13 +358,13 @@ export default async function Network({ searchParams }: { searchParams: Promise<
                     <MemberName handle={t.who} size={12.5} squareSize={20} />
                     <span style={{ display: "inline-flex", gap: 8, alignItems: "baseline" }}>
                       <Money gbp={t.volume} size={13} />
-                      <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{(t.share * 100).toFixed(0)}%</span>
+                      <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{(t.share * 100).toFixed(0)}%</span>
                     </span>
                   </div>
                 ))}
               </div>
               {conc.concentrated && (
-                <span style={{ fontSize: 12.5, lineHeight: 1.45 }}>
+                <span style={{ fontSize: 13, lineHeight: 1.45 }}>
                   More than 40% of your confirmed volume runs through one counterparty.
                 </span>
               )}
@@ -402,7 +402,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
           <Panel>
             <div style={{ display: "grid", gap: 12 }}>
               <Label>Rooms overlaid on the map</Label>
-              <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
+              <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
                 {rooms.length} of your rooms sit inside this graph. A room may hide its conversation, its membership
                 and its deal flow — it may never hide a confirmed delivery, which lands on both public records.
               </span>
@@ -433,7 +433,7 @@ function Fig({ v, l, hue }: { v: number; l: string; hue: string }) {
   return (
     <div style={{ display: "grid", gap: 3 }}>
       <SpringNum value={v} size={32} weight={800} display tone={hue} />
-      <span style={{ fontSize: 12, color: "var(--room-ink-2)", maxWidth: "16ch", lineHeight: 1.3 }}>{l}</span>
+      <span style={{ fontSize: 11.5, color: "var(--room-ink-2)", maxWidth: "16ch", lineHeight: 1.3 }}>{l}</span>
     </div>
   );
 }

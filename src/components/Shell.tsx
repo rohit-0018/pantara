@@ -82,7 +82,7 @@ export function Shell({
               <path d="M8.6 10h8.4M17 10l-2.6-2.6M17 10l-2.6 2.6"
                 fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            <span style={{ fontSize: 9.5, fontWeight: 600 }}>Log out</span>
+            <span style={{ fontSize: 10, fontWeight: 600 }}>Log out</span>
           </Link>
         </div>
       </aside>
@@ -104,8 +104,8 @@ export function Shell({
               <span style={{ display: "inline-flex", alignItems: "center", gap: 10, minWidth: 0 }}>
                 {hue && <span aria-hidden style={{ width: 9, height: 9, borderRadius: 3, background: hue.solid, flex: "0 0 auto" }} />}
                 {/* ⛔ MEASURED 1.99:1 on every route in the product. */}
-                <span className="hide-sm" style={{ fontSize: 12.5, color: "var(--color-ink-2)", whiteSpace: "nowrap" }}>You are in</span>
-                <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.025em", whiteSpace: "nowrap" }}>{title}</span>
+                <span className="hide-sm" style={{ fontSize: 13, color: "var(--color-ink-2)", whiteSpace: "nowrap" }}>You are in</span>
+                <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.025em", whiteSpace: "nowrap" }}>{title}</span>
               </span>
             )}
             {sub && <span className="hide-sm" style={{ fontSize: 13, color: "var(--color-ink-3)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{sub}</span>}
@@ -113,11 +113,11 @@ export function Shell({
           <Link href="/analyst" className="hide-sm"
             style={{
               display: "inline-flex", alignItems: "center", gap: 9, height: 38, padding: "0 16px 0 14px",
-              borderRadius: "var(--r-pill)", background: "var(--color-surface)", color: "var(--color-ink-2)", fontSize: 13.5,
+              borderRadius: "var(--r-pill)", background: "var(--color-surface)", color: "var(--color-ink-2)", fontSize: 13,
             }}>
             <span style={{ color: SURFACE_HUE.analyst.solid }}><Icon name="analyst" size={16} /></span>
             Ask Pantara anything
-            <kbd className="fig" style={{ fontSize: 10.5, padding: "2px 5px", borderRadius: 5, background: "var(--color-sunk)", color: "var(--color-ink-3)" }}>⌘K</kbd>
+            <kbd className="fig" style={{ fontSize: 10, padding: "2px 5px", borderRadius: 5, background: "var(--color-sunk)", color: "var(--color-ink-3)" }}>⌘K</kbd>
           </Link>
         </header>
         <main style={{

@@ -93,7 +93,7 @@ export default function Workroom() {
                   <Label tone={hue.solid}>Next thing to happen</Label>
                   {next.kind === "call" ? (
                     <>
-                      <span style={{ fontSize: 18, fontWeight: 700, letterSpacing: "-0.024em" }}>
+                      <span style={{ fontSize: 17.5, fontWeight: 700, letterSpacing: "-0.024em" }}>
                         Call with {MEMBER_BY_HANDLE[next.call.requester === ME ? next.call.recipient : next.call.requester]?.name}
                       </span>
                       <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
@@ -102,7 +102,7 @@ export default function Workroom() {
                     </>
                   ) : (
                     <>
-                      <span style={{ fontSize: 18, fontWeight: 700, letterSpacing: "-0.024em" }}>{next.brick.title} is due</span>
+                      <span style={{ fontSize: 17.5, fontWeight: 700, letterSpacing: "-0.024em" }}>{next.brick.title} is due</span>
                       <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>{dateLong(next.at)}</span>
                     </>
                   )}
@@ -186,15 +186,15 @@ export default function Workroom() {
                         width: 40, height: 40, borderRadius: "var(--r-xs)", display: "grid", placeItems: "center",
                         background: d.kind === "call" ? hue.room : DOMAIN_HUE[d.brick.domain].room,
                         color: d.kind === "call" ? hue.deep : DOMAIN_HUE[d.brick.domain].deep,
-                        fontSize: 11, fontWeight: 700,
+                        fontSize: 11.5, fontWeight: 700,
                       }} className="fig">{d.kind === "call" ? "CALL" : d.brick.domain}</span>
                       <span style={{ display: "grid", gap: 3, minWidth: 0 }}>
-                        <span style={{ fontSize: 14, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        <span style={{ fontSize: 13, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                           {d.kind === "call"
                             ? `Call with ${MEMBER_BY_HANDLE[d.call.requester === ME ? d.call.recipient : d.call.requester]?.name}`
                             : d.brick.title}
                         </span>
-                        <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>
+                        <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
                           {d.kind === "call" ? `About ${d.call.subjectKind} ${d.call.subject}` : `Deadline · ${d.brick.code}`}
                         </span>
                       </span>
@@ -244,7 +244,7 @@ export default function Workroom() {
                           <Chip hue={c.state === "proposed" ? STATE_HUE.delivered : STATE_HUE.open}>{c.state}</Chip>
                         </div>
                         <TwoClocks at={c.start} a={myTz} b={theirTz} />
-                        <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
+                        <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
                           Allowed because of {c.relation}.
                         </span>
                         {!iAsked ? (
@@ -266,7 +266,7 @@ export default function Workroom() {
                              been sitting, and that only the other side can move
                              it. */
                           <div style={{ display: "grid", gap: 9 }}>
-                            <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
+                            <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
                               You asked. Only {MEMBER_BY_HANDLE[them]?.name?.split(" ")[0] ?? "they"} can
                               accept, decline or propose another time — nothing here moves until they do.
                             </span>
@@ -290,7 +290,7 @@ export default function Workroom() {
             <Panel hue={SURFACE_HUE.analyst}>
               <div style={{ display: "grid", gap: 12 }}>
                 <Label tone={SURFACE_HUE.analyst.deep}>Ask for a call in a sentence</Label>
-                <div style={{ padding: "13px 16px", borderRadius: "var(--r-sm)", background: "var(--color-surface)", fontSize: 14, lineHeight: 1.5 }}>
+                <div style={{ padding: "13px 16px", borderRadius: "var(--r-sm)", background: "var(--color-surface)", fontSize: 13, lineHeight: 1.5 }}>
                   “@pantara set up 30 minutes with Ravi on Thursday morning about PR-0143”
                 </div>
                 <div style={{ display: "grid", gap: 8, padding: 16, borderRadius: "var(--r-sm)", background: "var(--color-surface)" }}>
@@ -304,7 +304,7 @@ export default function Workroom() {
                     <ActBtn label="Edit" records="the note, as a draft" kind="asks" placeholder="Say it again, differently" done="Re-read — the card above is parsed from this" />
                   </div>
                 </div>
-                <span style={{ fontSize: 12, lineHeight: 1.45 }}>
+                <span style={{ fontSize: 11.5, lineHeight: 1.45 }}>
                   The other party still has to approve.
                 </span>
               </div>
@@ -323,7 +323,7 @@ export default function Workroom() {
                     </span>
                   ))}
                 </div>
-                <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
+                <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
                   A refusal names all five.
                 </span>
               </div>
@@ -341,7 +341,7 @@ export default function Workroom() {
                     <Chip>{n.kind}</Chip>
                     <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{date(n.at)}</span>
                   </div>
-                  <span style={{ fontSize: 13.5, lineHeight: 1.5 }}>{n.body}</span>
+                  <span style={{ fontSize: 13, lineHeight: 1.5 }}>{n.body}</span>
                   <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
                     Attached to {n.subjectKind} {n.subject}
                   </span>
@@ -359,7 +359,7 @@ export default function Workroom() {
                 { label: "both consented", value: consented, hue: "var(--color-verified)" },
                 { label: "not recorded", value: Math.max(0, mine.length - consented), hue: "var(--color-sunk)" },
               ]} />
-              <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+              <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
                 Transcribed on consent from both parties, and reduced to decisions and promises.
               </span>
             </div>
@@ -370,7 +370,7 @@ export default function Workroom() {
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 {["Google", "Microsoft", "Apple"].map((p) => <Chip key={p}>{p}</Chip>)}
               </div>
-              <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+              <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
                 Busy time is imported; an accepted call is written back.
               </span>
             </div>
@@ -378,7 +378,7 @@ export default function Workroom() {
           <Panel hue={SURFACE_HUE.premium}>
             <div style={{ display: "grid", gap: 10 }}>
               <Label tone={SURFACE_HUE.premium.deep}>Where the paywall sits</Label>
-              <span style={{ fontSize: 13.5, lineHeight: 1.5 }}>
+              <span style={{ fontSize: 13, lineHeight: 1.5 }}>
                 Diary, scheduling and calls are free. Transcripts, summaries and preparation are paid.
               </span>
               <Btn size="sm" href="/premium">See the plans</Btn>
@@ -408,7 +408,7 @@ function Fig({ v, l, hue }: { v: number; l: string; hue: string }) {
   return (
     <div style={{ display: "grid", gap: 3 }}>
       <SpringNum value={v} size={32} weight={800} display tone={hue} />
-      <span style={{ fontSize: 12, color: "var(--room-ink-2)", maxWidth: "14ch", lineHeight: 1.3 }}>{l}</span>
+      <span style={{ fontSize: 11.5, color: "var(--room-ink-2)", maxWidth: "14ch", lineHeight: 1.3 }}>{l}</span>
     </div>
   );
 }

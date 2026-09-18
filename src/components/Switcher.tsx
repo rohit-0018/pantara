@@ -94,7 +94,7 @@ export function Switcher({
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 20, flexWrap: "wrap", marginBottom: 22 }}>
               <div style={{ display: "grid", gap: 6 }}>
                 <h2 className="display" style={{ fontSize: "clamp(28px,4vw,44px)" }}>Everywhere you can get to</h2>
-                <span style={{ fontSize: 14, color: "var(--color-ink-2)" }}>
+                <span style={{ fontSize: 13, color: "var(--color-ink-2)" }}>
                   In the order you reach them. Four stages are earned and two are bought — and you can
                   read every one you have not got to yet.
                 </span>
@@ -104,7 +104,7 @@ export function Switcher({
                   <span style={{ color: "var(--color-ink-3)" }}><Icon name="search" size={16} /></span>
                   <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="A place, a person, a room, a code" autoFocus
                     onKeyDown={(e) => { if (e.key === "Enter" && CODE.test(q.trim())) { e.preventDefault(); window.location.href = codeHref(q); } }}
-                    style={{ width: 210, fontSize: 14 }} />
+                    style={{ width: 210, fontSize: 13 }} />
                 </label>
                 <button type="button" onClick={onClose} aria-label="Close"
                   style={{ width: 40, height: 40, borderRadius: "var(--r-xs)", background: "var(--color-surface)", display: "grid", placeItems: "center" }}>
@@ -121,7 +121,7 @@ export function Switcher({
                 }}>
                   <span style={{ display: "grid", gap: 3 }}>
                     <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", opacity: 0.82 }}>Open the job</span>
-                    <span className="fig" style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-0.03em" }}>{codeHref(q).replace("/brick/", "")}</span>
+                    <span className="fig" style={{ fontSize: 20, fontWeight: 800, letterSpacing: "-0.03em" }}>{codeHref(q).replace("/brick/", "")}</span>
                   </span>
                   <span style={{ fontSize: 13 }}>A code is the address. Press return.</span>
                 </div>
@@ -142,7 +142,7 @@ export function Switcher({
                             <Icon name={h.icon as IconName} size={16} />
                           </span>
                           <span style={{ display: "grid", gap: 1, minWidth: 0 }}>
-                            <span style={{ fontSize: 13.5, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{h.name}</span>
+                            <span style={{ fontSize: 13, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{h.name}</span>
                             <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{h.sub}</span>
                           </span>
                         </div>
@@ -194,20 +194,20 @@ export function Switcher({
                         <span className="fig" style={{
                           display: "inline-flex", alignItems: "center", height: 22, padding: "0 9px",
                           background: r.reached ? stage.hue : "var(--color-ink-4)", color: "#fff",
-                          fontSize: 10.5, fontWeight: 700, letterSpacing: "0.08em",
+                          fontSize: 10, fontWeight: 700, letterSpacing: "0.08em",
                         }}>{stage.tag}</span>
-                        <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.02em" }}>{stage.name}</span>
+                        <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.02em" }}>{stage.name}</span>
                         {here && (
                           <span style={{
-                            fontSize: 10.5, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase",
+                            fontSize: 10, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase",
                             padding: "3px 8px", borderRadius: "var(--r-pill)",
                             background: "var(--color-ink)", color: "var(--color-paper)",
                           }}>you are here</span>
                         )}
                         {stage.price && !r.reached && (
-                          <span className="fig" style={{ fontSize: 12, fontWeight: 700, color: stage.hue }}>{stage.price}</span>
+                          <span className="fig" style={{ fontSize: 11.5, fontWeight: 700, color: stage.hue }}>{stage.price}</span>
                         )}
-                        <span style={{ fontSize: 12, color: "var(--color-ink-3)", marginLeft: "auto" }}>{r.detail}</span>
+                        <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", marginLeft: "auto" }}>{r.detail}</span>
                       </div>
                       <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.45, maxWidth: "74ch" }}>{stage.how}</span>
 
@@ -237,7 +237,7 @@ export function Switcher({
                                     color: locked ? "var(--color-ink-4)" : "#fff",
                                     display: "grid", placeItems: "center",
                                   }}><Icon name={(sf!.icon as IconName)} size={16} /></span>
-                                  <span style={{ fontSize: 14, fontWeight: 700, letterSpacing: "-0.02em" }}>{sf!.name}</span>
+                                  <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: "-0.02em" }}>{sf!.name}</span>
                                   <span style={{ fontSize: 11.5, lineHeight: 1.4, color: locked ? "var(--color-ink-4)" : "var(--room-ink-2)", paddingRight: locked ? 0 : 30 }}>
                                     {pl.note}
                                   </span>
@@ -254,7 +254,7 @@ export function Switcher({
                         <Link href="/premium" onClick={onClose} className="sw-buy" style={{
                           display: "inline-flex", alignItems: "center", gap: 10, height: 40, padding: "0 18px",
                           borderRadius: "var(--r-pill)", background: stage.hue, color: "#fff",
-                          fontSize: 13.5, fontWeight: 700, width: "fit-content",
+                          fontSize: 13, fontWeight: 700, width: "fit-content",
                         }}>
                           Unlock {stage.name} <span aria-hidden>→</span>
                         </Link>

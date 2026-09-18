@@ -31,7 +31,7 @@ export function Hot({ sets }: { sets: HotSet[] }) {
     <div style={{ display: "grid", gap: 0 }}>
       <div style={{ padding: "13px 14px 10px", display: "grid", gap: 9 }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "baseline", flexWrap: "wrap" }}>
-          <span style={{ fontSize: 14.5, fontWeight: 700, letterSpacing: "-0.02em" }}>Hot bricks</span>
+          <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.02em" }}>Hot bricks</span>
           <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>most referenced</span>
         </div>
         <div style={{ display: "flex", gap: 5 }}>
@@ -60,7 +60,7 @@ export function Hot({ sets }: { sets: HotSet[] }) {
         >
           {set.quiet ? (
             <div style={{ padding: "14px", borderTop: "1px solid var(--color-line-2)" }}>
-              <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
+              <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
                 Nothing was named in the last {set.label.toLowerCase()}. A quiet window is a fact about the market, not a gap.
               </span>
             </div>
@@ -85,15 +85,15 @@ export function Hot({ sets }: { sets: HotSet[] }) {
               }}>
                 <span className="fig" style={{
                   width: 22, height: 22, borderRadius: "var(--r-xs)", display: "grid", placeItems: "center",
-                  background: "var(--color-sunk)", fontSize: 10.5, fontWeight: 700, color: "var(--color-ink-3)",
+                  background: "var(--color-sunk)", fontSize: 10, fontWeight: 700, color: "var(--color-ink-3)",
                 }}>{i + 1}</span>
                 <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
-                  <span style={{ fontSize: 12.5, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.title}</span>
-                  <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>{r.code} · {r.gbp}</span>
+                  <span style={{ fontSize: 13, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.title}</span>
+                  <span className="fig" style={{ fontSize: 10, color: "var(--color-ink-3)" }}>{r.code} · {r.gbp}</span>
                 </span>
                 <span style={{ display: "grid", gap: 1, justifyItems: "end" }}>
-                  <span className="fig" data-figure={String(r.refs)} style={{ fontSize: 14, fontWeight: 800, color: r.hue }}>{r.refs}</span>
-                  <span className="fig" style={{ fontSize: 9.5, color: "var(--color-ink-3)" }}>
+                  <span className="fig" data-figure={String(r.refs)} style={{ fontSize: 13, fontWeight: 800, color: r.hue }}>{r.refs}</span>
+                  <span className="fig" style={{ fontSize: 10, color: "var(--color-ink-3)" }}>
                     {r.refs === 1 ? "mention" : "mentions"} · {r.opens} opens
                   </span>
                 </span>
@@ -146,7 +146,7 @@ export function Breaking({ rows, meta }: { rows: BreakRow[]; meta: BreakMeta }) 
           <span className={meta.live ? "tape-pulse" : undefined}
             style={{ width: 6, height: 6, borderRadius: "var(--r-pill)", flex: "0 0 auto",
                      background: meta.live ? "var(--color-brand)" : "var(--color-oink-3)" }} />
-          <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: ".15em", textTransform: "uppercase", color: "var(--color-oink-2)" }}>Breaking</span>
+          <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: ".15em", textTransform: "uppercase", color: "var(--color-oink-2)" }}>Breaking</span>
           <span className="fig" style={{ fontSize: 10, color: "var(--color-oink-3)", letterSpacing: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
             {meta.live ? "live" : meta.newest ? `newest ${meta.newest} ago` : meta.window}
           </span>
@@ -198,8 +198,8 @@ export function Breaking({ rows, meta }: { rows: BreakRow[]; meta: BreakMeta }) 
               duration={0.45} interval={0.03}
               style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.022em", lineHeight: 1.25, color: r.hue }}
             >{r.headline}</ScrambleText>
-            <span style={{ fontSize: 12.5, color: "var(--color-oink-2)", lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{r.detail}</span>
-            <span style={{ fontSize: 11, color: "var(--color-oink-3)" }}>from the record · {r.ago} · {meta.window}</span>
+            <span style={{ fontSize: 13, color: "var(--color-oink-2)", lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{r.detail}</span>
+            <span style={{ fontSize: 11.5, color: "var(--color-oink-3)" }}>from the record · {r.ago} · {meta.window}</span>
           </motion.div>
         </AnimatePresence>
       </Link>

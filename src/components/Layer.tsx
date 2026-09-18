@@ -44,14 +44,14 @@ export function LayerBar({
       <span aria-hidden style={{ fontSize: 13, color: "var(--color-ink-3)" }}>/</span>
       {/* ⛔ solid used to write, on paper — 2.80:1. Shared chrome, so it was
           every route that uses a Layer. `deep` exists for every hue now. */}
-      <span style={{ fontSize: 13.5, fontWeight: 700, color: hue.deep }}>{here}</span>
+      <span style={{ fontSize: 13, fontWeight: 700, color: hue.deep }}>{here}</span>
 
       <LayerRail>
         {siblings.map((s) => (
           <Link key={s.href} href={s.href} data-active={s.active ? "true" : undefined} style={{ flex: "0 0 auto" }}>
             <span style={{
               display: "inline-flex", alignItems: "center", gap: 7, height: 32, padding: "0 12px",
-              borderRadius: 10, fontSize: 12.5, fontWeight: 600,
+              borderRadius: 10, fontSize: 13, fontWeight: 600,
               /* and white on the solid at 2.95:1 — the active pill takes the
                  room/deep pair, which is the rule this product states. */
               background: s.active ? hue.room : "var(--color-surface)",
@@ -70,7 +70,7 @@ export function LayerBar({
                    on a pale ground is not a quieter ink, it is a disappearing
                    one. It takes the hue's `deep` like every other figure on a
                    room does, and the quiet is the 11px. */
-                <span className="fig" style={{ fontSize: 11, fontWeight: 500, color: s.active ? hue.deep : "var(--color-ink-3)" }}>{s.count}</span>
+                <span className="fig" style={{ fontSize: 11.5, fontWeight: 500, color: s.active ? hue.deep : "var(--color-ink-3)" }}>{s.count}</span>
               )}
             </span>
           </Link>

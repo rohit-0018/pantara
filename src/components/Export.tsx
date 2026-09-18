@@ -67,7 +67,7 @@ export function Export({ handle }: { handle: string }) {
                       const tot = Object.values(rec).reduce((s, v) => s + v, 0);
                       return (
                         <tr key={who} style={{ borderBottom: "1px solid var(--color-line-2)" }}>
-                          <td style={td}><span style={{ fontSize: 12 }}>{MEMBER_BY_HANDLE[who]?.name ?? who}</span></td>
+                          <td style={td}><span style={{ fontSize: 11.5 }}>{MEMBER_BY_HANDLE[who]?.name ?? who}</span></td>
                           {assets.map((a) => (
                             <td key={a} style={{ ...td, textAlign: "right" }}>
                               {rec[a] ? <M gbp={rec[a]} size={11.5} weight={400} /> : <span className="micro" style={{ color: "var(--color-ink-3)" }}>—</span>}

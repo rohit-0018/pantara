@@ -85,10 +85,10 @@ export function WorkKeys({ side }: { side: "held" | "issued" }) {
       <button type="button" onClick={() => setHelp((v) => !v)} aria-expanded={help}
         style={{
           display: "inline-flex", alignItems: "center", gap: 7, minHeight: 32, padding: "0 12px",
-          borderRadius: "var(--r-xs)", background: "var(--color-surface)", fontSize: 12, fontWeight: 600,
+          borderRadius: "var(--r-xs)", background: "var(--color-surface)", fontSize: 11.5, fontWeight: 600,
           color: "var(--color-ink-2)",
         }}>
-        <kbd className="fig" style={{ fontSize: 10.5, fontWeight: 700, padding: "1px 5px", borderRadius: 3, background: "var(--color-sunk)" }}>?</kbd>
+        <kbd className="fig" style={{ fontSize: 10, fontWeight: 700, padding: "1px 5px", borderRadius: 3, background: "var(--color-sunk)" }}>?</kbd>
         Keys
       </button>
       {help && (
@@ -97,7 +97,7 @@ export function WorkKeys({ side }: { side: "held" | "issued" }) {
           background: "var(--color-surface)", borderRadius: "var(--r-card)", padding: "16px 18px",
           boxShadow: "var(--lift-pop)", display: "grid", gap: 9,
         }}>
-          <span style={{ fontSize: 13.5, fontWeight: 700 }}>Hands on the keys</span>
+          <span style={{ fontSize: 13, fontWeight: 700 }}>Hands on the keys</span>
           {[
             ["j / k", "down and up the list"],
             ["o", "open what the cursor is on"],
@@ -107,11 +107,11 @@ export function WorkKeys({ side }: { side: "held" | "issued" }) {
             ["?", "this"],
           ].map(([k, w]) => (
             <span key={k} style={{ display: "grid", gridTemplateColumns: "62px minmax(0,1fr)", gap: 10, alignItems: "baseline" }}>
-              <kbd className="fig" style={{ fontSize: 10.5, fontWeight: 700, padding: "2px 6px", borderRadius: 3, background: "var(--color-sunk)", textAlign: "center" }}>{k}</kbd>
-              <span style={{ fontSize: 12, color: "var(--color-ink-2)", lineHeight: 1.4 }}>{w}</span>
+              <kbd className="fig" style={{ fontSize: 10, fontWeight: 700, padding: "2px 6px", borderRadius: 3, background: "var(--color-sunk)", textAlign: "center" }}>{k}</kbd>
+              <span style={{ fontSize: 11.5, color: "var(--color-ink-2)", lineHeight: 1.4 }}>{w}</span>
             </span>
           ))}
-          <button type="button" onClick={() => setHelp(false)} style={{ justifySelf: "start", fontSize: 12, color: "var(--color-ink-3)", minHeight: 32 }}>Close</button>
+          <button type="button" onClick={() => setHelp(false)} style={{ justifySelf: "start", fontSize: 11.5, color: "var(--color-ink-3)", minHeight: 32 }}>Close</button>
         </div>
       )}
     </>

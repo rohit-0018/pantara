@@ -56,7 +56,7 @@ export function MobileNav() {
             <div style={{ padding: "0 18px 18px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
                 <Mark size={26} />
-                <span className="display" style={{ fontSize: 17 }}>Pantara</span>
+                <span className="display" style={{ fontSize: 17.5 }}>Pantara</span>
               </span>
               <button type="button" onClick={() => setOpen(false)} aria-label="Close"
                 style={{ width: 34, height: 34, borderRadius: 10, background: "var(--color-surface)", display: "grid", placeItems: "center" }}>
@@ -73,7 +73,7 @@ export function MobileNav() {
                     <Link key={s.slug} href={`/${s.slug}`}
                       style={{
                         minHeight: 46, display: "flex", alignItems: "center", gap: 12, margin: "0 12px",
-                        padding: "9px 12px", borderRadius: 14, fontSize: 14.5, fontWeight: 600,
+                        padding: "9px 12px", borderRadius: 14, fontSize: 15, fontWeight: 600,
                         background: on ? h.room : undefined, color: on ? h.deep : "var(--color-ink)",
                       }}>
                       <span style={{ width: 30, height: 30, borderRadius: "var(--r-xs)", background: h.room, color: h.solid, display: "grid", placeItems: "center" }}>

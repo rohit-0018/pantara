@@ -198,7 +198,7 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
 
               <div style={{ display: "grid", gap: 7 }}>
                 {atLimit.map((u) => (
-                  <span key={u.key} style={{ fontSize: 14.5, lineHeight: 1.5 }}>
+                  <span key={u.key} style={{ fontSize: 15, lineHeight: 1.5 }}>
                     <strong style={{ fontWeight: 700 }}>{u.label}:</strong>{" "}
                     <span className="fig" style={{ fontWeight: 700 }}>{u.used}</span> running,{" "}
                     <span className="fig" style={{ fontWeight: 700 }}>{fig(u.cap)}</span> allowed.
@@ -206,7 +206,7 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
                   </span>
                 ))}
               </div>
-              <span style={{ fontSize: 12.5, color: "var(--color-ink-2)" }}>
+              <span style={{ fontSize: 13, color: "var(--color-ink-2)" }}>
                 Named at the point of the limit.
               </span>
             </div>
@@ -254,13 +254,13 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
                 {usage.map((u) => (
                   <div key={u.label} style={{ display: "grid", gap: 8 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline" }}>
-                      <span style={{ fontSize: 13.5, fontWeight: 600 }}>{u.label}</span>
+                      <span style={{ fontSize: 13, fontWeight: 600 }}>{u.label}</span>
                       <span style={{ display: "inline-flex", gap: 6, alignItems: "baseline" }}>
                         {/* solid fills, deep writes — Amber as an 18px figure on
                             white is 2.15:1, and it is the figure that matters most
                             on this panel */}
-                        <SpringNum value={u.used} size={18} weight={700} tone={u.used >= u.cap ? "var(--color-delivered-deep)" : undefined} />
-                        <span className="fig" style={{ fontSize: 12, color: "var(--color-ink-2)" }}>/ {fig(u.cap)}</span>
+                        <SpringNum value={u.used} size={17.5} weight={700} tone={u.used >= u.cap ? "var(--color-delivered-deep)" : undefined} />
+                        <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-2)" }}>/ {fig(u.cap)}</span>
                       </span>
                     </div>
                     {/* ⛔ ROUND NINE · `Math.min(u.used, u.cap)` meant a member at
@@ -270,7 +270,7 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
                         own segment now, in the disputed hue, and the track grows
                         to hold it. */}
                     {u.cap === Infinity ? (
-                      <span style={{ fontSize: 12, color: "var(--color-ink-2)" }}>No cap on your plan.</span>
+                      <span style={{ fontSize: 11.5, color: "var(--color-ink-2)" }}>No cap on your plan.</span>
                     ) : (
                       <StackBar height={10} total={Math.max(u.cap, u.used)} parts={[
                         { label: "used", value: Math.min(u.used, u.cap), hue: u.used >= u.cap ? "var(--color-delivered)" : u.hue },
@@ -296,7 +296,7 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
                     counter-line is in the same breath. */}
                 <Label>What the money buys back</Label>
                 {next && extraSlots > 0 && medianRate > 0 ? (
-                  <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.55 }}>
+                  <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.55 }}>
                     {TIER_NAME[next]} adds <span className="fig" style={{ fontWeight: 700, color: "var(--color-ink)" }}>{extraSlots}</span> open-job
                     slots. At <span className="fig" style={{ fontWeight: 700, color: "var(--color-ink)" }}>{gbp(medianRate)}</span>, the median
                     settled rate across these fields, that is{" "}
@@ -312,7 +312,7 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
                 <div style={{ display: "grid", gap: 9 }}>
                   {rates.map((r) => (
                     <div key={r.domain} style={{ display: "grid", gap: 5 }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
                         <span>{DOMAIN_BY_ID[r.domain].name}</span>
                         <span className="fig" style={{ fontWeight: 650 }}>{gbp(r.median)}</span>
                       </div>
@@ -337,7 +337,7 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
             <Panel hue={STATE_HUE.verified}>
               <div style={{ display: "grid", gap: 10 }}>
                 <Label tone="var(--color-verified-deep)">If you stop paying</Label>
-                <span style={{ fontSize: 14, lineHeight: 1.55 }}>
+                <span style={{ fontSize: 13, lineHeight: 1.55 }}>
                   You keep your record, standing, history and rooms. Only capacity changes.
                 </span>
               </div>
@@ -356,13 +356,13 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
                       <span key={f} style={{
                         display: "inline-flex", alignItems: "center", gap: 8, minHeight: 32, padding: "6px 12px",
                         borderRadius: "var(--r-xs)", background: "var(--color-verified-room)", color: "var(--color-verified-deep)",
-                        fontSize: 12.5, fontWeight: 600,
+                        fontSize: 13, fontWeight: 600,
                       }}>
                         <span aria-hidden>✓</span>{f}
                       </span>
                     ))}
                   </div>
-                  <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
+                  <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
                     Free on every plan, and they always will be. A tier buys capacity and places, never
                     position on anybody's screen.
                   </span>
@@ -371,14 +371,14 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
                 <Label>Where tier is allowed to matter, and where it is not</Label>
                 <div style={{ display: "grid", gap: 10 }}>
                   <div style={{ display: "grid", gap: 4, padding: 14, borderRadius: "var(--r-sm)", background: "var(--color-sunk)" }}>
-                    <span style={{ fontSize: 13.5, fontWeight: 650 }}>It may enter a queue</span>
-                    <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
+                    <span style={{ fontSize: 13, fontWeight: 650 }}>It may enter a queue</span>
+                    <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
                       A paying member can be answered, verified or supported sooner.
                     </span>
                   </div>
                   <div style={{ display: "grid", gap: 4, padding: 14, borderRadius: "var(--r-sm)", background: STATE_HUE.disputed.room }}>
-                    <span style={{ fontSize: 13.5, fontWeight: 650, color: STATE_HUE.disputed.deep }}>It never enters a score</span>
-                    <span style={{ fontSize: 12.5, color: "var(--room-ink-2)", lineHeight: 1.45 }}>
+                    <span style={{ fontSize: 13, fontWeight: 650, color: STATE_HUE.disputed.deep }}>It never enters a score</span>
+                    <span style={{ fontSize: 13, color: "var(--room-ink-2)", lineHeight: 1.45 }}>
                       No match, search result or board moves. No category opens because you paid.
                     </span>
                   </div>
@@ -401,7 +401,7 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
             <h2 className="display" style={{ fontSize: "clamp(26px, 3.6vw, 46px)" }}>
               Protection you buy before you need it
             </h2>
-            <p style={{ fontSize: 15.5, color: "var(--color-oink-2)", lineHeight: 1.5 }}>
+            <p style={{ fontSize: 15, color: "var(--color-oink-2)", lineHeight: 1.5 }}>
               A job closes when both parties tick it. When they disagree, Pantara will read the contract and decide
               — but only for members on Operator or above, and only where a Clerk contract was signed on that job.
               Both conditions, not either.
@@ -426,8 +426,8 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
                 color: x.ok ? "var(--color-verified-deep)" : "var(--color-oink)",
                 ["--delay" as string]: `${Math.min(i * 60, 280)}ms`,
               }}>
-                <span style={{ fontSize: 13.5, fontWeight: 700 }}>{x.t}</span>
-                <span style={{ fontSize: 12.5, lineHeight: 1.5, color: x.ok ? "var(--color-verified-deep)" : "var(--color-oink-2)" }}>{x.d}</span>
+                <span style={{ fontSize: 13, fontWeight: 700 }}>{x.t}</span>
+                <span style={{ fontSize: 13, lineHeight: 1.5, color: x.ok ? "var(--color-verified-deep)" : "var(--color-oink-2)" }}>{x.d}</span>
               </div>
             ))}
           </div>
@@ -455,12 +455,12 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
                       display: "grid", gap: 5,
                     }}>
                       <Label tone={here ? t.hue.deep : undefined}>{t.name}</Label>
-                      <span className="fig" style={{ fontSize: 30, fontWeight: 700, letterSpacing: "-0.03em", color: here ? t.hue.deep : "var(--color-ink)" }}>
+                      <span className="fig" style={{ fontSize: 32, fontWeight: 700, letterSpacing: "-0.03em", color: here ? t.hue.deep : "var(--color-ink)" }}>
                         {cap === Infinity ? "No cap" : cap}
                       </span>
                       {/* ⛔ OPACITY IS NOT A COLOUR: the tier's deep at 0.8 on
                           its own room tint reads 3.75:1. Full strength. */}
-                      <span style={{ fontSize: 12, color: here ? t.hue.deep : "var(--color-ink-3)" }}>
+                      <span style={{ fontSize: 11.5, color: here ? t.hue.deep : "var(--color-ink-3)" }}>
                         {cap === Infinity ? "run as many as you like" : cap === 1 ? "one project at a time" : `${cap} projects at a time`}
                       </span>
                     </div>
@@ -468,7 +468,7 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
                 })}
               </div>
               <div style={{ display: "grid", gap: 10 }}>
-                <span style={{ fontSize: 14.5, lineHeight: 1.5 }}>
+                <span style={{ fontSize: 15, lineHeight: 1.5 }}>
                   You are running <span className="fig" style={{ fontWeight: 700 }}>{allow.used}</span>
                   {allow.limit === Infinity ? " with no cap." : <> of <span className="fig" style={{ fontWeight: 700 }}>{allow.limit}</span>.</>}
                   {" "}
@@ -483,7 +483,7 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
                         {r.block.name}
                         {/* the same: 0.7 opacity on a room tint put IT at 2.94:1
                             and Violet at 4.01. The chip's own colour, undimmed. */}
-                        <span className="fig" style={{ fontSize: 11 }}>{r.done}/{r.total}</span>
+                        <span className="fig" style={{ fontSize: 11.5 }}>{r.done}/{r.total}</span>
                       </Chip>
                     ))}
                   </div>
@@ -505,7 +505,7 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
           <Panel>
             <div style={{ display: "grid", gap: 9 }}>
               <Label>Paying for a team</Label>
-              <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.55 }}>
+              <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.55 }}>
                 One payment, several named members. The record stays with the members.
               </span>
             </div>
@@ -513,7 +513,7 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
           <Panel tone="dark">
             <div style={{ display: "grid", gap: 10 }}>
               <Label tone="var(--color-oink-2)">The Engine, above the tiers</Label>
-              <span style={{ fontSize: 14.5, lineHeight: 1.55 }}>
+              <span style={{ fontSize: 15, lineHeight: 1.55 }}>
                 It reads a company, cuts jobs from the analysis and sends them to the market.
               </span>
               <ActBtn label="Have it read your company" records="the Engine's queue" tone="brand" kind="asks" placeholder="Your site, or what you sell" done="Reading — the first figures land in SEO &amp; GEO" />

@@ -114,7 +114,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                   </div>
                 </div>
               </div>
-              <p style={{ fontSize: 15.5, color: "var(--room-ink-2)", lineHeight: 1.5, maxWidth: "52ch" }}>{m.bio}</p>
+              <p style={{ fontSize: 15, color: "var(--room-ink-2)", lineHeight: 1.5, maxWidth: "52ch" }}>{m.bio}</p>
               <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
                 <Chip>{m.kind === "person" ? "Person" : "Organisation"}</Chip>
                 <Chip>{m.location}</Chip>
@@ -122,7 +122,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                 {m.identityVerified && <Chip hue={STATE_HUE.verified}>Identity checked</Chip>}
                 {m.credentials.map((c) => <Chip key={c} hue={DOMAIN_HUE.LE}>{c}</Chip>)}
               </div>
-              <span style={{ fontSize: 13.5, color: "var(--room-ink-2)" }}>{s.bandReason}</span>
+              <span style={{ fontSize: 13, color: "var(--room-ink-2)" }}>{s.bandReason}</span>
               {isMe
                 ? <SetPicture handle={handle} />
                 : <Follow handle={handle} me={ME} initial={isFollowing(ME, handle)}
@@ -164,12 +164,12 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                 padding: "20px 22px", display: "grid", gap: 6, alignContent: "start",
               }}>
                 <Label tone={SURFACE_HUE.make.deep}>Make</Label>
-                <span style={{ fontSize: 17, fontWeight: 650, letterSpacing: "-0.02em" }}>Put work up</span>
+                <span style={{ fontSize: 17.5, fontWeight: 650, letterSpacing: "-0.02em" }}>Put work up</span>
                 <span style={{ fontSize: 13, lineHeight: 1.45, opacity: 0.82 }}>
                   One brick, or a whole project with the order between its jobs written down.
                   Priced from what the same type has settled at.
                 </span>
-                <span style={{ fontSize: 12.5, fontWeight: 650, paddingTop: 4 }}>
+                <span style={{ fontSize: 13, fontWeight: 650, paddingTop: 4 }}>
                   {myBlocks(ME).owned.length
                     ? `${myBlocks(ME).owned.length} ${myBlocks(ME).owned.length === 1 ? "block" : "blocks"} running →`
                     : "Nothing up yet →"}
@@ -180,12 +180,12 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                 padding: "20px 22px", display: "grid", gap: 6, alignContent: "start",
               }}>
                 <Label>Designated work</Label>
-                <span style={{ fontSize: 17, fontWeight: 650, letterSpacing: "-0.02em" }}>What you will accept</span>
+                <span style={{ fontSize: 17.5, fontWeight: 650, letterSpacing: "-0.02em" }}>What you will accept</span>
                 <span style={{ fontSize: 13, lineHeight: 1.45, color: "var(--color-ink-2)" }}>
                   Fields, sizes, what you take as payment and when you need it. Set once, and jobs arrive
                   designated to you instead of found by searching.
                 </span>
-                <span style={{ fontSize: 12.5, fontWeight: 650, paddingTop: 4 }}>
+                <span style={{ fontSize: 13, fontWeight: 650, paddingTop: 4 }}>
                   {designatedCount(defaultAcceptance(ME))} open jobs match it now →
                 </span>
               </Link>
@@ -197,7 +197,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
           <Panel hue={STATE_HUE.disputed}>
             <div style={{ display: "grid", gap: 7 }}>
               <Label tone="var(--color-disputed-deep)">This member was removed</Label>
-              <span style={{ fontSize: 14, lineHeight: 1.5 }}>{m.removed.reason} Their confirmed rows stay in place and stay marked, because deleting them would rewrite the record of everybody who dealt with them.</span>
+              <span style={{ fontSize: 13, lineHeight: 1.5 }}>{m.removed.reason} Their confirmed rows stay in place and stay marked, because deleting them would rewrite the record of everybody who dealt with them.</span>
             </div>
           </Panel>
         )}
@@ -217,7 +217,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
           <Panel hue={STATE_HUE.delivered}>
             <div style={{ display: "grid", gap: 7 }}>
               <Label tone="var(--color-delivered-deep)">Flagged for reciprocal verification</Label>
-              <span style={{ fontSize: 14, lineHeight: 1.5 }}>
+              <span style={{ fontSize: 13, lineHeight: 1.5 }}>
                 {m.name.split(" ")[0]} and <MemberName handle={ring.with} size={14} squareSize={20} /> have
                 confirmed each other {ring.ticks} times, and that pair is most of what either of them has
                 ever confirmed. The mark is on both walls. It does not remove anything and it decides
@@ -282,13 +282,13 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                           padding: "11px 14px", borderRadius: "var(--r-sm)", background: "var(--color-surface)",
                         }}>
                           <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
-                            <span style={{ fontSize: 13.5, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{x.block.name}</span>
+                            <span style={{ fontSize: 13, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{x.block.name}</span>
                             <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
                               <span className="fig">{x.mine}</span> of {x.total} closed by them
                             </span>
                           </span>
                           <span style={{
-                            fontSize: 11, fontWeight: 650, padding: "3px 9px", borderRadius: "var(--r-pill)", whiteSpace: "nowrap",
+                            fontSize: 11.5, fontWeight: 650, padding: "3px 9px", borderRadius: "var(--r-pill)", whiteSpace: "nowrap",
                             background: x.closed ? "var(--color-verified-room)" : "var(--color-open-room)",
                             /* a state SOLID on its own room is 4.14:1 at 11px —
                                the fill on the field it fills. `deep` writes. */
@@ -319,12 +319,12 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                               2.95:1 — under the 3.0 floor large text gets, on
                               two of the three figures in this panel. Solid
                               fills; deep writes, and it is the same hue. */}
-                          <SpringNum value={shared.length} size={30} weight={800} display tone={hue.deep} />
-                          <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>people you have both delivered for</span>
+                          <SpringNum value={shared.length} size={32} weight={800} display tone={hue.deep} />
+                          <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>people you have both delivered for</span>
                         </div>
                         <div style={{ padding: 20, display: "grid", gap: 4 }}>
-                          <SpringNum value={path ? path.length : 0} size={30} weight={800} display tone={path ? hue.deep : "var(--color-ink-3)"} />
-                          <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>{path ? (path.length === 1 ? "step — you have worked together" : "steps between you") : "no route through confirmed work"}</span>
+                          <SpringNum value={path ? path.length : 0} size={32} weight={800} display tone={path ? hue.deep : "var(--color-ink-3)"} />
+                          <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>{path ? (path.length === 1 ? "step — you have worked together" : "steps between you") : "no route through confirmed work"}</span>
                         </div>
                       </div>
                       {path && path.length > 0 ? (
@@ -339,9 +339,9 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                               <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
                                 {st.edge.bricks.slice(0, 3).map((bb) => (
                                   <Link key={bb.code} href={`/brick/${bb.code}`}>
-                                    <span style={{ display: "inline-flex", gap: 7, alignItems: "center", padding: "4px 10px", borderRadius: "var(--r-pill)", background: "var(--color-surface)", fontSize: 12 }}>
+                                    <span style={{ display: "inline-flex", gap: 7, alignItems: "center", padding: "4px 10px", borderRadius: "var(--r-pill)", background: "var(--color-surface)", fontSize: 11.5 }}>
                                       <span style={{ width: 3, height: 11, borderRadius: 2, background: DOMAIN_HUE[bb.domain].solid }} />
-                                      <span className="fig" style={{ fontSize: 11 }}>{bb.code}</span>
+                                      <span className="fig" style={{ fontSize: 11.5 }}>{bb.code}</span>
                                       <Money gbp={bb.gbp} size={11.5} />
                                     </span>
                                   </Link>
@@ -388,7 +388,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                       ))}
                     </div>
                     {voices.length > 6 && (
-                      <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
+                      <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
                         The six who accepted the most. {voices.length - 6} more people have written one,
                         and every one of them is on a job you can open.
                       </span>
@@ -419,10 +419,10 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                           <div className="hoverable" style={{ display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto", gap: 14, alignItems: "center", padding: "13px 16px", borderRadius: "var(--r-sm)", background: "var(--color-surface)" }}>
                             <Seal size={18} />
                             <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
-                              <span style={{ fontSize: 13.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{v.note}</span>
+                              <span style={{ fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{v.note}</span>
                               <MemberName handle={v.counterparty} size={12} squareSize={16} noLink />
                             </span>
-                            <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>{date(v.at)}</span>
+                            <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{date(v.at)}</span>
                           </div>
                           </SharedJob>
                         </Link>
@@ -439,7 +439,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                       <Label>Standing over time</Label>
                       <Area values={series} labels={[date(s.events[0].at), date(s.events[s.events.length - 1].at)]} height={70} hue={hue.solid}
                         name="standing after that event" />
-                      <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>The posterior after every event in the log. It can fall.</span>
+                      <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>The posterior after every event in the log. It can fall.</span>
                     </div>
                   </Panel>
                 )}
@@ -473,7 +473,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                         is no repeat pattern and no number to show.
                       </Refusal>
                     ) : (
-                      <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+                      <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
                         The k-th job for the same client counts for 1/k. {s.delivered} confirmed jobs weigh{" "}
                         <strong style={{ fontWeight: 700 }}>{s.weightedDelivered.toFixed(1)}</strong> once repeats are discounted,
                         across {s.acceptedBy} different clients.
@@ -490,7 +490,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                   <Panel hue={SURFACE_HUE.market}>
                     <div style={{ display: "grid", gap: 10 }}>
                       <Label tone={SURFACE_HUE.market.deep}>Nothing confirmed yet</Label>
-                      <span style={{ fontSize: 13.5, lineHeight: 1.5, color: "var(--room-ink-2)" }}>
+                      <span style={{ fontSize: 13, lineHeight: 1.5, color: "var(--room-ink-2)" }}>
                         A row appears here when the other party ticks. You cannot put one here yourself —
                         that is the whole point of it.
                       </span>
@@ -522,7 +522,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                           <Chip key={r.id} href={`/society/${r.id}`} hue={SURFACE_HUE.societies}>{r.name}</Chip>
                         ))}
                         {hiddenRooms > 0 && (
-                          <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.4 }}>
+                          <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.4 }}>
                             {hiddenRooms === 1
                               ? "and one room that hides its roster, so it is not named here"
                               : `and ${hiddenRooms} rooms that hide their rosters, so they are not named here`}
@@ -538,10 +538,10 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                     <Label tone={SURFACE_HUE.life.deep}>The personal card</Label>
                     {m.personal ? (
                       <>
-                        <span style={{ fontSize: 13.5, lineHeight: 1.5 }}>A second page for what no record can observe.</span>
+                        <span style={{ fontSize: 13, lineHeight: 1.5 }}>A second page for what no record can observe.</span>
                         <Btn href={`/life/${handle}`} size="sm">Open it</Btn>
                       </>
-                    ) : <span style={{ fontSize: 13.5 }}>{m.name} has not written one. That is a choice, not a gap.</span>}
+                    ) : <span style={{ fontSize: 13 }}>{m.name} has not written one. That is a choice, not a gap.</span>}
                   </div>
                 </Panel>
               </aside>
@@ -561,8 +561,8 @@ function Stat({ v, l, prefix, compact, hue }: { v: number; l: string; prefix?: s
   return (
     <Panel>
       <div style={{ display: "grid", gap: 5 }}>
-        <SpringNum value={v} prefix={prefix} compact={compact} size={30} weight={800} display tone={hue} />
-        <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.35 }}>{l}</span>
+        <SpringNum value={v} prefix={prefix} compact={compact} size={32} weight={800} display tone={hue} />
+        <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.35 }}>{l}</span>
       </div>
     </Panel>
   );

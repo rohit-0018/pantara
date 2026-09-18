@@ -86,7 +86,7 @@ export function ClerkDoc({
             </Chip>
           ))}
         </div>
-        <label style={{ display: "inline-flex", alignItems: "center", gap: 10, minHeight: 34, padding: "0 4px", fontSize: 12.5, color: "var(--color-ink-2)", cursor: "pointer" }}>
+        <label style={{ display: "inline-flex", alignItems: "center", gap: 10, minHeight: 34, padding: "0 4px", fontSize: 13, color: "var(--color-ink-2)", cursor: "pointer" }}>
           <input type="checkbox" checked={silenced} onChange={(e) => setSilenced(e.target.checked)} style={{ accentColor: hue.solid }} />
           Silence the Clerk — the thread, document and signatures still work
         </label>
@@ -99,9 +99,9 @@ export function ClerkDoc({
               <Panel>
                 <div style={{ display: "grid", gap: 20 }}>
                   <div style={{ display: "grid", gap: 6, paddingBottom: 16, borderBottom: "1px solid var(--color-line-2)" }}>
-                    <span style={{ fontSize: 12, fontWeight: 700, color: hue.solid }}>VERSION {version} · {contract.path.toUpperCase()} PATH</span>
+                    <span style={{ fontSize: 11.5, fontWeight: 700, color: hue.solid }}>VERSION {version} · {contract.path.toUpperCase()} PATH</span>
                     <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: "-0.026em" }}>{form.name}</span>
-                    <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
+                    <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
                       Built on a form signed by {form.solicitor} of {form.firm}. Machine generated. No solicitor has
                       read this deal. Pantara is not a law firm.
                     </span>
@@ -110,13 +110,13 @@ export function ClerkDoc({
                   {form.clauses.map((cl, i) => (
                     <div key={cl.id} style={{ display: "grid", gap: 8 }}>
                       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline" }}>
-                        <span style={{ fontSize: 14.5, fontWeight: 700 }}>{i + 1}. {cl.heading}</span>
+                        <span style={{ fontSize: 15, fontWeight: 700 }}>{i + 1}. {cl.heading}</span>
                         <button type="button" onClick={() => setExplain(explain === cl.id ? null : cl.id)}
-                          style={{ fontSize: 12, color: hue.solid, fontWeight: 600 }}>
+                          style={{ fontSize: 11.5, color: hue.solid, fontWeight: 600 }}>
                           {explain === cl.id ? "Close" : "Why is this here?"}
                         </button>
                       </div>
-                      <p style={{ fontSize: 14, lineHeight: 1.65, color: "var(--color-ink-2)" }}>
+                      <p style={{ fontSize: 13, lineHeight: 1.65, color: "var(--color-ink-2)" }}>
                         {fill(cl.body).split(/(\b(?:£[\d,]+|14 days|30 days|England and Wales)\b)/).map((part, k) =>
                           /^(£[\d,]+|14 days|30 days|England and Wales)$/.test(part)
                             ? <mark key={k} style={{ background: hue.room, color: hue.deep, padding: "1px 4px", borderRadius: 5, fontWeight: 600 }}>{part}</mark>
@@ -133,7 +133,7 @@ export function ClerkDoc({
                                 <span className="fig">{cl.id}</span> of form <span className="fig">{form.id}</span>, hash{" "}
                                 <span className="fig">{cl.hash}</span>, unchanged since version 1.
                               </span>
-                              <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>
+                              <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
                                 Asking writes the reasoning into your playbook as a rule.
                               </span>
                             </div>
@@ -144,12 +144,12 @@ export function ClerkDoc({
                   ))}
 
                   <div style={{ display: "grid", gap: 10, paddingTop: 16, borderTop: "1px solid var(--color-line-2)" }}>
-                    <span style={{ fontSize: 14.5, fontWeight: 700 }}>Schedule 4 · what the two of you wrote</span>
-                    <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
+                    <span style={{ fontSize: 15, fontWeight: 700 }}>Schedule 4 · what the two of you wrote</span>
+                    <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
                       Your wording sits under a reviewed clause.
                     </span>
                     {contract.schedule.map((s, i) => (
-                      <div key={i} style={{ padding: "12px 15px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)", fontSize: 13.5, lineHeight: 1.5 }}>{s}</div>
+                      <div key={i} style={{ padding: "12px 15px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)", fontSize: 13, lineHeight: 1.5 }}>{s}</div>
                     ))}
                   </div>
 
@@ -162,8 +162,8 @@ export function ClerkDoc({
                       {liveSignatures.map((s) => (
                         <div key={s.handle} style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", padding: 15, borderRadius: "var(--r-sm)", background: STATE_HUE.verified.room }}>
                           <span style={{ display: "grid", gap: 3 }}>
-                            <span style={{ display: "inline-flex", gap: 8, alignItems: "center", fontSize: 13.5, fontWeight: 650 }}><Seal size={16} />{s.name} signed</span>
-                            <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{s.at} · {s.versionHash}</span>
+                            <span style={{ display: "inline-flex", gap: 8, alignItems: "center", fontSize: 13, fontWeight: 650 }}><Seal size={16} />{s.name} signed</span>
+                            <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{s.at} · {s.versionHash}</span>
                           </span>
                         </div>
                       ))}
@@ -172,8 +172,8 @@ export function ClerkDoc({
                           style={{ display: "flex", gap: 12, alignItems: "center", padding: 15, borderRadius: "var(--r-sm)", background: STATE_HUE.verified.room }}>
                           <Seal size={18} />
                           <span style={{ display: "grid", gap: 3 }}>
-                            <span style={{ fontSize: 13.5, fontWeight: 650 }}>You signed version {version}</span>
-                            <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>
+                            <span style={{ fontSize: 13, fontWeight: 650 }}>You signed version {version}</span>
+                            <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
                               identity + timestamp + {contract.hash.slice(0, 22)}… — the second signature is the acceptance itself
                             </span>
                           </span>
@@ -183,7 +183,7 @@ export function ClerkDoc({
                           {blocking && !blocking.passed ? "Blocked — a figure disagrees with the record" : `Sign version ${version}`}
                         </Btn>
                       )}
-                      <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
+                      <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
                         A signature binds the version it was made on. The second signature is the acceptance.
                       </span>
                     </div>
@@ -195,7 +195,7 @@ export function ClerkDoc({
                 <Panel>
                   <div style={{ display: "grid", gap: 12 }}>
                     <Label>Every variable, and where it came from</Label>
-                    <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
+                    <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
                       Each slot is a fixed value or a copy of a named column.
                     </span>
                     <div style={{ display: "grid", gap: 8 }}>
@@ -205,7 +205,7 @@ export function ClerkDoc({
                               the sunk ground is 4.18:1 — eight placeholders, and
                               a placeholder is the one thing on this document a
                               reader has to be able to pick out of the prose. */}
-                          <span className="fig" style={{ fontSize: 11, color: hue.deep, fontWeight: 600 }}>{`{{${k}}}`}</span>
+                          <span className="fig" style={{ fontSize: 11.5, color: hue.deep, fontWeight: 600 }}>{`{{${k}}}`}</span>
                           <span style={{ fontSize: 13, fontWeight: 600 }}>{v.value}</span>
                           <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{v.source}</span>
                         </div>
@@ -220,12 +220,12 @@ export function ClerkDoc({
                     <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
                       <DomainMark id={brick.domain} size={30} />
                       <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
-                        <span style={{ fontSize: 13.5, fontWeight: 650 }}>{brick.title}</span>
-                        <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{brick.code}</span>
+                        <span style={{ fontSize: 13, fontWeight: 650 }}>{brick.title}</span>
+                        <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{brick.code}</span>
                       </span>
                     </div>
-                    <Money gbp={brick.total} size={22} />
-                    <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
+                    <Money gbp={brick.total} size={20} />
+                    <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
                       {brick.criteria.length} acceptance criteria became Schedule 2 without anybody retyping them.
                     </span>
                   </div>
@@ -234,10 +234,10 @@ export function ClerkDoc({
                 <Panel tone="sunk">
                   <div style={{ display: "grid", gap: 8 }}>
                     <Label>Provenance</Label>
-                    <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+                    <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
                       Every character maps to a signed form by hash and clause, or to a slot with its column.
                     </span>
-                    <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)", wordBreak: "break-all" }}>{contract.hash}</span>
+                    <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)", wordBreak: "break-all" }}>{contract.hash}</span>
                   </div>
                 </Panel>
               </div>
@@ -268,7 +268,7 @@ export function ClerkDoc({
                         : <span style={{ width: 22, height: 22, borderRadius: "var(--r-xs)", background: STATE_HUE.delivered.solid, color: "#fff", display: "grid", placeItems: "center", fontSize: 13, fontWeight: 800 }}>!</span>}
                       <div style={{ display: "grid", gap: 5 }}>
                         <span style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-                          <span style={{ fontSize: 14, fontWeight: 650 }}>{c.name}</span>
+                          <span style={{ fontSize: 13, fontWeight: 650 }}>{c.name}</span>
                           {c.blocking && <Chip hue={STATE_HUE.disputed}>blocking</Chip>}
                         </span>
                         <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.55 }}>{c.detail}</span>
@@ -294,7 +294,7 @@ export function ClerkDoc({
                     const mutual = inCat.some((c) => !c.givesRightTo);
                     return (
                       <div key={cat} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto auto auto", gap: 14, alignItems: "center", padding: "14px 16px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)" }} className="diff-row">
-                        <span style={{ fontSize: 14, fontWeight: 650 }}>{CAT_LABEL[cat]}</span>
+                        <span style={{ fontSize: 13, fontWeight: 650 }}>{CAT_LABEL[cat]}</span>
                         <Side on={toIssuer} label="issuer" />
                         <Side on={toHolder} label="holder" />
                         <Side on={mutual} label="both" />
@@ -321,7 +321,7 @@ export function ClerkDoc({
                           <span style={{ fontSize: 13, textDecoration: "line-through", color: "var(--color-ink-3)" }}>{ch.current}</span>
                           <span style={{ fontSize: 13, fontWeight: 600 }}>{ch.proposed}</span>
                         </div>
-                        <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>From: {ch.rule}</span>
+                        <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>From: {ch.rule}</span>
                         {/* ⛔ ROUND NINE · THESE TWO CONTROLS TOOK THE WHOLE
                             ROUTE DOWN. `Btn` threw on a missing handler and
                             `/clerk` rendered the error overlay instead of the
@@ -351,14 +351,14 @@ export function ClerkDoc({
                           </div>
                         )}
                         {accepted[ch.id] === "accepted" && (
-                          <span style={{ fontSize: 12, color: "var(--color-verified-deep)", fontWeight: 650 }}>
+                          <span style={{ fontSize: 11.5, color: "var(--color-verified-deep)", fontWeight: 650 }}>
                             In the document at version {version}. Signatures cleared.
                           </span>
                         )}
                       </div>
                       );
                     })}
-                    <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
+                    <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
                       A change carries the current text, the proposed text and the rule.
                     </span>
                   </div>
@@ -380,7 +380,7 @@ export function ClerkDoc({
                       padding: "15px 17px", borderRadius: "var(--r-sm)",
                       background: answers[i] === true ? STATE_HUE.disputed.room : "var(--color-sunk)",
                     }}>
-                      <span style={{ fontSize: 14, maxWidth: "54ch", lineHeight: 1.45 }}>{q.question}</span>
+                      <span style={{ fontSize: 13, maxWidth: "54ch", lineHeight: 1.45 }}>{q.question}</span>
                       <div style={{ display: "flex", gap: 8 }}>
                         <Chip active={answers[i] === true} onClick={() => setAnswers((a) => ({ ...a, [i]: true }))}>Yes</Chip>
                         <Chip active={answers[i] === false} onClick={() => setAnswers((a) => ({ ...a, [i]: false }))}>No</Chip>
@@ -421,7 +421,7 @@ export function ClerkDoc({
 function Side({ on, label }: { on: boolean; label: string }) {
   /* `--color-ink-4` is never text — see the palette */
   return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12, color: on ? "var(--color-ink)" : "var(--color-ink-3)" }}>
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 11.5, color: on ? "var(--color-ink)" : "var(--color-ink-3)" }}>
       <span style={{
         width: 16, height: 16, borderRadius: "var(--r-xs)",
         background: on ? "var(--color-verified)" : "transparent",

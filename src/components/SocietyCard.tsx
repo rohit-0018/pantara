@@ -113,14 +113,14 @@ export function SocietyCard({ s }: { s: SocietyView }) {
           <div style={{ padding: 18, display: "grid", gap: 12, alignContent: "start" }}>
             <div style={{ display: "grid", gap: 5 }}>
               <span style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-0.026em" }}>{s.name}</span>
+                <span style={{ fontSize: 17.5, fontWeight: 700, letterSpacing: "-0.026em" }}>{s.name}</span>
                 {/* ⛔ white is not a default: on the light half of the palette
                     this chip read 2.15:1. `inkOn` picks between ink and white
                     with the same arithmetic the contrast lens uses, so the chip
                     keeps the room's own colour on all twelve. */}
-                {s.mine && <span style={{ fontSize: 10.5, fontWeight: 700, padding: "3px 8px", borderRadius: "var(--r-xs)", background: s.hue.solid, color: inkOn(s.hue.solid) }}>YOU ARE IN</span>}
+                {s.mine && <span style={{ fontSize: 10, fontWeight: 700, padding: "3px 8px", borderRadius: "var(--r-xs)", background: s.hue.solid, color: inkOn(s.hue.solid) }}>YOU ARE IN</span>}
               </span>
-              <span style={{ fontSize: 12.5, color: "var(--room-ink-2)", lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{s.blurb}</span>
+              <span style={{ fontSize: 13, color: "var(--room-ink-2)", lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{s.blurb}</span>
             </div>
 
             {s.hidden ? (
@@ -130,11 +130,11 @@ export function SocietyCard({ s }: { s: SocietyView }) {
                   {["members", "jobs", "confirmed"].map((k, i) => (
                     <span key={k} style={{ display: "grid", gap: 3, flex: 1 }}>
                       <span style={{ height: 3, borderRadius: 2, background: `color-mix(in srgb, ${s.hue.deep} 26%, ${s.hue.room})`, width: `${[70, 46, 58][i]}%` }} />
-                      <span style={{ fontSize: 10.5, color: "var(--room-ink-2)" }}>{k}</span>
+                      <span style={{ fontSize: 10, color: "var(--room-ink-2)" }}>{k}</span>
                     </span>
                   ))}
                 </div>
-                <span style={{ fontSize: 12, color: "var(--room-ink-2)" }}>
+                <span style={{ fontSize: 11.5, color: "var(--room-ink-2)" }}>
                   No count from outside. Not a zero.
                 </span>
               </div>
@@ -146,8 +146,8 @@ export function SocietyCard({ s }: { s: SocietyView }) {
                   { v: s.counts.confirmed, l: "confirmed" },
                 ].map((x) => (
                   <span key={x.l} style={{ display: "grid", gap: 1 }}>
-                    <span className="fig" data-figure={String(x.v ?? "—")} style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-0.035em" }}>{x.v ?? "—"}</span>
-                    <span style={{ fontSize: 10.5, color: "var(--room-ink-2)" }}>{x.l}</span>
+                    <span className="fig" data-figure={String(x.v ?? "—")} style={{ fontSize: 20, fontWeight: 800, letterSpacing: "-0.035em" }}>{x.v ?? "—"}</span>
+                    <span style={{ fontSize: 10, color: "var(--room-ink-2)" }}>{x.l}</span>
                   </span>
                 ))}
               </div>

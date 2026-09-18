@@ -85,7 +85,7 @@ export function Approve({
             {closed ? "Closed by both parties" : "Two ticks close this"}
           </span>
         </span>
-        <span className="fig" style={{ fontSize: 12, color: "var(--color-ink-3)" }}>
+        <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
           {[mine.holder, mine.issuer].filter(Boolean).length} of 2
         </span>
       </div>
@@ -104,11 +104,11 @@ export function Approve({
               <span style={{ display: "inline-flex", alignItems: "center", gap: 10, minWidth: 0, flex: 1 }}>
                 {side ? <Avatar handle={side.handle} size={30} /> : <span style={{ width: 30, height: 30, borderRadius: "var(--r-xs)", background: "var(--color-sunk)" }} />}
                 <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
-                  <span style={{ fontSize: 13.5, fontWeight: 650 }}>
+                  <span style={{ fontSize: 13, fontWeight: 650 }}>
                     {side ? side.name : "Nobody has taken it"}
                     <span style={{ fontWeight: 450, color: "var(--color-ink-3)" }}> · {key === "holder" ? "the holder" : "the issuer"}</span>
                   </span>
-                  <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>
+                  <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
                     {on ? (side?.note ?? `Ticked that they ${verb}`) : `Has not ticked that they ${verb}`}
                     {on && side?.at ? ` · ${side.at}` : ""}
                   </span>
@@ -126,7 +126,7 @@ export function Approve({
               ) : (
                 <span style={{
                   display: "inline-flex", alignItems: "center", gap: 8, height: 36, padding: "0 14px",
-                  borderRadius: "var(--r-xs)", fontSize: 12.5, fontWeight: 650,
+                  borderRadius: "var(--r-xs)", fontSize: 13, fontWeight: 650,
                   background: on ? "var(--color-verified-room)" : "var(--color-sunk)",
                   color: on ? "var(--color-verified)" : "var(--color-ink-3)",
                   transition: "background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui), color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",
@@ -143,7 +143,7 @@ export function Approve({
       {!closed && (
         <div style={{ borderTop: "1px solid var(--color-line-2)", padding: "13px 18px", display: "grid", gap: 10 }}>
           <button type="button" onClick={() => setDisputing((d) => !d)}
-            style={{ display: "inline-flex", alignItems: "center", gap: 8, width: "fit-content", fontSize: 12.5, fontWeight: 650, color: "var(--color-ink-2)" }}>
+            style={{ display: "inline-flex", alignItems: "center", gap: 8, width: "fit-content", fontSize: 13, fontWeight: 650, color: "var(--color-ink-2)" }}>
             <span style={{ display: "inline-flex", transform: disputing ? "rotate(90deg)" : "none", transition: "transform var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap)" }}>
               <Icon name="split" size={14} />
             </span>
@@ -165,26 +165,26 @@ export function Approve({
                   </div>
                   {gate.may ? (
                     <div style={{ display: "grid", gap: 9, padding: 14, borderRadius: "var(--r-sm)", background: "var(--color-verified-room)" }}>
-                      <span style={{ fontSize: 13.5, fontWeight: 700, color: "var(--color-verified-deep)" }}>You can escalate this to Pantara</span>
-                      <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+                      <span style={{ fontSize: 13, fontWeight: 700, color: "var(--color-verified-deep)" }}>You can escalate this to Pantara</span>
+                      <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
                         Nothing releases in either direction while it runs. A person reads the contract and the criteria and decides.
                         One appeal, to a different reviewer.
                       </span>
-                      <Link href="/trust"><span style={{ display: "inline-grid", placeItems: "center", height: 34, padding: "0 15px", borderRadius: "var(--r-xs)", background: "var(--color-ink)", color: "var(--color-paper)", fontSize: 12.5, fontWeight: 700 }}>Escalate {code}</span></Link>
+                      <Link href="/trust"><span style={{ display: "inline-grid", placeItems: "center", height: 34, padding: "0 15px", borderRadius: "var(--r-xs)", background: "var(--color-ink)", color: "var(--color-paper)", fontSize: 13, fontWeight: 700 }}>Escalate {code}</span></Link>
                     </div>
                   ) : (
                     <div style={{ display: "grid", gap: 9, padding: 14, borderRadius: "var(--r-sm)", background: "var(--color-sunk)" }}>
-                      <span style={{ fontSize: 13.5, fontWeight: 700 }}>Pantara cannot decide this one</span>
-                      <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+                      <span style={{ fontSize: 13, fontWeight: 700 }}>Pantara cannot decide this one</span>
+                      <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
                         {gate.missing === "both" && "Escalation needs Operator and a signed contract. This job has neither, so there is nothing here to read and no cover to draw on."}
                         {gate.missing === "tier" && "There is a signed contract on this job, but escalation is an Operator feature. Think of it as the protection you buy before you need it."}
                         {gate.missing === "contract" && "You are on Operator, but nothing was signed on this job. Without a contract there is no agreed test to decide against."}
                         {" You can report the other party, and settle the work between yourselves."}
                       </span>
                       <span style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                        <Link href="/trust"><span style={{ display: "inline-grid", placeItems: "center", height: 34, padding: "0 15px", borderRadius: "var(--r-xs)", background: "var(--color-ink)", color: "var(--color-paper)", fontSize: 12.5, fontWeight: 700 }}>Report it</span></Link>
-                        {!gate.tierOk && <Link href="/premium"><span style={{ display: "inline-grid", placeItems: "center", height: 34, padding: "0 15px", borderRadius: "var(--r-xs)", background: "var(--color-brand)", color: "#fff", fontSize: 12.5, fontWeight: 700 }}>What Operator covers</span></Link>}
-                        {!gate.contractOk && <Link href="/clerk"><span style={{ display: "inline-grid", placeItems: "center", height: 34, padding: "0 15px", borderRadius: "var(--r-xs)", background: "var(--color-surface)", color: "var(--color-ink-2)", fontSize: 12.5, fontWeight: 700 }}>Sign one next time</span></Link>}
+                        <Link href="/trust"><span style={{ display: "inline-grid", placeItems: "center", height: 34, padding: "0 15px", borderRadius: "var(--r-xs)", background: "var(--color-ink)", color: "var(--color-paper)", fontSize: 13, fontWeight: 700 }}>Report it</span></Link>
+                        {!gate.tierOk && <Link href="/premium"><span style={{ display: "inline-grid", placeItems: "center", height: 34, padding: "0 15px", borderRadius: "var(--r-xs)", background: "var(--color-brand)", color: "#fff", fontSize: 13, fontWeight: 700 }}>What Operator covers</span></Link>}
+                        {!gate.contractOk && <Link href="/clerk"><span style={{ display: "inline-grid", placeItems: "center", height: 34, padding: "0 15px", borderRadius: "var(--r-xs)", background: "var(--color-surface)", color: "var(--color-ink-2)", fontSize: 13, fontWeight: 700 }}>Sign one next time</span></Link>}
                       </span>
                       <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
                         A report is recorded and read by a person. It can restrict or remove a member on a pattern. It will not move money.
@@ -203,7 +203,7 @@ export function Approve({
 
 function Cond({ ok, t }: { ok: boolean; t: string }) {
   return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 9, fontSize: 12.5 }}>
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 9, fontSize: 13 }}>
       <span style={{
         width: 18, height: 18, borderRadius: "var(--r-xs)", display: "grid", placeItems: "center", flex: "0 0 auto",
         background: ok ? "var(--color-verified)" : "var(--color-sunk)", color: ok ? "#fff" : "var(--color-ink-4)",

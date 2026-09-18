@@ -78,14 +78,14 @@ export function SavedViews({ rows }: { rows: Row[] }) {
                   padding: "9px 12px", borderBottom: "1px solid var(--color-line-2)",
                   borderLeft: e.passed ? "2px solid var(--color-ink)" : "2px solid transparent",
                 }}>
-                  <span style={{ fontSize: 12.5 }}>
+                  <span style={{ fontSize: 13 }}>
                     {e.r.name} · {v.metric === "price" ? "median settled price" : "median days to claim"}{" "}
                     {v.op === ">" ? "passes above" : "falls below"}{" "}
                     <span className="fig">{v.metric === "price" ? gbp(v.value) : v.value}</span>
                   </span>
                   <span style={{ display: "inline-flex", gap: 8, alignItems: "baseline" }}>
                     <Micro as="span">now</Micro>
-                    <span className="fig" style={{ fontSize: 12 }}>{v.metric === "price" ? gbp(e.actual) : e.actual}</span>
+                    <span className="fig" style={{ fontSize: 11.5 }}>{v.metric === "price" ? gbp(e.actual) : e.actual}</span>
                   </span>
                   <Micro style={{ color: e.passed ? "var(--color-ink)" : "var(--color-ink-4)" }}>
                     {e.passed ? "triggered" : "watching"}

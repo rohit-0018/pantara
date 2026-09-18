@@ -92,7 +92,7 @@ export default async function Society({ params }: { params: Promise<{ id: string
                 {s.house && <Chip hue={{ solid: "var(--color-brand)", room: "rgba(255,255,255,.6)", deep: "var(--color-brand)" }}>A Pantara room</Chip>}
               </div>
               <h1 className="display" style={{ fontSize: "clamp(28px, 4.2vw, 52px)" }}>{s.name}</h1>
-              <p style={{ fontSize: 15.5, color: "var(--room-ink-2)", lineHeight: 1.45 }}>{s.blurb}</p>
+              <p style={{ fontSize: 15, color: "var(--room-ink-2)", lineHeight: 1.45 }}>{s.blurb}</p>
               <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
                 <Label tone={hue.deep}>Run by</Label>
                 <MemberName handle={s.owner} size={14} squareSize={24} />
@@ -124,12 +124,12 @@ export default async function Society({ params }: { params: Promise<{ id: string
             <div style={{ display: "grid", gap: 14 }}>
               <Label>The door</Label>
               {s.route === "invitation" ? (
-                <span style={{ fontSize: 14.5, lineHeight: 1.55 }}>
+                <span style={{ fontSize: 15, lineHeight: 1.55 }}>
                   Somebody inside brings you, or a private code resolves to this room.
                 </span>
               ) : s.bar ? (
                 <div style={{ display: "grid", gap: 14 }}>
-                  <span style={{ fontSize: 14.5, lineHeight: 1.55 }}>
+                  <span style={{ fontSize: 15, lineHeight: 1.55 }}>
                     Clear the numbers and you are in.
                   </span>
                   <div style={{ display: "grid", gap: 10 }}>
@@ -140,7 +140,7 @@ export default async function Society({ params }: { params: Promise<{ id: string
                         <Verdict ok={clauses![2].ok} />
                         <span style={{ fontSize: 13, color: "var(--color-ink-2)" }}>Fields</span>
                         {s.bar.domains.map((d) => <Chip key={d} hue={DOMAIN_HUE[d]}>{DOMAIN_BY_ID[d].name}</Chip>)}
-                        <span style={{ fontSize: 12, color: "var(--color-ink-2)" }}>
+                        <span style={{ fontSize: 11.5, color: "var(--color-ink-2)" }}>
                           {clauses![2].ok ? "you have confirmed work here" : "no confirmed work of yours in these"}
                         </span>
                       </div>
@@ -150,7 +150,7 @@ export default async function Society({ params }: { params: Promise<{ id: string
                         <Verdict ok={clauses![3].ok} />
                         <span style={{ fontSize: 13, color: "var(--color-ink-2)" }}>Capital band</span>
                         {s.bar.capital.map((c) => <Chip key={c}>{CAPITAL_BAND_LABEL[c]}</Chip>)}
-                        <span style={{ fontSize: 12, color: "var(--color-ink-2)" }}>
+                        <span style={{ fontSize: 11.5, color: "var(--color-ink-2)" }}>
                           {meM ? `yours is ${CAPITAL_BAND_LABEL[meM.capital]}` : "yours is not stated"}
                         </span>
                       </div>
@@ -160,7 +160,7 @@ export default async function Society({ params }: { params: Promise<{ id: string
                         <Verdict ok={clauses![4].ok} />
                         <span style={{ fontSize: 13, color: "var(--color-ink-2)" }}>Registered as</span>
                         {s.bar.entityKind.map((k) => <Chip key={k}>{k}</Chip>)}
-                        <span style={{ fontSize: 12, color: "var(--color-ink-2)" }}>
+                        <span style={{ fontSize: 11.5, color: "var(--color-ink-2)" }}>
                           {meM ? `you are ${meM.kind}` : "yours is not stated"}
                         </span>
                       </div>
@@ -169,15 +169,15 @@ export default async function Society({ params }: { params: Promise<{ id: string
                   {failedClause ? (
                     <div style={{ padding: 16, borderRadius: "var(--r-sm)", background: "var(--color-sunk)", display: "grid", gap: 5 }}>
                       <Label>Refused, and the clause is named</Label>
-                      <span style={{ fontSize: 14, fontWeight: 650 }}>{failedClause}</span>
-                      <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
+                      <span style={{ fontSize: 13, fontWeight: 650 }}>{failedClause}</span>
+                      <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
                         The clause you did not clear, and nothing else.
                       </span>
                     </div>
                   ) : <ActBtn label="Join — you clear every clause" records="this room's roster" tone="brand" size="md" kind="decides" ask="Joining puts your handle on the roster, which members can read." done="Joined — you are on the roster" />}
                 </div>
               ) : (
-                <span style={{ fontSize: 14.5, lineHeight: 1.55 }}>You apply and an admin decides. A refusal names its reason.</span>
+                <span style={{ fontSize: 15, lineHeight: 1.55 }}>You apply and an admin decides. A refusal names its reason.</span>
               )}
             </div>
           </Panel>
@@ -196,7 +196,7 @@ export default async function Society({ params }: { params: Promise<{ id: string
                       <div style={{ display: "grid", gap: 14, padding: 22 }}>
                         {thread.messages.map((msg) => (
                           <div key={msg.id} style={{ display: "grid", gridTemplateColumns: "26px minmax(0,1fr)", gap: 12 }}>
-                            <Avatar handle={msg.author} size={26} />
+                            <Avatar handle={msg.author} size={24} />
                             <div style={{ display: "grid", gap: 5, minWidth: 0 }}>
                               <span style={{ display: "flex", gap: 9, alignItems: "baseline", flexWrap: "wrap" }}>
                                 <MemberName handle={msg.author} size={13} square={false} bold />
@@ -204,7 +204,7 @@ export default async function Society({ params }: { params: Promise<{ id: string
                                 {msg.analyst && <Chip hue={SURFACE_HUE.analyst}>reads only this room</Chip>}
                               </span>
                               <span style={{
-                                fontSize: 14.5, lineHeight: 1.55,
+                                fontSize: 15, lineHeight: 1.55,
                                 padding: msg.analyst ? "13px 16px" : 0,
                                 borderRadius: msg.analyst ? "var(--r-sm)" : 0,
                                 background: msg.analyst ? SURFACE_HUE.analyst.room : "transparent",
@@ -215,7 +215,7 @@ export default async function Society({ params }: { params: Promise<{ id: string
                         ))}
                       </div>
                       <div style={{ padding: "16px 22px", borderTop: "1px solid var(--color-line-2)", display: "flex", gap: 10, alignItems: "center" }}>
-                        <input placeholder="Say something, or tag @pantara" style={{ flex: 1, height: 44, padding: "0 18px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", fontSize: 14.5 }} />
+                        <input placeholder="Say something, or tag @pantara" style={{ flex: 1, height: 44, padding: "0 18px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", fontSize: 15 }} />
                         <ActBtn label="Cut a job" records="this room, scoped to it" kind="decides" ask="It opens a draft scoped to this room." done="Drafted — scoped to this room" />
                         <ActBtn label="Send" records="this room's thread" tone="brand" kind="asks" placeholder="Say something to the room" done="Sent to the room" />
                       </div>
@@ -243,7 +243,7 @@ export default async function Society({ params }: { params: Promise<{ id: string
                     <Panel tone="sunk">
                       <div style={{ display: "grid", gap: 7 }}>
                         <Label>When nobody inside takes it</Label>
-                        <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.55 }}>
+                        <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.55 }}>
                           A job with no taker is re-scoped outward, carrying its history.
                         </span>
                       </div>
@@ -278,7 +278,7 @@ export default async function Society({ params }: { params: Promise<{ id: string
                             <MemberName handle={r.handle} size={13} squareSize={22} />
                             <span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}>
                               {r.role !== "member" && <Chip hue={hue}>{r.role}</Chip>}
-                              <span className="fig" style={{ fontSize: 12, color: "var(--color-ink-3)" }}>{st.score || "—"}</span>
+                              <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{st.score || "—"}</span>
                             </span>
                           </div>
                         );
@@ -303,7 +303,7 @@ export default async function Society({ params }: { params: Promise<{ id: string
                         <MemberName handle={a.handle} size={13} squareSize={20} />
                         <Chip hue={a.stage === "admitted" ? STATE_HUE.verified : a.stage === "refused" ? STATE_HUE.disputed : undefined}>{a.stage}</Chip>
                       </div>
-                      {a.stage === "refused" && <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>Failed: {a.refusedClause}</span>}
+                      {a.stage === "refused" && <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>Failed: {a.refusedClause}</span>}
                       {a.stage === "waiting" && (
                         <div style={{ display: "flex", gap: 8 }}>
                           <ActBtn label="Admit" records="the admin trail, and the applicant is told" tone="brand" kind="decides" ask="They go on the roster and can read the room." done="Admitted" /><ActBtn label="Refuse" records="the admin trail, and the applicant is told why" kind="decides" ask="They are told, and may apply again." done="Refused" />
@@ -318,7 +318,7 @@ export default async function Society({ params }: { params: Promise<{ id: string
             <Panel>
               <div style={{ display: "grid", gap: 12 }}>
                 <Label>The trail</Label>
-                <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
+                <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
                   Append only. A removed member is told of the removal and its date.
                 </span>
                 <div style={{ display: "grid", gap: 9 }}>
@@ -328,7 +328,7 @@ export default async function Society({ params }: { params: Promise<{ id: string
                         <Chip>{e.kind}</Chip>
                         <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{date(e.at)}</span>
                       </span>
-                      <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.4 }}>{e.detail}</span>
+                      <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.4 }}>{e.detail}</span>
                     </div>
                   ))}
                 </div>
@@ -353,7 +353,7 @@ function Clause({ label, need, have }: { label: string; need: number; have: numb
   const ok = have >= need;
   return (
     <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", padding: "12px 15px", borderRadius: "var(--r-sm)", background: ok ? "var(--color-verified-room)" : "var(--color-sunk)" }}>
-      <span style={{ display: "inline-flex", gap: 9, alignItems: "center", fontSize: 13.5 }}>
+      <span style={{ display: "inline-flex", gap: 9, alignItems: "center", fontSize: 13 }}>
         {ok ? <Seal size={17} /> : <span style={{ width: 17, height: 17, borderRadius: "var(--r-xs)", border: "2px solid var(--color-ink-4)" }} />}
         {label}
       </span>
@@ -372,7 +372,7 @@ function Fig({ v, l, hue, cap }: { v: number | null; l: string; hue: string; cap
       {v === null
         ? <span className="display" style={{ fontSize: 32, opacity: 0.4 }}>—</span>
         : <SpringNum value={v} size={32} weight={800} display tone={hue} />}
-      <span style={{ fontSize: 12, color: "var(--room-ink-2)", maxWidth: "14ch", lineHeight: 1.3 }}>{l}{cap ? ` · cap ${cap}` : ""}</span>
+      <span style={{ fontSize: 11.5, color: "var(--room-ink-2)", maxWidth: "14ch", lineHeight: 1.3 }}>{l}{cap ? ` · cap ${cap}` : ""}</span>
     </div>
   );
 }

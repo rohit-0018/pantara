@@ -142,7 +142,7 @@ export function FilterBar({
       </span>
 
       <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 10 }}>
-        <span className="fig" style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>{total} jobs</span>
+        <span className="fig" style={{ fontSize: 13, color: "var(--color-ink-3)" }}>{total} jobs</span>
         <span style={{ position: "relative", display: "inline-flex" }}>
           <button type="button" ref={(el) => { triggers.current.sort = el; }}
             onClick={() => setOpen(open === "sort" ? null : "sort")}

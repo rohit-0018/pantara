@@ -141,7 +141,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<SP
                       <span style={{ fontSize: 13, fontWeight: 650 }}>{r.k}</span>
                       <span className="fig" style={{ fontSize: 13, fontWeight: 750 }}>{r.n}</span>
                     </div>
-                    <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.45 }}>{r.v}</span>
+                    <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>{r.v}</span>
                   </div>
                 ))}
                 <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.45, paddingTop: 6, borderTop: "1px solid var(--color-line-2)" }}>
@@ -155,7 +155,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<SP
           <Panel>
             <div style={{ display: "grid", gap: 9 }}>
               <Label>The contract room</Label>
-              <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.55 }}>
+              <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.55 }}>
                 On acceptance a room opens with the job, the thread, the document and the Clerk.
               </span>
               <Btn size="sm" href="/clerk">Open the Clerk</Btn>

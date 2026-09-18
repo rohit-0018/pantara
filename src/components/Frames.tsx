@@ -40,7 +40,7 @@ export function Frames({ handle, tier }: { handle: string; tier: "standard" | "o
               <Framed frame={f.id} size={54}><Avatar handle={handle} size={54} /></Framed>
             </span>
             <span style={{ display: "grid", gap: 3 }}>
-              <span style={{ fontSize: 14, fontWeight: 700, letterSpacing: "-0.02em" }}>{f.name}</span>
+              <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: "-0.02em" }}>{f.name}</span>
               <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.4 }}>{f.blurb}</span>
             </span>
             {locked ? (
@@ -53,7 +53,7 @@ export function Frames({ handle, tier }: { handle: string; tier: "standard" | "o
               <Link href={`/premium?frame=${f.id}#plan-${f.tier}`} style={{ width: "100%" }}>
                 <span style={{
                   display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7, width: "100%",
-                  minHeight: 34, borderRadius: "var(--r-pill)", fontSize: 12, fontWeight: 700,
+                  minHeight: 34, borderRadius: "var(--r-pill)", fontSize: 11.5, fontWeight: 700,
                   background: "var(--color-sunk)", color: "var(--color-ink-2)",
                 }}>
                   <Icon name="escrow" size={13} />
@@ -63,7 +63,7 @@ export function Frames({ handle, tier }: { handle: string; tier: "standard" | "o
             ) : (
               <button type="button" onClick={() => { const next = equipped ? "none" : f.id; setOn(next); writeFrame(handle, next); }}
                 style={{
-                  width: "100%", minHeight: 34, borderRadius: "var(--r-pill)", fontSize: 12.5, fontWeight: 700,
+                  width: "100%", minHeight: 34, borderRadius: "var(--r-pill)", fontSize: 13, fontWeight: 700,
                   /* ⛔ white on #ff4d2e is 3.31:1 and ink on the same ground is
                      5.5 — brand is a ground, and what goes on it is ink */
                   background: equipped ? "var(--color-brand)" : "var(--color-ink)",

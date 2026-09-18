@@ -113,7 +113,7 @@ export function FieldBar({ fields, active, total, hrefs }: {
             <span aria-hidden className="fb-dot" style={{ background: lead.hue }} />
             <b>{lead.name}</b>
             <SpringNum value={lead.gbp} prefix="£" compact size={13} weight={750} />
-            <i><SpringNum value={lead.n} size={12} weight={650} tone="inherit" /> open</i>
+            <i><SpringNum value={lead.n} size={11.5} weight={650} tone="inherit" /> open</i>
           </>
         ) : (
           <i>

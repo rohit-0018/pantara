@@ -254,17 +254,17 @@ export default function Home() {
                             hues are a ladder of lightnesses exactly as the
                             twelve field hues are, and `inkOn` asks each ground
                             which ink it can carry instead of assuming white. */}
-                        <span style={{ width: 26, height: 26, borderRadius: "var(--r-xs)", background: h.solid, color: inkOn(h.solid), display: "grid", placeItems: "center", fontSize: 12, fontWeight: 700 }} className="fig">{i + 1}</span>
+                        <span style={{ width: 26, height: 26, borderRadius: "var(--r-xs)", background: h.solid, color: inkOn(h.solid), display: "grid", placeItems: "center", fontSize: 11.5, fontWeight: 700 }} className="fig">{i + 1}</span>
                         {i < LOOP.length - 1 && (
                           <svg width="18" height="12" viewBox="0 0 18 12" aria-hidden className="loop-arrow" style={{ opacity: 0.4 }}>
                             <path d="M1 6h15M11.5 1.5L16.5 6l-5 4.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
                           </svg>
                         )}
                       </span>
-                      <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-0.022em" }}>{h.label}</span>
-                      <span style={{ fontSize: 12.5, lineHeight: 1.4, color: "var(--room-ink-2)" }}>{STATE_MEANS[l.state]}</span>
+                      <span style={{ fontSize: 17.5, fontWeight: 700, letterSpacing: "-0.022em" }}>{h.label}</span>
+                      <span style={{ fontSize: 13, lineHeight: 1.4, color: "var(--room-ink-2)" }}>{STATE_MEANS[l.state]}</span>
                       <span style={{ marginTop: "auto", display: "flex", alignItems: "baseline", gap: 6 }}>
-                        <SpringNum value={n} size={22} weight={700} />
+                        <SpringNum value={n} size={20} weight={700} />
                         <span style={{ fontSize: 11.5, color: "var(--room-ink-2)" }}>now</span>
                       </span>
                     </div>
@@ -297,13 +297,13 @@ export default function Home() {
                       <div style={{ display: "grid", gap: 7 }}>
                         <Deplete elapsed={totalDays - u.days} total={totalDays} overdue={u.overdue} over={u.overdue ? Math.abs(u.days) : 0} />
                         <span style={{ display: "flex", alignItems: "baseline", gap: 5 }}>
-                          <SpringNum value={Math.abs(u.days)} size={22} weight={800} display
+                          <SpringNum value={Math.abs(u.days)} size={20} weight={800} display
                             tone={u.overdue ? "var(--color-disputed)" : undefined} />
                           <span style={{ fontSize: 11.5, color: "var(--room-ink-2)" }}>{u.overdue ? "days over" : "days left"}</span>
                         </span>
                       </div>
                     ) : (
-                      <span style={{ fontSize: 12, color: "var(--room-ink-2)", lineHeight: 1.4 }}>
+                      <span style={{ fontSize: 11.5, color: "var(--room-ink-2)", lineHeight: 1.4 }}>
                         {b.state === "delivered"
                           ? `Waiting on ${MEMBER_BY_HANDLE[b.issuer]?.name.split(" ")[0] ?? "the issuer"} to tick it`
                           : "Frozen until a person decides"}
@@ -325,7 +325,7 @@ export default function Home() {
               <Tile key={b.code} href={`/brick/${b.code}`} hue={h} title={b.title}
                 mark={<DomainMark id={b.domain} size={26} />}
                 sub={`${DOMAIN_BY_ID[b.domain].name} · ${b.opens} opens`}
-                figure={<SpringNum value={totalGbp(b.consideration)} prefix="£" compact size={30} weight={800} display />}
+                figure={<SpringNum value={totalGbp(b.consideration)} prefix="£" compact size={32} weight={800} display />}
               />
             );
           })}
@@ -433,7 +433,7 @@ export default function Home() {
                           {/* not "open" — that word means an open JOB everywhere
                               else on this page, and this is an outstanding
                               objective. The report below names them. */}
-                          {short > 0 && <i><SpringNum value={short} size={11} weight={700} /> short</i>}
+                          {short > 0 && <i><SpringNum value={short} size={11.5} weight={700} /> short</i>}
                         </Link>
                       );
                     })}
@@ -463,9 +463,9 @@ export default function Home() {
             {/* ⛔ V-F1 · the three figures in the build report's own footer are
                 counts of the manifest, and they move when the manifest does. */}
             <div className="idx-foot">
-              <SpringNum value={OUTSTANDING.filter((o) => o.status === "partial").length} size={12.5} weight={700} /> partial and
-              {" "}<SpringNum value={OUTSTANDING.filter((o) => o.status === "absent").length} size={12.5} weight={700} /> stated absent,
-              out of <SpringNum value={TOTAL_OBJECTIVES} size={12.5} weight={700} />. Every one of them is a row in MANIFEST.tsv and this
+              <SpringNum value={OUTSTANDING.filter((o) => o.status === "partial").length} size={13} weight={700} /> partial and
+              {" "}<SpringNum value={OUTSTANDING.filter((o) => o.status === "absent").length} size={13} weight={700} /> stated absent,
+              out of <SpringNum value={TOTAL_OBJECTIVES} size={13} weight={700} />. Every one of them is a row in MANIFEST.tsv and this
               list is generated from it, so the index cannot claim more than the manifest does.
             </div>
           </div>
@@ -492,15 +492,15 @@ export default function Home() {
                   display: "grid", gap: 8, alignContent: "start", height: "100%",
                 }}>
                   <span style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
-                    <span style={{ fontSize: 14.5, fontWeight: 700, letterSpacing: "-0.02em" }}>{x.name}</span>
+                    <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.02em" }}>{x.name}</span>
                     {/* ⛔ NOT every `.fig` is a figure. `x.n` is a LABEL — "AD1", "§W" —
                         not a quantity, and V-F1 asks for AnimateNumber on figures.
                         Animating a reference would be spending the mechanism on
                         something that does not change. */}
-                    <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{x.n}</span>
+                    <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{x.n}</span>
                   </span>
-                  <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.42 }}>{x.d}</span>
-                  <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)", marginTop: "auto" }}>{x.href}</span>
+                  <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.42 }}>{x.d}</span>
+                  <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)", marginTop: "auto" }}>{x.href}</span>
                 </div>
               </Link>
             ))}
@@ -528,7 +528,7 @@ function HeroFig({ value, label, prefix, compact, hue }: { value: number; label:
   return (
     <div style={{ display: "grid", gap: 5 }}>
       <SpringNum value={value} prefix={prefix} compact={compact} size={44} weight={800} tone={hue} display />
-      <span style={{ fontSize: 12.5, color: "var(--color-oink-2)", maxWidth: "22ch", lineHeight: 1.35 }}>{label}</span>
+      <span style={{ fontSize: 13, color: "var(--color-oink-2)", maxWidth: "22ch", lineHeight: 1.35 }}>{label}</span>
     </div>
   );
 }
@@ -536,8 +536,8 @@ function HeroFig({ value, label, prefix, compact, hue }: { value: number; label:
 function Mini({ v, l }: { v: number; l: string }) {
   return (
     <span style={{ display: "grid", gap: 1, justifyItems: "center" }}>
-      <SpringNum value={v} size={17} weight={700} />
-      <span style={{ fontSize: 11, color: "var(--room-ink-2)" }}>{l}</span>
+      <SpringNum value={v} size={17.5} weight={700} />
+      <span style={{ fontSize: 11.5, color: "var(--room-ink-2)" }}>{l}</span>
     </span>
   );
 }

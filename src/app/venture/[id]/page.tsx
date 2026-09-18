@@ -70,7 +70,7 @@ export default async function Venture({ params }: { params: Promise<{ id: string
                   <Chip>Started {date(v.startedAt)}</Chip>
                 </div>
                 <h1 className="display" style={{ fontSize: "clamp(30px, 5vw, 62px)" }}>{v.name}</h1>
-                <p style={{ fontSize: 16, color: "var(--color-oink-2)", lineHeight: 1.5 }}>{v.blurb}</p>
+                <p style={{ fontSize: 15, color: "var(--color-oink-2)", lineHeight: 1.5 }}>{v.blurb}</p>
                 <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
                   <Label tone="var(--color-oink-3)">Run by</Label>
                   {/* ⛔ ROUND THREE R3-5 · 1.05:1, AND IT IS THE WORST
@@ -153,19 +153,19 @@ export default async function Venture({ params }: { params: Promise<{ id: string
                     }}>
                       {confirmed
                         ? <svg width="13" height="13" viewBox="0 0 13 13" aria-hidden><path d="M3 6.6l2.5 2.5 4.7-5.3" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                        : <span className="fig" style={{ fontSize: 11, fontWeight: 700, color: "var(--color-ink-3)" }}>{i + 1}</span>}
+                        : <span className="fig" style={{ fontSize: 11.5, fontWeight: 700, color: "var(--color-ink-3)" }}>{i + 1}</span>}
                     </span>
-                    <DomainMark id={b.domain} size={30} />
+                    <DomainMark id={b.domain} size={32} />
                     <span style={{ display: "grid", gap: 3, minWidth: 0 }}>
-                      <span style={{ fontSize: 14, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.title}</span>
+                      <span style={{ fontSize: 13, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.title}</span>
                       <span style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-                        <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{b.code}</span>
+                        <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{b.code}</span>
                         {b.dependsOn.length > 0 && <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>after {b.dependsOn.join(", ")}</span>}
                         {b.holder && <MemberName handle={b.holder} size={11.5} squareSize={16} noLink />}
                       </span>
                     </span>
                     <StateMark state={b.state} size="sm" />
-                    <Money gbp={totalGbp(b.consideration)} size={14} />
+                    <Money gbp={totalGbp(b.consideration)} size={13} />
                   </div>
                 </Link>
               );
@@ -177,7 +177,7 @@ export default async function Venture({ params }: { params: Promise<{ id: string
           <Panel>
             <div style={{ display: "grid", gap: 12 }}>
               <Label>The room that built itself</Label>
-              <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.55 }}>
+              <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.55 }}>
                 {holders.length} people hold jobs cut from this venture, so a conversation exists between them.
                 Nobody set it up and its membership is not stored — it is computed from who holds the work.
               </span>
@@ -197,8 +197,8 @@ export default async function Venture({ params }: { params: Promise<{ id: string
 function Fig({ v, l, prefix, compact, hue }: { v: number; l: string; prefix?: string; compact?: boolean; hue: string }) {
   return (
     <div style={{ display: "grid", gap: 3 }}>
-      <SpringNum value={v} prefix={prefix} compact={compact} size={30} weight={800} display tone={hue} />
-      <span style={{ fontSize: 12, color: "var(--color-oink-2)", maxWidth: "15ch", lineHeight: 1.3 }}>{l}</span>
+      <SpringNum value={v} prefix={prefix} compact={compact} size={32} weight={800} display tone={hue} />
+      <span style={{ fontSize: 11.5, color: "var(--color-oink-2)", maxWidth: "15ch", lineHeight: 1.3 }}>{l}</span>
     </div>
   );
 }

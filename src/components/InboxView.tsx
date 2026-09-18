@@ -146,8 +146,8 @@ export function InboxView({
   const keys = (
     <>
       <button type="button" onClick={() => setKeyHelp((v) => !v)} aria-expanded={keyHelp}
-        style={{ display: "inline-flex", alignItems: "center", gap: 7, minHeight: 32, padding: "0 12px", borderRadius: "var(--r-xs)", background: "var(--color-surface)", fontSize: 12, fontWeight: 600, color: "var(--color-ink-2)" }}>
-        <kbd className="fig" style={{ fontSize: 10.5, fontWeight: 700, padding: "1px 5px", borderRadius: 3, background: "var(--color-sunk)" }}>?</kbd>
+        style={{ display: "inline-flex", alignItems: "center", gap: 7, minHeight: 32, padding: "0 12px", borderRadius: "var(--r-xs)", background: "var(--color-surface)", fontSize: 11.5, fontWeight: 600, color: "var(--color-ink-2)" }}>
+        <kbd className="fig" style={{ fontSize: 10, fontWeight: 700, padding: "1px 5px", borderRadius: 3, background: "var(--color-sunk)" }}>?</kbd>
         Keys
       </button>
       {keyHelp && (
@@ -156,14 +156,14 @@ export function InboxView({
           background: "var(--color-surface)", borderRadius: "var(--r-card)", padding: "16px 18px",
           boxShadow: "var(--lift-pop)", display: "grid", gap: 9,
         }}>
-          <span style={{ fontSize: 13.5, fontWeight: 700 }}>Hands on the keys</span>
+          <span style={{ fontSize: 13, fontWeight: 700 }}>Hands on the keys</span>
           {[["j / k", "down and up the threads, opening as you go"], ["1 2 3", "people, societies, outside"], ["esc", "close this"], ["?", "this"]].map(([k, w]) => (
             <span key={k} style={{ display: "grid", gridTemplateColumns: "56px minmax(0,1fr)", gap: 10, alignItems: "baseline" }}>
-              <kbd className="fig" style={{ fontSize: 10.5, fontWeight: 700, padding: "2px 6px", borderRadius: 3, background: "var(--color-sunk)", textAlign: "center" }}>{k}</kbd>
-              <span style={{ fontSize: 12, color: "var(--color-ink-2)", lineHeight: 1.4 }}>{w}</span>
+              <kbd className="fig" style={{ fontSize: 10, fontWeight: 700, padding: "2px 6px", borderRadius: 3, background: "var(--color-sunk)", textAlign: "center" }}>{k}</kbd>
+              <span style={{ fontSize: 11.5, color: "var(--color-ink-2)", lineHeight: 1.4 }}>{w}</span>
             </span>
           ))}
-          <button type="button" onClick={() => setKeyHelp(false)} style={{ justifySelf: "start", fontSize: 12, color: "var(--color-ink-3)", minHeight: 32 }}>Close</button>
+          <button type="button" onClick={() => setKeyHelp(false)} style={{ justifySelf: "start", fontSize: 11.5, color: "var(--color-ink-3)", minHeight: 32 }}>Close</button>
         </div>
       )}
     </>
@@ -242,18 +242,18 @@ export function InboxView({
                           : <span style={{ width: 22, height: 22, borderRadius: "var(--r-xs)", background: t.kind === "society" ? SURFACE_HUE.societies.solid : SURFACE_HUE.market.solid, color: "#fff", display: "grid", placeItems: "center", fontSize: 10, fontWeight: 700 }}>
                               {t.kind === "society" ? "S" : "V"}
                             </span>}
-                        <span style={{ fontSize: 13.5, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.title}</span>
+                        <span style={{ fontSize: 13, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.title}</span>
                       </span>
                       {t.unread && <span style={{ width: 3, height: 12, borderRadius: 2, background: "var(--color-brand)", flex: "0 0 auto" }} />}
                     </div>
-                    <span style={{ fontSize: 12.5, color: on ? "color-mix(in srgb, var(--color-paper) 76%, var(--color-ink))" : "var(--color-ink-2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.preview}</span>
+                    <span style={{ fontSize: 13, color: on ? "color-mix(in srgb, var(--color-paper) 76%, var(--color-ink))" : "var(--color-ink-2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.preview}</span>
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
-                      <span style={{ fontSize: 11, color: on ? "color-mix(in srgb, var(--color-paper) 62%, var(--color-ink))" : "var(--color-ink-3)" }}>
+                      <span style={{ fontSize: 11.5, color: on ? "color-mix(in srgb, var(--color-paper) 62%, var(--color-ink))" : "var(--color-ink-3)" }}>
                         {t.block ? `${t.members.length} people, computed from who holds the project's jobs`
                           : t.kind === "venture" ? `${t.members.length} people, computed from who holds the work`
                           : t.kind === "society" ? "Room" : "Direct"}
                       </span>
-                      <span style={{ fontSize: 11, color: on ? "color-mix(in srgb, var(--color-paper) 62%, var(--color-ink))" : "var(--color-ink-3)" }}>{t.agoLabel}</span>
+                      <span style={{ fontSize: 11.5, color: on ? "color-mix(in srgb, var(--color-paper) 62%, var(--color-ink))" : "var(--color-ink-3)" }}>{t.agoLabel}</span>
                     </div>
                   </div>
                 </button>
@@ -266,10 +266,10 @@ export function InboxView({
           <Panel pad={false}>
             <div style={{ padding: "18px 22px", display: "flex", justifyContent: "space-between", gap: 14, flexWrap: "wrap", alignItems: "center" }}>
               <div style={{ display: "grid", gap: 4, minWidth: 0 }}>
-                <span style={{ fontSize: 18, fontWeight: 700, letterSpacing: "-0.024em" }}>{open.title}</span>
+                <span style={{ fontSize: 17.5, fontWeight: 700, letterSpacing: "-0.024em" }}>{open.title}</span>
                 <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                   {open.members.slice(0, 6).map((m) => <Avatar key={m} handle={m} size={18} />)}
-                  <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>
+                  <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
                     {open.block
                       ? "Nobody set this room up. Its members are whoever holds a job inside this project — the set whose work is in an order with each other."
                       : open.kind === "venture"
@@ -336,18 +336,18 @@ export function InboxView({
                           across the thread, the way a record dates a page. */}
                       {dayMark[i] && (
                         <span style={{
-                          justifySelf: "center", fontSize: 9.5, fontWeight: 700, letterSpacing: "0.16em",
+                          justifySelf: "center", fontSize: 10, fontWeight: 700, letterSpacing: "0.16em",
                           textTransform: "uppercase", color: "var(--color-ink-3)", padding: "6px 0 2px",
                         }}>{dayMark[i]}</span>
                       )}
                       <span style={{ display: "inline-flex", alignItems: "baseline", gap: 8, flexDirection: mineMsg ? "row-reverse" : "row" }}>
                         {!mineMsg && <MemberName handle={msg.author} size={12.5} squareSize={20} />}
-                        <span className="fig" title={stamp(msg.at)} style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>
+                        <span className="fig" title={stamp(msg.at)} style={{ fontSize: 10, color: "var(--color-ink-3)" }}>
                           {clock(msg.at)}
                         </span>
                       </span>
                       <div style={{
-                        padding: "13px 17px", fontSize: 14.5, lineHeight: 1.5,
+                        padding: "13px 17px", fontSize: 15, lineHeight: 1.5,
                         borderRadius: mineMsg ? "20px 20px 6px 20px" : "20px 20px 20px 6px",
                         background: msg.analyst ? SURFACE_HUE.analyst.room : mineMsg ? "var(--color-ink)" : "var(--color-sunk)",
                         color: msg.analyst ? SURFACE_HUE.analyst.deep : mineMsg ? "var(--color-paper)" : undefined,
@@ -359,7 +359,7 @@ export function InboxView({
                       )}
                       {msg.brick && (
                         <Link href={`/brick/${msg.brick}`}>
-                          <span style={{ display: "inline-flex", gap: 8, alignItems: "center", padding: "8px 13px", borderRadius: "var(--r-pill)", background: SURFACE_HUE.market.room, color: SURFACE_HUE.market.deep, fontSize: 12.5, fontWeight: 600 }}>
+                          <span style={{ display: "inline-flex", gap: 8, alignItems: "center", padding: "8px 13px", borderRadius: "var(--r-pill)", background: SURFACE_HUE.market.room, color: SURFACE_HUE.market.deep, fontSize: 13, fontWeight: 600 }}>
                             Job cut from this message · <span className="fig">{msg.brick}</span>
                           </span>
                         </Link>
@@ -404,8 +404,8 @@ export function InboxView({
                   >
                     <div style={{ background: h.room, color: h.deep, borderRadius: "var(--r-card)", padding: 18, display: "grid", gap: 11, height: "100%", alignContent: "start" }}>
                       <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
-                        <span style={{ fontSize: 12, fontWeight: 700 }}>{KIND_LABEL[r.kind] ?? r.kind}</span>
-                        {r.brick && <span className="fig" style={{ fontSize: 11, color: "var(--room-ink-2)" }}>{r.brick}</span>}
+                        <span style={{ fontSize: 11.5, fontWeight: 700 }}>{KIND_LABEL[r.kind] ?? r.kind}</span>
+                        {r.brick && <span className="fig" style={{ fontSize: 11.5, color: "var(--room-ink-2)" }}>{r.brick}</span>}
                       </div>
                       <MemberName handle={r.from} size={13.5} squareSize={22} />
                       <span style={{ fontSize: 13, lineHeight: 1.45, color: "var(--room-ink-2)" }}>{r.body}</span>
@@ -572,7 +572,7 @@ function CutBrick({ messages, cutting, setCutting }: {
       {minted ? (
         <motion.div initial={{ opacity: 0, scale: reduced ? 1 : 0.97 }} animate={{ opacity: 1, scale: 1 }}
           style={{ display: "grid", gap: 7, padding: 16, borderRadius: "var(--r-sm)", background: STATE_HUE.verified.room }}>
-          <span style={{ display: "inline-flex", gap: 8, alignItems: "center", fontSize: 13.5, fontWeight: 700, color: STATE_HUE.verified.deep }}>
+          <span style={{ display: "inline-flex", gap: 8, alignItems: "center", fontSize: 13, fontWeight: 700, color: STATE_HUE.verified.deep }}>
             <Seal size={17} /> Written in one transaction
           </span>
           <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
@@ -585,9 +585,9 @@ function CutBrick({ messages, cutting, setCutting }: {
           <div style={{
             marginLeft: "auto", maxWidth: "72%", padding: "12px 16px",
             borderRadius: "var(--r-card) var(--r-card) var(--r-xs) var(--r-card)",
-            background: "var(--color-ink)", color: "var(--color-paper)", fontSize: 14.5, lineHeight: 1.45,
+            background: "var(--color-ink)", color: "var(--color-paper)", fontSize: 15, lineHeight: 1.45,
           }}>{sent}</div>
-          <span style={{ fontSize: 12, color: "var(--color-ink-3)", textAlign: "right" }}>
+          <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", textAlign: "right" }}>
             Sent. It is on the thread and on the record.{" "}
             <button type="button" onClick={() => setSent("")}
               style={{ background: "transparent", border: 0, padding: 0, fontWeight: 650, color: "var(--color-ink-2)", cursor: "pointer" }}>
@@ -630,12 +630,12 @@ function CutBrick({ messages, cutting, setCutting }: {
           )}
           <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 140px auto", gap: 10 }} className="cut-form">
             <input value={what} onChange={(e) => setWhat(e.target.value)} placeholder="What is the work?"
-              style={{ height: 44, padding: "0 16px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", fontSize: 14 }} />
+              style={{ height: 44, padding: "0 16px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", fontSize: 13 }} />
             <input value={price} onChange={(e) => setPrice(e.target.value.replace(/[^0-9]/g, ""))} placeholder="£"
-              className="fig" style={{ height: 44, padding: "0 16px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", fontSize: 14 }} />
+              className="fig" style={{ height: 44, padding: "0 16px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", fontSize: 13 }} />
             <Btn type="submit" tone="brand" disabled={!what.trim() || !price}>Mint it</Btn>
           </div>
-          <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>Criteria, deadline and counterparty come from what you agreed above.</span>
+          <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>Criteria, deadline and counterparty come from what you agreed above.</span>
         </form>
       ) : (
         /* ⛔ ROUND NINE · THE MOST-USED CONTROL ON THE TAB WAS A PICTURE OF ONE.
@@ -653,7 +653,7 @@ function CutBrick({ messages, cutting, setCutting }: {
         >
           <input value={draft} onChange={(e) => setDraft(e.target.value)}
             aria-label="Write a message" placeholder="Write a message"
-            style={{ flex: 1, height: 44, padding: "0 18px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", fontSize: 14.5 }} />
+            style={{ flex: 1, height: 44, padding: "0 18px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", fontSize: 15 }} />
           <Btn onClick={() => setOpenForm(true)}>Cut a job</Btn>
           <Btn type="submit" tone="brand" disabled={!draft.trim()}>Send</Btn>
         </form>

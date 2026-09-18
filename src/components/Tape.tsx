@@ -89,7 +89,7 @@ export function Tape({ rows, live }: { rows: TapeRow[]; live: TapeRow[] }) {
         padding: "0 14px", background: "rgba(255,255,255,.07)", zIndex: 2,
       }}>
         <span className="tape-pulse" style={{ width: 6, height: 6, borderRadius: "var(--r-pill)", background: "var(--color-verified)" }} />
-        <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: ".13em", textTransform: "uppercase", color: "var(--color-oink-2)" }}>Settled</span>
+        <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: ".13em", textTransform: "uppercase", color: "var(--color-oink-2)" }}>Settled</span>
       </span>
 
       <div style={{ overflow: "hidden", flex: 1, minWidth: 0 }}>
@@ -126,9 +126,9 @@ function Row({ r, fresh }: { r: TapeRow; fresh?: boolean }) {
             ladder of lightnesses, so the ink is chosen for the ground by the
             same formula the lens checks it with. */}
         <span className="fig" style={{ fontSize: 10, fontWeight: 700, padding: "3px 7px", borderRadius: "var(--r-xs)", background: r.hue, color: inkOn(r.hue) }}>{r.domain}</span>
-        <span className="fig" style={{ fontSize: 13.5, fontWeight: 700, color: "var(--color-oink)" }}>{r.price}</span>
+        <span className="fig" style={{ fontSize: 13, fontWeight: 700, color: "var(--color-oink)" }}>{r.price}</span>
         {r.delta !== null && (
-          <span className="fig" style={{ fontSize: 10.5, color: r.delta >= 0 ? "var(--color-verified)" : "var(--color-brand)" }}>
+          <span className="fig" style={{ fontSize: 10, color: r.delta >= 0 ? "var(--color-verified)" : "var(--color-brand)" }}>
             {r.delta >= 0 ? "▲" : "▼"}{Math.abs(r.delta * 100).toFixed(1)}%
           </span>
         )}
@@ -137,7 +137,7 @@ function Row({ r, fresh }: { r: TapeRow; fresh?: boolean }) {
             label and 4.24:1 for the code — under the 4.5 floor at 11px and
             9.5px, on every row of a strip that repeats sixty-six of them. The
             dark-ground ink family has a second step for exactly this. */}
-        <span style={{ fontSize: 11, color: "var(--color-oink-2)", maxWidth: 190, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.label}</span>
+        <span style={{ fontSize: 11.5, color: "var(--color-oink-2)", maxWidth: 190, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.label}</span>
         <span className="fig" style={{ fontSize: 10, color: "var(--color-oink-2)" }}>{r.code}</span>
       </span>
     </Link>

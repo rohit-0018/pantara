@@ -43,17 +43,17 @@ export function CallRoom({
     <div style={{ borderRadius: "var(--r-room)", background: "var(--color-brand-deep)", color: "var(--color-oink)", overflow: "hidden" }}>
       <div style={{ padding: "20px 24px", display: "flex", justifyContent: "space-between", gap: 16, flexWrap: "wrap", alignItems: "center" }}>
         <div style={{ display: "grid", gap: 4 }}>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 9, fontSize: 12.5, fontWeight: 650 }}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 9, fontSize: 13, fontWeight: 650 }}>
             <motion.span
               animate={reduced ? {} : { opacity: live ? [1, 0.35, 1] : 1 }}
               transition={{ duration: 1.6, repeat: live ? Infinity : 0 }}
               style={{ width: 3, height: 13, borderRadius: 2, background: live ? "var(--color-brand)" : "var(--color-oink-2)" }} />
             {live ? "Live" : "Not joined"}
           </span>
-          <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-0.024em" }}>
+          <span style={{ fontSize: 17.5, fontWeight: 700, letterSpacing: "-0.024em" }}>
             {brickTitle ?? subject}
           </span>
-          <span style={{ fontSize: 12, color: "var(--color-oink-2)" }}>
+          <span style={{ fontSize: 11.5, color: "var(--color-oink-2)" }}>
             This call is attached to the {subjectKind} it is about, so what is decided lands on the record.
           </span>
         </div>
@@ -75,7 +75,7 @@ export function CallRoom({
               {off ? (
                 <div style={{ display: "grid", gap: 10, justifyItems: "center" }}>
                   <Avatar handle={p.handle} size={54} />
-                  <span style={{ fontSize: 12, color: "var(--color-oink-2)" }}>camera off — audio still going</span>
+                  <span style={{ fontSize: 11.5, color: "var(--color-oink-2)" }}>camera off — audio still going</span>
                 </div>
               ) : (
                 /* ⛔ ROUND THREE N8 · AT REST THIS TILE SHOWED A VALUE THAT IS
@@ -94,8 +94,8 @@ export function CallRoom({
                   style={{ position: "absolute", inset: 0, background: `linear-gradient(140deg, hsl(${(p.handle.charCodeAt(0) * 7) % 360} 45% 34%), var(--color-brand-deep2))` }} />
               )}
               <div style={{ position: "absolute", left: 12, bottom: 12, display: "flex", gap: 8, alignItems: "center" }}>
-                <span style={{ padding: "4px 10px", borderRadius: "var(--r-pill)", background: "rgba(0,0,0,.42)", fontSize: 12, fontWeight: 600 }}>{p.name.split(" ")[0]}</span>
-                {muted[p.handle] && <span style={{ padding: "4px 9px", borderRadius: "var(--r-pill)", background: "rgba(0,0,0,.42)", fontSize: 11 }}>muted</span>}
+                <span style={{ padding: "4px 10px", borderRadius: "var(--r-pill)", background: "rgba(0,0,0,.42)", fontSize: 11.5, fontWeight: 600 }}>{p.name.split(" ")[0]}</span>
+                {muted[p.handle] && <span style={{ padding: "4px 9px", borderRadius: "var(--r-pill)", background: "rgba(0,0,0,.42)", fontSize: 11.5 }}>muted</span>}
               </div>
             </div>
           );
@@ -123,7 +123,7 @@ export function CallRoom({
             <div style={{ margin: "0 24px 20px", padding: 20, borderRadius: "var(--r-card)", background: "var(--color-brand-deep2)", display: "grid", gap: 14 }}>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
                 <Label tone="var(--color-oink-2)">The job itself, live for both of you</Label>
-                <span className="fig" style={{ fontSize: 12, color: "var(--color-oink-2)" }}>{brickCode}</span>
+                <span className="fig" style={{ fontSize: 11.5, color: "var(--color-oink-2)" }}>{brickCode}</span>
               </div>
               <span style={{ fontSize: 15, fontWeight: 650 }}>{brickTitle}</span>
               <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
@@ -136,13 +136,13 @@ export function CallRoom({
                   Write it to the job
                 </Btn>
               </div>
-              <span style={{ fontSize: 12, color: "var(--color-oink-2)", lineHeight: 1.45 }}>
+              <span style={{ fontSize: 11.5, color: "var(--color-oink-2)", lineHeight: 1.45 }}>
                 The job itself. A price changed here changes the record.
               </span>
               <AnimatePresence>
                 {wrote.map((w, i) => (
                   <motion.div key={i} initial={{ opacity: 0, x: reduced ? 0 : -8 }} animate={{ opacity: 1, x: 0 }}
-                    style={{ display: "inline-flex", gap: 9, alignItems: "center", padding: "9px 13px", borderRadius: "var(--r-pill)", background: "rgba(18,183,106,.16)", fontSize: 12.5, width: "fit-content" }}>
+                    style={{ display: "inline-flex", gap: 9, alignItems: "center", padding: "9px 13px", borderRadius: "var(--r-pill)", background: "rgba(18,183,106,.16)", fontSize: 13, width: "fit-content" }}>
                     <Seal size={15} /> {w} — written through the product's own verb, carrying this call's id
                   </motion.div>
                 ))}

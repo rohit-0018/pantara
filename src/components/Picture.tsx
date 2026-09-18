@@ -128,7 +128,7 @@ export function SetPicture({ handle }: { handle: string }) {
           Back to the mark
         </button>
       )}
-      <span style={{ fontSize: 12, color: "var(--color-ink-3)", flexBasis: "100%" }}>
+      <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", flexBasis: "100%" }}>
         Held in this browser. It is not sent anywhere.
       </span>
     </div>

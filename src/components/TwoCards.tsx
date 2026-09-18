@@ -120,9 +120,9 @@ function Card({
             <span style={{ width: 22, height: 22, borderRadius: "var(--r-xs)", background: hue, color: "#fff", display: "grid", placeItems: "center" }}>
               <Icon name={kind === "general" ? "record" : "life"} size={12} />
             </span>
-            <span style={{ fontSize: 15.5, fontWeight: 700, letterSpacing: "-0.022em" }}>{title}</span>
+            <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.022em" }}>{title}</span>
           </span>
-          <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>{note}</span>
+          <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{note}</span>
         </span>
         <span style={{ display: "flex", gap: 7, alignItems: "center", flex: "0 0 auto" }}>
           <span style={{
@@ -131,7 +131,7 @@ function Card({
           }}>FREE</span>
           {mine && !editing && (
             <button type="button" onClick={onEdit}
-              style={{ height: 34, padding: "0 14px", borderRadius: 10, fontSize: 12.5, fontWeight: 650, background: "var(--color-sunk)", color: "var(--color-ink-2)" }}>
+              style={{ height: 34, padding: "0 14px", borderRadius: 10, fontSize: 13, fontWeight: 650, background: "var(--color-sunk)", color: "var(--color-ink-2)" }}>
               Edit
             </button>
           )}
@@ -147,9 +147,9 @@ function Card({
             style={{ display: "grid", gap: 12 }}>
             {fields.map((f) => (
               <label key={f.k} style={{ display: "grid", gap: 5 }}>
-                <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>{f.label}</span>
+                <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>{f.label}</span>
                 <textarea rows={f.rows} value={draft[f.k] ?? ""} onChange={(e) => setDraft((d) => ({ ...d, [f.k]: e.target.value }))}
-                  style={{ padding: "10px 12px", borderRadius: "var(--r-xs)", background: "var(--color-sunk)", fontSize: 13.5, lineHeight: 1.5, resize: "vertical" }} />
+                  style={{ padding: "10px 12px", borderRadius: "var(--r-xs)", background: "var(--color-sunk)", fontSize: 13, lineHeight: 1.5, resize: "vertical" }} />
               </label>
             ))}
             <div style={{ display: "flex", gap: 8 }}>
@@ -165,8 +165,8 @@ function Card({
             style={{ display: "grid", gap: 12 }}>
             {fields.map((f) => (
               <span key={f.k} style={{ display: "grid", gap: 3 }}>
-                <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>{f.label}</span>
-                <span style={{ fontSize: 13.5, lineHeight: 1.5, color: f.value ? "var(--color-ink)" : "var(--color-ink-4)" }}>
+                <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>{f.label}</span>
+                <span style={{ fontSize: 13, lineHeight: 1.5, color: f.value ? "var(--color-ink)" : "var(--color-ink-4)" }}>
                   {f.value || "Nothing written here yet"}
                 </span>
               </span>

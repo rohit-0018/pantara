@@ -54,7 +54,7 @@ export function Working({ steps, runKey = 0, rows }: { steps: Step[]; runKey?: n
   return (
     <div style={{ display: "grid", gap: 14, alignContent: "start" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-        <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".16em", textTransform: "uppercase", color: "var(--color-oink-3)" }}>
+        <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: ".16em", textTransform: "uppercase", color: "var(--color-oink-3)" }}>
           The working
         </span>
         <span aria-hidden style={{ flex: 1, height: 1, background: "rgba(255,255,255,.12)" }} />
@@ -103,8 +103,8 @@ export function Working({ steps, runKey = 0, rows }: { steps: Step[]; runKey?: n
             </span>
 
             <div style={{ display: "grid", gap: 6, minWidth: 0 }}>
-              <span style={{ fontSize: 13.5, fontWeight: 650, color: "var(--color-oink)", lineHeight: 1.3 }}>{s.title}</span>
-              <span style={{ fontSize: 12.5, color: "var(--color-oink-3)", lineHeight: 1.5 }}>{s.line}</span>
+              <span style={{ fontSize: 13, fontWeight: 650, color: "var(--color-oink)", lineHeight: 1.3 }}>{s.title}</span>
+              <span style={{ fontSize: 13, color: "var(--color-oink-3)", lineHeight: 1.5 }}>{s.line}</span>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                 {s.chips.slice(0, 4).map((c, k) => {
                   const tint = c.domain ? DOMAIN_HUE[c.domain as keyof typeof DOMAIN_HUE]?.solid : undefined;
@@ -117,7 +117,7 @@ export function Working({ steps, runKey = 0, rows }: { steps: Step[]; runKey?: n
                         display: "inline-flex", alignItems: "center", gap: 6,
                         height: 24, padding: "0 9px", borderRadius: "var(--r-xs)",
                         background: "rgba(255,255,255,.07)", color: "var(--color-oink-2)",
-                        fontSize: 11, fontWeight: 600, whiteSpace: "nowrap",
+                        fontSize: 11.5, fontWeight: 600, whiteSpace: "nowrap",
                         maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis",
                       }}>
                       {tint && <span aria-hidden style={{ width: 5, height: 5, borderRadius: 2, background: tint, flex: "0 0 auto" }} />}

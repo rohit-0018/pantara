@@ -10,7 +10,7 @@ import { Micro } from "./prim";
 
 export function Declares({ children }: { children: string }) {
   return (
-    <Micro data-declares={children} style={{ color: "var(--color-ink-3)", fontSize: 9.5 }}>
+    <Micro data-declares={children} style={{ color: "var(--color-ink-3)", fontSize: 10 }}>
       draws · {children}
     </Micro>
   );
@@ -68,15 +68,15 @@ export function LineChart({
             background: "var(--color-ink)", color: "var(--color-paper)", padding: "6px 10px", borderRadius: "var(--r-xs)",
             whiteSpace: "nowrap", pointerEvents: "none", zIndex: 3, display: "grid", gap: 1,
           }}>
-            <span className="fig" style={{ fontSize: 12.5, fontWeight: 700 }}>{values[at].toLocaleString("en-GB")}</span>
+            <span className="fig" style={{ fontSize: 13, fontWeight: 700 }}>{values[at].toLocaleString("en-GB")}</span>
             <span style={{ fontSize: 10, color: "var(--color-oink-3)" }}>{labels[at] ?? ""}</span>
           </span>
         </>
       )}
       </div>
       <div style={{ display: "flex", justifyContent: "space-between" }}>
-        <span className="fig" style={{ fontSize: 9.5, color: dark ? "var(--color-oink-3)" : "var(--color-ink-3)" }}>{labels[0]}</span>
-        <span className="fig" style={{ fontSize: 9.5, color: dark ? "var(--color-oink-3)" : "var(--color-ink-3)" }}>{labels[labels.length - 1]}</span>
+        <span className="fig" style={{ fontSize: 10, color: dark ? "var(--color-oink-3)" : "var(--color-ink-3)" }}>{labels[0]}</span>
+        <span className="fig" style={{ fontSize: 10, color: dark ? "var(--color-oink-3)" : "var(--color-ink-3)" }}>{labels[labels.length - 1]}</span>
       </div>
       <figcaption><Declares>{declares}</Declares></figcaption>
     </figure>
@@ -108,7 +108,7 @@ export function StackedBars({
                   style={{ background: inks[k % inks.length], height: `${((ser.values[i] ?? 0) / (totals[i] || 1)) * 100}%` }} />
               ))}
             </div>
-            <span className="fig" style={{ fontSize: 9.5, color: dark ? "var(--color-oink-3)" : "var(--color-ink-3)", textAlign: "center" }}>{l}</span>
+            <span className="fig" style={{ fontSize: 10, color: dark ? "var(--color-oink-3)" : "var(--color-ink-3)", textAlign: "center" }}>{l}</span>
           </div>
         ))}
       </div>

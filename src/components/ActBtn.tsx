@@ -87,7 +87,7 @@ export function ActBtn({
         borderRadius: "var(--r-pill)",
         background: moved ? "var(--color-verified-room)" : "var(--color-sunk)",
         color: moved ? "var(--color-verified-deep)" : "var(--color-ink-2)",
-        fontSize: 12, fontWeight: 650, maxWidth: "100%",
+        fontSize: 11.5, fontWeight: 650, maxWidth: "100%",
       }}>{did}</span>
     );
   }
@@ -122,7 +122,7 @@ export function ActBtn({
             style={{ overflow: "hidden" }}
           >
             <div style={{ display: "grid", gap: 9, padding: 12, borderRadius: "var(--r-sm)", background: "var(--color-sunk)" }}>
-              {ask && <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.45 }}>{ask}</span>}
+              {ask && <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.45 }}>{ask}</span>}
               {kind === "asks" && (
                 <textarea value={v} onChange={(e) => setV(e.target.value)} rows={2} aria-label={label}
                   placeholder={placeholder ?? "One line is enough"}

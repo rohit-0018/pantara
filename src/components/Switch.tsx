@@ -77,7 +77,7 @@ export function SwitchTier({
   if (current) {
     return (
       <span style={{
-        height: 46, borderRadius: "var(--r-pill)", fontSize: 14, fontWeight: 700,
+        height: 46, borderRadius: "var(--r-pill)", fontSize: 13, fontWeight: 700,
         display: "flex", alignItems: "center", justifyContent: "center",
         background: "rgba(255,255,255,.1)", color: "var(--color-oink-2)",
       }}>You are here</span>
@@ -87,7 +87,7 @@ export function SwitchTier({
   if (done) {
     return (
       <span style={{
-        height: 46, borderRadius: "var(--r-pill)", fontSize: 13.5, fontWeight: 700,
+        height: 46, borderRadius: "var(--r-pill)", fontSize: 13, fontWeight: 700,
         display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
         background: "var(--color-verified-room)", color: "var(--color-verified-deep)",
       }}>
@@ -123,7 +123,7 @@ export function SwitchTier({
                   <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
                     {down ? "Moving down" : "Moving up"}
                   </span>
-                  <span className="display" style={{ fontSize: 28, letterSpacing: "-0.03em" }}>
+                  <span className="display" style={{ fontSize: 24, letterSpacing: "-0.03em" }}>
                     {name} · {p.label}
                   </span>
                   <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
@@ -134,29 +134,29 @@ export function SwitchTier({
 
                 {down && (
                   <div style={{ display: "grid", gap: 7, padding: 14, borderRadius: "var(--r-sm)", background: "var(--color-disputed-room)" }}>
-                    <span style={{ fontSize: 12.5, fontWeight: 700, color: "var(--color-disputed-deep)" }}>What you lose</span>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: "var(--color-disputed-deep)" }}>What you lose</span>
                     {losing!.map((l) => (
-                      <span key={l} style={{ fontSize: 12.5, color: "var(--color-disputed-deep)", lineHeight: 1.45 }}>· {l}</span>
+                      <span key={l} style={{ fontSize: 13, color: "var(--color-disputed-deep)", lineHeight: 1.45 }}>· {l}</span>
                     ))}
                   </div>
                 )}
 
                 {opens.length > 0 && (
                   <div style={{ display: "grid", gap: 7, padding: 14, borderRadius: "var(--r-sm)", background: "var(--color-sunk)" }}>
-                    <span style={{ fontSize: 12.5, fontWeight: 700 }}>What opens</span>
+                    <span style={{ fontSize: 13, fontWeight: 700 }}>What opens</span>
                     {opens.map((l) => (
-                      <span key={l} style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.45 }}>· {l}</span>
+                      <span key={l} style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.45 }}>· {l}</span>
                     ))}
                   </div>
                 )}
 
                 <div style={{ display: "flex", gap: 9, flexWrap: "wrap" }}>
                   <button type="button" ref={confirm} onClick={() => { setDone(true); setOpen(false); }} style={{
-                    height: 42, padding: "0 20px", borderRadius: "var(--r-pill)", fontSize: 14, fontWeight: 700,
+                    height: 42, padding: "0 20px", borderRadius: "var(--r-pill)", fontSize: 13, fontWeight: 700,
                     background: "var(--color-ink)", color: "var(--color-paper)", cursor: "pointer",
                   }}>{down ? `Move down to ${name}` : `Start ${name} on the 1st`}</button>
                   <button type="button" onClick={() => setOpen(false)} style={{
-                    height: 42, padding: "0 16px", borderRadius: "var(--r-pill)", fontSize: 14, fontWeight: 600,
+                    height: 42, padding: "0 16px", borderRadius: "var(--r-pill)", fontSize: 13, fontWeight: 600,
                     color: "var(--color-ink-3)", cursor: "pointer",
                   }}>Not now</button>
                 </div>
@@ -182,7 +182,7 @@ export function SwitchTier({
           link, and --r-sm is the radius of a panel. */}
       <button type="button" ref={trigger} onClick={() => setOpen(true)} className="tier-cta" style={{
         position: "relative", overflow: "hidden",
-        height: 46, borderRadius: "var(--r-pill)", fontSize: 14, fontWeight: 700,
+        height: 46, borderRadius: "var(--r-pill)", fontSize: 13, fontWeight: 700,
         display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center",
         padding: "0 16px", width: "100%", background: "var(--color-paper)", color: "var(--color-ink)",
         cursor: "pointer", transition: "transform var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",

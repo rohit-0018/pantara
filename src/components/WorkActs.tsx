@@ -229,11 +229,11 @@ function Acts({ code, acts, note, holder }: { code: string; acts: Act[]; note: s
           <span style={{
             display: "inline-flex", alignItems: "center", gap: 7, minHeight: 30, padding: "4px 12px",
             borderRadius: "var(--r-pill)", background: "var(--color-verified-room)", color: "var(--color-verified-deep)",
-            fontSize: 12, fontWeight: 650,
+            fontSize: 11.5, fontWeight: 650,
           }}>{did.text}</span>
-          <Link href={`/brick/${code}`} style={{ fontSize: 12, color: "var(--color-ink-3)" }}>See the row</Link>
+          <Link href={`/brick/${code}`} style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>See the row</Link>
         </span>
-        <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-3)", lineHeight: 1.4 }}>{did.row}</span>
+        <span className="fig" style={{ fontSize: 10, color: "var(--color-ink-3)", lineHeight: 1.4 }}>{did.row}</span>
       </div>
     );
   }
@@ -243,7 +243,7 @@ function Acts({ code, acts, note, holder }: { code: string; acts: Act[]; note: s
   return (
     <div style={{ display: "grid", gap: 9, paddingLeft: 6 }}>
       {note && (
-        <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.45, maxWidth: "58ch" }}>{note}</span>
+        <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.45, maxWidth: "58ch" }}>{note}</span>
       )}
       {acts.length > 0 && (
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -263,14 +263,14 @@ function Acts({ code, acts, note, holder }: { code: string; acts: Act[]; note: s
             style={{ overflow: "hidden" }}
           >
             <div style={{ display: "grid", gap: 9, padding: 13, borderRadius: "var(--r-sm)", background: "var(--color-sunk)" }}>
-              <span style={{ fontSize: 13.5, fontWeight: 700 }}>{ASK[ask].q}</span>
-              <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.45 }}>{ASK[ask].note}</span>
+              <span style={{ fontSize: 13, fontWeight: 700 }}>{ASK[ask].q}</span>
+              <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.45 }}>{ASK[ask].note}</span>
               {needs.map((f) => (
                 <label key={f.key} style={{ display: "grid", gap: 4 }}>
                   <span style={{ fontSize: 11.5, fontWeight: 650 }}>{f.label}</span>
                   {f.kind === "member" ? (
                     <select value={vals[f.key] ?? ""} onChange={(e) => setVals((v) => ({ ...v, [f.key]: e.target.value }))}
-                      style={{ minHeight: 34, border: "1px solid var(--color-line)", background: "var(--color-surface)", padding: "0 10px", fontSize: 12.5, borderRadius: "var(--r-xs)" }}>
+                      style={{ minHeight: 34, border: "1px solid var(--color-line)", background: "var(--color-surface)", padding: "0 10px", fontSize: 13, borderRadius: "var(--r-xs)" }}>
                       <option value="">Name somebody —</option>
                       {CANDIDATES.filter((h) => h !== holder).map((h) => (
                         <option key={h} value={h}>{MEMBER_BY_HANDLE[h]?.name ?? h}</option>
@@ -281,10 +281,10 @@ function Acts({ code, acts, note, holder }: { code: string; acts: Act[]; note: s
                       type={f.kind === "date" ? "date" : f.kind === "money" ? "number" : "text"}
                       value={vals[f.key] ?? ""} onChange={(e) => setVals((v) => ({ ...v, [f.key]: e.target.value }))}
                       placeholder={f.kind === "money" ? "£" : undefined}
-                      style={{ minHeight: 34, border: "1px solid var(--color-line)", background: "var(--color-surface)", padding: "0 10px", fontSize: 12.5, borderRadius: "var(--r-xs)", width: "100%" }}
+                      style={{ minHeight: 34, border: "1px solid var(--color-line)", background: "var(--color-surface)", padding: "0 10px", fontSize: 13, borderRadius: "var(--r-xs)", width: "100%" }}
                     />
                   )}
-                  {f.hint && <span style={{ fontSize: 11, color: "var(--color-ink-3)", lineHeight: 1.4 }}>{f.hint}</span>}
+                  {f.hint && <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.4 }}>{f.hint}</span>}
                 </label>
               ))}
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>

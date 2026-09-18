@@ -134,7 +134,7 @@ export function RunOut({ jobs, startCode }: { jobs: Job[]; startCode: string }) 
   if (!jobs.length) {
     return (
       <div style={{ background: "var(--color-surface)", borderRadius: "var(--r-card)", padding: 22 }}>
-        <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+        <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
           You are holding nothing. Nothing can run out. When you take a job on, it appears here with its
           deadline against today, and the rule down the middle is now.
         </span>
@@ -235,9 +235,9 @@ export function RunOut({ jobs, startCode }: { jobs: Job[]; startCode: string }) 
 
         <div className="ro-read-foot">
           <span style={{ display: "inline-flex", alignItems: "baseline", gap: 7 }}>
-            <SpringNum value={Math.abs(sel.days)} size={30} weight={800} display
+            <SpringNum value={Math.abs(sel.days)} size={32} weight={800} display
               tone={sel.overdue ? "var(--color-disputed)" : undefined} />
-            <span style={{ fontSize: 14, color: "var(--color-ink-2)" }}>
+            <span style={{ fontSize: 13, color: "var(--color-ink-2)" }}>
               {sel.overdue ? "days past the deadline" : "days left"}
             </span>
           </span>

@@ -63,7 +63,7 @@ export default async function FlowsPage({ searchParams }: { searchParams: Promis
                 else, and the arithmetic proved it (if the spend had come out of
                 the 360, `left` would not still be 189). Two accounts, two
                 sentences, and neither pretending to be the other. */}
-            <span style={{ fontSize: 13.5, fontWeight: 650 }}>
+            <span style={{ fontSize: 13, fontWeight: 650 }}>
               You are looking at House without being on it. A run reads your real record and posts nothing,
               and your own {cr.left} credits are not touched by anything on this screen.
             </span>
@@ -129,7 +129,7 @@ export default async function FlowsPage({ searchParams }: { searchParams: Promis
             <span style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
               <span aria-hidden style={{ width: 9, height: 9, borderRadius: "var(--r-pill)", background: flow.on ? "var(--color-verified)" : "var(--color-ink-4)" }} />
               <span style={{ fontSize: 13, fontWeight: 650 }}>{flow.on ? "Switched on" : "Switched off"}</span>
-              <span className="fig" style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>· {flow.spent} credits spent over {flow.runs} runs</span>
+              <span className="fig" style={{ fontSize: 13, color: "var(--color-ink-3)" }}>· {flow.spent} credits spent over {flow.runs} runs</span>
             </span>
           </div>
 

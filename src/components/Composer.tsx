@@ -138,7 +138,7 @@ export function Composer({ me, openBricks }: { me: string; openBricks: { code: s
           background: "var(--color-surface)", textAlign: "left",
         }}>
         <Avatar handle={me} size={34} />
-        <span style={{ flex: 1, fontSize: 14.5, color: "var(--color-ink-3)" }}>Say something, ask for something, or offer to fill a job</span>
+        <span style={{ flex: 1, fontSize: 15, color: "var(--color-ink-3)" }}>Say something, ask for something, or offer to fill a job</span>
         <span style={{
           /* white on #ff4d2e is 3.31:1 — ink on the same ground is 5.5 */
           height: 34, padding: "0 16px", borderRadius: "var(--r-xs)", background: "var(--color-brand)", color: "var(--color-ink)",
@@ -158,7 +158,7 @@ export function Composer({ me, openBricks }: { me: string; openBricks: { code: s
           <button type="button" key={a.id} onClick={() => { setAct(a.id); if (!a.bound) setObject(null); }}
             title={a.hint}
             style={{
-              padding: "8px 12px", fontSize: 12, whiteSpace: "nowrap",
+              padding: "8px 12px", fontSize: 11.5, whiteSpace: "nowrap",
               fontWeight: act === a.id ? 560 : 450,
               color: act === a.id ? "var(--color-ink)" : "var(--color-ink-3)",
               borderBottom: act === a.id ? "2px solid var(--color-ink)" : "2px solid transparent",
@@ -178,7 +178,7 @@ export function Composer({ me, openBricks }: { me: string; openBricks: { code: s
           {needsObject && (
             <div style={{ display: "grid", gap: 5 }}>
               <select value={object ?? ""} onChange={(e) => setObject(e.target.value || null)}
-                style={{ minHeight: 32, border: 0, background: "var(--color-sunk)", padding: "0 12px", fontSize: 12.5, borderRadius: "var(--r-pill)" }}>
+                style={{ minHeight: 32, border: 0, background: "var(--color-sunk)", padding: "0 12px", fontSize: 13, borderRadius: "var(--r-pill)" }}>
                 <option value="">Name the {current.bound} this acts on —</option>
                 {openBricks.map((b) => <option key={b.code} value={b.code}>{b.code} · {b.title}</option>)}
               </select>
@@ -189,7 +189,7 @@ export function Composer({ me, openBricks }: { me: string; openBricks: { code: s
             value={body} onChange={(e) => setBody(e.target.value)}
             placeholder={act === "ask" ? "What do you want, and what will you pay for it?" : "Say it."}
             rows={3}
-            style={{ resize: "vertical", fontSize: 13.5, lineHeight: 1.55, border: "1px solid var(--color-line)", padding: "8px 10px", background: "var(--color-surface)", minHeight: 60 }}
+            style={{ resize: "vertical", fontSize: 13, lineHeight: 1.55, border: "1px solid var(--color-line)", padding: "8px 10px", background: "var(--color-surface)", minHeight: 60 }}
           />
 
           <AnimatePresence initial={false}>
@@ -214,7 +214,7 @@ export function Composer({ me, openBricks }: { me: string; openBricks: { code: s
             value={deferred} onChange={(e) => setDeferred(e.target.value)}
             placeholder="The deferred half — the detail, the caveat, the sample size. Optional."
             rows={2}
-            style={{ resize: "vertical", fontSize: 12.5, lineHeight: 1.55, border: "1px dashed var(--color-line)", padding: "7px 10px", background: "var(--color-paper)", color: "var(--color-ink-2)" }}
+            style={{ resize: "vertical", fontSize: 13, lineHeight: 1.55, border: "1px dashed var(--color-line)", padding: "7px 10px", background: "var(--color-paper)", color: "var(--color-ink-2)" }}
           />
 
           <div style={{ display: "flex", gap: 8, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
@@ -293,13 +293,13 @@ function Posted({ me, p, onClear }: {
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           <MemberName handle={me} size={13.5} />
           <Chip>{spec.label}</Chip>
-          {p.object && <Fig value={p.object} size={11} />}
+          {p.object && <Fig value={p.object} size={11.5} />}
           <Micro style={{ color: "var(--color-ink-3)", marginLeft: "auto" }}>
             {AUDIENCE_LABEL[p.audience] ?? p.audience} · now
           </Micro>
         </div>
 
-        <p style={{ fontSize: 14.5, lineHeight: 1.55, whiteSpace: "pre-wrap", margin: 0 }}>{head}</p>
+        <p style={{ fontSize: 15, lineHeight: 1.55, whiteSpace: "pre-wrap", margin: 0 }}>{head}</p>
 
         {tail && (
           <>
@@ -329,16 +329,16 @@ function Posted({ me, p, onClear }: {
             <span style={{ fontSize: 11.5, lineHeight: 1.5, color: "var(--color-ink-2)" }}>{spec.lands}</span>
           </span>
           <span style={{ display: "grid", gap: 6, paddingTop: 2, borderTop: "1px solid var(--color-line-2)" }}>
-            <span style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--color-ink-3)", paddingTop: 5 }}>
+            <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--color-ink-3)", paddingTop: 5 }}>
               {rows.length === 1 ? "The row it wrote" : `The ${rows.length} rows it wrote, in one transaction`}
             </span>
             {rows.map((r, i) => {
               const inner = (
                 <span style={{ display: "grid", gridTemplateColumns: "auto minmax(0,1fr)", gap: 9, alignItems: "baseline" }}>
-                  <span className="fig" style={{ fontSize: 10.5, fontWeight: 700, color: "var(--color-ink)", whiteSpace: "nowrap" }}>
+                  <span className="fig" style={{ fontSize: 10, fontWeight: 700, color: "var(--color-ink)", whiteSpace: "nowrap" }}>
                     {r.table}<span style={{ color: "var(--color-ink-3)", fontWeight: 550 }}>[{r.key}]</span>
                   </span>
-                  <span style={{ fontSize: 11, lineHeight: 1.45, color: "var(--color-ink-2)" }}>{r.what}</span>
+                  <span style={{ fontSize: 11.5, lineHeight: 1.45, color: "var(--color-ink-2)" }}>{r.what}</span>
                 </span>
               );
               return r.href

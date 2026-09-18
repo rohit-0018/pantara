@@ -65,7 +65,7 @@ export function StandingFigure({
               exit={{ opacity: 0, y: reduced ? 0 : -3 }}
               transition={{ duration: reduced ? 0 : 0.12, ease: [0, 0, 0.2, 1] }}
               className="fig"
-              style={{ fontSize: 10.5, color: "var(--color-ink-3)", whiteSpace: "nowrap", display: "block" }}
+              style={{ fontSize: 10, color: "var(--color-ink-3)", whiteSpace: "nowrap", display: "block" }}
             >
               90% · {s.lo}–{s.hi} · α{s.alpha.toFixed(1)} β{s.beta.toFixed(1)}
             </motion.span>
@@ -93,9 +93,9 @@ export function StandingInline({ s }: { s: Standing }) {
     return <Micro style={{ color: "var(--color-ink-3)" }}>No record</Micro>;
   return (
     <span style={{ display: "inline-flex", alignItems: "baseline", gap: 5, whiteSpace: "nowrap" }}>
-      <Fig value={s.score} size={12.5} weight={560} />
+      <Fig value={s.score} size={13} weight={560} />
       <span className="fig" title={`${s.delivered} delivered, accepted by ${s.acceptedBy} different counterparties`}
-        style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>
+        style={{ fontSize: 10, color: "var(--color-ink-3)" }}>
         {s.delivered} done
       </span>
     </span>

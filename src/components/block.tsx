@@ -171,7 +171,7 @@ export function PayTiming({ parts, notes = true }: { parts: ConsiderationPart[];
           <div key={g.when} style={{
             display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 12, alignItems: "baseline",
           }}>
-            <span style={{ fontSize: 13.5, fontWeight: g.when === "on-signing" ? 650 : 550, color: "var(--color-ink)" }}>
+            <span style={{ fontSize: 13, fontWeight: g.when === "on-signing" ? 650 : 550, color: "var(--color-ink)" }}>
               {TIMING_LABEL[g.when]}
               {/* One job names its instruments. A whole project counts them:
                   forty notes run together are not a breakdown, they are noise. */}
@@ -183,7 +183,7 @@ export function PayTiming({ parts, notes = true }: { parts: ConsiderationPart[];
                       [...new Set(g.parts.map((p) => p.kind))].length === 1 ? "kind" : "kinds"}`}
               </span>
             </span>
-            <Money gbp={g.gbp} size={14} />
+            <Money gbp={g.gbp} size={13} />
           </div>
         ))}
       </div>
@@ -212,14 +212,14 @@ export function BlockCard({ roll, span }: { roll: BlockRoll; span?: boolean }) {
           <div style={{ display: "flex", alignItems: "center", gap: 9, flexWrap: "wrap" }}>
             <span className="fig" style={{ fontSize: 11.5, color: "var(--color-oink-2)" }}>{roll.block.id}</span>
             <span style={{
-              fontSize: 11, fontWeight: 650, padding: "2px 8px", borderRadius: "var(--r-pill)",
+              fontSize: 11.5, fontWeight: 650, padding: "2px 8px", borderRadius: "var(--r-pill)",
               background: "color-mix(in srgb, var(--color-oink) 13%, transparent)", color: "var(--color-oink)",
             }}>{roll.total} bricks</span>
             {roll.waiting.length > 0 && (
-              <span style={{ fontSize: 11, color: "var(--color-oink-2)" }}>{roll.waiting.length} waiting</span>
+              <span style={{ fontSize: 11.5, color: "var(--color-oink-2)" }}>{roll.waiting.length} waiting</span>
             )}
           </div>
-          <span style={{ fontSize: 19, fontWeight: 650, letterSpacing: "-0.025em", lineHeight: 1.22 }}>
+          <span style={{ fontSize: 20, fontWeight: 650, letterSpacing: "-0.025em", lineHeight: 1.22 }}>
             {roll.block.name}
           </span>
           <span style={{
@@ -243,13 +243,13 @@ export function BlockCard({ roll, span }: { roll: BlockRoll; span?: boolean }) {
 
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, paddingLeft: 8 }}>
           <span style={{ display: "grid", gap: 3 }}>
-            <span className="fig" style={{ fontSize: 17, fontWeight: 700 }}>{gbp(roll.gbp)}</span>
+            <span className="fig" style={{ fontSize: 17.5, fontWeight: 700 }}>{gbp(roll.gbp)}</span>
             <span style={{ fontSize: 11.5, color: "var(--color-oink-2)" }}>
               {roll.upfront ? `${gbp(roll.upfront)} of it up front` : "Nothing up front"}
             </span>
           </span>
           <span style={{ display: "grid", gap: 3, justifyItems: "end" }}>
-            <span className="fig" style={{ fontSize: 17, fontWeight: 700 }}>{Math.round(pct * 100)}%</span>
+            <span className="fig" style={{ fontSize: 17.5, fontWeight: 700 }}>{Math.round(pct * 100)}%</span>
             <span style={{ fontSize: 11.5, color: "var(--color-oink-2)" }}>{roll.done} of {roll.total} closed</span>
           </span>
         </div>
@@ -350,11 +350,11 @@ export function DepGraph({ id }: { id: string }) {
                 background: done ? "var(--color-verified)" : r.state === "waiting" ? "var(--color-ink-4)" : h.solid,
               }} />
               <span style={{ display: "flex", alignItems: "center", gap: 7 }}>
-                <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{b.code}</span>
+                <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{b.code}</span>
                 <StateMark state={b.state} size="sm" />
               </span>
               <span style={{
-                fontSize: 12.5, fontWeight: 600, lineHeight: 1.3,
+                fontSize: 13, fontWeight: 600, lineHeight: 1.3,
                 display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden",
               }}>{b.title}</span>
             </Link>

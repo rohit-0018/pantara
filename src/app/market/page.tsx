@@ -315,10 +315,10 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
             background: "var(--color-delivered-room)", color: "var(--color-delivered-deep)",
           }}>
             <span style={{ display: "grid", gap: 3 }}>
-              <span style={{ fontSize: 13.5, fontWeight: 700 }}>
+              <span style={{ fontSize: 13, fontWeight: 700 }}>
                 You cannot take on more work yet
               </span>
-              <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
+              <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
                 {block.overdue.length} {block.overdue.length === 1 ? "job you hold is" : "jobs you hold are"} past{" "}
                 {block.overdue.length === 1 ? "its" : "their"} date, the oldest by {block.worstDays} days. Browsing is fine; taking is not.
               </span>            </span>
@@ -372,20 +372,20 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
                   <div style={{ display: "grid", gap: 10 }}>
                     <Label>Open now · watching</Label>
                     <div style={{ display: "flex", gap: 22, alignItems: "baseline" }}>
-                      <SpringNum value={sig!.open} size={34} weight={800} display tone={hue.solid} />
-                      <SpringNum value={sig!.watching} size={22} weight={700} tone="var(--color-ink-3)" />
+                      <SpringNum value={sig!.open} size={32} weight={800} display tone={hue.solid} />
+                      <SpringNum value={sig!.watching} size={20} weight={700} tone="var(--color-ink-3)" />
                     </div>
-                    <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>{sig!.opensLast30} posted in the last 30 days</span>
+                    <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>{sig!.opensLast30} posted in the last 30 days</span>
                   </div>
                 </Panel>
                 <Panel>
                   <div style={{ display: "grid", gap: 10 }}>
                     <Label>Typical wait before somebody takes it</Label>
                     <div style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
-                      <SpringNum value={sig!.medianDaysToClaim} decimals={1} size={34} weight={800} display />
+                      <SpringNum value={sig!.medianDaysToClaim} decimals={1} size={32} weight={800} display />
                       <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>days</span>
                     </div>
-                    <span style={{ fontSize: 12.5, color: sig!.trend > 0 ? "var(--color-delivered)" : "var(--color-verified)" }}>
+                    <span style={{ fontSize: 13, color: sig!.trend > 0 ? "var(--color-delivered)" : "var(--color-verified)" }}>
                       {sig!.trend > 0 ? `↑ getting slower by ${sig!.trend} days` : sig!.trend < 0 ? `↓ getting faster by ${Math.abs(sig!.trend)} days` : "holding steady"}
                     </span>
                   </div>
@@ -396,7 +396,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
                   ) : (
                     <div style={{ display: "grid", gap: 12 }}>
                       <Label>What it settles for</Label>
-                      <SpringNum value={price!.median} prefix="£" compact size={34} weight={800} display tone="var(--color-verified-deep)" />
+                      <SpringNum value={price!.median} prefix="£" compact size={32} weight={800} display tone="var(--color-verified-deep)" />
                       <Spread p25={price!.p25} median={price!.median} p75={price!.p75} low={price!.low} high={price!.high} hue={hue.solid} />
                     </div>
                   )}
@@ -434,7 +434,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
                       display: "inline-flex", alignItems: "center", gap: 5,
                       height: 24, padding: "0 9px", borderRadius: "var(--r-pill)",
                       background: "var(--color-verified-room)", color: "var(--color-verified-deep)",
-                      fontSize: 11, fontWeight: 650, whiteSpace: "nowrap", maxWidth: "100%", overflow: "hidden",
+                      fontSize: 11.5, fontWeight: 650, whiteSpace: "nowrap", maxWidth: "100%", overflow: "hidden",
                     }}>
                       <span aria-hidden>✓</span>
                       <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{r.label}</span>
@@ -494,7 +494,7 @@ function Spread({ p25, median, p75, low, high, hue }: { p25: number; median: num
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11.5, color: "var(--color-ink-3)" }}>
           <span>{gbp(low)}</span><span>{gbp(high)}</span>
         </div>
-        <span style={{ fontSize: 12, color: "var(--color-ink-2)" }}>
+        <span style={{ fontSize: 11.5, color: "var(--color-ink-2)" }}>
           Half land between <strong style={{ fontWeight: 650 }}>{gbp(p25)}</strong> and <strong style={{ fontWeight: 650 }}>{gbp(p75)}</strong>
         </span>
       </div>

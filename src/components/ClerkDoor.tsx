@@ -68,8 +68,8 @@ export function ClerkDoor({
             transition: "background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui), color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",
           }}><Icon name="clerk" size={17} /></span>
           <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
-            <span style={{ fontSize: 14, fontWeight: 700, letterSpacing: "-0.02em" }}>The Clerk on this call</span>
-            <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>
+            <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: "-0.02em" }}>The Clerk on this call</span>
+            <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
               Decided before you join. It cannot be started once the call has.
             </span>
           </span>
@@ -98,21 +98,21 @@ export function ClerkDoor({
           >
             <div style={{ padding: "0 17px 16px", display: "grid", gap: 13, borderTop: "1px solid var(--color-line-2)", paddingTop: 14 }}>
               <div style={{ display: "grid", gap: 7 }}>
-                <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".13em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
+                <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: ".13em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
                   What it should produce
                 </span>
                 <div style={{ display: "flex", gap: 7, flexWrap: "wrap" }}>
                   {OPTIONS.map((o) => (
                     <button key={o.id} type="button" onClick={() => setProduce(o.id)} title={o.d}
                       style={{
-                        height: 32, padding: "0 13px", borderRadius: 10, fontSize: 12.5, fontWeight: 650,
+                        height: 32, padding: "0 13px", borderRadius: 10, fontSize: 13, fontWeight: 650,
                         background: produce === o.id ? "var(--color-ink)" : "var(--color-sunk)",
                         color: produce === o.id ? "var(--color-paper)" : "var(--color-ink-2)",
                         transition: "background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui), color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",
                       }}>{o.t}</button>
                   ))}
                 </div>
-                <span style={{ fontSize: 12, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
+                <span style={{ fontSize: 11.5, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
                   {OPTIONS.find((o) => o.id === produce)!.d}
                 </span>
 
@@ -152,11 +152,11 @@ export function ClerkDoor({
 
               {/* I3 · both halves of the price, before you commit to either */}
               <div style={{ display: "grid", gap: 8, padding: 13, borderRadius: "var(--r-sm)", background: "var(--color-sunk)" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 12.5 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 13 }}>
                   <span style={{ color: "var(--color-ink-2)" }}>When the call opens</span>
                   <span className="fig" style={{ fontWeight: 700 }}>{perCall} credits</span>
                 </div>
-                <div style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 12.5 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 13 }}>
                   <span style={{ color: "var(--color-ink-2)" }}>Every minute after</span>
                   <span className="fig" style={{ fontWeight: 700 }}>{perMinute} credit</span>
                 </div>
@@ -172,7 +172,7 @@ export function ClerkDoor({
               <div style={{ display: "flex", gap: 9, alignItems: "center", flexWrap: "wrap" }}>
                 <span style={{
                   display: "inline-flex", alignItems: "center", gap: 8, height: 30, padding: "0 12px",
-                  borderRadius: "var(--r-xs)", fontSize: 12, fontWeight: 650,
+                  borderRadius: "var(--r-xs)", fontSize: 11.5, fontWeight: 650,
                   background: theyAgreed ? "var(--color-verified-room)" : "var(--color-delivered-room)",
                   /* ⛔ solid fills, deep writes — 2.30:1 measured on /workroom.
                      A ternary the product-wide sweep's pattern did not match. */
@@ -184,7 +184,7 @@ export function ClerkDoor({
                   {!customReady ? "A custom watch needs a task before anybody can agree to it."
                     : theyAgreed ? "It will be on when the call opens." : "It stays off unless both of you say yes."}
                 </span>
-                <Link href="/clerk" style={{ marginLeft: "auto", fontSize: 12, color: "var(--color-ink-3)" }}>What it writes</Link>
+                <Link href="/clerk" style={{ marginLeft: "auto", fontSize: 11.5, color: "var(--color-ink-3)" }}>What it writes</Link>
               </div>
             </div>
           </motion.div>

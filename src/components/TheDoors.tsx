@@ -75,7 +75,7 @@ export function TheDoors({ rooms, behind }: {
               : `${r.name} — you are not inside; ${ROUTE_WORD[r.route] ?? r.route}`}>
             <span className="td-leaf">
               {r.mine && r.scoped !== null
-                ? <SpringNum value={r.scoped} size={17} weight={800} tone="var(--td-ink)" />
+                ? <SpringNum value={r.scoped} size={17.5} weight={800} tone="var(--td-ink)" />
                 : <span className="td-shut" aria-hidden />}
             </span>
             <span className="td-name">{r.name}</span>

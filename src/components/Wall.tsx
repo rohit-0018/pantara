@@ -39,21 +39,21 @@ export function Wall({ handle, limit, sealed }: { handle: string; limit?: number
             <span aria-hidden style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 4, background: "var(--color-verified)" }} />
             <span style={{ paddingLeft: 6 }}><DomainMark id={b.domain} size={32} /></span>
             <span style={{ display: "grid", gap: 3, minWidth: 0 }}>
-              <span style={{ fontSize: 14.5, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontStyle: redact ? "italic" : undefined, color: redact ? "var(--color-ink-3)" : undefined }}>
+              <span style={{ fontSize: 15, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontStyle: redact ? "italic" : undefined, color: redact ? "var(--color-ink-3)" : undefined }}>
                 {redact ? `${DOMAIN_BY_ID[b.domain].name} engagement — subject withheld` : b.title}
               </span>
               <span style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-                {!redact && <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{b.code}</span>}
+                {!redact && <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{b.code}</span>}
                 {b.approvals.issuer && b.approvals.holder && (
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--color-ink-3)" }}>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11.5, color: "var(--color-ink-3)" }}>
                     <Seal size={13} /> accepted by <MemberName handle={b.issuer} size={12} squareSize={16} noLink />
                   </span>
                 )}
               </span>
             </span>
-            <span className="hide-md" style={{ fontSize: 12, color: "var(--color-ink-3)" }}>{date(b.verifiedAt ?? b.deadline)}</span>
+            <span className="hide-md" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{date(b.verifiedAt ?? b.deadline)}</span>
             {redact
-              ? <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>band {bandOf(totalGbp(b.consideration))}</span>
+              ? <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>band {bandOf(totalGbp(b.consideration))}</span>
               : <Money gbp={totalGbp(b.consideration)} size={15} />}
           </div>
         );

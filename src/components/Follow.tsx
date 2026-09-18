@@ -36,7 +36,7 @@ export function Follow({
       <button type="button" onClick={() => setOn((v) => !v)} aria-pressed={on}
         style={{
           display: "inline-flex", alignItems: "center", gap: 8, height: 40, padding: "0 20px",
-          borderRadius: "var(--r-sm)", fontSize: 14, fontWeight: 700,
+          borderRadius: "var(--r-sm)", fontSize: 13, fontWeight: 700,
           /* ⛔ white on Persimmon is 3.31:1 at 14px. The brand ground is
              untouched — it is the primary action on this page — and the ink on
              it is the one the rest of the product already uses on brand. */
@@ -79,7 +79,7 @@ export function Follow({
           </AnimatePresence>
         </div>
         <Link href={`/record/${handle}/followers`} style={{ display: "inline-flex", alignItems: "baseline", gap: 6 }}>
-          <Tally value={n} size={14} weight={700} tone="var(--color-ink)" />
+          <Tally value={n} size={13} weight={700} tone="var(--color-ink)" />
           <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>followers</span>
         </Link>
       </div>
@@ -131,13 +131,13 @@ export function FollowRow({
       display: "grid", gap: 12, alignContent: "start", height: "100%",
     }}>
       <Link href={`/record/${handle}`} style={{ display: "flex", gap: 11, alignItems: "center", minWidth: 0 }}>
-        <Avatar handle={handle} size={38} />
+        <Avatar handle={handle} size={32} />
         <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
-          <span style={{ fontSize: 14.5, fontWeight: 700, letterSpacing: "-0.02em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name}</span>
+          <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.02em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name}</span>
           <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>@{handle}</span>
         </span>
       </Link>
-      {bio && <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{bio}</span>}
+      {bio && <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{bio}</span>}
       <div style={{ display: "flex", gap: 14, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
         <span style={{ display: "flex", gap: 12, fontSize: 11.5, color: "var(--color-ink-3)" }}>
           <span><b className="fig" style={{ color: "var(--color-ink)" }}>{standing}</b> standing</span>
@@ -147,7 +147,7 @@ export function FollowRow({
         {!isMe && (
           <button type="button" onClick={() => setOn((v) => !v)} aria-pressed={on}
             style={{
-              height: 32, padding: "0 15px", borderRadius: 10, fontSize: 12.5, fontWeight: 700,
+              height: 32, padding: "0 15px", borderRadius: 10, fontSize: 13, fontWeight: 700,
               background: on ? "var(--color-sunk)" : "var(--color-ink)",
               color: on ? "var(--color-ink-2)" : "var(--color-paper)",
               transition: "background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui), color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",

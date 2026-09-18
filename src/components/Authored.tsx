@@ -117,7 +117,7 @@ export function Committed({
   if (alwaysOpen || compactMode === false) {
     return (
       <div style={{ display: "grid", gap: 8 }}>
-        <span style={{ fontSize: 12.5, lineHeight: 1.5 }}>{consequence}</span>
+        <span style={{ fontSize: 13, lineHeight: 1.5 }}>{consequence}</span>
         <Arithmetic rows={arithmetic} />
       </div>
     );
@@ -147,7 +147,7 @@ export function Committed({
           {LABEL}
         </Micro>
         {running && (
-          <span className="fig" style={{ fontSize: 11, color: overdue ? "var(--color-ink)" : "var(--color-ink-3)" }}>
+          <span className="fig" style={{ fontSize: 11.5, color: overdue ? "var(--color-ink)" : "var(--color-ink-3)" }}>
             {overdue ? `${Math.abs(days)}d over` : `${days}d`}
           </span>
         )}
@@ -162,7 +162,7 @@ export function Committed({
             style={{ overflow: "hidden" }}
           >
             <div style={{ display: "grid", gap: 8, paddingTop: 2 }}>
-              <span style={{ fontSize: 12.5, lineHeight: 1.5 }}>{consequence}</span>
+              <span style={{ fontSize: 13, lineHeight: 1.5 }}>{consequence}</span>
               <Arithmetic rows={arithmetic} />
             </div>
           </motion.div>
@@ -184,7 +184,7 @@ function Arithmetic({ rows }: { rows: string[][] }) {
           padding: "5px 9px", borderBottom: i < rows.length - 1 ? "1px solid var(--color-line-2)" : undefined,
         }}>
           <Micro as="span" style={{ color: "var(--color-ink-3)", flex: "0 1 auto", minWidth: 0 }}>{k}</Micro>
-          <span className="fig" style={{ fontSize: 11, textAlign: "right", flex: "1 1 auto", minWidth: 0 }}>{v}</span>
+          <span className="fig" style={{ fontSize: 11.5, textAlign: "right", flex: "1 1 auto", minWidth: 0 }}>{v}</span>
         </div>
       ))}
     </div>

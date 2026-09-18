@@ -128,7 +128,7 @@ export function Doorway({
             {job}
           </h1>
           {fact && (
-            <p className="arrive" style={{ fontSize: 16.5, color: "var(--room-ink-2)", lineHeight: 1.4, maxWidth: "46ch", ["--delay" as string]: "90ms" }}>
+            <p className="arrive" style={{ fontSize: 17.5, color: "var(--room-ink-2)", lineHeight: 1.4, maxWidth: "46ch", ["--delay" as string]: "90ms" }}>
               {fact}
             </p>
           )}
@@ -138,8 +138,8 @@ export function Doorway({
           <div className="arrive" style={{ display: "flex", gap: "clamp(20px, 4vw, 52px)", flexWrap: "wrap", justifyContent: "center", ["--delay" as string]: "120ms" }}>
             {state.map((s) => (
               <span key={s.label} style={{ display: "grid", gap: 2, justifyItems: "center" }}>
-                <Fig value={s.figure} size={30} weight={700} className="fig" style={{ letterSpacing: "-0.03em", lineHeight: 1 }} />
-                <span style={{ fontSize: 12, color: "var(--room-ink-2)" }}>{s.label}</span>
+                <Fig value={s.figure} size={32} weight={700} className="fig" style={{ letterSpacing: "-0.03em", lineHeight: 1 }} />
+                <span style={{ fontSize: 11.5, color: "var(--room-ink-2)" }}>{s.label}</span>
               </span>
             ))}
           </div>
@@ -191,10 +191,10 @@ export function Doorway({
                   color: w.active || tone === "dark" ? "#fff" : `color-mix(in srgb, ${w.accent ?? hue.solid} 62%, #1b1420)`,
                 }}><Icon name={w.icon} size={18} /></span>
                 <span style={{ display: "grid", gap: 3 }}>
-                  <span style={{ fontSize: 14.5, fontWeight: 700, letterSpacing: "-0.02em" }}>{w.name}</span>
+                  <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.02em" }}>{w.name}</span>
                   <span style={{ display: "grid", gap: 1 }}>
                     {w.figure !== undefined && (
-                      <Fig value={w.figure} size={19} weight={700} className="fig" style={{ letterSpacing: "-0.03em", lineHeight: 1.15 }} />
+                      <Fig value={w.figure} size={20} weight={700} className="fig" style={{ letterSpacing: "-0.03em", lineHeight: 1.15 }} />
                     )}
                     {/* a label with no figure used to render nothing at all, so a
                         door could pass a sentence and show a bare word */}
@@ -258,7 +258,7 @@ function StateDoor({ eyebrow, icon, job, fact, hue, state, actions, ways, aside,
             </span>
           )}
           {fact && (
-            <p className="arrive" style={{ fontSize: 15.5, color: "var(--room-ink-2)", lineHeight: 1.45, maxWidth: "52ch", ["--delay" as string]: "110ms" }}>{fact}</p>
+            <p className="arrive" style={{ fontSize: 15, color: "var(--room-ink-2)", lineHeight: 1.45, maxWidth: "52ch", ["--delay" as string]: "110ms" }}>{fact}</p>
           )}
         </div>
 
@@ -270,8 +270,8 @@ function StateDoor({ eyebrow, icon, job, fact, hue, state, actions, ways, aside,
                 borderLeft: i ? "1px solid color-mix(in srgb, currentColor 16%, transparent)" : undefined,
                 paddingLeft: i ? undefined : 0,
               }}>
-                <Fig value={sx.figure} size={26} weight={750} className="fig" style={{ letterSpacing: "-0.035em", lineHeight: 1 }} />
-                <span style={{ fontSize: 12, color: "var(--room-ink-2)" }}>{sx.label}</span>
+                <Fig value={sx.figure} size={24} weight={750} className="fig" style={{ letterSpacing: "-0.035em", lineHeight: 1 }} />
+                <span style={{ fontSize: 11.5, color: "var(--room-ink-2)" }}>{sx.label}</span>
               </span>
             ))}
           </div>
@@ -301,9 +301,9 @@ function StateDoor({ eyebrow, icon, job, fact, hue, state, actions, ways, aside,
                 ["--delay" as string]: `${200 + i * 40}ms`,
               }}>
                 <Icon name={w.icon} size={16} />
-                <span style={{ fontSize: 13.5, fontWeight: 650 }}>{w.name}</span>
+                <span style={{ fontSize: 13, fontWeight: 650 }}>{w.name}</span>
                 {w.figure !== undefined && (
-                  <Fig value={w.figure} size={14} weight={800} className="fig" style={{ letterSpacing: "-0.03em" }} />
+                  <Fig value={w.figure} size={13} weight={800} className="fig" style={{ letterSpacing: "-0.03em" }} />
                 )}
               </Link>
             ))}
@@ -342,7 +342,7 @@ function DoctrineDoor({ eyebrow, icon, job, fact, hue, state, actions, ways, asi
             copy — a washed-out string cannot be contrast-checked. On a dark
             ground the quiet is carried by size and letter-spacing, which is the
             same decision the room inks take one level up. */}
-        <span className="fig" style={{ fontSize: 11, letterSpacing: "0.04em", color: "#fff" }}>
+        <span className="fig" style={{ fontSize: 11.5, letterSpacing: "0.04em", color: "#fff" }}>
           read from the record, live
         </span>
       </div>
@@ -372,7 +372,7 @@ function DoctrineDoor({ eyebrow, icon, job, fact, hue, state, actions, ways, asi
                 paddingLeft: i ? undefined : 0,
               }}>
                 <span className="fig" data-figure={sx.figure} style={{ fontSize: "clamp(26px, 3vw, 40px)", fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1 }}>{sx.figure}</span>
-                <span style={{ fontSize: 12.5, color: "var(--room-ink-2)", lineHeight: 1.35 }}>{sx.label}</span>
+                <span style={{ fontSize: 13, color: "var(--room-ink-2)", lineHeight: 1.35 }}>{sx.label}</span>
               </span>
             ))}
           </div>
@@ -389,12 +389,12 @@ function DoctrineDoor({ eyebrow, icon, job, fact, hue, state, actions, ways, asi
                 ["--delay" as string]: `${180 + i * 40}ms`,
               }}>
                 <span style={{ color: w.accent ?? hue.solid, display: "grid", placeItems: "center" }}><Icon name={w.icon} size={19} /></span>
-                <span style={{ fontSize: 15.5, fontWeight: 650, letterSpacing: "-0.02em" }}>{w.name}</span>
+                <span style={{ fontSize: 15, fontWeight: 650, letterSpacing: "-0.02em" }}>{w.name}</span>
                 <span style={{ display: "inline-flex", alignItems: "baseline", gap: 8 }}>
-                  {w.figure !== undefined && <span className="fig" data-figure={w.figure} style={{ fontSize: 17, fontWeight: 800, letterSpacing: "-0.03em" }}>{w.figure}</span>}
-                  {w.label && <span style={{ fontSize: 12.5, color: "var(--room-ink-2)" }}>{w.label}</span>}
+                  {w.figure !== undefined && <span className="fig" data-figure={w.figure} style={{ fontSize: 17.5, fontWeight: 800, letterSpacing: "-0.03em" }}>{w.figure}</span>}
+                  {w.label && <span style={{ fontSize: 13, color: "var(--room-ink-2)" }}>{w.label}</span>}
                 </span>
-                <span aria-hidden className="dr-arrow" style={{ fontSize: 16, color: "var(--room-ink-2)" }}>→</span>
+                <span aria-hidden className="dr-arrow" style={{ fontSize: 15, color: "var(--room-ink-2)" }}>→</span>
               </Link>
             ))}
           </div>

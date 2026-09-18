@@ -132,8 +132,8 @@ export default async function Life({ searchParams }: { searchParams: Promise<SP>
             padding: "12px 16px", borderRadius: "var(--r-card)", background: "var(--color-ink)", color: "var(--color-paper)",
           }}>
             <span style={{ display: "grid", gap: 2 }}>
-              <span style={{ fontSize: 13.5, fontWeight: 700 }}>You are looking at a preview</span>
-              <span style={{ fontSize: 12, color: "var(--color-oink-2)" }}>
+              <span style={{ fontSize: 13, fontWeight: 700 }}>You are looking at a preview</span>
+              <span style={{ fontSize: 11.5, color: "var(--color-oink-2)" }}>
                 These are real matches against your real record. Asking for an introduction is the part Operator opens.
               </span>
             </span>
@@ -158,7 +158,7 @@ export default async function Life({ searchParams }: { searchParams: Promise<SP>
           <h1 className="display arrive" style={{ fontSize: "clamp(32px, 5vw, 62px)", color: "#3a3026", textWrap: "balance", ["--delay" as string]: "50ms" }}>
             Who are you looking for?
           </h1>
-          <p className="arrive" style={{ fontSize: 16, color: "#6b5c48", lineHeight: 1.45, maxWidth: "48ch", ["--delay" as string]: "90ms" }}>
+          <p className="arrive" style={{ fontSize: 15, color: "#6b5c48", lineHeight: 1.45, maxWidth: "48ch", ["--delay" as string]: "90ms" }}>
             You say what you want and what you are open to. So does everybody else. A match is where
             one answers the other — and you get there through somebody you have both worked with.
           </p>
@@ -183,7 +183,7 @@ export default async function Life({ searchParams }: { searchParams: Promise<SP>
           </div>
 
           {mine && (
-            <span className="arrive" style={{ fontSize: 12.5, color: "#7a6a55", ["--delay" as string]: "170ms" }}>
+            <span className="arrive" style={{ fontSize: 13, color: "#7a6a55", ["--delay" as string]: "170ms" }}>
               You are listed as wanting {mine.wants.map((w) => INTENT_BY_ID[w].want.toLowerCase()).join(" and ")} ·{" "}
               <Link href={`/life/${ME}`} style={{ textDecoration: "underline" }}>change it</Link>
             </span>
@@ -214,7 +214,7 @@ function Line({ ok, t, d }: { ok?: boolean; t: string; d: string }) {
           : <Icon name="premium" size={11} />}
       </span>
       <span style={{ display: "grid", gap: 3 }}>
-        <span style={{ fontSize: 14, fontWeight: 700 }}>{t}</span>
+        <span style={{ fontSize: 13, fontWeight: 700 }}>{t}</span>
         <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>{d}</span>
       </span>
     </span>

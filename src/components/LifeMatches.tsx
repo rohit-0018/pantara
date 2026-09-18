@@ -48,7 +48,7 @@ export function LifeMatches({ rows }: { rows: MatchRow[] }) {
           {live.length} {live.length === 1 ? "person fits" : "people fit"}
         </span>
         {passed.length > 0 && (
-          <button type="button" onClick={() => setPassed([])} style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
+          <button type="button" onClick={() => setPassed([])} style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
             Bring back the {passed.length} you passed
           </button>
         )}
@@ -86,15 +86,15 @@ function Card({ r, asked, onAsk, onPass }: { r: MatchRow; asked: boolean; onAsk:
         <Avatar handle={r.handle} size={52} />
         <div style={{ display: "grid", gap: 3, minWidth: 0, flex: 1 }}>
           <Link href={`/record/${r.handle}`}>
-            <span style={{ fontSize: 16.5, fontWeight: 700, letterSpacing: "-0.024em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: "block" }}>{r.name}</span>
+            <span style={{ fontSize: 17.5, fontWeight: 700, letterSpacing: "-0.024em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: "block" }}>{r.name}</span>
           </Link>
-          <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
+          <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
             {r.place} · <span className="fig">{r.confirmed}</span> confirmed
           </span>
         </div>
         {r.mutual && (
           <span style={{
-            flex: "0 0 auto", fontSize: 10.5, fontWeight: 700, padding: "4px 9px", borderRadius: "var(--r-xs)",
+            flex: "0 0 auto", fontSize: 10, fontWeight: 700, padding: "4px 9px", borderRadius: "var(--r-xs)",
             /* ⛔ ROUND NINE · white on the DS solid measured 2.22:1. `solid`
                fills and `deep` writes — the rule this product states and this
                badge broke on the one word it exists to shout. */
@@ -103,7 +103,7 @@ function Card({ r, asked, onAsk, onPass }: { r: MatchRow; asked: boolean; onAsk:
         )}
       </div>
 
-      <span style={{ fontSize: 14, lineHeight: 1.5, color: "var(--color-ink-2)" }}>“{r.line}”</span>
+      <span style={{ fontSize: 13, lineHeight: 1.5, color: "var(--color-ink-2)" }}>“{r.line}”</span>
 
       <div style={{ display: "grid", gap: 8 }}>
         <Row label="Offering" items={r.offers} />
@@ -111,7 +111,7 @@ function Card({ r, asked, onAsk, onPass }: { r: MatchRow; asked: boolean; onAsk:
       </div>
 
       {r.fields.length > 0 && (
-        <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>
+        <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
           Confirmed work in {r.fields.join(", ")}
         </span>
       )}
@@ -119,7 +119,7 @@ function Card({ r, asked, onAsk, onPass }: { r: MatchRow; asked: boolean; onAsk:
       {/* the reason is not optional — a match that cannot say why it was made is
           an advertisement */}
       <span style={{
-        fontSize: 12.5, fontWeight: 600, padding: "9px 12px", borderRadius: "var(--r-xs)",
+        fontSize: 13, fontWeight: 600, padding: "9px 12px", borderRadius: "var(--r-xs)",
         /* the same fault as the chips above: Peach solid on 12% of itself
            is 2.03:1, and Peach ships a room and a deep for exactly this */
         background: r.mutual ? "var(--color-d-ds-room)" : "var(--color-sunk)",
@@ -128,11 +128,11 @@ function Card({ r, asked, onAsk, onPass }: { r: MatchRow; asked: boolean; onAsk:
 
       <div style={{ display: "grid", gap: 8, marginTop: "auto" }}>
         {r.via.length > 0 ? (
-          <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
+          <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
             {r.via.map((v) => v.name).join(", ")} {r.via.length === 1 ? "has" : "have"} worked with both of you
           </span>
         ) : (
-          <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
+          <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
             {r.direct
               ? "You share nobody. They accept a direct ask."
               : "You share nobody, and they do not take direct asks. Work with somebody they have worked with first."}
@@ -142,7 +142,7 @@ function Card({ r, asked, onAsk, onPass }: { r: MatchRow; asked: boolean; onAsk:
         <div style={{ display: "flex", gap: 8 }}>
           <button type="button" onClick={onAsk} disabled={asked || (!r.via.length && !r.direct)}
             style={{
-              flex: 1, height: 40, borderRadius: "var(--r-xs)", fontSize: 13.5, fontWeight: 700,
+              flex: 1, height: 40, borderRadius: "var(--r-xs)", fontSize: 13, fontWeight: 700,
               display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
               background: asked ? "var(--color-verified-room)" : (!r.via.length && !r.direct) ? "var(--color-sunk)" : "var(--color-ink)",
               color: asked ? "var(--color-verified)" : (!r.via.length && !r.direct) ? "var(--color-ink-4)" : "var(--color-paper)",
@@ -181,7 +181,7 @@ const step = (v: string, s: "room" | "deep") =>
 function Row({ label, items }: { label: string; items: { id: string; label: string; hue: string }[] }) {
   return (
     <span style={{ display: "flex", gap: 8, alignItems: "baseline", flexWrap: "wrap" }}>
-      <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--color-ink-3)", minWidth: 74 }}>{label}</span>
+      <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--color-ink-3)", minWidth: 74 }}>{label}</span>
       <span style={{ display: "flex", gap: 6, flexWrap: "wrap", flex: 1 }}>
         {items.map((x) => (
           /* ⛔ ROUND THREE · SOLID FILLS, DEEP WRITES. These chips set the

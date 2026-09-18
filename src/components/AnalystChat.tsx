@@ -108,7 +108,7 @@ export function AnalystChat({ turns, drafts, asked }: { turns: AnalystTurn[]; dr
               <div style={{ display: "grid", gap: 12, minWidth: 0 }}>
                 <div style={{ padding: "16px 20px", borderRadius: "var(--r-xs) var(--r-card) var(--r-card) var(--r-card)", background: hue.room, color: hue.deep, fontSize: 15, lineHeight: 1.6, whiteSpace: "pre-wrap" }}>
                   {"generated" in t && t.generated && (
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: 7, marginBottom: 10, padding: "4px 11px", borderRadius: "var(--r-pill)", background: "rgba(255,255,255,.65)", fontSize: 12, fontWeight: 650 }}>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 7, marginBottom: 10, padding: "4px 11px", borderRadius: "var(--r-pill)", background: "rgba(255,255,255,.65)", fontSize: 11.5, fontWeight: 650 }}>
                       Written by the Analyst — not a claim from the record
                     </span>
                   )}
@@ -118,7 +118,7 @@ export function AnalystChat({ turns, drafts, asked }: { turns: AnalystTurn[]; dr
                 {"refusal" in t && t.refusal && (
                   <div style={{ padding: "13px 16px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)", display: "grid", gap: 5 }}>
                     <Label>What it will not do</Label>
-                    <span style={{ fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>{t.refusal}</span>
+                    <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>{t.refusal}</span>
                   </div>
                 )}
 
@@ -129,9 +129,9 @@ export function AnalystChat({ turns, drafts, asked }: { turns: AnalystTurn[]; dr
                     <Label>Where that came from</Label>
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                       {t.provenance.map((p, k) => (
-                        <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "7px 12px", borderRadius: "var(--r-pill)", background: "var(--color-surface)", fontSize: 12 }}>
+                        <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "7px 12px", borderRadius: "var(--r-pill)", background: "var(--color-surface)", fontSize: 11.5 }}>
                           <span style={{ fontWeight: 650 }}>{p.label}</span>
-                          <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{p.table}</span>
+                          <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{p.table}</span>
                           {/* ⛔ ROUND NINE · SEVEN DEAD `href="#"` ANCHORS, STYLED
                               EXACTLY LIKE THE LIVE ONES BESIDE THEM. A brick code
                               goes to its brick; a type code goes to the Consensus
@@ -143,14 +143,14 @@ export function AnalystChat({ turns, drafts, asked }: { turns: AnalystTurn[]; dr
                               : null;
                             const pill = (
                               <span className="fig" style={{
-                                fontSize: 11, padding: "2px 7px", borderRadius: "var(--r-pill)",
+                                fontSize: 11.5, padding: "2px 7px", borderRadius: "var(--r-pill)",
                                 background: href ? hue.room : "var(--color-sunk)",
                                 color: href ? hue.deep : "var(--color-ink-2)",
                               }}>{id}</span>
                             );
                             return href ? <Link key={id} href={href}>{pill}</Link> : <span key={id}>{pill}</span>;
                           })}
-                          {p.ids.length > 3 && <span style={{ fontSize: 11, color: "var(--color-ink-3)" }}>+{p.ids.length - 3}</span>}
+                          {p.ids.length > 3 && <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>+{p.ids.length - 3}</span>}
                         </span>
                       ))}
                     </div>
@@ -219,14 +219,14 @@ function Drafts({ drafts, authorised, setAuthorised, posted, setPosted }: {
       <div style={{ display: "flex", justifyContent: "space-between", gap: 14, flexWrap: "wrap", alignItems: "baseline" }}>
         <div style={{ display: "grid", gap: 4 }}>
           <Label>One block · {drafts.length} bricks</Label>
-          <span style={{ fontSize: 12.5, color: "var(--color-ink-2)" }}>
+          <span style={{ fontSize: 13, color: "var(--color-ink-2)" }}>
             <span className="fig" style={{ fontWeight: 650, color: "var(--color-ink)" }}>{depth}</span> deep, so nothing closes it faster than {depth} jobs in sequence.{" "}
             <span className="fig" style={{ fontWeight: 650, color: "var(--color-ink)" }}>{free}</span> can start on day one.
           </span>
         </div>
         <span style={{ display: "inline-flex", gap: 8, alignItems: "baseline" }}>
-          <SpringNum value={total} prefix="£" compact size={26} weight={800} display />
-          <span style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>at opening prices</span>
+          <SpringNum value={total} prefix="£" compact size={24} weight={800} display />
+          <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>at opening prices</span>
         </span>
       </div>
       <div style={{ display: "grid", gap: 8 }}>
@@ -236,17 +236,17 @@ function Drafts({ drafts, authorised, setAuthorised, posted, setPosted }: {
             padding: "12px 14px", borderRadius: "var(--r-sm)",
             background: on(d.seq) ? DOMAIN_HUE[d.domain].room : "var(--color-sunk)",
           }}>
-            <span className="fig" style={{ fontSize: 12, fontWeight: 700, color: "var(--color-ink-3)" }}>{d.seq}</span>
+            <span className="fig" style={{ fontSize: 11.5, fontWeight: 700, color: "var(--color-ink-3)" }}>{d.seq}</span>
             <DomainMark id={d.domain} size={26} />
             <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
-              <span style={{ fontSize: 13.5, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.title}</span>
+              <span style={{ fontSize: 13, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.title}</span>
               <span style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>{d.typeCode}</span>
-                {d.dependsOn.length > 0 && <span style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>after {d.dependsOn.join(", ")}</span>}
-                {d.gap && <span style={{ fontSize: 10.5, fontWeight: 650, color: "var(--color-delivered-deep)" }}>gap row — flagged, not forced</span>}
+                <span className="fig" style={{ fontSize: 10, color: "var(--color-ink-3)" }}>{d.typeCode}</span>
+                {d.dependsOn.length > 0 && <span style={{ fontSize: 10, color: "var(--color-ink-3)" }}>after {d.dependsOn.join(", ")}</span>}
+                {d.gap && <span style={{ fontSize: 10, fontWeight: 650, color: "var(--color-delivered-deep)" }}>gap row — flagged, not forced</span>}
               </span>
             </span>
-            {d.openingPrice > 0 ? <Money gbp={d.openingPrice} size={13.5} /> : <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>unpriced</span>}
+            {d.openingPrice > 0 ? <Money gbp={d.openingPrice} size={13} /> : <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>unpriced</span>}
             <button type="button" onClick={() => setAuthorised(on(d.seq) ? authorised.filter((x) => x !== d.seq) : [...authorised, d.seq])}
               style={{ width: 34, height: 34, display: "grid", placeItems: "center", borderRadius: 10 }}
               aria-pressed={on(d.seq)} aria-label={`Authorise ${d.title}`}>
@@ -263,7 +263,7 @@ function Drafts({ drafts, authorised, setAuthorised, posted, setPosted }: {
         ))}
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 14, flexWrap: "wrap", alignItems: "center" }}>
-        <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", maxWidth: "52ch", lineHeight: 1.45 }}>
+        <span style={{ fontSize: 13, color: "var(--color-ink-3)", maxWidth: "52ch", lineHeight: 1.45 }}>
           Nothing here reaches the Market until you authorise it. {authorised.length} of {drafts.length} ticked.
           Posting all of them keeps the order; posting some of them posts solo bricks.
         </span>
@@ -289,12 +289,12 @@ function Drafts({ drafts, authorised, setAuthorised, posted, setPosted }: {
           display: "grid", gap: 8, padding: "14px 16px", borderRadius: "var(--r-sm)",
           background: "var(--color-verified-room)", color: "var(--color-verified-deep)",
         }}>
-          <span style={{ fontSize: 13.5, fontWeight: 700 }}>
+          <span style={{ fontSize: 13, fontWeight: 700 }}>
             {posted.length === drafts.length
               ? `Posted as one block — ${drafts.length} jobs, in order`
               : `Posted ${posted.length} solo ${posted.length === 1 ? "brick" : "bricks"}`}
           </span>
-          <span style={{ fontSize: 12.5, lineHeight: 1.5 }}>
+          <span style={{ fontSize: 13, lineHeight: 1.5 }}>
             {posted.length === drafts.length
               ? "The dependencies hold: a job cannot be taken until the ones it names are closed, and closing one frees whatever was waiting on it."
               : "Posted on their own, so nothing waits for anything. The order the Analyst drafted is not carried — a solo brick can be taken today whether or not what it depends on exists."}

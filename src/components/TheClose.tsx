@@ -89,7 +89,7 @@ export function TheClose({ rows, hues }: {
   if (!rows.length) {
     return (
       <div className="cl" style={{ padding: "22px 24px" }}>
-        <span style={{ fontSize: 13.5, color: "var(--color-oink-2)", lineHeight: 1.5 }}>
+        <span style={{ fontSize: 13, color: "var(--color-oink-2)", lineHeight: 1.5 }}>
           Nothing has closed yet. When the first job is ticked by both sides, it appears here — with the
           two dates and the hours between them, because that gap is the only part of a close nobody controls.
         </span>
@@ -156,7 +156,7 @@ export function TheClose({ rows, hues }: {
             {/* ⛔ V-F1 · this figure changes with every close and it is the one
                 number in the object that nobody controls, so it is the one that
                 most deserves to move. */}
-            <SpringNum value={c.gapHours} size={19} weight={800} tone="var(--color-oink)" />
+            <SpringNum value={c.gapHours} size={20} weight={800} tone="var(--color-oink)" />
             <i>{c.gapHours === 1 ? "hour between the two ticks" : "hours between the two ticks"}</i>
           </span>
           {/* ⛔ THE MONEY IS CONSTANT AND THE LABEL CARRIES THE STATE, AND THE
@@ -178,7 +178,7 @@ export function TheClose({ rows, hues }: {
               `Intl.NumberFormat`, which renders £23,400 as "23K" where this
               product renders "£23.4k" everywhere. */}
           <span className="cl-money">
-            <SpringNum value={c.gbp} prefix="£" compact size={30} weight={800} display />
+            <SpringNum value={c.gbp} prefix="£" compact size={32} weight={800} display />
             <i data-paid={done("paid") ? "true" : "false"}>
               <motion.span className="cl-lock" aria-hidden
                 animate={{ transform: done("paid") ? "scale(1)" : "scale(0.86)" }}

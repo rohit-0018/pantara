@@ -211,21 +211,21 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
           <section style={{ background: "var(--color-surface)", borderRadius: "var(--r-room)", padding: "16px 20px 8px", display: "grid", gap: 10 }}>
             <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 14, flexWrap: "wrap" }}>
               <span style={{ display: "grid", gap: 2 }}>
-                <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: "0.17em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
+                <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.17em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
                   What is in that cell
                 </span>
-                <span style={{ fontSize: 15.5, fontWeight: 650, letterSpacing: "-0.02em" }}>{drill.what}</span>
+                <span style={{ fontSize: 15, fontWeight: 650, letterSpacing: "-0.02em" }}>{drill.what}</span>
               </span>
               <span style={{ display: "inline-flex", alignItems: "baseline", gap: 12 }}>
-                <span className="fig" style={{ fontSize: 12.5, color: "var(--color-ink-3)", display: "inline-flex", alignItems: "baseline", gap: 5 }}>
-                  <SpringNum value={drill.rows.length} size={12.5} weight={750} tone="var(--color-ink)" /> settled
+                <span className="fig" style={{ fontSize: 13, color: "var(--color-ink-3)", display: "inline-flex", alignItems: "baseline", gap: 5 }}>
+                  <SpringNum value={drill.rows.length} size={13} weight={750} tone="var(--color-ink)" /> settled
                 </span>
-                <Link href="/wire"><span style={{ fontSize: 12.5, fontWeight: 650, color: "var(--color-ink-2)" }}>Clear</span></Link>
+                <Link href="/wire"><span style={{ fontSize: 13, fontWeight: 650, color: "var(--color-ink-2)" }}>Clear</span></Link>
               </span>
             </div>
 
             {drill.rows.length === 0 ? (
-              <p style={{ margin: "2px 0 12px", fontSize: 13.5, color: "var(--color-ink-2)", lineHeight: 1.5, maxWidth: "62ch" }}>
+              <p style={{ margin: "2px 0 12px", fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5, maxWidth: "62ch" }}>
                 Nothing settled here. That is the reading, not a gap in it — this is the one place in the
                 product that says where the market is thin, and both sides of it need to know.
               </p>
@@ -237,15 +237,15 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
                       display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto auto", gap: 12, alignItems: "baseline",
                       padding: "9px 6px", borderBottom: "1px solid var(--color-line-2)",
                     }}>
-                      <span className="fig" style={{ fontSize: 11, fontWeight: 650, color: DOMAIN_HUE[b.domain].deep }}>{b.code}</span>
+                      <span className="fig" style={{ fontSize: 11.5, fontWeight: 650, color: DOMAIN_HUE[b.domain].deep }}>{b.code}</span>
                       <span style={{ fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.title}</span>
-                      <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{date(b.settledAt!)}</span>
-                      <SpringNum value={totalGbp(b.consideration)} prefix="£" compact size={12.5} weight={700} tone="var(--color-ink)" />
+                      <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{date(b.settledAt!)}</span>
+                      <SpringNum value={totalGbp(b.consideration)} prefix="£" compact size={13} weight={700} tone="var(--color-ink)" />
                     </div>
                   </Link>
                 ))}
                 {drill.rows.length > 12 && (
-                  <span style={{ fontSize: 12, color: "var(--color-ink-3)", padding: "10px 6px" }}>
+                  <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", padding: "10px 6px" }}>
                     The first 12 of {drill.rows.length}, newest first. The rest are on the field&rsquo;s own page.
                   </span>
                 )}
@@ -277,7 +277,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
 
           {lens === "trending" && (
             <div style={{ padding: "12px 18px", background: SURFACE_HUE.wire.room }}>
-              <span style={{ fontSize: 12.5, color: SURFACE_HUE.wire.deep }}>
+              <span style={{ fontSize: 13, color: SURFACE_HUE.wire.deep }}>
                 Ranked by likes alone. No rank on this surface contains time.
               </span>
             </div>
@@ -338,8 +338,8 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
                 <div className="row-hover" title={f.why} style={{ display: "grid", gridTemplateColumns: "26px minmax(0,1fr) auto", gap: 10, alignItems: "center", padding: "10px 12px", borderBottom: "1px solid var(--color-line-2)" }}>
                   <Avatar handle={f.handle} size={26} />
                   <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
-                    <span style={{ fontSize: 12.5, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{f.name}</span>
-                    <span style={{ fontSize: 10.5, color: "var(--color-ink-3)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{f.short}</span>
+                    <span style={{ fontSize: 13, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{f.name}</span>
+                    <span style={{ fontSize: 10, color: "var(--color-ink-3)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{f.short}</span>
                   </span>
                   <StandingInline s={f.s} />
                 </div>
@@ -382,7 +382,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
           ))}
 
           <div style={{ padding: "18px 20px" }}>
-            <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.6 }}>
+            <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.6 }}>
               Showing {ordered.length} of {full.length} in this lens. Above the fold: {FOLD} posts, {houseAbove} of
               them from Pantara itself — the ceiling is {Math.floor(FOLD / 3)}. A member speaks first, always. The
               institution never opens the feed and never sits next to itself.
@@ -410,10 +410,10 @@ function DayMark({ label, n, first }: { label: string; n: number; first?: boolea
       padding: first ? "16px 20px 6px" : "30px 20px 8px",
     }}>
       <span style={{
-        fontSize: 10.5, fontWeight: 700, letterSpacing: "0.17em", textTransform: "uppercase",
+        fontSize: 10, fontWeight: 700, letterSpacing: "0.17em", textTransform: "uppercase",
         color: today ? SURFACE_HUE.wire.deep : "var(--color-ink-3)",
       }}>{label}</span>
-      <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>
+      <span className="fig" style={{ fontSize: 10, color: "var(--color-ink-3)" }}>
         {n} {n === 1 ? "post" : "posts"}
       </span>
     </div>

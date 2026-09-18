@@ -93,11 +93,11 @@ export function PostCard({ p }: { p: FeedPost }) {
           <MemberName handle={p.post.author} size={13} bold square={false} />
           <span className="fig" style={{ fontSize: 11.5, color: house ? "var(--color-house)" : "var(--color-ink-3)" }}>@{p.post.author}</span>
           {verb && <Micro as="span" style={{ color: "var(--color-ink-3)" }}>{verb}</Micro>}
-          <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{ago(p.post.at)}</span>
+          <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{ago(p.post.at)}</span>
           {p.society && <Chip tone="house" title="Posted to one room.">{p.society}</Chip>}
         </div>
 
-        <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.55, maxWidth: "68ch" }}>{p.atRest}</p>
+        <p style={{ margin: 0, fontSize: 13, lineHeight: 1.55, maxWidth: "68ch" }}>{p.atRest}</p>
 
         {/* The deferred channel: on demand. The post is whole without it. */}
         {p.onDemand && (
@@ -112,7 +112,7 @@ export function PostCard({ p }: { p: FeedPost }) {
                   initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }}
                   transition={{ duration: reduced ? 0 : 0.2, ease: [0.4, 0, 0.2, 1] }} style={{ overflow: "hidden" }}
                 >
-                  <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.6, color: "var(--color-ink-2)", maxWidth: "70ch", paddingLeft: 10, borderLeft: "1px solid var(--color-line)" }}>
+                  <p style={{ margin: 0, fontSize: 13, lineHeight: 1.6, color: "var(--color-ink-2)", maxWidth: "70ch", paddingLeft: 10, borderLeft: "1px solid var(--color-line)" }}>
                     {p.onDemand}
                   </p>
                 </motion.div>
@@ -127,14 +127,14 @@ export function PostCard({ p }: { p: FeedPost }) {
           <div style={{ border: "1px solid var(--color-line)", padding: "9px 11px", display: "grid", gap: 5 }}>
             <div style={{ display: "flex", gap: 8, alignItems: "baseline", flexWrap: "wrap" }}>
               <Micro>{p.post.outsideEvent.source}</Micro>
-              <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>{p.post.outsideEvent.instrument}</span>
+              <span className="fig" style={{ fontSize: 10, color: "var(--color-ink-3)" }}>{p.post.outsideEvent.instrument}</span>
             </div>
-            <span style={{ fontSize: 12.5 }}>{p.post.outsideEvent.headline}</span>
+            <span style={{ fontSize: 13 }}>{p.post.outsideEvent.headline}</span>
             {p.joined && p.joined.length > 0 ? (
               <div style={{ display: "flex", gap: 7, flexWrap: "wrap", alignItems: "center" }}>
                 <Micro style={{ color: "var(--color-ink-3)" }}>Joined to</Micro>
                 {p.joined.slice(0, 6).map((c) => (
-                  <Link key={c} href={`/brick/${c}`}><Fig value={c} size={10.5} /></Link>
+                  <Link key={c} href={`/brick/${c}`}><Fig value={c} size={10} /></Link>
                 ))}
               </div>
             ) : (
@@ -187,7 +187,7 @@ export function PostCard({ p }: { p: FeedPost }) {
               and where it names nothing it shows nothing. */}
           {p.brick && (
             <Link href={`/brick/${p.brick.code}`} style={{ marginLeft: "auto" }}>
-              <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>
+              <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
                 <b style={{ fontWeight: 700, color: "var(--color-ink-2)" }}>{p.brick.opens}</b> opens on {p.brick.code}
               </span>
             </Link>
@@ -222,13 +222,13 @@ export function PostCard({ p }: { p: FeedPost }) {
           <div style={{ display: "grid", gap: 0, marginTop: 2 }}>
             {shownThread.map((r) => (
               <div key={r.id} style={{ display: "grid", gridTemplateColumns: "22px minmax(0,1fr)", gap: 9, padding: "8px 0 8px 0", alignItems: "start" }}>
-                <Avatar handle={r.author} size={22} title />
+                <Avatar handle={r.author} size={20} title />
                 <div style={{ display: "grid", gap: 3, minWidth: 0 }}>
                   <span style={{ display: "flex", alignItems: "baseline", gap: 7, flexWrap: "wrap" }}>
                     <MemberName handle={r.author} size={12} bold square={false} />
-                    <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>{ago(r.at)}</span>
+                    <span className="fig" style={{ fontSize: 10, color: "var(--color-ink-3)" }}>{ago(r.at)}</span>
                   </span>
-                  <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.5, color: "var(--color-ink-2)", maxWidth: "62ch" }}>{r.body}</p>
+                  <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: "var(--color-ink-2)", maxWidth: "62ch" }}>{r.body}</p>
                 </div>
               </div>
             ))}
@@ -251,10 +251,10 @@ export function PostCard({ p }: { p: FeedPost }) {
             borderLeft: "2px solid var(--color-verified)",
           }}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-              <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--color-verified-deep)" }}>
+              <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--color-verified-deep)" }}>
                 Written · under your name
               </span>
-              <span className="fig" style={{ fontSize: 10.5, color: "var(--color-verified-deep)", opacity: 0.8 }}>just now</span>
+              <span className="fig" style={{ fontSize: 10, color: "var(--color-verified-deep)", opacity: 0.8 }}>just now</span>
             </span>
             <span style={{ fontSize: 13, lineHeight: 1.5, color: "var(--color-ink)" }}>{sent}</span>
           </div>
@@ -284,7 +284,7 @@ function ActPanel({
       {act === "quote" && (
         <div style={{ padding: "9px 11px", borderRadius: "var(--r-xs)", background: "var(--color-surface)", borderLeft: "2px solid var(--color-line)" }}>
           <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", display: "block", marginBottom: 3 }}>@{post.post.author}</span>
-          <span style={{ fontSize: 12.5, lineHeight: 1.45, color: "var(--color-ink-2)" }}>{post.atRest.slice(0, 160)}{post.atRest.length > 160 ? "…" : ""}</span>
+          <span style={{ fontSize: 13, lineHeight: 1.45, color: "var(--color-ink-2)" }}>{post.atRest.slice(0, 160)}{post.atRest.length > 160 ? "…" : ""}</span>
         </div>
       )}
 
@@ -298,9 +298,9 @@ function ActPanel({
               <span className="fig" style={{ fontSize: 13, color: "var(--color-ink-3)" }}>£</span>
               <input value={price} onChange={(e) => setPrice(e.target.value.replace(/[^0-9]/g, ""))}
                 aria-label="Your price" inputMode="numeric"
-                style={{ width: 92, fontSize: 14, fontWeight: 650 }} className="fig" />
+                style={{ width: 92, fontSize: 13, fontWeight: 650 }} className="fig" />
             </span>
-            <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>
+            <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
               asked for <span className="fig" style={{ fontWeight: 700 }}>£{post.brick.gbp.toLocaleString("en-GB")}</span>
             </span>
           </div>
@@ -335,7 +335,7 @@ function ActPanel({
             : `You offered £${Number(price).toLocaleString("en-GB")}${v.trim() ? ` — “${v.trim()}”` : ""}`
           )}
           style={{
-            height: 34, padding: "0 16px", borderRadius: "var(--r-pill)", fontSize: 12.5, fontWeight: 700,
+            height: 34, padding: "0 16px", borderRadius: "var(--r-pill)", fontSize: 13, fontWeight: 700,
             background: ready ? "var(--color-ink)" : "var(--color-line)",
             color: ready ? "var(--color-paper)" : "var(--color-ink-3)",
             cursor: ready ? "pointer" : "default",
@@ -343,7 +343,7 @@ function ActPanel({
           {act === "reply" ? "Reply" : act === "quote" ? "Quote it" : "Send the offer"}
         </button>
         <button type="button" onClick={onCancel}
-          style={{ height: 34, padding: "0 13px", borderRadius: "var(--r-pill)", fontSize: 12.5, fontWeight: 600, color: "var(--color-ink-3)" }}>
+          style={{ height: 34, padding: "0 13px", borderRadius: "var(--r-pill)", fontSize: 13, fontWeight: 600, color: "var(--color-ink-3)" }}>
           Cancel
         </button>
         <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
@@ -386,8 +386,8 @@ function BlockAttachment({ b }: { b: NonNullable<FeedPost["block"]> }) {
       }}>
         <span aria-hidden style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 4, background: DOMAIN_HUE[b.domain].solid }} />
         <span style={{ display: "flex", alignItems: "center", gap: 9, flexWrap: "wrap" }}>
-          <span className="fig" style={{ fontSize: 10.5, color: "var(--color-oink-3)" }}>{b.id}</span>
-          <span style={{ fontSize: 13.5, fontWeight: 650, letterSpacing: "-0.015em" }}>{b.name}</span>
+          <span className="fig" style={{ fontSize: 10, color: "var(--color-oink-3)" }}>{b.id}</span>
+          <span style={{ fontSize: 13, fontWeight: 650, letterSpacing: "-0.015em" }}>{b.name}</span>
         </span>
         <span style={{ display: "flex", gap: 3 }}>
           {Array.from({ length: b.total }).map((_, i) => (
@@ -437,14 +437,14 @@ function BrickAttachment({ b, kind, price, deadline }: { b: NonNullable<FeedPost
         <div style={{ padding: "9px 11px", display: "grid", gap: 6, minWidth: 0 }}>
           <div style={{ display: "flex", gap: 8, alignItems: "center", justifyContent: "space-between" }}>
             <span style={{ display: "inline-flex", gap: 8, alignItems: "center", minWidth: 0 }}>
-              <Fig value={b.code} size={11} weight={560} />
-              <span className="fig" style={{ fontSize: 9.5, fontWeight: 600, padding: "1px 4px", borderRadius: 3, background: hue.room, color: hue.deep }}>{b.domain}</span>
+              <Fig value={b.code} size={11.5} weight={560} />
+              <span className="fig" style={{ fontSize: 10, fontWeight: 600, padding: "1px 4px", borderRadius: 3, background: hue.room, color: hue.deep }}>{b.domain}</span>
             </span>
             <StateMark state={b.state} showRule={false} />
           </div>
-          <span style={{ fontSize: 12.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: "block" }}>{b.title}</span>
+          <span style={{ fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: "block" }}>{b.title}</span>
           <div style={{ display: "flex", gap: 14, alignItems: "baseline", flexWrap: "wrap" }}>
-            <JoinFlash joined={false}><Money gbp={b.gbp} size={12} /></JoinFlash>
+            <JoinFlash joined={false}><Money gbp={b.gbp} size={11.5} /></JoinFlash>
             {!["verified", "settled", "returned"].includes(b.state) && (
               <Micro as="span" style={{ color: "var(--color-ink-3)" }}>
                 {u.overdue ? `${Math.abs(u.days)}d over` : `due in ${u.days}d`}

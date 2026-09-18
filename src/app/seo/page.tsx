@@ -63,7 +63,7 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
             display: "flex", justifyContent: "space-between", gap: 14, alignItems: "center", flexWrap: "wrap",
             padding: "12px 17px", borderRadius: "var(--r-card)", background: hue.room, color: hue.deep,
           }}>
-            <span style={{ fontSize: 13.5, fontWeight: 650 }}>You are looking at House without being on it. These are a worked example, not your figures.</span>
+            <span style={{ fontSize: 13, fontWeight: 650 }}>You are looking at House without being on it. These are a worked example, not your figures.</span>
             <Btn href="/premium" size="sm" tone="brand">See what House opens</Btn>
           </div>
         )}
@@ -265,15 +265,15 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
                   background: g.severity === "wide" ? hue.deep : g.severity === "open" ? hue.solid : `color-mix(in srgb, ${hue.solid} 70%, var(--color-ink))`,
                   color: "#fff",
                 }}>
-                  <span style={{ fontSize: 15.5, fontWeight: 700, letterSpacing: "-0.02em" }}>{g.headline}</span>
+                  <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.02em" }}>{g.headline}</span>
                   <span className="fig" style={{
-                    fontSize: 10.5, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase",
+                    fontSize: 10, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase",
                     /* a 22%-white wash over the band lightened the ground just
                        enough to take white text to 3.99:1. An opaque pill with
                        the hue's own deep on it reads as a tag and measures 8.98. */
                     padding: "3px 8px", borderRadius: "var(--r-pill)", background: "#fff", color: hue.deep,
                   }}>{g.auto ? "found on its own" : "found in a conversation"}</span>
-                  <span className="fig" style={{ marginLeft: "auto", fontSize: 12, color: "rgba(255,255,255,.85)" }}>{ago(g.found)}</span>
+                  <span className="fig" style={{ marginLeft: "auto", fontSize: 11.5, color: "rgba(255,255,255,.85)" }}>{ago(g.found)}</span>
                 </div>
 
                 <div style={{ padding: "15px 18px 18px", display: "grid", gap: 14 }}>
@@ -283,7 +283,7 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
                     </span>
                     <span style={{ display: "grid", gap: 1, marginLeft: "auto" }}>
                       <FigText value={compact(g.lost)} size={20} weight={800} className="fig" />
-                      <span style={{ fontSize: 11, color: "var(--color-ink-3)" }}>searches a month you miss</span>
+                      <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>searches a month you miss</span>
                     </span>
                   </div>
 
@@ -307,14 +307,14 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
                         part nobody can reconstruct afterwards. A narrow gap is
                         two unrelated jobs and stays two bricks. */}
                     <span style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
-                      <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
+                      <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
                         {g.shape === "block"
                           ? `It wrote one project — ${g.blockName}, ${g.drafts.length} bricks in order`
                           : `It wrote ${g.drafts.length} ${g.drafts.length === 1 ? "job" : "jobs"} from this, each standing alone`}
                       </span>
                       {g.shape === "block" && (
                         <span style={{
-                          fontSize: 11, fontWeight: 650, padding: "2px 8px", borderRadius: "var(--r-pill)",
+                          fontSize: 11.5, fontWeight: 650, padding: "2px 8px", borderRadius: "var(--r-pill)",
                           background: "var(--color-brand-deep)", color: "var(--color-oink)",
                         }}>one block</span>
                       )}
@@ -331,10 +331,10 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
                               <DomainMark id={d.domain} size={24} />
                               <FigText value={mfig(d.gbp)} size={15} weight={800} className="fig" />
                             </span>
-                            <span style={{ fontSize: 13.5, fontWeight: 650, lineHeight: 1.3 }}>{d.title}</span>
+                            <span style={{ fontSize: 13, fontWeight: 650, lineHeight: 1.3 }}>{d.title}</span>
                             <span style={{ fontSize: 11.5, lineHeight: 1.4, color: d.posted ? "var(--color-ink-3)" : "var(--room-ink-2)" }}>{d.why}</span>
                             {d.after && d.after.length > 0 && (
-                              <span className="fig" style={{ fontSize: 11, color: d.posted ? "var(--color-ink-3)" : "var(--room-ink-3)" }}>
+                              <span className="fig" style={{ fontSize: 11.5, color: d.posted ? "var(--color-ink-3)" : "var(--room-ink-3)" }}>
                                 after {d.after.join(", ")}
                               </span>
                             )}
@@ -372,7 +372,7 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
                                 className="seo-post" style={{
                                 display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 40,
                                 padding: "0 12px",
-                                borderRadius: "var(--r-xs)", background: dh.deep, color: "#fff", fontSize: 12.5, fontWeight: 650,
+                                borderRadius: "var(--r-xs)", background: dh.deep, color: "#fff", fontSize: 13, fontWeight: 650,
                               }}>{g.shape === "block" ? `Open the project` : `Post it at ${mfig(d.gbp)}`}</Link>
                             )}
                           </div>
@@ -391,10 +391,10 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
           <Panel hue={hue}>
             <div style={{ display: "grid", gap: 10 }}>
               <Label tone={hue.deep}>What a scan costs</Label>
-              <span style={{ fontSize: 13.5, lineHeight: 1.5 }}>
+              <span style={{ fontSize: 13, lineHeight: 1.5 }}>
                 A full read of every market is <span className="fig" style={{ fontWeight: 750 }}>{PRICE.seoScan} credits</span>, out of the
                 same pool the Analyst, the Clerk and your flows spend — and every one of the four now shows its own
-                line in the account. You have <SpringNum value={cr.left} size={13.5} weight={750} /> left.
+                line in the account. You have <SpringNum value={cr.left} size={13} weight={750} /> left.
                 A flow that reads these figures every morning costs that every morning, and the flow says so
                 before you switch it on.
               </span>
@@ -426,7 +426,7 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
                 <Btn href="/flows?preview=1" size="sm">See the flow that reads them</Btn>
               </span>
               {cr.left < PRICE.seoScan && (
-                <span style={{ fontSize: 12, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
+                <span style={{ fontSize: 11.5, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
                   A read is not run on part of the markets. It runs on all eight or it does not run.
                 </span>
               )}

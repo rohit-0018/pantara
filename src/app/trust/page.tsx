@@ -41,10 +41,10 @@ function Reports({ of }: { of: string }) {
       {rows.map((r) => (
         <div key={r.id} style={{ display: "grid", gap: 3, padding: "9px 12px", borderRadius: "var(--r-xs)", background: "var(--color-paper)" }}>
           <span style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "baseline", flexWrap: "wrap" }}>
-            <span style={{ fontSize: 12.5, fontWeight: 650 }}>{REASON_LABEL[r.reason]}</span>
+            <span style={{ fontSize: 13, fontWeight: 650 }}>{REASON_LABEL[r.reason]}</span>
             <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{date(r.at)}</span>
           </span>
-          <span style={{ fontSize: 12, color: "var(--color-ink-2)", lineHeight: 1.45 }}>{r.text}</span>
+          <span style={{ fontSize: 11.5, color: "var(--color-ink-2)", lineHeight: 1.45 }}>{r.text}</span>
         </div>
       ))}
     </div>
@@ -207,10 +207,10 @@ export default function Trust() {
                       return (
                         <div key={r} style={{ display: "grid", gap: 5, padding: "14px 16px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)" }}>
                           <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
-                            <span style={{ fontSize: 13.5, fontWeight: 650 }}>{REASON_LABEL[r]}</span>
+                            <span style={{ fontSize: 13, fontWeight: 650 }}>{REASON_LABEL[r]}</span>
                             <span className="fig" style={{ fontSize: 13, fontWeight: 700 }}>{n.length}</span>
                           </div>
-                          <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>{n[0].text}</span>
+                          <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.45 }}>{n[0].text}</span>
                         </div>
                       );
                     })}
@@ -248,7 +248,7 @@ export default function Trust() {
                         <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
                           <span style={{ display: "inline-flex", gap: 10, alignItems: "center" }}>
                             <DomainMark id={b.domain} size={28} />
-                            <Link href={`/brick/${b.code}`}><span style={{ fontSize: 14.5, fontWeight: 650 }}>{b.title}</span></Link>
+                            <Link href={`/brick/${b.code}`}><span style={{ fontSize: 15, fontWeight: 650 }}>{b.title}</span></Link>
                           </span>
                           <Chip hue={d.state === "decided" ? STATE_HUE.verified : STATE_HUE.disputed}>
                             {d.state === "decided" ? `Decided · ${d.outcome}` : DISPUTE_STATE[d.state]}
@@ -271,12 +271,12 @@ export default function Trust() {
                         </div>
                         {d.criteria.filter((c) => c.finding === "failed").slice(0, 1).map((c) => (
                           <div key={c.id} style={{ display: "grid", gap: 5, padding: 14, borderRadius: "var(--r-sm)", background: "var(--color-surface)" }}>
-                            <span style={{ fontSize: 13.5, fontWeight: 650 }}>{c.claim}</span>
-                            <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.45 }}>{c.evidence}</span>
+                            <span style={{ fontSize: 13, fontWeight: 650 }}>{c.claim}</span>
+                            <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.45 }}>{c.evidence}</span>
                           </div>
                         ))}
                         {d.state !== "decided" && (
-                          <span style={{ fontSize: 12.5, lineHeight: 1.45 }}>
+                          <span style={{ fontSize: 13, lineHeight: 1.45 }}>
                             Nothing releases in either direction. One appeal, to a different reviewer.
                           </span>
                         )}
@@ -303,9 +303,9 @@ export default function Trust() {
                     ["--delay" as string]: `${Math.min(i * 70, 280)}ms`,
                   }}>
                     <span style={{ display: "grid", gap: 3, paddingLeft: 2 }}>
-                      <span className="fig" data-figure={String(step.v)} style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-0.04em", color: step.h }}>{step.v}</span>
-                      <span style={{ fontSize: 12.5, fontWeight: 700 }}>{step.n}</span>
-                      <span style={{ fontSize: 11, color: "var(--color-ink-3)", lineHeight: 1.3 }}>{step.d}</span>
+                      <span className="fig" data-figure={String(step.v)} style={{ fontSize: 24, fontWeight: 800, letterSpacing: "-0.04em", color: step.h }}>{step.v}</span>
+                      <span style={{ fontSize: 13, fontWeight: 700 }}>{step.n}</span>
+                      <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.3 }}>{step.d}</span>
                     </span>
                     <span className="grow-y" style={{
                       display: "block", height: `${step.k * 78}px`, borderRadius: "10px 10px 0 0",
@@ -324,7 +324,7 @@ export default function Trust() {
                         <MemberName handle={m.handle} size={14} squareSize={24} />
                         <Chip hue={STATE_HUE.delivered}>Restricted {date(m.restricted!.from)}</Chip>
                       </div>
-                      <span style={{ fontSize: 13.5, lineHeight: 1.5 }}>{m.restricted!.reason}</span>
+                      <span style={{ fontSize: 13, lineHeight: 1.5 }}>{m.restricted!.reason}</span>
                       {/* ⛔ ROUND THREE T9 · THE CAUSAL CHAIN THIS TAB EXISTS TO
                           TEACH OCCURRED ZERO TIMES IN THE RECORD. Seven reports
                           carried `state: "restricted"` and not one of their
@@ -346,7 +346,7 @@ export default function Trust() {
                         <MemberName handle={m.handle} size={14} squareSize={24} />
                         <Chip tone="solid">Removed {date(m.removed!.at)}</Chip>
                       </div>
-                      <span style={{ fontSize: 13.5, lineHeight: 1.5 }}>{m.removed!.reason}</span>
+                      <span style={{ fontSize: 13, lineHeight: 1.5 }}>{m.removed!.reason}</span>
                       {/* T9 · the reports that led here — see the note on the
                           restricted card above */}
                       <Reports of={m.handle} />
@@ -354,7 +354,7 @@ export default function Trust() {
                         <span style={{ display: "inline-flex", gap: 8, alignItems: "center", fontSize: 13, fontWeight: 650, color: STATE_HUE.verified.deep }}>
                           <Seal size={15} /> What survives them
                         </span>
-                        <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+                        <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
                           Open asks closed, unstarted work returned. Confirmed deliveries stay, marked.
                         </span>
                       </div>
@@ -369,23 +369,23 @@ export default function Trust() {
             <Panel>
               <div style={{ display: "grid", gap: 12 }}>
                 <Label>Report somebody</Label>
-                <select style={{ height: 44, padding: "0 16px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", fontSize: 14 }}>
+                <select style={{ height: 44, padding: "0 16px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", fontSize: 13 }}>
                   {(Object.keys(REASON_LABEL) as ReportReason[]).map((r) => <option key={r}>{REASON_LABEL[r]}</option>)}
                 </select>
                 <textarea placeholder="What happened? This is held separately from the reason above."
-                  rows={4} style={{ padding: "14px 16px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)", fontSize: 13.5, resize: "vertical" }} />
+                  rows={4} style={{ padding: "14px 16px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)", fontSize: 13, resize: "vertical" }} />
                 <ActBtn label="File it" records="Trust & Safety, where a person reads it" tone="brand" size="md" kind="decides" ask="A report is read by a person. It can restrict or remove a member on a pattern. It will not move money, and it cannot be deleted once filed." done="Filed — a person reads it, and the row is permanent" />
-                <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
+                <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
                   The reason comes from a fixed list. Your text is stored beside it.
                 </span>
                 {/* H3 · what a report will and will not do, before it is filed. */}
                 <div style={{ display: "grid", gap: 7, padding: 13, borderRadius: "var(--r-sm)", background: "var(--color-sunk)" }}>
-                  <span style={{ fontSize: 12, fontWeight: 700 }}>What this does</span>
-                  <span style={{ fontSize: 12, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+                  <span style={{ fontSize: 11.5, fontWeight: 700 }}>What this does</span>
+                  <span style={{ fontSize: 11.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
                     It is recorded and read by a person. On a pattern it can restrict a member, and then remove them.
                   </span>
-                  <span style={{ fontSize: 12, fontWeight: 700, paddingTop: 2 }}>What it does not do</span>
-                  <span style={{ fontSize: 12, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+                  <span style={{ fontSize: 11.5, fontWeight: 700, paddingTop: 2 }}>What it does not do</span>
+                  <span style={{ fontSize: 11.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
                     It does not move money and it does not decide who was right about the work. That needs Operator
                     and a signed contract on the job.
                   </span>
@@ -408,7 +408,7 @@ export default function Trust() {
                     cannot. The mechanism the product implements is the first,
                     and `walk` rule 15 cannot catch this because each line is
                     defensible on its own. It says what the flag is FOR. */}
-                <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
+                <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
                   Two people confirming each other is not refused — a great deal of real work
                   happens between the same two people. What is measured is whether that pair is
                   all either of them has, and the mark says so without deciding anything about
@@ -421,10 +421,10 @@ export default function Trust() {
               <div style={{ display: "grid", gap: 12 }}>
                 <Label>Blocking</Label>
                 <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
-                  <SpringNum value={BLOCKED_PAIRS.length} size={28} weight={800} display tone={hue.solid} />
+                  <SpringNum value={BLOCKED_PAIRS.length} size={24} weight={800} display tone={hue.solid} />
                   <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>blocks in place</span>
                 </div>
-                <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+                <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
                   Neither side can message, call or confirm.
                 </span>
               </div>
@@ -437,7 +437,7 @@ export default function Trust() {
                   label: k, value: RATE_LIMITS.filter((r) => r.mechanism === k).length,
                   hue: [hue.solid, "var(--color-d-fe)", "var(--color-d-tk)", "var(--color-d-it)"][i],
                 }))} />
-                <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
+                <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
                   Posting, messaging, claiming and filing are capped, and the cap that fired is a row.
                 </span>
               </div>
@@ -446,7 +446,7 @@ export default function Trust() {
             <Panel tone="dark">
               <div style={{ display: "grid", gap: 10 }}>
                 <Label tone="var(--color-oink-2)">Removing content leaves a mark</Label>
-                <span style={{ fontSize: 14, lineHeight: 1.55 }}>
+                <span style={{ fontSize: 13, lineHeight: 1.55 }}>
                   A removed message leaves a tombstone naming who removed it.
                 </span>
               </div>
@@ -462,10 +462,10 @@ export default function Trust() {
 function Rule({ t, d, ok }: { t: string; d: string; ok?: boolean }) {
   return (
     <div style={{ display: "grid", gridTemplateColumns: "20px minmax(0,1fr)", gap: 11, alignItems: "start" }}>
-      {ok ? <Seal size={19} /> : <span style={{ width: 19, height: 19, borderRadius: "var(--r-xs)", background: STATE_HUE.delivered.solid, color: "#fff", display: "grid", placeItems: "center", fontSize: 12, fontWeight: 800 }}>!</span>}
+      {ok ? <Seal size={19} /> : <span style={{ width: 19, height: 19, borderRadius: "var(--r-xs)", background: STATE_HUE.delivered.solid, color: "#fff", display: "grid", placeItems: "center", fontSize: 11.5, fontWeight: 800 }}>!</span>}
       <span style={{ display: "grid", gap: 2 }}>
         <span style={{ fontSize: 13, fontWeight: 650 }}>{t}</span>
-        <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.4 }}>{d}</span>
+        <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.4 }}>{d}</span>
       </span>
     </div>
   );
@@ -475,7 +475,7 @@ function Fig({ v, l, prefix, compact, hue }: { v: number; l: string; prefix?: st
   return (
     <div style={{ display: "grid", gap: 3 }}>
       <SpringNum value={v} prefix={prefix} compact={compact} size={32} weight={800} display tone={hue} />
-      <span style={{ fontSize: 12, color: "var(--room-ink-2)", maxWidth: "15ch", lineHeight: 1.3 }}>{l}</span>
+      <span style={{ fontSize: 11.5, color: "var(--room-ink-2)", maxWidth: "15ch", lineHeight: 1.3 }}>{l}</span>
     </div>
   );
 }

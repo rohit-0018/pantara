@@ -48,13 +48,13 @@ export function Probe({ counts }: { counts: { delivered: number; standing: numbe
           <motion.span key={answer + asked}
             initial={{ opacity: 0, y: reduced ? 0 : 6 }} animate={{ opacity: 1, y: 0 }}
             style={{ display: "inline-flex", alignItems: "baseline", gap: 9, padding: "10px 18px", borderRadius: "var(--r-pill)", background: hue.room, color: hue.deep }}>
-            <span className="display" style={{ fontSize: 22 }}>{answer}</span>
-            <span style={{ fontSize: 12.5 }}>members</span>
+            <span className="display" style={{ fontSize: 20 }}>{answer}</span>
+            <span style={{ fontSize: 13 }}>members</span>
           </motion.span>
         )}
-        <span style={{ fontSize: 12, color: "var(--color-ink-3)" }}>{LIMIT - asked} questions left</span>
+        <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{LIMIT - asked} questions left</span>
       </div>
-      <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
+      <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
         A band, not a count. Ten questions a window.
       </span>
     </div>

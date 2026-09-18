@@ -113,7 +113,7 @@ export function Nav({ counts, index }: { counts: Record<string, number>; index?:
                 />
               )}
               <span className="fig" style={{
-                position: "relative", zIndex: 1, fontSize: 11, fontWeight: 600, lineHeight: 1, letterSpacing: "0.02em",
+                position: "relative", zIndex: 1, fontSize: 11.5, fontWeight: 600, lineHeight: 1, letterSpacing: "0.02em",
                 /* ⛔ ROUND NINE, SHARED CHROME · MEASURED 1.99:1.
                    The rail's numbers are the keyboard wayfinding — ⌘1 to ⌘5
                    jump to them, which is the entire reason a number is drawn on
@@ -145,7 +145,7 @@ export function Nav({ counts, index }: { counts: Record<string, number>; index?:
                   }}>{n > 99 ? "99+" : n}</span>
                 )}
               </span>
-              <span style={{ position: "relative", zIndex: 1, fontSize: 10.5, fontWeight: 600, letterSpacing: "-0.01em" }}>{r.name}</span>
+              <span style={{ position: "relative", zIndex: 1, fontSize: 10, fontWeight: 600, letterSpacing: "-0.01em" }}>{r.name}</span>
               {/* not the place you are on: a tick of its own colour, so the rail
                   carries the palette even where nothing is selected */}
               {!active && (
@@ -167,9 +167,9 @@ export function Nav({ counts, index }: { counts: Record<string, number>; index?:
             border: "1px dashed var(--color-line)",
           }}
           className="rail-item">
-          <span className="fig" style={{ fontSize: 10.5, fontWeight: 600, lineHeight: 1, color: "var(--color-ink-2)" }}>⌘K</span>
+          <span className="fig" style={{ fontSize: 10, fontWeight: 600, lineHeight: 1, color: "var(--color-ink-2)" }}>⌘K</span>
           <Icon name="grid" size={20} />
-          <span style={{ fontSize: 10.5, fontWeight: 600 }}>All {SURFACES.length}</span>
+          <span style={{ fontSize: 10, fontWeight: 600 }}>All {SURFACES.length}</span>
         </button>
       </nav>
       <Switcher open={open} onClose={() => setOpen(false)} rail={rail} onRail={(v) => { setRail(v); writeRail(v); }} index={index} />
