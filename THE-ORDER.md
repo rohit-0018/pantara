@@ -28,20 +28,16 @@ that disagrees with itself.**
 
 > ⛔ **NOTHING JUMPS THE QUEUE EXCEPT §③'s BUGS, AND ONLY ON HIS WORD.**
 
-### **NOW · `BRIEF-9V` — the visual round.** 16 tabs left.
-*Triggered: live. **Closes when `ROUND-9V.md` reads 23 of 23 and `walk` is clean.*** This is the round
-he has waited six sessions for. **Nothing is added to it. Anything found goes to `FOUND-NOT-FIXED.md`.**
+### **NOW · `BRIEF-11` — the correction round.** ✅ WRITTEN AND LIVE, 2026-09-18.
+*Triggered: the visual round closed.* ⛔ **LENS 1 IS OPEN AGAIN and this is the round it is open for.**
+**§① the type scale runs FIRST and ALONE — nothing else starts until it closes**, because every later
+line renders type · §② the six defects · §③ `FOUND-NOT-FIXED` 1–5 · §④ FB1, FB2, FB3, FB6 ·
+⛔ **§⑤ FB5 and FB9+FB10 are BLOCKED ON HIM (`D1`, `D3`) — build everything else, raise those two** ·
+§⑦ gates for the four dead mechanisms the builder found itself.
 
-### **NEXT · `BRIEF-11` — the correction round.** ⛔ NOT YET WRITTEN.
-*Triggered by: the visual round closing.* **It carries, in this order:**
-1. **The six live bugs of §③** *(unless he pulls them forward — then they are gone from here)*
-2. **`FOUND-NOT-FIXED.md` entries 1–5** — the Market's chrome, a call has no page, the countersignature index, Home's above-the-fold, the three disagreeing money formatters
-3. **FB9 + FB10** — the Board moves from the **Wire** to the **Consensus** and gains an Operator gate. ⛔ *Blocked on decision D3*
-4. **FB1** — a brick inside a block made visible at card level
-5. **FB2** — the charts made interactive *(the lag itself is a bug, §③.1, and does not wait for this)*
-6. **FB3** — every tab states its purpose in one sentence
-7. **FB5** — the house voice. ⛔ *Blocked on decision D1*
-8. **FB6** — the home page's human description of every tab
+### ✅ **CLOSED · `BRIEF-9V` — the visual round.** 23 of 23, 2026-09-18.
+*24 signature commits. `walk` driven by the desk: `vars` clean, `at-rest` clean, 63 routes × 2 widths
+clean.* ⚑ **It left V-P4 open deliberately and gave its reason — that is now `BRIEF-11` §①.**
 
 ### **THEN · `BRIEF-10` — profiles, companies, attachments, Swipe.** ✅ ON DISK.
 *Triggered by: `BRIEF-11` closing.* **Already carries FB4.** Gains **FB8** (House feed lift, ⛔ *blocked
