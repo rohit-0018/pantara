@@ -45,7 +45,19 @@ export function HouseGate({
     <Shell title={name} sub={tier === "house" ? "House only" : "Operator and above"} hue={hue} wide>
       <div style={{ display: "grid", gap: 22, paddingTop: 6 }}>
         <div style={{ borderRadius: "var(--r-room)", overflow: "hidden", background: hue.room, color: hue.deep }}>
-          <div style={{ background: hue.solid, color: "#fff", padding: "13px clamp(20px, 3vw, 38px)", display: "flex", gap: 12, alignItems: "center" }}>
+          {/* ⛔ 9V · THE BAR IS THE HUE'S `deep` STEP, AND IT TOOK TWO ATTEMPTS.
+              Hard white on SEO's `solid` read 4.02:1 against a 4.5 floor at
+              11.5px while clearing on the Clerk's slate — the same bar, two
+              tabs, one passing and one failing, because the gate is shared and
+              the hues are not. `inkOn` then chose dark ink and got **4.48:1**,
+              two hundredths short: Jade `#0e8f7a` is the MID-TONE TRAP the
+              Board documented, where neither ink nor white clears.
+
+              The answer is not a better chooser, it is a better ground. Every
+              hue's `deep` step exists precisely so white can sit on it, and a
+              paywall's header reading as a seal rather than a swatch is the
+              better drawing anyway. One decision, three tabs. */}
+          <div style={{ background: hue.deep, color: "#fff", padding: "13px clamp(20px, 3vw, 38px)", display: "flex", gap: 12, alignItems: "center" }}>
             <Icon name="premium" size={17} />
             <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.17em", textTransform: "uppercase" }}>{tier === "house" ? "House only" : "Operator and above"}</span>
             {/* ⛔ white at 80% on the gate's own solid reads 3.74:1 against a 4.5 floor at
@@ -53,7 +65,7 @@ export function HouseGate({
     and it was the one string dimmed. Pre-existing; fixed here because it is in
     the component this commit is already editing and the gate is shared by three
     tabs. */}
-<span className="fig" style={{ marginLeft: "auto", fontSize: 11.5, color: "#fff" }}>{PRICE_OF[tier].label}</span>
+<span className="fig" style={{ marginLeft: "auto", fontSize: 11.5 }}>{PRICE_OF[tier].label}</span>
           </div>
           <div style={{ padding: "clamp(30px, 5vw, 62px) clamp(20px, 3vw, 38px)", display: "grid", gap: 22, maxWidth: 780 }}>
             <h1 className="display" style={{ fontSize: "clamp(32px, 5vw, 64px)", letterSpacing: "-0.04em", lineHeight: 1 }}>

@@ -3,6 +3,7 @@ import { Shell } from "@/components/Shell";
 import { Doorway } from "@/components/Doorway";
 import { Panel, Label, H, Btn, Refusal, DomainMark } from "@/components/prim";
 import { HouseGate } from "@/components/HouseGate";
+import { SpringNum, FigText } from "@/components/draw";
 import { ActBtn } from "@/components/ActBtn";
 import { markets, gaps, unseenSearches, shortfall, MEDIAN, BUSINESS, isHouse } from "@/lib/house";
 import { creditsOf, PRICE } from "@/lib/credits";
@@ -20,7 +21,19 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
   const sp = await searchParams;
   const hue = SURFACE_HUE.seo;
   const preview = one(sp, "preview") === "1";
-  if (!isHouse() && !preview) return <HouseGate name="SEO & GEO" hue={hue} what="read your own figures and turn what is missing into work" preview="/seo?preview=1" />;
+  /* ⛔ 9V · WHAT IS BEHIND THE GATE, COUNTED. Figures, never content: how many
+     markets are measured, how much search this member never appears in, and how
+     many drafts are already waiting — none of which gives away the work. */
+  if (!isHouse() && !preview) {
+    const ms0 = markets(), gs0 = gaps();
+    const never = ms0.reduce((t, m) => t + Math.round(m.searches * (1 - m.visibility)), 0);
+    return <HouseGate name="SEO & GEO" hue={hue} what="read your own figures and turn what is missing into work" preview="/seo?preview=1"
+      behind={[
+        { figure: String(ms0.length), label: "markets already measured" },
+        { figure: compact(never), label: "monthly searches you never appear in" },
+        { figure: String(gs0.flatMap((g) => g.drafts).filter((d) => !d.posted).length), label: "jobs drafted and not yet posted" },
+      ]} />;
+  }
 
   const ms = markets();
   const gs = gaps();
@@ -269,7 +282,7 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
                       Read from {g.measure}.
                     </span>
                     <span style={{ display: "grid", gap: 1, marginLeft: "auto" }}>
-                      <span className="fig" data-figure={compact(g.lost)} style={{ fontSize: 20, fontWeight: 800, letterSpacing: "-0.035em" }}>{compact(g.lost)}</span>
+                      <FigText value={compact(g.lost)} size={20} weight={800} className="fig" />
                       <span style={{ fontSize: 11, color: "var(--color-ink-3)" }}>searches a month you miss</span>
                     </span>
                   </div>
@@ -316,7 +329,7 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
                           }}>
                             <span style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
                               <DomainMark id={d.domain} size={24} />
-                              <span className="fig" style={{ fontSize: 15, fontWeight: 800, letterSpacing: "-0.03em" }}>{mfig(d.gbp)}</span>
+                              <FigText value={mfig(d.gbp)} size={15} weight={800} className="fig" />
                             </span>
                             <span style={{ fontSize: 13.5, fontWeight: 650, lineHeight: 1.3 }}>{d.title}</span>
                             <span style={{ fontSize: 11.5, lineHeight: 1.4, color: d.posted ? "var(--color-ink-3)" : "var(--room-ink-2)" }}>{d.why}</span>
@@ -381,7 +394,7 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
               <span style={{ fontSize: 13.5, lineHeight: 1.5 }}>
                 A full read of every market is <span className="fig" style={{ fontWeight: 750 }}>{PRICE.seoScan} credits</span>, out of the
                 same pool the Analyst, the Clerk and your flows spend — and every one of the four now shows its own
-                line in the account. You have <span className="fig" style={{ fontWeight: 750 }}>{cr.left}</span> left.
+                line in the account. You have <SpringNum value={cr.left} size={13.5} weight={750} /> left.
                 A flow that reads these figures every morning costs that every morning, and the flow says so
                 before you switch it on.
               </span>

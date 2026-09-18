@@ -67,7 +67,7 @@ are done.*
 | **The Clerk** `clerk` | ✅ | ✅ **3** | ✅ **WHAT IS BEHIND A GATE** | ✅ | ✅ | ✅ | ✅ | **3 mechanisms:** `FigText` → `AnimateNumber` on the gate's counts · `AnimatePresence` on the draft disclosure · `AnimateNumber` through `Money` on the preview's contracts. ⛔ **SHARED — `HouseGate` is the gate for `/clerk`, `/seo` and `/flows`**, and it kept its own promise of "you can read all of it before you decide" with 400px of empty ground. **1 contract · 3 forms · 6 questions**, counted from the record. ⚑ Figures, never content. **3 still, all argued.** **0 open** | `d15c843` |
 | **Onboarding** `onboarding` | | | | ✅ | | ✅ | | | |
 | **Trust & Safety** `trust` | | | | ✅ | | ✅ | | | |
-| **SEO & GEO** `seo` | | | | ✅ | | ✅ | | | |
+| **SEO & GEO** `seo` | ✅ | ✅ **3** | ✅ **WHAT IS BEHIND A GATE** *(shared, and this is its second caller)* | ✅ | ✅ | ✅ | ✅ | **3 mechanisms:** `FigText` → `AnimateNumber` on the gate's counts, the gap figures and the drafts' money · `AnimatePresence` on the draft disclosure · `AnimateNumber` on the credit balance. **8 markets · 3.8m searches · 5 drafts.** ⛔ The gate's header bar moved to the hue's `deep` step after white read **4.02:1** and `inkOn` read **4.48:1** — Jade is the mid-tone trap. **3 still, all argued**, one of them bound to `FOUND-NOT-FIXED` entry 7. **0 open** | `pending` |
 | **Pantara Flows** `flows` | | | | ✅ | | ✅ | | | |
 | **The Front Door** `welcome` | | | | ✅ | | ✅ | | | |
 | **The Brick** `brick` | | | | ✅ shared | | ✅ | | | |

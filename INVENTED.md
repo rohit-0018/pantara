@@ -1403,3 +1403,32 @@ White at 80% on the gate's own solid reads **3.74:1** against a 4.5 floor at
 11.5px. On a paywall, the price is the one string that has to be readable.
 Pre-existing, fixed here because it is in the component the same commit is
 editing and the gate is shared by three tabs.
+
+## Round 9V · SEO & GEO
+
+### ⛔ THE GATE SAYS WHAT IS BEHIND IT — 8, 3.8m, 5
+**Functional.** The second caller of `HouseGate` gets the same treatment as the
+Clerk: **8 markets already measured · 3.8m monthly searches you never appear in ·
+5 jobs drafted and not yet posted.** ⚑ The middle figure is the one round three
+corrected — the tab used to print 872k under a label naming 3.8m — so the gate
+now carries the right quantity under the right words, which is the version a
+visitor sees first.
+
+### ⛔ THE GATE'S HEADER BAR IS THE HUE'S `deep` STEP, AND IT TOOK TWO ATTEMPTS
+**Visual, and it is shared by three tabs.** Hard white on SEO's `solid` read
+**4.02:1** against a 4.5 floor while clearing on the Clerk's slate — the same
+bar, two tabs, one passing and one failing, because the gate is shared and the
+hues are not. `inkOn` then chose dark ink and got **4.48:1**, two hundredths
+short: Jade `#0e8f7a` is the **mid-tone trap** the Board already documented,
+where neither ink nor white clears.
+
+**The answer is not a better chooser, it is a better ground.** Every hue's
+`deep` step exists so white can sit on it, and a paywall header reading as a
+seal rather than a swatch is the better drawing anyway. One decision, three tabs.
+
+### ⚑ AND A REFUSAL BOUND TO A RECORDED TRAP
+No motion goes on the visibility figures. `house.ts:94` computes them as
+`0.22 + seeded-random × 0.5` for six of eight markets — legitimate today, and
+recorded in `FOUND-NOT-FIXED.md` entry 7 as a trap for the GEO work. **Motion on
+a number is a claim that the number is being watched**, and that claim would be
+the first half of the exact fault entry 7 exists to prevent.
