@@ -143,4 +143,5 @@ spans at rest and 4 the instant the Ledger is scrubbed**.
 
 | | | |
 |---|---|---|
+| **N2** | ✅ | **A call has a page.** `/call/[id]` — the two clocks, the subject as a real link, the precondition that permitted it, the tier-gated Clerk door, and what the call wrote. ⛔ **Private first**: a non-party gets a refusal that names nothing. ⛔ The product's own guard caught a dead `Join` button on the first render — it opens `CallRoom` now. Both recorded destinations wired: the Workroom's diary row, and `Book a call`'s confirmation — **and only when a call exists**. |
 | **N1** | ✅ | **The filters survive the door.** Six parameters in, one out: the lens read only `?d=`. Now `lib/marketfilter.ts` reads, applies, sorts and re-serialises for both pages — **58 rows → 14 by field → 9 by field and shape** on a lens, and `/market?d=PR&s=held` → Closing soon keeps both. ⛔ **A module, not a layout** — the recorded correction honoured: Next does not pass `searchParams` to a layout. ⚑ Carrying the filters exposed a false claim at once: an empty filtered lens said *"Nothing is closing soon right now"* while eleven things were. |

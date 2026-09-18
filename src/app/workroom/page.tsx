@@ -179,11 +179,18 @@ export default function Workroom() {
                         door into it — a deadline row opens the job, a call row
                         opens what the call is about. Both destinations already
                         exist; the row simply was not one. */}
+                    {/* ⛔ ROUND ELEVEN · N2 · A CALL ROW OPENS THE CALL.
+                        Round three made this row a door and had to send it to
+                        what the call was ABOUT, because **a call had no page**
+                        — `FOUND-NOT-FIXED.md` 2: *"a call is the only
+                        first-class object in Pantara with no page."* It has
+                        one now, and the row points at the object it names
+                        rather than at the object that object points at. The
+                        subject is still one click further, on the call's own
+                        page, where it belongs. */}
                     <Link
                       href={d.kind === "call"
-                        ? (d.call.subjectKind === "brick" ? `/brick/${d.call.subject}`
-                          : d.call.subjectKind === "venture" ? `/venture/${d.call.subject}`
-                          : `/society/${d.call.subject}`)
+                        ? `/call/${d.call.id}`
                         : `/brick/${d.brick.code}`}
                       className="wr-row"
                       style={{ display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto", gap: 14, alignItems: "center", padding: "14px 18px", borderRadius: "var(--r-sm)", background: "var(--color-surface)" }}>

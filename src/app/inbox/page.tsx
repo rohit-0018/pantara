@@ -1,5 +1,6 @@
 import { pageMeta } from "@/lib/surfaces";
 import { PLAIN } from "@/lib/surfaces";
+import { CALLS } from "@/lib/content";
 import { Shell } from "@/components/Shell";
 import { SpringNum } from "@/components/draw";
 import { Icon } from "@/components/icons";
@@ -131,6 +132,8 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<SP
           outside={<Outside services={services()} messages={outsideMessages()} brief={dailyBrief()} contacts={contactsOnPantara()} />}
           outsideUnread={outsideMessages().filter((m) => m.unread).length}
           loops={Object.fromEntries(openPairs().map((x) => [x.handle, x.n]))}
+          calls={CALLS.filter((c) => c.requester === ME || c.recipient === ME)
+            .map((c) => ({ id: c.id, requester: c.requester, recipient: c.recipient, start: c.start }))}
           threads={threads} requests={requests} me={ME} open={openOn} />
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 16 }}>

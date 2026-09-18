@@ -1,0 +1,101 @@
+- generic [active] [ref=f100e1]:
+  - generic [ref=f100e2]:
+    - complementary [ref=f100e3]:
+      - generic [ref=f100e4]:
+        - link "Pantara home" [ref=f100e5] [cursor=pointer]:
+          - /url: /
+        - navigation [ref=f100e12]:
+          - link "01 Home" [ref=f100e14] [cursor=pointer]:
+            - /url: /
+            - generic [ref=f100e15]: "01"
+            - generic [ref=f100e20]: Home
+          - link "02 Market" [ref=f100e23] [cursor=pointer]:
+            - /url: /market
+            - generic [ref=f100e24]: "02"
+            - generic [ref=f100e31]: Market
+          - link "03 27 My Work" [ref=f100e34] [cursor=pointer]:
+            - /url: /work
+            - generic [ref=f100e35]: "03"
+            - generic [ref=f100e36]: "27"
+            - generic [ref=f100e41]: My Work
+          - link "04 25 Inbox" [ref=f100e44] [cursor=pointer]:
+            - /url: /inbox
+            - generic [ref=f100e45]: "04"
+            - generic [ref=f100e46]: "25"
+            - generic [ref=f100e50]: Inbox
+          - link "05 Wire" [ref=f100e53] [cursor=pointer]:
+            - /url: /wire
+            - generic [ref=f100e54]: "05"
+            - generic [ref=f100e59]: Wire
+          - button "⌘K All 20" [ref=f100e61] [cursor=pointer]:
+            - generic [ref=f100e62]: ⌘K
+            - generic [ref=f100e68]: All 20
+      - generic [ref=f100e69]:
+        - link "117 credits" [ref=f100e71] [cursor=pointer]:
+          - /url: /premium#credits
+          - generic [ref=f100e72]: "117"
+          - generic [ref=f100e79]: credits
+        - link "You" [ref=f100e80] [cursor=pointer]:
+          - /url: /record/ines
+        - link "Log out" [ref=f100e86] [cursor=pointer]:
+          - /url: /welcome
+    - generic [ref=f100e91]:
+      - banner [ref=f100e92]:
+        - generic [ref=f100e93]:
+          - generic [ref=f100e94]:
+            - generic [ref=f100e96]: You are in
+            - generic [ref=f100e97]: Call with Meera
+          - generic [ref=f100e98]: 20 Sep 2026
+        - link "Ask Pantara anything ⌘K" [ref=f100e99] [cursor=pointer]:
+          - /url: /analyst
+          - text: Ask Pantara anything
+          - generic [ref=f100e104]: ⌘K
+      - main [ref=f100e105]:
+        - generic [ref=f100e107]:
+          - generic [ref=f100e109]:
+            - generic [ref=f100e110]:
+              - generic [ref=f100e111]:
+                - generic [ref=f100e112]: A call
+                - heading "About a venture" [level=2] [ref=f100e115]
+                - link "pellucid pellucid" [ref=f100e119] [cursor=pointer]:
+                  - /url: /venture/pellucid
+                  - generic [ref=f100e120]: pellucid
+                  - generic [ref=f100e121]: pellucid
+                  - generic [aria-hidden] [ref=f100e122]: →
+                - generic [ref=f100e123]:
+                  - text: Permitted by bricks held by both in one venture · requested by
+                  - link "Ines Okonkwo-Barreto" [ref=f100e124] [cursor=pointer]:
+                    - /url: /record/ines
+              - generic [ref=f100e131]:
+                - generic [ref=f100e132]:
+                  - generic [ref=f100e137]:
+                    - generic [ref=f100e138]: 18:00
+                    - generic [ref=f100e139]: Paris
+                  - generic [ref=f100e145]:
+                    - generic [ref=f100e146]: 17:00
+                    - generic [ref=f100e147]: London
+                - generic [ref=f100e148]: 30 minutes
+            - generic [ref=f100e149]:
+              - generic [ref=f100e150]:
+                - generic [ref=f100e152]: Held
+                - generic [ref=f100e153]: · Somebody is doing it now
+              - button "Join" [disabled] [ref=f100e154]
+              - link "Every call" [ref=f100e155] [cursor=pointer]:
+                - /url: /workroom
+          - generic [ref=f100e157]:
+            - generic [ref=f100e164]:
+              - generic [ref=f100e165]: The Clerk on this call
+              - generic [ref=f100e166]: Decided before you join. It cannot be started once the call has.
+            - link "Operator opens this" [ref=f100e167] [cursor=pointer]:
+              - /url: /clerk
+          - generic [ref=f100e168]:
+            - heading "What this call wrote" [level=3] [ref=f100e171]
+            - generic [ref=f100e172]: Nothing yet. What is settled here is written to the job above, and it appears in this list.
+  - generic [ref=f100e178] [cursor=pointer]:
+    - button "Open issues overlay" [ref=f100e179]:
+      - generic [ref=f100e183]:
+        - generic [aria-hidden] [ref=f100e184]: "0"
+        - generic [ref=f100e185]: "1"
+      - generic [ref=f100e186]: Issue
+    - button "Collapse issues badge" [ref=f100e187]
+  - alert [ref=f100e190]

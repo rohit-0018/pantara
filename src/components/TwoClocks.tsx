@@ -80,7 +80,16 @@ function Face({ at, offset, label, sub }: { at: number; offset: number; label: s
       </svg>
       <span className="tc-read">
         <b className="fig">{clock(at, offset)}</b>
-        <i>{label}</i>
+        {/* ⛔ ROUND ELEVEN · N2 · THE PLACE NAME IS INLINE AND FULL INK, AND
+            THE STYLESHEET LOST THREE ATTEMPTS TO PUT IT THERE. On the
+            Workroom's pink tint `--color-ink-3` reads 4.14:1, `--color-ink-2`
+            4.47 and the room's own second step no better — all short of 4.5
+            at 11.5px, on the half of a two-clock reading that says WHERE. The
+            time is the figure; the place is what makes it mean anything.
+            ⚑ Inline because this round has already learned the rule the hard
+            way in `--motion-ui-pace`: an inline declaration beats a stylesheet
+            one, and here that is what is wanted rather than what went wrong. */}
+        <i style={{ color: "var(--color-ink)" }}>{label}</i>
         {sub && <i className="tc-sub">{sub}</i>}
       </span>
     </span>

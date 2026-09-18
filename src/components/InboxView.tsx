@@ -39,9 +39,12 @@ const KIND_HUE: Record<string, { solid: string; room: string; deep: string }> = 
 };
 
 export function InboxView({
-  threads, requests, me, open: openOn, outside, outsideUnread = 0, loops = {},
+  threads, requests, me, open: openOn, outside, outsideUnread = 0, loops = {}, calls = [],
 }: {
   threads: ThreadLite[]; requests: RequestLite[]; me: string;
+  /** ⛔ N2 · the calls this member is party to, so "Book a call" can point at
+   *  one. The server resolves them; this component only chooses which. */
+  calls?: { id: string; requester: string; recipient: string; start: number }[];
   open?: "requests" | "unread" | "derived";
   /* §Z2 · the third choice. It is deliberately NOT a fourth folder per service —
      see the note at the top of src/lib/outside.ts. */
@@ -86,6 +89,16 @@ export function InboxView({
      which is the only thing that can be true of both panes at once. */
   const open = list.find((t) => t.id === openId) ?? list[0];
   const cutTerms = readTerms(open?.messages ?? []);
+  /* the call this thread's parties already have about this subject, newest
+     first — the destination "Book a call" has never had */
+  const callHref = React.useMemo(() => {
+    if (!open || open.kind !== "direct") return undefined;
+    const other = open.members.find((m) => m !== me);
+    const c = [...calls]
+      .filter((x) => (x.requester === me && x.recipient === other) || (x.recipient === me && x.requester === other))
+      .sort((a, z) => z.start - a.start)[0];
+    return c ? `/call/${c.id}` : undefined;
+  }, [open, me, calls]);
 
   /* ⛔ ROUND THREE N2 · the day said once, where the thread crosses one. */
   const dayOf = (ms: number) => Math.floor(ms / DAY);
@@ -292,7 +305,24 @@ export function InboxView({
                     a two-party act; cutting a job from what was agreed is not,
                     so that one stays everywhere. */}
                 {open.kind === "direct" && (
-                  <ActBtn key={`call-${open.id}`} label="Book a call" records="this thread, for them to accept a time" kind="asks" placeholder="When suits you?" done="Proposed — it is in the Workroom" />
+                  /* ⛔ ROUND ELEVEN · N2 · THE REQUEST NOW HAS SOMEWHERE TO
+                      GO. It said "Proposed — it is in the Workroom" and the
+                      Workroom is a list; the call itself could not be opened,
+                      because a call had no page. It has one, so the
+                      confirmation names the object and links to it. ⚑ It
+                      points at the newest call on this thread's subject —
+                      the thing that was just written, not a list containing
+                      it. */
+                  <ActBtn key={`call-${open.id}`} label="Book a call" records="this thread, for them to accept a time" kind="asks" placeholder="When suits you?"
+                    /* ⛔ THE CONFIRMATION PROMISES ONLY WHAT EXISTS. It read
+                        "it is on the call's own page" whether or not there was
+                        one to open — and on this seed the default thread is
+                        with somebody I have no call with, so the sentence
+                        named a destination it could not give. A page that
+                        exists is named and linked; otherwise the Workroom is
+                        the honest answer, which is where the proposal waits. */
+                    done={callHref ? "Proposed — it is on the call's own page" : "Proposed — it is in the Workroom"}
+                    doneHref={callHref} />
                 )}
                 <ActBtn key={`cut-${open.id}`} label="Cut a job from this" records="this thread, as a draft job" tone="brand" kind="decides" ask="It drafts a job from what was agreed in this thread. Nothing reaches the Market until you post it." done="Drafted — it is waiting in My Work" />
               </div>

@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Btn } from "./prim";
 
@@ -53,12 +54,18 @@ import { Btn } from "./prim";
 type Kind = "says" | "asks" | "decides";
 
 export function ActBtn({
-  label, done, kind = "says", tone = "ghost", size = "sm", ask, placeholder, full,
+  label, done, kind = "says", tone = "ghost", size = "sm", ask, placeholder, full, doneHref,
   onAct, records,
 }: {
   label: string;
   /** what the surface says afterwards, as a sentence about the row */
   done: string;
+  /** ⛔ ROUND ELEVEN · N2 · WHERE THE THING THAT WAS JUST WRITTEN CAN BE READ.
+   *  `FOUND-NOT-FIXED.md` 2: *"the Inbox has a card whose natural target does
+   *  not exist, and `Book a call` writes a row nobody can open."* The target
+   *  exists now, so the confirmation can be a door instead of a sentence
+   *  about somewhere else. */
+  doneHref?: string;
   kind?: Kind;
   tone?: "ghost" | "solid" | "brand" | "quiet" | "danger";
   size?: "sm" | "md" | "lg";
@@ -88,7 +95,10 @@ export function ActBtn({
         background: moved ? "var(--color-verified-room)" : "var(--color-sunk)",
         color: moved ? "var(--color-verified-deep)" : "var(--color-ink-2)",
         fontSize: 11.5, fontWeight: 650, maxWidth: "100%",
-      }}>{did}</span>
+      }}>
+        {did}
+        {doneHref && <Link href={doneHref} style={{ textDecoration: "underline", flex: "0 0 auto" }}>Open it</Link>}
+      </span>
     );
   }
 
