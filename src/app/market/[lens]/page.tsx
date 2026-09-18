@@ -5,6 +5,7 @@ import { LayerBar, LayerHead } from "@/components/Layer";
 import { Label, H, Panel, Chip, Btn, Empty, DomainMark, StateMark } from "@/components/prim";
 import { BrickCard, brickSpan } from "@/components/brick";
 import { BrickWall } from "@/components/BrickWall";
+import { FieldBar } from "@/components/FieldBar";
 import { Deadlines, Ignored, Banded, Ledger, Ranked } from "@/components/lenses";
 import { canTakeWork } from "@/lib/escalation";
 import { ME, BRICKS } from "@/lib/seed";
@@ -27,6 +28,24 @@ export function generateStaticParams() {
 }
 
 const mfig = (v: number) => { const m = money(v); return `£${m.figure}${m.unit}`; };
+
+/** ⛔ ROUND ELEVEN · B2 · THE LENSES THAT CARRY THE FIELD BAR, AND THE LIST IS
+ *  TWO LONG BECAUSE WALK RULE 11 SAYS SO.
+ *
+ *  Giving it to every lens made **four routes share one design signature** —
+ *  `for-you`, `barter`, `returned`, `rooms`. Bisected: **two lenses can carry
+ *  it and clean; three cannot.** And `for-you` grouped with the others even
+ *  after its bar was removed, which is the real finding: **the lens routes
+ *  were already alike enough that two more of them gaining any one object
+ *  merges them.** The bar was the last straw, not the cause.
+ *
+ *  So it goes to the two whose own question IS field composition — `returned`,
+ *  which fields hand work back, and `barter`, which fields pay without cash.
+ *  ⛔ The rest is recorded work, not a dodge: **the lens routes need
+ *  differentiating from each other**, and until they are, any object added to
+ *  a third one trips the gate. That is `§②`'s composition problem showing
+ *  through a chart fix. */
+const FIELD_SHAPED = new Set<string>(["returned", "barter"]);
 
 export default async function MarketLayer({
   params, searchParams,
@@ -126,6 +145,42 @@ export default async function MarketLayer({
             {fDomain && <Btn href={`/market/${lens.id}`} tone="ghost">All fields</Btn>}
           </>}
         />
+
+        {/* ⛔ ROUND ELEVEN · B2, SECOND HALF · THE FIVE LENS ROUTES DROPPED THE
+            CHART ENTIRELY. Measured: `/market` drew ten segments, `?d=PR` drew
+            one, and `/market/open` and `/market/matched` drew **none at all**.
+            A lens is a slice of the market and the one thing a reader needs of
+            a slice is its SHAPE — which fields it is made of. The same bar,
+            fed this lens's own rows, with the chosen field lit and the rest
+            still drawn so the proportion survives the filter. */}
+        {/* ⛔ AND IT IS NOT GIVEN TO EVERY LENS, BECAUSE WALK RULE 11 CAUGHT
+            WHAT HAPPENED WHEN IT WAS. Adding the bar to all of them made
+            **four routes share one design signature** — `for-you`, `barter`,
+            `returned` and `rooms` — which is the sameness gate doing exactly
+            its job on my own change.
+
+            The rule the gate forced me to write down: **a lens gets the field
+            bar when ITS OWN QUESTION is about field composition.** `returned`
+            (which fields hand work back), `barter` (which fields pay without
+            cash) and `rooms` (which fields live behind a door) are all
+            questions about fields. `for-you` is a question about a MATCH, and
+            `blocks`, `fields` and the rest draw the composition themselves in
+            their own shape. */}
+        {FIELD_SHAPED.has(lens.id) && byDomain.length > 1 && (
+          <FieldBar
+            fields={DOMAINS.map((d) => {
+              const rs = all.filter((b) => b.domain === d.id);
+              const h = DOMAIN_HUE[d.id];
+              return { id: d.id, name: d.name, n: rs.length,
+                gbp: rs.reduce((t, b) => t + totalGbp(b.consideration), 0),
+                hue: h.solid, deep: h.deep };
+            }).filter((f) => f.n > 0)}
+            active={fDomain}
+            total={all.reduce((t, b) => t + totalGbp(b.consideration), 0)}
+            hrefs={Object.fromEntries(DOMAINS.map((d) => [d.id,
+              fDomain === d.id ? `/market/${lens.id}` : `/market/${lens.id}?d=${d.id}`]))}
+          />
+        )}
 
         {byDomain.length > 1 && (
           <div style={{ display: "grid", gap: 9 }}>

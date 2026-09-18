@@ -81,6 +81,7 @@ none of them are decoration".
 | | | |
 |---|---|---|
 | **B1** | ✅ | **The lag — and the stated cause was not it.** See below. |
+| **B2** | ✅ | **The filter destroyed the chart.** `?d=PR` collapsed ten segments to **one solid rectangle**; the chart now keeps the whole market as its denominator while every figure stays counted inside the field. ⛔ **Walk rule 11 overruled the second half**: giving the bar to every lens made four routes share one design, and bisecting found **two lenses can carry it, three cannot** — and `for-you` stayed grouped after its bar was removed. **The lens routes were already alike enough that any two more gaining one object merges them.** Recorded as composition work. |
 
 ### ⛔ B1 · DRIVEN TO FAIL FIRST, WHICH IS WHY THE BRIEF IS CORRECTED
 

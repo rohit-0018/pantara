@@ -117,6 +117,22 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
      figure downstream inherited that lie. */
   const inField = <T extends { domain: DomainId }>(xs: T[]) => (fDomain ? xs.filter((x) => x.domain === fDomain) : xs);
   const openAll = inField(visible.filter((b) => b.state === "open"));
+  /* ⛔ ROUND ELEVEN · B2 · THE CHART KEEPS THE WHOLE MARKET.
+     `openAll` is correct for every FIGURE on this door — S3 fixed that, and a
+     count inside a field must be counted inside the field. It is wrong for the
+     one CHART, and the difference is what a chart is for.
+
+     Measured: `/market` drew ten segments, `?d=PR` drew **one solid rectangle
+     carrying zero information** — 30 child nodes down to 3. **His words were
+     "the charts don't work after you put in a filter", and this is what he was
+     looking at.**
+
+     ⚑ A filter narrows the LIST. It does not narrow the DENOMINATOR — the
+     question the bar answers is "where does this field sit in the market", and
+     that question only has an answer while the other eleven fields are still
+     drawn. The bar already took an `active` prop and had nothing to be active
+     against. */
+  const openEverywhere = visible.filter((b) => b.state === "open");
 
   /* Every row on the tape is a real settlement, newest first, and opens onto the
      job it settled. `tapeLive` is the same record in a different order, so the
@@ -279,14 +295,14 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
                 each, in that field's own colour, every one a door into it. */}
             <FieldBar
               fields={DOMAINS.map((d) => {
-                const rows = openAll.filter((b) => b.domain === d.id);
+                const rows = openEverywhere.filter((b) => b.domain === d.id);
                 const h = DOMAIN_HUE[d.id];
                 return { id: d.id, name: d.name, n: rows.length,
                   gbp: rows.reduce((t, b) => t + totalGbp(b.consideration), 0),
                   hue: h.solid, deep: h.deep };
               }).filter((f) => f.n > 0)}
               active={fDomain}
-              total={openAll.reduce((t, b) => t + totalGbp(b.consideration), 0)}
+              total={openEverywhere.reduce((t, b) => t + totalGbp(b.consideration), 0)}
               hrefs={Object.fromEntries(DOMAINS.map((d) => [d.id, qs({ d: fDomain === d.id ? undefined : d.id })]))}
             />
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
