@@ -175,3 +175,58 @@ failure as one that misses a fault that is.* Brace-counted now. And **② did no
 fire on the first attempt** because I injected it on one line where the check
 reads line starts — re-driven properly. **A gate you could not make fail is a
 gate you have not tested.**
+
+
+---
+
+# ⛔ WHERE THE FILE STANDS
+
+**22 of 24 lines ticked.** The two that are not are `⑤`'s two, and they are
+**RAISED, not refused** — see below. Everything else in `BRIEF-11.md` is done
+and committed, each line named for its step.
+
+## ⛔ THE TWO THAT ARE BLOCKED ON HIM — UNTOUCHED, IN EITHER DIRECTION
+
+### FB5 · THE HOUSE VOICE — blocked on `D1`
+
+**What is measured and is not in doubt:** 164 jargon lines across 24 of 27
+pages, and it is **one voice, not stray slop** — 17 different "members" on the
+Wire write in an identical cadence, two post the **same sentence four days
+apart next to each other**, and three pages ship a word-for-word identical
+sentence. The existing rule reports clean because it checks a WORD LIST
+("seamless", "leverage") and holds **zero patterns for negation**, while his
+named tell — `x because never y` — is a CONSTRUCTION, and a construction is
+gateable.
+
+**Why nothing was written:** he cited *"the title I gave you for the premium
+tab"* and *"for the home page"* as the model, and **neither is anywhere in this
+repo**. Deriving the voice from a guess means every string in the product
+inherits the guess — and this round has just put one sentence per place into
+four surfaces at once from `surfaces.ts`, so a wrong specimen would now
+propagate further and faster than it would have a week ago.
+
+**What is ready the moment the specimen arrives:** write it into `VOICE.md`,
+add the construction to `scripts/jargon.mjs` as a pattern rather than a word
+list, drive it to fail once per `§FOUR-V`, then sweep. The gate is the part
+that can be built without him; the specimen is the part that cannot.
+
+### FB9 + FB10 · THE BOARD MOVES TO THE CONSENSUS, GATED ON OPERATOR — blocked on `D3`
+
+**Driven, and it corrects his premise harmlessly:** the Board is on the WIRE,
+not the Market. So it is a MOVE, not a delete — and it is already fully
+interactive, so that behaviour travels with it. It is **77% of the Wire's first
+screen on desktop, 72% on phone**, with no way to collapse it, and the Wire is
+**already 92% social by length** — so his complaint is about the ENTRANCE, not
+the body, and any fix measured on whole-page composition passes while the fault
+stands.
+
+**Why it is blocked:** `/premium` forbids both halves in print — *"A tier buys
+capacity and places, never position on anybody's screen"* and *"No match,
+search result or board moves"* — and Consensus is currently advertised FREE on
+a cold account. **He is overruling himself and has been told so.** Not resolved
+in either direction.
+
+⚑ **One thing this round did that touches the Wire's entrance without touching
+the decision:** `B5` corrected the Wire's false certificate and, from the same
+sentence, said that the feed begins below the board — so the measurement he is
+deciding about is now stated on the page itself rather than only in a brief.

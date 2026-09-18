@@ -36,18 +36,18 @@ inline declarations.** **Twenty of them sit between 8 and 19px** — `8 · 8.5 �
 median of 3 across 57 captured real products.** *Two instruments, one source-side and one
 render-side, reaching the same verdict independently.*
 
-- [ ] **T1 · ⛔ DEFINE THE SCALE BEFORE TOUCHING ONE STRING.** *Rungs, their names, their exact values,
+- [x] **T1 · ⛔ DEFINE THE SCALE BEFORE TOUCHING ONE STRING.** *Rungs, their names, their exact values,
   and **what each rung is FOR** — written into `globals.css` beside the tokens that already exist.*
   **Every rung must be DISTINGUISHABLE: no two values within 1.0px.** *How many rungs is yours to
   derive; the reference median is 3 and our rendered count is 8–10, so the answer is small.*
-- [ ] **T2 · ⛔ RE-MEASURE `contrast.mjs`'s FLOORS AGAINST THE NEW SCALE FIRST.** *Its floors are
+- [x] **T2 · ⛔ RE-MEASURE `contrast.mjs`'s FLOORS AGAINST THE NEW SCALE FIRST.** *Its floors are
   size-dependent. **A string that was legal at 12.5px may not be at the rung it snaps to** — so the
   floors are recomputed before the sweep, never after it.*
-- [ ] **T3 · THE SWEEP, WHOLE, IN ONE PASS.** *~1,300 declarations onto the scale. **Partial is worse
+- [x] **T3 · THE SWEEP, WHOLE, IN ONE PASS.** *~1,300 declarations onto the scale. **Partial is worse
   than none**, by your own reasoning.*
-- [ ] **T4 · ⛔ A `walk` RULE THAT FAILS ANY `fontSize` OFF THE SCALE.** *Otherwise it grows back —
+- [x] **T4 · ⛔ A `walk` RULE THAT FAILS ANY `fontSize` OFF THE SCALE.** *Otherwise it grows back —
   `redundantSizesMax` is `0` in this build's own floor three and has never been armed here.*
-- [ ] **T5 · RE-RUN THE ORACLE AND REPORT `type rungs` ACROSS 22 PLACES.** *It lost on 22 of 22. **This
+- [x] **T5 · RE-RUN THE ORACLE AND REPORT `type rungs` ACROSS 22 PLACES.** *It lost on 22 of 22. **This
   is the one line in the whole commission where we find out whether a sweep moved a bar nobody
   chose.***
 
@@ -60,7 +60,7 @@ render-side, reaching the same verdict independently.*
 *Five found by a driven ten-agent audit of the served product, one by the desk. **`THE-ORDER.md` §③
 carries the evidence for each.***
 
-- [ ] **B1 · ⛔ THE LAG HE HAS COMPLAINED ABOUT FOR TWO SESSIONS, AND IT HAS ONE CAUSE.**
+- [x] **B1 · ⛔ THE LAG HE HAS COMPLAINED ABOUT FOR TWO SESSIONS, AND IT HAS ONE CAUSE.**
   *The Market's ticker **rewrites its entire `style` attribute 60 times a second, forever** — 600
   inline-style rewrites on one `<ul>` in 10 seconds — plus 45 never-ending CSS animations. **74 DOM
   writes per second while nobody is touching the page.***
@@ -70,27 +70,27 @@ carries the evidence for each.***
   CPU; at 6× it settles at **8,574ms** with a single **2,326ms** frozen task.
   > **Drive it to fail first: measure writes-per-second at rest BEFORE the fix, then after.** *A
   > number that does not move means the cause was something else and the ticker was a guess.*
-- [ ] **B2 · THE FILTER DESTROYS THE ONLY CHART ON THE MARKET.** *`?d=PR` collapses `.fb-track` from ten
+- [x] **B2 · THE FILTER DESTROYS THE ONLY CHART ON THE MARKET.** *`?d=PR` collapses `.fb-track` from ten
   segments to **one solid rectangle carrying zero information**; the five lens routes drop it
   entirely.* **His words were "the charts don't work after you put in a filter" and this is what he
   was looking at.**
-- [ ] **B3 · "PANTARA LIFE" GOES TO TWO DIFFERENT PLACES.** *`/premium` in the ⌘K switcher, `/life` in
+- [x] **B3 · "PANTARA LIFE" GOES TO TWO DIFFERENT PLACES.** *`/premium` in the ⌘K switcher, `/life` in
   the mobile menu, straight through from the profile.* **Four other rows — The Clerk, SEO & GEO,
   Flows, Unlock Operator — carry the same split.** **One destination per name.**
-- [ ] **B4 · THE PAID CLERK IS FREE IF YOU FIND IT.** *`/clerk` is paywalled; the Clerk toggle in the
+- [x] **B4 · THE PAID CLERK IS FREE IF YOU FIND IT.** *`/clerk` is paywalled; the Clerk toggle in the
   Workroom has **no tier check at all** — a free account switches it on and reads the price.*
-- [ ] **B5 · ⛔ THE WIRE CERTIFIES SOMETHING UNTRUE ABOUT ITSELF.** *Its footer prints "Above the fold:
+- [x] **B5 · ⛔ THE WIRE CERTIFIES SOMETHING UNTRUE ABOUT ITSELF.** *Its footer prints "Above the fold:
   6 posts, a member speaks first." **Measured: ZERO posts are above the fold at either width.** The
   check counts position in a LIST, not position on SCREEN.*
   ⚑ **This is a FALSE GREEN and therefore worth more than its size — it is the eighth instance of the
   shape this build keeps finding.** **Fix the check, then whatever the fixed check reports.**
-- [ ] **B6 · ⛔ A CONTRACT CAN BE SIGNED WHILE A BLOCKING CHECK IS FAILING.**
+- [x] **B6 · ⛔ A CONTRACT CAN BE SIGNED WHILE A BLOCKING CHECK IS FAILING.**
   `ClerkDoc.tsx:71` — `contract.checks.find(c => c.blocking)`, **singular** — and `:182` gates the
   Sign button on that one check. **`:72` computes the correct list with `.filter` and is not the one
   the gate reads.**
   **The fix is `checks.some(c => c.blocking && !c.passed)`, and the button names WHICH check blocks.**
   ⚑ *The match-the-first-case reader fault, in the act that binds a deal.*
-- [ ] **B7 · THE SMALL ONES, TOGETHER.** *Every browser tab on all 18 pages reads only "Pantara" with
+- [x] **B7 · THE SMALL ONES, TOGETHER.** *Every browser tab on all 18 pages reads only "Pantara" with
   one description · the home sparkline's tooltip **sticks after mouse-up on desktop** while touch
   clears correctly · the block pill **looks like a button and is inert** · the Analyst page prints one
   sentence twice.*
@@ -99,15 +99,15 @@ carries the evidence for each.***
 
 ## ⛔ ③ WHAT WAS WRITTEN DOWN INSTEAD OF FIXED — `FOUND-NOT-FIXED.md` 1–5
 
-- [ ] **N1 · The Market's one chrome, nine views inside it.** *Including your own correction: **Next
+- [x] **N1 · The Market's one chrome, nine views inside it.** *Including your own correction: **Next
   does not pass `searchParams` to a layout**, so the constant chrome is a shared component, never
   `market/layout.tsx`.*
-- [ ] **N2 · ⛔ A CALL HAS NO PAGE.** *`/call/[id]` does not exist — **a call is the only first-class
+- [x] **N2 · ⛔ A CALL HAS NO PAGE.** *`/call/[id]` does not exist — **a call is the only first-class
   object in Pantara with no page.*** ⚑ *It is also the missing half of the Inbox's call request, and
   `BRIEF-10`'s Swipe chain ends in a call, so this is load-bearing for two later briefs.*
-- [ ] **N3 · My Record — the countersignature index and the proof page.**
-- [ ] **N4 · Home — the above-the-fold recomposition.** *Read it together with `④ FB6`.*
-- [ ] **N5 · THREE MONEY FORMATTERS, AND THEY DISAGREE UNDER £100,000.** *One formatter.*
+- [x] **N3 · My Record — the countersignature index and the proof page.**
+- [x] **N4 · Home — the above-the-fold recomposition.** *Read it together with `④ FB6`.*
+- [x] **N5 · THREE MONEY FORMATTERS, AND THEY DISAGREE UNDER £100,000.** *One formatter.*
 
 ---
 
@@ -115,7 +115,7 @@ carries the evidence for each.***
 
 *Verbatim in `FOUNDER-FEEDBACK-2026-09-18.md`. **Read his words there, not my summary here.***
 
-- [ ] **FB1 · A BRICK INSIDE A BLOCK MUST BE VISIBLY DIFFERENT FROM A SOLO BRICK, AT CARD LEVEL.**
+- [x] **FB1 · A BRICK INSIDE A BLOCK MUST BE VISIBLY DIFFERENT FROM A SOLO BRICK, AT CARD LEVEL.**
   *Driven: the marker is an **11.5px inline tag** and nothing above it. **The pill carries the BLOCK's
   identity hue — 10 distinct colour pairs across 23 pills**, so nothing repeats often enough to be
   learned, and it competes with **two other coloured objects on the same card that mean FIELD**.
@@ -124,16 +124,16 @@ carries the evidence for each.***
   cannot go brick → block from the market.*
   **What is wanted: one constant, labelled, card-level device that is not the field rail, a route from
   it to `/block/BL-xxxx`, and same-block bricks visually tethered.**
-- [ ] **FB2 · THE CHARTS ARE INTERACTIVE.** *Driven: **there is no chart at all on `/market`** — all 113
+- [x] **FB2 · THE CHARTS ARE INTERACTIVE.** *Driven: **there is no chart at all on `/market`** — all 113
   SVGs are icons. Home's 12-bar "Open work by field" has **no title, no aria-label, no href, no
   tabindex on any bar** — and **the same 12 field codes ARE links on the market**, so the index draws
   a navigable dimension as a dead picture. The home sparkline **does respond to press-and-drag and is
   `aria-hidden`, `cursor: auto`, with zero focusables** — the interaction exists and is undiscoverable.*
   **B2 is the bug; this is the design.**
-- [ ] **FB3 · EVERY TAB SAYS WHAT IT IS FOR, INSTANTLY.** *Driven: **10 of 18 tabs never put a sentence
+- [x] **FB3 · EVERY TAB SAYS WHAT IT IS FOR, INSTANTLY.** *Driven: **10 of 18 tabs never put a sentence
   on screen saying what the tab is for**, and the Market and the Wire do not show their own content
   until roughly two screens down.*
-- [ ] **FB6 · THE HOME PAGE CARRIES A HUMAN DESCRIPTION OF EVERY TAB.**
+- [x] **FB6 · THE HOME PAGE CARRIES A HUMAN DESCRIPTION OF EVERY TAB.**
   ⛔ **AND THE AUDIT FOUND THE COPY ALREADY EXISTS THREE TIMES AND THE THREE DISAGREE** — one set in
   code rendering nowhere, one in the ⌘K overlay *(genuinely good, in his tone, and **0 pixels tall at
   rest**)*, one on the locked pages. **SEO & GEO describes itself three different ways.**
@@ -200,7 +200,7 @@ provenance note for a class nothing renders · `--motion-ui-gain` was emitted un
 multiplies by this"* and nothing did · **emitting `--motion-ui-pace: 1` silently defeated its own
 media query, because inline beats stylesheet.**
 
-- [ ] **G1 · ⛔ A `walk` RULE FOR EACH OF THOSE FOUR SHAPES, OR A WRITTEN REASON WHY ONE CANNOT BE
+- [x] **G1 · ⛔ A `walk` RULE FOR EACH OF THOSE FOUR SHAPES, OR A WRITTEN REASON WHY ONE CANNOT BE
   WRITTEN.** *A declared mechanism that renders nothing · a CSS rule for a class nothing renders · a
   custom property nothing reads · an inline property that defeats a media query.*
   ⚑ **`§FOUR-V`: each is DRIVEN TO FAIL ONCE, deliberately, before its pass is believed.**
