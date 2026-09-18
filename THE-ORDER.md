@@ -16,9 +16,9 @@ that disagrees with itself.**
 
 | | |
 |---|---|
-| **live brief** | ⛔ **`BRIEF-9V.md` — THE VISUAL ROUND.** `ROUND-9V.md` carries the grid |
-| **progress** | ⛔ **7 of 23 tabs.** `home` `market` `wire` `work` `inbox` `record` `money` · `analyst` in flight |
-| **the foundation** | ✅ §⑧.1–8.3 **done and built once for every tab** — the theme, the keyframe sweep, one hover/press layer, the route transition |
+| **live brief** | ⛔ **`BRIEF-11.md` — THE CORRECTION ROUND.** Opened 2026-09-18 |
+| **`BRIEF-9V` the visual round** | ✅ **CLOSED 2026-09-18 — 23 of 23.** *Verified by the desk: 24 signature commits, tree clean, and `walk` driven here — `vars` every `var()` resolves and 21 keyframes all exist · `at-rest` 26 routes nothing hidden · `walk` 63 routes × 2 widths clean* |
+| **what it left open** | ⚑ **V-P4, the type scale — deliberately, with its reason. It is now `BRIEF-11` §① and it runs FIRST and ALONE** |
 | **blocked on the desk** | **nothing** |
 | **blocked on the founder** | **six decisions, §④** |
 
