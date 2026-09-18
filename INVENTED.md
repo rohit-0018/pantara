@@ -1229,3 +1229,32 @@ Three decimals is finer than a pixel at any width this product renders at.
 **Zero console errors after.** ⚑ And the same commit longhanded every inline
 `background` and `border` shorthand in the plot — a shorthand in an inline style
 is a hydration hazard the moment a server component becomes a client one.
+
+## Round 9V · Premium
+
+### ⛔ THE CEILING — a pricing page arguing a distance in prose
+**Visual.** The door says "3 caps you are against" and the section under it read:
+*"Projects running: 2 running, 1 allowed. Operator allows 6."* One bar per cap
+now — what you are running, your plan's ceiling as a hard rule, and the next
+plan's ceiling on the same axis — so the upgrade is a distance rather than a
+claim. The sentences stay underneath: they are the accessible reading.
+
+**⚑ Over the cap is drawn as OVER.** This member runs **13 ventures against an
+allowance of 2**. A bar clamped at 100% draws that identically to somebody
+exactly at their limit, which flatters the plan and lies about the breach. The
+axis runs to whichever is largest of the three.
+
+*Reverse by:* deleting the component; the prose it sits above is unchanged.
+
+### ⛔ AND A REFUSAL RETRACTED WHERE IT LANDED
+`STILL.md`'s Home row sent `Carousel` here in writing. **Checked at the
+destination, it is wrong**: three plans fit side by side at 1440 and stack at
+390, and a pricing page's one job is letting you compare all of them at once.
+**A refusal that names a destination has to be checked at the destination** —
+recorded in `STILL.md` as a retraction rather than quietly dropped.
+
+### ⛔ ONE COLOUR FAILED TEN STRINGS AT ONCE
+`--color-disputed` reads 4.02:1 on this panel's tint against a 4.5 floor at
+15px — and `AnimateNumber` renders a **digit ladder**, so the contrast lens
+measured every digit 0–9 and reported ten failures for one token. ⚑ Worth
+knowing generally: **an animated figure multiplies a colour mistake by ten.**

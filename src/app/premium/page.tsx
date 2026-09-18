@@ -1,5 +1,6 @@
 import { ActBtn } from "@/components/ActBtn";
 import { Shell } from "@/components/Shell";
+import { Ceiling } from "@/components/Ceiling";
 import { Tiers, type CapRow } from "@/components/Tiers";
 import { Frames } from "@/components/Frames";
 import { Doorway } from "@/components/Doorway";
@@ -185,6 +186,16 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
                   carrying its own denominator — the shape refero screen
                   cb59db82 (Reclaim, "Unlock your account") uses: the limit and
                   what clears it inside the same sentence. */}
+              {/* ⛔ 9V V-F3 · THE CEILING. The sentence version is kept — it is
+                  the accessible reading and it is what a screen reader gets —
+                  and the bars sit above it, because a cap is a distance and
+                  this page was arguing a distance in prose. */}
+              <Ceiling nextName={next ? TIER_NAME[next] : null}
+                rows={atLimit.map((u) => ({
+                  key: u.key, label: u.label, used: u.used, cap: u.cap,
+                  next: next ? CAPS[next][u.key] : null,
+                }))} />
+
               <div style={{ display: "grid", gap: 7 }}>
                 {atLimit.map((u) => (
                   <span key={u.key} style={{ fontSize: 14.5, lineHeight: 1.5 }}>
