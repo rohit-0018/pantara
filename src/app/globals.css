@@ -1994,3 +1994,102 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   display: block; height: 12px; border-radius: var(--r-xs);
   background: var(--color-sunk);
 }
+
+/* ⛔⛔ ROUND 9V · V-F3 · THE MARKET'S SIGNATURE — THE TAKE, ARMED.
+   ═══════════════════════════════════════════════════════════════════════════
+   The Market's one verb is "Take this", and round three's biggest find on this
+   tab was that it DID NOT EXIST ANYWHERE IN THE PRODUCT — 0 in the DOM across
+   ten routes, because one seed member's three overdue jobs switched it off
+   everywhere at once. It exists now. What it does not do is feel like anything.
+
+   ⛔ A MARKET'S SIGNATURE MOMENT CAN ONLY BE ITS ONE VERB. So a card under the
+   pointer ARMS: it previews becoming yours before you commit to anything. The
+   field's own hue fills the rule down its left edge — the card stops being one
+   of sixty-two and becomes a Token job, an Azure job, a Legal job — the take
+   deepens to that field's ink, and the confirm tick slides in behind the label
+   from the left, which is the mark a closed job wears everywhere else in this
+   product. Nothing is asserted: it is the shape of what would happen.
+
+   ⛔ AND IT IS BOUND TO A REAL EVENT, WHICH IS V-F3'S CONDITION — the tab's own
+   control, on the object the tab exists to sell. A blocked card does NOT arm:
+   where the control is its own refusal, arming it would be the surface
+   promising something the rule forbids.
+
+   ⛔ V-D1 · IT FIRES ON `:active` AS WELL AS `:hover`, because he reads this
+   product at 390 and a mechanism that only exists on hover does not exist on a
+   phone. Every value resolves from `motion.theme.ts` through `--motion-ui-*`.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.bw-take {
+  position: relative; overflow: hidden;
+  transition:
+    background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui),
+    letter-spacing var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui);
+}
+/* the tick rides in from the left, behind the label */
+.bw-take::before {
+  content: ""; position: absolute; left: 10px; top: 50%;
+  width: 13px; height: 13px; margin-top: -6.5px;
+  background: currentColor;
+  clip-path: polygon(14% 48%, 8% 58%, 38% 88%, 92% 26%, 82% 16%, 37% 68%);
+  transform: translate3d(-22px, 0, 0);
+  opacity: 0;
+  transition:
+    transform var(--motion-ui-transition-signature-spring-duration) var(--motion-ui-transition-signature-spring),
+    opacity var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui);
+}
+.bw-lead:hover .bw-take:not([data-blocked])::before,
+.bw-cell a:hover .bw-take:not([data-blocked])::before,
+.bw-lead:focus-within .bw-take:not([data-blocked])::before,
+.bw-cell a:focus-visible .bw-take:not([data-blocked])::before,
+.bw-lead:active .bw-take:not([data-blocked])::before,
+.bw-cell a:active .bw-take:not([data-blocked])::before {
+  transform: translate3d(0, 0, 0); opacity: 1;
+}
+/* the label steps aside to make room for it */
+.bw-lead:hover .bw-take:not([data-blocked]),
+.bw-cell a:hover .bw-take:not([data-blocked]),
+.bw-lead:focus-within .bw-take:not([data-blocked]),
+.bw-cell a:focus-visible .bw-take:not([data-blocked]),
+.bw-lead:active .bw-take:not([data-blocked]),
+.bw-cell a:active .bw-take:not([data-blocked]) {
+  padding-left: 30px; padding-right: 14px;
+}
+/* and the field's own colour comes down the card's edge */
+.bw-arm {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+  background: var(--bw-hue); transform: scaleY(0.001); transform-origin: top center;
+  transition: transform var(--motion-ui-transition-signature-spring-duration) var(--motion-ui-transition-signature-spring);
+}
+.bw-lead:hover .bw-arm, .bw-cell a:hover .bw-arm,
+.bw-lead:focus-within .bw-arm, .bw-cell a:focus-visible .bw-arm,
+.bw-lead:active .bw-arm, .bw-cell a:active .bw-arm { transform: scaleY(1); }
+@media (prefers-reduced-motion: reduce) {
+  .bw-take::before, .bw-arm { transition: none !important; }
+}
+
+/* ⛔ ROUND 9V · V-F3 · THE MARKET'S FIELD BAR. Twelve hues at once, sized by
+   what is open in each. The segments are 10px at rest and the hovered one
+   grows — a bar that answers "where is the money" before a word is read.
+   Reasoning and sources are in `FieldBar.tsx`. */
+.fb-field { display: grid; gap: 10px; width: min(760px, 100%); margin: 0 auto; }
+.fb-track { display: flex; gap: 3px; align-items: center; height: 18px; }
+.fb-track > a { display: block; height: 100%; }
+.fb-seg { display: block; height: 10px; border-radius: var(--r-2xs); margin-top: 4px; }
+.fb-read {
+  display: flex; align-items: baseline; justify-content: center; gap: 9px;
+  min-height: 20px; font-size: 13px; color: var(--room-ink-2, var(--color-ink-2));
+}
+.fb-read b { font-weight: 700; color: var(--room-ink-1, var(--color-ink)); }
+.fb-read i { font-style: normal; color: var(--room-ink-3, var(--color-ink-3)); font-size: 12.5px; }
+.fb-dot { width: 8px; height: 8px; border-radius: var(--r-2xs); display: block; align-self: center; }
+.fb-by { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--color-ink) 7%, transparent); align-self: center; }
+/* ⛔ rule 5's floor is 32px and the first version of this was 22 — a toggle is
+   a control, and a control a thumb cannot land on is a control nobody uses
+   twice. The PILL is 22px tall; the target around it is not. */
+.fb-by button {
+  min-height: 32px; padding: 0 11px; border-radius: var(--r-pill); font-size: 11px; font-weight: 650;
+  color: var(--room-ink-3, var(--color-ink-3));
+  transition: background-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap),
+              color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap);
+}
+.fb-by button[data-on] { background: var(--color-surface); color: var(--room-ink-1, var(--color-ink)); }

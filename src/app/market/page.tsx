@@ -5,6 +5,7 @@ import { Doorway } from "@/components/Doorway";
 import { Tape, type TapeRow } from "@/components/Tape";
 import type { IconName } from "@/components/icons";
 import { LENSES, lensCount } from "@/lib/market";
+import { FieldBar } from "@/components/FieldBar";
 import { FilterBar, type Group } from "@/components/FilterBar";
 import { BrickWall } from "@/components/BrickWall";
 import { canTakeWork } from "@/lib/escalation";
@@ -270,7 +271,25 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
             figure: String(lensCount(l.id, fDomain)), label: l.id === "cut" ? "cut after nobody took them" : l.id === "fields" ? "fields open" : "listings",
             accent: l.accent,
           }))}
-          aside={<div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
+          aside={<div style={{ display: "grid", gap: 20, width: "100%" }}>
+            {/* ⛔ ROUND 9V · V-F3 · THE MARKET'S SIGNATURE. The door's two
+                figures — 62 open, £6.71m committed — had no shape, and a
+                market's first question is not how much is on the table but
+                WHERE. Twelve segments, one per field, sized by what is open in
+                each, in that field's own colour, every one a door into it. */}
+            <FieldBar
+              fields={DOMAINS.map((d) => {
+                const rows = openAll.filter((b) => b.domain === d.id);
+                const h = DOMAIN_HUE[d.id];
+                return { id: d.id, name: d.name, n: rows.length,
+                  gbp: rows.reduce((t, b) => t + totalGbp(b.consideration), 0),
+                  hue: h.solid, deep: h.deep };
+              }).filter((f) => f.n > 0)}
+              active={fDomain}
+              total={openAll.reduce((t, b) => t + totalGbp(b.consideration), 0)}
+              hrefs={Object.fromEntries(DOMAINS.map((d) => [d.id, qs({ d: fDomain === d.id ? undefined : d.id })]))}
+            />
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
             {LENSES.slice(5).map((l) => (
               <Link key={l.id} href={`/market/${l.id}`} className="way" style={{
                 display: "inline-flex", alignItems: "center", gap: 8, height: 34, padding: "0 14px",
@@ -282,6 +301,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
                 <span className="fig" style={{ fontSize: 11.5, color: "var(--room-ink-2)" }}>{lensCount(l.id, fDomain)}</span>
               </Link>
             ))}
+            </div>
           </div>}
         />
 

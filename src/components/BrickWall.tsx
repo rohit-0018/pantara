@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { StateMark, MemberName, Seal, DomainMark } from "./prim";
+import { SpringNum } from "./draw";
 import { Deplete } from "./draw";
 import { Consideration, BrickCard } from "./brick";
 import { DOMAIN_BY_ID, DAY, NOW } from "@/lib/taxonomy";
 import { DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
-import { totalGbp, until, money } from "@/lib/fmt";
+import { totalGbp, until } from "@/lib/fmt";
 import { comparables } from "@/lib/consensus";
 import type { Brick } from "@/lib/types";
 import { readiness, paySplit } from "@/lib/blocks";
@@ -47,7 +48,6 @@ import type { BlockRoll } from "@/lib/blocks";
    grows a Take control on hover, so claiming does not require opening the job
    first. It respects the overdue block, so it is absent when you are barred. */
 
-const mfig = (v: number) => { const m = money(v); return `£${m.figure}${m.unit}`; };
 
 export type Shape = "lead" | "card" | "brief";
 
@@ -101,6 +101,7 @@ export function BrickLead({ b, take, blockedBy }: { b: Brick; take?: boolean; bl
       <div style={{
         height: "100%", borderRadius: "var(--r-card)", overflow: "hidden",
         display: "grid", gridTemplateRows: "auto 1fr", background: "var(--color-surface)",
+        position: "relative", ["--bw-hue" as string]: h.solid,
       }}>
         {/* the picture slot, and the picture is the field */}
         {/* ⛔ ROUND THREE · THE PICTURE SLOT IS THE FIELD, AND IT CARRIES TEXT.
@@ -108,6 +109,12 @@ export function BrickLead({ b, take, blockedBy }: { b: Brick; take?: boolean; bl
             2.31:1 for the code across the pale half of the twelve. Solid fills;
             deep writes — the same call the flow canvas and the SEO findings
             already make, and the picture is still unmistakably the field. */}
+        {/* ⛔ ROUND 9V · V-F3 · the arming rule. It is `scaleY(0.001)` at rest
+            and it carries NO INFORMATION when still — the card's field is
+            already named in its header and drawn by its mark, so this adds
+            emphasis to something already said rather than hiding it. V-H1's
+            rule is about a `from` frame holding a FIGURE; this holds nothing. */}
+        <span aria-hidden className="bw-arm" />
         <div style={{ background: h.deep, color: "#fff", padding: "14px 18px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
             <DomainMark id={b.domain} size={22} />
@@ -120,9 +127,14 @@ export function BrickLead({ b, take, blockedBy }: { b: Brick; take?: boolean; bl
 
         <div style={{ padding: "20px 18px 18px", display: "grid", gap: 14, alignContent: "space-between" }}>
           <div style={{ display: "grid", gap: 10 }}>
-            <span className="fig" style={{ fontSize: "clamp(30px, 3vw, 42px)", fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1 }}>
-              {mfig(totalGbp(b.consideration))}
-            </span>
+            {/* ⛔ ROUND 9V · V-F1 · THE LEAD CARD'S PRICE IS THE LARGEST FIGURE
+                ON THE MARKET AND IT WAS A STRING. `BrickWall` is read by the
+                market, all nine lenses, the venture pages and the block pages,
+                so this and the two below it are V-F1 reaching six surfaces from
+                one file. `SpringNum` keeps the product's own compact formatter —
+                "£68.1k", not Intl's "68K". */}
+            <SpringNum value={totalGbp(b.consideration)} prefix="£" compact display
+              size={38} weight={800} />
             <span className="display" style={{ fontSize: 20, lineHeight: 1.18, letterSpacing: "-0.02em" }}>{b.title}</span>
             {/* the lead earns its extra room the way a newspaper lead earns a
                 picture: with something no other item on the page carries. Here
@@ -135,7 +147,7 @@ export function BrickLead({ b, take, blockedBy }: { b: Brick; take?: boolean; bl
                 <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
                   {comps.slice(0, 3).map((c) => (
                     <span key={c.brick} style={{ display: "grid", gap: 1 }}>
-                      <span className="fig" style={{ fontSize: 14, fontWeight: 750, letterSpacing: "-0.02em", color: h.deep }}>{mfig(c.gbp)}</span>
+                      <SpringNum value={c.gbp} prefix="£" compact size={14} weight={750} tone={h.deep} />
                       <span className="fig" style={{ fontSize: 10.5, color: "var(--color-ink-3)" }}>{c.brick}</span>
                     </span>
                   ))}
@@ -149,7 +161,7 @@ export function BrickLead({ b, take, blockedBy }: { b: Brick; take?: boolean; bl
               <div style={{ display: "grid", gap: 5 }}>
                 <Deplete elapsed={totalDays - u.days} total={totalDays} overdue={u.overdue} over={u.overdue ? Math.abs(u.days) : 0} />
                 <span style={{ fontSize: 12, color: u.overdue ? "var(--color-disputed-deep)" : "var(--color-ink-3)" }}>
-                  {u.overdue ? `${Math.abs(u.days)} days over` : `${u.days} days left`} · <span className="fig">{b.opens}</span> opens
+                  {u.overdue ? `${Math.abs(u.days)} days over` : `${u.days} days left`} · <SpringNum value={b.opens} size={12} weight={600} tone="inherit" /> opens
                 </span>
               </div>
             )}
@@ -190,7 +202,7 @@ export function BrickBrief({ b }: { b: Brick }) {
           <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{b.code} · {DOMAIN_BY_ID[b.domain].name}</span>
         </span>
         <span style={{ fontSize: 11.5, fontWeight: 650, color: s.deep, background: s.room, borderRadius: "var(--r-pill)", padding: "3px 10px" }}>{s.label}</span>
-        <span className="fig" style={{ fontSize: 14, fontWeight: 750, letterSpacing: "-0.02em" }}>{mfig(totalGbp(b.consideration))}</span>
+        <SpringNum value={totalGbp(b.consideration)} prefix="£" compact size={14} weight={750} />
       </div>
     </Link>
   );

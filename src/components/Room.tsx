@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import { motion, useReducedMotion } from "motion/react";
+import { Carousel, useCarousel } from "motion-plus/react";
 import { useBoxRect } from "./usebox";
 
 /* MOTION SOURCE · the card answering a pointer.
@@ -99,26 +100,45 @@ export function Room({
 
 /* A labelled shelf of tiles. This is the navigation model: the content is the
    navigation, not a list of words in a rail. (Deezer home.) */
+/* ─── ROUND 9V · V-F2 · THE SHELF IS A CAROUSEL ──────────────────────────────
+
+   MOTION SOURCE · Motion+'s `Carousel` (`motion-plus/react`), which §④ names at
+   ⛔ **ZERO USES** and gives to "any content-browsing surface". A shelf of eight
+   jobs matched to you is exactly that — the market's one browsing object, on
+   the market, which is the tab where browsing is the whole subject.
+
+   ⛔ AND IT WAS A HAND-ROLLED RE-IMPLEMENTATION OF IT. The old `Shelf` was a
+   `display: flex` with `overflow-x: auto`, `scroll-snap-type: x proximity`, two
+   arrow buttons and a `scrollBy({ behavior: "smooth" })`. That is `Carousel`,
+   written badly: no page snapping, no wheel swipe, no momentum resting on the
+   nearest item, and a `scrollBy` that guesses `max(280, clientWidth * 0.8)`
+   rather than knowing where the pages are. **Three surfaces read this — the
+   index twice, the market, the network — so the mechanism arrives on four
+   shelves from one file.**
+
+   ⚑ THE ARROWS STAY IN THE HEADER, WHICH IS WHY THERE IS A HEADLESS CHILD.
+   `useCarousel()` must be called inside the `Carousel`, and the controls belong
+   beside the heading rather than floating over the content. `<Lift/>` is a child
+   that renders nothing and hands the carousel's API up, so the header drives it
+   with `nextPage`/`prevPage` and reads `isNextActive`/`isPrevActive` instead of
+   measuring `scrollLeft` against `scrollWidth` by hand.
+
+   ⛔ AT REST the items are in the served markup, in order, and the carousel adds
+   the paging. With JavaScript off it is a row of cards that scrolls, which is
+   what it was.                                                               */
 export function Shelf({
   title, sub, right, children, id,
 }: { title: React.ReactNode; sub?: React.ReactNode; right?: React.ReactNode; children: React.ReactNode; id?: string }) {
-  const scroller = React.useRef<HTMLDivElement>(null);
-  const [atStart, setAtStart] = React.useState(true);
-  const [atEnd, setAtEnd] = React.useState(false);
+  /* ⛔ THE CONTROLS COME UP IN A REF AND THE STATE IS TWO BOOLEANS.
+     The first version lifted the whole carousel API into state from an effect
+     with no dependency array — and `useCarousel()` returns a NEW OBJECT every
+     render, so `setApi` re-rendered, which re-ran the effect, which called
+     `setApi`. React said "Maximum update depth exceeded" and it said it twice.
+     Caught by driving the arrows, not by a compiler.
 
-  const check = React.useCallback(() => {
-    const el = scroller.current;
-    if (!el) return;
-    setAtStart(el.scrollLeft < 8);
-    setAtEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 8);
-  }, []);
-  React.useEffect(() => { check(); }, [check, children]);
-
-  const nudge = (dir: 1 | -1) => {
-    const el = scroller.current;
-    if (!el) return;
-    el.scrollBy({ left: dir * Math.max(280, el.clientWidth * 0.8), behavior: "smooth" });
-  };
+     Functions do not need to be state; only the things the header DRAWS do. */
+  const drive = React.useRef<{ next: () => void; prev: () => void }>({ next: () => {}, prev: () => {} });
+  const [ends, setEnds] = React.useState({ prev: true, next: true });
 
   return (
     <section id={id} style={{ display: "grid", gap: 14 }}>
@@ -130,17 +150,42 @@ export function Shelf({
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           {right ? <React.Fragment key="right">{right}</React.Fragment> : null}
           <div style={{ display: "flex", gap: 6 }} className="shelf-arrows">
-            <Arrow dir={-1} disabled={atStart} onClick={() => nudge(-1)} />
-            <Arrow dir={1} disabled={atEnd} onClick={() => nudge(1)} />
+            <Arrow dir={-1} disabled={!ends.prev} onClick={() => drive.current.prev()} />
+            <Arrow dir={1} disabled={!ends.next} onClick={() => drive.current.next()} />
           </div>
         </div>
       </div>
-      <div ref={scroller} onScroll={check} className="noscroll"
-        style={{ display: "flex", gap: 14, overflowX: "auto", scrollSnapType: "x proximity", paddingBottom: 4, margin: "0 -4px", padding: "0 4px 4px" }}>
-        {React.Children.map(children, (c, i) => <React.Fragment key={i}>{c}</React.Fragment>)}
-      </div>
+      {/* ⚑ `items` AND `children` ARE TWO DIFFERENT SLOTS, and the first
+          version of this had `Lift` in the wrong one. Read off the compiled
+          source: `Carousel` forwards `items` through `...props` to `Ticker`,
+          which renders the scrolling set — and passes `children` down into
+          `CarouselView`, which is INSIDE `CarouselContext.Provider`. So the
+          cards are `items` and the headless control-lifter is a `child`, or
+          `useCarousel()` throws "must be used within a Carousel component",
+          which is exactly what it did. */}
+      <Carousel
+        className="noscroll"
+        items={React.Children.toArray(children)}
+        style={{ display: "flex", gap: 14, margin: "0 -4px", padding: "0 4px 4px" }}
+      >
+        <Lift drive={drive} onEnds={setEnds} />
+      </Carousel>
     </section>
   );
+}
+
+/** Renders nothing. Exists so the header can drive the carousel it sits above. */
+function Lift({ drive, onEnds }: {
+  drive: React.RefObject<{ next: () => void; prev: () => void }>;
+  onEnds: (e: { prev: boolean; next: boolean }) => void;
+}) {
+  const api = useCarousel();
+  drive.current = { next: api.nextPage, prev: api.prevPage };
+  /* only the two booleans the arrows DRAW are state, and only when they change */
+  React.useEffect(() => {
+    onEnds({ prev: api.isPrevActive, next: api.isNextActive });
+  }, [api.isPrevActive, api.isNextActive, onEnds]);
+  return null;
 }
 
 function Arrow({ dir, disabled, onClick }: { dir: 1 | -1; disabled: boolean; onClick: () => void }) {

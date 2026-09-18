@@ -2,6 +2,7 @@ import * as React from "react";
 import Link from "next/link";
 import { Room } from "./Room";
 import { Icon, type IconName } from "./icons";
+import { SpringNum } from "./draw";
 
 /* THE DOORWAY — the first screen of every surface.
    Research: Netflix Tudum (9a2c4b14) puts the mark, one line of purpose and one
@@ -45,6 +46,32 @@ export type Way = {
   href: string; name: string; icon: IconName;
   figure?: string; label?: string; accent?: string; active?: boolean;
 };
+
+/* ⛔ ROUND 9V · V-F1 · A DOORWAY'S FIGURES ARE THE FIRST FIGURES ON A TAB, and
+   they were plain strings on every one of twenty-three doors. `Doorway` takes
+   its figures as STRINGS — because some of them are money already formatted,
+   "£6.71m", and some are counts — so this parses back to a number where it can
+   and leaves the string alone where it cannot. A figure that is genuinely not a
+   number (a date, a code) keeps its text and does not pretend to count.
+
+   ⚑ AND THE DECIMALS COME FROM THE STRING, NOT FROM A GUESS. The first version
+   hardcoded one decimal place for anything containing a dot, which turned
+   "£6.71m" — the Market's committed total — into "£6.7m". A formatter that
+   rounds the figure it was handed is worse than no formatter. */
+function Fig({ value, size, weight, className, style }: {
+  value: string; size: number; weight: number; className?: string; style?: React.CSSProperties;
+}) {
+  const m = /^([£$€]?)(-?[\d,.]+)([kmb%]?)$/i.exec(value.trim());
+  if (!m) return <span className={className} style={style} data-figure={value}>{value}</span>;
+  const n = Number(m[2].replace(/,/g, ""));
+  if (!Number.isFinite(n)) return <span className={className} style={style} data-figure={value}>{value}</span>;
+  return (
+    <span className={className} style={style}>
+      <SpringNum value={n} prefix={m[1] || undefined} suffix={m[3] || undefined}
+        decimals={(m[2].split(".")[1] ?? "").length} size={size} weight={weight} display={className?.includes("display")} />
+    </span>
+  );
+}
 
 export function Doorway({
   eyebrow, icon, job, fact, hue, state, actions, ways, aside, tone = "hue", lit, shape = "ask", floor,
@@ -121,7 +148,7 @@ export function Doorway({
           <div className="arrive" style={{ display: "flex", gap: "clamp(20px, 4vw, 52px)", flexWrap: "wrap", justifyContent: "center", ["--delay" as string]: "120ms" }}>
             {state.map((s) => (
               <span key={s.label} style={{ display: "grid", gap: 2, justifyItems: "center" }}>
-                <span className="fig" data-figure={s.figure} style={{ fontSize: "clamp(26px, 3vw, 34px)", fontWeight: 700, letterSpacing: "-0.03em", lineHeight: 1 }}>{s.figure}</span>
+                <Fig value={s.figure} size={30} weight={700} className="fig" style={{ letterSpacing: "-0.03em", lineHeight: 1 }} />
                 <span style={{ fontSize: 12, color: "var(--room-ink-2)" }}>{s.label}</span>
               </span>
             ))}
@@ -177,7 +204,7 @@ export function Doorway({
                   <span style={{ fontSize: 14.5, fontWeight: 700, letterSpacing: "-0.02em" }}>{w.name}</span>
                   <span style={{ display: "grid", gap: 1 }}>
                     {w.figure !== undefined && (
-                      <span className="fig" data-figure={w.figure} style={{ fontSize: 19, fontWeight: 700, letterSpacing: "-0.03em", lineHeight: 1.15 }}>{w.figure}</span>
+                      <Fig value={w.figure} size={19} weight={700} className="fig" style={{ letterSpacing: "-0.03em", lineHeight: 1.15 }} />
                     )}
                     {/* a label with no figure used to render nothing at all, so a
                         door could pass a sentence and show a bare word */}
@@ -253,7 +280,7 @@ function StateDoor({ eyebrow, icon, job, fact, hue, state, actions, ways, aside,
                 borderLeft: i ? "1px solid color-mix(in srgb, currentColor 16%, transparent)" : undefined,
                 paddingLeft: i ? undefined : 0,
               }}>
-                <span className="fig" data-figure={sx.figure} style={{ fontSize: "clamp(22px, 2.4vw, 30px)", fontWeight: 750, letterSpacing: "-0.035em", lineHeight: 1 }}>{sx.figure}</span>
+                <Fig value={sx.figure} size={26} weight={750} className="fig" style={{ letterSpacing: "-0.035em", lineHeight: 1 }} />
                 <span style={{ fontSize: 12, color: "var(--room-ink-2)" }}>{sx.label}</span>
               </span>
             ))}
@@ -286,7 +313,7 @@ function StateDoor({ eyebrow, icon, job, fact, hue, state, actions, ways, aside,
                 <Icon name={w.icon} size={16} />
                 <span style={{ fontSize: 13.5, fontWeight: 650 }}>{w.name}</span>
                 {w.figure !== undefined && (
-                  <span className="fig" data-figure={w.figure} style={{ fontSize: 14, fontWeight: 800, letterSpacing: "-0.03em" }}>{w.figure}</span>
+                  <Fig value={w.figure} size={14} weight={800} className="fig" style={{ letterSpacing: "-0.03em" }} />
                 )}
               </Link>
             ))}
