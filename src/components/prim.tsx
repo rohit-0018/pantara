@@ -2,6 +2,7 @@ import * as React from "react";
 import Link from "next/link";
 import { Avatar, PremiumMark } from "./Picture";
 import { MarkGrid, MarkRule } from "./Mark";
+import { SpringNum } from "./draw";
 import { MEMBER_BY_HANDLE } from "@/lib/seed";
 import { standingOf, earnedFace } from "@/lib/standing";
 import { money } from "@/lib/fmt";
@@ -155,7 +156,14 @@ export function Chip({
           in the product and passed on the other half, which is how it survived.
           A chip's count is written in the chip's OWN ink, one step quieter by
           weight rather than by a different colour. */}
-      {count !== undefined && <span className="fig" style={{ fontSize: 11.5, fontWeight: 550, opacity: undefined, color: hue && !active ? hue.deep : active ? undefined : "var(--color-ink-2)" }}>{count}</span>}
+      {/* ⛔ ROUND 9V · V-F1 · A CHIP'S COUNT IS A FIGURE, and `Chip` is read by
+          every tab in the product — so this one line is V-F1's reach across
+          dozens of surfaces at once. `SpringNum` wraps `AnimateNumber` and
+          keeps the resting text as the true value in the served markup. */}
+      {count !== undefined && (
+        <SpringNum value={count} size={11.5} weight={550}
+          tone={hue && !active ? hue.deep : active ? undefined : "var(--color-ink-2)"} />
+      )}
     </>
   );
   if (href) return <Link href={href} style={style} title={title} className="chip">{inner}</Link>;

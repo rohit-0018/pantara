@@ -1889,3 +1889,108 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   .bw-lead:focus-within > div, .bw-cell a:focus-visible .hoverable,
   .hoverable:active, .way:active, .btn:active, .chip:active { transform: none !important; }
 }
+
+/* ⛔⛔ ROUND 9V · V-F3 · THE CLOSE — the index's signature moment.
+   The product's own headline says a job closes only when both sides tick it,
+   and that sentence had never been drawn anywhere in twenty-three tabs. This is
+   the sentence, performed, from live rows.
+
+   It sits ON the dark hero room, so every colour here is the on-dark ramp and
+   the only saturated thing in it is the field's own hue on the rule between the
+   two parties — because the two parties, and the gap between them, are what the
+   object is about. ⛔ AT REST the whole close is drawn: both ticks landed, the
+   seal present, the money released. The animation replays it.
+   MOTION SOURCES are named in `TheClose.tsx`; the palette is Pantara's. */
+.cl {
+  display: grid; gap: 16px;
+  border-top: 1px solid var(--color-oline);
+  padding-top: 22px;
+}
+.cl-eyebrow {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  font-size: 11.5px; font-weight: 700; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--color-oink-2);
+}
+.cl-eyebrow i {
+  font-style: normal; letter-spacing: 0.02em; text-transform: none;
+  font-weight: 550; color: var(--color-oink-3);
+}
+.cl-dot {
+  width: 6px; height: 6px; border-radius: var(--r-pill);
+  background: var(--cl-hue); flex: 0 0 auto;
+}
+.cl-body {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: clamp(18px, 3vw, 40px); align-items: center;
+}
+.cl-what { display: grid; gap: 4px; min-width: 0; }
+.cl-code {
+  font-family: var(--font-mono); font-size: 11.5px; font-weight: 700;
+  letter-spacing: -0.01em; color: var(--cl-hue);
+}
+.cl-title {
+  font-size: clamp(15px, 1.7vw, 20px); font-weight: 650; letter-spacing: -0.022em;
+  line-height: 1.25; color: var(--color-oink);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.cl-pair { display: flex; align-items: center; gap: 12px; }
+.cl-party { display: grid; gap: 5px; justify-items: center; }
+.cl-face { position: relative; display: block; }
+.cl-tick {
+  position: absolute; right: -4px; bottom: -4px;
+  width: 16px; height: 16px; border-radius: var(--r-pill);
+  background: var(--color-verified); color: var(--color-ink);
+  display: grid; place-items: center;
+}
+.cl-role {
+  font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--color-oink-3); white-space: nowrap;
+}
+.cl-party[data-on="true"] .cl-role { color: var(--color-oink-2); }
+.cl-seal { position: relative; display: grid; place-items: center; width: clamp(54px, 7vw, 96px); height: 22px; }
+.cl-rule {
+  position: absolute; left: 0; right: 0; height: 2px; border-radius: 1px;
+  background: var(--cl-hue); display: block;
+}
+.cl-mark {
+  position: relative; width: 22px; height: 22px; border-radius: var(--r-pill);
+  background: var(--color-verified); color: var(--color-ink);
+  display: grid; place-items: center;
+}
+.cl-out { display: flex; align-items: baseline; gap: clamp(16px, 2.4vw, 34px); }
+.cl-gap { display: grid; gap: 1px; justify-items: end; text-align: right; }
+.cl-gap b { font-size: 19px; font-weight: 800; letter-spacing: -0.03em; color: var(--color-oink); }
+.cl-gap i, .cl-money i {
+  font-style: normal; font-size: 10.5px; color: var(--color-oink-3);
+  max-width: 16ch; line-height: 1.3;
+}
+/* the figure sets its own type through `SpringNum`; this only reserves the
+   width, so a number rolling from 0 to £23.4k does not shove the label */
+.cl-money { display: grid; gap: 1px; justify-items: end; text-align: right; min-width: 8ch; }
+.cl-money .display { color: var(--color-oink); }
+.cl-money i { display: inline-flex; align-items: center; gap: 5px; max-width: none; }
+.cl-lock { display: inline-flex; color: var(--color-oink-3); }
+.cl-money i[data-paid="true"] { color: var(--color-verified); }
+.cl-money i[data-paid="true"] .cl-lock { color: var(--color-verified); }
+@media (max-width: 900px) {
+  .cl-body { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .cl-out { justify-content: space-between; }
+}
+
+/* ⛔ ROUND 9V · V-F5 · THE LOADING LANGUAGE.
+   The skeleton is in SURFACE TONES rather than grey, so a loading route reads
+   as the same room with its contents not yet arrived instead of as a different,
+   greyer product. ⚑ And there is NO SHIMMER: a sweeping gradient says something
+   is moving when nothing is, which is the one loading idiom that lies. The
+   bones are still and the MARK moves, because the mark is the thing actually
+   working. Sources and reasoning are in `Loading.tsx`. */
+.ld {
+  display: grid; justify-items: center; align-content: center; gap: 16px;
+  min-height: 46vh; padding: 40px 20px; text-align: center;
+}
+.ld-said { font-size: 13.5px; color: var(--color-ink-3); max-width: 34ch; line-height: 1.5; }
+.ld-bones { display: grid; gap: 10px; width: min(420px, 100%); justify-items: center; }
+.ld-bones > span {
+  display: block; height: 12px; border-radius: var(--r-xs);
+  background: var(--color-sunk);
+}

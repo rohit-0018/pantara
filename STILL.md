@@ -66,4 +66,8 @@ Speed is the constraint. Density never is.
 
 | tab | deliberately still | the reason |
 |---|---|---|
-| | | |
+| **Home** `home` | **`Carousel`** on "Every place in Pantara" | §④ names `Carousel` at **0 uses** and gives it "any content-browsing surface". Twenty tiles that map the whole product is an INDEX, not browsing — a carousel would hide most of the product behind a scroll on the one screen whose job is to show all of it. It belongs on `/premium`'s tier cards, which he named as plain, and on `/welcome`'s steps. **Spending it here would cost comprehension to gain a mechanism.** |
+| | **`Ticker`** on the settled series | The Wire owns the tape and the Market has one. A third continuous stream on the index would be the same mechanism reading as the same page — which is the fault this whole round exists to answer, arriving from the other direction. |
+| | the twenty place tiles' own entrances | They already stagger. Giving each tile its own hover mechanism on top would put twenty competing motions on one screen, which fails §⑥d.5, the simultaneity check: *no two attention-grabbing animations compete at once.* The index has ONE signature and it is The Close. |
+| | the four hero figures' colour | Three of the four are the room's own ink, decided in round three: "people with a record" is not a field and does not take a field's colour. The round adds motion to them (`AnimateNumber`), **not** hue. |
+| | the five step ordinals in "How a job travels" | ⛔ **Not every `.fig` is a figure.** V-F1 asks for `AnimateNumber` on figures — things that carry a quantity and can change. `1 2 3 4 5` in 26px squares are POSITIONS IN A LIST, and so is `AD1` or `§W` beside a place tile. A number that can never change has nothing to animate to, and spending the mechanism there would teach a reader that a moving number means nothing. |

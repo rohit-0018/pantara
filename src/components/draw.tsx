@@ -223,7 +223,13 @@ export function StackBar({
             <span key={p.label} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12 }}>
               <span style={{ width: 3, height: 12, borderRadius: 2, background: p.hue }} />
               <span className="ink-2">{p.label}</span>
-              <span className="fig" style={{ fontWeight: 600 }}>{p.display ?? p.value}</span>
+              {/* ⛔ ROUND 9V · V-F1 · A LEGEND FIGURE IS A FIGURE. `StackBar` is
+                read by the index, the ventures, the societies and the money tab,
+                and its legend printed plain counts beside a bar whose segments
+                were the only thing that moved. One edit, every caller. */}
+            {p.display !== undefined
+              ? <span className="fig" style={{ fontWeight: 600 }}>{p.display}</span>
+              : <SpringNum value={p.value} size={12} weight={600} />}
             </span>
           ))}
         </div>

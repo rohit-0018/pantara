@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { Shell } from "@/components/Shell";
+import { SplitLines } from "@/components/SplitLines";
+import { TheClose } from "@/components/TheClose";
+import { closes } from "@/lib/house";
 import { Room, Shelf, Tile } from "@/components/Room";
 import { SpringNum, Dial, StackBar, Deplete, Area, Columns, Reveal, Stagger, StaggerItem } from "@/components/draw";
 import { Label, Btn, Chip, H, StateMark, DomainMark } from "@/components/prim";
@@ -130,15 +133,22 @@ export default function Home() {
                   this line appear on any product? The largest type in the
                   product was its least Pantara sentence and the smallest type
                   under it was its most. They have swapped places. */}
+              {/* ⛔ ROUND 9V · V-F2 · the index's own title gets the split reveal.
+                  §④ permits `splitText` on tier-1 headlines only — the front
+                  door, onboarding, a tab's own title — and refuses it on body
+                  text and on any dense list. This is the one headline on the
+                  one surface a stranger lands on. */}
               <Reveal delay={0.06}>
-                <h1 className="display display-tight" style={{ fontSize: "clamp(32px, 5.4vw, 74px)" }}>
-                  Every job carries a price, a deadline and a name, and it closes
-                  {" "}{/* ⛔ brand-ink is a LIGHT-ground token: #a32c17 on the dark room is
-                      2.63:1. On this ground the brand itself is 6.9 and is what
-                      belongs here — the shared commit that introduced the token
-                      changed this line without checking what was under it. */}
-                  <span style={{ color: "var(--color-brand)" }}>only when both sides tick it.</span>
-                </h1>
+                {/* ⛔ the emphasis is a PROP because `splitText` rewrites the
+                    container and deletes nested markup — it came back plain
+                    white the first time, which is the product's most important
+                    sentence losing its only colour to the mechanism meant to
+                    reveal it. And brand-ink is a LIGHT-ground token: #a32c17 on
+                    the dark room is 2.63:1, where the brand itself is 6.9. */}
+                <SplitLines className="display display-tight" style={{ fontSize: "clamp(32px, 5.4vw, 74px)" }}
+                  emphasis={{ from: "only", colour: "var(--color-brand)" }}>
+                  Every job carries a price, a deadline and a name, and it closes only when both sides tick it.
+                </SplitLines>
               </Reveal>
               <Reveal delay={0.12}>
                 <p style={{ fontSize: "clamp(15px, 1.5vw, 19px)", color: "var(--color-oink-2)", maxWidth: "54ch", lineHeight: 1.45 }}>
@@ -165,10 +175,21 @@ export default function Home() {
               {heldByMe > 0 && (
                 <Reveal delay={0.22}>
                   <Link href="/work" className="idx-yours">
+                    {/* ⛔ ROUND 9V · V-F1 · THE MEMBER'S OWN THREE FIGURES ANIMATE.
+                        These are the only numbers on the index that are about the
+                        person reading it, and they were the three plain strings
+                        on a page whose four platform figures already sprang.
+                        `SpringNum` wraps `AnimateNumber` and keeps this product's
+                        compact formatter, so £418,000 reads "£418k" and not
+                        "418K". */}
                     <b>{MEMBER_BY_HANDLE[ME]?.name?.split(" ")[0] ?? "You"}</b>
-                    {overdue > 0 && <em className="fig">{overdue} overdue</em>}
-                    <span className="fig">{heldByMe} in your hands</span>
-                    {owedToMe > 0 && <span className="fig">{mfig(owedToMe)} delivered and not yet paid</span>}
+                    {overdue > 0 && (
+                      <em><SpringNum value={overdue} size={13} weight={700} tone="var(--color-delivered)" /> overdue</em>
+                    )}
+                    <span><SpringNum value={heldByMe} size={13} weight={700} /> in your hands</span>
+                    {owedToMe > 0 && (
+                      <span><SpringNum value={owedToMe} prefix="£" compact size={13} weight={700} /> delivered and not yet paid</span>
+                    )}
                     <i aria-hidden>→</i>
                   </Link>
                 </Reveal>
@@ -196,6 +217,17 @@ export default function Home() {
                 <HeroFig value={withRecord} label="people with a record" hue="var(--room-ink-1, #fff)" />
                 <HeroFig value={edges().length} label="confirmed working relationships" hue="var(--room-ink-1, #fff)" />
               </div>
+            </Reveal>
+
+            {/* ⛔ ROUND 9V · V-F3 · THE SIGNATURE. The headline four inches above
+                this says a job closes only when both sides tick it, and in
+                twenty-three tabs that sentence had never been DRAWN. It is drawn
+                here, from the newest settlements in the record, as the four
+                beats it actually was — and every beat is a real column with a
+                real date. He said the front page looks sad and still; this is
+                the one object on it that is alive and is also TRUE. */}
+            <Reveal delay={0.3}>
+              <TheClose rows={closes(6)} hues={DOMAIN_HUE} />
             </Reveal>
           </div>
         </Room>
@@ -401,7 +433,7 @@ export default function Home() {
                           {/* not "open" — that word means an open JOB everywhere
                               else on this page, and this is an outstanding
                               objective. The report below names them. */}
-                          {short > 0 && <i className="fig">{short} short</i>}
+                          {short > 0 && <i><SpringNum value={short} size={11} weight={700} /> short</i>}
                         </Link>
                       );
                     })}
@@ -428,10 +460,12 @@ export default function Home() {
                 <span className="fig idx-where">{o.where}</span>
               </div>
             ))}
+            {/* ⛔ V-F1 · the three figures in the build report's own footer are
+                counts of the manifest, and they move when the manifest does. */}
             <div className="idx-foot">
-              {OUTSTANDING.filter((o) => o.status === "partial").length} partial and
-              {" "}{OUTSTANDING.filter((o) => o.status === "absent").length} stated absent,
-              out of {TOTAL_OBJECTIVES}. Every one of them is a row in MANIFEST.tsv and this
+              <SpringNum value={OUTSTANDING.filter((o) => o.status === "partial").length} size={12.5} weight={700} /> partial and
+              {" "}<SpringNum value={OUTSTANDING.filter((o) => o.status === "absent").length} size={12.5} weight={700} /> stated absent,
+              out of <SpringNum value={TOTAL_OBJECTIVES} size={12.5} weight={700} />. Every one of them is a row in MANIFEST.tsv and this
               list is generated from it, so the index cannot claim more than the manifest does.
             </div>
           </div>
@@ -459,6 +493,10 @@ export default function Home() {
                 }}>
                   <span style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
                     <span style={{ fontSize: 14.5, fontWeight: 700, letterSpacing: "-0.02em" }}>{x.name}</span>
+                    {/* ⛔ NOT every `.fig` is a figure. `x.n` is a LABEL — "AD1", "§W" —
+                        not a quantity, and V-F1 asks for AnimateNumber on figures.
+                        Animating a reference would be spending the mechanism on
+                        something that does not change. */}
                     <span className="fig" style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{x.n}</span>
                   </span>
                   <span style={{ fontSize: 12.5, color: "var(--color-ink-2)", lineHeight: 1.42 }}>{x.d}</span>

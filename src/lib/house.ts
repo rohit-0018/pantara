@@ -671,3 +671,43 @@ export function isOperator(handle = ME): boolean {
   const t = MEMBER_BY_HANDLE[handle]?.tier;
   return t === "operator" || t === "house";
 }
+
+/* ⛔ ROUND 9V · V-F3 · THE CLOSE — the index's signature moment reads from here.
+   The product's whole argument in one sentence is on the index's own headline:
+   a job closes only when both sides tick it. That sentence has never been
+   DRAWN anywhere, and the record has had the evidence for it since the first
+   seed — `approvals` stores the holder's tick and the issuer's tick separately,
+   with their own timestamps, and until `/pair` landed yesterday no surface had
+   ever shown the two apart.
+
+   A close is four beats and every one of them is a real column on the row:
+   the holder ticks · the issuer ticks · both marks seal · the money releases.
+   Nothing here is invented and nothing is averaged. */
+export type Close = {
+  code: string;
+  title: string;
+  domain: DomainId;
+  gbp: number;
+  holder: string;
+  issuer: string;
+  /** the holder's tick, the issuer's tick, and the release — real ms */
+  ticked: number;
+  accepted: number;
+  paid: number;
+  /** hours between the two ticks: how long the other side took to agree */
+  gapHours: number;
+};
+
+export function closes(n = 8): Close[] {
+  return BRICKS
+    .filter((b) => b.state === "settled" && b.settledAt && b.approvals.holder && b.approvals.issuer && b.holder)
+    .sort((a, z) => z.settledAt! - a.settledAt!)
+    .slice(0, n)
+    .map((b) => ({
+      code: b.code, title: b.title, domain: b.domain,
+      gbp: b.consideration.reduce((t, p) => t + p.gbp, 0),
+      holder: b.holder!, issuer: b.issuer,
+      ticked: b.approvals.holder!, accepted: b.approvals.issuer!, paid: b.settledAt!,
+      gapHours: Math.max(1, Math.round((b.approvals.issuer! - b.approvals.holder!) / 3_600_000)),
+    }));
+}
