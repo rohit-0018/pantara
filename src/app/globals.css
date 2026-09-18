@@ -2538,3 +2538,29 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 }
 .tm-foot b { font-weight: 700; color: var(--room-ink, var(--color-ink)); }
 .tm-none { font-size: 13px; line-height: 1.5; color: var(--room-ink-2, var(--color-ink-2)); }
+
+/* ─── ROUND 9V · THE TWO CLOCKS — the Workroom's dials ────────────────────────
+   MOTION SOURCE · the hands move on the product's own `ui` token from
+   `motion.theme.ts`, so rescheduling reads like every other state change here.
+   ⛔ There is no sweep on arrival: a clock that spins up to its time is a clock
+   that is wrong for the length of the spin, and the whole point of the object
+   is that it is right. */
+.tc { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+.tc-face { display: inline-flex; gap: 9px; align-items: center; }
+.tc-dial { fill: var(--color-sunk); stroke: var(--color-line); stroke-width: 1; }
+.tc-tick { stroke: var(--color-ink-3); stroke-width: 1.4; stroke-linecap: round; }
+.tc-hour, .tc-min {
+  stroke: var(--color-ink); stroke-linecap: round;
+  transition: all var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui);
+}
+.tc-hour { stroke-width: 2.6; }
+.tc-min { stroke-width: 1.6; }
+.tc-pin { fill: var(--color-ink); }
+/* an hour outside the working day, said in colour as well as in digits */
+.tc-face[data-awkward="true"] .tc-dial { fill: var(--color-delivered-room, var(--color-sunk)); }
+.tc-face[data-awkward="true"] .tc-hour,
+.tc-face[data-awkward="true"] .tc-min { stroke: var(--color-delivered-deep); }
+.tc-read { display: grid; gap: 0; }
+.tc-read b { font-size: 16px; font-weight: 700; letter-spacing: -0.02em; }
+.tc-read i { font-style: normal; font-size: 11px; color: var(--color-ink-3); }
+.tc-sub { max-width: 16ch; line-height: 1.3; }

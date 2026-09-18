@@ -4,6 +4,7 @@ import { ActBtn } from "@/components/ActBtn";
 import { Shell } from "@/components/Shell";
 import { Room, Shelf } from "@/components/Room";
 import { Doorway } from "@/components/Doorway";
+import { TwoClocks } from "@/components/TwoClocks";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, Money, DomainMark, StateMark } from "@/components/prim";
 import { CallRoom } from "@/components/CallRoom";
 import { ClerkDoor } from "@/components/ClerkDoor";
@@ -107,7 +108,11 @@ export default function Workroom() {
                   )}
                 </div>
                 <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
-                  <TwoClocks at={next.at} a={myTz} b={next.kind === "call" ? (TZ[MEMBER_BY_HANDLE[next.call.requester === ME ? next.call.recipient : next.call.requester]?.jurisdiction] ?? TZ.US) : myTz} />
+                  {/* ⛔ 9V · `deadline` is passed rather than the caller's own
+                      zone being handed in twice. A deadline is not a meeting:
+                      it has one time, and it is yours. */}
+                  <TwoClocks at={next.at} a={myTz} deadline={next.kind !== "call"}
+                    b={next.kind === "call" ? (TZ[MEMBER_BY_HANDLE[next.call.requester === ME ? next.call.recipient : next.call.requester]?.jurisdiction] ?? TZ.US) : myTz} />
                   {next.kind === "call" ? <Btn tone="brand">Join</Btn> : <Btn href={`/brick/${next.brick.code}`}>Open the job</Btn>}
                 </div>
               </div>
@@ -386,18 +391,9 @@ export default function Workroom() {
   );
 }
 
-function TwoClocks({ at, a, b }: { at: number; a: { label: string; offset: number }; b: { label: string; offset: number } }) {
-  return (
-    <div style={{ display: "flex", gap: 14 }}>
-      {[a, b].map((z, i) => (
-        <span key={i} style={{ display: "grid", gap: 1 }}>
-          <span className="fig" style={{ fontSize: 16, fontWeight: 700 }}>{clock(at, z.offset)}</span>
-          <span style={{ fontSize: 11, color: "var(--color-ink-3)" }}>{z.label}</span>
-        </span>
-      ))}
-    </div>
-  );
-}
+/* ⛔ 9V · `TwoClocks` moved to its own file and became the tab's signature.
+   The version that lived here drew whatever it was handed — which is why a
+   DEADLINE, having no counterparty, rendered "11:00 Paris  11:00 Paris". */
 
 function Row({ k, v }: { k: string; v: string }) {
   return (

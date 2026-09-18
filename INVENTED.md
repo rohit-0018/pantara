@@ -1342,3 +1342,36 @@ surface a visitor lands on — and the honest argument for paying is that the ot
 side of your card is already there. ⚑ Showing an actual named match would be the
 most persuasive thing on the page and would reveal a person their match has not
 agreed to reveal. Counts, never names.
+
+## Round 9V · The Workroom
+
+### ⛔ THE TWO CLOCKS — the one object in Pantara that happens in two places at once
+**Visual.** Everything else in this product has one time; a call has two. Two
+dials, one per party, showing the same instant on each person's own wall clock —
+clock FACES and not two numbers, because what a reader is checking is whether
+11:00 there is a reasonable hour, and a hand pointing at the top of the morning
+says that faster than four digits.
+
+**⚑ And an awkward hour is drawn.** A face outside 08:00–20:00 takes the
+delivered tone. **Measured on this seed: 2 of the 7 faces are awkward** — 21:00
+and 20:00 in Dubai — which is exactly the thing the person booking needs to see
+and the thing four digits hide.
+
+**The condition it is bound to:** a call having two parties in two zones. Book
+with somebody in the same city and the second dial does not appear.
+
+### ⛔ ONE CLOCK WHEN THERE IS ONE CLOCK
+**Functional.** The door rendered **"11:00 Paris   11:00 Paris"** — the same time
+twice under the tab's next event. The cause is in the call site: a DEADLINE has
+no counterparty, so the old component was handed `b={myTz}` and dutifully drew
+it twice. **A component that draws whatever it is given cannot be blamed for
+that; a component that knows what it means can refuse.** It takes `deadline` now
+and a deadline draws one clock, because a deadline is not a meeting. Measured:
+**1 one-clock, 3 two-clock.**
+
+### ⛔ V-H2 AGAIN, AND `npm run walk` CAUGHT IT THIS TIME
+The dial's coordinates were raw doubles in SVG attributes — the same class of
+fault the Consensus's plot hit an hour earlier, and the gate failed it at both
+widths before the browser was opened. **A precision the DOM cannot hold is a
+precision that will disagree with itself the moment anything hydrates.** Two
+decimals on a 40px dial is finer than a device pixel.

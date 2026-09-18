@@ -1,0 +1,515 @@
+- generic [active] [ref=f77e1]:
+  - generic [ref=f77e2]:
+    - complementary [ref=f77e3]:
+      - generic [ref=f77e4]:
+        - link "Pantara home" [ref=f77e5] [cursor=pointer]:
+          - /url: /
+        - navigation [ref=f77e12]:
+          - link "01 Home" [ref=f77e14] [cursor=pointer]:
+            - /url: /
+            - generic [ref=f77e15]: "01"
+            - generic [ref=f77e20]: Home
+          - link "02 Market" [ref=f77e23] [cursor=pointer]:
+            - /url: /market
+            - generic [ref=f77e24]: "02"
+            - generic [ref=f77e31]: Market
+          - link "03 27 My Work" [ref=f77e34] [cursor=pointer]:
+            - /url: /work
+            - generic [ref=f77e35]: "03"
+            - generic [ref=f77e36]: "27"
+            - generic [ref=f77e41]: My Work
+          - link "04 25 Inbox" [ref=f77e44] [cursor=pointer]:
+            - /url: /inbox
+            - generic [ref=f77e45]: "04"
+            - generic [ref=f77e46]: "25"
+            - generic [ref=f77e50]: Inbox
+          - link "05 Wire" [ref=f77e53] [cursor=pointer]:
+            - /url: /wire
+            - generic [ref=f77e54]: "05"
+            - generic [ref=f77e59]: Wire
+          - button "⌘K All 20" [ref=f77e61] [cursor=pointer]:
+            - generic [ref=f77e62]: ⌘K
+            - generic [ref=f77e68]: All 20
+      - generic [ref=f77e69]:
+        - link "117 credits" [ref=f77e71] [cursor=pointer]:
+          - /url: /premium#credits
+          - generic [ref=f77e72]: "117"
+          - generic [ref=f77e79]: credits
+        - link "You" [ref=f77e80] [cursor=pointer]:
+          - /url: /record/ines
+        - link "Log out" [ref=f77e86] [cursor=pointer]:
+          - /url: /welcome
+    - generic [ref=f77e91]:
+      - banner [ref=f77e92]:
+        - generic [ref=f77e94]:
+          - generic [ref=f77e96]: You are in
+          - generic [ref=f77e97]: The Workroom
+        - link "Ask Pantara anything ⌘K" [ref=f77e98] [cursor=pointer]:
+          - /url: /analyst
+          - text: Ask Pantara anything
+          - generic [ref=f77e103]: ⌘K
+      - main [ref=f77e104]:
+        - generic [ref=f77e106]:
+          - generic [ref=f77e109]:
+            - generic [ref=f77e110]: The Workroom
+            - generic [ref=f77e116]:
+              - generic [ref=f77e117]: Nothing gets retyped
+              - generic [ref=f77e118]:
+                - generic [ref=f77e119]: "11"
+                - generic [ref=f77e120]: calls on your record
+              - paragraph [ref=f77e121]: Every call points at a job, a venture or a room. What you settle is written to it.
+            - generic [ref=f77e122]:
+              - generic [ref=f77e123]:
+                - img "4" [ref=f77e125]:
+                  - generic [ref=f77e133]:
+                    - generic [ref=f77e134]:
+                      - generic [ref=f77e135]: "5"
+                      - generic [ref=f77e136]: "6"
+                      - generic [ref=f77e137]: "7"
+                      - generic [ref=f77e138]: "8"
+                      - generic [ref=f77e139]: "9"
+                      - generic [ref=f77e140]: "0"
+                      - generic [ref=f77e141]: "1"
+                      - generic [ref=f77e142]: "2"
+                      - generic [ref=f77e143]: "3"
+                    - generic [ref=f77e144]: "4"
+                    - generic [ref=f77e145]:
+                      - generic [ref=f77e146]: "5"
+                      - generic [ref=f77e147]: "6"
+                      - generic [ref=f77e148]: "7"
+                      - generic [ref=f77e149]: "8"
+                      - generic [ref=f77e150]: "9"
+                      - generic [ref=f77e151]: "0"
+                      - generic [ref=f77e152]: "1"
+                      - generic [ref=f77e153]: "2"
+                      - generic [ref=f77e154]: "3"
+                - generic [ref=f77e155]: still to happen
+              - generic [ref=f77e156]:
+                - generic [ref=f77e157]: 23d
+                - generic [ref=f77e158]: the oldest answer you are waiting on
+            - generic [ref=f77e159]:
+              - link "Coming up 4" [ref=f77e160] [cursor=pointer]:
+                - /url: "#upcoming"
+                - generic [ref=f77e164]: Coming up
+                - img "4" [ref=f77e166]:
+                  - generic [ref=f77e174]:
+                    - generic [ref=f77e175]:
+                      - generic [ref=f77e176]: "5"
+                      - generic [ref=f77e177]: "6"
+                      - generic [ref=f77e178]: "7"
+                      - generic [ref=f77e179]: "8"
+                      - generic [ref=f77e180]: "9"
+                      - generic [ref=f77e181]: "0"
+                      - generic [ref=f77e182]: "1"
+                      - generic [ref=f77e183]: "2"
+                      - generic [ref=f77e184]: "3"
+                    - generic [ref=f77e185]: "4"
+                    - generic [ref=f77e186]:
+                      - generic [ref=f77e187]: "5"
+                      - generic [ref=f77e188]: "6"
+                      - generic [ref=f77e189]: "7"
+                      - generic [ref=f77e190]: "8"
+                      - generic [ref=f77e191]: "9"
+                      - generic [ref=f77e192]: "0"
+                      - generic [ref=f77e193]: "1"
+                      - generic [ref=f77e194]: "2"
+                      - generic [ref=f77e195]: "3"
+              - link "Waiting on an answer 3" [ref=f77e196] [cursor=pointer]:
+                - /url: "#pending"
+                - generic [ref=f77e200]: Waiting on an answer
+                - img "3" [ref=f77e202]:
+                  - generic [ref=f77e210]:
+                    - generic [ref=f77e211]:
+                      - generic [ref=f77e212]: "4"
+                      - generic [ref=f77e213]: "5"
+                      - generic [ref=f77e214]: "6"
+                      - generic [ref=f77e215]: "7"
+                      - generic [ref=f77e216]: "8"
+                      - generic [ref=f77e217]: "9"
+                      - generic [ref=f77e218]: "0"
+                      - generic [ref=f77e219]: "1"
+                      - generic [ref=f77e220]: "2"
+                    - generic [ref=f77e221]: "3"
+                    - generic [ref=f77e222]:
+                      - generic [ref=f77e223]: "4"
+                      - generic [ref=f77e224]: "5"
+                      - generic [ref=f77e225]: "6"
+                      - generic [ref=f77e226]: "7"
+                      - generic [ref=f77e227]: "8"
+                      - generic [ref=f77e228]: "9"
+                      - generic [ref=f77e229]: "0"
+                      - generic [ref=f77e230]: "1"
+                      - generic [ref=f77e231]: "2"
+              - link "What was decided 4" [ref=f77e232] [cursor=pointer]:
+                - /url: "#past"
+                - generic [ref=f77e237]: What was decided
+                - img "4" [ref=f77e239]:
+                  - generic [ref=f77e247]:
+                    - generic [ref=f77e248]:
+                      - generic [ref=f77e249]: "5"
+                      - generic [ref=f77e250]: "6"
+                      - generic [ref=f77e251]: "7"
+                      - generic [ref=f77e252]: "8"
+                      - generic [ref=f77e253]: "9"
+                      - generic [ref=f77e254]: "0"
+                      - generic [ref=f77e255]: "1"
+                      - generic [ref=f77e256]: "2"
+                      - generic [ref=f77e257]: "3"
+                    - generic [ref=f77e258]: "4"
+                    - generic [ref=f77e259]:
+                      - generic [ref=f77e260]: "5"
+                      - generic [ref=f77e261]: "6"
+                      - generic [ref=f77e262]: "7"
+                      - generic [ref=f77e263]: "8"
+                      - generic [ref=f77e264]: "9"
+                      - generic [ref=f77e265]: "0"
+                      - generic [ref=f77e266]: "1"
+                      - generic [ref=f77e267]: "2"
+                      - generic [ref=f77e268]: "3"
+            - generic [ref=f77e270]:
+              - generic [ref=f77e271]:
+                - generic [ref=f77e272]: Next thing to happen
+                - generic [ref=f77e273]: Prove liquidation cannot leave bad debt is due
+                - generic [ref=f77e274]: 15 Sep 2026
+              - generic [ref=f77e275]:
+                - generic [ref=f77e282]:
+                  - generic [ref=f77e283]: 11:00
+                  - generic [ref=f77e284]: Paris
+                - link "Open the job" [ref=f77e285] [cursor=pointer]:
+                  - /url: /brick/SC-0122
+          - generic [ref=f77e286]:
+            - heading "In the room" [level=2] [ref=f77e289]
+            - generic [ref=f77e293]:
+              - generic [ref=f77e294]:
+                - generic [ref=f77e295]:
+                  - generic [ref=f77e296]: Not joined
+                  - generic [ref=f77e298]: pellucid
+                  - generic [ref=f77e299]: This call is attached to the venture it is about, so what is decided lands on the record.
+                - button "Join" [ref=f77e301] [cursor=pointer]
+              - generic [ref=f77e302]:
+                - generic [ref=f77e303]: Ines
+                - generic [ref=f77e307]:
+                  - generic [ref=f77e308]: camera off — audio still going
+                  - generic [ref=f77e314]: Meera
+              - generic [ref=f77e316]:
+                - button "Mic on" [ref=f77e317] [cursor=pointer]
+                - button "Camera on" [ref=f77e318] [cursor=pointer]
+                - button "Share the job" [ref=f77e319] [cursor=pointer]
+                - generic [ref=f77e320]: Each control reports what the track is doing.
+              - generic [ref=f77e321]:
+                - generic [ref=f77e322]: Four is the ceiling; a fifth is refused at the participant row.
+                - generic [ref=f77e323]: Attendance and punctuality write nothing to standing.
+          - generic [ref=f77e324]:
+            - generic [ref=f77e325]:
+              - heading "The diary" [level=2] [ref=f77e328]
+              - generic [ref=f77e332]:
+                - generic [ref=f77e333]: This week
+                - link "SC Prove liquidation cannot leave bad debt Deadline · SC-0122 15 Sep 26 in 3d" [ref=f77e334] [cursor=pointer]:
+                  - /url: /brick/SC-0122
+                  - generic [ref=f77e335]: SC
+                  - generic [ref=f77e336]:
+                    - generic [ref=f77e337]: Prove liquidation cannot leave bad debt
+                    - generic [ref=f77e338]: Deadline · SC-0122
+                  - generic [ref=f77e339]:
+                    - generic [ref=f77e340]: 15 Sep 26
+                    - generic [ref=f77e341]: in 3d
+                - link "LE IP assignment for the contract work Deadline · LE-0185 18 Sep 26 in 6d" [ref=f77e342] [cursor=pointer]:
+                  - /url: /brick/LE-0185
+                  - generic [ref=f77e343]: LE
+                  - generic [ref=f77e344]:
+                    - generic [ref=f77e345]: IP assignment for the contract work
+                    - generic [ref=f77e346]: Deadline · LE-0185
+                  - generic [ref=f77e347]:
+                    - generic [ref=f77e348]: 18 Sep 26
+                    - generic [ref=f77e349]: in 6d
+                - link "PR State pruning under the new spec Deadline · PR-0269 19 Sep 26 in 7d" [ref=f77e350] [cursor=pointer]:
+                  - /url: /brick/PR-0269
+                  - generic [ref=f77e351]: PR
+                  - generic [ref=f77e352]:
+                    - generic [ref=f77e353]: State pruning under the new spec
+                    - generic [ref=f77e354]: Deadline · PR-0269
+                  - generic [ref=f77e355]:
+                    - generic [ref=f77e356]: 19 Sep 26
+                    - generic [ref=f77e357]: in 7d
+                - generic [ref=f77e358]: Later
+                - link "CALL Call with Meera Pillai About venture pellucid 20 Sep 26 in 8d" [ref=f77e359] [cursor=pointer]:
+                  - /url: /venture/pellucid
+                  - generic [ref=f77e360]: CALL
+                  - generic [ref=f77e361]:
+                    - generic [ref=f77e362]: Call with Meera Pillai
+                    - generic [ref=f77e363]: About venture pellucid
+                  - generic [ref=f77e364]:
+                    - generic [ref=f77e365]: 20 Sep 26
+                    - generic [ref=f77e366]: in 8d
+                - generic [ref=f77e367]:
+                  - generic [ref=f77e368]:
+                    - generic [ref=f77e375]:
+                      - generic [ref=f77e376]: The Clerk on this call
+                      - generic [ref=f77e377]: Decided before you join. It cannot be started once the call has.
+                    - switch [checked] [ref=f77e378] [cursor=pointer]
+                  - generic [ref=f77e381]:
+                    - generic [ref=f77e382]:
+                      - generic [ref=f77e383]: What it should produce
+                      - generic [ref=f77e384]:
+                        - button "A summary" [ref=f77e385] [cursor=pointer]
+                        - button "A basis for a contract" [ref=f77e386] [cursor=pointer]
+                        - button "Both" [ref=f77e387] [cursor=pointer]
+                        - button "Something else" [ref=f77e388] [cursor=pointer]
+                      - generic [ref=f77e389]: What was decided and what each side promised.
+                    - generic [ref=f77e390]:
+                      - generic [ref=f77e391]:
+                        - generic [ref=f77e392]: When the call opens
+                        - generic [ref=f77e393]: 8 credits
+                      - generic [ref=f77e394]:
+                        - generic [ref=f77e395]: Every minute after
+                        - generic [ref=f77e396]: 1 credit
+                      - generic [ref=f77e397]:
+                        - generic [ref=f77e398]: This call, at 30 minutes
+                        - generic [ref=f77e399]: 38 credits
+                      - generic [ref=f77e400]: Out of the one pool the Analyst also spends — the balance in the corner is the balance.
+                    - generic [ref=f77e401]:
+                      - generic [ref=f77e402]: Meera agreed too
+                      - generic [ref=f77e403]: It will be on when the call opens.
+                      - link "What it writes" [ref=f77e404] [cursor=pointer]:
+                        - /url: /clerk
+                - link "IT Diligence call, two prior counterparties Deadline · IT-0157 24 Sep 26 in 12d" [ref=f77e405] [cursor=pointer]:
+                  - /url: /brick/IT-0157
+                  - generic [ref=f77e406]: IT
+                  - generic [ref=f77e407]:
+                    - generic [ref=f77e408]: Diligence call, two prior counterparties
+                    - generic [ref=f77e409]: Deadline · IT-0157
+                  - generic [ref=f77e410]:
+                    - generic [ref=f77e411]: 24 Sep 26
+                    - generic [ref=f77e412]: in 12d
+                - link "RS Dataset of settled professional rates, 40k rows Deadline · RS-0115 01 Oct 26 in 19d" [ref=f77e413] [cursor=pointer]:
+                  - /url: /brick/RS-0115
+                  - generic [ref=f77e414]: RS
+                  - generic [ref=f77e415]:
+                    - generic [ref=f77e416]: Dataset of settled professional rates, 40k rows
+                    - generic [ref=f77e417]: Deadline · RS-0115
+                  - generic [ref=f77e418]:
+                    - generic [ref=f77e419]: 01 Oct 26
+                    - generic [ref=f77e420]: in 19d
+                - link "FE Cut bundle by 140kB without losing routes Deadline · FE-0178 06 Oct 26 in 24d" [ref=f77e421] [cursor=pointer]:
+                  - /url: /brick/FE-0178
+                  - generic [ref=f77e422]: FE
+                  - generic [ref=f77e423]:
+                    - generic [ref=f77e424]: Cut bundle by 140kB without losing routes
+                    - generic [ref=f77e425]: Deadline · FE-0178
+                  - generic [ref=f77e426]:
+                    - generic [ref=f77e427]: 06 Oct 26
+                    - generic [ref=f77e428]: in 24d
+                - link "PR State pruning under the new spec Deadline · PR-0122 10 Oct 26 in 28d" [ref=f77e429] [cursor=pointer]:
+                  - /url: /brick/PR-0122
+                  - generic [ref=f77e430]: PR
+                  - generic [ref=f77e431]:
+                    - generic [ref=f77e432]: State pruning under the new spec
+                    - generic [ref=f77e433]: Deadline · PR-0122
+                  - generic [ref=f77e434]:
+                    - generic [ref=f77e435]: 10 Oct 26
+                    - generic [ref=f77e436]: in 28d
+                - link "LE Contributor agreement for eleven contributors Deadline · LE-0143 12 Oct 26 in 30d" [ref=f77e437] [cursor=pointer]:
+                  - /url: /brick/LE-0143
+                  - generic [ref=f77e438]: LE
+                  - generic [ref=f77e439]:
+                    - generic [ref=f77e440]: Contributor agreement for eleven contributors
+                    - generic [ref=f77e441]: Deadline · LE-0143
+                  - generic [ref=f77e442]:
+                    - generic [ref=f77e443]: 12 Oct 26
+                    - generic [ref=f77e444]: in 30d
+                - link "CP Convertible placement with a stated cap Deadline · CP-0129 19 Oct 26 in 37d" [ref=f77e445] [cursor=pointer]:
+                  - /url: /brick/CP-0129
+                  - generic [ref=f77e446]: CP
+                  - generic [ref=f77e447]:
+                    - generic [ref=f77e448]: Convertible placement with a stated cap
+                    - generic [ref=f77e449]: Deadline · CP-0129
+                  - generic [ref=f77e450]:
+                    - generic [ref=f77e451]: 19 Oct 26
+                    - generic [ref=f77e452]: in 37d
+            - generic [ref=f77e453]:
+              - generic [ref=f77e456]:
+                - generic [ref=f77e457]: Waiting on an answer
+                - generic [ref=f77e458]:
+                  - generic [ref=f77e459]:
+                    - link "Olamide Bakare Operator member" [ref=f77e460] [cursor=pointer]:
+                      - /url: /record/olamide
+                      - generic [ref=f77e461]:
+                        - generic [ref=f77e466]: Olamide Bakare
+                        - generic "Operator member" [ref=f77e467]
+                    - generic [ref=f77e470]: requested
+                  - generic [ref=f77e472]:
+                    - generic [ref=f77e477]:
+                      - generic [ref=f77e478]: 18:00
+                      - generic [ref=f77e479]: Paris
+                    - generic [ref=f77e485]:
+                      - generic [ref=f77e486]: 19:00
+                      - generic [ref=f77e487]: Tallinn
+                  - generic [ref=f77e488]: Allowed because of a shared society.
+                  - generic [ref=f77e489]:
+                    - generic [ref=f77e490]: You asked. Only Olamide can accept, decline or propose another time — nothing here moves until they do.
+                    - generic [ref=f77e491]:
+                      - button "Ask again" [ref=f77e493] [cursor=pointer]
+                      - button "Withdraw it" [ref=f77e495] [cursor=pointer]
+                - generic [ref=f77e496]:
+                  - generic [ref=f77e497]:
+                    - link "Fiona MacLeod" [ref=f77e498] [cursor=pointer]:
+                      - /url: /record/fiona
+                    - generic [ref=f77e506]: proposed
+                  - generic [ref=f77e508]:
+                    - generic [ref=f77e514]:
+                      - generic [ref=f77e515]: 19:00
+                      - generic [ref=f77e516]: Paris
+                    - generic [ref=f77e521]:
+                      - generic [ref=f77e522]: 21:00
+                      - generic [ref=f77e523]: Dubai
+                  - generic [ref=f77e524]: Allowed because of an invitation.
+                  - generic [ref=f77e525]:
+                    - generic [ref=f77e526]: You asked. Only Fiona can accept, decline or propose another time — nothing here moves until they do.
+                    - generic [ref=f77e527]:
+                      - button "Ask again" [ref=f77e529] [cursor=pointer]
+                      - button "Withdraw it" [ref=f77e531] [cursor=pointer]
+                - generic [ref=f77e532]:
+                  - generic [ref=f77e533]:
+                    - link "Gustav Lindholm" [ref=f77e534] [cursor=pointer]:
+                      - /url: /record/gustav
+                    - generic [ref=f77e542]: proposed
+                  - generic [ref=f77e544]:
+                    - generic [ref=f77e549]:
+                      - generic [ref=f77e550]: 18:00
+                      - generic [ref=f77e551]: Paris
+                    - generic [ref=f77e557]:
+                      - generic [ref=f77e558]: 20:00
+                      - generic [ref=f77e559]: Dubai
+                  - generic [ref=f77e560]: Allowed because of an invitation.
+                  - generic [ref=f77e561]:
+                    - generic [ref=f77e562]: You asked. Only Gustav can accept, decline or propose another time — nothing here moves until they do.
+                    - generic [ref=f77e563]:
+                      - button "Ask again" [ref=f77e565] [cursor=pointer]
+                      - button "Withdraw it" [ref=f77e567] [cursor=pointer]
+              - generic [ref=f77e569]:
+                - generic [ref=f77e570]: Ask for a call in a sentence
+                - generic [ref=f77e571]: “@pantara set up 30 minutes with Ravi on Thursday morning about PR-0143”
+                - generic [ref=f77e572]:
+                  - generic [ref=f77e573]: Parsed into an editable card
+                  - generic [ref=f77e574]:
+                    - generic [ref=f77e575]: Who
+                    - generic [ref=f77e576]: Ravi Subramanian
+                  - generic [ref=f77e577]:
+                    - generic [ref=f77e578]: When
+                    - generic [ref=f77e579]: Thu 17 Sep, 09:00
+                  - generic [ref=f77e580]:
+                    - generic [ref=f77e581]: How long
+                    - generic [ref=f77e582]: 30 minutes
+                  - generic [ref=f77e583]:
+                    - generic [ref=f77e584]: About
+                    - generic [ref=f77e585]: PR-0143
+                  - generic [ref=f77e586]:
+                    - button "Confirm and ask them" [ref=f77e588] [cursor=pointer]
+                    - button "Edit" [ref=f77e590] [cursor=pointer]
+                - generic [ref=f77e591]: The other party still has to approve.
+              - generic [ref=f77e593]:
+                - generic [ref=f77e594]: Who you are allowed to call
+                - generic [ref=f77e595]: "A call can only be requested where the record already shows a dealing. There are exactly five:"
+                - generic [ref=f77e596]:
+                  - generic [ref=f77e597]: a room you are both in
+                  - generic [ref=f77e599]: an invitation between you
+                  - generic [ref=f77e601]: a message in either direction
+                  - generic [ref=f77e603]: jobs you both hold in one venture
+                  - generic [ref=f77e605]: a standing offer to hand something on
+                - generic [ref=f77e607]: A refusal names all five.
+          - generic [ref=f77e608]:
+            - heading "What came out of the calls" [level=2] [ref=f77e611]
+            - generic [ref=f77e615]:
+              - generic [ref=f77e617]:
+                - generic [ref=f77e618]:
+                  - generic [ref=f77e619]: note
+                  - generic [ref=f77e620]: 04 Sep 26
+                - generic [ref=f77e621]: Agreed the depth at 128 and re-priced to £18,400. Written onto the brick, not left here.
+                - generic [ref=f77e622]: Attached to brick TK-0801
+              - generic [ref=f77e624]:
+                - generic [ref=f77e625]:
+                  - generic [ref=f77e626]: note
+                  - generic [ref=f77e627]: 06 Sep 26
+                - generic [ref=f77e628]: Scope reduced by one criterion. The removed line is struck on the brick with both names on the change.
+                - generic [ref=f77e629]: Attached to society quiet-capital
+              - generic [ref=f77e631]:
+                - generic [ref=f77e632]:
+                  - generic [ref=f77e633]: note
+                  - generic [ref=f77e634]: 11 Sep 26
+                - generic [ref=f77e635]: Both of us tick it at handover. Neither side can close it alone.
+                - generic [ref=f77e636]: Attached to brick CM-0234
+              - generic [ref=f77e638]:
+                - generic [ref=f77e639]:
+                  - generic [ref=f77e640]: note
+                  - generic [ref=f77e641]: 30 Aug 26
+                - generic [ref=f77e642]: Both of us tick it at handover. Neither side can close it alone.
+                - generic [ref=f77e643]: Attached to society reorg
+          - generic [ref=f77e644]:
+            - generic [ref=f77e646]:
+              - generic [ref=f77e647]: Recording, and who agreed to it
+              - generic [ref=f77e648]:
+                - generic [ref=f77e649]:
+                  - generic "both consented · 0"
+                  - generic "not recorded · 10" [ref=f77e650]
+                - generic [ref=f77e652]:
+                  - generic [ref=f77e654]: not recorded
+                  - img "10" [ref=f77e655]:
+                    - generic [ref=f77e661]:
+                      - generic [ref=f77e663]:
+                        - generic [ref=f77e664]:
+                          - generic [ref=f77e665]: "2"
+                          - generic [ref=f77e666]: "3"
+                          - generic [ref=f77e667]: "4"
+                          - generic [ref=f77e668]: "5"
+                          - generic [ref=f77e669]: "6"
+                          - generic [ref=f77e670]: "7"
+                          - generic [ref=f77e671]: "8"
+                          - generic [ref=f77e672]: "9"
+                          - generic [ref=f77e673]: "0"
+                        - generic [ref=f77e674]: "1"
+                        - generic [ref=f77e675]:
+                          - generic [ref=f77e676]: "2"
+                          - generic [ref=f77e677]: "3"
+                          - generic [ref=f77e678]: "4"
+                          - generic [ref=f77e679]: "5"
+                          - generic [ref=f77e680]: "6"
+                          - generic [ref=f77e681]: "7"
+                          - generic [ref=f77e682]: "8"
+                          - generic [ref=f77e683]: "9"
+                          - generic [ref=f77e684]: "0"
+                      - generic [ref=f77e686]:
+                        - generic [ref=f77e687]:
+                          - generic [ref=f77e688]: "1"
+                          - generic [ref=f77e689]: "2"
+                          - generic [ref=f77e690]: "3"
+                          - generic [ref=f77e691]: "4"
+                          - generic [ref=f77e692]: "5"
+                          - generic [ref=f77e693]: "6"
+                          - generic [ref=f77e694]: "7"
+                          - generic [ref=f77e695]: "8"
+                          - generic [ref=f77e696]: "9"
+                        - generic [ref=f77e697]: "0"
+                        - generic [ref=f77e698]:
+                          - generic [ref=f77e699]: "1"
+                          - generic [ref=f77e700]: "2"
+                          - generic [ref=f77e701]: "3"
+                          - generic [ref=f77e702]: "4"
+                          - generic [ref=f77e703]: "5"
+                          - generic [ref=f77e704]: "6"
+                          - generic [ref=f77e705]: "7"
+                          - generic [ref=f77e706]: "8"
+                          - generic [ref=f77e707]: "9"
+              - generic [ref=f77e708]: Transcribed on consent from both parties, and reduced to decisions and promises.
+            - generic [ref=f77e710]:
+              - generic [ref=f77e711]: Calendars elsewhere
+              - generic [ref=f77e712]:
+                - generic [ref=f77e713]: Google
+                - generic [ref=f77e714]: Microsoft
+                - generic [ref=f77e715]: Apple
+              - generic [ref=f77e716]: Busy time is imported; an accepted call is written back.
+            - generic [ref=f77e718]:
+              - generic [ref=f77e719]: Where the paywall sits
+              - generic [ref=f77e720]: Diary, scheduling and calls are free. Transcripts, summaries and preparation are paid.
+              - link "See the plans" [ref=f77e721] [cursor=pointer]:
+                - /url: /premium
+  - alert [ref=f77e722]
