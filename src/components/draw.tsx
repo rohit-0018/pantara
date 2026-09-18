@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import Link from "next/link";
 import { below, rung } from "@/lib/type";
 import { motion, useInView, useMotionValue, useSpring, useReducedMotion, animate } from "motion/react";
 import { useBoxRect } from "./usebox";
@@ -446,10 +447,34 @@ export function Area({
           A transient reading needs every exit a pointer has: leave, up, cancel
           and blur. ⚑ One of them firing twice costs nothing — `setAt(null)`
           twice is `null`. */}
+      {/* ⛔ ROUND ELEVEN · FB2 · THE INTERACTION EXISTED AND WAS UNDISCOVERABLE.
+          Driven: this sparkline **does** respond to press-and-drag, and it was
+          `aria-hidden`, `cursor: auto`, with **zero focusables** — so a reader
+          with a mouse had no sign it did anything and a reader without one had
+          no way in at all. His words are *"the charts are interactive"*, and
+          an interaction nobody can find is not one.
+
+          A cursor that says it can be scrubbed, a tab stop, arrow keys that
+          step week by week, Home and End for the ends, and a live region so
+          the reading is spoken as it changes. ⚑ `role="img"` with a name,
+          because the picture is the content and the scrub is a way of reading
+          it — not a slider setting a value. */}
       <div ref={box} onPointerEnter={onEnter} onPointerMove={onMove}
         onPointerLeave={() => setAt(null)} onPointerUp={() => setAt(null)}
         onPointerCancel={() => setAt(null)} onBlur={() => setAt(null)}
-        style={{ position: "relative", height, touchAction: "pan-y" }}>
+        tabIndex={0} role="img"
+        aria-label={`${name ?? "series"} — ${values.length} points, arrow keys to read each one`}
+        onFocus={() => setAt((k) => (k === null ? values.length - 1 : k))}
+        onKeyDown={(e) => {
+          const last = values.length - 1;
+          if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+            e.preventDefault();
+            setAt((k) => Math.max(0, Math.min(last, (k ?? last) + (e.key === "ArrowRight" ? 1 : -1))));
+          } else if (e.key === "Home") { e.preventDefault(); setAt(0); }
+          else if (e.key === "End") { e.preventDefault(); setAt(last); }
+          else if (e.key === "Escape") { setAt(null); }
+        }}
+        style={{ position: "relative", height, touchAction: "pan-y", cursor: "col-resize", borderRadius: "var(--r-xs)" }}>
         <svg viewBox={`0 0 ${w} ${height}`} preserveAspectRatio="none" style={{ width: "100%", height, display: "block", overflow: "visible" }} aria-hidden>
           <defs>
             <linearGradient id={`g${id}`} x1="0" y1="0" x2="0" y2="1">
@@ -489,6 +514,12 @@ export function Area({
           </>
         )}
       </div>
+      {/* ⛔ FB2 · the reading is SPOKEN as it changes. A scrub that only draws
+          is a scrub only one kind of reader can use, and the whole complaint
+          is that this interaction was hidden. */}
+      <span aria-live="polite" className="sr-only">
+        {at === null ? "" : `${labels?.[at] ?? `point ${at + 1}`}: ${fmtv(values[at])}`}
+      </span>
       {/* ⛔ ROUND THREE NEW-8 · THE CHART'S REFUSAL EXISTED ONLY UNDER THE
           POINTER, AND SO DID ITS SCALE. At rest the SVG contained ZERO <text>
           nodes: a reader saw a line with an unexplained gap in it, no y scale at
@@ -544,9 +575,25 @@ export function Area({
 }
 
 /** A count split by kind. Columns stand at their true height at rest. */
+/* ─── ROUND ELEVEN · FB2 · A CHART IS A NAVIGABLE DIMENSION OR IT IS A PICTURE
+
+   ⛔ HIS WORDS: *"the charts are interactive."* Driven on the index: the
+   twelve-bar "Open work by field" had **no title, no aria-label, no href and
+   no tabindex on any bar** — and **the same twelve field codes ARE links on
+   the Market.** The index draws a dimension the product already navigates, as
+   a dead picture, three inches from a nav that would take you there.
+
+   An `href` per item makes the column a door and a tab stop. ⚑ The readout
+   follows FOCUS as well as the pointer, because a bar you can tab to and
+   cannot read is worse than one you cannot tab to at all — and every column
+   carries an `aria-label` whether or not it links, because the figure was
+   unreadable to a screen reader either way. */
 export function Columns({
-  items, height = 110, showValues,
-}: { items: { label: string; value: number; hue: string; display?: string }[]; height?: number; showValues?: boolean }) {
+  items, height = 110, showValues, what,
+}: { items: { label: string; value: number; hue: string; display?: string; href?: string }[];
+  height?: number; showValues?: boolean;
+  /** what one bar counts, for the label a screen reader is given */
+  what?: string }) {
   const max = Math.max(...items.map((i) => i.value), 1);
   const [at, setAt] = React.useState<number | null>(null);
   return (
@@ -555,9 +602,11 @@ export function Columns({
       {items.map((it, i) => {
         const lit = at === i;
         const dim = at !== null && !lit;
-        return (
-        <div key={it.label + i} style={{ display: "flex", flexDirection: "column", gap: 6, position: "relative" }}
-          onPointerEnter={() => setAt(i)}>
+        const named = `${it.label}${what ? ` — ${it.display ?? it.value} ${what}` : `: ${it.display ?? it.value}`}`;
+        const col = { display: "flex", flexDirection: "column" as const, gap: 6, position: "relative" as const };
+        const hand = { onPointerEnter: () => setAt(i), onFocus: () => setAt(i), onBlur: () => setAt(null) };
+        const body = (
+          <>
           {showValues && <span className="fig ink-2" style={{ fontSize: 11.5, textAlign: "center" }}>{it.display ?? it.value}</span>}
           <div style={{ height, display: "flex", alignItems: "flex-end", position: "relative" }}>
             {/* the readout: the value under the pointer, named */}
@@ -581,8 +630,11 @@ export function Columns({
               }} />
           </div>
           <span style={{ fontSize: 10, fontWeight: lit ? 700 : 600, textAlign: "center", color: lit ? "var(--color-ink)" : "var(--color-ink-3)", transition: "color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap)" }}>{it.label}</span>
-        </div>
+        </>
         );
+        return it.href
+          ? <Link key={it.label + i} href={it.href} aria-label={named} style={col} {...hand}>{body}</Link>
+          : <div key={it.label + i} aria-label={named} style={col} {...hand}>{body}</div>;
       })}
     </div>
   );

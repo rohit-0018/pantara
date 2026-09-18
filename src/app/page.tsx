@@ -103,10 +103,14 @@ export default function Home() {
   }));
   const allJobs = byState.reduce((t, x) => t + x.value, 0);
 
+  /* ⛔ ROUND ELEVEN · FB2 · THE SAME TWELVE FIELD CODES ARE LINKS ON THE
+     MARKET, and on the index they were a dead picture. Every bar is the door
+     its own label already names. */
   const byDomain = DOMAINS.map((d) => ({
     label: d.id,
     value: open.filter((b) => b.domain === d.id).length,
     hue: DOMAIN_HUE[d.id].solid,
+    href: `/market?d=${d.id}`,
   })).sort((a, z) => z.value - a.value);
 
   const built = SURFACES.filter((x) => SURFACE_STATUS[x.slug].status === "built").length;
@@ -339,7 +343,7 @@ export default function Home() {
               <Area values={series.map((x) => x.value)} labels={series.map((x) => x.label)} height={120} hue="var(--color-brand)" money name="settled that week" />
               <div style={{ display: "grid", gap: 12 }}>
                 <Label>Open work by field</Label>
-                <Columns items={byDomain.slice(0, 12)} height={92} />
+                <Columns items={byDomain.slice(0, 12)} height={92} what="jobs open" />
               </div>
             </div>
           </Room>
