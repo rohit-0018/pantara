@@ -1,0 +1,112 @@
+# ROUND 9V — THE GRID
+
+*One row per tab, **ticked in the same commit as its work** (`BRIEF-9V.md` §⑧).
+⛔ §⑥e.5: a row carries a COUNT — mechanisms landed, and floor items still open
+— or it does not carry the tab. "In full" is a claim about a set, and a claim
+about a set is counted before it is written.*
+
+---
+
+## THE FLOOR, PER TAB — what a tick means
+
+| | |
+|---|---|
+| **F1** | every figure on the tab uses `AnimateNumber` (via `SpringNum`) |
+| **F2** | ≥ 3 named premium mechanisms, resolved from `motion-plus`, each naming its source |
+| **F3** | ONE signature moment, bound to a real event on that tab |
+| **F4** | the route transition in, directional, shared element where one exists |
+| **F5** | loading and empty states designed — never a library default |
+| **F6** | micro-interactions identical to every other tab, all from `motion.theme.ts` |
+| **F7** | its row in `STILL.md` — what was deliberately not animated, and why |
+
+---
+
+## ⛔ BUILT ONCE, BEFORE ANY TAB — §⑧.1 – §⑧.3
+
+*These are not per-tab items. They are the layer every tab inherits, and they
+are done.*
+
+| step | what | commit |
+|---|---|---|
+| **§8.1** | `motion.theme.ts` retuned — `page`, `signature` and `scale` tokens added, `minimal` kill-switch (V-H5), `lively` softened for 132 figures | `304eb4e` |
+| **§8.2** | **V-H1 · the keyframe sweep.** One rule: no keyframe may have a `from` frame that hides. 7 hiding keyframes fixed at the root, 3 dead ones deleted, 26 → 23. `scripts/atrest.mjs` is a gate | `780e885` |
+| **§8.3a** | **V-F6 · the interaction layer.** 19 hover lifts at 4 distances → one token. 3 `:active` states → every liftable thing presses (V-D1). **117 hardcoded transitions retokened**; zero `Nms` transitions remain in `src/**` | `90fcceb` |
+| **§8.3b** | **V-F4 · the route transition.** Was over its own 300ms cap at 0.34 and hardcoded; now the `page` token. **Shared element added** — a job card BECOMES its page | `5b7f0db` |
+
+⚑ **Two corrections to the brief, recorded rather than worked around:**
+- V-F4 says the route transition "exists on ONE route today". It is one FILE —
+  `PageIn` is mounted in `Shell`, so it has always been product-wide. What was
+  missing was the tuning and the shared element.
+- V-F1's mechanism was already right: `SpringNum` wraps `AnimateNumber` and
+  keeps Pantara's own compact formatter, because `Intl.NumberFormat` renders
+  "62M" where this product renders "£62.4m". What is missing is REACH — 32
+  files use it against **379 raw `.fig` spans** — and reach is per-tab work.
+
+---
+
+## THE GRID
+
+| tab | F1 | F2 | F3 | F4 | F5 | F6 | F7 | mechanisms · open | commit |
+|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|---|---|
+| **Home** `home` | | | | ✅ | | ✅ | | | |
+| **The Market** `market` | | | | ✅ | | ✅ | | | |
+| **The Wire** `wire` | | | | ✅ | | ✅ | | | |
+| **My Work** `work` | | | | ✅ shared | | ✅ | | | |
+| **The Inbox** `inbox` | | | | ✅ | | ✅ | | | |
+| **My Record** `record` | | | | ✅ | | ✅ | | | |
+| **Money** `money` | | | | ✅ | | ✅ | | | |
+| **Pantara Analyst** `analyst` | | | | ✅ | | ✅ | | | |
+| **The Workshop** `make` | | | | ✅ | | ✅ | | | |
+| **The Network** `network` | | | | ✅ | | ✅ | | | |
+| **The Consensus** `consensus` | | | | ✅ | | ✅ | | | |
+| **Premium** `premium` | | | | ✅ | | ✅ | | | |
+| **The Race** `race` | | | | ✅ | | ✅ | | | |
+| **The Societies** `societies` | | | | ✅ | | ✅ | | | |
+| **Pantara Life** `life` | | | | ✅ | | ✅ | | | |
+| **The Workroom** `workroom` | | | | ✅ | | ✅ | | | |
+| **The Clerk** `clerk` | | | | ✅ | | ✅ | | | |
+| **Onboarding** `onboarding` | | | | ✅ | | ✅ | | | |
+| **Trust & Safety** `trust` | | | | ✅ | | ✅ | | | |
+| **SEO & GEO** `seo` | | | | ✅ | | ✅ | | | |
+| **Pantara Flows** `flows` | | | | ✅ | | ✅ | | | |
+| **The Front Door** `welcome` | | | | ✅ | | ✅ | | | |
+| **The Brick** `brick` | | | | ✅ shared | | ✅ | | | |
+
+*F4 and F6 are pre-ticked because §⑧.3 built them once for every tab — that is
+what "built once, not per tab" means, and a tick that was earned centrally is
+still a tick. Everything else is earned on the tab.*
+
+---
+
+## ⛔ THE HARDENING — §⑥, product-wide, not per tab
+
+- [x] **V-H1** · the legacy keyframe sweep — `780e885`, gated by `scripts/atrest.mjs`
+- [ ] **V-H2** · hydration and CLS safety
+- [ ] **V-H3** · interruptibility, tested by rapid tab-switching
+- [ ] **V-H4** · real-data rules — stagger the first ~12 only, never re-animate on refetch
+- [x] **V-H5** · the kill-switch — `minimal` in `motion.theme.ts`, `304eb4e`
+
+## ⛔ THE POLISH LAYER — §⑥b
+
+- [ ] **V-P1** · a depth system, elevation consistent, shadows tinted with the brand hue
+- [ ] **V-P2** · texture where it fits and only there
+- [ ] **V-P3** · the border-or-shadow decision made once
+- [ ] **V-P4** · typographic hierarchy — ⚑ 8 to 10 sizes against a median of 3
+- [ ] **V-P5** · the twelve domain hues reach charts, badges and focus states
+
+## ⛔ DEVICE AND INPUT — §⑥c
+
+- [x] **V-D1** · every hover-dependent effect has a touch equivalent — `90fcceb`
+- [ ] **V-D2** · magnetic cursor desktop-only, if it survives §④'s decision
+- [ ] **V-D3** · reduced durations on mobile
+
+---
+
+## THE GATES THIS ROUND ADDED
+
+| gate | what it fails | added |
+|---|---|---|
+| `npm run vars` | a `var(--x)` referenced and defined nowhere | round three |
+| `npm run atrest` | any element hidden on the frame its own delay holds | **9V §8.2** |
+| `npm run walk` | runs both, then 63 routes × 2 widths × 19 rules | |
+| `npm run contrast` | any string under its floor | round three |

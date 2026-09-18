@@ -15,8 +15,8 @@ in return. It serves 32 page routes on `localhost:3300`. `SPEC.md` is the functi
 | `BRIEF-6.md` | ⛔ **DISCHARGED.** It pointed at work already finished. Do not work it |
 | `BRIEF-7.md` | ✅ **FULLY TICKED, 26/26.** Bricks and blocks, the Workshop, payment timing |
 | `BRIEF-8.md` | ✅ **FULLY TICKED, 11/11.** The motion pass. Motion+ is installed, `motion.theme.ts` is mounted, and both of its rules are machine-checked: walk rule 14 fails any animation with no source named, rule 15 fails any line that could be on another product |
-| **`BRIEF-9.md`** | ⛔ **LIVE — START HERE. It is a METHOD, not a checklist:** six lenses applied TOGETHER, **one agent per tab running in parallel, five rounds over the whole product**. `ROUND-9.md` will carry the grid once round one writes it |
-| **`BRIEF-9V.md`** | ⛔ **QUEUED, NOT LIVE. It opens the moment all twelve tabs have a `ROUND-9.md` row** — `wire`, `work` and `inbox` are the last three. ⚑ **IT REPLACES ROUNDS FOUR AND FIVE OF `BRIEF-9.md`**, which are cancelled: two more correctness passes would be a third helping of the work that has eaten every session. **It is the VISUAL round — lens 1 shut, a per-tab FLOOR, one signature moment per tab.** Its §F coherence pass is the only thing inherited from rounds four and five |
+| `BRIEF-9.md` | ✅ **ROUND THREE CLOSED 2026-09-18** — all twelve unbuilt tabs built, all three unfinished majorities done, contrast at zero. **Rounds four and five are CANCELLED; `BRIEF-9V.md` replaces them.** Read it for the method, never for the next action |
+| **`BRIEF-9V.md`** | ⛔ **LIVE — START HERE. Opened 2026-09-18**, the moment all twelve tabs had a `ROUND-9.md` row. ⚑ **IT REPLACES ROUNDS FOUR AND FIVE OF `BRIEF-9.md`**, which are cancelled. **It is the VISUAL round — LENS 1 IS SHUT: anything broken you find goes into `FOUND-NOT-FIXED.md`, not into a fix.** A per-tab FLOOR of seven items, one signature moment per tab. **`ROUND-9V.md` carries the grid; `STILL.md` carries what you deliberately left alone.** §⑧'s order is not optional and its first three steps — the theme, the keyframe sweep, the interaction layer and the route transition — are **DONE and built once for every tab** |
 | `BRIEF-10.md` | ⛔ **QUEUED, NOT LIVE. Do not open it until `BRIEF-9V.md` closes** — round five's coherence pass done and `walk` clean. Profiles split in two, the company profile and its tree, attachments with visibility bars, the market's view-bar, and Pantara Swipe. **Its new surfaces then get their own five rounds of `BRIEF-9.md`'s method** |
 
 ⛔ **`BRIEF-9.md` IS LIVE AND IT IS THE BIGGEST ROUND SO FAR.** It is not a list of
@@ -45,7 +45,8 @@ Read these before you draw anything, and never re-derive what is in them.**
 | **`INVENTED.md`** | every mechanism invented rather than briefed, with the condition it is bound to and how to reverse it. **Add yours here** |
 | **`motion.theme.ts`** | ✅ **INSTALLED AND TUNED AT THE REPO ROOT.** Mounted by `src/components/MotionRoot.tsx` at the app root, which also emits the theme as `--motion-ui-*` custom properties so a CSS `:hover` and a JS spring share one feel. **This is where the product's motion is tuned — five named transitions, a stagger scale, a travel scale. Retune here, never per-component** |
 | **`MANIFEST.tsv`** | every numbered objective in `SPEC.md` and whether it is built, partial or absent |
-| **`npm run walk`** | the machine checks — 48+ routes at two widths, including at-rest, sameness, provenance and dead controls |
+| **`npm run walk`** | the machine checks, and it is THREE gates now: **`vars`** — every `var(--x)` resolves · **`atrest`** — nothing is hidden on the frame its own delay holds · then 63 routes at two widths against 19 rules. `npm run contrast` is the fourth and it reads **zero** |
+| **`ROUND-9V.md`** · **`STILL.md`** · **`FOUND-NOT-FIXED.md`** | the live round's grid · what was deliberately left unanimated and why · what was found while lens 1 is shut |
 
 ⛔ **THE MARK, THE PALETTE AND THE TYPE ARE NOT YOURS TO CHANGE.** *They were chosen, argued and marked
 over several rounds. What IS yours is every composition, layout, interaction and animation you build
@@ -152,7 +153,9 @@ their state, and `ROUND-9.md` carries the next action once it exists.*
 
     git status --short           # what you were mid-way through
     git log --oneline -8         # what actually landed
-    ls ROUTES.md SYSTEM-9.md ROUND-9.md 2>/dev/null   # which of round one's artifacts exist
+    cat ROUND-9V.md              # THE GRID. One row per tab, and the floor
+    cat STILL.md                 # what was deliberately left alone, and why
+    cat FOUND-NOT-FIXED.md       # lens 1 is shut — what was found and put down
     ls notes/ 2>/dev/null        # which tab agents finished — one file each, absent means unfinished
     cat ROUND-9.md 2>/dev/null   # the grid. ABSENT until round one ends
     npm run walk                 # what is broken right now
