@@ -1,8 +1,28 @@
 # ROUND NINE · V — THE VISUAL ROUND. THE ONE WHERE LENS 1 IS SHUT.
 
-⛔ **QUEUED, NOT LIVE. Do not open this file until `wire`, `work` and `inbox` are built and
-`ROUND-9.md` marks all twelve tabs done.** *It is written now so it is on disk when you reach it.
-Nothing in it changes the sweep you are running.*
+✅ **LIVE since 2026-09-18.** *`wire`, `work` and `inbox` are built and `ROUND-9.md` reads 12 of 12.*
+
+> # ⛔ **A TAB IS NOT A STOPPING POINT. `ROUND-9V.md` READING 23 OF 23 IS.**
+>
+> **`CLAUDE.md` rule 3 says *"a report is what you write when the FILE is finished, not when a line
+> is"* — and it has been read four times as though a finished TAB were a finished file. It is not.**
+> ⛔ **THE FILE IS THIS ONE, AND IT IS FINISHED WHEN EVERY ROW OF `ROUND-9V.md` IS TICKED.**
+>
+> **So, explicitly, and this overrides any instinct that a clean boundary deserves a report:**
+> - **A tab's last commit and the next tab's first commit are the SAME turn.** *Tick the row, write
+>   the commit, open the next tab. No sentence in between.*
+> - ⛔ **A numbered step of §⑧ is not a stopping point either.** *§⑧.3 closing and §⑧.4 opening is one
+>   continuous act.*
+> - **Twenty-three rows. You report ONCE.** *Everything a reader needs between now and then is already
+>   being written — `ROUND-9V.md` per tab, `STILL.md`, `FOUND-NOT-FIXED.md`, `INVENTED.md`, and a
+>   commit per step named for the step. **A prose summary adds nothing any of them do not already
+>   carry**, and it costs a round each time.*
+> - ⛔ **IF A TURN GENUINELY MUST END — a context boundary — END IT INSIDE A TAB, NOT BETWEEN TWO.**
+>   *Mid-tab is recoverable from `git status` in one line. Between tabs looks like a decision point and
+>   invites a report.*
+>
+> ⚑ **THIS IS THE FIFTH ATTEMPT AT THIS INSTRUCTION AND THE FIRST ONE THAT NAMES THE UNIT.** *The
+> previous four said "do not stop" and left "stop" undefined, so a finished tab qualified.*
 
 > # ⛔ **THIS ROUND REPLACES ROUNDS FOUR AND FIVE OF `BRIEF-9.md`.**
 > **Ruled 2026-09-17.** Two more correctness passes over twenty-three tabs would be a third and fourth
