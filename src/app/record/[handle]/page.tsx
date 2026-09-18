@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PLAIN } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
 import { Room, Shelf } from "@/components/Room";
 import { Follow, KeyLine } from "@/components/Follow";
@@ -123,6 +124,15 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                 {m.credentials.map((c) => <Chip key={c} hue={DOMAIN_HUE.LE}>{c}</Chip>)}
               </div>
               <span style={{ fontSize: 13, color: "var(--room-ink-2)" }}>{s.bandReason}</span>
+              {/* ⛔ ROUND ELEVEN · FB3 · THE FIRST SENTENCE ON THIS TAB WAS THE
+                  MEMBER'S OWN BIO — which says what THEY do, never what the
+                  PLACE is. On your own record that gap is the whole point of
+                  the tab: **"Your history. You cannot write a word of it."**
+                  ⚑ It is shown only on your own, because on somebody else's
+                  the sentence about who may write it is theirs, not yours. */}
+              {isMe && (
+                <span style={{ fontSize: 13, fontWeight: 650, color: "var(--room-ink)" }}>{PLAIN("record")}</span>
+              )}
               {isMe
                 ? <SetPicture handle={handle} />
                 : <Follow handle={handle} me={ME} initial={isFollowing(ME, handle)}

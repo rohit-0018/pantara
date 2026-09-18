@@ -86,3 +86,9 @@ export function pageMeta(slug: string) {
   const title = s.name.includes("Pantara") ? s.name : `${s.name} · Pantara`;
   return { title, description: s.plain };
 }
+
+/** ⛔ FB3 · the one plain line for a place, for a door to print. Same string
+ *  the browser tab and the switcher carry — see `pageMeta` above. */
+export function PLAIN(slug: string): string {
+  return SURFACES.find((x) => x.slug === slug)?.plain ?? "";
+}

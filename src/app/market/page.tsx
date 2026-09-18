@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { pageMeta } from "@/lib/surfaces";
+import { PLAIN } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
 import { Shelf } from "@/components/Room";
 import { Doorway } from "@/components/Doorway";
@@ -294,7 +295,16 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
           icon="market"
           hue={hue}
           job={fDomain ? DOMAIN_BY_ID[fDomain].name : "What are you looking for?"}
-          fact={fDomain ? DOMAIN_BY_ID[fDomain].gloss : undefined}
+          /* ⛔ ROUND ELEVEN · FB3 · THE TAB SAYS WHAT IT IS FOR. Driven across
+              eighteen tabs: six put no sentence about their own purpose on the
+              first screen, and the first thing this one said was **a refusal
+              about overdue work**. A field's gloss is right when you are
+              standing in a field; with no field chosen there was nothing.
+              ⚑ The line is `surfaces.ts`'s `plain` — the same sentence the
+              browser tab and the switcher carry — because `FB6` found this
+              copy already exists three times and disagrees, and a fourth
+              would have been the fault rather than the fix. */
+          fact={fDomain ? DOMAIN_BY_ID[fDomain].gloss : PLAIN("market")}
           state={[
             /* ⛔ ROUND THREE §6 · TWO THIRDS OF THE FIRST THING A STRANGER
                READS WAS ONE FACT PRINTED TWICE. With no filters the door said

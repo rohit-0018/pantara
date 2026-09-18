@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { PLAIN } from "@/lib/surfaces";
 import { SpringNum } from "./draw";
 import { useRouter } from "next/navigation";
 import { Working } from "./Working";
@@ -74,6 +75,16 @@ export function AskBox({
         <h1 className="display arrive" style={{ fontSize: "clamp(32px, 4.4vw, 58px)", textWrap: "balance", ["--delay" as string]: "60ms", lineHeight: 1.04 }}>
           Say what you want<br />in a sentence.
         </h1>
+        {/* ⛔ ROUND ELEVEN · FB3 · THE FIRST SENTENCE ON THIS TAB WAS A CREDIT
+            METER. "Say what you want in a sentence" is an instruction, not an
+            answer to *what is this place for* — a stranger who has not yet
+            been told the Analyst reads the record has no reason to believe
+            the answer. ⚑ `surfaces.ts`'s `plain`, the same line the browser
+            tab and the switcher carry; `FB6` found this copy already exists
+            three times and disagrees, so a fourth would have been the fault. */}
+        <p className="arrive" style={{ fontSize: 15, color: "var(--color-oink-2)", margin: 0, maxWidth: "44ch", lineHeight: 1.5, ["--delay" as string]: "110ms" }}>
+          {PLAIN("analyst")}
+        </p>
 
         <form className="arrive" onSubmit={ask} style={{
           ["--delay" as string]: "120ms",

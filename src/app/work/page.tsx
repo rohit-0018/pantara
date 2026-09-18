@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { pageMeta } from "@/lib/surfaces";
+import { PLAIN } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
 import { WorkActs, IssuerActs } from "@/components/WorkActs";
 import { WorkKeys } from "@/components/WorkKeys";
@@ -103,7 +104,16 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
           eyebrow="My Work"
           icon="work"
           hue={hue}
+                    /* ⛔ ROUND ELEVEN · FB3 · THE TAB SAYS WHAT IT IS FOR, ABOVE THE
+              FOLD. Driven across eighteen tabs: **six put no sentence about
+              their own purpose on the first screen** — this one showed a card’s deadline detail.
+              ⚑ And the line is `surfaces.ts`'s `plain`, not a new one. `FB6`
+              found the human description of each place already exists three
+              times and the three disagree; **writing a fourth here would have
+              been the fault, not the fix.** The browser tab (B7), the switcher
+              and this door now read the same sentence. */
           job="Which one bites first"
+          fact={PLAIN("work")}
           state={[
             { figure: String(counts.overdue), label: "overdue" },
             { figure: mfig(owed), label: "delivered, not yet paid" },

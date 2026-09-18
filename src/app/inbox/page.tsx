@@ -1,4 +1,5 @@
 import { pageMeta } from "@/lib/surfaces";
+import { PLAIN } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
 import { SpringNum } from "@/components/draw";
 import { Icon } from "@/components/icons";
@@ -106,6 +107,11 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<SP
               )}
             </span>
             <h1 className="display" style={{ fontSize: "clamp(24px, 3.2vw, 44px)" }}>What needs an answer</h1>
+            {/* ⛔ ROUND ELEVEN · FB3 · six of eighteen tabs put no sentence
+                about their own purpose on the first screen. The first thing
+                this one said was a MESSAGE BODY. ⚑ `surfaces.ts`'s `plain`,
+                the same line the browser tab and the switcher carry. */}
+            <p style={{ fontSize: 13, color: "var(--color-ink-2)", margin: 0, maxWidth: "52ch", lineHeight: 1.5 }}>{PLAIN("inbox")}</p>
           </div>
           <div style={{ display: "flex", gap: "clamp(17.5px, 3vw, 32px)", flexWrap: "wrap" }}>
             {[
