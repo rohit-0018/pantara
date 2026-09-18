@@ -435,7 +435,20 @@ export function Area({
 
   return (
     <div style={{ display: "grid", gap: 6 }}>
-      <div ref={box} onPointerEnter={onEnter} onPointerMove={onMove} onPointerLeave={() => setAt(null)}
+      {/* ⛔ ROUND ELEVEN · B7 · THE READOUT STUCK, AND IT STUCK BECAUSE IT HAD
+          EXACTLY ONE WAY OUT. `onPointerLeave` was the only clear. On touch the
+          browser synthesises a leave when the finger lifts, so touch always
+          cleared; on desktop, **release the mouse and the reading stays** —
+          driven and reproduced — and if the element re-renders under a
+          stationary pointer, or the pointer is captured, the leave never
+          arrives at all.
+
+          A transient reading needs every exit a pointer has: leave, up, cancel
+          and blur. ⚑ One of them firing twice costs nothing — `setAt(null)`
+          twice is `null`. */}
+      <div ref={box} onPointerEnter={onEnter} onPointerMove={onMove}
+        onPointerLeave={() => setAt(null)} onPointerUp={() => setAt(null)}
+        onPointerCancel={() => setAt(null)} onBlur={() => setAt(null)}
         style={{ position: "relative", height, touchAction: "pan-y" }}>
         <svg viewBox={`0 0 ${w} ${height}`} preserveAspectRatio="none" style={{ width: "100%", height, display: "block", overflow: "visible" }} aria-hidden>
           <defs>

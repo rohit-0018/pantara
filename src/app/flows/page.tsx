@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { pageMeta } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
 import { Doorway } from "@/components/Doorway";
 import { Panel, Label, H, Btn, Refusal } from "@/components/prim";
@@ -10,6 +11,8 @@ import { creditsOf } from "@/lib/credits";
 import { CAPS } from "@/lib/escalation";
 import { SURFACE_HUE } from "@/lib/palette";
 import { ago, compact } from "@/lib/fmt";
+
+export const metadata = pageMeta("flows");
 
 export const dynamic = "force-dynamic";
 

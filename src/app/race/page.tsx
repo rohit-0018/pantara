@@ -1,5 +1,6 @@
 import * as React from "react";
 import Link from "next/link";
+import { pageMeta } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
 import { Room, Shelf } from "@/components/Room";
 import { Doorway } from "@/components/Doorway";
@@ -15,6 +16,8 @@ import { DOMAIN_HUE, SURFACE_HUE, STATE_HUE, inkOn } from "@/lib/palette";
 import { compact, ordinal, money } from "@/lib/fmt";
 import { standingOf } from "@/lib/standing";
 import { ME, MEMBER_BY_HANDLE } from "@/lib/seed";
+
+export const metadata = pageMeta("race");
 
 export const dynamic = "force-dynamic";
 

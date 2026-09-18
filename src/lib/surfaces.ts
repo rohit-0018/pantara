@@ -62,3 +62,27 @@ export const JOBS = [
 export const PRIMARY = SURFACES.filter((s) => s.primary);
 export const SURFACE_BY_SLUG = Object.fromEntries(SURFACES.map((s) => [s.slug, s]));
 export const TOTAL_OBJECTIVES = SURFACES.reduce((s, x) => s + x.objectives, 0) + NON_SURFACE_OBJECTIVES;
+
+/* ─── ROUND ELEVEN · B7 · ONE TITLE AND ONE DESCRIPTION PER PLACE ────────────
+
+   ⛔ EVERY BROWSER TAB ON ALL EIGHTEEN PAGES READ "Pantara", WITH ONE
+   DESCRIPTION. `src/app/layout.tsx` held the only `metadata` in the app, so a
+   member with four tabs open had four tabs that could not be told apart, and
+   every route served the same sentence to a crawler.
+
+   ⛔ AND IT DERIVES FROM THIS TABLE RATHER THAN BEING WRITTEN AGAIN, WHICH IS
+   THE WHOLE POINT. `④ FB6` found that the human description of each place
+   **already exists three times and the three disagree** — one set in code
+   rendering nowhere, one in the ⌘K overlay, one on the locked pages, with SEO
+   & GEO describing itself three different ways. **A title fix that wrote an
+   eighteenth-and-nineteenth string would have made a fourth set.** `plain` is
+   the line this table already calls the one a stranger gets, so it is the one
+   the tab carries. */
+export function pageMeta(slug: string) {
+  const s = SURFACES.find((x) => x.slug === slug);
+  if (!s) return { title: "Pantara" };
+  /* ⚑ "Pantara Life · Pantara" is a tab that says the word twice. Three of the
+     twenty places carry the product's name already. */
+  const title = s.name.includes("Pantara") ? s.name : `${s.name} · Pantara`;
+  return { title, description: s.plain };
+}

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { pageMeta } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
 import { AskBox } from "@/components/AskBox";
 import { Room } from "@/components/Room";
@@ -13,6 +14,8 @@ import { ME, MEMBER_BY_HANDLE, BRICKS } from "@/lib/seed";
 import { REGISTRY } from "@/lib/taxonomy";
 import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
 import { NOW, DAY } from "@/lib/taxonomy";
+
+export const metadata = pageMeta("analyst");
 
 export const dynamic = "force-dynamic";
 

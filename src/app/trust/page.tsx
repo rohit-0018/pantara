@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ActBtn } from "@/components/ActBtn";
+import { pageMeta } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
 import { Room } from "@/components/Room";
 import { Doorway } from "@/components/Doorway";
@@ -16,6 +17,8 @@ import { DISPUTE_STATE } from "@/lib/types";
 import type { ReportReason } from "@/lib/types";
 
 const tfig = (v: number) => { const m = money(v); return `£${m.figure}${m.unit}`; };
+
+export const metadata = pageMeta("trust");
 
 export const dynamic = "force-dynamic";
 

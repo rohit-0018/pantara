@@ -1,3 +1,4 @@
+import { pageMeta } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
 import { SpringNum } from "@/components/draw";
 import { Icon } from "@/components/icons";
@@ -11,6 +12,8 @@ import { ME, MEMBER_BY_HANDLE, MEMBERS, MEMBERSHIPS } from "@/lib/seed";
 import { mutuals } from "@/lib/network";
 import { SURFACE_HUE } from "@/lib/palette";
 import { ago } from "@/lib/fmt";
+
+export const metadata = pageMeta("inbox");
 
 export const dynamic = "force-dynamic";
 

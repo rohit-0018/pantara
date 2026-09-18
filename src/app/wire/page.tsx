@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import Link from "next/link";
+import { pageMeta } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
 import { Icon, type IconName } from "@/components/icons";
 import { Micro, Panel, PanelHead, Refusal, Empty } from "@/components/prim";
@@ -27,6 +28,8 @@ const LENSES: { id: Lens; name: string; icon: IconName; what: string }[] = [
   { id: "trending", name: "Trending", icon: "flame", what: "ranked by likes, never by time" },
   { id: "global", name: "Everything", icon: "wire", what: "every post on the platform" },
 ];
+
+export const metadata = pageMeta("wire");
 
 export const dynamic = "force-dynamic";
 

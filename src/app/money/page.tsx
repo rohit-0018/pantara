@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { pageMeta } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
 import { Waterfall } from "@/components/Waterfall";
 import { MoneyMap } from "@/components/MoneyMap";
@@ -19,6 +20,8 @@ const WAY_ICON: Record<string, IconName> = { owed: "request", owing: "offer", he
 const mfig = (v: number) => { const m = money(v); return `${m.negative ? "−" : ""}£${m.figure}${m.unit}`; };
 import { ASSET_LABEL, DISPUTE_STATE } from "@/lib/types";
 import type { AssetKind } from "@/lib/types";
+
+export const metadata = pageMeta("money");
 
 export const dynamic = "force-dynamic";
 

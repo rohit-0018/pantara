@@ -157,9 +157,18 @@ export function AnalystChat({ turns, drafts, asked }: { turns: AnalystTurn[]; dr
                   </div>
                 )}
 
+                {/* ⛔ ROUND ELEVEN · B7 · THE SENTENCE PRINTED TWICE, AND
+                    NEITHER COPY WAS WRONG. Every turn carries its own cost
+                    line, two turns cost the same, and the reader gets the
+                    identical sentence twice a few inches apart — which is what
+                    he saw. **Say it once, then refer to it.** The first turn
+                    carries the whole clause, because a cost written against
+                    you needs explaining the first time it appears; every turn
+                    after it carries the figure, because by then it does
+                    not. */}
                 {"metering" in t && t.metering ? (
                   <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
-                    {t.metering} credits · written as a metering row against you, out of the one pool
+                    {t.metering} credits{i === 0 ? " · written as a metering row against you, out of the one pool" : ""}
                   </span>
                 ) : null}
               </div>

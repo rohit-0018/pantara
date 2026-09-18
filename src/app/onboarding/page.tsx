@@ -1,3 +1,4 @@
+import { pageMeta } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
 import { Room } from "@/components/Room";
 import { Doorway } from "@/components/Doorway";
@@ -7,6 +8,8 @@ import { SpringNum } from "@/components/draw";
 import { DOMAINS } from "@/lib/taxonomy";
 import { BRICKS, SOCIETIES } from "@/lib/seed";
 import { SURFACE_HUE } from "@/lib/palette";
+
+export const metadata = pageMeta("onboarding");
 
 export const dynamic = "force-dynamic";
 

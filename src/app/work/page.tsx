@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { pageMeta } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
 import { WorkActs, IssuerActs } from "@/components/WorkActs";
 import { WorkKeys } from "@/components/WorkKeys";
@@ -21,6 +22,8 @@ const mfig = (v: number) => { const m = money(v); return `£${m.figure}${m.unit}
 import type { Brick } from "@/lib/types";
 import { blockRoll, unlocks, readiness, isClosed } from "@/lib/blocks";
 import { BlockTag, Waits, Holding } from "@/components/block";
+
+export const metadata = pageMeta("work");
 
 export const dynamic = "force-dynamic";
 

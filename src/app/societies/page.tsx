@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ActBtn } from "@/components/ActBtn";
+import { pageMeta } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
 import { Room, Shelf, Tile } from "@/components/Room";
 import { SocietyCard, type SocietyView } from "@/components/SocietyCard";
@@ -17,6 +18,8 @@ import { SURFACE_HUE, DOMAIN_HUE, inkOn } from "@/lib/palette";
 import { CAPITAL_BAND_LABEL } from "@/lib/types";
 import { DOMAIN_BY_ID, DOMAINS } from "@/lib/taxonomy";
 import { date, totalGbp } from "@/lib/fmt";
+
+export const metadata = pageMeta("societies");
 
 export const dynamic = "force-dynamic";
 

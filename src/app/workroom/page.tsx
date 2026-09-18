@@ -1,6 +1,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { ActBtn } from "@/components/ActBtn";
+import { pageMeta } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
 import { Room, Shelf } from "@/components/Room";
 import { Doorway } from "@/components/Doorway";
@@ -15,6 +16,8 @@ import { BRICKS, BRICK_BY_CODE, ME, MEMBER_BY_HANDLE, VENTURES, SOCIETIES } from
 import { NOW, DAY } from "@/lib/taxonomy";
 import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
 import { date, dateLong, clock, TZ, totalGbp, until, ago } from "@/lib/fmt";
+
+export const metadata = pageMeta("workroom");
 
 export const dynamic = "force-dynamic";
 

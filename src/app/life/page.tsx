@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { pageMeta } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
 import { Doorway } from "@/components/Doorway";
 import { TheMeeting } from "@/components/TheMeeting";
@@ -12,6 +13,8 @@ import { standingOf } from "@/lib/standing";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { SURFACE_HUE } from "@/lib/palette";
 import { PAID } from "@/lib/escalation";
+
+export const metadata = pageMeta("life");
 
 export const dynamic = "force-dynamic";
 

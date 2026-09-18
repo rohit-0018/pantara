@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { pageMeta } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
 import { Panel, Label, H, Btn, Chip, MemberName, Empty } from "@/components/prim";
 import { MakeDesk, type PriceNote } from "@/components/MakeDesk";
@@ -14,6 +15,8 @@ import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
 import { ASSET_LABEL } from "@/lib/types";
 import type { AssetKind } from "@/lib/types";
 import { gbp } from "@/lib/fmt";
+
+export const metadata = pageMeta("make");
 
 export const dynamic = "force-dynamic";
 

@@ -1,4 +1,5 @@
 import { ActBtn } from "@/components/ActBtn";
+import { pageMeta } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
 import { Ceiling } from "@/components/Ceiling";
 import { Tiers, type CapRow } from "@/components/Tiers";
@@ -20,6 +21,8 @@ import { SURFACE_BY_SLUG } from "@/lib/surfaces";
 import { CAPS, tierOf, type Tier as PaidTier } from "@/lib/escalation";
 import { blockAllowance, myBlocks } from "@/lib/blocks";
 import { FRAMES } from "@/lib/frames";
+
+export const metadata = pageMeta("premium");
 
 export const dynamic = "force-dynamic";
 

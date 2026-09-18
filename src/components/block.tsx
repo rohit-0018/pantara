@@ -53,6 +53,27 @@ export function BlockTie({ before, after, hue, waiting }: {
     ⛔ A CARD IS ALREADY A LINK, so this is a span unless a caller that is not
     inside one asks for `linked`. Nested anchors are invalid HTML, they break
     hydration, and a screen reader offers the inner one as a separate target. */
+/* ⛔ ROUND ELEVEN · B7 + FB1 · `linked` DEFAULTS TO TRUE, BECAUSE NOT ONE OF
+   THE THREE CALL SITES EVER PASSED IT. Every block pill in the product —
+   coloured, rounded, sitting on a brick card where everything else is a door —
+   **looked like a button and did nothing.** `§FB1` says the same thing from
+   his side: *"the pill is not a link — you cannot go brick → block from the
+   market."*
+
+   A prop nobody passes is a default nobody chose. And an inert pill that reads
+   as a control is what walk rule 13 exists to refuse; it survived because the
+   rule measures controls, and this was a `<span>`.
+
+   ⛔ AND DEFAULTING IT TO TRUE FAILED IMMEDIATELY, WHICH IS THE REAL FINDING:
+   **every one of the three call sites sits inside a card-wide `<Link>`**
+   (`brick.tsx:151`, `brick.tsx:268`, and `/work`'s `SharedJob`), so an anchor
+   here is an anchor inside an anchor — invalid HTML, and React refused it with
+   a hydration error on five routes at once.
+
+   **The pill cannot become a door until the card stops being one.** That is
+   `④ FB1`'s actual requirement — *"a route from it to `/block/BL-xxxx`"* —
+   and it is done there, in the commit that changes the card, rather than
+   half-done here. Left inert and documented rather than quietly reverted. */
 export function BlockTag({ b, size = 11.5, linked }: { b: Brick; size?: number; linked?: boolean }) {
   const blk = b.block ? BLOCK_BY_ID[b.block] : null;
   if (!blk) return (

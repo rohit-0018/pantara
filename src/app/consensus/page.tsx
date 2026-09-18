@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { pageMeta } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
 import { Doorway } from "@/components/Doorway";
 import { Room, Shelf } from "@/components/Room";
@@ -13,6 +14,8 @@ import { BRICKS } from "@/lib/seed";
 import { DOMAIN_HUE, SURFACE_HUE } from "@/lib/palette";
 import { gbp, compact, money } from "@/lib/fmt";
 import type { DomainId } from "@/lib/types";
+
+export const metadata = pageMeta("consensus");
 
 export const dynamic = "force-dynamic";
 

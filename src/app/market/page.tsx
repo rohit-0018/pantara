@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { pageMeta } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
 import { Shelf } from "@/components/Room";
 import { Doorway } from "@/components/Doorway";
@@ -22,6 +23,8 @@ import { BRICK_STATES, ASSET_LABEL } from "@/lib/types";
 import { BLOCKS } from "@/lib/seed";
 import { blockRoll, paySplit, readiness, type BlockRoll } from "@/lib/blocks";
 import type { AssetKind, BrickState, DomainId } from "@/lib/types";
+
+export const metadata = pageMeta("market");
 
 export const dynamic = "force-dynamic";
 

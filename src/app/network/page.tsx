@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ActBtn } from "@/components/ActBtn";
+import { pageMeta } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
 import { Room, Shelf } from "@/components/Room";
 import { Doorway } from "@/components/Doorway";
@@ -17,6 +18,8 @@ import { CAPITAL_BAND_LABEL } from "@/lib/types";
 import { date, compact, totalGbp } from "@/lib/fmt";
 import { hash } from "@/lib/rng";
 import type { DomainId } from "@/lib/types";
+
+export const metadata = pageMeta("network");
 
 export const dynamic = "force-dynamic";
 
