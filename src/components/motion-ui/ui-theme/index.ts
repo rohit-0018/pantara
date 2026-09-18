@@ -207,7 +207,12 @@ export function themeToCssVars(theme: MotionUITheme): Record<string, string> {
   for (const [name, value] of Object.entries(theme.scale)) vars[`--motion-ui-scale-${name}`] = num(value);
   /* ⛔ V-H5 · so a pure-CSS transition can be killed by the same flag. Every
      duration in the product multiplies by this. */
-  vars["--motion-ui-minimal"] = theme.minimal ? "1" : "0";
+  /* ⛔ ROUND ELEVEN · G1 · `--motion-ui-minimal` IS NOT EMITTED, AND IT IS THE
+     SAME FAULT AS `--motion-ui-gain` A SECOND TIME. It was written to the root
+     on every render and **read by nothing** — the kill-switch's CSS half is
+     carried by `gain`, which every duration multiplies by. A property emitted
+     so a stylesheet can read it, that no stylesheet reads, is a mechanism's
+     costume. Caught by `scripts/dead.mjs` on its first run. */
   vars["--motion-ui-gain"] = theme.minimal ? "0" : "1";
   /* ⛔ `--motion-ui-pace` IS NOT EMITTED HERE, AND THAT IS THE WHOLE REASON IT
      WORKS. `MotionRoot` writes these vars as an INLINE style on the root, and

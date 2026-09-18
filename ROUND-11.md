@@ -148,3 +148,30 @@ spans at rest and 4 the instant the Ledger is scrubbed**.
 | **N5** | ✅ | **One money formatter — and there were four, not three.** Counting before fixing found a fourth in `lib/wire.ts`. Driven, worse than recorded: **`gbpShort` rounded £12,500 UP to £13k** — a figure the record does not hold — and lost £300 on £6,300. All four are `money()`. ⚑ `social.ts`'s near-identical function is deliberately left: it formats a COUNT, abbreviating only past ten thousand, because *"1.2k followers"* reads as evasive where *"1,200"* is a fact. |
 | **N2** | ✅ | **A call has a page.** `/call/[id]` — the two clocks, the subject as a real link, the precondition that permitted it, the tier-gated Clerk door, and what the call wrote. ⛔ **Private first**: a non-party gets a refusal that names nothing. ⛔ The product's own guard caught a dead `Join` button on the first render — it opens `CallRoom` now. Both recorded destinations wired: the Workroom's diary row, and `Book a call`'s confirmation — **and only when a call exists**. |
 | **N1** | ✅ | **The filters survive the door.** Six parameters in, one out: the lens read only `?d=`. Now `lib/marketfilter.ts` reads, applies, sorts and re-serialises for both pages — **58 rows → 14 by field → 9 by field and shape** on a lens, and `/market?d=PR&s=held` → Closing soon keeps both. ⛔ **A module, not a layout** — the recorded correction honoured: Next does not pass `searchParams` to a layout. ⚑ Carrying the filters exposed a false claim at once: an empty filtered lens said *"Nothing is closing soon right now"* while eleven things were. |
+
+
+---
+
+## ⛔ §⑦ G1 · A GATE FOR EACH OF THE FOUR SHAPES — `scripts/dead.mjs`, armed in `walk`
+
+| | found on the first run | driven to fail |
+|---|---|---|
+| ① a CSS class nothing renders | **15 classes, 18 rules deleted** — including `wc-dot`, mine from 9V | `.zzz-dead-proof` → fired |
+| ② a custom property nothing reads | **14** — five motion tokens, a whole duration ladder, and **`--motion-ui-minimal`, `gain`'s fault a second time** | `--zzz-unread-proof` → fired |
+| ③ an inline property defeating a media query | silent — fixed earlier in this brief | re-emitting `--motion-ui-pace` → fired, named it |
+| ④ a 3-keyframe animation on a spring | silent — fixed in 9V's last commit | Approve's kick back on `T.ui` → fired, named the line |
+
+⚑ **The type scale became real in CSS rather than being deleted:** `--t-*` read
+as unread because the stylesheet held bare pixels. **136 declarations now name
+their rung.**
+
+⛔ **Two exemptions, argued:** `--color-*` and `--t-*` are complete
+vocabularies, not mechanisms. `--color-d-cm` is named by no surface today and
+deleting it would leave **eleven hues for twelve fields**.
+
+⚑ **③ reported a false positive first** — `@media …{ … \n}` swallowed the rules
+after the block. *A gate that reports a fault that is not there is the same
+failure as one that misses a fault that is.* Brace-counted now. And **② did not
+fire on the first attempt** because I injected it on one line where the check
+reads line starts — re-driven properly. **A gate you could not make fail is a
+gate you have not tested.**
