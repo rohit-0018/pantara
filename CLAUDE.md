@@ -16,21 +16,22 @@ in return. It serves 32 page routes on `localhost:3300`. `SPEC.md` is the functi
 | `BRIEF-7.md` | ✅ **FULLY TICKED, 26/26.** Bricks and blocks, the Workshop, payment timing |
 | `BRIEF-8.md` | ✅ **FULLY TICKED, 11/11.** The motion pass. Motion+ is installed, `motion.theme.ts` is mounted, and both of its rules are machine-checked: walk rule 14 fails any animation with no source named, rule 15 fails any line that could be on another product |
 | `BRIEF-9.md` | ✅ **ROUND THREE CLOSED 2026-09-18** — all twelve unbuilt tabs built, all three unfinished majorities done, contrast at zero. **Rounds four and five are CANCELLED; `BRIEF-9V.md` replaces them.** Read it for the method, never for the next action |
-| **`BRIEF-9V.md`** | ⛔ **LIVE — START HERE. Opened 2026-09-18**, the moment all twelve tabs had a `ROUND-9.md` row. ⚑ **IT REPLACES ROUNDS FOUR AND FIVE OF `BRIEF-9.md`**, which are cancelled. **It is the VISUAL round — LENS 1 IS SHUT: anything broken you find goes into `FOUND-NOT-FIXED.md`, not into a fix.** A per-tab FLOOR of seven items, one signature moment per tab. **`ROUND-9V.md` carries the grid; `STILL.md` carries what you deliberately left alone.** §⑧'s order is not optional and its first three steps — the theme, the keyframe sweep, the interaction layer and the route transition — are **DONE and built once for every tab** |
+| `BRIEF-9V.md` | ✅ **CLOSED 2026-09-18 — 23 of 23 signature moments, §F's coherence pass done, `walk` clean across 63 routes at two widths.** Read it for the method and the floor, never for the next action. ⚑ **It left ONE item open on purpose and `BRIEF-11.md` §① is that item: V-P4, the type scale — 29 distinct `fontSize` values across ~1,300 declarations** |
+| **`BRIEF-11.md`** | ⛔ **LIVE — START HERE. Opened 2026-09-18.** ⚑ **LENS 1 IS OPEN AGAIN and this is the round it is open for.** §① the type scale FIRST and alone — nothing else starts until it closes · §② six measured defects · §③ `FOUND-NOT-FIXED.md` 1–5 · §④ his feedback of 18 September · ⛔ **§⑤ two lines BLOCKED ON HIM — build everything else and raise those two** · §⑦ gates for the four dead mechanisms you found |
 | `BRIEF-10.md` | ⛔ **QUEUED, NOT LIVE. Do not open it until `BRIEF-9V.md` closes** — round five's coherence pass done and `walk` clean. Profiles split in two, the company profile and its tree, attachments with visibility bars, the market's view-bar, and Pantara Swipe. **Its new surfaces then get their own five rounds of `BRIEF-9.md`'s method** |
 
-> # ⛔ **`BRIEF-9V.md` IS THE LIVE FILE. `BRIEF-9.md` IS CLOSED.**
+> # ⛔ **`BRIEF-11.md` IS THE LIVE FILE. `BRIEF-9.md` AND `BRIEF-9V.md` ARE CLOSED.**
 > **This paragraph used to read *"`BRIEF-9.md` IS LIVE AND IT IS THE BIGGEST ROUND SO FAR"* and it
 > contradicted the table four lines above it.** *Corrected 2026-09-18. `BRIEF-9.md` is read for its
 > method and never for the next action; rounds four and five of it are cancelled.*
 
-**`BRIEF-9V.md` is the VISUAL round and it is not a list of features either — it is a FLOOR.** Seven
-items per tab, one signature moment per tab, twenty-three tabs. **LENS 1 IS SHUT:** anything broken
-goes into `FOUND-NOT-FIXED.md`, never into a fix.
+**`BRIEF-11.md` is the CORRECTION round. ⛔ LENS 1 IS OPEN — everything written into `FOUND-NOT-FIXED.md`
+during the visual round is now the work.** §① is the type scale and **nothing else in the file starts
+until it closes**, because every later line renders type.
 
-> ⛔ **AND THE THING THAT DECIDES A TURN: A TAB IS NOT A STOPPING POINT. `ROUND-9V.md` READING 23 OF
-> 23 IS.** *A tab's last commit and the next tab's first commit are the SAME TURN. If a context
-> boundary forces a turn to end, end it INSIDE a tab, never between two.* **See `BRIEF-9V.md`'s header.**
+> ⛔ **AND THE THING THAT DECIDES A TURN: A LINE IS NOT A STOPPING POINT. `BRIEF-11.md` FINISHING IS.**
+> *A line's last commit and the next line's first commit are the SAME TURN. If a context boundary
+> forces a turn to end, end it INSIDE a line, never between two.*
 
 **The standing rules below bind every pass, in particular `BRIEF-4.md` §T.**
 
