@@ -115,3 +115,40 @@ still a tick. Everything else is earned on the tab.*
 
 ## ⛔ DISCHARGED — `record` landed. The in-flight note that stood here is in
 the git history at `8a44a6c`; its four steps are all done and its row is above.
+
+
+---
+
+## ⛔ IN FLIGHT — `money`, and this is the next action
+
+*Written mid-tab so a recovering session resumes at the line. The unit is the
+grid reading 23 of 23, not a tab.*
+
+**THE SIGNATURE IS DECIDED: THE NET, BUILT — a waterfall.**
+
+The door reads **−£1.22m** under the headline "Where it all stands", with the
+caption *"net · settled plus owed, minus owing"* — **the arithmetic spelled out
+in words beside a figure that does not show it.** That is the whole opportunity:
+the most striking number on the tab is a difference, and a difference is the one
+kind of figure a single digit cannot explain.
+
+A waterfall: a zero line, `settled` and `owed` building up from it, `owing`
+pulling down past it, and the resting position the net. Every term is already
+computed in `src/app/money/page.tsx` as `p.settled`, `p.owed`, `p.owing`,
+`p.held`, `p.net`, and each already owns a state hue in the list at lines 64–71.
+
+⚑ It is deliberately NOT a fourth horizontal strip. The Market's field bar is
+one segmented band, My Work's run-out is marks on a lane, the Record's ledger is
+a band of uncertainty — this is vertical bars stepping down to a line. §F is
+where the family gets judged as a family.
+
+In order:
+1. `src/components/Waterfall.tsx` — bars from a zero rule, the net as the
+   landing, drawn complete at rest. ⛔ `held` is NOT a term in the net and must
+   not appear as one: it is money in contracts Pantara cannot reach. Draw it
+   beside the waterfall as context, never inside the sum.
+2. Replace the Doorway's three `state` figures with it, or sit it in the door's
+   `aside` — the door already has `mfig(p.net)`, `mfig(p.owed)`, `mfig(p.held)`.
+3. F1 across the tab — `Money` already springs product-wide, so check what is
+   left raw. F2 needs three named mechanisms; `AnimateNumber` is one.
+4. F7 row in `STILL.md`, then this row.
