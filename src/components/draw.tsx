@@ -424,8 +424,17 @@ export function Area({
            approach, so the chart on the founder's index had no line at all on
            the first painted frame. A chart is a figure. The line is complete at
            rest and the FILL under it arrives, which is the half of the gesture
-           that hides nothing. */
-        .area-fill { animation: fade 340ms ease-out both; animation-delay: 120ms; }
+           that hides nothing.
+
+           ⛔ ROUND 9V · AND THE FILL'S OWN ANIMATION IS GONE TOO, BECAUSE IT WAS
+           THE SAME FAULT ONE LAYER DOWN. It named \`fade\` — an opacity-only
+           keyframe — under a \`both\` fill, so a chart's shaded area was invisible
+           at rest for 120ms + 340ms. When V-H1 deleted \`fade\` this line became
+           an animation naming a keyframe that does not exist, which fails in
+           total silence: the browser simply does not animate and says nothing.
+           ⚑ That silence is why \`scripts/vars.mjs\` now checks animation names
+           the same way it checks custom properties. An area fill is part of the
+           figure and it is present. */
       `}</style>
     </div>
   );
