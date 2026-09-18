@@ -381,14 +381,19 @@ export default function Home() {
 
         {/* ── Every place ───────────────────────────────────────────────── */}
         <section style={{ display: "grid", gap: 22 }}>
-          <H level={2} sub={`${TOTAL_OBJECTIVES} objectives, tracked in MANIFEST.tsv`}
-            right={
-              <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                <Chip hue={STATE_HUE.verified} count={TOTALS.built}>Built</Chip>
-                <Chip hue={STATE_HUE.delivered} count={TOTALS.partial}>Partial</Chip>
-                <Chip count={TOTALS.absent}>Stated absent</Chip>
-              </div>
-            }>
+          {/* ⛔ ROUND ELEVEN · FB6 · THIS SECTION CARRIED AN INTERNAL BUILD
+              REPORT WHERE A HUMAN DESCRIPTION SHOULD BE. Measured: **37% of
+              the index** — the brief said 24% and it has grown — and what it
+              said about each place was `N short`, a count of unfinished
+              SPEC objectives. **A stranger reading the index learned how many
+              objectives each surface owes and nothing about what any of them
+              is for.**
+
+              The build report is not deleted: it is the founder's own
+              instrument and it is still below, by name, generated from the
+              manifest. What moves is the ORDER OF THE PAGE — the places are
+              described first, and the report is the report. */}
+          <H level={2} sub="Twenty places, and what each one is for">
             Every place in Pantara
           </H>
           {/* ⛔ ROUND THREE NEW-5 · 1,644px OF THE FOUNDER'S INDEX WAS A
@@ -431,13 +436,17 @@ export default function Home() {
                         }}>
                           <span aria-hidden className="idx-dot" />
                           <b>{x.name}</b>
-                          {/* the only figure worth carrying here is what the
-                              surface is SHORT of, which is the one thing that
-                              differs between them */}
-                          {/* not "open" — that word means an open JOB everywhere
-                              else on this page, and this is an outstanding
-                              objective. The report below names them. */}
-                          {short > 0 && <i><SpringNum value={short} size={11.5} weight={700} /> short</i>}
+                          {/* ⛔ FB6 · THE HUMAN LINE, AND IT IS THE SAME ONE
+                              EVERYWHERE. `surfaces.ts`'s `plain` is what the
+                              browser tab carries (B7), what the door carries
+                              (FB3) and what the switcher carries. FB6's
+                              instruction was *"pick one, delete two"* — this
+                              is the one, and it is now four places reading a
+                              single string instead of three disagreeing.
+                              ⚑ The `N short` figure that stood here is gone:
+                              it counted unfinished SPEC objectives, which is
+                              the build report's business and not a stranger's. */}
+                          <i className="idx-plain">{x.plain}</i>
                         </Link>
                       );
                     })}
@@ -450,7 +459,33 @@ export default function Home() {
           {/* ⛔ THE BUILD REPORT — the eighteen objectives this product has not
               finished, by name, on the page whose whole job is to be honest
               about what is here. They were a five-pixel bar. */}
+          {/* ⛔ ROUND ELEVEN · FB6 · THE BUILD REPORT IS FOLDED. Measured after
+              the copy moved above it, it is still **24% of the index** — the
+              exact figure the brief named. The copy is no longer behind it,
+              which was the complaint; a quarter of the page a stranger reads
+              being an internal objectives table is the rest of it.
+
+              ⛔ IT IS NOT REMOVED AND IT IS NOT HIDDEN. `<details>` is native:
+              the summary states the counts at rest, so the page still says
+              what is unfinished without being asked, and one click gives the
+              founder every row by name. Keyboard-reachable, no JavaScript, and
+              complete at rest — which is standing rule 1 read literally.
+              *Reverse by:* deleting the two tags. */}
+          <details className="idx-report">
+            <summary>
+              <span className="idx-report-say">The build report</span>
+              <Chip hue={STATE_HUE.verified} count={TOTALS.built}>Built</Chip>
+              <Chip hue={STATE_HUE.delivered} count={TOTALS.partial}>Partial</Chip>
+              <Chip count={TOTALS.absent}>Stated absent</Chip>
+              <span className="idx-report-of">{TOTAL_OBJECTIVES} objectives, tracked in MANIFEST.tsv</span>
+            </summary>
           <div style={{ display: "grid", gap: 0, paddingTop: 8 }}>
+            {/* ⛔ FB6 · the build figures live with the build report now, which
+                is the only place the word "Built" means what it says. Above,
+                twenty places each printed a count of unfinished objectives
+                while three chips twenty-nine pixels away counted the same
+                thing differently — round three caught that shape once already
+                and it grew back in a new form. */}
             <div className="idx-head">
               <span>outstanding</span><span>objective</span>
               <span>what is there, and what is not</span>
@@ -473,6 +508,7 @@ export default function Home() {
               list is generated from it, so the index cannot claim more than the manifest does.
             </div>
           </div>
+          </details>
         </section>
 
         {/* ── And what was built that SPEC does not number ────────────────

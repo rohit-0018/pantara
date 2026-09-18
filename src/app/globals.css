@@ -974,11 +974,28 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .wr-row { text-decoration: none; color: inherit; transition: background-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap), transform var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap); }
 .wr-row:hover, .wr-row:focus-visible { background: var(--color-sunk) !important; }
 
+/* ⛔ ROUND ELEVEN · FB6 · A PILL BECAME A CARD, BECAUSE IT NOW CARRIES A
+   SENTENCE. Twenty pills on one line each said a name and a count; twenty
+   places each saying what they are FOR is a different object. Two lines, a
+   soft corner rather than a pill, and a width that lets a sentence breathe
+   without becoming a paragraph. */
 .idx-chip {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 36px;
-  padding: 0 13px; border-radius: var(--r-pill);
+  display: grid; gap: 2px; align-content: center; min-height: 36px;
+  grid-template-columns: 7px minmax(0, 1fr); column-gap: 9px;
+  padding: 10px 13px; border-radius: var(--r-xs);
   background: var(--idx-room); color: var(--idx-deep); text-decoration: none;
+  flex: 1 1 232px; max-width: 320px;
   transition: transform var(--motion-ui-transition-ui-spring-duration) var(--motion-ui-transition-ui-spring), filter var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap);
+}
+.idx-dot { align-self: center; grid-row: 1 / span 2; }
+.idx-plain {
+  grid-column: 2; font-style: normal; font-size: 11.5px; font-weight: 500 !important;
+  /* ⛔ NO OPACITY. `SYSTEM-9 §②` and round three's own note on this very file:
+     **a quieter line is a different colour, not a faded one** — opacity on ink
+     IS a contrast change, and the lens folds it exactly as the compositor
+     does. At 0.92 four of the twenty hue rooms fell under 4.5:1. The `deep`
+     ink on its `room` is the pair the palette already measured. */
+  letter-spacing: 0 !important; line-height: 1.35;
 }
 .idx-chip:hover { filter: brightness(0.97); }
 .idx-dot { width: 7px; height: 7px; border-radius: var(--r-pill); background: var(--idx-hue); flex: 0 0 auto; }
@@ -2823,3 +2840,25 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 }
 .bt-of { font-size: 10px; color: var(--color-ink-2); flex: 0 0 auto; }
 .bt-go { font-size: 11.5px; color: var(--color-ink-2); flex: 0 0 auto; }
+
+/* ─── ROUND ELEVEN · FB6 · THE BUILD REPORT, FOLDED ───────────────────────────
+   Native `<details>`: the counts are on screen at rest, the rows are one click
+   away. ⛔ The marker is the product's own, because a default triangle is the
+   one piece of browser chrome this build has nowhere else. */
+.idx-report > summary {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  min-height: 44px; padding: 0 4px; cursor: pointer; list-style: none;
+  border-top: 1px solid var(--color-line-2);
+}
+.idx-report > summary::-webkit-details-marker { display: none; }
+.idx-report-say {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 13px; font-weight: 700; color: var(--color-ink);
+}
+.idx-report-say::before {
+  content: ""; width: 9px; height: 9px; border-right: 2px solid var(--color-ink-2);
+  border-bottom: 2px solid var(--color-ink-2); transform: rotate(-45deg);
+  transition: transform var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui);
+}
+.idx-report[open] > summary .idx-report-say::before { transform: rotate(45deg); }
+.idx-report-of { font-size: 11.5px; color: var(--color-ink-3); margin-left: auto; }
