@@ -77,7 +77,7 @@ export function CutPlan({ bricks, hue, weeks }: {
   return (
     <div className="cp" style={{ ["--cp-hue" as string]: hue }}>
       <div className="cp-head">
-        <span className="cp-eyebrow">The plan, drawn</span>
+        <span className="eyebrow">The plan, drawn</span>
         <span className="cp-say">
           <b>{cols.length}</b> {cols.length === 1 ? "step" : "steps"} deep · <b>{lanes}</b> at once ·{" "}
           <b>{weeks}</b> weeks

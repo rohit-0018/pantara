@@ -55,7 +55,7 @@ export function TheMeeting({ rows, unanswered }: {
       {rows.map((r, i) => (
         <React.Fragment key={r.id}>
         {(i === 0 || rows[i - 1].dir !== r.dir) && (
-          <div className="tm-head" data-dir={r.dir}>
+          <div className="tm-head eyebrow" data-dir={r.dir}>
             <span>{r.dir === "want" ? "What you are looking for" : "What you are offering"}</span>
             <span>{r.dir === "want" ? "Who is offering it" : "Who is looking for it"}</span>
           </div>

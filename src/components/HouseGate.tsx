@@ -77,7 +77,7 @@ export function HouseGate({
             </p>
             {behind && behind.length > 0 && (
               <div className="hg-behind">
-                <span className="hg-behind-head">What is already behind it</span>
+                <span className="eyebrow" style={{ ["--eyebrow-ink" as string]: "var(--room-ink-2)" }}>What is already behind it</span>
                 <div className="hg-behind-row">
                   {behind.map((b) => (
                     <span key={b.label} className="hg-behind-fig">

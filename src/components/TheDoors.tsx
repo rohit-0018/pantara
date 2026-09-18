@@ -59,7 +59,7 @@ export function TheDoors({ rooms, behind }: {
   return (
     <div className="td">
       <div className="td-head">
-        <span className="td-eyebrow">Where the {behind} went</span>
+        <span className="eyebrow">Where the {behind} went</span>
         <span className="td-say">
           Nine rooms. You are inside <b>{mine}</b> of them, and those are the only ones that will show you a figure.
         </span>

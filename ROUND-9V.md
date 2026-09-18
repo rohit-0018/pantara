@@ -127,3 +127,84 @@ the git history at `4e7bf3f`; its four steps are done and its row is above.
 ## ⛔ DISCHARGED — `premium` landed. The in-flight note that stood here is in
 the git history at `a2124e7`. Step 2 of it — `Carousel` on the tier cards — was
 RETRACTED on measurement, not skipped; the reason is in `STILL.md`.
+
+---
+
+# ⛔ §F · THE COHERENCE PASS — is this ONE product?
+
+*One read of the whole product after twenty-three signatures, asking the only
+question rounds four and five were cancelled to leave room for.*
+
+## THE ANSWER IS YES, AND HERE IS THE THROUGH-LINE IT TURNS ON
+
+Twenty-three objects were built and **every one of them does the same thing**:
+it takes a claim the page was already making in words and draws it from the
+record. Not one is an ornament, and the list reads as a single argument:
+
+| the tab | the claim it was making in words | what now draws it |
+|---|---|---|
+| home | *"a job closes only when both sides tick it"* | THE CLOSE |
+| market | *"62 open · £6.71m committed"* | THE FIELD BAR |
+| wire | *"what just happened"* | THE MINUTE |
+| work | *"which one bites first"* | THE RUN-OUT |
+| inbox | *"criteria come from what you agreed above"* | THE CUT |
+| record | *"the wide arc is the credible interval"* | THE LEDGER |
+| money | *"net · settled plus owed, minus owing"* | THE NET, BUILT |
+| make | *"20 weeks in order, 9 weeks run wide"* | THE SHAPE, MORPHED |
+| network | *"how you get to them"* | THE ROUTE, DRAWN |
+| consensus | *"what everything actually costs"* | THE PRICE, PLACED |
+| premium | *"3 caps you are against"* | THE CEILING |
+| race | *"four shapes, not one table"* | YOUR FOUR PLACES |
+| societies | *"184 jobs that never reached the open market"* | THE NINE DOORS |
+| life | *"what you are looking for against what somebody else is offering"* | THE MEETING |
+| workroom | a time, in two places | THE TWO CLOCKS |
+| clerk · seo · flows | *"you can read all of it before you decide"* | WHAT IS BEHIND A GATE |
+| onboarding | *"six answers, and none of them are decoration"* | WHERE THE ANSWER LANDS |
+| trust | *"two things a machine may never conclude"* | THE LINE |
+| brick | *"what counts as done"* + the five stages | WHAT IS LEFT |
+
+**A product is one product when its surfaces are answering the same question in
+the same voice.** These are, and the question is *can you check it?*
+
+## ⛔ AND THE PASS FOUND ONE REAL FAULT, IN MY OWN WORK
+
+**Eight rules in `globals.css` drew the small uppercase label above an object,
+and five of them were byte-identical** — `.ro-eyebrow`, `.cp-eyebrow`,
+`.fp-eyebrow`, `.td-eyebrow`, `.tl-eyebrow`, one per signature built this round,
+plus `.hg-behind-head` and `.tm-head` at a third and fourth set of values.
+
+Each was written while building its own tab. Each was correct. Nobody was wrong
+at the time. **That is exactly how a product stops being one product: not by
+anybody disagreeing, but by everybody agreeing separately.**
+
+One `.eyebrow` now, and the only thing a caller sets is the ink — the one part
+that genuinely differs, between a paper surface and a dark room.
+⚑ `.cl-eyebrow` keeps its own rule: it is a flex row carrying a dot and a
+trailing clause, a different object wearing the same type, and collapsing it
+would have been the opposite mistake.
+
+## WHAT THE PASS CHECKED AND FOUND SOUND
+
+- **The palette.** No signature introduced a colour. Three tried to hold their
+  own opinion about which ink a ground takes — `TheDoors`, `HouseGate`, the
+  Brick's criteria — and the contrast lens caught all three; `palette.ts` and
+  its `deep` steps own the answer now.
+- **The radii.** `walk` rule 16 measures every element over 24 square across 63
+  routes × 2 widths. Clean. One 4px corner was caught on Money's bars and taken
+  to the platform's `--r-xs`.
+- **The type faces.** Three, unchanged.
+- **The motion.** Every new mechanism resolves `motion.theme.ts`; no signature
+  hardcodes a duration or an easing.
+- **The voice.** Every object's own heading is second person, plain, and names
+  a thing the record holds: *"Everything you hold, by when it bites" · "Where
+  the 184 went" · "What the machine concludes" · "Where you stand on all four"
+  · "The plan, drawn"*. Rule 15 passes on all 63 routes.
+- **Contrast.** Re-run across all 22 tab roots after the consolidation: **every
+  string clears its floor on every one.**
+
+## ⛔ THE ONE THING THAT IS NOT YET ONE PRODUCT
+
+**V-P4.** 29 distinct `fontSize` values across 1,363 inline declarations. The
+objects agree; the type scale does not. It is the round's one open item and it
+is left open deliberately — see the hardening list above for why a partial
+sweep is worse than none.

@@ -35,7 +35,7 @@ export function TheLine({ automatic, human }: {
   return (
     <div className="tl">
       <div className="tl-side">
-        <span className="tl-eyebrow">What the machine concludes</span>
+        <span className="eyebrow">What the machine concludes</span>
         <div className="tl-auto">
           {automatic.map((a) => (
             <span key={a.label} className="tl-chip">
@@ -59,7 +59,7 @@ export function TheLine({ automatic, human }: {
       <i className="tl-rule-lab">a person, from here</i>
 
       <div className="tl-side">
-        <span className="tl-eyebrow tl-eyebrow-hot">What only a person concludes</span>
+        <span className="eyebrow tl-eyebrow-hot">What only a person concludes</span>
         <div className="tl-human">
           {human.map((h) => (
             <Link key={h.label} href={h.href} className="tl-card">

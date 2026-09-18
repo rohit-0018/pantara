@@ -40,7 +40,7 @@ export function FourPlaces({ rows, total }: {
   return (
     <div className="fp">
       <div className="fp-head">
-        <span className="fp-eyebrow">Where you stand on all four</span>
+        <span className="eyebrow" style={{ ["--eyebrow-ink" as string]: "var(--color-oink-3)" }}>Where you stand on all four</span>
         {best !== null && worst !== null && best !== worst && (
           <span className="fp-say">
             <b>{ord(best)}</b> on one quantity and <b>{ord(worst)}</b> on another — which is what

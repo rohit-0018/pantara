@@ -154,7 +154,7 @@ export function RunOut({ jobs, startCode }: { jobs: Job[]; startCode: string }) 
   return (
     <div className="ro" style={{ background: "var(--color-surface)", borderRadius: "var(--r-card)", padding: "18px 20px 20px", display: "grid", gap: 15 }}>
       <div className="ro-head">
-        <span className="ro-eyebrow">Everything you hold, by when it bites</span>
+        <span className="eyebrow">Everything you hold, by when it bites</span>
         {/* ⛔ THE LEGEND IS THE SECOND VERSION AND THE FIRST ONE LIED. It read
             "behind now · this fortnight · later" in three colours, which
             described zones on the axis — while the marks are coloured by FIELD,
