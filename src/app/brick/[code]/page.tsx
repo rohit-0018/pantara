@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Shell } from "@/components/Shell";
+import { SharedJob } from "@/components/SharedJob";
 import { Room } from "@/components/Room";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, StateMark, DomainMark, Money as M, Fig } from "@/components/prim";
 import { Consideration, BrickCard, BrickRow } from "@/components/brick";
@@ -71,6 +72,12 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
     <Shell title={b.code} sub={b.title} hue={hue} wide>
       <div style={{ display: "grid", gap: 26, paddingTop: 6 }}>
 
+        {/* ⛔ ROUND 9V · V-F4 · THE OTHER HALF OF THE SHARED ELEMENT. A job card
+            on My Work carries `job-<code>` and so does this room, so pressing
+            the card makes it BECOME this page rather than fading out while an
+            unrelated page fades in. There is exactly one of this code in this
+            view by definition, which is the condition the mechanism needs. */}
+        <SharedJob code={b.code}>
         <Room tone="hue" hue={hue} style={{ borderRadius: "var(--r-room)" }}>
           <div style={{ display: "grid", gap: 24 }}>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
@@ -120,6 +127,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
             </div>
           </div>
         </Room>
+        </SharedJob>
 
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.55fr) minmax(0,1fr)", gap: 22, alignItems: "start" }} className="bk-grid">
           <div style={{ display: "grid", gap: 26, minWidth: 0 }}>

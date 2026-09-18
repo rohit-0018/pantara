@@ -5,6 +5,7 @@ import { WorkKeys } from "@/components/WorkKeys";
 import { WorkBands } from "@/components/WorkBands";
 import { BANDS, bandCounts, type BandId, type Side } from "@/lib/bands";
 import { JobState } from "@/components/JobState";
+import { SharedJob } from "@/components/SharedJob";
 import { Doorway } from "@/components/Doorway";
 import { Label, Panel, Chip, Btn, Refusal, Empty, MemberName, StateMark, DomainMark, Money } from "@/components/prim";
 import { Consideration } from "@/components/brick";
@@ -263,6 +264,10 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
                     const c = custody(b, ME);
                     return (
                       <StaggerItem key={b.code}>
+                        {/* ⛔ V-F4 · the card BECOMES the page it opens. Measured
+                            on this route: 27 cards, 27 unique codes, which is
+                            the condition `AnimateView`'s `name` requires. */}
+                        <SharedJob code={b.code}>
                         <div data-job={b.code} data-href={`/brick/${b.code}`}
                           style={{ background: "var(--color-surface)", borderRadius: "var(--r-card)", padding: 18, display: "grid", gap: 14, alignContent: "start", position: "relative", overflow: "hidden" }}>
                           <span aria-hidden style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 4, background: DOMAIN_HUE[b.domain].solid }} />
@@ -335,6 +340,7 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
                           )}
                           </span>
                         </div>
+                        </SharedJob>
                       </StaggerItem>
                     );
                   })}
