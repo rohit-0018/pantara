@@ -49,7 +49,7 @@ are done.*
 | tab | F1 | F2 | F3 | F4 | F5 | F6 | F7 | mechanisms · open | commit |
 |---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|---|---|
 | **Home** `home` | ✅ | ✅ **4** | ✅ **THE CLOSE** | ✅ | ✅ | ✅ | ✅ | **4 mechanisms landed:** `splitText` on the headline · **THE CLOSE** (`AnimatePresence` + `useTime` + `SpringNum`) · the loading language · the route transition. **F1: 30 numeric figures in `main`, 25 animated, 5 still** — and the 5 are step ordinals, which are positions and not quantities (see `STILL.md`). **0 floor items open.** ⚑ Two of F1's edits were in SHARED components — `StackBar`'s legend and `Chip`'s count — so they reach every tab at once | `451904b` |
-| **The Market** `market` | ✅ | ✅ **3** | ✅ **THE FIELD BAR** | ✅ | ✅ | ✅ | ✅ | **3 mechanisms:** `Carousel` (§④ named it at **0 uses**; `Shelf` was a hand-rolled re-implementation of it, and four shelves across three tabs gain paging, wheel swipe and momentum from one file) · `Ticker` (the tape) · `AnimateNumber`. **F1: 7 animated → 49**, via `BrickWall` and `Doorway`, both shared. **0 open** | `pending` |
+| **The Market** `market` | ✅ | ✅ **3** | ✅ **THE FIELD BAR** | ✅ | ✅ | ✅ | ✅ | **3 mechanisms:** `Carousel` (§④ named it at **0 uses**; `Shelf` was a hand-rolled re-implementation of it, and four shelves across three tabs gain paging, wheel swipe and momentum from one file) · `Ticker` (the tape) · `AnimateNumber`. **F1: 7 animated → 49**, via `BrickWall` and `Doorway`, both shared. **0 open** | `1baab71` |
 | **The Wire** `wire` | | | | ✅ | | ✅ | | | |
 | **My Work** `work` | | | | ✅ shared | | ✅ | | | |
 | **The Inbox** `inbox` | | | | ✅ | | ✅ | | | |
