@@ -1282,3 +1282,32 @@ Unranked on a board draws no mark and says why.
 a board of one is a real state in a market this size. And the far label was
 hardcoded `{of}th`, which prints **"61th"** the day a board reaches sixty-one;
 the suffix function was already in the file.
+
+## Round 9V · The Societies
+
+### ⛔ THE NINE DOORS — where the 184 went
+**Visual / functional.** The door said **"184 jobs that never reached the open
+market"** under a headline reading *"Rooms that decide who gets in"* — the tab's
+whole argument as a bare number with nothing behind it. Nine doors, one per
+room, each in that room's own colour: the five you are inside stand open and
+carry their work; the four you are not are shut and say how you get in.
+
+**The condition it is bound to:** being let into a room. Join one and its door
+opens and its work appears — not because anything animated, but because the
+record now says you may see it.
+
+### ⛔ A SHUT DOOR GIVES NO COUNT, NOT A ZERO
+**Functional.** The page's own sentence, eighty lines below the object: *"An
+outsider gets no count, not a zero."* A shut door drawing "0 jobs" would be this
+object contradicting the rule it exists to illustrate, so a walled room's door
+carries its ROUTE where an open one carries its figure — and the two are the
+same size, because one is not a lesser version of the other.
+
+### ⛔ `inkOn` DECIDES THE INK, NOT THE COMPONENT
+**Functional.** The first version drew the figure in `--color-paper` on the
+room's own hue and **the contrast lens failed forty strings at once**: several of
+the twelve hues are pale, and white on a pale yellow reads 2.05:1 against a 4.5
+floor. Which ink a hue takes is a measurement, and `palette.ts` already owns the
+arithmetic — a component that guesses it is a second opinion about the palette.
+⚑ Second time this round `AnimateNumber`'s digit ladder multiplied one colour
+mistake by ten.

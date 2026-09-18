@@ -2467,3 +2467,37 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .fp-dash { font-size: 15px; }
 .fp-foot { font-size: 11.5px; color: var(--color-oink-2); }
 .fp-foot b { font-weight: 700; color: var(--color-oink); }
+
+/* ─── ROUND 9V · THE NINE DOORS — the Societies' rooms ────────────────────────
+   MOTION SOURCE · the only moving parts are the figures behind an open door,
+   `AnimateNumber` through `SpringNum` in `TheDoors.tsx`. ⛔ No CSS animation
+   and no opening on arrival: a door that swings open when the page loads tells
+   a visitor they are inside a room they may not be in, which is the one thing
+   this object must never say. Every door is drawn in its true state. */
+.td { display: grid; gap: 14px; }
+.td-head { display: grid; gap: 3px; }
+.td-eyebrow {
+  font-size: 10.5px; font-weight: 700; letter-spacing: 0.17em; text-transform: uppercase;
+  color: var(--room-ink-3, var(--color-ink-3));
+}
+.td-say { font-size: 12.5px; color: var(--room-ink-2, var(--color-ink-2)); line-height: 1.45; }
+.td-say b { font-weight: 700; color: var(--room-ink, var(--color-ink)); }
+.td-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.td-door { display: grid; gap: 5px; justify-items: center; width: 92px; }
+.td-leaf {
+  display: grid; place-items: center; width: 100%; height: 76px;
+  border-radius: var(--r-sm) var(--r-sm) var(--r-2xs) var(--r-2xs);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 2px var(--td-hue);
+}
+.td-door[data-in="true"] .td-leaf { background: var(--td-hue); box-shadow: none; }
+/* the shut mark — a keyhole, drawn in the room's own colour */
+.td-shut {
+  width: 10px; height: 16px; background: var(--td-hue); opacity: 0.5;
+  clip-path: polygon(50% 0%, 78% 14%, 78% 44%, 66% 56%, 74% 100%, 26% 100%, 34% 56%, 22% 44%, 22% 14%);
+}
+.td-name {
+  font-size: 10.5px; font-weight: 650; line-height: 1.25; text-align: center;
+  color: var(--room-ink, var(--color-ink));
+}
+.td-route { font-size: 9.5px; color: var(--room-ink-2, var(--color-ink-2)); text-align: center; }

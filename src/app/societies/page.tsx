@@ -6,13 +6,14 @@ import { SocietyCard, type SocietyView } from "@/components/SocietyCard";
 import { hash } from "@/lib/rng";
 import type { Society } from "@/lib/types";
 import { Doorway } from "@/components/Doorway";
+import { TheDoors } from "@/components/TheDoors";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, Money } from "@/components/prim";
 import { Probe } from "@/components/Probe";
 import { SpringNum, StackBar, Columns } from "@/components/draw";
 import { SOCIETIES, MEMBERSHIPS, APPLICATIONS, ME, BRICKS, ACTIVE, MEMBER_BY_HANDLE } from "@/lib/seed";
 import { ADMIN_TRAIL } from "@/lib/content";
 import { standingOf } from "@/lib/standing";
-import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
+import { SURFACE_HUE, DOMAIN_HUE, inkOn } from "@/lib/palette";
 import { CAPITAL_BAND_LABEL } from "@/lib/types";
 import { DOMAIN_BY_ID, DOMAINS } from "@/lib/taxonomy";
 import { date, totalGbp } from "@/lib/fmt";
@@ -96,6 +97,18 @@ export default function Societies() {
             { href: "#open", name: "Open to apply", icon: "request", figure: String(directory.length), label: "taking applications", accent: "var(--color-brand)" },
             { href: "#work", name: "Work behind a door", icon: "escrow", figure: String(BRICKS.filter((b) => b.society && myIds.includes(b.society)).length), label: "scoped to your rooms" },
           ]}
+          /* ⛔ 9V V-F3 · THE NINE DOORS. "184 jobs that never reached the open
+              market" is the tab's whole argument and it was a bare number with
+              nothing behind it. Where did the 184 go? Into nine rooms — and
+              which of them you can see is the entire subject. */
+          aside={<TheDoors
+            behind={BRICKS.filter((b) => b.society).length}
+            rooms={SOCIETIES.map((s2) => {
+              const v = view(s2, myIds);
+              return { id: s2.id, name: s2.name, hue: v.hue.solid, ink: inkOn(v.hue.solid),
+                       mine: v.mine, route: s2.route, scoped: v.counts.scoped };
+            })}
+          />}
         />
 
         <section id="mine" style={{ display: "grid", gap: 14, scrollMarginTop: 76 }}>

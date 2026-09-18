@@ -37,7 +37,7 @@ const walk = (d) => { for (const f of readdirSync(d)) { const p = join(d, f); co
     } } } };
 walk("src");
 /* set by a component on its own element, at the call site */
-const LOCAL = /^--(room-|motion-ui|delay|rise|len|way-lit|lh-accent|hue-|tier-|idx-|it-|wb-|rl-|step-|lit|fr-|sl-|tone-|d$|dy$|dx$|mx$|my$|sx$|sy$|o$)/;
+const LOCAL = /^--(room-|motion-ui|delay|rise|len|way-lit|lh-accent|hue-|tier-|idx-|it-|wb-|rl-|step-|lit|fr-|sl-|tone-|td-|d$|dy$|dx$|mx$|my$|sx$|sy$|o$)/;
 const missing = [...used].filter(([v]) => !defined.has(v) && !LOCAL.test(v) && v !== "--color-");
 console.log("defined", defined.size, "used", used.size);
 /* every keyframe defined anywhere in the tree, and every one named by an
