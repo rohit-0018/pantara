@@ -3,6 +3,7 @@ import { ActBtn } from "@/components/ActBtn";
 import { Shell } from "@/components/Shell";
 import { Room } from "@/components/Room";
 import { Doorway } from "@/components/Doorway";
+import { TheLine } from "@/components/TheLine";
 import { Label, H, Panel, Chip, Btn, Refusal, Seal, Money, MemberName, StateMark, DomainMark } from "@/components/prim";
 import { SpringNum, Columns, StackBar } from "@/components/draw";
 import { REPORTS, DISPUTES, BLOCKED_PAIRS, RATE_LIMITS, ADMIN_TRAIL } from "@/lib/content";
@@ -160,6 +161,26 @@ export default function Trust() {
             { href: "#frozen", name: "Frozen money", icon: "escrow", figure: tfig(frozen), label: "behind a disagreement", accent: "var(--color-disputed)" },
             { href: "#restricted", name: "Restricted members", icon: "close", figure: String(restricted.length), label: "still finishing", accent: "var(--color-delivered)" },
           ]}
+          /* ⛔ 9V V-F3 · THE LINE. The headline names the two things a machine
+              may never conclude and the line under it names them — **the most
+              important sentence in this product's safety model, and it was a
+              sentence.** Nothing drew the boundary, so a reader could not see
+              what the machine DOES do, or how much is standing on the far side
+              of the line waiting for a person. */
+          aside={<TheLine
+            automatic={[
+              { label: "rate limits hit and held", n: RATE_LIMITS.length },
+              { label: "pairs blocked on request", n: BLOCKED_PAIRS.length },
+              { label: "reports filed and routed", n: REPORTS.length },
+              { label: "disagreements opened", n: DISPUTES.length },
+              { label: "money held the moment a job is claimed", n: null },
+              { label: "an undeletable row written for every act", n: null },
+            ]}
+            human={[
+              { label: "Removing a member", figure: String(restricted.length), label2: "restricted, still finishing", href: "#restricted" },
+              { label: "Releasing held money", figure: tfig(frozen), label2: "frozen behind a disagreement", href: "#frozen" },
+            ]}
+          />}
         />
 
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.2fr) minmax(0,1fr)", gap: 22, alignItems: "start" }} className="ts-grid">

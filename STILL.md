@@ -43,6 +43,20 @@ because it is the mechanism most likely to be reached for next: this product's
 surfaces are walls of real rows, and a per-character reveal on a row of work is
 a reader waiting to find out what a job is called.
 
+### ⛔ A LABEL IS A SIBLING OF ITS RULE, NEVER A CHILD — four times in one round
+
+Not a refusal of motion but of a shape, recorded here because it is the mistake
+this round made most and it is invisible on screen. **The Wire's clock, My
+Work's NOW, Premium's cap, Trust's boundary** — each drew a label positioned
+*outside* a coloured rule, as a CHILD of it. Every one read **1:1** to the
+contrast lens, because a positioned child still inherits its parent's ground,
+and every one looked perfectly legible in the browser.
+
+> **A figure positioned outside its parent is still measured inside it.**
+
+The lens is right and the eye is wrong: a screenshot cannot see a computed
+background. Four occurrences make it a rule.
+
 ### ⛔ SCROLL-LINKED PARALLAX ON A WORK SURFACE — REFUSED
 
 `motion values + scroll` is permitted by §④ on the front door and overview
@@ -128,4 +142,7 @@ Speed is the constraint. Density never is.
 | **Onboarding** `onboarding` | **the destinations arriving as you answer** | They are all drawn from the first frame, unlit. A reader can see the whole of what six answers reach **before giving the first one**, which is the honest order — destinations that appear as you go would make the promise look like it was invented to match what you happened to type. |
 | | **the six step chips** | They are a control, and round nine made them a correct one: you may go back to anything answered and forward exactly one step. Motion on a navigation control that is deliberately restricted invites the click it is refusing. |
 | | **the handle field's availability check** | It answers instantly because the check is local. A spinner would be theatre about a lookup that did not happen — the same argument the Analyst's deleted indicator lost. |
+| **Trust & Safety** `trust` | ⛔ **anything crossing the line** | The object's whole claim is that nothing crosses on its own. An animation carrying a report from the machine's side to a person's would contradict the headline it sits under, in motion, which is the loudest way to contradict something. |
+| | **the queue moving along the rail** | A safety page that animates a queue is a safety page implying things are being handled. **Thirteen reports are waiting on a person**, and the drawing says so by standing still. |
+| | **the report form's submit** | It writes an undeletable row. The one control in the product where a flourish would soften an act that is deliberately not soft. |
 | **Home** `home` | the five step ordinals in "How a job travels" | ⛔ **Not every `.fig` is a figure.** V-F1 asks for `AnimateNumber` on figures — things that carry a quantity and can change. `1 2 3 4 5` in 26px squares are POSITIONS IN A LIST, and so is `AD1` or `§W` beside a place tile. A number that can never change has nothing to animate to, and spending the mechanism there would teach a reader that a moving number means nothing. |

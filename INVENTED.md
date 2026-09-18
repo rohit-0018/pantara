@@ -1476,3 +1476,31 @@ happened to type — which on the tab whose headline is that answers are not
 decoration is the last claim to fake.
 
 *Reverse by:* emptying `READS`; the steps are unchanged.
+
+## Round 9V · Trust & Safety
+
+### ⛔ THE LINE — the safety model's most important sentence, drawn
+**Visual.** The headline is *"Two things a machine may never conclude"* and the
+line under it names them: removing a member, and releasing held money. **That is
+the most important sentence in this product's safety model and it was a
+sentence.** Nothing drew the boundary, so a reader could not see what the
+machine DOES do, or how much stands on the far side waiting for a person.
+
+Everything automatic runs left and stops — **22 rate limits hit and held · 12
+pairs blocked on request · 34 reports filed and routed · 9 disagreements opened
+· money held the moment a job is claimed · an undeletable row for every act.**
+A hard rule. Then: **a person, from here** — and the two conclusions with what
+is queued behind them, 1 restricted and £134k frozen.
+
+**The condition it is bound to:** that these two decisions stay human. If either
+is ever automated, the object is a lie and comes out in the same commit.
+
+*Reverse by:* deleting the component; the door's three figures are unchanged.
+
+### ⛔ AND THE SHAPE-MISTAKE OF THE ROUND, NOW A RULE
+A label positioned *outside* a coloured rule but written as a CHILD of it
+inherits that rule's ground and reads **1:1** to the contrast lens — while
+looking perfectly legible in the browser. **Four times this round:** the Wire's
+clock, My Work's NOW, Premium's cap, Trust's boundary. Written into `STILL.md`
+as a standing rule: *a figure positioned outside its parent is still measured
+inside it.*
