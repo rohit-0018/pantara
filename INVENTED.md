@@ -1375,3 +1375,31 @@ fault the Consensus's plot hit an hour earlier, and the gate failed it at both
 widths before the browser was opened. **A precision the DOM cannot hold is a
 precision that will disagree with itself the moment anything hydrates.** Two
 decimals on a 40px dial is finer than a device pixel.
+
+## Round 9V · The Clerk
+
+### ⛔ WHAT IS BEHIND A GATE — and it is a SHARED fix, worth three tabs
+**Functional and visual.** The gate's own paragraph promises *"nothing about
+what it does is a secret, and you can read all of it before you decide"* — and
+it kept that promise with three sentences and three buttons over **four hundred
+pixels of empty ground**. A paywall that will not say how much is behind it is
+asking to be trusted on exactly the point it is being paid for.
+
+`HouseGate` takes `behind` now: figures counted from the record. The Clerk's
+read **1 contract already drafted from a call · 3 standing forms it fills · 6
+questions it asks before it drafts.** The same prop is waiting for `/seo` and
+`/flows`, which are the other two callers.
+
+**⚑ FIGURES, NEVER CONTENT.** A count says the thing exists and how much of it
+there is without giving away the work. A contract drafted from a call contains
+what two people agreed, and a paywall is not a reason to publish it. ⚑ Pantara
+Life reached the same shape an hour earlier from the opposite direction —
+counts of who is on the other side of your card, never who.
+
+*Reverse by:* omitting `behind`; the gate renders exactly as it did.
+
+### ⚑ AND THE PRICE WAS THE ONE STRING DIMMED
+White at 80% on the gate's own solid reads **3.74:1** against a 4.5 floor at
+11.5px. On a paywall, the price is the one string that has to be readable.
+Pre-existing, fixed here because it is in the component the same commit is
+editing and the gate is shared by three tabs.

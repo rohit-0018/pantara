@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FigText } from "./draw";
 import { Shell } from "./Shell";
 import { Icon } from "./icons";
 import { PRICE_OF } from "@/lib/pricing";
@@ -22,9 +23,21 @@ import { PRICE_OF } from "@/lib/pricing";
    A locked door you can read is this product's own rule. Now the gate carries
    the read. */
 export function HouseGate({
-  name, hue, what, tier = "house", preview,
+  name, hue, what, tier = "house", preview, behind,
 }: { name: string; hue: { solid: string; room: string; deep: string }; what: string;
   tier?: "operator" | "house";
+  /** ⛔ 9V · WHAT IS BEHIND THE GATE, COUNTED FROM THE RECORD.
+   *  The gate's own promise is *"nothing about what it does is a secret, and
+   *  you can read all of it before you decide"* — and it kept that promise with
+   *  a paragraph and three buttons, over four hundred pixels of empty ground.
+   *  A paywall that will not say how much is behind it is asking to be trusted
+   *  on exactly the point it is being paid for.
+   *
+   *  ⚑ FIGURES, NEVER CONTENT. A count is the honest half: it says the thing
+   *  exists and how much of it there is, without giving away the work. The
+   *  Life door reached the same shape an hour earlier from the other
+   *  direction — counts of who is on the other side of your card, never who. */
+  behind?: { figure: string; label: string }[];
   /** the route's own `?preview=1` href. Without it the gate keeps its promise
       unkept, so every caller passes one. */
   preview?: string }) {
@@ -35,7 +48,12 @@ export function HouseGate({
           <div style={{ background: hue.solid, color: "#fff", padding: "13px clamp(20px, 3vw, 38px)", display: "flex", gap: 12, alignItems: "center" }}>
             <Icon name="premium" size={17} />
             <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.17em", textTransform: "uppercase" }}>{tier === "house" ? "House only" : "Operator and above"}</span>
-            <span className="fig" style={{ marginLeft: "auto", fontSize: 11.5, color: "rgba(255,255,255,.8)" }}>{PRICE_OF[tier].label}</span>
+            {/* ⛔ white at 80% on the gate's own solid reads 3.74:1 against a 4.5 floor at
+    11.5px — the price is the one string on a paywall that has to be readable,
+    and it was the one string dimmed. Pre-existing; fixed here because it is in
+    the component this commit is already editing and the gate is shared by three
+    tabs. */}
+<span className="fig" style={{ marginLeft: "auto", fontSize: 11.5, color: "#fff" }}>{PRICE_OF[tier].label}</span>
           </div>
           <div style={{ padding: "clamp(30px, 5vw, 62px) clamp(20px, 3vw, 38px)", display: "grid", gap: 22, maxWidth: 780 }}>
             <h1 className="display" style={{ fontSize: "clamp(32px, 5vw, 64px)", letterSpacing: "-0.04em", lineHeight: 1 }}>
@@ -45,6 +63,23 @@ export function HouseGate({
               Where you {what}. It is not on your plan, so the figures are not shown — but nothing about what
               it does is a secret, and you can read all of it before you decide.
             </p>
+            {behind && behind.length > 0 && (
+              <div className="hg-behind">
+                <span className="hg-behind-head">What is already behind it</span>
+                <div className="hg-behind-row">
+                  {behind.map((b) => (
+                    <span key={b.label} className="hg-behind-fig">
+                      <FigText value={b.figure} size={26} weight={800} className="display" />
+                      <i>{b.label}</i>
+                    </span>
+                  ))}
+                </div>
+                <span className="hg-behind-foot">
+                  Counted from the record, now. The figures are here; the work behind them is what the plan opens.
+                </span>
+              </div>
+            )}
+
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
               <Link href="/premium" style={{
                 display: "inline-flex", alignItems: "center", gap: 10, height: 48, padding: "0 26px",

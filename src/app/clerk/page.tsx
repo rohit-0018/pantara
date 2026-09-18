@@ -29,8 +29,18 @@ export default async function Clerk({ searchParams }: { searchParams: Promise<SP
   /* §AA4 · sold as Operator in two places and gated in none. */
   const preview = (Array.isArray(sp.preview) ? sp.preview[0] : sp.preview) === "1";
   if (!isOperator() && !preview) {
+    /* ⛔ 9V V-F3 · WHAT IS BEHIND IT. The gate promised, in its own words,
+       that "nothing about what it does is a secret, and you can read all of it
+       before you decide" — and kept that promise with a paragraph and three
+       buttons over four hundred pixels of empty ground. Counts, from the
+       record, never content. */
     return <HouseGate name="The Clerk" hue={hue} tier="operator"
-      what="put a clerk on your calls, and draft a contract from what was said" preview="/clerk?preview=1" />;
+      what="put a clerk on your calls, and draft a contract from what was said" preview="/clerk?preview=1"
+      behind={[
+        { figure: String(CONTRACTS.length), label: CONTRACTS.length === 1 ? "contract already drafted from a call" : "contracts already drafted from calls" },
+        { figure: String(FORMS.length), label: "standing forms it fills" },
+        { figure: String(INTAKE_QUESTIONS.length), label: "questions it asks before it drafts" },
+      ]} />;
   }
 
   return (

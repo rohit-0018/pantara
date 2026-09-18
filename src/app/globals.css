@@ -2564,3 +2564,20 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .tc-read b { font-size: 16px; font-weight: 700; letter-spacing: -0.02em; }
 .tc-read i { font-style: normal; font-size: 11px; color: var(--color-ink-3); }
 .tc-sub { max-width: 16ch; line-height: 1.3; }
+
+/* ─── ROUND 9V · WHAT IS BEHIND A GATE ────────────────────────────────────────
+   MOTION SOURCE · the only moving parts are the figures, `FigText` → `SpringNum`
+   → Motion+'s `AnimateNumber`. ⛔ Nothing animates in: a paywall whose evidence
+   assembles itself is a paywall performing a count it has already done. */
+.hg-behind {
+  display: grid; gap: 12px; padding: 20px 22px; border-radius: var(--r-card);
+  background: color-mix(in srgb, var(--color-paper) 58%, transparent);
+}
+.hg-behind-head {
+  font-size: 10.5px; font-weight: 700; letter-spacing: 0.17em; text-transform: uppercase;
+  color: var(--room-ink-2);
+}
+.hg-behind-row { display: flex; gap: clamp(20px, 4vw, 40px); flex-wrap: wrap; }
+.hg-behind-fig { display: grid; gap: 2px; }
+.hg-behind-fig i { font-style: normal; font-size: 12px; color: var(--room-ink-2); max-width: 22ch; line-height: 1.3; }
+.hg-behind-foot { font-size: 12px; line-height: 1.45; color: var(--room-ink-2); max-width: 62ch; }
