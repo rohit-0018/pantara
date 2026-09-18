@@ -16725,3 +16725,9 @@ Fast Refresh requires at least one parent function component in your React tree.
 [137980086ms] [LOG] [Fast Refresh] done in 458ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
 [137981575ms] [LOG] [Fast Refresh] done in 458ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
 [137981696ms] [LOG] [Fast Refresh] done in 458ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[138168535ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[138168805ms] [LOG] [Fast Refresh] done in 262ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[138168849ms] [LOG] [Fast Refresh] done in 262ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[138168935ms] [LOG] [Fast Refresh] done in 262ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[138168979ms] [LOG] [Fast Refresh] done in 262ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[138169062ms] [LOG] [Fast Refresh] done in 262ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776

@@ -24,7 +24,20 @@ export default async function FlowsPage({ searchParams }: { searchParams: Promis
      shown, labelled, with nothing in it actionable. Hiding it entirely is how a
      product ends up selling a tier nobody can picture. */
   const preview = one(sp, "preview") === "1";
-  if (!isHouse() && !preview) return <HouseGate name="Pantara Flows" hue={hue} what="build a run once and watch it execute" preview="/flows?preview=1" />;
+  /* ⛔ 9V · WHAT IS BEHIND THE GATE, COUNTED — third caller of the shared gate.
+     Figures, never content: how many runs have happened, how many flows are
+     switched on out of how many exist, and what they have spent. A run's STEPS
+     are the work; the count of runs is not. */
+  if (!isHouse() && !preview) {
+    const runs0 = FLOWS.flatMap((f) => runsFor(f));
+    const on0 = FLOWS.filter((f) => f.on).length;
+    return <HouseGate name="Pantara Flows" hue={hue} what="build a run once and watch it execute" preview="/flows?preview=1"
+      behind={[
+        { figure: String(runs0.length), label: runs0.length === 1 ? "run already on the sheet" : "runs already on the sheet" },
+        { figure: `${on0}`, label: `switched on, of ${FLOWS.length} built` },
+        { figure: compact(runs0.reduce((t, r) => t + r.spent, 0)), label: "credits they have spent between them" },
+      ]} />;
+  }
 
   const id = one(sp, "f") ?? FLOWS[0].id;
   const flow = FLOWS.find((f) => f.id === id) ?? FLOWS[0];

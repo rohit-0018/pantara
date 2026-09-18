@@ -1432,3 +1432,22 @@ No motion goes on the visibility figures. `house.ts:94` computes them as
 recorded in `FOUND-NOT-FIXED.md` entry 7 as a trap for the GEO work. **Motion on
 a number is a claim that the number is being watched**, and that claim would be
 the first half of the exact fault entry 7 exists to prevent.
+
+## Round 9V · Pantara Flows
+
+### ⛔ THE GATE'S THIRD CALLER — 85, 1 of 2, 610
+**Functional.** `HouseGate`'s third and last caller: **85 runs already on the
+sheet · 1 switched on, of 2 built · 610 credits they have spent between them.**
+⚑ The middle figure is the honest one: two flows are built and only one is on,
+which a paywall would ordinarily round up. Counted from the record, as written.
+
+⚑ **The rule the three gates arrived at together:** a count says the thing
+exists and how much of it there is. A run's STEPS are the work; the count of
+runs is not. A contract's CLAUSES are the work; the count of contracts is not.
+
+### ⛔ NO RUN APPEARS ON THE DAY RULE AS IT FIRES
+**The most tempting animation in the product and the most dishonest.** A mark
+arriving with a flourish says the page is watching the flow execute. It is not:
+the sheet is read at request time, and an arriving mark would be a claim about
+liveness the page cannot keep. Every mark sits at its true hour in the served
+HTML. Recorded in `STILL.md`.
