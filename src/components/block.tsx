@@ -74,33 +74,60 @@ export function BlockTie({ before, after, hue, waiting }: {
    `④ FB1`'s actual requirement — *"a route from it to `/block/BL-xxxx`"* —
    and it is done there, in the commit that changes the card, rather than
    half-done here. Left inert and documented rather than quietly reverted. */
-export function BlockTag({ b, size = 11.5, linked }: { b: Brick; size?: number; linked?: boolean }) {
+export function BlockTag({ b, size = 11.5, linked = true }: { b: Brick; size?: number; linked?: boolean }) {
   const blk = b.block ? BLOCK_BY_ID[b.block] : null;
   if (!blk) return (
     <span style={{ fontSize: size, color: "var(--color-ink-3)", whiteSpace: "nowrap" }}>Stands alone</span>
   );
   const rows = bricksOf(blk.id);
   const i = rows.findIndex((x) => x.code === b.code);
-  const h = DOMAIN_HUE[blk.domain];
-  const style: React.CSSProperties = {
-    display: "inline-flex", alignItems: "center", gap: 6, minWidth: 0,
-    fontSize: size, fontWeight: 600, color: h.deep, background: h.room,
-    padding: "3px 9px", borderRadius: "var(--r-pill)", maxWidth: "100%",
-  };
+
+  /* ─── ROUND ELEVEN · FB1 · ONE CONSTANT, LABELLED, CARD-LEVEL DEVICE ───────
+
+     ⛔ WHAT WAS MEASURED, AND EVERY PART OF IT IS ANSWERED HERE.
+     · **an 11.5px inline tag and nothing above it** → a full-width row at the
+       foot of the card, 34px tall, which clears rule 5's thumb floor.
+     · **the pill carried the BLOCK's identity hue — 10 distinct colour pairs
+       across 23 pills** — so nothing repeated often enough to be learned, and
+       it competed with two other coloured objects on the same card that mean
+       FIELD → **one constant treatment**, the product's own `--color-block`
+       ground, on every block on every card. A device you can learn is a
+       device that looks the same twice.
+     · **the word "block" appeared ONCE on the whole rendered page** → it is
+       the first thing this row says.
+     · **the pill was not a link** → it is, and `over` lifts it above the
+       card's stretched anchor. See `.card-link` in `globals.css`.
+
+     ⚑ THE FIELD HUE IS DELIBERATELY ABSENT. Colour on a brick card already
+     means field, in the rail and in the domain mark. A block is not a field
+     and must not borrow the channel that says one. */
+  /* ⛔ ONE LINE, AND IT TOOK THREE TRIES THAT THE SCREEN AND THE GATE DECIDED.
+     · Five items on one line left the NAME at zero width on a 230px card —
+       "IN A BLOCK · 5 of 5 →" with the one thing a reader needs squeezed out.
+     · Two lines fixed the name and **walk rule 4 failed it**: the card is a
+       fixed height and the extra row clipped the take control by **27px on
+       five routes.** A device that pushes the card's own action off the card
+       is worse than the tag it replaced.
+     · So: one line, and the SHRINK ORDER is corrected instead of the layout.
+       The name was truncating first only because it was last; it flexes now
+       and everything else holds its size. The label is one word rather than
+       three, which is what bought the room.
+     ⚑ The full phrase survives in the `aria-label`, so nothing is lost to the
+     reader who is listening rather than looking. */
   const inner = (
     <>
-      <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{blk.name}</span>
-      {/* ⛔ ROUND THREE · `opacity: 0.66` ON THE INK. SYSTEM-9 §②: a quieter
-          line is a different colour, not a faded one — opacity on ink IS a
-          contrast change, and the lens folds it exactly as the compositor does.
-          Measured across the twelve on /market: 2.63:1 to 3.65:1, on the figure
-          that says how far through a project this job is. The quiet is carried
-          by the weight, which is what a `fig` beside a name is for. */}
-      <span className="fig" style={{ fontWeight: 500, whiteSpace: "nowrap" }}>{i + 1}/{rows.length}</span>
+      <span className="bt-mark" aria-hidden />
+      <span className="bt-say">Block</span>
+      <span className="bt-name">{blk.name}</span>
+      <span className="fig bt-of">{i + 1}/{rows.length}</span>
+      {linked && <span className="bt-go" aria-hidden>→</span>}
     </>
   );
-  if (!linked) return <span style={style}>{inner}</span>;
-  return <Link href={`/block/${blk.id}`} className="hoverable" style={style}>{inner}</Link>;
+  if (!linked) return <span className="bt">{inner}</span>;
+  return (
+    <Link href={`/block/${blk.id}`} className="bt over"
+      aria-label={`${blk.name} — this is job ${i + 1} of ${rows.length} in that block`}>{inner}</Link>
+  );
 }
 
 /** §AD6 · what must finish first, by name. A waiting job is not a worse job —

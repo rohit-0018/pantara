@@ -148,7 +148,14 @@ export function BrickCard({
       : undefined;
 
   return (
-    <Link href={`/brick/${b.code}`} style={{ display: "block", height: "100%" }}>
+    /* ⛔ ROUND ELEVEN · FB1 · THE CARD IS A STRETCHED LINK, NOT AN ANCHOR
+       WRAPPING EVERYTHING. It was `<Link>` around the whole card, which made
+       every nested door impossible — measured in B7, where defaulting the
+       block pill to a link produced an anchor inside an anchor and a
+       hydration error on five routes. The card still opens the job from
+       anywhere; the pill is now its own tab stop with its own destination. */
+    <div className="card-link" style={{ display: "block", height: "100%" }}>
+      <Link href={`/brick/${b.code}`} className="stretch" aria-label={`${b.code} · ${b.title}`} />
       <div className="hoverable" style={{
         background: b.state === "settled" ? "var(--color-sunk)" : "var(--color-surface)",
         borderRadius: "var(--r-card)", padding: 18,
@@ -249,7 +256,7 @@ export function BrickCard({
           }}>{blockedBy ? `Clear ${blockedBy}` : "Take this"}</span>
         )}
       </div>
-    </Link>
+    </div>
   );
 }
 
@@ -265,7 +272,10 @@ export function BrickRow({ b, counterparty, dense, hideBlock }: { b: Brick; coun
   const who = counterparty ?? (b.holder && b.holder !== b.issuer ? b.holder : b.issuer);
   const u = until(b.deadline);
   return (
-    <Link href={`/brick/${b.code}`}>
+    /* ⛔ FB1 · the row takes the same treatment as the card, for the same
+       reason: its block pill has to be a door. */
+    <div className="card-link">
+      <Link href={`/brick/${b.code}`} className="stretch" aria-label={`${b.code} · ${b.title}`} />
       {/* Three cells, not five. The state, the price and the clock travel
           together as one group, so on a phone they drop to a second line
           BESIDE the title's column rather than crushing it to two letters. */}
@@ -294,7 +304,7 @@ export function BrickRow({ b, counterparty, dense, hideBlock }: { b: Brick; coun
           </span>
         </span>
       </div>
-    </Link>
+    </div>
   );
 }
 

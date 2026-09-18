@@ -20,6 +20,7 @@ import { demandSignal, priceReference, settledSeries } from "@/lib/consensus";
 import { matchesFor } from "@/lib/match";
 import { totalGbp, gbp, money } from "@/lib/fmt";
 import { BRICK_STATES, ASSET_LABEL } from "@/lib/types";
+import type { Brick } from "@/lib/types";
 import { BLOCKS } from "@/lib/seed";
 import { blockRoll, paySplit, readiness, type BlockRoll } from "@/lib/blocks";
 import type { AssetKind, BrickState, DomainId } from "@/lib/types";
@@ -101,6 +102,33 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
     : sort === "due" ? a.deadline - z.deadline
     : sort === "recent" ? z.postedAt - a.postedAt
     : z.opens - a.opens);
+
+  /* ─── ROUND ELEVEN · FB1 · SAME-BLOCK BRICKS ARE TETHERED ──────────────────
+
+     ⛔ MEASURED ON THE RENDERED WALL: **61 cards, 21 of them in a block,
+     across 15 blocks, and NOT ONE same-block pair adjacent.** His words are
+     that a brick inside a block must be visibly different from a solo brick;
+     a device on each card says that one at a time, and a reader still cannot
+     see that two of these cards are the same piece of work.
+
+     ⚑ THE SORT IS NOT REPLACED, IT IS MADE STABLE AROUND ITS OWN RESULT. Each
+     block's members are gathered at the position its FIRST member already
+     earned under whatever sort is chosen — so "most looked at" still puts the
+     most-looked-at job first, and the rest of its block follows it instead of
+     scattering. A grouping that overrode the sort would be answering a
+     question the reader did not ask. */
+  rows = (() => {
+    const seen = new Map<string, Brick[]>();
+    const order: (Brick | string)[] = [];
+    for (const b of rows) {
+      if (!b.block) { order.push(b); continue; }
+      const run = seen.get(b.block);
+      if (run) { run.push(b); continue; }
+      seen.set(b.block, [b]);
+      order.push(b.block);
+    }
+    return order.flatMap((x) => (typeof x === "string" ? seen.get(x)! : [x]));
+  })();
 
   const qs = (patch: Record<string, string | undefined>) => {
     const p = new URLSearchParams();

@@ -123,3 +123,12 @@ mounted renders as text; the frame its value first differs it becomes
 
 ⚑ Verified still springing where it earns its keep: `/record` shows **0 ladder
 spans at rest and 4 the instant the Ledger is scrubbed**.
+
+
+---
+
+## ⛔ §④ HIS FEEDBACK OF 18 SEPTEMBER
+
+| | | |
+|---|---|---|
+| **FB1** | ✅ | **A brick inside a block is visibly different, at card level.** The card became a **stretched link** first — it was one anchor wrapping everything, which is why the marker could never be a door. Then: a 34px labelled row, **one constant treatment** (no field hue — colour on a card already means field), the word *block* said where it used to appear once on the whole page, and a route to `/block/BL-xxxx`. **Tether measured: 0 adjacent same-block pairs → 6, 22 cards in 16 runs**, by making the chosen sort stable around its own result rather than overriding it. ⚑ Three attempts at the device, each ended by the screen or the gate — the last by **rule 4 clipping the take control by 27px on five routes.** |
