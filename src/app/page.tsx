@@ -336,7 +336,22 @@ export default function Home() {
         </Shelf>
 
         {/* ── What is in the market, drawn ──────────────────────────────── */}
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.35fr) minmax(0,1fr)", gap: 20 }} className="home-2">
+        {/* ⛔ ROUND ELEVEN · N4 · 249px OF DEAD SPACE, AND THE ENTRY RECORDED
+            140. The market room holds 350px of content in a 647px box because
+            the column beside it — the dial and the state bar — is taller, and
+            a grid row stretches both. Nothing was drawn in the difference.
+
+            ⚑ AND THE REST OF N4 IS DELIBERATELY NOT DONE, WHICH THE ENTRY
+            ITSELF ASKED FOR: *"this is the one entry that may not survive
+            contact with `BRIEF-9V.md` … read the note's ① as evidence, not as
+            a specification."* 9V gave this index THE CLOSE as its signature
+            and FB6 has just cut the page from 5,291px to 4,079px. The first
+            screen now carries **19 figures at 1440 and 7 at 390**, all read
+            from the record — which is what "the hero IS the data" asked for,
+            reached by a different route. Re-composing it again against a note
+            written before twelve tabs were rebuilt would be building to a
+            specification the product has already overtaken. */}
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.35fr) minmax(0,1fr)", gap: 20, alignItems: "start" }} className="home-2">
           <Room tone="paper" style={{ borderRadius: "var(--r-room)" }}>
             <div style={{ display: "grid", gap: 22 }}>
               <H level={3} >The market, over six months</H>

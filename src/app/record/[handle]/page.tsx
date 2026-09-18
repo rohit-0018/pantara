@@ -11,8 +11,9 @@ import { Dial, SpringNum, Columns, StackBar, Area, Reveal, Stagger, StaggerItem 
 import { Wall } from "@/components/Wall";
 import { Credential } from "@/components/Credential";
 import { BRICKS, MEMBER_BY_HANDLE, ME, APPROVALS, MEMBERSHIPS, SOCIETIES } from "@/lib/seed";
-import { standingOf, standingSeries, settledTo, domainsWorked, earnedFace } from "@/lib/standing";
+import { countersigned, standingOf, standingSeries, settledTo, domainsWorked, earnedFace } from "@/lib/standing";
 import { Ledger } from "@/components/Ledger";
+import { Countersigned } from "@/components/Countersigned";
 import { SharedJob } from "@/components/SharedJob";
 import { mutuals, route, neighbours, other } from "@/lib/network";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
@@ -152,6 +153,20 @@ export default async function Record({ params }: { params: Promise<{ handle: str
             </div>
           </div>
         </Room>
+
+        {/* ⛔ ROUND ELEVEN · N3 · R1 · THE COUNTERSIGNATURE INDEX, DIRECTLY
+            UNDER THE SENTENCE IT EXPLAINS. The band line above reads "32
+            deliveries accepted by 24 different counterparties" — two numbers
+            a reader has to divide in their head to learn whether this is a
+            market record or a retainer. */}
+        <section style={{ display: "grid", gap: 12 }}>
+          <H level={3}>Who accepted it</H>
+          <Panel>
+            <Countersigned data={countersigned(handle)}
+              names={Object.fromEntries(countersigned(handle).runs.map((r) =>
+                [r.handle, MEMBER_BY_HANDLE[r.handle]?.name ?? r.handle]))} />
+          </Panel>
+        </section>
 
         {/* ── Key info. The figures somebody actually looks for. ──────────── */}
         <section id="key" style={{ display: "grid", gap: 10, scrollMarginTop: 76 }}>

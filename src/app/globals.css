@@ -2871,3 +2871,28 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 }
 .idx-report[open] > summary .idx-report-say::before { transform: rotate(45deg); }
 .idx-report-of { font-size: 11.5px; color: var(--color-ink-3); margin-left: auto; }
+
+/* ─── ROUND ELEVEN · N3 · THE COUNTERSIGNATURE INDEX ──────────────────────────
+   MOTION SOURCE · the two figures are `AnimateNumber` through `SpringNum`.
+   ⛔ The bars do not grow in: this is a distribution, and a distribution that
+   assembles itself is briefly a different distribution. */
+.cs { display: grid; gap: 9px; }
+.cs-bars {
+  display: flex; align-items: flex-end; gap: 3px; height: 44px;
+  padding: 0; margin: 0;
+}
+.cs-bar {
+  flex: 1 1 0; min-width: 3px; min-height: 3px;
+  /* ⛔ the 4px mark radius is for marks; walk rule 16 measures anything over
+     24 square and a 44px bar is not a mark. */
+  border-radius: var(--r-xs) var(--r-xs) 0 0;
+  background: var(--room-ink-2, var(--color-ink-2));
+}
+.cs-bar:first-child { background: var(--room-ink, var(--color-ink)); }
+.cs-say {
+  font-size: 13px; line-height: 1.5; color: var(--room-ink-2, var(--color-ink-2));
+  max-width: 54ch;
+}
+.cs-say b { font-weight: 750; color: var(--room-ink, var(--color-ink)); }
+.cs-top { font-size: 11.5px; color: var(--room-ink-2, var(--color-ink-2)); }
+.cs-none { font-size: 13px; line-height: 1.5; color: var(--room-ink-2, var(--color-ink-2)); max-width: 52ch; }

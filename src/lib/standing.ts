@@ -214,3 +214,41 @@ export function earnedFace(delivered: number): { tier: 1 | 2 | 3; ink: string; w
   if (delivered >= 75) return { tier: 1, ink: "var(--color-iron)", write: "var(--color-iron-deep)", lit: "var(--color-iron-lit)", name: "Iron" };
   return null;
 }
+
+/* ─── ROUND ELEVEN · N3 · R1 · THE COUNTERSIGNATURE INDEX ─────────────────────
+
+   ⛔ WHAT `FOUND-NOT-FIXED.md` 3 RECORDS: *"the record shows what was accepted
+   but not the SHAPE of who accepted it: **one client twenty times reads
+   identically to twenty clients once**, and the second is the thing this
+   market is for. The denominator exists in the data (`Approval.counterparty`)
+   and is not drawn."*
+
+   Measured on this record: **32 deliveries, 24 different accepters, and the
+   largest single relationship is 3 of 30.** That is a broad record, and the
+   page said only "32 deliveries accepted by 24 different counterparties" —
+   two numbers a reader has to divide in their head to learn the one fact that
+   distinguishes a market from a retainer.
+
+   ⚑ IT IS A COUNT OF PEOPLE, NOT A SCORE. Nothing here ranks a record as
+   better or worse; a record concentrated in one client is a real and
+   respectable shape, and a freelancer with one long engagement should not be
+   told they are worse than somebody with twenty strangers. The object says
+   WHICH shape, and the words say what each means. */
+export interface Countersigned {
+  /** one bar per accepter, largest first */
+  runs: { handle: string; n: number }[];
+  total: number;
+  /** the share the single largest relationship accounts for */
+  topShare: number;
+}
+
+export function countersigned(handle: string): Countersigned {
+  const by = new Map<string, number>();
+  for (const a of APPROVALS) {
+    if (a.by !== "issuer" || a.counterparty !== handle) continue;
+    by.set(a.handle, (by.get(a.handle) ?? 0) + 1);
+  }
+  const runs = [...by].map(([h, n]) => ({ handle: h, n })).sort((a, z) => z.n - a.n);
+  const total = runs.reduce((t, r) => t + r.n, 0);
+  return { runs, total, topShare: total ? (runs[0]?.n ?? 0) / total : 0 };
+}
