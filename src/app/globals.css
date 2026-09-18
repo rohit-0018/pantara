@@ -2581,3 +2581,29 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .hg-behind-fig { display: grid; gap: 2px; }
 .hg-behind-fig i { font-style: normal; font-size: 12px; color: var(--room-ink-2); max-width: 22ch; line-height: 1.3; }
 .hg-behind-foot { font-size: 12px; line-height: 1.45; color: var(--room-ink-2); max-width: 62ch; }
+
+/* ─── ROUND 9V · WHERE THE ANSWER LANDS — Onboarding's destinations ───────────
+   MOTION SOURCE · a destination lighting resolves the product's own `ui` token
+   from `motion.theme.ts`, the same transition as every other state change on
+   this tab. ⛔ At rest every destination is drawn and unlit: a reader can see
+   the whole of what six answers reach before giving the first one, which is the
+   honest order. */
+.ob-lands { display: flex; gap: 8px; flex-wrap: wrap; }
+.ob-land {
+  display: inline-flex; align-items: center; gap: 7px;
+  min-height: 32px; padding: 0 12px; border-radius: var(--r-pill);
+  background: var(--color-sunk); font-size: 11.5px; color: var(--color-ink-3);
+  transition: background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui),
+              color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui);
+}
+.ob-land-mark {
+  width: 6px; height: 6px; border-radius: var(--r-pill); flex: 0 0 auto;
+  background: var(--color-line-3);
+  transition: background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui),
+              transform var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui);
+}
+/* ⛔ the lit ground is a real token and not a `var(--x, fallback)` for a
+   property that does not exist. `vars.mjs` permits a fallback, which is exactly
+   why a name nobody ever defines can survive in a stylesheet indefinitely. */
+.ob-land[data-lit="true"] { background: var(--color-surface); color: var(--color-ink); }
+.ob-land[data-lit="true"] .ob-land-mark { background: var(--color-brand); transform: scale(1.3); }

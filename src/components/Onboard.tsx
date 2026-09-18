@@ -19,6 +19,38 @@ import type { DomainId } from "@/lib/types";
 
 const STEPS = ["Handle", "Person or company", "Fields", "Capital", "Who sees you", "Your first screen"] as const;
 
+/* ─── ROUND 9V · V-F3 · WHERE THE ANSWER LANDS — Onboarding's signature ───────
+
+   ⛔ WHAT IT IS AND WHY IT IS THIS. The tab's headline is **"Six answers, and
+   none of them are decoration"**, and under it, in its own words: *"Each answer
+   is a field something later reads: what you are shown, which doors you clear,
+   how you settle."* **That is a promise about six answers and it was kept by a
+   sentence.** Nothing on the page said which field, or what reads it.
+
+   So each step names its destinations, and a destination lights the moment the
+   answer that feeds it is given. By the sixth answer the reader has watched the
+   claim come true eleven times instead of being asked to take it on trust.
+
+   ⛔ IT IS BOUND TO A REAL EVENT, WHICH IS V-F3'S CONDITION: answering. And the
+   destinations are not decoration either — every one is a route in this product
+   that genuinely reads the field. A claim about where an answer lands, on the
+   tab whose headline is that answers are not decoration, is the last place to
+   invent one.
+
+   MOTION SOURCE · a destination lighting uses the product's own `ui` token from
+   `motion.theme.ts`, in `globals.css` — the same transition as every other
+   state change here. ⛔ At rest, before anything is answered, every destination
+   is drawn and unlit: the reader can see the whole of what the six answers
+   reach before giving the first one, which is the honest order.               */
+const READS: Record<number, { to: string; what: string }[]> = {
+  0: [{ to: "/record", what: "every row you ever appear on" }, { to: "/wire", what: "how you are named on the wire" }],
+  1: [{ to: "/market", what: "whether a job may be issued to you" }, { to: "/money", what: "how a settlement is written" }],
+  2: [{ to: "/market", what: "which of the twelve fields you are shown first" }, { to: "/race", what: "the boards you have a place on" }],
+  3: [{ to: "/societies", what: "the rooms whose stated bar you clear" }, { to: "/premium", what: "the caps you are against" }],
+  4: [{ to: "/record", what: "what a stranger reads on your record" }],
+  5: [{ to: "/home", what: "the screen you land on" }, { to: "/work", what: "what is waiting when you arrive" }],
+};
+
 export function Onboard({
   domains, societies, openCounts,
 }: {
@@ -110,6 +142,17 @@ export function Onboard({
             { label: "done", value: complete, hue: hue.solid },
             { label: "left", value: STEPS.length - complete, hue: "var(--color-sunk)" },
           ]} />
+          {/* ⛔ 9V V-F3 · WHERE THE ANSWER LANDS. The headline promises six
+              answers that are not decoration; this is the promise kept. */}
+          <div className="ob-lands">
+            {STEPS.map((_, i) => (READS[i] ?? []).map((r) => (
+              <Link key={`${i}-${r.to}`} href={r.to} className="ob-land" data-lit={done[i] ? "true" : undefined}>
+                <span className="ob-land-mark" aria-hidden />
+                <span className="ob-land-what">{r.what}</span>
+              </Link>
+            )))}
+          </div>
+
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             {/* ⛔ ROUND NINE · `setStep(i)` WAS UNCONDITIONAL, so from a fresh
                 page with nothing answered one click reached step 6 and the tab

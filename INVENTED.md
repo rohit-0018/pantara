@@ -1451,3 +1451,28 @@ arriving with a flourish says the page is watching the flow execute. It is not:
 the sheet is read at request time, and an arriving mark would be a claim about
 liveness the page cannot keep. Every mark sits at its true hour in the served
 HTML. Recorded in `STILL.md`.
+
+## Round 9V · Onboarding
+
+### ⛔ WHERE THE ANSWER LANDS — a promise kept by a sentence
+**Functional and visual.** The headline is *"Six answers, and none of them are
+decoration"*, and under it: *"Each answer is a field something later reads: what
+you are shown, which doors you clear, how you settle."* **That is a promise
+about six answers and it was kept by a sentence.** Nothing on the page said
+which field, or what reads it.
+
+Eleven destinations now, each a real route that genuinely reads the field —
+*every row you ever appear on · how you are named on the wire · whether a job may
+be issued to you · how a settlement is written · which of the twelve fields you
+are shown first · the boards you have a place on · the rooms whose stated bar
+you clear · the caps you are against · what a stranger reads on your record ·
+the screen you land on · what is waiting when you arrive.* Each lights the
+moment the answer that feeds it is given.
+
+**⚑ And they are all drawn from the first frame, unlit.** A reader can see the
+whole of what six answers reach before giving the first one. Destinations that
+APPEARED as you went would make the promise look invented to match what you
+happened to type — which on the tab whose headline is that answers are not
+decoration is the last claim to fake.
+
+*Reverse by:* emptying `READS`; the steps are unchanged.
