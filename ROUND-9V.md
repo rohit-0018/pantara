@@ -110,3 +110,41 @@ still a tick. Everything else is earned on the tab.*
 | `npm run atrest` | any element hidden on the frame its own delay holds | **9V §8.2** |
 | `npm run walk` | runs both, then 63 routes × 2 widths × 19 rules | |
 | `npm run contrast` | any string under its floor | round three |
+
+---
+
+## ⛔ IN FLIGHT — `record`, and this is the next action
+
+*Written mid-tab so a recovering session resumes at the line and not at the top
+of the file. `BRIEF-9V.md`'s unit is the GRID reading 23 of 23, not a tab.*
+
+**THE SIGNATURE IS DECIDED: THE LEDGER — the standing replayed from its own log.**
+
+The door draws a dial reading **92** with a credible interval of **84–98 at
+90%**, and beside it the sentence "The wide arc is the credible interval at
+90%". Every input to that figure is already on disk and none of it is drawn:
+`standingOf(handle).events` is the append-only log the posterior is computed
+from, and `betaQuantile` gives the interval at any prefix of it.
+
+So: replay the log. For each event compute the score and the 90% interval at
+that point, draw the band narrowing as evidence accumulates and the line moving
+as work is accepted or handed back, and let the dial read any moment in it.
+**That is a record product's own argument — a number you can watch being earned,
+with its uncertainty shrinking — and nothing in twenty-three tabs draws it.**
+
+Concretely, in order:
+1. `src/lib/standing.ts` — export `standingSeries(handle)`: fold the events,
+   emitting `{ at, score, lo, hi, kind, counterparty }` per step. The fold is
+   the same arithmetic `standingOf` already runs; it must be the SAME code path,
+   not a second copy, or it is R3-2 again.
+2. `src/components/Ledger.tsx` — the band + line in SVG, drawn complete at rest,
+   with a scrub that moves the dial. Marks for the failures, which are the two
+   points a reader actually wants to find.
+3. Wire it under the `Dial` at `src/app/record/[handle]/page.tsx:131`.
+4. F1 across the tab, F7 row in `STILL.md`, then this row.
+
+⚑ Open question already answered, so it is not re-litigated: this is the third
+object in a row with a horizontal axis (`FieldBar`, `RunOut`, this). It is not
+sameness — the axis here is EVIDENCE, not time, the object is a band of
+uncertainty rather than marks or segments, and §F's coherence pass is where a
+family of related objects is judged as a family.
