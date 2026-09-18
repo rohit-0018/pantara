@@ -194,3 +194,70 @@ fails a second one appearing.
 
 **The one condition under which it may be picked up:** `BRIEF-9V.md` closes. It
 is lens 1 — correctness — and lens 1 is shut.
+
+---
+
+## 6 · ⛔ THE SIGN BUTTON IS GATED ON ONE BLOCKING CHECK, AND THERE ARE FOUR
+
+*Found by the desk on 2026-09-18 while designing the GEO module. **Not a design gap — a live defect in
+the central act of the product.***
+
+**`src/components/ClerkDoc.tsx:71`**
+
+```js
+const blocking = contract.checks.find((c) => c.blocking);   // ⛔ find — SINGULAR
+const failed   = contract.checks.filter((c) => !c.passed);  // ✅ filter, on the very next line
+```
+
+**`ClerkDoc.tsx:182` gates the signature on exactly that one:**
+
+```js
+disabled={!!blocking && !blocking.passed}
+```
+
+> ⛔ **A CONTRACT WHOSE FIRST BLOCKING CHECK PASSES CAN BE SIGNED WHILE A LATER BLOCKING CHECK IS
+> FAILING.** *The button reads "Sign version N" and the refusal never fires.*
+
+⚑ **The correct list is computed on the next line and is not the one the gate reads.** *This is the
+match-the-first-case reader fault this build has found repeatedly, arriving in the component that
+decides whether a deal binds.* **`:272` already renders a `blocking` chip per check, so the UI knows
+there are several.**
+
+**THE FIX IS ONE LINE:** `checks.some(c => c.blocking && !c.passed)`, and the button names *which*
+check is blocking instead of a generic sentence.
+
+**WHY IT IS NOT DONE:** `BRIEF-9V.md` §② shuts lens 1. ⛔ **But it is the only entry in this file that
+is a correctness defect in a money-bearing flow rather than a recomposition — if one thing is pulled
+forward out of here, it is this.**
+
+**CONDITION:** `BRIEF-9V.md` closes — **or the founder says so, and then it is one line and a walk.**
+
+---
+
+## 7 · ⛔ `/seo`'s VISIBILITY IS GENERATED — AND THE GEO MODULE MUST REPLACE IT, NEVER SIT BESIDE IT
+
+*Found 2026-09-18 while assessing the GEO specification. **Not a defect today — a trap for the work
+that comes next.***
+
+**`src/lib/house.ts:94`**
+
+```js
+const r = mulberry(hash("mkt" + m.id));
+const vis = m.id === "in" ? 0.04 : m.id === "br" ? 0.11 : 0.22 + r() * 0.5;
+```
+
+**India and Brazil are hand-set; every other market's visibility is `0.22 + seeded-random × 0.5`.**
+⚑ **Legitimate TODAY — the whole product runs on a seeded record and the tab says so.**
+
+> ⛔ **THE TRAP: the GEO module's headline promise is that every figure walks back to the observations
+> that produced it. A builder who adds an observation table BESIDE this line instead of computing
+> visibility FROM it ships the walk-back AND PASSES IT ON INVENTED EVIDENCE.** **That is worse than
+> not building it, because it looks honest.**
+
+**THE RULE FOR WHOEVER BUILDS IT:** `visibility = mentions ÷ eligible observations`, computed, with
+numerator and denominator on screen. **`house.ts:94` is deleted in the same commit that adds the
+observations.** *Draft prices come from the registry's settled medians, never from the literals
+`/seo` prints today.*
+
+**CONDITION:** the GEO brief opens. **This entry exists so it is the FIRST line of that brief rather
+than something discovered afterwards.**
