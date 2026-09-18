@@ -48,7 +48,7 @@ are done.*
 
 | tab | F1 | F2 | F3 | F4 | F5 | F6 | F7 | mechanisms · open | commit |
 |---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|---|---|
-| **Home** `home` | ✅ | ✅ **4** | ✅ **THE CLOSE** | ✅ | ✅ | ✅ | ✅ | **4 mechanisms landed:** `splitText` on the headline · **THE CLOSE** (`AnimatePresence` + `useTime` + `SpringNum`) · the loading language · the route transition. **F1: 30 numeric figures in `main`, 25 animated, 5 still** — and the 5 are step ordinals, which are positions and not quantities (see `STILL.md`). **0 floor items open.** ⚑ Two of F1's edits were in SHARED components — `StackBar`'s legend and `Chip`'s count — so they reach every tab at once | `pending` |
+| **Home** `home` | ✅ | ✅ **4** | ✅ **THE CLOSE** | ✅ | ✅ | ✅ | ✅ | **4 mechanisms landed:** `splitText` on the headline · **THE CLOSE** (`AnimatePresence` + `useTime` + `SpringNum`) · the loading language · the route transition. **F1: 30 numeric figures in `main`, 25 animated, 5 still** — and the 5 are step ordinals, which are positions and not quantities (see `STILL.md`). **0 floor items open.** ⚑ Two of F1's edits were in SHARED components — `StackBar`'s legend and `Chip`'s count — so they reach every tab at once | `451904b` |
 | **The Market** `market` | | | | ✅ | | ✅ | | | |
 | **The Wire** `wire` | | | | ✅ | | ✅ | | | |
 | **My Work** `work` | | | | ✅ shared | | ✅ | | | |
