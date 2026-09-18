@@ -72,3 +72,48 @@ name and another's number.
 ⚑ And one defect of mine found by driving: Onboarding's destination map pointed
 at **`/home`, a 404** — the index is `/`. On the tab headed "six answers, and
 none of them are decoration".
+
+
+---
+
+## ⛔ §② THE SIX DEFECTS
+
+| | | |
+|---|---|---|
+| **B1** | ✅ | **The lag — and the stated cause was not it.** See below. |
+
+### ⛔ B1 · DRIVEN TO FAIL FIRST, WHICH IS WHY THE BRIEF IS CORRECTED
+
+**The half that is true.** `/market` does **66.7 DOM mutations a second at
+rest**, 600 of 667 in ten seconds being `style` rewrites on the ticker's one
+`<ul>`, plus 45 never-ending CSS animations. The control holds: `/market/open`,
+the same shell, does **zero**.
+
+**The half that is not.** Fencing those writes with `contain: layout paint
+style` moved the filter click from **286ms → 293ms** longest task and **413ms →
+405ms** blocked. By the line's own test, *a number that does not move means the
+ticker was a guess.*
+
+**What the click actually touches.** `/market` serves **9,434 elements**, of
+which `.bw` — sixty-one brick cells — is **7,421, or 79%**, containing **73
+`AnimateNumber` instances**, each a ladder of spans per digit. ⛔ **Round 9V's
+F1 sweep built that**, and on a card wall not one of those figures can change
+without a navigation.
+
+> *"A spring that can never spring is a mechanism spent on nothing."* —
+> `STILL.md`, round 9V, written by me about the Work bands' counts in the same
+> round I spent it sixty-one times on the Market's cards.
+
+**The fix, and it needs no prop:** a figure that has never changed since it
+mounted renders as text; the frame its value first differs it becomes
+`AnimateNumber` and springs from what it was showing.
+
+| | before | after |
+|---|---|---|
+| `/market` elements | 9,434 | **3,940** · −58% |
+| longest task @4× CPU | 286ms | **100ms** · −65% |
+| main thread blocked | 413ms | **50ms** · −88% |
+| writes/s at rest, scrolled past the tape | 68.4 | **8.4** · −88% |
+
+⚑ Verified still springing where it earns its keep: `/record` shows **0 ladder
+spans at rest and 4 the instant the Ledger is scrubbed**.

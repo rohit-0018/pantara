@@ -74,6 +74,10 @@ export function SpringNum({
   const resting = fmt(value, decimals, compact);
   const [text, setText] = React.useState(resting);
   const first = React.useRef(true);
+  /* has this figure ever shown a different value? Until it has, it is text. */
+  const born = React.useRef(value);
+  const [moved, setMoved] = React.useState(false);
+  React.useEffect(() => { if (value !== born.current) setMoved(true); }, [value]);
   const reduced = useReducedMotion();
   const mv = useMotionValue(value);
 
@@ -151,6 +155,38 @@ export function SpringNum({
      ⚑ `role="img"` rather than `text`: the reel is a rendering of a number, and
      an `aria-label` on a plain span is not reliably announced. */
   const spoken = `${prefix ?? ""}${resting}${suffix ? ` ${suffix}` : ""}`;
+
+  /* ─── ROUND ELEVEN · B1 · A FIGURE BECOMES A SPRINGING FIGURE THE FIRST TIME
+     IT MOVES, AND UNTIL THEN IT IS A STRING ────────────────────────────────
+
+     ⛔ MEASURED, AND IT IS THE REAL CAUSE OF THE MARKET'S WEIGHT. `/market`
+     serves **9,434 elements**, and `.bw` — the wall of sixty-one brick cells —
+     is **7,421 of them, 79%**. Inside that, **73 `AnimateNumber` instances**
+     each render a ladder of `number-section-*` spans, one stack per digit.
+     Round 9V's F1 sweep put a spring on every figure in the product; on a card
+     wall, **not one of those figures can change without a navigation**, which
+     re-renders the page anyway.
+
+     ⚑ THE PRINCIPLE IS THIS BUILD'S OWN, FROM `STILL.md` IN 9V: *"a spring
+     that can never spring is a mechanism spent on nothing."* I wrote that
+     about the Work bands' counts and then spent it sixty-one times on the
+     Market's cards in the same round.
+
+     ⛔ AND THE TEST DOES NOT NEED A PROP. A figure that has never changed
+     since it mounted cannot have anything to animate FROM — so it renders as
+     text, and the frame its value first differs it becomes the real component
+     and springs from the value it was showing. Nothing is configured, nothing
+     is guessed, and a figure that DOES move behaves exactly as it did.
+
+     *Reverse by:* initialising `moved` to `true`. */
+  if (!moved) {
+    return (
+      <span className={cls} data-figure={resting} style={wrap} role="img" aria-label={spoken}>
+        <span aria-hidden="true" style={{ display: "contents" }}>{pre}{resting}{post}</span>
+      </span>
+    );
+  }
+
   if (!compact) {
     return (
       <span className={cls} data-figure={resting} style={wrap} role="img" aria-label={spoken}>
