@@ -32,10 +32,33 @@ export function Fig({
   );
 }
 
+/* ⛔ ROUND 9V · V-F1 · EVERY MONEY FIGURE IN PANTARA COMES THROUGH HERE.
+   `Money` is what almost every money figure in this product is rendered by, and
+   it rendered a STRING. `SpringNum` had 32 files; this one function has more
+   call sites than all of them together — so the round's F1 floor was never
+   going to be met tab by tab. It was going to be met here or not at all.
+
+   ⚑ THE TYPOGRAPHY IS PRESERVED EXACTLY, WHICH IS THE WHOLE RISK OF THE CHANGE.
+   `money()` splits £31,600 into a figure "31.6" and a unit "k" so the unit can
+   be drawn smaller and dimmer, and that split is the product's money grammar on
+   every surface. So the figure goes to `SpringNum` and the unit rides as its
+   `suffix`, rather than letting `SpringNum`'s own `compact` flag re-format the
+   number — which would have printed "31.6k" at one size and quietly restyled
+   several hundred figures in one commit.
+
+   ⛔ AND THE DECIMALS ARE READ OFF THE STRING, NOT ASSUMED. `money()` gives two
+   places above £10m, one above £1k, none below — the same fault the Doorway's
+   own parser had this round, where a hardcoded `toFixed(1)` turned £6.71m into
+   £6.7m. A formatter that rounds the figure it was handed is worse than none.
+
+   The sign belongs outside the symbol: −£40.1k, never £-40.1k. */
 export function Money({ gbp, size = 15, weight = 600, tone }: { gbp: number; size?: number; weight?: number; tone?: string }) {
   const { figure, unit, negative } = money(gbp);
-  /* The sign belongs outside the symbol: −£40.1k, never £-40.1k. */
-  return <Fig value={figure} unit={unit} size={size} weight={weight} prefix={negative ? "−£" : "£"} tone={tone} />;
+  return (
+    <SpringNum value={Math.abs(Number(figure))} decimals={(figure.split(".")[1] ?? "").length}
+      prefix={negative ? "−£" : "£"} suffix={unit || undefined}
+      size={size} weight={weight} tone={tone} />
+  );
 }
 
 /* ── State. Colour and a word. A stranger reads it without instruction. ─── */

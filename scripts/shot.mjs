@@ -20,6 +20,6 @@ if (sel) {
   if (el) await el.screenshot({ path: out, animations: "disabled" });
   else console.log(`no element matched ${sel}`);
 } else {
-  await p.screenshot({ path: out, animations: "disabled" });
+  await p.screenshot({ path: out, animations: "disabled", fullPage: process.env.FULL === "1" });
 }
 await b.close();

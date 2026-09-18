@@ -7,6 +7,7 @@ import { BANDS, bandCounts, type BandId, type Side } from "@/lib/bands";
 import { JobState } from "@/components/JobState";
 import { SharedJob } from "@/components/SharedJob";
 import { Doorway } from "@/components/Doorway";
+import { RunOut } from "@/components/RunOut";
 import { Label, Panel, Chip, Btn, Refusal, Empty, MemberName, StateMark, DomainMark, Money } from "@/components/prim";
 import { Consideration } from "@/components/brick";
 import { SpringNum, Deplete, Stagger, StaggerItem } from "@/components/draw";
@@ -125,26 +126,34 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
               list of four did, and it sticks to the top of the viewport so it
               is reachable from anywhere in the list rather than only from the
               top of it. */
+          /* ⛔ 9V V-F3 · THE RUN-OUT. The headline asks "Which one bites
+              first" and this aside answered it with ONE card while twenty-seven
+              jobs were open and three were already 140, 233 and 250 days past
+              their deadline. A question with a single example under it is not
+              an answer. The lane is all of them on one axis of time with now
+              as a rule down the middle; the card is still here, as the lane's
+              readout, and at rest it still carries the job that bites first —
+              so the door says exactly what it said before and twenty-six more
+              things when you sweep it. */
           aside={<div style={{ width: "100%", textAlign: "left" }}>
-            {nearest && (
-              <Link href={`/brick/${nearest.code}`}>
-                <div className="hoverable" style={{ background: "var(--color-surface)", borderRadius: "var(--r-card)", padding: 22, display: "grid", gap: 16 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 14, flexWrap: "wrap", alignItems: "center" }}>
-                    <span style={{ display: "inline-flex", gap: 12, alignItems: "center", minWidth: 0 }}>
-                      <DomainMark id={nearest.domain} size={34} />
-                      <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
-                        {/* the surface's own Persimmon is a GROUND colour: as
-                            12px type on white it reads 3.31:1 */}
-                        <span style={{ fontSize: 12, fontWeight: 700, color: hue.deep }}>NEXT UP</span>
-                        <span style={{ fontSize: 19, fontWeight: 700, letterSpacing: "-0.024em" }}>{nearest.title}</span>
-                      </span>
-                    </span>
-                    <StateMark state={nearest.state} showMeaning />
-                  </div>
-                  <NearestClock b={nearest} />
-                </div>
-              </Link>
-            )}
+            <RunOut
+              startCode={nearest?.code ?? ""}
+              jobs={all.map((b) => {
+                const u = until(b.deadline);
+                const totalDays = Math.max(1, Math.round((b.deadline - (b.claimedAt ?? b.postedAt)) / DAY));
+                return {
+                  code: b.code, title: b.title, domain: b.domain, hue: DOMAIN_HUE[b.domain].solid,
+                  state: b.state, gbp: totalGbp(b.consideration),
+                  days: u.overdue ? -Math.abs(u.days) : u.days, overdue: u.overdue,
+                  totalDays, elapsed: totalDays - u.days,
+                  back: dateLong(b.deadline + 14 * DAY),
+                  /* the same test the tab's own `atRisk` uses, and it must stay
+                     the same one — two definitions of "still running" on one
+                     page is R3-2 in a new place */
+                  biting: RUNNING.includes(b.state),
+                };
+              })}
+            />
           </div>}
         />
 
@@ -378,22 +387,3 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
   );
 }
 
-function NearestClock({ b }: { b: Brick }) {
-  const u = until(b.deadline);
-  const totalDays = Math.max(1, Math.round((b.deadline - (b.claimedAt ?? b.postedAt)) / DAY));
-  return (
-    <div style={{ display: "grid", gap: 10 }}>
-      <Deplete elapsed={totalDays - u.days} total={totalDays} overdue={u.overdue} over={u.overdue ? Math.abs(u.days) : 0} height={10} />
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 16, flexWrap: "wrap", alignItems: "baseline" }}>
-        <span style={{ display: "inline-flex", alignItems: "baseline", gap: 7 }}>
-          <SpringNum value={Math.abs(u.days)} size={30} weight={800} display tone={u.overdue ? "var(--color-disputed)" : undefined} />
-          <span style={{ fontSize: 14, color: "var(--color-ink-2)" }}>{u.overdue ? "days past the deadline" : "days left"}</span>
-        </span>
-        <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
-          Back on the market {dateLong(b.deadline + 14 * DAY)} if nothing happens
-        </span>
-        <Money gbp={totalGbp(b.consideration)} size={20} />
-      </div>
-    </div>
-  );
-}

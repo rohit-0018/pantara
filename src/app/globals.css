@@ -2136,3 +2136,88 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   color: var(--color-ink-3); align-self: center;
 }
 .wc[data-live="true"] .wc-state { color: var(--wc-hue, var(--color-brand)); }
+
+/* ─── ROUND 9V · THE RUN-OUT — My Work's deadline lane ────────────────────────
+   MOTION SOURCE · every moving part of this object is driven from
+   `RunOut.tsx` — Motion+'s `usePointerPosition` through a `useSpring` for the
+   hand, and Motion's `layoutId` shared-layout ring for the selection
+   (motion://examples/react/shared-layout-animation). This rule holds the
+   RESTING geometry only, and there is deliberately no CSS animation in it: at
+   rest every mark is drawn, in its field's hue, at its true position on the
+   axis, and the object answers the tab's headline with no script at all. */
+.ro-head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.ro-eyebrow {
+  font-size: 10.5px; font-weight: 700; letter-spacing: 0.17em; text-transform: uppercase;
+  color: var(--color-ink-3);
+}
+.ro-legend { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--color-ink-3); }
+.ro-legend i { width: 7px; height: 7px; border-radius: var(--r-pill); display: inline-block; margin-left: 8px; }
+.ro-legend i:first-child { margin-left: 0; }
+.ro-legend i[data-side="biting"] { background: var(--color-ink-2); }
+.ro-legend i[data-side="done"] { background: var(--color-surface); box-shadow: inset 0 0 0 2px var(--color-line-3); }
+
+.ro-lane {
+  position: relative; height: 56px; border-radius: var(--r-sm);
+  background: var(--color-sunk); touch-action: pan-y;
+}
+/* the rule down the middle. Everything left of it has already bitten. */
+.ro-now {
+  position: absolute; left: 50%; top: 6px; bottom: 6px; width: 2px;
+  background: var(--color-ink); border-radius: var(--r-pill);
+}
+/* ⛔ ink-3 on the door's tint is 3.29:1 and the floor for 9.5px is 4.5. The
+   rule beside it is full ink; the word naming it has to be readable too. */
+.ro-now-lab {
+  position: absolute; left: 50%; bottom: -3px; transform: translate(-50%, 100%);
+  font-style: normal; font-size: 9.5px; font-weight: 700; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--color-ink);
+}
+.ro-hand {
+  position: absolute; top: 0; bottom: 0; width: 1px;
+  background: var(--color-line-3); pointer-events: none;
+}
+/* ⛔ the MARK is 9px and the TARGET around it is 32 wide and the full height of
+   the lane — rule 5's floor is about the thumb, not about the drawing. */
+.ro-mark {
+  position: absolute; top: 0; bottom: 0; width: 32px; margin-left: -16px;
+  display: grid; place-items: center;
+}
+.ro-dot {
+  width: 9px; height: 9px; border-radius: var(--r-pill);
+  background: var(--ro-hue, var(--color-brand));
+  transform: translateY(calc(var(--ro-row, 0) * 13px));
+}
+/* ⛔ a job that is already ticked is drawn HOLLOW, and that is what makes the
+   lane agree with the figure above it. The door counts 3 overdue; fourteen
+   marks sit behind the rule. Both are true and they answer different questions
+   — the door counts work that is still LATE, the lane places every deadline —
+   and without this the two contradict each other 200px apart. */
+.ro-mark[data-quiet="true"] .ro-dot {
+  background: var(--color-surface); box-shadow: inset 0 0 0 2px var(--ro-hue, var(--color-line-3));
+}
+.ro-mark[data-on="true"] .ro-dot { width: 11px; height: 11px; }
+.ro-ring {
+  position: absolute; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px;
+  translate: 0 calc(var(--ro-row, 0) * 13px);
+  border-radius: var(--r-pill); border: 2px solid var(--ro-hue, var(--color-brand));
+  pointer-events: none;
+}
+.ro-axis {
+  display: flex; justify-content: space-between; gap: 10px;
+  font-size: 10.5px; color: var(--color-ink-3); padding-top: 6px;
+}
+.ro-axis span:nth-child(2) { color: var(--color-ink-2); font-weight: 650; }
+
+.ro-read {
+  display: grid; gap: 14px; background: var(--color-paper);
+  border-radius: var(--r-card); padding: 16px 18px;
+}
+.ro-read-top { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; align-items: center; }
+.ro-kicker { font-size: 12px; font-weight: 700; color: var(--color-ink-3); letter-spacing: 0.04em; }
+.ro-title { font-size: 19px; font-weight: 700; letter-spacing: -0.024em; }
+.ro-read-foot { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: baseline; }
+
+@media (max-width: 640px) {
+  .ro-lane { height: 64px; }
+  .ro-title { font-size: 16.5px; }
+}

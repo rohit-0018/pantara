@@ -946,3 +946,53 @@ fault in letters instead of opacity.
 
 *Reverse by:* deleting the component and restoring the plain `<span>`; the text
 is the child either way.
+
+## Round 9V · My Work
+
+### ⛔ THE RUN-OUT — every deadline on one axis, with now as a rule
+**Visual / motion.** The tab's headline asks *"Which one bites first"* and the
+door answered with ONE card while twenty-seven jobs were open. The lane places
+all of them by when they bite, in their fields' own hues, with **now** as a hard
+rule down the middle.
+
+**The condition it is bound to:** that a job has a deadline and that deadlines
+are what this tab is about. If work ever becomes open-ended here, the lane has
+no axis and comes out.
+
+**⚑ The decision inside it:** the axis is **symmetric-log**, `sign · log1p(|days|)`.
+Measured off the record, this member's deadlines run from 250 days overdue to
+years out; on a linear axis the next fortnight — the only part anybody can act
+on — collapses into four pixels and the object becomes a picture of the far
+future. *Reverse by:* replacing `place()` with a linear map, one function.
+
+### ⛔ HOLLOW MEANS TICKED, AND IT IS WHAT MAKES THE LANE AGREE WITH THE DOOR
+**Functional.** The door counts **3 overdue**; sixteen marks sit behind the rule.
+Both are true and they answer different questions — the door counts work still
+running and late, the lane places every deadline — and 200px apart they read as
+a contradiction. A job already ticked is drawn hollow: it is money owed, not
+work late. **Measured: 27 marks, 16 behind now, exactly 3 of those still
+running.** The test is the same `RUNNING` array the tab's own `atRisk` figure
+uses, because two definitions of "still running" on one page is R3-2 again.
+
+*Reverse by:* dropping `biting` from the job shape; the lane still draws.
+
+### ⛔ COLLIDING MARKS STACK INTO THREE ROWS
+**Visual.** At 390, twenty-seven deadlines across three hundred pixels put eleven
+inside twelve pixels of each other — one smudge with ten unreachable links under
+the top one. Marks closer than 2.2% of the lane take the next of three rows, so
+every mark keeps its own 32px target **and the density becomes legible**: where
+the lane is three deep, three things bite at once.
+
+*Reverse by:* setting `ROWS = 1`.
+
+### ⛔ `Money` NOW SPRINGS, AND IT IS THE PRODUCT'S BIGGEST F1 LEVER
+**Functional, shared.** `Money` in `prim.tsx` renders almost every money figure
+in Pantara and it rendered a string. `SpringNum` had 32 files; this one function
+has more call sites than all of them together. The figure goes to `SpringNum`
+and `money()`'s unit rides as its `suffix`, so **the product's money grammar —
+a smaller, dimmer unit beside the figure — is preserved exactly** rather than
+letting `compact` re-format several hundred figures in one commit. Decimals are
+read off the string, never assumed, which is the fault the Doorway's own parser
+had this round.
+
+*Reverse by:* restoring the `Fig` call; the two are the same four values.

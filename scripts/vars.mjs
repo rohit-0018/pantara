@@ -46,7 +46,14 @@ const keyframes = new Set();
 const namedBy = new Map();
 const scan = (d) => { for (const f of readdirSync(d)) { const q = join(d, f); const st = statSync(q);
   if (st.isDirectory()) scan(q);
-  else if (/\.(tsx?|css)$/.test(f)) { const t = readFileSync(q, "utf8");
+  else if (/\.(tsx?|css)$/.test(f)) {
+    /* ⛔ 9V · COMMENTS ARE STRIPPED BEFORE THE ANIMATION SCAN, AND THE REASON IS
+       THAT THIS GATE FAILED ON ITS OWN PROSE. A block comment reading
+       "…shared-layout-animation (MotionScore S): one ring that travels…"
+       matched `animation … :` and the scanner reported `the` and `so` as
+       keyframes naming nothing. A gate that fails on the sentence explaining
+       the code teaches everybody to stop writing the sentence. */
+    const t = readFileSync(q, "utf8").replace(/\/\*[\s\S]*?\*\//g, " ");
     for (const m of t.matchAll(/@keyframes\s+([\w-]+)/g)) keyframes.add(m[1]);
     for (const m of t.matchAll(/animation(?:-name)?\s*:\s*([^;`"'}]+)/g)) {
       for (const part of m[1].split(",")) {
