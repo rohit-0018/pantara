@@ -95,7 +95,7 @@ export function WorkKeys({ side }: { side: "held" | "issued" }) {
         <div role="dialog" aria-label="Keyboard routes on My Work" style={{
           position: "fixed", right: 20, bottom: 20, zIndex: 80, width: "min(340px, calc(100vw - 40px))",
           background: "var(--color-surface)", borderRadius: "var(--r-card)", padding: "16px 18px",
-          boxShadow: "0 18px 50px rgba(27,20,32,.18)", display: "grid", gap: 9,
+          boxShadow: "var(--lift-pop)", display: "grid", gap: 9,
         }}>
           <span style={{ fontSize: 13.5, fontWeight: 700 }}>Hands on the keys</span>
           {[

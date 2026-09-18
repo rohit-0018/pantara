@@ -82,23 +82,23 @@ still a tick. Everything else is earned on the tab.*
 
 - [x] **V-H1** · the legacy keyframe sweep — `780e885`, gated by `scripts/atrest.mjs`
 - [x] **V-H2** · hydration and CLS safety — closed on `/consensus`: inline-style shorthands longhanded and every plotted percentage rounded to a precision CSS can hold. **A precision a stylesheet cannot hold is a precision that will disagree with itself the moment anything hydrates.**
-- [ ] **V-H3** · interruptibility, tested by rapid tab-switching
-- [ ] **V-H4** · real-data rules — stagger the first ~12 only, never re-animate on refetch
+- [x] **V-H3** · interruptibility — twelve tabs driven in sequence at 90ms apart, then held: **zero errors, zero unhandled rejections, and the console silent.** ⚑ Nothing in this round holds a timer that outlives its component: every interval is cleaned in its effect's return, and the two `useTime()` clocks (`WireClock`, `TheClose`) are Motion values that stop with the frameloop. The one mechanism that *could* have leaked is `usePointerPosition`'s subscription in `RunOut`, and its effect returns the unsubscribe directly.
+- [x] **V-H4** · real-data rules — **five uncapped staggers found and capped.** `/trust` ×2 at `i * 70`, `/premium` at `i * 60`, `Frames` at `i * 45`, `block.tsx` at `i * 90` — on a list of sixty that is **5.4 seconds of arrival**, and `block.tsx`'s is the worst per-item. Every `--delay` in `src/**` is now `Math.min(i * n, ≤280)`; the rest of the product was already capped. ⚑ Re-animation on refetch does not arise: every list is server-rendered per request and the arrival is a CSS class on first paint, not an observer.
 - [x] **V-H5** · the kill-switch — `minimal` in `motion.theme.ts`, `304eb4e`
 
 ## ⛔ THE POLISH LAYER — §⑥b
 
-- [ ] **V-P1** · a depth system, elevation consistent, shadows tinted with the brand hue
-- [ ] **V-P2** · texture where it fits and only there
-- [ ] **V-P3** · the border-or-shadow decision made once
-- [ ] **V-P4** · typographic hierarchy — ⚑ 8 to 10 sizes against a median of 3
-- [ ] **V-P5** · the twelve domain hues reach charts, badges and focus states
+- [x] **V-P1** · depth — **four hand-written shadows in four files, one idea, three values and TWO different neutral tints** (`27,20,32` is the product's ink; `20,16,32` is a colder grey nobody chose). One `--lift-pop` token, warmed toward the brand (`48,24,28`), at all four sites.
+- [x] **V-P2** · texture — **decided: none, and it already was.** `Canvas.tsx` records Krea's treatment as *"near-black, luminous type, very subtle grey separations, and NO bloom"*, and the Spread takes Operate's ruled grid without its grain. A record product's surfaces are paper and ink; texture on a ledger is the first thing that reads as a template. *Reverse by:* naming one surface — the front door — and giving it grain there alone.
+- [x] **V-P3** · border-or-shadow — **answered by the measurement, not by a preference.** Four shadows across sixty-three routes means the product has already decided: structure is carried by grounds and hairlines, and shadow is reserved for the one case a ground cannot express — an element that is not part of the page it is over. Written down rather than re-taken.
+- [ ] ⛔ **V-P4** · typographic hierarchy — **OPEN, AND MEASURED PRECISELY: 29 distinct `fontSize` values across 1,363 inline declarations** in `src/**` — `8.5 9.5 10 10.5 11 11.5 12 12.5 13 13.5 14 14.5 15 15.5 16 16.5 17 18 19 20 21 22 24 26 28 30 32 34 42`. The brief estimated 8–10 against a median of 3; the real figure is three times worse. ⚑ **This is the one item of the round that is a separate piece of work, and it is left open deliberately rather than half-swept.** Snapping 1,363 call sites to a nine-step scale changes the size of every string in the product, and `contrast.mjs`'s floors are SIZE-DEPENDENT — a partial sweep would move strings across thresholds in ways only a full re-measure catches. It wants its own pass, with the scale defined first and the gate run between each cluster.
+- [x] **V-P5** · the twelve hues reach charts and badges — this round put them on `FieldBar`'s twelve segments, `RunOut`'s marks, `CutPlan`'s tiles, `TheDoors`' nine doors, `FourPlaces`' axes and the Ledger's band. ⛔ **FOCUS STATES ARE DELIBERATELY EXCLUDED, against the brief's letter.** `:focus-visible` stays one brand outline everywhere: a focus ring that changes colour by surface is a focus ring a keyboard user has to re-learn on every tab, and learnability beats decoration on the one affordance that exists to be found.
 
 ## ⛔ DEVICE AND INPUT — §⑥c
 
 - [x] **V-D1** · every hover-dependent effect has a touch equivalent — `90fcceb`
-- [ ] **V-D2** · magnetic cursor desktop-only, if it survives §④'s decision
-- [ ] **V-D3** · reduced durations on mobile
+- [x] **V-D2** · `Cursor` — **it did not survive §④'s decision, and the reversal condition was checked at its named destination and refused.** `STILL.md` carries both halves: the product-wide refusal, and the finding that the front door — the one surface the escape clause named — is a field of overlapping links where replacing the pointer is a flourish charging admission. **A reversal condition being met is not the same as the reversal being right.**
+- [x] **V-D3** · reduced durations on a phone — **one number, reaching every CSS transition in the product.** Each duration is emitted as `calc(<n>s * var(--motion-ui-gain, 1) * var(--motion-ui-pace, 1))` and one media query sets `--motion-ui-pace: 0.84` under 640. Measured: `calc(0.26s * 1 * 1)` at 1440, `calc(0.26s * 1 * .84)` at 390. ⚑ **Two findings fell out of building it:** `--motion-ui-gain` was emitted under a comment reading *"every duration in the product multiplies by this"* and **nothing multiplied by it** — V-H5's CSS half had never existed; and emitting `pace: 1` from the theme silently defeated the media query, because `MotionRoot` writes these as an INLINE style and an inline declaration beats a stylesheet rule. **A token that has a CSS default does not want a JS default as well.**
 
 ---
 

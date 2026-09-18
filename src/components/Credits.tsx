@@ -89,7 +89,7 @@ export function CreditMeter({ c }: { c: Credits }) {
             style={{
               position: "absolute", left: "calc(100% + 8px)", bottom: -6, zIndex: 60, width: 248,
               background: "var(--color-surface)", borderRadius: "var(--r-sm)", padding: 14,
-              boxShadow: "0 20px 48px rgba(20,16,32,.18), 0 2px 8px rgba(20,16,32,.08)",
+              boxShadow: "var(--lift-pop)",
               display: "grid", gap: 11,
             }}
           >

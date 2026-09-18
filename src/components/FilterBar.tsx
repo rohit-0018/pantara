@@ -215,7 +215,7 @@ function Pop({ opts, href, onDone, right, onEscape }: { opts: Opt[]; href: Recor
       position: "absolute", top: 44, [right ? "right" : "left"]: 0, zIndex: 40,
       minWidth: 222, maxHeight: 320, overflowY: "auto",
       background: "var(--color-surface)", borderRadius: "var(--r-sm)",
-      boxShadow: "0 18px 44px rgba(20,16,32,.16), 0 2px 8px rgba(20,16,32,.08)",
+      boxShadow: "var(--lift-pop)",
       padding: 6, display: "grid", gap: 1,
     }}>
       {opts.map((o, i) => (

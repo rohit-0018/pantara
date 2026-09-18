@@ -185,10 +185,20 @@ export function themeToCssVars(theme: MotionUITheme): Record<string, string> {
   for (const name of Object.keys(theme.transitions) as TransitionName[]) {
     const token = theme.transitions[name];
     vars[`--motion-ui-transition-${name}`] = cubicBezier(token.ease);
-    vars[`--motion-ui-transition-${name}-duration`] = `${num(token.duration)}s`;
+    /* ⛔ ROUND 9V · V-D3 + V-H5 · EVERY CSS DURATION IS SCALED BY TWO
+       MULTIPLIERS, AND BEFORE THIS NEITHER OF THEM EXISTED IN CSS.
+       `--motion-ui-gain` was emitted under a comment reading *"every duration
+       in the product multiplies by this"* and **nothing multiplied by it** —
+       a token with a claim and no mechanism, which is the third time this
+       round the finding has been an absence rather than a presence.
+       `--motion-ui-pace` is new and is V-D3: one number, set once in a media
+       query, and every CSS transition in the product gets shorter on a phone.
+       Both fold into the same `calc`, so a duration is scaled in exactly one
+       place and JS keeps reading the raw token. */
+    vars[`--motion-ui-transition-${name}-duration`] = `calc(${num(token.duration)}s * var(--motion-ui-gain, 1) * var(--motion-ui-pace, 1))`;
     const { easing, duration } = transitionToLinear(token);
     vars[`--motion-ui-transition-${name}-spring`] = easing;
-    vars[`--motion-ui-transition-${name}-spring-duration`] = `${num(duration)}s`;
+    vars[`--motion-ui-transition-${name}-spring-duration`] = `calc(${num(duration)}s * var(--motion-ui-gain, 1) * var(--motion-ui-pace, 1))`;
   }
   for (const [name, value] of Object.entries(theme.stagger)) vars[`--motion-ui-stagger-${name}`] = `${num(value)}s`;
   for (const [name, value] of Object.entries(theme.travel)) vars[`--motion-ui-travel-${name}`] = `${num(value)}px`;
@@ -199,6 +209,14 @@ export function themeToCssVars(theme: MotionUITheme): Record<string, string> {
      duration in the product multiplies by this. */
   vars["--motion-ui-minimal"] = theme.minimal ? "1" : "0";
   vars["--motion-ui-gain"] = theme.minimal ? "0" : "1";
+  /* ⛔ `--motion-ui-pace` IS NOT EMITTED HERE, AND THAT IS THE WHOLE REASON IT
+     WORKS. `MotionRoot` writes these vars as an INLINE style on the root, and
+     an inline declaration beats a stylesheet rule — so emitting `pace: 1`
+     silently defeated the media query that sets it to 0.84 on a phone.
+     Measured at 390 before the fix: `--motion-ui-pace: 1`. The calc carries
+     `var(--motion-ui-pace, 1)`, so the fallback is the default and CSS owns
+     the override. A token that has a CSS default does not want a JS default
+     as well. */
   return vars;
 }
 

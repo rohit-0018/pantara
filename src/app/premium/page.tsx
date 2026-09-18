@@ -424,7 +424,7 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
                    broken on the central claim. */
                 background: x.ok ? "var(--color-verified-room)" : "rgba(255,255,255,.07)",
                 color: x.ok ? "var(--color-verified-deep)" : "var(--color-oink)",
-                ["--delay" as string]: `${i * 60}ms`,
+                ["--delay" as string]: `${Math.min(i * 60, 280)}ms`,
               }}>
                 <span style={{ fontSize: 13.5, fontWeight: 700 }}>{x.t}</span>
                 <span style={{ fontSize: 12.5, lineHeight: 1.5, color: x.ok ? "var(--color-verified-deep)" : "var(--color-oink-2)" }}>{x.d}</span>

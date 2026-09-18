@@ -300,7 +300,7 @@ export default function Trust() {
                 {rungs.map((step, i) => (
                   <span key={step.n} className="arrive" style={{
                     flex: 1, minWidth: 0, display: "grid", gap: 8, alignContent: "end",
-                    ["--delay" as string]: `${i * 70}ms`,
+                    ["--delay" as string]: `${Math.min(i * 70, 280)}ms`,
                   }}>
                     <span style={{ display: "grid", gap: 3, paddingLeft: 2 }}>
                       <span className="fig" data-figure={String(step.v)} style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-0.04em", color: step.h }}>{step.v}</span>
@@ -310,7 +310,7 @@ export default function Trust() {
                     <span className="grow-y" style={{
                       display: "block", height: `${step.k * 78}px`, borderRadius: "10px 10px 0 0",
                       background: step.h, transformOrigin: "bottom center",
-                      ["--delay" as string]: `${i * 70}ms`,
+                      ["--delay" as string]: `${Math.min(i * 70, 280)}ms`,
                     }} />
                   </span>
                 ))}

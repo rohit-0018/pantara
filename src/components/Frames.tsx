@@ -31,7 +31,7 @@ export function Frames({ handle, tier }: { handle: string; tier: "standard" | "o
             transition={{ type: "spring", stiffness: 320, damping: 26 }}
             className="arrive"
             style={{
-              ["--delay" as string]: `${i * 45}ms`,
+              ["--delay" as string]: `${Math.min(i * 45, 280)}ms`,
               background: "var(--color-surface)", borderRadius: "var(--r-card)", padding: 18,
               display: "grid", gap: 13, justifyItems: "center", textAlign: "center",
               outline: equipped ? "2px solid var(--color-brand)" : "none", outlineOffset: -2,

@@ -158,7 +158,7 @@ export function PayTiming({ parts, notes = true }: { parts: ConsiderationPart[];
       <div style={{ display: "flex", gap: 3, height: 12, borderRadius: "var(--r-pill)", overflow: "hidden" }}>
         {s.byTiming.map((g, i) => (
           <span key={g.when} className="pay-seg" title={`${TIMING_LABEL[g.when]} · ${gbp(g.gbp)}`} style={{
-            ["--delay" as string]: `${i * 90}ms`,
+            ["--delay" as string]: `${Math.min(i * 90, 280)}ms`,
             flex: g.gbp / (s.total || 1), borderRadius: "var(--r-pill)",
             background: g.when === "on-signing" ? "var(--color-brand)"
               : g.when === "on-delivery" ? "var(--color-delivered)"
