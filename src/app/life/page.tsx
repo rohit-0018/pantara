@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Shell } from "@/components/Shell";
 import { Doorway } from "@/components/Doorway";
+import { TheMeeting } from "@/components/TheMeeting";
 import { H, Panel, Btn, Chip, Empty } from "@/components/prim";
 import { Avatar } from "@/components/Picture";
 import { Icon, type IconName } from "@/components/icons";
@@ -64,6 +65,26 @@ export default async function Life({ searchParams }: { searchParams: Promise<SP>
               label: supply[i.id] === 1 ? "person offering it" : "people offering it",
               accent: i.hue,
             }))}
+            /* ⛔ 9V V-F3 · THE MEETING. The door's own sentence — "what you are
+                looking for against what somebody else is offering" — is a
+                picture of two columns and the lines between them, and the page
+                drew five identical cards in a row. ⚑ It sits on the GATED door
+                on purpose: this is the surface a visitor actually lands on, and
+                the honest argument for paying is that the other side of your
+                card is already there. */
+            aside={<TheMeeting
+              unanswered={(mine?.wants ?? []).filter((w) => (supply[INTENT_BY_ID[w].mirror] ?? 0) === 0).length}
+              rows={[
+                ...(mine?.wants ?? []).map((w) => {
+                  const i = INTENT_BY_ID[w], m = INTENT_BY_ID[i.mirror];
+                  return { id: `w-${w}`, dir: "want" as const, want: i.want, offer: m.offer, hue: i.hue, supply: supply[i.mirror] ?? 0 };
+                }),
+                ...(mine?.offers ?? []).map((o) => {
+                  const i = INTENT_BY_ID[o], m = INTENT_BY_ID[i.mirror];
+                  return { id: `o-${o}`, dir: "offer" as const, want: i.offer, offer: m.want, hue: i.hue, supply: supply[i.mirror] ?? 0 };
+                }),
+              ]}
+            />}
           />
 
           <Panel>

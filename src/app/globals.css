@@ -2501,3 +2501,40 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   color: var(--room-ink, var(--color-ink));
 }
 .td-route { font-size: 9.5px; color: var(--room-ink-2, var(--color-ink-2)); text-align: center; }
+
+/* ─── ROUND 9V · THE MEETING — Pantara Life's two columns ─────────────────────
+   MOTION SOURCE · the only moving parts are the supply counts, `AnimateNumber`
+   through `SpringNum` in `TheMeeting.tsx`. ⛔ No CSS animation: a matching page
+   that draws its connections on arrival is performing a search it has not done.
+   Every line is at full length in the served HTML. */
+.tm { display: grid; gap: 0; width: 100%; text-align: left; }
+.tm-head {
+  display: grid; grid-template-columns: minmax(0, 1fr) 54px minmax(0, 1.15fr); gap: 12px;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase;
+  color: var(--room-ink-3, var(--color-ink-3)); padding-bottom: 8px;
+}
+.tm-head span:last-child { grid-column: 3; }
+.tm-head[data-dir="offer"] { padding-top: 20px; }
+.tm-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) 54px minmax(0, 1.15fr); gap: 12px;
+  align-items: center; padding: 9px 0;
+  border-top: 1px solid var(--room-line, var(--color-line-2));
+}
+.tm-want { font-size: 13.5px; font-weight: 650; color: var(--room-ink, var(--color-ink)); }
+.tm-link {
+  display: block; height: 2px; border-radius: var(--r-pill);
+  background: var(--room-line, var(--color-line-2));
+}
+.tm-row[data-met="true"] .tm-link { background: var(--tm-hue, var(--color-brand)); }
+.tm-offer { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; }
+.tm-offer i {
+  font-style: normal; font-size: 11.5px; line-height: 1.3;
+  color: var(--room-ink-2, var(--color-ink-2));
+}
+.tm-nobody { opacity: 0.75; }
+.tm-foot {
+  font-size: 11.5px; line-height: 1.45; padding-top: 12px;
+  color: var(--room-ink-2, var(--color-ink-2));
+}
+.tm-foot b { font-weight: 700; color: var(--room-ink, var(--color-ink)); }
+.tm-none { font-size: 13px; line-height: 1.5; color: var(--room-ink-2, var(--color-ink-2)); }

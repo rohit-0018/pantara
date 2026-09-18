@@ -1311,3 +1311,34 @@ floor. Which ink a hue takes is a measurement, and `palette.ts` already owns the
 arithmetic — a component that guesses it is a second opinion about the palette.
 ⚑ Second time this round `AnimateNumber`'s digit ladder multiplied one colour
 mistake by ten.
+
+## Round 9V · Pantara Life
+
+### ⛔ THE MEETING — the door's own sentence, drawn
+**Visual / functional.** The door says: *"The Market matches a brief to whoever
+can fill it. This matches two people to each other — what you are looking for
+against what somebody else is offering."* **That is a picture of two columns and
+the lines between them**, and the page drew five identical cards in a row.
+
+Your card's wants on the left, who is offering the mirror on the right, and a
+line where the two meet — drawn only where the record says somebody is there.
+
+**The condition it is bound to:** `intentSupply()`, which counts people offering
+the mirror of each intent right now. A want nobody answers has no line and says
+so, which is the honest half of a matching product and the half a marketing page
+always leaves out.
+
+### ⛔ BOTH DIRECTIONS, AND THE FIRST VERSION HAD ONE
+**Functional.** This member's card carries a single want, so a wants-only object
+was **one row** — a heading and a line, presented as the tab's signature. The
+sentence it illustrates is *"two people to each other"*, which is symmetric.
+**Measured now: "A collaborator → 11 people open to collaborating" and "Building
+a team → 10 people looking for somebody to hire".** A one-sided drawing of a
+two-sided claim is the claim half-made.
+
+### ⛔ IT SITS ON THE GATED DOOR, AND SHOWS COUNTS AND NEVER NAMES
+**Functional.** `/life` renders the paywalled door by default — that is the
+surface a visitor lands on — and the honest argument for paying is that the other
+side of your card is already there. ⚑ Showing an actual named match would be the
+most persuasive thing on the page and would reveal a person their match has not
+agreed to reveal. Counts, never names.
