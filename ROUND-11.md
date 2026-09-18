@@ -135,3 +135,12 @@ spans at rest and 4 the instant the Ledger is scrubbed**.
 | **FB3** | ✅ | **Every tab says what it is for.** Driven: **six of eighteen** led with something else — a refusal, a card detail, a message body, a bio, a credit meter, or nothing. All six now lead with their purpose. ⛔ **No new copy**: `surfaces.ts`'s `plain` was rendering nowhere, and it is now the door, the browser tab and the switcher — **one sentence, three places, one source** — which is `FB6`'s "pick one" done rather than a fourth set written. |
 | **FB2** | ✅ | **The charts are interactive.** The index's 12-bar field chart had no href, label or tab stop while **the same twelve codes are links on the Market** — every bar is now a labelled door with the readout on focus. The sparkline's scrub **existed and was undiscoverable** — `aria-hidden`, `cursor: auto`, zero focusables — and now has a cursor, a tab stop, arrow keys, Home/End/Escape and a live reading. |
 | **FB1** | ✅ | **A brick inside a block is visibly different, at card level.** The card became a **stretched link** first — it was one anchor wrapping everything, which is why the marker could never be a door. Then: a 34px labelled row, **one constant treatment** (no field hue — colour on a card already means field), the word *block* said where it used to appear once on the whole page, and a route to `/block/BL-xxxx`. **Tether measured: 0 adjacent same-block pairs → 6, 22 cards in 16 runs**, by making the chosen sort stable around its own result rather than overriding it. ⚑ Three attempts at the device, each ended by the screen or the gate — the last by **rule 4 clipping the take control by 27px on five routes.** |
+
+
+---
+
+## ⛔ §③ WHAT WAS WRITTEN DOWN INSTEAD OF FIXED
+
+| | | |
+|---|---|---|
+| **N1** | ✅ | **The filters survive the door.** Six parameters in, one out: the lens read only `?d=`. Now `lib/marketfilter.ts` reads, applies, sorts and re-serialises for both pages — **58 rows → 14 by field → 9 by field and shape** on a lens, and `/market?d=PR&s=held` → Closing soon keeps both. ⛔ **A module, not a layout** — the recorded correction honoured: Next does not pass `searchParams` to a layout. ⚑ Carrying the filters exposed a false claim at once: an empty filtered lens said *"Nothing is closing soon right now"* while eleven things were. |

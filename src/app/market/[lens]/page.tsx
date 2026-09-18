@@ -6,6 +6,8 @@ import { Label, H, Panel, Chip, Btn, Empty, DomainMark, StateMark } from "@/comp
 import { BrickCard, brickSpan } from "@/components/brick";
 import { BrickWall } from "@/components/BrickWall";
 import { FieldBar } from "@/components/FieldBar";
+import { readMarketState, applyMarketState, tetherBlocks, marketQuery } from "@/lib/marketfilter";
+import { readiness, paySplit } from "@/lib/blocks";
 import { Deadlines, Ignored, Banded, Ledger, Ranked } from "@/components/lenses";
 import { canTakeWork } from "@/lib/escalation";
 import { ME, BRICKS } from "@/lib/seed";
@@ -55,9 +57,21 @@ export default async function MarketLayer({
   const lens = LENS_BY_ID[lensId as LensId];
   if (!lens) notFound();
 
-  const fDomain = one(sp, "d") as DomainId | undefined;
+  /* ⛔ ROUND ELEVEN · N1 · THE LENS APPLIES EVERY FILTER THE BAR OFFERS.
+     `FOUND-NOT-FIXED.md` 1: *"the filters, the sort and the tape are thrown
+     away at the door — a member who sets a field and a state and then opens
+     Closing soon loses both."* This page read ONE parameter, `?d=`; the door
+     reads six. **The order of work matters and it is the other way round from
+     the instinct: the lens must APPLY the filters before it is given the bar,
+     or the bar is a row of controls that do nothing — walk rule 13, and the
+     fault arriving as its own cure.** Applied first, here; the shared chrome
+     is the next commit and it can be trusted because this one landed. */
+  const st = readMarketState(sp);
+  const fDomain = st.d;
   const all = lens.rows();
-  const rows = fDomain ? all.filter((b) => b.domain === fDomain) : all;
+  const rows = tetherBlocks(applyMarketState(all, st,
+    (b) => readiness(b).state !== "waiting",
+    (b) => paySplit(b.consideration).upfront > 0));
   const hue = fDomain ? DOMAIN_HUE[fDomain] : SURFACE_HUE.market;
 
   const siblings = LENSES.map((l) => ({
@@ -239,9 +253,29 @@ export default async function MarketLayer({
           </div>
         ) : rows.length === 0 ? (
           <Panel>
-            <Empty title={`Nothing is ${lens.name.toLowerCase()} right now`} hue={hue}>
-              {fDomain ? "Try another field, or the whole market." : "Nothing matches this lens today. It will fill as listings move."}
-            </Empty>
+            {/* ⛔ ROUND ELEVEN · N1 · AN EMPTY STATE THAT BLAMES THE MARKET FOR
+                YOUR OWN FILTERS IS A FALSE CLAIM, AND THE LENS NOW CARRIES SIX
+                OF THEM. Driven: `/market/soon?d=PR&s=held` returns nothing and
+                said **"Nothing is closing soon right now"** — while eighteen
+                things are closing soon and the lens's own count says so
+                twelve inches above. The unfiltered lens is the denominator,
+                so the sentence can tell the truth about which of the two is
+                empty, and the way out is a real link. */}
+            {all.length > 0 ? (
+              <Empty title={`Nothing here matches what you have set`} hue={hue}>
+                <span style={{ display: "grid", gap: 10, justifyItems: "start" }}>
+                  <span>
+                    {lens.name} holds <b>{all.length}</b> {all.length === 1 ? "job" : "jobs"} right now.
+                    None of them is left once your filters are applied.
+                  </span>
+                  <Btn href={`/market/${lens.id}`} tone="brand" size="sm">Clear the filters</Btn>
+                </span>
+              </Empty>
+            ) : (
+              <Empty title={`Nothing is ${lens.name.toLowerCase()} right now`} hue={hue}>
+                Nothing matches this lens today. It will fill as listings move.
+              </Empty>
+            )}
           </Panel>
         ) : lens.id === "for-you" ? (
           /* the question is WHY, so the reasons are in the row rather than under it */

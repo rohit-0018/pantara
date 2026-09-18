@@ -8,6 +8,7 @@ import { Tape, type TapeRow } from "@/components/Tape";
 import type { IconName } from "@/components/icons";
 import { LENSES, lensCount } from "@/lib/market";
 import { FieldBar } from "@/components/FieldBar";
+import { readMarketState, marketQuery } from "@/lib/marketfilter";
 import { FilterBar, type Group } from "@/components/FilterBar";
 import { BrickWall } from "@/components/BrickWall";
 import { canTakeWork } from "@/lib/escalation";
@@ -65,6 +66,9 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
      under which the door's two figures can differ, and the condition under
      which §19's de-duplication is the wrong trade */
   const filtering = !!(fDomain || fAsset || fRoom || fShape || fState !== "open");
+  /* the same six parameters the lens pages now read, so a link out of here can
+     carry them — see `lib/marketfilter.ts` */
+  const mkState = readMarketState(sp);
 
   let rows = visible.filter((b) =>
     (!fDomain || b.domain === fDomain) &&
@@ -324,7 +328,14 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
           ways={/* §20 · this was `l.id !== "open" || true` — a predicate that is
                always true, wrapped around a filter, in front of a slice. */
             LENSES.slice(0, 5).map((l) => ({
-            href: `/market/${l.id}`, name: l.name, icon: l.icon as IconName,
+            /* ⛔ ROUND ELEVEN · N1 · THE LENS LINKS CARRY THE FILTERS. The
+                recorded complaint is exact: *"a member who sets a field and a
+                state and then opens Closing soon loses both."* They were bare
+                `/market/<lens>` hrefs, so every filter was dropped at the
+                door. The lens applies the same six parameters now, so the
+                state can survive the move — and these are the links that
+                carry it. */
+            href: `/market/${l.id}${marketQuery(mkState)}`, name: l.name, icon: l.icon as IconName,
             figure: String(lensCount(l.id, fDomain)), label: l.id === "cut" ? "cut after nobody took them" : l.id === "fields" ? "fields open" : "listings",
             accent: l.accent,
           }))}
@@ -348,7 +359,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
             />
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
             {LENSES.slice(5).map((l) => (
-              <Link key={l.id} href={`/market/${l.id}`} className="way" style={{
+              <Link key={l.id} href={`/market/${l.id}${marketQuery(mkState)}`} className="way" style={{
                 display: "inline-flex", alignItems: "center", gap: 8, height: 34, padding: "0 14px",
                 borderRadius: 10, fontSize: 13, fontWeight: 600,
                 background: `color-mix(in srgb, ${hue.solid} 11%, ${hue.room})`,
