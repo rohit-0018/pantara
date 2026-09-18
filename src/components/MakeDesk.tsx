@@ -2,6 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
+import { CutPlan } from "./CutPlan";
 import { Label, Btn, Chip, DomainMark, Money } from "./prim";
 import { DOMAIN_HUE } from "@/lib/palette";
 import { TIMING_LABEL, ASSET_LABEL } from "@/lib/types";
@@ -107,6 +108,11 @@ export function MakeDesk({
   const shape = shapes.find((s) => s.id === pick)!;
   const isOne = shape.cut === "one";
   const draft = rows[pick];
+  /* the live draft for the CHOSEN cut, and its week figure by the same ratio the
+     cards use — one arithmetic, read in two places, never re-derived */
+  const chosen = rows[pick] ?? shape.bricks;
+  const chosenWeeks = Math.max(chosen.length ? 1 : 0,
+    Math.round(shape.weeks * (shape.bricks.length ? chosen.length / shape.bricks.length : 0)));
   const isBlock = shape.cut !== "one";
   /* ⛔ ROUND THREE N2 · A REFUSAL RENDERED AND NEVER ENFORCED, BESIDE AN ENABLED
      BUTTON. `blocked` was the ONLY thing that disabled Post, and the overdue
@@ -267,6 +273,17 @@ export function MakeDesk({
             })}
           </div>
         </div>
+      </section>
+
+      {/* ⛔ 9V V-F3 · THE SHAPE, MORPHED — AND IT SITS OUTSIDE THE
+          `AnimatePresence` BELOW ON PURPOSE. That block is `mode="wait"` keyed
+          on the cut, so everything inside it UNMOUNTS when the cut changes —
+          which is right for a section that is genuinely replaced, and fatal for
+          a shared-layout animation, whose whole mechanism is that the tile in
+          column four IS the tile that arrives in column two. Inside, the nine
+          jobs would be destroyed and rebuilt; outside, they travel. */}
+      <section style={{ paddingTop: 28 }}>
+        <CutPlan bricks={chosen} hue={hue.solid} weeks={chosenWeeks} />
       </section>
 
       {/* ── the configuration, on plain ground ───────────────────────────── */}

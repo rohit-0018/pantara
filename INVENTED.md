@@ -1132,3 +1132,37 @@ to travel rather than be replaced.
 
 **The condition it is bound to:** that asking costs a credit. If the Analyst ever
 becomes free, the figure is a constant and the mechanism is spent on nothing.
+
+## Round 9V · The Workshop
+
+### ⛔ THE SHAPE, MORPHED — the same nine jobs, rearranged in front of you
+**Visual / motion.** The Workshop's whole claim is three figures on three cards:
+the same nine jobs take **20 weeks in order** and **9 weeks run wide**, for the
+same £281,000. That is the product's argument about ordering work, and it was
+three numbers a reader had to compare from memory across two hundred pixels.
+
+The nine jobs are drawn once, as tiles on a dependency axis, and switching cut
+MOVES them — a stable `layoutId` per job, so the tile in column four IS the tile
+that arrives in column two. **Measured: 4 columns / 3 at once / 9 weeks becomes
+9 columns / 1 at once / 20 weeks, on the same nine elements.**
+
+**The condition it is bound to:** that a cut's jobs share sequence numbers across
+cuts. They do, because all three shapes are built from the same `base()` rows.
+
+### ⛔ IT SITS OUTSIDE THE `AnimatePresence`, AND THAT IS THE WHOLE MECHANISM
+**Functional.** The configuration section below is `mode="wait"` keyed on the
+cut, so everything inside it unmounts when the cut changes — right for a section
+that is genuinely replaced, and **fatal for a shared-layout animation**, whose
+entire premise is that the element persists. Inside, the nine jobs would be
+destroyed and rebuilt. Outside, they travel.
+
+*Reverse by:* moving it back in, which turns the morph into a cross-fade and is
+the test that the placement is load-bearing.
+
+### ⛔ EACH TILE WEARS ITS FIELD'S HUE
+**Visual.** Twelve domain hues are this product's signature and a plan of nine
+jobs is exactly where they earn their keep: a reader can see that the two Legal
+jobs land in different steps without reading a word. The Workshop's own brown
+was on all nine and said nothing. ⚑ And the type code had to move from ink-3 to
+ink-2 — 4.39:1 against a 4.5 floor on a 13% tint — **because a label on a ground
+that can be any of twelve hues cannot take a colour that assumes one of them.**

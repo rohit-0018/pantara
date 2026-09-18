@@ -15771,3 +15771,133 @@ Import trace:
 [130084985ms] [LOG] [Fast Refresh] done in 253ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
 [130444152ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
 [130444520ms] [LOG] [Fast Refresh] done in 469ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130686781ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130687707ms] [LOG] [Fast Refresh] done in 694ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130703240ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130703306ms] ReferenceError: CutPlan is not defined
+    at MakeDesk (http://localhost:3300/_next/static/chunks/src_0hq2u_8._.js?id=%255Bproject%255D/src/components/MakeDesk.tsx+%255Bapp-client%255D+(ecmascript):638:230)
+    at Object.react_stack_bottom_frame (http://localhost:3300/_next/static/chunks/node_modules_next_dist_compiled_react-dom_096_9a-._.js:14894:24)
+    at renderWithHooks (http://localhost:3300/_next/static/chunks/node_modules_next_dist_compiled_react-dom_096_9a-._.js:4425:24)
+    at updateFunctionComponent (http://localhost:3300/_next/static/chunks/node_modules_next_dist_compiled_react-dom_096_9a-._.js:5892:21)
+    at beginWork (http://localhost:3300/_next/static/chunks/node_modules_next_dist_compiled_react-dom_096_9a-._.js:6518:24)
+    at runWithFiberInDEV (http://localhost:3300/_next/static/chunks/node_modules_next_dist_compiled_react-dom_096_9a-._.js:761:74)
+    at performUnitOfWork (http://localhost:3300/_next/static/chunks/node_modules_next_dist_compiled_react-dom_096_9a-._.js:9385:97)
+    at workLoopSync (http://localhost:3300/_next/static/chunks/node_modules_next_dist_compiled_react-dom_096_9a-._.js:9279:40)
+    at renderRootSync (http://localhost:3300/_next/static/chunks/node_modules_next_dist_compiled_react-dom_096_9a-._.js:9263:13)
+    at performWorkOnRoot (http://localhost:3300/_next/static/chunks/node_modules_next_dist_compiled_react-dom_096_9a-._.js:8928:47)
+    at performSyncWorkOnRoot (http://localhost:3300/_next/static/chunks/node_modules_next_dist_compiled_react-dom_096_9a-._.js:10093:9)
+    at flushSyncWorkAcrossRoots_impl (http://localhost:3300/_next/static/chunks/node_modules_next_dist_compiled_react-dom_096_9a-._.js:10009:316)
+    at flushSyncWork$1 (http://localhost:3300/_next/static/chunks/node_modules_next_dist_compiled_react-dom_096_9a-._.js:9060:86)
+    at Object.scheduleRefresh (http://localhost:3300/_next/static/chunks/node_modules_next_dist_compiled_react-dom_096_9a-._.js:82:13)
+    at http://localhost:3300/_next/static/chunks/node_modules_next_dist_compiled_1amofcm._.js:589:33
+    at Set.forEach (<anonymous>)
+    at Object.performReactRefresh (http://localhost:3300/_next/static/chunks/node_modules_next_dist_compiled_1amofcm._.js:582:38)
+    at applyUpdate (http://localhost:3300/_next/static/chunks/node_modules_next_dist_compiled_1amofcm._.js:137:31)
+    at http://localhost:3300/_next/static/chunks/node_modules_next_dist_compiled_1amofcm._.js:145:13
+[130703389ms] [LOG] [Fast Refresh] done in 111ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130703508ms] [LOG] [Fast Refresh] done in 111ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130703577ms] [LOG] [Fast Refresh] done in 111ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130703759ms] [LOG] [Fast Refresh] done in 111ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130703917ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130703954ms] [LOG] [HMR] connected @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130703978ms] Error: Switched to client rendering because the server rendering errored:
+
+CutPlan is not defined
+    at MakeDesk (file:///Users/kirillpovarenkin/pantara-live/.next/dev/server/chunks/ssr/src_0uwg2gr._.js?id=%5Bproject%5D/src/components/MakeDesk.tsx+%5Bapp-ssr%5D+(ecmascript):632:279)
+    at Object.react_stack_bottom_frame (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:318217)
+    at renderWithHooks (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:120350)
+    at renderElement (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:135019)
+    at renderElement (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:196947)
+    at retryNode (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:204118)
+    at renderNodeDestructive (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:203353)
+    at retryNode (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:204499)
+    at renderNodeDestructive (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:203353)
+    at renderNode (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:215415)
+    at renderChildrenArray (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:209878)
+    at retryNode (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:204591)
+    at renderNodeDestructive (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:203353)
+    at renderNode (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:215415)
+    at renderChildrenArray (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:209878)
+    at retryNode (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:204591)
+    at renderNodeDestructive (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:203353)
+    at renderNode (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:215415)
+    at renderElement (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:183795)
+    at retryNode (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:204118)
+    at renderNodeDestructive (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:203353)
+    at retryNode (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:204499)
+    at renderNodeDestructive (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:203353)
+    at renderNode (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:215415)
+    at renderElement (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:183795)
+    at retryNode (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:204118)
+    at renderNodeDestructive (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:203353)
+    at renderNode (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:215415)
+    at renderElement (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:188602)
+    at retryNode (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:204118)
+    at renderNodeDestructive (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:203353)
+    at finishFunctionComponent (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:121360)
+    at renderElement (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:136524)
+    at retryNode (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:204118)
+    at renderNodeDestructive (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:203353)
+    at finishFunctionComponent (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:121360)
+    at renderElement (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:136524)
+    at renderElement (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:196947)
+    at retryNode (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:204118)
+    at renderNodeDestructive (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:203353)
+    at retryNode (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:204499)
+    at renderNodeDestructive (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:203353)
+    at renderNode (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:215415)
+    at renderElement (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:183795)
+    at retryNode (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:204118)
+    at renderNodeDestructive (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:203353)
+    at retryNode (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:204499)
+    at renderNodeDestructive (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:203353)
+    at renderNode (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:215415)
+    at renderChildrenArray (/Users/kirillpovarenkin/pantara-live/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js:2:209878)
+[130705029ms] ReferenceError: CutPlan is not defined
+    at MakeDesk (http://localhost:3300/_next/static/chunks/src_0hq2u_8._.js:2302:230)
+    at Object.react_stack_bottom_frame (http://localhost:3300/_next/static/chunks/node_modules_next_dist_compiled_react-dom_096_9a-._.js:14894:24)
+    at renderWithHooks (http://localhost:3300/_next/static/chunks/node_modules_next_dist_compiled_react-dom_096_9a-._.js:4425:24)
+    at updateFunctionComponent (http://localhost:3300/_next/static/chunks/node_modules_next_dist_compiled_react-dom_096_9a-._.js:5892:21)
+    at beginWork (http://localhost:3300/_next/static/chunks/node_modules_next_dist_compiled_react-dom_096_9a-._.js:6493:540)
+    at runWithFiberInDEV (http://localhost:3300/_next/static/chunks/node_modules_next_dist_compiled_react-dom_096_9a-._.js:761:74)
+    at performUnitOfWork (http://localhost:3300/_next/static/chunks/node_modules_next_dist_compiled_react-dom_096_9a-._.js:9385:97)
+    at workLoopSync (http://localhost:3300/_next/static/chunks/node_modules_next_dist_compiled_react-dom_096_9a-._.js:9279:40)
+    at renderRootSync (http://localhost:3300/_next/static/chunks/node_modules_next_dist_compiled_react-dom_096_9a-._.js:9263:13)
+    at performWorkOnRoot (http://localhost:3300/_next/static/chunks/node_modules_next_dist_compiled_react-dom_096_9a-._.js:8928:47)
+    at performWorkOnRootViaSchedulerTask (http://localhost:3300/_next/static/chunks/node_modules_next_dist_compiled_react-dom_096_9a-._.js:10085:9)
+    at MessagePort.performWorkUntilDeadline (http://localhost:3300/_next/static/chunks/node_modules_next_dist_compiled_1amofcm._.js:2647:64)
+[130719119ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130719579ms] [WARNING] [Fast Refresh] performing full reload because your application had an unrecoverable error @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130719694ms] [LOG] [Fast Refresh] done in 565ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130720185ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130720200ms] [LOG] [HMR] connected @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130739603ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130739733ms] [LOG] [Fast Refresh] done in 17ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130739842ms] [LOG] [Fast Refresh] done in 17ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130739912ms] [LOG] [Fast Refresh] done in 17ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130986050ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130986441ms] [LOG] [Fast Refresh] done in 139ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130986524ms] [LOG] [Fast Refresh] done in 139ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130987636ms] [LOG] [Fast Refresh] done in 139ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130987813ms] [LOG] [Fast Refresh] done in 139ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130989241ms] [LOG] [Fast Refresh] done in 139ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130989450ms] [LOG] [Fast Refresh] done in 139ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130989509ms] [LOG] [Fast Refresh] done in 139ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130990257ms] [LOG] [Fast Refresh] done in 139ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130990417ms] [LOG] [Fast Refresh] done in 139ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130990820ms] [LOG] [Fast Refresh] done in 139ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130991028ms] [LOG] [Fast Refresh] done in 139ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130991104ms] [LOG] [Fast Refresh] done in 139ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130992316ms] [LOG] [Fast Refresh] done in 139ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130992440ms] [LOG] [Fast Refresh] done in 139ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130992924ms] [LOG] [Fast Refresh] done in 139ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130993173ms] [LOG] [Fast Refresh] done in 139ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130993456ms] [LOG] [Fast Refresh] done in 139ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130993514ms] [LOG] [Fast Refresh] done in 139ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130993764ms] [LOG] [Fast Refresh] done in 139ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130993949ms] [LOG] [Fast Refresh] done in 139ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130994039ms] [LOG] [Fast Refresh] done in 139ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130994319ms] [LOG] [Fast Refresh] done in 139ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130994603ms] [LOG] [Fast Refresh] done in 139ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130994711ms] [LOG] [Fast Refresh] done in 139ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776
+[130995123ms] [LOG] [Fast Refresh] done in 139ms @ http://localhost:3300/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js:776

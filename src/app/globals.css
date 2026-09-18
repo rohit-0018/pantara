@@ -2334,3 +2334,37 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .wf-aside b { width: 8px; height: 8px; border-radius: 2px; align-self: center; }
 .wf-aside i { font-style: normal; max-width: 46ch; line-height: 1.4; }
 .wf-none { font-size: 13px; line-height: 1.5; color: var(--room-ink-2, var(--color-ink-2)); max-width: 52ch; }
+
+/* ─── ROUND 9V · THE SHAPE, MORPHED — the Workshop's plan ─────────────────────
+   MOTION SOURCE · every movement here is Motion's shared-layout animation in
+   `CutPlan.tsx` (motion://examples/react/shared-layout-animation) — a stable
+   `layoutId` per job, so a tile TRAVELS between arrangements instead of fading
+   out and another fading in. ⛔ No CSS animation and no entrance: the plan is
+   the answer to the question above it, and an answer that assembles itself is
+   an answer you have to wait for. */
+.cp { display: grid; gap: 12px; }
+.cp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.cp-eyebrow {
+  font-size: 10.5px; font-weight: 700; letter-spacing: 0.17em; text-transform: uppercase;
+  color: var(--color-ink-3);
+}
+.cp-say { font-size: 12.5px; color: var(--color-ink-3); }
+.cp-say b { font-weight: 700; color: var(--color-ink); }
+.cp-grid { display: grid; gap: 8px; align-items: start; overflow-x: auto; }
+.cp-col { display: grid; gap: 8px; align-content: start; }
+.cp-when {
+  font-size: 10px; font-weight: 650; color: var(--color-ink-3);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-bottom: 2px;
+}
+.cp-tile {
+  display: grid; gap: 3px; padding: 10px 11px; border-radius: var(--r-xs);
+  background: color-mix(in srgb, var(--cp-hue) 13%, var(--color-surface));
+  border-left: 3px solid var(--cp-hue);
+}
+/* ⛔ ink-3 on a 13% field tint reads 4.39:1 at 9.5px against a floor of 4.5 —
+   and it reads differently under each of twelve hues, which is exactly why a
+   type code cannot be given a colour that assumes one ground. It takes ink-2,
+   which clears under all twelve. */
+.cp-type { font-family: var(--font-mono); font-size: 9.5px; color: var(--color-ink-2); }
+.cp-title { font-size: 12px; line-height: 1.35; color: var(--color-ink); }
+.cp-none { font-size: 13px; line-height: 1.5; color: var(--color-ink-2); max-width: 54ch; }
