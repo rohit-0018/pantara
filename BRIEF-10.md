@@ -1,8 +1,20 @@
 # ROUND TEN — PROFILES, COMPANIES, ATTACHMENTS, AND PANTARA SWIPE
 
-✅ **LIVE from 2026-09-19.** *`BRIEF-9.md`, `BRIEF-9V.md` and `BRIEF-11.md` are closed — `BRIEF-11` at
-22 of 24, its only two open lines being the two that are the founder's to answer and were correctly
-left untouched.*
+⛔ **CLOSED 2026-09-19 — 22 of 24. `ROUND-10.md` is the ledger; read it for the numbers, never for the
+next action.**
+
+> **The two open lines are `AO2`'s consent clause and `AO3`, both BLOCKED ON THE FOUNDER, both raised
+> with the facts, neither resolved in either direction.** ⚑ **`AO2`'s other four things were never
+> blocked and are built: the Scribe is in the call, bottom left, with the mark, clickable, visibly
+> taking notes.**
+>
+> **`npm run walk` clean across 63 routes at two widths. `npm run contrast` at zero.
+> `MECHANISMS.md` 25 of a floor of 25.**
+>
+> ⚑ **And the thing this round was measured against — his own complaint about the profile — closed
+> BELOW where he found it: `/record` was 6.5 screens on desktop and 11.6 on a phone, went to 7.6 and
+> 12.3 when §AI and §AK added to it, and closed at 5.8 and 9.7. "Pantara Life" is now the first
+> labelled control above the fold on a phone.**
 
 > ⛔ **THE STOPPING RULE, UNCHANGED: A LINE IS NOT A STOPPING POINT. THIS FILE FINISHING IS.**
 > *A line's last commit and the next line's first commit are the SAME TURN. End a turn INSIDE a line,

@@ -16,14 +16,15 @@ that disagrees with itself.**
 
 | | |
 |---|---|
-| **live brief** | ⛔ **`BRIEF-10.md` — THE PROFILE SPLIT, THE COMPANY TREE, ATTACHMENTS, THE VIEW-BAR AND PANTARA SWIPE.** Nineteen new surfaces, plus §AO, his feedback of 18 September |
+| **live brief** | **NONE. `BRIEF-10.md` closed 2026-09-19 at 22 of 24.** ⛔ **The desk writes the next one.** *Its two open lines are `AO2`'s consent clause and `AO3`, both blocked on him* |
+| **`BRIEF-10` the profile split, the company tree, attachments, the view-bar and Swipe** | ✅ **CLOSED 2026-09-19 — 22 of 24.** *`ROUND-10.md` is the ledger. `walk` clean across 63 routes at two widths, `contrast` at zero, `MECHANISMS.md` 25 of 25. **His profile complaint closed BELOW where he found it: 6.5 screens → 5.8 desktop, 11.6 → 9.7 on a phone, and "Pantara Life" is now the first labelled control above the fold on a phone*** |
 | **`BRIEF-13` the door, the subtraction and the voice** | ✅ **CLOSED 2026-09-19 — 15 of 15.** *Motion+ mechanisms 5 → 25 and `walk` now FAILS under 25 · `walk` 63 routes × 2 widths clean · `contrast` every string clears its floor · the F3 table for nine surfaces is in `ROUND-13.md` §②* |
 | **`BRIEF-14` the sweep** | ✅ **CLOSED 2026-09-19 — 8 of 8.** *Twenty-one tabs and six in-between places. **Words fell on all twenty-seven surfaces and whitespace rose on all twenty-seven**; `clutterPer100` fell on twenty and the seven crosses are named with their reasons in `ROUND-14.md` §⑤. `walk` clean across 63 routes at two widths, `contrast` at zero* |
 | **what `BRIEF-14` left** | ⚑ **nothing of its own. Three things it NAMED rather than fixed:** `/make`'s `clutterPer100` is flat because a `border-left` passes the instrument's border test · `/onboarding` reads `0/0/0` because its form is a client component the clicker's first candidate does not reach · `/race`'s board cannot animate its reorder while the sort lives in a query param (`FOUND-NOT-FIXED.md`) |
 | **`BRIEF-9V` the visual round** | ✅ **CLOSED 2026-09-18 — 23 of 23.** *Verified by the desk: 24 signature commits, tree clean, and `walk` driven here — `vars` every `var()` resolves and 21 keyframes all exist · `at-rest` 26 routes nothing hidden · `walk` 63 routes × 2 widths clean* |
 | **what it left open** | ⚑ **V-P4, the type scale — deliberately, with its reason. It is now `BRIEF-11` §① and it runs FIRST and ALONE** |
 | **blocked on the desk** | **nothing** |
-| **blocked on the founder** | **six decisions, §④** |
+| **blocked on the founder** | **six decisions, §④ — and `D2` is now ONE LINE OF COPY rather than a feature, because the other four things he asked for in it are built** |
 
 ---
 
