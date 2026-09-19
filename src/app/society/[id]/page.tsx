@@ -18,6 +18,7 @@ import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
 import { CAPITAL_BAND_LABEL } from "@/lib/types";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { date, ago, totalGbp } from "@/lib/fmt";
+import { BarGauge } from "@/components/BarGauge";
 
 export const dynamic = "force-dynamic";
 
@@ -115,7 +116,7 @@ export default async function Society({ params }: { params: Promise<{ id: string
         </Room>
 
         <section style={{ display: "grid", gap: 10 }}>
-          <KeyLine figures={keyInfoSociety(id, { members: canSeeMembers, content: canSeeContent })} />
+          <KeyLine figures={keyInfoSociety(id, { content: canSeeContent })} />
         </section>
 
 
@@ -133,8 +134,13 @@ export default async function Society({ params }: { params: Promise<{ id: string
                     Clear the numbers and you are in.
                   </span>
                   <div style={{ display: "grid", gap: 10 }}>
-                    <Clause label="Jobs confirmed" need={s.bar.minDelivered} have={mySt.delivered} />
-                    <Clause label="Standing" need={s.bar.minStanding} have={mySt.score} />
+                    {/* ⛔ ROUND 13 · §④ · `Clause` printed "92 / 70" in a
+                        bordered box and left the reading to the visitor. The
+                        only question anybody has at a door is how far off they
+                        are — see `components/BarGauge.tsx`, where the length of
+                        the sweep IS the surplus. */}
+                    <BarGauge label="Jobs confirmed" need={s.bar.minDelivered} have={mySt.delivered} />
+                    <BarGauge label="Standing" need={s.bar.minStanding} have={mySt.score} />
                     {s.bar.domains.length > 0 && (
                       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                         <Verdict ok={clauses![2].ok} />
@@ -349,22 +355,10 @@ function Verdict({ ok }: { ok: boolean }) {
     : <span aria-label="not cleared" style={{ width: 17, height: 17, borderRadius: "var(--r-xs)", border: "2px solid var(--color-disputed)", display: "inline-block" }} />;
 }
 
-function Clause({ label, need, have }: { label: string; need: number; have: number }) {
-  const ok = have >= need;
-  return (
-    <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", padding: "12px 15px", borderRadius: "var(--r-sm)", background: ok ? "var(--color-verified-room)" : "var(--color-sunk)" }}>
-      <span style={{ display: "inline-flex", gap: 9, alignItems: "center", fontSize: 13 }}>
-        {ok ? <Seal size={17} /> : <span style={{ width: 17, height: 17, borderRadius: "var(--r-xs)", border: "2px solid var(--color-ink-4)" }} />}
-        {label}
-      </span>
-      {/* ⛔ SOLID FILLS, DEEP WRITES. Confirm solid on Confirm room is 2.30:1,
-          and this figure is the whole reading of the row. */}
-      <span className="fig" style={{ fontSize: 13, fontWeight: 650, color: ok ? "var(--color-verified-deep)" : "var(--color-ink-2)" }}>
-        {have} / {need}
-      </span>
-    </div>
-  );
-}
+/* ⛔ ROUND 13 · `Clause` IS DELETED, NOT LEFT BESIDE ITS REPLACEMENT. It was
+   the only caller of itself and `BarGauge` answers the question it asked
+   badly. A component nobody renders is the same fault class as a CSS class
+   nobody renders, and `dead.mjs` only watches the CSS half. */
 
 function Fig({ v, l, hue, cap }: { v: number | null; l: string; hue: string; cap?: number }) {
   return (

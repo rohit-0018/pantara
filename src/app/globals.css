@@ -2941,3 +2941,31 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 }
 .steps-only:hover { background: var(--color-sunk); }
 .steps-only[data-on] { background: var(--color-ink); color: var(--color-paper); }
+
+/* ─── ROUND 13 · §④ · the society door's gauge ───────────────────────────────
+   One row, one track, two marks. It replaces a bordered box whose whole content
+   was "92 / 70", so F3's count is unchanged and the reading is not. */
+.bg-row {
+  display: grid; grid-template-columns: minmax(0, 8.5em) minmax(0, 1fr) max-content;
+  gap: 14px; align-items: center;
+}
+.bg-label { font-size: 13px; color: var(--color-ink-2); }
+.bg-track {
+  position: relative; display: block; height: 10px; border-radius: var(--r-pill);
+  background: var(--color-sunk);
+}
+.bg-fill { position: absolute; inset: 0; border-radius: var(--r-pill); }
+.bg-mark {
+  position: absolute; top: -4px; width: 2px; height: 18px; border-radius: 2px;
+  transform: translateX(-1px);
+}
+.bg-mark-bar { background: var(--color-ink-3); }
+.bg-mark-you { background: var(--color-ink); width: 3px; }
+.bg-read { display: grid; justify-items: end; gap: 1px; text-align: right; }
+.bg-read b { font-size: 13px; font-weight: 750; }
+.bg-read span { font-size: 11px; color: var(--color-ink-3); }
+.bg-row[data-ok] .bg-mark-you { background: var(--color-verified-deep); }
+@media (max-width: 620px) {
+  .bg-row { grid-template-columns: minmax(0, 1fr) max-content; }
+  .bg-row .bg-track { grid-column: 1 / -1; }
+}

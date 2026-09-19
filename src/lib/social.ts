@@ -153,7 +153,7 @@ export function suggestions(handle: string, k = 6): string[] {
     absent from the line — not zero, and not a dash where a number used to be.
     What a room is willing to say about itself from outside is: how long it has
     been open, and whether it is public at all. */
-export function keyInfoSociety(id: string, see: { members: boolean; content: boolean }): KeyFigure[] {
+export function keyInfoSociety(id: string, see: { content: boolean }): KeyFigure[] {
   const members = MEMBERSHIPS.filter((m) => m.society === id);
   const scoped = BRICKS.filter((b) => b.society === id);
   const done = scoped.filter((b) => ["verified", "settled"].includes(b.state));
@@ -162,10 +162,13 @@ export function keyInfoSociety(id: string, see: { members: boolean; content: boo
   const months = Math.max(1, Math.round((NOW - since) / (30 * DAY)));
   const fields = new Set(scoped.map((b) => b.domain)).size;
   const out: KeyFigure[] = [];
-  if (see.members) out.push({ value: n(members.length), label: members.length === 1 ? "member" : "members" });
+  /* ⛔ ROUND 13 · F3 · THREE OF THIS STRIP'S SIX FIGURES WERE ALREADY IN THE
+     BAND ABOVE IT, AT 32px. `/society/assurance` printed "26 members · 11 jobs
+     in this room · 6 confirmed here" in the hero and then "26 members · 11 jobs
+     scoped to it · 6 confirmed inside" in the strip 80px underneath — the same
+     three numbers, relabelled, twice, on the first screen. The strip keeps what
+     the band cannot fit. */
   if (see.content) {
-    out.push({ value: n(scoped.length), label: "jobs scoped to it" });
-    out.push({ value: n(done.length), label: "confirmed inside" });
     out.push({ value: money >= 1000 ? `£${n(money)}` : `£${money}`, label: "settled inside" });
     out.push({ value: n(fields), label: fields === 1 ? "field" : "fields" });
   }
