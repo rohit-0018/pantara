@@ -16,6 +16,7 @@ import { BRICKS, BRICK_BY_CODE, ME, MEMBER_BY_HANDLE, VENTURES, SOCIETIES } from
 import { NOW, DAY } from "@/lib/taxonomy";
 import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
 import { date, dateLong, clock, TZ, totalGbp, until, ago } from "@/lib/fmt";
+import { Countdown } from "@/components/Countdown";
 
 export const metadata = pageMeta("workroom");
 
@@ -41,6 +42,16 @@ export default function Workroom() {
      figure says which by counting from the proposed slot. */
   const oldestPending = pending.length
     ? Math.max(...pending.map((c) => Math.abs(Math.floor((NOW - c.start) / DAY))))
+    : null;
+  /* ⛔ ROUND 14 · S2 · THE INSTANT THE LONGEST WAIT STARTED, not how many days
+     it rounds to. `/workroom` measured ZERO on scroll and at rest, and the one
+     thing on it that is genuinely moving is that somebody has not answered you
+     — the same finding as `/trust`'s report queue, on the same day, for the
+     same reason: a queue a human works is where elapsed time IS the subject.
+     The server still renders the rounded figure, so the page is right before
+     any script runs. */
+  const oldestPendingAt = pending.length
+    ? Math.min(...pending.map((c) => c.start))
     : null;
 
   /* One list in time order: accepted calls and job deadlines interleaved. */
@@ -83,7 +94,13 @@ export default function Workroom() {
             /* `upcoming` is every call still ahead of you, not a seven-day window —
                the label says what the filter does */
             { figure: String(upcoming.length), label: "still to happen" },
-            { figure: oldestPending === null ? "—" : `${oldestPending}d`, label: oldestPending === null ? "nothing waiting on an answer" : "the oldest answer you are waiting on" },
+            { figure: oldestPending === null ? "—" : `${oldestPending}d`, /* ⛔ SIX WORDS TO THREE. With the live clock under it the label was the
+                 third statement of one fact: "23d" · "the oldest answer you are
+                 waiting on" · "23d 05:44:51 waiting". */
+              label: oldestPending === null ? "nothing waiting on an answer" : "oldest answer waiting",
+              note: oldestPendingAt !== null
+                ? <Countdown at={oldestPendingAt} overdue verb="waiting" fallback={`${oldestPending}d waiting`} />
+                : undefined },
           ]}
           ways={[
             { href: "#upcoming", name: "Coming up", icon: "clock", figure: String(upcoming.length), label: "on the calendar" },
@@ -194,12 +211,27 @@ export default function Workroom() {
                         : `/brick/${d.brick.code}`}
                       className="wr-row"
                       style={{ display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto", gap: 14, alignItems: "center", padding: "14px 18px", borderRadius: "var(--r-sm)", background: "var(--color-surface)" }}>
-                      <span style={{
-                        width: 40, height: 40, borderRadius: "var(--r-xs)", display: "grid", placeItems: "center",
-                        background: d.kind === "call" ? hue.room : DOMAIN_HUE[d.brick.domain].room,
-                        color: d.kind === "call" ? hue.deep : DOMAIN_HUE[d.brick.domain].deep,
-                        fontSize: 11.5, fontWeight: 700,
-                      }} className="fig">{d.kind === "call" ? "CALL" : d.brick.domain}</span>
+                      {/* ⛔ ROUND 14 · S3 · THE 40px FIELD SQUARE RESTATED THE
+                          TWO LETTERS ON THE LINE UNDER IT. A deadline row reads
+                          "Deadline · SC-0122", and beside it sat a coloured box
+                          saying "SC" — ten of them down the diary. Identical
+                          finding to `/venture`'s wall this morning, and the
+                          same answer: the hue is the signature and it moves
+                          onto the code, where it does two jobs. A CALL row
+                          keeps a mark, because "CALL" is not repeated anywhere
+                          on the line and the two kinds have to be told apart at
+                          a glance. */}
+                      {d.kind === "call" ? (
+                        <span style={{
+                          width: 40, height: 40, borderRadius: "var(--r-xs)", display: "grid", placeItems: "center",
+                          background: hue.room, color: hue.deep, fontSize: 11.5, fontWeight: 700,
+                        }} className="fig">CALL</span>
+                      ) : (
+                        <span aria-hidden style={{
+                          width: 3, height: 40, borderRadius: "var(--r-pill)", justifySelf: "center",
+                          background: DOMAIN_HUE[d.brick.domain].solid,
+                        }} />
+                      )}
                       <span style={{ display: "grid", gap: 3, minWidth: 0 }}>
                         <span style={{ fontSize: 13, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                           {d.kind === "call"
@@ -207,7 +239,9 @@ export default function Workroom() {
                             : d.brick.title}
                         </span>
                         <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
-                          {d.kind === "call" ? `About ${d.call.subjectKind} ${d.call.subject}` : `Deadline · ${d.brick.code}`}
+                          {d.kind === "call"
+                            ? `About ${d.call.subjectKind} ${d.call.subject}`
+                            : <>Deadline · <span style={{ fontWeight: 700, color: DOMAIN_HUE[d.brick.domain].deep }}>{d.brick.code}</span></>}
                         </span>
                       </span>
                       <span style={{ display: "grid", gap: 3, justifyItems: "end" }}>

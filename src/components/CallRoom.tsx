@@ -108,9 +108,11 @@ export function CallRoom({
         <Ctrl on={!camOff[me]} onClick={() => setCamOff((c) => ({ ...c, [me]: !c[me] }))}
           labelOn="Camera on" labelOff="Camera off" />
         <Ctrl on={sharing} onClick={() => setSharing((s) => !s)} labelOn="Sharing the job" labelOff="Share the job" />
-        <span style={{ fontSize: 11.5, color: "var(--color-oink-2)", marginLeft: "auto" }}>
-          Each control reports what the track is doing.
-        </span>
+        {/* ⛔ ROUND 14 · S3 · A LEGEND FOR THREE CONTROLS THAT LABEL
+            THEMSELVES. "Mic on", "Camera on" and "Share the job" each say what
+            their track is doing in the control's own label — that is what
+            `labelOn`/`labelOff` are for, two lines up. Eight words explaining a
+            thing the buttons had already explained. */}
       </div>
 
       <AnimatePresence>

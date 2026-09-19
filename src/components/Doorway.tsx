@@ -322,6 +322,12 @@ function StateDoor({ eyebrow, icon, job, fact, hue, state, actions, ways, aside,
               }}>
                 <Fig value={sx.figure} size={24} weight={750} className="fig" style={{ letterSpacing: "-0.035em", lineHeight: 1 }} />
                 <span style={{ fontSize: 11.5, color: "var(--room-ink-2)" }}>{sx.label}</span>
+                {/* ⛔ THE THIRD AND LAST PLACE `note` HAD TO BE WIRED. `Doorway`
+                    renders figures in three branches — default, doctrine and
+                    state — and each of the first two took a separate edit after
+                    the page was driven and found silent. Listed here so the
+                    fourth person does not find it the same way. */}
+                {sx.note && <span className="fig" style={{ fontSize: 11.5, color: "var(--room-ink-2)" }}>{sx.note}</span>}
               </span>
             ))}
           </div>
