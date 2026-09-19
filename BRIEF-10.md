@@ -46,14 +46,14 @@ left untouched.*
 
 ## AJ · THE COMPANY PROFILE
 
-- [ ] **AJ1 · ⛔ A NEW KIND OF ACCOUNT: A COMPANY PROFILE.** *"You are doing a startup or you are an
+- [x] **AJ1 · ⛔ A NEW KIND OF ACCOUNT: A COMPANY PROFILE.** *"You are doing a startup or you are an
   established company."* **Both cases.**
-- [ ] **AJ2 · A COMPANY PROFILE GETS MORE OUT OF PANTARA, TAILORED TO IT.** *Work out what that means
+- [x] **AJ2 · A COMPANY PROFILE GETS MORE OUT OF PANTARA, TAILORED TO IT.** *Work out what that means
   per feature and build it — matching, the market, the Analyst, Flows, SEO/GEO, societies, everything
   that could read "this member is a company" and behave better for it.*
-- [ ] **AJ3 · LINKEDIN-STYLE ELEMENTS on the profile** — the shape people already know for a company
+- [x] **AJ3 · LINKEDIN-STYLE ELEMENTS on the profile** — the shape people already know for a company
   page, researched through refero rather than assumed.
-- [ ] **AJ4 · ⛔ THE COMPANY TREE.** *"The person who has the company account should also have
+- [x] **AJ4 · ⛔ THE COMPANY TREE.** *"The person who has the company account should also have
   functionality to add other people, and you can see the company tree and multiple people who are
   involved, with profiles in Pantara."* **Adding people, the tree drawn, every member of it a real
   Pantara profile.** *This is a graph and it moves — Motion+.*
