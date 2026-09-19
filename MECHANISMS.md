@@ -1,0 +1,76 @@
+# MECHANISMS — EVERY DISTINCT WAY THIS PRODUCT MOVES
+
+⛔ **GENERATED. Do not edit by hand — `node scripts/mechanisms.mjs --write` rewrites it.**
+*A hand-written register cannot hold F1's one rule, because the next person to paste*
+*`AnimateNumber` into a twenty-first tab does not open the file.*
+
+> ## ⛔ THE RULE, AND IT IS THE WHOLE POINT OF THIS ROUND
+> **`BRIEF-9V` asked for "three named premium mechanisms per tab". That is a COUNT, and a**
+> **count is satisfied by repetition — twenty-three tabs met it with the same three.**
+> **A MECHANISM here is a WAY OF MOVING, not a file and not an instance. `AnimateNumber` on**
+> **twenty tabs is ONE row below. A tab's floor is met by mechanisms nothing else uses.**
+
+**Motion+ mechanisms resolved into the product: 17. The floor is 25.** ⛔ **8 short**
+
+**Every way of moving, Motion+ and CSS together: 46.**
+
+## ① THE MOTION+ MECHANISMS — these count toward F5
+
+| mechanism | what it does | source | files |
+|---|---|---|---|
+| `AnimateNumber` | digits move by layout projection as a value changes | `motion://docs/react/react-animate-number` | 2 — `components/Tiers.tsx`, `components/draw.tsx` |
+| `AnimateView` | an element animated across a view transition | `motion://docs/react/animate-view` | 2 — `components/PageIn.tsx`, `components/SharedJob.tsx` |
+| `Carousel` | a paged, wheel- and keyboard-driven track | `motion://docs/react/react-carousel` | 1 — `components/Room.tsx` |
+| `clipPath polygon reveal` | a cut that opens from a hairline to the full frame | `motion://examples/react/loading-line-reveal` | 2 — `components/Arrival.tsx`, `components/brick.tsx` |
+| `Cursor · custom content` | a reticule beside the pointer that reads its zone | `motion://examples/react/cursor-custom-content` | 1 — `components/Places.tsx` |
+| `drag` | a surface a pointer can throw | `motion://docs/react/react-gestures` | 1 — `components/FlowCanvas.tsx` |
+| `layout projection` | an element animates between two layouts it never tweened | `motion://docs/react/react-layout-animations` | 9 — `components/ClerkDoor.tsx`, `components/CutPlan.tsx`, `components/Follow.tsx` +6 |
+| `motionPath · offsetDistance` | an element travels a real SVG path | `motion://examples/react/motion-path` | 2 — `components/FlowCanvas.tsx`, `components/TheWay.tsx` |
+| `path drawing · pathLength` | a stroke draws itself along its own length | `motion://examples/react/path-drawing` | 3 — `components/TheWay.tsx`, `components/blockdraw.tsx`, `components/draw.tsx` |
+| `ScrambleText` | characters cycle before settling | `motion://docs/react/react-scramble-text` | 2 — `components/Tiers.tsx`, `components/WireFlank.tsx` |
+| `scroll-linked colour resolve` | words sharpen from muted ink to full ink as they pass | `motion://examples/react/text-scroll-word-reveal` | 1 — `components/Statement.tsx` |
+| `scroll-linked parallax` | layers travel at different rates against scroll | `motion://ui/react/parallax-layers` | 3 — `components/Canvas.tsx`, `components/Statement.tsx`, `components/TheWay.tsx` |
+| `splitText · line reveal` | a headline split into lines and words, each staggered | `motion://docs/react/text-animation` | 2 — `components/SplitLines.tsx`, `components/motion-ui/stagger-reveal/index.tsx` |
+| `spring on a motion value` | a value that carries velocity across interruptions | `motion://docs/react/react-use-spring` | 3 — `components/Arrival.tsx`, `components/RunOut.tsx`, `components/TheWay.tsx` |
+| `Ticker · time-driven` | an infinite marquee running on velocity | `motion://examples/react/ticker` | 3 — `components/SettledStrip.tsx`, `components/Tape.tsx`, `components/Ticker.tsx` |
+| `useMotionTemplate` | motion values interpolated into a live CSS string | `motion://docs/react/react-use-motion-template` | 1 — `components/Arrival.tsx` |
+| `usePointerPosition` | an element tracks the pointer | `motion://examples/react/cursor-floating-target` | 1 — `components/RunOut.tsx` |
+
+## ② THE REST — gestures, presence and CSS keyframes
+
+*Real mechanisms, and none of them counts toward F5: a hover state and a keyframe are*
+*not a premium example resolved from Motion+, and counting them would be the same*
+*self-deception the last round's floor allowed.*
+
+| mechanism | what it does | files |
+|---|---|---|
+| `@keyframes arrive-x` | a keyframe block | 1 |
+| `@keyframes cv-in` | a keyframe block | 1 |
+| `@keyframes dial-draw` | a keyframe block | 1 |
+| `@keyframes door-net` | a keyframe block | 1 |
+| `@keyframes dots` | a keyframe block | 1 |
+| `@keyframes drain-breathe` | a keyframe block | 1 |
+| `@keyframes draw` | a keyframe block | 1 |
+| `@keyframes draw-line` | a keyframe block | 1 |
+| `@keyframes fr-breathe` | a keyframe block | 1 |
+| `@keyframes fr-orbit` | a keyframe block | 1 |
+| `@keyframes fr-pulse` | a keyframe block | 1 |
+| `@keyframes grow-seg` | a keyframe block | 1 |
+| `@keyframes grow-x` | a keyframe block | 1 |
+| `@keyframes grow-y` | a keyframe block | 1 |
+| `@keyframes join-flash` | a keyframe block | 1 |
+| `@keyframes mono-float` | a keyframe block | 1 |
+| `@keyframes mono-spark` | a keyframe block | 1 |
+| `@keyframes pop-in` | a keyframe block | 1 |
+| `@keyframes rise` | a keyframe block | 1 |
+| `@keyframes settle` | a keyframe block | 1 |
+| `@keyframes strike` | a keyframe block | 1 |
+| `@keyframes tape-pulse` | a keyframe block | 1 |
+| `@keyframes tier-turn` | a keyframe block | 1 |
+| `AnimatePresence · exit` | an element that animates as it leaves | 33 |
+| `imperative animate()` | an animation started from an effect rather than from props | 4 |
+| `stagger()` | one interval turned into a sequence of delays | 1 |
+| `whileHover` | a hover state with physics | 2 |
+| `whileInView` | an entrance fired by the viewport | 1 |
+| `whileTap` | a press state with physics | 1 |
+
