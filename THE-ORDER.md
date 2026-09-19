@@ -16,9 +16,10 @@ that disagrees with itself.**
 
 | | |
 |---|---|
-| **live brief** | ⛔ **`BRIEF-14.md` — THE SWEEP.** The twenty tabs and six in-between places get what the door got. `BRIEF-10` queues behind it |
+| **live brief** | ⛔ **`BRIEF-10.md` — THE PROFILE SPLIT, THE COMPANY TREE, ATTACHMENTS, THE VIEW-BAR AND PANTARA SWIPE.** Nineteen new surfaces, plus §AO, his feedback of 18 September |
 | **`BRIEF-13` the door, the subtraction and the voice** | ✅ **CLOSED 2026-09-19 — 15 of 15.** *Motion+ mechanisms 5 → 25 and `walk` now FAILS under 25 · `walk` 63 routes × 2 widths clean · `contrast` every string clears its floor · the F3 table for nine surfaces is in `ROUND-13.md` §②* |
-| **what `BRIEF-13` left** | ⚑ **the twenty MAIN tabs still carry `BRIEF-9V`'s pass, not this one.** *The instruments exist now — `measure`, `mechanisms`, `voice`, `idiolect` — so it is a sweep rather than a design round. `ROUND-13.md` §⑥* |
+| **`BRIEF-14` the sweep** | ✅ **CLOSED 2026-09-19 — 8 of 8.** *Twenty-one tabs and six in-between places. **Words fell on all twenty-seven surfaces and whitespace rose on all twenty-seven**; `clutterPer100` fell on twenty and the seven crosses are named with their reasons in `ROUND-14.md` §⑤. `walk` clean across 63 routes at two widths, `contrast` at zero* |
+| **what `BRIEF-14` left** | ⚑ **nothing of its own. Three things it NAMED rather than fixed:** `/make`'s `clutterPer100` is flat because a `border-left` passes the instrument's border test · `/onboarding` reads `0/0/0` because its form is a client component the clicker's first candidate does not reach · `/race`'s board cannot animate its reorder while the sort lives in a query param (`FOUND-NOT-FIXED.md`) |
 | **`BRIEF-9V` the visual round** | ✅ **CLOSED 2026-09-18 — 23 of 23.** *Verified by the desk: 24 signature commits, tree clean, and `walk` driven here — `vars` every `var()` resolves and 21 keyframes all exist · `at-rest` 26 routes nothing hidden · `walk` 63 routes × 2 widths clean* |
 | **what it left open** | ⚑ **V-P4, the type scale — deliberately, with its reason. It is now `BRIEF-11` §① and it runs FIRST and ALONE** |
 | **blocked on the desk** | **nothing** |
