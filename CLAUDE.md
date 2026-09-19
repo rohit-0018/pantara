@@ -18,18 +18,20 @@ in return. It serves 32 page routes on `localhost:3300`. `SPEC.md` is the functi
 | `BRIEF-9.md` | ✅ **ROUND THREE CLOSED 2026-09-18** — all twelve unbuilt tabs built, all three unfinished majorities done, contrast at zero. **Rounds four and five are CANCELLED; `BRIEF-9V.md` replaces them.** Read it for the method, never for the next action |
 | `BRIEF-9V.md` | ✅ **CLOSED 2026-09-18 — 23 of 23 signature moments, §F's coherence pass done, `walk` clean across 63 routes at two widths.** Read it for the method and the floor, never for the next action. ⚑ **It left ONE item open on purpose and `BRIEF-11.md` §① is that item: V-P4, the type scale — 29 distinct `fontSize` values across ~1,300 declarations** |
 | `BRIEF-11.md` | ✅ **CLOSED 2026-09-19 — 22 of 24.** Its only two open lines are `FB5` and `FB9+FB10`, **both blocked on the founder and correctly left unresolved**. ⚑ **Its biggest finding: `BRIEF-9V`'s own `V-F1` sweep caused the lag — 73 `AnimateNumber` ladders, 9,434 elements. A floor applied to every instance is a PERFORMANCE decision** |
-| **`BRIEF-10.md`** | ⛔ **LIVE — START HERE. Opened 2026-09-19.** The profile **split in two** · the **company profile and its tree** · **attachments** everywhere with per-item visibility bars · the market's **view-bar** · ⛔ **PANTARA SWIPE**. **Plus §AO — his feedback of 18 September that lands here.** ⚑ **Two lines in §AO are BLOCKED ON HIM (`AO2`'s consent clause, `AO3` entirely): build everything else, raise those two, resolve neither.** **Every surface this file creates then gets `BRIEF-9V.md`'s method — its own floor of seven items and its own signature moment** |
+| **`BRIEF-13.md`** | ⛔ **LIVE — START HERE. Opened 2026-09-19.** ⚑ **The last round's floor was a COUNT and a count is satisfied by repetition — Motion+ examples in this product went 4 → 5 across the whole visual round.** §① **the voice, with his specimen at last** · §② **the door, its own surface class, currently two entrance fades on 5,699px** · §③ a floor of **DISTINCT mechanisms, measured AMPLITUDE and measured SUBTRACTION** — *nothing in it can be satisfied by repeating* · §④ the order, which is not negotiable |
+| **`BRIEF-10.md`** | ⛔ **QUEUED. Opens when `BRIEF-13.md` closes.** The profile **split in two** · the **company profile and its tree** · **attachments** everywhere with per-item visibility bars · the market's **view-bar** · ⛔ **PANTARA SWIPE**. **Plus §AO — his feedback of 18 September that lands here.** ⚑ **Two lines in §AO are BLOCKED ON HIM (`AO2`'s consent clause, `AO3` entirely): build everything else, raise those two, resolve neither.** **Every surface this file creates then gets `BRIEF-9V.md`'s method — its own floor of seven items and its own signature moment** |
 
-> # ⛔ **`BRIEF-10.md` IS THE LIVE FILE. `BRIEF-9`, `BRIEF-9V` AND `BRIEF-11` ARE CLOSED.**
+> # ⛔ **`BRIEF-13.md` IS THE LIVE FILE. `BRIEF-9`, `BRIEF-9V` AND `BRIEF-11` ARE CLOSED. `BRIEF-10` IS QUEUED BEHIND IT.**
 > **This paragraph used to read *"`BRIEF-9.md` IS LIVE AND IT IS THE BIGGEST ROUND SO FAR"* and it
 > contradicted the table four lines above it.** *Corrected 2026-09-18. `BRIEF-9.md` is read for its
 > method and never for the next action; rounds four and five of it are cancelled.*
 
-**`BRIEF-10.md` builds NEW SURFACES — the split profile, the company profile and its tree, attachments,
-the market's view-bar and Pantara Swipe.** ⛔ **Every one of them then gets `BRIEF-9V.md`'s method: its
-own floor, its own signature moment.**
+**`BRIEF-13.md` is THE DOOR, THE SUBTRACTION AND THE VOICE.** ⛔ **The founder's verdict on the visual
+round: it added and did not clean, the door still does not move, and Motion+ is unspent. This round's
+floor measures MOVEMENT, DISTINCTNESS and SUBTRACTION — and `SUBTRACT BEFORE YOU ADD` binds every
+surface.** *`BRIEF-10.md`'s nineteen new surfaces open only when this closes.*
 
-> ⛔ **AND THE THING THAT DECIDES A TURN: A LINE IS NOT A STOPPING POINT. `BRIEF-10.md` FINISHING IS.**
+> ⛔ **AND THE THING THAT DECIDES A TURN: A LINE IS NOT A STOPPING POINT. `BRIEF-13.md` FINISHING IS.**
 > *A line's last commit and the next line's first commit are the SAME TURN. If a context boundary
 > forces a turn to end, end it INSIDE a line, never between two.*
 
