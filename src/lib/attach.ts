@@ -152,15 +152,31 @@ function build(): Attachment[] {
       at: b.postedAt, reach: chance(rr, 0.85) ? "open" : "society",
     });
   }
+  /* ⛔ EVERY BLOCK GETS A PICTURE, AND THAT IS A DECISION RATHER THAN A ROLL.
+     §AK5 is explicitly about this object — *"if you are building a new company
+     or a new block from an existing company you should be able to add the logo
+     of your company or anything you choose"* — and a block is the thing a
+     company actually presents: one objective, four jobs, one holder. A mark
+     belongs on all of them.
+
+     ⚑ It was `chance(rr, 0.5)` first and ZERO of the nine blocks got one. Not a
+     bug: checked against 400 synthetic ids and the first draw is uniform
+     (193 under .5). The nine real ids simply all landed high — a 1-in-512
+     coincidence, which is exactly the kind of thing a seeded demo hits and then
+     ships as "the feature does not work". Recorded rather than quietly
+     re-rolled until it looked right. */
   for (const bl of BLOCKS) {
     const rr = mulberry(hash(bl.id + "att"));
-    if (!chance(rr, 0.5)) continue;
-    const pic = chance(rr, 0.6);
-    const [name, claim] = pick(rr, pic ? PICTURES : CO_DOCS);
+    const [pn, pc] = pick(rr, PICTURES);
     add({
       owner: bl.owner, on: { kind: "block", id: bl.id },
-      kind: pic ? "picture" : "document", name, claim,
-      at: bl.openedAt, reach: "open",
+      kind: "picture", name: pn, claim: pc, at: bl.openedAt, reach: "open",
+    });
+    if (!chance(rr, 0.55)) continue;
+    const [name, claim] = pick(rr, CO_DOCS);
+    add({
+      owner: bl.owner, on: { kind: "block", id: bl.id },
+      kind: "document", name, claim, at: bl.openedAt, reach: "open",
     });
   }
 

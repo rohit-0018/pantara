@@ -48,18 +48,51 @@ import { REACH_WORD, MY_REACH_WORD, type Attachment, type Reach } from "@/lib/at
 
 const ORDER: Reach[] = ["open", "mutuals", "society", "private", "bar"];
 
+/* ⛔ §AK5 · A PICTURE IS NOT A ROW, AND THE FILE DOES NOT EXIST.
+   His ask: *"you should be able to attach profile pictures to a brick or a
+   block or anything else — the logo of your company or anything you choose."*
+   A list of filenames is the wrong drawing for a picture: the whole point of
+   attaching one is that somebody LOOKS at it.
+
+   This demo has no uploaded files, and `components/Picture.tsx` already wrote
+   down what to do about that in round two: *"a picture a post carries where no
+   file was attached is DRAWN — a deterministic field derived from the post's
+   own code, in its field's colour, so a wall has something to look at and
+   nothing is invented about what it shows."* That intent was recorded and
+   never built. It is built here, and it is the same rule: the field is a hash
+   of the file's own name, so it is stable, and it is flat colour in the
+   object's own hue, so it cannot be mistaken for a photograph. */
+function seedOf(s: string) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+
+function Shot({ name, size = 72 }: { name: string; size?: number }) {
+  const n = seedOf(name);
+  const a = (n % 40) + 20, b = ((n >> 7) % 40) + 30, c = ((n >> 13) % 30) + 15;
+  return (
+    <svg width={size} height={size} viewBox="0 0 60 60" aria-hidden className="att-shot">
+      <rect width="60" height="60" rx="10" fill="var(--color-sunk)" />
+      <circle cx={a} cy={b} r={c} fill="currentColor" opacity=".26" />
+      <rect x={(n >> 3) % 30} y={(n >> 11) % 30} width={c + 12} height={c + 6} rx="4" fill="currentColor" opacity=".18" />
+      <path d={`M0 ${40 + (n % 12)} Q 30 ${18 + (n % 20)} 60 ${44 - (n % 14)} L60 60 L0 60 Z`} fill="currentColor" opacity=".22" />
+    </svg>
+  );
+}
+
 export type Row = {
   a: Attachment;
   ok: boolean;
   why: string;
 };
 
-export function Attachments({ rows, mine, note }: {
+export function Attachments({ rows, mine, note, hue }: {
   rows: Row[];
   /** true when the reader owns these — the only reader who gets the control */
   mine: boolean;
   /** the one line under the list, when the surface has something to say */
   note?: string;
+  /** ⛔ the OBJECT's own colour, so a drawn picture is in the field's hue
+   *  rather than in the brand's. `Picture.tsx`'s own rule for a drawn field:
+   *  "in its field's colour". A profile passes nothing and gets the brand. */
+  hue?: string;
 }) {
   /* the owner's local overrides. A demo has no server, and pretending it does
      by doing nothing would be worse than saying so — the control changes what
@@ -67,10 +100,38 @@ export function Attachments({ rows, mine, note }: {
   const [moved, setMoved] = React.useState<Record<string, Reach>>({});
   const reduced = useReducedMotion();
 
+  /* ⛔ PICTURES ABOVE, DOCUMENTS BELOW, and that is the §AK3 answer for this
+     object: two kinds of thing want two drawings, and putting a thumbnail in a
+     filename list gives you a filename list with a stamp on it. A withheld
+     picture keeps its tile and loses its subject, exactly as a withheld
+     document keeps its row and loses its name. */
+  const pics = rows.filter((r) => r.a.kind === "picture");
+  const docs = rows.filter((r) => r.a.kind !== "picture");
+
   return (
     <LayoutGroup>
-      <div className="att">
-        {rows.map(({ a, ok, why }) => {
+      <div className="att" style={hue ? { ["--att-hue" as string]: hue } : undefined}>
+        {pics.length > 0 && (
+          <div className="att-shots">
+            {pics.map(({ a, ok, why }) => {
+              const shown = mine || ok;
+              return (
+                <span key={a.id} className="att-tile" data-shut={shown ? undefined : ""}>
+                  {shown
+                    ? <Shot name={a.name} />
+                    : <span className="att-tile-shut" aria-hidden><Icon name="premium" size={16} /></span>}
+                  <span className="att-tile-say">
+                    <b>{shown ? a.claim : "Withheld"}</b>
+                    {mine
+                      ? <Walk reach={moved[a.id] ?? a.reach} onWalk={(r) => setMoved((m) => ({ ...m, [a.id]: r }))} />
+                      : <i>{ok ? REACH_WORD[a.reach] : why}</i>}
+                  </span>
+                </span>
+              );
+            })}
+          </div>
+        )}
+        {docs.map(({ a, ok, why }) => {
           const reach = moved[a.id] ?? a.reach;
           const shown = mine ? true : ok;
           return (

@@ -24,6 +24,8 @@ import { ASSET_LABEL, TIMING_LABEL } from "@/lib/types";
 import { PayTiming } from "@/components/block";
 import { paySplit, jobMoney, readiness, unlocks, blockOf, blockRoll } from "@/lib/blocks";
 import { Countdown } from "@/components/Countdown";
+import { Attachments } from "@/components/Attachments";
+import { attachmentsOn, mayOpen } from "@/lib/attach";
 
 export const dynamic = "force-dynamic";
 
@@ -54,6 +56,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
   const u = until(b.deadline);
   const totalDays = Math.max(1, Math.round((b.deadline - b.postedAt) / DAY));
   const live = b.state === "open" || b.state === "held";
+  const bAttach = attachmentsOn("brick", b.code).map((a) => ({ a, ...mayOpen(a, ME) }));
   const pay = paySplit(b.consideration);
   const jm = jobMoney(b);
   const ready = readiness(b);
@@ -173,6 +176,26 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
 
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.55fr) minmax(0,1fr)", gap: 34, alignItems: "start" }} className="bk-grid">
           <div style={{ display: "grid", gap: 34, minWidth: 0 }}>
+
+            {/* ⛔ ROUND 10 · §AK4 + §AK5 · WHAT THE ISSUER ATTACHED, AND IT SITS
+                ABOVE "WHAT COUNTS AS DONE" ON PURPOSE. His words: *"attach
+                documents to bricks which you choose… for people to read."* The
+                only reason to read one is to decide whether to take the job,
+                and that decision is made against the criteria — so the material
+                comes first and the test comes second, which is the order a
+                person actually reads them in.
+
+                ⛔ AND A BRICK'S ATTACHMENTS ARE ALMOST ALWAYS OPEN, by seed and
+                by argument: a document nobody may read cannot inform a decision
+                to take a job. The reach mechanism is the same one; what changes
+                is which end of it this object lives at. */}
+            {bAttach.length > 0 && (
+              <section style={{ display: "grid", gap: 14 }}>
+                <H level={2}>What the issuer attached</H>
+                <Attachments mine={b.issuer === ME} rows={bAttach} hue={hue.solid}
+                  note="Read before you take it. Nothing here changes the criteria below — those are the whole test." />
+              </section>
+            )}
 
             {/* Criteria — drawn as progress, then listed */}
             <section style={{ display: "grid", gap: 14 }}>

@@ -9,6 +9,8 @@ import { Stagger, StaggerItem, SpringNum } from "@/components/draw";
 import { blockRoll, readiness, isClosed, paySplit, depth, unlocks } from "@/lib/blocks";
 import { BLOCKS, VENTURES, SOCIETIES, ME } from "@/lib/seed";
 import { DOMAIN_HUE } from "@/lib/palette";
+import { Attachments } from "@/components/Attachments";
+import { attachmentsOn, mayOpen } from "@/lib/attach";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { gbp, date } from "@/lib/fmt";
 import { BLOCK_STATE_LABEL } from "@/lib/types";
@@ -40,6 +42,7 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
   if (!roll) notFound();
   const { block, bricks } = roll;
   const hue = DOMAIN_HUE[block.domain];
+  const blAttach = attachmentsOn("block", block.id).map((a) => ({ a, ...mayOpen(a, ME) }));
   const venture = block.venture ? VENTURES.find((v) => v.id === block.venture) : null;
   const society = block.society ? SOCIETIES.find((s) => s.id === block.society) : null;
   const allParts = bricks.flatMap((b) => b.consideration);
@@ -160,6 +163,24 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
           </H>
           <Panel><DepGraph id={block.id} /></Panel>
         </section>
+
+        {/* ⛔ ROUND 10 · §AK4 + §AK5 · WHAT THE BLOCK CARRIES. His words: *"if
+            you are building a new company or a new block from an existing
+            company you should be able to add the logo of your company or
+            anything you choose."* A block is the object a company actually
+            presents — four jobs, one objective, one holder — so this is where
+            a mark and a set of documents belong more than anywhere else in the
+            product. Same component, same reach rules, the block's own hue. */}
+        {blAttach.length > 0 && (
+          <section style={{ display: "grid", gap: 14 }}>
+            <H level={2}>What it carries</H>
+            {/* the note's second sentence said "readable by anyone who can see
+                the block", which is what every row's own reach already says in
+                one word. */}
+            <Attachments mine={block.owner === ME} rows={blAttach} hue={hue.solid}
+              note="Attached by whoever holds the block." />
+          </section>
+        )}
 
         {/* ── the steps. The spine of the page and of the project. ───────── */}
         <section style={{ display: "grid", gap: 18 }}>

@@ -3414,3 +3414,25 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
   .att-row { grid-template-columns: auto minmax(0, 1fr); }
   .att-bar, .att-open { grid-column: 2; }
 }
+
+/* ⛔ ROUND 10 · §AK5 · PICTURES ARE TILES, NOT ROWS. A thumbnail inside a
+   filename list gives you a filename list with a stamp on it. The tile is
+   `currentColor` throughout, so it takes the hue of whatever it is attached
+   to — a brick's field, a block's field — and a withheld one keeps its tile
+   and loses its subject, exactly as a withheld document keeps its row. */
+.att-shots {
+  display: flex; flex-wrap: wrap; gap: 14px;
+  padding: 4px 14px 16px;
+}
+.att-tile { display: grid; gap: 6px; width: 112px; color: var(--att-hue, var(--color-brand)); }
+.att-shot { display: block; border-radius: 10px; }
+.att-tile[data-shut] { color: var(--color-ink-3); }
+.att-tile-shut {
+  display: grid; place-items: center; width: 72px; height: 72px;
+  border-radius: 10px; background: var(--color-sunk); color: var(--color-ink-3);
+}
+.att-tile-say { display: grid; gap: 2px; }
+.att-tile-say b { font-size: var(--t-meta); font-weight: 650; line-height: 1.35; color: var(--color-ink-2); }
+.att-tile-say i { font-style: normal; font-size: var(--t-micro); color: var(--color-ink-3); }
+.att-tile-say .att-walk { padding-left: 0; font-size: var(--t-micro); }
+.att-tile-say .att-reach { padding-left: 0; border-left: 0; }
