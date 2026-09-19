@@ -35,6 +35,12 @@ A member takes work confirmed by someone other than themselves, building a track
 
 12. **Credential verification.** Confirms entity registration, licensure and prior engagement where a category requires it, and holds the result as a condition of access to that category.
 
+12a. **The company account.** Opens a second kind of account for a startup or an established company, and the two are not one case with a label: a startup's argument is the records of the people in it, so its tree leads; an established firm's argument is what it has settled, so its wall leads and the tree sits behind it. Every person in the tree is a real Pantara profile and a node's second line is their confirmed deliveries — never a job title, because a title is a claim nobody checked.
+
+12b. **A bar to view.** Lets an issuer set a track record a reader must clear before they may SEE a job at all. A barred job is drawn, locked, with the field, the money band and exactly how far short the reader falls; it is never silently removed, because the market prints a count at the top of itself and a count that quietly excludes rows teaches every member that what they see is everything there is.
+
+12c. **Swipe, as a format.** Offers a second way to read whatever set of jobs you are already in — the filters and lenses are what the deck is dealt from. A format is how you read a list, not a different list; filing it as a tenth lens would mean you could not swipe through Marked down.
+
 13. **Splitting and assembly.** Divides one brick between two parties with both names written to the record, and combines several bricks into one engagement with split consideration and a single acceptance path.
 
 14. **Consent and participation terms.** Governs every act involving another party. A person sets who may introduce them, to whom, on what terms and for what compensation, and the same settings cover tagging into work, naming on a venture and listing as a reference.
@@ -289,6 +295,12 @@ For the member it makes past work count with somebody who has never met them, so
 
 7. **The sealed record.** Leaves a redacted line for a confidential engagement whose counterparty class, price band and verification survive while its subject does not. It is absent, and the nearest behaviour withholds a whole row from anyone outside the society a brick belongs to rather than publishing a redacted one.
 
+8. **The profile is split in two, and the split is an object.** Names both halves at the top of both pages — the work profile and Pantara Life — so the route between them is a thing on the screen rather than a link somebody has to know about. The half a reader is NOT in carries the ground, because that is the one being looked for. Pressing it grows the card into the head of the page it opens.
+
+9. **Earlier work.** Carries a member's own account of what they did before Pantara, added only if they wish it. It shares no drawing with a confirmed row: no code, no counterparty, no money, no confirm-green rule, and a date that is the member's own sentence rather than one the product could sort by. A record nobody verified must not be able to look like one somebody did.
+
+10. **Attachments, with a reach per item.** Lets any profile attach documents or pictures and set who may open each one individually — anyone, people they have worked with, a room you are both in, only them, or anybody over a numeric bar. A bar is a door with a number on it rather than a name, and anybody who clears it walks through without asking. A file a reader may not open keeps its place and its kind and loses its name: withheld is shown, never omitted.
+
 ## Money
 
 Money is where a member sees what they are owed, what they owe, what has been paid and what is held until somebody other than the two parties confirms the work, with one figure across all four. Payment need not be cash. Equity, tokens, a share of what the work earns and introductions all settle here.
@@ -368,6 +380,8 @@ A member gets a meeting whose outcome does not have to be retyped, and a diary w
 15. **A call writes no standing.** Attendance, punctuality and whether somebody answered produce nothing on the trust ledger, and the database enforces this so no handler can write standing from a call verb.
 
 16. **The tools shelf and the tier boundary.** The diary, scheduling and calls are available to every member, while transcripts, summaries and the Analyst's preparation require a subscribed account.
+
+17. **The Scribe in the room.** Places a note-taker in the call itself, bottom left, carrying the mark, openable, and visibly writing while the call runs rather than filling only when somebody opens it. It is named apart from the Clerk, which is the contract document: a member who believes the note-taker is the contract will believe a call has committed them to something. Nobody is asked for permission and the other side is told, in the room, while it runs, and may leave. Notes are not the contract and nothing reaches the job until somebody writes it there.
 
 ## The Consensus
 
@@ -541,6 +555,8 @@ A member gets a reason for someone to meet them that finished work cannot supply
 
 14. **What is refused.** The card carries no follower leaderboard, no ranking of people by personal fields, no paid placement in introductions and no mirroring of another member's positions.
 
+15. **Two formats, one set.** Presents the same matches either as a browse list or as a swipe deck, the deck dealt from the identical rows rather than from a second query. Browse is what a reader arrives on, because browse is complete in the served page and a deck is one card behind a gesture. It carries this product's functionality rather than a dating app's: passing is free and reversible with the count of what was passed on screen, the two verdicts are named for what they do here rather than yes and no, and the arrow keys do what the pointer does. Swiping right makes an ask and states the whole chain it starts — the notification on the other side, their accept, a time, and the room it ends in — rather than pretending the other party has already agreed.
+
 ## The Race
 
 The Race is a leaderboard. Four boards run at once, ranking members on how much work they have finished, how many different fields they have worked across, how much money has actually settled, and how many whole projects they carried a job inside. A position moves only when somebody other than the member confirms the work, never because they posted, replied or showed up.
@@ -626,6 +642,18 @@ Motion in Pantara is a property of the record, not a layer over it. An animation
 6. **Direction means something.** A route change slides the way the member moved through the rail's order; a step into a job, a block or a member scales inward instead. A pulse on the network map travels from whoever delivered the work to whoever confirmed it. A payment lays itself along the timeline in the order it arrives. Motion that could run in either direction without changing meaning is decoration and is not shipped.
 
 7. **No line could appear on any other product.** Captions, helper lines, empty states, tooltips and labels are specific to this record or they are deleted. `npm run walk` rule 15 tests every shipped string against the phrases that belong to any product, and the question the list cannot ask is still read by a person.
+
+8. **One type scale.** Nine sizes with a minimum gap between rungs, and every declaration in the product sits on one of them. `npm run walk` fails any value off the scale, including a component prop that only looks like a font size.
+
+9. **One voice, derived rather than chosen.** The register comes from the founder's own writing, not from taste, and the gate tests sentence SHAPES a word list cannot see — including the inverted negation, X not Y — as well as a heading that loses a word boundary when it renders.
+
+10. **No mechanism counted twice.** The register of how this product moves is generated from the source rather than written by hand, and a mechanism is a way of moving rather than a file: the same primitive on twenty surfaces is one entry. A floor of distinct mechanisms is enforced, so the count cannot be met by repetition.
+
+11. **Subtraction is measured before and after.** A surface is not finished until its words and its clutter fell and its whitespace rose, each measured on the rendered page rather than judged. A ground on every member of a set distinguishes nothing and is paint; only the item a reader is scanning for keeps one.
+
+12. **One loading language, and its amplitude is measured.** Everywhere a route suspends, the same mark and the same cut as the door's arrival, at a fraction of its travel. Every duration is derived from how long a route ACTUALLY suspends, driven and recorded, rather than chosen — and the cut and the mark run in CSS, because a loading boundary is the one surface routinely painted before its script arrives.
+
+13. **The chrome survives a navigation.** The rail, the counts, the credit meter and the way out are rendered once by the layout and never remount; only the breadcrumb, which is computed from the page's own data, is re-rendered with the page. It is proven by identity — the same DOM node surviving a click — rather than by two screenshots that look alike.
 
 ---
 

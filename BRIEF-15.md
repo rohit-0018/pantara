@@ -37,7 +37,7 @@
 
 ## ⛔ ② THE RECORD IS FOUR ROUNDS STALE — FIX IT BEFORE MEASURING ANYTHING
 
-- [ ] **M3 · ⛔ `MANIFEST.tsv` HAS NOT MOVED IN TWO DAYS** while `BRIEF-11`, `13`, `14` and `10` all
+- [x] **M3 · ⛔ `MANIFEST.tsv` HAS NOT MOVED IN TWO DAYS** while `BRIEF-11`, `13`, `14` and `10` all
   landed. **It does not know the type scale, the voice, the door, the sweep, the split profile, the
   company tree, attachments, the view-bar or Swipe.**
   ⛔ **`BRIEF-7` §AG10 said `SPEC.md` and `MANIFEST.tsv` are updated IN THE SAME PASS so the record
@@ -45,7 +45,7 @@
   **Bring both current — and `SPEC.md` has no section for Swipe, the company profile, attachments or
   GEO, so it gains them.**
 
-- [ ] **M4 · ⛔ A GATE THAT READS THE MANIFEST, BECAUSE NOTHING EVER HAS.** *Seventeen scripts and not
+- [x] **M4 · ⛔ A GATE THAT READS THE MANIFEST, BECAUSE NOTHING EVER HAS.** *Seventeen scripts and not
   one opens `MANIFEST.tsv`.* **`npm run spec` walks every objective marked `built`, drives the route
   it names, and FAILS any whose claim cannot be exercised.**
   ⚑ **`built` in that file is a hand-written claim. It means DESIGNED — built and reachable, never
