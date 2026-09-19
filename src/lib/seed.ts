@@ -542,10 +542,19 @@ for (let i = 0; i < TOTAL_BRICKS; i++) {
 
 function brief(rr: () => number, typeCode: string, title: string): string {
   const t = TYPE_BY_CODE[typeCode];
+  /* ⛔ ROUND 13 · F3 · EVERY BRICK'S DESCRIPTION OPENED BY REPEATING ITS OWN
+     TITLE, WORD FOR WORD. Rendered on /brick that is the h1 at 48px and then
+     the same sentence again at 15px directly under it; on /market it is the
+     card heading and the card body. 1,377 bricks × the length of their own
+     title, on every surface that prints a brief.
+     ⛔ AND THE SECOND OPENER WAS THE DEFINITIONAL NEGATION — "works against the
+     criteria, NOT against a conversation" — which `VOICE.md` §⑤② bans and rule
+     20 does not catch in this inverted form. It says the same thing with the
+     reader as its subject and a consequence instead of a contrast. */
   const openers = [
-    `${title}. Scope is fixed at issuance and the criteria below are the whole test.`,
-    `${title}. The holder works against the criteria, not against a conversation.`,
-    `${title}. Acceptance is tested against the lines on this brick and nothing else.`,
+    `Scope is fixed at issuance and the criteria below are the whole test.`,
+    `You work against the criteria. What you agree in a room counts once it is on this brick.`,
+    `Acceptance is tested against the lines on this brick and nothing else.`,
   ];
   const closers = [
     `Handover is source, not exports. Questions in the room, decisions on the brick.`,

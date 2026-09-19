@@ -23,6 +23,7 @@ import { totalGbp, gbp, date, dateLong, until } from "@/lib/fmt";
 import { ASSET_LABEL, TIMING_LABEL } from "@/lib/types";
 import { PayTiming } from "@/components/block";
 import { paySplit, jobMoney, readiness, unlocks, blockOf, blockRoll } from "@/lib/blocks";
+import { Countdown } from "@/components/Countdown";
 
 export const dynamic = "force-dynamic";
 
@@ -82,7 +83,14 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
         <Room tone="hue" hue={hue} style={{ borderRadius: "var(--r-room)" }}>
           <div style={{ display: "grid", gap: 24 }}>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-              <StateMark state={b.state} showMeaning />
+              {/* ⛔ ROUND 13 · F3 · `showMeaning` COMES OFF HERE. The chip read
+                  "Open · Nobody has taken this yet" and the sidebar 600px to
+                  the right, under a heading "Who is on it", reads "Held by ·
+                  Nobody has taken it" and then "Waiting on · Nobody has taken
+                  it, so there is no tick to wait for". Three statements of one
+                  fact above the fold. The chip keeps the meaning in its
+                  `title`, which is what `showMeaning` is the alternative to. */}
+              <StateMark state={b.state} />
               <Chip href={`/market?d=${b.domain}`} hue={{ solid: hue.solid, room: "rgba(255,255,255,.6)", deep: hue.deep }}>{DOMAIN_BY_ID[b.domain].name}</Chip>
               <Chip title={type?.requires.join(" · ")}><span className="fig" style={{ fontSize: 11.5 }}>{b.typeCode}</span></Chip>
               <Chip>{JURISDICTION_NAME[b.jurisdiction] ?? b.jurisdiction}</Chip>
@@ -120,7 +128,17 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                   <div style={{ display: "grid", gap: 7, width: 200 }}>
                     <Deplete elapsed={totalDays - u.days} total={totalDays} overdue={u.overdue} over={u.overdue ? Math.abs(u.days) : 0} height={8} />
                     <span style={{ fontSize: 13, color: "var(--room-ink-2)", textAlign: "right" }}>
-                      {u.overdue ? `${Math.abs(u.days)} days past the deadline` : `${u.days} days left · due ${dateLong(b.deadline)}`}
+                      {/* ⛔ ROUND 13 · §④ · THE DEADLINE RUNS NOW. `until()`
+                          rounds to the nearest day, so eleven hours left read
+                          "today" and thirteen read "1 day left" — a holder
+                          deciding whether to claim needs the difference and the
+                          record already held it. The server still renders the
+                          rounded sentence, so the page is complete before any
+                          script runs; the clock replaces it once it is going.
+                          `components/Countdown.tsx` carries the source. */}
+                      <Countdown at={b.deadline} overdue={u.overdue}
+                        fallback={u.overdue ? `${Math.abs(u.days)} days past the deadline` : `${u.days} days left`} />
+                      <span style={{ color: "var(--color-ink-3)" }}> · due {dateLong(b.deadline)}</span>
                     </span>
                   </div>
                 )}
@@ -172,34 +190,52 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                       ]} />
                     </div>
                   </div>
-                  <div style={{ display: "grid", gap: 10 }}>
-                    {b.criteria.map((c, i) => {
-                      /* ⛔ 9V · THE DEEP STEP, NOT THE SOLID. `--color-verified`
-                         is a GROUND colour and reads 2.27:1 as 11.5px type;
-                         `--color-disputed` is the same trap and this round hit
-                         it on Premium too. Every state hue has a `deep` step
-                         and it exists for exactly this. */
-                      const tone = c.status === "met" ? "var(--color-verified-deep)" : c.status === "failed" ? "var(--color-disputed-deep)" : "var(--color-ink-3)";
-                      return (
-                        <div key={c.id} style={{ display: "grid", gridTemplateColumns: "22px minmax(0,1fr) auto", gap: 14, alignItems: "start", padding: "14px 16px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)" }}>
-                          {c.status === "met"
-                            ? <Seal size={20} />
-                            : <span style={{ width: 20, height: 20, borderRadius: "var(--r-xs)", border: `2px solid ${tone}`, display: "grid", placeItems: "center" }} className="fig">
+                  {/* ⛔ ROUND 13 · F3 · THE SAME THREE CRITERIA WERE PRINTED
+                      TWICE ON THIS PAGE, 400px APART. `WhatIsLeft` at the door
+                      lists every criterion in order with its status — that is
+                      the whole reason 9V put it there, to stop the answer to
+                      "what still has to happen" living in two places — and this
+                      section then printed all three again as three bordered
+                      cards. Three places, not two.
+                      So this section stops being a second list and becomes what
+                      it should always have been: the progress, and the EVIDENCE
+                      — only the criteria somebody has argued with or failed.
+                      On a brick where nothing is contested it is a bar and a
+                      figure, which is the honest amount of screen that fact
+                      deserves. */}
+                  {(() => {
+                    const contested = b.criteria.filter((c) => c.counteredText || c.status === "failed");
+                    if (!contested.length) return (
+                      <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+                        Every criterion is in the list at the top of this page, in the order it has to happen.
+                        Nobody has argued with any of them.
+                      </span>
+                    );
+                    return (
+                      <div style={{ display: "grid", gap: 10 }}>
+                        {contested.map((c) => {
+                          const i = b.criteria.indexOf(c);
+                          const tone = c.status === "failed" ? "var(--color-disputed-deep)" : "var(--color-ink-3)";
+                          return (
+                            <div key={c.id} style={{ display: "grid", gridTemplateColumns: "22px minmax(0,1fr) auto", gap: 14, alignItems: "start", padding: "14px 16px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)" }}>
+                              <span style={{ width: 20, height: 20, borderRadius: "var(--r-xs)", border: `2px solid ${tone}`, display: "grid", placeItems: "center" }} className="fig">
                                 <span style={{ fontSize: 10, fontWeight: 700, color: tone }}>{i + 1}</span>
-                              </span>}
-                          <span style={{ display: "grid", gap: 6, minWidth: 0 }}>
-                            <span style={{ fontSize: 13, lineHeight: 1.5 }}>{c.text}</span>
-                            {c.counteredText && (
-                              <span style={{ fontSize: 13, color: "var(--color-ink-2)", padding: "9px 12px", borderRadius: 10, background: "var(--color-surface)" }}>
-                                <strong style={{ fontWeight: 700 }}>Countered · </strong>{c.counteredText}
                               </span>
-                            )}
-                          </span>
-                          <span style={{ fontSize: 11.5, fontWeight: 650, color: tone, textTransform: "capitalize" }}>{c.status}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
+                              <span style={{ display: "grid", gap: 6, minWidth: 0 }}>
+                                <span style={{ fontSize: 13, lineHeight: 1.5 }}>{c.text}</span>
+                                {c.counteredText && (
+                                  <span style={{ fontSize: 13, color: "var(--color-ink-2)", padding: "9px 12px", borderRadius: 10, background: "var(--color-surface)" }}>
+                                    <strong style={{ fontWeight: 700 }}>Countered · </strong>{c.counteredText}
+                                  </span>
+                                )}
+                              </span>
+                              <span style={{ fontSize: 11.5, fontWeight: 650, color: tone, textTransform: "capitalize" }}>{c.status}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    );
+                  })()}
                 </div>
               </Panel>
             </section>

@@ -133,6 +133,40 @@ for (const route of routes.length ? routes : ["/welcome"]) {
   for (const k of keys) if (a[k] !== b[k] || b[k] !== c[k]) moved++;
   m.movedOnScroll = moved;
 
+  /* ⛔ AND A SECOND QUESTION THE SCROLL SAMPLER CANNOT ASK: IS THIS PAGE ALIVE
+     WHEN YOU SIT STILL? A live deadline, a ticker, a pulse and a scramble all
+     change with TIME rather than with scroll, and `movedOnScroll` reports zero
+     for every one of them — which is how a page with a running clock on it can
+     measure as dead. Two samples 1.4s apart at the same scroll position, and
+     text is compared as well as computed style, because a clock changes a
+     string and nothing else. */
+  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  await page.waitForTimeout(400);
+  const still = () => page.evaluate(() => {
+    const o = {};
+    document.querySelectorAll("body *").forEach((el, i) => {
+      if (!el.checkVisibility?.()) return;
+      const cs = getComputedStyle(el);
+      /* ⛔ DIRECT TEXT CHILDREN, NOT `textContent`, AND NOT A LEAF TEST.
+         The first version only read text from elements with no element
+         children, and the live countdown is a `<span>` holding a text node AND
+         a nested `<span>` — so the one ticking string on the page was skipped
+         and the instrument called a running clock dead. Every element
+         contributes the text it OWNS. */
+      let own = "";
+      for (const n of el.childNodes) if (n.nodeType === 3) own += n.nodeValue;
+      o[i] = [cs.transform, cs.opacity, cs.offsetDistance, cs.strokeDasharray, cs.fill, cs.r,
+              own.trim().slice(0, 60)].join("|");
+    });
+    return o;
+  });
+  const s1 = await still();
+  await page.waitForTimeout(1400);
+  const s2 = await still();
+  let ticking = 0;
+  for (const k of new Set([...Object.keys(s1), ...Object.keys(s2)])) if (s1[k] !== s2[k]) ticking++;
+  m.aliveAtRest = ticking;
+
   m.keyframes = await page.evaluate(() => {
     const names = new Set();
     for (const ss of document.styleSheets) {
@@ -158,7 +192,7 @@ for (const [route, m] of Object.entries(out)) {
   const base = against && existsSync(`${DIR}/${against}.json`)
     ? JSON.parse(readFileSync(`${DIR}/${against}.json`, "utf8"))[route] : null;
   const DOWN = ["words", "wordsAboveFold", "borderedPer100", "height"];
-  const UP = ["whitespaceShare", "movedOnScroll"];
+  const UP = ["whitespaceShare", "movedOnScroll", "aliveAtRest"];
   for (const [k, v] of Object.entries(m)) {
     let d = "";
     if (base && typeof v === "number" && typeof base[k] === "number") {

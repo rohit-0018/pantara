@@ -1,0 +1,11 @@
+import { chromium } from "playwright";
+const b = await chromium.launch();
+const p = await b.newPage({ viewport:{width:1440,height:900} });
+const errs=[]; p.on("pageerror",e=>errs.push(String(e).slice(0,300))); p.on("console",m=>{if(m.type()==="error")errs.push(m.text().slice(0,200));});
+await p.goto("http://localhost:3300/brick/PR-0108",{waitUntil:"networkidle"});
+await p.waitForTimeout(2000);
+const a = await p.evaluate(()=>[...document.querySelectorAll(".fig")].map(e=>e.textContent).filter(t=>/left|over|:/.test(t||"")).slice(0,4));
+await p.waitForTimeout(1600);
+const c = await p.evaluate(()=>[...document.querySelectorAll(".fig")].map(e=>e.textContent).filter(t=>/left|over|:/.test(t||"")).slice(0,4));
+console.log("A",JSON.stringify(a)); console.log("C",JSON.stringify(c)); console.log("ERR",errs.slice(0,3).join(" | ")||"none");
+await b.close();
