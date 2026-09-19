@@ -79,7 +79,11 @@ export default function Societies() {
 
   return (
     <Shell title="The Societies" hue={hue} wide>
-      <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
+      {/* ⛔ ROUND 14 · S3 · AIR BETWEEN THE BANDS. Cutting the doors glossary
+          pulled the directory up, so the same words landed higher — the
+          side-effect this round keeps producing, where a tab gets denser above
+          the fold as a consequence of getting cleaner. 30 to 44. */}
+      <div style={{ display: "grid", gap: 44, paddingTop: 6 }}>
 
         <Doorway
           eyebrow="The Societies"
@@ -93,12 +97,18 @@ export default function Societies() {
           state={[
             { figure: String(SOCIETIES.length), label: "rooms on the platform" },
             { figure: String(MEMBERSHIPS.length), label: "memberships held" },
-            { figure: String(BRICKS.filter((b) => b.society).length), label: "jobs that never reached the open market" },
+            /* ⛔ ROUND 14 · S3 · SEVEN WORDS TO FOUR. The 9V note twelve lines
+               below says this figure "is the tab's whole argument" — and the
+               drawing under it, the nine doors, IS that argument made. The
+               label does not have to make it twice. */
+            { figure: String(BRICKS.filter((b) => b.society).length), label: "jobs behind a door" },
           ]}
           ways={[
             { href: "#mine", name: "Your rooms", icon: "societies", figure: String(mine.length), label: "you are a member" },
             { href: "#open", name: "Open to apply", icon: "request", figure: String(directory.length), label: "taking applications", accent: "var(--color-brand)" },
-            { href: "#work", name: "Work behind a door", icon: "escrow", figure: String(BRICKS.filter((b) => b.society && myIds.includes(b.society)).length), label: "scoped to your rooms" },
+            /* "Work behind a door" duplicated the state figure's label word for
+               word once that was shortened; this tile is about YOUR rooms. */
+            { href: "#work", name: "In your rooms", icon: "escrow", figure: String(BRICKS.filter((b) => b.society && myIds.includes(b.society)).length), label: "jobs scoped to them" },
           ]}
           /* ⛔ 9V V-F3 · THE NINE DOORS. "184 jobs that never reached the open
               market" is the tab's whole argument and it was a bare number with
@@ -126,20 +136,21 @@ export default function Societies() {
         </section>
 
         <section id="work" style={{ display: "grid", gap: 16, scrollMarginTop: 76 }}>
-          <H level={2} >How doors work</H>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 14 }}>
-            {Object.entries(ROUTES).map(([k, r]) => (
-              <Panel key={k} hue={k === "bar" ? hue : undefined}>
-                <div style={{ display: "grid", gap: 8 }}>
-                  <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.022em" }}>{r.label}</span>
-                  <span style={{ fontSize: 13, color: k === "bar" ? undefined : "var(--color-ink-2)", lineHeight: 1.5 }}>{r.how}</span>
-                  <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
-                    {(() => { const n = SOCIETIES.filter((s) => s.route === k).length; return `${n} ${n === 1 ? "room uses" : "rooms use"} this`; })()}
-                  </span>
-                </div>
-              </Panel>
-            ))}
-          </div>
+          {/* ⛔ ROUND 14 · S3 · THREE CARDS EXPLAINING THREE WORDS. Every
+              room card above carries its door as a labelled pill — "By a stated
+              bar", "By invitation", "By application" — and this section was
+              three Panels defining those three phrases, plus a count of how
+              many rooms use each. Sixty words of glossary under a directory
+              that had already said it five times, and each room's own page
+              carries its door in full with the clause it refuses on.
+              What survives is the only thing the pills cannot say: how the
+              three divide. One line. */}
+          <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+            {Object.entries(ROUTES).map(([k, r], i) => {
+              const n = SOCIETIES.filter((x) => x.route === k).length;
+              return <span key={k}>{i > 0 && " · "}<b style={{ fontWeight: 650 }}>{r.label}</b> {n}</span>;
+            })}
+          </span>
         </section>
 
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: 22, alignItems: "start" }} className="soc-grid">

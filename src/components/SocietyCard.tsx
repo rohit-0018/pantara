@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "motion/react";
 import { Avatar } from "./Picture";
 import { Icon } from "./icons";
 import { inkOn } from "@/lib/palette";
@@ -32,17 +32,54 @@ export type SocietyView = {
 
 const ROUTE_WORD = { invitation: "By invitation", application: "By application", bar: "By a stated bar" } as const;
 
+/* ⛔ ROUND 14 · S2 · THE DOOR ON EVERY CARD ACTUALLY OPENS.
+   Source: `motion://examples/react/scroll-linked-with-spring` — `useScroll`
+   against the card's own box, smoothed through `useSpring` so the leaf carries
+   weight instead of tracking the wheel frame for frame.
+
+   /societies measured `movedOnScroll 0`: a tab whose entire subject is doors
+   had nothing on it that moved as you came down the page. This is the tab's
+   argument made physical rather than stated — the leaf swings as the card rises
+   into the middle of the viewport, and HOW FAR it swings is the room's route.
+   A room on invitation opens to a crack. A room on a stated bar stands open.
+   Nobody has to read the three definitions this round deleted.
+
+   AT REST: the leaf renders at its route's angle, not closed — the scroll only
+   travels the last part of the swing, so a page that never scrolls still shows
+   three visibly different doors. Standing rule ①. */
+const OPEN: Record<SocietyView["route"], number> = { invitation: 0.86, application: 0.52, bar: 0.14 };
+
+function DoorSwing({ route, deep, card }: { route: SocietyView["route"]; deep: string; card: React.RefObject<HTMLDivElement | null> }) {
+  const reduced = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: card, offset: ["start end", "center center"] });
+  const eased = useSpring(scrollYProgress, { stiffness: 90, damping: 26, restDelta: 0.001 });
+  const open = OPEN[route];
+  /* 0.68 at rest, the full angle by the time the card is centred */
+  const leaf = useTransform(eased, [0, 1], [open + (1 - open) * 0.32, open]);
+  return (
+    <svg width="15" height="15" viewBox="0 0 15 15" aria-hidden style={{ overflow: "visible", flex: "none" }}>
+      <path d="M1.6 13.4V2.2A0.9 0.9 0 0 1 2.7 1.3l7.6 1.1v10.9Z" fill="none" stroke={deep} strokeWidth="1.1" strokeLinejoin="round" opacity=".38" />
+      <motion.path
+        d="M10.3 2.4 13.4 1v13l-3.1-1.2Z" fill={deep} fillOpacity=".16" stroke={deep} strokeWidth="1.1" strokeLinejoin="round"
+        style={reduced ? { transform: `scaleX(${open})`, transformBox: "fill-box", transformOrigin: "left center" }
+                       : { scaleX: leaf, transformBox: "fill-box", transformOrigin: "left center" }} />
+    </svg>
+  );
+}
+
 function h32(s: string) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 const r3 = (v: number) => Number(v.toFixed(3));
 
 export function SocietyCard({ s }: { s: SocietyView }) {
   const reduced = useReducedMotion();
+  const card = React.useRef<HTMLDivElement>(null);
   const [lit, setLit] = React.useState(false);
   const n = h32(s.id);
   const seats = s.members.slice(0, 7);
 
   return (
     <motion.div
+      ref={card}
       onHoverStart={() => setLit(true)} onHoverEnd={() => setLit(false)}
       animate={reduced ? {} : { y: lit ? -5 : 0 }}
       transition={{ type: "spring", stiffness: 300, damping: 26 }}
@@ -118,7 +155,18 @@ export function SocietyCard({ s }: { s: SocietyView }) {
                     this chip read 2.15:1. `inkOn` picks between ink and white
                     with the same arithmetic the contrast lens uses, so the chip
                     keeps the room's own colour on all twelve. */}
-                {s.mine && <span style={{ fontSize: 10, fontWeight: 700, padding: "3px 8px", borderRadius: "var(--r-xs)", background: s.hue.solid, color: inkOn(s.hue.solid) }}>YOU ARE IN</span>}
+                {/* ⛔ ROUND 14 · S3 · A FILLED BADGE ON FOUR CARDS OUT OF FIVE.
+                    "YOU ARE IN" is the common case on this directory, and a
+                    loud chip repeated on almost every card marks nothing — a
+                    badge earns its ground by being rare. It is a tick in the
+                    room's own colour, which reads at a glance down a grid and
+                    keeps its full text for a screen reader. */}
+                {s.mine && (
+                  <span title="You are in this room" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 10, fontWeight: 700, color: s.hue.deep }}>
+                    <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden><path d="M2.4 6.3l2.4 2.4 4.8-5.4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                    <span>IN</span>
+                  </span>
+                )}
               </span>
               <span style={{ fontSize: 13, color: "var(--room-ink-2)", lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{s.blurb}</span>
             </div>
@@ -153,12 +201,18 @@ export function SocietyCard({ s }: { s: SocietyView }) {
               </div>
             )}
 
+            {/* ⛔ ROUND 14 · S3 · THE DOOR, UNPILLED. Every card in the grid
+                carries one of three doors, so a tinted pill on all of them is a
+                ground that separates nothing — it only adds a fifth box to a
+                card that already has a band, a name, a blurb and a figure row.
+                The icon carries the distinction and the word carries the rest.
+                The one place a door still keeps a ground is the filter above,
+                where the SELECTED door has to look different from two others. */}
             <span style={{
               display: "inline-flex", alignItems: "center", gap: 7, width: "fit-content",
-              height: 28, padding: "0 11px", borderRadius: "var(--r-xs)", fontSize: 11.5, fontWeight: 650,
-              background: `color-mix(in srgb, ${s.hue.solid} 18%, ${s.hue.room})`,
+              fontSize: 11.5, fontWeight: 650, color: s.hue.deep,
             }}>
-              <Icon name={s.route === "bar" ? "trust" : s.route === "application" ? "request" : "societies"} size={13} />
+              <DoorSwing route={s.route} deep={s.hue.deep} card={card} />
               {ROUTE_WORD[s.route]}
             </span>
           </div>
