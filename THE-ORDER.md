@@ -16,7 +16,7 @@ that disagrees with itself.**
 
 | | |
 |---|---|
-| **live brief** | ⛔ **`BRIEF-10.md`.** *`BRIEF-13.md` closed 2026-09-19, 15 of 15 — see `ROUND-13.md`* |
+| **live brief** | ⛔ **`BRIEF-14.md` — THE SWEEP.** The twenty tabs and six in-between places get what the door got. `BRIEF-10` queues behind it |
 | **`BRIEF-13` the door, the subtraction and the voice** | ✅ **CLOSED 2026-09-19 — 15 of 15.** *Motion+ mechanisms 5 → 25 and `walk` now FAILS under 25 · `walk` 63 routes × 2 widths clean · `contrast` every string clears its floor · the F3 table for nine surfaces is in `ROUND-13.md` §②* |
 | **what `BRIEF-13` left** | ⚑ **the twenty MAIN tabs still carry `BRIEF-9V`'s pass, not this one.** *The instruments exist now — `measure`, `mechanisms`, `voice`, `idiolect` — so it is a sweep rather than a design round. `ROUND-13.md` §⑥* |
 | **`BRIEF-9V` the visual round** | ✅ **CLOSED 2026-09-18 — 23 of 23.** *Verified by the desk: 24 signature commits, tree clean, and `walk` driven here — `vars` every `var()` resolves and 21 keyframes all exist · `at-rest` 26 routes nothing hidden · `walk` 63 routes × 2 widths clean* |
