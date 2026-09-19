@@ -1,0 +1,182 @@
+{
+  "/record/kasper": {
+    "height": 6713,
+    "words": 1443,
+    "wordsAboveFold": 120,
+    "textNodes": 624,
+    "borderedPer100": 23.1,
+    "clutterPer100": 2.4,
+    "chartCells": 1,
+    "whitespaceShare": 0.928,
+    "elements": 1364,
+    "painted": 188,
+    "movedOnScroll": 1363,
+    "aliveAtRest": 0,
+    "clickPressed": "(unlabelled)",
+    "aliveOnClick": 1229,
+    "keyframes": {
+      "defined": 25,
+      "inUse": 3
+    }
+  },
+  "/life": {
+    "height": 1322,
+    "words": 211,
+    "wordsAboveFold": 112,
+    "textNodes": 77,
+    "borderedPer100": 15.6,
+    "clutterPer100": 5.2,
+    "chartCells": 1,
+    "whitespaceShare": 0.932,
+    "elements": 189,
+    "painted": 19,
+    "movedOnScroll": 0,
+    "aliveAtRest": 0,
+    "clickPressed": "link /life?preview=1",
+    "aliveOnClick": 721,
+    "keyframes": {
+      "defined": 25,
+      "inUse": 1
+    }
+  },
+  "/clerk": {
+    "height": 910,
+    "words": 109,
+    "wordsAboveFold": 109,
+    "textNodes": 62,
+    "borderedPer100": 12.9,
+    "clutterPer100": 6.5,
+    "chartCells": 1,
+    "whitespaceShare": 0.947,
+    "elements": 124,
+    "painted": 15,
+    "movedOnScroll": 0,
+    "aliveAtRest": 1,
+    "clickPressed": "link /clerk?preview=1",
+    "aliveOnClick": 271,
+    "keyframes": {
+      "defined": 25,
+      "inUse": 1
+    }
+  },
+  "/brick/DS-0199": {
+    "height": 2543,
+    "words": 546,
+    "wordsAboveFold": 187,
+    "textNodes": 206,
+    "borderedPer100": 16.5,
+    "clutterPer100": 6.8,
+    "chartCells": 1,
+    "whitespaceShare": 0.887,
+    "elements": 438,
+    "painted": 61,
+    "movedOnScroll": 0,
+    "aliveAtRest": 0,
+    "clickPressed": "If you do not agree",
+    "aliveOnClick": 145,
+    "keyframes": {
+      "defined": 25,
+      "inUse": 3
+    }
+  },
+  "/brick/FE-0122": {
+    "height": 2184,
+    "words": 566,
+    "wordsAboveFold": 228,
+    "textNodes": 188,
+    "borderedPer100": 14.4,
+    "clutterPer100": 6.9,
+    "chartCells": 1,
+    "whitespaceShare": 0.883,
+    "elements": 385,
+    "painted": 54,
+    "movedOnScroll": 1,
+    "aliveAtRest": 2,
+    "clickPressed": "If you do not agree",
+    "aliveOnClick": 115,
+    "keyframes": {
+      "defined": 25,
+      "inUse": 4
+    }
+  },
+  "/block/BL-0273": {
+    "height": 2022,
+    "words": 365,
+    "wordsAboveFold": 151,
+    "textNodes": 195,
+    "borderedPer100": 15.4,
+    "clutterPer100": 8.7,
+    "chartCells": 1,
+    "whitespaceShare": 0.92,
+    "elements": 384,
+    "painted": 47,
+    "movedOnScroll": 0,
+    "aliveAtRest": 0,
+    "clickPressed": "Tell me when a step opens",
+    "aliveOnClick": 236,
+    "keyframes": {
+      "defined": 25,
+      "inUse": 2
+    }
+  },
+  "/venture/ostium": {
+    "height": 4560,
+    "words": 750,
+    "wordsAboveFold": 204,
+    "textNodes": 525,
+    "borderedPer100": 17,
+    "clutterPer100": 2.1,
+    "chartCells": 1,
+    "whitespaceShare": 0.92,
+    "elements": 983,
+    "painted": 107,
+    "movedOnScroll": 2,
+    "aliveAtRest": 2,
+    "clickPressed": "link ?st=open#v-wall",
+    "aliveOnClick": 864,
+    "keyframes": {
+      "defined": 25,
+      "inUse": 3
+    }
+  },
+  "/society/assurance": {
+    "height": 2252,
+    "words": 456,
+    "wordsAboveFold": 207,
+    "textNodes": 219,
+    "borderedPer100": 23.3,
+    "clutterPer100": 7.8,
+    "chartCells": 1,
+    "whitespaceShare": 0.903,
+    "elements": 625,
+    "painted": 73,
+    "movedOnScroll": 2,
+    "aliveAtRest": 2,
+    "clickPressed": "Cut a job",
+    "aliveOnClick": 362,
+    "keyframes": {
+      "defined": 25,
+      "inUse": 4
+    }
+  },
+  "/call/call-15": {
+    "height": 900,
+    "words": 107,
+    "wordsAboveFold": 107,
+    "textNodes": 57,
+    "borderedPer100": 15.8,
+    "clutterPer100": 7,
+    "chartCells": 1,
+    "whitespaceShare": 0.958,
+    "elements": 138,
+    "painted": 14,
+    "movedOnScroll": 0,
+    "aliveAtRest": 0,
+    "clickPressed": "Join",
+    "aliveOnClick": 46,
+    "keyframes": {
+      "defined": 25,
+      "inUse": 1
+    }
+  }
+}
