@@ -233,7 +233,12 @@ function Barred({ b, v }: { b: Brick; v: { needDelivered: number; needStanding: 
   const band = totalGbp(b.consideration);
   const rounded = band >= 100_000 ? "over £100k" : band >= 40_000 ? "£40k–£100k" : band >= 10_000 ? "£10k–£40k" : "under £10k";
   return (
-    <div className="bw-barred" style={{ ["--bw-hue" as string]: h.solid }}>
+    /* ⛔ SOLID FILLS, DEEP WRITES — the rule this codebase has recorded five
+       times and the contrast gate caught me breaking a sixth: the field's name
+       in `solid` on paper measured 2.48:1 against a 4.5 floor at 11.5px. The
+       dashed EDGE is the solid, because an edge is a fill; the WORD is the
+       deep. */
+    <div className="bw-barred" style={{ ["--bw-hue" as string]: h.solid, ["--bw-ink" as string]: h.deep }}>
       <span className="bw-barred-top">
         <DomainMark id={b.domain} size={20} />
         <span>{DOMAIN_BY_ID[b.domain].name}</span>

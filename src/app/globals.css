@@ -3457,7 +3457,7 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 }
 .bw-barred-top {
   display: inline-flex; align-items: center; gap: 8px;
-  font-size: var(--t-meta); font-weight: 700; color: var(--bw-hue);
+  font-size: var(--t-meta); font-weight: 700; color: var(--bw-ink, var(--color-ink-2));
 }
 .bw-barred-say { font-size: var(--t-body); font-weight: 650; color: var(--color-ink); }
 .bw-barred-band { font-size: var(--t-meta); color: var(--color-ink-3); }
