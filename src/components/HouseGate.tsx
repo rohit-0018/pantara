@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { FigText } from "./draw";
+import { Withheld } from "./Withheld";
 import { Shell } from "./Shell";
 import { Icon } from "./icons";
 import { PRICE_OF } from "@/lib/pricing";
@@ -23,7 +24,7 @@ import { PRICE_OF } from "@/lib/pricing";
    A locked door you can read is this product's own rule. Now the gate carries
    the read. */
 export function HouseGate({
-  name, hue, what, tier = "house", preview, behind, demo,
+  name, hue, what, tier = "house", preview, behind, demo, withheld,
 }: { name: string; hue: { solid: string; room: string; deep: string }; what: string;
   tier?: "operator" | "house";
   /** ⛔ 9V · WHAT IS BEHIND THE GATE, COUNTED FROM THE RECORD.
@@ -46,6 +47,9 @@ export function HouseGate({
    *  the thing. Optional, because a gate with nothing worth showing should show
    *  nothing rather than invent something. */
   demo?: React.ReactNode;
+  /** ⛔ ROUND 14 · the SHAPE of what is withheld, when the gate has no worked
+   *  example to show. Bones, never strings — see `components/Withheld.tsx`. */
+  withheld?: { shape: "rows" | "canvas"; note: string };
   /** the route's own `?preview=1` href. Without it the gate keeps its promise
       unkept, so every caller passes one. */
   preview?: string }) {
@@ -82,7 +86,14 @@ export function HouseGate({
               gate's blocks clear each other by a section's worth of paper
               rather than by a paragraph's, which is the same correction the
               door needed. */}
-          <div style={{ padding: "clamp(36px, 5vw, 66px) clamp(20px, 3vw, 32px)", display: "grid", gap: 30, maxWidth: 780 }}>
+          <div style={{ /* ⛔ ROUND 14 · the gap was RAISED to 38 here and put back. On a
+                  gate the page is exactly one viewport tall, and
+                  `whitespaceShare` samples text coverage over that fixed
+                  height — so spreading the same words further apart moves text
+                  into rows that were empty and the number goes DOWN. On a page
+                  that does not scroll, air is bought by cutting words, not by
+                  adding gap. */
+              padding: "clamp(36px, 5vw, 66px) clamp(20px, 3vw, 32px)", display: "grid", gap: 30, maxWidth: 780 }}>
             <h1 className="display" style={{ fontSize: "clamp(32px, 5vw, 64px)", letterSpacing: "-0.04em", lineHeight: 1 }}>
               {name}
             </h1>
@@ -94,8 +105,11 @@ export function HouseGate({
                 without saying it, which is `BRIEF-4.md` §T and also `VOICE.md`
                 §④(c): if a third of the words can come out and the meaning
                 survives, they were never carrying the meaning. */}
+            {/* ⛔ ROUND 14 · S3 · "Read all of it before you decide" was the
+                caption of the button eight lines below it, which reads "Look at
+                it first". One of them can go and it is not the button. */}
             <p style={{ fontSize: 17.5, lineHeight: 1.5, color: "var(--room-ink-2)" }}>
-              Where you {what}. Read all of it before you decide.
+              Where you {what}.
             </p>
             {behind && behind.length > 0 && (
               <div className="hg-behind">
@@ -108,9 +122,10 @@ export function HouseGate({
                     </span>
                   ))}
                 </div>
-                {/* the eyebrow above already says "What is already behind it";
-                    this said it again in eighteen words */}
-                <span className="hg-behind-foot">Counted from the record, now.</span>
+                {/* ⛔ ROUND 14 · S3 · and it said it a third time. The eyebrow
+                    is "What is already behind it" — ALREADY is the whole of
+                    "counted from the record, now", and the figures are the
+                    record by construction. The foot is gone. */}
               </div>
             )}
 
@@ -118,6 +133,7 @@ export function HouseGate({
                 between the counts and the controls because that is the order of
                 the argument: it exists, here is one, here is the door. */}
             {demo}
+            {!demo && withheld && <Withheld shape={withheld.shape} hue={hue.solid} note={withheld.note} />}
 
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
               <Link href="/premium" style={{

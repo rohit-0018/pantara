@@ -30,11 +30,12 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
   if (!isHouse() && !preview) {
     const ms0 = markets(), gs0 = gaps();
     const never = ms0.reduce((t, m) => t + Math.round(m.searches * (1 - m.visibility)), 0);
-    return <HouseGate name="SEO & GEO" hue={hue} what="read your own figures and turn what is missing into work" preview="/seo?preview=1"
+    return <HouseGate name="SEO & GEO" hue={hue} what="read your own figures and turn the gaps into work" preview="/seo?preview=1"
+      withheld={{ shape: "rows", note: `${ms0.length} markets, a volume and your share in each.` }}
       behind={[
         { figure: String(ms0.length), label: "markets already measured" },
-        { figure: compact(never), label: "monthly searches you never appear in" },
-        { figure: String(gs0.flatMap((g) => g.drafts).filter((d) => !d.posted).length), label: "jobs drafted and not yet posted" },
+        { figure: compact(never), label: "searches a month you miss" },
+        { figure: String(gs0.flatMap((g) => g.drafts).filter((d) => !d.posted).length), label: "jobs drafted, not posted" },
       ]} />;
   }
 
@@ -81,7 +82,7 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
                  on its own, and what it finds it writes up as work rather than as a chart.`}
           state={[
             { figure: `${Math.round(worst.visibility * 100)}%`, label: `visibility in ${worst.name}, your worst market` },
-            { figure: compact(unseen), label: "monthly searches you never appear in" },
+            { figure: compact(unseen), label: "searches a month you miss" },
             { figure: compact(lostTotal), label: `of them recoverable by reaching the ${Math.round(MEDIAN * 100)}% median` },
             { figure: String(unposted.length), label: "jobs drafted and waiting on you" },
           ]}

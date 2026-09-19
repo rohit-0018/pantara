@@ -35,6 +35,7 @@ export default async function FlowsPage({ searchParams }: { searchParams: Promis
     const runs0 = FLOWS.flatMap((f) => runsFor(f));
     const on0 = FLOWS.filter((f) => f.on).length;
     return <HouseGate name="Pantara Flows" hue={hue} what="build a run once and watch it execute" preview="/flows?preview=1"
+      withheld={{ shape: "canvas", note: `${FLOWS.length} flows, each a chain that feeds the next.` }}
       behind={[
         { figure: String(runs0.length), label: runs0.length === 1 ? "run already on the sheet" : "runs already on the sheet" },
         { figure: `${on0}`, label: `switched on, of ${FLOWS.length} built` },
