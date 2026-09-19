@@ -1,5 +1,5 @@
 import { BRICKS, BLOCKS, MEMBER_BY_HANDLE, MEMBERSHIPS, APPROVALS } from "./seed";
-import { NOW, DAY } from "./taxonomy";
+import { NOW, DAY, DOMAIN_BY_ID } from "./taxonomy";
 import type { Brick } from "./types";
 
 /* ── H2 · ESCALATION, AND WHY IT IS PROTECTION ─────────────────────────────
@@ -100,6 +100,21 @@ export function canTakeWork(handle: string): TakeBlock {
 
 export type Refusal = { rule: string; why: string; clears: string; href?: string };
 
+/* ⛔ WHAT SATISFIES EACH REQUIREMENT, IN ONE PLACE. The credentials on a member
+   row are free text a registry issued — "SRA 8241173", "CREST-registered" — so
+   the match is on the ISSUER rather than on the string, and it lives here
+   beside the rule that reads it rather than in three call sites. */
+const CREDENTIAL_MEETS: Record<string, RegExp> = {
+  sra: /^SRA\b/i,
+  fca: /^FCA\b/i,
+  "audit-firm": /CREST|audit/i,
+};
+const CREDENTIAL_NAME: Record<string, string> = {
+  sra: "an SRA number",
+  fca: "an FCA registration",
+  "audit-firm": "a registered audit firm",
+};
+
 /* ⛔ ONE CAP TABLE, IN ONE PLACE — the same rule as `PRICE_OF`. Every surface
    that names a limit reads it from here, so /premium and the refusal at the
    point of action cannot quote two different numbers.
@@ -177,6 +192,31 @@ export function takeRefusals(handle: string, b: Brick): Refusal[] {
       why: `Your plan allows ${cap} jobs open at once and you are at the cap.`,
       clears: "Finish one, or move up a plan",
       href: "/premium",
+    });
+  }
+
+  /* ⛔ ROUND 15 · §M5 · A CATEGORY THAT REQUIRES A CREDENTIAL CHECKS IT, AND
+     NOTHING DID. `taxonomy.ts` has carried `requiresCredential` on three
+     domains since round one — Security & Audit wants an audit firm, Legal wants
+     an SRA number, Compliance wants the FCA — and `grep` across the whole tree
+     found NO reader. The manifest said "category access reads them", which was
+     simply untrue, and nothing could catch it because a `partial` row's note is
+     a claim nobody has to defend.
+
+     ⚑ THE CHECK IS AT THE POINT OF ACTION AND NAMES ITS CLAUSE, which is this
+     product's own rule: a control that is merely absent teaches nothing. And
+     it is the TAKE that is refused, not the read — an unlicensed member may
+     see regulated work and understand why it is not theirs, which is the
+     difference between a market and a members' club. */
+  const needs = DOMAIN_BY_ID[b.domain]?.requiresCredential;
+  if (needs) {
+    const held = MEMBER_BY_HANDLE[handle]?.credentials ?? [];
+    const has = held.some((c) => CREDENTIAL_MEETS[needs]?.test(c));
+    if (!has) out.push({
+      rule: `${DOMAIN_BY_ID[b.domain].name} is licensed`,
+      why: `Work in this field needs ${CREDENTIAL_NAME[needs]} on your record. Yours carries ${held.length ? held.join(", ") : "no credential at all"}.`,
+      clears: "A registered credential on your profile",
+      href: `/record/${handle}`,
     });
   }
 

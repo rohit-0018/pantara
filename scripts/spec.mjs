@@ -136,6 +136,24 @@ const PROBE = {
     if (v.conditions < 2) return "deferred components do not each carry their own release condition";
   },
 
+  "The Market §12": async (p) => {
+    /* ⛔ CREDENTIAL VERIFICATION. `taxonomy.ts` has carried `requiresCredential`
+       on three domains since round one and NOTHING read it — the manifest said
+       "category access reads them" and a grep across the tree found no reader.
+       The probe demands the refusal fire at the point of action and NAME the
+       credential, because a rule nobody can see is a rule nobody learns. */
+    await p.goto(`${BASE}/brick/SC-0164`, { waitUntil: "networkidle" });
+    const v = await p.evaluate(() => {
+      const t = document.body.innerText;
+      const i = t.indexOf("is licensed");
+      return { fires: i >= 0, names: /needs a registered audit firm|needs an SRA number|needs an FCA registration/.test(t),
+        says: /Yours carries/.test(t) };
+    });
+    if (!v.fires) return "a licensed field does not refuse an unlicensed member at the point of taking";
+    if (!v.names) return "the refusal does not name the credential the field requires";
+    if (!v.says) return "the refusal does not say what the member's record actually carries";
+  },
+
   /* ── §M1's own claim, so a later round cannot undo it quietly ────────────── */
   "Motion §7": async (p) => {
     await p.goto(`${BASE}/market`, { waitUntil: "networkidle" });
