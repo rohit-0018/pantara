@@ -245,10 +245,27 @@ function Acts({ code, acts, note, holder }: { code: string; acts: Act[]; note: s
       {note && (
         <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.45, maxWidth: "58ch" }}>{note}</span>
       )}
+      {/* ⛔ ROUND 14 · S3 · ONE BUTTON PER ROW, NOT THREE.
+          A held job offered Hand back, Hand on and Declare done as three equal
+          buttons, and `/work` shows twenty-seven of them: EIGHTY-ONE controls
+          on one page, and the three-button row was the most repeated object on
+          the tab.
+          ⛔ NOTHING IS REMOVED AND NOTHING IS HIDDEN — hiding a consequential
+          act behind a menu is worse than showing it. What changes is WEIGHT.
+          The act this file marks `tone: "brand"` is the one a person actually
+          takes; the rest are plain text, which is what they are: rare moves
+          with a full confirmation behind them. Every one still opens the same
+          panel, with the same question and the same note.
+          ⚑ And this is a hierarchy fix before it is a density one. Three
+          identical buttons say "these are equally likely", and on a held job
+          they are not: one is what you do, two are what you do instead. */}
       {acts.length > 0 && (
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
           {acts.map((a) => (
-            <Btn key={a} size="sm" tone={ASK[a].tone} onClick={() => setAsk(ask === a ? null : a)}>{ASK[a].label}</Btn>
+            ASK[a].tone === "brand" || acts.length === 1
+              ? <Btn key={a} size="sm" tone={ASK[a].tone} onClick={() => setAsk(ask === a ? null : a)}>{ASK[a].label}</Btn>
+              : <button key={a} type="button" className="act-quiet" data-on={ask === a ? "" : undefined}
+                  onClick={() => setAsk(ask === a ? null : a)}>{ASK[a].label}</button>
           ))}
         </div>
       )}

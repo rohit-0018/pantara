@@ -27,14 +27,19 @@ export type BandId = "overdue" | "week" | "later" | "frozen" | "owed" | "rest";
    states, Frozen and Ticked-not-paid, keep their state's hue, because there it
    is the same fact the StateMark on the card is stating. */
 export type Side = "held" | "issued";
+/* ⛔ ROUND 14 · S3 · TWO GLOSSES DEFINED THEIR OWN HEADINGS. "This week ·
+   Inside seven days." and "Later · Beyond seven days." are a heading and its
+   dictionary entry, side by side, on a tab a member opens every day. The
+   OVERDUE gloss stays: "the deadline has passed, each of these is writing a
+   consequence now, not later" says something the word overdue does not. */
 export const BANDS: { id: BandId; label: (s: Side) => string; test: (b: Brick) => boolean; gloss: string; hue: string }[] = [
   /* §AA4 · ONE DEFINITION OF OVERDUE. This counted anything past its date
      including jobs already ticked, so My Work said 17 overdue while the Market
      and the brick page said 3 — and 3 is the number that actually blocks you
      from taking more work. A finished job cannot be late. */
   { id: "overdue", label: () => "Overdue", test: (b) => b.deadline < NOW && (b.state === "held" || b.state === "delivered"), gloss: "The deadline has passed. Each of these is writing a consequence now, not later.", hue: "var(--color-ink)" },
-  { id: "week", label: () => "This week", test: (b) => b.deadline >= NOW && b.deadline < NOW + 7 * DAY && b.state !== "disputed" && b.state !== "verified", gloss: "Inside seven days.", hue: "var(--color-ink-2)" },
-  { id: "later", label: () => "Later", test: (b) => b.deadline >= NOW + 7 * DAY && b.state !== "disputed" && b.state !== "verified", gloss: "Beyond seven days.", hue: "var(--color-ink-3)" },
+  { id: "week", label: () => "This week", test: (b) => b.deadline >= NOW && b.deadline < NOW + 7 * DAY && b.state !== "disputed" && b.state !== "verified", gloss: "", hue: "var(--color-ink-2)" },
+  { id: "later", label: () => "Later", test: (b) => b.deadline >= NOW + 7 * DAY && b.state !== "disputed" && b.state !== "verified", gloss: "", hue: "var(--color-ink-3)" },
   /* ⛔ ROUND NINE · THE PAGE COUNTED 30 AND DREW 16.
      The three deadline bands did not partition the list. A job past its date
      whose state is not `held` or `delivered` matched the first test's second

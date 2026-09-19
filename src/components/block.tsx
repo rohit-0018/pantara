@@ -159,9 +159,13 @@ export function Holding({ code, size = 11.5 }: { code: string; size?: number }) 
   const rows = unlocks(code);
   if (!rows.length) return null;
   return (
-    <span style={{ fontSize: size, color: "var(--color-ink-3)" }}>
+    /* ⛔ ROUND 14 · S3 · "when it closes" IS IMPLIED BY "Frees". This line is
+       on every card that unlocks anything, and `/work` shows twenty-seven of
+       them — about fifty words spent on a clause that adds nothing a reader
+       does not already know about a dependency. */
+    <span title={`Frees ${rows.length} when this one closes`} style={{ fontSize: size, color: "var(--color-ink-3)" }}>
       Frees <span className="fig" style={{ fontWeight: 600, color: "var(--color-ink-2)" }}>{rows.length}</span>
-      {rows.length === 1 ? " job" : " jobs"} when it closes
+      {rows.length === 1 ? " job" : " jobs"}
     </span>
   );
 }

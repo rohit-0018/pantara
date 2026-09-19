@@ -154,7 +154,11 @@ export function RunOut({ jobs, startCode }: { jobs: Job[]; startCode: string }) 
   return (
     <div className="ro" style={{ background: "var(--color-surface)", borderRadius: "var(--r-card)", padding: "18px 20px 20px", display: "grid", gap: 15 }}>
       <div className="ro-head">
-        <span className="eyebrow">Everything you hold, by when it bites</span>
+        {/* ⛔ ROUND 14 · S3 · THE THIRD STATEMENT OF ONE ORGANISING PRINCIPLE
+            INSIDE 500px. The door's heading is "Which one bites first", its
+            line is "Everything you took on, soonest deadline first", and this
+            said "Everything you hold, by when it bites". The lane's own axis is
+            labelled `2.7y over · today · 5w`, which is the sentence drawn. */}
         {/* ⛔ THE LEGEND IS THE SECOND VERSION AND THE FIRST ONE LIED. It read
             "behind now · this fortnight · later" in three colours, which
             described zones on the axis — while the marks are coloured by FIELD,

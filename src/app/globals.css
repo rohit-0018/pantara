@@ -3091,3 +3091,20 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
   transition: background-color var(--motion-ui-transition-snap-duration, .15s) var(--motion-ui-transition-snap, ease);
 }
 .more-wall:hover { background: var(--color-sunk); }
+
+/* ─── ROUND 14 · S3 · the quiet act ──────────────────────────────────────────
+   A rare, consequential move on a list row. No ground and no border, because
+   in this product's grammar those mean "the thing to press" and it is not —
+   but 32px tall and underlined on hover, because `walk` rule 5 measures every
+   target and a text control still has to be hittable. */
+.act-quiet {
+  display: inline-flex; align-items: center; min-height: 32px; padding: 0 2px;
+  font-size: var(--t-body); font-weight: 600; color: var(--color-ink-2);
+  text-decoration-line: underline; text-decoration-color: transparent;
+  text-underline-offset: 4px;
+  transition: color var(--motion-ui-transition-snap-duration, .15s) var(--motion-ui-transition-snap, ease),
+              text-decoration-color var(--motion-ui-transition-snap-duration, .15s) var(--motion-ui-transition-snap, ease);
+}
+.act-quiet:hover, .act-quiet:focus-visible, .act-quiet[data-on] {
+  color: var(--color-ink); text-decoration-color: var(--color-ink-4);
+}

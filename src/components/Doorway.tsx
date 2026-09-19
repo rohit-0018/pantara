@@ -282,7 +282,12 @@ function StateDoor({ eyebrow, icon, job, fact, hue, state, actions, ways, aside,
   const [lead, ...rest] = state ?? [];
   return (
     <Room tone={tone} hue={hue} lit={lit} style={{ borderRadius: "var(--r-room)" }}>
-      <div style={{ display: "grid", gap: "clamp(20px, 3vw, 32px)", alignContent: "center", minHeight: floor ?? "calc(100dvh - var(--topbar) - 160px)" }}>
+      {/* ⛔ ROUND 14 · S3 · THE THIRD DOOR SHAPE GETS THE SAME AIR AS THE OTHER
+          TWO, AND THIS IS THE THIRD TIME THIS ROUND A COMPONENT HAS HAD MORE
+          CODE PATHS THAN I EXPECTED. `Doorway` renders through `shape`: the
+          default, `doctrine` and `state`. A spacing decision taken on one of
+          them reaches a third of the tabs. */}
+      <div style={{ display: "grid", gap: "clamp(26px, 3.6vw, 44px)", alignContent: "center", minHeight: floor ?? "calc(100dvh - var(--topbar) - 160px)" }}>
         <div className="arrive" style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
           <span style={{ width: 26, height: 26, borderRadius: "var(--r-xs)", background: hue.solid, color: "#fff", display: "grid", placeItems: "center" }}>
             <Icon name={icon} size={15} />
