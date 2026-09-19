@@ -14,6 +14,7 @@ import { JURISDICTION_NAME } from "@/lib/taxonomy";
 import { DOMAIN_HUE, STATE_HUE, SURFACE_HUE } from "@/lib/palette";
 import { totalGbp, date } from "@/lib/fmt";
 import { BRICK_STATES } from "@/lib/types";
+import { VentureTape } from "@/components/VentureTape";
 
 export const dynamic = "force-dynamic";
 
@@ -134,8 +135,16 @@ export default async function Venture({ params }: { params: Promise<{ id: string
           </section>
         )}
 
-        <section style={{ display: "grid", gap: 14 }}>
+        {/* ⛔ ROUND 13 · §④ · THE TAPE. A venture is the biggest object in this
+            product — 44 jobs, 25 people, £2.45m — and once you are inside its
+            wall there is no way to know where you are in it. `measure` counted
+            ONE moving element on 4,540px. See `components/VentureTape.tsx`. */}
+        <section id="v-wall" style={{ display: "grid", gap: 14 }}>
           <H level={2} >The wall</H>
+          <VentureTape target="#v-wall" bricks={jobs.map((b) => ({
+            code: b.code, title: b.title, hue: DOMAIN_HUE[b.domain].solid,
+            done: ["verified", "settled"].includes(b.state),
+          }))} />
           <div style={{ display: "grid", gap: 10 }}>
             {jobs.map((b, i) => {
               const h = DOMAIN_HUE[b.domain];
@@ -143,28 +152,57 @@ export default async function Venture({ params }: { params: Promise<{ id: string
               return (
                 <Link key={b.code} href={`/brick/${b.code}`}>
                   <div className="hoverable v-row" style={{
-                    display: "grid", gridTemplateColumns: "34px auto minmax(0,1fr) auto auto",
+                    display: "grid", gridTemplateColumns: "minmax(0,1fr) auto auto",
                     gap: 14, alignItems: "center", padding: "14px 18px", borderRadius: "var(--r-sm)",
                     background: "var(--color-surface)",
                   }}>
-                    <span style={{
-                      width: 26, height: 26, borderRadius: "var(--r-xs)", display: "grid", placeItems: "center",
-                      background: confirmed ? "var(--color-verified)" : "var(--color-sunk)",
-                    }}>
-                      {confirmed
-                        ? <svg width="13" height="13" viewBox="0 0 13 13" aria-hidden><path d="M3 6.6l2.5 2.5 4.7-5.3" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                        : <span className="fig" style={{ fontSize: 11.5, fontWeight: 700, color: "var(--color-ink-3)" }}>{i + 1}</span>}
-                    </span>
-                    <DomainMark id={b.domain} size={32} />
+                    {/* ⛔ ROUND 13 · F3 · THE 26px STATE SQUARE IS GONE AND
+                        NOTHING TOOK ITS PLACE, WHICH IS THE POINT. It drew a
+                        tick when a job was confirmed and its position in the
+                        order when it was not — and the state word now sits at
+                        the other end of the row in that state's own ink, and
+                        the position in the order IS the position in the order.
+                        Replacing it with a text tick was my first attempt and
+                        `measure` refused it: forty-four boxes became forty-four
+                        WORDS, and words are the other thing F3 counts.
+                        ⛔ THIS IS THE TAPE PAYING FOR ITSELF. A 44-segment
+                        minimap adds 44 painted marks to the route and the rule
+                        is that the number must FALL "however much was added to
+                        it" — so the wall gave back eighty-eight boxes for the
+                        forty-four the tape costs, and no words. */}
+                    {/* ⛔ ROUND 13 · F3 · THE 32px FIELD SQUARE RESTATES THE TWO
+                        LETTERS PRINTED EIGHT PIXELS TO ITS RIGHT. Every brick
+                        code on this wall opens with its own field — LE-0689,
+                        DS-0234, SC-0563 — so the square was a coloured box
+                        saying "LE" beside text saying "LE-0689", forty-four
+                        times. The hue is the product's signature and it stays;
+                        it moves onto the code itself, where it is doing two
+                        jobs instead of one. Forty-four more painted boxes, and
+                        the Ticker CLONES its items to fill the track, so the
+                        tape's real cost is 88 and not 44 — measured, not
+                        assumed. */}
                     <span style={{ display: "grid", gap: 3, minWidth: 0 }}>
                       <span style={{ fontSize: 13, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.title}</span>
                       <span style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-                        <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{b.code}</span>
+                        <span className="fig" style={{ fontSize: 11.5, fontWeight: 700, color: h.deep }}>{b.code}</span>
                         {b.dependsOn.length > 0 && <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>after {b.dependsOn.join(", ")}</span>}
                         {b.holder && <MemberName handle={b.holder} size={11.5} squareSize={16} noLink />}
                       </span>
                     </span>
-                    <StateMark state={b.state} size="sm" />
+                    {/* ⛔ ROUND 13 · F3 · THE PILL COMES OFF ALL FORTY-FOUR
+                        ROWS, FOR THE SAME REASON IT CAME OFF /block's GRAPH
+                        NODES. Each row already carries a 26px state square on
+                        its left — a tick when it is confirmed, its position in
+                        the order when it is not — and then a second state
+                        object, with its own ground and radius and colour bar,
+                        on the right. Two encodings of one fact per row, 44
+                        times. The word survives in its state's own ink; the
+                        container does not. And this is the measured half of the
+                        tape's cost: a 44-segment minimap ADDS 44 painted marks
+                        to the route, so it had to pay for itself in boxes. */}
+                    <span style={{ fontSize: 11.5, fontWeight: 650, color: STATE_HUE[b.state].deep, whiteSpace: "nowrap" }}>
+                      {STATE_HUE[b.state].label}
+                    </span>
                     <Money gbp={totalGbp(b.consideration)} size={13} />
                   </div>
                 </Link>

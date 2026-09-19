@@ -1,0 +1,132 @@
+{
+  "/venture/ostium": {
+    "height": 4592,
+    "words": 809,
+    "wordsAboveFold": 206,
+    "textNodes": 546,
+    "borderedPer100": 48.9,
+    "clutterPer100": 12.8,
+    "whitespaceShare": 0.914,
+    "elements": 1337,
+    "painted": 325,
+    "movedOnScroll": 1,
+    "aliveAtRest": 1,
+    "aliveOnClick": 0,
+    "keyframes": {
+      "defined": 25,
+      "inUse": 3
+    }
+  },
+  "/welcome": {
+    "height": 6411,
+    "words": 807,
+    "wordsAboveFold": 130,
+    "textNodes": 348,
+    "borderedPer100": 12.4,
+    "clutterPer100": 12.4,
+    "whitespaceShare": 0.849,
+    "elements": 520,
+    "painted": 48,
+    "movedOnScroll": 34,
+    "aliveAtRest": 6,
+    "aliveOnClick": 0,
+    "keyframes": {
+      "defined": 25,
+      "inUse": 2
+    }
+  },
+  "/record": {
+    "height": 6029,
+    "words": 1654,
+    "wordsAboveFold": 138,
+    "textNodes": 744,
+    "borderedPer100": 21.1,
+    "clutterPer100": 7.1,
+    "whitespaceShare": 0.923,
+    "elements": 1359,
+    "painted": 267,
+    "movedOnScroll": 1264,
+    "aliveAtRest": 0,
+    "clickPressed": "Set a picture",
+    "aliveOnClick": 0,
+    "keyframes": {
+      "defined": 25,
+      "inUse": 3
+    }
+  },
+  "/life": {
+    "height": 1287,
+    "words": 221,
+    "wordsAboveFold": 129,
+    "textNodes": 77,
+    "borderedPer100": 22.1,
+    "clutterPer100": 11.7,
+    "whitespaceShare": 0.913,
+    "elements": 189,
+    "painted": 24,
+    "movedOnScroll": 0,
+    "aliveAtRest": 0,
+    "aliveOnClick": 0,
+    "keyframes": {
+      "defined": 25,
+      "inUse": 1
+    }
+  },
+  "/brick/PR-0108": {
+    "height": 2657,
+    "words": 657,
+    "wordsAboveFold": 240,
+    "textNodes": 216,
+    "borderedPer100": 16.2,
+    "clutterPer100": 8.3,
+    "whitespaceShare": 0.879,
+    "elements": 446,
+    "painted": 68,
+    "movedOnScroll": 0,
+    "aliveAtRest": 0,
+    "clickPressed": "If you do not agree",
+    "aliveOnClick": 135,
+    "keyframes": {
+      "defined": 25,
+      "inUse": 3
+    }
+  },
+  "/block/BL-0130": {
+    "height": 2686,
+    "words": 541,
+    "wordsAboveFold": 187,
+    "textNodes": 295,
+    "borderedPer100": 19,
+    "clutterPer100": 12.2,
+    "whitespaceShare": 0.906,
+    "elements": 525,
+    "painted": 80,
+    "movedOnScroll": 0,
+    "aliveAtRest": 0,
+    "clickPressed": "Tell me when a step opens",
+    "aliveOnClick": 378,
+    "keyframes": {
+      "defined": 25,
+      "inUse": 2
+    }
+  },
+  "/society/assurance": {
+    "height": 2179,
+    "words": 468,
+    "wordsAboveFold": 222,
+    "textNodes": 220,
+    "borderedPer100": 25,
+    "clutterPer100": 10,
+    "whitespaceShare": 0.892,
+    "elements": 624,
+    "painted": 77,
+    "movedOnScroll": 2,
+    "aliveAtRest": 2,
+    "clickPressed": "Cut a job",
+    "aliveOnClick": 367,
+    "keyframes": {
+      "defined": 25,
+      "inUse": 4
+    }
+  }
+}

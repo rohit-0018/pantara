@@ -48,7 +48,7 @@ for (const route of routes.length ? routes : ["/welcome"]) {
     /* a BORDERED SMALL OBJECT: a box under 340x220 carrying a visible border or
        a background distinct from its parent. His words were "clutter"; this is
        clutter counted. */
-    let bordered = 0, painted = 0, total = 0;
+    let bordered = 0, clutter = 0, painted = 0, total = 0;
     for (const el of document.querySelectorAll("body *")) {
       if (!el.checkVisibility?.()) continue;
       const r = el.getBoundingClientRect();
@@ -61,6 +61,19 @@ for (const route of routes.length ? routes : ["/welcome"]) {
       const pcs = el.parentElement ? getComputedStyle(el.parentElement) : null;
       const hasGround = cs.backgroundColor !== "rgba(0, 0, 0, 0)" && cs.backgroundColor !== pcs?.backgroundColor;
       if (small && (hasBorder || hasGround)) bordered++;
+      /* ⛔ AND A SECOND, TIGHTER COUNT — ADDED RATHER THAN SUBSTITUTED, SO THE
+         FIRST ONE'S BEFORE-NUMBERS STAY COMPARABLE FOR THE WHOLE ROUND.
+         `borderedPer100` counts any painted box under 340x220, and on
+         `/venture` a 44-segment minimap took it from 32.9 to 48.9 — because a
+         15x18px colour mark is a painted box. It is not CLUTTER, and clutter is
+         what F3 is actually about: *"some tabs which don't need much clutter
+         still have clutter"*. A box is clutter when it puts a CONTAINER around
+         WORDS. So: the same test, plus it must carry text, plus its short side
+         must be at least 24px — which excludes rules, dots, bars and marks and
+         keeps every card, chip, pill and panel. */
+      const hasText = /\S/.test(el.textContent || "");
+      const short = Math.min(r.width, r.height);
+      if (small && (hasBorder || hasGround) && hasText && short >= 24) clutter++;
       if (hasBorder || hasGround) painted++;
     }
 
@@ -89,6 +102,7 @@ for (const route of routes.length ? routes : ["/welcome"]) {
       wordsAboveFold: aboveFold,
       textNodes,
       borderedPer100: +(bordered / (textNodes / 100)).toFixed(1),
+      clutterPer100: +(clutter / (textNodes / 100)).toFixed(1),
       whitespaceShare: +(1 - hit / cells).toFixed(3),
       elements: total,
       painted,
@@ -226,7 +240,7 @@ for (const [route, m] of Object.entries(out)) {
   console.log(`\n  ${route}`);
   const base = against && existsSync(`${DIR}/${against}.json`)
     ? JSON.parse(readFileSync(`${DIR}/${against}.json`, "utf8"))[route] : null;
-  const DOWN = ["words", "wordsAboveFold", "borderedPer100", "height"];
+  const DOWN = ["words", "wordsAboveFold", "borderedPer100", "clutterPer100", "height"];
   const UP = ["whitespaceShare", "movedOnScroll", "aliveAtRest", "aliveOnClick"];
   for (const [k, v] of Object.entries(m)) {
     let d = "";

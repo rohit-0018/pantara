@@ -181,7 +181,6 @@ export function keyInfoVenture(id: string): KeyFigure[] {
   const jobs = BRICKS.filter((b) => b.venture === id);
   const done = jobs.filter((b) => ["verified", "settled"].includes(b.state));
   const people = new Set(jobs.flatMap((b) => [b.issuer, b.holder].filter(Boolean) as string[]));
-  const committed = jobs.reduce((t, b) => t + b.consideration.reduce((s, p) => s + p.gbp, 0), 0);
   const settled = jobs.filter((b) => b.state === "settled").reduce((t, b) => t + b.consideration.reduce((s, p) => s + p.gbp, 0), 0);
   const open = jobs.filter((b) => b.state === "open").length;
   /* ⛔ ROUND THREE R3-13 · THE HERO EIGHTEEN PIXELS ABOVE THIS LINE ALREADY
@@ -195,6 +194,13 @@ export function keyInfoVenture(id: string): KeyFigure[] {
     { value: n(open), label: "still open" },
     { value: n(jobs.length - done.length - open), label: "in progress" },
     { value: n(people.size), label: "have issued or held in it" },
-    { value: `£${n(settled)}`, label: `settled, of £${n(committed)} committed` },
+    /* ⛔ ROUND 13 · THE SAME FIGURE, ROUNDED TWO WAYS, 150px APART. The hero
+       prints the committed total through the product's compact formatter —
+       "£2.45m" — and this label printed it through `n()` as "£2.4m". Round
+       three took the committed figure OUT of this strip's value and left it in
+       this strip's LABEL, which is the same repetition wearing a smaller type
+       size, and the two renderings do not agree. One statement of a figure, in
+       the hero, where it is 32px. */
+    { value: `£${n(settled)}`, label: "settled so far" },
   ];
 }

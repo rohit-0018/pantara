@@ -48,8 +48,15 @@ const KINDS = [
     src: "motion://docs/react/react-carousel", what: "a paged, wheel- and keyboard-driven track" },
   { id: "Ticker · time-driven", re: /<MotionTicker(?![^>]*offset=)/, plus: true,
     src: "motion://examples/react/ticker", what: "an infinite marquee running on velocity" },
+  /* ⛔ THIS ROW IS DELIBERATELY UNSATISFIED AND THE REASON IS WORTH KEEPING.
+     `Ticker`'s `offset` prop cannot be driven from this app: `motion-plus` pins
+     motion 12.43 and the app runs 13.2, so npm nests a second `motion-dom`, and
+     the component DETECTS an offset value built by the app's copy — it stops
+     its own animation — then never subscribes to it. Measured on
+     `/venture/ostium`: a constant `translateX(-792px)` through a 4,540px wall.
+     `components/VentureTape.tsx` carries the scroll-driven strip without it. */
   { id: "Ticker · scroll-driven", re: /<MotionTicker[^>]*offset=/, plus: true,
-    src: "motion://examples/react/ticker-scroll", what: "the same track, with scroll as its offset" },
+    src: "motion://examples/react/ticker-scroll", what: "the same track, with scroll as its offset — BLOCKED, see the note in this file" },
   { id: "ScrambleText", re: /\bScrambleText\b/, plus: true,
     src: "motion://docs/react/react-scramble-text", what: "characters cycle before settling" },
   { id: "usePointerPosition", re: /\busePointerPosition\b/, plus: true,

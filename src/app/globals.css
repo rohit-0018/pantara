@@ -2969,3 +2969,31 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
   .bg-row { grid-template-columns: minmax(0, 1fr) max-content; }
   .bg-row .bg-track { grid-column: 1 / -1; }
 }
+
+/* ─── ROUND 13 · §④ · the venture tape ───────────────────────────────────────
+   A 30px sticky strip that is the whole venture. No border and no card: it is a
+   row of coloured segments, which is the least chrome a minimap can have. */
+/* ⛔ `top: 0` PUT IT UNDER THE TOPBAR, WHICH IS ITSELF STICKY AT `top: 0` AND
+   60px TALL. Found on the rendered page: the tape pinned correctly and was
+   invisible for every pixel of it. `--topbar` is the token the rest of the
+   product already offsets against. */
+.vt {
+  position: sticky; top: var(--topbar); z-index: 5;
+  display: grid; grid-template-columns: minmax(0, 1fr) max-content;
+  gap: 14px; align-items: center;
+  padding: 10px 0; background: var(--color-paper);
+}
+.vt-track { min-width: 0; overflow: hidden; }
+.vt-row { display: flex; gap: 3px; width: max-content; will-change: transform; }
+.vt-seg {
+  display: block; width: 15px; height: 18px; border-radius: 3px;
+  transition: transform var(--motion-ui-transition-snap-duration, .15s) var(--motion-ui-transition-snap, ease);
+}
+.vt-seg:hover { transform: scaleY(1.45); }
+/* the pin, not the map: it travels the strip as you descend the wall */
+.vt-track { position: relative; }
+.vt-mark {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 3px; z-index: 2;
+  background: var(--color-ink); border-radius: 2px; pointer-events: none;
+}
+.vt-read { font-size: 11px; color: var(--color-ink-3); white-space: nowrap; }
