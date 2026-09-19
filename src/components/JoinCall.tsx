@@ -26,9 +26,13 @@ export function JoinCall(props: React.ComponentProps<typeof CallRoom>) {
   return (
     <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
       <Btn tone="brand" onClick={() => setInRoom(true)}>Join</Btn>
+      {/* ⛔ ROUND 14 · S3 · the second sentence is the panel directly below
+          this line, which is headed "The Clerk on this call" and reads "Decided
+          before you join. It cannot be started once the call has." Two
+          sentences about recording, forty pixels apart, on a page of 125
+          words. */}
       <span style={{ fontSize: 13, color: "var(--room-ink-2)" }}>
-        Opens the room on this page. Nothing is recorded unless the Clerk is on, and both of you decided
-        that before the call.
+        Opens the room on this page.
       </span>
     </div>
   );
