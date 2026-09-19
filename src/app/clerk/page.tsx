@@ -45,7 +45,12 @@ export default async function Clerk({ searchParams }: { searchParams: Promise<SP
        buttons over four hundred pixels of empty ground. Counts, from the
        record, never content. */
     return <HouseGate name="The Clerk" hue={hue} tier="operator"
-      what="put a clerk on your calls, and draft a contract from what was said" preview="/clerk?preview=1"
+      /* ⛔ ROUND 14 · S3 · the second half of this sentence is the demo
+         underneath it, which is captioned SAID ON THE CALL and WRITTEN INTO
+         THE CONTRACT and shows the one becoming the other. BRIEF-13 put the
+         worked example here precisely so the sentence would not have to
+         describe it, and then left the description in. */
+      what="put a clerk on your calls" preview="/clerk?preview=1"
       behind={[
         /* ⛔ ROUND 13 · F3 · FOURTEEN WORDS TO SEVEN. The labels explained what
            the Clerk does — "contract already drafted FROM A CALL", "standing

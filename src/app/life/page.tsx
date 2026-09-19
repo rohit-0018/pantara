@@ -83,7 +83,12 @@ export default async function Life({ searchParams }: { searchParams: Promise<SP>
             ways={INTENTS.slice(0, 5).map((i) => ({
               href: "/premium", name: i.want, icon: INTENT_ICON[i.id],
               figure: String(supply[i.id] ?? 0),
-              label: supply[i.id] === 1 ? "person offering it" : "people offering it",
+              /* ⛔ ROUND 14 · S3 · "people offering it" five times in a row is
+                 fifteen words saying one thing about the row, not five things
+                 about five tiles. The door's own fact one line above already
+                 names what the figures are — "99 of them are already looking
+                 back" — so the tile keeps the noun and drops the verb. */
+              label: supply[i.id] === 1 ? "person" : "people",
               accent: i.hue,
             }))}
             /* ⛔ 9V V-F3 · THE MEETING. The door's own sentence — "what you are
