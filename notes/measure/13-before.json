@@ -95,10 +95,13 @@
     "wordsAboveFold": 143,
     "textNodes": 56,
     "borderedPer100": 14.3,
+    "clutterPer100": 7.1,
     "whitespaceShare": 0.929,
     "elements": 114,
     "painted": 13,
     "movedOnScroll": 0,
+    "aliveAtRest": 0,
+    "aliveOnClick": 0,
     "keyframes": {
       "defined": 25,
       "inUse": 1
@@ -177,6 +180,24 @@
     "keyframes": {
       "defined": 25,
       "inUse": 0
+    }
+  },
+  "/call/call-0": {
+    "height": 900,
+    "words": 98,
+    "wordsAboveFold": 98,
+    "textNodes": 60,
+    "borderedPer100": 13.3,
+    "clutterPer100": 6.7,
+    "whitespaceShare": 0.959,
+    "elements": 139,
+    "painted": 13,
+    "movedOnScroll": 0,
+    "aliveAtRest": 0,
+    "aliveOnClick": 0,
+    "keyframes": {
+      "defined": 25,
+      "inUse": 1
     }
   }
 }

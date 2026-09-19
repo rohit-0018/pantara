@@ -10,8 +10,9 @@ import { CALLS, CLERK_PRICE } from "@/lib/content";
 import { BRICK_BY_CODE, MEMBER_BY_HANDLE, ME, VENTURES, SOCIETIES } from "@/lib/seed";
 import { isOperator } from "@/lib/house";
 import { SURFACE_HUE } from "@/lib/palette";
-import { dateLong, TZ, totalGbp } from "@/lib/fmt";
+import { dateLong, TZ, totalGbp, until } from "@/lib/fmt";
 import { NOW } from "@/lib/taxonomy";
+import { Countdown } from "@/components/Countdown";
 
 export const dynamic = "force-dynamic";
 
@@ -79,15 +80,15 @@ export default async function CallPage({ params }: { params: Promise<{ id: strin
           <div style={{ display: "grid", gap: 16 }}>
             <div style={{ display: "flex", gap: 16, justifyContent: "space-between", flexWrap: "wrap", alignItems: "flex-start" }}>
               <div style={{ display: "grid", gap: 8, minWidth: 0 }}>
+                {/* ⛔ ROUND 13 · F3 · THE HEADING SAID "About a job" AND THE JOB
+                    WAS NAMED IN A BORDERED LINK EIGHTEEN PIXELS UNDER IT. Three
+                    words of category above the thing itself. The subject IS the
+                    heading, and the link under it is the code — which is the
+                    part a heading cannot carry and the part somebody types. */}
                 <Label tone={hue.deep}>{call.state === "done" ? "This call happened" : call.state === "live" ? "Happening now" : "A call"}</Label>
-                <H level={2}>About {call.subjectKind === "brick" ? "a job" : call.subjectKind === "venture" ? "a venture" : "a room"}</H>
-                <Link href={about} className="hoverable" style={{ display: "inline-flex", alignItems: "center", gap: 9, padding: "8px 12px", borderRadius: "var(--r-xs)", background: "var(--color-surface)" }}>
-                  <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{call.subject}</span>
-                  {/* ⛔ a venture and a society have names too — it printed the
-                      id twice, "pellucid pellucid", because only a brick was
-                      looked up. */}
-                  <span style={{ fontSize: 13, fontWeight: 650 }}>{subjectName}</span>
-                  <span aria-hidden style={{ color: "var(--color-ink-3)" }}>→</span>
+                <H level={2}>{subjectName}</H>
+                <Link href={about} className="fig" style={{ fontSize: 11.5, fontWeight: 700, color: hue.deep }}>
+                  {call.subject} →
                 </Link>
                 {/* ⛔ THE PRECONDITION IS ON THE PAGE. This product does not let
                     anybody call anybody: five relations permit it, and the one
@@ -101,14 +102,37 @@ export default async function CallPage({ params }: { params: Promise<{ id: strin
               {/* ⛔ 9V's TWO CLOCKS, and this is the page they were built for:
                   a call is the one object here that happens at one instant in
                   two places. */}
+              {/* ⛔ ROUND 13 · §④ · THE CALL'S OWN CLOCK RUNS. The two dials do
+                  NOT — `TwoClocks` refuses a sweep on purpose and its comment
+                  says why: "a clock that spins up to its time is a clock that
+                  is wrong for the length of the spin". They show the INSTANT
+                  the call happens, in two places, and that instant is fixed.
+                  What is not fixed is how far away it is, and that was a page
+                  with no answer to the one question anybody has about a call
+                  that has not happened yet. `components/Countdown.tsx`. */}
               <div style={{ display: "grid", gap: 10, justifyItems: "end" }}>
                 <TwoClocks at={call.start} a={myTz} b={theirTz} />
-                <span style={{ fontSize: 11.5, color: "var(--room-ink-2)" }}>{minutes} minutes</span>
+                {/* ⛔ AND ONLY WHEN IT HAS NOT HAPPENED YET. A running
+                    seconds counter on a call that finished last week reads
+                    "4d 02:11:09 over", which is noise with a decimal point:
+                    nobody has that question. The one question about a call that
+                    has not happened is how long until it does, and the page had
+                    no answer to it at all. A record says when; a fixture
+                    counts down. */}
+                <span style={{ fontSize: 11.5, color: "var(--room-ink-2)" }}>
+                  {minutes} minutes
+                  {call.start > NOW && <>{" · "}<Countdown at={call.start} overdue={false} fallback={until(call.start).label} /></>}
+                </span>
               </div>
             </div>
 
+            {/* ⛔ ROUND 13 · THE STATE PILL IS GONE AND IT WAS ALSO WRONG.
+                It mapped a CALL's state onto a BRICK's vocabulary — a call that
+                happened rendered as "Settled · Both ticked, and paid", which is
+                a sentence about money on a page about a conversation. And the
+                eyebrow four lines above it already reads "This call happened".
+                A third statement of the same fact, in the wrong nouns. */}
             <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-              <StateMark state={call.state === "done" ? "settled" : call.state === "declined" || call.state === "cancelled" ? "returned" : "held"} showMeaning />
               <Btn href="/workroom" tone="ghost">Every call</Btn>
             </div>
           </div>
@@ -149,9 +173,13 @@ export default async function CallPage({ params }: { params: Promise<{ id: strin
           {call.notes.length === 0 ? (
             <Panel>
               <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+                {/* ⛔ ROUND 13 · VOICE.md §⑤② · "which is the honest state, not a
+                    gap" is the definitional negation, and an empty state is
+                    supposed to say what fills it and who fills it — not defend
+                    itself. It says what to do instead. */}
                 {call.state === "done"
-                  ? "Nothing. The Clerk was not on this call, so nothing was written to the record from it — which is the honest state, not a gap."
-                  : "Nothing yet. What is settled here is written to the job above, and it appears in this list."}
+                  ? "Nothing. The Clerk was not on this call. Turn it on before the next one and it writes as you go."
+                  : "Nothing yet. What you settle here is written to the job above."}
               </span>
             </Panel>
           ) : (
