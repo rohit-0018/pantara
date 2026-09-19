@@ -3108,3 +3108,15 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 .act-quiet:hover, .act-quiet:focus-visible, .act-quiet[data-on] {
   color: var(--color-ink); text-decoration-color: var(--color-ink-4);
 }
+
+/* ─── ROUND 14 · S3 · the money pools ────────────────────────────────────────
+   A rule in the pool's own colour where a tinted card used to be. Same
+   treatment as the index, the way-tiles and the twenty places — one gesture,
+   learned once. */
+.mm-pool::before {
+  content: ""; position: absolute; left: 0; top: 4px; bottom: 4px; width: 3px;
+  border-radius: var(--r-pill); background: var(--mm-hue);
+  transform: scaleY(0.42); transform-origin: top;
+  transition: transform var(--motion-ui-transition-ui-duration, .3s) var(--motion-ui-transition-ui, ease);
+}
+.mm-pool:hover::before, .mm-pool:focus-visible::before { transform: scaleY(1); }

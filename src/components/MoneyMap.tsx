@@ -62,19 +62,27 @@ export function MoneyMap({ pools, settled, settledWhy }: { pools: Pool[]; settle
       {/* what each state is, and what it is waiting on */}
       <div style={{ display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(190px, 1fr))`, gap: 10 }}>
         {all.map((p, i) => (
-          <Link key={p.k} href={p.href} className="mm-pool" style={{
-            display: "grid", gap: 6, padding: "13px 15px", borderRadius: "var(--r-sm)",
-            background: "var(--color-surface)", alignContent: "start",
-          }}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-              <span aria-hidden style={{ width: 9, height: 9, borderRadius: 2, background: p.hue }} />
-              <span style={{ fontSize: 13, fontWeight: 650 }}>{p.label}</span>
-            </span>
+          /* ⛔ ROUND 14 · S3 · THE PERCENTAGE LINE IS THE BAR, WRITTEN OUT.
+             The band directly above these four is drawn so that "a pool's width
+             is its share of everything in play" — this file's own second
+             sentence — and then each card printed "20% of everything in play"
+             underneath it. A caption that restates the drawing above it is the
+             same fault the FieldBar had on `/market` an hour ago; there the
+             answer was to compute it, here the answer is that it is already
+             drawn. The figure survives on the pool's own page and in the
+             `title`, so nothing is unreachable.
+             ⛔ AND THE CARD LOSES ITS GROUND. Four tinted boxes under a
+             four-band bar, each holding a label and a figure — the bar is the
+             object, these are its legend. A rule in the pool's own colour, the
+             treatment the index and every doorway took this round. */
+          <Link key={p.k} href={p.href} className="mm-pool" title={`${Math.round((Math.abs(p.v) / total) * 100)}% of everything in play`}
+            style={{
+              display: "grid", gap: 6, padding: "4px 0 4px 13px", alignContent: "start",
+              position: "relative", ["--mm-hue" as string]: p.hue,
+            }}>
+            <span style={{ fontSize: 13, fontWeight: 650 }}>{p.label}</span>
             <Rise value={p.v} delay={0.1 + i * 0.08} reduced={!!reduced} />
             <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.4 }}>{p.why}</span>
-            <span className="fig" style={{ fontSize: 10, color: "var(--color-ink-3)" }}>
-              {Math.round((Math.abs(p.v) / total) * 100)}% of everything in play
-            </span>
           </Link>
         ))}
       </div>
