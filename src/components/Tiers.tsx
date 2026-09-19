@@ -1,9 +1,10 @@
 "use client";
 import * as React from "react";
-import { motion, useInView, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
 import { AnimateNumber, ScrambleText } from "motion-plus/react";
 import { Icon, type IconName } from "./icons";
 import { SwitchTier } from "./Switch";
+import { BorderBeam } from "./BorderBeam";
 import type { PaidTier } from "@/lib/pricing";
 
 /* PREMIUM — one instrument, not three posters.
@@ -55,6 +56,8 @@ export type CapRow = {
 
 export type TierView = {
   id: string; name: string; price: string; per: string;
+  /** pence-free monthly price as a NUMBER, 0 for the free tier — the digit roll needs a number, not "£48" */
+  monthly: number;
   icon: IconName; accent: string; glow: string;
   caps: CapRow[];
   /* §AC2 · what OPENS at this tier, described — and the description moves */
@@ -278,41 +281,41 @@ function Axis({
    recommendation rather than to the most expensive tier.
    ──────────────────────────────────────────────────────────────────────────── */
 
-const RING_MASK = "linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)";
+/* ⛔ TWO MONTHS FREE, AND IT IS A DECISION NOBODY HAD TAKEN — recorded in
+   INVENTED.md. Pay for the year and you pay ten months, so the per-month
+   figure is the monthly one times 10/12, rounded to the pound. A saving
+   stated as a percentage is a marketing number; two months is a fact a person
+   can check against their own calendar. */
+export const perMonthYearly = (monthly: number) => Math.round((monthly * 10) / 12);
 
-function beamGradient(from: string, to: string, size: number) {
-  const tailStart = Math.max(0, 360 - size);
-  const mid = tailStart + (360 - tailStart) * 0.65;
-  return `conic-gradient(from 0deg at 50% 50%, transparent 0deg, transparent ${tailStart}deg, ${to} ${mid.toFixed(1)}deg, ${from} 360deg)`;
-}
-
-function BorderBeam({
-  active, from, to, thickness = 2, duration = 6, children,
-}: { active: boolean; from: string; to: string; thickness?: number; duration?: number; children: React.ReactNode }) {
-  const track = React.useRef<HTMLDivElement>(null);
+/* MOTION SOURCE · motion://ui/react/pricing-tiers-morph — its segmented
+   toggle, ported off shadcn tokens onto Pantara's pill radius and brand. The
+   selected option's ground is ONE element shared between the two halves by
+   `layoutId`, so it slides rather than cutting. */
+function Period({ yearly, setYearly }: { yearly: boolean; setYearly: (v: boolean) => void }) {
   const reduced = useReducedMotion();
-  const inView = useInView(track);
-  const enabled = active && !reduced;
-
+  const id = React.useId();
   return (
-    <div style={{ position: "relative", height: "100%" }}>
-      {children}
-      <div ref={track} aria-hidden
-        style={{
-          position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none",
-          borderRadius: "var(--r-room)", padding: thickness,
-          WebkitMask: RING_MASK, WebkitMaskComposite: "xor",
-          mask: RING_MASK, maskComposite: "exclude",
-        }}>
-        {enabled && (
-          <motion.span
-            style={{ position: "absolute", inset: "-75%", display: "block", background: beamGradient(from, to, 120) }}
-            initial={{ transform: "rotate(0deg)" }}
-            animate={{ transform: inView ? ["rotate(0deg)", "rotate(360deg)"] : "rotate(0deg)" }}
-            transition={inView ? { duration, repeat: Infinity, ease: "linear" } : { duration: 0 }}
-          />
-        )}
-      </div>
+    <div role="group" aria-label="Billing period" style={{ display: "inline-flex", width: "fit-content", alignItems: "center", gap: 2, padding: 3, borderRadius: "var(--r-pill)", background: "var(--color-sunk)" }}>
+      {([["Monthly", false], ["Yearly", true]] as const).map(([label, v]) => {
+        const on = yearly === v;
+        return (
+          <button key={label} type="button" aria-pressed={on} onClick={() => setYearly(v)}
+            style={{
+              position: "relative", border: 0, background: "none", cursor: "pointer",
+              padding: "7px 16px", borderRadius: "var(--r-pill)", fontSize: 12.5, fontWeight: 650,
+              color: on ? "var(--color-oink)" : "var(--color-ink-2)",
+            }}>
+            {on && (
+              <motion.span layoutId={`period-${id}`} aria-hidden
+                style={{ position: "absolute", inset: 0, borderRadius: "var(--r-pill)", background: "var(--color-ink)" }}
+                transition={reduced ? { duration: 0 } : UI} />
+            )}
+            <span style={{ position: "relative" }}>{label}</span>
+          </button>
+        );
+      })}
+      <span style={{ padding: "0 12px 0 8px", fontSize: 12, color: "var(--color-ink-3)" }}>Two months free</span>
     </div>
   );
 }
@@ -327,11 +330,20 @@ export function Tiers({
 }) {
   const reduced = useReducedMotion();
   const [lit, setLit] = React.useState<string | null>(null);
+  /* ⛔ ROUND 14 · S2 · THE ONE CONTROL A PRICING PAGE HAS AND THIS ONE DID NOT.
+     `npm run measure` read `aliveOnClick 1` on /premium — the whole tab had
+     nothing a pointer could change. Every product that charges monthly offers
+     the year up front, and a person looking at £320 a month reaches for it.
+     Monthly is the default, so the doorway's three price tiles and this table
+     still agree before anybody touches anything. */
+  const [yearly, setYearly] = React.useState(false);
   const current = tiers.find((t) => t.current);
 
   return (
     <div style={{ display: "grid", gap: 18 }}>
       <CapacityLadder tiers={tiers} mine={mine} lit={lit} setLit={setLit} />
+
+      <Period yearly={yearly} setYearly={setYearly} />
 
       <div className="tiers" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(286px, 1fr))", gap: 18, alignItems: "stretch" }}>
         {tiers.map((t) => {
@@ -344,7 +356,6 @@ export function Tiers({
               onMouseLeave={() => setLit(null)}
               style={{ scrollMarginTop: 76, position: "relative", borderRadius: "var(--r-room)", minWidth: 0, isolation: "isolate" }}
             >
-              <BorderBeam active={beam} from={t.accent} to={t.glow}>
               <motion.div
                 initial={false}
                 animate={reduced ? {} : { y: lit === t.id ? -6 : 0 }}
@@ -391,9 +402,36 @@ export function Tiers({
                         {t.name}
                       </span>
                     </span>
+                    {/* ⛔ MOTION SOURCE · motion://ui/react/pricing-tiers-morph
+                        — its price swap, the blurred `popLayout` exchange the
+                        section uses for the billing line. Its OTHER half, the
+                        digit-by-digit `AnimateNumber` roll, was built first and
+                        taken out: motion-plus renders a measurement copy of
+                        every digit section, and `npm run measure` read the tab
+                        110 elements and 86 text nodes heavier for two prices.
+                        A round whose whole subject is subtraction does not pay
+                        that for a nicer transition on a figure that changes
+                        twice a visit. The free tier has no digits and keeps
+                        its word. */}
                     <span style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
-                      <span className="display" data-figure={t.price} style={{ fontSize: "clamp(32px, 4vw, 46px)", lineHeight: 0.9 }}>{t.price}</span>
-                      <span style={{ fontSize: 13, color: "var(--color-oink-2)" }}>{t.per}</span>
+                      {t.monthly > 0 ? (
+                        <AnimatePresence mode="popLayout" initial={false}>
+                          <motion.span
+                            key={yearly ? "y" : "m"}
+                            className="display" data-figure={t.price}
+                            style={{ fontSize: "clamp(32px, 4vw, 46px)", lineHeight: 0.9, display: "inline-block" }}
+                            initial={reduced ? false : { opacity: 0, filter: "blur(5px)", transform: "translateY(7px)" }}
+                            animate={{ opacity: 1, filter: "blur(0px)", transform: "translateY(0px)" }}
+                            exit={reduced ? { opacity: 0 } : { opacity: 0, filter: "blur(5px)", transform: "translateY(-7px)" }}
+                            transition={reduced ? { duration: 0 } : UI}
+                          >£{yearly ? perMonthYearly(t.monthly) : t.monthly}</motion.span>
+                        </AnimatePresence>
+                      ) : (
+                        <span className="display" data-figure={t.price} style={{ fontSize: "clamp(32px, 4vw, 46px)", lineHeight: 0.9 }}>{t.price}</span>
+                      )}
+                      <span style={{ fontSize: 13, color: "var(--color-oink-2)" }}>
+                        {t.monthly > 0 && yearly ? "a month, paid for the year" : t.per}
+                      </span>
                     </span>
                   </div>
                 </div>
@@ -451,7 +489,6 @@ export function Tiers({
                     opens={t.opens ?? []} losing={t.losing} />
                 </span>
               </motion.div>
-              </BorderBeam>
             </div>
           );
         })}

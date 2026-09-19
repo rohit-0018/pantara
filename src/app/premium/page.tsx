@@ -2,6 +2,7 @@ import { ActBtn } from "@/components/ActBtn";
 import { pageMeta } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
 import { Ceiling } from "@/components/Ceiling";
+import { BorderBeam } from "@/components/BorderBeam";
 import { Tiers, type CapRow } from "@/components/Tiers";
 import { Frames } from "@/components/Frames";
 import { Doorway } from "@/components/Doorway";
@@ -178,7 +179,17 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
           })}
         />
 
+        {/* ⛔ ROUND 14 · S2 · THE ONLY LIGHT ON THE TAB THAT NEVER STOPS, AND
+            IT IS ON THE ALARM. `npm run measure` read /premium `aliveAtRest 0`:
+            the beam it already had is on the plan cards, 1,900px down, and
+            `useInView` correctly switches it off while they are off screen — so
+            the tab's first screen was still. The beam moves here, to the one
+            statement on the page that is true RIGHT NOW rather than true of a
+            plan you might buy. It is also the one the plan cards did not need:
+            the recommended card already carried a brand ground, a radial haze
+            and a chip spelling out why it was recommended. */}
         {atLimit.length > 0 && (
+          <BorderBeam active from="var(--color-delivered)" to="var(--color-brand)" radius="var(--r-card)" thickness={2}>
           <Panel hue={STATE_HUE.delivered}>
             <div style={{ display: "grid", gap: 10 }}>
               <Label tone="var(--color-delivered-deep)">You have reached a limit</Label>
@@ -209,11 +220,28 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
                   </span>
                 ))}
               </div>
-              <span style={{ fontSize: 13, color: "var(--color-ink-2)" }}>
-                Named at the point of the limit.
-              </span>
+              {/* ⛔ ROUND 14 · S3 · THE ONE THING THE DELETED SECTION HAD THAT
+                  NOTHING ELSE DID. "How many projects you may run" was the
+                  FOURTH statement of the projects cap on this page — after the
+                  bars directly above, the plan table's "Projects at once" row,
+                  and the caps panel below — and it restated it with its own
+                  three-cell table and its own hundred words. What only it
+                  carried was WHICH projects are holding the slots, and that
+                  belongs here, where the limit is announced. */}
+              {mineBlocks.length > 0 && (
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                  <span style={{ fontSize: 13, color: "var(--color-ink-2)" }}>Holding the slots</span>
+                  {mineBlocks.map((r) => (
+                    <Chip key={r.block.id} href={`/block/${r.block.id}`} hue={DOMAIN_HUE[r.block.domain]}>
+                      {r.block.name}
+                      <span className="fig" style={{ fontSize: 11.5 }}>{r.done}/{r.total}</span>
+                    </Chip>
+                  ))}
+                </div>
+              )}
             </div>
           </Panel>
+          </BorderBeam>
         )}
 
         {/* ⛔ ROUND NINE · THE ORDER WAS THE LARGEST SINGLE FAULT ON THIS TAB.
@@ -230,6 +258,7 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
           <Tiers mine={mineNow} recommended={recommended} tiers={TIERS.map((t, i) => ({
             id: t.id, name: t.name,
             price: t.price.startsWith("£") ? t.price.split(" ")[0] : "Free",
+            monthly: PRICE_OF[t.id]?.amount ?? 0,
             per: t.price.startsWith("£") ? "a month" : "and whole",
             icon: TIER_ICON[t.id], accent: t.hue.solid, glow: TIER_GLOW[t.id],
             caps: t.caps,
@@ -337,15 +366,6 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
               </div>
             </Panel>
 
-            <Panel hue={STATE_HUE.verified}>
-              <div style={{ display: "grid", gap: 10 }}>
-                <Label tone="var(--color-verified-deep)">If you stop paying</Label>
-                <span style={{ fontSize: 13, lineHeight: 1.55 }}>
-                  You keep your record, standing, history and rooms. Only capacity changes.
-                </span>
-              </div>
-            </Panel>
-
             <Panel>
               <div style={{ display: "grid", gap: 12 }}>
                 {/* §AA4 · the door printed "8 things money can never buy" and the
@@ -355,25 +375,36 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
                 <div style={{ display: "grid", gap: 10, paddingBottom: 18, marginBottom: 4, borderBottom: "1px solid var(--color-line-2)" }}>
                   <Label>The {FREE_FOREVER.length} things money can never buy</Label>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 8 }}>
+                    {/* ⛔ ROUND 14 · S3 · EIGHT FILLED CHIPS BECOME EIGHT TICKS.
+                        A tint on all eight distinguishes none of them from each
+                        other, and the tick already says the one thing the
+                        ground was saying. The colour stays — it is the verified
+                        hue and this is the verified claim — it just stops being
+                        a box. */}
                     {FREE_FOREVER.map((f) => (
                       <span key={f} style={{
-                        display: "inline-flex", alignItems: "center", gap: 8, minHeight: 32, padding: "6px 12px",
-                        borderRadius: "var(--r-xs)", background: "var(--color-verified-room)", color: "var(--color-verified-deep)",
-                        fontSize: 13, fontWeight: 600,
+                        display: "inline-flex", alignItems: "center", gap: 8, minHeight: 26,
+                        color: "var(--color-verified-deep)", fontSize: 13, fontWeight: 600,
                       }}>
                         <span aria-hidden>✓</span>{f}
                       </span>
                     ))}
                   </div>
+                  {/* the "If you stop paying" panel held thirteen words and a
+                      Label, and said this list's own argument a second time.
+                      Its clause is here, where the list it qualifies is. */}
                   <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
                     Free on every plan, and they always will be. Paying buys you room to work, never
-                    a better place on anybody's screen.
+                    a better place on anybody&rsquo;s screen — and stop paying and you keep every one of
+                    them, because only capacity was ever for sale.
                   </span>
                 </div>
 
                 <Label>What paying may move, and what it may not</Label>
                 <div style={{ display: "grid", gap: 10 }}>
-                  <div style={{ display: "grid", gap: 4, padding: 14, borderRadius: "var(--r-sm)", background: "var(--color-sunk)" }}>
+                  {/* a PAIR of tinted cards makes neither of them the point.
+                      The refusal keeps its ground; the concession is a line. */}
+                  <div style={{ display: "grid", gap: 4, padding: "0 0 4px" }}>
                     <span style={{ fontSize: 13, fontWeight: 650 }}>It may enter a queue</span>
                     <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
                       Pay, and you get answered sooner. That is all a queue is.
@@ -434,66 +465,6 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
               </div>
             ))}
           </div>
-        </section>
-
-        {/* §AD4/§AG6 · THE LIMIT A PLAN ACTUALLY SELLS.
-            Every other cap on this page is about volume. This one is about
-            commitment: a block holds several people's work in an order, so how
-            many you may run at once is the difference between the plans that
-            a person can feel. It is stated with the three numbers side by side
-            and with the block currently using the free slot named. */}
-        <section style={{ display: "grid", gap: 14 }}>
-          <H level={2} sub="One job is free to post, always. Line several up and you are booking other people's time — that is what these caps are about.">
-            How many projects you may run
-          </H>
-          <Panel>
-            <div style={{ display: "grid", gap: 20 }}>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px,1fr))", gap: 2, borderRadius: "var(--r-card)", overflow: "hidden" }}>
-                {TIERS.map((t) => {
-                  const cap = CAPS[t.id as PaidTier].blocks;
-                  const here = t.id === tier.id;
-                  return (
-                    <div key={t.id} style={{
-                      background: here ? t.hue.room : "var(--color-sunk)", padding: "18px 20px",
-                      display: "grid", gap: 5,
-                    }}>
-                      <Label tone={here ? t.hue.deep : undefined}>{t.name}</Label>
-                      <span className="fig" style={{ fontSize: 32, fontWeight: 700, letterSpacing: "-0.03em", color: here ? t.hue.deep : "var(--color-ink)" }}>
-                        {cap === Infinity ? "No cap" : cap}
-                      </span>
-                      {/* ⛔ OPACITY IS NOT A COLOUR: the tier's deep at 0.8 on
-                          its own room tint reads 3.75:1. Full strength. */}
-                      <span style={{ fontSize: 11.5, color: here ? t.hue.deep : "var(--color-ink-3)" }}>
-                        {cap === Infinity ? "run as many as you like" : cap === 1 ? "one project at a time" : `${cap} projects at a time`}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-              <div style={{ display: "grid", gap: 10 }}>
-                <span style={{ fontSize: 15, lineHeight: 1.5 }}>
-                  You are running <span className="fig" style={{ fontWeight: 700 }}>{allow.used}</span>
-                  {allow.limit === Infinity ? " with no cap." : <> of <span className="fig" style={{ fontWeight: 700 }}>{allow.limit}</span>.</>}
-                  {" "}
-                  {allow.atLimit
-                    ? "Closing one frees the slot; so does moving up a plan."
-                    : allow.limit === Infinity ? "" : `You can open ${allow.left} more.`}
-                </span>
-                {mineBlocks.length > 0 && (
-                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                    {mineBlocks.map((r) => (
-                      <Chip key={r.block.id} href={`/block/${r.block.id}`} hue={DOMAIN_HUE[r.block.domain]}>
-                        {r.block.name}
-                        {/* the same: 0.7 opacity on a room tint put IT at 2.94:1
-                            and Violet at 4.01. The chip's own colour, undimmed. */}
-                        <span className="fig" style={{ fontSize: 11.5 }}>{r.done}/{r.total}</span>
-                      </Chip>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          </Panel>
         </section>
 
         {/* M1 · the frames, and what each tier opens. */}
