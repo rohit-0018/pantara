@@ -3239,10 +3239,15 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 .half-top b { font-size: var(--t-body); font-weight: 700; letter-spacing: -0.018em; }
 .half-mark { display: grid; place-items: center; color: var(--half-deep); }
 .half[data-open] .half-mark { color: var(--half-solid); }
-.half-gloss { font-size: var(--t-meta); line-height: 1.45; opacity: .78; max-width: 46ch; }
+/* ⛔ OPACITY IS NOT A COLOUR, and the contrast gate caught it here on the very
+   first drive: `.half-fig i` at .7 put "open to" on Life's room at 2.83:1
+   against a 4.5 floor at 11.5px. This product has recorded that trap four
+   times and I walked into it a fifth. The two lines are told apart by SIZE and
+   WEIGHT, which is what every other pairing in this product uses. */
+.half-gloss { font-size: var(--t-meta); line-height: 1.45; max-width: 46ch; }
 .half-fig { display: flex; align-items: baseline; gap: 8px; }
 .half-fig .fig { font-size: var(--t-head); font-weight: 800; letter-spacing: -0.03em; }
-.half-fig i { font-style: normal; font-size: var(--t-meta); opacity: .7; }
+.half-fig i { font-style: normal; font-size: var(--t-meta); font-weight: 550; }
 @media (max-width: 760px) { .halves { flex-direction: column; } }
 
 /* ─── ROUND 10 · §AI3 · THE PAST TRACK RECORD ────────────────────────────────
@@ -3295,3 +3300,65 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 }
 .pr-said[data-lit] { color: var(--color-ink-2); }
 .pr-said b { font-weight: 700; color: var(--color-disputed-deep); }
+
+/* ─── ROUND 10 · §AJ · THE COMPANY, AND ITS TREE ─────────────────────────────
+   Composition from refero, The Org (theorg.com/org/google, screen 9152c827),
+   opened: a facts row under the name, then one root, a connector, and rows.
+   ⛔ What is refused is its forty identical bordered white cards. A node is a
+   RULE in that member's own identity hue, and only the ROOT carries a ground —
+   `BRIEF-14`, and the root is the one node a reader is looking for, because it
+   is the account holder and the only person who can add anybody.
+   `components/CompanyTree.tsx` carries the Motion sources. */
+.co-facts { display: flex; flex-wrap: wrap; gap: 0; }
+.co-facts > span {
+  display: grid; gap: 3px; padding: 0 20px; flex: 0 0 auto;
+  border-left: 1px solid var(--color-line);
+}
+.co-facts > span:first-child { padding-left: 0; border-left: 0; }
+.co-facts b { font-size: var(--t-body); font-weight: 700; letter-spacing: -0.016em; }
+.co-facts i { font-style: normal; font-size: var(--t-meta); color: var(--color-ink-3); }
+
+.ctree { display: grid; gap: 0; }
+.ctree-node { display: grid; gap: 0; }
+.ctree-row {
+  display: flex; align-items: center; gap: 12px; min-height: 58px;
+  padding: 0 12px 0 13px; border-left: 3px solid var(--ct-ink);
+}
+/* the ONE ground in the tree, and it is the account holder */
+.ctree-row[data-root] {
+  background: var(--color-sunk); border-radius: var(--r-sm);
+  border-left-color: transparent; padding-left: 16px;
+}
+.ctree-who { display: flex; align-items: center; gap: 11px; min-width: 0; flex: 1 1 auto; }
+.ctree-text { display: grid; gap: 1px; min-width: 0; }
+.ctree-text b { font-size: var(--t-body); font-weight: 650; }
+.ctree-line {
+  display: flex; align-items: baseline; gap: 8px;
+  font-size: var(--t-meta); color: var(--color-ink-3);
+}
+.ctree-line .fig { font-weight: 700; color: var(--ct-ink); }
+/* the role is DECLARED and sits at declared weight, after the confirmed count */
+.ctree-line i { font-style: normal; color: var(--color-ink-3); opacity: .72; }
+.ctree-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto;
+  border: 0; background: none; cursor: pointer; padding: 6px 2px;
+  font-size: var(--t-meta); font-weight: 700; color: var(--color-ink-3);
+}
+.ctree-toggle .fig { font-variant-numeric: tabular-nums; }
+.ctree-chev {
+  display: grid; place-items: center;
+  transition: transform var(--motion-ui-transition-snap-duration, .15s)
+    var(--motion-ui-transition-snap, ease);
+  transform: rotate(-90deg);
+}
+.ctree-chev[data-open] { transform: rotate(0deg); }
+.ctree-branch { position: relative; display: grid; grid-template-columns: 20px minmax(0, 1fr); margin-left: 15px; }
+/* the spine is absolute so its BOTTOM can be set to where the last direct
+   child's row ends — see `CompanyTree.tsx`, which computes the tail */
+.ctree-wire { position: absolute; left: 0; top: 0; display: block; width: 20px; }
+/* ⛔ column 2 EXPLICITLY. The spine is absolutely positioned so its bottom can
+   be set, which takes it out of flow — and without this the children became the
+   grid's first in-flow child, landed in the 20px column, and every name in the
+   tree wrapped one word per line. Driven, not reasoned. */
+.ctree-kids { grid-column: 2; display: grid; gap: 0; min-width: 0; }
+@media (prefers-reduced-motion: reduce) { .ctree-chev { transition: none; } }

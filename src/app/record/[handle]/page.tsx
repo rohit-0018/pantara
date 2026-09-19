@@ -11,6 +11,8 @@ import { Dial, SpringNum, Columns, StackBar, Area, Reveal, Stagger, StaggerItem 
 import { Wall } from "@/components/Wall";
 import { Halves } from "@/components/Halves";
 import { Prior } from "@/components/Prior";
+import { CompanyTree } from "@/components/CompanyTree";
+import { companyOf, seatsOf, fieldsOf, openWorkOf, treeOf } from "@/lib/company";
 import { lifeProfile } from "@/lib/life";
 import { Credential } from "@/components/Credential";
 import { BRICKS, MEMBER_BY_HANDLE, ME, APPROVALS, MEMBERSHIPS, SOCIETIES } from "@/lib/seed";
@@ -47,6 +49,12 @@ export default async function Record({ params }: { params: Promise<{ handle: str
   const domains = domainsWorked(handle) as DomainId[];
   const verified = BRICKS.filter((b) => b.holder === handle && (b.state === "verified" || b.state === "settled"));
   const life = lifeProfile(handle);
+  /* §AJ1 · a company is a different account and gets a different page */
+  const co = companyOf(handle);
+  const seats = co ? seatsOf(handle) : [];
+  const coFields = co ? fieldsOf(handle) : [];
+  const openWork = co ? openWorkOf(handle) : [];
+  const tree = co ? treeOf(handle) : null;
   /* What they have ACCEPTED from other people. Under the new model this is the
      other half of somebody's record: not only what they delivered, but what they
      signed off — and a signature carries weight because it closes a job. */
@@ -100,18 +108,56 @@ export default async function Record({ params }: { params: Promise<{ handle: str
 
   return (
     <Shell title={isMe ? "My Record" : m.name} sub={`@${handle}`} hue={hue} wide>
-      <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
+      {/* ⛔ ROUND 10 · §AO1 · AIR, AND IT IS HALF THE ANSWER TO HIS COMPLAINT.
+          "Too much information on one page" is partly a count of things and
+          partly how hard they are pressed together — and on a page nearly five
+          thousand pixels long, raising the band gap costs nothing but makes the
+          sections read as sections. 30 to 40. */}
+      <div style={{ display: "grid", gap: 40, paddingTop: 6 }}>
 
         {/* ⛔ ROUND 10 · §AI1 + §AO1 · THE SPLIT, AND IT IS THE FIRST THING ON
             THE PAGE. Driven before this round: /record/kasper is 6,713px and
             the words "Pantara Life" appeared on it NOWHERE — the only route to
             the other half was a 13px button reading "Open it". Both halves are
             named here, above everything, and the closed one grows into the page
-            it opens. `components/Halves.tsx`. */}
-        <Halves handle={handle} here="work" name={m.name}
-          workFigure={String(verified.length)} workLabel="confirmed deliveries"
-          lifeFigure={String(life ? life.wants.length + life.offers.length : 0)}
-          lifeLabel="open to" />
+            it opens. `components/Halves.tsx`.
+
+            ⛔ §AJ1 · AND A COMPANY HAS NO SECOND HALF. Before this round an
+            organisation got the person's page in full, Pantara Life card and
+            all — a firm with a personal profile offering to be matched on
+            common interests. Two halves is the shape of a PERSON. A company
+            gets the facts row instead, which is the shape of a company and the
+            thing §AJ3 asks refero for. */}
+        {co ? (
+          /* ⛔ THE STAGE IS NOT A BADGE HERE AND IT CANNOT BE. The facts row
+             said "Startup" or "Established" — and two hundred pixels below it
+             the hero prints the STANDING band, whose three values are New,
+             Established and Proven. The same word, two meanings, on one screen.
+             The stage still decides where the tree sits, which is the only job
+             it ever had; what a reader sees is the founding line, which is the
+             member's own sentence and says which it is anyway. */
+          <div className="co-facts">
+            {/* "in their words" under a line on somebody's own profile is a
+                hedge on a page that is entirely their words. */}
+            <span><b>{co.founded}</b><i>founded</i></span>
+            <span><b>{seats.length}</b><i>{seats.length === 1 ? "person seated" : "people seated"}</i></span>
+            {/* ⛔ the key line below prints "7 fields" for the ORGANISATION's
+                own confirmed work. This is the fields of everybody SEATED, which
+                is a different and larger number, and two figures called "fields"
+                on one screen is the fault this round keeps finding. Named for
+                what makes it different. */}
+            <span><b>{coFields.length}</b><i>fields between them</i></span>
+            {/* ⛔ and the jobs-in-hand cell is GONE, because §AJ2 gave it a
+                section of its own with the five jobs in it. A figure in a facts
+                row that is also a heading further down is the fault this round
+                has removed twenty times. */}
+          </div>
+        ) : (
+          <Halves handle={handle} here="work" name={m.name}
+            workFigure={String(verified.length)} workLabel="confirmed deliveries"
+            lifeFigure={String(life ? life.wants.length + life.offers.length : 0)}
+            lifeLabel="open to" />
+        )}
 
         <Room tone="hue" hue={hue} style={{ borderRadius: "var(--r-room)" }}>
           <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 34, alignItems: "center" }} className="rec-hero">
@@ -368,7 +414,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
               </section>
             )}
 
-            <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.5fr) minmax(0,1fr)", gap: 22, alignItems: "start" }} className="rec-grid">
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.5fr) minmax(0,1fr)", gap: 32, alignItems: "start" }} className="rec-grid">
               <div style={{ display: "grid", gap: 26, minWidth: 0 }}>
                 {/* ⛔ ROUND 13 · `id="rec-wall"` IS WHAT THE DIAL READS. The
                     Ledger 2,000px above scrubs its own history from this
@@ -377,6 +423,21 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                   <H level={2} sub="Scroll it. The dial at the top winds back.">The wall</H>
                   <Wall handle={handle} sealed={!isMe} />
                 </section>
+
+                {/* ⛔ ROUND 10 · §AJ4 · THE COMPANY TREE, AND WHERE IT SITS IS
+                    THE `stage` DECISION MADE VISIBLE. A STARTUP's argument is
+                    the records of the people in it, because it has little of
+                    its own — so the tree comes FIRST, above the wall. An
+                    ESTABLISHED company's argument is what it has settled, so
+                    the wall leads and the tree is the org behind it. One
+                    component, two positions, and the position is the claim.
+                    `lib/company.ts` carries the reasoning. */}
+                {tree && co?.stage === "startup" && (
+                  <section style={{ display: "grid", gap: 14 }}>
+                    <H level={2} sub="Each one is a Pantara profile. The figure is what others confirmed.">Who is in it</H>
+                    <CompanyTree root={tree} />
+                  </section>
+                )}
 
                 {/* ⛔ ROUND 10 · §AI3 · AND THE PAST TRACK RECORD DIRECTLY
                     UNDER IT, ON PURPOSE. His clause is that a record nobody
@@ -396,6 +457,61 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                         it". Two of them is a heading arguing with its footer. */}
                     <H level={2}>Earlier work</H>
                     <Prior roles={m.prior} name={m.name.split(" ")[0]} />
+                  </section>
+                )}
+
+                {/* ⛔ ROUND 10 · §AJ2 · WHAT A COMPANY ACCOUNT ACTUALLY GETS,
+                    AND IT IS ONE THING RATHER THAN FIVE HALF-THINGS. The brief
+                    says "a company profile gets more out of Pantara, tailored
+                    to it — work out what that means per feature". Worked out:
+                    the single thing a company has that no person can have is
+                    work in SEVERAL PAIRS OF HANDS AT ONCE. A person's record is
+                    what they finished, one job at a time. A firm's live
+                    position is five jobs held by four people, and there is no
+                    other object in this product that can show it — not the
+                    market, which is per job; not a record, which is per person;
+                    not a venture, which is per project.
+
+                    So that is the company's extra, and every other "tailored"
+                    feature follows from having it rather than from a badge: the
+                    Analyst can read it, the market can scope to it, a room can
+                    seat it. Building five thin versions of one idea is how a
+                    round produces work nobody uses. */}
+                {co && openWork.length > 0 && (
+                  <section style={{ display: "grid", gap: 14 }}>
+                    {/* the sub said "No individual record can show this",
+                        which is the REASON for the feature and belongs in the
+                        comment above, not on the screen. */}
+                    <H level={2} sub="Held by the people seated here, right now.">In their hands</H>
+                    <div style={{ display: "grid", gap: 0 }}>
+                      {openWork.map((b) => {
+                        const h = DOMAIN_HUE[b.domain];
+                        return (
+                          <Link key={b.code} href={`/brick/${b.code}`}>
+                            <div className="hoverable" style={{
+                              display: "grid", gridTemplateColumns: "minmax(0,1fr) auto auto",
+                              gap: 14, alignItems: "center", padding: "13px 16px",
+                              boxShadow: "inset 0 -1px 0 var(--color-line-2)",
+                              borderLeft: `3px solid ${h.solid}`,
+                            }}>
+                              <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
+                                <span style={{ fontSize: 13, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.title}</span>
+                                <span className="fig" style={{ fontSize: 11.5, fontWeight: 650, color: h.deep }}>{b.code}</span>
+                              </span>
+                              <MemberName handle={b.holder ?? ""} size={11.5} squareSize={18} noLink />
+                              <Money gbp={totalGbp(b.consideration)} size={13} />
+                            </div>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </section>
+                )}
+
+                {tree && co?.stage === "established" && (
+                  <section style={{ display: "grid", gap: 14 }}>
+                    <H level={2} sub="Each one is a Pantara profile. The figure is what others confirmed.">Who is in it</H>
+                    <CompanyTree root={tree} />
                   </section>
                 )}
 
@@ -527,17 +643,20 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                 )}
               </div>
 
-              <aside style={{ display: "grid", gap: 16, alignContent: "start" }}>
-                {series.length > 1 && (
-                  <Panel>
-                    <div style={{ display: "grid", gap: 12 }}>
-                      <Label>Standing over time</Label>
-                      <Area values={series} labels={[date(s.events[0].at), date(s.events[s.events.length - 1].at)]} height={70} hue={hue.solid}
-                        name="standing after that event" />
-                      <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>The posterior after every event in the log. It can fall.</span>
-                    </div>
-                  </Panel>
-                )}
+              <aside style={{ display: "grid", gap: 22, alignContent: "start" }}>
+                {/* ⛔ ROUND 10 · §AO1 · "Standing over time" IS THE HERO'S OWN
+                    SPARKLINE, DRAWN AGAIN AND WORSE. The Ledger at the top of
+                    this page plots the identical `series` — with the credible
+                    BAND around it, and it scrubs as you scroll the wall, which
+                    is the one mechanism on the page that ties two objects
+                    together. This panel was a plain `Area` of the same numbers
+                    with a caption of its own, 1,300px below it.
+
+                    Deleting the richer drawing would be absurd, so the poorer
+                    one goes. That is the same call `BRIEF-14` made twenty
+                    times, arriving on the page his complaint was actually
+                    about: *"too much information on one page… all over the
+                    place."* Two charts of one series is exactly that. */}
 
                 {domains.length > 0 && (
                   <Panel>

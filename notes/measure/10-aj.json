@@ -1,0 +1,22 @@
+{
+  "/record/blackwater": {
+    "height": 4237,
+    "words": 960,
+    "wordsAboveFold": 104,
+    "textNodes": 347,
+    "borderedPer100": 20.5,
+    "clutterPer100": 4.3,
+    "chartCells": 1,
+    "whitespaceShare": 0.931,
+    "elements": 803,
+    "painted": 112,
+    "movedOnScroll": 652,
+    "aliveAtRest": 0,
+    "clickPressed": "(unlabelled)",
+    "aliveOnClick": 643,
+    "keyframes": {
+      "defined": 27,
+      "inUse": 3
+    }
+  }
+}
