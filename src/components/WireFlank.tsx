@@ -32,7 +32,12 @@ export function Hot({ sets }: { sets: HotSet[] }) {
       <div style={{ padding: "13px 14px 10px", display: "grid", gap: 9 }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "baseline", flexWrap: "wrap" }}>
           <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.02em" }}>Hot bricks</span>
-          <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>most referenced</span>
+          {/* ⛔ ROUND 14 · S3 · TWO CAPTIONS FOR ONE LIST. "most referenced"
+              sat above the window buttons and `set.says` sat below them, and
+              both describe the same five rows — one the ranking, one the
+              window. The window buttons already name the window; the caption
+              that survives is the one that changes with it. */}
+          <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{set.says}</span>
         </div>
         <div style={{ display: "flex", gap: 5 }}>
           {sets.map((s) => (
@@ -48,7 +53,6 @@ export function Hot({ sets }: { sets: HotSet[] }) {
               }}>{s.label}</button>
           ))}
         </div>
-        <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{set.says}</span>
       </div>
 
       <AnimatePresence mode="popLayout" initial={false}>

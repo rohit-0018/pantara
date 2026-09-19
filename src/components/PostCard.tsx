@@ -66,7 +66,14 @@ export function PostCard({ p }: { p: FeedPost }) {
   return (
     <article style={{
       display: "grid", gridTemplateColumns: "38px minmax(0,1fr)", gap: 12,
-      padding: "16px 18px 14px", borderBottom: "1px solid var(--color-line-2)",
+      /* ⛔ ROUND 14 · S3 · A FEED IS MOSTLY AIR IN EVERY REFERENCE AND THIS
+         ONE WAS NOT. 16/14 top and bottom on a row whose content is two lines
+         of type packs the column; `npm run measure` reads /wire's whitespace
+         share as the LOWEST of any text surface in the product. The row keeps
+         its hairline — that is what makes it a feed rather than a list of cards
+         — and gains the space between rows that a hairline is supposed to
+         separate. */
+      padding: "22px 18px 20px", borderBottom: "1px solid var(--color-line-2)",
       position: "relative",
       ...(house ? { borderLeft: "2px solid var(--color-house)", background: "var(--color-surface)" } : {}),
     }}>

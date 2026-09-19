@@ -48,7 +48,7 @@ for (const route of routes.length ? routes : ["/welcome"]) {
     /* a BORDERED SMALL OBJECT: a box under 340x220 carrying a visible border or
        a background distinct from its parent. His words were "clutter"; this is
        clutter counted. */
-    let bordered = 0, clutter = 0, painted = 0, total = 0;
+    let bordered = 0, clutter = 0, chartCells = 0, painted = 0, total = 0;
     for (const el of document.querySelectorAll("body *")) {
       if (!el.checkVisibility?.()) continue;
       const r = el.getBoundingClientRect();
@@ -74,6 +74,31 @@ for (const route of routes.length ? routes : ["/welcome"]) {
       const hasText = /\S/.test(el.textContent || "");
       const short = Math.min(r.width, r.height);
       if (small && (hasBorder || hasGround) && hasText && short >= 24) clutter++;
+      /* ⛔ A DIAGNOSTIC, NOT A JUDGED METRIC, AND IT IS ADDED RATHER THAN
+         SUBSTITUTED SO EVERY BASELINE IN `notes/measure/` STAYS COMPARABLE.
+         `clutterPer100` counts a box that puts a container around words, and a
+         HEATMAP CELL passes that test: it has a ground, it is small, and it
+         holds a number. It is also not clutter — it is one datum in a chart,
+         and the ground IS the value. `/consensus` gained a 12 x 13 settlement
+         matrix this round and the count read 47 per 100 for it.
+         The test is the one thing a regex over the DOM can actually see: a
+         chart cell has MANY IDENTICAL SIBLINGS and almost no words. Six or more
+         siblings of the same size, and three words or fewer. A grid of cards
+         fails the second half; a grid of cells passes both. This is reported
+         beside `clutterPer100`, never instead of it, so a reader can subtract
+         it themselves and nobody has to trust that I did. */
+      if (small && (hasBorder || hasGround) && hasText && short >= 24) {
+        const words = (el.textContent || "").trim().split(/\s+/).filter(Boolean).length;
+        if (words <= 3 && el.parentElement) {
+          let twins = 0;
+          for (const sib of el.parentElement.children) {
+            if (sib === el) continue;
+            const sr = sib.getBoundingClientRect();
+            if (Math.abs(sr.width - r.width) <= 2 && Math.abs(sr.height - r.height) <= 2) twins++;
+          }
+          if (twins >= 5) chartCells++;
+        }
+      }
       if (hasBorder || hasGround) painted++;
     }
 
@@ -103,6 +128,7 @@ for (const route of routes.length ? routes : ["/welcome"]) {
       textNodes,
       borderedPer100: +(bordered / (textNodes / 100)).toFixed(1),
       clutterPer100: +(clutter / (textNodes / 100)).toFixed(1),
+      chartCells,
       whitespaceShare: +(1 - hit / cells).toFixed(3),
       elements: total,
       painted,
@@ -196,18 +222,34 @@ for (const route of routes.length ? routes : ["/welcome"]) {
     const before = await still();
     const did = await page.evaluate(() => {
       const main = document.querySelector("main") ?? document.body;
+      const unsafe = /log ?out|delete|remove|file it|pay|send|issue|report|block/;
       for (const b of main.querySelectorAll("button")) {
         if (!b.checkVisibility?.() || b.disabled) continue;
-        const t = (b.textContent || "").toLowerCase();
-        /* never press something that files, pays, deletes or leaves */
-        if (/log ?out|delete|remove|file it|pay|send|issue|report|block/.test(t)) continue;
+        if (unsafe.test((b.textContent || "").toLowerCase())) continue;
         b.click();
         return b.textContent?.trim().slice(0, 40) ?? "(unlabelled)";
+      }
+      /* ⛔ AND A LINK THAT STAYS ON THIS PAGE IS A CONTROL. Half this product's
+         interactions are `<Link href="?f=CP">` — a lens, a board cell, a filter
+         — because the selection lives in the ADDRESS so it can be shared and
+         survives with no JavaScript. That is a deliberate, repeatedly argued
+         decision, and an instrument that only presses `<button>` reported
+         `/consensus` as having no controls at all while a 156-cell board sat on
+         it. Same pathname, different query: it is a control on this page. */
+      for (const a of main.querySelectorAll("a[href]")) {
+        if (!a.checkVisibility?.()) continue;
+        const href = a.getAttribute("href") || "";
+        if (!href.includes("?")) continue;
+        const u = new URL(href, location.href);
+        if (u.pathname !== location.pathname) continue;
+        if (unsafe.test((a.textContent || "").toLowerCase())) continue;
+        a.click();
+        return `link ${href.slice(0, 40)}`;
       }
       return null;
     });
     if (did) {
-      await page.waitForTimeout(900);
+      await page.waitForTimeout(1400);
       const after = await still();
       for (const k of new Set([...Object.keys(before), ...Object.keys(after)]))
         if (before[k] !== after[k]) clicked++;

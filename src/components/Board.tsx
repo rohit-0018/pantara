@@ -72,7 +72,7 @@ function gbpShort(v: number): string {
 }
 
 export function Board({
-  months, rows, cols, grand, max, sel,
+  months, rows, cols, grand, max, sel, base,
 }: {
   months: BoardMonth[];
   rows: { domain: DomainId; cells: BoardCell[]; total: BoardCell }[];
@@ -80,6 +80,14 @@ export function Board({
   grand: BoardCell;
   max: number;
   sel: { f?: string; m?: string };
+  /* ⛔ ROUND 14 · THE BOARD'S OWN ROUTE, PASSED IN. Every cell href was the
+     literal string "/wire" — written when the board only ever lived there — so
+     moving the component to `/consensus` gave it a grid of 156 links OFF the
+     page it is on. A component that hardcodes its own address cannot move, and
+     "cannot move" is how a surface ends up with something that is not its
+     subject. Found by driving the tab: the clicker reported zero controls on a
+     page holding a 156-cell board, because every one of them left. */
+  base: string;
 }) {
   const track = `54px repeat(${months.length}, minmax(0, 1fr)) 78px`;
   const yearsShown = [...new Set(months.map((m) => m.year))];
@@ -117,7 +125,7 @@ export function Board({
                so, on the column, rather than in a caption nobody reads. */
             const partial = i === months.length - 1;
             return (
-              <Link key={m.key} href={sel.m === m.key && !sel.f ? "/wire" : `/wire?m=${m.key}`}
+              <Link key={m.key} href={sel.m === m.key && !sel.f ? base : `${base}?m=${m.key}`}
                 className="bd-h bd-ctl" title={partial ? `Every field in ${m.label} ${m.year} so far — the month is not over` : `Every field in ${m.label} ${m.year}`}
                 style={{ textAlign: "center", background: sel.m === m.key && !sel.f ? "var(--color-ink)" : undefined,
                          color: sel.m === m.key && !sel.f ? "var(--color-paper)" : undefined }}>
@@ -142,7 +150,7 @@ export function Board({
             const rowSel = sel.f === r.domain && !sel.m;
             return (
               <div key={r.domain} style={{ display: "contents" }}>
-                <Link href={rowSel ? "/wire" : `/wire?f=${r.domain}`} className="bd-lab bd-ctl"
+                <Link href={rowSel ? base : `${base}?f=${r.domain}`} className="bd-lab bd-ctl"
                   title={`${DOMAIN_BY_ID[r.domain]?.name ?? r.domain} — the whole year`}
                   style={{ background: rowSel ? "var(--color-ink)" : undefined, color: rowSel ? "var(--color-paper)" : undefined }}>
                   <span aria-hidden style={{ width: 7, height: 7, borderRadius: 2, background: hue.solid, flex: "0 0 auto" }} />
@@ -166,7 +174,7 @@ export function Board({
                   const fg = c.n === 0 ? "var(--color-ink-3)" : "var(--color-ink)";
                   return (
                     <Link key={months[i].key}
-                      href={on ? "/wire" : `/wire?f=${r.domain}&m=${months[i].key}`}
+                      href={on ? base : `${base}?f=${r.domain}&m=${months[i].key}`}
                       className="bd-cell bd-ctl"
                       title={c.n === 0
                         ? `Nothing settled in ${DOMAIN_BY_ID[r.domain]?.name ?? r.domain} in ${months[i].label} ${months[i].year}`

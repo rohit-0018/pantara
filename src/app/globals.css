@@ -1511,7 +1511,11 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .wire-flank::-webkit-scrollbar-thumb { background: var(--color-line); border-radius: var(--r-pill); }
 .wire-flank::-webkit-scrollbar-track { background: transparent; }
 /* the tape is exactly as wide as the columns under it — 620 + 22 + 330 */
-.wire-tape { width: min(100%, 972px); margin: 0 auto; }
+/* ⛔ ROUND 14 · S3 · AIR AT THE SEAM. Taking the 156-cell board off this tab
+   pulled the feed up by 606px, and a feed that starts higher puts more text in
+   the first 1800px — whitespace share fell while every other number improved.
+   The tape and the feed clear each other now. */
+.wire-tape { width: min(100%, 972px); margin: 0 auto; padding-bottom: clamp(14px, 2vw, 26px); }
 .wire-a { grid-column: 1; grid-row: 1; border-radius: var(--r-room) var(--r-room) 0 0; }
 .wire-b { grid-column: 1; grid-row: 2; border-radius: 0 0 var(--r-room) var(--r-room); }
 

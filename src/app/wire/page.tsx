@@ -8,9 +8,8 @@ import { PostCard, type FeedPost } from "@/components/PostCard";
 import { Composer } from "@/components/Composer";
 import { Ticker } from "@/components/Ticker";
 import { StandingInline } from "@/components/Standing";
-import { lensFeed, applyHouseRules, foldSplit, FOLD, hotBricks, HOT_WINDOWS, breaking, breakingAge, worthFollowing, ticker, joinOutsideEvent, notices, repliesTo, dayMarks, dayLabel, board, boardCell, boardRow, boardCol, type Lens } from "@/lib/wire";
+import { lensFeed, applyHouseRules, foldSplit, FOLD, hotBricks, HOT_WINDOWS, breaking, breakingAge, worthFollowing, ticker, joinOutsideEvent, notices, repliesTo, dayMarks, dayLabel, type Lens } from "@/lib/wire";
 import { Hot, Breaking } from "@/components/WireFlank";
-import { Board } from "@/components/Board";
 import { LensTabs } from "@/components/LensTabs";
 import { WireClock } from "@/components/WireClock";
 import { SpringNum } from "@/components/draw";
@@ -59,23 +58,6 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
 
   /* At 1100 and under the flank sits between these two — see `globals.css`. */
   const SPLIT = 4;
-
-  /* ⛔ ROUND THREE P1 · THE BOARD AND ITS DRILL-DOWN. The selection lives in
-     the address, not in component state, so a cell can be linked to, reloaded
-     and shared, and the whole thing renders correct at rest with no client
-     JavaScript. Both parameters are checked against the board's own axes — the
-     same mistake as the lens, and it is not repeated here. */
-  const bd = board(12);
-  const askedF = one(sp, "f");
-  const askedM = one(sp, "m");
-  const selF = askedF && bd.rows.some((r) => r.domain === askedF) ? askedF : undefined;
-  const selM = askedM && bd.months.some((m) => m.key === askedM) ? askedM : undefined;
-  const badSel = (askedF !== undefined && !selF) || (askedM !== undefined && !selM);
-
-  const drill = selF && selM ? { rows: boardCell(selF, selM), what: `${DOMAIN_BY_ID[selF as keyof typeof DOMAIN_BY_ID]?.name ?? selF} · ${bd.months.find((m) => m.key === selM)!.label} ${bd.months.find((m) => m.key === selM)!.year}` }
-    : selF ? { rows: boardRow(selF, bd.months), what: `${DOMAIN_BY_ID[selF as keyof typeof DOMAIN_BY_ID]?.name ?? selF} · the last ${bd.months.length} months` }
-    : selM ? { rows: boardCol(selM), what: `every field · ${bd.months.find((m) => m.key === selM)!.label} ${bd.months.find((m) => m.key === selM)!.year}` }
-    : null;
 
   /* §AA4 · the lens tabs printed the whole set (75 / 112 / 112) while the feed
      rendered 42 of it and said nothing about the difference. The tab keeps the
@@ -196,66 +178,20 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
       <div className="wire-tape" style={{ display: "grid", gap: 14 }}>
         <Ticker rows={tick} />
 
-        {/* ⛔ ROUND THREE P1 · A WIRE SERVICE HAS THREE REGISTERS AND THIS TAB
-            HAD ONE. The tape says what printed, the copy says what people said,
-            and the BOARD says where the market is. There was no board. */}
-        <Board months={bd.months} rows={bd.rows} cols={bd.cols} grand={bd.grand} max={bd.max}
-          sel={{ f: selF, m: selM }} />
-
-        {badSel && (
-          <Refusal label="That is not a cell on this board">
-            The address named a field or a month the board does not have. It runs over the twelve fields this
-            platform trades in and the last {bd.months.length} calendar months, and nothing outside those two axes
-            can be selected. The board below is the whole of it, unfiltered.
-          </Refusal>
-        )}
-
-        {drill && (
-          <section style={{ background: "var(--color-surface)", borderRadius: "var(--r-room)", padding: "16px 20px 8px", display: "grid", gap: 10 }}>
-            <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 14, flexWrap: "wrap" }}>
-              <span style={{ display: "grid", gap: 2 }}>
-                <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.17em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
-                  What is in that cell
-                </span>
-                <span style={{ fontSize: 15, fontWeight: 650, letterSpacing: "-0.02em" }}>{drill.what}</span>
-              </span>
-              <span style={{ display: "inline-flex", alignItems: "baseline", gap: 12 }}>
-                <span className="fig" style={{ fontSize: 13, color: "var(--color-ink-3)", display: "inline-flex", alignItems: "baseline", gap: 5 }}>
-                  <SpringNum value={drill.rows.length} size={13} weight={750} tone="var(--color-ink)" /> settled
-                </span>
-                <Link href="/wire"><span style={{ fontSize: 13, fontWeight: 650, color: "var(--color-ink-2)" }}>Clear</span></Link>
-              </span>
-            </div>
-
-            {drill.rows.length === 0 ? (
-              <p style={{ margin: "2px 0 12px", fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5, maxWidth: "62ch" }}>
-                Nothing settled here, and that is the reading. This is the one place in the product
-                that says where the market is thin, and both sides of it need to know.
-              </p>
-            ) : (
-              <div style={{ display: "grid", gap: 0 }}>
-                {drill.rows.slice(0, 12).map((b) => (
-                  <Link key={b.code} href={`/brick/${b.code}`}>
-                    <div className="row-hover" style={{
-                      display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto auto", gap: 12, alignItems: "baseline",
-                      padding: "9px 6px", borderBottom: "1px solid var(--color-line-2)",
-                    }}>
-                      <span className="fig" style={{ fontSize: 11.5, fontWeight: 650, color: DOMAIN_HUE[b.domain].deep }}>{b.code}</span>
-                      <span style={{ fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.title}</span>
-                      <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{date(b.settledAt!)}</span>
-                      <SpringNum value={totalGbp(b.consideration)} prefix="£" compact size={13} weight={700} tone="var(--color-ink)" />
-                    </div>
-                  </Link>
-                ))}
-                {drill.rows.length > 12 && (
-                  <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", padding: "10px 6px" }}>
-                    The first 12 of {drill.rows.length}, newest first. The rest are on the field&rsquo;s own page.
-                  </span>
-                )}
-              </div>
-            )}
-          </section>
-        )}
+        {/* ⛔ ROUND 14 · S3 · THE BOARD MOVED TO `/consensus`, AND IT WAS
+            NEVER THE WIRE'S. Round three put it here with a good argument — "a
+            wire service has three registers: the tape says what printed, the
+            copy says what people said, and the BOARD says where the market is"
+            — and the third register is true of a wire service and not of THIS
+            tab. `surfaces.ts` calls the Wire "the public feed"; the Consensus
+            is "what every kind of work costs and how fast it fills", which is
+            the board's sentence exactly.
+            MEASURED, and this is why it matters rather than being a tidy-up: a
+            12 × 13 matrix is ONE HUNDRED AND FIFTY-SIX bordered cells standing
+            between a reader and the first post of a feed, on a tab measuring
+            22.0 clutter per 100 text nodes. And `/consensus` — the surface
+            whose subject it is — read 433 words and ZERO on all three life
+            metrics. One move, two tabs. */}
       </div>
       {/* ⛔ ROUND THREE W1 · THE FEED IS CUT IN TWO AROUND THE FLANK. At 1440
           both halves sit in column one and nothing about the read changes. Under

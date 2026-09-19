@@ -9,10 +9,12 @@ import { Cartogram } from "@/components/Cartogram";
 import { SavedViews } from "@/components/SavedViews";
 import { demandTemperature, priceReference, fillVelocity, regulatoryReach, refusals, settledSeries, spread, blockMarket, fillByShape, THIN } from "@/lib/consensus";
 import { Spread } from "@/components/Spread";
+import { Board } from "@/components/Board";
+import { board, boardCell, boardRow, boardCol } from "@/lib/wire";
 import { DOMAINS, DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { BRICKS } from "@/lib/seed";
 import { DOMAIN_HUE, SURFACE_HUE } from "@/lib/palette";
-import { gbp, compact, money } from "@/lib/fmt";
+import { gbp, compact, money, date, totalGbp } from "@/lib/fmt";
 import type { DomainId } from "@/lib/types";
 
 export const metadata = pageMeta("consensus");
@@ -26,6 +28,28 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
   const sp = await searchParams;
   const focus = one(sp, "d") as DomainId | undefined;
   const hue = focus ? DOMAIN_HUE[focus] : SURFACE_HUE.consensus;
+
+  /* ⛔ ROUND 14 · S3 · THE BOARD ARRIVES FROM `/wire`, WHERE IT WAS NEVER THE
+     SUBJECT. Round three's argument for putting it there was that a wire
+     service has three registers and the third is "where the market is" — true
+     of a wire service, and not of THIS tab: `surfaces.ts` calls the Wire "the
+     public feed". This tab is "what every kind of work costs and how fast it
+     fills", which is the board's own sentence.
+     The selection lives in the ADDRESS, not in component state, so a cell can
+     be linked to, reloaded and shared, and the whole thing renders correct at
+     rest with no client JavaScript. Both parameters are checked against the
+     board's own axes. */
+  const bd = board(12);
+  const askedF = one(sp, "f");
+  const askedM = one(sp, "m");
+  const selF = askedF && bd.rows.some((r) => r.domain === askedF) ? askedF : undefined;
+  const selM = askedM && bd.months.some((m) => m.key === askedM) ? askedM : undefined;
+  const badSel = (askedF !== undefined && !selF) || (askedM !== undefined && !selM);
+
+  const drill = selF && selM ? { rows: boardCell(selF, selM), what: `${DOMAIN_BY_ID[selF as keyof typeof DOMAIN_BY_ID]?.name ?? selF} · ${bd.months.find((m) => m.key === selM)!.label} ${bd.months.find((m) => m.key === selM)!.year}` }
+    : selF ? { rows: boardRow(selF, bd.months), what: `${DOMAIN_BY_ID[selF as keyof typeof DOMAIN_BY_ID]?.name ?? selF} · the last ${bd.months.length} months` }
+    : selM ? { rows: boardCol(selM), what: `every field · ${bd.months.find((m) => m.key === selM)!.label} ${bd.months.find((m) => m.key === selM)!.year}` }
+    : null;
 
   const demand = demandTemperature();
   const price = priceReference();
@@ -87,6 +111,67 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
         {/* ── the thing the page is named after ────────────────────────────
             §T5 · if a person would reach for it and not find it, build it.
             The Consensus was four links and no prices. */}
+        {/* ⛔ ROUND THREE P1 · A WIRE SERVICE HAS THREE REGISTERS AND THIS TAB
+            HAD ONE. The tape says what printed, the copy says what people said,
+            and the BOARD says where the market is. There was no board. */}
+        <Board months={bd.months} rows={bd.rows} cols={bd.cols} grand={bd.grand} max={bd.max}
+          sel={{ f: selF, m: selM }} base="/consensus" />
+
+        {badSel && (
+          <Refusal label="That is not a cell on this board">
+            The address named a field or a month the board does not have. It runs over the twelve fields this
+            platform trades in and the last {bd.months.length} calendar months, and nothing outside those two axes
+            can be selected. The board below is the whole of it, unfiltered.
+          </Refusal>
+        )}
+
+        {drill && (
+          <section style={{ background: "var(--color-surface)", borderRadius: "var(--r-room)", padding: "16px 20px 8px", display: "grid", gap: 10 }}>
+            <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 14, flexWrap: "wrap" }}>
+              <span style={{ display: "grid", gap: 2 }}>
+                <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.17em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
+                  What is in that cell
+                </span>
+                <span style={{ fontSize: 15, fontWeight: 650, letterSpacing: "-0.02em" }}>{drill.what}</span>
+              </span>
+              <span style={{ display: "inline-flex", alignItems: "baseline", gap: 12 }}>
+                <span className="fig" style={{ fontSize: 13, color: "var(--color-ink-3)", display: "inline-flex", alignItems: "baseline", gap: 5 }}>
+                  <SpringNum value={drill.rows.length} size={13} weight={750} tone="var(--color-ink)" /> settled
+                </span>
+                <Link href="/consensus"><span style={{ fontSize: 13, fontWeight: 650, color: "var(--color-ink-2)" }}>Clear</span></Link>
+              </span>
+            </div>
+
+            {drill.rows.length === 0 ? (
+              <p style={{ margin: "2px 0 12px", fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5, maxWidth: "62ch" }}>
+                Nothing settled here, and that is the reading. This is the one place in the product
+                that says where the market is thin, and both sides of it need to know.
+              </p>
+            ) : (
+              <div style={{ display: "grid", gap: 0 }}>
+                {drill.rows.slice(0, 12).map((b) => (
+                  <Link key={b.code} href={`/brick/${b.code}`}>
+                    <div className="row-hover" style={{
+                      display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto auto", gap: 12, alignItems: "baseline",
+                      padding: "9px 6px", borderBottom: "1px solid var(--color-line-2)",
+                    }}>
+                      <span className="fig" style={{ fontSize: 11.5, fontWeight: 650, color: DOMAIN_HUE[b.domain].deep }}>{b.code}</span>
+                      <span style={{ fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.title}</span>
+                      <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{date(b.settledAt!)}</span>
+                      <SpringNum value={totalGbp(b.consideration)} prefix="£" compact size={13} weight={700} tone="var(--color-ink)" />
+                    </div>
+                  </Link>
+                ))}
+                {drill.rows.length > 12 && (
+                  <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", padding: "10px 6px" }}>
+                    The first 12 of {drill.rows.length}, newest first. The rest are on the field&rsquo;s own page.
+                  </span>
+                )}
+              </div>
+            )}
+          </section>
+        )}
+
         <section style={{ display: "grid", gap: 20 }}>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 22, alignItems: "flex-end", flexWrap: "wrap" }}>
             <div style={{ display: "grid", gap: 8, maxWidth: 620 }}>
