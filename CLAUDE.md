@@ -21,20 +21,29 @@ in return. It serves 32 page routes on `localhost:3300`. `SPEC.md` is the functi
 | `BRIEF-13.md` | ✅ **CLOSED 2026-09-19 — 15 of 15.** The door moves (27 elements on scroll, from zero), `VOICE.md` exists from his own specimen, rules 20 and 21 are armed, and 25 distinct Motion+ mechanisms are in. ⚑ **It left ONE thing and named it: the twenty main tabs still carry `BRIEF-9V`'s weaker pass** |
 | `BRIEF-14.md` | ✅ **CLOSED 2026-09-19 — 8 of 8.** The sweep. **Twenty-one tabs and six in-between places: words fell on all twenty-seven and whitespace rose on all twenty-seven**; `clutterPer100` fell on twenty and the seven crosses are NAMED, with reasons, in `ROUND-14.md` §⑤. ⚑ **Its one decision, taken twenty times: A GROUND IS A DISTINCTION — a ground on every member of a set distinguishes nothing and is paint.** Read it for the method, never for the next action |
 | **`ROUND-13.md`** · **`ROUND-14.md`** · **`VOICE.md`** · **`MECHANISMS.md`** | the door's ledger · **the sweep's ledger, twenty-seven surfaces before and after** · the voice, derived from his two sentences · **the generated registry of every distinct way this product moves** |
-| **`BRIEF-10.md`** | ⛔ **LIVE — START HERE. Opened 2026-09-19.** The profile **split in two** · the **company profile and its tree** · **attachments** with per-item visibility bars · the market's **view-bar** · ⛔ **PANTARA SWIPE** · ⛔ **§AN — ONE LOADING LANGUAGE, AND IT IS `Arrival`'s, his ask of 19 Sep** · §AO his feedback of 18 Sep. ⚑ **Two lines are BLOCKED ON HIM — `AO2`'s consent clause and `AO3`: build everything else, raise those two, resolve neither.** ⛔ **AND THE SENTENCE `BRIEF-14` PROVED, WHICH BINDS EVERY NEW SURFACE: a ground is a DISTINCTION, so a ground on every member of a set distinguishes nothing and is paint** |
+| `BRIEF-10.md` | ✅ **CLOSED 2026-09-19 — 22 of 24.** The profile split in two · the company account and its tree · attachments everywhere with a REACH per item · the market's view-bar · ⛔ **PANTARA SWIPE** · ⛔ **§AN, one loading language, and it is `Arrival`'s.** **`ROUND-10.md` is its ledger.** ⚑ **Its two open lines — `AO2`'s consent clause and `AO3` — are BLOCKED ON HIM, raised with the facts, and correctly unresolved.** Read it for the method, never for the next action |
+| **`ROUND-10.md`** | ⛔ **THE LAST ROUND'S LEDGER.** The measured loader amplitude, every surface's before-and-after, the honest ✗s, **and §⑤ — the six faults that were invisible on the page and obvious the moment it ran** |
 
-> # ⛔ **`BRIEF-10.md` IS THE LIVE FILE. `BRIEF-9`, `BRIEF-9V`, `BRIEF-11`, `BRIEF-13` AND `BRIEF-14` ARE ALL CLOSED. NOTHING QUEUES BEHIND IT.**
-> **This paragraph used to read *"`BRIEF-9.md` IS LIVE AND IT IS THE BIGGEST ROUND SO FAR"* and it
-> contradicted the table four lines above it.** *Corrected 2026-09-18. `BRIEF-9.md` is read for its
-> method and never for the next action; rounds four and five of it are cancelled.*
+> # ⛔ **THERE IS NO LIVE BRIEF. EVERY ONE IS CLOSED — `BRIEF-9`, `9V`, `10`, `11`, `13`, `14`.**
+> **The next brief is the desk's to write. Do not invent one, and do not re-open a closed file: read
+> `THE-ORDER.md` §① for the state and `ROUND-10.md` for what the last round left.**
+>
+> ⚑ **TWO THINGS ARE WAITING ON THE FOUNDER AND ON NOBODY ELSE: `AO2`'s consent clause — now one
+> line of copy, because the other four things he asked for in it are built — and `AO3`, the House
+> lift, which has three facts against it and an earned alternative already shipped in `§AL`.**
+>
+> *This paragraph has been wrong twice — it once read "`BRIEF-9.md` IS LIVE" while the table four
+> lines above said otherwise. **Which brief is live is a question for the table, never for a sentence
+> down here.***
 
-**`BRIEF-10.md` is THE PROFILE SPLIT, THE COMPANY TREE, ATTACHMENTS, THE VIEW-BAR AND PANTARA SWIPE.**
-⛔ **Every rule `BRIEF-13.md` installed still binds and is machine-checked: `SUBTRACT BEFORE YOU ADD`
-on every surface, measured with `npm run measure`; `VOICE.md` on every line, gated by `walk` rule 20
-and 21; and no mechanism counted twice, gated by `npm run mechanisms --gate`. Nineteen new surfaces is
-exactly where a round that adds without cleaning happens, so measure before and after, every time.**
+**WHAT THE LAST ROUNDS PROVED, AND IT BINDS THE NEXT ONE:**
 
-> ⛔ **AND THE ONE SENTENCE `BRIEF-14` PROVED, WHICH BINDS EVERY SURFACE `BRIEF-10` CREATES:**
+⛔ **Every rule `BRIEF-13` installed still binds and is machine-checked: `SUBTRACT BEFORE YOU ADD` on
+every surface, measured with `npm run measure`; `VOICE.md` on every line, gated by `walk` rules 20
+and 21; and no mechanism counted twice, gated by `npm run mechanisms --gate`.**
+
+> ⛔ **AND THE ONE SENTENCE `BRIEF-14` PROVED, WHICH BOUND EVERY SURFACE `BRIEF-10` CREATED AND
+> BINDS EVERY SURFACE THE NEXT ROUND CREATES:**
 > **A GROUND IS A DISTINCTION. A ground on EVERY member of a set distinguishes nothing and is paint.**
 > *Sixty rows on `/race`, forty-four on `/venture`, a hundred and forty-three on `/record`, nine pills
 > in a 300px rail — one fault, twenty places. What replaces it is what the object already had: a 3px
@@ -45,7 +54,7 @@ exactly where a round that adds without cleaning happens, so measure before and 
 > TEXT.** *A separator hidden from a screen reader is not hidden from `innerText`, so every " · "
 > between two facts is another token in that tab's word count. Use a rule.*
 
-> ⛔ **AND THE THING THAT DECIDES A TURN: A LINE IS NOT A STOPPING POINT. `BRIEF-10.md` FINISHING IS.**
+> ⛔ **AND THE THING THAT DECIDES A TURN: A LINE IS NOT A STOPPING POINT. THE LIVE FILE FINISHING IS.**
 > *A line's last commit and the next line's first commit are the SAME TURN. If a context boundary
 > forces a turn to end, end it INSIDE a line, never between two.*
 
@@ -74,6 +83,7 @@ Read these before you draw anything, and never re-derive what is in them.**
 | **`MANIFEST.tsv`** | every numbered objective in `SPEC.md` and whether it is built, partial or absent |
 | **`npm run walk`** | ⛔ **EIGHT GATES IN SEQUENCE, and it exits on the first failure.** `type` — every `fontSize` on the nine rungs · `dead` — no unrendered class, no unread prop · `vars` — every `var(--x)` resolves · `atrest` — nothing hidden on the frame its own delay holds · `idiolect` · `runtimes` — the motion nest is pinned, exit 1 on any change · `mechanisms --gate` — 25 distinct Motion+ mechanisms is a FLOOR · then **63 routes at two widths against 21 rules**, including **20** the voice shapes and **21** heading word-boundary loss. `npm run contrast` is separate and reads **zero** |
 | **`npm run measure`** | ⛔ **THE SUBTRACTION INSTRUMENT, AND IT IS THE HALF HE KEEPS ASKING FOR.** Per route: `words` · `wordsAboveFold` · `clutterPer100` · `whitespaceShare` · and the amplitude triple `movedOnScroll / aliveAtRest / aliveOnClick`. ⛔ **`--save <name>` BEFORE you touch a surface, `--against <name>` after. Baselines live in `notes/measure/*.json`.** *A surface is not done until words and clutter fell and whitespace rose — `ROUND-14.md` is twenty-seven worked examples of that* |
+| **`node scripts/suspend.mjs`** | ⛔ **THE AMPLITUDE INSTRUMENT, AND IT IS THE OTHER HALF.** Drives a REAL client-side navigation into all twenty routes and reports how long each loading boundary is actually MOUNTED — 220ms shortest, 360ms median, 1000ms p90, 1750ms longest, and `--warm` barely moves them. **`ROUND-10.md` §② is the worked example: every duration in the loader is one of those four.** ⚑ *Its first version reported 0 of 20, because a `MutationObserver` batches and a boundary that mounts and unmounts inside one task is invisible to it. Sample per FRAME* |
 | **`STILL.md`** · **`FOUND-NOT-FIXED.md`** | what was deliberately left unanimated and why · what was found and deliberately put down, with what it would actually take |
 
 ⛔ **THE MARK, THE PALETTE AND THE TYPE ARE NOT YOURS TO CHANGE.** *They were chosen, argued and marked
@@ -182,8 +192,9 @@ their state, and `ROUND-9.md` carries the next action once it exists.*
     git status --short           # what you were mid-way through
     git log --oneline -8         # what actually landed
     cat ROUND-13.md              # THE LEDGER of the last closed round
-    cat THE-ORDER.md             # §① — the live brief, and what is blocked on whom
-    cat ROUND-14.md              # the last closed round: what moved, and the honest crosses
+    cat THE-ORDER.md             # §① — the state, and what is blocked on whom
+    cat ROUND-10.md              # the last closed round: the numbers, and §⑤ what driving found
+    cat ROUND-14.md              # the sweep before it: what moved, and the honest crosses
     cat STILL.md                 # what was deliberately left alone, and why
     cat FOUND-NOT-FIXED.md       # lens 1 is shut — what was found and put down
     ls notes/ 2>/dev/null        # which tab agents finished — one file each, absent means unfinished
