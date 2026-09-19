@@ -94,17 +94,17 @@ left untouched.*
 
 ## AM · PANTARA SWIPE
 
-- [ ] **AM1 · ⛔ PANTARA LIFE GETS TWO FORMATS: BROWSE, LIKE THE MARKET — OR SWIPE.** *"Swipe left or
+- [x] **AM1 · ⛔ PANTARA LIFE GETS TWO FORMATS: BROWSE, LIKE THE MARKET — OR SWIPE.** *"Swipe left or
   right to match for any given reason, whether that's common interests or something else."*
   **It carries the Pantara functionality, not a dating app's.**
-- [ ] **AM2 · ⛔ SWIPING RIGHT CAN SEND A REQUEST TO SCHEDULE A CALL.** *"Which could show up as a
+- [x] **AM2 · ⛔ SWIPING RIGHT CAN SEND A REQUEST TO SCHEDULE A CALL.** *"Which could show up as a
   notification to the other person. If they accept they can return with a time, or they can DM and
   message each other there."* **Follow that chain all the way: the swipe, the notification, the accept,
   the time, the room.**
-- [ ] **AM3 · ⛔ AND SWIPE IS ALSO A WAY TO VIEW THE MARKETPLACE.** *"You can swipe yes and no on bricks
+- [x] **AM3 · ⛔ AND SWIPE IS ALSO A WAY TO VIEW THE MARKETPLACE.** *"You can swipe yes and no on bricks
   or blocks, and set filters for what the feed is giving you."* **A third way into the market beside the
   lenses and the search.**
-- [ ] **AM4 · THIS IS THE MOST MOTION-DEPENDENT SURFACE IN THE PRODUCT.** *A swipe is entirely feel.
+- [x] **AM4 · THIS IS THE MOST MOTION-DEPENDENT SURFACE IN THE PRODUCT.** *A swipe is entirely feel.
   Take it from Motion+ — there are card-stack and drag-to-dismiss patterns with real source. Do not
   hand-roll a gesture.*
 
