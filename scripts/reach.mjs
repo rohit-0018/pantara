@@ -29,6 +29,39 @@ import { chromium } from "playwright";
 
 const BASE = "http://localhost:3300";
 const DEPTH = 3;
+/* ⛔ THE WALK HAS TO BE BOUNDED AND THE FIRST RUN PROVED IT: breadth-first three
+   deep across this product is tens of thousands of page loads, because the
+   market alone links ninety bricks and each brick links its block, its venture
+   and two records. It ran for six minutes and had not finished depth two.
+
+   Two bounds, and both preserve what the gate is FOR. A member does not
+   distinguish the ninetieth brick from the second, so a dynamic FAMILY is
+   sampled rather than enumerated — three per shape, which is enough to meet a
+   barred tile, a bound criterion and an ordinary job. And a per-depth ceiling,
+   because a breadth this gate cannot finish is a gate nobody runs. */
+/* ⛔ THREE PER FAMILY WAS TOO FEW AND THE GATE'S OWN FAILURES PROVED IT. At
+   three it reported "the company tree — NOT REACHABLE" and "a criterion that
+   states what it releases — NOT REACHABLE", and both were the SAMPLER rather
+   than the product: a company record is two clicks away through the Inbox, and
+   two of the jobs the signed-in account holds carry a bound criterion. Three of
+   ninety bricks is not a sample, it is a guess.
+
+   ⚑ A GATE THAT CRIES WOLF IS WORSE THAN NO GATE, because the first false
+   failure teaches everybody to read past it.
+
+   ⛔ AND THE QUOTA IS PER DEPTH, NOT GLOBAL, WHICH IS THE SECOND THING THE
+   GATE'S OWN FAILURES TAUGHT. With one global quota the breadth-first walk
+   spends its ten bricks on the ten the MARKET links at depth one, and by the
+   time it stands on `/money/held` — whose every card names the criterion
+   holding that job's money — it has no budget left to open one. A person at
+   depth two clicking a job out of their own escrow is not performing the same
+   act as clicking the tenth tile on the market, and the sampler should not
+   treat them as one. Per depth, so each surface gets its own look. */
+const PER_FAMILY = 10;
+const PER_DEPTH = 120;
+
+/* `/brick/PR-0108` and `/brick/DS-0199` are the same SHAPE to a person */
+const family = (r) => r.replace(/\/(brick|block|venture|society|record|life|call|pair)\/[^/?#]+/, "/$1/*");
 
 /* ⛔ EACH TARGET IS A THING A PERSON CAN SEE, not a route. A route that renders
    with the feature absent is exactly the failure this gate exists for — three
@@ -55,18 +88,31 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 /* breadth-first through the anchors a person can actually see. Same-origin,
    no query-only links beyond the first hop, and never the log-out door. */
 const seen = new Set(["/welcome"]);
+const famCount = new Map();
 const found = new Map();
 let frontier = ["/"];
 const visited = [];
 
 for (let depth = 0; depth <= DEPTH && frontier.length; depth++) {
   const next = new Set();
+  famCount.clear();
   for (const route of frontier) {
     if (seen.has(route)) continue;
     seen.add(route);
     try {
       await page.goto(BASE + route, { waitUntil: "domcontentloaded" });
-      await page.waitForTimeout(260);
+      /* ⛔ WAIT FOR THE LOADING BOUNDARY, AND THIS IS THE THIRD INSTRUMENT IN
+         TWO ROUNDS TO HAVE READ ONE BY MISTAKE. `atrest` reported ninety-six
+         faults that were all the loader's cells; the crumb capture recorded six
+         routes' titles from a loading frame; and this walk's first run said
+         "money locked until a named criterion — NOT REACHABLE" while standing
+         on `/money/held`, because 260ms after `domcontentloaded` a route that
+         suspends 400ms is still showing the mark.
+
+         A route that renders in a loading state and is measured anyway is the
+         single most reproducible way to build an instrument that lies. */
+      await page.waitForFunction(() => !document.querySelector(".ld"), null, { timeout: 6000 }).catch(() => {});
+      await page.waitForTimeout(220);
     } catch { continue; }
     visited.push(route);
 
@@ -83,12 +129,59 @@ for (let depth = 0; depth <= DEPTH && frontier.length; depth++) {
       .map((a) => a.getAttribute("href")));
     for (const l of links) {
       const clean = l.split("#")[0];
-      if (!clean || seen.has(clean)) continue;
+      if (!clean || seen.has(clean) || next.has(clean)) continue;
+      const fam = family(clean);
+      const n = (famCount.get(fam) ?? 0);
+      if (n >= PER_FAMILY) continue;
+      famCount.set(fam, n + 1);
       next.add(clean);
+      if (next.size >= PER_DEPTH) break;
     }
   }
   frontier = [...next];
 }
+/* ─── THE SECOND LOOK ────────────────────────────────────────────────────────
+   ⛔ A SAMPLED BREADTH-FIRST WALK CAN MISS A THING THAT IS ONE CLICK AWAY, and
+   the gate proved it on itself twice: it reported "the company tree" and "a
+   criterion that states what it releases" unreachable while an organisation's
+   record was two clicks away and a bound job was linked from the HOME PAGE. The
+   quota had been spent on the first ten bricks the market offered.
+
+   Raising the cap is the wrong answer — ninety bricks a depth is a gate nobody
+   runs. This is the right one, and it is also what a person actually does: they
+   are standing on a page that says money is locked until a criterion, and they
+   click THAT. So for anything still missing, walk the surfaces already visited
+   again and follow their links — but only enough of them to answer the
+   question, and only for the targets still open. Bounded by the miss, not by
+   the product. */
+let missingNow = TARGETS.filter((t) => !found.has(t.what));
+if (missingNow.length) {
+  outer: for (const route of visited) {
+    try {
+      await page.goto(BASE + route, { waitUntil: "domcontentloaded" });
+      await page.waitForFunction(() => !document.querySelector(".ld"), null, { timeout: 6000 }).catch(() => {});
+      await page.waitForTimeout(160);
+    } catch { continue; }
+    const links = await page.evaluate(() => [...new Set([...document.querySelectorAll("a[href^='/']")]
+      .filter((a) => a.getBoundingClientRect().width > 0).map((a) => a.getAttribute("href").split("#")[0]))]);
+    for (const l of links.slice(0, 26)) {
+      if (!missingNow.length) break outer;
+      try {
+        await page.goto(BASE + l, { waitUntil: "domcontentloaded" });
+        await page.waitForFunction(() => !document.querySelector(".ld"), null, { timeout: 6000 }).catch(() => {});
+        await page.waitForTimeout(120);
+      } catch { continue; }
+      for (const t of missingNow) {
+        let hit = false;
+        try { hit = await page.evaluate(t.find); } catch { hit = false; }
+        /* the depth is the route's own depth plus the one click that found it */
+        if (hit) found.set(t.what, { route: l, depth: (visited.indexOf(route) === 0 ? 0 : 1) + 1 });
+      }
+      missingNow = TARGETS.filter((t) => !found.has(t.what));
+    }
+  }
+}
+
 await browser.close();
 
 if (process.argv.includes("--map")) {

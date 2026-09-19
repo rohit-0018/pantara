@@ -105,7 +105,7 @@ A member turns an intention into posted work without naming the parts, and gets 
 
 8. **Market reading.** It reports movements in demand, settled pricing and fill velocity by category, aggregating posting, settlement and fill time rows by type and period.
 
-9. **Assessment.** It summarises a venture, a counterparty or a society from its bricks, approvals, membership and settlements, stating what is proven, what is open, who is attached and what the record does not hold.
+9. **Assessment.** It summarises a venture, a counterparty or a society from its bricks, approvals, membership and settlements, answering in four fixed parts: what is proven, what is open, who is attached, and what the record does not hold. The fourth part is never empty — where the record holds everything it says so in those words — because a summary that reports only what it found reads as completeness, and the gaps are what somebody about to commit money needs. Every figure is a read of the rows with their ids attached, and nothing in it is generated prose.
 
 10. **Communications.** It works across the channels a member has linked, summarising and prioritising what arrives and drafting replies. It sends nothing without authorisation.
 

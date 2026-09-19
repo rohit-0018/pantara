@@ -33,7 +33,7 @@ Pantara Analyst	5	Match explanation	built	/market, /analyst	Every match names th
 Pantara Analyst	6	Open generation	built	/analyst	Generated prose is produced with the record as context and marked as model output rather than a claim.
 Pantara Analyst	7	Vertical detection	built	/network	Reads both sides of the record and presents pairs neither party searched for, with the evidence stated.
 Pantara Analyst	8	Market reading	built	/consensus/prices	Demand, settled pricing and fill velocity by field and period.
-Pantara Analyst	9	Assessment	partial	/record/[handle], /venture/[id]	A venture and a counterparty can be read from their rows. There is no single generated assessment document.
+Pantara Analyst	9	Assessment	built	/analyst	Name a venture, a member or a room and it answers in four fixed parts: proven, open, attached, and WHAT THE RECORD DOES NOT HOLD — which is never empty and is the part a reader about to commit money needs. Every figure is a read of the rows with the ids attached; nothing is generated.
 Pantara Analyst	10	Communications	absent	—	No external channels are linked, so there is nothing to summarise, prioritise or draft replies for.
 Pantara Analyst	11	Delegated action	partial	/analyst	Drafts are authorised and posted from the Analyst, and the authorising instruction is shown. Claiming, tagging and splitting are not delegated.
 Pantara Analyst	12	Open interrogation	built	/analyst	Free-form asking, and it reports what is absent where the record holds no answer.

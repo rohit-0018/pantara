@@ -1,4 +1,4 @@
-import { BRICKS, MEMBER_BY_HANDLE, ME } from "./seed";
+import { BRICKS, MEMBER_BY_HANDLE, MEMBERS, MEMBERSHIPS, VENTURES, SOCIETIES, ME } from "./seed";
 import { DOMAINS, DOMAIN_BY_ID } from "./taxonomy";
 import { comparables, typePrice, typeSettlements, THIN } from "./consensus";
 import { PRICE } from "./credits";
@@ -180,6 +180,110 @@ export function answerFor(question: string, id = "a-live"): AnalystTurn {
     };
   }
 
+  /* ── §9 · ASSESSMENT: a venture, a counterparty or a room ───────────────── */
+  const subject = subjectIn(text);
+  if (subject) return assess(subject, base);
+
   /* ── and the honest ending ─────────────────────────────────────────────── */
   return { ...base, body: "I cannot answer that from the record.", refusal: refusalLine() };
+}
+
+/* ─── ROUND 15 · §M6 · THE ASSESSMENT ────────────────────────────────────────
+
+   `SPEC` §9: *"It summarises a venture, a counterparty or a society from its
+   bricks, approvals, membership and settlements, stating what is proven, what
+   is open, who is attached and what the record does not hold."*
+
+   ⛔ THE FOURTH CLAUSE IS THE WHOLE REASON THIS IS WORTH BUILDING, and it is
+   the one every other product's version of this feature leaves out. A summary
+   that reports only what it found reads as completeness; the gaps are the part
+   somebody about to commit money needs. So the shape is fixed at four
+   paragraphs and the fourth is never empty: if the record holds everything,
+   it says that in those words.
+
+   ⛔ AND IT IS A READ, NOT A GENERATION. Every figure comes from `BRICKS`,
+   `APPROVALS`, `MEMBERSHIPS` and `SETTLEMENTS` through the same functions the
+   Market and the Consensus use, and the turn carries the row ids. `generated`
+   stays FALSE — this file's own rule ① — because nothing here writes a sentence
+   the record did not say. A paragraph of model prose about a counterparty is
+   precisely the thing a track-record product must not ship.                  */
+
+type Subject =
+  | { kind: "venture"; id: string; name: string }
+  | { kind: "member"; id: string; name: string }
+  | { kind: "society"; id: string; name: string };
+
+/** the venture, member or room a question names — matched on the record's own
+ *  names, never on a keyword, so a question about "the bench" finds the room */
+function subjectIn(text: string): Subject | null {
+  const t = q(text);
+  for (const v of VENTURES) if (t.includes(q(v.name))) return { kind: "venture", id: v.id, name: v.name };
+  for (const s of SOCIETIES) if (t.includes(q(s.name))) return { kind: "society", id: s.id, name: s.name };
+  for (const m of MEMBERS) {
+    if (m.handle === "pantara") continue;
+    /* a surname alone is enough — "what do you know about Mikkelsen" — but a
+       first name is not, because first names collide and a wrong subject is
+       worse than a refusal */
+    const last = m.name.split(" ").slice(-1)[0];
+    if (last.length > 4 && t.includes(q(last))) return { kind: "member", id: m.handle, name: m.name };
+    if (t.includes(q(m.name))) return { kind: "member", id: m.handle, name: m.name };
+  }
+  return null;
+}
+
+function assess(s: Subject, base: Omit<AnalystTurn, "body">): AnalystTurn {
+  const rows =
+    s.kind === "venture" ? BRICKS.filter((b) => b.venture === s.id)
+    : s.kind === "society" ? BRICKS.filter((b) => b.society === s.id)
+    : BRICKS.filter((b) => b.holder === s.id || b.issuer === s.id);
+
+  if (!rows.length) {
+    return { ...base, body: `The record holds no jobs for ${s.name}. An absent history is not a poor one — it is an absence, and I will not infer from it.`, refusal: refusalLine() };
+  }
+
+  const done = rows.filter((b) => b.state === "verified" || b.state === "settled");
+  const open = rows.filter((b) => !["verified", "settled", "returned", "expired"].includes(b.state));
+  const failed = rows.filter((b) => b.state === "returned" || b.state === "expired");
+  const settledGbp = rows.filter((b) => b.state === "settled").reduce((t2, b) => t2 + totalGbp(b.consideration), 0);
+  const people = new Set(rows.flatMap((b) => [b.issuer, b.holder].filter(Boolean) as string[]));
+  const fields = new Set(done.map((b) => b.domain));
+
+  /* ⛔ WHAT THE RECORD DOES NOT HOLD. Each line is a real absence in these
+     rows, not a generic caveat — and the last one is the standing admission
+     that a settlement conducted off the platform never reached this ledger. */
+  const missing: string[] = [];
+  if (!done.length) missing.push("nothing here has been confirmed by the other side yet, so none of it is evidence");
+  if (fields.size < 2 && done.length) missing.push(`every confirmed job is in ${DOMAIN_BY_ID[[...fields][0]].name} — the record says nothing about anything else`);
+  if (people.size < 3) missing.push(`only ${people.size} ${people.size === 1 ? "party" : "parties"} appear, so this is a relationship rather than a history`);
+  if (!settledGbp) missing.push("no money has actually released here — what is held is not what was paid");
+  if (s.kind === "member") {
+    const m = MEMBER_BY_HANDLE[s.id];
+    if (!m?.identityVerified) missing.push("identity is not checked on this account");
+    if (!m?.credentials?.length) missing.push("no credential is registered, so nothing is licensed as far as this record knows");
+  }
+  if (s.kind === "society") {
+    const n = MEMBERSHIPS.filter((x) => x.society === s.id).length;
+    missing.push(`membership is ${n} rows in this record and the room may hold more that it does not publish`);
+  }
+  missing.push("a settlement conducted outside Pantara is not in these figures at any grade");
+
+  /* ⛔ NO MARKDOWN. The chat renders `body` as `pre-wrap` TEXT, so `**Proven.**`
+     printed its own asterisks on the page — driven and seen before this comment
+     was written. The four headings are upper-case words, which this product
+     already uses as a label everywhere else and which need no renderer. */
+  const lines = [
+    `PROVEN — ${done.length} of ${rows.length} ${rows.length === 1 ? "job" : "jobs"} confirmed by the other side, across ${fields.size} ${fields.size === 1 ? "field" : "fields"}${settledGbp ? `, with ${gbp(settledGbp)} actually released` : ""}.${failed.length ? ` ${failed.length} came back or expired.` : ""}`,
+    `OPEN — ${open.length} still running${open.length ? `, worth ${gbp(open.reduce((t2, b) => t2 + totalGbp(b.consideration), 0))} if every one of them closes` : ""}.`,
+    `ATTACHED — ${people.size} ${people.size === 1 ? "party" : "parties"} on these rows${s.kind === "venture" ? ", counted from who holds the work rather than from a membership list" : ""}.`,
+    `WHAT THE RECORD DOES NOT HOLD — ${missing.join("; ")}.`,
+  ];
+
+  return {
+    ...base,
+    body: lines.join("\n\n"),
+    provenance: [
+      { label: `${rows.length} jobs on ${s.name}`, table: "bricks", ids: rows.slice(0, 3).map((b) => b.code) },
+      ...(done.length ? [{ label: `${done.length} confirmed`, table: "approvals", ids: done.slice(0, 3).map((b) => b.code) }] : []),
+    ],
+  };
 }
