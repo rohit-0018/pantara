@@ -15,6 +15,11 @@
     12. THE DOOR — /welcome must paint at least eight of the twelve domain hues
         and take every corner from a platform radius token. Measured, because the
         last two attempts at that page were argued about rather than counted.
+    20. THE VOICE — four SENTENCE SHAPES a word blacklist cannot see, from
+        VOICE.md §⑤, plus §⑥'s no-two-members-one-sentence rule.
+    21. A HEADING WHOSE innerText DIFFERS FROM ITS textContent. The homepage h1
+        read "adeadline" and "closesonly" for days and every gate passed it,
+        because every gate read the DOM instead of the layout.
     13. A DEAD CONTROL — a <button> with a label and no handler. Agents walking
         every route found these by the dozen: My Work's three actions, the room
         composer's Send, the two buttons that take the money. `Btn` and `Chip`
@@ -27,6 +32,7 @@
 import { chromium } from "playwright";
 import { provenanceFindings } from "./provenance.mjs";
 import { jargonFindings } from "./jargon.mjs";
+import { voiceFindings, duplicateFindings } from "./voice.mjs";
 import { actFindings } from "./act.mjs";
 
 const BASE = process.argv.includes("--base")
@@ -85,6 +91,45 @@ for (const route of ROUTES) {
     const resp = await page.goto(BASE + route, { waitUntil: "networkidle" });
     if (resp && resp.status() >= 400) add(route, n, "0 · the route did not load", `HTTP ${resp.status()}`);
     await page.waitForTimeout(900);
+
+    /* ⛔ 21 · READ WHAT A PERSON SEES, NOT WHAT THE DOM HOLDS.
+       The homepage h1 rendered "Every job carries a price, adeadline and a
+       name, and it closesonly when both sides tick it." FOR DAYS, and every
+       gate in this file passed it, because every gate read `textContent` —
+       which is correct, character for character. `splitText` wraps each word in
+       an `inline-block` span, and a TRAILING SPACE INSIDE AN INLINE-BLOCK
+       COLLAPSES. Only `innerText` runs the layout, and only `innerText` is what
+       a person actually reads.
+       The rule is general and cheap: for any heading, the rendered text and the
+       source text must differ by nothing but whitespace RUNS. */
+    const headings = await page.evaluate(() => {
+      const out = [];
+      for (const h of document.querySelectorAll("h1, h2, h3")) {
+        if (!h.checkVisibility?.()) continue;
+        const norm = (s) => (s || "").replace(/\s+/g, " ").trim();
+        const bare = (s) => norm(s).replace(/\s/g, "");
+        const it = norm(h.innerText), tc = norm(h.textContent);
+        if (!it || !tc) continue;
+        /* ⛔ THE RULE IS ASYMMETRIC AND IT HAS TO BE, AND THE FIRST RUN PROVED
+           IT. A straight `innerText !== textContent` fired on /consensus and
+           /race, where the source is `What everything<br />actually costs`:
+           `textContent` glues those two words because there is no whitespace
+           node beside the `<br>`, and `innerText` is the one that is RIGHT.
+           That is the opposite fault and it is not a fault at all.
+           The defect class is exactly: the same characters, in the same order,
+           with a word boundary LOST at render. So — the two must agree once
+           all whitespace is stripped (anything else is a different difference
+           and out of scope), and then the rendered text must not have FEWER
+           words than the source. Fewer words with identical characters is a
+           space that collapsed, and there is no other way to get there. */
+        if (bare(it) !== bare(tc)) continue;
+        const wi = it.split(" ").length, wt = tc.split(" ").length;
+        if (wi < wt) out.push({ tag: h.tagName, it: it.slice(0, 100), lost: wt - wi });
+      }
+      return out;
+    });
+    for (const h of headings)
+      add(route, n, "21 · a heading loses a word boundary when it renders", `${h.tag} lost ${h.lost} space${h.lost > 1 ? "s" : ""} — a person reads "${h.it}"`);
 
     const r = await page.evaluate((isNarrow) => {
       const out = { brokenSticky: [], traps: [], noEscape: [], clipped: [], small: [], circles: [], spill: [], wide: [], ghost: [], faint: [],
@@ -427,6 +472,18 @@ for (const f of provenanceFindings())
    reading did not hold it; a list that runs does. */
 for (const f of jargonFindings())
   add(f.f, String(f.i), "15 · a line that could be on any product", `[${f.name}] ${f.line}`);
+
+/* ⛔ 20 · THE VOICE, GATED ON CONSTRUCTION. Rule 15 is a word blacklist and it
+   reports a CLEAN SHEET on the founder's own counter-specimen — "Every job
+   carries a price, a deadline and a name" — because every word in it is an
+   ordinary English word. `VOICE.md` §⑤ names four SHAPES that survive any word
+   list intact, and `scripts/voice.mjs` gates those, plus §⑥'s rule that no two
+   members may post the same sentence. It is driven to fail before it is
+   believed: `node scripts/voice.mjs --selftest`. */
+for (const f of voiceFindings())
+  add(f.f, String(f.i), "20 · a sentence in the shape the AI writes", `[${f.shape}] ${f.line}`);
+for (const f of duplicateFindings())
+  add(f.f, String(f.i), "20 · two members, one sentence", `also line ${f.first} — "${f.line}"`);
 
 /* ⛔ 19 · A URL A PERSON CAN TYPE IS AN INPUT.
    `/race?b=bogus` returned HTTP 500 — a non-null assertion over a query

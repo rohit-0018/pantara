@@ -93,7 +93,29 @@ export function SplitLines({
     document.fonts.ready.then(() => {
       if (cancelled || !ref.current) return;
       done.current = true;
-      const { words } = splitText(ref.current);
+      const { words, lines } = splitText(ref.current);
+
+      /* ⛔ ROUND 13 · D3 · THE LIVE DEFECT. The index's h1 rendered
+         "a price, adeadline and a name … it closesonly when both sides"
+         FOR DAYS, at 74px, on the first surface a stranger sees, and every
+         gate in `walk` passed it.
+
+         `splitText` emits `<span class="split-line">` as `inline-block`, and
+         the spaces between words are ordinary text nodes INSIDE it. The LAST
+         space on a wrapped line is therefore a TRAILING space inside an
+         inline-block — and a trailing space inside an inline-block collapses
+         to nothing. Every line boundary glued its last word to the next line's
+         first word. `textContent` is character-for-character correct, so the
+         only way to see it is `innerText`, which runs layout. That is now
+         `walk` rule 21 and it fails on any heading where the two disagree.
+
+         The fix is one line and it is the source's own: the text-animation
+         guide's clipped-container form sets `line.style.display = "block"`.
+         Taking the `display` and refusing the `overflow: hidden` — which this
+         file already refuses, for the reason written above — gives every line
+         its own block box, so nothing is a trailing inline space any more and
+         `innerText` puts a newline where the line break actually is. */
+      lines.forEach((line) => { line.style.display = "block"; });
 
       if (emphasis) {
         const at = words.findIndex((w) => w.textContent?.trim().toLowerCase() === emphasis.from.toLowerCase());

@@ -149,14 +149,33 @@ export default function Home() {
                     sentence losing its only colour to the mechanism meant to
                     reveal it. And brand-ink is a LIGHT-ground token: #a32c17 on
                     the dark room is 2.63:1, where the brand itself is 6.9. */}
-                <SplitLines className="display display-tight" style={{ fontSize: "clamp(32px, 5.4vw, 74px)" }}
-                  emphasis={{ from: "only", colour: "var(--color-brand)" }}>
-                  Every job carries a price, a deadline and a name, and it closes only when both sides tick it.
+                {/* ⛔ ROUND 13 · V4 · THE SENTENCE HE NAMED, REPLACED.
+                    It read "Every job carries a price, a deadline and a name,
+                    and it closes only when both sides tick it." — eighteen
+                    words, and `price`, `deadline` and `holder` are three fields
+                    on the `brick` record joined with commas. It was the schema
+                    with the punctuation put back in, in the largest type in the
+                    product, on the first surface a stranger sees. `jargon.mjs`
+                    passed it, because every word in it is an ordinary word.
+                    `VOICE.md` §⑤① now names that shape and `walk` rule 20 fails
+                    it.
+                    Against his own specimen — "Pay extra to make extra.
+                    Logical, no?" — the new one is measured: eighteen words down
+                    to thirteen, one sentence up to three, and the grammatical
+                    subject moves from `job` to YOU. Everything the old sentence
+                    enumerated is still here; it is said instead of listed. */}
+                <SplitLines className="display display-tight" style={{ fontSize: "clamp(34px, 5.8vw, 80px)" }}
+                  emphasis={{ from: "when", colour: "var(--color-brand)" }}>
+                  Ask for anything. Offer anything back. Money moves when you both say so.
                 </SplitLines>
               </Reveal>
               <Reveal delay={0.12}>
+                {/* the sub-line carries the two fields the headline stopped
+                    listing — and it says them as things YOU do, not things a
+                    job HAS. The count is read from the record rather than
+                    written, so the boast cannot go stale. */}
                 <p style={{ fontSize: "clamp(15px, 1.5vw, 20px)", color: "var(--color-oink-2)", maxWidth: "54ch", lineHeight: 1.45 }}>
-                  Ask for anything. Offer anything in return. Nothing counts until the other side agrees it works.
+                  You name the price. You name the deadline. {settled.length.toLocaleString("en-GB")} jobs have settled here and you can read every one.
                 </p>
               </Reveal>
               <Reveal delay={0.18}>

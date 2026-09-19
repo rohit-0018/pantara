@@ -1,18 +1,15 @@
 import { chromium } from "playwright";
 const b = await chromium.launch();
-const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
-for (const r of ["/", "/welcome"]) {
-  await p.goto("http://localhost:3300" + r, { waitUntil: "networkidle" });
-  await p.waitForTimeout(1600);
+for (const W of [1440, 390]) {
+  const p = await b.newPage({ viewport: { width: W, height: 900 } });
+  await p.goto("http://localhost:3300/", { waitUntil: "networkidle" });
+  await p.waitForTimeout(1800);
   const o = await p.evaluate(() => {
+    const n = (s) => (s||"").replace(/\s+/g," ").trim();
     const h1 = document.querySelector("h1");
-    return {
-      innerText: h1?.innerText,
-      textContent: h1?.textContent,
-      height: document.documentElement.scrollHeight,
-      words: (document.body.innerText.match(/\S+/g) || []).length,
-    };
+    return { it: n(h1.innerText), same: n(h1.innerText) === n(h1.textContent) };
   });
-  console.log(r, JSON.stringify(o, null, 1));
+  console.log(W, o.same ? "MATCH" : "DIFFER", "·", o.it);
+  await p.close();
 }
 await b.close();

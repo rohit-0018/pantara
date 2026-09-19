@@ -166,8 +166,9 @@ plain about their own reasoning. `scripts/voice.mjs` skips them, the same way `j
 | gate | what it holds |
 |---|---|
 | `scripts/jargon.mjs` | the word blacklist — **it stands, and it was never the problem** |
-| `scripts/voice.mjs` | ⛔ **the four banned SHAPES of §⑤, the duplicate-member-sentence rule of §⑥, and the h1 `innerText` rule** |
-| `npm run walk` | runs both |
+| `scripts/voice.mjs` | ⛔ **the four banned SHAPES of §⑤ and the duplicate-member-sentence rule of §⑥** — `walk` rule 20 |
+| `walk` rule 21 | ⛔ **a heading that LOSES A WORD BOUNDARY when it renders.** *It needs a browser, so it lives in `walk.mjs` and not here* |
+| `npm run walk` | runs all three |
 
 ⛔ **`scripts/voice.mjs` WAS DRIVEN TO FAIL ON THE OLD HOMEPAGE h1 BEFORE ITS PASS WAS BELIEVED.**
 *A gate that has never failed is a gate nobody has tested.*
