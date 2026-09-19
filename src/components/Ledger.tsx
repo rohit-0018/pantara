@@ -207,7 +207,11 @@ export function Ledger({ steps, tone, label, sub, empty, scrollTarget }: {
 
       <span className="lg-read">
         {at === n - 1 ? (
-          <>Every accepted delivery, in order. <b>The band is what was not yet known</b> — it closes as people accept the work.</>
+          /* ⛔ ROUND 10 · §AO1 · twenty-one words for a chart whose own axis
+             already says "87–96 at 90%" two lines above it. The first sentence
+             is what the drawing IS; the second is what the BAND is, and only
+             the band needs saying because only the band is unusual. */
+          <><b>The band is what was not yet known</b> — it closes as people accept the work.</>
         ) : (
           /* ⛔ THE FAILURE READS THE OTHER WAY ROUND, AND THE FIRST VERSION
              BURIED IT. "After 24 accepted deliveries … — this is the one that

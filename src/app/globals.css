@@ -1988,7 +1988,11 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    and then nothing. Driven, at 390 on a 200kbps profile, and that is exactly
    what it did. `Arrival.tsx` answers the same problem the same way: CSS is the
    floor, Motion is the enhancement. 300ms, which `Loading.tsx` derives from
-   the measured median suspend, on the source's own four travelling edges. */
+   the measured median suspend, on the source's own four travelling edges.
+
+   MOTION SOURCE · motion://examples/react/loading-line-reveal — the same
+   example `components/Arrival.tsx` resolves, and the same polygon, inverted so
+   the middle is KEPT rather than punched. `Loading.tsx` carries why. */
 .ld-cut {
   position: absolute; inset: 0; display: grid; place-items: center;
   will-change: clip-path;
@@ -3198,3 +3202,45 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
   transition: transform var(--motion-ui-transition-ui-duration, .3s) var(--motion-ui-transition-ui, ease);
 }
 .mm-pool:hover::before, .mm-pool:focus-visible::before { transform: scaleY(1); }
+
+/* ─── ROUND 10 · §AI1 · THE TWO HALVES ───────────────────────────────────────
+   The half you are in is open and wide and in its own hue; the half you are
+   not is an edge. Both are always on screen, which is the whole point — the
+   founder's complaint was that the route to Pantara Life is "not clear", and
+   measured, the WORDS "Pantara Life" did not appear on the record at all.
+
+   ⛔ ONLY ONE HALF HAS A GROUND — AND IT IS THE ONE YOU ARE NOT IN.
+   `BRIEF-14`'s rule is that a ground is a DISTINCTION and belongs on the thing
+   a reader is scanning for. Here that is not the open half: you are already
+   looking at it, the whole page below is it, and it carries the room's hue for
+   six screens. **The thing being scanned for is the OTHER half** — that is
+   literally the founder's complaint, that the route to Pantara Life cannot be
+   found. So the closed half is filled and the open one is ink and a rule, and
+   the page below stops being two stacked blocks of the same colour. */
+/* ⛔ THE OPEN HALF IS THE WIDER ONE, AND A GRID CANNOT KNOW WHICH THAT IS.
+   Fixed columns put the wide slot on the left, so on the Life page the half
+   you were NOT in was the bigger of the two. Flex, and the open one takes the
+   larger share wherever it sits. */
+.halves { display: flex; gap: 12px; align-items: stretch; }
+.halves > * { flex: 1 1 0; min-width: 0; }
+.halves > .half[data-open] { flex: 1.7 1 0; }
+.half-link { display: block; height: 100%; border-radius: var(--r-card); }
+.half {
+  height: 100%; display: grid; gap: 7px; align-content: center;
+  padding: 15px 18px; border-radius: var(--r-card);
+  background: var(--half-room); color: var(--half-deep);
+}
+.half[data-open] {
+  background: transparent; color: var(--color-ink);
+  border-left: 3px solid var(--half-solid); border-radius: 0;
+  padding-left: 15px;
+}
+.half-top { display: flex; align-items: center; gap: 9px; }
+.half-top b { font-size: var(--t-body); font-weight: 700; letter-spacing: -0.018em; }
+.half-mark { display: grid; place-items: center; color: var(--half-deep); }
+.half[data-open] .half-mark { color: var(--half-solid); }
+.half-gloss { font-size: var(--t-meta); line-height: 1.45; opacity: .78; max-width: 46ch; }
+.half-fig { display: flex; align-items: baseline; gap: 8px; }
+.half-fig .fig { font-size: var(--t-head); font-weight: 800; letter-spacing: -0.03em; }
+.half-fig i { font-style: normal; font-size: var(--t-meta); opacity: .7; }
+@media (max-width: 760px) { .halves { flex-direction: column; } }

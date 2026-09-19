@@ -1,0 +1,42 @@
+{
+  "/record/kasper": {
+    "height": 6713,
+    "words": 1443,
+    "wordsAboveFold": 120,
+    "textNodes": 625,
+    "borderedPer100": 23,
+    "clutterPer100": 2.4,
+    "chartCells": 1,
+    "whitespaceShare": 0.928,
+    "elements": 1364,
+    "painted": 188,
+    "movedOnScroll": 1363,
+    "aliveAtRest": 0,
+    "clickPressed": "(unlabelled)",
+    "aliveOnClick": 1229,
+    "keyframes": {
+      "defined": 27,
+      "inUse": 3
+    }
+  },
+  "/life": {
+    "height": 1322,
+    "words": 211,
+    "wordsAboveFold": 112,
+    "textNodes": 77,
+    "borderedPer100": 15.6,
+    "clutterPer100": 5.2,
+    "chartCells": 1,
+    "whitespaceShare": 0.932,
+    "elements": 189,
+    "painted": 19,
+    "movedOnScroll": 0,
+    "aliveAtRest": 0,
+    "clickPressed": "link /life?preview=1",
+    "aliveOnClick": 721,
+    "keyframes": {
+      "defined": 27,
+      "inUse": 1
+    }
+  }
+}

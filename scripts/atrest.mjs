@@ -34,6 +34,20 @@ for (const route of ROUTES) {
     });
   });
   await page.goto(BASE + route, { waitUntil: "domcontentloaded" });
+  /* ⛔ ROUND 10 · §AN · WAIT FOR THE LOADING BOUNDARY, AND THIS GATE WAS
+     SILENTLY MEASURING THE WRONG THING THE MOMENT THE LOADER GAINED AN
+     ANIMATION. `loading.tsx` renders before the page does. This script freezes
+     every animation at its `from` frame, so the boundary can never clear on its
+     own — and once the new loader's mark had a keyframe, all ninety-six
+     findings on twenty-four routes were the loader's four cells and NOT ONE was
+     a page. A gate reporting a hundred faults and checking nothing is worse
+     than a gate that is switched off, because it looks like it is working.
+
+     So: wait for `.ld` to go before judging what is behind it. The boundary
+     itself is not exempt — it is judged on its own terms below, where its job
+     is being mid-animation and the page's job is being finished. */
+  await page.waitForFunction(() => !document.querySelector(".ld"), null, { timeout: 8000 })
+    .catch(() => bad.push({ route, a: "loading", op: 0, sx: 0, sy: 0, t: "boundary never cleared", c: ".ld" }));
   await page.waitForTimeout(120);
   const found = await page.evaluate(() => {
     const out = [];

@@ -59,10 +59,13 @@ export function Countersigned({ data, names }: {
           only catches "X is not a Y, it is a Z"; this is the same move with the
           clauses swapped, and it survived. The two numbers in front of it were
           always doing the work: a percentage IS the sentence. */}
+      {/* ⛔ ROUND 10 · §AO1 · "143 acceptances across 57 people" is the key
+          line eighty pixels below this, which prints "143 work confirmed" and
+          "58 people worked with" as two of its nine figures. What only THIS
+          object knows is the concentration — how much of a record is one
+          relationship — so that is all it says. */}
       <span className="cs-say">
-        <SpringNum value={data.total} size={13} weight={750} /> acceptances across{" "}
-        <SpringNum value={data.runs.length} size={13} weight={750} /> people.{" "}
-        <>Biggest single relationship: <b>{top?.n ?? 0}</b> of them, <b>{pct}%</b>.</>
+        Biggest single relationship: <b>{top?.n ?? 0}</b> of <SpringNum value={data.total} size={13} weight={750} />, <b>{pct}%</b>.
       </span>
       {top && (
         <span className="cs-top">

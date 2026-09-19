@@ -85,7 +85,12 @@ export function keyInfoFor(handle: string): KeyFigure[] {
   const months = Math.max(1, Math.round((NOW - m.joinedAt) / (30 * DAY)));
 
   return [
-    { value: n(followersOf(handle).length), label: "followers", href: `/record/${handle}/followers` },
+    /* ⛔ ROUND 10 · §AO1 · "62 followers" IS PRINTED IN THE HERO, on the Follow
+       control itself, which is the only place it can be acted on. Printing it
+       again as the first of nine figures put the least consequential number on
+       the profile in the position the eye reads first — and his complaint about
+       this page is precisely that it is "a lot of small text… all over the
+       place". Following keeps its place because nothing else states it. */
     { value: n(followingOf(handle).length), label: "following", href: `/record/${handle}/following` },
     { value: n(confirmed), label: "work confirmed" },
     /* ⛔ ROUND THREE §7 · THIS AND THE STANDING BAND SAID THE OPPOSITE THING IN

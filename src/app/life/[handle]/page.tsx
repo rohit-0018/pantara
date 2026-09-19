@@ -8,6 +8,7 @@ import { KeyLine } from "@/components/Follow";
 import { keyInfoFor } from "@/lib/social";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, Money, DomainMark } from "@/components/prim";
 import { LifeCard } from "@/components/LifeCard";
+import { Halves } from "@/components/Halves";
 import { SpringNum, Dial, StackBar } from "@/components/draw";
 import { Avatar } from "@/components/Picture";
 import { MEMBER_BY_HANDLE, ME, BRICKS, ACTIVE } from "@/lib/seed";
@@ -79,6 +80,16 @@ export default async function LifePage({ params }: { params: Promise<{ handle: s
   return (
     <Shell title={isMe ? "Pantara Life" : `${m.name} · personal`} sub="declared, not confirmed" hue={hue} wide>
       <div style={{ display: "grid", gap: 28, paddingTop: 6 }}>
+
+        {/* ⛔ ROUND 10 · §AI1 · THE SAME OBJECT ON THE OTHER HALF. A split that
+            is only visible from one side is a one-way door, and the complaint
+            was about not being able to FIND the halves — which is as true
+            coming back as going. `components/Halves.tsx`. */}
+        <Halves handle={handle} here="life" name={m.name}
+          workFigure={String(BRICKS.filter((b) => b.holder === handle && (b.state === "verified" || b.state === "settled")).length)}
+          workLabel="confirmed deliveries"
+          lifeFigure={String(lp ? lp.wants.length + lp.offers.length : 0)}
+          lifeLabel="open to" />
 
         <Room tone="hue" hue={hue} style={{ borderRadius: "var(--r-room)" }}>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 30, flexWrap: "wrap", alignItems: "flex-end" }}>

@@ -102,7 +102,11 @@ export function Credential({ handle, isMe }: { handle: string; isMe: boolean }) 
   if (!isMe) {
     return (
       <Panel pad={false}>
-        <PanelHead title="Portable credential" right={<Micro style={{ color: "var(--color-ink-3)" }}>{rows.length} public</Micro>} />
+        {/* ⛔ ROUND 10 · §AO1 · "143 public" in the head and "143 of their
+            confirmed rows are public" forty pixels below it. One fact, twice,
+            inside one panel — and his complaint about this page is that it is
+            "a lot of small text… all over the place". The sentence keeps it. */}
+        <PanelHead title="Portable credential" />
         <div style={{ padding: 12, display: "grid", gap: 9 }}>
           <Micro style={{ color: "var(--color-ink-3)", lineHeight: 1.5 }}>
             {subject?.name ?? handle} can export any of their confirmed deliveries as a document that reads

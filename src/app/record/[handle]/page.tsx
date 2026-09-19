@@ -9,6 +9,8 @@ import { followersOf, isFollowing, keyInfoFor } from "@/lib/social";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, Money, Fig, DomainMark, StateMark } from "@/components/prim";
 import { Dial, SpringNum, Columns, StackBar, Area, Reveal, Stagger, StaggerItem } from "@/components/draw";
 import { Wall } from "@/components/Wall";
+import { Halves } from "@/components/Halves";
+import { lifeProfile } from "@/lib/life";
 import { Credential } from "@/components/Credential";
 import { BRICKS, MEMBER_BY_HANDLE, ME, APPROVALS, MEMBERSHIPS, SOCIETIES } from "@/lib/seed";
 import { countersigned, standingOf, standingSeries, settledTo, domainsWorked, earnedFace } from "@/lib/standing";
@@ -43,6 +45,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
   const hiddenRooms = rooms.filter((r) => r.hideMembers && !myRooms.includes(r.id)).length;
   const domains = domainsWorked(handle) as DomainId[];
   const verified = BRICKS.filter((b) => b.holder === handle && (b.state === "verified" || b.state === "settled"));
+  const life = lifeProfile(handle);
   /* What they have ACCEPTED from other people. Under the new model this is the
      other half of somebody's record: not only what they delivered, but what they
      signed off — and a signature carries weight because it closes a job. */
@@ -97,6 +100,17 @@ export default async function Record({ params }: { params: Promise<{ handle: str
   return (
     <Shell title={isMe ? "My Record" : m.name} sub={`@${handle}`} hue={hue} wide>
       <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
+
+        {/* ⛔ ROUND 10 · §AI1 + §AO1 · THE SPLIT, AND IT IS THE FIRST THING ON
+            THE PAGE. Driven before this round: /record/kasper is 6,713px and
+            the words "Pantara Life" appeared on it NOWHERE — the only route to
+            the other half was a 13px button reading "Open it". Both halves are
+            named here, above everything, and the closed one grows into the page
+            it opens. `components/Halves.tsx`. */}
+        <Halves handle={handle} here="work" name={m.name}
+          workFigure={String(verified.length)} workLabel="confirmed deliveries"
+          lifeFigure={String(life ? life.wants.length + life.offers.length : 0)}
+          lifeLabel="open to" />
 
         <Room tone="hue" hue={hue} style={{ borderRadius: "var(--r-room)" }}>
           <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 34, alignItems: "center" }} className="rec-hero">
