@@ -74,7 +74,6 @@ export type KeyFigure = { value: string; label: string; href?: string; absent?: 
 export function keyInfoFor(handle: string): KeyFigure[] {
   const m = MEMBER_BY_HANDLE[handle];
   if (!m) return [];
-  const st = standingOf(handle);
   const confirmed = BRICKS.filter((b) => b.holder === handle && ["verified", "settled"].includes(b.state)).length;
   const gave = BRICKS.filter((b) => b.issuer === handle && !!b.approvals.issuer && !!b.approvals.holder).length;
   const issued = BRICKS.filter((b) => b.issuer === handle).length;
@@ -102,9 +101,12 @@ export function keyInfoFor(handle: string): KeyFigure[] {
     { value: n(rooms), label: rooms === 1 ? "room" : "rooms" },
     { value: n(fields), label: fields === 1 ? "field" : "fields" },
     { value: months >= 24 ? `${Math.floor(months / 12)}y` : `${months}mo`, label: "on Pantara" },
-    st && st.delivered > 0
-      ? { value: String(st.score), label: "standing" }
-      : { value: "no record", label: "standing", absent: true },
+    /* ⛔ ROUND 13 · F3 · `standing` CAME OUT OF THIS ROW. It was the tenth
+       figure in a strip of ten, printing "92 · standing" about 350px under a
+       120px dial reading 92 with its credible interval and its whole history
+       scrubbable underneath. A figure repeated at a tenth of the size adds
+       nothing but a cell, and the strip is now nine things you cannot read
+       anywhere else on the tab. `standingOf` is still read above for the band. */
   ];
 }
 

@@ -52,16 +52,85 @@ import type { StandingStep } from "@/lib/standing";
 
 const H = 118, PAD = 6;
 
-export function Ledger({ steps, tone, label, sub, empty }: {
+/* ─── ROUND 13 · §④ · THE WALL WINDS THE DIAL ────────────────────────────────
+
+   ⛔ INVENTED, and it is the answer to a measurement rather than to a taste.
+   `/record` is 6,021px tall and `npm run measure` reported movedOnScroll ZERO —
+   nothing on the member's own profile changes between the top of the page and
+   the bottom of it. That is what he meant by *"some tabs which are in-between
+   the main tabs, like profile, are dead."*
+
+   The dial already scrubbed on POINTER and its own comment said what that was
+   for: "scrubbing it moves the dial to what the record said at that point". But
+   the history it scrubs and the wall that history is MADE OF are two thousand
+   pixels apart, so nobody ever put the two together. Now the wall drives it:
+   descend the list of accepted deliveries and the dial winds back to the
+   standing this member had when that delivery landed. The scroll is not
+   decorating the page — it IS the query.
+
+   MOTION SOURCE · `useScroll` + `useMotionValueEvent`,
+   motion://docs/react/react-scroll-animations and
+   motion://docs/react/react-use-motion-value-event. The range is measured from
+   the target element rather than from the viewport, and re-measured on resize,
+   because a wall of 32 rows is a different length on every screen.
+
+   AMPLITUDE, declared and measured (F2) · the dial's arc sweeps its full range
+   and its figure counts through every step in the log — for this member, 60 to
+   92 across ~2,400px of wall. Nothing is hidden and nothing fades.
+
+   ⛔ AT REST the selected step is the LAST one, which is what the dial has
+   always shown, and the pointer still wins: hovering the log scrubs it by hand
+   and leaving hands it back to the scroll. A surface whose figure depends on
+   scroll would be a figure displaying an animation start value, which is
+   standing rule 1 — so the scroll only takes over once the wall is ON SCREEN,
+   and above that the dial reads today's number. */
+export function Ledger({ steps, tone, label, sub, empty, scrollTarget }: {
   steps: StandingStep[];
   tone: string;
   label: string;
   /** the resting caption under the dial, from the server */
   sub: string;
   empty: boolean;
+  /** CSS selector for the element whose scroll winds the history back. */
+  scrollTarget?: string;
 }) {
   const [at, setAt] = React.useState(steps.length - 1);
   const box = React.useRef<HTMLDivElement>(null);
+  /* the pointer always wins; leaving the log hands it back to the scroll */
+  const byHand = React.useRef(false);
+
+  React.useEffect(() => {
+    if (!scrollTarget || steps.length < 2) return;
+    const el = document.querySelector<HTMLElement>(scrollTarget);
+    if (!el) return;
+    let top = 0, height = 1;
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      top = r.top + window.scrollY;
+      height = Math.max(1, r.height);
+    };
+    const onScroll = () => {
+      if (byHand.current) return;
+      /* 0 when the wall's first row reaches the middle of the screen, 1 when
+         its last row does — measured off the element, never off the viewport,
+         because a wall of 32 rows is a different length on every screen */
+      const mid = window.scrollY + window.innerHeight * 0.5;
+      const p = (mid - top) / height;
+      if (p < 0) { setAt(steps.length - 1); return; }
+      const i = Math.round(Math.min(1, p) * (steps.length - 1));
+      setAt(Math.min(steps.length - 1, Math.max(0, i)));
+    };
+    measure(); onScroll();
+    const ro = new ResizeObserver(() => { measure(); onScroll(); });
+    ro.observe(el);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", measure);
+    };
+  }, [scrollTarget, steps.length]);
 
   if (!steps.length || empty) {
     return <Dial score={0} lo={0} hi={0} size={176} tone={tone} label={label} sub={sub} empty />;
@@ -94,8 +163,8 @@ export function Ledger({ steps, tone, label, sub, empty }: {
         sub={at === n - 1 ? sub : `${sel.lo}–${sel.hi} at 90%`} />
 
       <div ref={box} className="lg-chart"
-        onPointerMove={(e) => pick(e.clientX)}
-        onPointerLeave={() => setAt(n - 1)}>
+        onPointerMove={(e) => { byHand.current = true; pick(e.clientX); }}
+        onPointerLeave={() => { byHand.current = false; setAt(n - 1); window.dispatchEvent(new Event("scroll")); }}>
         <svg viewBox={`0 0 100 ${H}`} preserveAspectRatio="none" aria-hidden className="lg-svg">
           <path d={band} className="lg-band" />
           <path d={line} className="lg-line" vectorEffect="non-scaling-stroke" />

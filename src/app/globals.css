@@ -1026,46 +1026,14 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   font-size: var(--t-body); color: var(--color-ink-2); line-height: 1.5;
 }
 
-.wb-head, .wb-row {
-  display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr) 96px 92px;
-  gap: 18px; align-items: baseline;
-}
-.wb-head {
-  padding: 0 4px 10px; border-bottom: 1px solid var(--color-ink-4);
-  font-family: var(--font-mono); font-size: var(--t-micro); letter-spacing: 0.16em;
-  text-transform: uppercase; color: var(--color-ink-3);
-}
-.wb-row {
-  padding: 12px 4px 13px; border-bottom: 1px solid var(--color-line);
-  text-decoration: none; color: inherit;
-  border-left: 3px solid var(--wb-hue);
-  padding-left: 12px;
-  transition: background-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap);
-}
-.wb-row:hover, .wb-row:focus-visible { background: var(--color-sunk); }
-.wb-job { display: grid; gap: 2px; min-width: 0; }
-.wb-job b { font-size: var(--t-meta); font-weight: 700; letter-spacing: 0.08em; color: var(--wb-deep); }
-.wb-job i { font-style: normal; font-size: var(--t-body); font-weight: 650; line-height: 1.25; letter-spacing: -0.01em; }
-.wb-test { font-size: var(--t-body); line-height: 1.45; color: var(--color-ink-2); }
-.wb-test em { font-style: normal; font-weight: 650; color: var(--color-ink-3); }
-.wb-price { font-size: var(--t-lead); font-weight: 800; text-align: right; letter-spacing: -0.03em; }
-.wb-due { font-size: var(--t-body); text-align: right; color: var(--color-ink-2); }
-.wb-due[data-late] { color: var(--color-held-deep); font-weight: 700; }
-.wb-foot {
-  display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap;
-  padding: 12px 4px 0; font-size: var(--t-body); color: var(--color-ink-3);
-}
-.wb-foot a { font-weight: 650; color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; }
+/* ⛔ ROUND 13 · §② D1 · FORTY-TWO LINES OF `.wb-*` DELETED WITH THE BOARD THEY
+   DRESSED. The eight-row open-jobs table came off the front door and its
+   stylesheet stayed — seven classes and a media query styling markup that no
+   longer exists. `dead.mjs` rule ① found all seven on the next run, which is
+   the argument for having it: deleting a component is two deletions, and
+   nobody remembers the second one. */
 
 @media (max-width: 760px) {
-  .wb-head { display: none; }
-  .wb-row {
-    grid-template-columns: minmax(0, 1fr) max-content;
-    grid-template-areas: "job price" "test test" "due due";
-    gap: 5px 12px;
-  }
-  .wb-job { grid-area: job; } .wb-price { grid-area: price; }
-  .wb-test { grid-area: test; } .wb-due { grid-area: due; text-align: left; }
   .ws-item { padding: 7px 10px; }
 }
 
@@ -2942,4 +2910,22 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 @media (min-width: 1100px) {
   .way-refusals { grid-template-columns: 1fr 1fr; max-width: none; }
   .way-refusals > li:last-child { grid-column: 1 / -1; }
+}
+
+/* ─── ROUND 13 · §④ · THE CREDENTIAL'S ORDER ─────────────────────────────────
+   A dragged row needs a ground of its own or it disappears into the list it is
+   being pulled out of. `cursor: grab` is the only affordance — there is no
+   border, because F3 counts bordered small objects and thirty-two of them in a
+   132px box is the clutter this round exists to remove. */
+.cred-order {
+  display: grid; grid-template-columns: 16px 12px 58px minmax(0, 1fr);
+  gap: 7px; align-items: center; padding: 4px 8px; border-radius: var(--r-xs);
+  background: var(--color-sunk); cursor: grab; user-select: none;
+}
+.cred-order:active { cursor: grabbing; }
+.cred-order-n { font-size: 10px; font-weight: 700; color: var(--color-ink-3); }
+.cred-order-grip { font-size: 11px; color: var(--color-ink-4); line-height: 1; }
+.cred-order-t {
+  font-size: 11.5px; color: var(--color-ink-2);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }

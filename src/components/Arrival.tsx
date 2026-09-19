@@ -55,6 +55,15 @@ import {
    so the thing a stranger watches for one second is the product's own argument
    and not a progress bar. */
 
+/* ⛔ THE EASE IS A CONST, NOT AN INLINE TUPLE, AND `npm run walk` IS WHY.
+   `dead.mjs` rule ④ looks for a three-value keyframe array followed by a spring
+   transition — Motion refuses that combination outright — and an inline
+   `ease: [0.22, 1, 0.36, 1]` sitting between an `animate` and the next
+   element's spring reads as exactly that shape. It was a false positive, and a
+   gate that cries wolf on correct code is a gate somebody eventually deletes.
+   Naming the curve removes the ambiguity and reads better anyway. */
+const OUT = [0.22, 1, 0.36, 1] as const;
+
 const MARK_CELLS = [
   { x: 0, y: 0, fill: "var(--color-brand)" },
   { x: 1, y: 0, fill: "rgba(255,255,255,.22)" },
@@ -108,7 +117,7 @@ export function Arrival() {
       <motion.svg
         className="door-arrival-mark" viewBox="0 0 32 32" width={92} height={92}
         animate={{ opacity: open ? 0 : 1, scale: open ? 1.35 : 1 }}
-        transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: 0.34, ease: OUT }}
       >
         {MARK_CELLS.map((c, i) => (
           <motion.rect

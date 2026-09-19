@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, Reorder, useReducedMotion } from "motion/react";
 import { Micro, Fig, Money, Panel, PanelHead, Btn, Chip, Seal } from "./prim";
 import { BRICKS, MEMBER_BY_HANDLE } from "@/lib/seed";
 import { hash } from "@/lib/rng";
@@ -145,6 +145,50 @@ export function Credential({ handle, isMe }: { handle: string; isMe: boolean }) 
             );
           })}
         </div>
+        {/* ─── ROUND 13 · §④ · THE ORDER OF A CREDENTIAL IS THE OWNER'S ────
+            ⛔ INVENTED, and it closes a real hole rather than decorating one.
+            The picker wrote `picked` in TOGGLE order, and the issued document
+            printed it in that order — so the first entry a counterparty reads
+            was whichever row the owner happened to tap first. A credential is a
+            claim you are making about yourself; which entry leads it is the
+            single most consequential thing about it, and nothing in this
+            product let anybody choose.
+
+            MOTION SOURCE · Motion's `Reorder`, motion://docs/react/react-reorder
+            — `Reorder.Group` + `Reorder.Item` with `axis="y"`, which drives the
+            drag AND the layout projection that makes the other rows give way.
+            `Reorder` had ZERO uses in this product; `BRIEF-13.md` F5 names drag
+            and layout projection as two of the six families where the
+            distinctness is.
+
+            AMPLITUDE, declared and measured (F2) · a row is 26px tall and the
+            list runs to 32 of them, so a single drag travels up to 832px — the
+            largest pointer-driven displacement in the product.
+
+            ⛔ AT REST it is a complete, readable, ordered list with a grab
+            handle. Nothing is hidden, nothing starts off-screen, and with no
+            pointer at all the order is the order the entries were ticked in,
+            which is what it has always been. */}
+        {picked.length > 1 && (
+          <div style={{ display: "grid", gap: 5 }}>
+            <Micro style={{ color: "var(--color-ink-3)" }}>The document reads in this order. Drag to change it.</Micro>
+            <Reorder.Group axis="y" values={picked} onReorder={setPicked}
+              style={{ display: "grid", gap: 2, listStyle: "none", margin: 0, padding: 0, maxHeight: 132, overflowY: "auto", overscrollBehavior: "contain" }}>
+              {picked.map((c, i) => {
+                const b = rows.find((x) => x.code === c);
+                if (!b) return null;
+                return (
+                  <Reorder.Item key={c} value={c} className="cred-order">
+                    <span className="fig cred-order-n">{i + 1}</span>
+                    <span aria-hidden className="cred-order-grip">⠿</span>
+                    <Fig value={b.code} size={10} />
+                    <span className="cred-order-t">{b.title}</span>
+                  </Reorder.Item>
+                );
+              })}
+            </Reorder.Group>
+          </div>
+        )}
         <div style={{ display: "flex", gap: 6 }}>
           <Btn size="sm" onClick={() => setPicked(rows.map((r) => r.code))}>All</Btn>
           <Btn size="sm" onClick={() => setPicked([])}>None</Btn>

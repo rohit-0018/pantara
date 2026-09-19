@@ -35,14 +35,13 @@ export function Countersigned({ data, names }: {
   if (!data.total) {
     return (
       <span className="cs-none">
-        Nobody has accepted a delivery from this record yet, so there is no shape to show. One acceptance
+        No accepted deliveries yet, so there is no shape to show. One acceptance
         draws the first bar.
       </span>
     );
   }
   const top = data.runs[0];
   const pct = Math.round(data.topShare * 100);
-  const broad = data.runs.length >= 8 && pct <= 25;
 
   return (
     <div className="cs">
@@ -53,12 +52,17 @@ export function Countersigned({ data, names }: {
             style={{ height: `${(r.n / top.n) * 100}%` }} />
         ))}
       </div>
+      {/* ⛔ ROUND 13 · F3 + VOICE.md §⑤② · BOTH BRANCHES CARRIED THE
+          DEFINITIONAL NEGATION IN ITS INVERTED FORM — "a record built across a
+          market, NOT inside one client" and "a record built inside a few long
+          engagements, WHICH IS a different thing from a thin one". The gate
+          only catches "X is not a Y, it is a Z"; this is the same move with the
+          clauses swapped, and it survived. The two numbers in front of it were
+          always doing the work: a percentage IS the sentence. */}
       <span className="cs-say">
         <SpringNum value={data.total} size={13} weight={750} /> acceptances across{" "}
         <SpringNum value={data.runs.length} size={13} weight={750} /> people.{" "}
-        {broad
-          ? <>The largest single relationship is <b>{top.n}</b> of them — <b>{pct}%</b>. This is a record built across a market, not inside one client.</>
-          : <>The largest single relationship is <b>{top.n}</b> of them — <b>{pct}%</b>. This is a record built inside a few long engagements, which is a different thing from a thin one.</>}
+        <>Biggest single relationship: <b>{top?.n ?? 0}</b> of them, <b>{pct}%</b>.</>
       </span>
       {top && (
         <span className="cs-top">

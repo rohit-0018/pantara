@@ -117,14 +117,28 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                 </div>
               </div>
               <p style={{ fontSize: 15, color: "var(--room-ink-2)", lineHeight: 1.5, maxWidth: "52ch" }}>{m.bio}</p>
-              <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-                <Chip>{m.kind === "person" ? "Person" : "Organisation"}</Chip>
-                <Chip>{m.location}</Chip>
-                <Chip>Joined {date(m.joinedAt)}</Chip>
-                {m.identityVerified && <Chip hue={STATE_HUE.verified}>Identity checked</Chip>}
+              {/* ⛔ ROUND 13 · F3 · SEVEN CHIPS BECAME ONE LINE AND ONE CHIP.
+                  Person · Paris · Joined 02 Aug 25 · Identity checked · FCA
+                  913442 were five pill-shaped bordered objects in a row, plus
+                  the band chip and the face chip above them — seven boxes in
+                  the first 300px of the tab, and five of the seven carry a fact
+                  nobody disputes. A fact does not need a badge. What DOES need
+                  one is the claim somebody could be lying about, so the
+                  credential keeps its chip and the rest are a sentence.
+                  ⛔ AND `s.bandReason` IS DELETED OUTRIGHT: it read "32
+                  deliveries accepted by 24 different counterparties" directly
+                  above a panel headed "Who accepted it" that draws those exact
+                  two numbers as a run-length chart and prints them again in
+                  its own caption. Three statements of one fact inside 400px. */}
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", fontSize: 13, color: "var(--room-ink-2)" }}>
+                <span>{m.kind === "person" ? "Person" : "Organisation"}</span>
+                <span aria-hidden>·</span>
+                <span>{m.location}</span>
+                <span aria-hidden>·</span>
+                <span>Joined {date(m.joinedAt)}</span>
+                {m.identityVerified && <><span aria-hidden>·</span><span>Identity checked</span></>}
                 {m.credentials.map((c) => <Chip key={c} hue={DOMAIN_HUE.LE}>{c}</Chip>)}
               </div>
-              <span style={{ fontSize: 13, color: "var(--room-ink-2)" }}>{s.bandReason}</span>
               {/* ⛔ ROUND ELEVEN · FB3 · THE FIRST SENTENCE ON THIS TAB WAS THE
                   MEMBER'S OWN BIO — which says what THEY do, never what the
                   PLACE is. On your own record that gap is the whole point of
@@ -149,7 +163,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                 so the figure is the figure it has always been. */}
             <div style={{ display: "grid", justifyItems: "center", gap: 12, minWidth: 0 }}>
               <Ledger steps={standingSeries(handle)} tone={hue.solid} label="standing"
-                sub={`${s.lo}–${s.hi} at 90%`} empty={s.delivered === 0} />
+                sub={`${s.lo}–${s.hi} at 90%`} empty={s.delivered === 0} scrollTarget="#rec-wall" />
             </div>
           </div>
         </Room>
@@ -329,8 +343,11 @@ export default async function Record({ params }: { params: Promise<{ handle: str
 
             <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.5fr) minmax(0,1fr)", gap: 22, alignItems: "start" }} className="rec-grid">
               <div style={{ display: "grid", gap: 26, minWidth: 0 }}>
-                <section style={{ display: "grid", gap: 14 }}>
-                  <H level={2} >The wall</H>
+                {/* ⛔ ROUND 13 · `id="rec-wall"` IS WHAT THE DIAL READS. The
+                    Ledger 2,000px above scrubs its own history from this
+                    section's scroll position — see `components/Ledger.tsx`. */}
+                <section id="rec-wall" style={{ display: "grid", gap: 14 }}>
+                  <H level={2} sub="Scroll it. The dial at the top winds back.">The wall</H>
                   <Wall handle={handle} sealed={!isMe} />
                 </section>
 
@@ -427,7 +444,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                     beside the first one. */}
                 {accepted.length > 0 && voices.length > 0 && (
                   <section style={{ display: "grid", gap: 14 }}>
-                    <H level={2} sub="The other direction: what this member wrote when they bought somebody else's work.">
+                    <H level={2} sub="The other direction — what they wrote when they bought somebody's work.">
                       Work they accepted from other people
                     </H>
                     <div style={{ display: "grid", gap: 8 }}>
