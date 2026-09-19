@@ -311,3 +311,23 @@ believed.**
 Motion+ component is needed that CANNOT be worked around.** *`Ticker`'s scroll-driven offset is
 already that component — `scripts/mechanisms.mjs` keeps its registry row deliberately unsatisfied so
 the gap stays visible rather than being quietly forgotten.*
+
+## ROUND 14 · /race · THE BOARD'S REORDER CANNOT BE ANIMATED WHERE THE SORT LIVES
+
+**Found:** the weighting chip's title reads *"Turning it on visibly reorders the board"*. Driven:
+pressing it moves **30 of 60 rows** — so the claim is true. What it is not is *animated*: nobody
+sees a member travel from 14th to 5th, they see two different lists.
+
+**Built and reverted in the same pass.** `components/BoardRow.tsx` wrapped each row in a
+`motion.div layout layoutId={handle}` inside a `LayoutGroup`
+(`motion://docs/react/react-layout-animations`) on the theory that React would reconcile the client
+instances by key across the soft navigation. Driven: **30 rows changed place and 0 carried a
+projection transform mid-flight.** The sort is a query param, the list is server-rendered, and the
+whole RSC subtree is replaced — there is no previous box for projection to measure from.
+
+**What it would take:** the ordering has to become client state. Not just the order — the weighting
+changes each row's VALUE and re-cuts the bands, so `bands()` and `val()` would both have to run in
+the browser. That is a restructure of the board, not a sweep, and it is written here rather than
+half-done.
+
+**Reversal:** the file is deleted; nothing on `/race` references it.

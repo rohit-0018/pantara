@@ -27,7 +27,12 @@ const one = (sp: SP, k: string) => (Array.isArray(sp[k]) ? sp[k]![0] : sp[k]) as
 const BOARD_ICON: Record<BoardId, IconName> = { height: "race", breadth: "grid", flow: "money", chain: "box" };
 
 const BOARDS: { id: BoardId; name: string; quantity: string; gloss: string; hue: { solid: string; room: string; deep: string } }[] = [
-  { id: "height", name: "Height", quantity: "Jobs confirmed", gloss: "Confirmed deliveries and nothing else. Nothing you can do alone moves this.", hue: SURFACE_HUE.race },
+  { id: "height", name: "Height", quantity: "Jobs confirmed", /* ⛔ ROUND 14 · S3 · the second sentence said what the doorway's own
+     fact says eleven lines above it ("Only the other party moves you") and
+     what the sidebar says again at the bottom ("A board ranks only on
+     things the ranked member cannot produce alone"). Three times, on one
+     screen, is not emphasis. */
+    gloss: "Confirmed deliveries and nothing else.", hue: SURFACE_HUE.race },
   { id: "breadth", name: "Breadth", quantity: "Different fields", gloss: "How many separate fields somebody has confirmed work in.", hue: SURFACE_HUE.inbox },
   { id: "flow", name: "Flow", quantity: "Money settled", gloss: "Money that actually released — not money agreed.", hue: SURFACE_HUE.money },
   /* §AG4 · eleven jobs delivered into eleven unrelated asks and eleven
@@ -298,18 +303,33 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                         <span style={{ fontSize: 13, fontWeight: 700, color: "var(--color-ink-2)" }}>
                           {bandStart.label}
                         </span>
-                        <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
-                          {bandStart.hi === bandStart.lo
-                            ? "everyone here has exactly this many"
-                            : "cut at a real gap in the distribution"}
-                        </span>
+                        {/* ⛔ ROUND 14 · S3 · the caption is a statement about
+                            how the BANDS are cut, and it was printed under
+                            every band. Said once, at the first one. */}
+                        {i === bs[0]?.from && (
+                          <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
+                            {bandStart.hi === bandStart.lo
+                              ? "a band of one value is that value"
+                              : "each band is cut at a real gap in the distribution"}
+                          </span>
+                        )}
                       </div>
                     )}
                     <Link href={`/record/${e.handle}`}>
                       <div className="hoverable race-row" style={{
                         display: "grid", gridTemplateColumns: "34px auto minmax(0,1fr) auto 120px", gap: 14, alignItems: "center",
-                        padding: "13px 18px", borderRadius: "var(--r-sm)",
-                        background: e.handle === ME ? hue.room : "var(--color-surface)",
+                        /* ⛔ ROUND 14 · S3 · SIXTY FILLED ROWS MARK NOBODY.
+                           A board is a ranking, and a ground on every rank is a
+                           ground that carries no rank information — the number
+                           in column one already says where each row is. Only
+                           YOUR row keeps a ground, which is the one thing a
+                           reader is scanning sixty rows to find. The rest are
+                           separated by a hairline under each, which is what a
+                           table has always used. */
+                        padding: "12px 18px",
+                        borderRadius: e.handle === ME ? "var(--r-sm)" : 0,
+                        background: e.handle === ME ? hue.room : "transparent",
+                        boxShadow: e.handle === ME ? "none" : "inset 0 -1px 0 var(--color-line-2)",
                       }}>
                         <span className="fig" style={{ fontSize: 13, fontWeight: 700, color: "var(--color-ink-3)" }}>{i + 1}</span>
                         <Avatar handle={e.handle} size={26} />
@@ -353,7 +373,12 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                   const holders = all.filter((e) => e.face?.name === f.name).length;
                   const atOrAbove = all.filter((e) => e.height >= f.at).length;
                   return (
-                    <div key={f.tier} style={{ display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto", gap: 12, alignItems: "center", padding: "13px 15px", borderRadius: "var(--r-sm)", background: holders ? "var(--color-sunk)" : "transparent", opacity: holders ? 1 : 0.6 }}>
+                    /* ⛔ ROUND 14 · S3 · a ground on every face that anyone
+                       wears is a ground on two rows out of three, and it
+                       separates nothing. The tier's own ink is already the
+                       30px mark on the left. Space between the rows, not a
+                       box around each. */
+                    <div key={f.tier} style={{ display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto", gap: 12, alignItems: "center", padding: "4px 0", opacity: holders ? 1 : 0.55 }}>
                       <span style={{ width: 30, height: 30, borderRadius: 10, background: f.ink }} />
                       <span style={{ display: "grid", gap: 2 }}>
                         {/* ⛔ the tier colour FILLS the 30px face beside this and WRITES
@@ -373,7 +398,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                   );
                 })}
                 <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
-                  A face changes the ink on a name everywhere it appears. Nobody has reached Gold.
+                  A face changes the ink on a name everywhere it appears.
                 </span>
               </div>
             </Panel>
@@ -397,11 +422,15 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
             <Panel tone="sunk">
               <div style={{ display: "grid", gap: 12 }}>
                 <Label>What no board reads</Label>
-                <div style={{ display: "flex", gap: 7, flexWrap: "wrap" }}>
-                  {["logins", "posts", "follows", "replies", "messages", "likes", "days present", "your tier", "payment"].map((x) => (
-                    <span key={x} style={{ fontSize: 11.5, padding: "5px 11px", borderRadius: "var(--r-pill)", background: "var(--color-surface)", color: "var(--color-ink-3)", textDecoration: "line-through" }}>{x}</span>
-                  ))}
-                </div>
+                {/* ⛔ ROUND 14 · S3 · NINE PILLS FOR NINE THINGS THAT DO NOT
+                    EXIST HERE. A pill is a ground, and a ground is what this
+                    product gives a thing that IS counted — putting one round
+                    each of the nine quantities no board reads dressed them as
+                    the very thing the panel says they are not. Struck words on
+                    the paper, which is what a deletion looks like. */}
+                <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.7, textDecoration: "line-through", textDecorationColor: "var(--color-disputed)" }}>
+                  {["logins", "posts", "follows", "replies", "messages", "likes", "days present", "your tier", "payment"].join("  ·  ")}
+                </span>
                 <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
                   A board ranks only on things the ranked member cannot produce alone.
                 </span>
@@ -411,10 +440,18 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
             {meRank >= 0 && (
               <Panel hue={hue}>
                 <div style={{ display: "grid", gap: 12, justifyItems: "center", textAlign: "center" }}>
-                  <Label tone={hue.deep}>You, on this board</Label>
-                  <span className="display" style={{ fontSize: 44, color: hue.deep }}>{ordinal(meRank + 1)}</span>
-                  <span style={{ fontSize: 13 }}>of {list.length} ranked</span>
+                  {/* ⛔ ROUND 14 · S3 · THE FOURTH PRINTING OF YOUR OWN RANK.
+                      The doorway states it, the four-places strip states it on
+                      all four boards at once, and your row in the field is
+                      tinted — so a 44px ordinal here was the fourth. What this
+                      panel alone carries is STANDING, which is a different
+                      quantity from rank and has an interval on it. That is all
+                      it says now. */}
+                  <Label tone={hue.deep}>Your standing, not your place</Label>
                   <Dial score={standingOf(ME).score} lo={standingOf(ME).lo} hi={standingOf(ME).hi} size={110} tone={hue.solid} label="standing" />
+                  <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
+                    How sure the record is of {ordinal(meRank + 1)}.
+                  </span>
                 </div>
               </Panel>
             )}
