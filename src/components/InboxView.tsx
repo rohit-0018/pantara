@@ -241,10 +241,25 @@ export function InboxView({
                       transition={{ type: "spring", stiffness: 520, damping: 44 }}
                       style={{ position: "absolute", inset: 0, borderRadius: "var(--r-sm)", background: "var(--color-ink)" }} />
                   )}
+                  {/* ⛔ ROUND 14 · S3 · AN UNSELECTED THREAD IS A ROW, NOT A
+                      CARD. Every thread carried its own `--color-surface`
+                      ground inside a column that already has one, so a list of
+                      five conversations was five boxes and the SELECTED one —
+                      the only one that needs to stand out — had to shout over
+                      four others doing the same thing. A hairline separates
+                      them; the selection keeps its ink fill and the `layoutId`
+                      that slides it. Which is also the composition every mail
+                      client in existence uses, for the same reason.
+                      ⚑ AND NO HAIRLINE BETWEEN THEM EITHER — space does it.
+                      The first attempt separated the rows with a `border-bottom`
+                      and `clutterPer100` went UP, which is the instrument being
+                      right: a box is a box whether it has four sides or one,
+                      and the count cannot read intent. Space cannot be mistaken
+                      for a container by anybody, including a measurement. */}
                   <div style={{
                     position: "relative",
-                    padding: 14, borderRadius: "var(--r-sm)", display: "grid", gap: 7,
-                    background: on ? (reduced ? "var(--color-ink)" : "transparent") : "var(--color-surface)",
+                    padding: "13px 14px", borderRadius: "var(--r-sm)", display: "grid", gap: 7,
+                    background: on ? (reduced ? "var(--color-ink)" : "transparent") : "transparent",
                     color: on ? "var(--color-paper)" : undefined,
                     transition: "color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap)",
                   }}>
@@ -262,8 +277,16 @@ export function InboxView({
                     <span style={{ fontSize: 13, color: on ? "color-mix(in srgb, var(--color-paper) 76%, var(--color-ink))" : "var(--color-ink-2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.preview}</span>
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
                       <span style={{ fontSize: 11.5, color: on ? "color-mix(in srgb, var(--color-paper) 62%, var(--color-ink))" : "var(--color-ink-3)" }}>
-                        {t.block ? `${t.members.length} people, computed from who holds the project's jobs`
-                          : t.kind === "venture" ? `${t.members.length} people, computed from who holds the work`
+                        {/* ⛔ ROUND 14 · S3 · "computed from who holds the
+                            project's jobs" IS A LEGEND, AND IT WAS ON EVERY
+                            ROOM ROW. Eight words explaining the same mechanism
+                            over and over down a 240px column, where the only
+                            thing that differs row to row is the number. The
+                            explanation belongs once, above the list, and the
+                            tab's own headline sentence already carries it:
+                            "Private messages, and the rooms that build
+                            themselves." */}
+                        {t.block || t.kind === "venture" ? `${t.members.length} people`
                           : t.kind === "society" ? "Room" : "Direct"}
                       </span>
                       <span style={{ fontSize: 11.5, color: on ? "color-mix(in srgb, var(--color-paper) 62%, var(--color-ink))" : "var(--color-ink-3)" }}>{t.agoLabel}</span>

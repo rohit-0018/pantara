@@ -215,40 +215,51 @@ for (const route of routes.length ? routes : ["/welcome"]) {
      something. So: press the first control on the page that is not navigation
      and count what changes. A tab where clicking the only control on it
      changes nothing is the definition of the dead tab he named. */
+  /* ⛔ AND IT HAS TO TRY MORE THAN ONE, BECAUSE THE FIRST CONTROL ON A PAGE IS
+     OFTEN THE ONE ALREADY SELECTED. On `/inbox` it pressed "People", which was
+     the active lens, and reported the tab as having no working controls at all
+     — a tab with forty-two buttons on it. Skip anything already on
+     (`aria-pressed`, `aria-current`, `data-on`), then press candidates in turn
+     until one of them changes the page, up to three. A control that changes
+     nothing is not a finding until every control has been tried. */
   let clicked = 0;
   try {
     await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
     await page.waitForTimeout(250);
-    const before = await still();
-    const did = await page.evaluate(() => {
-      const main = document.querySelector("main") ?? document.body;
-      const unsafe = /log ?out|delete|remove|file it|pay|send|issue|report|block/;
-      for (const b of main.querySelectorAll("button")) {
-        if (!b.checkVisibility?.() || b.disabled) continue;
-        if (unsafe.test((b.textContent || "").toLowerCase())) continue;
-        b.click();
-        return b.textContent?.trim().slice(0, 40) ?? "(unlabelled)";
-      }
-      /* ⛔ AND A LINK THAT STAYS ON THIS PAGE IS A CONTROL. Half this product's
-         interactions are `<Link href="?f=CP">` — a lens, a board cell, a filter
-         — because the selection lives in the ADDRESS so it can be shared and
-         survives with no JavaScript. That is a deliberate, repeatedly argued
-         decision, and an instrument that only presses `<button>` reported
-         `/consensus` as having no controls at all while a 156-cell board sat on
-         it. Same pathname, different query: it is a control on this page. */
-      for (const a of main.querySelectorAll("a[href]")) {
-        if (!a.checkVisibility?.()) continue;
-        const href = a.getAttribute("href") || "";
-        if (!href.includes("?")) continue;
-        const u = new URL(href, location.href);
-        if (u.pathname !== location.pathname) continue;
-        if (unsafe.test((a.textContent || "").toLowerCase())) continue;
-        a.click();
-        return `link ${href.slice(0, 40)}`;
-      }
-      return null;
-    });
-    if (did) {
+    let pressed = null;
+    for (let attempt = 0; attempt < 3 && clicked === 0; attempt++) {
+      const before = await still();
+      const did = await page.evaluate((skip) => {
+        const main = document.querySelector("main") ?? document.body;
+        const unsafe = /log ?out|delete|remove|file it|pay|send|issue|report|block/;
+        const on = (el) => el.getAttribute("aria-pressed") === "true"
+          || el.getAttribute("aria-current") === "true"
+          || el.hasAttribute("data-on");
+        const tried = new Set(skip);
+        const label = (el) => (el.textContent || "").trim().slice(0, 40) || "(unlabelled)";
+        for (const el of main.querySelectorAll("button")) {
+          if (!el.checkVisibility?.() || el.disabled || on(el)) continue;
+          if (unsafe.test(label(el).toLowerCase())) continue;
+          if (tried.has(label(el))) continue;
+          el.click();
+          return label(el);
+        }
+        for (const el of main.querySelectorAll("a[href]")) {
+          if (!el.checkVisibility?.() || on(el)) continue;
+          const href = el.getAttribute("href") || "";
+          if (!href.includes("?")) continue;
+          const u = new URL(href, location.href);
+          if (u.pathname !== location.pathname) continue;
+          if (unsafe.test(label(el).toLowerCase())) continue;
+          const id = `link ${href.slice(0, 40)}`;
+          if (tried.has(id)) continue;
+          el.click();
+          return id;
+        }
+        return null;
+      }, pressed ? [pressed] : []);
+      if (!did) break;
+      pressed = did;
       await page.waitForTimeout(1400);
       const after = await still();
       for (const k of new Set([...Object.keys(before), ...Object.keys(after)]))
