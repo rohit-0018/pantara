@@ -2929,3 +2929,15 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
   font-size: 11.5px; color: var(--color-ink-2);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+
+/* ─── ROUND 13 · §④ · /block's step filter ───────────────────────────────────
+   A control, so it takes the pill radius the grammar reserves for interactive
+   things, and it is the only bordered object this section adds. */
+.steps-only {
+  display: inline-flex; align-items: center; height: 30px; padding: 0 14px;
+  border-radius: var(--r-pill); background: var(--color-surface);
+  font-size: 12px; font-weight: 650; color: var(--color-ink);
+  transition: background-color var(--motion-ui-transition-snap-duration, .15s) var(--motion-ui-transition-snap, ease);
+}
+.steps-only:hover { background: var(--color-sunk); }
+.steps-only[data-on] { background: var(--color-ink); color: var(--color-paper); }

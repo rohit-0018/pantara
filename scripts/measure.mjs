@@ -167,6 +167,41 @@ for (const route of routes.length ? routes : ["/welcome"]) {
   for (const k of new Set([...Object.keys(s1), ...Object.keys(s2)])) if (s1[k] !== s2[k]) ticking++;
   m.aliveAtRest = ticking;
 
+  /* ⛔ AND THE THIRD WAY A PAGE CAN BE ALIVE, WHICH THE FIRST TWO CANNOT SEE.
+     A scroll sampler misses a clock and a time sampler misses a filter. The
+     largest mechanism this round put on `/block` is a control that removes
+     four of six steps and about 1,100px of page — and both other metrics
+     report ZERO for it, because nothing moves until somebody presses
+     something. So: press the first control on the page that is not navigation
+     and count what changes. A tab where clicking the only control on it
+     changes nothing is the definition of the dead tab he named. */
+  let clicked = 0;
+  try {
+    await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+    await page.waitForTimeout(250);
+    const before = await still();
+    const did = await page.evaluate(() => {
+      const main = document.querySelector("main") ?? document.body;
+      for (const b of main.querySelectorAll("button")) {
+        if (!b.checkVisibility?.() || b.disabled) continue;
+        const t = (b.textContent || "").toLowerCase();
+        /* never press something that files, pays, deletes or leaves */
+        if (/log ?out|delete|remove|file it|pay|send|issue|report|block/.test(t)) continue;
+        b.click();
+        return b.textContent?.trim().slice(0, 40) ?? "(unlabelled)";
+      }
+      return null;
+    });
+    if (did) {
+      await page.waitForTimeout(900);
+      const after = await still();
+      for (const k of new Set([...Object.keys(before), ...Object.keys(after)]))
+        if (before[k] !== after[k]) clicked++;
+      m.clickPressed = did;
+    }
+  } catch { /* a control that navigates is not a failure of the page */ }
+  m.aliveOnClick = clicked;
+
   m.keyframes = await page.evaluate(() => {
     const names = new Set();
     for (const ss of document.styleSheets) {
@@ -192,7 +227,7 @@ for (const [route, m] of Object.entries(out)) {
   const base = against && existsSync(`${DIR}/${against}.json`)
     ? JSON.parse(readFileSync(`${DIR}/${against}.json`, "utf8"))[route] : null;
   const DOWN = ["words", "wordsAboveFold", "borderedPer100", "height"];
-  const UP = ["whitespaceShare", "movedOnScroll", "aliveAtRest"];
+  const UP = ["whitespaceShare", "movedOnScroll", "aliveAtRest", "aliveOnClick"];
   for (const [k, v] of Object.entries(m)) {
     let d = "";
     if (base && typeof v === "number" && typeof base[k] === "number") {

@@ -397,9 +397,19 @@ export function DepGraph({ id }: { id: string }) {
                 position: "absolute", left: 0, top: 0, bottom: 0, width: 4,
                 background: done ? "var(--color-verified)" : r.state === "waiting" ? "var(--color-ink-4)" : h.solid,
               }} />
-              <span style={{ display: "flex", alignItems: "center", gap: 7 }}>
+              {/* ⛔ ROUND 13 · F3 · THE STATE IS STILL HERE; ITS PILL IS NOT.
+                  Eight nodes each carried a `StateMark` — a pill with a ground,
+                  a radius and a colour bar inside it — inside a node that
+                  already has a ground, a radius and a colour bar of its own. A
+                  box inside a box, eight times, in a diagram whose whole job is
+                  to show the LINES between things. The word is the same word in
+                  the same hue; only the container is gone, and F3 counts
+                  containers. */}
+              <span style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
                 <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{b.code}</span>
-                <StateMark state={b.state} size="sm" />
+                <span style={{ fontSize: 11.5, fontWeight: 650, color: STATE_HUE[b.state].deep }}>
+                  {STATE_HUE[b.state].label}
+                </span>
               </span>
               <span style={{
                 fontSize: 13, fontWeight: 600, lineHeight: 1.3,

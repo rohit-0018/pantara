@@ -13,6 +13,7 @@ import { DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { gbp, date } from "@/lib/fmt";
 import { BLOCK_STATE_LABEL } from "@/lib/types";
 import type { Brick } from "@/lib/types";
+import { Steps } from "@/components/Steps";
 
 export const dynamic = "force-dynamic";
 
@@ -142,7 +143,15 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
 
         {/* ── the graph ─────────────────────────────────────────────────── */}
         <section style={{ display: "grid", gap: 16 }}>
-          <H level={2} sub={`Solid lines are dependencies already satisfied; dashed ones are still waiting. Nothing closes this block faster than ${roll.critical} jobs in sequence.`}>
+          <H level={2} /* ⛔ ROUND 13 · F3 · THE LEGEND CAME OFF THE HEADING. "Solid lines are
+                dependencies already satisfied; dashed ones are still waiting"
+                is a key to a diagram, and a key belongs on the diagram or
+                nowhere — read 400px above it, before the reader has seen a
+                single line, it is twelve words of instruction for a picture
+                they have not looked at yet. The dashes are legible without it.
+                What is left is the only sentence here that is a FACT about this
+                project rather than about how to read one. */
+            sub={`Nothing closes this block faster than ${roll.critical} jobs in sequence.`}>
             The order
           </H>
           <Panel><DepGraph id={block.id} /></Panel>
@@ -153,8 +162,11 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
           <H level={2} sub="Grouped by how deep in the chain each job sits. Everything in step one can begin today.">
             The steps
           </H>
-          <div style={{ display: "grid", gap: 0 }}>
-            {ranks.map(({ i, rows }) => {
+          {/* ⛔ ROUND 13 · §④ · the steps are wrapped so the reader can ask for
+              only the ones with work in them — `components/Steps.tsx`. The map
+              below is unchanged; it returns a node per step instead of
+              rendering straight into a div. */}
+          <Steps steps={ranks.map(({ i, rows }) => {
               /* §AH2 · A DEPENDENCY UNLOCKING, SEEN AT REST.
                  A step is FREE when everything it waits on has closed — which
                  includes step one, and includes every later step whose whole
@@ -175,7 +187,7 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
               const closed = rows.every((b) => ["settled", "verified", "expired", "returned"].includes(b.state));
               const takeable = rows.filter((b) => b.state === "open" && readiness(b).state !== "waiting");
               const free = !closed && takeable.length > 0;
-              return (
+              const node = (
                 <div key={i} className="bl-step" style={{
                   display: "grid", gridTemplateColumns: "180px minmax(0,1fr)", gap: 24,
                   padding: "22px 0", borderTop: "1px solid var(--color-line)",
@@ -195,7 +207,13 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
                       <span style={{ fontSize: 15, fontWeight: 650 }}>Step {i + 1}</span>
                     </span>
                     <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
-                      {closed ? "Every job in this step has closed."
+                      {/* ⛔ ROUND 13 · F3 · A CLOSED STEP SAID "Every job in
+                          this step has closed." with "1 of 1 closed" printed
+                          directly under it. The count is the sentence, and it
+                          is the sentence in every other state too — so a closed
+                          step now says nothing, which is the right amount of
+                          screen for a step nobody has to do anything about. */}
+                      {closed ? ""
                         : free && i === 0 ? `Nothing comes before ${takeable.length === 1 ? "this" : "these"}. ${takeable.length === 1 ? "It can" : `${takeable.length} can`} be taken today.`
                         : free ? `Everything ${takeable.length === 1 ? "this" : "these"} waited on has closed. ${takeable.length === 1 ? "It is" : `${takeable.length} are`} open now.`
                         : rows.some((b) => b.state === "held" || b.state === "delivered") ? "Somebody is on these already."
@@ -228,8 +246,8 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
                   </Stagger>
                 </div>
               );
-            })}
-          </div>
+              return { key: `s${i}`, takeable: takeable.length, node };
+            })} />
         </section>
 
         {/* ── the money ─────────────────────────────────────────────────── */}
