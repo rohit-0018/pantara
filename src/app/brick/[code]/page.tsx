@@ -72,7 +72,11 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
 
   return (
     <Shell title={b.code} sub={b.title} hue={hue} wide>
-      <div style={{ display: "grid", gap: 26, paddingTop: 6 }}>
+      {/* ⛔ ROUND 14 · S3 · AIR. /brick measured whitespaceShare .883, the
+          lowest of any route in the product, and the cuts above made the page
+          shorter without making it any less packed. The bands clear each other
+          by a section rather than by a paragraph. */}
+      <div style={{ display: "grid", gap: 40, paddingTop: 6 }}>
 
         {/* ⛔ ROUND 9V · V-F4 · THE OTHER HALF OF THE SHARED ELEMENT. A job card
             on My Work carries `job-<code>` and so does this room, so pressing
@@ -167,8 +171,8 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
         </Room>
         </SharedJob>
 
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.55fr) minmax(0,1fr)", gap: 22, alignItems: "start" }} className="bk-grid">
-          <div style={{ display: "grid", gap: 26, minWidth: 0 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.55fr) minmax(0,1fr)", gap: 34, alignItems: "start" }} className="bk-grid">
+          <div style={{ display: "grid", gap: 34, minWidth: 0 }}>
 
             {/* Criteria — drawn as progress, then listed */}
             <section style={{ display: "grid", gap: 14 }}>
@@ -207,7 +211,6 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                     const contested = b.criteria.filter((c) => c.counteredText || c.status === "failed");
                     if (!contested.length) return (
                       <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
-                        Every criterion is in the list at the top of this page, in the order it has to happen.
                         Nobody has argued with any of them.
                       </span>
                     );
@@ -241,9 +244,13 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
             </section>
 
             <section style={{ display: "grid", gap: 14 }}>
-              <H level={2} sub={pay.upfront
-                ? `${gbp(pay.upfront)} of ${gbp(pay.total)} moves before the work does.`
-                : `Every part of ${gbp(pay.total)} moves after the work, not before it.`}>The price</H>
+              {/* ⛔ ROUND 14 · S3 · THIS SUB WAS THE DOOR'S PILL, RE-TYPED.
+                  The header of this page carries "Nothing up front · all
+                  £31,600 after the work" beside the figure, in the one place a
+                  person reads before they scroll. Saying it again as the
+                  caption of the section that then DRAWS it is the third
+                  statement of one fact on one screen. */}
+              <H level={2}>The price</H>
               <Panel>
                 <div style={{ display: "grid", gap: 22 }}>
                   {/* §AF2 · when each part arrives */}
@@ -259,14 +266,29 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                       { k: "Released", v: jm.released, note: "already paid" },
                       { k: "Outstanding", v: jm.outstanding, note: "promised, not held" },
                     ].map((x) => (
-                      <div key={x.k} style={{ background: "var(--color-sunk)", padding: "14px 16px", display: "grid", gap: 3 }}>
+                      /* ⛔ ROUND 14 · S3 · A BOX AROUND A ZERO. Two of these
+                         three are £0 on most bricks — the money is held and
+                         nothing has been released or promised — and giving a
+                         zero the same filled cell as the live figure says the
+                         three are equally worth looking at. The one carrying
+                         money keeps its ground. */
+                      <div key={x.k} style={{ background: x.v ? "var(--color-sunk)" : "transparent", padding: "14px 16px", display: "grid", gap: 3 }}>
                         <Label>{x.k}</Label>
                         <span className="fig" style={{ fontSize: 20, fontWeight: 700, letterSpacing: "-0.03em", color: x.v ? "var(--color-ink)" : "var(--color-ink-3)" }}>{gbp(x.v)}</span>
                         <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{x.note}</span>
                       </div>
                     ))}
                   </div>
-                  <Consideration parts={b.consideration} compactMode={false} held={b.state !== "open" && b.state !== "expired"} />
+                  {/* ⛔ ROUND 14 · S3 · ON A ONE-PART JOB THIS IS `PayTiming`
+                      AGAIN. Both draw the same row — the amount, the condition
+                      it moves on, and whether it is held — and on the great
+                      majority of bricks there is exactly one part, so the
+                      reader got "£31.6k · On acceptance of every criterion"
+                      twice, eighty pixels apart. It earns its place the moment
+                      there are two parts to tell apart. */}
+                  {b.consideration.length > 1 && (
+                    <Consideration parts={b.consideration} compactMode={false} held={b.state !== "open" && b.state !== "expired"} />
+                  )}
                 </div>
               </Panel>
 
@@ -485,7 +507,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
             )}
           </div>
 
-          <aside style={{ display: "grid", gap: 16, alignContent: "start", position: "sticky", top: "calc(var(--topbar) + 10px)" }} className="bk-flank">
+          <aside style={{ display: "grid", gap: 22, alignContent: "start", position: "sticky", top: "calc(var(--topbar) + 10px)" }} className="bk-flank">
             <Panel>
               <div style={{ display: "grid", gap: 18 }}>
                 <Label>Who is on it</Label>
