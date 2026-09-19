@@ -106,7 +106,15 @@ export function Working({ steps, runKey = 0, rows }: { steps: Step[]; runKey?: n
               <span style={{ fontSize: 13, fontWeight: 650, color: "var(--color-oink)", lineHeight: 1.3 }}>{s.title}</span>
               <span style={{ fontSize: 13, color: "var(--color-oink-3)", lineHeight: 1.5 }}>{s.line}</span>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                {s.chips.slice(0, 4).map((c, k) => {
+                {/* ⛔ ROUND 14 · S3 · THREE CHIPS PER STEP, NOT FOUR. Five
+                    steps × four is twenty pill-shaped objects in a 480px
+                    column, all above the fold, on the tab that measured the
+                    LOWEST whitespace share in the product. Three is enough to
+                    show that the step has evidence and what kind; the fourth
+                    was the row that wrapped. Every chip still opens the row it
+                    names, and the full set is on the surface each one points
+                    at. */}
+                {s.chips.slice(0, 3).map((c, k) => {
                   const tint = c.domain ? DOMAIN_HUE[c.domain as keyof typeof DOMAIN_HUE]?.solid : undefined;
                   const body = (
                     <motion.span
@@ -135,7 +143,11 @@ export function Working({ steps, runKey = 0, rows }: { steps: Step[]; runKey?: n
       </div>
 
       <span style={{ fontSize: 11.5, color: "var(--color-oink-3)", lineHeight: 1.5, paddingLeft: 25 }}>
-        Every chip is a row. Open one and you land on the thing itself.
+        {/* ⛔ ROUND 14 · S3 · THE CHIPS ARE OBVIOUSLY LINKS AND THIS SAID SO
+            IN THIRTEEN WORDS, above the fold, on the tab with the lowest
+            whitespace share in the product. They look like links, they hover
+            like links and they go where they say. */}
+        Every chip opens the row it names.
       </span>
     </div>
   );

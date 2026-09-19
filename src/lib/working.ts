@@ -83,7 +83,7 @@ export function working(): Step[] {
     {
       id: "types",
       title: "Matched the type registry",
-      line: `${drafts.length} jobs, each one an existing type rather than a description. A type carries its own required terms.`,
+      line: `${drafts.length} jobs, each one an existing type rather than a description.`,
       chips: drafts.slice(0, 6).map((d) => ({ text: d.typeCode, domain: d.domain, href: `/consensus/prices?t=${encodeURIComponent(d.typeCode)}` })),
     },
     {
@@ -109,7 +109,7 @@ export function working(): Step[] {
     {
       id: "order",
       title: "Ordered by dependency",
-      line: `${dependent.length} of ${drafts.length} cannot open until something else is delivered. The order is the constraint, not a preference.`,
+      line: `${dependent.length} of ${drafts.length} cannot open until something else is delivered. The order is a constraint you cannot price around.`,
       chips: dependent.slice(0, 6).map((d) => ({
         text: `${d.seq} after ${d.dependsOn.join(", ")}`, domain: d.domain,
         href: `/consensus/prices?t=${encodeURIComponent(d.typeCode)}`,

@@ -124,7 +124,22 @@ function isProse(s) {
 function strings(line) {
   const out = [];
   for (const m of line.matchAll(/"([^"\\]{16,300})"/g)) out.push(m[1]);
-  for (const m of line.matchAll(/`([^`\\$]{16,300})`/g)) out.push(m[1]);
+  /* ⛔ A TEMPLATE LITERAL WITH AN INTERPOLATION WAS INVISIBLE, AND MOST OF THIS
+     PRODUCT'S SENTENCES ARE ONE. The pattern excluded `$`, so
+     `${n} of ${m} cannot open until something else is delivered. The order is
+     the constraint, not a preference.` was never read — an inverted negation
+     sitting in `working.ts` through the whole of S6's sweep, because the
+     sentence has a number in it. Every `${…}` is replaced by a neutral token
+     and what is left is the prose, which is the half a voice gate is for. */
+  for (const m of line.matchAll(/`((?:[^`\\]|\\.){16,400}?)`/g)) {
+    /* ⛔ THE TOKEN IS A LETTER, NOT A DIGIT, AND THAT IS NOT A DETAIL.
+       Replacing `${n}` with "0" made "0 of 0 cannot open until…" — and
+       `isProse` requires a string to START with a letter, so every sentence
+       that opens with an interpolated count was still thrown away. The fix
+       for the fix, found by driving one known-bad line through it. */
+    const lit = m[1].replace(/\$\{[^}]*\}/g, "N");
+    if (!/\$\{/.test(lit)) out.push(lit);
+  }
   for (const m of line.matchAll(/>\s*([^<>{}]{16,300}?)\s*</g)) out.push(m[1]);
   /* a JSX text node that runs to the end of its own line, which is how every
      long sentence in this product is actually written */

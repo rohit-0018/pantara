@@ -110,7 +110,7 @@ export function Committed({
     ...(["verified", "settled"].includes(brick.state)
       ? []                     /* a closed job has no days remaining and no days past */
       : [[overdue ? "Days past" : "Days remaining", String(Math.abs(days))]]),
-    ["Grace after the deadline", AGREED_TERMS_PRESENT ? "from the agreed terms" : `${grace} days — the default, because no agreed terms exist on this brick`],
+    ["Grace after the deadline", AGREED_TERMS_PRESENT ? "from the agreed terms" : `${grace} days — the default, since this brick carries no agreed terms`],
     ["Returns to the Market", dateLong(brick.deadline + grace * DAY)],
   ];
 

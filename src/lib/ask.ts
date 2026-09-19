@@ -92,7 +92,7 @@ export function answerFor(question: string, id = "a-live"): AnalystTurn {
       if (p.thin) {
         return {
           ...base,
-          body: `${named.typeCode} has ${p.n} settled ${p.n === 1 ? "job" : "jobs"} behind it. Under ${THIN} I will not quote a median — a price drawn from one or two rows is a number about those two people, not about the type.`,
+          body: `${named.typeCode} has ${p.n} settled ${p.n === 1 ? "job" : "jobs"} behind it. Under ${THIN} I will not quote a median — a price drawn from one or two rows describes those two people and nothing wider.`,
           refusal: `No price for ${named.typeCode}. What I can say is the whole of ${d.name}: ${gbp(typePrice(dom, "").gbp || 0) || "nothing settled yet"}.`,
           provenance: [{ label: `${named.typeCode} settlements`, table: "bricks", ids: rows.slice(0, 3).map((r) => r.brick) }],
         };
