@@ -9,11 +9,12 @@
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "at-rest": "node scripts/at-rest.mjs",
-    "walk": "node scripts/type.mjs && node scripts/dead.mjs && node scripts/vars.mjs && node scripts/atrest.mjs && node scripts/idiolect.mjs && node scripts/mechanisms.mjs --gate && node scripts/walk.mjs",
+    "walk": "node scripts/type.mjs && node scripts/dead.mjs && node scripts/vars.mjs && node scripts/atrest.mjs && node scripts/idiolect.mjs && node scripts/runtimes.mjs && node scripts/mechanisms.mjs --gate && node scripts/walk.mjs",
     "contrast": "node scripts/contrast.mjs",
     "vars": "node scripts/vars.mjs",
     "voice": "node scripts/voice.mjs",
     "idiolect": "node scripts/idiolect.mjs",
+    "runtimes": "node scripts/runtimes.mjs",
     "mechanisms": "node scripts/mechanisms.mjs",
     "measure": "node scripts/measure.mjs",
     "atrest": "node scripts/atrest.mjs"

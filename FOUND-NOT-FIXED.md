@@ -300,6 +300,13 @@ is wrong, it is wrong everywhere at once, and the failure mode is silent: a comp
 subscribing rather than one that throws.** *That needs a pass with the whole of `MECHANISMS.md`
 driven afterwards, which is a day, not a line.*
 
+⛔ **AND SINCE ROUND FOURTEEN IT IS LOUD: `npm run walk` runs `scripts/runtimes.mjs`, which PINS the
+exact eight-copy nest and fails on any difference** — a third runtime appearing, the nested versions
+moving, or the app's own moving. *A gate that failed while the nest merely EXISTS would be
+permanently red, and a permanently red gate is one everybody learns to skip. This one is silent until
+the picture changes, which is the only moment a person is needed.* **Driven to fail before it was
+believed.**
+
 **CONDITION:** ⛔ **the next time `motion-plus` publishes against motion 13, OR the first time a
 Motion+ component is needed that CANNOT be worked around.** *`Ticker`'s scroll-driven offset is
 already that component — `scripts/mechanisms.mjs` keeps its registry row deliberately unsatisfied so
