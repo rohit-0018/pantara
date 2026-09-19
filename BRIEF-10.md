@@ -82,12 +82,12 @@ left untouched.*
 
 ## AL · THE MARKET READS YOUR TRACK RECORD
 
-- [ ] **AL1 · ⛔ A BAR TO VIEW.** *"In the market, logically following from this, you should have a bar to
+- [x] **AL1 · ⛔ A BAR TO VIEW.** *"In the market, logically following from this, you should have a bar to
   view bricks or blocks your track record allows, if the bar for viewing bricks has been set."*
   **An issuer may set a bar on who can even SEE a job, and the market honours it.** *Design what a
   member sees when something is there but barred to them — hidden entirely, or visible and locked with
   the bar stated, is a real choice and it is yours.*
-- [ ] **AL2 · AND WORK OUT WHAT ELSE THIS TOUCHES.** *"Think about how all of this will affect all the
+- [x] **AL2 · AND WORK OUT WHAT ELSE THIS TOUCHES.** *"Think about how all of this will affect all the
   other functionality if necessary."*
 
 ---
