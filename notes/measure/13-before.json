@@ -1,0 +1,32 @@
+{
+  "/welcome": {
+    "height": 5699,
+    "words": 918,
+    "wordsAboveFold": 148,
+    "textNodes": 460,
+    "borderedPer100": 15,
+    "whitespaceShare": 0.841,
+    "elements": 589,
+    "painted": 84,
+    "movedOnScroll": 26,
+    "keyframes": {
+      "defined": 24,
+      "inUse": 2
+    }
+  },
+  "/": {
+    "height": 4027,
+    "words": 1025,
+    "wordsAboveFold": 239,
+    "textNodes": 543,
+    "borderedPer100": 23.6,
+    "whitespaceShare": 0.83,
+    "elements": 892,
+    "painted": 139,
+    "movedOnScroll": 216,
+    "keyframes": {
+      "defined": 24,
+      "inUse": 5
+    }
+  }
+}

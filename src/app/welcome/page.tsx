@@ -1,12 +1,16 @@
 import Link from "next/link";
 import { MarkGrid } from "@/components/Mark";
 import { Canvas } from "@/components/Canvas";
-import { Statement } from "@/components/Statement";
+import { Arrival } from "@/components/Arrival";
+import { TheWay } from "@/components/TheWay";
+import { Places } from "@/components/Places";
+import { SURFACES } from "@/lib/surfaces";
+
 import { BRICKS, MEMBERS } from "@/lib/seed";
 import { edges } from "@/lib/network";
 import { standingOf } from "@/lib/standing";
 import { DOMAINS, DOMAIN_BY_ID } from "@/lib/taxonomy";
-import { DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
+import { DOMAIN_HUE, STATE_HUE, STATE_MEANS, SURFACE_HUE } from "@/lib/palette";
 import { totalGbp, money, ago, until } from "@/lib/fmt";
 import { SettledStrip } from "@/components/SettledStrip";
 import { BRICK_STATES } from "@/lib/types";
@@ -168,6 +172,11 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
   return (
     <div style={{ background: "var(--color-paper)", color: "var(--color-ink)", minHeight: "100dvh" }}>
 
+      {/* ── §② D5 · the arrival. The one surface in this product where a
+          preloader is correct — see `components/Arrival.tsx` for the reason and
+          for the CSS net that clears it with no JavaScript. ───────────────── */}
+      <Arrival />
+
       {/* ── nav: text links and one filled pill (Composer) ───────────────── */}
       <header style={{
         position: "relative", zIndex: 30,
@@ -196,74 +205,53 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
         stats={{ paid: mfig(paid), open: open.length, people, edges: E.length, settled: settled.length }}
       />
 
-      {/* ── §AB2 · what Pantara is, read by scrolling ────────────────────
-          He said the copy after the title was not relevant. This is the whole
-          product in one sentence, and the way you read it IS the animation. */}
-      <Statement
-        stage="125vh"
-        kicker="What this is"
-        /* ⛔ §10 · THE ONE ACCENT THAT MATTERS NEVER FIRED. The matcher strips
-           non-letters from each word before comparing, so the copy's "tick,"
-           becomes "tick" — which is not "ticks". Confirmed on the rendered page:
-           `both` and `record` painted brand; `tick` was plain ink. The product's
-           whole argument is that nothing counts until both of you tick it, and
-           that was the single word the emphasis missed. */
-        accentWords={["tick", "both", "record"]}
-        /* ⛔ §6 · 34% OF THE PAGE WAS THE HERO'S OWN SENTENCE, RETYPED ONE WORD
-           AT A TIME. The hero says "a market for work… nothing counts until both
-           of you tick it"; this said the same thing at length, 1,800px lower,
-           on blank paper. The scroll-resolve mechanism is right and stays — it
-           is sourced and its at-rest note is one of the better comments in the
-           repo — but it now carries the thing the hero CANNOT say, which is what
-           happens after the tick. */
-        text="A closed row stays on both records with its price, its date and the test it passed. Nobody can delete it, nobody can edit it, and it is the only thing anyone has to read to know what you have actually done."
-      />
+      {/* ⛔ ROUND 13 · §② · THE 125vh `Statement` IS GONE, AND SO IS THE THING
+          IT DUPLICATED. It resolved one sentence word by word across an entire
+          screen of blank paper to say what happens after the tick — and eight
+          bordered cards 1,800px lower said the same thing again, and four more
+          after that. `TheWay` below says it ONCE, as a job you scroll through
+          its five states. Three sections became one. */}
 
       {/* ── what has settled, and what is open ────────────────────────────
           §6 · a stranger could read this entire page and never see one job. */}
-      <section style={{ padding: "clamp(24px, 3vw, 44px) 0 0" }}>
+      {/* ⛔ ROUND 13 · F3 · AIR. The hero ended and the record began 24px
+          later, which is why the door read as dense even after the words came
+          off it: whitespace share is a MEASUREMENT and it did not move while
+          eleven per cent of the words did. Every band on this page now clears
+          the one above it by a section's worth of paper rather than by a
+          paragraph's. */}
+      <section style={{ padding: "clamp(56px, 7vw, 108px) 0 0" }}>
         <div style={{ padding: "0 clamp(15px, 3.4vw, 44px)" }}>
           <div style={{ maxWidth: 1280, margin: "0 auto", display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 18, flexWrap: "wrap", paddingBottom: 14 }}>
             <h2 className="display" style={{ fontSize: "clamp(20px, 2.6vw, 32px)", letterSpacing: "-0.03em" }}>
               {settled.length.toLocaleString("en-GB")} closed, {open.length} open right now
             </h2>
-            <span style={{ fontSize: 13, color: "var(--color-ink-2)", maxWidth: "40ch", lineHeight: 1.5 }}>
-              Every bar below is a job that closed, as wide as it settled for and in the colour of its
-              field. Every row under it is one you could take today.
+            {/* ⛔ AND THIS SENTENCE HAD GONE FALSE. "Every row under it is one
+                you could take today" described the eight-row jobs table that
+                this round deleted, so the caption was pointing at nothing. A
+                caption that survives the thing it captions is worse than no
+                caption. Thirty words to sixteen, and true again. */}
+            <span style={{ fontSize: 13, color: "var(--color-ink-2)", maxWidth: "34ch", lineHeight: 1.5 }}>
+              Every bar is a job that closed — as wide as it settled for, in its field's colour.
             </span>
           </div>
         </div>
         <SettledStrip items={strip} total={settled.length} />
 
-        <div style={{ padding: "clamp(17.5px, 2.4vw, 32px) clamp(15px, 3.4vw, 44px) 0" }}>
+        {/* ⛔ ROUND 13 · §② D1 · THE EIGHT-ROW JOBS TABLE IS DELETED, AND IT
+            IS THE SINGLE BIGGEST THING THIS ROUND TOOK OFF THE DOOR.
+            His words: *"it tries justifying itself with jobs, instead of
+            talking socialfi and saying which tabs are here and what they do in
+            a broader sense."* It was a work surface — code, title, acceptance
+            test, price, due date, eight times — pasted onto a front door, about
+            210 words and forty bordered objects, and a stranger with no account
+            could do nothing with any of it. `Places` below is what a door owes
+            a stranger instead: the twenty places and what each one is for. The
+            settled strip above stays, because it is the proof rather than the
+            inventory. */}
+        <div style={{ padding: "clamp(14px, 2vw, 22px) clamp(15px, 3.4vw, 44px) 0" }}>
           <div style={{ maxWidth: 1280, margin: "0 auto" }}>
-            <div className="wb-head">
-              <span>job</span><span>what closing it means</span>
-              <span style={{ textAlign: "right" }}>price</span>
-              <span style={{ textAlign: "right" }}>due</span>
-            </div>
-            {board.map((b) => (
-              <Link key={b.code} href={`/brick/${b.code}`} className="wb-row" style={{ ["--wb-hue" as string]: b.hue.solid, ["--wb-deep" as string]: b.hue.deep }}>
-                <span className="wb-job">
-                  <b className="fig">{b.code}</b>
-                  <i>{b.title}</i>
-                </span>
-                {/* ⛔ THE ACCEPTANCE TEST LEADS. It is the line no other market's
-                    listing carries, and it is this product's whole argument in
-                    one sentence per row: a job is not an opinion, it is a test
-                    somebody wrote down before the work started. */}
-                <span className="wb-test">
-                  {b.test ?? "No test written yet — this one cannot be claimed until there is."}
-                  {b.tests > 1 && <em> · {b.tests - 1} more</em>}
-                </span>
-                <span className="fig wb-price">{mfig(b.gbp)}</span>
-                <span className="fig wb-due" data-late={b.due.overdue ? "" : undefined}>{b.due.label}</span>
-              </Link>
-            ))}
-            <div className="wb-foot">
-              <span>Eight of the {open.length} open now, newest first.</span>
-              <Link href="/market">See all {open.length} open →</Link>
-            </div>
+            <Link href="/market" style={{ fontSize: 13, fontWeight: 650 }}>All {open.length} open jobs →</Link>
           </div>
         </div>
       </section>
@@ -283,10 +271,13 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
                 ? "Twelve fields, and a price in each"
                 : `Twelve fields. ${fields.filter((f) => f.n > 0).length} have work in them today`}
             </h2>
-            <span style={{ fontSize: 13, color: "var(--color-ink-2)", maxWidth: "34ch", lineHeight: 1.5 }}>
-              Every colour on this page is a field. Open one and you are in its market — no account, no
-              form, nothing hidden until you sign. An empty one opens the Workshop instead, because the
-              answer to a field with no work in it is somebody posting the first job.
+            {/* ⛔ ROUND 13 · F3 · FORTY-NINE WORDS DOWN TO SIXTEEN. The cut
+                sentences said "no account, no form, nothing hidden until you
+                sign" — which the page proves by being navigable rather than by
+                claiming it — and explained at length what an empty field does,
+                which the empty tile says for itself in three words. */}
+            <span style={{ fontSize: 13, color: "var(--color-ink-2)", maxWidth: "30ch", lineHeight: 1.5 }}>
+              Every colour on this page is a field. Open one and you are in its market.
             </span>
           </div>
 
@@ -442,95 +433,54 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
         </div>
       </section>
 
-      {/* ── a saturated field, Pop Manifesto: the five states ────────────── */}
-      {/* ⛔ ROUND THREE §7 · THE TWO SATURATED BANDS ARE ROOMS AND DID NOT SAY
-          SO. Both were full-bleed fields of one colour with 0px corners, and
-          `--r-room` — the 40px radius SYSTEM-9's grammar reserves for exactly
-          this — was used ZERO times on the page. This is the one page a stranger
-          reads the grammar from, and it broke it twice. The bands keep their
-          saturation (the Pop Manifesto reference is about colour, not about
-          bleeding to the viewport edge) and take the radius the rest of the
-          product would give them. */}
+      {/* ── §② D2 · ONE JOB, SCROLLED THROUGH ITS FIVE STATES ────────────
+          ⛔ WHAT WENT: the "8 states, and no others" band — a saturated field
+          carrying EIGHT bordered cards, each with a number, a coloured pill, a
+          label and a count — and the "The refusals are the product" band under
+          it, four more bordered cards with a coloured square and a paragraph
+          each. Twelve boxes. They are one scroll-driven object and four lines
+          of text now. `components/TheWay.tsx` carries the motion sources. */}
       <section style={{ padding: "0 clamp(15px, 3.4vw, 44px)" }}>
-      <div style={{ maxWidth: 1400, margin: "0 auto", background: DOMAIN_HUE.TK.solid, color: "var(--color-ink)", borderRadius: "var(--r-room)", padding: "clamp(44px, 6.5vw, 96px) clamp(20px, 3.4vw, 44px)" }}>
-        <div style={{ maxWidth: 1280, margin: "0 auto", display: "grid", gap: 32 }}>
-          <div style={{ display: "grid", gap: 12, maxWidth: 760 }}>
-            <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase" }}>How a job travels</span>
-            {/* ⛔ ROUND THREE §13 · "FIVE STATES, AND NO OTHERS" WAS FALSE, AND
-                THE PAGE CONTRADICTED IT 600px LOWER. `BRICK_STATES.slice(0, 5)`
-                against EIGHT in `types.ts` — `disputed`, `expired` and
-                `returned` were simply cut, and the refusals band below then
-                asserted "there is no third party to appeal to" while
-                `palette.ts` glosses disputed as "the two sides disagree, money
-                is frozen". On a page headed "The refusals are the product", a
-                false absolute is the most expensive line on it. All eight are
-                shown: five are the path a job takes and three are the ways it
-                ends without settling, which is a more honest thing to put on a
-                front door than a lifecycle with the failures deleted. */}
-            <h2 className="display" style={{ fontSize: "clamp(32px, 5vw, 70px)", letterSpacing: "-0.035em", lineHeight: 1 }}>
-              {flow.length} states, and no others
-            </h2>
-            <p style={{ fontSize: 15, lineHeight: 1.5, maxWidth: "48ch" }}>
-              A job is posted with a price, a deadline and a test. It is held, delivered, and then both
-              parties tick. Nothing counts until the other side agrees it works — and the last three are
-              the ways that does not happen, because a lifecycle with its failures removed is a brochure.
-            </p>
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(178px, 1fr))", gap: 10 }}>
-            {flow.map(({ st, hue, n }, i) => (
-              <div key={st} style={{
-                background: "var(--color-ink)", color: "var(--color-paper)",
-                borderRadius: "var(--r-sm)", padding: "18px 18px 20px",
-                display: "grid", gap: 10, alignContent: "space-between", minHeight: 158,
-              }}>
-                <span className="fig" style={{ fontSize: 11.5, fontWeight: 700, color: "rgba(255,255,255,.72)" }}>{String(i + 1).padStart(2, "0")}</span>
-                <span style={{ display: "grid", gap: 8 }}>
-                  <span aria-hidden style={{ width: 34, height: 6, borderRadius: "var(--r-pill)", background: hue.solid, display: "block" }} />
-                  <span className="display" style={{ fontSize: 20, letterSpacing: "-0.02em" }}>{hue.label}</span>
-                  {/* ⛔ "solid fills, deep writes" IS A RULE ABOUT A LIGHT
-                      GROUND. This card is `--color-ink`. The solid read 3.73:1
-                      and `deep` made it worse (2.51) — on a dark ground it is
-                      `room` that writes. I reached for `deep` by reflex and the
-                      lens caught it in one run, which is the argument for
-                      having the lens. */}
-                  <span className="fig" style={{ fontSize: 13, fontWeight: 700, color: hue.room }}>{n} right now</span>
-                </span>
-              </div>
-            ))}
-          </div>
+        {/* ⛔ NO `overflow: hidden` ON THIS WRAPPER, AND THE FIRST RENDER IS WHY.
+              It had one, for the radius, and `position: sticky` does not work
+              inside a clipping ancestor — the 300vh stage scrolled past a panel
+              pinned to nothing and left a full screen of blank paper. That is
+              `walk` rule 1, which this page has been driving past for rounds
+              because nothing on it was sticky until now. */}
+          <div style={{ maxWidth: 1400, margin: "0 auto", background: DOMAIN_HUE.TK.room, color: "var(--color-ink)", borderRadius: "var(--r-room)" }}>
+          {/* ⛔ FIVE ON THE PATH, THREE IN THE SENTENCE. The band this replaced
+              drew all EIGHT states as eight equal cards, and round three was
+              right to put the three failures back — but a PATH is a sequence,
+              and disputed, expired and returned are not the fifth, sixth and
+              seventh steps of anything. Drawing them in a row after `settled`
+              says a settled job goes on to be disputed, which is false. The
+              five that are a journey are the journey; the three ways it ends
+              without settling are named in the line beside it, which is where
+              they are true. */}
+          <TheWay stations={flow.slice(0, 5).map(({ st, hue }) => ({
+            id: st, label: hue.label, hue: hue.solid, line: STATE_MEANS[st],
+          }))} refusals={refusals as [string, string][]} />
         </div>
-      </div>
       </section>
 
-      {/* ── the refusals, on ink ─────────────────────────────────────────── */}
-      <section style={{ padding: "clamp(24px, 4vw, 52px) clamp(15px, 3.4vw, 44px) 0" }}>
-      <div style={{ maxWidth: 1400, margin: "0 auto", background: "var(--color-ink)", color: "var(--color-paper)", borderRadius: "var(--r-room)", padding: "clamp(44px, 6.5vw, 96px) clamp(20px, 3.4vw, 44px)" }}>
-        <div style={{ maxWidth: 1280, margin: "0 auto", display: "grid", gap: 32 }}>
-          <div style={{ display: "grid", gap: 12, maxWidth: 780 }}>
-            <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: DOMAIN_HUE.GR.solid }}>
-              What it refuses to do
-            </span>
-            <h2 className="display" style={{ fontSize: "clamp(32px, 5vw, 70px)", letterSpacing: "-0.035em", lineHeight: 1 }}>
-              The refusals are the product
+      {/* ── §② D1 · THE TWENTY PLACES, AND WHAT EACH ONE IS FOR ───────────
+          The thing he asked for and the door did not have. Text, three columns,
+          no cards — `components/Places.tsx`. */}
+      <section style={{ padding: "clamp(52px, 7vw, 104px) clamp(15px, 3.4vw, 44px) 0" }}>
+        <div style={{ maxWidth: 1280, margin: "0 auto", display: "grid", gap: "clamp(24px, 3.4vw, 44px)" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 24, flexWrap: "wrap" }}>
+            <h2 className="display" style={{ fontSize: "clamp(28px, 4.6vw, 62px)", letterSpacing: "-0.035em", lineHeight: 1, maxWidth: "14ch" }}>
+              Twenty places. Walk into any of them.
             </h2>
+            <span style={{ fontSize: 13, color: "var(--color-ink-2)", maxWidth: "30ch", lineHeight: 1.5 }}>
+              No account, no form. Point at one and it tells you whose job it does.
+            </span>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(268px, 1fr))", gap: 12 }}>
-            {refusals.map(([t, d], i) => {
-              const tint = [DOMAIN_HUE.SC, DOMAIN_HUE.IN, DOMAIN_HUE.FE, DOMAIN_HUE.CP][i].solid;
-              return (
-                <div key={t} style={{
-                  borderRadius: "var(--r-sm)", padding: "20px 20px 22px",
-                  background: "rgba(255,255,255,.05)", display: "grid", gap: 10, alignContent: "start",
-                }}>
-                  <span aria-hidden style={{ width: 28, height: 28, borderRadius: "var(--r-xs)", background: tint, display: "block" }} />
-                  <span className="display" style={{ fontSize: 20, lineHeight: 1.16, letterSpacing: "-0.015em" }}>{t}</span>
-                  <span style={{ fontSize: 13, lineHeight: 1.5, color: "rgba(255,255,255,.66)" }}>{d}</span>
-                </div>
-              );
-            })}
-          </div>
+          <Places places={SURFACES.map((x) => ({
+            slug: x.slug, name: x.name, plain: x.plain, job: x.job,
+            hue: SURFACE_HUE[x.slug]?.solid ?? "var(--color-brand)",
+          }))} />
         </div>
-      </div>
       </section>
 
       {/* ── the close ────────────────────────────────────────────────────── */}

@@ -2859,3 +2859,87 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 .cs-say b { font-weight: 750; color: var(--room-ink, var(--color-ink)); }
 .cs-top { font-size: 11.5px; color: var(--room-ink-2, var(--color-ink-2)); }
 .cs-none { font-size: 13px; line-height: 1.5; color: var(--room-ink-2, var(--color-ink-2)); max-width: 52ch; }
+
+/* ─── ROUND 13 · §② D5 · THE DOOR'S ARRIVAL ──────────────────────────────────
+   The overlay is SERVER-RENDERED so a stranger never sees the page flash and
+   then get covered. `door-net` is the floor, not the feature: it clears the
+   curtain at 2.2s whatever happens, so a visitor whose JavaScript never arrives
+   gets a 2.2s curtain and then the whole door, instead of a permanently covered
+   page. Motion's own reveal (components/Arrival.tsx, from
+   motion://examples/react/loading-line-reveal) runs at ~900ms, well inside it,
+   and unmounts the element. */
+.door-arrival {
+  position: fixed; inset: 0; z-index: 9000; pointer-events: none;
+  display: grid; place-items: center;
+  animation: door-net 0.01s linear 2.2s forwards;
+}
+.door-arrival-ink {
+  position: absolute; inset: 0;
+  background: var(--color-ink);
+  will-change: clip-path;
+}
+.door-arrival-mark { position: relative; z-index: 1; }
+@keyframes door-net { to { visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) {
+  .door-arrival { display: none; }
+}
+
+/* ─── ROUND 13 · §② D1 · THE PLACES ──────────────────────────────────────────
+   Twenty names and twenty lines, three columns, and NOT ONE border, card or
+   background — F3 counts bordered small objects per 100 text nodes and this
+   section adds twenty text nodes and zero boxes. The only paint is the field
+   rule that grows on hover. */
+.places {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(248px, 1fr));
+  gap: clamp(18px, 2.4vw, 34px) clamp(20px, 3vw, 48px);
+}
+.places a {
+  display: grid; gap: 3px; padding-left: 14px; position: relative;
+}
+.places a::before {
+  content: ""; position: absolute; left: 0; top: 4px; bottom: 4px; width: 3px;
+  border-radius: var(--r-pill); background: var(--ph);
+  transform: scaleY(0.42); transform-origin: top;
+  transition: transform var(--motion-ui-transition-ui-duration, .3s) var(--motion-ui-transition-ui, ease);
+}
+.places a:hover::before, .places a:focus-visible::before { transform: scaleY(1); }
+.places-name {
+  font-family: var(--font-display); font-size: clamp(19px, 1.6vw, 23px);
+  letter-spacing: -0.022em; line-height: 1.1;
+}
+.places-line { font-size: 13px; line-height: 1.45; color: var(--color-ink-2); }
+.places-cursor { background: var(--color-brand); border-radius: var(--r-pill); z-index: 8000; }
+.places-cursor-label {
+  display: block; white-space: nowrap;
+  padding: 7px 14px; font-size: 12px; font-weight: 700; letter-spacing: 0.02em;
+  color: var(--color-paper);
+}
+
+/* ─── ROUND 13 · §② D2 · THE WAY, AT 390 ─────────────────────────────────────
+   Two columns of head and a nowrap term against a 358px content box is three
+   overlaps, and all three were found by looking at the rendered page at 390
+   rather than at the markup. */
+.way-refusal {
+  display: grid; grid-template-columns: minmax(0, 15em) minmax(0, 1fr);
+  gap: 4px 14px; align-items: baseline; font-size: 13px; line-height: 1.5;
+}
+.way-refusal > b { font-weight: 700; }
+.way-refusal > span { color: var(--color-ink-2); }
+@media (max-width: 860px) {
+  .way-head { grid-template-columns: minmax(0, 1fr) !important; }
+  .way-refusal { grid-template-columns: minmax(0, 1fr); }
+}
+.way-wide { display: block; }
+.way-narrow { display: none; }
+@media (max-width: 860px) {
+  .way-wide { display: none; }
+  .way-narrow { display: block; max-width: 420px; margin: 0 auto; }
+}
+.way-refusals {
+  display: grid; gap: 10px 46px; list-style: none; margin: 0; padding: 0; max-width: 74ch;
+}
+@media (min-width: 1100px) {
+  .way-refusals { grid-template-columns: 1fr 1fr; max-width: none; }
+  .way-refusals > li:last-child { grid-column: 1 / -1; }
+}

@@ -138,9 +138,16 @@ export function Canvas({
                 }} />
             ))}
           </div>
-          <p style={{ fontSize: 15, lineHeight: 1.45 }}>
-            Say what you want doing. Somebody here does it. You both tick, then the money moves.
-          </p>
+          {/* ⛔ ROUND 13 · §② D3 · THE DOOR HAD NO h1 AT ALL. Measured: the
+              first surface a stranger sees carried a giant `aria-hidden`
+              wordmark, an `h2` of copy, and no level-one heading anywhere on
+              5,699px. The copy line IS the claim, so it becomes the heading —
+              at both widths, and exactly one of the two is ever rendered
+              (`.cv-narrow` / `.cv-wide` are display:none to each other), so one
+              h1 is exposed and the other does not exist for a screen reader. */}
+          <h1 className="door-h1" style={{ fontSize: "clamp(17px, 4.6vw, 22px)", lineHeight: 1.35, fontWeight: 400, margin: 0, letterSpacing: 0 }}>
+            Ask anyone for anything. Do anything for anyone. Everyone sees how it went.
+          </h1>
           <div style={{ display: "grid", gap: 9 }}>
             <Link href="/onboarding" style={{
               display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, height: 50, padding: "0 26px",
@@ -226,35 +233,25 @@ export function Canvas({
                 narrow, and a strip 56px wide cannot hold "Mechanism & Tokenomics"
                 but can certainly hold which field it is. Six labelled became ten,
                 and the two that stay bare are the two the word is set across. */}
-            {!underWord(s) && s.w >= 9 && (
-              /* ⛔ ROUND NINE · WHITE ON A DOMAIN SOLID. The twelve field hues
-                 are a ladder of lightnesses and the pale end cannot carry it:
-                 measured 2.15:1 on Amber, 2.22:1 on Design, 2.36:1 on
-                 Introductions. Twelve grounds cannot share one ink, so the
-                 label takes a plate of its own — dark enough for any of the
-                 twelve, small enough that the block is still the field's
-                 colour, which is what this canvas is for. */
+            {/* ⛔ ROUND 13 · F3 · THE LABEL PLATE IS GONE FROM ALL TWELVE.
+                Every labelled block carried a `rgba(22,12,39,.74)` plate with a
+                backdrop blur behind its name — twelve bordered small objects on
+                the first screen of the front door, and F3 counts exactly that.
+                The plate existed because white cannot sit on twelve grounds
+                that are a ladder of lightnesses, which was true and is still
+                true. But the answer was already in this file eighteen lines up:
+                `inkOn(f.hue)` asks each ground which ink it can carry and
+                answers with a measurement. The big word has used it all along.
+                The label now uses the same function, so the contrast argument
+                is unchanged and twelve boxes left the page. */}
+            {!underWord(s) && (
               <span style={{
-                position: "absolute", left: 12, bottom: 10, right: 12,
-                display: "grid", gap: 2, color: "#fff",
-                background: "rgba(22,12,39,.74)", padding: "7px 10px", borderRadius: "var(--r-xs)",
-                backdropFilter: "blur(3px)",
-              }}>
-                <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: "-0.01em", lineHeight: 1.2 }}>{f.name}</span>
-                {/* §1 · a field with nothing in it says what fills it, not `0 open` */}
-                <span className="fig" style={{ fontSize: 11.5, color: "#fff" }}>
-                  {f.n === 0 ? "nothing open yet" : `${f.n} open`}
-                </span>
-              </span>
-            )}
-            {/* a strip too narrow for a name still says which field it is */}
-            {!underWord(s) && s.w < 9 && (
-              <span aria-hidden className="fig" style={{
-                position: "absolute", left: 6, bottom: 6, right: 6,
-                textAlign: "center", color: "#fff",
-                background: "rgba(22,12,39,.74)", padding: "4px 0", borderRadius: "var(--r-xs)",
-                fontSize: 10, fontWeight: 700, letterSpacing: "0.06em",
-              }}>{f.id}</span>
+                position: "absolute", left: s.w >= 9 ? 13 : 6, bottom: s.w >= 9 ? 11 : 7, right: s.w >= 9 ? 13 : 6,
+                color: inkOn(f.hue),
+                textAlign: s.w >= 9 ? "left" : "center",
+                fontSize: s.w >= 9 ? 13 : 10,
+                fontWeight: 700, letterSpacing: s.w >= 9 ? "-0.01em" : "0.06em", lineHeight: 1.2,
+              }}>{s.w >= 9 ? f.name : f.id}</span>
             )}
           </Link>
           )}
@@ -280,11 +277,16 @@ export function Canvas({
           position: "absolute", left: "6.5%", top: "60%", width: "min(46%, 520px)",
           display: "grid", gap: 20, zIndex: 4,
         }}>
-          <StaggerRevealHeadline as="h2" style={{
-            fontSize: "clamp(15px, 1.5vw, 20px)", lineHeight: 1.45, color: "var(--color-ink)",
+          {/* ⛔ ROUND 13 · §② D3 · the door's h1, and it is split. The stagger
+              hero runs Motion+'s `splitText` and — unlike `SplitLines` did
+              until this round — it already sets `line.style.display = "block"`
+              on every line, which is precisely why it never rendered
+              "adeadline". Same library, same call, one line of difference. */}
+          <StaggerRevealHeadline as="h1" style={{
+            fontSize: "clamp(16px, 1.75vw, 24px)", lineHeight: 1.4, color: "var(--color-ink)",
             fontWeight: 400, fontFamily: "var(--font-sans)", letterSpacing: 0, margin: 0,
           }}>
-            Say what you want doing. Somebody here does it. You both tick, then the money moves.
+            Ask anyone for anything. Do anything for anyone. Everyone sees how it went.
           </StaggerRevealHeadline>
           <StaggerRevealItem style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <Link href="/onboarding" style={{

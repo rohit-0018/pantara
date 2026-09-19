@@ -1,0 +1,177 @@
+/* ─── ROUND 13 · F2 + F3 · THE INSTRUMENT ────────────────────────────────────
+   `BRIEF-13.md` F3: word count above the fold must FALL, bordered small objects
+   per 100 text nodes must FALL, whitespace share must RISE — and a tab whose
+   numbers did not move in those directions is NOT DONE. That is three numbers
+   per route, before and after, and it cannot be done by eye.
+   F2: a mechanism rendered below the value at which a person can see it is
+   DEAD. So the same pass counts what actually moves: keyframes, transitions,
+   and elements whose transform or opacity changed between two samples.
+
+     node scripts/measure.mjs /welcome /life            # measure
+     node scripts/measure.mjs --save before /welcome    # stamp a baseline
+     node scripts/measure.mjs --against before /welcome # and the delta
+   ──────────────────────────────────────────────────────────────────────────── */
+import { chromium } from "playwright";
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
+
+const argv = process.argv.slice(2);
+const flag = (n) => { const i = argv.indexOf(n); return i < 0 ? null : argv[i + 1]; };
+const save = flag("--save"), against = flag("--against");
+const routes = argv.filter((a, i) => !a.startsWith("--") && argv[i - 1] !== "--save" && argv[i - 1] !== "--against");
+const DIR = "notes/measure";
+if (!existsSync(DIR)) mkdirSync(DIR, { recursive: true });
+
+const browser = await chromium.launch();
+const out = {};
+
+for (const route of routes.length ? routes : ["/welcome"]) {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto("http://localhost:3300" + route, { waitUntil: "networkidle" });
+  await page.waitForTimeout(1400);
+
+  const m = await page.evaluate(() => {
+    const FOLD = 900;
+    const words = (s) => (s || "").match(/\S+/g)?.length ?? 0;
+
+    /* words above the fold — innerText, because that is what a person reads */
+    let aboveFold = 0;
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let n, textNodes = 0;
+    while ((n = walker.nextNode())) {
+      const t = n.textContent?.trim();
+      if (!t) continue;
+      textNodes++;
+      const r = n.parentElement?.getBoundingClientRect();
+      if (r && r.top < FOLD && r.bottom > 0) aboveFold += words(t);
+    }
+
+    /* a BORDERED SMALL OBJECT: a box under 340x220 carrying a visible border or
+       a background distinct from its parent. His words were "clutter"; this is
+       clutter counted. */
+    let bordered = 0, painted = 0, total = 0;
+    for (const el of document.querySelectorAll("body *")) {
+      if (!el.checkVisibility?.()) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 8 || r.height < 8) continue;
+      total++;
+      const cs = getComputedStyle(el);
+      const small = r.width <= 340 && r.height <= 220;
+      const hasBorder = ["Top", "Right", "Bottom", "Left"].some((s) =>
+        parseFloat(cs["border" + s + "Width"]) > 0 && cs["border" + s + "Style"] !== "none");
+      const pcs = el.parentElement ? getComputedStyle(el.parentElement) : null;
+      const hasGround = cs.backgroundColor !== "rgba(0, 0, 0, 0)" && cs.backgroundColor !== pcs?.backgroundColor;
+      if (small && (hasBorder || hasGround)) bordered++;
+      if (hasBorder || hasGround) painted++;
+    }
+
+    /* WHITESPACE SHARE — of the first two screens, the share of pixels covered
+       by no text node's own box. Sampled on a 12px lattice, which is cheap and
+       stable enough to compare two builds of the same page. */
+    const H = Math.min(document.documentElement.scrollHeight, 1800), W = innerWidth;
+    const boxes = [];
+    const w2 = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let t2;
+    while ((t2 = w2.nextNode())) {
+      if (!t2.textContent?.trim()) continue;
+      const rg = document.createRange(); rg.selectNodeContents(t2);
+      for (const r of rg.getClientRects()) if (r.width && r.height)
+        boxes.push({ x: r.left, y: r.top + scrollY, w: r.width, h: r.height });
+    }
+    let hit = 0, cells = 0;
+    for (let y = 0; y < H; y += 12) for (let x = 0; x < W; x += 12) {
+      cells++;
+      if (boxes.some((b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h)) hit++;
+    }
+
+    return {
+      height: document.documentElement.scrollHeight,
+      words: words(document.body.innerText),
+      wordsAboveFold: aboveFold,
+      textNodes,
+      borderedPer100: +(bordered / (textNodes / 100)).toFixed(1),
+      whitespaceShare: +(1 - hit / cells).toFixed(3),
+      elements: total,
+      painted,
+    };
+  });
+
+  /* F2 · WHAT ACTUALLY MOVES. Two samples of every transform and opacity, one
+     second apart with a scroll in between — anything that differs is a
+     mechanism that is alive on this route, and the travel is measured in px. */
+  const sample = () => page.evaluate(() => {
+    const o = {};
+    document.querySelectorAll("body *").forEach((el, i) => {
+      if (!el.checkVisibility?.()) return;
+      const cs = getComputedStyle(el);
+      /* ⛔ THE FIRST VERSION READ FOUR PROPERTIES AND MISSED THIS ROUND'S OWN
+         MECHANISMS. `TheWay` animates `offsetDistance` (a job travelling a
+         path) and `pathLength` (which Motion writes as stroke-dasharray), and
+         its stations change `r` and `fill`. Both scrub the full width of the
+         viewport, and the instrument reported NO CHANGE. A measurement that
+         cannot see the thing being measured is worse than none, because it is
+         believed. */
+      o[i] = [cs.transform, cs.opacity, cs.filter, cs.clipPath, cs.offsetDistance,
+              cs.strokeDasharray, cs.strokeDashoffset, cs.fill, cs.r, cs.backgroundColor].join("|");
+    });
+    return o;
+  });
+  const a = await sample();
+  await page.evaluate(() => scrollTo({ top: Math.min(1400, document.documentElement.scrollHeight / 3), behavior: "instant" }));
+  await page.waitForTimeout(700);
+  const b = await sample();
+  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight * 0.66, behavior: "instant" }));
+  await page.waitForTimeout(700);
+  const c = await sample();
+  /* ⛔ THE UNION, NOT THE FIRST SAMPLE'S KEYS — AND THIS UNDERCOUNTED BY AN
+     ENTIRE SECTION. Sample `a` is taken at scroll 0 and skips anything not
+     visible, so a sticky stage 2,100px down the page was ABSENT from `a` and
+     every element in it was therefore never compared. The instrument reported
+     25 moving elements on a page whose new centrepiece is a scroll-driven path
+     with fifteen. Measure the union of what was visible at ANY sample. */
+  let moved = 0;
+  const keys = new Set([...Object.keys(a), ...Object.keys(b), ...Object.keys(c)]);
+  for (const k of keys) if (a[k] !== b[k] || b[k] !== c[k]) moved++;
+  m.movedOnScroll = moved;
+
+  m.keyframes = await page.evaluate(() => {
+    const names = new Set();
+    for (const ss of document.styleSheets) {
+      let rules; try { rules = ss.cssRules; } catch { continue; }
+      for (const r of rules) if (r.type === CSSRule.KEYFRAMES_RULE) names.add(r.name);
+    }
+    const used = new Set();
+    for (const el of document.querySelectorAll("body *")) {
+      const an = getComputedStyle(el).animationName;
+      if (an && an !== "none") an.split(",").forEach((x) => used.add(x.trim()));
+    }
+    return { defined: names.size, inUse: [...used].filter((x) => x !== "none").length };
+  });
+
+  out[route] = m;
+  await page.close();
+}
+await browser.close();
+
+const fmt = (v) => typeof v === "object" ? JSON.stringify(v) : String(v);
+for (const [route, m] of Object.entries(out)) {
+  console.log(`\n  ${route}`);
+  const base = against && existsSync(`${DIR}/${against}.json`)
+    ? JSON.parse(readFileSync(`${DIR}/${against}.json`, "utf8"))[route] : null;
+  const DOWN = ["words", "wordsAboveFold", "borderedPer100", "height"];
+  const UP = ["whitespaceShare", "movedOnScroll"];
+  for (const [k, v] of Object.entries(m)) {
+    let d = "";
+    if (base && typeof v === "number" && typeof base[k] === "number") {
+      const delta = v - base[k];
+      const good = DOWN.includes(k) ? delta < 0 : UP.includes(k) ? delta > 0 : null;
+      d = `   ${delta >= 0 ? "+" : ""}${+delta.toFixed(3)}${good === null ? "" : good ? "  ✓" : "  ✗"}`;
+    }
+    console.log(`    ${k.padEnd(18)} ${fmt(v).padStart(10)}${d}`);
+  }
+}
+if (save) {
+  const path = `${DIR}/${save}.json`;
+  const prev = existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : {};
+  writeFileSync(path, JSON.stringify({ ...prev, ...out }, null, 2));
+  console.log(`\n  saved → ${path}\n`);
+}
