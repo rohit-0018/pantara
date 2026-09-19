@@ -332,7 +332,25 @@ half-done.
 
 **Reversal:** the file is deleted; nothing on `/race` references it.
 
-## ROUND 10 · §AN · `Shell` IS RENDERED BY EVERY PAGE AND BY NO LAYOUT
+## ✅ ROUND 10 · §AN · `Shell` IS RENDERED BY EVERY PAGE AND BY NO LAYOUT — FIXED IN ROUND 15 §M1
+
+**The rail is in `app/layout.tsx` now and never remounts.** Driven with
+`scripts/flicker.mjs`: the same rail DOM node survives a click into a dynamic
+segment, and zero of 151 sampled frames had no rail in the document.
+
+⛔ **The breadcrumb deliberately stayed in the page**, for the reason this entry
+priced: nine titles and twelve subs are computed from the page's own data and a
+layout renders before the page. **All 62 routes' crumbs are unchanged** —
+`notes/crumbs-after-M1.json`.
+
+⚑ **What is still true and is not worth fixing yet:** the topbar re-renders per
+navigation. Nothing visibly changes, because the loading boundary renders it
+too — but if `MobileNav` ever holds open state it will have to follow the rail
+up.
+
+*The original entry, kept because the pricing in it is the method:*
+
+### (priced 2026-09-19, before the fix)
 
 **Found while building the loading language, and it is worse than the animation
 it was found under.** `src/app/layout.tsx` holds `<body><MotionRoot>{children}`
