@@ -89,8 +89,12 @@ export default async function Network({ searchParams }: { searchParams: Promise<
           job="Who has worked with whom"
           fact="A line exists only where both parties ticked the job."
           state={[
-            { figure: String(myEdges.length), label: "people you have confirmed work with" },
-            { figure: String(r.second.size), label: "one introduction away" },
+            { figure: String(myEdges.length), label: "people you have worked with" },
+            /* ⛔ ROUND 14 · S3 · this figure and this label were printed again,
+               word for word, in the "Who you can reach" tile eight lines below.
+               The door's state row is about the PLATFORM; the tiles are about
+               YOU. The blocked count is a platform fact and was nowhere. */
+            { figure: String(ACTIVE.filter((m) => !E.some((e) => e.a === m.handle || e.b === m.handle)).length), label: "people with no line yet" },
             /* three true numbers with one noun between them: 803 on the
                platform, 743 inside this reach, 180 drawn. Each says what it
                counts. */

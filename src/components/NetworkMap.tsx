@@ -322,14 +322,16 @@ export function NetworkMap({
                 thing, so that is what it says — your own lines are never cut,
                 so the map's claim about YOU is complete, and what is left out
                 is other people's work with each other. */}
+            {/* ⛔ ROUND 14 · S3 · TWO SENTENCES, FORTY WORDS, ONE FACT — and
+                both of them above the fold. The second existed to say the cut
+                lines are not yours, which the first already implies by saying
+                every one of yours is drawn. One sentence, and the undrawn
+                figure keeps its place in it. */}
             <span>
               Drawing <span className="fig" style={{ fontWeight: 700, color: "var(--color-oink)" }}>{links.length}</span> of the{" "}
               <span className="fig" style={{ fontWeight: 700, color: "var(--color-oink)" }}>{counts.lines}</span> lines inside your reach —
-              every one of yours, and the heaviest of the rest.
-            </span>
-            <span style={{ color: "var(--color-oink-2)" }}>
-              <span className="fig" style={{ fontWeight: 650 }}>{undrawn}</span> are in the record and not drawn, and none of
-              them is yours: what is cut is other people&rsquo;s work with each other.
+              every one of yours, and the heaviest of the rest. The{" "}
+              <span className="fig" style={{ fontWeight: 650 }}>{undrawn}</span> that are cut are other people&rsquo;s work with each other.
             </span>
           </div>
         )}
@@ -564,20 +566,18 @@ export function NetworkMap({
         {d.fields.length > 0 && (
           <div style={{ display: "grid", gap: 7 }}>
             <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--color-oink-2)" }}>Fields on the line</span>
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-              {d.fields.map((f) => (
-                <span key={f} style={{ fontSize: 11.5, fontWeight: 600, padding: "5px 10px", borderRadius: "var(--r-xs)", background: "rgba(255,255,255,.09)" }}>{f}</span>
-              ))}
-            </div>
+            {/* ⛔ ROUND 14 · S3 · A PILL EACH FOR FOUR FIELDS AND FIVE ROOMS.
+                Nine tinted boxes in a 300px rail, all the same tint, none of
+                them a control — the pill was doing nothing the heading above
+                it was not already doing. The names, separated. */}
+            <span style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.6 }}>{d.fields.join("  ·  ")}</span>
           </div>
         )}
 
         {d.rooms.length > 0 && (
           <div style={{ display: "grid", gap: 7 }}>
             <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--color-oink-2)" }}>Rooms in common</span>
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-              {d.rooms.map((r) => <span key={r} style={{ fontSize: 11.5, fontWeight: 600, padding: "5px 10px", borderRadius: "var(--r-xs)", background: "rgba(255,255,255,.09)" }}>{r}</span>)}
-            </div>
+            <span style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.6 }}>{d.rooms.join("  ·  ")}</span>
           </div>
         )}
 
@@ -681,9 +681,14 @@ function Roll({ nodes, me, sel, setSel, pull }: {
   );
 }
 
+/* ⛔ ROUND 14 · S3 · FOUR BOXES INSIDE A BOX. The rail is already a lifted
+   panel over the map, so a second ground under each of its four figures is a
+   container inside a container that separates four things nobody was confusing.
+   A rule in the brand hue under each figure does the grouping a box was doing,
+   in three pixels instead of a filled rectangle. */
 function Stat({ v, l }: { v: string; l: string }) {
   return (
-    <span style={{ display: "grid", gap: 2, padding: "11px 12px", borderRadius: 10, background: "rgba(255,255,255,.06)" }}>
+    <span style={{ display: "grid", gap: 2, padding: "2px 0 8px", borderBottom: "2px solid rgba(255,255,255,.13)" }}>
       <span className="fig" data-figure={v} style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.02em" }}>{v}</span>
       <span style={{ fontSize: 11.5, color: "var(--color-oink-2)", lineHeight: 1.3 }}>{l}</span>
     </span>
