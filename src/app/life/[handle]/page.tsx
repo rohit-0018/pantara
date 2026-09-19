@@ -9,6 +9,8 @@ import { keyInfoFor } from "@/lib/social";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, Money, DomainMark } from "@/components/prim";
 import { LifeCard } from "@/components/LifeCard";
 import { Halves } from "@/components/Halves";
+import { Attachments } from "@/components/Attachments";
+import { attachmentsOn, mayOpen } from "@/lib/attach";
 import { SpringNum, Dial, StackBar } from "@/components/draw";
 import { Avatar } from "@/components/Picture";
 import { MEMBER_BY_HANDLE, ME, BRICKS, ACTIVE } from "@/lib/seed";
@@ -76,6 +78,7 @@ export default async function LifePage({ params }: { params: Promise<{ handle: s
   const workedWith = workedAll.slice(0, 12);
   const introBricks = BRICKS.filter((b) => b.domain === "IT").slice(0, 3);
   const lp = lifeProfile(handle);
+  const lifeAttach = attachmentsOn("member", handle, "life").map((a) => ({ a, ...mayOpen(a, ME) }));
 
   return (
     <Shell title={isMe ? "Pantara Life" : `${m.name} · personal`} sub="declared, not confirmed" hue={hue} wide>
@@ -183,6 +186,22 @@ export default async function LifePage({ params }: { params: Promise<{ handle: s
               You write this one. Nothing on it is derived.
             </Empty>
           </Panel>
+        )}
+
+        {/* ⛔ ROUND 10 · §AK1 · THE LIFE HALF'S OWN ATTACHMENTS, AND THEY ARE A
+            DIFFERENT KIND OF THING FROM THE WORK HALF'S. His example is exactly
+            right: *"Pantara Life: proof you are an art investor, or whatever
+            the claim is."* A work attachment is evidence about a DELIVERY and
+            sits under a wall of confirmed rows that outrank it. A life
+            attachment is evidence about a PERSON and there is nothing on this
+            page that outranks it — which is why this half's defaults are
+            tighter, and why not one of them is seeded `open`. */}
+        {lifeAttach.length > 0 && (
+          <section style={{ display: "grid", gap: 14 }}>
+            <H level={2}>Attached to this card</H>
+            <Attachments mine={isMe} rows={lifeAttach}
+              note="Nothing here touches standing. A valuation, a membership, a result somebody else published — evidence about a person rather than about a delivery." />
+          </section>
         )}
 
         <section style={{ display: "grid", gap: 14 }}>

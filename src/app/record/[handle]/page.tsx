@@ -13,6 +13,8 @@ import { Halves } from "@/components/Halves";
 import { Prior } from "@/components/Prior";
 import { CompanyTree } from "@/components/CompanyTree";
 import { companyOf, seatsOf, fieldsOf, openWorkOf, treeOf } from "@/lib/company";
+import { Attachments } from "@/components/Attachments";
+import { attachmentsOn, mayOpen } from "@/lib/attach";
 import { lifeProfile } from "@/lib/life";
 import { Credential } from "@/components/Credential";
 import { BRICKS, MEMBER_BY_HANDLE, ME, APPROVALS, MEMBERSHIPS, SOCIETIES } from "@/lib/seed";
@@ -55,6 +57,9 @@ export default async function Record({ params }: { params: Promise<{ handle: str
   const coFields = co ? fieldsOf(handle) : [];
   const openWork = co ? openWorkOf(handle) : [];
   const tree = co ? treeOf(handle) : null;
+  /* §AK1–3 · what this member has attached to their WORK half, with the one
+     function in `lib/attach.ts` deciding each row for this reader */
+  const attach = attachmentsOn("member", handle, "work").map((a) => ({ a, ...mayOpen(a, ME) }));
   /* What they have ACCEPTED from other people. Under the new model this is the
      other half of somebody's record: not only what they delivered, but what they
      signed off — and a signature carries weight because it closes a job. */
@@ -436,6 +441,24 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                   <section style={{ display: "grid", gap: 14 }}>
                     <H level={2} sub="Each one is a Pantara profile. The figure is what others confirmed.">Who is in it</H>
                     <CompanyTree root={tree} />
+                  </section>
+                )}
+
+                {/* ⛔ ROUND 10 · §AK1–3 · ATTACHMENTS, AND THEY SIT BETWEEN THE
+                    WALL AND THE EARLIER WORK ON PURPOSE. The page now carries
+                    three kinds of claim in descending order of who stands
+                    behind them: work another party CONFIRMED, then documents a
+                    THIRD PARTY signed, then history the member wrote. A reader
+                    coming down the page is walking down that ladder, and each
+                    object looks less like the one above it because it is worth
+                    less as evidence. */}
+                {attach.length > 0 && (
+                  <section style={{ display: "grid", gap: 14 }}>
+                    <H level={2}>Attached</H>
+                    <Attachments mine={isMe} rows={attach}
+                      note={isMe
+                        ? "Press who may open one to walk it: anyone, people you have worked with, your rooms, only you, or anyone over a bar."
+                        : undefined} />
                   </section>
                 )}
 

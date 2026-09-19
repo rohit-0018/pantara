@@ -108,16 +108,22 @@ export function Credential({ handle, isMe }: { handle: string; isMe: boolean }) 
             "a lot of small text… all over the place". The sentence keeps it. */}
         <PanelHead title="Portable credential" />
         <div style={{ padding: 12, display: "grid", gap: 9 }}>
+          {/* ⛔ ROUND 10 · §AK · SEVENTY-TWO WORDS, AND A THIRD OF THEM WERE
+              ABOUT THIS PANEL'S OWN LACK OF A BUTTON. "You can ask for one.
+              There is no control here that issues it." was written when this
+              was the only document-shaped object on the record; there is now an
+              ATTACHED section directly above it with real documents and a real
+              control, so a paragraph explaining why this one has neither reads
+              as an apology rather than as a rule. The rule survives — only they
+              can issue it — and the count survives, because it is the figure
+              somebody deciding whether to ask actually needs. */}
           <Micro style={{ color: "var(--color-ink-3)", lineHeight: 1.5 }}>
-            {subject?.name ?? handle} can export any of their confirmed deliveries as a document that reads
-            outside Pantara, ticking the entries one at a time rather than publishing the wall.
-            <strong style={{ fontWeight: 650, color: "var(--color-ink-2)" }}> Only they can issue it.</strong>{" "}
-            You can ask for one. There is no control here that issues it.
+            {subject?.name ?? handle} can export their confirmed deliveries as a document that reads outside
+            Pantara.<strong style={{ fontWeight: 650, color: "var(--color-ink-2)" }}> Only they can issue it.</strong>
           </Micro>
           <Micro style={{ color: "var(--color-ink-3)" }}>
             <span className="fig" style={{ fontWeight: 650, color: "var(--color-ink-2)" }}>{rows.length}</span> of their
-            confirmed rows are public and would be available to it. Rows scoped to a room are not readable
-            here and are not counted.
+            rows are public and would be in it. Rows scoped to a room are not.
           </Micro>
         </div>
       </Panel>
