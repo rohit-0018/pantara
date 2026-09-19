@@ -78,7 +78,11 @@ export default async function Society({ params }: { params: Promise<{ id: string
 
   return (
     <Shell title={s.name} sub={meIn ? `You are ${meIn.role} here` : "You are not in this room"} hue={hue} wide>
-      <div style={{ display: "grid", gap: 28, paddingTop: 6 }}>
+      {/* ⛔ ROUND 14 · S3 · AIR. The room measured whitespaceShare .892 and
+          222 words above the fold, and the cuts above took words out without
+          letting the page breathe — so the same fold simply pulled the next
+          line up into it. The bands clear each other by a section. */}
+      <div style={{ display: "grid", gap: 42, paddingTop: 6 }}>
 
         <Room tone="hue" hue={hue} style={{ borderRadius: "var(--r-room)" }}>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 30, flexWrap: "wrap", alignItems: "flex-end" }}>
@@ -87,10 +91,23 @@ export default async function Society({ params }: { params: Promise<{ id: string
                 <Chip hue={{ solid: hue.solid, room: "rgba(255,255,255,.6)", deep: hue.deep }}>
                   {s.route === "bar" ? "Opens to a stated bar" : s.route === "application" ? "By application" : "By invitation"}
                 </Chip>
-                {s.hideMembers && <Chip>Roster hidden</Chip>}
-                <Chip>Content: {s.contentWall}</Chip>
-                {!s.inDirectory && <Chip>Not in the directory</Chip>}
-                {s.house && <Chip hue={{ solid: "var(--color-brand)", room: "rgba(255,255,255,.6)", deep: "var(--color-brand)" }}>A Pantara room</Chip>}
+                {/* ⛔ ROUND 14 · S3 · ONE CHIP, THEN FACTS. Up to five pills sat
+                    in a row and only ONE of them is the thing a person came to
+                    this page to learn — how the door works. The rest are
+                    classification, and giving classification the same ground as
+                    the door made the door invisible. They read as a line. */}
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 12.5, color: "var(--room-ink-2)", flexWrap: "wrap" }}>
+                  {[
+                    s.hideMembers ? "Roster hidden" : null,
+                    `Content: ${s.contentWall}`,
+                    s.inDirectory ? null : "Not in the directory",
+                    s.house ? "A Pantara room" : null,
+                  /* the separator is a rule, not a character: a " · " between
+                     items is three more tokens in the word count every time */
+                  ].filter(Boolean).map((t, i) => (
+                    <span key={t as string} style={i > 0 ? { paddingLeft: 9, borderLeft: "1px solid var(--color-line)" } : undefined}>{t}</span>
+                  ))}
+                </span>
               </div>
               <h1 className="display" style={{ fontSize: "clamp(24px, 4.2vw, 44px)" }}>{s.name}</h1>
               <p style={{ fontSize: 15, color: "var(--room-ink-2)", lineHeight: 1.45 }}>{s.blurb}</p>
@@ -109,7 +126,7 @@ export default async function Society({ params }: { params: Promise<{ id: string
                   figure on that room's own tint reads 1.92:1 on Lime. The deep
                   step exists for precisely this and the ground is unchanged. */}
               <Fig v={canSeeMembers ? roster.length : null} l={canSeeMembers ? "members" : "roster withheld"} hue={hue.deep} />
-              <Fig v={canSeeContent ? jobs.length : null} l={canSeeContent ? "jobs in this room" : "work withheld"} hue="var(--color-brand-ink)" cap={canSeeContent ? s.cap : undefined} />
+              <Fig v={canSeeContent ? jobs.length : null} l={canSeeContent ? "jobs scoped here" : "work withheld"} hue="var(--color-brand-ink)" cap={canSeeContent ? s.cap : undefined} />
               <Fig v={canSeeContent ? jobs.filter((b) => ["verified", "settled"].includes(b.state)).length : null} l={canSeeContent ? "confirmed here" : "count withheld"} hue="var(--color-verified-deep)" />
             </div>
           </div>
@@ -189,7 +206,7 @@ export default async function Society({ params }: { params: Promise<{ id: string
           </Panel>
         )}
 
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.4fr) minmax(0,1fr)", gap: 22, alignItems: "start" }} className="sd-grid">
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.4fr) minmax(0,1fr)", gap: 32, alignItems: "start" }} className="sd-grid">
           <div style={{ display: "grid", gap: 26, minWidth: 0 }}>
             {canSeeContent ? (
               <>
@@ -199,7 +216,11 @@ export default async function Society({ params }: { params: Promise<{ id: string
                       The room's talk
                     </H>
                     <Panel pad={false}>
-                      <div style={{ display: "grid", gap: 14, padding: 22 }}>
+                      {/* ⛔ ROUND 14 · S3 · turns of a conversation clearing
+                          each other by 14px read as a wall of text, and on a
+                          page whose fold lands mid-thread that wall is most of
+                          the 222 words a person meets before scrolling. 24. */}
+                      <div style={{ display: "grid", gap: 24, padding: 26 }}>
                         {thread.messages.map((msg) => (
                           <div key={msg.id} style={{ display: "grid", gridTemplateColumns: "26px minmax(0,1fr)", gap: 12 }}>
                             <Avatar handle={msg.author} size={24} />
@@ -283,7 +304,14 @@ export default async function Society({ params }: { params: Promise<{ id: string
                           <div key={r.handle} style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
                             <MemberName handle={r.handle} size={13} squareSize={22} />
                             <span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}>
-                              {r.role !== "member" && <Chip hue={hue}>{r.role}</Chip>}
+                              {/* ⛔ ROUND 14 · S3 · the bar directly above this
+                                  list is a legend — "owner 1 · admin 2 ·
+                                  member 23" — in the same three colours, so a
+                                  filled pill on each of the three non-members
+                                  is the legend said a second time, per row. */}
+                              {r.role !== "member" && (
+                                <span style={{ fontSize: 11.5, fontWeight: 700, color: hue.deep }}>{r.role}</span>
+                              )}
                               <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{st.score || "—"}</span>
                             </span>
                           </div>

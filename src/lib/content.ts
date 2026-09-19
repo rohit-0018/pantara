@@ -727,7 +727,10 @@ export const THREADS: Thread[] = [];
       [roster[1], `Does the refusal name the clause?`],
       [roster[0], `It names the failed clause and nothing else. No score, no ranking.`],
       [roster[2] ?? roster[0], `@pantara how many members clear a bar of eight delivered and standing 70?`],
-      ["pantara", `Between 10 and 19 clear that bar. Banded — a count is never returned, and the endpoint is rate limited to ten questions a window. Read from membership and standing rows inside ${s.name} only.`],
+      /* ⛔ ROUND 14 · S3 · the last sentence was the scope chip printed beside
+         this answer, spelled out — the reply already carries "reads only this
+         room" as a mark on its own line. */
+      ["pantara", `Between 10 and 19 clear that bar. Banded — a count is never returned, and the endpoint is rate limited to ten questions a window.`],
       [roster[1], `That is enough to raise it without emptying the room.`],
       [roster[0], `Raising it does not remove anybody. It changes the door, not the roster.`],
     ];
