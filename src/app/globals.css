@@ -3556,3 +3556,43 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 .chain li { font-size: var(--t-body); color: var(--color-ink-2); line-height: 1.45; }
 .chain-where { font-size: var(--t-meta); color: var(--color-ink-3); }
 .chain-where a { font-weight: 650; color: var(--color-brand-deep); }
+
+/* ─── ROUND 10 · §AO2 · THE SCRIBE IN THE CALL ───────────────────────────────
+   Bottom left, in the room, with the mark — his own words. It sits on the
+   call's dark ground, so its colours are the `oink` ramp rather than the ink
+   one. `components/CallScribe.tsx` carries the source and what is deliberately
+   NOT in it.
+
+   ⛔ The panel is the only grounded object inside the call's ground, which is
+   allowed because there is exactly one of it: a ground is a distinction, and
+   this is the thing in a room that a person needs to find without looking. */
+.scribe { width: fit-content; max-width: 100%; border-radius: var(--r-card); background: rgba(255,255,255,.07); overflow: hidden; }
+.scribe-tab {
+  display: flex; align-items: center; gap: 11px; width: 100%;
+  border: 0; background: none; cursor: pointer; padding: 11px 15px; color: inherit; font: inherit;
+  text-align: left;
+}
+.scribe-mark {
+  display: grid; place-items: center; width: 30px; height: 30px; flex: none;
+  border-radius: var(--r-xs); background: rgba(255,255,255,.1); color: var(--color-oink-2);
+}
+.scribe-mark[data-on] { background: var(--color-brand); color: #fff; }
+.scribe-name { display: grid; gap: 1px; }
+.scribe-name b { font-size: var(--t-body); font-weight: 700; }
+.scribe-name i { font-style: normal; font-size: var(--t-meta); color: var(--color-oink-2); }
+.scribe-live { width: 7px; height: 7px; border-radius: 50%; background: var(--color-brand); flex: none; }
+.scribe-body { overflow: hidden; }
+.scribe-inner { display: grid; gap: 11px; padding: 0 15px 15px; max-width: 46ch; }
+.scribe-switch {
+  border: 0; cursor: pointer; font: inherit; width: fit-content;
+  padding: 8px 14px; border-radius: var(--r-pill);
+  font-size: var(--t-body); font-weight: 650;
+  background: var(--color-brand); color: var(--color-ink);
+}
+.scribe-switch[data-on] { background: rgba(255,255,255,.14); color: var(--color-oink); }
+.scribe-told { font-size: var(--t-meta); color: var(--color-oink-2); line-height: 1.45; }
+.scribe-none { font-size: var(--t-body); color: var(--color-oink-2); line-height: 1.45; }
+.scribe-notes { display: grid; gap: 7px; margin: 0; padding-left: 18px; list-style: decimal; }
+.scribe-notes li { font-size: var(--t-body); line-height: 1.45; color: var(--color-oink); }
+.scribe-foot { font-size: var(--t-meta); color: var(--color-oink-3); line-height: 1.45; }
+.scribe-foot b { font-weight: 700; color: var(--color-oink-2); }

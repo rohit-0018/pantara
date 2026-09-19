@@ -73,9 +73,16 @@ export function ClerkDoor({
             transition: "background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui), color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",
           }}><Icon name="clerk" size={17} /></span>
           <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
-            <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: "-0.02em" }}>The Clerk on this call</span>
+            {/* ⛔ ROUND 10 · §AO2's LAST LINE · TWO THINGS WERE CALLED "THE
+                CLERK" AND ONE ROOM NOW HAS BOTH. This is the CONTRACT — a
+                document, decided before the call, gated on Operator. The
+                note-taker inside the room is the SCRIBE. A member who thinks
+                the note-taker is the contract will believe a call has committed
+                them to something, which is the worst confusion this product
+                could hand somebody. */}
+            <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: "-0.02em" }}>A Clerk contract on this call</span>
             <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
-              Decided before you join. It cannot be started once the call has.
+              The document, not the note-taker. Decided before you join, and it cannot be started once the call has.
             </span>
           </span>
         </span>

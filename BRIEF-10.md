@@ -181,12 +181,57 @@ mark**, resolved from `motion://examples/react/loading-line-reveal`. *That is th
   ⚑ *And two different things are called "the Clerk": the one at `/clerk` is the CONTRACT DOCUMENT,
   not the note-taker. Name them apart.*
 
+  ---
+
+  ### ⛔ BUILT 2026-09-19 — the four that were never blocked
+
+  **`components/CallScribe.tsx`, bottom left of the call, with the mark.** Clickable, and it is
+  **visibly taking notes**: a note arrives roughly every two and a half seconds while it is on, with
+  a pulse beside the name, because *"you can SEE it taking notes"* is the ask and a panel that only
+  fills when you open it is a transcript. Driven: the scribe mounts on join, two notes had arrived
+  within six seconds, the switch turns it off and clears them.
+  **And the two Clerks are named apart** — `ClerkDoor`'s panel now reads *"A Clerk contract on this
+  call · The document, not the note-taker"*, because a member who thinks the note-taker is the
+  contract will believe a call has committed them to something.
+
+  ### ⛔ RAISED, AND NOT RESOLVED IN EITHER DIRECTION — the fifth
+
+  > **The clause: *"you do not need to ask permission from the other party."***
+
+  **What is built instead, and it needs no ruling to be safe: NOBODY IS ASKED. The other side is
+  TOLD, in the room, while it runs — *"Meera can see this is on. Nobody was asked; they were told,
+  and they can leave."* Notice kept, veto dropped.** *That is the version most likely to be what he
+  meant, and it is one line of copy: if he rules the other way the line is deleted and nothing else
+  in the component changes.*
+
+  ⛔ **What he has to rule on is whether the NOTICE goes too. That is the part a builder must not
+  decide, because one-sided recording with no notice is the specific thing that gets a product sued
+  in the UK and the EU, and the rule is written in three places in this tree with its reason.**
+
 - [ ] **AO3 · ⛔ BLOCKED ON HIM — `D3`. THE HOUSE TIER LIFTS YOUR BRICKS UP THE MARKET FEED.**
   ⛔ **`/premium` forbids it in print** — *"A tier buys capacity and places, never position on
   anybody's screen"* — **and the Market's default sort is "most looked at", a count of REAL rows, so a
   paid boost applied there would not be a display rule: it would make a true figure lie.**
   ⚑ *Tier is not visible anywhere on the Market today, so there is not even a badge for a lift to
   attach to.* **Raise it with those two facts. Build nothing until he rules.**
+
+  ---
+
+  ### ⛔ RAISED 2026-09-19. NOTHING BUILT. And a third fact has arrived since it was written.
+
+  **1 · The page still forbids it in print**, and the words are his: *"A tier buys capacity and
+  places, never position on anybody's screen"* and *"No match, search result or board moves. No
+  category opens because you paid."*
+
+  **2 · The Market's default sort is "most looked at", a count of REAL rows.** A lift applied there
+  would not be a display rule — it would make a true figure lie.
+
+  **3 · AND §AL JUST BUILT THE HONEST VERSION OF WHAT HE MAY ACTUALLY WANT.** A job can now carry a
+  **bar to view**, set by the ISSUER against a track record. That is position changing hands on the
+  market — and it is earned rather than bought, stated on the tile, and clearable by anybody who does
+  the work. **If what he wants is "House should get further up the feed", the question to put to him
+  is whether a BAR does it: the tier buys nothing, the record does.** *Still his ruling. Build
+  nothing.*
 
 ---
 

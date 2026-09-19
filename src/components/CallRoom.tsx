@@ -5,6 +5,7 @@ import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Label, Btn, Chip, Money, MemberName, Seal, DomainMark } from "./prim";
 import { Avatar } from "./Picture";
 import { SpringNum } from "./draw";
+import { CallScribe } from "./CallScribe";
 import { SURFACE_HUE, STATE_HUE } from "@/lib/palette";
 
 /* MOTION SOURCE · the live indicator.
@@ -153,6 +154,15 @@ export function CallRoom({
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* ⛔ ROUND 10 · §AO2 · THE SCRIBE, BOTTOM LEFT. Driven before building:
+          there was NO Clerk in the call at all — the component held zero Clerk
+          code. Four of the five things he asked for are a build and are not
+          blocked; they are all in `components/CallScribe.tsx`. The fifth, the
+          consent clause, is raised in `BRIEF-10.md` §AO2 and is not here. */}
+      <div style={{ padding: "0 24px 18px" }}>
+        <CallScribe them={participants[1]?.name.split(" ")[0] ?? "The other side"} />
+      </div>
 
       <div style={{ padding: "0 24px 22px", display: "flex", gap: 20, flexWrap: "wrap" }}>
         <span style={{ fontSize: 11.5, color: "var(--color-oink-2)", maxWidth: "40ch", lineHeight: 1.45 }}>
