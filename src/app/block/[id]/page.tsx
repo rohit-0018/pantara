@@ -8,7 +8,7 @@ import { DepGraph, PayTiming } from "@/components/block";
 import { Stagger, StaggerItem, SpringNum } from "@/components/draw";
 import { blockRoll, readiness, isClosed, paySplit, depth, unlocks } from "@/lib/blocks";
 import { BLOCKS, VENTURES, SOCIETIES, ME } from "@/lib/seed";
-import { DOMAIN_HUE, inkOn } from "@/lib/palette";
+import { DOMAIN_HUE } from "@/lib/palette";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { gbp, date } from "@/lib/fmt";
 import { BLOCK_STATE_LABEL } from "@/lib/types";
@@ -71,7 +71,11 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
                 background: "color-mix(in srgb, var(--color-oink) 14%, transparent)",
               }}>{BLOCK_STATE_LABEL[roll.state]}</span>
               <span style={{ fontSize: 13, color: "var(--color-oink-2)" }}>
-                {roll.total} bricks · {roll.critical} deep · opened {date(block.openedAt)}
+                {/* ⛔ ROUND 14 · S3 · "4 bricks" is the denominator of the
+                    CLOSED figure four lines below, and "3 deep" is the number
+                    "The order" states as a sentence and "The steps" draws as
+                    three headings. What only this line has is the date. */}
+                opened {date(block.openedAt)}
               </span>
             </div>
             <h1 style={{
@@ -159,7 +163,12 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
 
         {/* ── the steps. The spine of the page and of the project. ───────── */}
         <section style={{ display: "grid", gap: 18 }}>
-          <H level={2} sub="Grouped by how deep in the chain each job sits. Everything in step one can begin today.">
+          {/* ⛔ ROUND 14 · S3 · the first sentence explained the grouping, and the
+              grouping explains itself: the headings read "Step 1 · 1 of 1
+              closed", "Step 2 · Somebody is on these already". Twelve words for
+              a thing the reader has already understood by the time they reach
+              them. */}
+          <H level={2} sub="Everything in step one can begin today.">
             The steps
           </H>
           {/* ⛔ ROUND 13 · §④ · the steps are wrapped so the reader can ask for
@@ -194,16 +203,16 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
                 }}>
                   <div style={{ display: "grid", gap: 6, alignContent: "start" }}>
                     <span style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
+                      {/* ⛔ ROUND 14 · S3 · THE NUMERAL WAS PRINTED TWICE AND
+                          BOXED ONCE. A filled 26px tile reading "1" sat beside
+                          the words "Step 1" — the same digit, in a container,
+                          eight pixels apart. The tile's ground was carrying the
+                          step's state, so the state moves to a 3px rule and the
+                          digit is said once. */}
                       <span aria-hidden style={{
-                        width: 26, height: 26, borderRadius: "var(--r-xs)", display: "grid", placeItems: "center",
-                        /* the twelve hues are a ladder of lightnesses: Growth's
-                           solid took white to 2.11:1 on the step numeral. The
-                           ink is chosen for the ground by the same formula the
-                           contrast lens checks it with. */
-                        background: free ? hue.solid : closed ? "var(--color-verified-room)" : "var(--color-sunk)",
-                        color: free ? inkOn(hue.solid) : closed ? "var(--color-verified-deep)" : "var(--color-ink-3)",
-                        fontSize: 13, fontWeight: 700,
-                      }} className="fig">{i + 1}</span>
+                        width: 3, height: 17, borderRadius: "var(--r-pill)",
+                        background: free ? hue.solid : closed ? "var(--color-verified)" : "var(--color-line)",
+                      }} />
                       <span style={{ fontSize: 15, fontWeight: 650 }}>Step {i + 1}</span>
                     </span>
                     <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.45 }}>

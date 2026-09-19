@@ -382,7 +382,14 @@ export function DepGraph({ id }: { id: string }) {
           return (
             <Link key={b.code} href={`/brick/${b.code}`} className="hoverable" style={{
               position: "absolute", left: p.x, top: p.y, width: NODE_W, height: NODE_H,
-              background: done ? "var(--color-sunk)" : "var(--color-surface)",
+              /* ⛔ ROUND 14 · S3 · FOUR GROUNDS IN A DIAGRAM ABOUT LINES.
+                 BRIEF-13 took the pill out of each node; the node itself is
+                 still a filled card, and four filled cards side by side say
+                 nothing about which of the four you can pick up. Only a node
+                 that is READY keeps a ground — that is the one a person is
+                 looking for. What is done or waiting keeps its colour bar,
+                 its code and its state word, on the paper. */
+              background: done || r.state === "waiting" ? "transparent" : "var(--color-surface)",
               borderRadius: "var(--r-sm)", padding: "11px 13px 11px 15px",
               display: "grid", gap: 5, alignContent: "start", overflow: "hidden",
               /* ⛔ ROUND THREE N3 · THE GRAPH'S VISUAL WEIGHT WAS INVERTED.
