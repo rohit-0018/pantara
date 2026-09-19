@@ -157,8 +157,16 @@ export function MakeDesk({
             letterSpacing: "-0.04em", lineHeight: 1.02, margin: 0, color: hue.deep,
           }}>Make the work</h1>
           <p style={{ fontSize: 15, color: `color-mix(in srgb, ${hue.deep} 74%, ${hue.room})`, margin: 0, maxWidth: "56ch", lineHeight: 1.5 }}>
-            Describe what you need. The Analyst cuts it into jobs, prices each one from what the
-            same type has settled at, and orders them. You change what you like and post it.
+            {/* ⛔ ROUND 14 · S3 · THIS SAID THE SAME TWO THINGS THE CAPTION
+                UNDER THE INPUT SAYS, 200px APART. "prices each one from what
+                the same type has settled at" against "Every price below is a
+                median of settled jobs of the same type"; "You change what you
+                like and post it" against "Change the sentence to cut it again.
+                Nothing here is posted until you say so." Thirty-one words and
+                forty, on a tab measuring 242 above the fold. The heading says
+                what you do; the caption under the thing you press says the
+                rules. */}
+            Describe what you need. It comes back as priced jobs, in the order they have to happen.
           </p>
         </div>
 
@@ -201,7 +209,7 @@ export function MakeDesk({
               which is why re-cutting cannot invent one.{" "}</>
           )}
           {!changed && cuts === 0 && <>Change the sentence to cut it again.{" "}</>}
-          Nothing here is posted until you say so. Every price below is a median of settled jobs of the same type, and where there are under three the row carries no price at all.
+          Nothing is posted until you say so. A price is the median of settled jobs of the same type, and under three settlements the row carries none.
         </p>
 
         {/* ── the three cuts ───────────────────────────────────────────────── */}
@@ -241,8 +249,16 @@ export function MakeDesk({
               const liveWeeks = Math.max(live.length ? 1 : 0, Math.round(s.weeks * ratio));
               const liveWidth = Math.max(live.length ? 1 : 0, Math.min(s.width, live.length));
               return (
+                /* ⛔ ROUND 14 · S3 · THE CHOSEN CUT IS A CARD; THE OTHER TWO ARE
+                   COLUMNS. Three equally-filled boxes side by side make the
+                   choice look like it has already been made three times. The
+                   one you picked keeps its ground and its 2px ink outline; the
+                   alternatives are a hairline and air, which is what an
+                   alternative is. Same pattern as the inbox threads and the
+                   way-tiles: the selected thing is the only thing that needs a
+                   ground to stand out. */
                 <button key={s.id} type="button" onClick={() => setPick(s.id)} className="mk-cut" style={{
-                  textAlign: "left", background: "var(--color-surface)", borderRadius: "var(--r-card)",
+                  textAlign: "left", background: on ? "var(--color-surface)" : "transparent", borderRadius: "var(--r-card)",
                   padding: "18px 18px 16px", display: "grid", gap: 11, alignContent: "start",
                   outline: on ? "2px solid var(--color-ink)" : "1px solid var(--color-line)", outlineOffset: -1,
                   cursor: "pointer", minHeight: 210,
@@ -458,9 +474,22 @@ function Section({ title, note, children }: { title: string; note?: string; chil
 function Callout({ tone, children }: { tone: "open" | "delivered" | "disputed"; children: React.ReactNode }) {
   const c = { open: "open", delivered: "delivered", disputed: "disputed" }[tone];
   return (
+    /* ⛔ ROUND 14 · S3 · THE GROUND COMES OFF, THE RULE STAYS. Three of these
+       stack on `/make` when a block is capped — the plan rule, the overdue
+       rule, and the way through — and three tinted boxes in a column read as
+       three separate alarms rather than one refusal with its reasons. The 3px
+       state rule already carries the tone and is the only thing on it doing
+       work; the room was making the rule invisible by surrounding it.
+       ⚑ The colour is unchanged and so is the meaning of the colour.
+       ⛔ AND IT DOES NOT MOVE `clutterPer100`, WHICH IS THE INSTRUMENT BEING
+       LITERAL RATHER THAN WRONG: a `border-left` makes the element a bordered
+       box whatever the other three sides do. Every other rule this round is a
+       `::before`, which is not a DOM box and is not counted — the two are
+       visually identical and the count can tell them apart. Recorded in
+       `ROUND-14.md` rather than engineered around, because the alternative is
+       choosing an implementation to satisfy a measurement. */
     <p style={{
-      padding: "13px 16px", margin: "0 0 14px",
-      borderRadius: "var(--r-sm)", background: `var(--color-${c}-room)`,
+      padding: "4px 0 4px 14px", margin: "0 0 14px",
       borderLeft: `3px solid var(--color-${c})`,
       fontSize: 13, lineHeight: 1.55, color: "var(--color-ink)", maxWidth: "84ch",
     }}>{children}</p>
