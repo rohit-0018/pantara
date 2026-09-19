@@ -3625,3 +3625,15 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 .pc-reach { font-size: var(--t-meta); color: var(--color-verified-deep); line-height: 1.45; }
 .pc-reach[data-shut] { color: var(--color-disputed-deep); }
 .sw-verdict[data-yes][data-shut] { background: var(--color-sunk); color: var(--color-ink-3); }
+
+/* ⛔ ROUND 15 · §M8 · THE EXPORT WRITES A FILE. It is a primary verb, so it
+   keeps a ground — one control, the thing the panel is for. */
+.xp-go {
+  border: 0; cursor: pointer; font: inherit; width: fit-content;
+  min-height: 40px; padding: 0 18px; border-radius: var(--r-pill);
+  background: var(--color-ink); color: var(--color-oink);
+  font-size: var(--t-body); font-weight: 700;
+}
+.xp-go:disabled { opacity: .45; cursor: default; }
+.xp-said { font-size: var(--t-meta); color: var(--color-ink-2); line-height: 1.5; max-width: 60ch; }
+.xp-said b { font-weight: 700; color: var(--color-verified-deep); }

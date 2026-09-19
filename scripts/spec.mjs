@@ -98,6 +98,34 @@ const PROBE = {
     if (!v.say) return "the page does not admit that no contract is deployed";
   },
 
+  /* ── the Network, §M8 ────────────────────────────────────────────────────── */
+  "The Network §22": async (p) => {
+    /* ⛔ THE ONLY PROBE HERE THAT LEAVES THE PAGE. Every other one reads the
+       DOM, because every other objective is satisfied on screen. This one is
+       not: the row said *"the export control is present and states what it
+       would produce. No file is generated"*, so the only question worth asking
+       is whether a FILE arrives — and the only way to ask it is to catch the
+       download and read the bytes.
+
+       And it checks the bytes rather than the byte count, because the objective
+       is not "a file" but *"exported as data you own"*: a header, one row per
+       edge, and the job code on every row. An export that dropped the job code
+       would be a contact list. */
+    await p.goto(`${BASE}/network`, { waitUntil: "networkidle" });
+    const btn = await p.$(".xp-go");
+    if (!btn) return "no export control on the page";
+    let dl;
+    try { [dl] = await Promise.all([p.waitForEvent("download", { timeout: 8000 }), btn.click()]); }
+    catch { return "the control was clicked and no file was produced"; }
+    const path = await dl.path();
+    const text = readFileSync(path, "utf8");
+    const lines = text.trim().split("\n");
+    if (!/^handle,name,job,/.test(lines[0])) return "the file has no header naming its columns";
+    if (lines.length < 3) return `only ${lines.length - 1} row(s) exported from a graph of dozens`;
+    const jobless = lines.slice(1).filter((l) => !/,[A-Z]{2}-\d{4},/.test(l)).length;
+    if (jobless) return `${jobless} rows name no job — an export without the job behind the edge is a contact list`;
+  },
+
   "The Market §20": async (p) => {
     /* ⛔ MILESTONE ACCEPTANCE. Ordered criteria and a true denominator are the
        half that was already built; the half that made it `partial` is that

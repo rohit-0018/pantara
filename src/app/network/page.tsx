@@ -10,7 +10,8 @@ import { SpringNum, Columns, StackBar, Deplete } from "@/components/draw";
 import { Avatar } from "@/components/Picture";
 import { BrickCard } from "@/components/brick";
 import { graphFor, type GraphMode, edges, neighbours, other, reach, capabilityInventory, concentration, reachableCapitalAndPermissions, blockedVentures, stalledBlocks, unblock, verticals, myRooms, sharesRoom, formationSeries, route } from "@/lib/network";
-import { BRICKS, MEMBER_BY_HANDLE, ME, ACTIVE, VENTURES, SOCIETIES } from "@/lib/seed";
+import { BRICKS, BRICK_BY_CODE, MEMBER_BY_HANDLE, ME, ACTIVE, VENTURES, SOCIETIES } from "@/lib/seed";
+import { ExportSubgraph } from "@/components/ExportSubgraph";
 import { standingOf } from "@/lib/standing";
 import { DOMAINS, DOMAIN_BY_ID, JURISDICTION_NAME } from "@/lib/taxonomy";
 import { DOMAIN_HUE, SURFACE_HUE, STATE_HUE } from "@/lib/palette";
@@ -427,7 +428,25 @@ export default async function Network({ searchParams }: { searchParams: Promise<
                 The map, or any part of it, exported as data you own — consistent with the portable credential on
                 your record. {formation.length} events, {myEdges.length} relationships.
               </span>
-              <ActBtn label="Export the subgraph" records="your exports" done="Exported — every edge names the job behind it" />
+              {/* ⛔ ROUND 15 · §M8 · IT WRITES THE FILE NOW. The manifest's own
+                  admission was "the export control is present and states what
+                  it would produce. No file is generated" — a control that
+                  describes a file it will not write. `ExportSubgraph` builds it
+                  in the browser from the rows this page already holds, because
+                  there is no server and an export that round-tripped would be a
+                  lie about where the data lives. */}
+              <ExportSubgraph who={ME} rows={myEdges.flatMap((e) => {
+                const them = other(e, ME);
+                return e.bricks.map((br) => ({
+                  with: them,
+                  name: MEMBER_BY_HANDLE[them]?.name ?? them,
+                  brick: br.code,
+                  field: DOMAIN_BY_ID[br.domain].name,
+                  at: date(br.at),
+                  gbp: br.gbp,
+                  role: (BRICK_BY_CODE[br.code]?.holder === ME ? "you delivered" : "they delivered") as "you delivered" | "they delivered",
+                }));
+              })} />
             </div>
           </Panel>
         </div>

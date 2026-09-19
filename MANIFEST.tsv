@@ -168,7 +168,7 @@ The Network	18	Absence naming	built	/network	Where nothing in the network can un
 The Network	19	Demand publication	partial	/network	A gap is identified and shown to its owner. Publishing it as a signal to others is not built.
 The Network	20	Scale handling	built	/network	Rendered by neighbourhood: the strongest lines by default, the full neighbourhood on selection.
 The Network	21	Time	built	/network	A replay control walks the graph back through how it formed.
-The Network	22	Export	partial	/network	The export control is present and states what it would produce. No file is generated.
+The Network	22	Export	built	/network	The control writes a real CSV from the browser — one row per edge, every row naming the job the edge came from, quoted so a name holding a comma cannot shift a column.
 Premium	1	Three tiers, one screen	built	/premium	Standard beside two paid tiers, each stated as a set of numeric limits rather than named features.
 Premium	2	Standard is complete	built	/premium	The eight things that never sit behind the paywall are listed and marked.
 Premium	3	Capacity limits	built	/premium	Open jobs, parallel ventures and rooms held, each tested against your open rows and drawn against your cap.
