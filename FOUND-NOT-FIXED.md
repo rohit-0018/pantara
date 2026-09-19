@@ -261,3 +261,46 @@ observations.** *Draft prices come from the registry's settled medians, never fr
 
 **CONDITION:** the GEO brief opens. **This entry exists so it is the FIRST line of that brief rather
 than something discovered afterwards.**
+
+---
+
+# ⑤ · THE NESTED `motion-dom`, AND THE THREE PLACES IT ALREADY BITES
+
+**Opened 2026-09-19, at the close of round thirteen. MEASURED, not suspected.**
+
+    node -p "require('./node_modules/motion-dom/package.json').version"                    → 13.2.0
+    node -p "require('./node_modules/motion-plus/node_modules/motion-dom/package.json').version" → 12.43.0
+
+**`motion-plus` pins motion 12.43 and this app runs 13.2, so npm nests a second copy of the whole
+motion runtime.** *The two `MotionValue` classes are structurally identical and NOMINALLY different —
+TypeScript refuses one for the other on a private `current` field declared twice — and at runtime one
+component refuses to subscribe across the boundary.*
+
+## WHAT IT HAS ALREADY COST, WITH THE EVIDENCE
+
+| where | what happened |
+|---|---|
+| `components/LifeMatches.tsx` | `useTickerItem`'s `offset` and `props.style` need a cast at the boundary. **Type-level only** |
+| `components/ClerkDraft.tsx` | `useMagneticPull`'s `x` and `y` need the same cast. **Type-level only** |
+| `components/VentureTape.tsx` | ⛔ **RUNTIME.** `Ticker` DETECTS an `offset` prop built by the app's copy — it stops its own animation — and then never subscribes to it. Driven on `/venture/ostium`: a constant `translateX(-792px)` through a 4,540px wall. **The tape was rebuilt without `Ticker` because of it** |
+
+## WHAT WAS TRIED AND REFUSED
+
+- **A deep import** — `import { useMotionValue } from "motion-plus/node_modules/motion/react"` — is
+  blocked by the package's own `exports` map, and a relative path into another package's
+  `node_modules` breaks on the next `npm install`. *Refused.*
+- **Three casts at three boundaries** — done, each with a comment naming this entry's cause. *They are
+  correct and they are not the fix.*
+
+## THE FIX, AND WHY IT IS NOT THIS ROUND'S
+
+**An npm `overrides` entry forcing one `motion-dom`** — across a MAJOR version boundary, 12 to 13,
+for a package whose entire value is premium components this product now has twenty-five of. **If it
+is wrong, it is wrong everywhere at once, and the failure mode is silent: a component that stops
+subscribing rather than one that throws.** *That needs a pass with the whole of `MECHANISMS.md`
+driven afterwards, which is a day, not a line.*
+
+**CONDITION:** ⛔ **the next time `motion-plus` publishes against motion 13, OR the first time a
+Motion+ component is needed that CANNOT be worked around.** *`Ticker`'s scroll-driven offset is
+already that component — `scripts/mechanisms.mjs` keeps its registry row deliberately unsatisfied so
+the gap stays visible rather than being quietly forgotten.*
