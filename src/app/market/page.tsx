@@ -27,6 +27,7 @@ import { BLOCKS } from "@/lib/seed";
 import { blockRoll, paySplit, readiness, type BlockRoll } from "@/lib/blocks";
 import type { AssetKind, BrickState, DomainId } from "@/lib/types";
 import { MoreWall } from "@/components/MoreWall";
+import { canView } from "@/lib/viewbar";
 
 export const metadata = pageMeta("market");
 
@@ -62,6 +63,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
   const visible = BRICKS.filter((b) =>
     b.visibility === "public" || (b.society && myRooms.includes(b.society)) || b.issuer === ME || b.holder === ME);
   const withheld = BRICKS.length - visible.length;
+  const barred = visible.filter((b) => b.viewBar && !canView(b, ME).ok).length;
 
   /* §6 · whether anything has actually been narrowed — the only condition
      under which the door's two figures can differ, and the condition under
@@ -318,8 +320,16 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
                can only differ in a state a new visitor is never in. One figure
                where there is one fact: the count, and what it is a count OF,
                which changes the moment a filter is on. */
-            { figure: String(rows.length),
-              label: filtering ? `of ${openAll.length} open, matching what you set` : "open right now" },
+            /* ⛔ ROUND 10 · §AL2 · AND THE BAR CHANGES WHAT THIS FIGURE IS.
+               ROUND THREE's rule above is "one figure where there is one fact"
+               — and §AL introduced a second fact, because the number of jobs
+               that are open and the number you may READ are no longer the same
+               number. The figure is the one you can act on; the label carries
+               the total, so neither is hidden and there is still only one
+               figure. */
+            { figure: String(rows.length - barred),
+              label: filtering ? `of ${openAll.length} open, matching what you set`
+                : barred > 0 ? `you can read, of ${rows.length} open` : "open right now" },
             { figure: (() => { const m = money(openAll.reduce((t, b) => t + totalGbp(b.consideration), 0)); return `£${m.figure}${m.unit}`; })(), label: "committed and unclaimed" },
           ]}
           actions={<>
@@ -337,7 +347,13 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
                 state can survive the move — and these are the links that
                 carry it. */
             href: `/market/${l.id}${marketQuery(mkState)}`, name: l.name, icon: l.icon as IconName,
-            figure: String(lensCount(l.id, fDomain)), label: l.id === "cut" ? "cut after nobody took them" : l.id === "fields" ? "fields open" : "listings",
+            /* ⛔ ROUND 10 · "listings" WAS THE LABEL ON FOUR OF THE FIVE, which is this
+                round's own rule in words: a caption repeated on every member of
+                a set captions nothing. Each lens's NAME already says what it
+                counts — Matched to you, Open now, Nobody has looked, Closing
+                soon — so the two that say something the name cannot keep their
+                label and the rest carry the figure alone. */
+            figure: String(lensCount(l.id, fDomain)), label: l.id === "cut" ? "cut after nobody took them" : l.id === "fields" ? "fields open" : undefined,
             accent: l.accent,
           }))}
           aside={<div style={{ display: "grid", gap: 20, width: "100%" }}>
@@ -528,6 +544,15 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
             wallBlocks.length ? `${wallBlocks.length} ${wallBlocks.length === 1 ? "project" : "projects"} these belong to, shown first` : null,
             alsoAbove > 0 ? `${alsoAbove} more are in Matched to you above, where they say why` : null,
             withheld > 0 ? `${withheld} more sit inside rooms you are not in` : null,
+            /* ⛔ ROUND 10 · §AL2 · AND THE BARRED ONES ARE COUNTED HERE TOO,
+               beside the room-withheld ones, because they are the same kind of
+               fact: a job that exists and is not yours to read. The difference
+               is where the door is — a room is a door with a NAME on it and a
+               bar is a door with a NUMBER on it, and only one of those can be
+               cleared without asking anybody. The barred rows are IN the list
+               above, drawn locked, so this line says how many rather than
+               standing in for them. */
+            barred > 0 ? `${barred} sit above a bar you do not clear yet` : null,
           ].filter(Boolean).join(" · ") || undefined}>
             {rows.length} {rows.length === 1 ? "job" : "jobs"}
           </H>

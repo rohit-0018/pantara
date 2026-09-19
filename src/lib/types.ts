@@ -92,6 +92,13 @@ export interface AcceptanceCriterion {
 }
 
 export interface Brick {
+  /** ⛔ ROUND 10 · §AL1 · A BAR ON WHO MAY EVEN SEE IT.
+   *  His words: *"in the market you should have a bar to view bricks or blocks
+   *  your track record allows, if the bar for viewing bricks has been set."*
+   *  Distinct from `visibility`, which is WHERE a job is posted — public, a
+   *  room, or private. This is a NUMBER anybody may clear without asking, the
+   *  same shape a society door and an attachment already use. */
+  viewBar?: { minDelivered: number; minStanding: number };
   code: string;            /* PR-0412 — the key everything points at        */
   typeCode: string;        /* registry type, e.g. PROTO.SOLIDITY.CORE       */
   domain: DomainId;

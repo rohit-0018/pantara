@@ -1,0 +1,22 @@
+{
+  "/market": {
+    "height": 5478,
+    "words": 1426,
+    "wordsAboveFold": 121,
+    "textNodes": 1584,
+    "borderedPer100": 14.3,
+    "clutterPer100": 5.9,
+    "chartCells": 1,
+    "whitespaceShare": 0.898,
+    "elements": 1698,
+    "painted": 303,
+    "movedOnScroll": 30,
+    "aliveAtRest": 21,
+    "clickPressed": "jobs",
+    "aliveOnClick": 22,
+    "keyframes": {
+      "defined": 27,
+      "inUse": 4
+    }
+  }
+}

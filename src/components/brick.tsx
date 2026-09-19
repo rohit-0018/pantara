@@ -246,13 +246,25 @@ export function BrickCard({
         {/* §INVENTED · claim from the wall. Only where it is actually takeable,
             and the caller has already asked whether this member is barred. */}
         {(take || blockedBy) && b.state === "open" && (
+          /* ⛔ ROUND 10 · A REFUSAL KEEPS ITS WORDS AND LOSES ITS BOX, and the
+             count is why. Driven on /market: **thirteen cards carried a filled
+             control reading "Clear DS-0199"** — one sentence, thirteen boxes,
+             about a fact the page already states once at the top with the three
+             overdue jobs named and linked.
+
+             `BRIEF-9V`'s rule stands and is not being reversed: the control
+             renders either way, because a refusal teaches the rule and an
+             absence teaches nothing. What changes is that the VERB gets a
+             ground and the refusal does not — which is this round's own rule,
+             that a ground is a distinction and belongs on the thing a reader is
+             scanning for. Nobody scans a wall for thirteen identical refusals. */
           <span className="bw-take" data-blocked={blockedBy ? "" : undefined} style={{
             marginLeft: 6, display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 34,
-            padding: "0 9px", textAlign: "center", lineHeight: 1.2,
+            padding: blockedBy ? "0 2px" : "0 9px", textAlign: "center", lineHeight: 1.2,
             whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%",
-            borderRadius: "var(--r-xs)", fontSize: 13, fontWeight: 650,
-            background: blockedBy ? "var(--color-sunk)" : h.room,
-            color: blockedBy ? "var(--color-ink-2)" : h.deep,
+            borderRadius: "var(--r-xs)", fontSize: 13, fontWeight: blockedBy ? 550 : 650,
+            background: blockedBy ? "transparent" : h.room,
+            color: blockedBy ? "var(--color-ink-3)" : h.deep,
           }}>{blockedBy ? `Clear ${blockedBy}` : "Take this"}</span>
         )}
       </div>

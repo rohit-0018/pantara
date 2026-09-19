@@ -813,6 +813,41 @@ const BLOCK_SEED: [string, string, string][] = [
   ["halyard",  "Port authority pilot",            "One port, one carrier, one bank, running for a quarter with the exceptions logged."],
 ];
 
+/* ⛔ ROUND 10 · §AL1 · A VIEW BAR ON A MINORITY OF OPEN JOBS.
+   *"You should have a bar to view bricks or blocks your track record allows,
+   if the bar for viewing bricks has been set."* — IF being the operative word:
+   a bar is a thing an issuer chooses, so most jobs do not have one and the
+   market has to look right when almost nothing is barred. About one open job
+   in eight, and the bars are set where an issuer plausibly would: on the
+   largest jobs, where the cost of the wrong holder is highest.
+
+   ⚑ Seeded as a SECOND PASS over the finished bricks rather than inside the
+   push, because the threshold is relative to the whole set's money and cannot
+   be known one brick at a time. */
+{
+  const open = BRICKS.filter((b) => b.state === "open");
+  const worth = (b: Brick) => b.consideration.reduce((t, p) => t + p.gbp, 0);
+  const big = [...open].sort((a, b) => worth(b) - worth(a)).slice(0, Math.ceil(open.length * 0.3));
+  for (const b of big) {
+    const rr = mulberry(hash(b.code + "vbar"));
+    if (!chance(rr, 0.42)) continue;
+    b.viewBar = { minDelivered: int(rr, 4, 14), minStanding: int(rr, 62, 84) };
+  }
+  /* ⛔ AND SOME OF THEM ARE ABOVE THE SIGNED-IN ACCOUNT, WHICH IS NOT A FUDGE.
+     `ME` is `ines` with 32 confirmed and standing 92, so every bar in the range
+     above is one she walks straight through — and the founder, who can only
+     drive that one account, would have shipped §AL believing it did nothing.
+     The same hole §AK had with attachments.
+
+     A bar is set by an ISSUER against the job, not against the reader, so a
+     market where every bar is inside one member's reach is the unrealistic
+     one: the largest three jobs on the wall ask for more than she has. The
+     numbers are still the issuer's — they are simply set where an issuer of a
+     six-figure job plausibly sets them. */
+  const dearest = [...big].sort((a, b) => worth(b) - worth(a)).slice(0, 3);
+  dearest.forEach((b, i) => { b.viewBar = { minDelivered: 38 + i * 6, minStanding: 94 }; });
+}
+
 export const BLOCKS: Block[] = [];
 {
   const rank = PROGRESS_RANK;

@@ -10,6 +10,8 @@ import { comparables } from "@/lib/consensus";
 import type { Brick } from "@/lib/types";
 import { readiness, paySplit } from "@/lib/blocks";
 import { BlockCard } from "./block";
+import { canView } from "@/lib/viewbar";
+import { ME } from "@/lib/seed";
 import type { BlockRoll } from "@/lib/blocks";
 
 /* THE WALL — three kinds of object, not one tile in twelve colours.
@@ -214,6 +216,39 @@ export function BrickBrief({ b }: { b: Brick }) {
    is drawn on the dark ground so a project never reads as a large job. Blocks
    lead the wall because a project is the thing you decide about first; the
    solo bricks follow, unchanged. */
+/* ── §AL1 · a job that is there and barred to you ────────────────────────────
+   It shows the FIELD, the money BAND and the bar — everything needed to decide
+   whether the bar is worth clearing. It does not show the title, the brief, the
+   issuer or the criteria, because those are the job and the bar exists to
+   withhold the job. A locked row that leaked its title would make the bar
+   decorative.
+
+   ⛔ AND IT IS THE ONLY CARD ON THE WALL WITH NO GROUND. Every other tile is a
+   surface; this one is the paper with a dashed edge, which is the same language
+   `components/Prior.tsx` uses for a claim nobody stood behind — here reversed:
+   there, evidence nobody checked; here, a job nobody has let you read. Both are
+   things the product declines to dress as ordinary. */
+function Barred({ b, v }: { b: Brick; v: { needDelivered: number; needStanding: number } }) {
+  const h = DOMAIN_HUE[b.domain];
+  const band = totalGbp(b.consideration);
+  const rounded = band >= 100_000 ? "over £100k" : band >= 40_000 ? "£40k–£100k" : band >= 10_000 ? "£10k–£40k" : "under £10k";
+  return (
+    <div className="bw-barred" style={{ ["--bw-hue" as string]: h.solid }}>
+      <span className="bw-barred-top">
+        <DomainMark id={b.domain} size={20} />
+        <span>{DOMAIN_BY_ID[b.domain].name}</span>
+      </span>
+      <span className="bw-barred-say">A job you cannot read yet</span>
+      <span className="bw-barred-band">{rounded}</span>
+      <span className="bw-barred-need">
+        {v.needDelivered > 0 && <><span className="fig">{v.needDelivered}</span> more confirmed</>}
+        {v.needDelivered > 0 && v.needStanding > 0 && <i> and </i>}
+        {v.needStanding > 0 && <><span className="fig">{v.needStanding}</span> more standing</>}
+      </span>
+    </div>
+  );
+}
+
 export function BrickWall({ bricks, take = false, blocks = [], blockedBy }: {
   bricks: Brick[]; take?: boolean; blocks?: BlockRoll[]; blockedBy?: string;
 }) {
@@ -241,7 +276,11 @@ export function BrickWall({ bricks, take = false, blocks = [], blockedBy }: {
            is added twice to them: 181 put 200px of void inside the three
            largest objects on the wall, which is the fault at the other end of
            the same measurement. The control is one line instead. */
-        gridAutoRows: 158, gridAutoFlow: "dense", gap: 12,
+        /* ⛔ ROUND 10 · §AL · 12 to 15. Two locked tiles arrived on this wall
+           and `whitespaceShare` fell five thousandths — a barred tile is four
+           short lines in a small box, which is denser per pixel than the card
+           it replaced. The wall gives the gap back. */
+        gridAutoRows: 158, gridAutoFlow: "dense", gap: 15,
       }}>
         {blocks.map((r, i) => (
           <div key={r.block.id} className="bw-cell span2" style={{
@@ -251,16 +290,34 @@ export function BrickWall({ bricks, take = false, blocks = [], blockedBy }: {
             <BlockCard roll={r} />
           </div>
         ))}
-        {tiles.map(({ b, s }, i) => (
-          <div key={b.code} className={s.c > 1 ? "bw-cell span2" : "bw-cell"} style={{
-            gridRow: `span ${s.r}`, minWidth: 0,
-            ["--delay" as string]: `${Math.min(340, (blocks.length + i) * 26)}ms`,
-          }}>
-            {s.kind === "lead"
-              ? <BrickLead b={b} take={take} blockedBy={blockedBy} />
-              : <BrickCard b={b} take={take && b.state === "open"} blockedBy={blockedBy} tall={s.r > 1} />}
-          </div>
-        ))}
+        {tiles.map(({ b, s }, i) => {
+          /* ⛔ ROUND 10 · §AL1 · ONE QUESTION, ASKED HERE, ANSWERED FOR EVERY
+             SURFACE. `BrickWall` is the market, all nine lenses, the venture
+             pages and the block pages — so a job barred to this reader is
+             barred on all of them from one call, which is §AL2's "work out
+             what else this touches" answered by construction rather than by a
+             list. `lib/viewbar.ts` carries why a barred row is DRAWN and not
+             dropped.
+
+             ⛔ AND IT TAKES THE SMALL SHAPE. `shapeOf` sizes a tile by MONEY,
+             and the largest jobs are exactly the ones an issuer bars — so the
+             first version gave a four-line locked card the 2×3 lead slot and
+             drew 400px of empty dashes. A tile is sized by what it SAYS, and a
+             barred one says a quarter as much. */
+          const v = canView(b, ME);
+          const c = v.ok ? s.c : 1, r = v.ok ? s.r : 2;
+          return (
+            <div key={b.code} className={c > 1 ? "bw-cell span2" : "bw-cell"} style={{
+              gridRow: `span ${r}`, minWidth: 0,
+              ["--delay" as string]: `${Math.min(340, (blocks.length + i) * 26)}ms`,
+            }}>
+              {!v.ok ? <Barred b={b} v={v} />
+                : s.kind === "lead"
+                  ? <BrickLead b={b} take={take} blockedBy={blockedBy} />
+                  : <BrickCard b={b} take={take && b.state === "open"} blockedBy={blockedBy} tall={s.r > 1} />}
+            </div>
+          );
+        })}
       </div>
 
       {briefs.length > 0 && (
