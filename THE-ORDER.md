@@ -16,7 +16,7 @@ that disagrees with itself.**
 
 | | |
 |---|---|
-| **live brief** | ⛔ **`BRIEF-11.md` — THE CORRECTION ROUND.** Opened 2026-09-18 |
+| **live brief** | ⛔ **`BRIEF-13.md` — THE DOOR, THE SUBTRACTION AND THE VOICE.** Opened 2026-09-19, ahead of `BRIEF-10` |
 | **`BRIEF-9V` the visual round** | ✅ **CLOSED 2026-09-18 — 23 of 23.** *Verified by the desk: 24 signature commits, tree clean, and `walk` driven here — `vars` every `var()` resolves and 21 keyframes all exist · `at-rest` 26 routes nothing hidden · `walk` 63 routes × 2 widths clean* |
 | **what it left open** | ⚑ **V-P4, the type scale — deliberately, with its reason. It is now `BRIEF-11` §① and it runs FIRST and ALONE** |
 | **blocked on the desk** | **nothing** |
@@ -28,19 +28,26 @@ that disagrees with itself.**
 
 > ⛔ **NOTHING JUMPS THE QUEUE EXCEPT §③'s BUGS, AND ONLY ON HIS WORD.**
 
-### **NOW · `BRIEF-11` — the correction round.** ✅ WRITTEN AND LIVE, 2026-09-18.
-*Triggered: the visual round closed.* ⛔ **LENS 1 IS OPEN AGAIN and this is the round it is open for.**
-**§① the type scale runs FIRST and ALONE — nothing else starts until it closes**, because every later
-line renders type · §② the six defects · §③ `FOUND-NOT-FIXED` 1–5 · §④ FB1, FB2, FB3, FB6 ·
-⛔ **§⑤ FB5 and FB9+FB10 are BLOCKED ON HIM (`D1`, `D3`) — build everything else, raise those two** ·
-§⑦ gates for the four dead mechanisms the builder found itself.
+### **NOW · `BRIEF-13` — the door, the subtraction and the voice.** ✅ LIVE 2026-09-19.
+*Triggered: his verdict on the visual round — **"it has not got cleaner… the front face is still so
+dead… I bought Motion+ for a reason."*** ⚑ **DRIVEN AND HE IS RIGHT: Motion+ examples in the product
+went 4 → 5 across the whole visual round; `Cursor` 0, `motionPath` 0; `/welcome` is 5,699px tall with
+two keyframes, both entrance fades.**
+⛔ **THE CAUSE WAS MY FLOOR — a COUNT is satisfied by repetition, and it was purely additive.** This
+floor cannot be: **a distinct-mechanism registry (no mechanism counts twice) · declared and measured
+amplitude · subtraction measured before and after · the door as its own surface class · 25 distinct
+Motion+ examples or the file does not close.**
+**Order inside it is not negotiable: `VOICE.md` + the homepage h1 → the door → `MECHANISMS.md` → every
+tab and every in-between place.**
+
+### ✅ **CLOSED · `BRIEF-11` — the correction round.** 22 of 24, 2026-09-19.
+*Its two open lines are `FB5` and `FB9+FB10`, both his, correctly left unresolved.* ⚑ **Its biggest
+finding: `BRIEF-9V`'s own `V-F1` sweep caused the lag — 786ms → 283ms blocked once fixed.**
 
 ### ✅ **CLOSED · `BRIEF-9V` — the visual round.** 23 of 23, 2026-09-18.
-*24 signature commits. `walk` driven by the desk: `vars` clean, `at-rest` clean, 63 routes × 2 widths
-clean.* ⚑ **It left V-P4 open deliberately and gave its reason — that is now `BRIEF-11` §①.**
 
 ### **THEN · `BRIEF-10` — profiles, companies, attachments, Swipe.** ✅ ON DISK.
-*Triggered by: `BRIEF-11` closing.* **Already carries FB4.** Gains **FB8** (House feed lift, ⛔ *blocked
+*Triggered by: ⛔ **`BRIEF-13` closing** — adding nineteen new surfaces to a product he finds cluttered is the wrong order, which is why 13 goes first.* **Already carries FB4.** Gains **FB8** (House feed lift, ⛔ *blocked
 on D3*) and **FB7** (the Clerk in the call, ⛔ *blocked on D2*).
 > ⚑ **Every surface it creates then gets `BRIEF-9V`'s method — its own floor, its own signature.**
 
@@ -122,7 +129,8 @@ is inert · the Analyst page prints one sentence twice.
 
 | source | items | where it lives now |
 |---|---|---|
-| **`BRIEF-11.md`** | §① the type scale · §② six defects · §③ `FOUND-NOT-FIXED` 1–5 · §④ FB1/2/3/6 · §⑤ two blocked · §⑦ four gates | ⛔ **LIVE** |
+| **`BRIEF-13.md`** | the voice with his specimen · the door as its own class · distinct-mechanism + amplitude + subtraction floors · 25 Motion+ examples | ⛔ **LIVE** |
+| `BRIEF-11.md` | ✅ **CLOSED 22 of 24** — `FB5` and `FB9+FB10` open, both his | done |
 | `BRIEF-9V.md` | ✅ **CLOSED 23 of 23.** V-P4 left open on purpose → `BRIEF-11` §① | done |
 | **`BRIEF-10.md`** | AI1–4 profiles · AJ1–4 company profile and tree · AK1–5 attachments · AL1–2 market view-bar · AM1–4 **Pantara Swipe** | on disk, queued |
 | **`FOUND-NOT-FIXED.md`** | 7 entries — Market chrome · a call has no page · countersignature index · Home above-the-fold · three money formatters · **B6 the signing defect** · **the GEO visibility trap** | on disk |
