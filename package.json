@@ -18,7 +18,8 @@
     "mechanisms": "node scripts/mechanisms.mjs",
     "measure": "node scripts/measure.mjs",
     "atrest": "node scripts/atrest.mjs",
-    "spec": "node scripts/spec.mjs"
+    "spec": "node scripts/spec.mjs",
+    "reach": "node scripts/reach.mjs"
   },
   "dependencies": {
     "clsx": "2.1.1",

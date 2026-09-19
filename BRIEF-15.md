@@ -65,7 +65,7 @@
   hold, the release and the outstanding amount already exist as different things on the same job.**
   So this is finishing a model that is half-built, not starting one.*
   ⛔ **Drive each one end to end as a PERSON, from his signed-in account, before ticking it.**
-- [ ] **M6 · THE ANALYST — `Assessment` partial, `Communications` ABSENT, `Delegated action` partial.**
+- [x] **M6 · THE ANALYST — `Assessment` partial, `Communications` ABSENT, `Delegated action` partial.**
   ⚑ *`Communications` being absent is why the Analyst cannot yet be one half of the GEO module's
   countersign.*
 - [ ] **M7 · THE INBOX'S `Consent over reach` (absent) · MY WORK'S `Capacity limits for newcomers`
@@ -84,7 +84,7 @@
 > **"Twice the signed-in account could not reach the feature that had just been built — the founder
 > drives one account, and a feature he cannot reach from it is a feature he has not got."**
 
-- [ ] **M9 · ⛔ THAT BECOMES A STANDING GATE.** *`npm run reach`: from the DEFAULT SIGNED-IN ACCOUNT,
+- [x] **M9 · ⛔ THAT BECOMES A STANDING GATE.** *`npm run reach`: from the DEFAULT SIGNED-IN ACCOUNT,
   every feature this round touches must be reachable by clicking — no URL typed, no seed edited, no
   second account.* **A feature reachable only by someone who knows it is there is not shipped.**
   ⚑ **It is the best rule anything has produced this week and it was yours, not mine.**
