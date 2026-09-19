@@ -5,7 +5,7 @@ import type {
   Member, Brick, Venture, Society, Membership, Application, Approval,
   SettlementRow, StandingEvent, DomainId, BrickState, ConsiderationPart,
   AcceptanceCriterion, CapitalBand, Consent, PersonalCard, AssetKind,
-  Block, BlockState,
+  Block, BlockState, PriorRole,
 } from "./types";
 
 const r = mulberry(0x7a11e5);
@@ -131,6 +131,37 @@ for (const [name, handle] of ORGS) {
 
 export const MEMBER_BY_HANDLE: Record<string, Member> =
   Object.fromEntries(MEMBERS.map((m) => [m.handle, m]));
+
+/* ⛔ ROUND 10 · §AI3 · THE PAST TRACK RECORD, AND IT IS DELIBERATELY SPARSE.
+   *"Plus a linked past track record, added if the member wishes."* Added IF
+   THEY WISH is the whole shape of the feature, so most members have none and
+   the surface has to be correct when there is nothing there. Seeded on a
+   minority — roughly one member in three, deterministically — because a field
+   every member fills in is not an optional field, it is a required one with a
+   nicer name, and a demo where everybody has filled it in cannot show what the
+   empty case looks like.
+
+   ⚑ And no dates that this product could be tempted to compute with. `when` is
+   the member's own string, because a history Pantara cannot verify is a
+   history Pantara must not arithmetic on. */
+const PRIOR_POOL: PriorRole[] = [
+  { org: "Ostium Systems", role: "Protocol engineer", when: "2019–2023", note: "Settlement layer, three chains.", domain: "PR" },
+  { org: "Marlstone", role: "Compliance lead", when: "four years to 2022", note: "Built the reporting the regulator eventually asked for.", domain: "CP" },
+  { org: "Northgate Audit", role: "Senior reviewer", when: "2017–2021", note: "Financial statements, mid-market.", domain: "SC" },
+  { org: "Kestrel Labs", role: "Head of infrastructure", when: "2020–2024", note: "Two data centres and the migration between them.", domain: "IN" },
+  { org: "Bramley & Co", role: "Solicitor", when: "2015–2020", note: "Commercial contracts.", domain: "LE" },
+  { org: "Freelance", role: "Interface design", when: "six years to 2023", note: "Mostly fintech, mostly under NDA.", domain: "DS" },
+  { org: "Thameside Capital", role: "Analyst", when: "2018–2022", domain: "CP" },
+  { org: "Verity Reorg", role: "Restructuring associate", when: "2016–2019", note: "Eleven processes, two contested.", domain: "GR" },
+];
+for (const m of MEMBERS) {
+  if (m.handle === "pantara") continue;
+  const rr = mulberry(hash(m.handle + "prior"));
+  if (!chance(rr, 0.34)) continue;
+  const n = int(rr, 1, 3);
+  const pool = [...PRIOR_POOL];
+  m.prior = Array.from({ length: n }, () => pool.splice(int(rr, 0, pool.length - 1), 1)[0]).filter(Boolean);
+}
 
 /* Two members whose record must survive their removal, and one restricted. */
 MEMBER_BY_HANDLE["roland"].removed = { at: NOW - 41 * DAY, reason: "Reciprocal verification ring, upheld on appeal." };

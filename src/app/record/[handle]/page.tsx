@@ -10,6 +10,7 @@ import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, Money, Fi
 import { Dial, SpringNum, Columns, StackBar, Area, Reveal, Stagger, StaggerItem } from "@/components/draw";
 import { Wall } from "@/components/Wall";
 import { Halves } from "@/components/Halves";
+import { Prior } from "@/components/Prior";
 import { lifeProfile } from "@/lib/life";
 import { Credential } from "@/components/Credential";
 import { BRICKS, MEMBER_BY_HANDLE, ME, APPROVALS, MEMBERSHIPS, SOCIETIES } from "@/lib/seed";
@@ -377,6 +378,27 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                   <Wall handle={handle} sealed={!isMe} />
                 </section>
 
+                {/* ⛔ ROUND 10 · §AI3 · AND THE PAST TRACK RECORD DIRECTLY
+                    UNDER IT, ON PURPOSE. His clause is that a record nobody
+                    verified cannot look like one somebody did — and the only
+                    place that can be TESTED is with the two of them touching.
+                    Above the wall it would read as a preamble; anywhere else
+                    on the page and the comparison never happens. It renders at
+                    all only when the member has written one: §AI3's words are
+                    "added if the member wishes", and a heading over an empty
+                    list is a feature asking to be filled in. */}
+                {m.prior && m.prior.length > 0 && (
+                  <section style={{ display: "grid", gap: 14 }}>
+                    {/* the sub said "Before Pantara, in their own words" and
+                        the block's own closing line says "Kasper's own account
+                        of work before Pantara" — which has to stay, because it
+                        is the line that carries "nobody here confirmed any of
+                        it". Two of them is a heading arguing with its footer. */}
+                    <H level={2}>Earlier work</H>
+                    <Prior roles={m.prior} name={m.name.split(" ")[0]} />
+                  </section>
+                )}
+
                 {!isMe && (
                   <section style={{ display: "grid", gap: 14 }}>
                     <H level={2} >How you two are connected</H>
@@ -455,10 +477,15 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                         </div>
                       ))}
                     </div>
+                    {/* ⛔ ROUND 10 · §AO1 · twenty-three words, and the second
+                        half was a promise the six cards above already keep in
+                        public: every one of them carries its brick code as a
+                        link. A page he calls "a lot of small text all over the
+                        place" cannot also spend a sentence describing its own
+                        links. */}
                     {voices.length > 6 && (
                       <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
-                        The six who accepted the most. {voices.length - 6} more people have written one,
-                        and every one of them is on a job you can open.
+                        The six who accepted the most, of {voices.length}.
                       </span>
                     )}
                   </section>
@@ -601,17 +628,24 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                   </Panel>
                 )}
 
-                <Panel hue={SURFACE_HUE.life}>
-                  <div style={{ display: "grid", gap: 10 }}>
-                    <Label tone={SURFACE_HUE.life.deep}>The personal card</Label>
-                    {m.personal ? (
-                      <>
-                        <span style={{ fontSize: 13, lineHeight: 1.5 }}>A second page for what no record can observe.</span>
-                        <Btn href={`/life/${handle}`} size="sm">Open it</Btn>
-                      </>
-                    ) : <span style={{ fontSize: 13 }}>{m.name} has not written one. That is a choice, not a gap.</span>}
-                  </div>
-                </Panel>
+                {/* ⛔ ROUND 10 · §AI1 · THIS PANEL IS WHAT THE COMPLAINT WAS
+                    ABOUT AND `Halves` REPLACED IT. It was the ONLY route from
+                    the record to Pantara Life: a panel 5,900px down the page,
+                    headed "The personal card" — a name that appears nowhere
+                    else in the product — with a 13px button reading "Open it".
+                    His words: *"the navigation to the Pantara Life profile is
+                    not clear."*
+
+                    The half is named at the top of the page now, in its own
+                    hue, with a figure on it. Keeping this as well would be two
+                    doors to one room, and the reason the page is six and a half
+                    screens long is that nothing on it was ever removed when
+                    something better arrived.
+
+                    ⚑ The one thing it said that the halves bar cannot — that an
+                    unwritten card is a CHOICE and not a gap — moves onto the
+                    Life page itself, which is where a reader who followed the
+                    half will be standing when they need it. */}
               </aside>
             </div>
           </>

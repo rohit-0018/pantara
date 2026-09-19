@@ -3244,3 +3244,54 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 .half-fig .fig { font-size: var(--t-head); font-weight: 800; letter-spacing: -0.03em; }
 .half-fig i { font-style: normal; font-size: var(--t-meta); opacity: .7; }
 @media (max-width: 760px) { .halves { flex-direction: column; } }
+
+/* ─── ROUND 10 · §AI3 · THE PAST TRACK RECORD ────────────────────────────────
+   His clause: *"a record nobody verified cannot look like one that somebody
+   did."* So this shares NO drawing with `.wall-row`: no green rule, no code,
+   no counterparty, no figure, no solid hairline. A dashed spine, the member's
+   own ink, and a date that is their sentence rather than a sortable date.
+   `components/Prior.tsx` carries why, and the Motion source for the spine. */
+.pr-wrap { position: relative; display: grid; gap: 16px; padding-left: 22px; }
+.pr-spine {
+  position: absolute; left: 4px; top: 4px; bottom: 30px; width: 2px;
+  display: block; overflow: hidden;
+}
+.pr-spine-ink {
+  display: block; width: 100%; height: 100%; transform-origin: 50% 0%;
+  /* dashed, and it is the whole argument in one declaration: a confirmed row
+     is a solid rule and this is not one */
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--color-line) 0 5px,
+    transparent 5px 10px
+  );
+}
+.pr-list { display: grid; gap: 18px; }
+.pr-row {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 14px; align-items: start;
+}
+.pr-dash {
+  width: 11px; height: 2px; margin-top: 9px; margin-left: -18px;
+  background: var(--pr-hue, var(--color-ink-3));
+}
+.pr-body { display: grid; gap: 3px; min-width: 0; }
+.pr-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.pr-head b { font-size: var(--t-body); font-weight: 700; }
+.pr-org { font-size: var(--t-body); color: var(--color-ink-2); }
+.pr-when { font-size: var(--t-meta); color: var(--color-ink-3); font-variant-numeric: tabular-nums; }
+.pr-note { font-size: var(--t-body); color: var(--color-ink-2); line-height: 1.45; max-width: 58ch; }
+.pr-field {
+  font-size: var(--t-meta); font-weight: 650; color: var(--pr-hue, var(--color-ink-3));
+  white-space: nowrap; padding-top: 2px;
+}
+/* ⛔ the sentence resolves from muted to full ink as the block enters, which is
+   `Statement.tsx`'s scroll-linked colour resolve at one element's scale — the
+   one line on this object a reader must not skim. */
+.pr-said {
+  font-size: var(--t-meta); line-height: 1.5; color: var(--color-ink-3);
+  max-width: 62ch; transition: color var(--motion-ui-transition-gentle-duration, .5s)
+    var(--motion-ui-transition-gentle, ease);
+}
+.pr-said[data-lit] { color: var(--color-ink-2); }
+.pr-said b { font-weight: 700; color: var(--color-disputed-deep); }

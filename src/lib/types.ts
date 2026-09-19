@@ -175,6 +175,29 @@ export interface Member {
   restricted?: { from: number; reason: string };
   removed?: { at: number; reason: string };
   tier: "standard" | "operator" | "house";
+  /** ⛔ ROUND 10 · §AI3 · WORK DONE BEFORE PANTARA, ADDED BY THE MEMBER.
+   *  His words: *"plus a linked past track record, added if the member
+   *  wishes."* It is HISTORY and not RECORD — nobody on this platform ticked
+   *  any of it — so it is optional, it is the member's own text, and
+   *  `components/Prior.tsx` is forbidden from drawing it the way a confirmed
+   *  row is drawn. A record nobody verified must not be able to look like one
+   *  somebody did. */
+  prior?: PriorRole[];
+}
+
+/** One line of a member's own history, from before Pantara. Declared, never
+ *  confirmed: there is no counterparty here to tick it. */
+export interface PriorRole {
+  org: string;
+  role: string;
+  /** free text, because a member's own history is not a date range this
+   *  product can validate — "2019–2023", "three years to 2021" */
+  when: string;
+  /** what they say they did. One line. */
+  note?: string;
+  /** a field this maps onto, when it maps onto one — so the past record can be
+   *  read against the confirmed record in the same twelve colours */
+  domain?: DomainId;
 }
 
 export interface Consent {
