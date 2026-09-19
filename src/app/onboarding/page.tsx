@@ -41,14 +41,22 @@ export default function Onboarding() {
   return (
     <Shell title="Onboarding" hue={hue} wide>
       <div style={{ display: "grid", gap: 28, paddingTop: 6 }}>
+        {/* ⛔ ROUND 14 · S3 · THE SUB LISTED THREE OF THE TWELVE THINGS THE
+              PILLS BELOW IT LIST IN FULL. "what you are shown, which doors you
+              clear, how you settle" is a sample of a list that is on the same
+              screen, complete, with the step each one belongs to. 19 words to
+              8, and the sentence is now the only thing on the door the list
+              cannot say for itself. */}
         <Doorway
           eyebrow="Joining"
           icon="onboarding"
           hue={hue}
           job="Six answers, and none of them are decoration"
-          fact="Each answer is a field something later reads: what you are shown, which doors you clear, how you settle."
+          fact="Each answer is a field something later reads."
           state={[
-            { figure: "6", label: "questions" },
+            /* ⛔ "6 questions" against an h1 reading "SIX answers" and a step
+               counter reading "Step 1 of SIX". Three statements of one number
+               inside 500px. */
             { figure: String(DOMAINS.filter((d) => d.open).length), label: "fields open at launch" },
             /* ⛔ "1 rooms", rendered at both widths. And the figure it was
                pluralising was wrong anyway. This one is true before a single

@@ -2568,10 +2568,19 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    the whole of what six answers reach before giving the first one, which is the
    honest order. */
 .ob-lands { display: flex; gap: 8px; flex-wrap: wrap; }
+/* ⛔ ROUND 14 · S3 · AN UNLIT DESTINATION IS NOT A PILL. Twelve of them sat in
+   two rows at every step — twelve bordered objects the reader cannot act on,
+   on a tab measuring 30.0 clutter per 100 text nodes, the second-worst in the
+   product. Round 9V's intent stands and is untouched: "at rest every
+   destination is drawn and unlit, so a reader can see the whole of what six
+   answers reach before giving the first one." They are all still drawn and all
+   still light. What changed is that the unlit state is TEXT with a dot, and the
+   LIT state keeps its ground — which makes the lighting louder, because the
+   pill now appears rather than merely changing colour. */
 .ob-land {
   display: inline-flex; align-items: center; gap: 7px;
   min-height: 32px; padding: 0 12px; border-radius: var(--r-pill);
-  background: var(--color-sunk); font-size: var(--t-meta); color: var(--color-ink-3);
+  background: transparent; font-size: var(--t-meta); color: var(--color-ink-3);
   transition: background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui),
               color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui);
 }
@@ -2596,12 +2605,23 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .tl { display: grid; gap: 16px; width: 100%; text-align: left; }
 .tl-side { display: grid; gap: 9px; }
 .tl-eyebrow-hot { color: var(--room-ink, var(--color-ink)); }
-.tl-auto { display: flex; gap: 7px; flex-wrap: wrap; }
+.tl-auto { display: flex; gap: 12px 0; flex-wrap: wrap; align-items: baseline; padding: 4px 0 8px; }
+/* ⛔ ROUND 14 · S3 · SIX PILLS FOR SIX THINGS NOBODY CAN PRESS. `TheLine`'s
+   automatic side is a LIST of what the machine does on its own — rate limits,
+   blocks, routing, held money, the row it writes — and every item had a pill
+   ground, which in this product's grammar means "interactive". None of them
+   are. They are separated by a dot, which is what a list of facts takes. The
+   HUMAN side keeps its boxes, and that contrast is now doing work: the things
+   a person decides look like things, and the things the machine does read as
+   a sentence. */
 .tl-chip {
   display: inline-flex; align-items: baseline; gap: 6px;
-  min-height: 30px; padding: 5px 12px; border-radius: var(--r-pill);
-  background: color-mix(in srgb, var(--color-paper) 62%, transparent);
+  min-height: 24px; padding: 0; border-radius: 0;
+  background: transparent;
   font-size: var(--t-meta); color: var(--room-ink-2, var(--color-ink-2));
+}
+.tl-auto > .tl-chip + .tl-chip::before {
+  content: "·"; margin-right: 7px; color: var(--room-ink-2, var(--color-ink-3));
 }
 .tl-chip i { font-style: normal; }
 .tl-rule {

@@ -51,12 +51,16 @@ function parts(ms: number) {
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-export function Countdown({ at, fallback, overdue }: {
+export function Countdown({ at, fallback, overdue, verb }: {
   /** the deadline, in ms since the epoch */
   at: number;
   /** what the server already rendered — kept until the clock is running */
   fallback: string;
   overdue: boolean;
+  /** ⛔ ROUND 14 · what the elapsed time IS. A deadline that has passed is
+   *  "over"; a report nobody has picked up is "waiting". Same clock, and the
+   *  word is the whole difference between a warning and a queue. */
+  verb?: string;
 }) {
   const reduced = useReducedMotion();
   const [text, setText] = React.useState<string | null>(null);
@@ -73,7 +77,7 @@ export function Countdown({ at, fallback, overdue }: {
     const body = p.d > 0
       ? `${p.d}d ${pad(p.h)}:${pad(p.m)}:${pad(p.s)}`
       : `${pad(p.h)}:${pad(p.m)}:${pad(p.s)}`;
-    setText(left < 0 ? `${body} over` : `${body} left`);
+    setText(left < 0 ? `${body} ${verb ?? "over"}` : `${body} left`);
   });
 
   return (

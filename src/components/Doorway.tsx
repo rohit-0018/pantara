@@ -45,6 +45,10 @@ import { SpringNum, FigText } from "./draw";
 export type Way = {
   href: string; name: string; icon: IconName;
   figure?: string; label?: string; accent?: string; active?: boolean;
+  /** ⛔ ROUND 14 · an optional third line, for a tile whose reading changes —
+   *  `/trust`'s queue says how long the oldest report has waited and a `label`
+   *  is a static string. Optional, so no other doorway changes. */
+  note?: React.ReactNode;
 };
 
 /* ⛔ ROUND 9V · V-F1 · A DOORWAY'S FIGURES ARE THE FIRST FIGURES ON A TAB, and
@@ -71,7 +75,11 @@ export function Doorway({
   job: React.ReactNode;
   fact?: string;
   hue: { solid: string; room: string; deep: string };
-  state?: { figure: string; label: string }[];
+  /** ⛔ ROUND 14 · `note` IS AN OPTIONAL THIRD LINE UNDER A DOOR FIGURE, and
+   *  it exists because `/trust`'s queue needs to say how long it has been
+   *  waiting and a `label` is a static string. Optional, so no other door
+   *  changes. */
+  state?: { figure: string; label: string; note?: React.ReactNode }[];
   actions?: React.ReactNode;
   ways?: Way[];
   /** ⛔ §S6 · the door's minimum height. Defaults to a full viewport less the
@@ -232,6 +240,7 @@ export function Doorway({
                     {w.figure !== undefined && (
                       <Fig value={w.figure} size={20} weight={700} className="fig" style={{ letterSpacing: "-0.03em", lineHeight: 1.15 }} />
                     )}
+                    {w.note && <span style={{ fontSize: 11.5, opacity: 0.86 }}>{w.note}</span>}
                     {/* a label with no figure used to render nothing at all, so a
                         door could pass a sentence and show a bare word */}
                     {/* the label set `--room-ink-2` explicitly, which overrode
@@ -253,7 +262,7 @@ export function Doorway({
 type DoorProps = {
   eyebrow: string; icon: IconName; job: React.ReactNode; fact?: string;
   hue: { solid: string; room: string; deep: string };
-  state?: { figure: string; label: string }[];
+  state?: { figure: string; label: string; note?: React.ReactNode }[];
   actions?: React.ReactNode; ways?: Way[]; aside?: React.ReactNode;
   tone?: "hue" | "dark"; lit?: boolean; ground: string;
   /** ⛔ §S6 · the door's minimum height; `"auto"` where the contents do not
@@ -383,9 +392,22 @@ function DoctrineDoor({ eyebrow, icon, job, fact, hue, state, actions, ways, asi
         </span>
       </div>
 
-      <div style={{ padding: "clamp(24px, 4vw, 54px) clamp(20px, 3vw, 32px)", display: "grid", gap: "clamp(24px, 3vw, 32px)", alignContent: "center", minHeight: "calc(100dvh - var(--topbar) - 220px)" }}>
+      {/* ⛔ ROUND 14 · S3 · THE DOCTRINE DOOR GETS THE SAME AIR AS THE MAIN ONE
+          AND FOR THE SAME MEASURED REASON: every subtraction on a door pulls
+          the content below it UP, so a tab gets denser above the fold as a side
+          effect of getting cleaner. `/trust` lost a whole duplicated figure row
+          and five more words landed in the first 900px. The room gives back
+          what the deletions stopped taking. */}
+      <div style={{ padding: "clamp(30px, 4.6vw, 62px) clamp(20px, 3vw, 32px)", display: "grid", gap: "clamp(30px, 3.6vw, 44px)", alignContent: "center", minHeight: "calc(100dvh - var(--topbar) - 220px)" }}>
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.35fr) minmax(0, 1fr)", gap: "clamp(20px, 4vw, 56px)", alignItems: "end" }} className="dr-split">
-          <h1 className="display arrive" style={{ fontSize: "clamp(32px, 5.4vw, 78px)", letterSpacing: "-0.04em", lineHeight: 0.98, textWrap: "balance" }}>
+          {/* ⛔ ROUND 14 · S3 · 78px, WHICH WAS LARGER THAN THE FRONT DOOR'S
+              OWN HEADLINE. The main doorway came down to 52px an hour ago for
+              the reason `BRIEF-13.md` §② settled — a tool is judged against the
+              surface class it is for — and this shape carries `/trust`,
+              `/consensus` and `/money`, which are read forty times a day. Three
+              lines of 78px display type is the single largest block of ink
+              above the fold on every one of them. */}
+          <h1 className="display arrive" style={{ fontSize: "clamp(30px, 4.4vw, 56px)", letterSpacing: "-0.04em", lineHeight: 1, textWrap: "balance" }}>
             {job}
           </h1>
           {fact && (
@@ -409,6 +431,7 @@ function DoctrineDoor({ eyebrow, icon, job, fact, hue, state, actions, ways, asi
               }}>
                 <span className="fig" data-figure={sx.figure} style={{ fontSize: "clamp(24px, 3vw, 44px)", fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1 }}>{sx.figure}</span>
                 <span style={{ fontSize: 13, color: "var(--room-ink-2)", lineHeight: 1.35 }}>{sx.label}</span>
+                {sx.note && <span style={{ fontSize: 11.5, color: "var(--room-ink-2)" }}>{sx.note}</span>}
               </span>
             ))}
           </div>
@@ -429,6 +452,11 @@ function DoctrineDoor({ eyebrow, icon, job, fact, hue, state, actions, ways, asi
                 <span style={{ display: "inline-flex", alignItems: "baseline", gap: 8 }}>
                   {w.figure !== undefined && <span className="fig" data-figure={w.figure} style={{ fontSize: 17.5, fontWeight: 800, letterSpacing: "-0.03em" }}>{w.figure}</span>}
                   {w.label && <span style={{ fontSize: 13, color: "var(--room-ink-2)" }}>{w.label}</span>}
+                  {/* ⛔ the doctrine door renders `ways` through its own branch,
+                      so a prop added to the main one silently does nothing
+                      here. `/trust`'s wait-clock was wired, typed and invisible
+                      until the page was driven. */}
+                  {w.note && <span className="fig" style={{ fontSize: 11.5, color: "var(--room-ink-2)" }}>{w.note}</span>}
                 </span>
                 <span aria-hidden className="dr-arrow" style={{ fontSize: 15, color: "var(--room-ink-2)" }}>→</span>
               </Link>

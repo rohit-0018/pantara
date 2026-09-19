@@ -15,6 +15,7 @@ import { date, dateLong, totalGbp , money } from "@/lib/fmt";
 import { NOW, DAY } from "@/lib/taxonomy";
 import { DISPUTE_STATE } from "@/lib/types";
 import type { ReportReason } from "@/lib/types";
+import { Countdown } from "@/components/Countdown";
 
 const tfig = (v: number) => { const m = money(v); return `£${m.figure}${m.unit}`; };
 
@@ -75,6 +76,8 @@ export default function Trust() {
     hue: `color-mix(in srgb, ${hue.deep} ${28 + Math.round((value / reasonTop) * 62)}%, var(--color-sunk))`,
   }));
   const open = REPORTS.filter((r) => r.state === "open");
+  /* the moment the queue started waiting, read off the record */
+  const oldestOpen = open.length ? Math.min(...open.map((r) => r.at)) : null;
   const restricted = Object.values(MEMBER_BY_HANDLE).filter((m) => m.restricted);
   const removed = Object.values(MEMBER_BY_HANDLE).filter((m) => m.removed);
   /* ⛔ ROUND THREE T2/T3/T4/T5 · THE ESCALATION LADDER.
@@ -147,6 +150,15 @@ export default function Trust() {
     <Shell title="Trust & Safety" hue={hue} wide>
       <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
 
+        {/* ⛔ ROUND 14 · S3 · THE DOOR SAID ITS THREE FIGURES TWICE, 150px
+              APART. `state` printed "13 reports waiting on a person · £134k
+              frozen behind a disagreement · 1 restricted, still finishing" and
+              `ways` printed "Waiting on a person 13 open reports · Frozen money
+              £134k behind a disagreement · Restricted members 1 still
+              finishing" — the same three numbers with the same three captions,
+              once as text and once as a link. The links win: they go somewhere.
+              The live wait-clock moves onto the first of them, which is where
+              somebody who cares about the queue is already pointing. */}
         <Doorway
           shape="doctrine"
           eyebrow="Trust"
@@ -154,13 +166,14 @@ export default function Trust() {
           hue={hue}
           job="Two things a machine may never conclude"
           fact="Removing a member, and releasing held money. A person decides both, on an undeletable row."
-          state={[
-            { figure: String(open.length), label: "reports waiting on a person" },
-            { figure: tfig(frozen), label: "frozen behind a disagreement" },
-            { figure: String(restricted.length), label: "restricted, still finishing" },
-          ]}
           ways={[
-            { href: "#reports", name: "Waiting on a person", icon: "request", figure: String(open.length), label: "open reports", accent: "var(--color-brand)" },
+            { href: "#reports", name: "Waiting on a person", icon: "request", figure: String(open.length), accent: "var(--color-brand)",
+              /* ⛔ NO `label` ON THIS ONE. The tile's NAME is "Waiting on a
+                 person" and its figure is 13 — "open reports" after that is the
+                 third word for the same fact, and the slot is better spent on
+                 the thing nothing else says: how long the oldest one has been
+                 waiting, live. */
+              note: oldestOpen ? <Countdown at={oldestOpen} overdue verb="waiting" fallback={`${Math.floor((NOW - oldestOpen) / DAY)}d waiting`} /> : undefined },
             { href: "#frozen", name: "Frozen money", icon: "escrow", figure: tfig(frozen), label: "behind a disagreement", accent: "var(--color-disputed)" },
             { href: "#restricted", name: "Restricted members", icon: "close", figure: String(restricted.length), label: "still finishing", accent: "var(--color-delivered)" },
           ]}
@@ -172,12 +185,12 @@ export default function Trust() {
               of the line waiting for a person. */
           aside={<TheLine
             automatic={[
-              { label: "rate limits hit and held", n: RATE_LIMITS.length },
-              { label: "pairs blocked on request", n: BLOCKED_PAIRS.length },
+              { label: "rate limits held", n: RATE_LIMITS.length },
+              { label: "pairs blocked", n: BLOCKED_PAIRS.length },
               { label: "reports filed and routed", n: REPORTS.length },
-              { label: "disagreements opened", n: DISPUTES.length },
-              { label: "money held the moment a job is claimed", n: null },
-              { label: "an undeletable row written for every act", n: null },
+              { label: "disagreements open", n: DISPUTES.length },
+              { label: "money held on claim", n: null },
+              { label: "a row nobody can delete, per act", n: null },
             ]}
             human={[
               { label: "Removing a member", figure: String(restricted.length), label2: "restricted, still finishing", href: "#restricted" },
