@@ -34,7 +34,7 @@ const SAYS = [
   "Handed a brick on for the first time. The recipient had to accept it. Good — a transfer that does not need consent is abandonment.",
   "Every time someone says trustless they mean a different set of trusted parties.",
   "My favourite thing about the wall is that I cannot write on it.",
-  "Three people asked me this week what Established means. It means one to fourteen accepted deliveries. It is a denominator, not a compliment.",
+  "Three people asked me this week what Established means. One to fourteen accepted deliveries. It is a count of a denominator, and people keep reading it as praise.",
   "Sequencer failover tested at 03:40 this morning. 71 seconds. The runbook said 90.",
   "I will not take work where the issuer cannot say what they will be ticking against.",
   "Posted a capital brick with proof of funds and no balance disclosure. It filled in nine hours.",
@@ -145,7 +145,7 @@ const QUOTES = [
   "This has been re-posted. The first version had a tighter clock and nobody took it either.",
   "Whoever wrote this has done the work themselves. You can tell from what they left out.",
   "The consideration is part cash part token and the token has no lock stated. That is the whole negotiation.",
-  "Jurisdiction is the risk on this one, not the engineering. Read clause two twice.",
+  "The engineering on this one is fine. Jurisdiction is where it will hurt you. Read clause two twice.",
   "I would take this if the criteria named the dataset. They do not, so I will not.",
   "Good brief, wrong field. Whoever fills this will come from outside the obvious one.",
 ];
@@ -162,7 +162,7 @@ const REPLIES = [
   "You are describing two different failures as though they were one.",
   "This is right for cash and wrong the moment any of the consideration is equity.",
   "I have the opposite book and the opposite conclusion. Both of us are probably reading our own sample.",
-  "Counter: the clock is the constraint, not the price. It always is.",
+  "Counter: it is the clock that binds here. It always is.",
   "Checked this against my own wall before replying. It holds for eleven of thirteen.",
   "Say the number. Everything above this is a feeling.",
   "Which jurisdiction? The answer changes completely across two of mine.",
@@ -613,7 +613,7 @@ const CONVOS: [string, string[]][] = [
     "Do we need the Clerk for this one?",
     "It is chosen per brick and it is never required before work begins.",
     "Then no. The criteria are four lines and both of us have read them.",
-    "Agreed. If it goes wrong the criteria are the subject of the dispute anyway, not a document.",
+    "Agreed. If it goes wrong, a dispute is argued against the criteria and nothing else.",
   ]],
   ["Who ticks it", [
     "Can you tick my brick?",
@@ -627,7 +627,7 @@ const CONVOS: [string, string[]][] = [
     "By how much?",
     "The distribution is suppressed under nine settlements and this type has eleven, so I can show it: you are at the 22nd percentile.",
     "I did not know that was visible.",
-    "It is a distribution, not a comparable. That is the whole reason it is useful.",
+    "Read it as a distribution. That is the whole reason it is useful.",
   ]],
   ["Escalating out of the room", [
     "Nobody in here is going to take it.",
@@ -1105,7 +1105,7 @@ export const CONTRACTS: Contract[] = [
       "Zurich week (9–12) is excluded from the delivery window.",
     ],
     checks: [
-      { id: "weekend-deadline", name: "Weekend and bank holiday deadlines", blocking: false, passed: false, detail: "Payment falls due 14 days after acceptance. If accepted on 24 Dec 2026 that is 7 Jan 2027, which is a business day. If accepted on 21 Dec 2026 it is 4 Jan 2027 — a bank holiday substitute day in England and Wales. Clause 4 already rolls forward, so this is a notice, not a fault." },
+      { id: "weekend-deadline", name: "Weekend and bank holiday deadlines", blocking: false, passed: false, detail: "Payment falls due 14 days after acceptance. If accepted on 24 Dec 2026 that is 7 Jan 2027, which is a business day. If accepted on 21 Dec 2026 it is 4 Jan 2027 — a bank holiday substitute day in England and Wales. Clause 4 already rolls forward, so nothing here needs changing." },
       { id: "defined-unused", name: "Terms defined but unused, or used but undefined", blocking: false, passed: true, detail: "Eleven defined terms, all used. No undefined term appears in the operative clauses." },
       { id: "date-arithmetic", name: "Date arithmetic", blocking: false, passed: true, detail: "Notice 30d, cure 14d, payment 14d. No period runs past the deadline on the brick." },
       { id: "orphan-reference", name: "Orphaned cross references", blocking: false, passed: true, detail: "Schedules 1–4 all exist and all are referenced." },

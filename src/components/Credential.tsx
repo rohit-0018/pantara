@@ -108,7 +108,7 @@ export function Credential({ handle, isMe }: { handle: string; isMe: boolean }) 
             {subject?.name ?? handle} can export any of their confirmed deliveries as a document that reads
             outside Pantara, ticking the entries one at a time rather than publishing the wall.
             <strong style={{ fontWeight: 650, color: "var(--color-ink-2)" }}> Only they can issue it.</strong>{" "}
-            Asking for one is a message, not a control on this page.
+            You can ask for one. There is no control here that issues it.
           </Micro>
           <Micro style={{ color: "var(--color-ink-3)" }}>
             <span className="fig" style={{ fontWeight: 650, color: "var(--color-ink-2)" }}>{rows.length}</span> of their

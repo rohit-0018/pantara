@@ -229,8 +229,8 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
 
             {drill.rows.length === 0 ? (
               <p style={{ margin: "2px 0 12px", fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5, maxWidth: "62ch" }}>
-                Nothing settled here. That is the reading, not a gap in it — this is the one place in the
-                product that says where the market is thin, and both sides of it need to know.
+                Nothing settled here, and that is the reading. This is the one place in the product
+                that says where the market is thin, and both sides of it need to know.
               </p>
             ) : (
               <div style={{ display: "grid", gap: 0 }}>

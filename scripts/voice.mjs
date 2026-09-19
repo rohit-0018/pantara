@@ -67,6 +67,29 @@ const SHAPES = [
     re: /(?:^|[.!?]\s+)Not\s+(?:a|an|the)\s+[\w -]{1,24}\s*(?:—|–|-{1,2})\s*(?:a|an|the)\s/i,
   },
   {
+    id: "inverted negation",
+    why: "VOICE.md §⑤② in its INVERTED form — \"X, not Y\", where both halves name the same thing. Rule 20 only knew \"X is not a Y, it is a Z\"; this is the same move with the clauses swapped and it survived a whole round.",
+    /* ⛔ THE TWO HALVES MUST NAME THE SAME THING, AND THAT IS THE WHOLE
+       DIFFERENCE BETWEEN THIS AND AN HONEST CONTRAST.
+       "This is a record built across a market, not inside one client" and "Find
+       a person, not a job" both DEFINE their subject by saying what it is not —
+       the move `VOICE.md` §⑤② bans, because it corrects a misconception nobody
+       had so the product can name itself twice.
+       "Money buys capacity, never position" does NOT: capacity and position are
+       two DIFFERENT things and the sentence is a specific refusal, which is this
+       product's signature. "Handover is source, not exports" is a member being
+       blunt about two different artefacts.
+       A regex cannot read intent, so it reads GRAMMAR instead, and the grammar
+       of the banned form is narrow: a COPULA with an ARTICLE, or a bare
+       imperative naming one thing and refusing another of the same kind. No
+       article after the copula, or a verb that is not a copula, and it does not
+       fire — which is exactly where the honest contrasts live. */
+    re: new RegExp(
+      String.raw`\b(?:is|are|'s|was|were)\s+(?:a|an|the)\s+[\w-]+[^,.!?]{0,64}[,—–]\s*(?:not|never)\s+(?:a|an|the|inside|within|from|about|by|just)\b`
+      + String.raw`|(?:^|[.!?]\s+)(?:Find|Build|Make|Take|Pick|Choose|Want|Need|Get|Hire|Back)\s+(?:a|an|the)\s+[\w-]+\s*[,—–]\s*(?:not|never)\s+(?:a|an|the)\s`,
+      "i"),
+  },
+  {
     id: "because-negation",
     why: "VOICE.md §⑤③ — \"<claim>, because <negation>\". The claim is made, then propped up by naming an absence.",
     re: /\bbecause\s+(?:no|nobody|nothing|never|not|none|no one|no-one|neither)\b/i,
@@ -133,13 +156,22 @@ export function voiceFindings() {
     const text = readFileSync(f, "utf8");
     let inC = false;
     text.split("\n").forEach((line, i) => {
+      /* ⛔ THE LINE THAT OPENS A COMMENT WAS SCANNED, AND IT FOUND MY OWN
+         COMMENTARY. `{/* ⛔ ROUND 13 · "Find a person, not a job" IS THE
+         DEFINITIONAL NEGATION …` is a JSX comment explaining a line that was
+         DELETED — and the scanner set `inC` for the NEXT line while still
+         reading this one, so the explanation of a fixed fault was reported as
+         the fault. Six rounds of this file and the hole was invisible because
+         nothing had ever quoted banned copy inside a comment before. Anything
+         from the comment marker rightwards is cut before the line is read. */
+      const cut = line.indexOf("/*");
       const wasIn = inC;
       const o = line.lastIndexOf("/*"), c = line.lastIndexOf("*/");
       if (o > -1 && o > c) inC = true; else if (c > -1 && c > o) inC = false;
       const whole = /^\s*\/\*.*\*\/\s*$/.test(line);
       if (wasIn || whole || /^\s*(\/\/|\*)/.test(line)) return;
       /* eslint-style opt-out, one line above, naming the reason */
-      for (const s of strings(line)) {
+      for (const s of strings(cut > -1 ? line.slice(0, cut) : line)) {
         if (!isProse(s)) continue;
         for (const sh of testLine(s))
           hits.push({ f: relative(process.cwd(), f), i: i + 1, shape: sh.id, why: sh.why, line: s.trim().slice(0, 140) });
@@ -230,6 +262,24 @@ const SPECIMENS = [
   ["definitional negation", "This is not a marketplace, it is a record of work that happened."],
   ["because-negation", "It settles in a day, because nobody is waiting on an invoice."],
   ["not-x-but-y", "You will find it, not because it is clever, but because it is honest."],
+  /* ⛔ THE TWO `BRIEF-14.md` S6 NAMES BY HAND. Both were found by READING during
+     round thirteen, which is the definition of a hole in a gate. */
+  ["inverted negation", "This is a record built across a market, not inside one client."],
+  ["inverted negation", "Find a person, not a job."],
+];
+
+/* ⛔ AND THE OTHER HALF OF THE SELF-TEST, WHICH MATTERS MORE THAN THE FIRST.
+   A shape gate that fires on every contrast in English would delete this
+   product's best lines — its refusals ARE contrasts. These must stay silent,
+   and the run fails if any of them fires. */
+const MUST_PASS = [
+  "Pay extra to make extra. Logical, no?",
+  "Money buys capacity, never position.",
+  "Handover is source, not exports. Questions in the room, decisions on the brick.",
+  "Ranked on completion and verification rows, not on what anybody wrote about themselves.",
+  "Read the criteria before the title. It changed what I take.",
+  "Solid fills, deep writes.",
+  "It settles in a day. No invoice to chase.",
 ];
 /* and the one that must NOT fire — the founder's own specimen */
 const CLEAN = "Pay extra to make extra. Logical, no?";
@@ -243,10 +293,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       console.log(`${ok ? "  FIRES " : "  MISSED"}  [${want}]  ${s}`);
       if (!ok) bad++;
     }
-    const clean = testLine(CLEAN);
-    console.log(`${clean.length ? "  WRONGLY FIRES" : "  clean  "}  [his specimen]  ${CLEAN}`);
-    if (clean.length) bad++;
-    console.log(bad ? `\n  SELFTEST FAILED — ${bad}\n` : "\n  SELFTEST PASSED — all four shapes fire, his specimen does not.\n");
+    for (const line of [...new Set([CLEAN, ...MUST_PASS])]) {
+      const hit = testLine(line);
+      if (hit.length) { bad++; console.log(`  WRONGLY FIRES [${hit.map((h) => h.id).join(",")}]  ${line}`); }
+      else console.log(`  silent            ${line}`);
+    }
+    console.log(bad ? `\n  SELFTEST FAILED — ${bad}\n` : "\n  SELFTEST PASSED — all five shapes fire; his specimen and six honest contrasts stay silent.\n");
     process.exit(bad ? 1 : 0);
   }
   if (process.argv.includes("--sweep")) {
@@ -260,7 +312,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         const o = line.lastIndexOf("/*"), c = line.lastIndexOf("*/");
         if (o > -1 && o > c) inC = true; else if (c > -1 && c > o) inC = false;
         if (wasIn || /^\s*\/\*.*\*\/\s*$/.test(line) || /^\s*(\/\/|\*)/.test(line)) return;
-        for (const s of strings(line)) {
+        for (const s of strings(cut > -1 ? line.slice(0, cut) : line)) {
           if (!isProse(s) || (s.match(/\S+/g) || []).length < 5) continue;
           const sc = score(s);
           rows.push({ f: relative(process.cwd(), f), i: i + 1, ...sc, s: s.trim() });

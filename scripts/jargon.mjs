@@ -109,6 +109,15 @@ for (const f of files("src")) {
   const text = readFileSync(f, "utf8");
   let inC = false;
   text.split("\n").forEach((line, i) => {
+    /* ⛔ THE LINE THAT OPENS A COMMENT WAS SCANNED, AND IT FOUND MY OWN
+       COMMENTARY. `{/* ⛔ ROUND 13 · "Find a person, not a job" IS THE
+       DEFINITIONAL NEGATION …` is a JSX comment explaining a line that was
+       DELETED — and the scanner set `inC` for the NEXT line while still
+       reading this one, so the explanation of a fixed fault was reported as
+       the fault. Six rounds of this file and the hole was invisible because
+       nothing had ever quoted banned copy inside a comment before. Anything
+       from the comment marker rightwards is cut before the line is read. */
+    const cut = line.indexOf("/*");
     const wasIn = inC;
     const o = line.lastIndexOf("/*"), c = line.lastIndexOf("*/");
     if (o > -1 && o > c) inC = true; else if (c > -1 && c > o) inC = false;
@@ -116,8 +125,9 @@ for (const f of files("src")) {
        the running flag nor a leading-marker test catches it */
     const wholeLineComment = /^\s*\/\*.*\*\/\s*$/.test(line);
     if (wasIn || wholeLineComment || /^\s*(\/\/|\*)/.test(line)) return;
+    const body = cut > -1 ? line.slice(0, cut) : line;
     for (const [re, name] of BAD) {
-      const m = line.match(re);
+      const m = body.match(re);
       if (m) hits.push({ f: relative(process.cwd(), f), i: i + 1, name, line: line.trim().slice(0, 130) });
     }
   });

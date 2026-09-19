@@ -103,7 +103,7 @@ export function AcceptForm({
         </div>
       </Sec>
 
-      <Sec title="What you will be paid in" note="An instrument you will not take is a refusal, not a preference. Say it once here.">
+      <Sec title="What you will be paid in" note="Say once what you will not take. It binds every offer after it.">
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {assets.map((k) => (
             <Chip key={k} onClick={() => toggle("assets", k)} active={a.assets.includes(k)}>{ASSET_LABEL[k]}</Chip>

@@ -116,7 +116,7 @@ export default async function LifePage({ params }: { params: Promise<{ handle: s
 
         {/* L1 · two cards, both free to write and both free to change. */}
         <section style={{ display: "grid", gap: 14 }}>
-          <H level={2} sub="Both free, and always will be. What Operator opens is the place they are used in, not the cards.">
+          <H level={2} sub="Both free, and always will be. Operator opens the place they get used.">
             Your two cards
           </H>
           <TwoCards handle={handle} mine={isMe} seed={{
