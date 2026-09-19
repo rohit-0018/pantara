@@ -1,0 +1,17 @@
+{
+  "/life?preview=1": {
+    "height": 1184,
+    "words": 1319,
+    "wordsAboveFold": 906,
+    "textNodes": 469,
+    "borderedPer100": 21.1,
+    "whitespaceShare": 0.864,
+    "elements": 795,
+    "painted": 123,
+    "movedOnScroll": 0,
+    "keyframes": {
+      "defined": 25,
+      "inUse": 1
+    }
+  }
+}

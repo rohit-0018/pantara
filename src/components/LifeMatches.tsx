@@ -2,7 +2,8 @@
 import * as React from "react";
 import { DOMAIN_HUE } from "@/lib/palette";
 import Link from "next/link";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion, useTransform, type MotionValue } from "motion/react";
+import { Carousel, useTickerItem } from "motion-plus/react";
 import { Avatar } from "./Picture";
 import { Icon } from "./icons";
 
@@ -32,11 +33,13 @@ export type MatchRow = {
 };
 
 export function LifeMatches({ rows }: { rows: MatchRow[] }) {
-  const reduced = useReducedMotion();
-  /* The deck is complete in the served HTML. The entrance belongs to cards that
-     ARRIVE — a filter changing, a pass being undone — never to the first paint. */
-  const [mounted, setMounted] = React.useState(false);
-  React.useEffect(() => { setMounted(true); }, []);
+  /* ⛔ `mounted` IS GONE WITH THE GRID IT GUARDED. It existed so the grid's
+     per-card entrance fired only for cards that ARRIVE and never on first
+     paint — the right rule for a grid, and the deck does not have the problem:
+     the Carousel's own track is complete in the served HTML and a passed card
+     leaves by the track closing, which is a layout change rather than an
+     entrance. A guard whose subject has been deleted is a line nobody can
+     reason about later. */
   const [passed, setPassed] = React.useState<string[]>([]);
   const [asked, setAsked] = React.useState<string[]>([]);
   const live = rows.filter((r) => !passed.includes(r.handle));
@@ -54,23 +57,94 @@ export function LifeMatches({ rows }: { rows: MatchRow[] }) {
         )}
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(330px, 1fr))", gap: 14 }}>
-        <AnimatePresence mode="popLayout">
-          {live.map((r, i) => (
-            <motion.div key={r.handle} layout
-              initial={mounted && !reduced ? { opacity: 0, y: 14 } : false}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.92, y: -10 }}
-              transition={{ type: "spring", stiffness: 300, damping: 28, delay: reduced ? 0 : Math.min(i * 0.03, 0.2) }}
-            >
-              <Card r={r} asked={asked.includes(r.handle)}
-                onAsk={() => setAsked((a) => [...a, r.handle])}
-                onPass={() => setPassed((p) => [...p, r.handle])} />
-            </motion.div>
-          ))}
-        </AnimatePresence>
-      </div>
+      {/* ─── ROUND 13 · §④ · IT IS A DECK NOW, WHICH IS WHAT THIS FILE'S OWN
+          HEADER HAS CLAIMED SINCE THE DAY IT WAS WRITTEN ────────────────────
+
+          ⛔ THE COMMENT AND THE CODE DISAGREED, AND THE COMMENT WAS RIGHT.
+          Forty lines up: *"A place about people must not look like a ledger
+          with different rows. So this is a deck, not a grid: cards you go
+          through one at a time."* The code under it was
+          `repeat(auto-fill, minmax(330px, 1fr))` — a grid, four wide at 1440,
+          which is a ledger with different rows. Nobody caught it because the
+          header is the most confident paragraph in the file.
+
+          MOTION SOURCE · Motion+ `Carousel` with `useTickerItem`,
+          motion://examples/react/carousel-coverflow (MotionScore A), resolved
+          through the MCP:
+
+              const { offset, props } = useTickerItem()
+              const { rotateY, scale } = useTransform(offset, [-200, 0, 200], {
+                rotateY: [20, 0, -20], scale: [0.7, 1, 0.7] })
+              <motion.li {...props} style={{ ...props.style, zIndex }}>
+
+          `useTickerItem` had ZERO uses in this product. `Carousel` had one, and
+          this is not that one: `Room.tsx` uses the component as a plain pager,
+          where this transforms every item by its own distance from centre,
+          which is the mechanism the example is actually about.
+
+          ⛔ ONE CHANGE TO THE SOURCE, AND IT IS A LEGIBILITY DECISION, NOT A
+          TASTE ONE. The example rotates 20° and scales to 0.7 at the edges.
+          These cards carry a person's NAME, why they were put in front of you,
+          and two actions — text that has to be readable while it is off-centre,
+          because a deck you cannot read ahead in is a deck you stop turning.
+          So: no rotation, and the scale floor is 0.88. The travel is the
+          horizontal one, which the Carousel owns.
+
+          AMPLITUDE, declared and measured (F2) · a card is 330px wide and one
+          throw moves the track by its own width or more; the off-centre scale
+          is a 12% change across ±330px of offset. Above 1100 the visible cards
+          sit near zero offset, so the transform is a no-op where it would not
+          help — it bites exactly where the grid used to stack.
+
+          ⛔ AND IT IS THE SUBTRACTION, NOT ONLY THE MOTION. The grid painted
+          every match at once: at 390 that is eleven 330px cards stacked into
+          4,000px of scrolling, and `measure` counted /life at 29.5 bordered
+          small objects per 100 text nodes, the worst ratio in the product. A
+          deck shows one and a half. */}
+      {/* ⛔ NO `overflow`, AND THE RENDERED PAGE IS WHY. The prop extends the
+            track to the viewport edges, which is the right call for a logo
+            strip and the wrong one here: the deck ran out under the fixed
+            navigation rail on the left, so the first card was half a card. It
+            stays inside the content column and `fade` does the edge instead —
+            the source's own `.mask` gradient, as a prop. */}
+      <Carousel
+        className="life-deck"
+        items={live.map((r) => (
+          <DeckCard key={r.handle} r={r} asked={asked.includes(r.handle)}
+            onAsk={() => setAsked((a) => [...a, r.handle])}
+            onPass={() => setPassed((p) => [...p, r.handle])} />
+        ))}
+        gap={14} itemSize="manual" safeMargin={220} fade={72}
+      />
     </div>
+  );
+}
+
+/* one card, transformed by its own distance from the centre of the track */
+function DeckCard(props: { r: MatchRow; asked: boolean; onAsk: () => void; onPass: () => void }) {
+  const t = useTickerItem();
+  /* ⛔ THE CAST, AND IT IS A DEPENDENCY FACT RATHER THAN A SHORTCUT.
+     `motion-plus` ships its own nested copy of `motion-dom`, so the
+     `MotionValue` it hands back is structurally identical to the one
+     `motion/react` exports and NOMINALLY different — TypeScript refuses it on
+     a private `current` field declared twice. Every value here is the same
+     object at runtime. The alternative is an npm `overrides` entry that
+     dedupes the nested copy, which is the right long-term fix and is not a
+     thing to do in the middle of a visual round. */
+  const offset = t.offset as unknown as MotionValue<number>;
+  /* the same nominal-type split reaches the item props, whose `style` is typed
+     against the nested copy's `MotionStyle`. One cast at the boundary rather
+     than a cast per property. */
+  const item = t.props as unknown as React.ComponentProps<typeof motion.li>;
+  const reduced = useReducedMotion();
+  const scale = useTransform(offset, [-330, 0, 330], [0.88, 1, 0.88]);
+  const zIndex = useTransform(offset, (v) => Math.max(0, Math.round(1000 - Math.abs(v))));
+  return (
+    <motion.li {...item} style={{ ...(item.style as object), zIndex, listStyle: "none" }}>
+      <motion.div style={reduced ? { width: 330 } : { width: 330, scale }}>
+        <Card {...props} />
+      </motion.div>
+    </motion.li>
   );
 }
 

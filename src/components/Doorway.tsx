@@ -178,18 +178,23 @@ export function Doorway({
                 ["--way-lit" as string]: w.active ? (w.accent ?? hue.solid) : `color-mix(in srgb, ${w.accent ?? hue.solid} ${tone === "dark" ? 38 : 19}%, ${ground})`,
                 ["--delay" as string]: `${180 + i * 45}ms`,
               }}>
+                {/* ⛔ ROUND 13 · F3 · THE ICON'S PLATE IS GONE, ON EVERY
+                    DOORWAY IN THE PRODUCT. It was a 34px tinted rounded square
+                    behind every icon on every way-tile — five of them on
+                    `/life` alone, and `/life` measured 29.5 bordered small
+                    objects per 100 text nodes, the worst ratio anywhere. The
+                    plate existed to make the icon legible on the tile's 11%
+                    tint, and the note below it is still true: an accent arrives
+                    as a solid, there is no `deep` for an arbitrary one, so the
+                    ink is that accent taken most of the way to ink. That ink is
+                    what the plate was carrying and it works on the tile's own
+                    ground too — the WORDS three lines down have been sitting on
+                    exactly that ground, in exactly that colour family, since
+                    round nine. The mark survives; the box around it does not. */}
                 <span style={{
-                  width: 34, height: 34, borderRadius: 10, display: "grid", placeItems: "center",
-                  background: w.active ? "rgba(255,255,255,.22)" : `color-mix(in srgb, ${w.accent ?? hue.solid} ${tone === "dark" ? 62 : 26}%, ${ground})`,
-                  /* ⛔ ROUND NINE · `solid` USED AS INK ON A 26% TINT OF ITSELF.
-                     Measured across five routes at 2.05:1 to 2.95:1 — "Meet",
-                     "6 open", "Infrastructure", "▲ 7%", "£4.56m", the figures
-                     and labels a doorway exists to make readable. An accent
-                     arrives as a solid and there is no `deep` for an arbitrary
-                     one, so the ink is that accent taken most of the way to
-                     ink: same hue, legible on its own tint. */
+                  display: "grid", placeItems: "start", height: 22,
                   color: w.active || tone === "dark" ? "#fff" : `color-mix(in srgb, ${w.accent ?? hue.solid} 62%, #1b1420)`,
-                }}><Icon name={w.icon} size={18} /></span>
+                }}><Icon name={w.icon} size={22} /></span>
                 <span style={{ display: "grid", gap: 3 }}>
                   <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.02em" }}>{w.name}</span>
                   <span style={{ display: "grid", gap: 1 }}>

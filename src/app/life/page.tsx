@@ -33,6 +33,7 @@ type SP = Record<string, string | string[] | undefined>;
    worth something to be in. */
 export default async function Life({ searchParams }: { searchParams: Promise<SP> }) {
   const supply = intentSupply();
+  const totalSupply = Object.values(supply).reduce((t: number, n) => t + (n as number), 0);
   const sp = await searchParams;
   const want = (Array.isArray(sp.want) ? sp.want[0] : sp.want) as IntentId | undefined;
   /* The gate is real: the reader is on Standard and the place is Operator. A
@@ -49,16 +50,33 @@ export default async function Life({ searchParams }: { searchParams: Promise<SP>
     return (
       <Shell title="Pantara Life" hue={hue} wide>
         <div style={{ display: "grid", gap: 26, paddingTop: 6 }}>
+            {/* ⛔ ROUND 13 · VOICE.md §⑤② · "Find a person, not a job" IS THE
+                DEFINITIONAL NEGATION, and it was the h1. The shape corrects a
+                misconception nobody had so the product can name itself twice —
+                and it is the largest type on the tab. The replacement is an
+                imperative with the reader as its subject, and it can say
+                something the negation could not: that the other side is
+                already there, with the figure to prove it.
+                ⛔ AND THE `fact` WENT FROM 27 WORDS TO 15. "The Market matches
+                a brief to whoever can fill it. This matches two people to each
+                other — what you are looking for against what somebody else is
+                offering" is the schema again: subject `The Market`, verb
+                `matches`, then the same clause twice in two directions. */}
+            {/* ⛔ THREE CALLS TO ACTION ON A GATE IS NO CALL TO ACTION. "Open it
+                with Operator", "Look at it first" and "Your two cards, free"
+                gave a visitor three equal doors and the middle one is what
+                almost everybody wants first. Two: look, or buy. The free cards
+                are one click inside the preview, which is where somebody who
+                has looked actually reaches for them. */}
           <Doorway
             eyebrow="Pantara Life"
             icon="life"
             hue={hue}
-            job="Find a person, not a job"
-            fact="The Market matches a brief to whoever can fill it. This matches two people to each other — what you are looking for against what somebody else is offering."
+            job="Say who you need"
+            fact={`The Market fills a job. This finds you a person — and ${totalSupply} of them are already looking back.`}
             actions={<>
-              <Btn href="/premium" tone="brand">Open it with Operator</Btn>
-              <Btn href="/life?preview=1" tone="ghost">Look at it first</Btn>
-              <Btn href={`/life/${ME}`} tone="ghost">Your two cards, free</Btn>
+              <Btn href="/life?preview=1" tone="brand">Look at it first</Btn>
+              <Btn href="/premium" tone="ghost">Open it with Operator</Btn>
             </>}
             /* five identical hearts and no figure became five icons and a live
                count of who is actually offering the other side of each */
