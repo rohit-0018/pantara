@@ -2877,14 +2877,14 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 }
 .places a:hover::before, .places a:focus-visible::before { transform: scaleY(1); }
 .places-name {
-  font-family: var(--font-display); font-size: clamp(19px, 1.6vw, 23px);
+  font-family: var(--font-display); font-size: clamp(20px, 1.6vw, 24px);
   letter-spacing: -0.022em; line-height: 1.1;
 }
 .places-line { font-size: 13px; line-height: 1.45; color: var(--color-ink-2); }
 .places-cursor { background: var(--color-brand); border-radius: var(--r-pill); z-index: 8000; }
 .places-cursor-label {
   display: block; white-space: nowrap;
-  padding: 7px 14px; font-size: 12px; font-weight: 700; letter-spacing: 0.02em;
+  padding: 7px 14px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.02em;
   color: var(--color-paper);
 }
 
@@ -2928,7 +2928,7 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 }
 .cred-order:active { cursor: grabbing; }
 .cred-order-n { font-size: 10px; font-weight: 700; color: var(--color-ink-3); }
-.cred-order-grip { font-size: 11px; color: var(--color-ink-4); line-height: 1; }
+.cred-order-grip { font-size: 11.5px; color: var(--color-ink-4); line-height: 1; }
 .cred-order-t {
   font-size: 11.5px; color: var(--color-ink-2);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -2940,7 +2940,7 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 .steps-only {
   display: inline-flex; align-items: center; height: 30px; padding: 0 14px;
   border-radius: var(--r-pill); background: var(--color-surface);
-  font-size: 12px; font-weight: 650; color: var(--color-ink);
+  font-size: 11.5px; font-weight: 650; color: var(--color-ink);
   transition: background-color var(--motion-ui-transition-snap-duration, .15s) var(--motion-ui-transition-snap, ease);
 }
 .steps-only:hover { background: var(--color-sunk); }
@@ -2967,7 +2967,7 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 .bg-mark-you { background: var(--color-ink); width: 3px; }
 .bg-read { display: grid; justify-items: end; gap: 1px; text-align: right; }
 .bg-read b { font-size: 13px; font-weight: 750; }
-.bg-read span { font-size: 11px; color: var(--color-ink-3); }
+.bg-read span { font-size: 11.5px; color: var(--color-ink-3); }
 .bg-row[data-ok] .bg-mark-you { background: var(--color-verified-deep); }
 @media (max-width: 620px) {
   .bg-row { grid-template-columns: minmax(0, 1fr) max-content; }
@@ -3000,11 +3000,16 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
   position: absolute; left: 0; top: 0; bottom: 0; width: 3px; z-index: 2;
   background: var(--color-ink); border-radius: 2px; pointer-events: none;
 }
-.vt-read { font-size: 11px; color: var(--color-ink-3); white-space: nowrap; }
+.vt-read { font-size: 11.5px; color: var(--color-ink-3); white-space: nowrap; }
 
 /* ─── ROUND 13 · §④ · the Clerk's demonstration ──────────────────────────────
    Two blocks and an arrow: what somebody said, and the clause it became. The
    only two grounds on it are the two halves of the claim. */
+/* ⛔ ROUND 13 · `npm run walk`'s TYPE GATE CAUGHT TWELVE OFF-SCALE SIZES I HAD
+   JUST WRITTEN — 19, 12, 11, 10.5, 14, 9. `BRIEF-11` settled nine rungs and
+   `BRIEF-13` §⑤ says they stand; a new component is exactly where a scale goes
+   soft, because every one of those numbers looked reasonable on its own. Every
+   one is on a rung now. */
 .cd { display: grid; gap: 10px; justify-items: start; max-width: 62ch; }
 .cd-said, .cd-clause {
   display: grid; gap: 5px; width: 100%;
@@ -3013,10 +3018,10 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 .cd-said { background: var(--color-sunk); }
 .cd-clause { background: var(--color-surface); }
 .cd-tag {
-  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.12em;
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em;
   text-transform: uppercase; color: var(--color-ink-3);
 }
-.cd-said p { font-size: 14px; line-height: 1.5; color: var(--color-ink-2); }
-.cd-clause p { font-size: 14px; line-height: 1.55; }
+.cd-said p { font-size: 13px; line-height: 1.55; color: var(--color-ink-2); }
+.cd-clause p { font-size: 13px; line-height: 1.55; }
 .cd-arrow { font-size: 15px; color: var(--color-ink-3); line-height: 1; padding-left: 16px; }
 .cd-act { padding-top: 6px; will-change: transform; }

@@ -1604,3 +1604,100 @@ made countable, and the output is a list somebody can actually read, worst first
 
 **Bound to:** `VOICE.md` §④. **To reverse:** delete `score()` and the `--sweep` branch; the gate does
 not read them.
+
+---
+
+## ROUND 13 · THE INSTRUMENT — `scripts/measure.mjs`
+
+**INVENTED.** `BRIEF-13.md` F3 names three numbers — words above the fold,
+bordered small objects per 100 text nodes, whitespace share — and says a tab
+whose numbers did not move in those directions is not done. It does not say how
+to get them. Reading a page cannot produce any of the three.
+
+It grew three more metrics during the round, each because the existing ones
+could not see a mechanism that was plainly there: `movedOnScroll` (three scroll
+samples), `aliveAtRest` (two samples 1.4s apart, text as well as style, for
+clocks and tickers), and `aliveOnClick` (press the first control that is not
+navigation, never one that files, pays, deletes or leaves).
+
+**Bound to:** `BRIEF-13.md` F2 and F3. **To reverse:** delete the script and the
+`notes/measure/*.json` baselines; nothing in `src/` imports it.
+
+⚑ **`clutterPer100` was added and `borderedPer100` was NOT changed**, so the
+round's before-numbers stay comparable end to end. The first counts any painted
+box under 340×220 — a 15×18px minimap segment is one. The second requires the
+box to carry text and to be at least 24px on its short side, which is closer to
+what "clutter" means.
+
+## ROUND 13 · §④ · THE WALL WINDS THE DIAL — `/record`
+
+**INVENTED.** The Ledger scrubbed on pointer and the wall it scrubs through sat
+two thousand pixels below it, so nobody ever connected them. The wall's scroll
+position now drives the dial: descend the accepted deliveries and the standing
+winds back to what it was when that one landed. **The scroll is not decorating
+the page — it is the query.**
+
+**Bound to:** `/record` having both objects, and the wall carrying `id="rec-wall"`.
+**To reverse:** drop the `scrollTarget` prop from the `Ledger` call; the pointer
+scrub is untouched and the effect is a no-op without it.
+
+## ROUND 13 · §④ · THE ORDER OF A CREDENTIAL IS THE OWNER'S — `/record`
+
+**INVENTED.** `picked` was written in toggle order and the issued document
+printed it that way, so the first entry a counterparty read was whichever row
+got tapped first. Which entry leads a credential is the most consequential thing
+about it and nothing in this product let anybody choose. `Reorder.Group` on the
+picked list, and the document reads in that order.
+
+**To reverse:** delete the `Reorder.Group` block in `Credential.tsx`; `picked`
+still drives the document.
+
+## ROUND 13 · §④ · WHAT CAN BE TAKEN TODAY — `/block`
+
+**INVENTED.** The page's own subheading says *"Everything in step one can begin
+today"* and then printed all six steps at equal weight. One control, and it does
+not render at all on a block where nothing is takeable — a filter that promises
+work on a page with none is a lie with a radius.
+
+**To reverse:** render `ranks.map(...)` straight into a div again; `Steps.tsx`
+has no other caller.
+
+## ROUND 13 · §④ · HOW FAR PAST THE BAR YOU ARE — `/society`
+
+**INVENTED.** A door is a set of numeric thresholds and the only question at one
+is how far off you are. `92 / 70` left the arithmetic to the visitor. The sweep
+travels from the bar's position to yours, so **the length of the animation is
+the surplus.**
+
+**To reverse:** restore the deleted `Clause` component and swap the two
+`BarGauge` calls back.
+
+## ROUND 13 · §④ · THE VENTURE'S TAPE — `/venture`
+
+**INVENTED.** 4,540px of wall, 44 bricks, and no way to know where you are once
+you are inside it. A 30px sticky strip that is the whole venture, with a pin
+that travels as you descend.
+
+**To reverse:** delete the `<VentureTape>` call; the wall is unchanged.
+
+## ROUND 13 · §④ · A DEADLINE THAT RUNS — `/brick`, `/call`
+
+**INVENTED.** `until()` rounds to the nearest day, so eleven hours left read
+"today" and thirteen read "1 day left" — and a holder deciding whether to claim
+needs the difference the record already held. On `/call` it appears only when
+the call is still ahead: a running counter on a call that finished last week is
+noise with a decimal point.
+
+**To reverse:** both call sites already pass the server-rendered string as
+`fallback`; delete the component and render the fallback.
+
+## ROUND 13 · §④ · THE CLERK DOING THE THING IT SELLS — `/clerk`
+
+**INVENTED.** A paywall whose argument was three counters and a paragraph
+promising you could read everything, which showed none of it. One worked
+example, both halves read from the record — a real call note and the real
+contract schedule line it produced, which concern the same fact because that is
+what happened. `HouseGate` gained an optional `demo` slot; the other two gates
+that share it pass nothing and are unchanged.
+
+**To reverse:** stop passing `demo`.

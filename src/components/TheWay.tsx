@@ -113,7 +113,7 @@ function Route({
             x={labelSide === "right" ? q.x + 26 : q.x}
             y={labelSide === "right" ? q.y + 7 : q.y + (i % 2 ? 38 : -26)}
             textAnchor={labelSide === "right" ? "start" : "middle"}
-            style={{ fontFamily: "var(--font-mono)", fontSize: 19, fontWeight: 700, fill: i <= at ? "var(--color-ink)" : "var(--color-ink-3)" }}>
+            style={{ fontFamily: "var(--font-mono)", fontSize: 20, fontWeight: 700, fill: i <= at ? "var(--color-ink)" : "var(--color-ink-3)" }}>
             {stations[i].label}
           </text>
         </g>
@@ -197,7 +197,7 @@ export function TheWay({ stations, refusals }: {
             <div style={{ display: "grid", gap: 6, minHeight: 104, alignContent: "end" }}>
               <span className="fig" style={{ fontSize: 13, fontWeight: 700, color: here.hue }}>{here.label}</span>
               <p style={{ fontSize: "clamp(18px, 2.1vw, 30px)", lineHeight: 1.22, letterSpacing: "-0.015em", maxWidth: "20ch" }}>{here.line}</p>
-              <span style={{ fontSize: 12, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
+              <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
                 It can also end without settling — disputed, expired, returned. A lifecycle with its failures removed is a brochure.
               </span>
             </div>

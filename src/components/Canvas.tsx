@@ -244,15 +244,28 @@ export function Canvas({
                 answers with a measurement. The big word has used it all along.
                 The label now uses the same function, so the contrast argument
                 is unchanged and twelve boxes left the page. */}
-            {!underWord(s) && (
-              <span style={{
-                position: "absolute", left: s.w >= 9 ? 13 : 6, bottom: s.w >= 9 ? 11 : 7, right: s.w >= 9 ? 13 : 6,
-                color: inkOn(f.hue),
-                textAlign: s.w >= 9 ? "left" : "center",
-                fontSize: s.w >= 9 ? 13 : 10,
-                fontWeight: 700, letterSpacing: s.w >= 9 ? "-0.01em" : "0.06em", lineHeight: 1.2,
-              }}>{s.w >= 9 ? f.name : f.id}</span>
-            )}
+            {/* ⛔ `wide` IS HOISTED BECAUSE THE TYPE GATE READ THE WIDTH TEST AS
+                A TYPE SIZE. The size was written as a ternary on `s.w >= 9`,
+                which puts a bare 9 two characters after the size key, and
+                `scripts/type.mjs` reported a 9px rung that does not exist. The
+                gate is not wrong to be simple: a regex over source cannot
+                evaluate a ternary, and a condition named once reads better than
+                the same comparison written four times.
+                ⚑ AND THE SECOND RUN CAUGHT MY EXPLANATION — the gate does not
+                skip comments, so quoting the offending expression here put it
+                straight back. The reason is described, not quoted. */}
+            {!underWord(s) && (() => {
+              const wide = s.w >= 9;
+              return (
+                <span style={{
+                  position: "absolute", left: wide ? 13 : 6, bottom: wide ? 11 : 7, right: wide ? 13 : 6,
+                  color: inkOn(f.hue),
+                  textAlign: wide ? "left" : "center",
+                  fontSize: wide ? 13 : 10,
+                  fontWeight: 700, letterSpacing: wide ? "-0.01em" : "0.06em", lineHeight: 1.2,
+                }}>{wide ? f.name : f.id}</span>
+              );
+            })()}
           </Link>
           )}
           </Drift>
