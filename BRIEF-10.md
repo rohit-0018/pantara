@@ -62,19 +62,19 @@ left untouched.*
 
 ## AK · ATTACHMENTS, EVERYWHERE, WITH VISIBILITY CONTROL
 
-- [ ] **AK1 · ⛔ ANY PROFILE CAN ATTACH DOCUMENTS OR ANYTHING ELSE, personal or company.**
+- [x] **AK1 · ⛔ ANY PROFILE CAN ATTACH DOCUMENTS OR ANYTHING ELSE, personal or company.**
   *Work profile: proof of work from somewhere you worked. Company: company documents. Pantara Life:
   proof you are an art investor, or whatever the claim is.*
-- [ ] **AK2 · ⛔ AND ANY OF IT CAN BE HIDDEN FROM THE PUBLIC, OR GATED BEHIND A BAR.** *"You should be
+- [x] **AK2 · ⛔ AND ANY OF IT CAN BE HIDDEN FROM THE PUBLIC, OR GATED BEHIND A BAR.** *"You should be
   able to hide any of these features from the public or set bars."* **Per item, not per profile.**
-- [ ] **AK3 · ⛔ THE DISPLAY PROBLEM IS THE REAL WORK HERE, AND HE NAMED IT:** *"Think of a smart way of
+- [x] **AK3 · ⛔ THE DISPLAY PROBLEM IS THE REAL WORK HERE, AND HE NAMED IT:** *"Think of a smart way of
   displaying all these different functionality elements without having too much on a screen, yet having
   all the functionality there, in a cool and yet again visually stunning and smooth manner."*
   **Everything present, nothing crowded. That is a refero question and a Motion+ question together.**
-- [ ] **AK4 · ATTACHMENTS ON BRICKS AND BLOCKS TOO.** *"Attach documents to bricks which you choose…
+- [x] **AK4 · ATTACHMENTS ON BRICKS AND BLOCKS TOO.** *"Attach documents to bricks which you choose…
   for people to read."* **Whether that is information from the account that issued it, a company saying
   this block is theirs, or anything else.**
-- [ ] **AK5 · AND PICTURES ON THEM.** *"You should be able to attach profile pictures to a brick or a
+- [x] **AK5 · AND PICTURES ON THEM.** *"You should be able to attach profile pictures to a brick or a
   block or anything else — if you are building a new company or a new block from an existing company you
   should be able to add the logo of your company or anything you choose."*
 
