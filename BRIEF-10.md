@@ -121,6 +121,41 @@ animated from Motion+, and then enters `BRIEF-9.md`'s five-round method like eve
 
 ---
 
+## ⛔ AN · ONE LOADING LANGUAGE, AND IT IS THE ARRIVAL — HIS ASK, 19 SEPTEMBER
+
+> **"That animation with the logo of when you click log out to the door — I want that to be the same
+> animation which happens instead of the current loading animation in the main application."**
+
+⚑ **THERE ARE TWO LOADING LANGUAGES IN THIS PRODUCT AND HE HAS PICKED THE WINNER.**
+**`src/components/Arrival.tsx`** — 136 lines, `ROUND 13 §② D5`, a polygon `clipPath` **drawn from the
+mark**, resolved from `motion://examples/react/loading-line-reveal`. *That is the one he means.*
+**`src/components/Loading.tsx`** — 112 lines, `ROUND 9V §V-F5`, consumed by **21 route-level
+`loading.tsx` files** plus the root. *That is the one being replaced.*
+
+- [ ] **AN1 · ⛔ `Arrival`'s TREATMENT BECOMES THE PRODUCT'S ONE LOADING LANGUAGE.** *The mark, the
+  polygon reveal, the same physics — everywhere a route suspends.* **One language, the door and the
+  desk alike.**
+- [ ] **AN2 · ⛔ BUT TUNE IT FOR REPETITION, BECAUSE THE TWO JOBS ARE NOT THE SAME JOB.**
+  *A door arrival plays **once**, on a page visited once, and ceremony is correct there — it is
+  allowed 2.2s.* **A route loader fires constantly across 21 routes, many times a session, and the
+  same 2.2s would be infuriating by the fifth time.**
+  ⛔ **SO: THE SAME LANGUAGE, A DIFFERENT AMPLITUDE.** *Keep the mark and the polygon. Derive the
+  route-loader duration from how long a route actually suspends — **measure it, do not choose it** —
+  and state both numbers in `MECHANISMS.md`.*
+  ⚑ **His own law, arriving here: a tool is judged against the surface class it is for.**
+- [ ] **AN3 · THE 21 `loading.tsx` FILES AND THE ROOT RESOLVE TO ONE COMPONENT.** *Not 21 copies.*
+  **If a route genuinely needs a different treatment, it argues for it in `INVENTED.md` — otherwise
+  there is one.**
+- [ ] **AN4 · `Loading.tsx`'s SKELETON SURVIVES WHERE IT IS DOING A DIFFERENT JOB.** ⚑ *`BRIEF-14`
+  repurposed the skeleton as a **withheld** state on the locked pages — shimmering bones showing the
+  shape of what a tier withholds. **That is not loading and it stays.*** **What goes is the skeleton
+  used as a LOADING treatment; what stays is the skeleton used as a WITHHELD one.**
+- [ ] **AN5 · DRIVE IT ON A SLOW ROUTE BEFORE CALLING IT DONE.** *Throttle the network, open a route
+  that actually suspends, and watch it at 1440 and 390.* ⛔ **A loading state that only ever appears
+  for 40ms has not been seen by anyone, including you.**
+
+---
+
 ## ⛔ AO · HIS FEEDBACK OF 18 SEPTEMBER THAT LANDS HERE
 
 *Verbatim in `FOUNDER-FEEDBACK-2026-09-18.md`. **Read his words there, not this summary.***
