@@ -371,7 +371,7 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
                   </span>
                 </div>
 
-                <Label>Where paying is allowed to help you, and where it is not</Label>
+                <Label>What paying may move, and what it may not</Label>
                 <div style={{ display: "grid", gap: 10 }}>
                   <div style={{ display: "grid", gap: 4, padding: 14, borderRadius: "var(--r-sm)", background: "var(--color-sunk)" }}>
                     <span style={{ fontSize: 13, fontWeight: 650 }}>It may enter a queue</span>

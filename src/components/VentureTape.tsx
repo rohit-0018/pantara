@@ -71,6 +71,8 @@ export function VentureTape({ bricks, target }: {
      is pure arithmetic over numbers that exist in both environments. */
   const [vh, setVh] = React.useState(0);
   const [trackW, setTrackW] = React.useState(0);
+  /* a segment is a link only when the track can give it a finger's width */
+  const reachable = trackW >= 560;
   const trackRef = React.useRef<HTMLDivElement>(null);
   const [box, setBox] = React.useState({ top: 0, height: 1 });
   React.useEffect(() => {
@@ -118,12 +120,24 @@ export function VentureTape({ bricks, target }: {
 
   return (
     <div className="vt">
+      {/* ⛔ THE SEGMENTS ARE LINKS ONLY WHERE THERE IS ROOM FOR A FINGER.
+          `walk` rule 5 found forty-four 15×18px targets at 390 — a minimap of
+          44 bricks inside a 358px strip gives each brick eight pixels, which is
+          neither readable nor tappable, and dressing it up as a link is worse
+          than not offering one. Below a 560px track the same row draws as
+          marks: the tape still says how long the venture is and where you are
+          in it, which is the whole job, and nothing on it pretends to be
+          pressable. Measured off the track, not off a breakpoint, because the
+          question is whether a brick is wide enough and not how wide the phone
+          is. */}
       <div className="vt-track" ref={trackRef}>
         <motion.span aria-hidden className="vt-mark" style={{ x: through }} />
         <motion.div className="vt-row" style={{ x: rowX }}>
           {bricks.map((b) => (
-            <Link key={b.code} href={`/brick/${b.code}`} className="vt-seg" title={`${b.code} · ${b.title}`}
-              style={{ background: b.hue, opacity: b.done ? 0.42 : 1 }} />
+            reachable
+              ? <Link key={b.code} href={`/brick/${b.code}`} className="vt-seg" title={`${b.code} · ${b.title}`}
+                  style={{ background: b.hue, opacity: b.done ? 0.42 : 1 }} />
+              : <span key={b.code} aria-hidden className="vt-seg" style={{ background: b.hue, opacity: b.done ? 0.42 : 1 }} />
           ))}
         </motion.div>
       </div>

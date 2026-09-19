@@ -47,9 +47,15 @@ export default async function Clerk({ searchParams }: { searchParams: Promise<SP
     return <HouseGate name="The Clerk" hue={hue} tier="operator"
       what="put a clerk on your calls, and draft a contract from what was said" preview="/clerk?preview=1"
       behind={[
-        { figure: String(CONTRACTS.length), label: CONTRACTS.length === 1 ? "contract already drafted from a call" : "contracts already drafted from calls" },
-        { figure: String(FORMS.length), label: "standing forms it fills" },
-        { figure: String(INTAKE_QUESTIONS.length), label: "questions it asks before it drafts" },
+        /* ⛔ ROUND 13 · F3 · FOURTEEN WORDS TO SEVEN. The labels explained what
+           the Clerk does — "contract already drafted FROM A CALL", "standing
+           forms IT FILLS", "questions IT ASKS BEFORE IT DRAFTS" — because the
+           counts were the only thing on the gate and had to carry the whole
+           argument. The worked example below them carries it now, so a label
+           can go back to naming its own figure. */
+        { figure: String(CONTRACTS.length), label: CONTRACTS.length === 1 ? "contract drafted" : "contracts drafted" },
+        { figure: String(FORMS.length), label: "standing forms" },
+        { figure: String(INTAKE_QUESTIONS.length), label: "intake questions" },
       ]}
       /* ⛔ ROUND 13 · AND ONE WORKED EXAMPLE, BOTH HALVES READ FROM THE RECORD.
          The said line is a real `CALL_NOTES` row and the clause is a real

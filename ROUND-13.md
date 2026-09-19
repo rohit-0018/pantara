@@ -69,7 +69,13 @@ however much was added to it. Here they are.**
 | **`/society/assurance`** | 478 → **468** ✓ | 229 → **222** ✓ | 25.7 → **25.0** ✓ | .890 → **.892** ✓ | on click 367 |
 | **`/venture/ostium`** | 806 → **753** ✓ | 216 → **206** ✓ | 32.9 → **18.6** ✓ | .913 → **.916** ✓ | scroll 1 → 2 |
 | **`/call/call-0`** | 98 → **89** ✓ | 98 → **89** ✓ | 13.3 → **12.7** ✓ | .959 → .954 ⛔ | **at rest 0 → 1** |
-| **`/clerk`** | 145 → **139** ✓ | 143 → **139** ✓ | 14.3 → **12.7** ✓ | .929 → **.932** ✓ | **at rest 0 → 1** |
+| **`/clerk`** | 145 → **129** ✓ | 143 → **129** ✓ | 14.3 → **12.7** ✓ | .929 → **.938** ✓ | **at rest 0 → 1** |
+
+⚑ **`/clerk`'s whitespace came out FLAT on the first pass** and the reason is
+worth keeping: the worked example put back roughly the ink the cut sentence gave
+up. Adding padding did not move it either — the honest fix was more subtraction,
+so the three count labels stopped explaining what the Clerk does (the example
+does that now) and went from fourteen words to seven.
 
 ⛔ **THE ONE ✗, STATED RATHER THAN ENGINEERED AWAY.** *`/call`'s whitespace fell
 0.005 because the heading stopped saying "About a job" and started saying "Fee
@@ -192,3 +198,15 @@ somebody to discover.***
   `X, not Y` would fire on every honest contrast in the product; it needs a
   narrower rule than I could write and defend today.
 - **`/call`'s whitespace** (§② above).
+- ⛔ **`walk` rule 5 found forty-five targets under 32px at 390 that this round
+  put there** — forty-four of them the venture tape's 15×18px segments. *A
+  minimap of 44 bricks inside a 358px strip gives each brick eight pixels, and
+  dressing that up as a link is worse than not offering one.* **Fixed: the
+  segments are links only when the track is at least 560px wide, measured off
+  the track rather than off a breakpoint, because the question is whether a
+  brick is wide enough and not how wide the phone is.** *The step filter was two
+  pixels under the floor and is 32px.*
+- ⛔ **`walk` rule 15 caught a line THIS ROUND wrote** — `"Where paying is
+  allowed to help you"`, on a copy edit made to remove system-voice from
+  `/premium`. *The word list is not the interesting gate and it still earned its
+  keep on the round that was replacing it.*

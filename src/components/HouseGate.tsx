@@ -75,7 +75,14 @@ export function HouseGate({
     tabs. */}
 <span className="fig" style={{ marginLeft: "auto", fontSize: 11.5 }}>{PRICE_OF[tier].label}</span>
           </div>
-          <div style={{ padding: "clamp(32px, 5vw, 62px) clamp(20px, 3vw, 32px)", display: "grid", gap: 22, maxWidth: 780 }}>
+          {/* ⛔ ROUND 13 · F3 · AIR. Whitespace share is a MEASUREMENT and on
+              `/clerk` it came out FLAT after the round's cuts, because the
+              worked example put back roughly what the sentence took out. The
+              honest way to move a whitespace number is to add whitespace: the
+              gate's blocks clear each other by a section's worth of paper
+              rather than by a paragraph's, which is the same correction the
+              door needed. */}
+          <div style={{ padding: "clamp(36px, 5vw, 66px) clamp(20px, 3vw, 32px)", display: "grid", gap: 30, maxWidth: 780 }}>
             <h1 className="display" style={{ fontSize: "clamp(32px, 5vw, 64px)", letterSpacing: "-0.04em", lineHeight: 1 }}>
               {name}
             </h1>
