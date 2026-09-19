@@ -6,13 +6,14 @@ import { Doorway } from "@/components/Doorway";
 import { Label, H, Panel, Chip, Btn, Refusal, Seal, Money, MemberName, DomainMark } from "@/components/prim";
 import { ClerkDoc } from "@/components/ClerkDoc";
 import { SpringNum, StackBar } from "@/components/draw";
-import { CONTRACTS, FORMS, INTAKE_QUESTIONS } from "@/lib/content";
+import { CALL_NOTES, CONTRACTS, FORMS, INTAKE_QUESTIONS } from "@/lib/content";
 import { HouseGate } from "@/components/HouseGate";
 import { isOperator } from "@/lib/house";
 import { BRICK_BY_CODE, ME, MEMBER_BY_HANDLE } from "@/lib/seed";
 import { SURFACE_HUE, STATE_HUE, DOMAIN_HUE } from "@/lib/palette";
 import { date, dateLong, totalGbp } from "@/lib/fmt";
 import { NOW } from "@/lib/taxonomy";
+import { ClerkDraft } from "@/components/ClerkDraft";
 
 export const metadata = pageMeta("clerk");
 
@@ -31,6 +32,12 @@ export default async function Clerk({ searchParams }: { searchParams: Promise<SP
 
   /* §AA4 · sold as Operator in two places and gated in none. */
   const preview = (Array.isArray(sp.preview) ? sp.preview[0] : sp.preview) === "1";
+  /* the pair that demonstrates the Clerk, both sides off the record */
+  const demoNote = CALL_NOTES.find((n) => /depth/i.test(n.body))?.body
+    ?? CALL_NOTES[0]?.body;
+  const demoClause = CONTRACTS[0]?.schedule?.find((x) => /depth/i.test(x))
+    ?? CONTRACTS[0]?.schedule?.[0];
+
   if (!isOperator() && !preview) {
     /* ⛔ 9V V-F3 · WHAT IS BEHIND IT. The gate promised, in its own words,
        that "nothing about what it does is a secret, and you can read all of it
@@ -43,7 +50,17 @@ export default async function Clerk({ searchParams }: { searchParams: Promise<SP
         { figure: String(CONTRACTS.length), label: CONTRACTS.length === 1 ? "contract already drafted from a call" : "contracts already drafted from calls" },
         { figure: String(FORMS.length), label: "standing forms it fills" },
         { figure: String(INTAKE_QUESTIONS.length), label: "questions it asks before it drafts" },
-      ]} />;
+      ]}
+      /* ⛔ ROUND 13 · AND ONE WORKED EXAMPLE, BOTH HALVES READ FROM THE RECORD.
+         The said line is a real `CALL_NOTES` row and the clause is a real
+         `schedule` line off the contract that call produced — they concern the
+         same fact, depth 128, because that is what actually happened. Nothing
+         here is written for the door. `components/ClerkDraft.tsx`. */
+      demo={demoNote && demoClause ? (
+        <ClerkDraft said={demoNote} clause={demoClause}
+          action={<Btn href="/clerk?preview=1" tone="ghost" size="sm">Read the whole document</Btn>} />
+      ) : undefined}
+    />;
   }
 
   return (

@@ -23,7 +23,7 @@ import { PRICE_OF } from "@/lib/pricing";
    A locked door you can read is this product's own rule. Now the gate carries
    the read. */
 export function HouseGate({
-  name, hue, what, tier = "house", preview, behind,
+  name, hue, what, tier = "house", preview, behind, demo,
 }: { name: string; hue: { solid: string; room: string; deep: string }; what: string;
   tier?: "operator" | "house";
   /** ⛔ 9V · WHAT IS BEHIND THE GATE, COUNTED FROM THE RECORD.
@@ -38,6 +38,14 @@ export function HouseGate({
    *  Life door reached the same shape an hour earlier from the other
    *  direction — counts of who is on the other side of your card, never who. */
   behind?: { figure: string; label: string }[];
+  /** ⛔ ROUND 13 · AND THE OTHER HALF OF THE PROMISE. Counts say the thing
+   *  EXISTS; they cannot say what it IS. A person who has never seen a Clerk
+   *  contract still does not know what one is after reading "1 contract, 3
+   *  forms, 6 questions". `demo` is the room for one worked example, drawn from
+   *  the record, which is what `BRIEF-4.md` §T has asked for all along: show
+   *  the thing. Optional, because a gate with nothing worth showing should show
+   *  nothing rather than invent something. */
+  demo?: React.ReactNode;
   /** the route's own `?preview=1` href. Without it the gate keeps its promise
       unkept, so every caller passes one. */
   preview?: string }) {
@@ -71,9 +79,16 @@ export function HouseGate({
             <h1 className="display" style={{ fontSize: "clamp(32px, 5vw, 64px)", letterSpacing: "-0.04em", lineHeight: 1 }}>
               {name}
             </h1>
+            {/* ⛔ ROUND 13 · F3 · THIRTY-SEVEN WORDS TO NINE, AND IT IS THE
+                `demo` SLOT THAT MADE THE CUT POSSIBLE. The sentence promised
+                "nothing about what it does is a secret, and you can read all of
+                it before you decide" — and then did not show any of it, so the
+                promise had to be made in words. A worked example keeps it
+                without saying it, which is `BRIEF-4.md` §T and also `VOICE.md`
+                §④(c): if a third of the words can come out and the meaning
+                survives, they were never carrying the meaning. */}
             <p style={{ fontSize: 17.5, lineHeight: 1.5, color: "var(--room-ink-2)" }}>
-              Where you {what}. It is not on your plan, so the figures are not shown — but nothing about what
-              it does is a secret, and you can read all of it before you decide.
+              Where you {what}. Read all of it before you decide.
             </p>
             {behind && behind.length > 0 && (
               <div className="hg-behind">
@@ -86,21 +101,28 @@ export function HouseGate({
                     </span>
                   ))}
                 </div>
-                <span className="hg-behind-foot">
-                  Counted from the record, now. The figures are here; the work behind them is what the plan opens.
-                </span>
+                {/* the eyebrow above already says "What is already behind it";
+                    this said it again in eighteen words */}
+                <span className="hg-behind-foot">Counted from the record, now.</span>
               </div>
             )}
+
+            {/* ⛔ ROUND 13 · the worked example, when the gate has one. It sits
+                between the counts and the controls because that is the order of
+                the argument: it exists, here is one, here is the door. */}
+            {demo}
 
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
               <Link href="/premium" style={{
                 display: "inline-flex", alignItems: "center", gap: 10, height: 48, padding: "0 26px",
                 borderRadius: "var(--r-pill)", background: hue.solid, color: "#fff", fontSize: 15, fontWeight: 700,
               }}>See what {tier === "house" ? "House" : "Operator"} opens <span aria-hidden>→</span></Link>
-              <Link href="/analyst" style={{
-                display: "inline-flex", alignItems: "center", height: 48, padding: "0 24px",
-                borderRadius: "var(--r-pill)", background: "rgba(255,255,255,.62)", color: hue.deep, fontSize: 15, fontWeight: 650,
-              }}>Ask what it would find</Link>
+              {/* ⛔ ROUND 13 · THREE EQUAL DOORS ON A PAYWALL IS NO DOOR. "See
+                  what Operator opens", "Ask what it would find" and "Look at it
+                  first" gave a visitor three pills of the same height and asked
+                  them to rank the options. Two: buy, or look. The Analyst is on
+                  every screen in this product already — it is the bar across
+                  the top of this one. */}
               {preview && (
                 <Link href={preview} style={{
                   display: "inline-flex", alignItems: "center", height: 48, padding: "0 24px",

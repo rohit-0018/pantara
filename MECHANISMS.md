@@ -10,21 +10,23 @@
 > **A MECHANISM here is a WAY OF MOVING, not a file and not an instance. `AnimateNumber` on**
 > **twenty tabs is ONE row below. A tab's floor is met by mechanisms nothing else uses.**
 
-**Motion+ mechanisms resolved into the product: 18. The floor is 25.** ⛔ **7 short**
+**Motion+ mechanisms resolved into the product: 25. The floor is 25.** ✅ **met**
 
-**Every way of moving, Motion+ and CSS together: 47.**
+**Every way of moving, Motion+ and CSS together: 54.**
 
 ## ① THE MOTION+ MECHANISMS — these count toward F5
 
 | mechanism | what it does | source | files |
 |---|---|---|---|
+| `AnimateActivity` | a subtree animated as it is shown or hidden | `motion://docs/react/animate-activity` | 1 — `components/Steps.tsx` |
 | `AnimateNumber` | digits move by layout projection as a value changes | `motion://docs/react/react-animate-number` | 2 — `components/Tiers.tsx`, `components/draw.tsx` |
 | `AnimateView` | an element animated across a view transition | `motion://docs/react/animate-view` | 2 — `components/PageIn.tsx`, `components/SharedJob.tsx` |
-| `Carousel` | a paged, wheel- and keyboard-driven track | `motion://docs/react/react-carousel` | 1 — `components/Room.tsx` |
+| `Carousel` | a paged, wheel- and keyboard-driven track | `motion://docs/react/react-carousel` | 2 — `components/LifeMatches.tsx`, `components/Room.tsx` |
 | `clipPath polygon reveal` | a cut that opens from a hairline to the full frame | `motion://examples/react/loading-line-reveal` | 2 — `components/Arrival.tsx`, `components/brick.tsx` |
 | `Cursor · custom content` | a reticule beside the pointer that reads its zone | `motion://examples/react/cursor-custom-content` | 1 — `components/Places.tsx` |
+| `Curtains` | a clip-wipe transition between two surfaces | `motion://docs/react/curtains` | 1 — `components/ClerkDoc.tsx` |
 | `drag` | a surface a pointer can throw | `motion://docs/react/react-gestures` | 1 — `components/FlowCanvas.tsx` |
-| `layout projection` | an element animates between two layouts it never tweened | `motion://docs/react/react-layout-animations` | 9 — `components/ClerkDoor.tsx`, `components/CutPlan.tsx`, `components/Follow.tsx` +6 |
+| `layout projection` | an element animates between two layouts it never tweened | `motion://docs/react/react-layout-animations` | 8 — `components/ClerkDoor.tsx`, `components/CutPlan.tsx`, `components/Follow.tsx` +5 |
 | `motionPath · offsetDistance` | an element travels a real SVG path | `motion://examples/react/motion-path` | 2 — `components/FlowCanvas.tsx`, `components/TheWay.tsx` |
 | `path drawing · pathLength` | a stroke draws itself along its own length | `motion://examples/react/path-drawing` | 3 — `components/TheWay.tsx`, `components/blockdraw.tsx`, `components/draw.tsx` |
 | `Reorder · drag to order` | a list a pointer can re-order, with the others giving way | `motion://docs/react/react-reorder` | 1 — `components/Credential.tsx` |
@@ -32,10 +34,15 @@
 | `scroll-linked colour resolve` | words sharpen from muted ink to full ink as they pass | `motion://examples/react/text-scroll-word-reveal` | 1 — `components/Statement.tsx` |
 | `scroll-linked parallax` | layers travel at different rates against scroll | `motion://ui/react/parallax-layers` | 3 — `components/Canvas.tsx`, `components/Statement.tsx`, `components/TheWay.tsx` |
 | `splitText · line reveal` | a headline split into lines and words, each staggered | `motion://docs/react/text-animation` | 2 — `components/SplitLines.tsx`, `components/motion-ui/stagger-reveal/index.tsx` |
-| `spring on a motion value` | a value that carries velocity across interruptions | `motion://docs/react/react-use-spring` | 3 — `components/Arrival.tsx`, `components/RunOut.tsx`, `components/TheWay.tsx` |
+| `spring on a motion value` | a value that carries velocity across interruptions | `motion://docs/react/react-use-spring` | 5 — `components/Arrival.tsx`, `components/BarGauge.tsx`, `components/RunOut.tsx` +2 |
 | `Ticker · time-driven` | an infinite marquee running on velocity | `motion://examples/react/ticker` | 3 — `components/SettledStrip.tsx`, `components/Tape.tsx`, `components/Ticker.tsx` |
-| `useMotionTemplate` | motion values interpolated into a live CSS string | `motion://docs/react/react-use-motion-template` | 1 — `components/Arrival.tsx` |
+| `Typewriter` | text typed with human speed variance, not a monotone interval | `motion://docs/react/react-typewriter` | 1 — `components/ClerkDraft.tsx` |
+| `useAnimationFrame` | a value driven off the frame loop rather than off a transition | `motion://docs/react/react-use-animation-frame` | 1 — `components/Countdown.tsx` |
+| `useMagneticPull` | a control that leans toward the pointer as it approaches | `motion://docs/react/cursor` | 1 — `components/ClerkDraft.tsx` |
+| `useMotionTemplate` | motion values interpolated into a live CSS string | `motion://docs/react/react-use-motion-template` | 2 — `components/Arrival.tsx`, `components/BarGauge.tsx` |
 | `usePointerPosition` | an element tracks the pointer | `motion://examples/react/cursor-floating-target` | 1 — `components/RunOut.tsx` |
+| `useTickerItem · per-item transform` | each item transformed by its own distance from centre | `motion://examples/react/carousel-coverflow` | 1 — `components/LifeMatches.tsx` |
+| `useVelocity · scroll speed` | how FAST you scroll drives the transform, not how far | `motion://examples/react/scroll-velocity-linked-offset` | 1 — `components/VentureTape.tsx` |
 
 ## ② THE REST — gestures, presence and CSS keyframes
 

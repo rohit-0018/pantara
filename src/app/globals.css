@@ -2527,9 +2527,13 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    MOTION SOURCE · the only moving parts are the figures, `FigText` → `SpringNum`
    → Motion+'s `AnimateNumber`. ⛔ Nothing animates in: a paywall whose evidence
    assembles itself is a paywall performing a count it has already done. */
+/* ⛔ ROUND 13 · F3 · THE PANEL AROUND THE COUNTS IS GONE. It was a tinted card
+   inside a tinted room, holding three figures and a caption — a box drawn on a
+   box to separate content from nothing. A rule and the room's own air do the
+   same job with no container, and F3 counts containers. */
 .hg-behind {
-  display: grid; gap: 12px; padding: 20px 22px; border-radius: var(--r-card);
-  background: color-mix(in srgb, var(--color-paper) 58%, transparent);
+  display: grid; gap: 12px; padding: 18px 0 0;
+  border-top: 1px solid color-mix(in srgb, var(--room-ink-1, #fff) 22%, transparent);
 }
 
 .hg-behind-row { display: flex; gap: clamp(20px, 4vw, 44px); flex-wrap: wrap; }
@@ -2997,3 +3001,22 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
   background: var(--color-ink); border-radius: 2px; pointer-events: none;
 }
 .vt-read { font-size: 11px; color: var(--color-ink-3); white-space: nowrap; }
+
+/* ─── ROUND 13 · §④ · the Clerk's demonstration ──────────────────────────────
+   Two blocks and an arrow: what somebody said, and the clause it became. The
+   only two grounds on it are the two halves of the claim. */
+.cd { display: grid; gap: 10px; justify-items: start; max-width: 62ch; }
+.cd-said, .cd-clause {
+  display: grid; gap: 5px; width: 100%;
+  padding: 14px 16px; border-radius: var(--r-sm);
+}
+.cd-said { background: var(--color-sunk); }
+.cd-clause { background: var(--color-surface); }
+.cd-tag {
+  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--color-ink-3);
+}
+.cd-said p { font-size: 14px; line-height: 1.5; color: var(--color-ink-2); }
+.cd-clause p { font-size: 14px; line-height: 1.55; }
+.cd-arrow { font-size: 15px; color: var(--color-ink-3); line-height: 1; padding-left: 16px; }
+.cd-act { padding-top: 6px; will-change: transform; }

@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
+import { curtains as runCurtains, wipe } from "motion-plus/curtains";
 import { Label, H, Panel, Chip, Btn, Refusal, Seal, Money, DomainMark } from "./prim";
 import { SpringNum, StackBar } from "./draw";
 import { ActBtn } from "./ActBtn";
@@ -62,6 +63,50 @@ export function ClerkDoc({
      every signature already on the document is voided — which is the product's
      own version-binding rule, applied rather than described. */
   const [accepted, setAccepted] = React.useState<Record<string, string>>({});
+
+  /* ─── ROUND 13 · §④ · THE VERSION TURNS ─────────────────────────────────────
+
+     ⛔ THE MOST CONSEQUENTIAL EVENT IN THIS PRODUCT HAPPENED WITH NO MOTION AT
+     ALL. Accepting a proposed clause increments the document's version and
+     VOIDS EVERY SIGNATURE ALREADY ON IT — the file's own comment three lines
+     down says so — and the page simply re-rendered with different numbers in
+     it. A legal document changing version under two signatures is not a state
+     update; it is a new document, and the surface said nothing.
+
+     MOTION SOURCE · Motion+ `Curtains`, motion://docs/react/curtains, via
+     `useCurtains()` and the `wipe` effect, SCOPED to the document element
+     rather than the viewport — `scope` is in the API for exactly this and it
+     is what keeps a page transition from being a page transition. The DOM
+     change runs while the cover is down, which is the whole shape of the
+     component: cover, mutate, reveal. `Curtains` had ZERO uses here.
+
+     AMPLITUDE, declared and measured (F2) · the wipe crosses the full width of
+     the document panel — about 860px at 1440 — twice, in roughly 0.7s, and the
+     version number and the signature block are different on the other side of
+     it. Nothing else in this product covers a whole surface to change it.
+
+     ⛔ AT REST NOTHING IS COVERED. The curtain exists only between the press
+     and the new version; with reduced motion or no JavaScript the accept still
+     happens and the document still changes, because the state update is the
+     product and the wipe is the punctuation. */
+  const docRef = React.useRef<HTMLDivElement>(null);
+  const reducedNow = useReducedMotion();
+  const accept = (id: string, verdict: "accepted" | "rejected") => {
+    const apply = () => setAccepted((a) => ({ ...a, [id]: verdict }));
+    /* ⛔ THE IMPERATIVE `curtains()`, NOT THE `useCurtains()` HOOK, AND THE
+       RENDERED PAGE DECIDED IT. The hook returned a function that never ran its
+       callback here — no overlay appeared and the version did not move, driven
+       and measured. The hook is a convenience over the same imperative entry
+       point; calling it directly is the documented path and it has no ambient
+       requirement to get wrong. A REJECT does not wipe: nothing about the
+       document changes, so covering it would be a transition announcing
+       nothing. */
+    if (verdict !== "accepted" || reducedNow) { apply(); return; }
+    void runCurtains(apply, {
+      effect: wipe({ direction: "left" }),
+      scope: docRef.current ?? undefined,
+    });
+  };
   const bumps = Object.values(accepted).filter((x) => x === "accepted").length;
   const version = contract.version + bumps;
   /* a signature binds the version it was made on; a new version voids it */
@@ -96,7 +141,7 @@ export function ClerkDoc({
     body.replace(/\{\{(\w+)\}\}/g, (_, k) => contract.slots[k]?.value ?? `{{${k}}}`);
 
   return (
-    <div style={{ display: "grid", gap: 16 }}>
+    <div ref={docRef} style={{ display: "grid", gap: 16, position: "relative" }}>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", justifyContent: "space-between" }}>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {(["document", "checks", "differences", "intake"] as const).map((t) => (
@@ -364,11 +409,11 @@ export function ClerkDoc({
                         {ch.state === "open" && (
                           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                             <ActBtn label="Accept" kind="decides" tone="brand" size="sm"
-                              onAct={() => setAccepted((a) => ({ ...a, [ch.id]: "accepted" }))}
+                              onAct={() => accept(ch.id, "accepted")}
                               ask={`The clause changes to the proposed wording. The document's version increments and every signature already on it is voided — both parties sign again, against the new text.`}
                               done="Accepted — the version moved and the signatures are cleared" />
                             <ActBtn label="Reject" kind="asks" size="sm"
-                              onAct={() => setAccepted((a) => ({ ...a, [ch.id]: "rejected" }))}
+                              onAct={() => accept(ch.id, "rejected")}
                               ask="Say why, in one line. It is written beside the change on the record so the other side can read the reason rather than guess it."
                               placeholder="Why this wording does not work"
                               done="Rejected" />

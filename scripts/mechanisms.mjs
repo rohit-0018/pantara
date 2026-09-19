@@ -65,6 +65,8 @@ const KINDS = [
     src: "motion://examples/react/cursor-custom-content", what: "a reticule beside the pointer that reads its zone" },
   { id: "Curtains", re: /from "motion-plus\/curtains"/, plus: true,
     src: "motion://docs/react/curtains", what: "a clip-wipe transition between two surfaces" },
+  { id: "useMagneticPull", re: /\buseMagneticPull\s*\(/, plus: true,
+    src: "motion://docs/react/cursor", what: "a control that leans toward the pointer as it approaches" },
   { id: "Typewriter", re: /\bTypewriter\b/, plus: true,
     src: "motion://docs/react/react-typewriter", what: "text typed with human speed variance, not a monotone interval" },
   { id: "AnimateActivity", re: /\bAnimateActivity\b/, plus: true,
