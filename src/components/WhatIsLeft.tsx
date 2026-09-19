@@ -29,7 +29,10 @@ import { SpringNum } from "./draw";
    wait to count.                                                               */
 
 export function WhatIsLeft({ rows, closed }: {
-  rows: { key: string; label: string; done: boolean; who?: string }[];
+  rows: { key: string; label: string; done: boolean; who?: string;
+    /** ⛔ §M5 · what meeting this line releases, where the record binds money to
+     *  it. Absent on the common case, which is a job paid on the whole thing. */
+    pays?: string }[];
   /** true when nothing is left — the object says so rather than drawing an empty list */
   closed: boolean;
 }) {
@@ -55,6 +58,7 @@ export function WhatIsLeft({ rows, closed }: {
           <li key={r.key} className="wl-row" data-done={r.done ? "true" : undefined}>
             <span className="wl-mark" aria-hidden />
             <span className="wl-what">{r.label}</span>
+            {r.pays && <span className="wl-pays">{r.pays}</span>}
             {r.who && <span className="wl-who">{r.who}</span>}
           </li>
         ))}

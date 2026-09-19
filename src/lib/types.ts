@@ -81,6 +81,18 @@ export interface ConsiderationPart {
   vesting?: { months: number; cliffMonths: number };
   milestone?: string;
   released?: boolean;
+  /** ⛔ ROUND 15 · §M5 · WHICH CRITERION RELEASES THIS COMPONENT.
+   *  `BRIEF-7` §AF gave a brick a payment SHAPE — amount, kind and timing — and
+   *  `§5` gave it ordered acceptance criteria. The two were never joined, so a
+   *  job could say "£35,800, on confirmation" and "three criteria" and nothing
+   *  on the record said WHICH criterion let WHICH money go. That is the whole of
+   *  what made `Non custodial escrow`, `Milestone acceptance` and `Token and
+   *  equity settlement` all `partial` at once: one missing edge, three
+   *  objectives.
+   *
+   *  An id from this job's own `criteria`. Absent means the component releases
+   *  on the whole job, which is the common case and must stay the default. */
+  onCriterion?: string;
 }
 
 export interface AcceptanceCriterion {
@@ -404,6 +416,11 @@ export interface SettlementRow {
   id: string;
   brick: string;
   kind: "hold" | "release" | "refund";
+  /** ⛔ §M5 · WHAT CAUSED IT. A release with no cause is a number that appeared:
+   *  the criterion whose meeting released this part, or `whole job` where the
+   *  component is not bound to one. Every release row carries one, so
+   *  `/money`'s figures can be traced back to a test somebody passed. */
+  cause?: string;
   at: number;
   from: string;
   to: string;

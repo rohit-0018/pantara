@@ -17,7 +17,8 @@
     "runtimes": "node scripts/runtimes.mjs",
     "mechanisms": "node scripts/mechanisms.mjs",
     "measure": "node scripts/measure.mjs",
-    "atrest": "node scripts/atrest.mjs"
+    "atrest": "node scripts/atrest.mjs",
+    "spec": "node scripts/spec.mjs"
   },
   "dependencies": {
     "clsx": "2.1.1",

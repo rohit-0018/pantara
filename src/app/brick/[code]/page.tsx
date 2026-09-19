@@ -56,6 +56,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
   const u = until(b.deadline);
   const totalDays = Math.max(1, Math.round((b.deadline - b.postedAt) / DAY));
   const live = b.state === "open" || b.state === "held";
+  const escrowRows = SETTLEMENTS.filter((r) => r.brick === b.code).sort((x, y) => x.at - y.at);
   const bAttach = attachmentsOn("brick", b.code).map((a) => ({ a, ...mayOpen(a, ME) }));
   const pay = paySplit(b.consideration);
   const jm = jobMoney(b);
@@ -160,11 +161,23 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                 order, at the door. */}
             <WhatIsLeft closed={!!b.settledAt}
               rows={[
-                ...b.criteria.map((c, i) => ({
-                  key: `c${i}`, label: `Criterion ${i + 1} · ${c.text}`,
-                  done: c.status === "met",
-                  who: c.status === "failed" ? "failed" : c.status === "met" ? undefined : "open",
-                })),
+                /* ⛔ ROUND 15 · §M5 · A CRITERION THAT RELEASES MONEY SAYS SO,
+                   HERE, IN THE LIST A HOLDER READS FIRST. `Milestone
+                   acceptance` was `partial` because the money and the test were
+                   two unconnected halves of one job: three ordered criteria on
+                   one side, "60% on acceptance, 40% on a vest" on the other,
+                   and nothing joining them. A holder deciding what to do next
+                   needs to know which line pays. */
+                ...b.criteria.map((c, i) => {
+                  const pays = b.consideration.filter((p) => p.onCriterion === c.id);
+                  const sum = pays.reduce((t, p) => t + p.gbp, 0);
+                  return {
+                    key: `c${i}`, label: `Criterion ${i + 1} · ${c.text}`,
+                    done: c.status === "met",
+                    who: c.status === "failed" ? "failed" : c.status === "met" ? undefined : "open",
+                    pays: sum > 0 ? `releases ${gbp(sum)}` : undefined,
+                  };
+                }),
                 { key: "h", label: "The holder ticks that it is done as agreed", done: !!b.approvals.holder, who: b.holder ?? "unclaimed" },
                 { key: "i", label: "The issuer ticks that it works", done: !!b.approvals.issuer, who: b.issuer },
                 { key: "p", label: "The held money is released", done: !!b.settledAt },
@@ -346,18 +359,44 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                   ))}
                 </div>
               </Panel>
+              {/* ⛔ ROUND 15 · §M5 · THE ESCROW SAYS WHAT IT HOLDS AND WHAT LET
+                  EACH PART GO. It showed an address and a boolean — and the
+                  boolean was stored on the brick while the money was stored in
+                  `SETTLEMENTS`, two sources for one fact that could disagree
+                  and no way to notice. The lock is DERIVED from the rows now,
+                  and each row names its own cause.
+
+                  ⚑ The standing admission stays and is permanent: no contract
+                  is deployed, and pretending otherwise in a demo would be the
+                  one lie this object cannot afford. */}
               {b.escrow && (
                 <Panel tone="sunk">
-                  <div style={{ display: "grid", gap: 8 }}>
+                  <div style={{ display: "grid", gap: 11 }}>
                     <Label>Escrow</Label>
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 14, flexWrap: "wrap", alignItems: "center" }}>
                       <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-2)", wordBreak: "break-all" }}>{b.escrow.contract}</span>
-                      <Chip hue={b.escrow.locked ? STATE_HUE.open : STATE_HUE.verified}>
-                        {b.escrow.locked ? "Locked to the state of this job" : b.escrow.releasedAt ? `Released ${date(b.escrow.releasedAt)}` : "Returned"}
+                      <Chip hue={escrowRows.some((r) => r.kind === "hold" && !escrowRows.some((x) => x.kind === "release" && x.part === r.part)) ? STATE_HUE.open : STATE_HUE.verified}>
+                        {(() => {
+                          const stillHeld = escrowRows.filter((r) => r.kind === "hold" && !escrowRows.some((x) => x.kind === "release" && x.part === r.part));
+                          if (stillHeld.length) return `${gbp(stillHeld.reduce((t, r) => t + r.gbp, 0))} locked`;
+                          return escrowRows.some((r) => r.kind === "refund") ? "Returned to the issuer" : "Everything released";
+                        })()}
                       </Chip>
                     </div>
+                    {escrowRows.length > 0 && (
+                      <div style={{ display: "grid", gap: 6 }}>
+                        {escrowRows.filter((r) => r.kind !== "hold").map((r) => (
+                          <span key={r.id} style={{ display: "flex", gap: 10, alignItems: "baseline", fontSize: 11.5, flexWrap: "wrap" }}>
+                            <span className="fig" style={{ fontWeight: 700, color: "var(--color-verified-deep)" }}>{gbp(r.gbp)}</span>
+                            <span style={{ color: "var(--color-ink-2)" }}>{r.kind === "refund" ? "returned" : r.cause ?? "released"}</span>
+                            <span className="fig" style={{ marginLeft: "auto", color: "var(--color-ink-3)" }}>{date(r.at)}</span>
+                          </span>
+                        ))}
+                      </div>
+                    )}
                     <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
-                      Pantara cannot reach this contract and holds no client money.
+                      Pantara cannot reach this contract and holds no client money. No contract is deployed —
+                      these rows are the record of what the escrow condition would have done.
                     </span>
                   </div>
                 </Panel>

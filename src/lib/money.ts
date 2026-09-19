@@ -120,8 +120,11 @@ export function deferredPositions(handle: string) {
         brick: b, part: p, idx,
         releasesOn: p.milestone
           ? `On: ${p.milestone}`
+          /* ⛔ "1 months to go" — a plural on a literal one, and it was on the
+             page the whole time. Found by driving `/money/pending` as a person
+             rather than by reading the template. */
           : monthsElapsed < (p.vesting?.cliffMonths ?? 0)
-          ? `Cliff not reached — ${(p.vesting!.cliffMonths - monthsElapsed)} months to go`
+          ? (() => { const n = p.vesting!.cliffMonths - monthsElapsed; return `Cliff not reached — ${n} month${n === 1 ? "" : "s"} to go`; })()
           : `Vesting monthly, ${monthsLeft} of ${p.vesting!.months} remaining`,
         monthsLeft,
       });
@@ -170,14 +173,26 @@ export function linesFor(handle: string): Record<Bucket, Line[]> {
     if (!iAmHolder && !iAmIssuer) continue;
     for (const part of b.consideration) {
       const released = !!part.released;
+      /* ⛔ ROUND 15 · §M5 · A LINE SAYS WHAT RELEASED IT, AND THAT IS NOT A
+         PHRASE — it is the criterion's own text off the settlement row's
+         `cause`. Before this every released line read "You delivered and it was
+         released", which is the state machine describing itself. A holder
+         reading Money wants to know WHICH test let the money go, and the record
+         has held the answer since the binding was added. */
+      const rel = SETTLEMENTS.find((x) => x.brick === b.code && x.kind === "release" && x.part === b.consideration.indexOf(part));
+      const cause = rel?.cause;
       if (iAmHolder) {
-        if (b.state === "settled" && released) push("settled", b, part.gbp, "You delivered and it was released");
+        if (b.state === "settled" && released) push("settled", b, part.gbp, cause ? `Released on: ${cause}` : "You delivered and it was released");
+        else if (released) push("settled", b, part.gbp, cause ? `Released on: ${cause}` : "Released early against a criterion");
         else if (["delivered", "verified"].includes(b.state)) push("owed", b, part.gbp, b.state === "verified" ? "Confirmed, awaiting release" : "Delivered, awaiting a confirmation");
-        else if (b.state === "held") push("held", b, part.gbp, "You hold it; the money is locked against the criteria");
+        else if (b.state === "held") push("held", b, part.gbp, part.onCriterion
+          ? `Locked until: ${b.criteria.find((c) => c.id === part.onCriterion)?.text ?? "a named criterion"}`
+          : "You hold it; the money is locked against the criteria");
         else if (b.state === "disputed") push("held", b, part.gbp, "Frozen while the dispute runs");
         else if (b.state === "settled") push("owed", b, part.gbp, "Settled but this component has not moved");
       } else if (iAmIssuer) {
-        if (b.state === "settled" && released) push("settled", b, -part.gbp, "You issued it and it was paid");
+        if (b.state === "settled" && released) push("settled", b, -part.gbp, cause ? `Released on: ${cause}` : "You issued it and it was paid");
+        else if (released) push("settled", b, -part.gbp, cause ? `Released on: ${cause}` : "Released early against a criterion");
         else if (["delivered", "verified"].includes(b.state)) push("owing", b, part.gbp, b.state === "verified" ? "Confirmed — yours to release" : "Delivered to you, not yet confirmed");
         else if (["held", "disputed"].includes(b.state)) push("held", b, part.gbp, b.state === "disputed" ? "Frozen while the dispute runs" : "Committed against the criteria");
         else if (b.state === "settled") push("owing", b, part.gbp, "Settled but this component has not moved");

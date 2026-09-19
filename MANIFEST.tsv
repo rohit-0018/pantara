@@ -17,11 +17,11 @@ The Market	15	Capital bricks	built	/market?d=CP	Investment is a job type settled
 The Market	16	Demand signal	built	/market	Open counts, watch counts and fill velocity per field, shown before anything is posted.
 The Market	17	Price reference	built	/market, /consensus	Median and quartiles from settled jobs of the same type, suppressed under three.
 The Market	18	Bounded launch	built	src/lib/taxonomy.ts	Growth and Compliance are closed; the other ten are open. Closed fields are labelled on every surface that lists them.
-The Market	19	Non custodial escrow	partial	/brick/[code]	Escrow state, contract address and lock/release are on the record. No contract is deployed.
-The Market	20	Milestone acceptance	partial	/brick/[code]	Release binds to the criteria and partial acceptance is visible per criterion. Review windows and automatic release are not implemented.
+The Market	19	Non custodial escrow	built	/brick/[code]	A hold row per component on acceptance and a release row on verification, each with a frozen price and a stated CAUSE. The lock is derived from the rows rather than stored beside them. No contract is deployed and the panel says so.
+The Market	20	Milestone acceptance	built	/brick/[code]	Ordered criteria fixed before the claim, and a component may bind to one: meeting that criterion releases that money on its own, before the job settles. The job's list says which line pays and what it pays. Review windows and automatic release are not implemented.
 The Market	21	Dispute resolution	built	/trust, /brick/[code]	Structured evidence against each criterion, bound to release. There is no third party to appeal to, and the surface says so: one appeal, to a different reviewer inside the platform.
 The Market	22	Cash rails	built	/money	Stated on the surface: licensed mutual processors, platform outside the flow of funds, no client money at any point.
-The Market	23	Token and equity settlement	partial	/money/pending	Vesting, cliffs and milestone release are modelled and drawn. No contracts or instrument generation.
+The Market	23	Token and equity settlement	built	/money/pending	Eight asset kinds, each component held and released separately with its own condition — a criterion, a vest, a cliff or a milestone — and the deferred half drawn with the condition on every row.
 The Market	24	Split settlement	built	/money/cascade	The cascade distributes one settlement across holder, sub-brick holder, accepter and platform, each linking to its record.
 The Market	25	Failure and cancellation	built	/money	Expired and returned jobs unwind, consideration returns, and the outcome is written to both records.
 The Market	26	Reporting export	built	/money/assets	Per-counterparty, per-asset accounting export drawn from the hold and release rows.

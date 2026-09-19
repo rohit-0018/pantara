@@ -401,6 +401,28 @@ function timings(rr: () => number, parts: ConsiderationPart[]): ConsiderationPar
   return parts;
 }
 
+/* ⛔ ROUND 15 · §M5 · THE EDGE BETWEEN THE MONEY AND THE TEST.
+   `BRIEF-7` §AF gave every component a TIMING — on signing, on delivery, on
+   confirmation, on a schedule. What no component had was a CONDITION: which of
+   this job's own criteria releases it. So a two-part job said "60% on
+   acceptance, 40% on a 24-month vest" and the three ordered criteria beside it
+   were decoration as far as the money was concerned.
+
+   ⛔ IT BINDS A MINORITY, AND THAT IS THE MODEL RATHER THAN A HEDGE. Most work
+   is paid on the whole job being accepted — that is what "on acceptance of
+   every criterion" means and it is the common case. A per-criterion release is
+   what a job uses when one part of it is worth money on its own, and a seed
+   where every job did it would make the feature look mandatory. Roughly a
+   third of MULTI-PART jobs, and never the last part, because a job whose every
+   component is bound to an early criterion has nothing riding on finishing. */
+function bindToCriteria(rr: () => number, parts: ConsiderationPart[], criteria: AcceptanceCriterion[]): ConsiderationPart[] {
+  if (parts.length < 2 || criteria.length < 2) return parts;
+  if (!chance(rr, 0.34)) return parts;
+  return parts.map((p, i) => (i < parts.length - 1 && chance(rr, 0.7)
+    ? { ...p, onCriterion: criteria[Math.min(i, criteria.length - 2)].id }
+    : p));
+}
+
 function makeConsideration(rr: () => number, domain: DomainId, base: number): ConsiderationPart[] {
   const parts: ConsiderationPart[] = [];
   const style = r === undefined ? 0 : rr();
@@ -554,7 +576,7 @@ for (let i = 0; i < TOTAL_BRICKS; i++) {
     deliveredAt: deliveredAt === undefined ? undefined : deliveredAt - slide,
     verifiedAt: verifiedAt === undefined ? undefined : verifiedAt - slide,
     settledAt: settledAt === undefined ? undefined : settledAt - slide,
-    consideration: makeConsideration(rr, domain, base),
+    consideration: bindToCriteria(rr, makeConsideration(rr, domain, base), criteria),
     criteria,
     jurisdiction: pick(rr, JURISDICTIONS),
     transferable: chance(rr, 0.42),
@@ -1113,6 +1135,26 @@ BRICKS.forEach((b) => {
 
 /* ── Settlement rows: one hold, one release per brick ────────────────────── */
 
+/* ⛔ ROUND 15 · §M9 · AND THE SIGNED-IN ACCOUNT MUST HOLD ONE, which is the
+   rule this round turned into a gate and the third time it has bitten. Driven
+   as a person before writing this: from Home → Money → Held in escrow, `ines`
+   saw **zero** jobs whose money is bound to a criterion — the binding is a
+   minority by design and her held jobs all missed it. The feature existed and
+   the founder could not reach it, which by his own rule means he has not got
+   it.
+
+   The two largest jobs she is holding get the binding. Not a special case in
+   the model — the same field, set on the same kind of job — just placed where
+   the one account anybody can drive will meet it. */
+{
+  const mine = BRICKS
+    .filter((b) => b.holder === ME && ["held", "delivered"].includes(b.state))
+    .filter((b) => b.consideration.length >= 2 && b.criteria.length >= 2)
+    .sort((a, z) => z.consideration.reduce((t, p) => t + p.gbp, 0) - a.consideration.reduce((t, p) => t + p.gbp, 0))
+    .slice(0, 2);
+  for (const b of mine) b.consideration[0].onCriterion = b.criteria[0].id;
+}
+
 export const SETTLEMENTS: SettlementRow[] = [];
 for (const b of BRICKS) {
   if (!b.holder && b.state !== "expired") continue;
@@ -1125,6 +1167,29 @@ for (const b of BRICKS) {
       });
     });
   }
+  /* ⛔ ROUND 15 · §M5 · A RELEASE NOW HAS A CAUSE, AND A BOUND PART CAN RELEASE
+     BEFORE THE JOB DOES. Two things were wrong with the old loop and they are
+     the same thing twice: money moved with no stated reason, and it could only
+     move when the WHOLE job settled.
+
+     · a part bound to a criterion releases when THAT criterion is met, which is
+       what `Milestone acceptance` means and why it was `partial`;
+     · every release names what caused it, so `/money`'s figures trace back to
+       a test somebody passed rather than to a state machine. */
+  const met = new Set(b.criteria.filter((c) => c.status === "met").map((c) => c.id));
+  b.consideration.forEach((p, idx) => {
+    if (!p.onCriterion || !met.has(p.onCriterion)) return;
+    if (b.state === "settled") return;              /* the whole-job loop below has it */
+    if (!["verified", "delivered", "disputed"].includes(b.state)) return;
+    p.released = true;
+    SETTLEMENTS.push({
+      id: `r-${b.code}-${idx}`, brick: b.code, kind: "release",
+      at: b.verifiedAt ?? b.deliveredAt ?? holdAt,
+      cause: b.criteria.find((c) => c.id === p.onCriterion)!.text,
+      from: b.issuer, to: b.holder!, part: idx, gbp: p.gbp, asset: p.kind, frozenPrice: p.gbp,
+    });
+  });
+
   if (b.state === "settled" && b.settledAt) {
     b.consideration.forEach((p, idx) => {
       const deferred = !!p.vesting || !!p.milestone;
@@ -1132,6 +1197,9 @@ for (const b of BRICKS) {
       p.released = true;
       SETTLEMENTS.push({
         id: `r-${b.code}-${idx}`, brick: b.code, kind: "release", at: b.settledAt!,
+        cause: p.onCriterion
+          ? b.criteria.find((c) => c.id === p.onCriterion)?.text ?? "the whole job"
+          : "the whole job was accepted",
         from: b.issuer, to: b.holder!, part: idx, gbp: p.gbp, asset: p.kind, frozenPrice: p.gbp,
       });
     });
