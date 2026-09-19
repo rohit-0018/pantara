@@ -1795,3 +1795,110 @@ narrows with it.
 
 **To reverse:** drop the `searchParams` argument, render `jobs` instead of
 `wall`, and make the legend `<span>`s again.
+
+## ROUND 10 · §AN · THE LOADING LANGUAGE'S AMPLITUDE IS MEASURED — every route
+
+**INVENTED: `scripts/suspend.mjs`.** §AN2 asks for a duration *"derived from how
+long a route actually suspends — measure it, do not choose it"*, and there was
+no instrument that could. It drives a real client-side navigation into all
+twenty routes and records how many milliseconds the loading boundary is
+**mounted** — sampled per animation frame, not per mutation, because a
+`MutationObserver` batches to the end of a microtask and a boundary that mounts
+and unmounts inside one task is invisible to it. The first version reported
+**0 of 20** for exactly that reason.
+
+**Shortest 220ms · median 360ms · p90 1000ms · longest 1750ms.** `--warm`
+changes almost nothing, so it is the server component's seed work rather than
+compilation.
+
+**Bound to:** the three durations in the `.ld-*` CSS. If the seed work gets
+faster or slower, re-run it and move them; they are not taste.
+
+**To reverse:** delete the script and hard-code a duration, and accept that
+nobody will know whether it is right.
+
+## ROUND 10 · §AI1 · THE GROUND IS ON THE HALF YOU ARE NOT IN — `/record`, `/life`
+
+**INVENTED.** `BRIEF-14` proved that a ground is a distinction and belongs on the
+thing a reader is scanning for. On a two-half switch the obvious reading is that
+the OPEN half is the important one — and it is wrong. You are already looking at
+the open half; the whole page below is it, in its hue, for six screens. **The
+thing being scanned for is the other half**, which is literally what the founder
+complained he could not find.
+
+**Bound to:** there being exactly two halves. A third would need a different
+rule, because "everything except where you are" stops being one object.
+
+**To reverse:** swap the two blocks in `.half` / `.half[data-open]`.
+
+## ROUND 10 · §AJ4 · A TREE NODE'S SECOND LINE IS CONFIRMED WORK, NOT A TITLE — `/record/<company>`
+
+**INVENTED, against the reference.** The Org's org chart (refero 9152c827) puts a
+JOB TITLE under every name. **A title is a claim nobody checked**, and this is
+the one product whose entire argument is that the only claim that counts is one
+another party ticked. A company tree that ranked people by self-declared
+seniority would be the first surface in Pantara to rank anybody on anything but
+the record.
+
+So the second line is **confirmed deliveries**, in that member's own identity
+hue, and the role is present at the weight this product gives every declared
+thing.
+
+**To reverse:** swap the two spans in `.ctree-line`.
+
+## ROUND 10 · §AK2 · THE REACH IS A WORD, AND A CONTROL ONLY FOR ITS OWNER
+
+**INVENTED.** §AK3 asks for *"all the functionality there"* without *"too much on
+a screen"*. The obvious build is a dropdown on every attachment row — five
+options, a chevron, a popover, twenty things on a profile with four files.
+
+**So the reach is a word in the row's meta line, and it becomes a control in
+place — no popover — only on the owner's screen.** Nobody else's screen carries
+the mechanism at all. A visitor reads who may open each file in the same breath
+as what it is; the owner presses the word to walk it.
+
+**Bound to:** the five values being few enough to walk. A sixth would make the
+walk worse than a menu and the menu should arrive with it.
+
+**To reverse:** render `REACH_WORD[reach]` for everybody and delete `Walk`.
+
+## ROUND 10 · §AL1 · A BARRED JOB IS DRAWN, AND IT IS SIZED BY WHAT IT SAYS
+
+**INVENTED — the choice §AL1 handed over.** Visible and locked, never hidden,
+because **the market has a count at the top of it**: a market that omits rows
+must either print a number that disagrees with its own list, or print a smaller
+one and teach every member that what they see is everything. The second is the
+worse lie because it is invisible.
+
+**And the tile takes the SMALL shape.** `shapeOf` sizes a tile by money and the
+largest jobs are exactly the ones an issuer bars — so the first version gave a
+four-line locked card the 2×3 lead slot and drew 400px of empty dashes.
+
+**To reverse:** `canView` always returns ok, and `Barred` is unreferenced.
+
+## ROUND 10 · §AM1 · PASSING IS FREE AND REVERSIBLE — the swipe deck
+
+**INVENTED, and it is the clause *"not a dating app's"* made mechanical.** No
+super like, no streak, no scarcity, no undo you have to pay for. The count of
+what you passed is on screen with a control to bring it all back, and the two
+verdicts are named for what they DO here — "Ask for a call", "Keep it" — never
+yes/no. **And the arrow keys work**, because a deck that only answers a pointer
+is not degraded for a keyboard, it is unusable.
+
+**Bound to:** the deck being a way of reading a list that is also readable as a
+list. If browse were ever removed, the reversibility would have to become
+server state rather than a component's.
+
+**To reverse:** delete the `sw-back` control and the `taken` count.
+
+## ROUND 10 · §AO2 · THE OTHER SIDE IS TOLD, NOT ASKED — the call
+
+**INVENTED, and it is deliberately the smallest thing that unblocks a blocked
+line.** He asked for a Clerk that does not need the other party's permission.
+Four of the five things he asked for were never blocked and are built. For the
+fifth, the built version **asks nobody and tells everybody**: the notice sits in
+the room while the scribe runs and cannot be dismissed.
+
+**Bound to his ruling, and reversible in one line.** If he says the notice goes
+too, `scribe-told` is deleted and nothing else in the component changes. That is
+why it was built this way round rather than waiting.
