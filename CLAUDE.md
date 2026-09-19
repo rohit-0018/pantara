@@ -18,20 +18,22 @@ in return. It serves 32 page routes on `localhost:3300`. `SPEC.md` is the functi
 | `BRIEF-9.md` | ✅ **ROUND THREE CLOSED 2026-09-18** — all twelve unbuilt tabs built, all three unfinished majorities done, contrast at zero. **Rounds four and five are CANCELLED; `BRIEF-9V.md` replaces them.** Read it for the method, never for the next action |
 | `BRIEF-9V.md` | ✅ **CLOSED 2026-09-18 — 23 of 23 signature moments, §F's coherence pass done, `walk` clean across 63 routes at two widths.** Read it for the method and the floor, never for the next action. ⚑ **It left ONE item open on purpose and `BRIEF-11.md` §① is that item: V-P4, the type scale — 29 distinct `fontSize` values across ~1,300 declarations** |
 | `BRIEF-11.md` | ✅ **CLOSED 2026-09-19 — 22 of 24.** Its only two open lines are `FB5` and `FB9+FB10`, **both blocked on the founder and correctly left unresolved**. ⚑ **Its biggest finding: `BRIEF-9V`'s own `V-F1` sweep caused the lag — 73 `AnimateNumber` ladders, 9,434 elements. A floor applied to every instance is a PERFORMANCE decision** |
-| **`BRIEF-13.md`** | ⛔ **LIVE — START HERE. Opened 2026-09-19.** ⚑ **The last round's floor was a COUNT and a count is satisfied by repetition — Motion+ examples in this product went 4 → 5 across the whole visual round.** §① **the voice, with his specimen at last** · §② **the door, its own surface class, currently two entrance fades on 5,699px** · §③ a floor of **DISTINCT mechanisms, measured AMPLITUDE and measured SUBTRACTION** — *nothing in it can be satisfied by repeating* · §④ the order, which is not negotiable |
-| **`BRIEF-10.md`** | ⛔ **QUEUED. Opens when `BRIEF-13.md` closes.** The profile **split in two** · the **company profile and its tree** · **attachments** everywhere with per-item visibility bars · the market's **view-bar** · ⛔ **PANTARA SWIPE**. **Plus §AO — his feedback of 18 September that lands here.** ⚑ **Two lines in §AO are BLOCKED ON HIM (`AO2`'s consent clause, `AO3` entirely): build everything else, raise those two, resolve neither.** **Every surface this file creates then gets `BRIEF-9V.md`'s method — its own floor of seven items and its own signature moment** |
+| **`BRIEF-13.md`** | ✅ **CLOSED 2026-09-19 — 15 of 15.** The voice, the door, and the subtraction. ⚑ **Motion+ mechanisms in this product: 5 → 25, and `npm run walk` now FAILS under 25.** Read `ROUND-13.md` for the method, the numbers and the one thing it left: **the twenty main tabs still carry `BRIEF-9V`'s pass, not this one — and the instruments exist now, so that is a sweep rather than a design round** |
+| **`ROUND-13.md`** · **`VOICE.md`** · **`MECHANISMS.md`** | the ledger · the voice, derived from his two sentences · **the generated registry of every distinct way this product moves** |
+| **`BRIEF-10.md`** | ⛔ **LIVE — START HERE. Opened by `BRIEF-13.md` closing.** The profile **split in two** · the **company profile and its tree** · **attachments** everywhere with per-item visibility bars · the market's **view-bar** · ⛔ **PANTARA SWIPE**. **Plus §AO — his feedback of 18 September that lands here.** ⚑ **Two lines in §AO are BLOCKED ON HIM (`AO2`'s consent clause, `AO3` entirely): build everything else, raise those two, resolve neither.** **Every surface this file creates then gets `BRIEF-9V.md`'s method — its own floor of seven items and its own signature moment** |
 
-> # ⛔ **`BRIEF-13.md` IS THE LIVE FILE. `BRIEF-9`, `BRIEF-9V` AND `BRIEF-11` ARE CLOSED. `BRIEF-10` IS QUEUED BEHIND IT.**
+> # ⛔ **`BRIEF-10.md` IS THE LIVE FILE. `BRIEF-9`, `BRIEF-9V`, `BRIEF-11` AND `BRIEF-13` ARE ALL CLOSED.**
 > **This paragraph used to read *"`BRIEF-9.md` IS LIVE AND IT IS THE BIGGEST ROUND SO FAR"* and it
 > contradicted the table four lines above it.** *Corrected 2026-09-18. `BRIEF-9.md` is read for its
 > method and never for the next action; rounds four and five of it are cancelled.*
 
-**`BRIEF-13.md` is THE DOOR, THE SUBTRACTION AND THE VOICE.** ⛔ **The founder's verdict on the visual
-round: it added and did not clean, the door still does not move, and Motion+ is unspent. This round's
-floor measures MOVEMENT, DISTINCTNESS and SUBTRACTION — and `SUBTRACT BEFORE YOU ADD` binds every
-surface.** *`BRIEF-10.md`'s nineteen new surfaces open only when this closes.*
+**`BRIEF-10.md` is THE PROFILE SPLIT, THE COMPANY TREE, ATTACHMENTS, THE VIEW-BAR AND PANTARA SWIPE.**
+⛔ **Every rule `BRIEF-13.md` installed still binds and is machine-checked: `SUBTRACT BEFORE YOU ADD`
+on every surface, measured with `npm run measure`; `VOICE.md` on every line, gated by `walk` rule 20
+and 21; and no mechanism counted twice, gated by `npm run mechanisms --gate`. Nineteen new surfaces is
+exactly where a round that adds without cleaning happens, so measure before and after, every time.**
 
-> ⛔ **AND THE THING THAT DECIDES A TURN: A LINE IS NOT A STOPPING POINT. `BRIEF-13.md` FINISHING IS.**
+> ⛔ **AND THE THING THAT DECIDES A TURN: A LINE IS NOT A STOPPING POINT. `BRIEF-10.md` FINISHING IS.**
 > *A line's last commit and the next line's first commit are the SAME TURN. If a context boundary
 > forces a turn to end, end it INSIDE a line, never between two.*
 
@@ -166,6 +168,7 @@ their state, and `ROUND-9.md` carries the next action once it exists.*
 
     git status --short           # what you were mid-way through
     git log --oneline -8         # what actually landed
+    cat ROUND-13.md              # THE LEDGER of the last closed round
     cat ROUND-9V.md              # THE GRID. One row per tab, and the floor
     cat STILL.md                 # what was deliberately left alone, and why
     cat FOUND-NOT-FIXED.md       # lens 1 is shut — what was found and put down
@@ -178,11 +181,13 @@ STEP, NEVER BATCHED ACROSS TWO.** *`git log` is then the resume state at every s
 commission — between round one's artifacts, inside the fix pass, through the fan-out, through your
 implementation, and inside a co-ordinating pass. `BRIEF-9.md` carries the table.*
 
-**`BRIEF-9.md` is live. Whether it has started is a question for the files above, never for this sentence.**
+**Which brief is live is a question for the table at the top of this file, never for a sentence down here.** *It has been wrong twice.*
 
-**`npm run walk` is the thing to run first. It drives every route at two widths and holds fifteen rules,
-including the two that came out of round eight — rule 14, every animation names its source, and rule 15,
-no line that could appear on any other product.**
+**`npm run walk` is the thing to run first. It drives every route at two widths and holds twenty-one
+rules — including rule 14 (every animation names its source), rule 15 (no line that could appear on
+any other product), rule 20 (the four sentence SHAPES a word list cannot see) and rule 21 (a heading
+that loses a word boundary when it renders). It also runs `type`, `dead`, `vars`, `atrest`,
+`idiolect` and `mechanisms --gate` before it opens a browser.**
 
 ---
 
