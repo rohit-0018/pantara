@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Label, Money, Panel, Seal, MemberName, Empty } from "./prim";
 import { SpringNum } from "./draw";
+import { MoreWall } from "./MoreWall";
 import { BRICKS, APPROVALS, MEMBER_BY_HANDLE } from "@/lib/seed";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { DOMAIN_HUE } from "@/lib/palette";
@@ -9,11 +10,24 @@ import { totalGbp, date } from "@/lib/fmt";
 /* The wall. Every line is work both parties ticked. The member cannot
    write a word of it — which is the whole point of the surface. */
 
+/* ⛔ ROUND 10 · §AO1 · FORTY ROWS BECAME TWELVE AND A PRESS, and the reason is
+   his complaint measured. *"Too much information on one page."* Driven on
+   /record/ines at 1440: the page is 7.6 screens and **the wall is 2,643px of
+   it — thirty-eight per cent of the whole record.** Forty rows of a
+   hundred-and-forty-three, which is neither the summary a visitor wants nor
+   the archive an owner does.
+
+   Twelve, then the rest on a press. `components/MoreWall.tsx` is `BRIEF-14`'s
+   own answer to exactly this on /market, where sixty job cards in one column
+   were 9,331px — the same fault, the same fix, and the rest stays IN THE DOM
+   so nothing is withheld and the control says how many. */
 export function Wall({ handle, limit, sealed }: { handle: string; limit?: number; sealed?: boolean }) {
   const rows = BRICKS
     .filter((b) => b.holder === handle && (b.state === "verified" || b.state === "settled"))
     .sort((a, z) => (z.verifiedAt ?? 0) - (a.verifiedAt ?? 0));
+  const FIRST = 12;
   const shown = limit ? rows.slice(0, limit) : rows.slice(0, 40);
+  const press = !limit && rows.length > FIRST;
 
   if (!rows.length) {
     return (
@@ -23,9 +37,7 @@ export function Wall({ handle, limit, sealed }: { handle: string; limit?: number
     );
   }
 
-  return (
-    <div style={{ display: "grid", gap: 10 }}>
-      {shown.map((b) => {
+  const row = (b: typeof rows[number]) => {
         const h = DOMAIN_HUE[b.domain];
         const redact = sealed && b.visibility !== "public";
         const v = APPROVALS.find((x) => x.brick === b.code);
@@ -68,14 +80,37 @@ export function Wall({ handle, limit, sealed }: { handle: string; limit?: number
               : <Money gbp={totalGbp(b.consideration)} size={15} />}
           </div>
         );
-        return redact ? <div key={b.code}>{inner}</div> : <Link key={b.code} href={`/brick/${b.code}`}>{inner}</Link>;
-      })}
-      {rows.length > shown.length && (
+    return redact ? <div key={b.code}>{inner}</div> : <Link key={b.code} href={`/brick/${b.code}`}>{inner}</Link>;
+  };
+
+  const tail = rows.length - shown.length;
+  const body = (
+    <div style={{ display: "grid", gap: 10 }}>
+      {(press ? shown.slice(0, FIRST) : shown).map(row)}
+      {!press && tail > 0 && (
         <span style={{ fontSize: 13, color: "var(--color-ink-3)", padding: "0 4px" }}>
-          {rows.length - shown.length} more confirmed rows on this wall.
+          {tail} more confirmed rows on this wall.
         </span>
       )}
     </div>
+  );
+
+  if (!press) return body;
+  return (
+    <MoreWall
+      count={shown.length - FIRST}
+      first={body}
+      rest={
+        <div style={{ display: "grid", gap: 10 }}>
+          {shown.slice(FIRST).map(row)}
+          {tail > 0 && (
+            <span style={{ fontSize: 13, color: "var(--color-ink-3)", padding: "0 4px" }}>
+              {tail} more confirmed rows on this wall.
+            </span>
+          )}
+        </div>
+      }
+    />
   );
 }
 
