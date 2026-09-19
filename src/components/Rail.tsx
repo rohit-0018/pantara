@@ -1,0 +1,105 @@
+import * as React from "react";
+import Link from "next/link";
+import { Nav } from "./Nav";
+import { Avatar } from "./Picture";
+import { MarkLoop } from "./Mark";
+import { CreditMeter } from "./Credits";
+import { creditsOf } from "@/lib/credits";
+import { ME, BRICKS, MEMBER_BY_HANDLE } from "@/lib/seed";
+import { THREADS, REQUESTS } from "@/lib/content";
+import { findIndex } from "@/lib/find";
+
+/* ─── ROUND 15 · §M1 · THE RAIL, LIFTED OUT OF THE PAGE ──────────────────────
+
+   ⛔ THE FAULT, AND IT IS ON EVERY NAVIGATION. `Shell` was rendered by every
+   `page.tsx` and by no layout — so a route-level `loading.tsx` replaced the
+   page AND the chrome with it. On the twenty slug routes `§AN` had papered over
+   it by making the loader render `Shell` too; on the NINE DYNAMIC segments
+   there is no `loading.tsx` at all, the root boundary catches them, and the
+   rail, the counts, the credit meter and the way out all disappeared for as
+   long as the route took. **Nobody reports that as a bug. They say the app
+   flickers, and he has been looking at it since the first round.**
+
+   ⛔ THE SPLIT, AND IT IS THE ONE PRICED IN `FOUND-NOT-FIXED ⑧` RATHER THAN THE
+   MOVE THAT WAS TEMPTING. Driven with `grep` before touching anything: 32 pages
+   render `Shell`, 26 of their titles are literals `SURFACES` already holds by
+   slug — but **nine titles and twelve `sub`s are computed from the page's own
+   data**, and a layout renders BEFORE the page and does not share its fetch.
+   `/society/[id]`'s sub is `You are ${meIn.role} here`; `/inbox`'s is
+   `${unread} unread`; `/market/[lens]`'s is the lens's name. A layout cannot
+   know any of it without reading the seed a second time per navigation and
+   keeping two copies of a dozen page computations in step forever.
+
+   **So the rail goes up and the breadcrumb stays down.** The rail is derived
+   from nothing but the signed-in account, it is the same on all 63 routes, and
+   it is the part with state in it — a scroll position, a meter, counts. The
+   topbar stays with the page because the crumb is the page.
+
+   ⚑ WHAT THIS DOES NOT FIX, STATED SO NOBODY THINKS IT DID: the topbar is still
+   re-rendered per navigation. It is 56px of near-identical markup and the
+   loading boundary renders it too, so nothing visibly changes — but it is a
+   repaint, not a persistence, and if `MobileNav` ever holds open state it will
+   have to follow the rail up.                                                 */
+
+function counts(): Record<string, number> {
+  const unread = THREADS.filter((t) => {
+    const last = t.messages[t.messages.length - 1];
+    return last && (t.readUpTo[ME] ?? 0) < last.at && t.members.includes(ME);
+  }).length;
+  /* §AA4 · the rail said 11, the page said 24 and the hero said 17, because
+     three files each had their own idea of what "my work" is. One definition:
+     everything you hold that has not finished. */
+  return {
+    work: BRICKS.filter((b) => b.holder === ME && !["settled", "returned", "expired"].includes(b.state)).length,
+    inbox: unread + REQUESTS.filter((r) => r.state === "open").length,
+  };
+}
+
+export function Rail() {
+  const me = MEMBER_BY_HANDLE[ME];
+  return (
+    /* ⛔ ROUND NINE, SHARED CHROME · THE CREDITS CONTROL THAT HIDES.
+       The rail is `height: 100dvh` with `overflow: visible`, so once its
+       contents exceed the viewport the bottom cluster — the credits meter, your
+       own avatar and the way out — falls below the fold with no way to reach
+       it. MEASURED at 1440: the rail's content is 750px tall, so at a 640px
+       viewport the meter sits at y=750 and is unreachable. A laptop with
+       browser chrome is routinely under 700px, so this was not an edge case.
+
+       It scrolls itself. `overscroll-behavior: contain` is required by `walk`
+       rule 3 so a trackpad flick inside the rail does not chain to the page
+       behind it, and nothing inside is `position: sticky`, so making it a
+       scroll container traps no sticky — `walk` rule 1 checked. */
+    <aside className="rail noscroll" style={{
+      background: "var(--color-surface)", position: "sticky", top: 0, height: "100dvh",
+      display: "flex", flexDirection: "column", justifyContent: "space-between",
+      overflowY: "auto", overscrollBehavior: "contain",
+    }}>
+      <div>
+        <Link href="/" style={{ display: "grid", placeItems: "center", height: "var(--topbar)" }} aria-label="Pantara home">
+          <MarkLoop />
+        </Link>
+        <Nav counts={counts()} index={findIndex()} />
+      </div>
+      <div style={{ display: "grid", justifyItems: "center", gap: 2, padding: "12px 6px 14px" }}>
+        {/* §X1 · what you have left, bottom left, on every screen */}
+        <CreditMeter c={creditsOf()} />
+        <Link href={`/record/${ME}`} style={{ display: "grid", justifyItems: "center", gap: 5, padding: "6px 4px" }} title={me.name}>
+          <Avatar handle={ME} size={30} />
+          <span style={{ fontSize: 10, fontWeight: 600, color: "var(--color-ink-2)" }}>You</span>
+        </Link>
+        {/* G2 · the way out, which is also the only way to the front face. */}
+        <Link href="/welcome" title="Log out" className="rail-item"
+          style={{ display: "grid", justifyItems: "center", gap: 4, padding: "8px 4px 6px", borderRadius: "var(--r-sm)", color: "var(--color-ink-2)", width: "100%" }}>
+          <svg width="19" height="19" viewBox="0 0 20 20" aria-hidden style={{ display: "block" }}>
+            <path d="M12.4 14.4v1.4a1.8 1.8 0 01-1.8 1.8H4.8A1.8 1.8 0 013 15.8V4.2a1.8 1.8 0 011.8-1.8h5.8a1.8 1.8 0 011.8 1.8v1.4"
+              fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M8.6 10h8.4M17 10l-2.6-2.6M17 10l-2.6 2.6"
+              fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <span style={{ fontSize: 10, fontWeight: 600 }}>Log out</span>
+        </Link>
+      </div>
+    </aside>
+  );
+}

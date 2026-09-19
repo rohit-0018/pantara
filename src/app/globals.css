@@ -3596,3 +3596,14 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 .scribe-notes li { font-size: var(--t-body); line-height: 1.45; color: var(--color-oink); }
 .scribe-foot { font-size: var(--t-meta); color: var(--color-oink-3); line-height: 1.45; }
 .scribe-foot b { font-weight: 700; color: var(--color-oink-2); }
+
+/* ─── ROUND 15 · §M1 · THE SHELL'S MEDIA QUERIES, LIFTED WITH THE RAIL ───────
+   They lived in a `<style>` tag inside `Shell`, which rendered them once per
+   page — and once the rail moved into the layout, the rail and its breakpoint
+   were on opposite sides of a boundary. `app/layout.tsx` owns the grid, so the
+   grid's rules belong here where one copy serves every route. */
+@media (max-width: 900px) {
+  .shell { grid-template-columns: minmax(0, 1fr) !important; }
+  .rail { display: none !important; }
+}
+@media (max-width: 700px) { .hide-sm { display: none !important; } }

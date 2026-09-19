@@ -1,33 +1,9 @@
 import * as React from "react";
 import Link from "next/link";
-import { Nav } from "./Nav";
 import { MobileNav } from "./MobileNav";
 import { PageIn } from "./PageIn";
-import { MemberName } from "./prim";
-import { Avatar } from "./Picture";
 import { Icon } from "./icons";
-import { MarkLoop } from "./Mark";
-import { CreditMeter } from "./Credits";
-import { creditsOf } from "@/lib/credits";
-import { ME, BRICKS, MEMBER_BY_HANDLE } from "@/lib/seed";
-import { THREADS, REQUESTS, CALLS } from "@/lib/content";
-import { NOW } from "@/lib/taxonomy";
 import { SURFACE_HUE } from "@/lib/palette";
-import { findIndex } from "@/lib/find";
-
-function counts(): Record<string, number> {
-  const unread = THREADS.filter((t) => {
-    const last = t.messages[t.messages.length - 1];
-    return last && (t.readUpTo[ME] ?? 0) < last.at && t.members.includes(ME);
-  }).length;
-  return {
-    /* §AA4 · the rail said 11, the page said 24 and the hero said 17, because
-       three files each had their own idea of what "my work" is. One definition
-       now: everything you hold that has not finished. */
-    work: BRICKS.filter((b) => b.holder === ME && !["settled", "returned", "expired"].includes(b.state)).length,
-    inbox: unread + REQUESTS.filter((r) => r.state === "open").length,
-  };
-}
 
 export function Shell({
   children, title, sub, wide, flush, hue,
@@ -35,59 +11,19 @@ export function Shell({
   children: React.ReactNode; title?: string; sub?: string; wide?: boolean; flush?: boolean;
   hue?: { solid: string; room: string; deep: string };
 }) {
-  const c = counts();
-  const me = MEMBER_BY_HANDLE[ME];
   return (
-    <div style={{ minHeight: "100dvh", display: "grid", gridTemplateColumns: "var(--rail) minmax(0,1fr)" }} className="shell">
-      {/* ⛔ ROUND NINE, SHARED CHROME · THE CREDITS CONTROL THAT HIDES.
-          His first worked example, and it reproduces exactly. The rail is
-          `height: 100dvh` with `overflow: visible`, so once its contents exceed
-          the viewport the bottom cluster — the credits meter, your own avatar,
-          and the way out — simply falls below the fold with no way to reach it.
-          MEASURED at 1440: the rail's content is 750px tall, so at a 640px
-          viewport the credits meter sits at y=750 and is unreachable. A laptop
-          with browser chrome is routinely under 700px, so this was not an edge
-          case; it was most sessions.
+    /* ⛔ ROUND 15 · §M1 · THE RAIL IS NOT IN HERE ANY MORE. It is in
+       `app/layout.tsx`, via `components/Rail.tsx`, where it never remounts —
+       so the chrome no longer vanishes on a navigation into a dynamic segment,
+       which has no `loading.tsx` of its own and used to fall back to the root
+       boundary and a blank sheet.
 
-          It scrolls itself now. `justify-content` only pushes the bottom
-          cluster down when there IS room; `overscroll-behavior: contain` is
-          required by `walk` rule 3 so a trackpad flick inside the rail does not
-          chain to the page behind it. Nothing inside the rail is `position:
-          sticky`, so making the rail a scroll container traps no sticky —
-          `walk` rule 1 checked. */}
-      <aside className="rail noscroll" style={{
-        background: "var(--color-surface)", position: "sticky", top: 0, height: "100dvh",
-        display: "flex", flexDirection: "column", justifyContent: "space-between",
-        overflowY: "auto", overscrollBehavior: "contain",
-      }}>
-        <div>
-          <Link href="/" style={{ display: "grid", placeItems: "center", height: "var(--topbar)" }} aria-label="Pantara home">
-            <MarkLoop />
-          </Link>
-          <Nav counts={c} index={findIndex()} />
-        </div>
-        <div style={{ display: "grid", justifyItems: "center", gap: 2, padding: "12px 6px 14px" }}>
-          {/* §X1 · what you have left, bottom left, on every screen */}
-          <CreditMeter c={creditsOf()} />
-          <Link href={`/record/${ME}`} style={{ display: "grid", justifyItems: "center", gap: 5, padding: "6px 4px" }} title={me.name}>
-            <Avatar handle={ME} size={30} />
-            <span style={{ fontSize: 10, fontWeight: 600, color: "var(--color-ink-2)" }}>You</span>
-          </Link>
-          {/* G2 · the way out, which is also the only way to the front face. */}
-          <Link href="/welcome" title="Log out" className="rail-item"
-            style={{ display: "grid", justifyItems: "center", gap: 4, padding: "8px 4px 6px", borderRadius: "var(--r-sm)", color: "var(--color-ink-2)", width: "100%" }}>
-            <svg width="19" height="19" viewBox="0 0 20 20" aria-hidden style={{ display: "block" }}>
-              <path d="M12.4 14.4v1.4a1.8 1.8 0 01-1.8 1.8H4.8A1.8 1.8 0 013 15.8V4.2a1.8 1.8 0 011.8-1.8h5.8a1.8 1.8 0 011.8 1.8v1.4"
-                fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-              <path d="M8.6 10h8.4M17 10l-2.6-2.6M17 10l-2.6 2.6"
-                fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            <span style={{ fontSize: 10, fontWeight: 600 }}>Log out</span>
-          </Link>
-        </div>
-      </aside>
-
-      <div style={{ minWidth: 0, display: "flex", flexDirection: "column" }}>
+       What stayed is the TOPBAR, and that is the priced half of the split: the
+       crumb is `title`/`sub`/`hue`, nine of which are computed from the page's
+       own data — `You are ${meIn.role} here`, `${unread} unread`, a lens's
+       name — and a layout renders before the page and does not share its
+       fetch. `components/Rail.tsx` carries the count and the reasoning. */
+    <div style={{ minWidth: 0, display: "flex", flexDirection: "column" }}>
         <header className="topbar" style={{
           height: "var(--topbar)", background: "var(--color-paper)",
           display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16,
@@ -127,15 +63,6 @@ export function Shell({
         }}>
           <PageIn>{children}</PageIn>
         </main>
-      </div>
-
-      <style>{`
-        @media (max-width: 900px) {
-          .shell { grid-template-columns: minmax(0,1fr) !important; }
-          .rail { display: none !important; }
-        }
-        @media (max-width: 700px) { .hide-sm { display: none !important; } }
-      `}</style>
     </div>
   );
 }

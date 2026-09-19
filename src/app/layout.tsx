@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import { Rail } from "@/components/Rail";
 import { MotionRoot } from "@/components/MotionRoot";
 
 /* ⛔ THE FONTS ARE SELF-HOSTED, AND THIS IS NOT A PREFERENCE.
@@ -47,7 +48,25 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${inter.variable} ${archivo.variable} ${jbmono.variable}`}>
-      <body><MotionRoot>{children}</MotionRoot></body>
+      {/* ⛔ ROUND 15 · §M1 · THE RAIL LIVES HERE NOW, NOT IN EVERY PAGE.
+          A route-level `loading.tsx` replaces the PAGE — so while `Shell` was
+          rendered by all 32 pages, every navigation tore the chrome down with
+          it. On the nine dynamic segments, which have no `loading.tsx` of their
+          own, the root boundary caught them and the rail vanished completely.
+          It is a layout child now and React never unmounts it.
+
+          ⛔ The breadcrumb deliberately did NOT come up with it: nine titles and
+          twelve subs are computed from the page's own data, and a layout renders
+          before the page and does not share its fetch. `components/Rail.tsx`
+          carries the count. */}
+      <body>
+        <MotionRoot>
+          <div className="shell" style={{ minHeight: "100dvh", display: "grid", gridTemplateColumns: "var(--rail) minmax(0,1fr)" }}>
+            <Rail />
+            {children}
+          </div>
+        </MotionRoot>
+      </body>
     </html>
   );
 }

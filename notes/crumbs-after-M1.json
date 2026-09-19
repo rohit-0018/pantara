@@ -1,0 +1,308 @@
+{
+ "/life?preview=1": {
+  "title": "Pantara Life",
+  "sub": "20 people fit",
+  "hue": "rgb(255, 145, 89)"
+ },
+ "/workroom": {
+  "title": "The Workroom",
+  "sub": null,
+  "hue": "rgb(204, 43, 168)"
+ },
+ "/seo?preview=1": {
+  "title": "SEO & GEO",
+  "sub": "Ostium Hydration",
+  "hue": "rgb(14, 143, 122)"
+ },
+ "/flows?preview=1": {
+  "title": "Pantara Flows",
+  "sub": "Where we are invisible, post the work",
+  "hue": "rgb(122, 75, 208)"
+ },
+ "/seo": {
+  "title": "SEO & GEO",
+  "sub": "House only",
+  "hue": "rgb(14, 143, 122)"
+ },
+ "/flows": {
+  "title": "Pantara Flows",
+  "sub": "House only",
+  "hue": "rgb(122, 75, 208)"
+ },
+ "/clerk?preview=1": {
+  "title": "The Clerk",
+  "sub": null,
+  "hue": "rgb(95, 115, 146)"
+ },
+ "/welcome": null,
+ "/record/bea/followers": {
+  "title": "Bea Whitmore",
+  "sub": "Followers",
+  "hue": "rgb(15, 168, 160)"
+ },
+ "/record/bea/following": {
+  "title": "Bea Whitmore",
+  "sub": "Following",
+  "hue": "rgb(15, 168, 160)"
+ },
+ "/network?m=rooms": {
+  "title": "The Network",
+  "sub": null,
+  "hue": "rgb(49, 180, 238)"
+ },
+ "/network?m=growth": {
+  "title": "The Network",
+  "sub": null,
+  "hue": "rgb(49, 180, 238)"
+ },
+ "/money/owed": {
+  "title": "Money",
+  "sub": "Owed to you",
+  "hue": "rgb(199, 154, 24)"
+ },
+ "/money/held": {
+  "title": "Money",
+  "sub": "Held in escrow",
+  "hue": "rgb(199, 154, 24)"
+ },
+ "/money/assets": {
+  "title": "Money",
+  "sub": "Paid in what",
+  "hue": "rgb(199, 154, 24)"
+ },
+ "/money/cascade": {
+  "title": "Money",
+  "sub": "The cascade",
+  "hue": "rgb(199, 154, 24)"
+ },
+ "/money/pending": {
+  "title": "Money",
+  "sub": "Still to come",
+  "hue": "rgb(199, 154, 24)"
+ },
+ "/consensus/prices": {
+  "title": "The Consensus",
+  "sub": "What a field pays",
+  "hue": "rgb(39, 64, 139)"
+ },
+ "/consensus/views": {
+  "title": "The Consensus",
+  "sub": "Your saved views",
+  "hue": "rgb(39, 64, 139)"
+ },
+ "/consensus/limits": {
+  "title": "The Consensus",
+  "sub": "What it cannot tell you",
+  "hue": "rgb(39, 64, 139)"
+ },
+ "/market/for-you": {
+  "title": "The Market",
+  "sub": "Matched to you",
+  "hue": "rgb(47, 111, 237)"
+ },
+ "/market/open": {
+  "title": "The Market",
+  "sub": "Open now",
+  "hue": "rgb(47, 111, 237)"
+ },
+ "/market/cut": {
+  "title": "The Market",
+  "sub": "Marked down",
+  "hue": "rgb(47, 111, 237)"
+ },
+ "/market/quiet": {
+  "title": "The Market",
+  "sub": "Nobody has looked",
+  "hue": "rgb(47, 111, 237)"
+ },
+ "/market/soon": {
+  "title": "The Market",
+  "sub": "Closing soon",
+  "hue": "rgb(47, 111, 237)"
+ },
+ "/market/barter": {
+  "title": "The Market",
+  "sub": "Paid without cash",
+  "hue": "rgb(47, 111, 237)"
+ },
+ "/market/returned": {
+  "title": "The Market",
+  "sub": "Came back",
+  "hue": "rgb(47, 111, 237)"
+ },
+ "/market/rooms": {
+  "title": "The Market",
+  "sub": "In your rooms",
+  "hue": "rgb(47, 111, 237)"
+ },
+ "/market/fields": {
+  "title": "The Market",
+  "sub": "By field",
+  "hue": "rgb(47, 111, 237)"
+ },
+ "/": {
+  "title": "Home",
+  "sub": null,
+  "hue": null
+ },
+ "/market": {
+  "title": "The Market",
+  "sub": null,
+  "hue": "rgb(47, 111, 237)"
+ },
+ "/market?d=SC": {
+  "title": "The Market",
+  "sub": "Security & Audit",
+  "hue": "rgb(224, 43, 84)"
+ },
+ "/market?k=block": {
+  "title": "The Market",
+  "sub": null,
+  "hue": "rgb(47, 111, 237)"
+ },
+ "/market?k=upfront": {
+  "title": "The Market",
+  "sub": null,
+  "hue": "rgb(47, 111, 237)"
+ },
+ "/make": {
+  "title": "Make",
+  "sub": "Bricks and blocks",
+  "hue": "rgb(138, 90, 43)"
+ },
+ "/make?t=accept": {
+  "title": "Make",
+  "sub": "What you accept",
+  "hue": "rgb(138, 90, 43)"
+ },
+ "/block/BL-0130": {
+  "title": "BL-0130",
+  "sub": "Public mempool, auditable",
+  "hue": "rgb(123, 198, 24)"
+ },
+ "/block/BL-0104": {
+  "title": "BL-0104",
+  "sub": "Delivery layer to mainnet",
+  "hue": "rgb(49, 180, 238)"
+ },
+ "/brick/PR-0108": {
+  "title": "PR-0108",
+  "sub": "Settlement core with partial-fill accounting",
+  "hue": "rgb(47, 111, 237)"
+ },
+ "/work": {
+  "title": "My Work",
+  "sub": "27 open",
+  "hue": "rgb(255, 77, 46)"
+ },
+ "/record/ines": {
+  "title": "My Record",
+  "sub": "@ines",
+  "hue": "rgb(15, 168, 160)"
+ },
+ "/record/kasper": {
+  "title": "Kasper Mikkelsen",
+  "sub": "@kasper",
+  "hue": "rgb(15, 168, 160)"
+ },
+ "/money": {
+  "title": "Money",
+  "sub": null,
+  "hue": "rgb(199, 154, 24)"
+ },
+ "/wire": {
+  "title": "The Wire",
+  "sub": null,
+  "hue": "rgb(224, 43, 84)"
+ },
+ "/consensus": {
+  "title": "The Consensus",
+  "sub": null,
+  "hue": "rgb(39, 64, 139)"
+ },
+ "/race": {
+  "title": "The Race",
+  "sub": null,
+  "hue": "rgb(240, 160, 32)"
+ },
+ "/race?b=breadth": {
+  "title": "The Race",
+  "sub": null,
+  "hue": "rgb(139, 71, 224)"
+ },
+ "/race?b=chain": {
+  "title": "The Race",
+  "sub": null,
+  "hue": "rgb(138, 90, 43)"
+ },
+ "/race?b=flow": {
+  "title": "The Race",
+  "sub": null,
+  "hue": "rgb(199, 154, 24)"
+ },
+ "/network": {
+  "title": "The Network",
+  "sub": null,
+  "hue": "rgb(49, 180, 238)"
+ },
+ "/inbox": {
+  "title": "The Inbox",
+  "sub": "20 unread",
+  "hue": "rgb(139, 71, 224)"
+ },
+ "/societies": {
+  "title": "The Societies",
+  "sub": null,
+  "hue": "rgb(123, 198, 24)"
+ },
+ "/society/assurance": {
+  "title": "The Assurance Room",
+  "sub": "You are member here",
+  "hue": "rgb(123, 198, 24)"
+ },
+ "/venture/ostium": {
+  "title": "Ostium",
+  "sub": null,
+  "hue": "rgb(47, 111, 237)"
+ },
+ "/life/ines": {
+  "title": "Pantara Life",
+  "sub": "declared, not confirmed",
+  "hue": "rgb(255, 145, 89)"
+ },
+ "/premium": {
+  "title": "Premium",
+  "sub": null,
+  "hue": "rgb(199, 154, 24)"
+ },
+ "/analyst": {
+  "title": "Pantara Analyst",
+  "sub": null,
+  "hue": "rgb(109, 75, 255)"
+ },
+ "/clerk": {
+  "title": "The Clerk",
+  "sub": "Operator and above",
+  "hue": "rgb(95, 115, 146)"
+ },
+ "/trust": {
+  "title": "Trust & Safety",
+  "sub": null,
+  "hue": "rgb(224, 64, 43)"
+ },
+ "/onboarding": {
+  "title": "Onboarding",
+  "sub": null,
+  "hue": "rgb(138, 85, 137)"
+ },
+ "/pair/lucia": {
+  "title": "Lucía Fernández-Ortiz",
+  "sub": "What is open between you",
+  "hue": "rgb(139, 71, 224)"
+ },
+ "/pair/ines": {
+  "title": "You and you",
+  "sub": "A pair needs two people",
+  "hue": "rgb(139, 71, 224)"
+ }
+}
