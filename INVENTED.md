@@ -1701,3 +1701,97 @@ what happened. `HouseGate` gained an optional `demo` slot; the other two gates
 that share it pass nothing and are unchanged.
 
 **To reverse:** stop passing `demo`.
+
+## ROUND 14 · THE GROUND BECOMES A RULE — twelve surfaces
+
+**INVENTED, and it is the round's one visual decision applied over and over
+rather than twelve separate ones.** *His verdict on the visual round was that it
+added and did not clean, and `clutterPer100` said where: **a tinted box around
+every item in a list.** Sixty rows on `/race`, forty-four on `/venture`, a
+hundred and forty-three on `/record`, five society cards, eight plan chips, nine
+struck pills, four graph nodes, eight rail pills.*
+
+**The rule: a ground is a DISTINCTION, so a ground on every member of a set
+distinguishes nothing and is pure paint.** What replaces it is whatever the
+object already had — a 3px rule in its own hue, a hairline under each row, or
+the colour moved onto a word. **Only the one item a reader is scanning for keeps
+a ground:** your row on a board, your job on a wall, the selected filter, the
+node you can actually pick up, the room you are in.
+
+**To reverse, per surface:** each call site carries the original
+`background:` value in the comment above it.
+
+## ROUND 14 · THE DOOR ON EVERY SOCIETY CARD OPENS — `/societies`
+
+**INVENTED.** *The tab whose entire subject is doors measured `movedOnScroll 0`.*
+A 15px door glyph on each card whose leaf swings as the card rises to the middle
+of the viewport, and **how far it swings is the room's route** — invitation opens
+to a crack, a stated bar stands open. At rest it sits at 68% of its angle, so a
+page that never scrolls still shows three visibly different doors.
+`motion://examples/react/scroll-linked-with-spring`.
+
+**Bound to:** the three-route model in `Society["route"]`. If a fourth route
+arrives it needs an angle in `OPEN` or it will read as one of the three.
+
+**To reverse:** put `<Icon name={…} size={13} />` back in the door line and
+delete `DoorSwing` and `OPEN` from `SocietyCard.tsx`.
+
+## ROUND 14 · PAY FOR THE YEAR, PAY TEN MONTHS — `/premium`
+
+**INVENTED, and it is a price nobody had set.** *`measure` read `aliveOnClick 1`
+on the pricing tab: nothing a pointer could change.* Every product that charges
+monthly offers the year, and a person looking at £320 a month reaches for it. A
+segmented toggle with a `layoutId` pill, prices exchanged with a blurred
+`popLayout` swap — `motion://ui/react/pricing-tiers-morph`.
+
+**The decision inside the decision:** the discount is **two months free**, not a
+percentage. `perMonthYearly = round(monthly × 10 / 12)`. A saving stated as a
+percentage is a marketing number; two months is a fact a person can check
+against their own calendar.
+
+**Monthly is the default,** so the doorway's three price tiles and this table
+still agree before anybody touches anything.
+
+**To reverse:** delete `<Period>` and `perMonthYearly` from `Tiers.tsx` and
+render `t.price` and `t.per` directly again. `TierView.monthly` is then unread.
+
+## ROUND 14 · ONE BEAM PER SURFACE, AND IT IS ON THE ALARM — `/premium`
+
+**INVENTED.** The border beam
+(`motion://ui/react/pricing-border-beam`) lived on the RECOMMENDED plan card,
+which already carried a brand ground, a radial haze and a chip spelling out why
+it was recommended — a fourth way of saying one thing, 1,900px down a page whose
+first screen measured `aliveAtRest 0`. It is on the panel that says **you are
+over a limit**, which is the only statement on that tab that is true right now.
+
+**To reverse:** `components/BorderBeam.tsx` is standalone; wrap the tier card in
+it again and drop the wrapper in `premium/page.tsx`.
+
+## ROUND 14 · WHAT A LOCKED PAGE SHOWS — `/seo`, `/flows`
+
+**INVENTED.** Both gates measured `0 / 0` over two thirds of a screen of empty
+paper. `components/Withheld.tsx` draws **the shape of what is behind the door** —
+a table of markets, a canvas of chained steps — as shimmering bones that never
+resolve. `motion://ui/react/skeleton`, which Motion UI ships as a LOADING state;
+it is used here as a WITHHELD state, the same drawing with a different truth
+behind it.
+
+**Bound to the gate's own rule — figures and shape, never content.** No bone
+carries a string, so nothing is leaked and nothing has to be redacted.
+
+**To reverse:** stop passing `withheld` from the two callers. `/clerk` passes a
+`demo` and never rendered it.
+
+## ROUND 14 · THE STATE BAR IS THE FILTER — `/venture`
+
+**INVENTED.** *`/venture` was the only route in the product where `measure`
+reported `aliveOnClick 0` — nothing a pointer could reach changed anything.* A
+venture is 44 jobs in six states and the state bar was in the hero, counted and
+coloured and completely inert. Its legend is the filter: press a state and the
+wall below is that state, press it again and it is the whole wall. The tape
+narrows with it.
+
+**The hero figures never change,** because they are the venture and not the view.
+
+**To reverse:** drop the `searchParams` argument, render `jobs` instead of
+`wall`, and make the legend `<span>`s again.

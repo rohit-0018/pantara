@@ -303,7 +303,7 @@ function Period({ yearly, setYearly }: { yearly: boolean; setYearly: (v: boolean
           <button key={label} type="button" aria-pressed={on} onClick={() => setYearly(v)}
             style={{
               position: "relative", border: 0, background: "none", cursor: "pointer",
-              padding: "7px 16px", borderRadius: "var(--r-pill)", fontSize: 12.5, fontWeight: 650,
+              padding: "7px 16px", borderRadius: "var(--r-pill)", fontSize: 13, fontWeight: 650,
               color: on ? "var(--color-oink)" : "var(--color-ink-2)",
             }}>
             {on && (
@@ -315,7 +315,7 @@ function Period({ yearly, setYearly }: { yearly: boolean; setYearly: (v: boolean
           </button>
         );
       })}
-      <span style={{ padding: "0 12px 0 8px", fontSize: 12, color: "var(--color-ink-3)" }}>Two months free</span>
+      <span style={{ padding: "0 12px 0 8px", fontSize: 11.5, color: "var(--color-ink-3)" }}>Two months free</span>
     </div>
   );
 }

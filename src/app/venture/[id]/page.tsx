@@ -90,7 +90,7 @@ export default async function Venture({ params, searchParams }: {
                       them look like three equal claims. Same correction as the
                       room's header. */}
                   <Chip tone="brand">Venture</Chip>
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 9, fontSize: 12.5, color: "var(--color-oink-2)" }}>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 9, fontSize: 13, color: "var(--color-oink-2)" }}>
                     <span>{JURISDICTION_NAME[v.jurisdiction] ?? v.jurisdiction}</span>
                     <span style={{ paddingLeft: 9, borderLeft: "1px solid rgba(255,255,255,.22)" }}>Started {date(v.startedAt)}</span>
                   </span>

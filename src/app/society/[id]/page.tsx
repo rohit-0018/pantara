@@ -96,7 +96,7 @@ export default async function Society({ params }: { params: Promise<{ id: string
                     this page to learn — how the door works. The rest are
                     classification, and giving classification the same ground as
                     the door made the door invisible. They read as a line. */}
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 12.5, color: "var(--room-ink-2)", flexWrap: "wrap" }}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13, color: "var(--room-ink-2)", flexWrap: "wrap" }}>
                   {[
                     s.hideMembers ? "Roster hidden" : null,
                     `Content: ${s.contentWall}`,
