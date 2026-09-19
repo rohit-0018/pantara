@@ -51,7 +51,12 @@ import { motion, useScroll, useTransform, useMotionValueEvent, useSpring, type M
    detail underneath as plain text rather than as cards. The band is Pantara's
    own `--r-room` and one of the twelve domain hues, per SYSTEM-9's grammar. */
 
-type Station = { id: string; label: string; hue: string; line: string };
+/* ⛔ TWO STEPS OF THE HUE, AND `npm run contrast` IS WHY. The scene label used
+   the state's SOLID on the band's tinted room and measured 4.29:1 at 13px
+   against a 4.5 floor — "solid fills, deep writes" is a rule this codebase has
+   written down three times and reached past a fourth. The dot is a FILL and
+   keeps the solid; the word is INK and takes the deep. */
+type Station = { id: string; label: string; hue: string; ink: string; line: string };
 
 const PATH =
   "M 40 250 C 190 250 170 70 330 70 C 490 70 470 250 630 250 C 760 250 780 96 900 96 C 950 96 975 120 990 140";
@@ -195,7 +200,7 @@ export function TheWay({ stations, refusals }: {
                 with two of them hidden. The served HTML carries the first
                 state's sentence, whole. */}
             <div style={{ display: "grid", gap: 6, minHeight: 104, alignContent: "end" }}>
-              <span className="fig" style={{ fontSize: 13, fontWeight: 700, color: here.hue }}>{here.label}</span>
+              <span className="fig" style={{ fontSize: 13, fontWeight: 700, color: here.ink }}>{here.label}</span>
               <p style={{ fontSize: "clamp(18px, 2.1vw, 30px)", lineHeight: 1.22, letterSpacing: "-0.015em", maxWidth: "20ch" }}>{here.line}</p>
               <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
                 It can also end without settling — disputed, expired, returned. A lifecycle with its failures removed is a brochure.

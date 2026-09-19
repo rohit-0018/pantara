@@ -458,7 +458,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
               without settling are named in the line beside it, which is where
               they are true. */}
           <TheWay stations={flow.slice(0, 5).map(({ st, hue }) => ({
-            id: st, label: hue.label, hue: hue.solid, line: STATE_MEANS[st],
+            id: st, label: hue.label, hue: hue.solid, ink: hue.deep, line: STATE_MEANS[st],
           }))} refusals={refusals as [string, string][]} />
         </div>
       </section>
