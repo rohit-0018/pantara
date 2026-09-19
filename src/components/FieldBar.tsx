@@ -77,6 +77,12 @@ export function FieldBar({ fields, active, total, hrefs }: {
     ? (total > 0 ? f.gbp / total : 0)
     : (totalN > 0 ? f.n / totalN : 0);
 
+  /* the field the reader is being told about, read off the same numbers the
+     bar is drawn from rather than written down beside them */
+  const biggest = fields.length
+    ? [...fields].sort((a, z) => shareOf(z) - shareOf(a))[0]
+    : null;
+
   return (
     <div className="fb-field">
       <div className="fb-track" onMouseLeave={() => setOver(null)}>
@@ -116,10 +122,16 @@ export function FieldBar({ fields, active, total, hrefs }: {
             <i><SpringNum value={lead.n} size={11.5} weight={650} tone="inherit" /> open</i>
           </>
         ) : (
+          /* ⛔ ROUND 14 · S3 · THIS CAPTION ASSERTED THINGS ABOUT LIVE DATA AS
+             HARDCODED LITERALS. "Capital is most of the money and EIGHT JOBS of
+             it" and "The same twelve, NEARLY EVEN" are claims about a seed that
+             moves — round three caught exactly this class on the index, where a
+             line described an animation that did not exist. Both are computed
+             now, so the sentence cannot go stale, and it is nine words shorter
+             because a computed fact does not need a hedge. */
           <i>
-            {by === "value"
-              ? "Width is what is open in each field. Capital is most of the money and eight jobs of it."
-              : "Width is how many jobs are open in each field. The same twelve, nearly even."}
+            Width is {by === "value" ? "what is open" : "how many jobs are open"} in each field.
+            {biggest && <> {biggest.name} is {Math.round(shareOf(biggest) * 100)}% of it.</>}
           </i>
         )}
       </div>

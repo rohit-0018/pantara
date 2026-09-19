@@ -26,6 +26,7 @@ import type { Brick } from "@/lib/types";
 import { BLOCKS } from "@/lib/seed";
 import { blockRoll, paySplit, readiness, type BlockRoll } from "@/lib/blocks";
 import type { AssetKind, BrickState, DomainId } from "@/lib/types";
+import { MoreWall } from "@/components/MoreWall";
 
 export const metadata = pageMeta("market");
 
@@ -357,19 +358,16 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
               total={openEverywhere.reduce((t, b) => t + totalGbp(b.consideration), 0)}
               hrefs={Object.fromEntries(DOMAINS.map((d) => [d.id, qs({ d: fDomain === d.id ? undefined : d.id })]))}
             />
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
-            {LENSES.slice(5).map((l) => (
-              <Link key={l.id} href={`/market/${l.id}${marketQuery(mkState)}`} className="way" style={{
-                display: "inline-flex", alignItems: "center", gap: 8, height: 34, padding: "0 14px",
-                borderRadius: 10, fontSize: 13, fontWeight: 600,
-                background: `color-mix(in srgb, ${hue.solid} 11%, ${hue.room})`,
-                ["--way-lit" as string]: `color-mix(in srgb, ${hue.solid} 19%, ${hue.room})`,
-              }}>
-                {l.name}
-                <span className="fig" style={{ fontSize: 11.5, color: "var(--room-ink-2)" }}>{lensCount(l.id, fDomain)}</span>
-              </Link>
-            ))}
-            </div>
+            {/* ⛔ ROUND 14 · S3 · THE DOOR'S SECOND ROW OF LENSES IS GONE,
+                AND THREE OF THE FOUR WERE THE FILTER BAR AGAIN. "Paid without
+                cash", "In your rooms" and "By field" are `Paid in`, `Your
+                rooms` and `Field` — three controls the `FilterBar` offers four
+                hundred pixels lower, on the row built for exactly this. A door
+                that offers a filter the page also offers is not a shortcut, it
+                is a second place to look. The five lens tiles above stay: those
+                are READINGS of the market, not filters on it, and `/market/cut`
+                is a question the filter bar cannot ask. The four are reachable
+                from the lens page and from the bar. */}
           </div>}
         />
 
@@ -496,19 +494,27 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
                     naming what it satisfied, rather than repeating the same
                     three-line explanation on every card. The full reasoning is
                     on the job itself; this is the summary. */}
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                  {m.reasons.slice(0, 3).map((r, i) => (
-                    <span key={i} title={r.detail} style={{
-                      display: "inline-flex", alignItems: "center", gap: 5,
-                      height: 24, padding: "0 9px", borderRadius: "var(--r-pill)",
-                      background: "var(--color-verified-room)", color: "var(--color-verified-deep)",
-                      fontSize: 11.5, fontWeight: 650, whiteSpace: "nowrap", maxWidth: "100%", overflow: "hidden",
-                    }}>
-                      <span aria-hidden>✓</span>
-                      <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{r.label}</span>
-                    </span>
-                  ))}
-                </div>
+                {/* ⛔ ROUND 14 · S3 · FIFTEEN GREEN PILLS BECAME FIVE LINES.
+                    Each matched card carried three of them — "Category",
+                    "Completed work", "Counterparty history" — and on five cards
+                    that is fifteen bordered objects saying, almost always, the
+                    same three words. A label repeated on every row is a LEGEND,
+                    not information, and a legend in a pill on every card is the
+                    clutter he keeps naming. As one line the differences are
+                    what you actually see: the card that says "Connection"
+                    instead of "Counterparty history" now stands out, which is
+                    the only reason the row was there.
+                    ⚑ The tick survives as a single mark at the head of the
+                    line, so the row still reads as "what this satisfied", and
+                    every reason keeps its own `title` with the detail. */}
+                <span style={{ display: "flex", gap: 6, alignItems: "baseline", fontSize: 11.5, fontWeight: 600, color: "var(--color-verified-deep)", lineHeight: 1.4 }}>
+                  <span aria-hidden>✓</span>
+                  <span style={{ minWidth: 0 }}>
+                    {m.reasons.slice(0, 3).map((r, i) => (
+                      <span key={i} title={r.detail}>{i > 0 && " · "}{r.label}</span>
+                    ))}
+                  </span>
+                </span>
               </div>
             ))}
           </Shelf>
@@ -533,8 +539,22 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
           ) : (
             /* S2 · not a uniform grid any more. Three densities from the
                newspaper front page, sized by money and by time. */
+            /* ⛔ ROUND 14 · S3 · TWENTY-FOUR, THEN THE REST ON A PRESS. Sixty
+               job cards in one column was 9,331px and most of this tab's 2,372
+               words. `components/MoreWall.tsx` carries the reason and the
+               source; the rest is in the DOM and the control says how many. */
+            rows.length > 24 ? (
+              <MoreWall
+                count={Math.min(rows.length, 60) - 24}
+                first={<BrickWall bricks={rows.slice(0, 24)} take={!block.blocked}
+                  blockedBy={block.blocked ? block.overdue[0]?.code : undefined} blocks={wallBlocks} />}
+                rest={<BrickWall bricks={rows.slice(24, 60)} take={!block.blocked}
+                  blockedBy={block.blocked ? block.overdue[0]?.code : undefined} />}
+              />
+            ) : (
             <BrickWall bricks={rows.slice(0, 60)} take={!block.blocked}
               blockedBy={block.blocked ? block.overdue[0]?.code : undefined} blocks={wallBlocks} />
+            )
           )}
           {rows.length > 60 && (
             <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>

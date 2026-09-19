@@ -3043,3 +3043,27 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 .cd-clause p { font-size: 13px; line-height: 1.55; }
 .cd-arrow { font-size: 15px; color: var(--color-ink-3); line-height: 1; padding-left: 16px; }
 .cd-act { padding-top: 6px; will-change: transform; }
+
+/* ─── ROUND 14 · S3 · THE WAY-TILE'S RULE ────────────────────────────────────
+   What the tinted card used to do, done by 3px of the accent. The rule is short
+   at rest and grows on hover, which is the same affordance `/welcome`'s twenty
+   places use — one gesture, learned once, on every doorway in the product. */
+.way[data-flat] { position: relative; }
+.way[data-flat]::before {
+  content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px;
+  border-radius: var(--r-pill); background: var(--way-rule);
+  transform: scaleY(0.4); transform-origin: top;
+  transition: transform var(--motion-ui-transition-ui-duration, .3s) var(--motion-ui-transition-ui, ease);
+}
+.way[data-flat]:hover::before, .way[data-flat]:focus-visible::before { transform: scaleY(1); }
+
+/* ─── ROUND 14 · S3 · the market's second page ───────────────────────────────
+   One control, pill radius because it is interactive, 36px because `walk`
+   rule 5 measures every target. */
+.more-wall {
+  justify-self: start; display: inline-flex; align-items: center; height: 36px;
+  padding: 0 18px; border-radius: var(--r-pill); background: var(--color-surface);
+  font-size: var(--t-body); font-weight: 650; color: var(--color-ink);
+  transition: background-color var(--motion-ui-transition-snap-duration, .15s) var(--motion-ui-transition-snap, ease);
+}
+.more-wall:hover { background: var(--color-sunk); }

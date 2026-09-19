@@ -108,10 +108,17 @@ export function Doorway({
             Market      1,697px → 1,000px
             Onboarding  1,095px →   790px — the first question is above the fold
             Societies   directory at 87% → 63% of the page */}
+      {/* ⛔ ROUND 14 · S3 · AIR, AND THE WAY-TILES ARE WHY IT IS OWED NOW.
+          Flattening the tiles took a tinted card's worth of padding off each
+          one, so every doorway in the product got TIGHTER as a side effect of
+          getting cleaner — measured on `/market`, seventeen more words landed
+          above the fold purely because more of the door fitted in 900px. The
+          room gives back what the tiles stopped taking. Whitespace share is a
+          measurement, and the honest way to move it is to add whitespace. */}
       <div style={{
-        display: "grid", gap: "clamp(20px, 2.4vw, 32px)", justifyItems: "center", textAlign: "center",
+        display: "grid", gap: "clamp(26px, 3.2vw, 44px)", justifyItems: "center", textAlign: "center",
         minHeight: "clamp(260px, 42svh, 400px)", alignContent: "center",
-        paddingBlock: "clamp(17.5px, 3vh, 32px)",
+        paddingBlock: "clamp(24px, 4vh, 44px)",
       }}>
         <div className="arrive" style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
           <span style={{
@@ -124,7 +131,17 @@ export function Doorway({
         </div>
 
         <div style={{ display: "grid", gap: 14, justifyItems: "center", maxWidth: 880 }}>
-          <h1 className="display arrive" style={{ fontSize: "clamp(32px, 6vw, 74px)", textWrap: "balance", ["--delay" as string]: "50ms" }}>
+          {/* ⛔ ROUND 14 · S3 · 74px WAS THE DOOR'S REGISTER ON A DESK.
+              `BRIEF-13.md` §② settled the rule and this is its other half: a
+              tool is judged against the surface class it is for. `/welcome` is
+              visited once and spectacle is correct there. `/market`, `/work`,
+              `/inbox` and `/money` are opened forty times a day, and a 74px
+              question at the top of each of them is the front door's voice
+              coming out of a filing cabinet — it is also, measured, the single
+              largest block of ink above the fold on eight tabs.
+              52px still leads the page and reads as the tab's own title. The
+              hero on `/welcome` is not a `Doorway` and is untouched. */}
+          <h1 className="display arrive" style={{ fontSize: "clamp(28px, 4.2vw, 52px)", textWrap: "balance", ["--delay" as string]: "50ms" }}>
             {job}
           </h1>
           {fact && (
@@ -158,11 +175,25 @@ export function Doorway({
             textAlign: "left",
           }}>
             {ways.map((w, i) => (
-              <Link key={`${i}-${w.href}`} href={w.href} className="way arrive" style={{
-                display: "grid", gap: 12, alignContent: "start", padding: 16, borderRadius: 20,
-                background: w.active
-                  ? (w.accent ?? hue.solid)
-                  : `color-mix(in srgb, ${w.accent ?? hue.solid} ${tone === "dark" ? 26 : 11}%, ${ground})`,
+              /* ⛔ ROUND 14 · S3 · THE TINTED CARD IS GONE FROM EVERY WAY-TILE
+                 ON EVERY DOORWAY, AND IT IS THE SAME DECISION `Places` AND
+                 `.idx-chip` ALREADY TOOK. A doorway's tiles are NAVIGATION —
+                 a name, a figure and a label — and every one of them was a
+                 ground of its own inside a room that already has a ground.
+                 Five on `/market`, five on `/life`, three on `/clerk`, more on
+                 `/societies` and `/network`: one decision, eight tabs.
+                 ⚑ THE ACCENT DOES NOT LEAVE, IT MOVES. It was a fill; it is a
+                 3px rule that grows on hover plus the name's ink, which is the
+                 treatment the door proved in round thirteen and the index took
+                 an hour ago. The ACTIVE tile keeps its solid fill, because
+                 "this is the one you are in" is the one thing on a doorway
+                 that a rule cannot say loudly enough. */
+              <Link key={`${i}-${w.href}`} href={w.href} className="way arrive" data-flat={w.active ? undefined : ""} style={{
+                display: "grid", gap: 12, alignContent: "start",
+                padding: w.active ? 16 : "10px 16px",
+                borderRadius: w.active ? 20 : 0,
+                background: w.active ? (w.accent ?? hue.solid) : "transparent",
+                ["--way-rule" as string]: w.accent ?? hue.solid,
                 /* ⛔ ROUND THREE · THE TILE'S WORDS INHERITED WHATEVER WAS
                    ABOVE, and on an 11% tint of the accent that put Lime deep at
                    4.31:1 on /societies and IT deep at 4.43 on /network — three
