@@ -118,7 +118,7 @@ export function working(): Step[] {
     {
       id: "who",
       title: "Named who could take the first one",
-      line: "Ranked on deliveries both parties ticked. Profile text was not read, because nobody confirmed it.",
+      line: "Ranked on deliveries both parties ticked. Nobody confirmed the profile text, so it was not read.",
       chips: takers.map(({ h, s }) => ({
         text: `${MEMBER_BY_HANDLE[h]?.name ?? h} · ${s.delivered}`,
         href: `/record/${h}`,

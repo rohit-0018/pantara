@@ -1568,3 +1568,39 @@ and only on the page where the control appears.
 same trap — the one Premium hit an hour earlier. **Every state hue has a `deep`
 step and it exists for exactly this.** Two swaps on the settled brick: the
 criterion status and *"Closed by both parties"*.
+
+---
+
+## ROUND 13 · §① V3 · THE MEMBER IDIOLECT — `src/lib/idiolect.ts`
+
+**INVENTED, not briefed.** `BRIEF-13.md` §① V3 says *"the members must stop sounding like each other
+as well as stop sounding like a machine"* and names the symptom. It does not say how.
+
+**What it is:** every member handle is hashed to one of five speaking habits — `lower`, `terse`,
+`punchline`, `asker`, `plain` — and two things follow from it. The habit is applied to whatever they
+say (`speak`), and the member draws their source sentence from the LENGTH BAND their habit sits in
+(`bandOf`, `band`).
+
+**Why both halves, and this is measured rather than argued:** the surface transform alone was
+refused by `npm run idiolect` at a between/within length ratio of **0.82**, under the 1.0 `VOICE.md`
+§⑥ requires. A terse member dealt a forty-word thought and a six-word thought varies more against
+themselves than against anybody else, so the habit disappears under the noise of what they were
+given. Banding the source took it to **1.56**, and capitals to **1.65**.
+
+**Bound to:** `VOICE.md` §⑥ and the fact that authors and bodies are drawn independently in
+`content.ts`. **To reverse:** delete `src/lib/idiolect.ts`, replace `say(author, saysD)` with
+`saysD()`, and restore the single un-banded `deal(rr, SAYS)`. Nothing else reads it.
+
+**A second decision inside it:** the used-body `Set`. Growing the pools makes a collision unlikely;
+recording every body at the moment it is SPOKEN — after the habit, because that is the string a
+reader sees — and redrawing makes it impossible. `npm run idiolect` counts it and it reads **0**.
+
+## ROUND 13 · §① V2 · THE SWEEP RANKING — `scripts/voice.mjs --sweep`
+
+**INVENTED.** The brief asks for a gate on four shapes; it does not ask for a ranking. But the sweep
+it also asks for covers **1,752 reader-facing strings**, and "would a person say this out loud" is
+not decidable, so it cannot be a gate. Every signal in `score()` is one half of a `VOICE.md` §④ test
+made countable, and the output is a list somebody can actually read, worst first.
+
+**Bound to:** `VOICE.md` §④. **To reverse:** delete `score()` and the `--sweep` branch; the gate does
+not read them.

@@ -139,8 +139,7 @@ export function Canvas({
             ))}
           </div>
           <p style={{ fontSize: 15, lineHeight: 1.45 }}>
-            A market for work. Every job is a row with a price, a deadline and two names, and nothing
-            counts until both of you tick it.
+            Say what you want doing. Somebody here does it. You both tick, then the money moves.
           </p>
           <div style={{ display: "grid", gap: 9 }}>
             <Link href="/onboarding" style={{
@@ -285,7 +284,7 @@ export function Canvas({
             fontSize: "clamp(15px, 1.5vw, 20px)", lineHeight: 1.45, color: "var(--color-ink)",
             fontWeight: 400, fontFamily: "var(--font-sans)", letterSpacing: 0, margin: 0,
           }}>
-            A market for work. Every job is a row with a price, a deadline and two names, and nothing counts until both of you tick it.
+            Say what you want doing. Somebody here does it. You both tick, then the money moves.
           </StaggerRevealHeadline>
           <StaggerRevealItem style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <Link href="/onboarding" style={{

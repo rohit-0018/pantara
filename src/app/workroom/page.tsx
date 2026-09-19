@@ -327,7 +327,7 @@ export default function Workroom() {
               <div style={{ display: "grid", gap: 12 }}>
                 <Label>Who you are allowed to call</Label>
                 <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
-                  A call can only be requested where the record already shows a dealing. There are exactly five:
+                  You can only call somebody the record already puts you next to. There are exactly five ways in:
                 </span>
                 <div style={{ display: "grid", gap: 6 }}>
                   {RELATIONS.map((r) => (

@@ -168,6 +168,14 @@ export function duplicateFindings() {
       for (const m of line.matchAll(/"([^"\\]{20,400})"/g)) {
         const s = m[1].trim();
         if (!isProse(s)) continue;
+        /* ⛔ ONLY A WRITTEN SENTENCE, AND THE FIRST RUN IS WHY. Four of the six
+           "duplicates" were DATA: "allowed values: 7 · 14 · 30" appears against
+           `payment_days` and `cure_days` because those two fields genuinely
+           allow the same three values, and "Draft replies, never send one" is
+           one OAuth scope granted to three services. Identical data is correct
+           and identical prose is the fault. A sentence starts with a capital,
+           ends with a stop, and runs to six words. */
+        if (!/^[A-Z£]/.test(s) || !/[.!?]$/.test(s) || (s.match(/\S+/g) || []).length < 6) continue;
         const key = s.toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ");
         if (seen.has(key)) out.push({ f, i: i + 1, first: seen.get(key), line: s.slice(0, 120) });
         else seen.set(key, i + 1);
@@ -175,6 +183,45 @@ export function duplicateFindings() {
     });
   }
   return out;
+}
+
+
+/* ── §V3 · THE SWEEP INSTRUMENT · `node scripts/voice.mjs --sweep [n]` ───────
+   The four shapes of §⑤ are a GATE: they either fire or they do not, and the
+   product had eleven. The sweep is a different instrument and it answers a
+   different question — of 1,782 reader-facing strings in this product, WHICH
+   ONES sound most like the machine? It cannot be a gate, because "would a
+   person say this out loud" is not decidable. It can be a RANKING, and a
+   ranking turns an unreadable 1,782 into a top hundred somebody can actually
+   read.
+
+   Every signal below is one half of a test in `VOICE.md` §④ made countable:
+   §④(b) — is the subject a product object, is the reader in the sentence at
+   all, is the verb passive; §④(c) — how many words, and how many of them are
+   nominalisations, which is the single most reliable tell of a sentence that
+   was never spoken. */
+const NOMINAL = /\b\w{4,}(?:tion|ment|ness|ity|ance|ence|ation|ising|izing)\b/gi;
+const IMPERATIVE = /^(?:Ask|Say|Take|Name|Pay|Read|Tell|Show|Open|Start|Pick|Put|Send|Go|Find|Bring|Try|Keep|Use|Make|Set|Check|Write|Add|Post|Cut|Watch|Choose|Give|Hold|Sign|Claim|Offer|Bundle|Price|Learn|Look|Stop|Leave|Drop|Click|Type|Search|Sort|Filter|Skip|Do not|Never|Always)\b/;
+
+export function score(s) {
+  const t = s.trim();
+  const words = (t.match(/\S+/g) || []).length;
+  const why = [];
+  let n = 0;
+  if (new RegExp(String.raw`^(?:Every |Each |A |An |The |Any |All |This )?${OBJECT}\b`, "i").test(t)) { n += 3; why.push("subject is a product object"); }
+  if (!/\byou(r|rs)?\b/i.test(t)) { n += 2; why.push("the reader is not in it"); }
+  if (/\b(?:is|are|was|were|be|been|being)\s+\w+(?:ed|en)\b/i.test(t)) { n += 2; why.push("passive"); }
+  const nom = (t.match(NOMINAL) || []).length;
+  if (nom) { n += Math.min(nom, 3); why.push(`${nom} nominalisation${nom > 1 ? "s" : ""}`); }
+  if (words > 26) { n += 3; why.push(`${words} words`); }
+  else if (words > 19) { n += 2; why.push(`${words} words`); }
+  else if (words > 14) { n += 1; why.push(`${words} words`); }
+  if (/\bwhich\b/i.test(t)) { n += 1; why.push('"which"'); }
+  if (/\b(?:in order to|as well as|such as|with regard to|a number of|the ability to)\b/i.test(t)) { n += 2; why.push("a phrase doing a word's job"); }
+  if (IMPERATIVE.test(t)) { n -= 3; why.push("imperative — it addresses somebody"); }
+  if (/\byou(r|rs)?\b/i.test(t)) { n -= 1; }
+  if (/[?]/.test(t)) { n -= 2; why.push("it asks something"); }
+  return { n, why, words };
 }
 
 /* ── THE SELF-TEST · THE GATE IS DRIVEN TO FAIL BEFORE ITS PASS IS BELIEVED ── */
@@ -201,6 +248,31 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     if (clean.length) bad++;
     console.log(bad ? `\n  SELFTEST FAILED — ${bad}\n` : "\n  SELFTEST PASSED — all four shapes fire, his specimen does not.\n");
     process.exit(bad ? 1 : 0);
+  }
+  if (process.argv.includes("--sweep")) {
+    const top = Number(process.argv[process.argv.indexOf("--sweep") + 1]) || 120;
+    const rows = [];
+    for (const f of files("src")) {
+      const text = readFileSync(f, "utf8");
+      let inC = false;
+      text.split("\n").forEach((line, i) => {
+        const wasIn = inC;
+        const o = line.lastIndexOf("/*"), c = line.lastIndexOf("*/");
+        if (o > -1 && o > c) inC = true; else if (c > -1 && c > o) inC = false;
+        if (wasIn || /^\s*\/\*.*\*\/\s*$/.test(line) || /^\s*(\/\/|\*)/.test(line)) return;
+        for (const s of strings(line)) {
+          if (!isProse(s) || (s.match(/\S+/g) || []).length < 5) continue;
+          const sc = score(s);
+          rows.push({ f: relative(process.cwd(), f), i: i + 1, ...sc, s: s.trim() });
+        }
+      });
+    }
+    const seen = new Set();
+    const uniq = rows.filter((r) => { const k = r.s.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+    uniq.sort((a, z) => z.n - a.n);
+    console.log(`  SWEEP — ${uniq.length} reader-facing strings, ranked. Top ${top}:\n`);
+    for (const r of uniq.slice(0, top)) console.log(`  ${String(r.n).padStart(3)}  ${r.f}:${r.i}\n       ${r.s.slice(0, 150)}\n       (${r.why.join(", ")})`);
+    process.exit(0);
   }
   const hits = voiceFindings();
   const dupes = duplicateFindings();

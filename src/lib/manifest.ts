@@ -26,7 +26,7 @@ export const SURFACE_STATUS: Record<string, { status: Status; note: string }> = 
   race:       { status: "built",   note: "Four boards as four shapes — a column, a coverage matrix, a river and a rung ladder for work carried inside projects. Derived bands cut at real gaps, evidence width on every row, the 1/k weighting as a toggle, earned faces including the tier nobody has reached." },
   societies:  { status: "built",   note: "Three doors with the failed clause named, the banded membership probe with its ten-question window, both walls enforced at the read, the append-only trail, escalation, the room lens on the market." },
   seo:        { status: "built",   note: "House only. Your own figures read against where you are invisible, the Analyst's findings as ranked gaps, and jobs drafted from them — either from a conversation or on its own." },
-  flows:      { status: "built",   note: "House only. A run built from blocks, watched while it executes, and changed by dragging. Every block is a real function of the platform and every run costs credits." },
+  flows:      { status: "built",   note: "House only. A run built from blocks, watched while it executes, and changed by dragging. Each block does a real thing the platform does, and every run spends credits." },
 };
 
 /* ⛔ ROUND THREE NEW-4 · A STATUS FIELD WITH ONE VALUE IS NOT A STATUS FIELD.

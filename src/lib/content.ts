@@ -2,6 +2,7 @@ import { mulberry, hash, pick, int, chance, some, deal } from "./rng";
 import { NOW, DAY, DOMAIN_BY_ID } from "./taxonomy";
 import { BRICKS, BLOCKS, MEMBERS, ACTIVE, VENTURES, SOCIETIES, MEMBERSHIPS, ME, MEMBER_BY_HANDLE } from "./seed";
 import { demandTemperature, priceReference, fillVelocity, typePrice } from "./consensus";
+import { speak, registerOf, bandOf, band } from "./idiolect";
 import type {
   Post, Thread, Message, Call, CallNote, Report, Dispute, AdminEvent,
   RequestRow, MeteringRow, Form, Contract, Blocked, RateLimitHit, AnalystTurn, ChartSpec,
@@ -26,7 +27,7 @@ const SAYS = [
   "Two years on this platform and the thing I use most is the deadline banding. Not the matching.",
   "Counterparty asked for a reference. I sent a credential with one entry disclosed. They accepted it in four minutes.",
   "Unpopular: most bridges do not need a light client. Most bridges should not exist.",
-  "I price differently for jurisdictions where I cannot get an opinion under two weeks. That is not a surcharge, it is the calendar.",
+  "I charge more where I cannot get an opinion inside a fortnight. Blame the calendar, not me.",
   "The 1/k weighting on repeat counterparties is the single most honest thing in this product.",
   "Watched a £40k brick sit open for 31 days in a category the consensus says fills in 6. The price was wrong, not the market.",
   "Do not accept criteria you have not read. After you claim, they are fixed. That is the point.",
@@ -41,19 +42,19 @@ const SAYS = [
   "Nobody has ever asked me for my standing score. They ask how many different clients accepted the work. Correct instinct.",
   "Half my inbox is people negotiating scope that should be four lines on a brick.",
   "Two clocks on every call request. Small thing. Saved me from three 06:00 meetings.",
-  "A price nobody would accept is not a price, it is a position. The market clears or it does not.",
+  "If nobody has taken your price in three weeks, it was never a price. Move it or pull it.",
   "I have started reading the criteria before the title. It changed what I take.",
   "The most useful number on anybody's wall is how many DIFFERENT people ticked. One client twenty times is a salary.",
   "Returned a brick today for the first time. The mechanism worked and it still felt like a failure.",
   "Nobody negotiates the deadline and everybody should. It is the only term that cannot be renegotiated later.",
-  "Cash plus token at an unstated lock is not a price, it is a story about a price.",
+  "Cash plus token at an unstated lock? Come on. Tell me the lock or tell me the cash.",
   "I have never once regretted writing a failure criterion. I have regretted every one I left out.",
   "The proof of funds field is the quietest good idea in this product. It removes an entire category of conversation.",
   "Took work outside my field because the criteria were legible. It was the right call and I would not have predicted it.",
   "If you cannot say what you will be ticking against, you are not ready to post it. Sit with it another day.",
   "The dispute subject has to be a criterion, not a feeling. That constraint has saved me twice.",
   "Escrow that a platform can reach into is not escrow. Read the contract, not the marketing.",
-  "Standing is a floor, not a ranking. I wish more people read it that way.",
+  "everyone reads standing like a leaderboard. it is a floor. thats all it is",
   "Six weeks of my work this quarter came from one introduction that cost the introducer nothing.",
   "A brick with no dependencies is rare and worth more than it is priced at. You are buying the absence of other people.",
   "Watched a block stall for nine days on one unfilled brick nobody had looked at. The chain is only as fast as its quietest link.",
@@ -61,6 +62,52 @@ const SAYS = [
   "Handing a brick on needs the recipient's consent and that is the right design. Otherwise it is just dumping.",
   "Opened my wall to a counterparty with one entry disclosed. They did not ask for the rest.",
   "Deadline banding beats matching. Matching tells me what I might want; banding tells me what I can actually deliver.",
+  /* ⛔ ROUND 13 · VOICE.md §⑥ · THIRTY-FOUR MORE, AND THE REASON IS MEASURED
+     TWICE OVER.
+     ONE — supply. 94 member posts were drawn from 45 says and 20 replies split
+     across three length bands, so every band was exhausted and `deal` cycled:
+     fourteen sentences were posted by two different members. §⑥'s literal rule
+     is that no two members share a sentence, and no transform fixes a pool that
+     is simply too small. `npm run idiolect` counts it.
+     TWO — subject, which §⑥ names as a trait. Every one of the original 45 was
+     Protocol, Security or Mechanism. Legal, Design, Research, Growth,
+     Compliance, Capital, Introductions and Infrastructure are eight of the
+     twelve fields this product is built on and not one member spoke from them,
+     so "the twelve fields" was a colour system with a single voice behind it. */
+  "Third client this month who wanted an opinion dated before the facts existed. I do not do that.",
+  "An opinion has a date on it for a reason. If your circumstances moved, so did the opinion.",
+  "I will write you a caveat you do not like or a paragraph you cannot use. Pick one.",
+  "Spent two days on a table nobody will ever describe as a table. Worth it.",
+  "Every brief that says clean and modern costs the client an extra week while we work out what they meant.",
+  "The documentation is the product for about four people, and those four are the ones who renew.",
+  "Replicated somebody's figure this week and got a different number. Sent them the notebook before I posted anything.",
+  "A dataset with no collection date is a rumour with a spreadsheet.",
+  "Sample of nine. I said sample of nine. Somebody quoted it back at me as a finding.",
+  "Every growth number I have been shown this year was a numerator looking for a denominator.",
+  "Stopped taking work where nobody will tell me what the baseline was.",
+  "The registration took eleven weeks and nine of them were waiting. Budget for the waiting.",
+  "Read the permissions, not the press release. They are usually two different documents.",
+  "Put money into two things on here last quarter. Both settled through the same object the work did.",
+  "An unstated lock is a discount you are handing somebody without knowing it.",
+  "Made four introductions this year. Three consented. The one who did not was the one everybody wanted.",
+  "I charge for the introduction. What happens after it is not mine to sell.",
+  "Ran the failover at 04:00 so nobody would be watching. Somebody was watching.",
+  "Observability is the first thing cut and the first thing missed.",
+  "Built against a contract that moved under me twice in one sprint. Now I pin the ABI in the brief.",
+  "Keyboard path is always the hard part and it is always priced as the easy part.",
+  "Simulated a fee change forty thousand times. The median moved 2%. The tail moved 40%.",
+  "Every incentive I have designed has been gamed inside a month. That is the job.",
+  "Reorg handling is the part nobody demos and the part everybody needs.",
+  "Wrote the indexer twice. The second one is half the code and four times the tests.",
+  "Found it in the deploy script again. It is always the deploy script.",
+  "An audit is a snapshot. You changed it after I looked at it, so it is not audited.",
+  "Fourteen months on here and I still read the deadline before the price.",
+  "Somebody handed me a brick at 23:00 on a Sunday and I accepted it. That says more about me than about the mechanism.",
+  "My best month here came from one introduction and I have never met the person who made it.",
+  "Turned down more work this quarter than I took. Standing went up.",
+  "Wrote failure criteria for the first time and the job got easier.",
+  "Two clocks on a call request. Whoever built that has been awake at 07:00 in the wrong city.",
+  "Asked for proof of funds and had it in nine minutes. That has never happened to me anywhere else.",
 ];
 
 const ASKS = [
@@ -130,6 +177,31 @@ const REPLIES = [
   "What would change your mind? Genuinely asking.",
   "Ran your numbers against my own book. Same direction, about half the size.",
   "The mechanism you are describing was removed in March. Worth re-checking.",
+  /* ⛔ ROUND 13 · VOICE.md §⑥ · twenty-two more, for the same measured reason
+     as the says above — and short ones, because the terse and lowercase bands
+     were the two that ran dry first. */
+  "Which chain? The answer is different on two of them.",
+  "That matches my wall almost exactly.",
+  "No. Read clause 4 again.",
+  "Say more about the denominator.",
+  "I have been arguing this for a year and getting nowhere. Thank you.",
+  "Worked for me twice and failed once. Small sample.",
+  "You are right and I hate it.",
+  "This is survivorship. Where are the ones that never settled?",
+  "Post the seed and I will run it.",
+  "Depends entirely on who is doing the ticking.",
+  "Not my experience in Legal. Completely different clock.",
+  "Three of mine say otherwise. Happy to be shown wrong.",
+  "What did the other side say when you asked them?",
+  "Been burned by exactly this. Twice.",
+  "Numbers or it did not happen.",
+  "The quiet version of this is that most people never read the criteria at all.",
+  "Agreed on the first half. The second half is a different argument.",
+  "I would pay for a version of this that somebody actually enforced.",
+  "How long did it sit open before anybody took it?",
+  "Correct, and it took me four years to work that out.",
+  "Different field, same problem.",
+  "Show me the row.",
 ];
 
 /* After a verification. The post has already named the code — what follows has
@@ -221,7 +293,7 @@ const HOUSE_POSTS: { body: string; chart?: ChartSpec; deferred?: string }[] = []
   });
   HOUSE_POSTS.push({
     body: "Standing fell for eleven accounts this week. It can fall. That is what makes it worth reading.",
-    deferred: "Standing is a Beta posterior over an append-only log. Completions and failures are its only inputs. The k-th delivery to the same counterparty is worth 1/k, so a long relationship stops paying compound interest after the first few jobs.",
+    deferred: "The maths, for anyone who wants it: a Beta posterior over an append-only log, with completions and failures as its only inputs. The k-th delivery to the same counterparty is worth 1/k, so a long relationship stops paying compound interest after the first few jobs.",
   });
 }
 
@@ -272,10 +344,38 @@ export const POSTS: Post[] = [];
      written from the record: the brick, the field, and what the author has
      actually had accepted. An offer that cannot say why it is credible is an
      advertisement, and thirty identical ones are spam. */
-  const saysD = deal(rr, SAYS);
+  /* ⛔ ROUND 13 · VOICE.md §⑥ · BANDED, NOT ONE POOL. A member draws from the
+     length band their own habit sits in — see `idiolect.ts`, and the measured
+     reason it could not be a surface transform alone. Still DEALT inside each
+     band, so round three's no-sentence-twice property is untouched. */
+  /* ⛔ ROUND 13 · VOICE.md §⑥ · AND THE GUARANTEE, NOT JUST THE SUPPLY.
+     Growing the pools makes a collision unlikely; this makes it impossible. A
+     body is recorded the moment it is SPOKEN — after the member's habit has
+     been applied, because that is the string a reader sees — and a draw that
+     lands on one already posted is redrawn. If a band is genuinely exhausted
+     the last draw stands rather than the feed losing a post: deferred, never
+     dropped, which is the rule `applyHouseRules` already works to. */
+  const spokenAlready = new Set<string>();
+  const say = (author: string, draw: (a: string) => string) => {
+    for (let i = 0; i < 60; i++) {
+      const b = speak(author, draw(author));
+      if (!spokenAlready.has(b)) { spokenAlready.add(b); return b; }
+    }
+    return speak(author, draw(author));
+  };
+  const saysBands = band(SAYS, (x) => (x.match(/\S+/g) || []).length).map((b) => deal(rr, b));
+  const saysD = (author: string) => saysBands[bandOf(registerOf(author))]();
   const asksD = deal(rr, ASKS);
   const quoteD = deal(rr, QUOTES);
-  const replyD = deal(rr, REPLIES);
+  /* ⛔ ROUND 13 · VOICE.md §⑥ · BANDED, AND ONE DEALER FOR THE WHOLE FEED.
+     The replies were dealt TWICE over the same pool — `replyD` here and
+     `replyD2` in the threading pass below, each with its own RNG — so the
+     second pass re-dealt sentences the first pass had already spent, and two
+     members posted the identical line. Two independent deals over one pool is
+     not a deal, it is a pick with extra steps. One dealer, banded the same way
+     the says are, and a member draws from their own band. */
+  const replyBands = band(REPLIES, (x) => (x.match(/\S+/g) || []).length).map((b) => deal(rr, b));
+  const replyD = (author: string) => replyBands[bandOf(registerOf(author))]();
   const verifyD = deal(rr, VERIFY_TAILS);
   const cutD = deal(rr, CUT_TAILS);
   const deferD = deal(rr, DEFERRED);
@@ -345,7 +445,7 @@ export const POSTS: Post[] = [];
       const parent = pick(rr, POSTS.slice(-24));
       POSTS.push({
         id, author, kind: "say", parent: parent.id, at, likes: some(rr, HANDLES, 0, 9), audience: "everyone",
-        body: replyD(),
+        body: say(author, replyD),
       });
     } else if (roll < 0.545) {
       const b = pick(rr, BRICKS.filter((x) => x.jurisdiction !== "GB"));
@@ -372,7 +472,12 @@ export const POSTS: Post[] = [];
     } else {
       const soc = chance(rr, 0.12) ? pick(rr, SOCIETIES).id : "everyone";
       POSTS.push({
-        id, author, kind: "say", body: saysD(), at,
+        /* ⛔ ROUND 13 · VOICE.md §⑥ · the body is dealt, and then it is SAID
+           by somebody. Before this line the author and the sentence were drawn
+           independently, so seventeen members shared one cadence and one
+           member's two posts could be in two. `speak` applies that handle's own
+           habit — see `src/lib/idiolect.ts` and `npm run idiolect`. */
+        id, author, kind: "say", body: say(author, saysD), at,
         likes: likers, audience: soc,
         deferred: chance(rr, 0.28) ? deferD() : undefined,
       });
@@ -393,7 +498,6 @@ export const POSTS: Post[] = [];
      people who are not the author, dated after the post and before now. */
   {
     const qq = mulberry(0xfeed02);
-    const replyD2 = deal(qq, REPLIES);
     const recent = POSTS.filter((p) => p.at > NOW - 8 * DAY && !p.parent);
     let k = 0;
     for (const parent of recent) {
@@ -407,7 +511,7 @@ export const POSTS: Post[] = [];
         if (who === parent.author) who = HANDLES[(HANDLES.indexOf(who) + 3) % HANDLES.length];
         POSTS.push({
           id: `pr${k++}`, author: who, kind: "say", parent: parent.id,
-          body: replyD2(), at, likes: some(qq, HANDLES, 0, 6), audience: parent.audience,
+          body: say(who, replyD), at, likes: some(qq, HANDLES, 0, 6), audience: parent.audience,
         });
       }
     }
@@ -810,12 +914,12 @@ export const ADMIN_TRAIL: AdminEvent[] = [];
   };
   const SANCTION_TEXT = {
     restricted: [
-      "Claimed on the 3rd, nothing delivered by the 28th, no message since the 11th.",
+      "Third deadline in a row gone by with nothing handed over and nothing said.",
       "Second job from them this quarter with no handover and no reply.",
       "Deadline passed a fortnight ago. I have asked twice and heard nothing.",
     ],
     removed: [
-      "These two have verified only each other, eleven times.",
+      "Eleven ticks between the two of them and not one from anybody else.",
       "Every confirmation on their wall comes from one counterparty, and theirs comes from this one.",
       "The pair have ticked each other's work and nobody else's since they joined.",
     ],

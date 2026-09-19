@@ -272,8 +272,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
                 The address asked for <b style={{ fontWeight: 650 }}>“{unknownLens}”</b>. The Wire has three lenses and
                 that is not one of them — Following reads the people you have worked with, Trending ranks by likes
                 and never by time, and Everything is every post on the platform. You are reading Everything.
-                A surface that quietly serves a different thing than the one it was asked for is worse than one
-                that says no.
+                We would rather say no than quietly hand you something else.
               </Refusal>
             </div>
           )}

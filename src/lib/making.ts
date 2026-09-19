@@ -111,7 +111,7 @@ export function shapes(objective: string): DraftBlock[] {
     mk("one", "one", "One brick", "One person, the whole thing",
        "One contract and one record to check. The smallest pool of people who can take it, and no way to start any part of it early.", one),
     mk("seq", "sequence", `A block of ${rows.length}, in order`, "Every job waits on the one before it",
-       "Easiest to check, because nothing starts until the thing it rests on is confirmed. It takes as long as the chain is deep.", sequence),
+       "Easiest to check: each job waits for the one it rests on. It takes as long as the chain is deep.", sequence),
     mk("par", "parallel", `A block of ${rows.length}, run wide`, "Only the dependencies that are real",
        "Fastest, and it needs several people free at once. Two jobs can be wrong at the same time before either is caught.", parallel),
   ];

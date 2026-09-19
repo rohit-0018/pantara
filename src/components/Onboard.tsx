@@ -44,7 +44,7 @@ const STEPS = ["Handle", "Person or company", "Fields", "Capital", "Who sees you
    reach before giving the first one, which is the honest order.               */
 const READS: Record<number, { to: string; what: string }[]> = {
   0: [{ to: "/record", what: "every row you ever appear on" }, { to: "/wire", what: "how you are named on the wire" }],
-  1: [{ to: "/market", what: "whether a job may be issued to you" }, { to: "/money", what: "how a settlement is written" }],
+  1: [{ to: "/market", what: "whether a job may be issued to you" }, { to: "/money", what: "how you get paid" }],
   2: [{ to: "/market", what: "which of the twelve fields you are shown first" }, { to: "/race", what: "the boards you have a place on" }],
   3: [{ to: "/societies", what: "the rooms whose stated bar you clear" }, { to: "/premium", what: "the caps you are against" }],
   4: [{ to: "/record", what: "what a stranger reads on your record" }],
@@ -203,7 +203,7 @@ export function Onboard({
               )}
 
               {step === 1 && (
-                <Field title="Are you a person or a company?" why="Settlement, entity checks and the company object all record a counterparty differently, so this is asked at the point of joining rather than guessed later.">
+                <Field title="Are you a person or a company?" why="A person and a company get paid differently, get checked differently, and sit differently on a contract. We would rather ask you now than guess later.">
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
                     {(["person", "organisation"] as const).map((k) => (
                       <button type="button" key={k} onClick={() => setKind(k)} style={{ textAlign: "left" }}>
@@ -319,7 +319,7 @@ export function Onboard({
                             }}>
                               <span style={{ fontSize: 15, fontWeight: 700 }}>{l}</span>
                               <span style={{ fontSize: 13, color: "var(--color-ink-2)" }}>
-                                The record notes which of the two it was.
+                                Whichever you pick, your record says so.
                               </span>
                             </div>
                           </button>
@@ -331,7 +331,7 @@ export function Onboard({
                       <div style={{ display: "grid", gap: 7 }}>
                         <Label>What is not asked yet</Label>
                         <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
-                          Identity and entity checks happen at first settlement, not now. The check takes about two minutes.
+                          We check who you are the first time money moves, not today. It takes about two minutes when it comes.
                         </span>
                       </div>
                     </Panel>

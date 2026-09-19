@@ -366,17 +366,17 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
                     ))}
                   </div>
                   <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
-                    Free on every plan, and they always will be. A tier buys capacity and places, never
-                    position on anybody's screen.
+                    Free on every plan, and they always will be. Paying buys you room to work, never
+                    a better place on anybody's screen.
                   </span>
                 </div>
 
-                <Label>Where tier is allowed to matter, and where it is not</Label>
+                <Label>Where paying is allowed to help you, and where it is not</Label>
                 <div style={{ display: "grid", gap: 10 }}>
                   <div style={{ display: "grid", gap: 4, padding: 14, borderRadius: "var(--r-sm)", background: "var(--color-sunk)" }}>
                     <span style={{ fontSize: 13, fontWeight: 650 }}>It may enter a queue</span>
                     <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
-                      A paying member can be answered, verified or supported sooner.
+                      Pay, and you get answered sooner. That is all a queue is.
                     </span>
                   </div>
                   <div style={{ display: "grid", gap: 4, padding: 14, borderRadius: "var(--r-sm)", background: STATE_HUE.disputed.room }}>
@@ -405,9 +405,9 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
               Protection you buy before you need it
             </h2>
             <p style={{ fontSize: 15, color: "var(--color-oink-2)", lineHeight: 1.5 }}>
-              A job closes when both parties tick it. When they disagree, Pantara will read the contract and decide
-              — but only for members on Operator or above, and only where a Clerk contract was signed on that job.
-              Both conditions, not either.
+              You both tick, or nothing closes. If you fall out, we will read the contract and decide for you —
+              but only on Operator or above, and only where a Clerk contract was signed on that job.
+              Both, not either.
             </p>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12 }}>
@@ -415,7 +415,7 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
               { t: "Standard, no contract", d: "You report it. A person reads the report and can restrict or remove on a pattern. No money moves.", ok: false },
               { t: "Standard, contract signed", d: "Still a report. The document exists but the cover does not.", ok: false },
               { t: "Operator, no contract", d: "Still a report. There is no agreed test to decide against.", ok: false },
-              { t: "Operator, contract signed", d: "Escalation. Nothing releases either way while it runs, a person decides against the signed criteria, and there is one appeal to a different reviewer.", ok: true },
+              { t: "Operator, contract signed", d: "We escalate. Nothing moves either way while it runs, a person decides against the criteria you signed, and you get one appeal to someone new.", ok: true },
             ].map((x, i) => (
               <div key={x.t} className="arrive" style={{
                 padding: 18, borderRadius: "var(--r-card)", display: "grid", gap: 8, alignContent: "start",
@@ -443,7 +443,7 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
             a person can feel. It is stated with the three numbers side by side
             and with the block currently using the free slot named. */}
         <section style={{ display: "grid", gap: 14 }}>
-          <H level={2} sub="A brick is one job and always free to post. A block is a project — it holds other people's work in an order, and that order is a claim on their time.">
+          <H level={2} sub="One job is free to post, always. Line several up and you are booking other people's time — that is what these caps are about.">
             How many projects you may run
           </H>
           <Panel>
@@ -498,7 +498,7 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
 
         {/* M1 · the frames, and what each tier opens. */}
         <section style={{ display: "grid", gap: 16 }}>
-          <H level={2} sub="A frame is cosmetic and says nothing about the record, which is exactly why it is safe to sell.">
+          <H level={2} sub="A frame is paint. It says nothing about your record — that is exactly why we are willing to sell it.">
             Frames you can equip
           </H>
           <Frames handle={ME} tier={(me?.tier ?? "standard") as "standard" | "operator" | "house"} />
