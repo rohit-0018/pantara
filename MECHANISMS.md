@@ -10,9 +10,9 @@
 > **A MECHANISM here is a WAY OF MOVING, not a file and not an instance. `AnimateNumber` on**
 > **twenty tabs is ONE row below. A tab's floor is met by mechanisms nothing else uses.**
 
-**Motion+ mechanisms resolved into the product: 17. The floor is 25.** ⛔ **8 short**
+**Motion+ mechanisms resolved into the product: 18. The floor is 25.** ⛔ **7 short**
 
-**Every way of moving, Motion+ and CSS together: 46.**
+**Every way of moving, Motion+ and CSS together: 47.**
 
 ## ① THE MOTION+ MECHANISMS — these count toward F5
 
@@ -27,6 +27,7 @@
 | `layout projection` | an element animates between two layouts it never tweened | `motion://docs/react/react-layout-animations` | 9 — `components/ClerkDoor.tsx`, `components/CutPlan.tsx`, `components/Follow.tsx` +6 |
 | `motionPath · offsetDistance` | an element travels a real SVG path | `motion://examples/react/motion-path` | 2 — `components/FlowCanvas.tsx`, `components/TheWay.tsx` |
 | `path drawing · pathLength` | a stroke draws itself along its own length | `motion://examples/react/path-drawing` | 3 — `components/TheWay.tsx`, `components/blockdraw.tsx`, `components/draw.tsx` |
+| `Reorder · drag to order` | a list a pointer can re-order, with the others giving way | `motion://docs/react/react-reorder` | 1 — `components/Credential.tsx` |
 | `ScrambleText` | characters cycle before settling | `motion://docs/react/react-scramble-text` | 2 — `components/Tiers.tsx`, `components/WireFlank.tsx` |
 | `scroll-linked colour resolve` | words sharpen from muted ink to full ink as they pass | `motion://examples/react/text-scroll-word-reveal` | 1 — `components/Statement.tsx` |
 | `scroll-linked parallax` | layers travel at different rates against scroll | `motion://ui/react/parallax-layers` | 3 — `components/Canvas.tsx`, `components/Statement.tsx`, `components/TheWay.tsx` |
