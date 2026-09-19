@@ -1,8 +1,8 @@
 import { Loading } from "@/components/Loading";
 
-/* ⛔ ROUND 9V · V-F5. The root route's loading state. Every other route's is
-   three lines like this one, and they all call the same component, which is
-   what "one loading language everywhere" means. */
-export default function HomeLoading() {
-  return <Loading what="Counting what is open, what has settled and who has worked with whom" lines={4} />;
+/* ⛔ ROUND 10 · §AN3 · THE ROOT BOUNDARY, AND IT PASSES NO SLUG.
+   At the root there is no route yet and therefore no chrome to keep: the mark
+   alone is correct here, which is the one place it is. */
+export default function RootLoading() {
+  return <Loading />;
 }

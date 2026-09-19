@@ -331,3 +331,29 @@ the browser. That is a restructure of the board, not a sweep, and it is written 
 half-done.
 
 **Reversal:** the file is deleted; nothing on `/race` references it.
+
+## ROUND 10 · §AN · `Shell` IS RENDERED BY EVERY PAGE AND BY NO LAYOUT
+
+**Found while building the loading language, and it is worse than the animation
+it was found under.** `src/app/layout.tsx` holds `<body><MotionRoot>{children}`
+and nothing else. The rail, the breadcrumb, the credits meter and the Analyst
+bar all live in `components/Shell.tsx`, which **every `page.tsx` renders for
+itself**.
+
+**A route-level `loading.tsx` replaces the page — so the entire application
+chrome vanished on every single navigation** and came back 360ms later. One
+mark on a blank white sheet, forty times a day. Nobody would have reported that
+as "the loading animation is wrong"; they would have said the app flickers.
+
+**Half-fixed here, on purpose.** The loader takes a `slug` and renders the
+Shell itself, so the chrome survives a navigation. It is a *repaint* of the
+chrome, not a persistence of it: the rail is torn down and rebuilt, and any
+state inside it — a scroll position in a long rail, an open menu — is lost.
+
+**What the real fix would take:** `Shell` moves into a layout, and the twenty
+values each page passes it (`title`, `sub`, `hue`, `wide`, `flush`) come from
+`SURFACES` plus a per-route override, or from `layout.tsx` files per segment.
+That is a change to every page in the product and it would land in the same
+commit as a loading animation, which is how a round stops being reviewable.
+
+**Reversal:** `Loading` ignores `slug` and returns `<Mark>` alone.

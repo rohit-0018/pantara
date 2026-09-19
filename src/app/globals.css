@@ -1957,22 +1957,89 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   .cl-out { justify-content: space-between; }
 }
 
-/* ⛔ ROUND 9V · V-F5 · THE LOADING LANGUAGE.
-   The skeleton is in SURFACE TONES rather than grey, so a loading route reads
-   as the same room with its contents not yet arrived instead of as a different,
-   greyer product. ⚑ And there is NO SHIMMER: a sweeping gradient says something
-   is moving when nothing is, which is the one loading idiom that lies. The
-   bones are still and the MARK moves, because the mark is the thing actually
-   working. Sources and reasoning are in `Loading.tsx`. */
+/* ⛔ ROUND 10 · §AN · THE LOADING LANGUAGE IS THE ARRIVAL'S, AT ROUTE SCALE.
+   His ask of 19 September: the door's animation, everywhere a route suspends.
+   The tile is the door's ink curtain at 92px instead of 1440 — same polygon,
+   same physics, one seventh of the travel. `Loading.tsx` carries the source
+   and the four measured durations.
+
+   ⚑ ROUND 9V's three skeleton bones are DELETED, not restyled. They drew
+   content that is about to exist, which the route itself renders 360ms later,
+   and two drawings of one thing 360ms apart is the fault the last round spent
+   itself removing. The bones survive in `Withheld.tsx`, where what they stand
+   for is never going to arrive.
+
+   ⛔ THE CUT IS CLOSED IN THE SERVED CSS, not open. A loading boundary can be
+   painted before its script runs, and a tile that starts OPEN would show the
+   end state first and then nothing move. `clip-path` here is the same closed
+   hairline `Loading.tsx`'s motion value starts from, so the server frame and
+   the first animated frame are identical. */
 .ld {
-  display: grid; justify-items: center; align-content: center; gap: 16px;
+  display: grid; justify-items: center; align-content: center; gap: 18px;
   min-height: 46vh; padding: 40px 20px; text-align: center;
 }
+/* the radius belongs to the TILE, not to the ink: the cut's final polygon is a
+   hard 0%–100% rectangle and clips any radius on the layer inside it off. */
+.ld-tile { position: relative; display: grid; place-items: center; border-radius: 28px; overflow: hidden; }
+/* ⛔ THE CUT IS CSS AND THAT IS NOT A SHORTCUT, IT IS THE ONLY CORRECT PLACE
+   FOR IT. A loading boundary is the one surface in this product routinely
+   painted before its JavaScript arrives — that is what it is FOR — so a cut
+   driven by a motion value shows a 4px dark speck on a throttled connection
+   and then nothing. Driven, at 390 on a 200kbps profile, and that is exactly
+   what it did. `Arrival.tsx` answers the same problem the same way: CSS is the
+   floor, Motion is the enhancement. 300ms, which `Loading.tsx` derives from
+   the measured median suspend, on the source's own four travelling edges. */
+.ld-cut {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  will-change: clip-path;
+  animation: ld-cut 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes ld-cut {
+  from { clip-path: polygon(calc(50% - 2px) calc(50% - 2px), calc(50% + 2px) calc(50% - 2px), calc(50% + 2px) calc(50% + 2px), calc(50% - 2px) calc(50% + 2px)); }
+  to   { clip-path: polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%); }
+}
+.ld-ink {
+  position: absolute; inset: 0;
+  background: var(--color-brand-deep);
+}
+.ld-mark { position: relative; z-index: 1; display: block; }
+
+/* ⛔ THE FOUR CELLS LAND IN CSS TOO, AND FOR THE SAME REASON THE CUT DOES.
+   They were `motion.rect`s with `initial={{ scale: .2, opacity: 0 }}` first,
+   and Motion renders `initial` into the SERVED HTML — so on the throttled
+   drive the tile arrived empty and stayed empty until the bundle landed. That
+   is standing rule ①'s exact words: no figure may display its animation start
+   value.
+
+   ⚑ AND IT IS STILL MOTION'S PHYSICS. `--motion-ui-transition-snap-spring` is
+   the `linear()` easing `motion.theme.ts` compiles from its own spring with
+   Motion's `generateLinearEasing`, emitted by `MotionRoot` precisely so a CSS
+   state and a JS spring share one feel. The spring is the theme's; only the
+   runner is the browser's.
+
+   The cycle is 1000ms — the measured P90 suspend — and the landing occupies
+   the first 34% of it, which is 340ms, the measured MEDIAN. So the mark lands
+   as the median navigation finishes and re-lands once for the tail.
+   `components/Loading.tsx` carries the measurements. */
+.ld-mark rect {
+  transform-box: fill-box; transform-origin: 50% 50%;
+  animation: ld-cell 1s var(--motion-ui-transition-snap-spring, cubic-bezier(0.22, 1, 0.36, 1)) infinite both;
+}
+.ld-mark rect:nth-of-type(2) { animation-delay: 55ms; }
+.ld-mark rect:nth-of-type(3) { animation-delay: 110ms; }
+.ld-mark rect:nth-of-type(4) { animation-delay: 165ms; }
+@keyframes ld-cell {
+  0%   { transform: scale(0.2); opacity: 0; }
+  34%  { transform: scale(1);   opacity: 1; }
+  100% { transform: scale(1);   opacity: 1; }
+}
 .ld-said { font-size: var(--t-body); color: var(--color-ink-3); max-width: 34ch; line-height: 1.5; }
-.ld-bones { display: grid; gap: 10px; width: min(420px, 100%); justify-items: center; }
-.ld-bones > span {
-  display: block; height: 12px; border-radius: var(--r-xs);
-  background: var(--color-sunk);
+
+/* ⛔ AND UNDER REDUCED MOTION THE TILE IS WHOLE, because a mark with every
+   cell in it is still the mark and still says the product is working. */
+@media (prefers-reduced-motion: reduce) {
+  .ld-cut { animation: none; clip-path: none; }
+  .ld-mark rect { animation: none; }
 }
 
 /* ⛔⛔ ROUND 9V · V-F3 · THE MARKET'S SIGNATURE — THE TAKE, ARMED.
