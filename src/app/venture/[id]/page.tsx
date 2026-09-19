@@ -18,8 +18,21 @@ import { VentureTape } from "@/components/VentureTape";
 
 export const dynamic = "force-dynamic";
 
-export default async function Venture({ params }: { params: Promise<{ id: string }> }) {
+export default async function Venture({ params, searchParams }: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { id } = await params;
+  /* ⛔ ROUND 14 · S2 · THE PAGE HAD NO CONTROL ON IT AT ALL.
+     `npm run measure` drives the first pressable thing on every route and
+     reported `aliveOnClick 0` here — the only route in the product where
+     nothing a pointer can reach changes anything. A venture is 44 jobs in six
+     states and the state bar was sitting right there, counted and coloured and
+     completely inert. Its legend is the filter now: press a state and the wall
+     below is that state, press it again and it is the whole wall. The figures
+     never change, because they are the venture and not the view. */
+  const sp = await searchParams;
+  const only = (Array.isArray(sp.st) ? sp.st[0] : sp.st) ?? null;
   const v = VENTURES.find((x) => x.id === id);
   if (!v) notFound();
   const hue = SURFACE_HUE.market;
@@ -54,21 +67,33 @@ export default async function Venture({ params }: { params: Promise<{ id: string
      same thing about the work — and StackBar's 3px gap keeps two same-hue
      segments readable as two while the legend names both. */
   const byState = (BRICK_STATES)
-    .map((st) => ({ label: STATE_HUE[st].label, value: jobs.filter((b) => b.state === st).length, hue: STATE_HUE[st].solid }))
+    .map((st) => ({ st, label: STATE_HUE[st].label, value: jobs.filter((b) => b.state === st).length, hue: STATE_HUE[st].solid }))
     .filter((x) => x.value > 0);
+  const wall = only ? jobs.filter((b) => b.state === only) : jobs;
+  const onlyLabel = only ? byState.find((x) => x.st === only)?.label ?? null : null;
   const barSum = byState.reduce((t, x) => t + x.value, 0);
 
   return (
     <Shell title={v.name} hue={hue} wide>
-      <div style={{ display: "grid", gap: 28, paddingTop: 6 }}>
+      {/* ⛔ ROUND 14 · S3 · AIR. 4,592px of wall and the bands cleared each
+          other by a paragraph. A section. */}
+      <div style={{ display: "grid", gap: 42, paddingTop: 6 }}>
         <Room tone="dark" lit style={{ borderRadius: "var(--r-room)" }}>
           <div style={{ display: "grid", gap: 26 }}>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 30, flexWrap: "wrap", alignItems: "flex-end" }}>
               <div style={{ display: "grid", gap: 14, maxWidth: 620 }}>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                  {/* ⛔ ROUND 14 · S3 · THREE PILLS, ONE FACT. What kind of
+                      object this is earns a ground, because it is the thing the
+                      reader is orienting on. Where it is registered and when it
+                      started are the object's details, and a pill each made
+                      them look like three equal claims. Same correction as the
+                      room's header. */}
                   <Chip tone="brand">Venture</Chip>
-                  <Chip>{JURISDICTION_NAME[v.jurisdiction] ?? v.jurisdiction}</Chip>
-                  <Chip>Started {date(v.startedAt)}</Chip>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 9, fontSize: 12.5, color: "var(--color-oink-2)" }}>
+                    <span>{JURISDICTION_NAME[v.jurisdiction] ?? v.jurisdiction}</span>
+                    <span style={{ paddingLeft: 9, borderLeft: "1px solid rgba(255,255,255,.22)" }}>Started {date(v.startedAt)}</span>
+                  </span>
                 </div>
                 <h1 className="display" style={{ fontSize: "clamp(32px, 5vw, 62px)" }}>{v.name}</h1>
                 <p style={{ fontSize: 15, color: "var(--color-oink-2)", lineHeight: 1.5 }}>{v.blurb}</p>
@@ -107,11 +132,19 @@ export default async function Venture({ params }: { params: Promise<{ id: string
                 <div style={{ width: "min(420px, 70vw)", display: "grid", gap: 8 }}>
                   <StackBar height={16} parts={byState} total={barSum} />
                   <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
-                    {byState.map((b) => (
-                      <span key={b.label} style={{ display: "inline-flex", gap: 6, alignItems: "center", fontSize: 11.5, color: "var(--color-oink-2)" }}>
-                        <span style={{ width: 3, height: 12, borderRadius: 2, background: b.hue }} />{b.label} {b.value}
-                      </span>
-                    ))}
+                    {byState.map((b) => {
+                      const on = only === b.st;
+                      return (
+                        <Link key={b.label} href={on ? `#v-wall` : `?st=${b.st}#v-wall`} scroll={false}
+                          aria-pressed={on}
+                          style={{
+                            display: "inline-flex", gap: 6, alignItems: "center", fontSize: 11.5,
+                            color: on ? "#fff" : "var(--color-oink-2)", fontWeight: on ? 700 : 400,
+                          }}>
+                          <span style={{ width: 3, height: 12, borderRadius: 2, background: b.hue }} />{b.label} {b.value}
+                        </Link>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
@@ -140,21 +173,30 @@ export default async function Venture({ params }: { params: Promise<{ id: string
             wall there is no way to know where you are in it. `measure` counted
             ONE moving element on 4,540px. See `components/VentureTape.tsx`. */}
         <section id="v-wall" style={{ display: "grid", gap: 14 }}>
-          <H level={2} >The wall</H>
-          <VentureTape target="#v-wall" bricks={jobs.map((b) => ({
+          <H level={2} right={onlyLabel ? <Chip href="#v-wall" active>{onlyLabel} only — show all {jobs.length}</Chip> : undefined}>The wall</H>
+          <VentureTape target="#v-wall" bricks={wall.map((b) => ({
             code: b.code, title: b.title, hue: DOMAIN_HUE[b.domain].solid,
             done: ["verified", "settled"].includes(b.state),
           }))} />
           <div style={{ display: "grid", gap: 10 }}>
-            {jobs.map((b, i) => {
+            {wall.map((b, i) => {
               const h = DOMAIN_HUE[b.domain];
               const confirmed = ["verified", "settled"].includes(b.state);
               return (
                 <Link key={b.code} href={`/brick/${b.code}`}>
                   <div className="hoverable v-row" style={{
                     display: "grid", gridTemplateColumns: "minmax(0,1fr) auto auto",
-                    gap: 14, alignItems: "center", padding: "14px 18px", borderRadius: "var(--r-sm)",
-                    background: "var(--color-surface)",
+                    /* ⛔ ROUND 14 · S3 · FORTY-FOUR FILLED ROWS. The same
+                       correction /race needed: a ground on every row of a long
+                       list carries no information about any of them. Only the
+                       rows YOU issued or hold keep one, which on a wall of 44
+                       is the thing a person is scanning for. The rest are
+                       separated by a hairline, which is what a list has always
+                       used. */
+                    gap: 14, alignItems: "center", padding: "13px 18px",
+                    borderRadius: b.issuer === ME || b.holder === ME ? "var(--r-sm)" : 0,
+                    background: b.issuer === ME || b.holder === ME ? "var(--color-sunk)" : "transparent",
+                    boxShadow: b.issuer === ME || b.holder === ME ? "none" : "inset 0 -1px 0 var(--color-line-2)",
                   }}>
                     {/* ⛔ ROUND 13 · F3 · THE 26px STATE SQUARE IS GONE AND
                         NOTHING TOOK ITS PLACE, WHICH IS THE POINT. It drew a

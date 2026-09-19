@@ -190,8 +190,14 @@ export function keyInfoVenture(id: string): KeyFigure[] {
      many are still open, everybody who has ever issued or held — against the
      hero's how-many-are-holding-now — and how much has actually settled against
      how much is merely committed. */
+  /* ⛔ ROUND 14 · S3 · AND THEN A THIRD ACCOUNT ARRIVED. `BRIEF-9V` put a
+     segmented state bar in the hero, whose legend prints "Open 3 · Held 3 ·
+     Both ticked 10 · Settled 22 · Expired 1 · Returned 5" — so "still open"
+     became the same figure with the same name, forty pixels apart. It is the
+     bar's now. What this line still has that nothing else does is how many are
+     mid-flight, everybody who has EVER held, and money settled against money
+     merely committed. */
   return [
-    { value: n(open), label: "still open" },
     { value: n(jobs.length - done.length - open), label: "in progress" },
     { value: n(people.size), label: "have issued or held in it" },
     /* ⛔ ROUND 13 · THE SAME FIGURE, ROUNDED TWO WAYS, 150px APART. The hero
