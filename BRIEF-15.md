@@ -17,7 +17,7 @@
 
 ## ⛔ ① THE FLICKER — FIRST, BECAUSE IT IS FELT ON EVERY NAVIGATION
 
-- [ ] **M1 · ⛔ `Shell` IS RENDERED BY EVERY PAGE AND BY NO LAYOUT, SO THE ENTIRE APPLICATION CHROME
+- [x] **M1 · ⛔ `Shell` IS RENDERED BY EVERY PAGE AND BY NO LAYOUT, SO THE ENTIRE APPLICATION CHROME
   VANISHES ON EVERY NAVIGATION AND RETURNS 360ms LATER.** *You found it and you priced it in
   `FOUND-NOT-FIXED`: **32 pages, 26 titles `SURFACES` already holds for free, 9 titles and 12 subs a
   layout cannot know because it renders before the page.*** ⛔ **The answer is your own: a SPLIT, not
@@ -26,7 +26,7 @@
   ⚑ *Nobody would report this as a bug. They would say the app flickers — and he has been looking at
   it since the first round.*
 
-- [ ] **M2 · THE `motion` RUNTIME NEST BECOMES LOUD.** *`motion-plus` pins 12.43 against the app's
+- [x] **M2 · THE `motion` RUNTIME NEST BECOMES LOUD.** *`motion-plus` pins 12.43 against the app's
   13.2, so npm nests a second runtime; `Ticker` detects a scroll offset from the app's copy, stops
   its own animation, then never subscribes.* ⛔ **Driven: `walk` holds ZERO checks for this today.**
   **Add one that FAILS if a second `motion` runtime resolves at build time.** *Do not add an
