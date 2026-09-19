@@ -35,7 +35,15 @@ const EXTRA = [
      /welcome and there never was. The index is the founder's only window onto
      this build, so a line in it that describes something the product does not do
      is the most expensive kind of wrong. It says what the page actually is. */
-  { href: "/welcome", name: "The front face", n: "1 page", d: "What a stranger sees before they have an account: the twelve fields as a ranked board, what has settled running as a strip, and the eight newest open jobs with the test each one must pass." },
+  /* ⛔ ROUND 14 · THIS DESCRIPTION WENT FALSE WHEN ROUND THIRTEEN DELETED WHAT
+     IT DESCRIBED. It read "…and the eight newest open jobs with the test each
+     one must pass" — that table came off the door, because it was the door
+     justifying itself with jobs. The index is the founder's only window and a
+     line in it describing something the product does not do is the most
+     expensive kind of wrong; round three wrote that sentence about this exact
+     entry, and the entry went stale again the moment the door changed. 36 words
+     to 18, and true. */
+  { href: "/welcome", name: "The front face", n: "1 page", d: "What a stranger sees: the twelve fields as a board, what has settled as a strip, and the twenty places named." },
   { href: "/market/cut", name: "The Market's lenses", n: "9 pages", d: "Each a question somebody arrives with, including jobs cut after nobody took them." },
   { href: "/money/owed", name: "Money's four positions", n: "7 pages", d: "Owed, owing, held and settled, each with the jobs behind the figure." },
   { href: "/consensus/prices", name: "The Consensus layers", n: "3 pages", d: "What a field pays, the views you keep, and where the record runs out." },
@@ -175,7 +183,13 @@ export default function Home() {
                     job HAS. The count is read from the record rather than
                     written, so the boast cannot go stale. */}
                 <p style={{ fontSize: "clamp(15px, 1.5vw, 20px)", color: "var(--color-oink-2)", maxWidth: "54ch", lineHeight: 1.45 }}>
-                  You name the price. You name the deadline. {settled.length.toLocaleString("en-GB")} jobs have settled here and you can read every one.
+                  {/* ⛔ ROUND 14 · S3 · THE SETTLED CLAUSE CAME OFF. It read
+                      "925 jobs have settled here and you can read every one"
+                      and the figure directly under it reads "£62.9m · settled
+                      and paid" at 40px. Two statements of the same proof, one
+                      of them in 15px grey. The sub says what YOU do; the
+                      figures say what the record holds. */}
+                  You name the price. You name the deadline. Nobody else does.
                 </p>
               </Reveal>
               <Reveal delay={0.18}>

@@ -111,8 +111,14 @@ export function TheClose({ rows, hues }: {
 
       <span className="cl-eyebrow">
         <span aria-hidden className="cl-dot" />
-        A job closes only when both sides tick it
-        <i>{rows.length} most recent, from the record</i>
+        {/* ⛔ ROUND 14 · S3 · THIS CAPTION WAS WRITTEN UNDER A DIFFERENT
+            HEADLINE. It read "A job closes only when both sides tick it" —
+            which was the index's h1, verbatim, four inches above it. Round
+            thirteen replaced that h1 with "Money moves when you both say so",
+            and the caption went on restating it in smaller type. A drawing
+            under a headline does not need to say the headline again; it needs
+            to say where it came from. */}
+        The last {rows.length}, from the record
       </span>
 
       {/* ⛔ THE WHOLE BODY SWAPS TOGETHER, AND THE FIRST VERSION DID NOT.

@@ -939,17 +939,33 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    places each saying what they are FOR is a different object. Two lines, a
    soft corner rather than a pill, and a width that lets a sentence breathe
    without becoming a paragraph. */
+/* ─── ROUND 14 · S3 · THE TWENTY PLACES LOSE THEIR TINTED CARDS ──────────────
+   ⛔ TWENTY BORDERED OBJECTS ON THE FOUNDER'S OWN INDEX, EACH CONTAINING A NAME
+   AND ONE LINE. `/welcome` learned this in round thirteen and the answer held:
+   twenty names and twenty lines need a RULE, not twenty grounds. The field's
+   hue is still on every one — it moved from a fill to a 3px mark and to the
+   name's ink, where it does two jobs instead of one — and `clutterPer100`
+   counts grounds.
+   ⚑ The dot went with the card. A 7px circle beside a 3px rule is the same
+   statement twice, which is the whole fault this round is sweeping. */
 .idx-chip {
   display: grid; gap: 2px; align-content: center; min-height: 36px;
-  grid-template-columns: 7px minmax(0, 1fr); column-gap: 9px;
-  padding: 10px 13px; border-radius: var(--r-xs);
-  background: var(--idx-room); color: var(--idx-deep); text-decoration: none;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 2px 0 2px 13px; position: relative;
+  color: var(--color-ink); text-decoration: none;
   flex: 1 1 232px; max-width: 320px;
-  transition: transform var(--motion-ui-transition-ui-spring-duration) var(--motion-ui-transition-ui-spring), filter var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap);
+  transition: transform var(--motion-ui-transition-ui-spring-duration) var(--motion-ui-transition-ui-spring);
 }
-.idx-dot { align-self: center; grid-row: 1 / span 2; }
+.idx-chip::before {
+  content: ""; position: absolute; left: 0; top: 3px; bottom: 3px; width: 3px;
+  border-radius: var(--r-pill); background: var(--idx-hue);
+  transform: scaleY(0.42); transform-origin: top;
+  transition: transform var(--motion-ui-transition-ui-duration, .3s) var(--motion-ui-transition-ui, ease);
+}
+.idx-chip:hover::before, .idx-chip:focus-visible::before { transform: scaleY(1); }
+.idx-dot { display: none; }
 .idx-plain {
-  grid-column: 2; font-style: normal; font-size: var(--t-meta); font-weight: 500 !important;
+  grid-column: 1; font-style: normal; font-size: var(--t-meta); font-weight: 500 !important;
   /* ⛔ NO OPACITY. `SYSTEM-9 §②` and round three's own note on this very file:
      **a quieter line is a different colour, not a faded one** — opacity on ink
      IS a contrast change, and the lens folds it exactly as the compositor
@@ -957,9 +973,9 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
      ink on its `room` is the pair the palette already measured. */
   letter-spacing: 0 !important; line-height: 1.35;
 }
-.idx-chip:hover { filter: brightness(0.97); }
+
 .idx-dot { width: 7px; height: 7px; border-radius: var(--r-pill); background: var(--idx-hue); flex: 0 0 auto; }
-.idx-chip b { font-size: var(--t-body); font-weight: 650; letter-spacing: -0.01em; }
+.idx-chip b { font-size: var(--t-body); font-weight: 650; letter-spacing: -0.01em; color: var(--idx-deep); }
 .idx-chip i { font-style: normal; font-size: var(--t-meta); font-weight: 700; letter-spacing: 0.02em; }
 
 .idx-head, .idx-row {
