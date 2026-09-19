@@ -160,7 +160,7 @@ mark**, resolved from `motion://examples/react/loading-line-reveal`. *That is th
 
 *Verbatim in `FOUNDER-FEEDBACK-2026-09-18.md`. **Read his words there, not this summary.***
 
-- [ ] **AO1 · THE PROFILE — read §AI WITH his paragraph, not instead of it.** *"Too much information on
+- [x] **AO1 · THE PROFILE — read §AI WITH his paragraph, not instead of it.** *"Too much information on
   one page with a lot of small text, and unclear navigation… the navigation to the Pantara Life
   profile is not clear and much of the other info is all over the place."*
   ⚑ **DRIVEN: 6.5 screens on desktop and 11.6 on a phone · 68% of text under 13px · the route to
