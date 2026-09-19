@@ -1,8 +1,22 @@
 # ROUND TEN — PROFILES, COMPANIES, ATTACHMENTS, AND PANTARA SWIPE
 
-⛔ **DO NOT START THIS FILE UNTIL `BRIEF-9.md` IS CLOSED — round five's coherence pass done and `walk`
-clean. It is written now so it is on disk when you get there. Nothing in it changes the sweep you are
-running.**
+✅ **LIVE from 2026-09-19.** *`BRIEF-9.md`, `BRIEF-9V.md` and `BRIEF-11.md` are closed — `BRIEF-11` at
+22 of 24, its only two open lines being the two that are the founder's to answer and were correctly
+left untouched.*
+
+> ⛔ **THE STOPPING RULE, UNCHANGED: A LINE IS NOT A STOPPING POINT. THIS FILE FINISHING IS.**
+> *A line's last commit and the next line's first commit are the SAME TURN. End a turn INSIDE a line,
+> never between two.*
+
+> ⛔ **AND THE THING `BRIEF-11` PROVED, WHICH BINDS EVERY LINE BELOW:**
+> **`§8.4`'s `V-F1` sweep — `AnimateNumber` on every figure — IS WHAT CAUSED THE LAG THE FOUNDER HAD
+> COMPLAINED ABOUT FOR TWO SESSIONS.** *73 springing ladders, 9,434 elements, 79% of them the brick
+> wall. The fix was to make a figure become a springing figure **the first time it moves**: 9,434 →
+> 3,940 elements, and the desk re-drove the identical 4× CPU filter-click the audit used — **786ms
+> blocked → 283ms**.*
+> ⛔ **SO: A FLOOR APPLIED TO EVERY INSTANCE OF A THING IS A PERFORMANCE DECISION, NOT ONLY A DESIGN
+> ONE. Every surface this file creates carries figures. Mount the expensive behaviour on the event,
+> never on the render.**
 
 > ⛔ **AND WHEN YOU DO START IT, IT IS BUILT UNDER THE SAME LAWS AS EVERYTHING ELSE:** *refero for every
 > surface, Motion+ for every movement, nothing originated from your own taste, every animation naming
@@ -104,3 +118,49 @@ running.**
 animated from Motion+, and then enters `BRIEF-9.md`'s five-round method like every other tab.**
 
 **Commit every step named for the step. Read the rendered page at 1440 and 390. DO NOT STOP.**
+
+---
+
+## ⛔ AO · HIS FEEDBACK OF 18 SEPTEMBER THAT LANDS HERE
+
+*Verbatim in `FOUNDER-FEEDBACK-2026-09-18.md`. **Read his words there, not this summary.***
+
+- [ ] **AO1 · THE PROFILE — read §AI WITH his paragraph, not instead of it.** *"Too much information on
+  one page with a lot of small text, and unclear navigation… the navigation to the Pantara Life
+  profile is not clear and much of the other info is all over the place."*
+  ⚑ **DRIVEN: 6.5 screens on desktop and 11.6 on a phone · 68% of text under 13px · the route to
+  Pantara Life is one 13px button labelled "Open it" and THE WORDS "PANTARA LIFE" NEVER APPEAR ON THE
+  PAGE.** *And it inverts on mobile — the only labelled control above the fold is "Set a picture".*
+  **§AI1's split in two is the answer to this; build it knowing that is the complaint.**
+
+- [ ] **AO2 · ⛔ BLOCKED ON HIM — `D2`. THE CLERK IN THE CALL.** *"Google Meets style UI UX, bottom left
+  clerk AI which you can see taking notes, you can click on it, you do not need to ask permission
+  from the other party… a logo for the Pantara Clerk in the bottom left."*
+  ⚑ **DRIVEN: there is NO Clerk in the call at all — the call component holds zero Clerk code. Only a
+  pre-call toggle in the Workroom diary.** **Four of the five things he asks for are a BUILD and are
+  NOT blocked: the bottom-left presence, visibly taking notes, clickable, the logo. BUILD THOSE.**
+  ⛔ **The fifth — removing the other party's consent — IS blocked. That rule is written in three
+  places with its reason, and one-sided call recording is the part that gets a product sued in the
+  UK/EU.** *The version likely to give him what he wants: **no asking — the other side is TOLD, in the
+  call, and can leave.** Notice kept, veto dropped.* **Raise it. Do not resolve it in either direction.**
+  ⚑ *And two different things are called "the Clerk": the one at `/clerk` is the CONTRACT DOCUMENT,
+  not the note-taker. Name them apart.*
+
+- [ ] **AO3 · ⛔ BLOCKED ON HIM — `D3`. THE HOUSE TIER LIFTS YOUR BRICKS UP THE MARKET FEED.**
+  ⛔ **`/premium` forbids it in print** — *"A tier buys capacity and places, never position on
+  anybody's screen"* — **and the Market's default sort is "most looked at", a count of REAL rows, so a
+  paid boost applied there would not be a display rule: it would make a true figure lie.**
+  ⚑ *Tier is not visible anywhere on the Market today, so there is not even a badge for a lift to
+  attach to.* **Raise it with those two facts. Build nothing until he rules.**
+
+---
+
+## ⛔ AP · AND WHAT `BRIEF-11` LEFT FOR WHOEVER BUILDS NEXT
+
+**`FOUND-NOT-FIXED.md` is empty of unworked entries except 7, the GEO trap.** *Anything you find while
+building this file goes there, with its evidence — the same discipline, and it is what made the last
+two rounds work.*
+
+⚑ **`N2` IS CLOSED AND IT UNBLOCKS YOU: `/call/[id]` now exists.** *It was the only first-class object
+in Pantara with no page, and **`AM2`'s swipe chain ends in a call** — that chain can now be followed
+all the way.*

@@ -17,19 +17,19 @@ in return. It serves 32 page routes on `localhost:3300`. `SPEC.md` is the functi
 | `BRIEF-8.md` | ✅ **FULLY TICKED, 11/11.** The motion pass. Motion+ is installed, `motion.theme.ts` is mounted, and both of its rules are machine-checked: walk rule 14 fails any animation with no source named, rule 15 fails any line that could be on another product |
 | `BRIEF-9.md` | ✅ **ROUND THREE CLOSED 2026-09-18** — all twelve unbuilt tabs built, all three unfinished majorities done, contrast at zero. **Rounds four and five are CANCELLED; `BRIEF-9V.md` replaces them.** Read it for the method, never for the next action |
 | `BRIEF-9V.md` | ✅ **CLOSED 2026-09-18 — 23 of 23 signature moments, §F's coherence pass done, `walk` clean across 63 routes at two widths.** Read it for the method and the floor, never for the next action. ⚑ **It left ONE item open on purpose and `BRIEF-11.md` §① is that item: V-P4, the type scale — 29 distinct `fontSize` values across ~1,300 declarations** |
-| **`BRIEF-11.md`** | ⛔ **LIVE — START HERE. Opened 2026-09-18.** ⚑ **LENS 1 IS OPEN AGAIN and this is the round it is open for.** §① the type scale FIRST and alone — nothing else starts until it closes · §② six measured defects · §③ `FOUND-NOT-FIXED.md` 1–5 · §④ his feedback of 18 September · ⛔ **§⑤ two lines BLOCKED ON HIM — build everything else and raise those two** · §⑦ gates for the four dead mechanisms you found |
-| `BRIEF-10.md` | ⛔ **QUEUED, NOT LIVE. Do not open it until `BRIEF-11.md` closes.** *(This row used to say "until `BRIEF-9V.md` closes" — 9V closed on 2026-09-18 and `BRIEF-11.md` took the slot. Corrected the same day.)* Profiles split in two, the company profile and its tree, attachments with visibility bars, the market's view-bar, and Pantara Swipe. **Its new surfaces then get their own five rounds of `BRIEF-9.md`'s method** |
+| `BRIEF-11.md` | ✅ **CLOSED 2026-09-19 — 22 of 24.** Its only two open lines are `FB5` and `FB9+FB10`, **both blocked on the founder and correctly left unresolved**. ⚑ **Its biggest finding: `BRIEF-9V`'s own `V-F1` sweep caused the lag — 73 `AnimateNumber` ladders, 9,434 elements. A floor applied to every instance is a PERFORMANCE decision** |
+| **`BRIEF-10.md`** | ⛔ **LIVE — START HERE. Opened 2026-09-19.** Profiles split in two, the company profile and its tree, attachments with per-item visibility bars, the market's view-bar, **Pantara Swipe** — plus §AO, his feedback that lands here. **Two lines in §AO are blocked on him: build everything else and raise those two** *(This row used to say "until `BRIEF-9V.md` closes" — 9V closed on 2026-09-18 and `BRIEF-11.md` took the slot. Corrected the same day.)* Profiles split in two, the company profile and its tree, attachments with visibility bars, the market's view-bar, and Pantara Swipe. **Its new surfaces then get their own five rounds of `BRIEF-9.md`'s method** |
 
-> # ⛔ **`BRIEF-11.md` IS THE LIVE FILE. `BRIEF-9.md` AND `BRIEF-9V.md` ARE CLOSED.**
+> # ⛔ **`BRIEF-10.md` IS THE LIVE FILE. `BRIEF-9`, `BRIEF-9V` AND `BRIEF-11` ARE CLOSED.**
 > **This paragraph used to read *"`BRIEF-9.md` IS LIVE AND IT IS THE BIGGEST ROUND SO FAR"* and it
 > contradicted the table four lines above it.** *Corrected 2026-09-18. `BRIEF-9.md` is read for its
 > method and never for the next action; rounds four and five of it are cancelled.*
 
-**`BRIEF-11.md` is the CORRECTION round. ⛔ LENS 1 IS OPEN — everything written into `FOUND-NOT-FIXED.md`
-during the visual round is now the work.** §① is the type scale and **nothing else in the file starts
-until it closes**, because every later line renders type.
+**`BRIEF-10.md` builds NEW SURFACES — the split profile, the company profile and its tree, attachments,
+the market's view-bar and Pantara Swipe.** ⛔ **Every one of them then gets `BRIEF-9V.md`'s method: its
+own floor, its own signature moment.**
 
-> ⛔ **AND THE THING THAT DECIDES A TURN: A LINE IS NOT A STOPPING POINT. `BRIEF-11.md` FINISHING IS.**
+> ⛔ **AND THE THING THAT DECIDES A TURN: A LINE IS NOT A STOPPING POINT. `BRIEF-10.md` FINISHING IS.**
 > *A line's last commit and the next line's first commit are the SAME TURN. If a context boundary
 > forces a turn to end, end it INSIDE a line, never between two.*
 
