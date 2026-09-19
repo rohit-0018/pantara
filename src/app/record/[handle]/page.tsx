@@ -107,10 +107,21 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                   <h1 className="display" style={{ fontSize: "clamp(24px, 3.8vw, 44px)", color: face ? face.ink : undefined }}>{m.name}</h1>
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
                     <span className="fig" style={{ fontSize: 13, color: "var(--room-ink-2)" }}>@{handle}</span>
-                    <Chip hue={{ solid: face ? face.ink : hue.solid, room: "rgba(255,255,255,.55)", deep: hue.deep }}>
+                    {/* ⛔ ROUND 14 · S3 · BRIEF-13 CUT SEVEN CHIPS TO TWO AND
+                        THE RULE IT CUT THEM BY DISQUALIFIES BOTH SURVIVORS. Its
+                        test was: a fact nobody disputes does not need a badge,
+                        a CLAIM somebody could be lying about does. The band and
+                        the face are neither — they are COMPUTED from the rows
+                        below, so nobody can lie about them and nobody has to
+                        take them on trust. The face is doubly redundant: it is
+                        already the colour of the name eight pixels above, which
+                        is the whole mechanism of a face. The credential keeps
+                        its chip, because a regulator's number is exactly the
+                        thing a stranger has to decide whether to believe. */}
+                    <span style={{ fontSize: 13, fontWeight: 650, color: face ? face.ink : hue.deep }}>
                       {s.band === "proven" ? "Proven" : s.band === "established" ? "Established" : "New"}
-                    </Chip>
-                    {face && <Chip hue={{ solid: face.ink, room: "rgba(255,255,255,.55)", deep: face.ink }}>{face.name} face</Chip>}
+                      {face && <span style={{ fontWeight: 400, color: "var(--room-ink-2)" }}> · {face.name}</span>}
+                    </span>
                     {m.removed && <Chip tone="solid">Removed {date(m.removed.at)}</Chip>}
                     {m.restricted && <Chip hue={STATE_HUE.disputed}>Restricted</Chip>}
                   </div>
@@ -131,12 +142,13 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                   two numbers as a run-length chart and prints them again in
                   its own caption. Three statements of one fact inside 400px. */}
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", fontSize: 13, color: "var(--room-ink-2)" }}>
+                {/* the interpuncts are TEXT: `aria-hidden` keeps them from a
+                    screen reader and not from `innerText`, so four of them are
+                    four more tokens in every word count of this tab. Rules. */}
                 <span>{m.kind === "person" ? "Person" : "Organisation"}</span>
-                <span aria-hidden>·</span>
-                <span>{m.location}</span>
-                <span aria-hidden>·</span>
-                <span>Joined {date(m.joinedAt)}</span>
-                {m.identityVerified && <><span aria-hidden>·</span><span>Identity checked</span></>}
+                <span style={{ paddingLeft: 9, borderLeft: "1px solid var(--color-line)" }}>{m.location}</span>
+                <span style={{ paddingLeft: 9, borderLeft: "1px solid var(--color-line)" }}>Joined {date(m.joinedAt)}</span>
+                {m.identityVerified && <span style={{ paddingLeft: 9, borderLeft: "1px solid var(--color-line)" }}>Identity checked</span>}
                 {m.credentials.map((c) => <Chip key={c} hue={DOMAIN_HUE.LE}>{c}</Chip>)}
               </div>
               {/* ⛔ ROUND ELEVEN · FB3 · THE FIRST SENTENCE ON THIS TAB WAS THE

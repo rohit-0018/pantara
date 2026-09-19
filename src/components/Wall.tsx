@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Label, Money, Panel, Seal, MemberName, Empty, DomainMark } from "./prim";
+import { Label, Money, Panel, Seal, MemberName, Empty } from "./prim";
 import { SpringNum } from "./draw";
 import { BRICKS, APPROVALS, MEMBER_BY_HANDLE } from "@/lib/seed";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
@@ -33,17 +33,28 @@ export function Wall({ handle, limit, sealed }: { handle: string; limit?: number
           <div className="wall-row hoverable" style={{
             display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto auto",
             gap: 16, alignItems: "center", padding: "14px 18px",
-            borderRadius: "var(--r-sm)", background: "var(--color-surface)",
+            /* ⛔ ROUND 14 · S3 · A HUNDRED AND FORTY-THREE FILLED ROWS AND A
+               TILE THAT SPELLS THE CODE BESIDE IT. Two separate repetitions on
+               one row: the ground, which is on every row of a wall where every
+               row is confirmed and therefore distinguishes none of them; and a
+               32px domain tile reading "DS" eight pixels from a code reading
+               "DS-0535" — the tile's two letters ARE the code's first two
+               characters. The twelve hues are the product's signature and they
+               are NOT lost: the colour moves onto the code, which is where the
+               letters were going to be read anyway, and the confirmed rule
+               stays at the left edge. */
+            borderRadius: 0, background: "transparent",
+            boxShadow: "inset 0 -1px 0 var(--color-line-2)",
             position: "relative", overflow: "hidden",
           }}>
-            <span aria-hidden style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 4, background: "var(--color-verified)" }} />
-            <span style={{ paddingLeft: 6 }}><DomainMark id={b.domain} size={32} /></span>
+            <span aria-hidden style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 3, background: "var(--color-verified)" }} />
+            <span aria-hidden style={{ paddingLeft: 6, width: 10, height: 10, borderRadius: 3, background: h.solid, marginLeft: 6 }} />
             <span style={{ display: "grid", gap: 3, minWidth: 0 }}>
               <span style={{ fontSize: 15, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontStyle: redact ? "italic" : undefined, color: redact ? "var(--color-ink-3)" : undefined }}>
                 {redact ? `${DOMAIN_BY_ID[b.domain].name} engagement — subject withheld` : b.title}
               </span>
               <span style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-                {!redact && <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{b.code}</span>}
+                {!redact && <span className="fig" style={{ fontSize: 11.5, fontWeight: 650, color: h.deep }}>{b.code}</span>}
                 {b.approvals.issuer && b.approvals.holder && (
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11.5, color: "var(--color-ink-3)" }}>
                     <Seal size={13} /> accepted by <MemberName handle={b.issuer} size={11.5} squareSize={16} noLink />
