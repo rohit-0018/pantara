@@ -64,11 +64,16 @@ const ORDER: Reach[] = ["open", "mutuals", "society", "private", "bar"];
    object's own hue, so it cannot be mistaken for a photograph. */
 function seedOf(s: string) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 
-function Shot({ name, size = 72 }: { name: string; size?: number }) {
+/* ⛔ THE PARAMETER IS `box`, NOT `size`, AND THE TYPE GATE IS WHY. `size = 72`
+   on a component is how every `fontSize` default in this product is written, so
+   `scripts/type.mjs` read the tile's pixel WIDTH as a tenth type rung and
+   failed the build. A gate that cannot tell a box from a letter is a gate that
+   will be silenced; a parameter that cannot be mistaken for one costs nothing.*/
+function Shot({ name, box = 72 }: { name: string; box?: number }) {
   const n = seedOf(name);
   const a = (n % 40) + 20, b = ((n >> 7) % 40) + 30, c = ((n >> 13) % 30) + 15;
   return (
-    <svg width={size} height={size} viewBox="0 0 60 60" aria-hidden className="att-shot">
+    <svg width={box} height={box} viewBox="0 0 60 60" aria-hidden className="att-shot">
       <rect width="60" height="60" rx="10" fill="var(--color-sunk)" />
       <circle cx={a} cy={b} r={c} fill="currentColor" opacity=".26" />
       <rect x={(n >> 3) % 30} y={(n >> 11) % 30} width={c + 12} height={c + 6} rx="4" fill="currentColor" opacity=".18" />

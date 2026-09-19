@@ -28,6 +28,7 @@ import { blockRoll, paySplit, readiness, type BlockRoll } from "@/lib/blocks";
 import type { AssetKind, BrickState, DomainId } from "@/lib/types";
 import { MoreWall } from "@/components/MoreWall";
 import { canView } from "@/lib/viewbar";
+import { MarketSwipe } from "@/components/MarketSwipe";
 
 export const metadata = pageMeta("market");
 
@@ -556,7 +557,15 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
           ].filter(Boolean).join(" · ") || undefined}>
             {rows.length} {rows.length === 1 ? "job" : "jobs"}
           </H>
-          {rows.length === 0 ? (
+          {/* ⛔ ROUND 10 · §AM3 · THE THIRD WAY IN, AND IT IS A FORMAT RATHER
+              THAN A LENS. A lens is a SET of rows; a format is how you read
+              whatever set you are in — so filing swipe as a tenth lens would
+              mean you could not swipe through Marked down, which is exactly the
+              set somebody would most want to flick. And his "set filters for
+              what the feed is giving you" is already built: the six filters and
+              nine lenses above are what the deck is dealt from. */}
+          <MarketSwipe rows={rows} blocked={block.blocked ? block.overdue[0]?.code : undefined} browse={
+          rows.length === 0 ? (
             <Panel><Empty title="Nothing matches those filters" hue={hue}>
               Nothing is being withheld — the filters are a condition on the read and this combination returns
               nothing today. Drop the state filter first; it is the one that cuts deepest.
@@ -580,7 +589,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
             <BrickWall bricks={rows.slice(0, 60)} take={!block.blocked}
               blockedBy={block.blocked ? block.overdue[0]?.code : undefined} blocks={wallBlocks} />
             )
-          )}
+          )} />
           {rows.length > 60 && (
             <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
               Showing 60 of {rows.length}. Narrow the field or the state to see the rest — nothing is being withheld by this page.

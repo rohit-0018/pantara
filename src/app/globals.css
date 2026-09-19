@@ -3467,3 +3467,92 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 }
 .bw-barred-need .fig { font-weight: 800; color: var(--color-brand-deep); }
 .bw-barred-need i { font-style: normal; color: var(--color-ink-3); }
+
+/* ─── ROUND 10 · §AM · PANTARA SWIPE ─────────────────────────────────────────
+   The deck. `components/Swipe.tsx` carries the Motion source and the reasoning;
+   what is here is the geometry.
+
+   ⛔ THE CARD IS THE ONLY GROUND IN THE DECK, which is this round's rule and
+   also just true: a stack is one object a reader looks at and one behind it.
+   The two verdicts are ink on the card, not badges, and at rest both are at
+   zero opacity — they are a consequence of the gesture and never furniture. */
+/* ⛔ A CARD YOU THROW HAS A SHAPE, and the first version did not: the deck was
+   the full content width and 340px tall, so the card was a wide empty band
+   nobody would reach for. A swipe card is portrait, hand-sized and centred —
+   that is not decoration, it is the affordance. */
+.sw { display: grid; gap: 14px; justify-items: center; }
+.sw-stack { position: relative; width: min(420px, 100%); min-height: 380px; }
+.sw-card {
+  position: absolute; inset: 0;
+  border-radius: var(--r-card); background: var(--color-surface);
+  box-shadow: 0 1px 0 var(--color-line-2), 0 18px 40px -28px rgba(27, 20, 32, .38);
+  padding: 22px; overflow: hidden;
+  touch-action: pan-y; cursor: grab;
+}
+.sw-behind { pointer-events: none; z-index: 0; opacity: .72; }
+.sw-verdict {
+  position: absolute; top: 18px; z-index: 2;
+  font-size: var(--t-meta); font-weight: 800; letter-spacing: .1em;
+  text-transform: uppercase; padding: 6px 11px; border-radius: var(--r-xs);
+}
+.sw-verdict[data-yes] { right: 18px; background: var(--color-verified-room); color: var(--color-verified-deep); }
+.sw-verdict[data-no] { left: 18px; background: var(--color-sunk); color: var(--color-ink-2); }
+.sw-done {
+  position: absolute; inset: 0; display: grid; gap: 7px; place-content: center;
+  text-align: center; padding: 22px;
+}
+.sw-done b { font-size: var(--t-lead); font-weight: 700; }
+.sw-done span { font-size: var(--t-body); color: var(--color-ink-3); }
+.sw-acts { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: min(420px, 100%); }
+.sw-act {
+  min-height: 42px; padding: 0 18px; border: 0; cursor: pointer;
+  border-radius: var(--r-pill); font-size: var(--t-body); font-weight: 700;
+}
+.sw-act[data-no] { background: var(--color-sunk); color: var(--color-ink-2); }
+.sw-act[data-yes] { background: var(--color-brand); color: var(--color-ink); }
+.sw-act:disabled { opacity: .45; cursor: default; }
+.sw-left {
+  display: inline-flex; align-items: baseline; gap: 9px;
+  font-size: var(--t-meta); color: var(--color-ink-3);
+}
+.sw-back { border: 0; background: none; cursor: pointer; font: inherit; color: var(--color-brand-deep); font-weight: 650; }
+.sw-note { font-size: var(--t-meta); color: var(--color-ink-3); line-height: 1.5; max-width: min(420px, 100%); text-align: center; }
+@media (prefers-reduced-motion: reduce) { .sw-card { cursor: default; } }
+
+/* ─── ROUND 10 · §AM1 · TWO FORMATS OF ONE SET ───────────────────────────────
+   ⛔ Only the format you are IN has a ground, which is the same call the two
+   profile halves make: a ground is a distinction, and two grounded options
+   distinguish neither. */
+.fmt { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.fmt-two { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--r-pill); background: var(--color-sunk); }
+.fmt-opt {
+  border: 0; background: none; cursor: pointer; font: inherit;
+  padding: 7px 16px; border-radius: var(--r-pill);
+  font-size: var(--t-body); font-weight: 650; color: var(--color-ink-2);
+}
+.fmt-opt[data-on] { background: var(--color-ink); color: var(--color-oink); }
+
+/* the person card inside the deck */
+.pc { display: grid; gap: 13px; align-content: start; height: 100%; }
+.pc-head { display: flex; align-items: center; gap: 12px; }
+.pc-who { display: grid; gap: 2px; }
+.pc-who b { font-size: var(--t-title); font-weight: 700; letter-spacing: -0.022em; }
+.pc-who i { font-style: normal; font-size: var(--t-meta); color: var(--color-ink-3); }
+.pc-line { font-size: var(--t-lead); line-height: 1.45; color: var(--color-ink); max-width: 42ch; }
+.pc-why { font-size: var(--t-body); color: var(--color-ink-2); line-height: 1.45; }
+.pc-tags { display: flex; gap: 7px; flex-wrap: wrap; }
+/* ⛔ a rule each, not a pill each — the round's rule, on a set where every
+   member is the same kind of thing */
+.pc-tag {
+  font-size: var(--t-meta); font-weight: 650; color: var(--pc-hue);
+  padding-left: 8px; border-left: 3px solid var(--pc-hue);
+}
+.pc-via { font-size: var(--t-meta); color: var(--color-ink-3); line-height: 1.45; }
+
+/* §AM2 · the chain after a yes */
+.chain { display: grid; gap: 8px; padding: 16px 18px; border-radius: var(--r-card); background: var(--color-sunk); }
+.chain b { font-size: var(--t-body); font-weight: 700; }
+.chain ol { display: grid; gap: 5px; margin: 0; padding-left: 18px; list-style: decimal; }
+.chain li { font-size: var(--t-body); color: var(--color-ink-2); line-height: 1.45; }
+.chain-where { font-size: var(--t-meta); color: var(--color-ink-3); }
+.chain-where a { font-weight: 650; color: var(--color-brand-deep); }

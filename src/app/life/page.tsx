@@ -6,7 +6,7 @@ import { TheMeeting } from "@/components/TheMeeting";
 import { H, Panel, Btn, Chip, Empty } from "@/components/prim";
 import { Avatar } from "@/components/Picture";
 import { Icon, type IconName } from "@/components/icons";
-import { LifeMatches } from "@/components/LifeMatches";
+import { LifeSwipe } from "@/components/LifeSwipe";
 import { INTENTS, intentSupply, INTENT_BY_ID, lifeProfile, matchesFor, reasonFor, type IntentId } from "@/lib/life";
 import { ME, MEMBER_BY_HANDLE } from "@/lib/seed";
 import { standingOf } from "@/lib/standing";
@@ -221,7 +221,7 @@ export default async function Life({ searchParams }: { searchParams: Promise<SP>
             A match needs somebody whose offer answers your want. Widen it, or change what you are looking for on your own card.
           </Empty></Panel>
         ) : (
-          <LifeMatches rows={rows} />
+          <LifeSwipe rows={rows} />
         )}
       </div>
     </Shell>
