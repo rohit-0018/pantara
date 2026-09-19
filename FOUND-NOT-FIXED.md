@@ -350,10 +350,57 @@ Shell itself, so the chrome survives a navigation. It is a *repaint* of the
 chrome, not a persistence of it: the rail is torn down and rebuilt, and any
 state inside it — a scroll position in a long rail, an open menu — is lost.
 
-**What the real fix would take:** `Shell` moves into a layout, and the twenty
-values each page passes it (`title`, `sub`, `hue`, `wide`, `flush`) come from
-`SURFACES` plus a per-route override, or from `layout.tsx` files per segment.
-That is a change to every page in the product and it would land in the same
-commit as a loading animation, which is how a round stops being reviewable.
+### ⛔ WHAT THE REAL FIX COSTS, COUNTED RATHER THAN ESTIMATED
 
-**Reversal:** `Loading` ignores `slug` and returns `<Mark>` alone.
+**Driven with `grep` across `src/app`, 2026-09-19:**
+
+| | |
+|---|---|
+| `page.tsx` files rendering `<Shell>` | **32** |
+| components rendering it too | **2** — `HouseGate.tsx`, `Loading.tsx` |
+| calls passing `title` | 35 |
+| calls passing `hue` | 34 |
+| calls passing `sub` | 20 |
+| titles that are a plain literal | 26 |
+| **titles computed from the page's own data** | **9 — and all nine are dynamic segments** |
+| **`sub` values computed from the page's own data** | **12** |
+
+**So it is not one move, it is three, and the third is the expensive one.**
+
+1. **The 26 literal titles are free.** `SURFACES` already holds every one of
+   them by slug — `Loading.tsx` proves it, because that is exactly how the
+   loader resolves the chrome it renders today. A segment `layout.tsx` reading
+   `SURFACE_BY_SLUG` replaces all 26 with no page edit at all.
+
+2. **`hue` is free for the same reason.** `SURFACE_HUE` is keyed by slug.
+
+3. ⛔ **The nine dynamic titles and twelve computed `sub`s are the whole
+   problem, and they are a DATA-FLOW problem rather than a layout one.**
+   `/record/[handle]` titles itself `isMe ? "My Record" : m.name`;
+   `/society/[id]`'s `sub` is `` `You are ${meIn.role} here` ``; `/call/[id]`'s
+   is `dateLong(call.start)`. **A layout cannot know any of that** — it renders
+   BEFORE the page and does not share its data fetch. Next's own answer is
+   `generateMetadata`, which sets the document title and not a rendered
+   breadcrumb.
+   **The honest options are all real work:**
+   · every dynamic segment gets its own `layout.tsx` that re-derives the title
+     from `params` — so `MEMBER_BY_HANDLE[handle]` is read twice per navigation,
+     once in the layout and once in the page;
+   · or the breadcrumb becomes a client component fed by a context each page
+     writes on mount — which puts the chrome's text one frame behind the page,
+     the exact flicker this entry is about, moved somewhere smaller;
+   · or `Shell` splits: the RAIL (slug-derived, free, goes in the layout and
+     never remounts) and the BREADCRUMB (page-derived, stays in the page). **This
+     is the one to build.** It fixes the fault the founder would actually
+     notice — the rail and the credits meter surviving a navigation — and it
+     leaves the twelve computed sentences exactly where they can be computed.
+
+**Cost of the one to build:** `Shell` splits into `Rail` + `Crumb`, the root
+layout gains the rail, and all 34 call sites lose their outer wrapper and keep
+a `<Crumb title sub hue>`. That is a mechanical edit to 34 files plus one real
+decision about where `wide`/`flush` live, and **it must be its own commit with
+`npm run walk` either side of it**, because every route's chrome changes at
+once and nothing else must be in the diff when it does.
+
+**Reversal of the half-fix that is in:** `Loading` ignores `slug` and returns
+`<Mark>` alone.
