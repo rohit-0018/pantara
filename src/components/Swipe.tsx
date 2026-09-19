@@ -61,6 +61,11 @@ export type Card = {
   id: string;
   /** everything the card shows. Complete at rest, before any gesture. */
   node: React.ReactNode;
+  /** ⛔ ROUND 15 · §M7 · A CARD THE RIGHT VERDICT CANNOT BE USED ON. Where the
+   *  subject's own contact rule excludes this reader, the deck must not offer
+   *  to send them anything — offering and then failing is worse than saying so
+   *  on the card. It still passes: passing is always available. */
+  yesBlocked?: string;
 };
 
 export function SwipeDeck({
@@ -81,9 +86,13 @@ export function SwipeDeck({
   const next = live[1];
 
   const commit = React.useCallback((id: string, dir: 1 | -1) => {
-    if (dir === 1) { setTaken((t) => [...t, id]); onYes?.(id); }
+    /* a blocked YES is not silently swallowed and it is not an error either:
+       the card leaves, because a reader who swiped has decided, and it is
+       counted as passed rather than asked */
+    const card = cards.find((c) => c.id === id);
+    if (dir === 1 && !card?.yesBlocked) { setTaken((t) => [...t, id]); onYes?.(id); }
     setGone((g) => [...g, id]);
-  }, [onYes]);
+  }, [onYes, cards]);
 
   /* ⛔ THE ARROW KEYS ARE NOT AN AFTERTHOUGHT. A swipe deck that only answers a
      pointer is a surface a keyboard cannot use at all — not degraded, unusable.
@@ -130,8 +139,10 @@ export function SwipeDeck({
             </button>
           )}
         </span>
-        <button type="button" className="sw-act" data-yes onClick={() => top && commit(top.id, 1)} disabled={!top}>
-          {yes}
+        <button type="button" className="sw-act" data-yes
+          onClick={() => top && commit(top.id, 1)} disabled={!top || !!top.yesBlocked}
+          title={top?.yesBlocked}>
+          {top?.yesBlocked ? "Cannot ask" : yes}
         </button>
       </div>
       {note && <span className="sw-note">{note}</span>}
@@ -187,7 +198,8 @@ function Top({ card, yes, no, onCommit }: {
     >
       {/* the two verdicts, and they are only ever a CONSEQUENCE of the gesture:
           at rest both are at zero and the card is the whole surface */}
-      <motion.span className="sw-verdict" data-yes style={{ opacity: yesOn }} aria-hidden>{yes}</motion.span>
+      <motion.span className="sw-verdict" data-yes data-shut={card.yesBlocked ? "" : undefined}
+        style={{ opacity: yesOn }} aria-hidden>{card.yesBlocked ? "Cannot ask" : yes}</motion.span>
       <motion.span className="sw-verdict" data-no style={{ opacity: noOn }} aria-hidden>{no}</motion.span>
       {card.node}
     </motion.div>

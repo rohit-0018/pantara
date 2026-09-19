@@ -48,6 +48,8 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
   const hue = SURFACE_HUE.work;
 
   const held = BRICKS.filter((b) => b.holder === ME && !["settled", "returned", "expired"].includes(b.state));
+  /* §M7 · the ladder below reads the same figure `takeRefusals` reads */
+  const myConfirmed = BRICKS.filter((b) => b.holder === ME && ["verified", "settled"].includes(b.state)).length;
   const issued = BRICKS.filter((b) => b.issuer === ME && b.state !== "settled");
   const all = (side === "held" ? held : issued).sort((a, z) => a.deadline - z.deadline);
   /* ⛔ ROUND THREE · THE SAME CRASH THE RACE HAD. `/work?band=bogus` returned
@@ -386,12 +388,44 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
               </span>
             </div>
           </Panel>
+          {/* ⛔ ROUND 15 · §M7 · THE ADMISSION IS GONE BECAUSE THE RULE EXISTS.
+              This panel read *"Not enforced, and the reason is structural.
+              Nothing limits how much an unproven member may hold."* The rule is
+              in `takeRefusals` now, beside every other reason a job cannot be
+              taken, and it is refused at the point of taking rather than
+              announced here. What stays is the LADDER, because a cap a member
+              cannot see the shape of is a cap they cannot plan around. */}
           <Panel>
-            <div style={{ display: "grid", gap: 9 }}>
+            <div style={{ display: "grid", gap: 11 }}>
               <Label>A cap on how much a newcomer can hold</Label>
-              <Refusal label="Not enforced, and the reason is structural">
-                Nothing limits how much an unproven member may hold.
-              </Refusal>
+              <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+                Held at once, by confirmed deliveries. It is the record that lifts it, never the plan.
+              </span>
+              <div style={{ display: "grid", gap: 0 }}>
+                {[[0, 2], [1, 3], [3, 5], [5, null]].map(([from, cap]) => {
+                  const here = myConfirmed >= (from as number)
+                    && (from === 5 || myConfirmed < ([1, 3, 5][[0, 1, 3].indexOf(from as number)] ?? 99));
+                  return (
+                    <div key={String(from)} style={{
+                      display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline",
+                      padding: "9px 12px", borderRadius: here ? "var(--r-xs)" : 0,
+                      background: here ? "var(--color-sunk)" : "transparent",
+                      boxShadow: here ? "none" : "inset 0 -1px 0 var(--color-line-2)",
+                    }}>
+                      <span style={{ fontSize: 13, fontWeight: here ? 700 : 550 }}>
+                        {from === 5 ? "5 or more confirmed" : from === 0 ? "None confirmed yet" : `${from} to ${(from as number) === 1 ? 2 : 4} confirmed`}
+                      </span>
+                      <span className="fig" style={{ fontSize: 13, fontWeight: 700, color: cap === null ? "var(--color-verified-deep)" : "var(--color-ink-2)" }}>
+                        {cap === null ? "no newcomer cap" : `${cap} at once`}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+              <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
+                You have <span className="fig" style={{ fontWeight: 700, color: "var(--color-ink-2)" }}>{myConfirmed}</span> confirmed,
+                so this rule {myConfirmed >= 5 ? "no longer applies to you" : "is the one that binds you first"}.
+              </span>
             </div>
           </Panel>
         </div>

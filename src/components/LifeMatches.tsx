@@ -30,6 +30,9 @@ export type MatchRow = {
   via: { handle: string; name: string }[];
   direct: boolean;
   confirmed: number;
+  /** ⛔ §M7 · their own contact rule, read once in `lib/reach.ts` and carried
+   *  here rather than recomputed per surface. */
+  reach: { ok: boolean; why: string; route: "direct" | "introduction" | "room" | "closed" };
 };
 
 export function LifeMatches({ rows }: { rows: MatchRow[] }) {

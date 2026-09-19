@@ -100,7 +100,7 @@ My Work	2	The committed future	built	/work, Authored.tsx	On every row: full on t
 My Work	3	The issuer's half	built	/work	The same rows from the issuing side, rendering only for a member who has issued something.
 My Work	4	The exits, on the row	built	/work	Hand back, hand on and declare done. Hand on is disabled unless the job was marked transferable at issuance.
 My Work	5	Custody made visible	built	/work	Names whose tick the job is waiting on, or the person it was passed to, and why it is not yours.
-My Work	6	Capacity limits for newcomers	absent	/work	Printed as absent on the surface with its reason: the holds table carries no per-member constraint and the claim verb counts nothing.
+My Work	6	Capacity limits for newcomers	built	/work, src/lib/escalation.ts	A member nobody has confirmed yet may hold two jobs at once, rising to three, then five, then uncapped at five confirmed deliveries. It is the RECORD that lifts it and never the plan — a paid tier already caps capacity, and this is a different thing. Refused at the point of taking, and the whole ladder is stated on My Work with the reader's own position on it.
 My Record	1	The wall	built	/record/[handle]	Confirmed work with the job, its code, its price and who checked it. Derived from the record for every member, not a hand-written map.
 My Record	2	Standing with its denominator	built	/record/[handle]	A score from 1 to 100 that can fall, beside delivered and failed counts and how many DIFFERENT people have accepted the work. Beta posterior over an append-only log, with the k-th job for the same counterparty worth 1/k.
 My Record	3	Bands read alone	built	/record/[handle]	New, Established or Proven, each stated with its denominator and readable without comparison.
@@ -122,7 +122,7 @@ The Inbox	4	Requests above the conversations	built	/inbox	All seven kinds arrive
 The Inbox	5	A brick cut from a thread	built	/inbox	A two-field form mints it, and the confirmation states the job, the message and the link back were written together.
 The Inbox	6	The call, from a sentence	built	/workroom	A sentence is parsed into an editable card; nothing is written until the member confirms and the other party approves.
 The Inbox	7	The contract room	built	/clerk	Both sides, the drafting system and an executed instrument. Reachable from the Inbox and from the job.
-The Inbox	8	Consent over reach	absent	/inbox	Printed as absent on the surface: the member's contact rules exist on their record and card, and the messaging layer does not read them yet.
+The Inbox	8	Consent over reach	built	src/lib/reach.ts, /life	One reader for every surface: a member's contactable rule decides whether anybody else may reach them, and the control that would reach them is WITHDRAWN where it does not allow it rather than annotated. A mutual is a confirmed job and never a follow. `nobody` means nobody, including through an introduction.
 The Workroom	1	Call as a row, addressing a thing	built	/workroom	Requester, recipient, start, end, one of seven states, pointing at a job, venture or room without copying it.
 The Workroom	2	The relation precondition	built	/workroom	All five permitted relations are named on the surface, and the house account is not callable.
 The Workroom	3	Accept, decline, propose, and two clocks	built	/workroom	Only the person asked may answer, and every time is rendered in both parties' zones.

@@ -154,6 +154,67 @@ const PROBE = {
     if (!v.says) return "the refusal does not say what the member's record actually carries";
   },
 
+  "My Work §6": async (p) => {
+    /* ⛔ CAPACITY LIMITS FOR NEWCOMERS, AND THIS ONE CANNOT BE PROVEN BY
+       CLICKING. The rule caps how much an UNPROVEN member may hold, and the
+       signed-in account has 32 confirmed deliveries — so it correctly does not
+       bind her, and `npm run reach` must not be made to say otherwise. A rule
+       that is rightly inapplicable to the founder's account is not the same
+       thing as a feature he cannot reach.
+
+       What IS reachable, and what this probe demands: the LADDER on /work,
+       which states the whole rule, the four steps of it, and where the reader
+       stands. A cap whose shape a member cannot see is a cap they cannot plan
+       around — and the panel it replaced said, in full, "Not enforced, and the
+       reason is structural." */
+    await p.goto(`${BASE}/work`, { waitUntil: "networkidle" });
+    const v = await p.evaluate(() => {
+      const t = document.body.innerText;
+      return {
+        ladder: /None confirmed yet/.test(t) && /no newcomer cap/.test(t),
+        steps: (t.match(/\d+ at once/g) ?? []).length,
+        standing: /so this rule/.test(t),
+        admits: /Not enforced, and the reason is structural/.test(t),
+      };
+    });
+    if (v.admits) return "the surface still says the rule is not enforced";
+    if (!v.ladder) return "no ladder stating the rule";
+    if (v.steps < 3) return `only ${v.steps} steps of the ladder are stated`;
+    if (!v.standing) return "the ladder does not say where this member stands on it";
+  },
+
+  "The Inbox §8": async (p) => {
+    /* ⛔ CONSENT OVER REACH, PROVEN BY THE CONTROL CHANGING. The manifest said
+       the rules "exist on their record and card, and the messaging layer does
+       not read them yet" — and `life.ts` DID read one, spending it on the words
+       "or ask them directly" rather than on refusing anything. A rule read and
+       then ignored is worse than one never read: it looks enforced.
+
+       So the probe steps the deck until it meets somebody who has closed their
+       door, and demands the right verdict be WITHDRAWN rather than merely
+       annotated. */
+    await p.goto(`${BASE}/life?preview=1`, { waitUntil: "networkidle" });
+    await p.evaluate(() => [...document.querySelectorAll(".fmt-opt")].find((e) => e.textContent.trim() === "Swipe")?.click());
+    await p.waitForTimeout(700);
+    for (let i = 0; i < 12; i++) {
+      const v = await p.evaluate(() => {
+        const top = document.querySelector(".sw-card:not(.sw-behind)");
+        const yes = [...document.querySelectorAll(".sw-act")].find((e) => e.dataset.yes !== undefined);
+        return { stated: !!top?.querySelector(".pc-reach"), shut: !!top?.querySelector(".pc-reach[data-shut]"),
+          blocked: !!yes?.disabled, label: yes?.textContent?.trim() };
+      });
+      if (!v.stated) return "the card does not state their contact rule at all";
+      if (v.shut) {
+        if (!v.blocked) return "somebody has closed their door and the deck still offers to ask them";
+        if (v.label !== "Cannot ask") return `the control does not say why it is off — it reads "${v.label}"`;
+        return;
+      }
+      await p.keyboard.press("ArrowLeft");
+      await p.waitForTimeout(380);
+    }
+    return "no member with a closed door in the first twelve cards — the rule cannot be exercised";
+  },
+
   /* ── §M1's own claim, so a later round cannot undo it quietly ────────────── */
   "Motion §7": async (p) => {
     await p.goto(`${BASE}/market`, { waitUntil: "networkidle" });

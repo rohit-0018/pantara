@@ -195,6 +195,36 @@ export function takeRefusals(handle: string, b: Brick): Refusal[] {
     });
   }
 
+  /* ⛔ ROUND 15 · §M7 · A CAP ON HOW MUCH AN UNPROVEN MEMBER MAY HOLD, and it
+     is the THIRD rule this round that the record already carried and nothing
+     read. `/work` printed the admission in full — *"Not enforced, and the
+     reason is structural. Nothing limits how much an unproven member may
+     hold."* The structural half was true when it was written: the holds table
+     had no per-member constraint. It has one now, in this function, which is
+     where every other take rule already lives.
+
+     ⛔ THE CAP IS ON THE RECORD, NOT ON THE TIER, and that distinction is the
+     whole objective. A paid plan already caps how many jobs anybody may hold —
+     `CAPS.open` — and that is a capacity sold. THIS is different: a member
+     nobody has confirmed yet may hold THREE at once, whoever they are paying,
+     because the risk being managed is a stranger taking on more than they can
+     finish and leaving three issuers waiting. It rises with the record and
+     stops mattering at five confirmed deliveries.
+
+     ⚑ Numbers, so a reader can check them: 0 confirmed → 2 · 1–2 → 3 · 3–4 → 5
+     · 5 or more → no newcomer cap at all, the plan's cap takes over. */
+  const confirmed = BRICKS.filter((x) => x.holder === handle && (x.state === "verified" || x.state === "settled")).length;
+  const newcomerCap = confirmed >= 5 ? Infinity : confirmed >= 3 ? 5 : confirmed >= 1 ? 3 : 2;
+  if (newcomerCap !== Infinity) {
+    const holding = BRICKS.filter((x) => x.holder === handle && ["held", "delivered"].includes(x.state)).length;
+    if (holding >= newcomerCap) out.push({
+      rule: `${holding} of ${newcomerCap} while new`,
+      why: `You have ${confirmed} confirmed ${confirmed === 1 ? "delivery" : "deliveries"}, so you may hold ${newcomerCap} ${newcomerCap === 1 ? "job" : "jobs"} at once. This is not your plan — it is the record, and it rises as the record does.`,
+      clears: `Finish one, or reach ${confirmed >= 3 ? 5 : confirmed >= 1 ? 3 : 1} confirmed`,
+      href: `/record/${handle}`,
+    });
+  }
+
   /* ⛔ ROUND 15 · §M5 · A CATEGORY THAT REQUIRES A CREDENTIAL CHECKS IT, AND
      NOTHING DID. `taxonomy.ts` has carried `requiresCredential` on three
      domains since round one — Security & Audit wants an audit firm, Legal wants

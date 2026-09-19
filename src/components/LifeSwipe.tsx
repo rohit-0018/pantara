@@ -41,6 +41,8 @@ export function LifeSwipe({ rows }: { rows: MatchRow[] }) {
   const cards: Card[] = rows.map((r) => ({
     id: r.handle,
     node: <PersonCard r={r} />,
+    /* ⛔ §M7 · their rule decides whether the right verdict is offered at all */
+    yesBlocked: r.reach.ok ? undefined : r.reach.why,
   }));
 
   return (
@@ -114,9 +116,21 @@ function PersonCard({ r }: { r: MatchRow }) {
           <span key={o.id} className="pc-tag" style={{ ["--pc-hue" as string]: o.hue }}>{o.label}</span>
         ))}
       </div>
+      {/* ⛔ ROUND 15 · §M7 · THEIR CONTACT RULE IS ON THE CARD, and it decides
+          what a right swipe DOES rather than decorating a sentence. Before
+          this, `life.ts` computed `direct` from `contactable === "anyone"` and
+          spent it on the words "or ask them directly" — the rule was read and
+          then ignored. `lib/reach.ts` is the one reader now. */}
+      <span className="pc-reach" data-shut={r.reach.ok ? undefined : ""}>
+        {r.reach.ok ? r.reach.why : r.reach.why}
+      </span>
       {r.via.length > 0 && (
         <span className="pc-via">
-          Through {r.via.map((v) => v.name).join(", ")} — {r.direct ? "or ask them directly" : "an introduction is the way in"}
+          {r.reach.route === "introduction"
+            ? <>An introduction is the way in — through {r.via.map((v) => v.name).join(", ")}.</>
+            : r.reach.route === "closed"
+            ? <>Nobody can introduce you here.</>
+            : <>Through {r.via.map((v) => v.name).join(", ")}, or ask them directly.</>}
         </span>
       )}
     </div>

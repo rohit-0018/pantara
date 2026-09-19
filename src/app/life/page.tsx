@@ -7,6 +7,7 @@ import { H, Panel, Btn, Chip, Empty } from "@/components/prim";
 import { Avatar } from "@/components/Picture";
 import { Icon, type IconName } from "@/components/icons";
 import { LifeSwipe } from "@/components/LifeSwipe";
+import { mayReach } from "@/lib/reach";
 import { INTENTS, intentSupply, INTENT_BY_ID, lifeProfile, matchesFor, reasonFor, type IntentId } from "@/lib/life";
 import { ME, MEMBER_BY_HANDLE } from "@/lib/seed";
 import { standingOf } from "@/lib/standing";
@@ -146,6 +147,7 @@ export default async function Life({ searchParams }: { searchParams: Promise<SP>
       via: m.via.slice(0, 3).map((h) => ({ handle: h, name: MEMBER_BY_HANDLE[h]?.name.split(" ")[0] ?? h })),
       direct: m.direct,
       confirmed: st?.delivered ?? 0,
+      reach: mayReach(ME, m.handle),
     };
   });
 

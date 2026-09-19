@@ -3617,3 +3617,11 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
   .rail { display: none !important; }
 }
 @media (max-width: 700px) { .hide-sm { display: none !important; } }
+
+/* ⛔ ROUND 15 · §M7 · THEIR CONTACT RULE, ON THE CARD. It decides what the
+   right verdict does, so it is stated before anybody swipes — a deck that
+   offers to send a message and then cannot is worse than one that says so.
+   `lib/reach.ts` is the single reader. */
+.pc-reach { font-size: var(--t-meta); color: var(--color-verified-deep); line-height: 1.45; }
+.pc-reach[data-shut] { color: var(--color-disputed-deep); }
+.sw-verdict[data-yes][data-shut] { background: var(--color-sunk); color: var(--color-ink-3); }
