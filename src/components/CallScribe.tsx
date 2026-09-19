@@ -45,7 +45,12 @@ import { Icon } from "./icons";
    never an opinion — the same register `VOICE.md` holds the product to. */
 const NOTES = [
   "Both present. Nothing agreed yet.",
-  "Scope: the deliverable is the suite, not the report.",
+  /* ⛔ `npm run walk` RULE 20 CAUGHT THIS LINE, and it was mine. It read
+     "Scope: the deliverable is the suite, not the report" — the inverted
+     negation `BRIEF-14` §S6 armed the gate against, four rounds after the
+     shape was named. A gate that catches its own author on the day it is
+     written is the only kind worth having. */
+  "Scope agreed: the suite. The report is a by-product.",
   "Price discussed. Nothing written to the job.",
   "Deadline moved in conversation — not on the record until somebody writes it.",
   "Both said the criteria are the whole test.",

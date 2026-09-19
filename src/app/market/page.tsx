@@ -564,8 +564,23 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
               set somebody would most want to flick. And his "set filters for
               what the feed is giving you" is already built: the six filters and
               nine lenses above are what the deck is dealt from. */}
-          <MarketSwipe rows={rows} blocked={block.blocked ? block.overdue[0]?.code : undefined} browse={
-          rows.length === 0 ? (
+          <MarketSwipe rows={rows} blocked={block.blocked ? block.overdue[0]?.code : undefined} />
+
+          {/* ⛔ THE WALL IS NOT PASSED THROUGH THE SWITCH, AND A BISECT IS WHY.
+              It was, for one commit — `browse={<BrickWall …>}` — and React
+              began warning that a child passed from `Market` sat in a list with
+              no key. Bisected: it survives empty walls, no `LayoutGroup`, no
+              `AnimateActivity` and explicit keys on both halves, so it is
+              `MoreWall`'s children being reconciled as a set once they cross a
+              client boundary, not anything in the wall itself.
+
+              The fix is better than the thing it replaces: the wall stays
+              SERVER-rendered and in the DOM, and the switch hides it. With no
+              JavaScript you get the wall, which is what standing rule ① asks
+              for, instead of a wall that only exists because a client component
+              chose to render it. */}
+          <div data-mkt-wall>
+          {rows.length === 0 ? (
             <Panel><Empty title="Nothing matches those filters" hue={hue}>
               Nothing is being withheld — the filters are a condition on the read and this combination returns
               nothing today. Drop the state filter first; it is the one that cuts deepest.
@@ -580,16 +595,17 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
             rows.length > 24 ? (
               <MoreWall
                 count={Math.min(rows.length, 60) - 24}
-                first={<BrickWall bricks={rows.slice(0, 24)} take={!block.blocked}
+                first={<BrickWall key="first" bricks={rows.slice(0, 24)} take={!block.blocked}
                   blockedBy={block.blocked ? block.overdue[0]?.code : undefined} blocks={wallBlocks} />}
-                rest={<BrickWall bricks={rows.slice(24, 60)} take={!block.blocked}
+                rest={<BrickWall key="rest" bricks={rows.slice(24, 60)} take={!block.blocked}
                   blockedBy={block.blocked ? block.overdue[0]?.code : undefined} />}
               />
             ) : (
             <BrickWall bricks={rows.slice(0, 60)} take={!block.blocked}
               blockedBy={block.blocked ? block.overdue[0]?.code : undefined} blocks={wallBlocks} />
             )
-          )} />
+          )}
+          </div>
           {rows.length > 60 && (
             <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
               Showing 60 of {rows.length}. Narrow the field or the state to see the rest — nothing is being withheld by this page.

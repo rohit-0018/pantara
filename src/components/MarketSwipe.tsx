@@ -32,18 +32,28 @@ import type { Brick } from "@/lib/types";
    you. Left is "Not for me", which on a job is genuinely useful feedback and
    on a person would be rude, which is why the two decks say different things.*/
 
-export function MarketSwipe({ rows, blocked, browse }: {
+export function MarketSwipe({ rows, blocked }: {
   rows: Brick[];
   blocked?: string;
-  /* ⛔ THE WALL IS PASSED IN, NOT RE-BUILT. The browse format is sixty server-
-     rendered cards with their own controls, their own block rolls and their own
-     barred tiles — a client component that tried to reproduce it would be the
-     market written twice and wrong the second time. The switch holds which one
-     is showing and nothing else. */
-  browse: React.ReactNode;
 }) {
   const [format, setFormat] = React.useState<"browse" | "swipe">("browse");
   const [kept, setKept] = React.useState<string[]>([]);
+
+  /* ⛔ THE WALL IS NOT A CHILD OF THIS COMPONENT, and that is a correction
+     rather than a shortcut. It was passed in as `browse` for one commit, and
+     React warned that a child created in the page sat in a list with no key —
+     bisected down to `MoreWall`'s children being reconciled as a set once they
+     cross a client boundary, which they do not when the page renders them.
+
+     So the wall stays SERVER-rendered where it was, and this switch hides it.
+     With no JavaScript the wall is what you get and the switch is inert, which
+     is what standing rule ① asks for — better than a wall that exists only
+     because a client component chose to render it. */
+  React.useEffect(() => {
+    const wall = document.querySelector("[data-mkt-wall]");
+    if (wall instanceof HTMLElement) wall.hidden = format === "swipe";
+    return () => { if (wall instanceof HTMLElement) wall.hidden = false; };
+  }, [format]);
 
   const cards: Card[] = rows.slice(0, 40).map((b) => ({ id: b.code, node: <JobCard b={b} /> }));
 
@@ -64,7 +74,7 @@ export function MarketSwipe({ rows, blocked, browse }: {
           ))}
         </div>
       </div>
-      {format === "browse" ? browse : (<>
+      {format === "swipe" && (<>
       <SwipeDeck
         cards={cards}
         yes="Keep it"
