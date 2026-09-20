@@ -6,12 +6,13 @@ import { Tally, Burst, Opener } from "./react";
 import { Avatar } from "./Picture";
 import { PostImage } from "./PostImage";
 import { Micro, Fig, Money, Chip, Seal, MemberName, StateMark, Btn, Chev } from "./prim";
-import { DOMAIN_HUE } from "@/lib/palette";
+import { DOMAIN_HUE, SURFACE_HUE } from "@/lib/palette";
 import { LineChart, StackedBars, Flow } from "./charts";
 import { JoinFlash } from "./Authored";
 import { ago, date, totalGbp, until } from "@/lib/fmt";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
-import type { Post, Brick, ChartSpec } from "@/lib/types";
+import type { AnalystTurn, Post, Brick, ChartSpec } from "@/lib/types";
+import { type Scope, answerFor, rowsIn, scopeLine } from "@/lib/ask";
 
 /* MOTION SOURCE · the disclosure collapse.
    An element mounts and unmounts under AnimatePresence, animating height and
@@ -52,6 +53,9 @@ export function PostCard({ p }: { p: FeedPost }) {
   const [liked, setLiked] = React.useState(p.liked);
   const [act, setAct] = React.useState<"reply" | "quote" | "offer" | null>(null);
   const [sent, setSent] = React.useState("");
+  /* §M8 · the Analyst's answer to a tag, held beside the row that tagged it */
+  const [answer, setAnswer] = React.useState<AnalystTurn | null>(null);
+  const [answerScope, setAnswerScope] = React.useState("");
   const [allReplies, setAllReplies] = React.useState(false);
   const reduced = useReducedMotion();
   const thread = p.replyRows ?? [];
@@ -64,7 +68,11 @@ export function PostCard({ p }: { p: FeedPost }) {
   const verb = KIND_VERB[p.post.kind];
 
   return (
-    <article style={{
+    /* ⛔ §M8 · THE AUDIENCE IS ON THE ELEMENT. It decides which record the
+       Analyst may read when it is tagged here, so it is a fact about the post
+       rather than a detail of the composer — and a rule that only exists
+       inside a closure cannot be checked from outside it. */
+    <article data-audience={p.post.audience} style={{
       display: "grid", gridTemplateColumns: "38px minmax(0,1fr)", gap: 12,
       /* ⛔ ROUND 14 · S3 · A FEED IS MOSTLY AIR IN EVERY REFERENCE AND THIS
          ONE WAS NOT. 16/14 top and bottom on a row whose content is two lines
@@ -212,7 +220,7 @@ export function PostCard({ p }: { p: FeedPost }) {
             >
               <ActPanel
                 act={act} post={p} sent={sent}
-                onSend={(v) => { setSent(v); setAct(null); }}
+                onSend={(v, a, sc) => { setSent(v); setAnswer(a ?? null); setAnswerScope(sc ?? ""); setAct(null); }}
                 onCancel={() => setAct(null)}
               />
             </motion.div>
@@ -266,6 +274,35 @@ export function PostCard({ p }: { p: FeedPost }) {
             <span style={{ fontSize: 13, lineHeight: 1.5, color: "var(--color-ink)" }}>{sent}</span>
           </div>
         )}
+
+        {/* ⛔ §M8 · THE ANSWER LANDS IN PLACE, UNDER THE ROW THAT TAGGED IT.
+            The Wire's §15 says "answers in place", and the whole reason that
+            clause is in the objective is that every other product's version of
+            this opens a panel somewhere else. The answer is a reply, so it is
+            drawn as one — and it carries its scope line, because a figure whose
+            denominator is a visibility rule has to say which rule. */}
+        {answer && (
+          <div className="an-ans" style={{
+            ["--an-solid" as string]: SURFACE_HUE.analyst.solid,
+          }}>
+            <span className="an-ans-who">
+              <MemberName handle="pantara" size={13} squareSize={22} noLink />
+              <i>answered in place</i>
+            </span>
+            {answer.body.split("\n\n").map((para, i) => (
+              <span key={i} className="an-ans-body">{para}</span>
+            ))}
+            {answer.refusal && <span className="an-ans-no">{answer.refusal}</span>}
+            {answer.provenance?.length ? (
+              <span className="an-ans-prov">
+                {answer.provenance.map((pr) => (
+                  <b key={pr.label}>{pr.label}{pr.ids.length ? ` · ${pr.ids.slice(0, 3).join(", ")}` : ""}</b>
+                ))}
+              </span>
+            ) : null}
+            <span className="an-ans-scope">{answerScope}</span>
+          </div>
+        )}
       </div>
     </article>
   );
@@ -273,15 +310,31 @@ export function PostCard({ p }: { p: FeedPost }) {
 
 /* What each of the three actually does. Nothing is sent anywhere — this is a
    record product, so what it does is WRITE A ROW and say which row. */
+/* ⛔ §M8 · WHAT COUNTS AS A TAG. The handle, at a word boundary, case-blind —
+   and `@pantara` too, because that is the house handle the product already
+   writes everywhere and a member who types it means the same thing. */
+const TAG = "@analyst";
+const isTagged = (s: string) => /(^|\s)@(analyst|pantara)\b/i.test(s);
+
 function ActPanel({
   act, post, sent, onSend, onCancel,
 }: {
   act: "reply" | "quote" | "offer"; post: FeedPost; sent: string;
-  onSend: (v: string) => void; onCancel: () => void;
+  onSend: (v: string, answer?: AnalystTurn, scope?: string) => void; onCancel: () => void;
 }) {
   const [v, setV] = React.useState(act === "offer" ? "" : "");
   const [price, setPrice] = React.useState(post.brick ? String(post.brick.gbp) : "");
   const ready = act === "offer" ? Number(price) > 0 : v.trim().length > 1;
+  /* ⛔ THE SCOPE COMES OFF THE POST, NEVER OFF A SETTING. A reply to a post
+     made inside a room is a message in that room, so the Analyst tagged there
+     reads that room and nothing else — the Society's §10, applied in the place
+     the Wire's §15 sends it. */
+  const room = post.post.audience === "everyone" ? null : post.post.audience;
+  const scope: Scope = room ? { society: room } : "public";
+  const tagged = isTagged(v);
+  const scopeSays = room
+    ? "It reads this room and nothing outside it."
+    : "It reads the jobs posted in the open. Anything inside a room stays there.";
 
   return (
     <div style={{
@@ -329,6 +382,24 @@ function ActPanel({
         }}
       />
 
+      {/* ⛔ §M8 · TAGGING THE ANALYST IN THE FEED, AND IT HAS TO BE FINDABLE.
+          `npm run reach`'s own rule: a feature reachable only by somebody who
+          knows it is there is not shipped — and "type @analyst" is exactly
+          that. So the tag is a control, it writes the handle into the box the
+          member can still edit, and the box says what tagging will read. */}
+      {act === "reply" && (
+        <div className="an-tag" style={{
+          ["--an-room" as string]: SURFACE_HUE.analyst.room,
+          ["--an-deep" as string]: SURFACE_HUE.analyst.deep,
+        }}>
+          <button type="button" className="an-tag-go" disabled={tagged}
+            onClick={() => setV((x) => (x.startsWith(TAG) ? x : `${TAG} ${x}`.trimEnd()))}>
+            {tagged ? "Tagged" : "Ask the Analyst"}
+          </button>
+          <span>{scopeSays}</span>
+        </div>
+      )}
+
       <div style={{ display: "flex", gap: 9, alignItems: "center", flexWrap: "wrap" }}>
         <button type="button" disabled={!ready}
           /* ⛔ An agent caught this claiming more than it does: "it is on your
@@ -336,11 +407,17 @@ function ActPanel({
              no thread. The confirmation now says exactly what happened — the row
              is written and shown right here — and the written row is rendered
              underneath, so the sentence is true. */
-          onClick={() => onSend(
-            act === "reply" ? `You replied: “${v.trim()}”`
-            : act === "quote" ? `You quoted @${post.post.author}: “${v.trim()}”`
-            : `You offered £${Number(price).toLocaleString("en-GB")}${v.trim() ? ` — “${v.trim()}”` : ""}`
-          )}
+          onClick={() => {
+            const line = act === "reply" ? `You replied: “${v.trim()}”`
+              : act === "quote" ? `You quoted @${post.post.author}: “${v.trim()}”`
+              : `You offered £${Number(price).toLocaleString("en-GB")}${v.trim() ? ` — “${v.trim()}”` : ""}`;
+            /* the question is what is left once the handle is taken out of it */
+            if (act === "reply" && tagged) {
+              const ask = v.replace(/(^|\s)@(analyst|pantara)\b/gi, " ").trim();
+              const turn = answerFor(ask, `wire-${post.post.id}`, scope);
+              onSend(line, turn, scopeLine(scope, rowsIn(scope).length));
+            } else onSend(line);
+          }}
           style={{
             height: 34, padding: "0 16px", borderRadius: "var(--r-pill)", fontSize: 13, fontWeight: 700,
             background: ready ? "var(--color-ink)" : "var(--color-line)",

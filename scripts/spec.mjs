@@ -98,6 +98,62 @@ const PROBE = {
     if (!v.say) return "the page does not admit that no contract is deployed";
   },
 
+  /* ── the Wire, §M8 ───────────────────────────────────────────────────────── */
+  "The Wire §15": async (p) => {
+    /* ⛔ THE CLAUSE WORTH PROBING IS THE LAST ONE — "under the consent and
+       VISIBILITY rules it obeys elsewhere". The Society's §10 says what
+       elsewhere means: tagged in a room, it reads only that room. So the same
+       question, tagged on a public post and on a room post INCHES APART IN THE
+       SAME FEED, must read two different row sets and say which. A leak here
+       would print a true sentence and still be a leak, which is why "the
+       answer is correct" is not the test. */
+    const ask = async (wantRoom) => {
+      await p.goto(`${BASE}/wire`, { waitUntil: "networkidle" });
+      await p.waitForTimeout(1000);
+      const ok = await p.evaluate((room) => {
+        const arts = [...document.querySelectorAll("article[data-audience]")]
+          .filter((a) => a.querySelector('button.act[aria-label="reply"]'));
+        const art = arts.find((a) => room
+          ? a.getAttribute("data-audience") !== "everyone"
+          : a.getAttribute("data-audience") === "everyone");
+        if (!art) return false;
+        art.querySelector('button.act[aria-label="reply"]').click();
+        return true;
+      }, wantRoom);
+      if (!ok) return null;
+      await p.waitForTimeout(350);
+      const go = await p.$(".an-tag-go");
+      if (!go) return null;
+      await go.click();
+      await p.waitForTimeout(200);
+      await p.evaluate(() => {
+        const t = document.querySelector('textarea[aria-label="Your reply"]');
+        const set = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, "value").set;
+        set.call(t, t.value + " what does Legal cost");
+        t.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      await p.waitForTimeout(200);
+      await p.evaluate(() => [...document.querySelectorAll("button")].find((x) => x.textContent.trim() === "Reply").click());
+      await p.waitForTimeout(600);
+      return p.evaluate(() => {
+        const el = document.querySelector(".an-ans");
+        return el ? { body: el.querySelector(".an-ans-body")?.textContent ?? "", scope: el.querySelector(".an-ans-scope")?.textContent ?? "" } : null;
+      });
+    };
+
+    const pub = await ask(false);
+    if (!pub) return "tagging the Analyst on a public post answers nothing in place";
+    if (!pub.scope) return "the answer states no scope — a figure whose denominator is a visibility rule has to name it";
+    if (!/posted in the open/.test(pub.scope)) return `a public answer does not say it read only public rows: "${pub.scope.slice(0, 60)}"`;
+
+    const room = await ask(true);
+    if (!room) return "tagging the Analyst on a room post answers nothing in place";
+    if (!/issued inside .* and nothing outside it/.test(room.scope)) return `a room answer does not say it read only that room: "${room.scope.slice(0, 60)}"`;
+    if (room.scope === pub.scope) return "the same question reads the same rows in a room and in the open — the room leaked";
+    const n = (s) => Number((s.match(/(\d[\d,]*) jobs/) ?? [, "0"])[1].replace(/,/g, ""));
+    if (n(room.scope) >= n(pub.scope)) return `a room read ${n(room.scope)} rows against the open feed's ${n(pub.scope)} — the scope is not narrowing`;
+  },
+
   /* ── Trust and Safety, §M8 ───────────────────────────────────────────────── */
   "Trust and Safety §7": async (p) => {
     /* ⛔ THREE CONDITIONS, AND THE ROW IS `partial` ON PURPOSE. The signed-in

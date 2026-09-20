@@ -138,12 +138,20 @@ export function priceReference(): PriceRow[] {
     Analyst's working trail printed "8 settled" three times in a row — a
     denominator invented by a `.slice()`. `typeSettlements` reports the real
     population; `comparables` stays the eight most recent to draw. */
-export function typeSettlements(domain: DomainId, typeCode?: string) {
-  return BRICKS.filter((b) => b.state === "settled" && b.domain === domain && (!typeCode || b.typeCode === typeCode));
+/* ⛔ ROUND 15 · §M8 · THE ROW SET IS A PARAMETER, AND IT DEFAULTS TO ALL OF
+   THEM. The Analyst can now be tagged in a public feed and in a room, and §10
+   says it must read only the society it was tagged in — so the price it quotes
+   has to come from a NARROWED set. Threading the rows through here keeps ONE
+   definition of what a type settles for: an unscoped caller passes nothing and
+   gets exactly what it got before, to the penny, and a scoped one gets the same
+   arithmetic over fewer rows. The alternative was a second median written
+   beside this one, which is how two denominators for one claim get made. */
+export function typeSettlements(domain: DomainId, typeCode?: string, rows: typeof BRICKS = BRICKS) {
+  return rows.filter((b) => b.state === "settled" && b.domain === domain && (!typeCode || b.typeCode === typeCode));
 }
 
-export function comparables(domain: DomainId, typeCode?: string) {
-  return typeSettlements(domain, typeCode)
+export function comparables(domain: DomainId, typeCode?: string, rows: typeof BRICKS = BRICKS) {
+  return typeSettlements(domain, typeCode, rows)
     .sort((a, z) => (z.settledAt ?? 0) - (a.settledAt ?? 0))
     .slice(0, 8)
     .map((b) => ({ brick: b.code, gbp: gbpOf(b), at: b.settledAt!, title: b.title, holder: b.holder! }));
@@ -156,8 +164,8 @@ export function comparables(domain: DomainId, typeCode?: string) {
     pixels above a row printing £34.9k, and the total included it. Both now read
     this. Under three settlements there is no price, which is the rule the
     surface already states. */
-export function typePrice(domain: DomainId, typeCode: string): { gbp: number; n: number; thin: boolean } {
-  const vals = typeSettlements(domain, typeCode).map(gbpOf).sort((a, z) => a - z);
+export function typePrice(domain: DomainId, typeCode: string, rows: typeof BRICKS = BRICKS): { gbp: number; n: number; thin: boolean } {
+  const vals = typeSettlements(domain, typeCode, rows).map(gbpOf).sort((a, z) => a - z);
   return { gbp: vals.length >= THIN ? Math.round(quantile(vals, 0.5)) : 0, n: vals.length, thin: vals.length < THIN };
 }
 

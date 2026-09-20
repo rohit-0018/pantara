@@ -91,7 +91,7 @@ The Wire	11	Bricks in the feed, in small form	built	/wire	A compact attachment d
 The Wire	12	Quoting a brick	built	/wire	The post stores the code and never a copy, so it reports the job's state as it moves.
 The Wire	13	Outside events joined to what a member holds	built	/wire	Matched against the closed set of instruments jobs already name. The join fails silently and says so; keyword classification is refused.
 The Wire	14	Notifications that name their event	built	/wire	Each notice names the row that caused it and stops.
-The Wire	15	Tagging the Analyst in the feed	partial	/society/[id]	The Analyst answers a mention in a room, scoped to that room. Tagging in the public feed is not wired.
+The Wire	15	Tagging the Analyst in the feed	built	/wire, /society/[id]	Tagging is a control in the reply box rather than a handle you have to know, and the answer lands in place under the row that tagged it, with its provenance. ⛔ THE SCOPE IS THE OBJECTIVE: the same question on a public post reads the 1,410 jobs posted in the open and on a room post reads only the jobs issued inside that room, and each answer says which — the Society's §10 applied where the Wire's §15 sends it. The rows are narrowed before a figure is computed, never after.
 The Wire	16	The identity square	built	IdentitySquare.tsx	A deterministic hue and face per member, mounted wherever a name appears.
 The Wire	17	The flank as a live reading of the market	built	/wire	Hot is the top tenth of the live distribution of opens with the cut printed, plus a rotating chart, people worth following and the ticker.
 The Wire	18	Public and private scoping	built	/wire	Audience is set on the post, from one room through to everybody, same object either way.

@@ -34,6 +34,47 @@ import type { AnalystTurn, DomainId } from "./types";
      refusal that says what it CAN answer, rather than a plausible paragraph.
      An analyst that answers everything is a chatbot. */
 
+/* ─── ROUND 15 · §M8 · THE ANALYST, SCOPED ───────────────────────────────────
+
+   The Wire's §15: *"a member tags Pantara Analyst in a post or a reply and it
+   answers in place, from the record, UNDER THE CONSENT AND VISIBILITY RULES IT
+   OBEYS ELSEWHERE."* The Society's §10 says what "elsewhere" means: *"it must
+   read ONLY the society it was tagged in."*
+
+   ⛔ SO THE SCOPE IS THE OBJECTIVE, NOT THE ANSWER. `answerFor` read the whole
+   of `BRICKS` from module scope — correct on `/analyst`, where a member is
+   asking about their own record in private, and WRONG the moment the same
+   function answers in public. An analyst that reads a room's jobs and prints
+   the median in the open feed has leaked the room, and it would have done it
+   while every gate stayed green, because the sentence it printed is true.
+
+   A scope is a filter on the rows, applied before a single figure is computed.
+   Three of them, and each is a place a member can tag from:
+
+     `everywhere`  the member's own Analyst tab. Their record, their rooms.
+     `public`      the open feed. Only jobs posted in the open — a job scoped to
+                   a society is not a public fact about the market.
+     a society id  a room. Only jobs issued inside it, which is §10 verbatim.
+
+   ⚑ AND THE ANSWER SAYS WHICH ONE IT READ. A figure whose denominator is
+   invisible is the fault this product corrects everywhere else; here the
+   denominator is a visibility rule, so it is stated in words. */
+export type Scope = "everywhere" | "public" | { society: string };
+
+export function rowsIn(scope: Scope) {
+  if (scope === "everywhere") return BRICKS;
+  if (scope === "public") return BRICKS.filter((b) => b.visibility === "public");
+  return BRICKS.filter((b) => b.society === scope.society);
+}
+
+/** What the answer says it read, in the answer's own voice. */
+export function scopeLine(scope: Scope, n: number): string {
+  if (scope === "everywhere") return `Read from ${n} jobs — everything your account can see.`;
+  if (scope === "public") return `Read from the ${n} jobs posted in the open. Anything inside a room stayed there.`;
+  const s = SOCIETIES.find((x) => x.id === scope.society);
+  return `Read from the ${n} jobs issued inside ${s?.name ?? scope.society}, and nothing outside it.`;
+}
+
 const q = (s: string) => s.toLowerCase();
 
 /** the domain a question is about, if it names one */
@@ -50,9 +91,9 @@ function domainIn(text: string): DomainId | null {
 }
 
 /** the type code a question names, if it names one */
-function typeIn(text: string): { domain: DomainId; typeCode: string } | null {
+function typeIn(text: string, rows: typeof BRICKS): { domain: DomainId; typeCode: string } | null {
   const t = text.toUpperCase();
-  for (const b of BRICKS) {
+  for (const b of rows) {
     if (b.typeCode && t.includes(b.typeCode)) return { domain: b.domain, typeCode: b.typeCode };
   }
   return null;
@@ -73,27 +114,31 @@ function refusalLine(extra?: string): string {
  * The Analyst's answer to one typed question, read out of the record.
  * Returns a turn ready to render — or a refusal turn, which is also an answer.
  */
-export function answerFor(question: string, id = "a-live"): AnalystTurn {
+export function answerFor(question: string, id = "a-live", scope: Scope = "everywhere"): AnalystTurn {
   const text = question.trim();
   const t = q(text);
+  /* ⛔ THE ROWS ARE NARROWED BEFORE A SINGLE FIGURE IS COMPUTED. Filtering the
+     ANSWER would leak the room: the median would already have been drawn from
+     rows the reader cannot see. */
+  const ROWS = rowsIn(scope);
   const base = { id, at: 0, role: "analyst" as const, metering: PRICE.analystQuestion };
 
   /* ── what does it cost ─────────────────────────────────────────────────── */
   if (/\b(cost|costs|price|priced|rate|rates|how much|worth|charge)\b/.test(t)) {
-    const named = typeIn(text);
+    const named = typeIn(text, ROWS);
     const dom = named?.domain ?? domainIn(text);
     if (!dom) {
       return { ...base, body: "Name the field or the type code and I will read its settlements.", refusal: refusalLine("I cannot price a question that does not say what it is about.") };
     }
     const d = DOMAIN_BY_ID[dom];
     if (named) {
-      const p = typePrice(dom, named.typeCode);
-      const rows = comparables(dom, named.typeCode);
+      const p = typePrice(dom, named.typeCode, ROWS);
+      const rows = comparables(dom, named.typeCode, ROWS);
       if (p.thin) {
         return {
           ...base,
           body: `${named.typeCode} has ${p.n} settled ${p.n === 1 ? "job" : "jobs"} behind it. Under ${THIN} I will not quote a median — a price drawn from one or two rows describes those two people and nothing wider.`,
-          refusal: `No price for ${named.typeCode}. What I can say is the whole of ${d.name}: ${gbp(typePrice(dom, "").gbp || 0) || "nothing settled yet"}.`,
+          refusal: `No price for ${named.typeCode}. What I can say is the whole of ${d.name}: ${gbp(typePrice(dom, "", ROWS).gbp || 0) || "nothing settled yet"}.`,
           provenance: [{ label: `${named.typeCode} settlements`, table: "bricks", ids: rows.slice(0, 3).map((r) => r.brick) }],
         };
       }
@@ -104,7 +149,7 @@ export function answerFor(question: string, id = "a-live"): AnalystTurn {
         comparables: rows.slice(0, 5),
       };
     }
-    const settled = typeSettlements(dom);
+    const settled = typeSettlements(dom, undefined, ROWS);
     if (settled.length < THIN) {
       return {
         ...base,
@@ -124,7 +169,7 @@ export function answerFor(question: string, id = "a-live"): AnalystTurn {
   /* ── who has actually delivered ────────────────────────────────────────── */
   if (/\b(who|whom|people|person|someone|delivered|deliver|done|hire|find me)\b/.test(t)) {
     const dom = domainIn(text);
-    const pool = BRICKS.filter((b) => (b.state === "settled" || b.state === "verified") && b.holder && (!dom || b.domain === dom));
+    const pool = ROWS.filter((b) => (b.state === "settled" || b.state === "verified") && b.holder && (!dom || b.domain === dom));
     if (!pool.length) {
       return { ...base, body: dom ? `Nobody has a confirmed delivery in ${DOMAIN_BY_ID[dom].name} yet.` : "Nothing is confirmed anywhere yet.", refusal: refusalLine() };
     }
@@ -146,7 +191,7 @@ export function answerFor(question: string, id = "a-live"): AnalystTurn {
 
   /* ── where your network is thin ────────────────────────────────────────── */
   if (/\b(missing|gap|gaps|thin|weak|short|nobody|no one)\b/.test(t)) {
-    const mine = new Set(BRICKS.filter((b) => (b.holder === ME || b.issuer === ME) && (b.state === "settled" || b.state === "verified")).map((b) => b.domain));
+    const mine = new Set(ROWS.filter((b) => (b.holder === ME || b.issuer === ME) && (b.state === "settled" || b.state === "verified")).map((b) => b.domain));
     const gaps = DOMAINS.filter((d) => !mine.has(d.id));
     if (!gaps.length) return { ...base, body: "You have a confirmed line in every field. There is no gap to name." };
     return {
@@ -159,7 +204,7 @@ export function answerFor(question: string, id = "a-live"): AnalystTurn {
   /* ── how long ──────────────────────────────────────────────────────────── */
   if (/\b(long|time|days|weeks|fast|quick|slow|take|takes)\b/.test(t)) {
     const dom = domainIn(text);
-    const pool = BRICKS.filter((b) => b.state === "settled" && b.claimedAt && b.verifiedAt && (!dom || b.domain === dom));
+    const pool = ROWS.filter((b) => b.state === "settled" && b.claimedAt && b.verifiedAt && (!dom || b.domain === dom));
     if (pool.length < THIN) {
       return { ...base, body: `Under ${THIN} settled jobs with both a claim and a confirmation date${dom ? ` in ${DOMAIN_BY_ID[dom].name}` : ""}. There is no duration to report.`, refusal: refusalLine() };
     }

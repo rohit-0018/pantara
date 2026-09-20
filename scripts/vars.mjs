@@ -12,7 +12,15 @@
 */
 import { readdirSync, readFileSync, statSync } from "fs";
 import { join } from "path";
-const css = readFileSync("src/app/globals.css", "utf8");
+/* ⛔ COMMENTS ARE STRIPPED FIRST, AND THIS FILE ALREADY KNEW WHY — the note
+   further down records the animation scan failing on the prose that explained
+   the code. The var() scan had the same hole the moment it started reading
+   this stylesheet: the comment above `.an-ans` names `var(--color-analyst)`
+   to say WHY it is wrong to write, and the gate reported it as a fault. A
+   gate that fails on the sentence explaining the code teaches everybody to
+   stop writing the sentence. A commented-out `--x:` stops counting as
+   defined for the same reason. */
+const css = readFileSync("src/app/globals.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, " ");
 const defined = new Set([...css.matchAll(/(--[a-z0-9-]+)\s*:/g)].map(m => m[1]));
 
 /* ⛔ ROUND 9V · AND ANIMATION NAMES, FOR THE SAME REASON.
@@ -36,9 +44,41 @@ const walk = (d) => { for (const f of readdirSync(d)) { const p = join(d, f); co
       if (!used.has(m[1])) used.set(m[1], []); used.get(m[1]).push(p);
     } } } };
 walk("src");
+/* ⛔ ROUND 15 · §M8 · AND THE STYLESHEET READS ITSELF, WHICH IT NEVER DID.
+   This gate walked `.tsx?` only, so a `var(--x)` written INSIDE `globals.css`
+   was never checked against the definitions three thousand lines above it —
+   the one file where a missing token is most likely, because that is where
+   tokens are written. Caught by writing three: `--color-analyst`,
+   `--color-analyst-room` and `--color-analyst-deep`, all undefined, all
+   resolving to nothing, and this gate reported a clean sheet on them. The
+   twelve domain hues live in `palette.ts` as JavaScript and reach the page as
+   inline custom properties, so a stylesheet naming one directly is always the
+   mistake it looks like. */
+for (const m of css.matchAll(/var\((--[a-z0-9-]+)\s*(,?)/g)) {
+  if (m[2] === ",") continue;
+  if (!used.has(m[1])) used.set(m[1], []);
+  used.get(m[1]).push("src/app/globals.css");
+}
 /* set by a component on its own element, at the call site */
 const LOCAL = /^--(room-|motion-ui|delay|rise|len|way-lit|lh-accent|hue-|tier-|idx-|it-|wb-|rl-|step-|lit|fr-|sl-|tone-|td-|d$|dy$|dx$|mx$|my$|sx$|sy$|o$)/;
-const missing = [...used].filter(([v]) => !defined.has(v) && !LOCAL.test(v) && v !== "--color-");
+
+/* ⛔ AND THE LOCALS ARE COLLECTED RATHER THAN GUESSED, which the stylesheet
+   scan forced. A prefix regex was enough while only `.tsx` files were read —
+   a component's own properties are written a few lines from where they are
+   used. `globals.css` uses fifteen more that are set inline in a component
+   three files away, and extending the regex for each would be a list that
+   goes stale the first time somebody names one differently. Every property
+   set as an inline style key anywhere in `src/**` is local by definition, and
+   so is every one next/font declares as a `variable:`. */
+const setInline = new Set();
+const collect = (d) => { for (const f of readdirSync(d)) { const p = join(d, f); const st = statSync(p);
+  if (st.isDirectory()) collect(p);
+  else if (/\.tsx?$/.test(f)) { const t = readFileSync(p, "utf8");
+    for (const m of t.matchAll(/["'\[]\s*["']?(--[a-z0-9-]+)["']?\s*(?:as string\])?\s*[:\]]/g)) setInline.add(m[1]);
+    for (const m of t.matchAll(/variable:\s*["'](--[a-z0-9-]+)["']/g)) setInline.add(m[1]);
+  } } };
+collect("src");
+const missing = [...used].filter(([v]) => !defined.has(v) && !LOCAL.test(v) && !setInline.has(v) && v !== "--color-");
 console.log("defined", defined.size, "used", used.size);
 /* every keyframe defined anywhere in the tree, and every one named by an
    `animation` shorthand or an `animation-name` */

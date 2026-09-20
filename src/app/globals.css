@@ -2216,7 +2216,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .ro-legend i { width: 7px; height: 7px; border-radius: var(--r-pill); display: inline-block; margin-left: 8px; }
 .ro-legend i:first-child { margin-left: 0; }
 .ro-legend i[data-side="biting"] { background: var(--color-ink-2); }
-.ro-legend i[data-side="done"] { background: var(--color-surface); box-shadow: inset 0 0 0 2px var(--color-line-3); }
+.ro-legend i[data-side="done"] { background: var(--color-surface); box-shadow: inset 0 0 0 2px var(--color-ink-4); }
 
 .ro-lane {
   position: relative; height: 56px; border-radius: var(--r-sm);
@@ -2236,7 +2236,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 }
 .ro-hand {
   position: absolute; top: 0; bottom: 0; width: 1px;
-  background: var(--color-line-3); pointer-events: none;
+  background: var(--color-ink-4); pointer-events: none;
 }
 /* ⛔ the MARK is 9px and the TARGET around it is 32 wide and the full height of
    the lane — rule 5's floor is about the thumb, not about the drawing. */
@@ -2255,7 +2255,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    — the door counts work that is still LATE, the lane places every deadline —
    and without this the two contradict each other 200px apart. */
 .ro-mark[data-quiet="true"] .ro-dot {
-  background: var(--color-surface); box-shadow: inset 0 0 0 2px var(--ro-hue, var(--color-line-3));
+  background: var(--color-surface); box-shadow: inset 0 0 0 2px var(--ro-hue, var(--color-ink-4));
 }
 .ro-mark[data-on="true"] .ro-dot { width: 11px; height: 11px; }
 .ro-ring {
@@ -2363,7 +2363,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .wf-plot { position: relative; width: 100%; max-width: 560px; margin-bottom: 46px; }
 .wf-zero {
   position: absolute; left: 0; right: 0; height: 1px;
-  background: var(--room-ink-3, var(--color-line-3));
+  background: var(--room-ink-3, var(--color-ink-4));
 }
 .wf-zero-lab {
   position: absolute; left: 0; font-style: normal;
@@ -2668,7 +2668,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 }
 .ob-land-mark {
   width: 6px; height: 6px; border-radius: var(--r-pill); flex: 0 0 auto;
-  background: var(--color-line-3);
+  background: var(--color-ink-4);
   transition: background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui),
               transform var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui);
 }
@@ -2746,7 +2746,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .wl-row[data-done="true"] .wl-what { text-decoration: line-through; }
 .wl-mark {
   width: 7px; height: 7px; border-radius: var(--r-pill); flex: 0 0 auto; align-self: center;
-  box-shadow: inset 0 0 0 1.5px var(--room-ink-3, var(--color-line-3));
+  box-shadow: inset 0 0 0 1.5px var(--room-ink-3, var(--color-ink-4));
 }
 .wl-row[data-done="true"] .wl-mark {
   background: var(--color-verified-deep); box-shadow: none;
@@ -3848,3 +3848,41 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
   display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap;
   font-size: var(--t-body); color: var(--color-ink-2); line-height: 1.5;
 }
+
+/* ⛔ ROUND 15 · §M8 · TAGGING THE ANALYST IN THE FEED.
+   The answer is a reply, so it is drawn as one — the Analyst's own hue as a
+   3px rule rather than as a ground, because the feed is already a set of rows
+   and a filled card in the middle of it would read as an advertisement.
+
+   ⚑ AND THE HUE ARRIVES INLINE FROM `palette.ts`, NEVER AS `--color-analyst`.
+   The twelve domain hues and the surface hues are JavaScript; this stylesheet
+   has no token for any of them. The first cut wrote `var(--color-analyst)`
+   here and `npm run vars` reported a clean sheet, because that gate walked
+   `.tsx?` only and never read this file's own `var()` uses. It does now, and
+   its first run found `--color-line-3` — used in six rules, defined nowhere,
+   resolving to nothing since whichever round wrote it. */
+.an-tag { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.an-tag > span { font-size: var(--t-meta); color: var(--color-ink-3); line-height: 1.45; }
+.an-tag-go {
+  border: 0; cursor: pointer; font: inherit;
+  min-height: 30px; padding: 0 12px; border-radius: var(--r-pill);
+  background: var(--color-surface); color: var(--color-ink);
+  font-size: var(--t-meta); font-weight: 700; white-space: nowrap;
+}
+.an-tag-go:disabled { background: var(--an-room); color: var(--an-deep); cursor: default; }
+.an-ans {
+  display: grid; gap: 7px; margin-top: 6px; padding: 12px 0 12px 14px;
+  border-left: 3px solid var(--an-solid);
+}
+.an-ans-who { display: inline-flex; align-items: center; gap: 8px; }
+.an-ans-who i {
+  font-style: normal; font-size: var(--t-meta); color: var(--color-ink-3);
+}
+.an-ans-body { font-size: var(--t-body); line-height: 1.55; color: var(--color-ink); white-space: pre-line; }
+.an-ans-no { font-size: var(--t-meta); color: var(--color-ink-2); line-height: 1.5; }
+.an-ans-prov { display: flex; gap: 7px; flex-wrap: wrap; }
+.an-ans-prov b {
+  font-size: var(--t-micro); font-weight: 650; padding: 3px 9px;
+  border-radius: var(--r-pill); background: var(--color-sunk); color: var(--color-ink-2);
+}
+.an-ans-scope { font-size: var(--t-meta); color: var(--color-ink-3); line-height: 1.45; }
