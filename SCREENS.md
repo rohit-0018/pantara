@@ -171,19 +171,19 @@ not how a screen LOOKS but how it is ORDERED and where the action sits.**
 
 ### `/workroom`
 - **for:** Your calls, filed against the job they were about.
-- **primary:** Join
+- **primary:** Open the next call
 - **first:** 11
 - **second:** Nothing gets retyped
 - **onward:** /call/
 - **facts:** a call as a row against the job it is about · a consent as a state both parties set · busy time read from a real file · a clash named with the event it runs into.
 
 ### `/clerk`
-- **for:** Turns what you agreed into a contract both sides sign.
-- **primary:** Look at it first
+- **for:** Turns what you agreed into a contract both sides sign — and from this account it is a door you can read but not open.
+- **primary:** See what Operator opens
 - **first:** The Clerk
 - **second:** Where you put a clerk on your calls.
-- **onward:** /clerk
-- **facts:** a clause as text with its source · a change as current-versus-proposed, never rewritten in place · a check as pass or block, and the blocking one disables the button.
+- **onward:** /premium
+- **facts:** a clause as text with its source · a change as current-versus-proposed, never rewritten in place · a check as pass or block, and the blocking one disables the button · **a locked door states its counts from the record, never its features** — and the buy-door wears the brand fill, because a primary action painted in the surface's own hue is one more coloured thing on a coloured page.
 
 ### `/onboarding`
 - **for:** How you joined, and what you told us.

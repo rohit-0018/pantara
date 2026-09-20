@@ -53,6 +53,9 @@ export default function Onboarding() {
           hue={hue}
           job="Six answers, and none of them are decoration"
           fact="Each answer is a field something later reads."
+          /* ⛔ §J1 · A FLOW'S PRIMARY IS ITS FIRST STEP. On the one surface
+             that is a sequence, the way in was a heading. */
+          actions={<Btn href="#step" tone="brand">Claim a handle</Btn>}
           state={[
             /* ⛔ "6 questions" against an h1 reading "SIX answers" and a step
                counter reading "Step 1 of SIX". Three statements of one number
@@ -65,8 +68,12 @@ export default function Onboarding() {
           ]}
         />
 
-        <Onboard domains={DOMAINS.map((d) => ({ id: d.id, name: d.name, gloss: d.gloss, open: d.open }))}
-          societies={societies} openCounts={openCounts} />
+        {/* §J1 · the door's action lands on the first question rather than on
+            the heading above it. */}
+        <div id="step" style={{ scrollMarginTop: 76 }}>
+          <Onboard domains={DOMAINS.map((d) => ({ id: d.id, name: d.name, gloss: d.gloss, open: d.open }))}
+            societies={societies} openCounts={openCounts} />
+        </div>
       </div>
     </Shell>
   );

@@ -91,6 +91,9 @@ export default function Societies() {
           hue={hue}
           job="Rooms that decide who gets in"
           fact="A room decides who sees and takes which work."
+          /* ⛔ §J1 · `Create the room` existed and was eight hundred pixels
+             down the page. It is the act this surface is for. */
+          actions={<Btn href="#compose" tone="brand">Create the room</Btn>}
           /* the three figures here used to be the same three the ways carry
              eight pixels below them. The state row is now about the PLATFORM
              and the ways are about YOU, which is the difference between them. */
@@ -154,7 +157,7 @@ export default function Societies() {
         </section>
 
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: 22, alignItems: "start" }} className="soc-grid">
-          <section style={{ display: "grid", gap: 14 }}>
+          <section id="compose" style={{ display: "grid", gap: 14, scrollMarginTop: 76 }}>
             <H level={2} >
               Build a room
             </H>

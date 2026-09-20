@@ -175,6 +175,10 @@ export default function Trust() {
           hue={hue}
           job="Two things a machine may never conclude"
           fact="Removing a member, and releasing held money. A person decides both, on an undeletable row."
+          /* ⛔ §J1 · THE ACT THIS SURFACE EXISTS FOR. `File it` was inside a
+             panel most of the way down; a person who arrives here has
+             something to report. */
+          actions={<Btn href="#reports" tone="brand">File a report</Btn>}
           ways={[
             { href: "#reports", name: "Waiting on a person", icon: "request", figure: String(open.length), accent: "var(--color-brand)",
               /* ⛔ NO `label` ON THIS ONE. The tile's NAME is "Waiting on a

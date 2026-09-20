@@ -136,9 +136,20 @@ export function HouseGate({
             {!demo && withheld && <Withheld shape={withheld.shape} hue={hue.solid} note={withheld.note} />}
 
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+              {/* ⛔ ROUND 16 · §J1 · THE BRAND FILL, NOT THE SURFACE HUE. This
+                  is the primary action of a locked door and it was painted in
+                  the colour of the tab behind it — so on a page whose whole
+                  subject is a hue, the one control that matters looked like
+                  more of the subject. `npm run job` reported `/clerk` as having
+                  no primary action at all, and it was right: the product has
+                  ONE signal for "this is the thing to press", and a door that
+                  does not wear it is not wearing it.
+                  ⚑ The hue does not leave — it is still the room, the mark and
+                  the rule. It stops being the button. */}
               <Link href="/premium" style={{
                 display: "inline-flex", alignItems: "center", gap: 10, height: 48, padding: "0 26px",
-                borderRadius: "var(--r-pill)", background: hue.solid, color: "#fff", fontSize: 15, fontWeight: 700,
+                borderRadius: "var(--r-pill)", background: "var(--color-brand)", color: "var(--color-ink)",
+                fontSize: 15, fontWeight: 700,
               }}>See what {tier === "house" ? "House" : "Operator"} opens <span aria-hidden>→</span></Link>
               {/* ⛔ ROUND 13 · THREE EQUAL DOORS ON A PAYWALL IS NO DOOR. "See
                   what Operator opens", "Ask what it would find" and "Look at it

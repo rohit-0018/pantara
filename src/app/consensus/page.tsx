@@ -90,6 +90,10 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
           hue={hue}
           job={<>What everything<br />actually costs</>}
           fact="From work finished and confirmed here. Off-platform settlements never enter these numbers."
+          /* ⛔ §J1 · A PRICE IS FOR PRICING SOMETHING. This surface answers
+             "what does this cost" and had no way to spend the answer; the
+             Workshop is where a number becomes a job. */
+          actions={<Btn href="/make" tone="brand">Price a job from this</Btn>}
           state={[
             { figure: String(settled.length), label: "settlements in the distribution" },
             { figure: String(BRICKS.filter((b) => b.state === "open").length), label: "unclaimed right now" },

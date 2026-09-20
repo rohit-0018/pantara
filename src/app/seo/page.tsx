@@ -86,9 +86,15 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
             { figure: compact(lostTotal), label: `of them recoverable by reaching the ${Math.round(MEDIAN * 100)}% median` },
             { figure: String(unposted.length), label: "jobs drafted and waiting on you" },
           ]}
+          /* ⛔ §J1 · ONE PRIMARY, NOT TWO. This door offered `See what House
+             opens` and `Ask it about a market` in the same fill, side by side,
+             and a reader with two equally loud choices has been given a
+             decision instead of a direction. The buy-door is the primary on a
+             locked surface; asking the Analyst is a way onward, and the
+             Analyst is already the bar across the top of every screen. */
           actions={<>
             <Btn href="/flows" tone="ghost">What runs on these figures</Btn>
-            <Btn href="/analyst" tone="brand">Ask it about a market</Btn>
+            <Btn href="/analyst" tone="ghost">Ask it about a market</Btn>
           </>}
         />
 

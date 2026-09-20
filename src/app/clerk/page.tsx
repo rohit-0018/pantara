@@ -84,6 +84,9 @@ export default async function Clerk({ searchParams }: { searchParams: Promise<SP
           hue={hue}
           job="The contract writes itself"
           fact="The work, the criteria and the payment are already on the job. The document fills from those rows."
+          /* ⛔ §J1 · READING THE DOCUMENT IS THE ACT. Signing is the second
+             thing and the product refuses to make it the first. */
+          actions={<Btn href="#document" tone="brand">Look at it first</Btn>}
           state={[
             /* §AA4 · this counted forms still inside their review date and called them
                "forms a solicitor signed", beside a library listing three, each with a

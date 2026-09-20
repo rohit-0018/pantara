@@ -91,6 +91,13 @@ export default async function Network({ searchParams }: { searchParams: Promise<
           hue={hue}
           job="Who has worked with whom"
           fact="A line exists only where both parties ticked the job."
+          /* ⛔ §J1 · THE NETWORK'S ONE ACT, AND IT IS NOT AN INTRODUCTION.
+             Twelve `Ask for an introduction` buttons already sit on the Pairs
+             shelf and they are correct as they are — refero's rule ②: on a
+             list, the row's act is quiet and the SCREEN still needs one of its
+             own. What a person comes to this map to do is find somebody who
+             can move a job that is stuck, so that is the door. */
+          actions={<Btn href="#blocked" tone="brand">Find who can unblock you</Btn>}
           state={[
             { figure: String(myEdges.length), label: "people you have worked with" },
             /* ⛔ ROUND 14 · S3 · this figure and this label were printed again,

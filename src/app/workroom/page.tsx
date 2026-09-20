@@ -80,6 +80,10 @@ export default function Workroom() {
           hue={hue}
           job="Nothing gets retyped"
           fact="Every call points at a job, a venture or a room. What you settle is written to it."
+          /* ⛔ §J1 · THE NEXT CALL, AND THE DOOR INTO IT. `Join` existed on
+             the call row below the fold; the one thing a person opens this
+             surface to do is get into the call that is next. */
+          actions={<Btn href="#upcoming" tone="brand">Open the next call</Btn>}
           /* ⛔ ROUND THREE N1 · THE DOORWAY PRINTED THE SAME THREE FIGURES
               TWICE, 278px APART, IN TWO SHAPES. `state` and `ways` were filled
               from the same three arrays: `4` at 108px (y 284), `3`/`4` at 30px
@@ -346,7 +350,7 @@ export default function Workroom() {
                   <Row k="Who" v="Ravi Subramanian" />
                   <Row k="When" v="Thu 17 Sep, 09:00" />
                   <Row k="How long" v="30 minutes" />
-                  <Row k="About" v="PR-0143" />
+                  <Row k="About" v={<Link href="/brick/PR-0143" className="fig hoverable">PR-0143</Link>} />
                   <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
                     <ActBtn label="Confirm and ask them" records="the note, for their tick" tone="brand" kind="decides" ask="This sends the request as it is parsed above. They can accept, propose another time, or decline." done="Asked — waiting on them" />
                     <ActBtn label="Edit" records="the note, as a draft" kind="asks" placeholder="Say it again, differently" done="Re-read — the card above is parsed from this" />
@@ -443,7 +447,11 @@ export default function Workroom() {
    The version that lived here drew whatever it was handed — which is why a
    DEADLINE, having no counterparty, rendered "11:00 Paris  11:00 Paris". */
 
-function Row({ k, v }: { k: string; v: string }) {
+/* ⛔ §J3 · `v` TAKES A NODE, SO THE ONE ROW NAMING A JOB CAN OPEN IT. The
+   Scribe's worked example parsed a sentence into "About · PR-0143" and that
+   was the last unlinked job code in the product — on a card whose whole point
+   is that the thing it parsed is REAL. */
+function Row({ k, v }: { k: string; v: React.ReactNode }) {
   return (
     <div style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 13 }}>
       <span style={{ color: "var(--color-ink-3)" }}>{k}</span>
