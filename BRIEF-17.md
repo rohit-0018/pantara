@@ -1,0 +1,81 @@
+# ROUND SEVENTEEN — THE THREE HE ANSWERED, AND THE ROOM THE BOARD BELONGS IN.
+
+✅ **LIVE from 2026-09-20.** *Every line here was blocked on the founder. He has now ruled.*
+
+> ⛔ **A LINE IS NOT A STOPPING POINT. THIS FILE FINISHING IS.**
+
+---
+
+## ⛔ ① THE CLERK — "TELL, DON'T ASK". HIS RULING, 20 SEPTEMBER.
+
+*Four of the five things he asked for are built. This is the fifth and it is one rule.*
+
+- [ ] **Q1 · ⛔ NO PERMISSION IS REQUESTED FROM THE OTHER PARTY. EVER.** *One person's access to the
+  Clerk is enough. **The mutual-consent rule is removed** — it was written in three places with its
+  reason and those are retracted here, by him, on the record.*
+- [ ] **Q2 · ⛔ BUT THE OTHER SIDE IS TOLD, IN THE CALL, AND CAN LEAVE.** *A visible, persistent
+  statement that notes are being taken — not a dialog, not a checkbox, not a thing to agree to.*
+  ⚑ **His words are "you do not need to ask permission." Notice is not permission.** *It is also what
+  keeps one-sided note-taking defensible in the UK and EU, which this product models.*
+- [ ] **Q3 · LEAVING IS A REAL CONTROL AND ITS CONSEQUENCE IS THE LABEL.** *`ROUND-15`'s rule: it says
+  what leaving does before the press.*
+- [ ] **Q4 · THE TWO CLERKS ARE NAMED APART.** *The one at `/clerk` is the CONTRACT DOCUMENT; the one
+  in the call is the NOTE-TAKER. Driven before: they share a name and are different objects.*
+
+---
+
+## ⛔ ② THE BOARD CHANGES ROOMS — AND IT WAS NEVER BLOCKED
+
+> ⛔ **THE DESK WAS WRONG TO HOLD THIS.** *`/premium` says "no match, search result or **board moves**"
+> — that is about a board's **ORDERING** being bought. His `FB9` is about which **ROOM** it lives in.
+> **Two different claims on one word.** Recorded because a mis-read collision cost this three rounds.*
+
+- [ ] **Q5 · ⛔ THE BOARD LEAVES THE WIRE FOR THE CONSENSUS.** *His words: "the board… should be inside
+  the consensus, this is the tab where we have data across the platform for users to access, and make
+  insightful decisions based on it."* ⚑ **It is already fully interactive — 177 links, cells drill in —
+  and ALL of that travels with it.**
+- [ ] **Q6 · ⛔ THE WIRE BECOMES SOCIALFI AND NOTHING ELSE.** *Driven: the Board was **77% of the Wire's
+  first screen** at 1440, 72% on a phone, with no way to collapse it.* ⚑ **And the Wire is already 92%
+  social BY LENGTH — his complaint is about the ENTRANCE, not the body. A fix measured on whole-page
+  composition passes while the fault stands.**
+- [ ] **Q7 · THE CONSENSUS GAINS THE ROOM'S ONE-LINE PURPOSE, IN HIS WORDS.** *"Data across the platform
+  for users to access, and make insightful decisions based on it." **That sentence has never been
+  written down anywhere and it settles what the tab is.*** **`SCREENS.md` row first, per `BRIEF-16` J5.**
+
+---
+
+## ⛔ ③ THE TIERS — CAPACITY AND PLACES, NEVER POSITION
+
+> # ⛔ **HIS RULING WAS "HAVE A THINK ABOUT WHAT IS BEST." THIS IS THE ANSWER AND ITS REASONING, SO HE CAN OVERRULE IT ON SIGHT.**
+> **`/premium` promises, in print: *"A tier buys capacity and places, never position on anybody's
+> screen"* and *"No match, search result or board moves."*** ⛔ **THE MARKET'S DEFAULT SORT IS "MOST
+> LOOKED AT" — A COUNT OF REAL ROWS. A paid boost applied there would not be a display rule; it would
+> make a TRUE FIGURE LIE, in the one product whose whole moat is that its record cannot be gamed.**
+>
+> ✅ **SO HOUSE BUYS REACH, NOT POSITION — and "places" is the page's own word for it.**
+
+- [ ] **Q8 · ⛔ HOUSE PUBLISHES INTO MORE FIELDS AND MORE MARKETS.** *A real, felt tier perk on the
+  Market: a House member's job is seen by more people **because it is in more places**, never because
+  it was moved up anybody's list.* **Nobody's ordering changes. No figure becomes untrue.**
+  ⚑ **`BRIEF-15 §M8` already built demand publication with "how many people it reaches" as the label
+  — this is that mechanism, tiered.**
+- [ ] **Q9 · ⛔ NOTHING IS LIFTED. `/premium`'s EIGHT PROMISES STAND, UNRETRACTED.** *And the page says
+  so explicitly where a reader would expect the opposite.*
+- [ ] **Q10 · THE CONSENSUS'S NEW DEPTH IS OPERATOR-GATED, AND THAT RETRACTS NOTHING.** *What is free
+  on a cold account STAYS free. **The Board and the cross-platform analysis arriving there are NEW** —
+  gating new depth promises nothing back.* ⚑ **The locked state is the shimmering-bones treatment
+  `BRIEF-14` built: show the SHAPE of what is withheld, never a blank.**
+
+---
+
+## ⛔ ④ WHAT BINDS EVERY LINE ABOVE
+
+**`BRIEF-16`'s gate holds: one primary action above the fold, first-second-third against the tab's
+purpose, zero objects that name a place and do not go there, every fact in its right form.** *A
+`SCREENS.md` row is written BEFORE each surface is touched.*
+**`SUBTRACT BEFORE YOU ADD` · a ground is a distinction · `VOICE.md` · no mechanism counted twice ·
+`npm run reach` from the signed-in account.**
+
+**Commit every step named for the step. Read at 1440 and 390, and read `innerText`. Keep 3300 up.**
+
+> # ⛔ **DO NOT STOP. `BRIEF-12.md`, THE GEO MODULE, OPENS WHEN THIS CLOSES.**
