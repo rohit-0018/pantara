@@ -1,8 +1,9 @@
 # ROUND SEVENTEEN — THE THREE HE ANSWERED, AND THE ROOM THE BOARD BELONGS IN.
 
-✅ **LIVE from 2026-09-20.** *Every line here was blocked on the founder. He has now ruled.*
+✅ **CLOSED 2026-09-21 — 10 of 10, 4 commits.** *Every line here was blocked on the founder. He ruled,
+and the round found that one of the three blockers had outlived the thing it blocked.*
 
-> ⛔ **A LINE IS NOT A STOPPING POINT. THIS FILE FINISHING IS.**
+> ⛔ **READ THIS FILE FOR THE METHOD, NEVER FOR THE NEXT ACTION. `ROUND-17.md` IS THE LEDGER.**
 
 ---
 
@@ -70,9 +71,12 @@
   — this is that mechanism, tiered.**
   ✅ **`lib/places.ts`. The extra places are DERIVED, never chosen: a venture spans fields, so a job
   inside one is genuinely part of those conversations, and a tier lifts the CAP on places the work
-  already earned rather than conjuring any. 1 · 2 · 4.** ⛔ *Driven: 21 of 38 rows on `/market?d=SC`
-  arrived through a venture, median position 10 of 38 — **not clustered at the top, because a place
-  is not a position** — and the sort comparator reads no tier.*
+  already earned rather than conjuring any. 1 · 2 · 4.** ⛔ *Driven: 4 of the 12 rows on `/market?d=SC`
+  arrived through a venture, at positions 0, 5, 8 and 11 — **scattered exactly where `opens` put
+  them, because a place is not a position** — and the sort comparator reads no tier.* ⚑ **And the
+  test's denominator was wrong twice first: `.card-link .fig` counted 38 on a wall of 12, because a
+  lead card prints three OTHER jobs' codes as comparables. A negative claim is only as good as its
+  denominator, and a wrong one passes LOUDLY.**
 - [x] **Q9 · ⛔ NOTHING IS LIFTED. `/premium`'s EIGHT PROMISES STAND, UNRETRACTED.** *And the page says
   so explicitly where a reader would expect the opposite.*
 - [x] **Q10 · THE CONSENSUS'S NEW DEPTH IS OPERATOR-GATED, AND THAT RETRACTS NOTHING.** *What is free
@@ -112,4 +116,4 @@ resume state at every point of this round.* **Tick each line in the same commit 
 
 **Read at 1440 and 390, and read `innerText`. Keep 3300 up.**
 
-> # ⛔ **DO NOT STOP. `BRIEF-12.md`, THE GEO MODULE, OPENS WHEN THIS CLOSES.**
+> # ✅ **CLOSED 2026-09-21. `BRIEF-12.md`, THE GEO MODULE, IS NOW LIVE.**

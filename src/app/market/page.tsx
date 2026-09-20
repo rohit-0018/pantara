@@ -580,7 +580,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
                exact fault `§AL`'s view bar was built to refuse. It says how
                many arrived that way and through what. */
             throughVenture > 0
-              ? `${throughVenture} of them are here through a venture that reaches this field`
+              ? `${throughVenture} of them ${throughVenture === 1 ? "is" : "are"} here through a venture that reaches this field`
               : null,
           ].filter(Boolean).join(" · ") || undefined}>
             {rows.length} {rows.length === 1 ? "job" : "jobs"}

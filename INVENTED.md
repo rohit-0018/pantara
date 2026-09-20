@@ -1902,3 +1902,113 @@ the room while the scribe runs and cannot be dismissed.
 **Bound to his ruling, and reversible in one line.** If he says the notice goes
 too, `scribe-told` is deleted and nothing else in the component changes. That is
 why it was built this way round rather than waiting.
+
+---
+
+> ⛔ **A GAP NAMED RATHER THAN QUIETLY FILLED: ROUNDS FIFTEEN AND SIXTEEN ADDED NO ENTRIES HERE.**
+> *Their decisions are recorded — `ROUND-15.md` and `ROUND-16.md` are full ledgers and every gate
+> they built carries its reasoning in its own header comment — but standing rule ④ asks for them in
+> THIS file and they are not in it. **Round seventeen's are below. The backfill is real work and is
+> not being passed off as done.***
+
+---
+
+## ROUND 17 · §① · THE NOTICE IS A BAND IN THE ROOM, NOT A LINE IN A DRAWER — the call
+
+**INVENTED, and it is the difference between a notice and a disclaimer.** `CallScribe`
+already told rather than asked — its own comment said so — but it rendered the
+sentence INSIDE the Scribe's panel, which is shut by default. A person could be
+in a call being written down and see nothing until they opened a drawer.
+
+**The switch is lifted into `CallRoom` as controlled props and the room prints a
+persistent `.cr-told` band for as long as notes run — and nothing at all while
+nothing is being written.** A band that is always there says nothing; a band
+that appears exactly when a thing starts happening is the notice.
+
+**Bound to:** his ruling that notice replaces permission. If the notice ever
+goes too, this is the one element to delete.
+
+**To reverse:** delete the `.cr-told` block in `CallRoom.tsx` and hand `notesOn`
+back to `CallScribe` as local state.
+
+## ROUND 17 · §① · THE TWO CLERKS ARE TOLD APART WHERE THE CONFUSION HAPPENS — the call
+
+**INVENTED, and it moves a sentence rather than writing one.** `ClerkDoor` has
+carried the reason since round ten: *"a member who thinks the note-taker is the
+contract will believe a call has committed them to something."* The sentence
+answering it — **"Notes are not a contract"** — was behind the same closed
+control as the notice, which is to say one click from invisible.
+
+**It is in the band now, in the room, with the door to `/clerk` beside it —
+because the place to distinguish two things is the place a person is looking at
+one of them.** A glossary entry on a settings page distinguishes nothing.
+
+**Bound to:** the note-taker and the contract document sharing a name. If they
+are ever renamed apart, this line is redundant and goes.
+
+**To reverse:** drop the second clause and the `/clerk` link from `.cr-told`.
+
+## ROUND 17 · §③ · A TIER LIFTS A CAP; IT NEVER CONJURES A PLACE — `/market`
+
+**INVENTED, and the derivation is the whole point.** He asked the desk to decide
+what a tier buys. The answer had to survive `/premium`'s eight printed promises
+AND the fact that the Market's default sort is "most looked at" — a count of
+real rows that a paid boost would turn into a lie.
+
+**So the extra places are read out of the record rather than chosen: a venture
+spans fields, so a job inside one is genuinely part of those conversations, and
+`PLACES` caps how many of them it may be listed in — 1 · 2 · 4.** A job in no
+venture has no extra place to offer and no tier invents one. Nobody's ordering
+changes. `opens` still counts opens.
+
+**And the cap is stated to the member it BINDS**, not only the perk to the member
+it helps: *"10 more fields are inside this venture and your tier lists one at a
+time."* A tier page that prints only what paying adds is a tier page nobody
+believes.
+
+**Bound to:** the sort staying a count of real rows. **If the Market ever sorts
+by something bought, this design is void and the promise page is void with it.**
+
+**To reverse:** set every value in `PLACES` to 1 — `listedIn` collapses to
+`b.domain === domain` and nothing else in the product changes.
+
+## ROUND 17 · §③ · THE READING THE RECORD CANNOT SUPPORT IS PRINTED AS A REFUSAL — `/consensus`
+
+**INVENTED, and it is `BRIEF-15`'s `bridging` lesson one round on.** The obvious
+cross-platform reading is which fields travel together. Driven, the top six
+pairs were all *"Capital and …"* at fourteen ventures each — and setting the
+ubiquitous fields aside leaves **zero** pairs, because eleven of twelve fields
+appear in nine ventures out of ten. **A co-occurrence reading of this record is
+a reading of its denominator.**
+
+**What is drawn instead is the thing that does vary: a field's share of settled
+MONEY against its share of settled WORK — Capital 9.4% of jobs and 62.8% of the
+money, Growth 9.3% and 1.8%.** Both halves are counts of settled rows. Nothing
+weighted, nothing scored, nothing anybody could buy a place in.
+
+**Bound to:** the seeded record's shape. If ventures ever become narrow, the
+co-occurrence reading becomes supportable and `ubiquitous()` is the test that
+says so.
+
+**To reverse:** delete `valueAgainstWork()` and the `#across` section; the
+refusal line goes with them.
+
+## ROUND 17 · §① · A RETIRED RANDOM DRAW IS CONSUMED, NEVER REMOVED — `lib/content.ts`
+
+**INVENTED under pressure, and it is the cheapest fix to the worst kind of
+breakage.** Retracting `consentToRecord` deleted the two `chance()` calls that
+fed it. Every later `pick` in the calls loop shifted by two and the whole product
+re-rolled: a named call changed subject, a door's figure went 11 → 17, and two
+`SCREENS.md` rows that had been true for a round silently stopped being true —
+with a green build, green types and a green `walk`.
+
+**`void chance(rr, 0.6)` and `void chance(rr, 0.55)` stay, with the reason
+written beside them.** Two dead lines are a trivial price for every identifier
+this repo names by name staying the thing it names.
+
+**Bound to:** anything outside `content.ts` naming a seeded row — `SCREENS.md`,
+seven drive scripts and every `measure` baseline. **While that is true, the draw
+sequence is load-bearing and a deletion inside it is a product-wide change.**
+
+**To reverse:** delete both lines and re-drive `npm run job`, every driver and
+every baseline in one commit — never in the commit that removes a field.

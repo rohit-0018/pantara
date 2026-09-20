@@ -25,14 +25,36 @@ const read = async (d) => {
   return p.evaluate(() => {
     const h = [...document.querySelectorAll("h2")].find((x) => /^\d+ jobs?$/.test(x.textContent.trim()));
     const sub = h?.parentElement?.innerText ?? "";
-    const codes = [...document.querySelectorAll("[data-job], .card-link .fig")]
-      .map((e) => e.textContent.trim()).filter((t) => /^[A-Z]{2}-\d{4}$/.test(t));
+    /* ⛔ A ROW IS THE CARD'S OWN DOOR, SCOPED TO THE WALL — AND THIS READ WAS
+       WRONG TWICE BEFORE IT WAS RIGHT, IN BOTH DIRECTIONS.
+
+         `.card-link .fig`              → 38 on a wall of 12, because a lead
+                                          card prints the codes of three OTHER
+                                          jobs as comparables and those are
+                                          `.fig` too. The denominator was the
+                                          product's cross-references.
+         `a.stretch` across the page    → 20, because the shelf above the wall
+                                          is made of the same cards.
+
+       The wall is the SECTION its own "N jobs" heading sits in, and a row is a
+       stretched anchor inside it. 12 rows, 12 anchors, and the heading agrees —
+       which is the check that says the denominator is the right one. */
+    let sec = h;
+    while (sec && sec.querySelectorAll('a.stretch[href^="/brick/"]').length < 2) sec = sec.parentElement;
+    const codes = (sec ? [...sec.querySelectorAll('a.stretch[href^="/brick/"]')] : [])
+      .map((a) => a.getAttribute("href").split("/").pop())
+      .filter((t) => /^[A-Z]{2}-\d{4}$/.test(t));
     return { count: Number(h?.textContent.trim().split(" ")[0] ?? 0), sub, codes };
   });
 };
 const sc = await read("SC");
 const says = /here through a venture that reaches this field/.test(sc.sub);
-console.log(`    ${sc.count > 0 ? "✓" : "✗"} /market?d=SC lists ${sc.count} jobs`);
+/* ⛔ AND THE DENOMINATOR IS CHECKED AGAINST THE PAGE'S OWN HEADING, so this
+   read can never silently drift again. A wall over sixty rows is truncated and
+   SAYS SO — "Showing 60 of 62" — so the heading may legitimately exceed what is
+   on screen; below sixty it may not. */
+const honest = sc.count === sc.codes.length || sc.count > 60;
+console.log(`    ${sc.count > 0 && honest ? "✓" : "✗"} /market?d=SC lists ${sc.count} jobs, and ${sc.codes.length} rows were read`);
 console.log(`    ${says ? "✓" : "✗"} and says how many are here through a venture`);
 
 /* ⛔ THE NEGATIVE CLAIM, AND THE FIRST VERSION OF THIS TEST WAS WRONG.

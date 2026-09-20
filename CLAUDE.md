@@ -23,33 +23,49 @@ in return. It serves 32 page routes on `localhost:3300`. `SPEC.md` is the functi
 | **`ROUND-13.md`** · **`ROUND-14.md`** · **`VOICE.md`** · **`MECHANISMS.md`** | the door's ledger · **the sweep's ledger, twenty-seven surfaces before and after** · the voice, derived from his two sentences · **the generated registry of every distinct way this product moves** |
 | `BRIEF-15.md` | ✅ **CLOSED 2026-09-20 — 9 of 9, 17 commits.** The machinery. `MANIFEST.tsv` 18 incomplete → 5, `npm run spec` and `npm run reach` built and driven to fail first |
 | **`ROUND-15.md`** | the machinery round's ledger. §① the one finding, eleven times · §④ eleven faults driving found and reading did not · §⑥ the honest cross |
-| **`BRIEF-17.md`** | ⛔ **LIVE — START HERE. Opened 2026-09-20.** **Every line was blocked on the founder and he has now ruled.** §① the Clerk: **TELL, DON'T ASK** — no permission, but the other side is told in the call and can leave · §② **the Board leaves the Wire for the Consensus** and the Wire becomes socialfi — *the desk was WRONG to hold this: `/premium`'s "no board moves" is about ORDERING, not about which ROOM* · §③ **House buys REACH, not POSITION** — more fields and more markets, nobody's list reordered, the eight promises unretracted |
+| `BRIEF-17.md` | ✅ **CLOSED 2026-09-21 — 10 of 10, 4 commits.** The three he answered. **TELL, DON'T ASK** is in; the Board's arithmetic followed it into the Consensus; a tier buys **places, never position**. ⚑ **Its finding: `FB9` was held for three rounds on a mis-read, and ROUND FOURTEEN HAD ALREADY MOVED THE BOARD — the blocker outlived the thing it blocked** |
+| **`BRIEF-12.md`** | ⛔ **LIVE — START HERE. Opened 2026-09-21, 0 of 12.** THE GEO MODULE, and it is the first round in six that BUILDS A SUBJECT rather than correcting one. ⛔ **His ruling: DRAFT FOR SIGNATURE, never auto-post — no tier buys autonomy.** §① `visibility = mentions ÷ eligible observations`, and **`house.ts:94` is deleted in the SAME COMMIT that adds the observations** — a walk-back shipped beside invented evidence is worse than no walk-back · **COUNTERSIGN**: the Analyst proposes, the Clerk refuses any brick its own contract could not settle · ⛔ **the criterion is the ACT, never the number** |
 | `BRIEF-16.md` | ✅ **CLOSED 2026-09-20 — 9 of 9.** The screen's job. `npm run job` 78 findings → 0. ⚑ **Sixteen of twenty-seven surfaces had no primary action above the fold, and `Doorway`'s `actions` slot had existed since round nine with 8 of 21 filling it** |
 | **`SCREENS.md`** | ⛔ **A CONTRACT, NOT A DESCRIPTION — one row per surface and `npm run job` checks every row against the rendered page.** What it is FOR · the ONE primary action · first-second-third · the way onward · every fact and the form it takes. **A new surface without a row is a finding** |
-| **`ROUND-16.md`** | ⛔ **THE LAST ROUND'S LEDGER. READ THIS FIRST AFTER A COMPACTION.** §① the number that did not exist before · §② the root cause, which is not a hard problem · §④ the fault settled by CLICKING · §⑤ the gate's own hand, wrong five times · §⑨ what the next round inherits |
-| `BRIEF-10.md` | ✅ **CLOSED 2026-09-19 — 22 of 24.** Profiles split, the company profile and tree, attachments, the market view-bar, Pantara Swipe, and §AN's one loading language. **Its two open lines are `AO2`'s consent clause and `AO3`, both blocked on the founder** |
-| **`ROUND-10.md`** | ⛔ **THE LAST ROUND'S LEDGER.** The measured loader amplitude, every surface's before-and-after, the honest ✗s, **and §⑤ — the six faults that were invisible on the page and obvious the moment it ran** |
+| **`ROUND-17.md`** | ⛔ **THE LAST ROUND'S LEDGER. READ THIS FIRST AFTER A COMPACTION.** §① the rule he retracted and the four places it was written · §② notice is not permission, and the notice was in a drawer · §③ the blocker that outlived the thing it blocked · §④ why a tier cannot buy position · §⑤ the cross-reading the record cannot support · ⛔ **§⑥ RETRACTING A FIELD RE-ROLLED THE PRODUCT** |
+| **`ROUND-16.md`** | the screen's-job ledger. §① the number that did not exist before · §② the root cause, which is not a hard problem · §④ the fault settled by CLICKING · §⑤ the gate's own hand, wrong five times · §⑨ what the next round inherits |
+| `BRIEF-10.md` | ✅ **CLOSED 2026-09-19 — 22 of 24.** Profiles split, the company profile and tree, attachments, the market view-bar, Pantara Swipe, and §AN's one loading language. ✅ **ITS TWO OPEN LINES ARE CLOSED BY `BRIEF-17`: `AO2`'s consent clause is retracted and tell-don't-ask is built; `AO3`, the House lift, is answered — a tier buys places, never position** |
+| `ROUND-10.md` | the profiles round's ledger. The measured loader amplitude, every surface's before-and-after, the honest ✗s, **and §⑤ — the six faults that were invisible on the page and obvious the moment it ran** |
 
-> # ⛔ **THERE IS NO LIVE BRIEF. EVERY ONE IS CLOSED, `BRIEF-16` INCLUDED.**
-> **The next brief is the desk's to write. Read `THE-ORDER.md` §① for the state and `ROUND-16.md` §⑨
-> for what the last round left. Do not re-open a closed file.**
+> # ⛔ **`BRIEF-12.md` IS LIVE — THE GEO MODULE. `BRIEF-17` CLOSED 2026-09-21 AT 10 OF 10.**
+> **Read `ROUND-17.md` for what the last round left and `THE-ORDER.md` §① for the state. Do not
+> re-open a closed file.**
 >
-> ⚑ **WHAT ROUND SIXTEEN ANSWERED: he had said the same thing three times — clutter, no navigation,
-> unclear where the buttons are, information displayed badly. `BRIEF-14` measured words DOWN and
-> whitespace UP on all twenty-seven surfaces and he still said clutter. Both were true.** ⛔ **CLUTTER
-> IS A QUANTITY PROBLEM AND IT WAS SOLVED. HIS WAS AN ORGANISATION PROBLEM — sixteen of twenty-seven
-> surfaces had no primary action above the fold, and thirty-seven instruments had never asked.**
+> ⛔ **AND NOTHING IS BLOCKED ON THE FOUNDER ANY MORE. He ruled on all three, 20 September, and round
+> seventeen spent every one of them:** *the Clerk asks nobody and tells everybody · the Board's room
+> is the Consensus · a tier buys **places, never position** · and GEO drafts for signature and never
+> auto-posts.* **`lib/places.ts` carries the tier answer AND its reasoning, so he can overrule it on
+> sight — the caps are one line.**
 >
-> ⚑ **TWO THINGS ARE WAITING ON THE FOUNDER AND ON NOBODY ELSE: `AO2`'s consent clause — now one
-> line of copy, because the other four things he asked for in it are built — and `AO3`, the House
-> lift, which has three facts against it and an earned alternative already shipped in `§AL`.**
-> **And `BRIEF-12`, the GEO module, is unwritten until he answers draft-or-auto-post.**
+> ⚑ **WHAT ROUND SEVENTEEN PROVED ABOUT THIS FILE: `FB9` SAT BLOCKED FOR THREE ROUNDS WHILE ROUND
+> FOURTEEN HAD ALREADY DONE IT.** *A blocker is a claim about the product, and a claim about the
+> product goes stale. **Drive the thing before you believe the record that says it is waiting.***
 >
-> *This paragraph has been wrong three times now — it has read "`BRIEF-9.md` IS LIVE" and "THERE IS
-> NO LIVE BRIEF" while the table above said otherwise. **Which brief is live is a question for the
+> *This paragraph has been wrong three times — it has read "`BRIEF-9.md` IS LIVE" and "THERE IS NO
+> LIVE BRIEF" while the table above said otherwise. **Which brief is live is a question for the
 > table, never for a sentence down here.***
 
 **WHAT THE LAST ROUNDS PROVED, AND IT BINDS THE NEXT ONE:**
+
+> # ⛔ **ROUND SEVENTEEN'S RULE, AND IT COST THREE ROUNDS BEFORE IT WAS WRITTEN:**
+> # **A BLOCKER IS A CLAIM ABOUT THE PRODUCT, AND A CLAIM ABOUT THE PRODUCT GOES STALE. DRIVE THE THING BEFORE YOU BELIEVE THE RECORD THAT SAYS IT IS WAITING.**
+> *`FB9` — "the board should be inside the Consensus" — was held as blocked for three rounds on a
+> collision of one word: `/premium`'s "no board **moves**" is about a board's ORDERING being bought,
+> not about which ROOM it lives in. **And while it was held, round fourteen moved the board anyway.***
+>
+> ⛔ **AND ITS SECOND HALF: WHEN A RULE IS RETRACTED, GREP FOR ITS REASON.** *The mutual-consent rule
+> lived in four files and every copy carried an argument for itself. **A retraction that removes the
+> code and leaves the arguments is how a product ends up explaining a rule it no longer has.***
+>
+> ⚑ **AND THE ONE THAT WILL BITE AGAIN: A DETERMINISTIC SEED IS ONLY DETERMINISTIC IF THE *SEQUENCE*
+> IS.** *Deleting a retracted field deleted its two `chance()` draws, shifted every later `pick` in
+> that loop, and re-rolled the product — a named call changed subject and a door's figure went 11 →
+> 17, with a green build and green types.* **Consume a retired draw; never remove it.**
 
 > # ⛔ **ROUND SIXTEEN'S RULE, AND IT IS THE ANSWER TO A COMPLAINT HE MADE THREE TIMES:**
 > # **CLUTTER IS A QUANTITY PROBLEM AND `BRIEF-14` SOLVED IT. HIS IS AN ORGANISATION PROBLEM — A SCREEN CAN HOLD FEWER THINGS, ARRANGED JUST AS BADLY.**
@@ -238,15 +254,13 @@ their state, and `ROUND-9.md` carries the next action once it exists.*
 
     git status --short           # what you were mid-way through
     git log --oneline -8         # what actually landed
-    cat ROUND-13.md              # THE LEDGER of the last closed round
-    cat THE-ORDER.md             # §① — the state, and what is blocked on whom
-    cat ROUND-10.md              # the last closed round: the numbers, and §⑤ what driving found
-    cat ROUND-14.md              # the sweep before it: what moved, and the honest crosses
+    cat BRIEF-12.md              # ⛔ THE LIVE FILE — which lines are ticked
+    cat ROUND-17.md              # THE LEDGER of the last closed round, and §⑧ what this one inherits
+    cat THE-ORDER.md             # §① — the state, and what is blocked on whom (2026-09-21: nobody)
+    cat SCREENS.md               # the contract every surface is held to
     cat STILL.md                 # what was deliberately left alone, and why
     cat FOUND-NOT-FIXED.md       # lens 1 is shut — what was found and put down
-    ls notes/ 2>/dev/null        # which tab agents finished — one file each, absent means unfinished
-    cat ROUND-9.md 2>/dev/null   # the grid. ABSENT until round one ends
-    npm run walk                 # what is broken right now
+    npm run job && npm run walk  # what is broken right now
 
 ⛔ **AND THE RULE THAT MAKES ALL OF THAT WORK: COMMIT EVERY STEP THE MOMENT IT FINISHES, NAMED FOR THE
 STEP, NEVER BATCHED ACROSS TWO.** *`git log` is then the resume state at every single point of this

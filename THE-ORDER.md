@@ -16,7 +16,8 @@ that disagrees with itself.**
 
 | | |
 |---|---|
-| **live brief** | **NONE. `BRIEF-16.md` closed 2026-09-20 at 9 of 9.** ⛔ **The desk writes the next one — read `ROUND-16.md` §⑨ for what it inherits.** *`BRIEF-10`'s two open lines, `AO2`'s consent clause and `AO3`, are still blocked on him* |
+| **live brief** | ⛔ **`BRIEF-12.md` — THE GEO MODULE. Opened 2026-09-21, 0 of 12, the moment `BRIEF-17` closed.** *It has been on disk since 20 September so it did not depend on anyone remembering it.* **His ruling is its first sentence: DRAFT FOR SIGNATURE, never auto-post. `ROUND-17.md` §⑧ is what it inherits** |
+| **`BRIEF-17` the three he answered** | ✅ **CLOSED 2026-09-21 — 10 of 10, 4 commits.** *The Clerk tells and never asks; the Board's ARITHMETIC followed it into the Consensus a round late; a tier buys **places, never position**, because the Market's default sort is a count of real rows and a paid boost there would make a true figure lie.* ⛔ **Its finding is about THIS FILE: `FB9` sat blocked for three rounds and ROUND FOURTEEN HAD ALREADY DONE IT — a blocker is a claim about the product, and it goes stale.** `ROUND-17.md` is the ledger |
 | **`BRIEF-16` the screen's job** | ✅ **CLOSED 2026-09-20 — 9 of 9, 8 commits.** ⛔ **The answer to the complaint he made three times: clutter is a QUANTITY problem and `BRIEF-14` solved it; his was an ORGANISATION problem. `npm run job` — the question thirty-seven instruments never asked — opened at 78 findings and closed at 0.** *Sixteen of twenty-seven surfaces had NO primary action above the fold; four controls wore the brand fill on a filter, a lens, a tab and a lit selection; sixteen objects named a place and went somewhere else. `SCREENS.md` is now a contract the gate holds every surface to, and `ROUND-16.md` is the ledger* |
 | **`BRIEF-15` the machinery** | ✅ **CLOSED 2026-09-20 — 9 of 9, 17 commits.** ⛔ **`MANIFEST.tsv` 18 incomplete → 5, and the round added the two gates that make that number mean anything: `npm run spec` reads the manifest and drives 14 probes against the objectives' own claims, `npm run reach` walks from `/` in three clicks on one account — 20 of 20.** *Its finding, eleven times over: **a rule in the record that nothing reads is not a rule**, and the eleventh was the inverse — `/consensus` refusing the policy overlay while holding four dated registry items. `ROUND-15.md` is the ledger* |
 | **`BRIEF-10` the profile split, the company tree, attachments, the view-bar and Swipe** | ✅ **CLOSED 2026-09-19 — 22 of 24.** *`ROUND-10.md` is the ledger. `walk` clean across 63 routes at two widths, `contrast` at zero, `MECHANISMS.md` 25 of 25. **His profile complaint closed BELOW where he found it: 6.5 screens → 5.8 desktop, 11.6 → 9.7 on a phone, and "Pantara Life" is now the first labelled control above the fold on a phone*** |
@@ -26,7 +27,7 @@ that disagrees with itself.**
 | **`BRIEF-9V` the visual round** | ✅ **CLOSED 2026-09-18 — 23 of 23.** *Verified by the desk: 24 signature commits, tree clean, and `walk` driven here — `vars` every `var()` resolves and 21 keyframes all exist · `at-rest` 26 routes nothing hidden · `walk` 63 routes × 2 widths clean* |
 | **what it left open** | ⚑ **V-P4, the type scale — deliberately, with its reason. It is now `BRIEF-11` §① and it runs FIRST and ALONE** |
 | **blocked on the desk** | **nothing** |
-| **blocked on the founder** | **six decisions, §④ — and `D2` is now ONE LINE OF COPY rather than a feature, because the other four things he asked for in it are built** |
+| **blocked on the founder** | ⛔ **NOTHING. He ruled on all of it, 20 September, and round seventeen spent every ruling.** *`D2` the consent rule — retracted, tell-don't-ask built. `D3` the tiers — he asked the desk to decide and `lib/places.ts` carries the answer AND its reasoning, overrulable on sight in one line. `D4` GEO — draft for signature, and it is `BRIEF-12`'s opening sentence. `D1`, `D5` and `D6` no longer block anything: the two titles never arrived and `BRIEF-13` derived `VOICE.md` from two of his own sentences instead, one builder was the answer, and §③'s bug list now says which three are verified fixed and which three were never re-driven* |
 
 ---
 
@@ -34,7 +35,7 @@ that disagrees with itself.**
 
 > ⛔ **NOTHING JUMPS THE QUEUE EXCEPT §③'s BUGS, AND ONLY ON HIS WORD.**
 
-### **NOW · `BRIEF-13` — the door, the subtraction and the voice.** ✅ LIVE 2026-09-19.
+### ✅ **CLOSED · `BRIEF-13` — the door, the subtraction and the voice.** 15 of 15, 2026-09-19.
 *Triggered: his verdict on the visual round — **"it has not got cleaner… the front face is still so
 dead… I bought Motion+ for a reason."*** ⚑ **DRIVEN AND HE IS RIGHT: Motion+ examples in the product
 went 4 → 5 across the whole visual round; `Cursor` 0, `motionPath` 0; `/welcome` is 5,699px tall with
@@ -57,8 +58,8 @@ finding: `BRIEF-9V`'s own `V-F1` sweep caused the lag — 786ms → 283ms blocke
 on D3*) and **FB7** (the Clerk in the call, ⛔ *blocked on D2*).
 > ⚑ **Every surface it creates then gets `BRIEF-9V`'s method — its own floor, its own signature.**
 
-### **THEN · `BRIEF-12` — the GEO / AI-visibility module.** ⛔ NOT YET WRITTEN.
-*Triggered by: `BRIEF-10` closing, and decision D4.* **Architecture ruled: `COUNTERSIGN`.**
+### **NOW · `BRIEF-12` — the GEO / AI-visibility module.** ⛔ **LIVE from 2026-09-21, 0 of 12. WRITTEN AND ON DISK SINCE 20 SEPTEMBER.**
+*Triggered by: `BRIEF-17` closing. **D4 is ruled: DRAFT FOR SIGNATURE, never auto-post, no tier buys autonomy.*** **Architecture ruled: `COUNTERSIGN`.**
 - **The Analyst proposes** — gap becomes priced, ordered bricks. **The Clerk countersigns** — refuses
   any brick whose acceptance criterion its own contract could not settle. **They never talk to each
   other.** Two stages, two vetoes, two different questions: *is it worth doing* · *can it be written
@@ -78,7 +79,19 @@ on D3*) and **FB7** (the Clerk in the call, ⛔ *blocked on D2*).
 
 ---
 
-## ③ ⛔ THE SIX LIVE BUGS — these are defects, not design gaps
+## ③ ⛔ THE SIX BUGS — audited 2026-09-18, and THIS SECTION IS STALE ON PURPOSE UNTIL RE-DRIVEN
+
+> ⛔ **ROUND SEVENTEEN'S RULE, APPLIED TO THIS FILE'S OWN CONTENTS: a blocker is a claim about the
+> product, and a claim about the product goes stale.** *`FB9` sat here marked blocked for three
+> rounds while round fourteen had already done it.* **So the two that can be settled by reading are
+> settled below, and the other four are marked NOT RE-DRIVEN rather than left to read as live.**
+
+| verified 2026-09-21 | |
+|---|---|
+| **B1** | ✅ **FIXED in `BRIEF-11`** — the ticker's per-frame `style` rewrite. *786ms → 283ms blocked, and `ROUND-11`'s own finding was that `BRIEF-9V`'s `V-F1` sweep had caused it* |
+| **B4** | ✅ **FIXED** — `app/workroom/page.tsx` passes `paid={isOperator()}` in both places. *The Workroom toggle has the tier check `/clerk` always had* |
+| **B6** | ✅ **FIXED** — `ClerkDoc.tsx` uses `.some()`, with the reason written above it at line 120. *The one-line correctness defect in the act that binds a deal* |
+| **B2 · B3 · B5** | ⚑ **NOT RE-DRIVEN since the audit.** *`npm run reach` walks 318 surfaces and is green, which covers B3's class of fault but is not a test of B3. **Anybody who needs these current must drive them, not read this table.*** |
 
 *Five found by a driven ten-agent audit, one by the desk. **They are the only things in this file that
 may jump the queue, and only on his word.***
@@ -101,7 +114,22 @@ is inert · the Analyst page prints one sentence twice.
 
 ---
 
-## ④ ⛔ SIX DECISIONS ONLY HE CAN MAKE — each one blocks something above
+## ④ ✅ THE SIX DECISIONS — ALL RULED OR DEAD AS OF 2026-09-21. NOTHING IS BLOCKED ON HIM.
+
+> ⛔ **HE RULED ON D2, D3 AND D4 ON 20 SEPTEMBER AND ROUND SEVENTEEN SPENT ALL THREE.** *Kept below
+> with what he said, because a decision with its reasoning deleted is a decision that gets re-taken.*
+
+| | ruled | what happened |
+|---|---|---|
+| **D2** | ✅ **"You do not need to ask permission."** | **TELL, DON'T ASK is built.** *The mutual-consent rule was the DESK's, not his, and it lived in four files each carrying its own argument — all four retracted. The notice moved out of the Scribe's drawer into a band across the room, because a notice behind a control somebody has to open is not notice.* `ROUND-17.md` §①–② |
+| **D3** | ✅ **"Have a think about what is best."** | **`lib/places.ts` — a tier buys PLACES, never POSITION, and the file carries the reasoning so he can overrule it on sight.** *1 · 2 · 4 fields. The Market's default sort is "most looked at", a count of real rows: a paid boost there would not bend a display rule, it would make a TRUE FIGURE LIE. `/premium`'s eight promises stand unretracted.* `ROUND-17.md` §④ |
+| **D4** | ✅ **DRAFT FOR SIGNATURE. Never auto-post.** | **It is `BRIEF-12.md`'s opening sentence and the module is now live.** *"On your behalf" is a spam cannon; "for your signature" is the product — same mechanism, opposite trust outcome* |
+| **D1** | ⚑ **NEVER ANSWERED, AND NO LONGER BLOCKING.** | *The two titles never arrived. `BRIEF-13` derived `VOICE.md` from two of his own sentences instead and armed `walk` rules 20 and 21 on the CONSTRUCTION he named, which is the gateable half. **If he sends the titles the voice file gains its intended specimen; nothing waits on them.*** |
+| **D5** | ⚑ **MOOT.** | *B1, B4 and B6 are fixed; B2, B3 and B5 are marked NOT RE-DRIVEN in §③ rather than left reading as live* |
+| **D6** | ⚑ **SETTLED IN PRACTICE — one builder, seven rounds.** | *The measurement still holds: 36 of 85 components are shared and `globals.css` is read by 104 files, so a parallel round trades rework for wall-clock* |
+
+<details>
+<summary>The original six, as put to him on 2026-09-18</summary>
 
 | | the decision | what it blocks | why it is his |
 |---|---|---|---|
@@ -111,6 +139,8 @@ is inert · the Analyst page prints one sentence twice.
 | **D4** | **GEO: draft or auto-post?** *(My answer and the panel's: **draft, always, no tier buys autonomy** — if a scan is wrong the cost lands on the stranger who spent two hours pricing a bid.)* Confirm or overrule | **`BRIEF-12`** | *It is the difference between a tool and a machine that spends his money and puts his name on work in a live market* |
 | **D5** | **Which of the six bugs, if any, get pulled forward now** | §③ | *Interrupting the visual round is his call, not mine* |
 | **D6** | **One builder, or a second in a worktree on `BRIEF-10`** | parallelism | ⚑ **Measured: 36 of 85 components are shared, `globals.css` is read by 104 files, and the visual round propagates THROUGH those shared files by design.** *My answer is one builder. The worktree-plus-`BRIEF-10` split is the only variant that damages nothing, and it trades rework for wall-clock* |
+
+</details>
 
 ---
 
@@ -122,7 +152,7 @@ is inert · the Analyst page prints one sentence twice.
 |---|---|---|
 | a tab is done, fewer than 23 rows ticked | it stopped between tabs | **`continue`** — *and if it stopped ON a tab boundary, remind it: `BRIEF-9V.md`'s header says a tab is not a stopping point, 23 of 23 is* |
 | it is at a context boundary | compaction is free | **`/compact` then `continue`.** *Nothing else. `CLAUDE.md` is re-injected and carries the live file, lens 1 shut, and the stopping rule* |
-| **`ROUND-9V.md` reads 23 of 23 and `walk` is clean** | ⛔ **the visual round is CLOSED** | **the desk writes `BRIEF-11` FIRST**, then sends *"open `BRIEF-11.md`"*. ⚑ **Do not send a paste that opens a file that is not written** |
+| **the live brief reads N of N and `job` + `walk` are clean** | ⛔ **the round is CLOSED** | **the desk WRITES the next brief first, then sends *"open `BRIEF-nn.md`. It is live."*** ⚑ **Do not send a paste that opens a file that is not written** — *which is why `BRIEF-12` was written on 20 September and sat on disk until 17 closed* |
 | it asks a question | rule 3 says it must not | **answer in one line and say `continue`.** *A false premise is refuted in one line; a decision nobody has made is taken and marked `raised`* |
 | it reports a fault it did not fix | correct — lens 1 is shut | **`continue`.** *Check the fault reached `FOUND-NOT-FIXED.md`; if not, that is the desk's write, not its work* |
 | it has drifted into work no brief names | a file disagrees with a file | ⛔ **find the file that sent it there and FIX THE FILE, then `continue`.** *This happened once already — `ROUND-9.md`'s NEXT IN ORDER still pointed at cancelled rounds four and five* |
@@ -135,7 +165,9 @@ is inert · the Analyst page prints one sentence twice.
 
 | source | items | where it lives now |
 |---|---|---|
-| **`BRIEF-13.md`** | the voice with his specimen · the door as its own class · distinct-mechanism + amplitude + subtraction floors · 25 Motion+ examples | ⛔ **LIVE** |
+| `BRIEF-13.md` | the voice with his specimen · the door as its own class · distinct-mechanism + amplitude + subtraction floors · 25 Motion+ examples | ✅ closed 15 of 15 |
+| `BRIEF-14.md` · `BRIEF-15.md` · `BRIEF-16.md` · `BRIEF-17.md` | the sweep · the machinery · the screen's job · the three he answered | ✅ all closed — `ROUND-14/15/16/17.md` |
+| **`BRIEF-12.md`** | G1–G12: the visibility denominator · COUNTERSIGN · the criterion is the act · draft for signature | ⛔ **LIVE** |
 | `BRIEF-11.md` | ✅ **CLOSED 22 of 24** — `FB5` and `FB9+FB10` open, both his | done |
 | `BRIEF-9V.md` | ✅ **CLOSED 23 of 23.** V-P4 left open on purpose → `BRIEF-11` §① | done |
 | **`BRIEF-10.md`** | AI1–4 profiles · AJ1–4 company profile and tree · AK1–5 attachments · AL1–2 market view-bar · AM1–4 **Pantara Swipe** | on disk, queued |
