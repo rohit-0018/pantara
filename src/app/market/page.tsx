@@ -20,6 +20,7 @@ import { BRICKS, ME, SOCIETIES, MEMBERSHIPS } from "@/lib/seed";
 import { DOMAINS, DOMAIN_BY_ID, NOW, DAY } from "@/lib/taxonomy";
 import { DOMAIN_HUE, STATE_HUE, SURFACE_HUE } from "@/lib/palette";
 import { demandSignal, priceReference, settledSeries } from "@/lib/consensus";
+import { listedIn, fieldsFor } from "@/lib/places";
 import { matchesFor } from "@/lib/match";
 import { totalGbp, gbp, money } from "@/lib/fmt";
 import { BRICK_STATES, ASSET_LABEL } from "@/lib/types";
@@ -75,8 +76,16 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
      carry them — see `lib/marketfilter.ts` */
   const mkState = readMarketState(sp);
 
+  /* ⛔ ROUND 17 · §Q8 · A FIELD LISTS THE JOBS INSIDE IT AND THE ONES ITS
+     VENTURES REACH INTO. `lib/places.ts` holds the whole argument: a tier buys
+     PLACES, never POSITION, because this wall's default sort is "most looked
+     at" — a count of real rows — and a paid boost there would make a true
+     figure lie. So a job appears in MORE LISTS and nobody's list is reordered.
+     ⚑ `listedIn` returns true for the job's own field always, so a standard
+     member loses nothing: what a tier lifts is the cap on the extra fields the
+     job's venture already earned. */
   let rows = visible.filter((b) =>
-    (!fDomain || b.domain === fDomain) &&
+    (!fDomain || listedIn(b, fDomain)) &&
     (fState === "all" || b.state === fState) &&
     (!fAsset || b.consideration.some((p) => p.kind === fAsset)) &&
     (!fRoom || b.society === fRoom));
@@ -84,6 +93,9 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
   if (lens === "soon") rows = rows.filter((b) => b.state === "open" && b.deadline - NOW < WEEK && b.deadline > NOW);
   if (lens === "barter") rows = rows.filter((b) => b.consideration.some((c) => c.kind !== "cash"));
   if (fShape === "block") rows = rows.filter((b) => !!b.block);
+  /* §Q8 · how many of the rows on screen are here through a venture rather
+     than because this is their own field */
+  const throughVenture = fDomain ? rows.filter((b) => b.domain !== fDomain).length : 0;
   if (fShape === "solo") rows = rows.filter((b) => !b.block);
   if (fShape === "ready") rows = rows.filter((b) => readiness(b).state !== "waiting");
   if (fShape === "upfront") rows = rows.filter((b) => paySplit(b.consideration).upfront > 0);
@@ -561,6 +573,15 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
                above, drawn locked, so this line says how many rather than
                standing in for them. */
             barred > 0 ? `${barred} sit above a bar you do not clear yet` : null,
+            /* ⛔ §Q8 · A COUNT THAT CHANGED HAS TO SAY WHY. Listing a job in the
+               fields its venture reaches makes this number bigger than the
+               count of jobs whose OWN field this is, and a wall that quietly
+               grew would be the market disagreeing with its own list — the
+               exact fault `§AL`'s view bar was built to refuse. It says how
+               many arrived that way and through what. */
+            throughVenture > 0
+              ? `${throughVenture} of them are here through a venture that reaches this field`
+              : null,
           ].filter(Boolean).join(" · ") || undefined}>
             {rows.length} {rows.length === 1 ? "job" : "jobs"}
           </H>

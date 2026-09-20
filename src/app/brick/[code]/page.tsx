@@ -21,6 +21,7 @@ import { Approve } from "@/components/Approve";
 import { ActBtn } from "@/components/ActBtn";
 import { OfferDesk } from "@/components/OfferDesk";
 import { allOffersOn } from "@/lib/offers";
+import { fieldsFor, placesSays } from "@/lib/places";
 import { totalGbp, gbp, date, dateLong, until } from "@/lib/fmt";
 import { ASSET_LABEL, TIMING_LABEL } from "@/lib/types";
 import { PayTiming } from "@/components/block";
@@ -58,6 +59,8 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
   /* §M8 · the offers on this job, derived from the record. Empty for anything
      that is not an open, unheld job. */
   const offers = allOffersOn(b.code);
+  /* §Q8 · the fields this job is listed in, and the sentence that says why */
+  const places = fieldsFor(b);
   const u = until(b.deadline);
   const totalDays = Math.max(1, Math.round((b.deadline - b.postedAt) / DAY));
   const live = b.state === "open" || b.state === "held";
@@ -727,6 +730,25 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                 </div>
               </Panel>
             )}
+
+            {/* ⛔ ROUND 17 · §Q8 · WHERE THIS JOB IS LISTED, AND WHY.
+                A tier buys PLACES, never POSITION — `lib/places.ts` carries the
+                argument — so the one thing a reader has to be able to check is
+                which lists this job is in and how it got there. It sits beside
+                `opens` on purpose: `opens` is the figure a paid boost would
+                have corrupted, and this is the mechanism that leaves it alone. */}
+            <Panel>
+              <div style={{ display: "grid", gap: 9 }}>
+                <Label>Where it is listed</Label>
+                <div style={{ display: "flex", gap: 7, flexWrap: "wrap" }}>
+                  <Chip hue={DOMAIN_HUE[b.domain]}>{DOMAIN_BY_ID[b.domain].name}</Chip>
+                  {places.extra.map((d) => (
+                    <Chip key={d} href={`/market?d=${d}`} hue={DOMAIN_HUE[d]}>{DOMAIN_BY_ID[d].name}</Chip>
+                  ))}
+                </div>
+                <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>{placesSays(b)}</span>
+              </div>
+            </Panel>
 
             <Panel>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>

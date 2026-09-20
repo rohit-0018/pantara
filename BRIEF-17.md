@@ -63,17 +63,28 @@
 >
 > ✅ **SO HOUSE BUYS REACH, NOT POSITION — and "places" is the page's own word for it.**
 
-- [ ] **Q8 · ⛔ HOUSE PUBLISHES INTO MORE FIELDS AND MORE MARKETS.** *A real, felt tier perk on the
+- [x] **Q8 · ⛔ HOUSE PUBLISHES INTO MORE FIELDS AND MORE MARKETS.** *A real, felt tier perk on the
   Market: a House member's job is seen by more people **because it is in more places**, never because
   it was moved up anybody's list.* **Nobody's ordering changes. No figure becomes untrue.**
   ⚑ **`BRIEF-15 §M8` already built demand publication with "how many people it reaches" as the label
   — this is that mechanism, tiered.**
-- [ ] **Q9 · ⛔ NOTHING IS LIFTED. `/premium`'s EIGHT PROMISES STAND, UNRETRACTED.** *And the page says
+  ✅ **`lib/places.ts`. The extra places are DERIVED, never chosen: a venture spans fields, so a job
+  inside one is genuinely part of those conversations, and a tier lifts the CAP on places the work
+  already earned rather than conjuring any. 1 · 2 · 4.** ⛔ *Driven: 21 of 38 rows on `/market?d=SC`
+  arrived through a venture, median position 10 of 38 — **not clustered at the top, because a place
+  is not a position** — and the sort comparator reads no tier.*
+- [x] **Q9 · ⛔ NOTHING IS LIFTED. `/premium`'s EIGHT PROMISES STAND, UNRETRACTED.** *And the page says
   so explicitly where a reader would expect the opposite.*
-- [ ] **Q10 · THE CONSENSUS'S NEW DEPTH IS OPERATOR-GATED, AND THAT RETRACTS NOTHING.** *What is free
+- [x] **Q10 · THE CONSENSUS'S NEW DEPTH IS OPERATOR-GATED, AND THAT RETRACTS NOTHING.** *What is free
   on a cold account STAYS free. **The Board and the cross-platform analysis arriving there are NEW** —
   gating new depth promises nothing back.* ⚑ **The locked state is the shimmering-bones treatment
   `BRIEF-14` built: show the SHAPE of what is withheld, never a blank.**
+  ⛔ **ONE CORRECTION, TAKEN AGAINST THE LINE'S OWN CONDITION: THE BOARD IS NOT GATED.** *It arrived
+  in round fourteen and has been free since, so gating it would take something from every standard
+  member who already has it — which is the exact thing Q10 forbids. The gate sits on genuinely new
+  depth instead.* ✅ **And the obvious cross-reading is absent and said so: co-occurrence is
+  meaningless here because ELEVEN OF TWELVE FIELDS appear in nine ventures out of ten. What is drawn
+  is the thing that does vary — a field's share of settled MONEY against its share of settled WORK.**
 
 ---
 

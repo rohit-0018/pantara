@@ -825,8 +825,22 @@ export const CALL_NOTES: CallNote[] = [];
        switched the Clerk on only where both said yes — `wants[requester] &&
        wants[recipient]` — which made a mutual-consent rule out of an AND. His
        ruling removes the second half of it: whoever has the access decides,
-       the other side is told, and the record keeps WHOSE instruction it was. */
-    const wantedBy = chance(rr, 0.62) ? requester : chance(rr, 0.35) ? recipient : null;
+       the other side is told, and the record keeps WHOSE instruction it was.
+
+       ⛔ AND THE TWO RETIRED DRAWS ARE STILL TAKEN, WHICH IS NOT SUPERSTITION.
+       `consentToRecord` consumed two numbers out of this generator before the
+       Clerk's two. Deleting the field deleted the draws, every later `pick` in
+       this loop shifted by two, and THE WHOLE PRODUCT RE-ROLLED DOWNSTREAM:
+       `call-15` stopped being about Pellucid, the Workroom's door figure went
+       11 → 17, and `npm run job` failed two `SCREENS.md` rows that had been
+       true for a round. A deterministic seed is only deterministic if the
+       SEQUENCE is, so a retired draw is consumed rather than removed — the
+       cheapest possible way to keep every instance this repo names by name. */
+    void chance(rr, 0.6);
+    void chance(rr, 0.55);
+    const wantsRequester = chance(rr, 0.62);
+    const wantsRecipient = chance(rr, 0.55);
+    const wantedBy = wantsRequester ? requester : wantsRecipient ? recipient : null;
     CALLS.push({
       id, requester, recipient, start, end: start + dur * 60_000, state,
       subjectKind, subject, notesBy: wantedBy, notes: [],

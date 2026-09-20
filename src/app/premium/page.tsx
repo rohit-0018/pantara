@@ -1,5 +1,6 @@
 import { ActBtn } from "@/components/ActBtn";
 import { pageMeta } from "@/lib/surfaces";
+import { PLACES } from "@/lib/places";
 import { Shell } from "@/components/Shell";
 import { Ceiling } from "@/components/Ceiling";
 import { BorderBeam } from "@/components/BorderBeam";
@@ -410,10 +411,37 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
                       Pay, and you get answered sooner. That is all a queue is.
                     </span>
                   </div>
+                  {/* ⛔ ROUND 17 · §Q8 · WHAT A TIER DOES BUY, STATED BESIDE
+                      WHAT IT DOES NOT — and the figures are read from the
+                      record rather than written here. His ruling was "have a
+                      think about what is best"; `lib/places.ts` carries the
+                      answer and its reasoning so he can overrule it on sight.
+                      ⚑ It sits ABOVE the refusal because the refusal is the
+                      thing that has to be read last. */}
+                  <div style={{ display: "grid", gap: 4, padding: "0 0 4px" }}>
+                    <span style={{ fontSize: 13, fontWeight: 650 }}>It may be in more places</span>
+                    <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
+                      A job inside a venture belongs to every field that venture touches. Standard lists it
+                      in {PLACES.standard}, Operator in {PLACES.operator}, House in {PLACES.house} — the
+                      same job, on more walls, in the order everybody else's is in.
+                    </span>
+                  </div>
                   <div style={{ display: "grid", gap: 4, padding: 14, borderRadius: "var(--r-sm)", background: STATE_HUE.disputed.room }}>
                     <span style={{ fontSize: 13, fontWeight: 650, color: STATE_HUE.disputed.deep }}>It never enters a score</span>
                     <span style={{ fontSize: 13, color: "var(--room-ink-2)", lineHeight: 1.45 }}>
                       No match, search result or board moves. No category opens because you paid.
+                    </span>
+                    {/* ⛔ §Q9 · NOTHING ABOVE IS LIFTED, AND THE PAGE SAYS SO
+                        EXACTLY WHERE A READER WOULD EXPECT THE OPPOSITE. A tier
+                        page that adds a perk and goes quiet about its own
+                        promises is a tier page whose promises stopped meaning
+                        anything. The reason is arithmetic: this wall sorts by
+                        MOST LOOKED AT, a count of real rows, so a paid boost
+                        would not bend a display rule — it would make a true
+                        figure lie. */}
+                    <span style={{ fontSize: 13, color: "var(--room-ink-2)", lineHeight: 1.45, paddingTop: 6 }}>
+                      More places is not a better place. The Market sorts by how many people opened a job,
+                      which is a count of real rows — and a count you can buy is a count nobody can use.
                     </span>
                   </div>
                 </div>

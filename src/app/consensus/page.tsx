@@ -11,7 +11,9 @@ import { demandTemperature, priceReference, fillVelocity, regulatoryReach, refus
 import { Spread } from "@/components/Spread";
 import { Board } from "@/components/Board";
 /* §Q5 · the board reads from its own module now, not from the feed's. */
-import { board, boardCell, boardRow, boardCol } from "@/lib/board";
+import { board, boardCell, boardRow, boardCol, valueAgainstWork, ubiquitous, fieldName } from "@/lib/board";
+import { Withheld } from "@/components/Withheld";
+import { isOperator } from "@/lib/house";
 import { DOMAINS, DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { BRICKS } from "@/lib/seed";
 import { DOMAIN_HUE, SURFACE_HUE } from "@/lib/palette";
@@ -131,6 +133,56 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
             and the BOARD says where the market is. There was no board. */}
         <Board months={bd.months} rows={bd.rows} cols={bd.cols} grand={bd.grand} max={bd.max}
           sel={{ f: selF, m: selM }} base="/consensus" />
+
+        {/* ⛔ ROUND 17 · §Q10 · THE NEW DEPTH, AND IT IS OPERATOR-GATED.
+            `lib/board.ts` carries the whole argument. Two things matter here:
+
+            ⛔ THE BOARD ABOVE IS NOT GATED AND MUST NOT BE. It has been free
+            since round fourteen, and Q10's condition is that gating retracts
+            nothing — so it may only ever sit on depth that is NEW. Taking away
+            what a cold account already has is the one move that would make
+            `/premium`'s eight promises worth nothing.
+
+            ⛔ AND THE LOCKED STATE IS THE SHAPE OF THE THING, NEVER A BLANK.
+            `BRIEF-14`'s bones: a reader who cannot open it still learns that it
+            is a table of fields with two figures each, which is enough to know
+            whether it is worth paying for. A paywall over a grey rectangle is
+            asking for money on trust. */}
+        <section id="across" style={{ display: "grid", gap: 14, scrollMarginTop: 76 }}>
+          <H level={2} sub="Two shares of the same settled rows. A field carrying more money than work is a different career from one carrying more work than money.">
+            Where the money goes against where the work goes
+          </H>
+          <Panel>
+            {isOperator() ? (
+              <div style={{ display: "grid", gap: 12 }}>
+                {valueAgainstWork().map((r) => (
+                  <Link key={r.domain} href={`/market?d=${r.domain}`} className="hoverable"
+                    style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 88px 88px 74px", gap: 12, alignItems: "center", padding: "9px 0", borderTop: "1px solid var(--color-line-2)" }}>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 9, minWidth: 0 }}>
+                      <DomainMark id={r.domain} size={22} />
+                      <span style={{ fontSize: 13, fontWeight: 650 }}>{fieldName(r.domain)}</span>
+                    </span>
+                    <span className="fig" style={{ fontSize: 13, color: "var(--color-ink-2)" }}>{(r.jobShare * 100).toFixed(1)}% of jobs</span>
+                    <span className="fig" style={{ fontSize: 13, color: "var(--color-ink-2)" }}>{(r.gbpShare * 100).toFixed(1)}% of money</span>
+                    <span className="fig" style={{
+                      fontSize: 13, fontWeight: 750, textAlign: "right",
+                      color: r.gap >= 0 ? "var(--color-verified-deep)" : "var(--color-ink-3)",
+                    }}>{r.gap >= 0 ? "+" : ""}{(r.gap * 100).toFixed(1)}</span>
+                  </Link>
+                ))}
+                <Refusal label="And the reading this tab cannot give you">
+                  Which fields travel together is not here, and it is not missing by accident:{" "}
+                  {ubiquitous().length} of {DOMAINS.length} fields appear in at least nine ventures out of
+                  ten, so every pair of them looks equally close. That is a fact about the ventures rather
+                  than about the fields.
+                </Refusal>
+              </div>
+            ) : (
+              <Withheld shape="rows" hue={hue.solid}
+                note={`Twelve fields, two shares each, and the gap between them. Operator opens it — and nothing that was free before is behind it.`} />
+            )}
+          </Panel>
+        </section>
 
         {badSel && (
           <Refusal label="That is not a cell on this board">

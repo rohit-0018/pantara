@@ -115,3 +115,92 @@ export function boardCol(key: string) {
     .filter((b) => b.state === "settled" && b.settledAt && monthKey(b.settledAt) === key)
     .sort((a, z) => z.settledAt! - a.settledAt!);
 }
+
+/* ─── ROUND 17 · §Q10 · READING ACROSS THE PLATFORM, NOT DOWN ONE FIELD ──────
+
+   ⛔ THIS IS THE NEW DEPTH, AND "NEW" IS DOING REAL WORK IN THAT SENTENCE.
+   `BRIEF-17` §Q10 gates the Consensus's new depth behind Operator and says it
+   retracts nothing, because what is free on a cold account stays free. THE
+   BOARD IS NOT THAT. It arrived in round fourteen and has been free ever
+   since; gating it now would take something away from every standard member
+   who already has it, which is the one thing Q10 says gating must not do. The
+   board stays open and this is gated instead.
+
+   ⚑ AND IT ANSWERS THE TAB'S OWN SENTENCE, WHICH NOTHING ON IT DOES YET. His
+   words are *"data ACROSS THE PLATFORM for users to access, and make insightful
+   decisions based on it."* Everything the Consensus draws today is PER FIELD —
+   a price, a wait, a column of settlements, a board you read one cell at a
+   time. Nothing reads across.
+
+   ⛔ AND THE OBVIOUS CROSS-READING IS NOT THERE, WHICH IS THE FINDING.
+   The first version built co-occurrence: which fields are carried by the same
+   venture. Measured, it said nothing — the top SIX pairs were all "Capital
+   and …" at fourteen ventures each, and setting the ubiquitous fields aside
+   left ZERO pairs, because ELEVEN OF TWELVE FIELDS APPEAR IN AT LEAST NINE OUT
+   OF TEN VENTURES. Every venture on this platform touches nearly every field.
+   A co-occurrence reading of that is a reading of the denominator.
+
+   ✅ SO IT READS THE THING THAT DOES VARY: WHERE THE MONEY GOES AGAINST WHERE
+   THE WORK GOES. A field's share of settled VALUE and its share of settled
+   JOBS are two different numbers, and the gap between them is the decision a
+   member is actually making — Legal at nine percent of the jobs and three of
+   the money is a different career from Capital at the reverse. Both halves are
+   counts of settled rows. Nothing is weighted, nothing is scored, and there is
+   no ranking anybody could buy.                                              */
+
+import { VENTURES } from "./seed";
+import { DOMAIN_BY_ID } from "./taxonomy";
+import type { DomainId } from "./types";
+
+/** ⛔ WHY THE CO-OCCURRENCE READING IS ABSENT, KEPT SO THE SURFACE CAN SAY IT.
+    A field in nearly every venture pairs with everything and tells you nothing.
+    This product states an absence rather than filling it, and this is the
+    absence: eleven of twelve. */
+export function ubiquitous(): { domain: DomainId; ventures: number }[] {
+  const total = VENTURES.length;
+  const per = new Map<DomainId, number>();
+  for (const v of VENTURES) {
+    for (const d of new Set(BRICKS.filter((b) => b.venture === v.id).map((b) => b.domain))) {
+      per.set(d, (per.get(d) ?? 0) + 1);
+    }
+  }
+  return [...per.entries()]
+    .filter(([, n]) => n >= total * 0.9)
+    .map(([domain, ventures]) => ({ domain, ventures }))
+    .sort((a, z) => z.ventures - a.ventures);
+}
+
+export interface Split {
+  domain: DomainId;
+  jobs: number;
+  gbp: number;
+  /** share of all settled jobs, and of all settled value */
+  jobShare: number;
+  gbpShare: number;
+  /** ⛔ THE ONE NUMBER THAT IS THE POINT: value share minus job share. Positive
+      means the field carries more money than work; negative, more work than
+      money. It is a difference of two measured shares, not an index. */
+  gap: number;
+}
+
+export function valueAgainstWork(): Split[] {
+  const settled = BRICKS.filter((b) => b.state === "settled");
+  const totalJobs = settled.length || 1;
+  const totalGbp = settled.reduce((s, b) => s + b.consideration.reduce((t, p) => t + p.gbp, 0), 0) || 1;
+  const per = new Map<DomainId, { jobs: number; gbp: number }>();
+  for (const b of settled) {
+    const e = per.get(b.domain) ?? { jobs: 0, gbp: 0 };
+    e.jobs += 1;
+    e.gbp += b.consideration.reduce((t, p) => t + p.gbp, 0);
+    per.set(b.domain, e);
+  }
+  return [...per.entries()]
+    .map(([domain, v]) => {
+      const jobShare = v.jobs / totalJobs;
+      const gbpShare = v.gbp / totalGbp;
+      return { domain, jobs: v.jobs, gbp: v.gbp, jobShare, gbpShare, gap: gbpShare - jobShare };
+    })
+    .sort((a, z) => z.gap - a.gap);
+}
+
+export const fieldName = (d: DomainId) => DOMAIN_BY_ID[d]?.name ?? String(d);
