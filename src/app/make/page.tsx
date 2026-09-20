@@ -48,11 +48,17 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
     <Shell title="Make" sub={tab === "accept" ? "What you accept" : "Bricks and blocks"} hue={hue} wide>
       <div style={{ display: "grid", gap: 26, paddingTop: 6 }}>
 
-        {/* two jobs on one surface, and the tab says which */}
+        {/* ⛔ ROUND 16 · §J1 · THE WORKSHOP'S ACT WAS EIGHT HUNDRED PIXELS DOWN,
+            AND WHAT SAT AT THE TOP WAS A TAB. `Make work` and `What you accept`
+            are two jobs on one surface and the chip says which you are on —
+            that is navigation, and navigation is not an action. The act is
+            posting what you cut, and it lives at the bottom of the desk. This
+            names it at the top and lands on it. */}
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
           <Chip href="/make" active={tab === "make"}>Make work</Chip>
           <Chip href="/make?t=accept" active={tab === "accept"}>What you accept</Chip>
           <span style={{ flex: 1 }} />
+          {tab === "make" && <Btn href="#desk" tone="brand">Make work</Btn>}
           {/* ⛔ ROUND THREE B3 · "Running 2 of 1 blocks." `ME` is standard, the
               cap is 1, and she owns two — so the chrome asserted an impossible
               ratio on every load of the tab. Over the cap is a real state and it
@@ -68,6 +74,7 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
 
         {tab === "make" ? (
           <>
+            <span id="desk" style={{ display: "block", scrollMarginTop: 76 }} />
             <MakeDesk shapes={cuts} prices={prices} objective={OBJECTIVE} hue={hue}
               refusals={refusals}
               allowance={{ used: allow.used, limit: allow.limit, atLimit: allow.atLimit }} />

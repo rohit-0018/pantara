@@ -121,11 +121,25 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
             { figure: mfig(owed), label: "delivered, not yet paid" },
             { figure: mfig(atRisk), label: "at risk if you do nothing" },
           ]}
+          /* ⛔ ROUND 16 · §J1 · THE SIDE SWITCH IS A FILTER AND IT WAS THE
+             PRIMARY. `What you issued` / `What you hold` changes which rows you
+             are reading; it does not do anything to any of them. It wore the
+             brand fill on the one surface whose whole subject is work you owe
+             somebody.
+
+             ⚑ REFERO'S RULE ①, TAKEN FROM RUNEY (`692dbc64…`): the primary
+             action sits with the fact that motivates it. The fact on this door
+             is the countdown on the job that bites first, so the act is that
+             job's act, attached to it, and the switch goes quiet. */
           actions={<>
-            <Btn href={qs({ side: side === "held" ? "issued" : undefined })} tone="brand">
+            {nearest && (
+              <Btn href={`/brick/${nearest.code}`} tone="brand">
+                {side === "held" ? "Declare it done" : "Tick the one that bites first"}
+              </Btn>
+            )}
+            <Btn href={qs({ side: side === "held" ? "issued" : undefined })}>
               {side === "held" ? "What you issued" : "What you hold"}
             </Btn>
-            <Btn href="/market" tone="ghost">Take more on</Btn>
           </>}
           /* ⛔ ROUND THREE R3-3 · THE BAND CONTROL EXISTED TWICE, 345 PIXELS
               APART, AND THE TWO COPIES HELD DIFFERENT SETS. The Doorway's four

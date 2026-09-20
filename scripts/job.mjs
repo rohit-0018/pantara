@@ -117,7 +117,25 @@ const READ = () => {
   const acts = [...document.querySelectorAll("button, a[href], [role=button], input[type=submit], summary")]
     .filter(vis);
   const bg = (el) => getComputedStyle(el).backgroundColor;
-  const isBrand = (el) => bg(el) === "rgb(255, 77, 46)";
+  /* ⛔ THE FILL COUNTS WHEREVER IT IS PAINTED INSIDE THE CONTROL. The Wire's
+     composer is a full-width `<button>` with a transparent ground carrying a
+     brand-filled `<span>` reading "Say something" — which is what a reader
+     sees and presses, and which this gate could not see at all because it read
+     the button's own background. A pill inside a button is a pill. */
+  /* ⚑ AND THE FILL HAS TO BE BIG ENOUGH TO BE A BUTTON. Counting any
+     brand-coloured descendant promoted five rail items on `/wire` — "01 Home",
+     "04 25 Inbox" — because a rail item carries a small brand mark. A pill
+     inside a button is a pill; a dot inside a link is a dot. The floor is a
+     thing with words in it, at least 44 across and 22 high, which is the
+     smallest control this product's own tap rule allows. */
+  const pill = (c) => {
+    const r = c.getBoundingClientRect();
+    return r.width >= 44 && r.height >= 22 && (c.textContent || "").trim().length >= 2;
+  };
+  const paintedBrand = (el) =>
+    bg(el) === "rgb(255, 77, 46)" ||
+    [...el.querySelectorAll("*")].some((c) => vis(c) && pill(c) && getComputedStyle(c).backgroundColor === "rgb(255, 77, 46)");
+  const isBrand = paintedBrand;
   const isInk = (el) => bg(el) === "rgb(27, 20, 32)";
   const label = (el) => (el.innerText || el.getAttribute("aria-label") || "").trim().replace(/\s+/g, " ").slice(0, 40);
   const brand = acts.filter(isBrand);

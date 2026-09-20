@@ -39,6 +39,7 @@ export function AskBox({
   allowance, used, examples, steps, rows,
 }: { allowance: number; used: number; examples: string[]; steps: Step[]; rows: number }) {
   const [v, setV] = React.useState("");
+  const field = React.useRef<HTMLInputElement>(null);
   const [runKey, setRunKey] = React.useState(0);
 
   const router = useRouter();
@@ -96,7 +97,7 @@ export function AskBox({
           transition: "outline-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui), background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",
         }}>
           <span style={{ position: "relative", flex: 1, minWidth: 0, display: "grid" }}>
-            <input value={v} onChange={(e) => setV(e.target.value)} aria-label="Ask the analyst"
+            <input ref={field} value={v} onChange={(e) => setV(e.target.value)} aria-label="Ask the analyst"
               style={{ gridArea: "1 / 1", fontSize: "clamp(15px, 1.4vw, 17.5px)", padding: "0 12px", minHeight: 46, color: "var(--color-oink)", background: "transparent" }} />
             {!live && (
               <span style={{ gridArea: "1 / 1", padding: "0 12px", display: "flex", alignItems: "center", pointerEvents: "none", overflow: "hidden" }}>
@@ -106,13 +107,27 @@ export function AskBox({
               </span>
             )}
           </span>
-          <button type="submit" disabled={!live} style={{
-            height: 46, padding: "0 22px", borderRadius: "var(--r-xs)", fontSize: 15, fontWeight: 700,
-            background: live ? "var(--color-brand)" : "rgba(255,255,255,.1)",
-            color: live ? "#fff" : "var(--color-oink-2)",
-            cursor: live ? "pointer" : "default",
-            transition: "background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui), color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",
-          }}>Ask</button>
+          {/* ⛔ ROUND 16 · §J1 · THE ASK BUTTON WAS INVISIBLE UNTIL YOU HAD
+              ALREADY DECIDED TO USE IT. It went grey-on-dark while the box was
+              empty — which is every arrival — so the Analyst, the surface the
+              founder calls the conversation most of Pantara is used through,
+              rendered with NO primary action on it. A control that appears
+              only once you have worked out what to do has not told anybody
+              what to do.
+
+              ⛔ AND AN EMPTY PRESS IS NOT A DEAD PRESS, which is what walk
+              rule 13 forbids. Pressing it with nothing typed puts the cursor
+              in the box — the one thing a person who pressed "Ask" without a
+              question actually wants. The button is the primary at rest, and
+              it does something at rest. */}
+          <button type={live ? "submit" : "button"}
+            onClick={live ? undefined : (e) => { e.preventDefault(); field.current?.focus(); }}
+            aria-label={live ? "Ask" : "Ask — type a question first"}
+            style={{
+              height: 46, padding: "0 22px", borderRadius: "var(--r-xs)", fontSize: 15, fontWeight: 700,
+              background: "var(--color-brand)", color: "var(--color-ink)", cursor: "pointer",
+              transition: "background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui), color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",
+            }}>Ask</button>
         </form>
 
         <div className="arrive" style={{ display: "flex", gap: 8, flexWrap: "wrap", ["--delay" as string]: "160ms" }}>

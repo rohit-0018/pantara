@@ -108,7 +108,16 @@ export default function MoneyPage() {
             { figure: mfig(p.owed), label: "owed to you" },
             { figure: mfig(p.held), label: "held in escrow" },
           ]}
-          actions={<Btn href="/money/assets" tone="brand">What it is paid in</Btn>}
+          /* ⛔ ROUND 16 · §J1 · A LENS IS NOT AN ACTION, AND THIS ONE WAS
+             WEARING THE ONE SIGNAL THE PRODUCT HAS FOR "PRESS THIS". `SCREENS.md`
+             declares Money's primary as `none` and argues it: a ledger is a
+             record of what other people's ticks did. Nothing on this surface
+             moves money — §11 says releasing held money is a decision only a
+             person makes, on the job, with both ticks — so a brand-filled
+             control here would be the one place in the product implying
+             otherwise. It is still the first way onward; it is no longer a
+             button pretending to be an act. */
+          actions={<Btn href="/money/assets">What it is paid in</Btn>}
           ways={figures.map((f) => ({
             href: `/money/${f.k}`, name: f.label, icon: WAY_ICON[f.k],
             figure: mfig(f.v), label: f.why, accent: f.hue,
@@ -459,7 +468,9 @@ export default function MoneyPage() {
                   <Panel key={dispute.id} hue={STATE_HUE.disputed}>
                     <div style={{ display: "grid", gap: 9 }}>
                       <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
-                        <span className="fig" style={{ fontSize: 11.5, fontWeight: 600 }}>{brick.code}</span>
+                        {/* §J3 · the frozen job's code opens the job, rather than
+                            waiting for the button three lines below it. */}
+                        <Link href={`/brick/${brick.code}`} className="fig hoverable" style={{ fontSize: 11.5, fontWeight: 600 }}>{brick.code}</Link>
                         <M gbp={totalGbp(brick.consideration)} size={15} />
                       </div>
                       <span style={{ fontSize: 13, lineHeight: 1.45 }}>

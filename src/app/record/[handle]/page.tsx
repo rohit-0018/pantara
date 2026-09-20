@@ -217,6 +217,19 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                 {m.identityVerified && <span style={{ paddingLeft: 9, borderLeft: "1px solid var(--color-line)" }}>Identity checked</span>}
                 {m.credentials.map((c) => <Chip key={c} hue={DOMAIN_HUE.LE}>{c}</Chip>)}
               </div>
+              {/* ⛔ ROUND 16 · §J1 · A RECORD YOU CANNOT WRITE STILL HAS ONE ACT,
+                  AND IT IS THE ONLY ONE THIS PRODUCT GIVES ITS OWNER: choosing
+                  which of it a stranger sees. `Credential.tsx` has been eight
+                  hundred pixels down this page since round seven with nothing
+                  above the fold pointing at it, so the surface read as having
+                  no action at all — on the tab whose whole argument is that the
+                  history is not yours to edit. It is not an edit. It is a
+                  disclosure, and it is the record's primary. */}
+              {isMe && (
+                <div style={{ display: "flex", gap: 10, flexWrap: "wrap", paddingTop: 2 }}>
+                  <Btn href="#credential" tone="brand">Make a credential from this</Btn>
+                </div>
+              )}
               {/* ⛔ ROUND ELEVEN · FB3 · THE FIRST SENTENCE ON THIS TAB WAS THE
                   MEMBER'S OWN BIO — which says what THEY do, never what the
                   PLACE is. On your own record that gap is the whole point of
@@ -739,6 +752,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                   </Panel>
                 )}
 
+                <span id="credential" style={{ display: "block", scrollMarginTop: 76 }} />
                 <Credential handle={handle} isMe={isMe} />
 
                 {rooms.length > 0 && (
