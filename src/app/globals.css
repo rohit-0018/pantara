@@ -3928,3 +3928,13 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
   font-size: var(--t-meta); font-weight: 700; white-space: nowrap;
 }
 .cal-done { font-size: var(--t-meta); color: var(--color-ink-3); line-height: 1.5; }
+
+/* ⛔ ROUND 15 · §M5 · AN ENGAGEMENT ON THE OFFER DESK. It is one member of the
+   set and the only one whose price is not comparable with the rest, so it is
+   the one thing here that takes a ground — BRIEF-14's own exception. */
+.of-eng {
+  display: grid; gap: 2px; padding: 8px 11px; border-radius: var(--r-xs);
+  background: var(--color-sunk);
+}
+.of-eng b { font-size: var(--t-meta); font-weight: 750; }
+.of-eng i { font-style: normal; font-size: var(--t-micro); color: var(--color-ink-2); font-family: var(--font-mono); line-height: 1.5; }

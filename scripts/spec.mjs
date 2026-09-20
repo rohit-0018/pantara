@@ -98,6 +98,67 @@ const PROBE = {
     if (!v.say) return "the page does not admit that no contract is deployed";
   },
 
+  /* ── the Market, §M5 ─────────────────────────────────────────────────────── */
+  "The Market §13": async (p) => {
+    /* ⛔ ASSEMBLY, AND THE TWO CLAUSES THAT MAKE IT MORE THAN A BUNDLE.
+       "combines several bricks into one engagement with SPLIT CONSIDERATION
+       and a SINGLE ACCEPTANCE PATH."
+
+         · split consideration — the one price divides per job, the division is
+           stated before acceptance, and the parts sum to the price. An
+           engagement whose parts did not add up would be asking somebody to
+           agree to a total;
+         · single acceptance path — it takes the SAME one control every other
+           offer takes. A second Accept button would be a second way to do the
+           thing the Clerk's §1 says there is one of.
+
+       And the consequence that closes offers has to count EVERY job the press
+       takes, not the one whose page you happen to be standing on. */
+    await p.goto(`${BASE}/brick/LE-0136`, { waitUntil: "networkidle" });
+    await p.evaluate(() => localStorage.removeItem("pantara.clerk.accepted.v1"));
+    await p.reload({ waitUntil: "networkidle" });
+    await p.waitForTimeout(800);
+
+    const eng = await p.evaluate(() => {
+      const row = [...document.querySelectorAll(".of-row")].find((r) => r.querySelector(".of-eng"));
+      if (!row) return null;
+      return {
+        head: row.querySelector(".of-eng b")?.textContent ?? "",
+        parts: row.querySelector(".of-eng i")?.textContent ?? "",
+        price: row.querySelector(".of-price")?.textContent ?? "",
+        controls: [...row.querySelectorAll("button")].map((b) => b.textContent.trim()),
+      };
+    });
+    if (!eng) return "no engagement on a desk where the issuer has three open jobs in one field";
+    if (eng.controls.length !== 1 || eng.controls[0] !== "Accept this one")
+      return `an engagement takes a different control from every other offer: ${eng.controls.join(" / ")}`;
+
+    const parts = [...eng.parts.matchAll(/£([\d,]+)/g)].map((m) => Number(m[1].replace(/,/g, "")));
+    const total = Number((eng.price.match(/£([\d,]+)/) ?? [, "0"])[1].replace(/,/g, ""));
+    if (parts.length < 2) return "the engagement states no split, so a reader is agreeing to a total";
+    const sum = parts.reduce((a, b) => a + b, 0);
+    if (sum !== total) return `the split sums to £${sum.toLocaleString("en-GB")} against a price of £${total.toLocaleString("en-GB")}`;
+    const n = Number((eng.head.match(/(\d+) jobs/) ?? [, "0"])[1]);
+    if (parts.length !== n) return `it says ${n} jobs and splits ${parts.length} ways`;
+
+    /* and the press names every job, and closes the offers on all of them */
+    await p.evaluate(() => {
+      const row = [...document.querySelectorAll(".of-row")].find((r) => r.querySelector(".of-eng"));
+      row.querySelector(".of-go").click();
+    });
+    await p.waitForTimeout(400);
+    const cons = await p.$$eval(".of-ask .of-cons li", (ls) => ls.map((l) => l.innerText));
+    if (!cons.length) return "the engagement offers no confirmation";
+    const hands = cons[0];
+    const codes = [...eng.parts.matchAll(/([A-Z]{2}-\d{4})/g)].map((m) => m[1]);
+    for (const c of codes) if (!hands.includes(c)) return `the confirmation does not name ${c}, which the press takes`;
+    if (!/on the record/.test(hands)) return "it does not say the jobs stay separate rows on the record";
+    const fourth = cons[cons.length - 1];
+    const closes = Number((fourth.match(/(\d+) other offers close/) ?? [, "0"])[1]);
+    if (closes <= 3) return `the engagement takes ${codes.length} jobs and reports ${closes} closing offers — the other jobs' offers are uncounted`;
+    await p.evaluate(() => localStorage.removeItem("pantara.clerk.accepted.v1"));
+  },
+
   /* ── the Consensus, §M7 ──────────────────────────────────────────────────── */
   "The Consensus §6": async (p) => {
     /* ⛔ THE ROW SAID `absent` AND THE PAGE SAID "no such table exists", AND

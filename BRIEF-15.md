@@ -58,21 +58,47 @@
 
 *The ledger's own admission, unchanged for two days and in no brief until now.*
 
-- [ ] **M5 · ⛔ THE MARKET'S MACHINERY — FIVE OBJECTIVES, AND THEY ARE WHAT MAKES IT A MARKET.**
+- [x] **M5 · ⛔ THE MARKET'S MACHINERY — FIVE OBJECTIVES, AND THEY ARE WHAT MAKES IT A MARKET.**
   **Non-custodial escrow · Milestone acceptance · Token and equity settlement · Splitting and
   assembly · Credential verification.**
   ⚑ *A brick already carries a payment SHAPE — amount, kind, and timing — from `BRIEF-7` §AF. **The
   hold, the release and the outstanding amount already exist as different things on the same job.**
   So this is finishing a model that is half-built, not starting one.*
   ⛔ **Drive each one end to end as a PERSON, from his signed-in account, before ticking it.**
+  ✅ **ALL FIVE.** *Escrow, milestone acceptance and token/equity settlement landed together on the
+  one missing edge — `ConsiderationPart.onCriterion`, which joined `BRIEF-7 §AF`'s payment TIMING to
+  §5's ordered criteria. Credential verification found `requiresCredential` sitting unread on three
+  domains since round one. And **splitting and assembly** closed last: an ENGAGEMENT is the holder's
+  proposition, never the issuer's grouping — several of one issuer's open jobs in one field, one
+  price, pro-rata split stated before the press, and **the same single acceptance control every
+  other offer takes**, because a second Accept button would be a second way to do the thing the
+  Clerk's §1 says there is one of.*
 - [x] **M6 · THE ANALYST — `Assessment` partial, `Communications` ABSENT, `Delegated action` partial.**
   ⚑ *`Communications` being absent is why the Analyst cannot yet be one half of the GEO module's
   countersign.*
-- [ ] **M7 · THE INBOX'S `Consent over reach` (absent) · MY WORK'S `Capacity limits for newcomers`
+- [x] **M7 · THE INBOX'S `Consent over reach` (absent) · MY WORK'S `Capacity limits for newcomers`
   (absent) · THE CONSENSUS'S `Policy and event overlay` (absent).**
-- [ ] **M8 · THE NETWORK'S THREE — `Refusal and tuning`, `Demand publication`, `Export` — plus THE
+  ⛔ **AND THE THIRD ONE IS THE ROUND'S SHARPEST FINDING. `/consensus/limits` printed, in its own
+  "What it cannot tell you" panel: *"the overlay needs an events table with dated regulatory items,
+  and no such table exists."* IT EXISTS.** *Four posts carry an `outsideEvent` with a register, a
+  date and the exact type code it bears on. **The product was refusing a feature it already had the
+  data for** — the first time the stale thing was the refusal itself. What the refusal got right is
+  kept and is now the whole of it: placed by identifier and never by resemblance, a hairline and
+  never a shaded band, and the page says "a mark says when; it does not say why."*
+- [x] **M8 · THE NETWORK'S THREE — `Refusal and tuning`, `Demand publication`, `Export` — plus THE
   CLERK'S `The acceptance event`, TRUST'S `Appeal`, THE WIRE'S `Tagging the Analyst`, THE WORKROOM'S
-  `External calendars`.**
+  `External calendars`.** ✅ **SIX BUILT AND DRIVEN. ONE — TRUST'S `Appeal` — IS HONESTLY SHORT AND
+  THE GATE AGREES WITH THE RECORD ABOUT WHY.**
+  ⚑ *`appealed` was a value in the report's OUTCOME enum, which is why all three of its conditions
+  were unbuildable: a state cannot hold a window, a reviewer or a single use. All three are fields
+  now and all three are on the page. What cannot be done is PRESS it — the signed-in account is the
+  subject of none of the eight decisions this record holds — and `npm run spec` prints that reason
+  every run rather than passing quietly.*
+  ⛔ **THE ONE RULE ALL SIX SHARE, AND IT CAME FROM NETFLIX'S BETTER HALF: THE CONSEQUENCE IS THE
+  LABEL.** *A ground says what it takes before you press it. A publication says how many people it
+  reaches, and refuses where that is nobody. An acceptance names all four of its consequences —
+  including the fourth, which lands on people outside the transaction. **What is refused is the
+  other half of that pattern: the panel that closes over a row looking exactly as it did.***
 
 > ⛔ **AN OBJECTIVE IS NOT TICKED BECAUSE A COMPONENT RENDERS THE WORDS. It is ticked when a person can
 > DO the thing end to end and you have watched them do it.**

@@ -16,7 +16,11 @@
 */
 import { chromium } from "playwright";
 
-const JOB = "DS-0129";
+/* ⛔ DS-0129 IS THE PLAIN CASE AND LE-0136 IS THE ASSEMBLED ONE. The Market's
+   §13 adds an ENGAGEMENT over several jobs with one acceptance, so the driver
+   runs both: a desk with four single-job offers, and a desk whose first offer
+   takes three jobs at once. */
+const JOB = process.argv[2] ?? "DS-0129";
 const B = `http://localhost:3300/brick/${JOB}`;
 const b = await chromium.launch();
 const ctx = await b.newContext({ viewport: { width: 1440, height: 1000 } });
@@ -31,10 +35,16 @@ const rows = await p.$$eval(".of-row", (rs) => rs.map((r) => ({
   who: r.querySelector(".of-head")?.innerText.split("\n")[0],
   price: r.querySelector(".of-price")?.textContent,
   terms: r.querySelector(".of-terms")?.textContent,
+  engagement: r.querySelector(".of-eng")?.innerText.replace(/\n/g, " · ") ?? "",
   controls: [...r.querySelectorAll("button")].map((x) => x.textContent.trim()),
 })));
 console.log(`\n  ON /brick/${JOB} — ${rows.length} offers`);
-for (const r of rows) console.log(`    ${r.who.padEnd(20)} ${r.price.padStart(9)}   ${r.terms}`);
+for (const r of rows) console.log(`    ${r.who.padEnd(20)} ${r.price.padStart(9)}   ${r.terms}${r.engagement ? `\n      ↳ ${r.engagement}` : ""}`);
+const eng = rows.filter((r) => r.engagement);
+if (eng.length) {
+  console.log(`\n    ✓ ${eng.length} engagement on this desk, and it says so before its price is read`);
+  console.log(`    ${eng.every((r) => r.controls.length === 1) ? "✓" : "✗"} it takes the SAME one control — a single acceptance path, not a second one`);
+}
 
 /* ③ one control each */
 const many = rows.filter((r) => r.controls.length !== 1);

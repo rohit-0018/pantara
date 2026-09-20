@@ -20,7 +20,7 @@ import { gateFor, waitingOn, takeRefusals } from "@/lib/escalation";
 import { Approve } from "@/components/Approve";
 import { ActBtn } from "@/components/ActBtn";
 import { OfferDesk } from "@/components/OfferDesk";
-import { offersOn } from "@/lib/offers";
+import { allOffersOn } from "@/lib/offers";
 import { totalGbp, gbp, date, dateLong, until } from "@/lib/fmt";
 import { ASSET_LABEL, TIMING_LABEL } from "@/lib/types";
 import { PayTiming } from "@/components/block";
@@ -57,7 +57,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
   const mine = b.holder === ME, issuedByMe = b.issuer === ME;
   /* §M8 · the offers on this job, derived from the record. Empty for anything
      that is not an open, unheld job. */
-  const offers = offersOn(b.code);
+  const offers = allOffersOn(b.code);
   const u = until(b.deadline);
   const totalDays = Math.max(1, Math.round((b.deadline - b.postedAt) / DAY));
   const live = b.state === "open" || b.state === "held";

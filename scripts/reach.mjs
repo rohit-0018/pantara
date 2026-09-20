@@ -95,6 +95,7 @@ const TARGETS = [
   { what: "a post you can tag the Analyst on", find: () => !!document.querySelector("article[data-audience]") },
   { what: "a way to read your calendar from elsewhere", find: () => !!document.querySelector(".cal-go") },
   { what: "a dated outside item placed on a demand series", find: () => !!document.querySelector("#overlay svg line[stroke-dasharray]") },
+  { what: "an engagement over several of your jobs at one price", find: () => !!document.querySelector(".of-eng") },
 ];
 
 const browser = await chromium.launch();

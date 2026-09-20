@@ -93,6 +93,16 @@ export function OfferDesk({ brick, offers }: { brick: Brick; offers: Offer[] }) 
                 <span className="of-terms">
                   {TIMING_LABEL[o.when]} · {o.days} days · {o.verified} confirmed in this field · standing {o.standing}
                 </span>
+                {/* ⛔ §M5 · AN ENGAGEMENT SAYS SO BEFORE ITS PRICE IS READ.
+                    Its figure is bigger than every other offer on the page
+                    because it is buying more, and a reader comparing four
+                    prices without knowing that is being misled by a column. */}
+                {o.with.length > 0 && (
+                  <span className="of-eng">
+                    <b>One engagement, {o.with.length + 1} jobs</b>
+                    <i>{o.split.map((x) => `${x.code} £${x.gbp.toLocaleString("en-GB")}`).join(" · ")}</i>
+                  </span>
+                )}
                 <span className="of-note">&ldquo;{o.note}&rdquo;</span>
                 <button type="button" className="of-go" onClick={() => setAsking(asking === o.id ? null : o.id)}>
                   Accept this one

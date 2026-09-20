@@ -35,10 +35,10 @@
    Nothing here is a guess about a person; it is a variation on a number the
    job already carries.                                                        */
 
-import { BRICK_BY_CODE, MEMBER_BY_HANDLE } from "./seed";
+import { BRICKS, BRICK_BY_CODE, MEMBER_BY_HANDLE } from "./seed";
 import { whoCouldFill } from "./demand";
 import { standingOf } from "./standing";
-import { NOW, DAY } from "./taxonomy";
+import { DOMAIN_BY_ID, NOW, DAY } from "./taxonomy";
 import { totalGbp } from "./fmt";
 import { mulberry, hash } from "./rng";
 import type { Brick, PaymentTiming } from "./types";
@@ -50,6 +50,14 @@ export interface Offer {
   code: string;
   from: string;
   at: number;
+  /* ⛔ §M5 · ASSEMBLY. An offer may be over SEVERAL of an issuer's jobs at
+     once, which is the Market's §13 second half: *"combines several bricks
+     into one engagement with SPLIT CONSIDERATION and a SINGLE ACCEPTANCE
+     PATH."* `with` holds the other codes; it is empty on an ordinary offer. */
+  with: string[];
+  /** what each job in the engagement is worth of the one price, in order:
+      [this code, ...with]. Empty on an ordinary offer. */
+  split: { code: string; gbp: number }[];
   /** what they will do it for, and when they want paying */
   gbp: number;
   when: PaymentTiming;
@@ -140,11 +148,103 @@ export function offersOn(code: string): Offer[] {
       gbp,
       when,
       days,
+      with: [],
+      split: [],
       note: noteFor(gbp, asked, days, window, when),
       verified: c.verified,
       standing: standingOf(c.handle).score,
     };
   }).sort((a, z) => a.at - z.at);
+}
+
+/* ─── §M5 · ASSEMBLY ─────────────────────────────────────────────────────────
+
+   `SPEC.md` The Market §13: *"Divides one brick between two parties with both
+   names written to the record, AND COMBINES SEVERAL BRICKS INTO ONE ENGAGEMENT
+   with split consideration and a single acceptance path."* The first half is
+   built — `splitWith` puts two names on a job and the cascade splits the money
+   behind it. The second half was the manifest's own admission: *"assembling
+   several jobs into one engagement is not built."*
+
+   ⛔ AN ENGAGEMENT IS NOT A BLOCK, AND THE DIFFERENCE IS THE WHOLE REASON TO
+   BUILD IT. A block is the ISSUER's organisation of work — many jobs, many
+   hands, a dependency order, and it closes when the last of them does. An
+   engagement is the HOLDER's proposition: *take these three as one, for one
+   price, on one acceptance.* One is a shape imposed on the work; the other is
+   an offer made about it. Filing an engagement as a block would mean an issuer
+   could not be offered one on jobs they never grouped.
+
+   ⛔ SPLIT CONSIDERATION IS WHAT KEEPS THE RECORD PER-JOB. The engagement has
+   one price and the record still has three jobs, each of which settles, is
+   confirmed and writes standing on its own. So the price divides PRO RATA on
+   what each job was asked for, the division is stated before acceptance, and
+   every job keeps its own number. An engagement that collapsed three rows into
+   one would destroy exactly the thing this product's record is for.
+
+   ⚑ AND THE SINGLE ACCEPTANCE PATH IS THE ONE ALREADY BUILT. `consequencesOf`
+   gained nothing for this: accepting an engagement is the same one terminal
+   decision, and its four consequences simply name three jobs instead of one.
+   An assembly needing its own accept button would have been a second way to do
+   the thing the Clerk's §1 says there is one of. */
+
+/** Where an issuer has several open jobs in one field, somebody who has
+    delivered in that field offers to take them together. */
+export function engagementsFor(issuer: string): Offer[] {
+  const open = BRICKS.filter((b) => b.issuer === issuer && b.state === "open" && !b.holder);
+  const byField = new Map<string, typeof open>();
+  for (const b of open) (byField.get(b.domain) ?? byField.set(b.domain, []).get(b.domain)!).push(b);
+
+  const out: Offer[] = [];
+  for (const [domain, jobs] of byField) {
+    if (jobs.length < 2) continue;
+    const set = jobs.slice(0, 4).sort((a, z) => (a.code < z.code ? -1 : 1));
+    const pool = whoCouldFill(domain as Brick["domain"], [issuer]);
+    if (!pool.length) continue;
+    const rr = mulberry(hash(`engage:${issuer}:${domain}`) >>> 0);
+    const who = pool[Math.floor(rr() * Math.min(pool.length, 6))];
+    const asked = set.reduce((s, b) => s + totalGbp(b.consideration), 0);
+
+    /* ⛔ ONE ENGAGEMENT IS CHEAPER THAN THE JOBS SEPARATELY, AND IT HAS TO BE
+       OR THERE IS NOTHING IN IT FOR THE ISSUER. The saving is real work not
+       done twice — one handover, one set of criteria read, one clock — so it
+       scales with how many jobs are in it rather than being a flat discount. */
+    const saving = Math.min(0.22, 0.06 * set.length);
+    const gbp = Math.max(500, Math.round((asked * (1 - saving)) / 50) * 50);
+
+    /* pro rata on what each was asked for, and the last one absorbs the
+       rounding so the parts always sum to the price offered */
+    const split = set.map((b, i) => {
+      const share = totalGbp(b.consideration) / asked;
+      return { code: b.code, gbp: i === set.length - 1 ? 0 : Math.round((gbp * share) / 10) * 10 };
+    });
+    split[split.length - 1].gbp = gbp - split.slice(0, -1).reduce((s, x) => s + x.gbp, 0);
+
+    const window = Math.max(...set.map((b) => Math.max(7, Math.round((b.deadline - NOW) / DAY))));
+    const head = set[0];
+    out.push({
+      id: `${head.code}-eng`,
+      code: head.code,
+      from: who.handle,
+      at: NOW - Math.round(rr() * 6 * DAY),
+      gbp,
+      when: SHAPES[Math.floor(rr() * SHAPES.length)],
+      days: Math.max(10, Math.round(window * 0.9)),
+      note: `All ${set.length} of your open ${DOMAIN_BY_ID[domain as Brick["domain"]].name} jobs as one. £${(asked - gbp).toLocaleString("en-GB")} less than taking them separately, because the handover happens once.`,
+      verified: who.verified,
+      standing: standingOf(who.handle).score,
+      with: set.slice(1).map((b) => b.code),
+      split,
+    });
+  }
+  return out;
+}
+
+/** Every offer on a job: its own, plus any engagement that opens on it. */
+export function allOffersOn(code: string): Offer[] {
+  const b = BRICK_BY_CODE[code];
+  if (!b) return [];
+  const eng = engagementsFor(b.issuer).filter((e) => e.code === code);
+  return [...eng, ...offersOn(code)];
 }
 
 /* ── The event ───────────────────────────────────────────────────────────── */
@@ -157,22 +257,51 @@ export interface Consequence { what: string; detail: string }
 export function consequencesOf(o: Offer, b: Brick, others: Offer[], reason?: string): Consequence[] {
   const due = new Date(NOW + o.days * DAY);
   const day = due.toLocaleDateString("en-GB", { day: "numeric", month: "long" });
-  const closed = others.filter((x) => x.id !== o.id);
+  /* ⛔ §M5 · AND AN ENGAGEMENT CLOSES OFFERS ON JOBS THIS PAGE NEVER SHOWED.
+     Caught on the rendered page: accepting Ravi's engagement over LE-0136,
+     LE-0171 and LE-0227 said "3 other offers close", which is the three
+     offers on LE-0136. The offers on the OTHER TWO die in the same press and
+     the confirmation did not know they existed — the exact fault this whole
+     line is about, one level down and made by me. The fourth consequence
+     counts every offer on every job the press takes. */
+  const closed = [
+    ...others.filter((x) => x.id !== o.id),
+    ...o.with.flatMap((code) => offersOn(code)),
+  ]
+    .filter((x, i, xs) => xs.findIndex((y) => y.id === x.id) === i)
+    /* ⚑ AND NOT THE PERSON YOU JUST ACCEPTED. Ravi's engagement closes his own
+       single-job offer on one of the other two, and he is the one member of
+       that set who does hear from you — listing him among the people who hear
+       nothing was true of the row and false of the person. */
+    .filter((x) => x.from !== o.from);
+  /* ⛔ §M5 · AN ENGAGEMENT'S CONSEQUENCES NAME EVERY JOB IN IT, AND THE SPLIT.
+     One acceptance, several rows — so the confirmation has to state which rows
+     and what each one is worth, or the reader is agreeing to a total. The
+     record stays per-job on purpose; the consideration is the only thing that
+     was ever combined. */
+  const codes = [b.code, ...o.with];
+  const many = o.with.length > 0;
   return [
     {
-      what: "It goes into their hands",
-      detail: `${MEMBER_BY_HANDLE[o.from]?.name ?? o.from} holds ${b.code} from that moment. Nobody else can take it.`,
+      what: many ? `All ${codes.length} go into their hands` : "It goes into their hands",
+      detail: many
+        ? `${MEMBER_BY_HANDLE[o.from]?.name ?? o.from} holds ${codes.join(", ")} from that moment. They stay ${codes.length} jobs on the record — each is confirmed, settled and written to standing on its own.`
+        : `${MEMBER_BY_HANDLE[o.from]?.name ?? o.from} holds ${b.code} from that moment. Nobody else can take it.`,
     },
     {
       what: "The money is held",
-      detail: `£${o.gbp.toLocaleString("en-GB")} locks against this job, ${timingWords(o.when)}. It leaves your side either way.`,
+      detail: many
+        ? `£${o.gbp.toLocaleString("en-GB")} locks, ${timingWords(o.when)}, split ${o.split.map((x) => `${x.code} £${x.gbp.toLocaleString("en-GB")}`).join(" · ")}. It leaves your side either way.`
+        : `£${o.gbp.toLocaleString("en-GB")} locks against this job, ${timingWords(o.when)}. It leaves your side either way.`,
     },
     {
-      what: "The clock starts",
+      what: many ? "One clock, over all of them" : "The clock starts",
       detail: `${o.days} days, running out on ${day}. The deadline binds from the press, never from the first message.`,
     },
     {
       /* the one nobody models */
+      /* people and offers are two counts and they differ the moment one person
+         has offered on two of the jobs, so both are said */
       what: closed.length === 1 ? "And one other offer closes" : `And ${closed.length} other offers close`,
       /* ⛔ DRIVEN, AND THE COPY WAS WRITING A CHEQUE THE RECEIPT DID NOT CASH.
          It read "their rows close with your reason on them" and the closed
@@ -183,7 +312,14 @@ export function consequencesOf(o: Offer, b: Brick, others: Offer[], reason?: str
          which of the two happened. */
       detail: closed.length === 0
         ? "Nobody else offered, so this decision lands on one person."
-        : `${closed.map((x) => MEMBER_BY_HANDLE[x.from]?.name?.split(" ")[0] ?? x.from).join(", ")} hear nothing addressed to them.`
+        : `${[...new Set(closed.map((x) => MEMBER_BY_HANDLE[x.from]?.name?.split(" ")[0] ?? x.from))].join(", ")} hear nothing addressed to them${
+            new Set(closed.map((x) => x.from)).size < closed.length
+              /* ⚑ "two of those are from one of them" was only true where exactly
+                 one person doubled up. Seven offers over five people can be two
+                 doubles or one triple, and a sentence that guesses which is a
+                 sentence that is sometimes wrong. */
+              ? ` — ${new Set(closed.map((x) => x.from)).size} people, some of whom offered on more than one`
+              : ""}.`
           + (reason?.trim()
             ? ` Their rows close carrying your line: “${reason.trim()}”`
             : " Their rows close saying only that it went elsewhere."),
