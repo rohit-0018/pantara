@@ -21,21 +21,23 @@ in return. It serves 32 page routes on `localhost:3300`. `SPEC.md` is the functi
 | `BRIEF-13.md` | ✅ **CLOSED 2026-09-19 — 15 of 15.** The door moves (27 elements on scroll, from zero), `VOICE.md` exists from his own specimen, rules 20 and 21 are armed, and 25 distinct Motion+ mechanisms are in. ⚑ **It left ONE thing and named it: the twenty main tabs still carry `BRIEF-9V`'s weaker pass** |
 | `BRIEF-14.md` | ✅ **CLOSED 2026-09-19 — 8 of 8.** The sweep. **Twenty-one tabs and six in-between places: words fell on all twenty-seven and whitespace rose on all twenty-seven**; `clutterPer100` fell on twenty and the seven crosses are NAMED, with reasons, in `ROUND-14.md` §⑤. ⚑ **Its one decision, taken twenty times: A GROUND IS A DISTINCTION — a ground on every member of a set distinguishes nothing and is paint.** Read it for the method, never for the next action |
 | **`ROUND-13.md`** · **`ROUND-14.md`** · **`VOICE.md`** · **`MECHANISMS.md`** | the door's ledger · **the sweep's ledger, twenty-seven surfaces before and after** · the voice, derived from his two sentences · **the generated registry of every distinct way this product moves** |
-| **`BRIEF-16.md`** | ⛔ **LIVE — START HERE. Opened 2026-09-20.** ⚑ **He has said it three times and three rounds answered the wrong question: clutter is a QUANTITY problem and we solved it — his is an ORGANISATION problem.** ⛔ **37 instruments measure type, contrast, clutter, whitespace, motion, voice, reach and spec. NOT ONE asks whether a screen has an obvious action, an order of importance, or a way onward.** §① `npm run job` built FIRST — one primary action, first-second-third, a way onward, every fact in its right form · §② `SCREENS.md` a row per surface written BEFORE it is touched · §③ motion that explains the order |
 | `BRIEF-15.md` | ✅ **CLOSED 2026-09-20 — 9 of 9, 17 commits.** The machinery. `MANIFEST.tsv` 18 incomplete → 5, `npm run spec` and `npm run reach` built and driven to fail first |
-| **`ROUND-15.md`** | ⛔ **THE LAST ROUND'S LEDGER. READ THIS FIRST AFTER A COMPACTION.** §① the one finding, eleven times · §③ the fourth consequence, which caught me too · §④ eleven faults driving found and reading did not · §⑥ the honest cross · §⑧ what the next round inherits |
+| **`ROUND-15.md`** | the machinery round's ledger. §① the one finding, eleven times · §④ eleven faults driving found and reading did not · §⑥ the honest cross |
+| **`BRIEF-16.md`** | ✅ **CLOSED 2026-09-20 — 9 of 9.** The screen's job. **`npm run job` 78 findings → 0 across twenty-seven surfaces.** Read it for the method, never for the next action |
+| **`SCREENS.md`** | ⛔ **A CONTRACT, NOT A DESCRIPTION — one row per surface and `npm run job` checks every row against the rendered page.** What it is FOR · the ONE primary action · first-second-third · the way onward · every fact and the form it takes. **A new surface without a row is a finding** |
+| **`ROUND-16.md`** | ⛔ **THE LAST ROUND'S LEDGER. READ THIS FIRST AFTER A COMPACTION.** §① the number that did not exist before · §② the root cause, which is not a hard problem · §④ the fault settled by CLICKING · §⑤ the gate's own hand, wrong five times · §⑨ what the next round inherits |
 | `BRIEF-10.md` | ✅ **CLOSED 2026-09-19 — 22 of 24.** Profiles split, the company profile and tree, attachments, the market view-bar, Pantara Swipe, and §AN's one loading language. **Its two open lines are `AO2`'s consent clause and `AO3`, both blocked on the founder** |
 | **`ROUND-10.md`** | ⛔ **THE LAST ROUND'S LEDGER.** The measured loader amplitude, every surface's before-and-after, the honest ✗s, **and §⑤ — the six faults that were invisible on the page and obvious the moment it ran** |
 
-> # ⛔ **`BRIEF-16.md` IS LIVE. EVERY OTHER BRIEF IS CLOSED.**
-> **Read `THE-ORDER.md` §① for the state and `ROUND-15.md` §⑧ for what the last round left. Do not
-> re-open a closed file.**
+> # ⛔ **THERE IS NO LIVE BRIEF. EVERY ONE IS CLOSED, `BRIEF-16` INCLUDED.**
+> **The next brief is the desk's to write. Read `THE-ORDER.md` §① for the state and `ROUND-16.md` §⑨
+> for what the last round left. Do not re-open a closed file.**
 >
-> ⚑ **WHY THIS ROUND EXISTS: he has now said the same thing three times — clutter, no navigation,
+> ⚑ **WHAT ROUND SIXTEEN ANSWERED: he had said the same thing three times — clutter, no navigation,
 > unclear where the buttons are, information displayed badly. `BRIEF-14` measured words DOWN and
-> whitespace UP on all twenty-seven surfaces and he still says clutter. Both are true.** ⛔ **CLUTTER
-> IS A QUANTITY PROBLEM AND IT IS SOLVED. HIS IS AN ORGANISATION PROBLEM — a screen can hold fewer
-> things arranged just as badly, and thirty-seven instruments have never asked about arrangement.**
+> whitespace UP on all twenty-seven surfaces and he still said clutter. Both were true.** ⛔ **CLUTTER
+> IS A QUANTITY PROBLEM AND IT WAS SOLVED. HIS WAS AN ORGANISATION PROBLEM — sixteen of twenty-seven
+> surfaces had no primary action above the fold, and thirty-seven instruments had never asked.**
 >
 > ⚑ **TWO THINGS ARE WAITING ON THE FOUNDER AND ON NOBODY ELSE: `AO2`'s consent clause — now one
 > line of copy, because the other four things he asked for in it are built — and `AO3`, the House
@@ -47,6 +49,20 @@ in return. It serves 32 page routes on `localhost:3300`. `SPEC.md` is the functi
 > table, never for a sentence down here.***
 
 **WHAT THE LAST ROUNDS PROVED, AND IT BINDS THE NEXT ONE:**
+
+> # ⛔ **ROUND SIXTEEN'S RULE, AND IT IS THE ANSWER TO A COMPLAINT HE MADE THREE TIMES:**
+> # **CLUTTER IS A QUANTITY PROBLEM AND `BRIEF-14` SOLVED IT. HIS IS AN ORGANISATION PROBLEM — A SCREEN CAN HOLD FEWER THINGS, ARRANGED JUST AS BADLY.**
+> *Sixteen of twenty-seven surfaces had NO primary action above the fold. `Doorway` has carried an
+> `actions` slot since round nine and eight surfaces of twenty-one passed one — not a missing
+> component, a prop nobody filled.*
+>
+> ⛔ **THE BRAND FILL MEANS ONE THING: THIS IS THE CONTROL TO PRESS.** *A filter, a lens, a tab and a
+> lit selection all wore it — four files, four rounds. **A filter wearing it is worse than no primary
+> at all, because it spends the signal.** When a control wears the brand, ask whether it ACTS.*
+>
+> ⚑ **AND THE THREE ORDERING RULES REFERO DECIDED, which is the half of it fifteen rounds never took:
+> the primary action SITS WITH THE FACT THAT MOTIVATES IT · on a list the SCREEN's act is the
+> screen's and the ROW's is quiet · and a flow ends where it started, changed and visible.**
 
 > # ⛔ **ROUND FIFTEEN'S RULE, FOUND ELEVEN TIMES IN ELEVEN PLACES:**
 > # **A RULE IN THE RECORD THAT NOTHING READS IS NOT A RULE — AND THE PRODUCT KEPT SAYING IT OUT LOUD.**
