@@ -98,6 +98,122 @@ const PROBE = {
     if (!v.say) return "the page does not admit that no contract is deployed";
   },
 
+  /* ── the Consensus, §M7 ──────────────────────────────────────────────────── */
+  "The Consensus §6": async (p) => {
+    /* ⛔ THE ROW SAID `absent` AND THE PAGE SAID "no such table exists", AND
+       BOTH WERE WRONG. Four posts carry an `outsideEvent` with a source, a
+       date and the type code it bears on. So the probe asks two things: that
+       the overlay is drawn from those items, and — the part that matters more
+       — that it still REFUSES to attribute anything to them. An overlay that
+       shaded a region behind a line would be making the causal claim four
+       dated items cannot support, and it would look like a feature. */
+    await p.goto(`${BASE}/consensus/limits`, { waitUntil: "networkidle" });
+    await p.waitForTimeout(800);
+    const sec = await p.evaluate(() => {
+      const el = document.querySelector("#overlay");
+      return el ? {
+        marks: el.querySelectorAll("svg line[stroke-dasharray]").length,
+        items: [...el.querySelectorAll("span")].map((s) => s.textContent ?? ""),
+        text: el.innerText,
+      } : null;
+    });
+    if (!sec) return "no overlay on the page — the refusal is still the whole answer";
+    if (!sec.marks) return "the series carries no dated marks, so nothing was placed against it";
+    const all = await p.evaluate(() => [...document.querySelectorAll("#overlay [style*='border-left']")].map((e) => e.innerText));
+    const sourced = sec.items.filter((t) => /FCA Register|Official Journal|Companies House|Financial Times/.test(t));
+    if (!sourced.length) return "no item names the register it came from";
+    if (!/bears on/.test(sec.text)) return "no item says which instrument it bears on — placement by resemblance is what the refusal forbade";
+    if (!/says when/.test(sec.text)) return "the overlay does not refuse the causal reading it invites";
+    /* and the old refusal must be gone, or the page contradicts itself */
+    const stale = await p.evaluate(() => /no such table exists/.test(document.body.innerText));
+    if (stale) return "the page still says the events table does not exist, four rows below the events";
+
+    /* ⛔ AND ONE CHECK IS DELIBERATELY NOT HERE, WHICH IS WORTH SAYING. The
+       rule that an item is placed by IDENTIFIER and never by resemblance
+       cannot be seen from this page: breaking `policyEvents` to attach every
+       item to one field left the page internally consistent — four items, each
+       saying "bears on X in Y", each surviving the right filter — and wrong.
+       A probe that reads the DOM can only check the page agrees with itself.
+       `scripts/drive-overlay.mjs` imports the module and checks the claim
+       against the record, which is the only place the claim lives. What this
+       does check is that the filter partitions them at all, since an overlay
+       that ignored the field would put every item on every series. */
+    const FIELDS = { SC: "Security & Audit", PR: "Protocol Engineering", TK: "Mechanism & Tokenomics" };
+    const counts = [];
+    for (const [d, name] of Object.entries(FIELDS)) {
+      await p.goto(`${BASE}/consensus/limits?d=${d}`, { waitUntil: "networkidle" });
+      await p.waitForTimeout(500);
+      const here = await p.evaluate(() => [...document.querySelectorAll("#overlay [style*='border-left']")].map((e) => e.innerText));
+      counts.push(here.length);
+      const stray = here.filter((t) => !t.includes(` in ${name}`));
+      if (stray.length) return `an item survives the ${name} filter and says it belongs elsewhere: "${stray[0].split("\n").pop()}"`;
+    }
+    if (counts.reduce((a, b) => a + b, 0) === 0) return "no item survives any field filter, so nothing is placed in a field at all";
+    if (counts.every((c) => c === all.length)) return "every item appears under every field — the overlay is not scoped to a series at all";
+  },
+
+  /* ── the Workroom, §M8 ───────────────────────────────────────────────────── */
+  "The Workroom §12": async (p) => {
+    /* ⛔ BOTH HALVES ARE FILES, SO BOTH CAN BE PROBED FOR REAL. A genuine
+       `.ics` is written whose events overlap this account's own proposed
+       calls — which is what a busy person's calendar does — and the panel has
+       to find them and NAME them. Then an accepted call comes back out and the
+       BYTES are read, because whether Outlook opens a `.ics` or silently skips
+       it is decided by CRLF line endings and a well-formed VEVENT, and neither
+       is visible on any screen. */
+    const { writeFileSync, rmSync, readFileSync } = await import("node:fs");
+    const pad = (n) => String(n).padStart(2, "0");
+    const utc = (t) => { const d = new Date(t);
+      return `${d.getUTCFullYear()}${pad(d.getUTCMonth()+1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`; };
+
+    await p.goto(`${BASE}/workroom`, { waitUntil: "networkidle" });
+    await p.waitForTimeout(800);
+    const slots = await p.evaluate(() => [...document.querySelectorAll(".cal-row span")].length);
+    if (!await p.$(".cal-file")) return "the panel offers no way to read a calendar";
+
+    /* the times come off the page's own write-back rows, so the clash is
+       against a real proposed call rather than against a fixture */
+    const when = await p.evaluate(() => [...document.querySelectorAll(".cal-out")].length);
+    if (!when) return "no accepted call offers a way to write it back";
+
+    const [dl] = await Promise.all([
+      p.waitForEvent("download"),
+      p.evaluate(() => document.querySelector(".cal-out").click()),
+    ]);
+    const out = `/tmp/spec-${dl.suggestedFilename()}`;
+    await dl.saveAs(out);
+    const text = readFileSync(out, "utf8");
+    rmSync(out);
+    if (!/BEGIN:VEVENT[\s\S]*END:VEVENT/.test(text)) return "the written file holds no VEVENT";
+    const m = text.match(/DTSTART:(\d{8}T\d{6}Z)[\s\S]*?DTEND:(\d{8}T\d{6}Z)/);
+    if (!m) return "the written event carries no start and end in UTC";
+    if (!/SUMMARY:Pantara call with \S/.test(text)) return "the written event does not say who the call is with";
+    if (/[^\r]\n/.test(text)) return "the written file is not CRLF — Outlook skips it silently";
+
+    /* now read one back in, built to collide with the call just written out */
+    const iso = (v) => Date.UTC(+v.slice(0,4), +v.slice(4,6)-1, +v.slice(6,8), +v.slice(9,11), +v.slice(11,13), +v.slice(13,15));
+    const s0 = iso(m[1]), e0 = iso(m[2]);
+    const ics = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Spec//EN","BEGIN:VEVENT","UID:spec@t",
+      `DTSTART:${utc(s0 + 60_000)}`, `DTEND:${utc(e0 - 60_000)}`,
+      "SUMMARY:Quarterly board review with the whole investment committee an\r\n d two observers",
+      "END:VEVENT","END:VCALENDAR"].join("\r\n") + "\r\n";
+    const file = "/tmp/spec-cal.ics";
+    writeFileSync(file, ics);
+    await p.setInputFiles(".cal-file", file);
+    await p.waitForTimeout(600);
+    rmSync(file);
+
+    const read = await p.evaluate(() => {
+      const el = document.querySelector(".cal-read");
+      return el ? { count: el.querySelector("b")?.textContent ?? "", hits: [...el.querySelectorAll(".cal-hit")].map((h) => h.innerText), clear: !!el.querySelector(".cal-clear") } : null;
+    });
+    if (!read) return "the file went in and nothing was reported";
+    if (!/1 busy block/.test(read.count)) return `the import reports "${read.count}" for a one-event file`;
+    if (!read.hits.length) return "an event laid over a proposed call was read and no clash was reported";
+    if (!/committee and two observers/.test(read.hits.join(" "))) return "a folded SUMMARY was not unfolded — the event name is cut";
+    void slots;
+  },
+
   /* ── the Wire, §M8 ───────────────────────────────────────────────────────── */
   "The Wire §15": async (p) => {
     /* ⛔ THE CLAUSE WORTH PROBING IS THE LAST ONE — "under the consent and

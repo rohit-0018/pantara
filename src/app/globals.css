@@ -3708,6 +3708,7 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 .wt-said a { text-decoration: underline; }
 .wt-undo {
   border: 0; background: none; font: inherit; cursor: pointer;
+  min-height: 32px; padding: 0 2px;
   font-size: var(--t-meta); color: var(--color-ink-3); text-decoration: underline;
 }
 .wt-undo:hover { color: var(--color-brand-ink); }
@@ -3865,7 +3866,7 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 .an-tag > span { font-size: var(--t-meta); color: var(--color-ink-3); line-height: 1.45; }
 .an-tag-go {
   border: 0; cursor: pointer; font: inherit;
-  min-height: 30px; padding: 0 12px; border-radius: var(--r-pill);
+  min-height: 34px; padding: 0 12px; border-radius: var(--r-pill);
   background: var(--color-surface); color: var(--color-ink);
   font-size: var(--t-meta); font-weight: 700; white-space: nowrap;
 }
@@ -3886,3 +3887,44 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
   border-radius: var(--r-pill); background: var(--color-sunk); color: var(--color-ink-2);
 }
 .an-ans-scope { font-size: var(--t-meta); color: var(--color-ink-3); line-height: 1.45; }
+
+/* ⛔ ROUND 15 · §M8 · CALENDARS ELSEWHERE. The panel already sits in a column
+   of panels, so BRIEF-14's rule holds — no ground inside it. A clash is the
+   one thing a reader is scanning for, so the clash rows are the only part
+   that takes a rule, in the state hue that means somebody has to do something. */
+.cal { display: grid; gap: 11px; }
+.cal-says { font-size: var(--t-body); color: var(--color-ink-2); line-height: 1.55; }
+.cal-file { display: none; }
+.cal-go {
+  border: 0; cursor: pointer; font: inherit; justify-self: start;
+  min-height: 34px; padding: 0 15px; border-radius: var(--r-pill);
+  background: var(--color-ink); color: var(--color-oink);
+  font-size: var(--t-body); font-weight: 700;
+}
+.cal-no { font-size: var(--t-meta); color: var(--color-disputed-deep); line-height: 1.5; }
+.cal-read { display: grid; gap: 6px; padding-top: 4px; }
+.cal-read > b { font-size: var(--t-body); font-weight: 750; }
+.cal-read > span { font-size: var(--t-meta); color: var(--color-ink-3); line-height: 1.5; }
+.cal-clear { font-size: var(--t-body); color: var(--color-verified-deep); font-weight: 650; }
+.cal-hits { display: grid; gap: 8px; padding-top: 3px; }
+.cal-hit {
+  display: grid; gap: 2px; padding-left: 11px;
+  border-left: 3px solid var(--color-delivered);
+}
+.cal-hit b { font-size: var(--t-body); font-weight: 700; }
+.cal-hit i { font-style: normal; font-size: var(--t-meta); color: var(--color-ink-2); line-height: 1.45; }
+.cal-back { display: grid; gap: 8px; padding-top: 6px; border-top: 1px solid var(--color-line); }
+.cal-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; flex-wrap: wrap; font-size: var(--t-body); color: var(--color-ink-2);
+}
+/* ⛔ 34, NOT 30. Walk rule 5 caught this at 390 — a control a thumb has to
+   hit, two pixels under the floor. Every control this round added is on or
+   over it; this one was typed as a chip and is not one. */
+.cal-out {
+  border: 0; cursor: pointer; font: inherit;
+  min-height: 34px; padding: 0 12px; border-radius: var(--r-pill);
+  background: var(--color-sunk); color: var(--color-ink);
+  font-size: var(--t-meta); font-weight: 700; white-space: nowrap;
+}
+.cal-done { font-size: var(--t-meta); color: var(--color-ink-3); line-height: 1.5; }

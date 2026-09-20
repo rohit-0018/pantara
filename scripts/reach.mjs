@@ -93,6 +93,8 @@ const TARGETS = [
   /* ⚑ the post, not the control: tagging opens on a press, and this gate asks
      whether a person can ARRIVE rather than whether a control works. */
   { what: "a post you can tag the Analyst on", find: () => !!document.querySelector("article[data-audience]") },
+  { what: "a way to read your calendar from elsewhere", find: () => !!document.querySelector(".cal-go") },
+  { what: "a dated outside item placed on a demand series", find: () => !!document.querySelector("#overlay svg line[stroke-dasharray]") },
 ];
 
 const browser = await chromium.launch();

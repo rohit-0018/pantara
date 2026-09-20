@@ -7,10 +7,11 @@ import { SpringNum, Area, Columns, StackBar } from "@/components/draw";
 import { Cartogram } from "@/components/Cartogram";
 import { SavedViews } from "@/components/SavedViews";
 import { demandTemperature, priceReference, fillVelocity, regulatoryReach, refusals, settledSeries, THIN } from "@/lib/consensus";
+import { overlayFor } from "@/lib/overlay";
 import { DOMAINS, DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { BRICKS } from "@/lib/seed";
 import { DOMAIN_HUE, SURFACE_HUE } from "@/lib/palette";
-import { gbp, compact , money } from "@/lib/fmt";
+import { gbp, compact , money, dateLong } from "@/lib/fmt";
 import type { DomainId } from "@/lib/types";
 
 import { notFound } from "next/navigation";
@@ -54,6 +55,9 @@ export default async function ConsensusLayer({ params, searchParams }: { params:
   const demand = demandTemperature();
   const reach = regulatoryReach();
   const refs = refusals();
+  /* §M7 · the dated external items the record holds, placed on the same 26
+     weeks `series` draws. */
+  const overlay = overlayFor(focus ?? null, 26);
   const rows = DOMAINS.map((d) => ({
     d,
     dem: demand.rows.find((x) => x.domain === d.id)!,
@@ -180,9 +184,16 @@ export default async function ConsensusLayer({ params, searchParams }: { params:
           </H>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))", gap: 14 }}>
             {[...refs, {
-              question: "Can a dated policy event be placed against this demand series?",
-              why: "No. The overlay needs an events table with dated regulatory items, and no such table exists. It is drawn nowhere rather than sketched from headlines, because an overlay assembled from keywords would be a claim the record cannot support.",
-              missing: "events table — does not exist",
+              /* ⛔ §M7 · THIS CARD USED TO SAY "No. The overlay needs an events
+                  table with dated regulatory items, and no such table exists."
+                  It does exist, and it has since whichever round added
+                  `outsideEvent` — four posts carrying a source, a date and the
+                  exact type code the item bears on. The overlay is drawn below.
+                  What the refusal got RIGHT is kept and is now the whole of it:
+                  four dates cannot say what a rule did to a price. */
+              question: "Can a dated policy event explain a movement in this series?",
+              why: `No, and the overlay below is careful about it. Four dated items is enough to say WHEN something happened and nowhere near enough to say what it did — so each one is a hairline on the week it fell in, never a shaded region, and the source is named so you can go and read it yourself. Nothing here matches a headline to a field by its words: an item lands on a series only where the type code it names is in that field.`,
+              missing: "four items — too few to attribute anything",
             }].map((r, i) => (
               <div key={i} style={{ padding: 20, borderRadius: "var(--r-card)", background: "var(--color-surface)", display: "grid", gap: 9, alignContent: "start" }}>
                 <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.35 }}>{r.question}</span>
@@ -195,6 +206,47 @@ export default async function ConsensusLayer({ params, searchParams }: { params:
               </div>
             ))}
           </div>
+        </section>
+
+        {/* ⛔ §M7 · THE OVERLAY ITSELF. `lib/overlay.ts` holds the finding. */}
+        <section id="overlay" style={{ display: "grid", gap: 14, scrollMarginTop: 76 }}>
+          <H level={2} sub={overlay.length
+            ? `${overlay.length} dated ${overlay.length === 1 ? "item" : "items"} the record holds, on the weeks they fell in.`
+            : "Nothing dated falls inside these 26 weeks."}>
+            What happened outside, and when
+          </H>
+          <Panel>
+            <div style={{ display: "grid", gap: 16 }}>
+              <Area values={series.map((x) => x.value)} labels={series.map((x) => x.label)} height={92}
+                hue={hue.solid} money name={`${focus ? DOMAIN_BY_ID[focus].name : "everything"} · settled that week`}
+                marks={overlay.map((e) => ({ week: e.week!, label: e.headline }))} />
+              {overlay.length > 0 ? (
+                <div style={{ display: "grid", gap: 10 }}>
+                  {overlay.map((e, i) => (
+                    <div key={`${e.instrument}-${i}`} style={{ display: "grid", gap: 4, paddingLeft: 12, borderLeft: "3px solid var(--color-ink-4)" }}>
+                      <span style={{ fontSize: 13, fontWeight: 650 }}>{e.headline}</span>
+                      <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
+                        {e.source} · {dateLong(e.at)} · bears on <span className="fig">{e.instrument}</span> in {DOMAIN_BY_ID[e.domain].name}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <Refusal label="Nothing dated in this window">
+                  The record holds four external items and none of them falls inside the weeks drawn here.
+                  Pick another field, or read them all on the Wire.
+                </Refusal>
+              )}
+              <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.55, maxWidth: "70ch" }}>
+                {/* ⛔ WALK RULE 20 CAUGHT THE FIRST DRAFT OF THIS LINE — "A mark
+                    is a date, not an explanation", a copula and an article and
+                    a refusal, which is the shape VOICE.md §⑤② bans. The point
+                    was right and it is made with verbs instead. */}
+                A mark says when. It does not say why — read the item, then decide for yourself whether the
+                line beside it moved.
+              </span>
+            </div>
+          </Panel>
         </section>
 
         <Panel tone="sunk">

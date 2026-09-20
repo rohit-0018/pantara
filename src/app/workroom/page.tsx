@@ -17,6 +17,7 @@ import { NOW, DAY } from "@/lib/taxonomy";
 import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
 import { date, dateLong, clock, TZ, totalGbp, until, ago } from "@/lib/fmt";
 import { Countdown } from "@/components/Countdown";
+import { Calendars } from "@/components/Calendars";
 
 export const metadata = pageMeta("workroom");
 
@@ -411,16 +412,16 @@ export default function Workroom() {
               </span>
             </div>
           </Panel>
+          {/* ⛔ §M8 · EXTERNAL CALENDARS, READ AND WRITTEN. This was three chips
+              reading Google, Microsoft and Apple over the objective's own
+              sentence — "Busy time is imported; an accepted call is written
+              back" — with, as the manifest admitted, no integration behind it.
+              `lib/ical.ts` holds why it is a file and not three OAuth buttons. */}
           <Panel>
-            <div style={{ display: "grid", gap: 10 }}>
-              <Label>Calendars elsewhere</Label>
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                {["Google", "Microsoft", "Apple"].map((p) => <Chip key={p}>{p}</Chip>)}
-              </div>
-              <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
-                Busy time is imported; an accepted call is written back.
-              </span>
-            </div>
+            <Calendars now={NOW} slots={upcoming.map((c) => ({
+              id: c.id, start: c.start, end: c.end, state: c.state,
+              who: MEMBER_BY_HANDLE[c.requester === ME ? c.recipient : c.requester]?.name ?? "them",
+            }))} />
           </Panel>
           <Panel hue={SURFACE_HUE.premium}>
             <div style={{ display: "grid", gap: 10 }}>

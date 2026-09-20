@@ -400,7 +400,7 @@ export function Deplete({ elapsed, total, overdue, height = 6, hue, over }: {
    pointer arrives; the readout is what it says when asked. */
 
 export function Area({
-  values, height = 70, hue = "var(--color-brand)", labels, flat, money, name,
+  values, height = 70, hue = "var(--color-brand)", labels, flat, money, name, marks,
 }: {
   /* ⛔ ROUND NINE · A NULL IS A WEEK THAT SETTLED NOTHING, NOT A WEEK AT ZERO.
      `settledSeries` used to return 0 for an empty week, so every sparkline in
@@ -411,6 +411,13 @@ export function Area({
   /* A flag, not a formatter: a function cannot cross the server/client boundary,
      and every chart here is drawn on the server. */
   money?: boolean; name?: string;
+  /* ⛔ ROUND 15 · §M7 · A DATED EVENT, PLACED ON THE WEEK IT FELL IN.
+     `SPEC` Consensus §6. It is a HAIRLINE and never a band, and it carries no
+     colour of its own: a shaded region behind a line is the graphic grammar of
+     "this caused that", and four events cannot support that claim about
+     anything. The mark says WHEN, the list under the chart says WHAT, and the
+     page says in words that the two are not joined. */
+  marks?: { week: number; label: string }[];
 }) {
   const w = 300;
   const real = values.filter((v): v is number => v !== null);
@@ -478,7 +485,7 @@ export function Area({
         onPointerLeave={() => setAt(null)} onPointerUp={() => setAt(null)}
         onPointerCancel={() => setAt(null)} onBlur={() => setAt(null)}
         tabIndex={0} role="img"
-        aria-label={`${name ?? "series"} — ${values.length} points, arrow keys to read each one`}
+        aria-label={`${name ?? "series"} — ${values.length} points, arrow keys to read each one${marks?.length ? `, ${marks.length} dated events marked` : ""}`}
         onFocus={() => setAt((k) => (k === null ? values.length - 1 : k))}
         onKeyDown={(e) => {
           const last = values.length - 1;
@@ -500,6 +507,22 @@ export function Area({
           {!flat && <path d={area} fill={`url(#g${id})`} className="area-fill" />}
           <path d={line} fill="none" stroke={hue} strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round"
             vectorEffect="non-scaling-stroke" pathLength={1} />
+          {marks?.map((m, i) => {
+            const x = (m.week / Math.max(1, values.length - 1)) * w;
+            return (
+              <g key={`${m.week}-${i}`}>
+                <line x1={x} x2={x} y1={0} y2={height} stroke="var(--color-ink-4)" strokeWidth="1"
+                  strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
+                {/* ⛔ A CAP, NOT A DOT. The chart's svg is `preserveAspectRatio="none"`
+                    over a 300-wide viewBox rendered at four times that, so a
+                    `<circle>` comes out as a grey OVAL — seen on the rendered
+                    page, invisible in the source. A stroked segment with
+                    `non-scaling-stroke` keeps its weight through the stretch. */}
+                <line x1={x} x2={x} y1={0} y2={7} stroke="var(--color-ink-3)" strokeWidth="3"
+                  vectorEffect="non-scaling-stroke" strokeLinecap="round" />
+              </g>
+            );
+          })}
         </svg>
         {at !== null && (
           <>
