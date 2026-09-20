@@ -118,6 +118,21 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                 <span className="fig" style={{ fontSize: 13, fontWeight: 600, color: "var(--room-ink-3)" }}>{b.code}</span>
                 <h1 className="display" style={{ fontSize: "clamp(24px, 4.2vw, 52px)" }}>{b.title}</h1>
                 <p style={{ fontSize: 15, color: "var(--room-ink-2)", lineHeight: 1.5, maxWidth: "58ch" }}>{b.brief}</p>
+                {/* ⛔ ROUND 16 · §J1 · A JOB IS THE OBJECT THIS WHOLE PRODUCT IS
+                    ABOUT AND IT HAD NO ACT ABOVE THE FOLD. Everything a person
+                    can do to a brick — take it, tick it, decide on an offer,
+                    read why they cannot — lived in panels six hundred pixels
+                    down, and which of them applies depends on who is reading.
+                    So the door says WHICH ONE IS YOURS, in one control, and
+                    lands on it. Four readers, four sentences, one button. */}
+                <div style={{ display: "flex", gap: 10, flexWrap: "wrap", paddingTop: 2 }}>
+                  <Btn href="#act" tone="brand" size="lg">
+                    {mine ? "Declare it done"
+                      : issuedByMe ? (offers.length ? "Decide on an offer" : "Your side of it")
+                      : b.state === "open" ? (refusals.length ? "See why you cannot take it" : "Take it")
+                      : "What is happening to it"}
+                  </Btn>
+                </div>
               </div>
               <div style={{ display: "grid", gap: 12, justifyItems: "end" }}>
                 <SpringNum value={totalGbp(b.consideration)} prefix="£" compact size={44} weight={800} display tone={hue.solid} />
@@ -611,7 +626,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
             </Panel>
 
             {(mine || issuedByMe) && (
-              <Panel hue={SURFACE_HUE.work}>
+              <Panel hue={SURFACE_HUE.work} id="act">
                 <div style={{ display: "grid", gap: 10 }}>
                   <Label tone={SURFACE_HUE.work.deep}>{mine ? "Your options" : "Your side"}</Label>
                   {/* ⛔ ROUND NINE · THESE SIX BUTTONS CRASHED THE PAGE.
@@ -676,7 +691,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                 taking it, each with what clears it. A control that is simply
                 missing teaches nothing. */}
             {!mine && !issuedByMe && b.state === "open" && (
-              <Panel hue={refusals.length ? STATE_HUE.delivered : SURFACE_HUE.market}>
+              <Panel hue={refusals.length ? STATE_HUE.delivered : SURFACE_HUE.market} id="act">
                 <div style={{ display: "grid", gap: 11 }}>
                   {/* ⛔ ROUND THREE §9 · THE MARKET'S MOST IMPORTANT REFUSAL WAS
                       THE LEAST READABLE STRING ON THE TAB. Amber as TYPE on its

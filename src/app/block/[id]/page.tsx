@@ -131,9 +131,13 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
               preview posts, so it says where the request is written rather than
               printing a confirmation for something that did not happen. */}
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", paddingTop: 20 }}>
+            {/* ⛔ ROUND 16 · §J1 · THE ACT WORE INK, NOT BRAND. This is the one
+                thing a reader does to a project — take a step that is open —
+                and it was styled as a second-tier control on a page with no
+                first tier at all. */}
             <ActBtn
               kind="decides"
-              tone="solid"
+              tone="brand"
               label={roll.ready.length
                 ? `Take one of the ${roll.ready.length} that ${roll.ready.length === 1 ? "is" : "are"} open`
                 : "Tell me when a step opens"}

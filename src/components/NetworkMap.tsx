@@ -237,10 +237,19 @@ export function NetworkMap({
                 <span style={{
                   display: "inline-flex", alignItems: "center", gap: 7, height: 34, padding: "0 13px",
                   borderRadius: "var(--r-xs)", fontSize: 13, fontWeight: 650,
-                  /* ⛔ the lit mode tab was white on #ff4d2e — 3.31:1 — and it
-                     is the control that says which map you are looking at */
-                  background: mode === m.id ? "var(--color-brand)" : "rgba(255,255,255,.08)",
-                  color: mode === m.id ? "var(--color-ink)" : "var(--color-oink-2)",
+                  /* ⛔ ROUND 16 · §J1 · SELECTION IS NOT ACTION, AND THIS WAS
+                     THE THIRD PLACE IN THE PRODUCT WEARING THE ACTION COLOUR TO
+                     SAY "you are here". `/work`'s side switch and `/money`'s
+                     lens were the other two. The brand fill means ONE thing —
+                     this is the control to press — and the lit map tab is not a
+                     control to press, it is a statement about which map you are
+                     already looking at. `npm run job` read it as a second
+                     primary on a surface that had just been given its first.
+                     ⚑ `prim.tsx`'s Chip settled this in round nine: a selected
+                     thing fills and inverts in its OWN colours. On this dark
+                     ground that is the room's own light ink. */
+                  background: mode === m.id ? "var(--color-oink)" : "rgba(255,255,255,.08)",
+                  color: mode === m.id ? "var(--color-brand-deep)" : "var(--color-oink-2)",
                   transition: "background-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap), color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap)",
                 }}>
                   <Icon name={m.icon} size={15} />{m.name}
@@ -292,10 +301,9 @@ export function NetworkMap({
                       <span style={{
                         display: "grid", placeItems: "center", width: 34, height: 34, borderRadius: "var(--r-xs)",
                         fontSize: 13, fontWeight: 700,
-                        /* the same on the depth control: the lit one was the
-                           least readable figure on the map */
-                        background: depth === n ? "var(--color-brand)" : "rgba(255,255,255,.08)",
-                        color: depth === n ? "var(--color-ink)" : "var(--color-oink-2)",
+                        /* the same on the depth control, for the same reason */
+                        background: depth === n ? "var(--color-oink)" : "rgba(255,255,255,.08)",
+                        color: depth === n ? "var(--color-brand-deep)" : "var(--color-oink-2)",
                         transition: "background-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap)",
                       }} className="fig">{n}</span>
                     </Link>

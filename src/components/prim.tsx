@@ -286,14 +286,16 @@ export function Btn({
 
 /* ── Surfaces ────────────────────────────────────────────────────────────── */
 export function Panel({
-  children, className, pad = true, style, hue, tone,
+  children, className, pad = true, style, hue, tone, id,
 }: {
   children: React.ReactNode; className?: string; pad?: boolean; style?: React.CSSProperties;
   hue?: { room: string; deep?: string }; tone?: "paper" | "sunk" | "dark";
+  /** ⛔ ROUND 16 · §J1 · a panel a door lands on needs a name to land on. */
+  id?: string;
 }) {
   const deep = hue?.deep;
   return (
-    <div className={cx("card", className)} style={{
+    <div id={id} className={cx("card", className)} style={{
       padding: pad ? "var(--pad)" : 0,
       background: hue ? hue.room : tone === "sunk" ? "var(--color-sunk)" : tone === "dark" ? "var(--color-brand-deep)" : "var(--color-surface)",
       color: tone === "dark" ? "var(--color-oink)" : undefined,

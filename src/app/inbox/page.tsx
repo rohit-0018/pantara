@@ -113,6 +113,21 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<SP
                 this one said was a MESSAGE BODY. ⚑ `surfaces.ts`'s `plain`,
                 the same line the browser tab and the switcher carry. */}
             <p style={{ fontSize: 13, color: "var(--color-ink-2)", margin: 0, maxWidth: "52ch", lineHeight: 1.5 }}>{PLAIN("inbox")}</p>
+            {/* ⛔ ROUND 16 · §J1 · THE INBOX'S PRIMARY WAS A ROW'S ACT. `Cut a
+                job from this` sat in the brand fill inside one open thread, and
+                five `Accept` buttons sat in it on five request cards — so the
+                surface whose heading is "What needs an answer" had eight loud
+                controls and no answer to which one to press. Refero rule ②:
+                on a list the row's act is quiet and the SCREEN keeps one of its
+                own. Rule ①: it sits with the fact that motivates it, which on
+                this door is how long the oldest thing has waited. */}
+            {openReqs.length > 0 && (
+              <div style={{ display: "flex", gap: 10, flexWrap: "wrap", paddingTop: 4 }}>
+                <Btn href="#requests" tone="brand" size="lg">
+                  Answer it{oldest ? ` — waited ${oldest}` : ""}
+                </Btn>
+              </div>
+            )}
           </div>
           <div style={{ display: "flex", gap: "clamp(17.5px, 3vw, 32px)", flexWrap: "wrap" }}>
             {[

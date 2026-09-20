@@ -347,7 +347,8 @@ export function InboxView({
                     done={callHref ? "Proposed — it is on the call's own page" : "Proposed — it is in the Workroom"}
                     doneHref={callHref} />
                 )}
-                <ActBtn key={`cut-${open.id}`} label="Cut a job from this" records="this thread, as a draft job" tone="brand" kind="decides" ask="It drafts a job from what was agreed in this thread. Nothing reaches the Market until you post it." done="Drafted — it is waiting in My Work" />
+                {/* §J1 · a thread's own act, not the Inbox's. */}
+                <ActBtn key={`cut-${open.id}`} label="Cut a job from this" records="this thread, as a draft job" tone="solid" kind="decides" ask="It drafts a job from what was agreed in this thread. Nothing reaches the Market until you post it." done="Drafted — it is waiting in My Work" />
               </div>
             </div>
 
@@ -445,7 +446,7 @@ export function InboxView({
               Source: Prime Video's shelf head, refero screen
               bda0bdc6-14b4-4245-8177-d808653d0b90, where the first tile in a row
               is the one carrying the weight. */}
-          <div className="ib-reqs" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(304px, 1fr))", gap: 12 }}>
+          <div id="requests" className="ib-reqs" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(304px, 1fr))", gap: 12, scrollMarginTop: 76 }}>
             <AnimatePresence mode="popLayout">
               {pending.map((r, i) => {
                 const h = KIND_HUE[r.kind] ?? SURFACE_HUE.inbox;
@@ -491,7 +492,11 @@ export function InboxView({
                         </Link>
                       )}
                       <div style={{ display: "flex", gap: 8, marginTop: 2, flexWrap: "wrap" }}>
-                        <Btn size="sm" tone="brand" onClick={() => setDecided((d) => ({ ...d, [r.id]: "accepted" }))}>Accept</Btn>
+                        {/* §J1 · rule ② — the row's decision is a decision and
+                            it is not the screen's one loud control. Solid still
+                            reads as the act on this card; brand is the door
+                            above that sends you to this card. */}
+                        <Btn size="sm" tone="solid" onClick={() => setDecided((d) => ({ ...d, [r.id]: "accepted" }))}>Accept</Btn>
                         <Btn size="sm" onClick={() => setDecided((d) => ({ ...d, [r.id]: "declined" }))}>Decline</Btn>
                         {/* ⛔ N8 · two of seven cards had no `Look first`, because
                             they carry a society rather than a brick, so the button

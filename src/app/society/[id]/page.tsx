@@ -111,6 +111,12 @@ export default async function Society({ params }: { params: Promise<{ id: string
               </div>
               <h1 className="display" style={{ fontSize: "clamp(24px, 4.2vw, 44px)" }}>{s.name}</h1>
               <p style={{ fontSize: 15, color: "var(--room-ink-2)", lineHeight: 1.45 }}>{s.blurb}</p>
+              {/* ⛔ ROUND 16 · §J1 · A ROOM IS A PLACE YOU SPEAK IN. `Send` sat
+                  at the bottom of the thread and the top of the room offered
+                  nothing at all. */}
+              <div style={{ display: "flex", gap: 10, flexWrap: "wrap", paddingTop: 2 }}>
+                <Btn href="#talk" tone="brand">Say something in the room</Btn>
+              </div>
               <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
                 <Label tone={hue.deep}>Run by</Label>
                 <MemberName handle={s.owner} size={13} squareSize={24} />
@@ -211,7 +217,7 @@ export default async function Society({ params }: { params: Promise<{ id: string
             {canSeeContent ? (
               <>
                 {thread && (
-                  <section style={{ display: "grid", gap: 14 }}>
+                  <section id="talk" style={{ display: "grid", gap: 14, scrollMarginTop: 76 }}>
                     <H level={2} >
                       The room's talk
                     </H>

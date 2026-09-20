@@ -97,6 +97,18 @@ export default async function Venture({ params, searchParams }: {
                 </div>
                 <h1 className="display" style={{ fontSize: "clamp(32px, 5vw, 62px)" }}>{v.name}</h1>
                 <p style={{ fontSize: 15, color: "var(--color-oink-2)", lineHeight: 1.5 }}>{v.blurb}</p>
+                {/* ⛔ ROUND 16 · §J1 · A VENTURE'S ACT IS THE JOB THAT IS
+                    HOLDING IT UP. The door already states how many there are —
+                    "4 jobs are holding it up" — and gave a reader no way to do
+                    anything about it. Refero rule ①: the action sits with the
+                    fact that motivates it. */}
+                <div style={{ display: "flex", gap: 10, flexWrap: "wrap", paddingTop: 4 }}>
+                  <Btn href="#blocking" tone="brand" size="lg">
+                    {blocking.length
+                      ? `Take one of the ${blocking.length} holding it up`
+                      : "See what it is carrying"}
+                  </Btn>
+                </div>
                 <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
                   <Label tone="var(--color-oink-3)">Run by</Label>
                   {/* ⛔ ROUND THREE R3-5 · 1.05:1, AND IT IS THE WORST
@@ -158,7 +170,7 @@ export default async function Venture({ params, searchParams }: {
 
 
         {blocking.length > 0 && (
-          <section style={{ display: "grid", gap: 14 }}>
+          <section id="blocking" style={{ display: "grid", gap: 14, scrollMarginTop: 76 }}>
             <H level={2} >
               {blocking.length} {blocking.length === 1 ? "job is" : "jobs are"} holding it up
             </H>

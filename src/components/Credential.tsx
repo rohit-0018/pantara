@@ -158,13 +158,20 @@ export function Credential({ handle, isMe }: { handle: string; isMe: boolean }) 
             return (
               <div key={b.code}
                 style={{
-                  display: "grid", gridTemplateColumns: "13px 62px minmax(0,1fr) auto", gap: 8, alignItems: "center",
-                  padding: "5px 8px", background: on ? "var(--color-sunk)" : "transparent",
+                  display: "grid", gridTemplateColumns: "32px 62px minmax(0,1fr) auto", gap: 8, alignItems: "center",
+                  padding: "2px 8px", background: on ? "var(--color-sunk)" : "transparent",
                   borderBottom: "1px solid var(--color-line-2)", textAlign: "left",
                 }}>
+                {/* ⛔ THE MARK IS 11px AND THE TARGET IS 32. Splitting the row
+                    turned a decorative square into a real control, and walk
+                    rule 5 caught it on all thirty-two rows at 390: a tick a
+                    thumb cannot hit is a tick nobody uses. The square keeps its
+                    size; the button around it is the size of a finger. */}
                 <button type="button" onClick={() => toggle(b.code)} aria-pressed={on}
                   aria-label={`${on ? "Leave out" : "Include"} ${b.code}`}
-                  style={{ width: 11, height: 11, border: `1px solid ${on ? "var(--color-ink)" : "var(--color-line)"}`, background: on ? "var(--color-ink)" : "transparent", display: "block", padding: 0 }} />
+                  style={{ width: 32, height: 32, display: "grid", placeItems: "center", background: "none", border: 0, padding: 0, cursor: "pointer" }}>
+                  <span style={{ width: 11, height: 11, border: `1px solid ${on ? "var(--color-ink)" : "var(--color-line)"}`, background: on ? "var(--color-ink)" : "transparent", display: "block" }} />
+                </button>
                 <Link href={`/brick/${b.code}`} className="hoverable"><Fig value={b.code} size={10} /></Link>
                 <button type="button" onClick={() => toggle(b.code)}
                   style={{ fontSize: 11.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: "var(--color-ink-2)", textAlign: "left", background: "none", border: 0, padding: 0, font: "inherit", cursor: "pointer" }}>{b.title}</button>

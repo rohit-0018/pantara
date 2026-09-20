@@ -524,10 +524,15 @@ for (const [route, slug] of ROUTES) {
           `${elsewhere.length}: ${[...new Set(elsewhere.map((d) => `${d.text} → ${d.goes}`))].slice(0, 4).join(", ")}`);
     }
     if (n === "1440" && row?.onward) {
+      /* ⛔ ANY OF THE DECLARED WAYS, NOT ALL OF THEM. A call is about a job, a
+         venture OR a room, and `call-15` is about a venture — so demanding
+         every listed prefix failed a page for being the wrong instance of
+         itself. A row lists the kinds of place a surface leads to; the page
+         has to lead to one of them. */
       const want = row.onward.split("·").map((s) => s.trim()).filter(Boolean);
-      const missing = want.filter((wref) => !r.links.some((href) => href && href.startsWith(wref.replace(/\[.*?\]/g, ""))));
-      if (missing.length)
-        add(route, n, "J3 · the declared way onward is not on the page", missing.join(", "));
+      const hit = want.some((wref) => r.links.some((href) => href && href.startsWith(wref.replace(/\[.*?\]/g, ""))));
+      if (!hit)
+        add(route, n, "J3 · the declared way onward is not on the page", want.join(" or "));
     }
 
     /* J4 */

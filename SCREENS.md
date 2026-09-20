@@ -226,20 +226,20 @@ not how a screen LOOKS but how it is ORDERED and where the action sits.**
 - **primary:** Take it
 - **first:** Settlement core with partial-fill accounting
 - **second:** What counts as done
-- **onward:** /block/
+- **onward:** /record/
 - **facts:** consideration as parts with their timing · a criterion as a row that may bind money · a hold as a figure with its cause · a deadline as a countdown · **every job code it names as a link to that job.**
 
 ### `/block/BL-0104`
 - **for:** A bounded set of jobs held as one piece of work.
-- **primary:** Take one that is open
+- **primary:** Take one of the
 - **first:** Delivery layer to mainnet
 - **second:** £949,680
 - **onward:** /brick/
-- **facts:** the order as a drawn graph with the longest path marked · ready and waiting computed, never stored · the whole as one figure · **every job code as a link.**
+- **facts:** the order as a drawn graph with the longest path marked · ready and waiting computed, never stored · the whole as one figure · **every job code as a link** · **the count lives in the primary's own label** — a project with one job open and a project with nine are different propositions and the button should not hide which.
 
 ### `/venture/ostium`
 - **for:** Everything one venture is carrying, and what is holding it up.
-- **primary:** Take one that is holding it up
+- **primary:** Take one of the
 - **first:** Ostium
 - **second:** 4 jobs are holding it up
 - **onward:** /brick/
@@ -258,7 +258,7 @@ not how a screen LOOKS but how it is ORDERED and where the action sits.**
 - **primary:** Join
 - **first:** Pellucid
 - **second:** What this call wrote
-- **onward:** /brick/
+- **onward:** /brick/ · /venture/ · /society/
 - **facts:** a decision as the verb it was written through · a note as a line with its author · consent as a state both sides set.
 
 ### `/premium?locked=1`
