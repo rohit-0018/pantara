@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { pageMeta } from "@/lib/surfaces";
+import { pageMeta, PLAIN } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
 import { Doorway } from "@/components/Doorway";
 import { Room, Shelf } from "@/components/Room";
@@ -10,7 +10,8 @@ import { SavedViews } from "@/components/SavedViews";
 import { demandTemperature, priceReference, fillVelocity, regulatoryReach, refusals, settledSeries, spread, blockMarket, fillByShape, THIN } from "@/lib/consensus";
 import { Spread } from "@/components/Spread";
 import { Board } from "@/components/Board";
-import { board, boardCell, boardRow, boardCol } from "@/lib/wire";
+/* §Q5 · the board reads from its own module now, not from the feed's. */
+import { board, boardCell, boardRow, boardCol } from "@/lib/board";
 import { DOMAINS, DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { BRICKS } from "@/lib/seed";
 import { DOMAIN_HUE, SURFACE_HUE } from "@/lib/palette";
@@ -89,13 +90,23 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
           icon="consensus"
           hue={hue}
           job={<>What everything<br />actually costs</>}
-          fact="From work finished and confirmed here. Off-platform settlements never enter these numbers."
+          /* ⛔ ROUND 17 · §Q7 · HIS SENTENCE, ON THE FIRST SCREEN.
+             *"This is the tab where we have data across the platform for users
+             to access, and make insightful decisions based on it."* It had
+             never been written down — not in `surfaces.ts`, not in `SPEC.md`,
+             not on the page — and it is the sentence that settles whether the
+             Board belongs in this room. `surfaces.ts` carries it as the tab's
+             `plain` line now, and this is where a reader meets it.
+             ⚑ The old `fact` said where the numbers come FROM, which is a
+             caveat rather than a purpose. It has not been deleted: it moves
+             down to the figures it qualifies. */
+          fact={PLAIN("consensus")}
           /* ⛔ §J1 · A PRICE IS FOR PRICING SOMETHING. This surface answers
              "what does this cost" and had no way to spend the answer; the
              Workshop is where a number becomes a job. */
           actions={<Btn href="/make" tone="brand">Price a job from this</Btn>}
           state={[
-            { figure: String(settled.length), label: "settlements in the distribution" },
+            { figure: String(settled.length), label: "settlements in the distribution, all confirmed here" },
             { figure: String(BRICKS.filter((b) => b.state === "open").length), label: "unclaimed right now" },
             /* ⛔ ROUND NINE · this printed 0 beside a paragraph promising "a
                field under three settlements is left blank", because the

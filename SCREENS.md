@@ -130,12 +130,19 @@ not how a screen LOOKS but how it is ORDERED and where the action sits.**
 - **facts:** an edge as a line whose weight is confirmed volume · a blocking job as a row naming what it waits on · a suggested pair as a card with its evidence · **twelve introduction buttons on one shelf are twelve rows' acts and stay quiet — rule ②.**
 
 ### `/consensus`
-- **for:** What every kind of work costs and how fast it fills.
+- **for:** Data across the platform, to read and to decide on.
 - **primary:** Price a job from this
 - **first:** What everything actually costs
 - **second:** 812
 - **onward:** /make
-- **facts:** a price as a median with quartiles · a wait as a rate with its trend · a dated outside item as a hairline on the week it fell in · **a refusal where the sample is under three.**
+- **facts:** a price as a median with quartiles · a wait as a rate with its trend · a dated outside item as a hairline on the week it fell in · **a refusal where the sample is under three** · **the settlement board, twelve fields by twelve months, every cell a door** — ⛔ **ROUND 17 §Q5: the board LIVES here and the Wire has none. Its arithmetic lives in `lib/board.ts` rather than in the feed's module, which is the half of that move round fourteen did not make.**
+
+> ⛔ **§Q7 · THE `for:` LINE IS HIS, VERBATIM WHERE IT MATTERS.** *"This is the tab where we have data
+> across the platform for users to access, and make insightful decisions based on it."* **That
+> sentence had never been written down anywhere — not in `surfaces.ts`, not in `SPEC.md`, not on the
+> page — and it is what settles whether the Board belongs here.** *Cut to fit the slot the way
+> `VOICE.md` §③ requires: say it to somebody, then cut a third. "Data across the platform, to read
+> and to decide on" is eight words carrying both halves of his twenty-one.*
 
 ### `/premium`
 - **for:** Three plans. The free one is whole.

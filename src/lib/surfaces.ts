@@ -32,7 +32,14 @@ export const SURFACES: Surface[] = [
   { slug: "money",      name: "Money",          group: "Yours",   section: "3 · The Places",        objectives: 7,  blurb: "Owed, owing, settled and held, with one figure across all four.", plain: "Owed, owing, held and paid — in cash and in everything else.", job: "Get paid", icon: "money" },
   { slug: "inbox",      name: "The Inbox",      group: "Yours",   section: "3 · The Places",        objectives: 8,  blurb: "Private messaging. Rooms nobody sets up.", plain: "Private messages, and the rooms that build themselves.", job: "Talk to people", icon: "inbox", primary: true },
   { slug: "workroom",   name: "The Workroom",   group: "Yours",   section: "3 · The Places",        objectives: 16, blurb: "Every call attached to the piece of work it is about.", plain: "Your calls, filed against the job they were about.", job: "Talk to people", icon: "workroom" },
-  { slug: "consensus",  name: "The Consensus",  group: "Market",  section: "3 · The Places",        objectives: 8,  blurb: "The whole market on one screen, and the questions it cannot answer.", plain: "What every kind of work costs and how fast it fills.", job: "Know the market", icon: "consensus" },
+  { slug: "consensus",  name: "The Consensus",  group: "Market",  section: "3 · The Places",        objectives: 8,  blurb: "The whole market on one screen, and the questions it cannot answer.",
+    /* ⛔ ROUND 17 · §Q7 · HIS WORDS, AND THEY HAD NEVER BEEN WRITTEN DOWN.
+       "This is the tab where we have data across the platform for users to
+       access, and make insightful decisions based on it." The old line —
+       "What every kind of work costs and how fast it fills" — described the
+       PRICE half and missed the point of the room, which is why the Board
+       looked like it belonged somewhere else for three rounds. */
+    plain: "Data across the platform, to read and to decide on.", job: "Know the market", icon: "consensus" },
   { slug: "network",    name: "The Network",    group: "Market",  section: "3 · The Places",        objectives: 22, blurb: "Who has worked with whom. A line only where both parties ticked it.", plain: "Who has worked with whom, and who could unblock you.", job: "Know the market", icon: "network" },
   { slug: "premium",    name: "Premium",        group: "Account", section: "3 · The Places",        objectives: 16, blurb: "Three plans. The free one is whole.", plain: "Three plans. The free one is whole.", job: "Run your account", icon: "premium" },
   { slug: "life",       name: "Pantara Life",   group: "Public",  section: "4 · SocialFi",          objectives: 14, blurb: "The personal side. Every typed line marked as unchecked.", plain: "The side of you that finished work cannot show.", job: "Belong somewhere", icon: "life" },

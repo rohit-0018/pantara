@@ -3,7 +3,7 @@ import { SpringNum } from "./draw";
 import { DOMAIN_HUE, inkOn } from "@/lib/palette";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { money } from "@/lib/fmt";
-import type { BoardCell, BoardMonth } from "@/lib/wire";
+import type { BoardCell, BoardMonth } from "@/lib/board";
 import type { DomainId } from "@/lib/types";
 
 /* ⛔ ROUND THREE P1 · THE BOARD.

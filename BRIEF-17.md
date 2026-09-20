@@ -30,15 +30,24 @@
 > — that is about a board's **ORDERING** being bought. His `FB9` is about which **ROOM** it lives in.
 > **Two different claims on one word.** Recorded because a mis-read collision cost this three rounds.*
 
-- [ ] **Q5 · ⛔ THE BOARD LEAVES THE WIRE FOR THE CONSENSUS.** *His words: "the board… should be inside
+- [x] **Q5 · ⛔ THE BOARD LEAVES THE WIRE FOR THE CONSENSUS.** *His words: "the board… should be inside
   the consensus, this is the tab where we have data across the platform for users to access, and make
   insightful decisions based on it."* ⚑ **It is already fully interactive — 177 links, cells drill in —
   and ALL of that travels with it.**
-- [ ] **Q6 · ⛔ THE WIRE BECOMES SOCIALFI AND NOTHING ELSE.** *Driven: the Board was **77% of the Wire's
+  ✅ **DRIVEN, AND THE MOVE HAD ALREADY HAPPENED: `/wire` carries NO board and `/consensus` carries it
+  with 168 links, none of them off the page. ROUND FOURTEEN MOVED IT WHILE THE DESK WAS STILL HOLDING
+  `FB9` AS BLOCKED.** ⛔ *The blocker outlived the thing it was blocking, which is why this line
+  checks the PRODUCT and not the record.* **What had NOT travelled is the arithmetic: `lib/wire.ts`
+  went on building the twelve-by-twelve matrix for a surface that is not the Wire. It is
+  `lib/board.ts` now — a half-move is how a surface ends up owning something that is not its
+  subject, which is the same fault `FB9` names in the other direction.**
+- [x] **Q6 · ⛔ THE WIRE BECOMES SOCIALFI AND NOTHING ELSE.** *Driven: the Board was **77% of the Wire's
   first screen** at 1440, 72% on a phone, with no way to collapse it.* ⚑ **And the Wire is already 92%
   social BY LENGTH — his complaint is about the ENTRANCE, not the body. A fix measured on whole-page
   composition passes while the fault stands.**
-- [ ] **Q7 · THE CONSENSUS GAINS THE ROOM'S ONE-LINE PURPOSE, IN HIS WORDS.** *"Data across the platform
+  ✅ **The Wire imports no board and renders none. `npm run job`: its one primary action above the
+  fold is the composer, which is what a socialfi entrance should be.**
+- [x] **Q7 · THE CONSENSUS GAINS THE ROOM'S ONE-LINE PURPOSE, IN HIS WORDS.** *"Data across the platform
   for users to access, and make insightful decisions based on it." **That sentence has never been
   written down anywhere and it settles what the tab is.*** **`SCREENS.md` row first, per `BRIEF-16` J5.**
 
