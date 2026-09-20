@@ -27,17 +27,24 @@ in return. It serves 32 page routes on `localhost:3300`. `SPEC.md` is the functi
 | `BRIEF-10.md` | ✅ **CLOSED 2026-09-19 — 22 of 24.** Profiles split, the company profile and tree, attachments, the market view-bar, Pantara Swipe, and §AN's one loading language. **Its two open lines are `AO2`'s consent clause and `AO3`, both blocked on the founder** |
 | **`ROUND-10.md`** | ⛔ **THE LAST ROUND'S LEDGER.** The measured loader amplitude, every surface's before-and-after, the honest ✗s, **and §⑤ — the six faults that were invisible on the page and obvious the moment it ran** |
 
-> # ⛔ **THERE IS NO LIVE BRIEF. EVERY ONE IS CLOSED — `BRIEF-9`, `9V`, `10`, `11`, `13`, `14`, `15`.**
-> **The next brief is the desk's to write. Do not invent one, and do not re-open a closed file: read
-> `THE-ORDER.md` §① for the state and `ROUND-15.md` §⑧ for what the last round left.**
+> # ⛔ **`BRIEF-16.md` IS LIVE. EVERY OTHER BRIEF IS CLOSED.**
+> **Read `THE-ORDER.md` §① for the state and `ROUND-15.md` §⑧ for what the last round left. Do not
+> re-open a closed file.**
+>
+> ⚑ **WHY THIS ROUND EXISTS: he has now said the same thing three times — clutter, no navigation,
+> unclear where the buttons are, information displayed badly. `BRIEF-14` measured words DOWN and
+> whitespace UP on all twenty-seven surfaces and he still says clutter. Both are true.** ⛔ **CLUTTER
+> IS A QUANTITY PROBLEM AND IT IS SOLVED. HIS IS AN ORGANISATION PROBLEM — a screen can hold fewer
+> things arranged just as badly, and thirty-seven instruments have never asked about arrangement.**
 >
 > ⚑ **TWO THINGS ARE WAITING ON THE FOUNDER AND ON NOBODY ELSE: `AO2`'s consent clause — now one
 > line of copy, because the other four things he asked for in it are built — and `AO3`, the House
 > lift, which has three facts against it and an earned alternative already shipped in `§AL`.**
+> **And `BRIEF-12`, the GEO module, is unwritten until he answers draft-or-auto-post.**
 >
-> *This paragraph has been wrong twice — it once read "`BRIEF-9.md` IS LIVE" while the table four
-> lines above said otherwise. **Which brief is live is a question for the table, never for a sentence
-> down here.***
+> *This paragraph has been wrong three times now — it has read "`BRIEF-9.md` IS LIVE" and "THERE IS
+> NO LIVE BRIEF" while the table above said otherwise. **Which brief is live is a question for the
+> table, never for a sentence down here.***
 
 **WHAT THE LAST ROUNDS PROVED, AND IT BINDS THE NEXT ONE:**
 
