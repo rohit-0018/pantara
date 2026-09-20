@@ -821,17 +821,18 @@ export const CALL_NOTES: CallNote[] = [];
       subjectKind === "brick" ? pick(rr, BRICKS).code :
       subjectKind === "venture" ? pick(rr, VENTURES).id : pick(rr, SOCIETIES).id;
     const id = `call-${i}`;
-    const consent = { [requester]: chance(rr, 0.6), [recipient]: chance(rr, 0.55) };
-    /* Both sides answer at the door. Where either said no, the Clerk is off and
-       nothing was taken down. */
-    const wants: Record<string, boolean> = { [requester]: chance(rr, 0.62), [recipient]: chance(rr, 0.55) };
-    const clerkOn = wants[requester] && wants[recipient];
+    /* ⛔ ROUND 17 · §Q1 · ONE SIDE TURNS IT ON. The old roll asked both and
+       switched the Clerk on only where both said yes — `wants[requester] &&
+       wants[recipient]` — which made a mutual-consent rule out of an AND. His
+       ruling removes the second half of it: whoever has the access decides,
+       the other side is told, and the record keeps WHOSE instruction it was. */
+    const wantedBy = chance(rr, 0.62) ? requester : chance(rr, 0.35) ? recipient : null;
     CALLS.push({
       id, requester, recipient, start, end: start + dur * 60_000, state,
-      subjectKind, subject, consentToRecord: consent, notes: [],
+      subjectKind, subject, notesBy: wantedBy, notes: [],
       clerk: {
-        on: clerkOn,
-        agreed: wants,
+        on: !!wantedBy,
+        by: wantedBy,
         produce: pick(rr, ["summary", "contract-basis", "both"] as const),
       },
       relation: pick(rr, RELATIONS),
@@ -847,7 +848,9 @@ export const CALL_NOTES: CallNote[] = [];
         ]),
         subjectKind, subject, call: id,
       });
-      if (consent[requester] && consent[recipient]) {
+      /* §Q1 · the summary and the transcript exist because SOMEBODY turned the
+         Clerk on, not because two people agreed to it. */
+      if (wantedBy) {
         CALL_NOTES.push({
           id: `n-${i}-2`, kind: "summary", author: "pantara", at: start + dur * 60_000 + 600_000,
           body: "Decided: depth 128, price £18,400. Promised: criteria countered in writing before Friday, by the holder. Nothing else was agreed.",

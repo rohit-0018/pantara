@@ -159,7 +159,7 @@ export default async function CallPage({ params }: { params: Promise<{ id: strin
             callId={call.id} minutes={minutes}
             perCall={CLERK_PRICE.perCall} perMinute={CLERK_PRICE.perMinute}
             them={theirName.split(" ")[0]}
-            theyAgreed={!!call.clerk.agreed[them]}
+            startedBy={call.clerk.by}
             initial={call.clerk.on}
             paid={isOperator()} />
         )}

@@ -56,8 +56,17 @@ const NOTES = [
   "Both said the criteria are the whole test.",
 ];
 
-export function CallScribe({ them }: { them: string }) {
-  const [on, setOn] = React.useState(false);
+/* ⛔ ROUND 17 · §Q2 · THE SWITCH IS LIFTED OUT OF THIS COMPONENT.
+   The notice used to live only inside the Scribe's own panel, which is shut by
+   default — so a person could be in a call being written down and see nothing
+   until they opened a drawer. `BRIEF-17` §Q2 asks for a VISIBLE, PERSISTENT
+   statement. The room owns the switch now and prints that statement across the
+   top for as long as it runs; this component still drives it. */
+export function CallScribe({ them, on, setOn }: {
+  them: string;
+  on: boolean;
+  setOn: (f: (v: boolean) => boolean) => void;
+}) {
   const [open, setOpen] = React.useState(false);
   const [notes, setNotes] = React.useState<string[]>([]);
   const reduced = useReducedMotion();
@@ -110,7 +119,9 @@ export function CallScribe({ them }: { them: string }) {
                   waits. The other side is TOLD, in the room, and can leave.
                   That is the version of his ask that is safe to build before he
                   rules on the consent clause. */}
-              {on && <span className="scribe-told">{them} can see this is on. Nobody was asked; they were told, and they can leave.</span>}
+              {/* the room says it across the top; this says it where the
+                  switch is, so the person turning it on reads it too */}
+              {on && <span className="scribe-told">{them} can see this is on, the whole time. Nobody was asked; they were told, and they can leave.</span>}
 
               {notes.length === 0
                 ? <span className="scribe-none">{on ? "Listening. Nothing worth writing yet." : "Off. Nothing in this call is being written down."}</span>

@@ -511,17 +511,28 @@ export interface Call {
   state: "requested" | "accepted" | "declined" | "proposed" | "live" | "done" | "cancelled";
   subjectKind: "brick" | "venture" | "society";
   subject: string;
-  consentToRecord: Record<string, boolean>;
+  /* ⛔ ROUND 17 · §Q1 · RETRACTED BY THE FOUNDER, 20 SEPTEMBER, ON THE RECORD.
+     This field held what each side ANSWERED when asked whether the call could
+     be written down, and `/workroom` counted the calls where both said yes.
+     His ruling: *"you do not need to ask permission."* Nobody is asked, so
+     there is nothing to record an answer in. What is kept is who TURNED IT ON,
+     because a note that exists should say whose instruction made it.
+     ⚑ NOTICE IS NOT PERMISSION, and the difference is the whole of §①: the
+     other side is TOLD, in the room, for as long as it is on, and can leave. */
+  notesBy: string | null;
   notes: CallNote[];
   relation: string;       /* which of the five preconditions permitted it */
-  /* I2 · THE CLERK IS A CHOICE MADE AT THE DOOR. It cannot be switched on
-     mid-call and it is never on by default, because a person who joins a call
-     without agreeing to notes has not agreed to notes. Both sides must have
-     said yes before the call opens. */
+  /* ⛔ §Q1 · ONE PERSON'S ACCESS IS ENOUGH. This comment used to read "a person
+     who joins a call without agreeing to notes has not agreed to notes. Both
+     sides must have said yes before the call opens." That was the desk's rule,
+     not his, and it is retracted here.
+     ⚑ WHAT SURVIVES IT, because it was never about consent: the Clerk still
+     cannot be switched on once the call has started. A document assembled from
+     half a conversation is a document about half a conversation. */
   clerk: {
     on: boolean;
-    /** What each side answered before joining. Both must be true for `on`. */
-    agreed: Record<string, boolean>;
+    /** Who turned it on. Nobody else is asked. */
+    by: string | null;
     /** What the Clerk was asked to produce from it. */
     produce: "summary" | "contract-basis" | "both" | "custom";
     /* §Y1 · the fourth mode is an instruction, so it has to be carried */

@@ -10,16 +10,16 @@
 
 *Four of the five things he asked for are built. This is the fifth and it is one rule.*
 
-- [ ] **Q1 · ⛔ NO PERMISSION IS REQUESTED FROM THE OTHER PARTY. EVER.** *One person's access to the
+- [x] **Q1 · ⛔ NO PERMISSION IS REQUESTED FROM THE OTHER PARTY. EVER.** *One person's access to the
   Clerk is enough. **The mutual-consent rule is removed** — it was written in three places with its
   reason and those are retracted here, by him, on the record.*
-- [ ] **Q2 · ⛔ BUT THE OTHER SIDE IS TOLD, IN THE CALL, AND CAN LEAVE.** *A visible, persistent
+- [x] **Q2 · ⛔ BUT THE OTHER SIDE IS TOLD, IN THE CALL, AND CAN LEAVE.** *A visible, persistent
   statement that notes are being taken — not a dialog, not a checkbox, not a thing to agree to.*
   ⚑ **His words are "you do not need to ask permission." Notice is not permission.** *It is also what
   keeps one-sided note-taking defensible in the UK and EU, which this product models.*
-- [ ] **Q3 · LEAVING IS A REAL CONTROL AND ITS CONSEQUENCE IS THE LABEL.** *`ROUND-15`'s rule: it says
+- [x] **Q3 · LEAVING IS A REAL CONTROL AND ITS CONSEQUENCE IS THE LABEL.** *`ROUND-15`'s rule: it says
   what leaving does before the press.*
-- [ ] **Q4 · THE TWO CLERKS ARE NAMED APART.** *The one at `/clerk` is the CONTRACT DOCUMENT; the one
+- [x] **Q4 · THE TWO CLERKS ARE NAMED APART.** *The one at `/clerk` is the CONTRACT DOCUMENT; the one
   in the call is the NOTE-TAKER. Driven before: they share a name and are different objects.*
 
 ---

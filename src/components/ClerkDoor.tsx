@@ -15,8 +15,20 @@ import { Icon } from "./icons";
 /* I1–I3 · THE CLERK, DECIDED AT THE DOOR.
    The Clerk can take notes inside a call and turn what was said into a summary,
    or into the basis of a contract. It is never on by default and it cannot be
-   switched on once the call has started — a person who joined without agreeing
-   to notes has not agreed to notes. Both sides answer before the door opens.
+   switched on once the call has started — a document assembled from half a
+   conversation is a document about half a conversation.
+
+   ⛔ ROUND 17 · §Q1 · "BOTH SIDES ANSWER BEFORE THE DOOR OPENS" IS RETRACTED BY
+   THE FOUNDER, 20 SEPTEMBER. His words: *"you do not need to ask permission."*
+   ONE PERSON'S ACCESS IS ENOUGH. This component used to compute `both = on &&
+   theyAgreed` and print "It stays off unless both of you say yes" — a
+   mutual-consent rule the desk wrote and he has removed.
+
+   ⛔ AND WHAT REPLACES IT IS NOT NOTHING, WHICH IS THE WHOLE POINT. NOTICE IS
+   NOT PERMISSION: the other side is TOLD — before the call in this door, and
+   persistently inside the room — and can leave. Nobody waits on anybody. It is
+   also the version that stays defensible in the UK and EU, which this product
+   models: one-party notice, never one-party secrecy.
 
    The price is two parts and both are shown before you commit to either: a fixed
    amount when the call opens, and a per-minute amount after. ⛔ §X2 · it comes
@@ -32,10 +44,12 @@ import { Icon } from "./icons";
 type Produce = "summary" | "contract-basis" | "both" | "custom";
 
 export function ClerkDoor({
-  callId, minutes, perCall, perMinute, them, theyAgreed, initial, paid,
+  callId, minutes, perCall, perMinute, them, startedBy, initial, paid,
 }: {
   callId: string; minutes: number; perCall: number; perMinute: number;
-  them: string; theyAgreed: boolean; initial?: boolean;
+  them: string;
+  /** ⛔ §Q1 · WHO TURNED IT ON, never who agreed to it. `null` means nobody has. */
+  startedBy: string | null; initial?: boolean;
   /* ⛔ ROUND ELEVEN · B4 · THE PAID CLERK WAS FREE IF YOU FOUND IT. `/clerk` is
    *  behind Operator and this control — the same feature, one click from the
    *  Workroom's first screen — **had no tier check of any kind**. A free
@@ -47,7 +61,8 @@ export function ClerkDoor({
   const [produce, setProduce] = React.useState<Produce>("summary");
   const [task, setTask] = React.useState("");
   const customReady = produce !== "custom" || task.trim().length > 3;
-  const both = on && theyAgreed;
+  /* §Q1 · one switch, one person. `both` is gone. */
+  const lit = on;
   const estimate = perCall + minutes * perMinute;
 
   const OPTIONS: { id: Produce; t: string; d: string }[] = [
@@ -60,16 +75,16 @@ export function ClerkDoor({
   return (
     <div style={{
       borderRadius: "var(--r-card)", overflow: "hidden",
-      background: both ? "var(--color-clerk-room, var(--color-surface))" : "var(--color-surface)",
-      outline: both ? "2px solid var(--color-d-le)" : "none", outlineOffset: -2,
+      background: lit ? "var(--color-clerk-room, var(--color-surface))" : "var(--color-surface)",
+      outline: lit ? "2px solid var(--color-d-le)" : "none", outlineOffset: -2,
       transition: "outline-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",
     }}>
       <div style={{ padding: "15px 17px", display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 11, minWidth: 0 }}>
           <span style={{
             width: 32, height: 32, borderRadius: 10, display: "grid", placeItems: "center",
-            background: both ? "var(--color-d-le)" : "var(--color-sunk)",
-            color: both ? "#fff" : "var(--color-ink-3)",
+            background: lit ? "var(--color-d-le)" : "var(--color-sunk)",
+            color: lit ? "#fff" : "var(--color-ink-3)",
             transition: "background-color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui), color var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui)",
           }}><Icon name="clerk" size={17} /></span>
           <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
@@ -197,19 +212,25 @@ export function ClerkDoor({
               </div>
 
               <div style={{ display: "flex", gap: 9, alignItems: "center", flexWrap: "wrap" }}>
+                {/* ⛔ §Q2 · THE CHIP USED TO SAY "Waiting on Meera". Nobody is
+                    waited on. It says what will HAPPEN to them instead — told,
+                    in the room, for as long as it runs — which is a statement
+                    about the call rather than a request for an answer.
+                    ⚑ solid fills, deep writes: 2.30:1 was measured on the old
+                    amber half of this ternary. */}
                 <span style={{
                   display: "inline-flex", alignItems: "center", gap: 8, height: 30, padding: "0 12px",
                   borderRadius: "var(--r-xs)", fontSize: 11.5, fontWeight: 650,
-                  background: theyAgreed ? "var(--color-verified-room)" : "var(--color-delivered-room)",
-                  /* ⛔ solid fills, deep writes — 2.30:1 measured on /workroom.
-                     A ternary the product-wide sweep's pattern did not match. */
-                  color: theyAgreed ? "var(--color-verified-deep)" : "var(--color-delivered-deep)",
+                  background: customReady ? "var(--color-verified-room)" : "var(--color-delivered-room)",
+                  color: customReady ? "var(--color-verified-deep)" : "var(--color-delivered-deep)",
                 }}>
-                  {!customReady ? "Waiting on your instruction" : theyAgreed ? `${them} agreed too` : `Waiting on ${them}`}
+                  {!customReady ? "Waiting on your instruction" : `${them} will be told`}
                 </span>
                 <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
-                  {!customReady ? "A custom watch needs a task before anybody can agree to it."
-                    : theyAgreed ? "It will be on when the call opens." : "It stays off unless both of you say yes."}
+                  {!customReady ? "A custom watch needs a task before it can run."
+                    : startedBy && startedBy !== them
+                      ? "On when the call opens. They see it the whole time, and they can leave."
+                      : "On when the call opens. Nobody is asked; they are told, and they can leave."}
                 </span>
                 <Link href="/clerk" style={{ marginLeft: "auto", fontSize: 11.5, color: "var(--color-ink-3)" }}>What it writes</Link>
               </div>

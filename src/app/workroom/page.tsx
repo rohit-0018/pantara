@@ -67,7 +67,11 @@ export default function Workroom() {
   const myTz = TZ[MEMBER_BY_HANDLE[ME].jurisdiction] ?? TZ.GB;
 
   const notes = CALL_NOTES.filter((n) => mine.some((c) => c.id === n.call));
-  const consented = mine.filter((c) => Object.values(c.consentToRecord).every(Boolean)).length;
+  /* ⛔ ROUND 17 · §Q1 · THIS COUNTED THE CALLS WHERE BOTH SIDES SAID YES.
+     Nobody is asked now, so the honest figure is how many were WRITTEN DOWN —
+     and the panel says who turned each on rather than who agreed to it. */
+  const written = mine.filter((c) => c.clerk.on).length;
+  const byMe = mine.filter((c) => c.clerk.by === ME).length;
 
   return (
     <Shell title="The Workroom" hue={hue} wide>
@@ -153,7 +157,7 @@ export default function Workroom() {
                   perCall={CLERK_PRICE.perCall}
                   perMinute={CLERK_PRICE.perMinute}
                   them={MEMBER_BY_HANDLE[next.call.requester === ME ? next.call.recipient : next.call.requester]?.name.split(" ")[0] ?? "them"}
-                  theyAgreed={!!next.call.clerk.agreed[next.call.requester === ME ? next.call.recipient : next.call.requester]}
+                  startedBy={next.call.clerk.by}
                   initial={next.call.clerk.on}
                   paid={isOperator()}
                 />
@@ -268,7 +272,7 @@ export default function Workroom() {
                         perCall={CLERK_PRICE.perCall}
                         perMinute={CLERK_PRICE.perMinute}
                         them={MEMBER_BY_HANDLE[d.call.requester === ME ? d.call.recipient : d.call.requester]?.name.split(" ")[0] ?? "them"}
-                        theyAgreed={!!d.call.clerk.agreed[d.call.requester === ME ? d.call.recipient : d.call.requester]}
+                        startedBy={d.call.clerk.by}
                         initial={d.call.clerk.on}
                         paid={isOperator()}
                       />
@@ -406,13 +410,19 @@ export default function Workroom() {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 16 }}>
           <Panel>
             <div style={{ display: "grid", gap: 10 }}>
-              <Label>Recording, and who agreed to it</Label>
+              <Label>Written down, and who started it</Label>
               <StackBar height={14} showLegend parts={[
-                { label: "both consented", value: consented, hue: "var(--color-verified)" },
-                { label: "not recorded", value: Math.max(0, mine.length - consented), hue: "var(--color-sunk)" },
+                { label: "you started", value: byMe, hue: "var(--color-verified)" },
+                { label: "they started", value: Math.max(0, written - byMe), hue: "var(--color-delivered)" },
+                { label: "nothing written", value: Math.max(0, mine.length - written), hue: "var(--color-sunk)" },
               ]} />
+              {/* ⛔ §Q1 · "Transcribed on consent from both parties" IS RETRACTED.
+                  Nobody is asked. The bar answers the question that replaces it —
+                  whose instruction wrote this down — and the sentence says what
+                  the other side gets instead of a request. */}
               <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
-                Transcribed on consent from both parties, and reduced to decisions and promises.
+                One person starts it and the other is told, in the room, for as long as it runs. Nobody
+                is asked, and anybody can leave.
               </span>
             </div>
           </Panel>

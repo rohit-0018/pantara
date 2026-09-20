@@ -3970,3 +3970,22 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 }
 .of-eng b { font-size: var(--t-meta); font-weight: 750; }
 .of-eng i { font-style: normal; font-size: var(--t-micro); color: var(--color-ink-2); font-family: var(--font-mono); line-height: 1.5; }
+
+/* ⛔ ROUND 17 · §Q2 · THE CALL'S PERSISTENT NOTICE. It is a band rather than a
+   panel because a panel can be shut and this cannot: the founder's ruling is
+   that nobody is asked, and the whole defensibility of that rests on the other
+   side being told for as long as it runs. No ground on the room's other rows,
+   so BRIEF-14's rule holds — this is the one member of its set. */
+.cr-told {
+  display: flex; align-items: flex-start; gap: 10px;
+  margin: 0 24px 14px; padding: 11px 14px;
+  border-radius: var(--r-sm);
+  background: rgba(255,255,255,.10);
+  font-size: var(--t-meta); color: var(--color-oink-2); line-height: 1.5;
+}
+.cr-told b { font-weight: 700; color: var(--color-oink); }
+.cr-told-dot {
+  width: 8px; height: 8px; border-radius: var(--r-pill); flex: 0 0 auto; margin-top: 5px;
+  background: var(--color-brand);
+}
+.cr-told-link { color: var(--color-oink); text-decoration: underline; }

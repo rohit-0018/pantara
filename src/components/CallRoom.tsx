@@ -37,6 +37,9 @@ export function CallRoom({
   const [live, setLive] = React.useState(false);
   const [price, setPrice] = React.useState(brickPrice ?? 0);
   const [wrote, setWrote] = React.useState<string[]>([]);
+  /* §Q2 · the room owns whether notes are being taken, because the room is
+     what has to say so persistently. */
+  const [notesOn, setNotesOn] = React.useState(false);
   const reduced = useReducedMotion();
   const me = participants[0]?.handle;
 
@@ -59,11 +62,44 @@ export function CallRoom({
           </span>
         </div>
         <div style={{ display: "flex", gap: 8 }}>
+          {/* ⛔ ROUND 17 · §Q3 · LEAVING IS A REAL CONTROL AND ITS CONSEQUENCE IS
+              THE LABEL. `ROUND-15`'s rule, and it matters most here: the whole
+              of §① is that nobody is asked and anybody can leave, so "you can
+              leave" has to be something a person can act on without wondering
+              what happens to what was already written. It says what it does
+              before the press. */}
           <Btn size="sm" tone={live ? "ghost" : "brand"} onClick={() => setLive((l) => !l)}>
-            {live ? "Leave" : "Join"}
+            {live ? (notesOn ? "Leave — notes already taken stay" : "Leave") : "Join"}
           </Btn>
         </div>
       </div>
+
+      {/* ⛔ §Q2 · THE NOTICE, PERSISTENT, ACROSS THE TOP OF THE ROOM.
+          Not a dialog, not a checkbox, not a thing to agree to — his ruling is
+          that no permission is requested and the other side is TOLD. So it is a
+          band that is simply there for as long as notes are being taken, in the
+          state hue that means somebody should know something, and it names the
+          two things a person needs: that it is on, and that leaving is theirs.
+          ⚑ It renders nothing when nothing is being written, which is the
+          difference between a notice and a disclaimer. */}
+      {notesOn && (
+        <div className="cr-told" role="status">
+          <span className="cr-told-dot" aria-hidden />
+          {/* ⛔ §Q4 · AND THE BAND NAMES THE TWO CLERKS APART, because driving
+              found the distinction living only inside the Scribe's drawer —
+              shut by default. "A member who thinks the note-taker is the
+              contract will believe a call has committed them to something,
+              which is the worst confusion this product could hand somebody",
+              and that sentence was one click away from invisible. It is in the
+              band now, which is the thing that cannot be shut. */}
+          <span>
+            <b>Notes are being taken on this call.</b> Nobody was asked — everybody here is told, for
+            as long as it runs. Leaving is yours, and what is already written stays.
+            Notes are not a contract: nothing said here binds anybody until it is signed at{" "}
+            <Link href="/clerk" className="cr-told-link">the Clerk</Link>.
+          </span>
+        </div>
+      )}
 
       <div style={{ display: "grid", gridTemplateColumns: `repeat(${Math.min(participants.length, 2)}, minmax(0,1fr))`, gap: 10, padding: "0 24px" }}>
         {participants.slice(0, 4).map((p) => {
@@ -161,7 +197,8 @@ export function CallRoom({
           blocked; they are all in `components/CallScribe.tsx`. The fifth, the
           consent clause, is raised in `BRIEF-10.md` §AO2 and is not here. */}
       <div style={{ padding: "0 24px 18px" }}>
-        <CallScribe them={participants[1]?.name.split(" ")[0] ?? "The other side"} />
+        <CallScribe them={participants[1]?.name.split(" ")[0] ?? "The other side"}
+          on={notesOn} setOn={setNotesOn} />
       </div>
 
       <div style={{ padding: "0 24px 22px", display: "flex", gap: 20, flexWrap: "wrap" }}>
