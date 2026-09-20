@@ -19,6 +19,7 @@
     "measure": "node scripts/measure.mjs",
     "atrest": "node scripts/atrest.mjs",
     "spec": "node scripts/spec.mjs",
+    "job": "node scripts/job.mjs",
     "reach": "node scripts/reach.mjs"
   },
   "dependencies": {
