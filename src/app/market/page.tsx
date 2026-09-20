@@ -10,6 +10,7 @@ import { LENSES, lensCount } from "@/lib/market";
 import { FieldBar } from "@/components/FieldBar";
 import { readMarketState, marketQuery } from "@/lib/marketfilter";
 import { FilterBar, type Group } from "@/components/FilterBar";
+import { WaitingHere } from "@/components/Waiting";
 import { BrickWall } from "@/components/BrickWall";
 import { canTakeWork } from "@/lib/escalation";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal } from "@/components/prim";
@@ -494,6 +495,12 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
             )}
           </div>
         )}
+
+        {/* ⛔ §M8 · WHERE A PUBLISHED GAP LANDS. Beside the field's own demand
+            figures, which is what somebody deciding whether to take work here
+            is already reading — and it renders nothing at all where nobody has
+            said anything. */}
+        {fDomain && <WaitingHere domain={fDomain} hue={hue.solid} />}
 
         {/* ── Matched to you ─────────────────────────────────────────────── */}
         {matches.length > 0 && (

@@ -154,6 +154,60 @@ const PROBE = {
     await p.evaluate(() => localStorage.removeItem("pantara.network.tuning.v1"));
   },
 
+  "The Network §19": async (p) => {
+    /* ⛔ DEMAND PUBLICATION, AND A SIGNAL IS ONLY REAL IF IT IS SOMEWHERE THE
+       PUBLISHER DID NOT PUT IT. So this never types the second URL: it presses
+       the control on `/network`, then FOLLOWS THE LINK the confirmation
+       offers, and reads the market for the fact the wall cannot carry — who is
+       held up and what is queued behind the job.
+
+       And it checks the promise against the delivery, the same rule §10
+       follows: the control states how many people it reaches before the press,
+       so a market panel that appears without them is decoration. */
+    await p.goto(`${BASE}/network`, { waitUntil: "networkidle" });
+    await p.evaluate(() => localStorage.removeItem("pantara.network.demand.v1"));
+    await p.reload({ waitUntil: "networkidle" });
+    await p.waitForTimeout(900);
+
+    const go = await p.$$(".wt-go");
+    if (!go.length) return "no stuck job offers a way to say you are waiting";
+    await go[0].click();
+    await p.waitForTimeout(400);
+
+    const says = await p.evaluate(() => document.querySelector(".wt-ask span")?.textContent ?? "");
+    if (!says) return "the control opens and says nothing about what it does";
+    if (!/Tells the|Nobody on the market/.test(says)) return `it does not say who it reaches: "${says.slice(0, 60)}"`;
+    const behind = /more jobs sit/.test(says) || /another job sits/.test(says);
+
+    await p.evaluate(() => [...document.querySelectorAll(".wt-ask button")]
+      .find((x) => x.textContent.trim() === "Say it")?.click());
+    await p.waitForTimeout(500);
+    const href = await p.evaluate(() => document.querySelector(".wt-said a")?.getAttribute("href"));
+    if (!href) return "it was published and offers no way to read where it went";
+
+    await Promise.all([
+      p.waitForNavigation({ waitUntil: "networkidle" }),
+      p.evaluate(() => document.querySelector(".wt-said a").click()),
+    ]);
+    await p.waitForTimeout(900);
+
+    const panel = await p.evaluate(() => document.querySelector(".wt-here")?.innerText ?? "");
+    if (!panel) return "the signal is not on the market it said it was on";
+    if (!/held up by it/.test(panel)) return "the market panel does not name who is held up";
+    if (behind && !/behind it/.test(panel)) return "the control promised a queue behind it and the panel states none";
+    if (!/your own browser/.test(panel)) return "the panel does not say where the signal actually lives";
+
+    /* and it comes down */
+    await p.goto(`${BASE}/network`, { waitUntil: "networkidle" });
+    await p.waitForTimeout(700);
+    await p.evaluate(() => document.querySelector(".wt-undo")?.click());
+    await p.waitForTimeout(400);
+    await p.goto(`${BASE}${href}`, { waitUntil: "networkidle" });
+    await p.waitForTimeout(700);
+    if (await p.evaluate(() => !!document.querySelector(".wt-here"))) return "taking it down left it on the market";
+    await p.evaluate(() => localStorage.removeItem("pantara.network.demand.v1"));
+  },
+
   "The Network §22": async (p) => {
     /* ⛔ THE ONLY PROBE HERE THAT LEAVES THE PAGE. Every other one reads the
        DOM, because every other objective is satisfied on screen. This one is

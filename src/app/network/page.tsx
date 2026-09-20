@@ -13,6 +13,7 @@ import { graphFor, type GraphMode, edges, neighbours, other, reach, capabilityIn
 import { BRICKS, BRICK_BY_CODE, MEMBER_BY_HANDLE, ME, ACTIVE, VENTURES, SOCIETIES } from "@/lib/seed";
 import { ExportSubgraph } from "@/components/ExportSubgraph";
 import { Verticals } from "@/components/Verticals";
+import { Waiting } from "@/components/Waiting";
 import { standingOf } from "@/lib/standing";
 import { DOMAINS, DOMAIN_BY_ID, JURISDICTION_NAME } from "@/lib/taxonomy";
 import { DOMAIN_HUE, SURFACE_HUE, STATE_HUE } from "@/lib/palette";
@@ -215,6 +216,16 @@ export default async function Network({ searchParams }: { searchParams: Promise<
                               <StateMark state={brick.state} size="sm" />
                             </div>
                             <span style={{ fontSize: 13, color: "var(--color-ink-2)" }}>{waitingOn}</span>
+                            {/* ⛔ §M8 · DEMAND PUBLICATION. The gap is already
+                                shown to its owner, right here — what was
+                                missing was any way to say so where somebody who
+                                could fill it would read it. Only on an OPEN
+                                job: an expired one needs re-posting and a held
+                                one is not a gap. `lib/demand.ts` holds why the
+                                waiter publishes rather than the issuer. */}
+                            {brick.state === "open" && !brick.holder && (
+                              <Waiting brick={brick} me={ME} />
+                            )}
                             {un.absent ? (
                               <Refusal label="Nothing in your network can unblock this">
                                 Nobody you can reach, directly or through one introduction, holds confirmed{" "}

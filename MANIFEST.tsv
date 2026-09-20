@@ -164,8 +164,8 @@ The Network	14	Capital and permission reach	built	/network	Which capital bands a
 The Network	15	Concentration warning	built	/network	Flags where more than 40% of confirmed volume runs through one counterparty.
 The Network	16	Blocked venture reading	built	/network, /venture/[id]	Every venture held, the jobs blocking it, and what each is waiting on.
 The Network	17	Unblocking route	built	/network	Who could fill each blocking job, at what distance, and through whom.
-The Network	18	Absence naming	built	/network	Where nothing in the network can unblock, the needed category is named rather than the nearest weak match returned.
-The Network	19	Demand publication	partial	/network	A gap is identified and shown to its owner. Publishing it as a signal to others is not built.
+The Network	18	Absence naming	partial	/network	Written and correct, and it has never rendered: `unblock().absent` is true ZERO times across all 63 members, and `capabilityInventory().missing` is empty for every one of them. This graph is too dense to hold a hole. The gap it does hold — a job nobody has taken with a queue behind it — is named on /network and published under §19.
+The Network	19	Demand publication	built	/network	A member waiting on a stuck job says so, and the signal lands in that field on the Market naming who is held up and what is queued behind it — the one fact a wall row cannot carry. The control states how many people it reaches before the press, refuses where that is nobody, and comes down again. It is the WAITER who publishes, never the issuer: none of this account's thirteen blocked ventures is blocked by a job it issued.
 The Network	20	Scale handling	built	/network	Rendered by neighbourhood: the strongest lines by default, the full neighbourhood on selection.
 The Network	21	Time	built	/network	A replay control walks the graph back through how it formed.
 The Network	22	Export	built	/network	The control writes a real CSV from the browser — one row per edge, every row naming the job the edge came from, quoted so a name holding a comma cannot shift a column.
