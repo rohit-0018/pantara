@@ -159,20 +159,36 @@ export function Doorway({
           )}
         </div>
 
+        {/* ⛔ ROUND 16 · §③ J8 · THE DOOR REVEALS IN THE ORDER OF IMPORTANCE,
+            AND IT DID NOT. Measured off the delays themselves: the headline at
+            50ms, the sentence at 90, the STATISTICS at 120, and the primary
+            action last at 150. So on every door in the product the one thing a
+            person came to press arrived FOURTH, after three things that are
+            there to explain it.
+
+            ⚑ THIS IS THE SAME CLAIM `npm run job`'s J2 MAKES IN SPACE, MADE IN
+            TIME. A surface declares a first, a second and a third; the reveal
+            is that order or it is arguing with it. The action moves up behind
+            the headline — it IS the second thing — and the supporting facts
+            move back behind it. Nothing is added: five delays, re-ordered.
+
+            ⛔ AND NOTHING IS GATED ON IT. `.arrive` runs `backwards`, so every
+            one of these renders complete in the served markup at its final
+            position; the delay orders an entrance, it does not hide a state. */}
+        {actions && (
+          <div className="arrive" style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center", ["--delay" as string]: "110ms" }}>
+            {actions}
+          </div>
+        )}
+
         {state && state.length > 0 && (
-          <div className="arrive" style={{ display: "flex", gap: "clamp(20px, 4vw, 52px)", flexWrap: "wrap", justifyContent: "center", ["--delay" as string]: "120ms" }}>
+          <div className="arrive" style={{ display: "flex", gap: "clamp(20px, 4vw, 52px)", flexWrap: "wrap", justifyContent: "center", ["--delay" as string]: "150ms" }}>
             {state.map((s) => (
               <span key={s.label} style={{ display: "grid", gap: 2, justifyItems: "center" }}>
                 <Fig value={s.figure} size={32} weight={700} className="fig" style={{ letterSpacing: "-0.03em", lineHeight: 1 }} />
                 <span style={{ fontSize: 11.5, color: "var(--room-ink-2)" }}>{s.label}</span>
               </span>
             ))}
-          </div>
-        )}
-
-        {actions && (
-          <div className="arrive" style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center", ["--delay" as string]: "150ms" }}>
-            {actions}
           </div>
         )}
 
@@ -308,12 +324,12 @@ function StateDoor({ eyebrow, icon, job, fact, hue, state, actions, ways, aside,
             </span>
           )}
           {fact && (
-            <p className="arrive" style={{ fontSize: 15, color: "var(--room-ink-2)", lineHeight: 1.45, maxWidth: "52ch", ["--delay" as string]: "110ms" }}>{fact}</p>
+            <p className="arrive" style={{ fontSize: 15, color: "var(--room-ink-2)", lineHeight: 1.45, maxWidth: "52ch", ["--delay" as string]: "140ms" }}>{fact}</p>
           )}
         </div>
 
         {rest.length > 0 && (
-          <div className="arrive" style={{ display: "flex", flexWrap: "wrap", ["--delay" as string]: "140ms" }}>
+          <div className="arrive" style={{ display: "flex", flexWrap: "wrap", ["--delay" as string]: "170ms" }}>
             {rest.map((sx, i) => (
               <span key={sx.label} style={{
                 display: "grid", gap: 3, padding: "0 clamp(17.5px, 2.6vw, 32px)",
@@ -333,7 +349,9 @@ function StateDoor({ eyebrow, icon, job, fact, hue, state, actions, ways, aside,
           </div>
         )}
 
-        {actions && <div className="arrive" style={{ display: "flex", gap: 10, flexWrap: "wrap", ["--delay" as string]: "170ms" }}>{actions}</div>}
+        {/* §J8 · the same re-ordering as the ask door: the act is the second
+            thing, not the last. */}
+        {actions && <div className="arrive" style={{ display: "flex", gap: 10, flexWrap: "wrap", ["--delay" as string]: "110ms" }}>{actions}</div>}
 
         {ways && ways.length > 0 && (
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -432,7 +450,7 @@ function DoctrineDoor({ eyebrow, icon, job, fact, hue, state, actions, ways, asi
           <div className="arrive" style={{
             display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(160px, 1fr))`,
             borderTop: "1px solid color-mix(in srgb, currentColor 18%, transparent)",
-            ["--delay" as string]: "110ms",
+            ["--delay" as string]: "140ms",
           }}>
             {state.map((sx, i) => (
               <span key={sx.label} style={{
@@ -448,7 +466,8 @@ function DoctrineDoor({ eyebrow, icon, job, fact, hue, state, actions, ways, asi
           </div>
         )}
 
-        {actions && <div className="arrive" style={{ display: "flex", gap: 10, flexWrap: "wrap", ["--delay" as string]: "150ms" }}>{actions}</div>}
+        {/* §J8 · and the doctrine door, for the third time. */}
+        {actions && <div className="arrive" style={{ display: "flex", gap: 10, flexWrap: "wrap", ["--delay" as string]: "100ms" }}>{actions}</div>}
 
         {ways && ways.length > 0 && (
           <div style={{ display: "grid" }}>

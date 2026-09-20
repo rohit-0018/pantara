@@ -1,0 +1,301 @@
+{
+  "/": {
+    "height": 3818,
+    "words": 983,
+    "wordsAboveFold": 226,
+    "textNodes": 540,
+    "borderedPer100": 20,
+    "clutterPer100": 10.2,
+    "chartCells": 1,
+    "whitespaceShare": 0.841,
+    "elements": 891,
+    "painted": 119,
+    "movedOnScroll": 415,
+    "aliveAtRest": 510,
+    "clickPressed": "(unlabelled)",
+    "aliveOnClick": 631,
+    "keyframes": {
+      "defined": 27,
+      "inUse": 5
+    }
+  },
+  "/market": {
+    "height": 5786,
+    "words": 1401,
+    "wordsAboveFold": 120,
+    "textNodes": 1547,
+    "borderedPer100": 13.7,
+    "clutterPer100": 5.3,
+    "chartCells": 1,
+    "whitespaceShare": 0.907,
+    "elements": 1668,
+    "painted": 283,
+    "movedOnScroll": 32,
+    "aliveAtRest": 23,
+    "clickPressed": "jobs",
+    "aliveOnClick": 24,
+    "keyframes": {
+      "defined": 27,
+      "inUse": 4
+    }
+  },
+  "/wire": {
+    "height": 12122,
+    "words": 2134,
+    "wordsAboveFold": 388,
+    "textNodes": 988,
+    "borderedPer100": 18.1,
+    "clutterPer100": 7.3,
+    "chartCells": 1,
+    "whitespaceShare": 0.896,
+    "elements": 2350,
+    "painted": 258,
+    "movedOnScroll": 2,
+    "aliveAtRest": 2,
+    "clickPressed": "Say something, ask for something, or off",
+    "aliveOnClick": 1789,
+    "keyframes": {
+      "defined": 27,
+      "inUse": 1
+    }
+  },
+  "/work": {
+    "height": 6029,
+    "words": 1609,
+    "wordsAboveFold": 108,
+    "textNodes": 649,
+    "borderedPer100": 30.5,
+    "clutterPer100": 10.9,
+    "chartCells": 1,
+    "whitespaceShare": 0.922,
+    "elements": 1370,
+    "painted": 275,
+    "movedOnScroll": 1,
+    "aliveAtRest": 1,
+    "clickPressed": "?Keys",
+    "aliveOnClick": 882,
+    "keyframes": {
+      "defined": 27,
+      "inUse": 3
+    }
+  },
+  "/inbox": {
+    "height": 1837,
+    "words": 885,
+    "wordsAboveFold": 286,
+    "textNodes": 236,
+    "borderedPer100": 24.6,
+    "clutterPer100": 16.1,
+    "chartCells": 1,
+    "whitespaceShare": 0.85,
+    "elements": 586,
+    "painted": 80,
+    "movedOnScroll": 0,
+    "aliveAtRest": 0,
+    "clickPressed": "Societies4",
+    "aliveOnClick": 456,
+    "keyframes": {
+      "defined": 27,
+      "inUse": 1
+    }
+  },
+  "/money": {
+    "height": 5528,
+    "words": 1214,
+    "wordsAboveFold": 121,
+    "textNodes": 574,
+    "borderedPer100": 17.8,
+    "clutterPer100": 12.9,
+    "chartCells": 7,
+    "whitespaceShare": 0.902,
+    "elements": 888,
+    "painted": 134,
+    "movedOnScroll": 0,
+    "aliveAtRest": 0,
+    "clickPressed": "Produce the export",
+    "aliveOnClick": 418,
+    "keyframes": {
+      "defined": 27,
+      "inUse": 2
+    }
+  },
+  "/analyst": {
+    "height": 3759,
+    "words": 1277,
+    "wordsAboveFold": 269,
+    "textNodes": 302,
+    "borderedPer100": 29.8,
+    "clutterPer100": 12.9,
+    "chartCells": 1,
+    "whitespaceShare": 0.832,
+    "elements": 547,
+    "painted": 134,
+    "movedOnScroll": 278,
+    "aliveAtRest": 0,
+    "clickPressed": "Break this objective into priced jobs",
+    "aliveOnClick": 377,
+    "keyframes": {
+      "defined": 27,
+      "inUse": 3
+    }
+  },
+  "/make": {
+    "height": 3208,
+    "words": 873,
+    "wordsAboveFold": 222,
+    "textNodes": 335,
+    "borderedPer100": 16.4,
+    "clutterPer100": 11.9,
+    "chartCells": 1,
+    "whitespaceShare": 0.913,
+    "elements": 425,
+    "painted": 79,
+    "movedOnScroll": 0,
+    "aliveAtRest": 0,
+    "clickPressed": "One brick1One person, the whole thing2 w",
+    "aliveOnClick": 290,
+    "keyframes": {
+      "defined": 27,
+      "inUse": 1
+    }
+  },
+  "/network": {
+    "height": 5966,
+    "words": 1773,
+    "wordsAboveFold": 143,
+    "textNodes": 909,
+    "borderedPer100": 34.4,
+    "clutterPer100": 19.5,
+    "chartCells": 1,
+    "whitespaceShare": 0.913,
+    "elements": 2148,
+    "painted": 352,
+    "movedOnScroll": 12,
+    "aliveAtRest": 10,
+    "clickPressed": "Kasper Mikkelsenworked with directly148",
+    "aliveOnClick": 45,
+    "keyframes": {
+      "defined": 27,
+      "inUse": 3
+    }
+  },
+  "/consensus": {
+    "height": 2953,
+    "words": 698,
+    "wordsAboveFold": 148,
+    "textNodes": 400,
+    "borderedPer100": 267.8,
+    "clutterPer100": 49.8,
+    "chartCells": 169,
+    "whitespaceShare": 0.906,
+    "elements": 1399,
+    "painted": 1109,
+    "movedOnScroll": 0,
+    "aliveAtRest": 0,
+    "clickPressed": "link /consensus?m=2025-10",
+    "aliveOnClick": 302,
+    "keyframes": {
+      "defined": 27,
+      "inUse": 2
+    }
+  },
+  "/race": {
+    "height": 4014,
+    "words": 608,
+    "wordsAboveFold": 137,
+    "textNodes": 491,
+    "borderedPer100": 2.9,
+    "clutterPer100": 0.6,
+    "chartCells": 1,
+    "whitespaceShare": 0.931,
+    "elements": 704,
+    "painted": 41,
+    "movedOnScroll": 0,
+    "aliveAtRest": 0,
+    "clickPressed": "link /race?b=breadth",
+    "aliveOnClick": 1550,
+    "keyframes": {
+      "defined": 27,
+      "inUse": 2
+    }
+  },
+  "/societies": {
+    "height": 3491,
+    "words": 669,
+    "wordsAboveFold": 142,
+    "textNodes": 259,
+    "borderedPer100": 19.3,
+    "clutterPer100": 11.6,
+    "chartCells": 7,
+    "whitespaceShare": 0.928,
+    "elements": 883,
+    "painted": 76,
+    "movedOnScroll": 7,
+    "aliveAtRest": 7,
+    "clickPressed": "How many clear it?",
+    "aliveOnClick": 308,
+    "keyframes": {
+      "defined": 27,
+      "inUse": 2
+    }
+  },
+  "/workroom": {
+    "height": 3900,
+    "words": 748,
+    "wordsAboveFold": 104,
+    "textNodes": 237,
+    "borderedPer100": 17.3,
+    "clutterPer100": 13.9,
+    "chartCells": 1,
+    "whitespaceShare": 0.953,
+    "elements": 469,
+    "painted": 77,
+    "movedOnScroll": 0,
+    "aliveAtRest": 1,
+    "clickPressed": "Join",
+    "aliveOnClick": 5,
+    "keyframes": {
+      "defined": 27,
+      "inUse": 2
+    }
+  },
+  "/onboarding": {
+    "height": 1232,
+    "words": 197,
+    "wordsAboveFold": 159,
+    "textNodes": 69,
+    "borderedPer100": 23.2,
+    "clutterPer100": 15.9,
+    "chartCells": 1,
+    "whitespaceShare": 0.925,
+    "elements": 160,
+    "painted": 23,
+    "movedOnScroll": 0,
+    "aliveAtRest": 0,
+    "clickPressed": "Handle",
+    "aliveOnClick": 0,
+    "keyframes": {
+      "defined": 27,
+      "inUse": 2
+    }
+  },
+  "/trust": {
+    "height": 4594,
+    "words": 1127,
+    "wordsAboveFold": 134,
+    "textNodes": 301,
+    "borderedPer100": 16.6,
+    "clutterPer100": 5,
+    "chartCells": 1,
+    "whitespaceShare": 0.885,
+    "elements": 715,
+    "painted": 94,
+    "movedOnScroll": 0,
+    "aliveAtRest": 1,
+    "aliveOnClick": 0,
+    "keyframes": {
+      "defined": 27,
+      "inUse": 3
+    }
+  }
+}

@@ -13,6 +13,40 @@
 
 ## PRODUCT-WIDE — decided once, and these bind every tab
 
+### ⛔ ROUND 16 · §J8's THIRD CLAUSE — "a way onward that shows you where it goes before you commit" — IS COPY, NOT MOTION, AND THAT IS THE DECISION
+
+**`BRIEF-16.md` §③ J8 asks for three things and this round built two of them.**
+The primary action now arrives SECOND on every door rather than fourth, and the
+reveal order is the order of importance — that is J2's claim made in time
+instead of in space. **The third clause is met in words, deliberately, and the
+mechanism it seemed to ask for was built in the head and thrown away.**
+
+**WHAT WAS CONSIDERED: hovering the primary lights the section it lands on.**
+
+⛔ **IT BREAKS STANDING RULE ①, WHICH IS NOT NEGOTIABLE.** *"Every surface is
+complete, legible and correct AT REST — motion enhances a visible resting state;
+it never gates one."* A destination you learn only by hovering is a fact gated
+on a gesture, and on a phone there is no hover at all.
+
+⛔ **AND IT FAILS J9, THE RULE IN THE SAME SECTION OF THE SAME BRIEF.** *"Any
+mechanism that does not survive `npm run measure` is DELETED, not tuned."* The
+primary action is above the fold by construction — J1 requires it — and the
+thing it lands on is, in every one of the twenty-seven cases, BELOW the fold.
+So the preview would light something nobody can see. **A mechanism nobody can
+see is exactly what J9 deletes, and building it in order to delete it is not a
+better use of a round than not building it.**
+
+⚑ **WHAT THE LABELS DO INSTEAD, AT REST, IN THE SERVED MARKUP:**
+*"Answer it — waited 9d" · "Take one of the 4 holding it up" · "Take one of the
+1 that is open" · "Find who can unblock you" · "See why you cannot take it".*
+**Every one of them names the destination AND carries the figure that makes it
+worth going to** — which is more than a light on an off-screen panel would have
+said, and it is said to somebody holding a phone.
+
+---
+
+
+
 ### ⛔ `Cursor` — REJECTED IN WRITING, which §④ requires rather than silence
 
 `BRIEF-9V.md` §④ names `Cursor` (magnetic / zoning) as **0 uses today** and

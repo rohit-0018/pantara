@@ -12,7 +12,7 @@
 
 **Motion+ mechanisms resolved into the product: 26. The floor is 25.** ✅ **met**
 
-**Every way of moving, Motion+ and CSS together: 57.**
+**Every way of moving, Motion+ and CSS together: 52.**
 
 ## ① THE MOTION+ MECHANISMS — these count toward F5
 
@@ -57,10 +57,7 @@
 | `@keyframes cv-in` | a keyframe block | 1 |
 | `@keyframes dial-draw` | a keyframe block | 1 |
 | `@keyframes door-net` | a keyframe block | 1 |
-| `@keyframes dots` | a keyframe block | 1 |
 | `@keyframes drain-breathe` | a keyframe block | 1 |
-| `@keyframes draw` | a keyframe block | 1 |
-| `@keyframes draw-line` | a keyframe block | 1 |
 | `@keyframes fr-breathe` | a keyframe block | 1 |
 | `@keyframes fr-orbit` | a keyframe block | 1 |
 | `@keyframes fr-pulse` | a keyframe block | 1 |
@@ -70,15 +67,13 @@
 | `@keyframes join-flash` | a keyframe block | 1 |
 | `@keyframes ld-cell` | a keyframe block | 1 |
 | `@keyframes ld-cut` | a keyframe block | 1 |
-| `@keyframes mono-float` | a keyframe block | 1 |
-| `@keyframes mono-spark` | a keyframe block | 1 |
 | `@keyframes pop-in` | a keyframe block | 1 |
 | `@keyframes rise` | a keyframe block | 1 |
 | `@keyframes settle` | a keyframe block | 1 |
 | `@keyframes strike` | a keyframe block | 1 |
 | `@keyframes tape-pulse` | a keyframe block | 1 |
 | `@keyframes tier-turn` | a keyframe block | 1 |
-| `AnimatePresence · exit` | an element that animates as it leaves | 36 |
+| `AnimatePresence · exit` | an element that animates as it leaves | 40 |
 | `imperative animate()` | an animation started from an effect rather than from props | 5 |
 | `stagger()` | one interval turned into a sequence of delays | 1 |
 | `whileHover` | a hover state with physics | 4 |

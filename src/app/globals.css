@@ -341,13 +341,17 @@ button { background: none; border: 0; padding: 0; cursor: pointer; text-align: i
 }
 
 
-/* MOTION SOURCE · three entrances that are not the standard one.
-   `bloom` scales a thing into place, `draw` runs a stroke on with
-   `stroke-dashoffset`, and `shimmer` sweeps a gradient across a loading box.
-   `draw` is the CSS equivalent of Motion's `pathLength`
-   (motion://docs/react/react-svg-animation) — the same end-to-end stroke, done
-   in the stylesheet so an SVG drawn on the server is already whole. */
-@keyframes draw  { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
+/* MOTION SOURCE · two entrances that are not the standard one.
+   `bloom` scales a thing into place and `shimmer` sweeps a gradient across a
+   loading box.
+   ⛔ ROUND 16 · §J9 · `draw` IS DELETED. It was the third one named here and
+   it was worn by nothing — `dial-draw`, four hundred lines further down, is a
+   DIFFERENT keyframe doing the same job and it is the one the dial actually
+   uses. Two stroke-drawing keyframes, one of them used, the unused one
+   documented at length directly above itself. The fifth orphan this round
+   found and the only one `npm run mechanisms` would also have missed, because
+   that registry counts ways of MOVING and a keyframe nothing wears never
+   moved. */
 
 
 /* ── Arrival, in CSS ──────────────────────────────────────────────────────
@@ -553,9 +557,17 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    scene is whole in the served HTML and identical once React takes over — a
    hero that assembles itself on hydration is a hero that is briefly wrong.
    SOURCE: hand-rolled CSS keyframe loops, matched to Motion's keyframes. */
-@keyframes mono-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(calc(var(--dy, -2) * 1px)); } }
-@keyframes mono-spark { 0%, 100% { opacity: .12; } 50% { opacity: .55; } }
-@media (prefers-reduced-motion: reduce) { .mono-float, .mono-spark { animation: none; } }
+/* ⛔ ROUND 16 · §J9 · `mono-float` AND `mono-spark` ARE DELETED, NOT TUNED.
+   Two keyframe loops, plus a `prefers-reduced-motion` rule that switched them
+   off, and NOTHING IN THE PRODUCT EVER WORE EITHER CLASS. The whole apparatus
+   was three declarations deep and zero elements wide — including the courtesy
+   of turning off, for somebody who asked for less motion, an animation that
+   was not running.
+   ⚑ `BRIEF-16` §③ J9: "a mechanism nobody can see is not restrained; it is
+   clutter that moves." These never moved, which is the same finding one step
+   further on — and `npm run vars` could not see it, because that gate asks
+   whether every animation names a keyframe that exists and never the other
+   way round. */
 
 /* A suggestion under the ask field answers on approach. */
 .ask-eg:hover { background: rgba(255,255,255,.16) !important; color: var(--color-oink) !important; }
@@ -1427,9 +1439,9 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    that is genuinely local to it; it may not hold a keyframe another file names.
 
    MOTION SOURCE · unchanged from where each was sourced: `grow-x`, `grow-y`,
-   `dial-draw` and `draw-line` are the CSS form of Motion's `pathLength`
+   `dial-draw` is the CSS form of Motion's `pathLength`
    (motion://docs/react/react-svg-animation) — an end-to-end draw applied to a
-   scale or a dash offset. `tape-pulse` and `dots` are keyframe loops matched to
+   scale or a dash offset. `tape-pulse` is a keyframe loop matched to
    Motion's keyframes array, and `join-flash` is a single-shot tint. Every one
    rests at its FINISHED value, so the served bar is already its real width and
    the served arc is already whole. */
@@ -1469,10 +1481,11 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    `arrive-x`. Nothing in the product scales a figure from zero any more. */
 @keyframes grow-y   { from { transform: translate3d(0, 6px, 0); } to { transform: none; } }
 @keyframes dial-draw { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
-@keyframes draw-line { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes tape-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
 @keyframes join-flash { from { background: var(--color-verified-room); } to { background: transparent; } }
-@keyframes dots { 0% { content: "" } 25% { content: "." } 50% { content: ".." } 75% { content: "…" } }
+/* ⛔ §J9 · `draw-line` and `dots` DELETED for the same reason — defined here,
+   explained in two comments above, and named by no `animation:` anywhere. Both
+   comments are corrected rather than left describing a thing that is gone. */
 
 .grow-x { animation: arrive-x 700ms var(--ease-out) both; animation-delay: var(--delay, 0ms); transform-origin: left center; }
 .grow-y { animation: grow-y 620ms var(--ease-out) backwards; animation-delay: var(--delay, 0ms); transform-origin: bottom center; }

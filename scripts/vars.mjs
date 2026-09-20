@@ -95,7 +95,12 @@ const scan = (d) => { for (const f of readdirSync(d)) { const q = join(d, f); co
        the code teaches everybody to stop writing the sentence. */
     const t = readFileSync(q, "utf8").replace(/\/\*[\s\S]*?\*\//g, " ");
     for (const m of t.matchAll(/@keyframes\s+([\w-]+)/g)) keyframes.add(m[1]);
-    for (const m of t.matchAll(/animation(?:-name)?\s*:\s*([^;`"'}]+)/g)) {
+    /* ⛔ AND AN ANIMATION WRITTEN AS A JS STRING IS STILL AN ANIMATION. The
+       char class stopped at a quote, so `animation: "join-flash 1800ms …"` in
+       an inline style object captured nothing — and the new orphan check
+       reported `join-flash` as worn by nothing while `Authored.tsx` wears it on
+       every joined row. An opening quote is skipped now. */
+    for (const m of t.matchAll(/animation(?:-name)?\s*:\s*["'`]?([^;`"'}\n]+)/g)) {
       for (const part of m[1].split(",")) {
         const tok = part.trim().split(/\s+/).find((w) => /^[a-zA-Z][\w-]*$/.test(w) && !RESERVED.has(w) && !/^(var|cubic-bezier|steps|linear)\(/.test(w));
         if (tok && !namedBy.has(tok)) namedBy.set(tok, []);
@@ -105,9 +110,29 @@ const scan = (d) => { for (const f of readdirSync(d)) { const q = join(d, f); co
 scan("src");
 const dangling = [...namedBy].filter(([n]) => !keyframes.has(n));
 
-if (!missing.length && !dangling.length) {
-  console.log(`\n  TOKENS — every var() resolves, and every animation names a keyframe that exists (${keyframes.size} of them).\n`);
+/* ⛔ ROUND 16 · §J9 · AND THE SAME QUESTION THE OTHER WAY ROUND, WHICH THIS
+   GATE HAS NEVER ASKED. It fails an `animation:` naming a keyframe that does
+   not exist — a thing that fails silently. The mirror of that fails just as
+   silently and is worse, because it LOOKS like work: a `@keyframes` block
+   written, commented, and named by no animation anywhere.
+
+   Found four on the first run. `mono-float` and `mono-spark` came with a
+   `prefers-reduced-motion` rule switching them off — the courtesy of disabling,
+   for somebody who asked for less motion, an animation that was never running.
+   `draw-line` and `dots` were each explained in a comment above the block.
+   Nothing in the product has ever worn any of them.
+
+   ⚑ `BRIEF-16` §③ J9: a mechanism that does not survive `npm run measure` is
+   DELETED, not tuned. One that never rendered at all does not need measuring. */
+const orphans = [...keyframes].filter((k) => !namedBy.has(k));
+
+if (!missing.length && !dangling.length && !orphans.length) {
+  console.log(`\n  TOKENS — every var() resolves, every animation names a keyframe that exists, and every keyframe is worn by something (${keyframes.size} of them).\n`);
   process.exit(0);
+}
+if (orphans.length) {
+  console.log(`\n  KEYFRAMES — ${orphans.length} defined and worn by nothing\n`);
+  for (const k of orphans) console.log("   ", k);
 }
 if (dangling.length) {
   console.log(`\n  ANIMATIONS — ${dangling.length} naming a keyframe defined nowhere\n`);
