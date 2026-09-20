@@ -282,6 +282,32 @@ if (argv.includes("--rows")) {
    called clean, does to it exactly the four things the four questions forbid,
    and requires all four to fire. A gate that has only ever seen good pages has
    never been shown to distinguish them from bad ones. */
+/* ── the survey ───────────────────────────────────────────────────────────── */
+/* ⛔ WHAT EACH SURFACE ACTUALLY DOES TODAY, so a `SCREENS.md` row is written
+   against the page rather than against a memory of it. It prints the ranked
+   first-second-third, what carries the brand fill, and what the loudest
+   alternative is where nothing does — which is the whole material for deciding
+   whether a row DECLARES the current order or changes it. */
+if (argv.includes("--survey")) {
+  const b = await chromium.launch();
+  const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+  await p.addScriptTag({ content: `window.__READ = ${READ.toString()};` }).catch(() => {});
+  for (const [route] of ROUTES) {
+    if (only && route !== only) continue;
+    await p.goto(BASE + route, { waitUntil: "networkidle" }).catch(() => null);
+    await p.waitForTimeout(700);
+    const r = await p.evaluate(READ);
+    console.log(`\n### \`${route}\``);
+    console.log(`    primary above fold : ${r.primaryAF} ${r.primaryLabels.length ? "— " + r.primaryLabels.join(" | ") : ""}`);
+    if (!r.primaryAF) console.log(`    brand elsewhere    : ${r.brand} ${r.brandLabels.join(" | ")}`);
+    if (!r.primaryAF) console.log(`    loudest above fold : ${r.inkLabels.join(" | ") || "(nothing filled)"}`);
+    console.log(`    ranked             : ${r.ranked.slice(0, 4).map((x, i) => `${i + 1}. ${x.text} (${x.size}px)`).join("\n                         ")}`);
+    if (r.dead.length) console.log(`    off-target objects : ${r.dead.length}`);
+  }
+  await b.close();
+  process.exit(0);
+}
+
 if (argv.includes("--selftest")) {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1440, height: 900 } });

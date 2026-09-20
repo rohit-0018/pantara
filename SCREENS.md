@@ -1,0 +1,282 @@
+# SCREENS.md — WHAT EACH SURFACE IS FOR, WHAT YOU PRESS, AND WHERE YOU GO
+
+⛔ **`BRIEF-16.md` §② J5. One row per surface, WRITTEN BEFORE THE SURFACE IS TOUCHED.**
+*A surface built before its row is a surface typed from the data shape again.*
+
+⛔ **`npm run job` READS THIS FILE.** Every `primary`, `first` and `onward` below is checked against
+the rendered page at 1440 and 390. **A row is not a description of the surface. It is a claim about
+it, and the gate fails the claim rather than the taste.**
+
+---
+
+## THE FOUR THINGS A ROW DECLARES
+
+| key | what it must say |
+|---|---|
+| **for** | what a stranger gets here, in one line. Taken from `surfaces.ts` where one exists |
+| **primary** | THE ONE control styled as primary, above the fold at both widths — or `none` **with the argument** |
+| **first** · **second** · **third** | what a stranger sees, ranked by rendered type size in the first viewport |
+| **onward** | where you go next, as an href prefix the page must actually carry |
+| **facts** | every fact on the surface and the FORM that fact takes |
+
+---
+
+## ⛔ THE THREE RULES THE REFERENCES DECIDED
+
+**Researched for this round, `platform: "web"`, and it is the half of refero no round has taken —
+not how a screen LOOKS but how it is ORDERED and where the action sits.**
+
+> **① THE PRIMARY ACTION SITS WITH THE FACT THAT MOTIVATES IT.**
+> *Runey's finance dashboard, refero screen `692dbc64-5288-4b8f-ac02-499472eb94d8`, opened. Exactly
+> one surface on a screen of eighteen panels is filled light against the dark, and it is the card
+> carrying the headline figure — `$5.5k Total cashflow` — with `New Invoice` and `New Expense` INSIDE
+> it. The action is not in a toolbar. It is attached to the number that makes you want to press it.*
+
+> **② ON A LIST, THE SCREEN'S ACTION IS THE SCREEN'S, AND THE ROW'S ACTION IS QUIET.**
+> *Microsoft Marketplace's category results, refero screen `b10a9424-03e3-4551-ba82-070509acd007`,
+> opened. Forty product cards, every one carrying the same `Get it now` in the same position at the
+> bottom of the card, and NOT ONE of them is the page's loud control. A list surface that shouted on
+> every row would have forty primaries, which is none.*
+
+> **③ A FLOW ENDS WHERE IT STARTED, WITH THE THING CHANGED AND VISIBLE.**
+> *The flows layer, which `BRIEF-16` §② J6 says no round has opened. Netflix flow `10521` is four
+> steps and its last screen is **the list you began on, with the item marked reported**. ShareWillow
+> `2089` ends on `Plans List — New Plan Visible`. Linktree `12412` ends on `Active Automation List`.
+> **The way onward is not only the door out — it is the door back, and what has changed when you come
+> through it.***
+
+---
+
+# THE TWENTY-ONE TABS
+
+### `/`
+- **for:** The founder's window: what this product is, and the one place to start.
+- **primary:** Browse the market
+- **first:** How a job travels
+- **second:** You name the price. You name the deadline. Nobody else does.
+- **onward:** /market
+- **facts:** the twelve fields as a navigable bar, each a link · settled-per-week as a line · a standing interval as a band · every figure carried by its own drawing and never restated in the prose beside it.
+
+### `/market`
+- **for:** Say what you want, or take what somebody else wants done.
+- **primary:** Describe what you need
+- **first:** What are you looking for?
+- **second:** Say what you want, or take what somebody else wants done.
+- **onward:** /brick/
+- **facts:** open counts and watch counts as figures · fill velocity as a rate · price as a median with its spread · a card's field as its hue · **a card's dependency codes as LINKS to the jobs they name** — rule ② says the row's own act stays quiet, and a code is not an act, it is a door.
+
+### `/wire`
+- **for:** The public feed. Every name shows work other people confirmed.
+- **primary:** Say something
+- **first:** What just happened
+- **second:** Say something, ask for something, or offer to fill a job
+- **onward:** /brick/
+- **facts:** a settlement as a figure with its job · a standing move as a sparkline beside the name · a chart in a house post carries its own numbers and **the post's words carry only what the chart cannot** — what changed, who it affects, what to do.
+
+### `/work`
+- **for:** Everything you took on, soonest deadline first.
+- **primary:** Declare it done
+- **first:** Which one bites first
+- **second:** the countdown on the job that bites first
+- **onward:** /brick/
+- **facts:** a deadline as a countdown · a cap as a ladder with your own position marked · **every dependency code as a link to the job it names** · a filter is not an action and does not wear the brand fill.
+
+### `/inbox`
+- **for:** Private messages, and the rooms that build themselves.
+- **primary:** Answer it
+- **first:** What needs an answer
+- **second:** the oldest thing waiting on you
+- **onward:** /pair/
+- **facts:** a count of open loops with one person as a figure that opens the pair · an offer as a row with one terminal decision · **every job code as a link.**
+
+### `/record/ines`
+- **for:** Your history. You cannot write a word of it.
+- **primary:** Make a credential from this
+- **first:** Ines Okonkwo-Barreto
+- **second:** 32
+- **onward:** /brick/
+- **facts:** confirmed deliveries as a figure · who accepted each as a named row · earlier work drawn unlike confirmed work · **every job code as a link** · standing as a band, never a badge.
+
+### `/money`
+- **for:** Owed, owing, held and paid — in cash and in everything else.
+- **primary:** none — a ledger is a record of what other people's ticks did. **Nothing on this surface moves money**, and the product's own §11 says releasing held money is a decision only a person makes, on the job, with both ticks. A brand-filled control here would be the one place in the product that implied otherwise. The four lenses are filters and a filter is not an action.
+- **first:** −£1.22m
+- **second:** Where it all stands
+- **onward:** /money/owed
+- **facts:** the net as one figure · owed, owing, held and settled as four quantities on one bar · a release as a row naming its cause · a waterfall whose zero line is drawn · **the figure is in the drawing, and the sentence beside it says what changed.**
+
+### `/analyst`
+- **for:** Ask for anything. It answers from work that was actually finished.
+- **primary:** Ask it
+- **first:** Say what you want in a sentence.
+- **second:** Say what you want, or ask it anything
+- **onward:** /brick/
+- **facts:** an answer's provenance as the rows it came from · a refusal as a named absence · a price as a median with its count · **a drawn answer carries its figure once.**
+
+### `/make`
+- **for:** Make the work: one job, or a whole project in order.
+- **primary:** Make work
+- **first:** Make the work
+- **second:** Describe what you need. It comes back as priced jobs, in the order they have to happen.
+- **onward:** /market
+- **facts:** a cut as a plan with a week axis · a price as the record's median for that type · the difference between three cuts as a figure, not a paragraph.
+
+### `/network`
+- **for:** Who has worked with whom, and who could unblock you.
+- **primary:** Find who can unblock you
+- **first:** Who has worked with whom
+- **second:** A line exists only where both parties ticked the job.
+- **onward:** /record/
+- **facts:** an edge as a line whose weight is confirmed volume · a blocking job as a row naming what it waits on · a suggested pair as a card with its evidence · **twelve introduction buttons on one shelf are twelve rows' acts and stay quiet — rule ②.**
+
+### `/consensus`
+- **for:** What every kind of work costs and how fast it fills.
+- **primary:** Price a job from this
+- **first:** What everything actually costs
+- **second:** 812
+- **onward:** /make
+- **facts:** a price as a median with quartiles · a wait as a rate with its trend · a dated outside item as a hairline on the week it fell in · **a refusal where the sample is under three.**
+
+### `/premium`
+- **for:** Three plans. The free one is whole.
+- **primary:** Compare the plans
+- **first:** Pay extra to make extra. Logical, no?
+- **second:** Money buys capacity. It cannot buy a better place in anything that is ranked.
+- **onward:** /premium
+- **facts:** three plans as three columns · a cap as a figure per plan · what money cannot buy as a refusal in print.
+
+### `/race`
+- **for:** Four leaderboards. Only your counterparties can move you.
+- **primary:** none — **this is the pure record case.** A position here moves when somebody else ticks a job, and the product's whole argument is that you cannot act on your own standing. A control on this surface would have to be either a lie or a link to the Market, and the Market is one click away in the rail. The boards are the point; the act is somewhere else and that is the product's claim, not an omission.
+- **first:** Four boards. Four quantities.
+- **second:** 60
+- **onward:** /record/
+- **facts:** a position as a rank with its figure · a board as four shapes rather than one table with four filters · a move as a delta against last week.
+
+### `/societies`
+- **for:** Closed rooms with their own door and their own work.
+- **primary:** Create the room
+- **first:** Rooms that decide who gets in
+- **second:** A room decides who sees and takes which work.
+- **onward:** /society/
+- **facts:** a room's bar as the clause it tests · how many clear it as a figure · a roster as a count, and the names behind it one click away.
+
+### `/life?preview=1`
+- **for:** The side of you that finished work cannot show.
+- **primary:** Open it
+- **first:** Who are you looking for?
+- **second:** the first card in the deck
+- **onward:** /life/
+- **facts:** a typed line marked unchecked · a confirmed job marked confirmed · a contact rule as a refusal naming the door that is closed.
+
+### `/workroom`
+- **for:** Your calls, filed against the job they were about.
+- **primary:** Join
+- **first:** 11
+- **second:** Nothing gets retyped
+- **onward:** /call/
+- **facts:** a call as a row against the job it is about · a consent as a state both parties set · busy time read from a real file · a clash named with the event it runs into.
+
+### `/clerk`
+- **for:** Turns what you agreed into a contract both sides sign.
+- **primary:** Look at it first
+- **first:** The Clerk
+- **second:** Where you put a clerk on your calls.
+- **onward:** /clerk
+- **facts:** a clause as text with its source · a change as current-versus-proposed, never rewritten in place · a check as pass or block, and the blocking one disables the button.
+
+### `/onboarding`
+- **for:** How you joined, and what you told us.
+- **primary:** Claim a handle
+- **first:** Six answers, and none of them are decoration
+- **second:** Claim a handle
+- **onward:** /market
+- **facts:** each answer named with the field it later feeds · a step as one question · what is deferred stated on the last step.
+
+### `/trust`
+- **for:** Report someone, block someone, or settle a disagreement.
+- **primary:** File a report
+- **first:** Two things a machine may never conclude
+- **second:** £134k
+- **onward:** /brick/
+- **facts:** a report as a reason from a fixed list with its free text held apart · frozen money as one figure · an appeal window as days left with the date it shuts · a decision as a row nobody can delete.
+
+### `/seo?preview=1`
+- **for:** Where your business is invisible, and what to post about it.
+- **primary:** See what House opens
+- **first:** Where nobody can find you
+- **second:** 4%
+- **onward:** /premium
+- **facts:** visibility as a share with its denominator · a gap as a named absence · **one primary, not two — the second control is the surface's, not the House's.**
+
+### `/flows?preview=1`
+- **for:** Automatic work: build it once and watch it run.
+- **primary:** See what House opens
+- **first:** 85
+- **second:** What is running without you
+- **onward:** /premium
+- **facts:** a run as a count with its sheet · a step as a node on a path · a failure as the step it stopped at.
+
+---
+
+# THE SIX IN-BETWEEN PLACES
+
+### `/brick/PR-0108`
+- **for:** One job: what it is, what counts as done, and what it pays.
+- **primary:** Take it
+- **first:** Settlement core with partial-fill accounting
+- **second:** What counts as done
+- **onward:** /block/
+- **facts:** consideration as parts with their timing · a criterion as a row that may bind money · a hold as a figure with its cause · a deadline as a countdown · **every job code it names as a link to that job.**
+
+### `/block/BL-0104`
+- **for:** A bounded set of jobs held as one piece of work.
+- **primary:** Take one that is open
+- **first:** Delivery layer to mainnet
+- **second:** £949,680
+- **onward:** /brick/
+- **facts:** the order as a drawn graph with the longest path marked · ready and waiting computed, never stored · the whole as one figure · **every job code as a link.**
+
+### `/venture/ostium`
+- **for:** Everything one venture is carrying, and what is holding it up.
+- **primary:** Take one that is holding it up
+- **first:** Ostium
+- **second:** 4 jobs are holding it up
+- **onward:** /brick/
+- **facts:** progress as done-over-total · a blocking job as a row naming what it waits on · **every job code as a link to the job it names, and this surface had three that went to the wrong one.**
+
+### `/society/assurance`
+- **for:** One room: who is in it, what it decides, and the work inside it.
+- **primary:** Say something in the room
+- **first:** The Assurance Room
+- **second:** The room's talk
+- **onward:** /brick/
+- **facts:** a bar as the clause it tests · a member as a name with confirmed deliveries · **every job code as a link.**
+
+### `/call/call-15`
+- **for:** One call, and what it wrote into the record.
+- **primary:** Join
+- **first:** Pellucid
+- **second:** What this call wrote
+- **onward:** /brick/
+- **facts:** a decision as the verb it was written through · a note as a line with its author · consent as a state both sides set.
+
+### `/premium?locked=1`
+- **for:** Three plans, read from an account that cannot open two of them.
+- **primary:** Compare the plans
+- **first:** Pay extra to make extra. Logical, no?
+- **second:** Money buys capacity. It cannot buy a better place in anything that is ranked.
+- **onward:** /premium
+- **facts:** a locked door is readable — **a plan you cannot open still shows its cap, because a door you can read is the whole point of the progression.**
+
+---
+
+## ⛔ WHAT THIS FILE COMMITS TO, COUNTED
+
+**Sixteen of twenty-seven surfaces had no primary action above the fold when this file was written,
+and `/seo` had two.** *Measured, `npm run job`, 2026-09-20.* **Two rows declare `none` and argue it —
+`/money` and `/race` — and the gate holds them to having none. The other twenty-five name one.**
+
+**Sixteen place-objects went to the wrong door or to none.** *Five surfaces: `/work` 27, `/record` 32,
+`/inbox` 5, `/market` 22, `/venture` 3.* **Every row above that says "as a link" is that fault,
+declared.**
