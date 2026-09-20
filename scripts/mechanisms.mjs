@@ -83,6 +83,13 @@ const KINDS = [
     src: "motion://docs/react/react-use-drag-controls", what: "a drag started from somewhere other than the thing that moves" },
   { id: "useMotionTemplate", re: /\buseMotionTemplate`/, plus: true,
     src: "motion://docs/react/react-use-motion-template", what: "motion values interpolated into a live CSS string" },
+  /* ⛔ §M8 · THE LEAVING ELEMENT ASKS WHY IT IS LEAVING. Every other exit in
+     this product is decided by the element that stays; this is the only one
+     where the card on its way out reads a fact off the presence context and
+     animates differently for it — the one you pressed drops, the ones its
+     ground took with it slide aside. */
+  { id: "usePresenceData", re: /\busePresenceData\s*\(/, plus: true,
+    src: "motion://examples/react/use-presence-data", what: "a leaving element reads why it is leaving and exits differently for it" },
 
   // ── properties the product animates, each its own way of moving ────────────
   { id: "motionPath · offsetDistance", re: /offsetPath\s*:/, plus: true,

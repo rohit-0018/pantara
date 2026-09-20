@@ -12,6 +12,7 @@ import { BrickCard } from "@/components/brick";
 import { graphFor, type GraphMode, edges, neighbours, other, reach, capabilityInventory, concentration, reachableCapitalAndPermissions, blockedVentures, stalledBlocks, unblock, verticals, myRooms, sharesRoom, formationSeries, route } from "@/lib/network";
 import { BRICKS, BRICK_BY_CODE, MEMBER_BY_HANDLE, ME, ACTIVE, VENTURES, SOCIETIES } from "@/lib/seed";
 import { ExportSubgraph } from "@/components/ExportSubgraph";
+import { Verticals } from "@/components/Verticals";
 import { standingOf } from "@/lib/standing";
 import { DOMAINS, DOMAIN_BY_ID, JURISDICTION_NAME } from "@/lib/taxonomy";
 import { DOMAIN_HUE, SURFACE_HUE, STATE_HUE } from "@/lib/palette";
@@ -271,36 +272,10 @@ export default async function Network({ searchParams }: { searchParams: Promise<
           </section>
         )}
 
-        {/* Verticals */}
-        {verts.length > 0 && (
-          <Shelf id="rooms" title="Pairs neither of you searched for" >
-            {verts.slice(0, 8).map((v) => (
-              <div key={v.who + v.domain} style={{ width: 300, flex: "0 0 auto", scrollSnapAlign: "start" }}>
-                <div style={{ padding: 18, borderRadius: "var(--r-card)", background: v.bridging ? SURFACE_HUE.analyst.room : "var(--color-surface)", display: "grid", gap: 12, height: "100%", alignContent: "start" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
-                    <MemberName handle={v.who} size={13} squareSize={26} />
-                    <DomainMark id={v.domain} size={26} />
-                  </div>
-                  {v.bridging && <Chip hue={SURFACE_HUE.analyst}>Bridges two clusters</Chip>}
-                  <div style={{ display: "grid", gap: 5 }}>
-                    {v.evidence.map((e, i) => (
-                      <span key={i} style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.4 }}>· {e}</span>
-                    ))}
-                  </div>
-                  <div style={{ display: "flex", gap: 7, flexWrap: "wrap" }}>
-                    {v.theirBricks.map((c) => (
-                      <Link key={c} href={`/brick/${c}`}><span className="fig" style={{ fontSize: 11.5, padding: "3px 9px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)" }}>{c}</span></Link>
-                    ))}
-                  </div>
-                  <div style={{ display: "flex", gap: 8, marginTop: "auto" }}>
-                    <ActBtn label="Ask for an introduction" records="the introducer's inbox" tone="brand" kind="asks" placeholder="Why you want it, in one line" done="Asked — it is in their inbox at their stated price" />
-                    <ActBtn label="Not relevant" records="your own suggestions, and nobody else sees it" done="Hidden — it will not be suggested again" />
-                  </div>
-                </div>
-              </div>
-            ))}
-          </Shelf>
-        )}
+        {/* ⛔ §M8 · REFUSAL AND TUNING. The shelf is its own client component
+            now, because a refusal has to change what is in front of you on the
+            press and not on the next round-trip. `lib/tuning.ts` holds why. */}
+        <Verticals items={verts} />
 
         <div id="reach" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(330px, 1fr))", gap: 16, scrollMarginTop: 76 }}>
           <Panel>

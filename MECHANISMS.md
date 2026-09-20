@@ -10,9 +10,9 @@
 > **A MECHANISM here is a WAY OF MOVING, not a file and not an instance. `AnimateNumber` on**
 > **twenty tabs is ONE row below. A tab's floor is met by mechanisms nothing else uses.**
 
-**Motion+ mechanisms resolved into the product: 25. The floor is 25.** ✅ **met**
+**Motion+ mechanisms resolved into the product: 26. The floor is 25.** ✅ **met**
 
-**Every way of moving, Motion+ and CSS together: 56.**
+**Every way of moving, Motion+ and CSS together: 57.**
 
 ## ① THE MOTION+ MECHANISMS — these count toward F5
 
@@ -41,6 +41,7 @@
 | `useMagneticPull` | a control that leans toward the pointer as it approaches | `motion://docs/react/cursor` | 1 — `components/ClerkDraft.tsx` |
 | `useMotionTemplate` | motion values interpolated into a live CSS string | `motion://docs/react/react-use-motion-template` | 2 — `components/Arrival.tsx`, `components/BarGauge.tsx` |
 | `usePointerPosition` | an element tracks the pointer | `motion://examples/react/cursor-floating-target` | 1 — `components/RunOut.tsx` |
+| `usePresenceData` | a leaving element reads why it is leaving and exits differently for it | `motion://examples/react/use-presence-data` | 1 — `components/Verticals.tsx` |
 | `useTickerItem · per-item transform` | each item transformed by its own distance from centre | `motion://examples/react/carousel-coverflow` | 1 — `components/LifeMatches.tsx` |
 | `useVelocity · scroll speed` | how FAST you scroll drives the transform, not how far | `motion://examples/react/scroll-velocity-linked-offset` | 1 — `components/VentureTape.tsx` |
 
@@ -77,7 +78,7 @@
 | `@keyframes strike` | a keyframe block | 1 |
 | `@keyframes tape-pulse` | a keyframe block | 1 |
 | `@keyframes tier-turn` | a keyframe block | 1 |
-| `AnimatePresence · exit` | an element that animates as it leaves | 34 |
+| `AnimatePresence · exit` | an element that animates as it leaves | 36 |
 | `imperative animate()` | an animation started from an effect rather than from props | 5 |
 | `stagger()` | one interval turned into a sequence of delays | 1 |
 | `whileHover` | a hover state with physics | 4 |

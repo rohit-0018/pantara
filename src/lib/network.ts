@@ -236,15 +236,22 @@ export function unblock(handle: string, domain: DomainId) {
   };
 }
 
+/** ⛔ §M8 · THE FOUR THINGS THE DETECTOR ACTUALLY USES, NAMED AS A TYPE.
+    A pair is raised because of a FIELD, a PERSON's accepted deliveries, one of
+    YOUR OWN open jobs, and whether the two of you share anybody. Those four are
+    the whole of its reasoning — so they are also the only grounds a refusal can
+    be expressed in and still be applied. `lib/tuning.ts` reads exactly them. */
+export interface Vertical {
+  who: string; domain: DomainId; evidence: string[]; bridging: boolean;
+  sharedCounterparties: string[]; theirBricks: string[]; myBrick: string | null;
+}
+
 /** Structural hole ranking: prioritise fits that bridge clusters with no existing path. */
-export function verticals(handle: string) {
+export function verticals(handle: string): Vertical[] {
   const me = MEMBER_BY_HANDLE[handle];
   const myOpen = BRICKS.filter((b) => b.issuer === handle && b.state === "open");
   const known = new Set([handle, ...neighbours(handle).map((e) => other(e, handle))]);
-  const out: {
-    who: string; domain: DomainId; evidence: string[]; bridging: boolean;
-    sharedCounterparties: string[]; theirBricks: string[]; myBrick: string | null;
-  }[] = [];
+  const out: Vertical[] = [];
 
   for (const m of ACTIVE) {
     if (m.handle === handle || !m.consent.shownInNetwork) continue;
@@ -271,7 +278,29 @@ export function verticals(handle: string) {
       break;
     }
   }
-  return out.sort((a, z) => Number(z.bridging) - Number(a.bridging) || z.evidence.length - a.evidence.length).slice(0, 12);
+  /* ⛔ §M8 · MEASURED, AND §8 OF THE RECORD WAS WRONG ABOUT ITSELF.
+     The manifest called `Structural hole ranking` BUILT — *"fits bridging
+     clusters with no existing path are ranked first and marked"* — and across
+     all 63 members and all 552 fits this detector has ever produced, `bridging`
+     is true ZERO times. The chip has never rendered on anybody's account. Nor
+     could it: every fit sits at route length one or two, and the fewest shared
+     counterparties any pair has is THREE. There are no structural holes in this
+     record to rank.
+
+     The second sort key was dead too — `evidence` is built three entries long
+     for every fit, so `z.evidence.length - a.evidence.length` is always 0 and
+     the twelve you saw were whichever twelve `ACTIVE` happened to list first.
+
+     So the order is now the nearest true thing the record holds: FEWEST SHARED
+     COUNTERPARTIES FIRST. That is the same question — who is furthest from the
+     people you already work with — asked of a graph that has an answer. The
+     bridging key stays ahead of it and stays correct; the day a fit with no
+     shared counterparty exists, it goes to the front and is marked. */
+  return out
+    .sort((a, z) =>
+      Number(z.bridging) - Number(a.bridging) ||
+      a.sharedCounterparties.length - z.sharedCounterparties.length)
+    .slice(0, 12);
 }
 
 /** Society overlay: which parts of the map sit inside a room the member belongs to. */

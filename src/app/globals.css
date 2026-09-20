@@ -3637,3 +3637,37 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 .xp-go:disabled { opacity: .45; cursor: default; }
 .xp-said { font-size: var(--t-meta); color: var(--color-ink-2); line-height: 1.5; max-width: 60ch; }
 .xp-said b { font-weight: 700; color: var(--color-verified-deep); }
+
+/* ⛔ ROUND 15 · §M8 · A GROUND FOR REFUSING, AND ITS CONSEQUENCE UNDER IT.
+   Four rows, and the second line of each is the whole point: what this ground
+   takes, counted against the cards on screen. No ground carries a fill —
+   BRIEF-14's rule, a ground on every member of a set distinguishes nothing —
+   so the row is separated by a hairline and the label does the work. */
+.tn-ground {
+  display: grid; gap: 3px; width: 100%; text-align: left;
+  border: 0; cursor: pointer; font: inherit;
+  padding: 9px 0; background: none;
+  border-top: 1px solid var(--color-line);
+}
+.tn-ground:first-child { border-top: 0; padding-top: 2px; }
+.tn-ground b { font-size: var(--t-body); font-weight: 700; color: var(--color-ink); }
+.tn-ground span { font-size: var(--t-meta); color: var(--color-ink-2); line-height: 1.45; }
+.tn-ground:hover b, .tn-ground:focus-visible b { color: var(--color-brand-ink); }
+
+/* ⛔ ROUND 15 · §M8 · THE ROW TOP-ALIGNS OR THE OPEN CARD FLOATS THE OTHERS.
+   A Shelf's track is a `ul` with `align-items: center`, which was invisible
+   while every card on it was the same height and obvious the moment one of
+   them grew four ground rows: the eleven shut cards dropped to the middle of a
+   taller row and read as a second, lower shelf.
+   ⚑ SCOPED WITH `:has()` RATHER THAN BY `#rooms` OR BY EDITING `Room.tsx`.
+   Every other shelf in this product carries cards of one height, so centring
+   and top-aligning look identical there — and a global change whose effect is
+   invisible everywhere it applies is a change nobody can check. This one
+   selects exactly the cards that made the fault.
+
+   ⛔ AND IT IS ANCHORED ON `.noscroll`, WHICH IS OURS, NOT ON `.ticker-item`,
+   WHICH IS `motion-plus`'s. `npm run walk` read the first version and called
+   `ticker-item` a class nothing renders — correctly, since nothing in `src`
+   renders it; the Carousel does, inside the package. Loosening the gate to
+   admit a vendored class would have cost more than rewriting one selector. */
+.noscroll li:has([data-pair]) { align-self: flex-start; }

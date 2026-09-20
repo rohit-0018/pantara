@@ -154,9 +154,9 @@ The Network	4	Redraw on addition	built	/network	The map is computed from the cur
 The Network	5	Consent bound rendering	built	/network	Named where both consented, unnamed where attribution is withheld, absent where neither consented.
 The Network	6	Society overlay	built	/network	Which parts of the map sit inside a room the member belongs to.
 The Network	7	Two sided fit detection	built	/network	Reads open jobs against another member's verified categories and presents the pair with the evidence on each side.
-The Network	8	Structural hole ranking	built	/network	Fits bridging clusters with no existing path are ranked first and marked.
+The Network	8	Structural hole ranking	partial	/network	Measured: `bridging` is true ZERO times across all 63 members and all 552 fits — every fit sits one or two steps away and the fewest shared counterparties any pair has is three, so this record holds no structural holes to rank. The marker has never rendered. Ranking is now by FEWEST shared counterparties, which is the same question the record can answer, and the shelf says so.
 The Network	9	Reason with provenance	built	/network	Each vertical names the jobs, verifications and shared counterparties behind it.
-The Network	10	Refusal and tuning	partial	/network	A vertical can be dismissed. The reason is not yet applied to future detection.
+The Network	10	Refusal and tuning	built	/network	A pair is refused on one of the FOUR GROUNDS the detector itself used — the field, the person, your own open job, or a pair you share nobody with — and each ground says how many other cards it takes before you press it. The ones it takes turn over in front of you naming the ground, every ground can be lifted from the shelf bar, and it is still in force on the next detection pass.
 The Network	11	Consent gate	built	/network	Nothing is shown about a member who has not opted in, and introduction terms are honoured in the second ring.
 The Network	12	Capability inventory	built	/network	What the network collectively covers, to what verified depth and in which jurisdictions.
 The Network	13	Reach by degree	built	/network	Direct against one introduction away, naming who would have to make it.

@@ -99,6 +99,61 @@ const PROBE = {
   },
 
   /* ── the Network, §M8 ────────────────────────────────────────────────────── */
+  "The Network §10": async (p) => {
+    /* ⛔ REFUSAL AND TUNING, AND THE CLAIM IS THE PART A SCREENSHOT CANNOT
+       SHOW. The row said *"a vertical can be dismissed. The reason is not yet
+       applied to future detection"* — so the thing to test is the SECOND
+       sentence, and the only way to test it is to refuse, RELOAD, and see
+       whether the detector's fresh output still has the hole in it.
+
+       And it checks the promise against the delivery. The ground states how
+       many cards it will take before it is pressed; if that number and the
+       number that goes are ever different, the label is decoration. */
+    await p.goto(`${BASE}/network`, { waitUntil: "networkidle" });
+    await p.evaluate(() => localStorage.removeItem("pantara.network.tuning.v1"));
+    await p.reload({ waitUntil: "networkidle" });
+    await p.waitForTimeout(900);
+
+    const count = () => p.$$eval("[data-pair]", (c) => c.length);
+    const before = await count();
+    if (!before) return "no pairs detected at all — nothing to refuse";
+
+    await p.evaluate(() => [...document.querySelector("[data-pair]").querySelectorAll("button")]
+      .find((x) => x.textContent.trim() === "Not relevant")?.click());
+    await p.waitForTimeout(400);
+
+    const grounds = await p.$$eval(".tn-ground", (gs) => gs.map((g) => ({
+      label: g.querySelector("b").textContent, says: g.querySelector("span").textContent })));
+    if (!grounds.length) return "the refusal offers no grounds — `Not relevant` names nothing the detector knows";
+    const field = grounds.find((g) => g.label === "Wrong field");
+    if (!field) return "no field ground, and the field is what the detector matched on";
+    const m = field.says.match(/and (\d+) more/);
+    const promised = m ? Number(m[1]) : (/and one more/.test(field.says) ? 1 : 0);
+    if (!/Takes this/.test(field.says)) return "a ground that does not say what it takes is the black box again";
+
+    await p.evaluate(() => [...document.querySelectorAll(".tn-ground")]
+      .find((g) => g.querySelector("b").textContent === "Wrong field").click());
+    await p.waitForTimeout(700);
+    const turned = await p.$$eval("[data-gone]", (c) => c.length);
+    if (turned !== promised + 1) return `it promised ${promised + 1} and took ${turned}`;
+
+    /* ⛔ THE RELOAD IS THE OBJECTIVE. A fresh `verticals()`, and the ground
+       has to still bite. */
+    await p.reload({ waitUntil: "networkidle" });
+    await p.waitForTimeout(900);
+    const after = await count();
+    if (after !== before - (promised + 1)) return `the refusal did not survive the reload — ${after} pairs, expected ${before - (promised + 1)}`;
+    const bar = await p.evaluate(() => document.body.innerText);
+    if (!/You hid \d+/.test(bar)) return "nothing on the shelf says what is being withheld";
+
+    /* and it can be lifted */
+    await p.evaluate(() => [...document.querySelectorAll("button")]
+      .find((x) => /✕$/.test(x.textContent.trim()))?.click());
+    await p.waitForTimeout(600);
+    if (await count() !== before) return "lifting the ground did not bring its pairs back";
+    await p.evaluate(() => localStorage.removeItem("pantara.network.tuning.v1"));
+  },
+
   "The Network §22": async (p) => {
     /* ⛔ THE ONLY PROBE HERE THAT LEAVES THE PAGE. Every other one reads the
        DOM, because every other objective is satisfied on screen. This one is

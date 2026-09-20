@@ -399,7 +399,13 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
             <div style={{ display: "grid", gap: 11 }}>
               <Label>A cap on how much a newcomer can hold</Label>
               <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
-                Held at once, by confirmed deliveries. It is the record that lifts it, never the plan.
+                {/* ⛔ WALK RULE 20 CAUGHT THIS ONE, AND IT WAS RIGHT TO.
+                    The line read "It is the record that lifts it, never the
+                    plan" — a copula, an article and a refusal, which is the
+                    shape `VOICE.md` §⑤② bans. The FACT was honest, so it is
+                    said with a verb instead: your record does the lifting and
+                    paying does not. Shorter, and it survives being read out. */}
+                Held at once, by confirmed deliveries. Your record lifts this cap. Paying never will.
               </span>
               <div style={{ display: "grid", gap: 0 }}>
                 {[[0, 2], [1, 3], [3, 5], [5, null]].map(([from, cap]) => {
