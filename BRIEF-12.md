@@ -125,4 +125,27 @@ surfaces)* · **a fresh branch, CI, Vercel, GitHub Actions** *(nothing deploys �
 **Every floor already built still binds: `job` · `walk` · `contrast` · `measure` · `mechanisms` ·
 `voice` · `reach` · `spec`. A `SCREENS.md` row before any surface is touched.**
 
+---
+
+## ⛔ ⑦ HOW THIS FILE SURVIVES A COMPACTION — AND IT IS THE SAME WAY EVERY OTHER ONE HAS
+
+⛔ **COMMIT EVERY STEP THE MOMENT IT FINISHES, NAMED FOR THE STEP, NEVER BATCHED ACROSS TWO.**
+*`git log` is then the resume state at every single point of this round.* ⚑ **This is the rule that
+makes compaction cost nothing, and it is the one that was missing from this file until it was
+checked.**
+
+**Tick each line in this file in the same commit as its work.** *A ticked line is never re-derived.*
+
+⛔ **IF A CONTEXT BOUNDARY FORCES A TURN TO END, END IT INSIDE A LINE, NEVER BETWEEN TWO.** *Mid-line
+is one reading of `git status`. Between lines looks like a decision point and invites a report.*
+
+**AFTER A COMPACTION, ORIENT FROM THE REPO AND NOT FROM THE SUMMARY:**
+
+    git status --short           # what you were mid-way through
+    git log --oneline -8         # what actually landed
+    cat BRIEF-12.md              # which lines are ticked
+    npm run job && npm run walk  # what is broken right now
+
+**Read the rendered page at 1440 and 390, and read `innerText`. Keep 3300 up.**
+
 > # ⛔ **DO NOT STOP. AND NO FIGURE SHIPS THAT CANNOT NAME THE ROWS UNDER IT.**
