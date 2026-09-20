@@ -76,6 +76,20 @@ purpose, zero objects that name a place and do not go there, every fact in its r
 **`SUBTRACT BEFORE YOU ADD` · a ground is a distinction · `VOICE.md` · no mechanism counted twice ·
 `npm run reach` from the signed-in account.**
 
-**Commit every step named for the step. Read at 1440 and 390, and read `innerText`. Keep 3300 up.**
+## ⛔ ⑤ HOW THIS FILE SURVIVES A COMPACTION
+
+⛔ **COMMIT EVERY STEP THE MOMENT IT FINISHES, NAMED FOR THE STEP, NEVER BATCHED.** *`git log` is the
+resume state at every point of this round.* **Tick each line in the same commit as its work.**
+
+⛔ **IF A CONTEXT BOUNDARY FORCES A TURN TO END, END IT INSIDE A LINE, NEVER BETWEEN TWO.**
+
+**AFTER A COMPACTION, ORIENT FROM THE REPO AND NOT FROM THE SUMMARY:**
+
+    git status --short           # what you were mid-way through
+    git log --oneline -8         # what actually landed
+    cat BRIEF-17.md              # which lines are ticked
+    npm run job && npm run walk  # what is broken right now
+
+**Read at 1440 and 390, and read `innerText`. Keep 3300 up.**
 
 > # ⛔ **DO NOT STOP. `BRIEF-12.md`, THE GEO MODULE, OPENS WHEN THIS CLOSES.**
