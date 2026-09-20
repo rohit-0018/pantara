@@ -1,6 +1,12 @@
 # ROUND FIFTEEN — THE MACHINERY. WHAT THE PRODUCT DOES, NOT HOW IT LOOKS.
 
-✅ **LIVE from 2026-09-19.**
+# ✅ **CLOSED 2026-09-20 — 9 OF 9, 17 COMMITS. `ROUND-15.md` IS THE LEDGER.**
+
+⛔ **Read this file for the METHOD, never for the next action.** *`MANIFEST.tsv` went 18 incomplete →
+5, two of the five moved DOWN from `built` because closing one objective exposed a false claim on
+another, and `Trust §7` is honestly short with `npm run spec` printing the reason every run.*
+
+✅ *Opened 2026-09-19.*
 
 > # ⛔ **EVERY ROUND SINCE THE 17th HAS BEEN DESIGN. THIS ONE IS NOT.**
 > **`BRIEF-9V` · `11` · `13` · `14` · `10` — the visual pass, the corrections, the door and the voice,

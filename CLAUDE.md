@@ -21,13 +21,14 @@ in return. It serves 32 page routes on `localhost:3300`. `SPEC.md` is the functi
 | `BRIEF-13.md` | ✅ **CLOSED 2026-09-19 — 15 of 15.** The door moves (27 elements on scroll, from zero), `VOICE.md` exists from his own specimen, rules 20 and 21 are armed, and 25 distinct Motion+ mechanisms are in. ⚑ **It left ONE thing and named it: the twenty main tabs still carry `BRIEF-9V`'s weaker pass** |
 | `BRIEF-14.md` | ✅ **CLOSED 2026-09-19 — 8 of 8.** The sweep. **Twenty-one tabs and six in-between places: words fell on all twenty-seven and whitespace rose on all twenty-seven**; `clutterPer100` fell on twenty and the seven crosses are NAMED, with reasons, in `ROUND-14.md` §⑤. ⚑ **Its one decision, taken twenty times: A GROUND IS A DISTINCTION — a ground on every member of a set distinguishes nothing and is paint.** Read it for the method, never for the next action |
 | **`ROUND-13.md`** · **`ROUND-14.md`** · **`VOICE.md`** · **`MECHANISMS.md`** | the door's ledger · **the sweep's ledger, twenty-seven surfaces before and after** · the voice, derived from his two sentences · **the generated registry of every distinct way this product moves** |
-| **`BRIEF-15.md`** | ⛔ **LIVE — START HERE. Opened 2026-09-19. THIS ONE IS NOT DESIGN.** ⚑ **Five rounds of craft landed and `MANIFEST.tsv` did not move once; the eighteen objectives it marks incomplete are in no brief, five of them the Market's own machinery.** §① the Shell flicker + the motion runtime nest · §② the record caught up and **a gate that reads the manifest, because nothing ever has** · §③ **THE EIGHTEEN, Market's five first** · §④ `npm run reach` — a feature the founder cannot reach from his own account is a feature he has not got |
+| **`BRIEF-15.md`** | ✅ **CLOSED 2026-09-20 — 9 of 9, 17 commits.** The machinery round. **`MANIFEST.tsv` went 18 incomplete → 5**, and two of those five are rows this round moved DOWN from `built` because closing one objective exposed a false claim on another. Read it for the method, never for the next action |
+| **`ROUND-15.md`** | ⛔ **THE LAST ROUND'S LEDGER. READ THIS FIRST AFTER A COMPACTION.** §① the one finding, eleven times · §③ the fourth consequence, which caught me too · §④ eleven faults driving found and reading did not · §⑥ the honest cross · §⑧ what the next round inherits |
 | `BRIEF-10.md` | ✅ **CLOSED 2026-09-19 — 22 of 24.** Profiles split, the company profile and tree, attachments, the market view-bar, Pantara Swipe, and §AN's one loading language. **Its two open lines are `AO2`'s consent clause and `AO3`, both blocked on the founder** |
 | **`ROUND-10.md`** | ⛔ **THE LAST ROUND'S LEDGER.** The measured loader amplitude, every surface's before-and-after, the honest ✗s, **and §⑤ — the six faults that were invisible on the page and obvious the moment it ran** |
 
-> # ⛔ **THERE IS NO LIVE BRIEF. EVERY ONE IS CLOSED — `BRIEF-9`, `9V`, `10`, `11`, `13`, `14`.**
+> # ⛔ **THERE IS NO LIVE BRIEF. EVERY ONE IS CLOSED — `BRIEF-9`, `9V`, `10`, `11`, `13`, `14`, `15`.**
 > **The next brief is the desk's to write. Do not invent one, and do not re-open a closed file: read
-> `THE-ORDER.md` §① for the state and `ROUND-10.md` for what the last round left.**
+> `THE-ORDER.md` §① for the state and `ROUND-15.md` §⑧ for what the last round left.**
 >
 > ⚑ **TWO THINGS ARE WAITING ON THE FOUNDER AND ON NOBODY ELSE: `AO2`'s consent clause — now one
 > line of copy, because the other four things he asked for in it are built — and `AO3`, the House
@@ -38,6 +39,26 @@ in return. It serves 32 page routes on `localhost:3300`. `SPEC.md` is the functi
 > down here.***
 
 **WHAT THE LAST ROUNDS PROVED, AND IT BINDS THE NEXT ONE:**
+
+> # ⛔ **ROUND FIFTEEN'S RULE, FOUND ELEVEN TIMES IN ELEVEN PLACES:**
+> # **A RULE IN THE RECORD THAT NOTHING READS IS NOT A RULE — AND THE PRODUCT KEPT SAYING IT OUT LOUD.**
+> *`requiresCredential` unread since round one · a newcomer cap "not enforced" for a reason that had
+> stopped being true · `Consent.contactable` read only in the direction that flatters you · a
+> dismissal control that stored nothing · `bridging` true zero times in 552 fits · two named-absence
+> panels that have never rendered · the Clerk's acceptance event rendered as body text · `appealed`
+> sitting in an OUTCOME enum · three calendar chips over no integration.*
+>
+> ⛔ **AND THE ELEVENTH IS THE INVERSE AND THE SHARPEST: `/consensus` REFUSED THE POLICY OVERLAY —
+> "no such events table exists" — WHILE HOLDING FOUR DATED REGISTRY ITEMS.** *A stale CLAIM is found
+> by driving. **A stale REFUSAL is found by nothing, because everything about it reads as rigour.**
+> When a surface states a rule, grep for its reader. When a surface REFUSES, check the refusal is
+> still true.*
+>
+> ⚑ **AND THE RULE ITS SECOND HALF WAS BUILT ON, taken from Netflix and only that half of it:
+> THE CONSEQUENCE IS THE LABEL.** *A control states what it will take BEFORE the press, in figures,
+> counted against what is on screen — including when it takes nothing else, and including when it
+> would reach nobody, which is the case that disables it. **What is refused is the rest of that
+> pattern: the panel that closes over a row looking exactly as it did.***
 
 ⛔ **Every rule `BRIEF-13` installed still binds and is machine-checked: `SUBTRACT BEFORE YOU ADD` on
 every surface, measured with `npm run measure`; `VOICE.md` on every line, gated by `walk` rules 20
