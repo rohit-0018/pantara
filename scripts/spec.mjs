@@ -98,6 +98,53 @@ const PROBE = {
     if (!v.say) return "the page does not admit that no contract is deployed";
   },
 
+  /* ── the Clerk, §M8 ──────────────────────────────────────────────────────── */
+  "The Clerk §1": async (p) => {
+    /* ⛔ THE ACCEPTANCE EVENT, AND THE TWO THINGS A HAPPY PATH NEVER SHOWS.
+       The objective is ONE TERMINAL DECISION whose acceptance does three
+       things in one transaction. So: there must be exactly ONE control per
+       offer — a Decline beside each Accept would mean you may decline three
+       and leave the fourth open, which is the thing "terminal" forbids — and
+       the receipt must state the SAME figures the confirmation stated, because
+       a receipt that says less was written to get past somebody. */
+    await p.goto(`${BASE}/brick/DS-0129`, { waitUntil: "networkidle" });
+    await p.evaluate(() => localStorage.removeItem("pantara.clerk.accepted.v1"));
+    await p.reload({ waitUntil: "networkidle" });
+    await p.waitForTimeout(800);
+
+    const rows = await p.$$eval(".of-row", (rs) => rs.map((r) =>
+      [...r.querySelectorAll("button")].map((x) => x.textContent.trim())));
+    if (!rows.length) return "no offers on an open job the signed-in account issued";
+    const two = rows.filter((c) => c.length !== 1 || c[0] !== "Accept this one");
+    if (two.length) return `an offer with more than one decision on it: ${two[0].join(" / ")}`;
+
+    await p.evaluate(() => document.querySelectorAll(".of-go")[0].click());
+    await p.waitForTimeout(400);
+    const cons = await p.$$eval(".of-ask .of-cons li", (ls) => ls.map((l) => ({
+      what: l.querySelector("b").textContent, detail: l.querySelector("span").textContent })));
+    if (cons.length !== 4) return `the confirmation states ${cons.length} consequences, and the transaction has four`;
+    const last = cons[3];
+    if (!/offers? close/.test(last.what)) return "the confirmation never says the other offers close";
+    if (!/hear nothing/.test(last.detail)) return "it does not name the people the decision lands on";
+    for (const c of cons.slice(0, 3)) {
+      if (!/\d/.test(c.detail)) return `a consequence with no figure in it: "${c.what}"`;
+    }
+
+    await p.evaluate(() => document.querySelector(".of-yes").click());
+    await p.waitForTimeout(600);
+    const receipt = await p.evaluate(() => document.querySelector(".of-event")?.innerText ?? "");
+    if (!receipt) return "the press cleared the list and left no event";
+    for (const c of cons) {
+      if (!receipt.includes(c.detail.slice(0, 40))) return `the receipt drops a consequence the confirmation made: "${c.what}"`;
+    }
+    if (!/Closed by the same press/.test(receipt)) return "the closed offers are not on the event";
+
+    await p.reload({ waitUntil: "networkidle" });
+    await p.waitForTimeout(800);
+    if (!await p.evaluate(() => !!document.querySelector(".of-event"))) return "the event did not survive a reload — it was a boolean";
+    await p.evaluate(() => localStorage.removeItem("pantara.clerk.accepted.v1"));
+  },
+
   /* ── the Network, §M8 ────────────────────────────────────────────────────── */
   "The Network §10": async (p) => {
     /* ⛔ REFUSAL AND TUNING, AND THE CLAIM IS THE PART A SCREENSHOT CANNOT

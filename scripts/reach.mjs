@@ -80,6 +80,15 @@ const TARGETS = [
   { what: "the company tree", find: () => !!document.querySelector(".ctree-row") },
   { what: "earlier work, drawn unlike confirmed work", find: () => !!document.querySelector(".pr-spine") },
   { what: "the Scribe in a call", find: () => !!document.querySelector(".scribe") },
+  /* ⛔ ROUND 15 · §M8 · THE THREE THIS ROUND BUILT. Each is a control that
+     changes what a person is shown, so each has to be arrived at rather than
+     known about. */
+  /* ⚑ THE CARD, NOT THE GROUND INSIDE IT. This gate asks whether a person can
+     ARRIVE somewhere by clicking; the grounds open on a press, and a target
+     that needs one would be testing the control rather than the route. */
+  { what: "a suggested pair you can refuse, and say why", find: () => !!document.querySelector("[data-pair]") },
+  { what: "a way to say you are waiting on a stuck job", find: () => !!document.querySelector(".wt-go") },
+  { what: "an offer on your own job, with one decision over the set", find: () => !!document.querySelector(".of-go") },
 ];
 
 const browser = await chromium.launch();

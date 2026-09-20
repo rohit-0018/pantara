@@ -19,6 +19,8 @@ import { standingOf } from "@/lib/standing";
 import { gateFor, waitingOn, takeRefusals } from "@/lib/escalation";
 import { Approve } from "@/components/Approve";
 import { ActBtn } from "@/components/ActBtn";
+import { OfferDesk } from "@/components/OfferDesk";
+import { offersOn } from "@/lib/offers";
 import { totalGbp, gbp, date, dateLong, until } from "@/lib/fmt";
 import { ASSET_LABEL, TIMING_LABEL } from "@/lib/types";
 import { PayTiming } from "@/components/block";
@@ -53,6 +55,9 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
   const blocks = BRICKS.filter((x) => x.dependsOn.includes(b.code));
   const comps = comparables(b.domain, b.typeCode);
   const mine = b.holder === ME, issuedByMe = b.issuer === ME;
+  /* §M8 · the offers on this job, derived from the record. Empty for anything
+     that is not an open, unheld job. */
+  const offers = offersOn(b.code);
   const u = until(b.deadline);
   const totalDays = Math.max(1, Math.round((b.deadline - b.postedAt) / DAY));
   const live = b.state === "open" || b.state === "held";
@@ -652,6 +657,18 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                     </div>
                   )}
                 </div>
+              </Panel>
+            )}
+
+            {/* ⛔ §M8 · THE ACCEPTANCE EVENT. An issuer standing on their own
+                open job is the person the Clerk's §1 is written for, and until
+                now this page gave them nothing to decide: the offer lived as
+                one line of body text on an Inbox card, under a button that set
+                a boolean. `lib/offers.ts` holds why the fourth consequence is
+                the point. */}
+            {issuedByMe && b.state === "open" && !b.holder && offers.length > 0 && (
+              <Panel hue={SURFACE_HUE.clerk}>
+                <OfferDesk brick={b} offers={offers} />
               </Panel>
             )}
 

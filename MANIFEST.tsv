@@ -39,7 +39,7 @@ Pantara Analyst	11	Delegated action	partial	/analyst	Drafts are authorised and p
 Pantara Analyst	12	Open interrogation	built	/analyst	Free-form asking, and it reports what is absent where the record holds no answer.
 Pantara Analyst	13	Constraint enforcement	built	/analyst, /society/[id]	Stated and enforced on the surfaces: the Analyst in a room reads only that room, and permission rows gate every retrieval.
 Pantara Analyst	14	Provenance	built	/analyst	Every claim carries provenance chips naming the table and the row ids, and the ids are links.
-The Clerk	1	The acceptance event	partial	/brick/[code]	Acceptance moves the job into a hand, writes the hold and starts the clock. The offer row with one terminal decision is in the Inbox, not modelled as its own event.
+The Clerk	1	The acceptance event	built	/brick/[code]	An offer is a row with terms — price, payment shape, delivery window — and the offerer's record behind it, derived from the job's own consideration. The issuer gets ONE control per offer and it is Accept: declining is what accepting somebody else does. The confirmation names all four consequences with real figures before the press, including the fourth, which lands on people outside the transaction, and the receipt afterwards states the same four and keeps the closed rows with the issuer's own line on them.
 The Clerk	2	The room	built	/clerk	A room holding the job, its thread, the document and the Clerk. It opens on the specification, not the thread.
 The Clerk	3	Acceptance criteria	built	/brick/[code]	Ordered lines on the job, each its own row, agreed or countered line by line.
 The Clerk	4	The two paths	built	/clerk	Fast and agreed, chosen at issuance, neither the default, and a signature binds only the version it was made on.

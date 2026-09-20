@@ -3729,3 +3729,64 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
   padding: 3px 9px; border-radius: var(--r-pill); background: var(--color-sunk);
 }
 .wt-limit { font-size: var(--t-meta); color: var(--color-ink-3); line-height: 1.5; max-width: 62ch; }
+
+/* ⛔ ROUND 15 · §M8 · THE ACCEPTANCE EVENT.
+   BRIEF-14's rule: no ground on every row. The offers are a SET a reader is
+   scanning, so each row is separated by a hairline and the price carries the
+   weight — and the one thing that does take a ground is the confirmation,
+   because it is the only member of its set. */
+.of-desk { display: grid; gap: 12px; }
+.of-rule { font-size: var(--t-meta); color: var(--color-ink-2); line-height: 1.5; max-width: 56ch; }
+.of-row {
+  display: grid; gap: 7px; padding: 14px 0;
+  border-top: 1px solid var(--color-line);
+}
+.of-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.of-price { font-size: var(--t-title); font-weight: 800; letter-spacing: -0.03em; }
+.of-terms { font-size: var(--t-meta); color: var(--color-ink-3); line-height: 1.45; }
+.of-note { font-size: var(--t-body); color: var(--color-ink-2); line-height: 1.45; }
+.of-go, .of-yes, .of-no {
+  border: 0; cursor: pointer; font: inherit; justify-self: start;
+  min-height: 32px; padding: 0 14px; border-radius: var(--r-pill);
+  font-size: var(--t-body); font-weight: 650;
+}
+.of-go { background: var(--color-sunk); color: var(--color-ink); }
+.of-go:hover { background: var(--color-line); }
+.of-yes { background: var(--color-brand); color: var(--color-ink); font-weight: 700; }
+.of-no { background: var(--color-sunk); color: var(--color-ink-2); }
+.of-ask {
+  display: grid; gap: 11px; margin-top: 9px; padding: 14px 16px;
+  border-radius: var(--r-sm); background: var(--color-sunk);
+}
+.of-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.of-cons { display: grid; gap: 10px; counter-reset: cons; }
+.of-cons li { display: grid; gap: 2px; padding-left: 22px; position: relative; }
+.of-cons li::before {
+  counter-increment: cons; content: counter(cons);
+  position: absolute; left: 0; top: 1px;
+  font-size: var(--t-micro); font-weight: 700; color: var(--color-ink-3);
+  font-family: var(--font-mono);
+}
+.of-cons b { font-size: var(--t-body); font-weight: 700; }
+.of-cons span { font-size: var(--t-meta); color: var(--color-ink-2); line-height: 1.5; }
+/* ⛔ THE FOURTH ONE IS THE ONE NOBODY MODELS, SO IT IS THE ONE THAT IS MARKED.
+   A number on its own would make it the last of four equals; the rule in the
+   brand hue says it is the consequence that leaves the transaction. */
+.of-cons li:last-child { border-left: 3px solid var(--color-brand); padding-left: 19px; }
+.of-cons li:last-child::before { content: none; }
+.of-event { display: grid; gap: 12px; }
+.of-when {
+  display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  font-size: var(--t-body); color: var(--color-ink-2); line-height: 1.5;
+}
+.of-closed { display: grid; gap: 8px; padding-top: 4px; border-top: 1px solid var(--color-line); }
+.of-closed-row { display: grid; gap: 2px; }
+.of-closed-row i { font-style: normal; font-size: var(--t-meta); color: var(--color-ink-3); }
+.of-limit { font-size: var(--t-meta); color: var(--color-ink-3); line-height: 1.5; }
+.of-limit a { text-decoration: underline; }
+.of-reason { display: grid; gap: 5px; }
+.of-reason > span { font-size: var(--t-meta); color: var(--color-ink-2); }
+.of-reason input {
+  width: 100%; padding: 8px 11px; border-radius: var(--r-xs);
+  background: var(--color-surface); font-size: var(--t-body); color: var(--color-ink);
+}
