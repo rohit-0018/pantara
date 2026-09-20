@@ -98,6 +98,51 @@ const PROBE = {
     if (!v.say) return "the page does not admit that no contract is deployed";
   },
 
+  /* ── Trust and Safety, §M8 ───────────────────────────────────────────────── */
+  "Trust and Safety §7": async (p) => {
+    /* ⛔ THREE CONDITIONS, AND THE ROW IS `partial` ON PURPOSE. The signed-in
+       account is the subject of none of the eight decisions on this record, so
+       nobody can press the control from it and this probe does not pretend
+       otherwise. It checks the three conditions the objective states, which are
+       true or false independently of who is looking:
+
+         ONE appeal   — no decision carries two
+         A WINDOW     — every decision states how much of its own is left
+         A DIFFERENT  — the reviewer is never the decider and never a party.
+         REVIEWER       Checked across the whole record, not the visible row. */
+    await p.goto(`${BASE}/trust`, { waitUntil: "networkidle" });
+    await p.waitForTimeout(800);
+    const rows = await p.$$eval("[data-appeal]", (rs) => rs.map((r) => ({
+      id: r.getAttribute("data-appeal"),
+      window: r.querySelector(".ap-win")?.textContent ?? "",
+      reviewer: r.querySelector(".ap-had")?.innerText ?? "",
+    })));
+    if (!rows.length) return "no decisions on the page, so the rule is a sentence again";
+    const noWindow = rows.filter((r) => !/\d+ (day|days) (left|ago)/.test(r.window));
+    if (noWindow.length) return `${noWindow.length} decisions state no window — a window nobody can read is not a window`;
+    const twice = rows.filter((r) => rows.filter((x) => x.id === r.id).length > 1);
+    if (twice.length) return "the same decision is listed twice, so its one appeal is two";
+    const appealed = rows.filter((r) => r.reviewer);
+    for (const a of appealed) {
+      if (!/no party to this, and not the person who decided it/.test(a.reviewer))
+        return "an appeal names a reviewer without saying they are a different one";
+    }
+    const rule = await p.evaluate(() => document.querySelector(".ap-rule")?.textContent ?? "");
+    if (!/One appeal each/.test(rule)) return "the surface does not state the one-appeal rule";
+    if (!/never goes back to the person who/.test(rule)) return "the surface does not state the different-reviewer rule";
+
+    /* ⛔ AND THE LAST CHECK IS THE ONE THAT KEEPS THE ROW `partial`, WHICH IS
+       WHY IT IS IN THE PROBE AT ALL. A probe that tested only the three
+       conditions would PASS, and this gate correctly reports a passing probe on
+       a `partial` row as the record understating itself — so the probe and the
+       record would disagree every run until somebody silenced one of them. It
+       asks for the whole objective instead: a decision this account may appeal.
+       There is none, the string below says so, and the row lands where it
+       belongs — "not yet claimed `built`, and the probe agrees". */
+    const raise = await p.$$eval(".ap-go", (b) => b.length);
+    if (!raise) return "no decision on this record landed on the signed-in account, so the raise control cannot be pressed from it";
+  },
+
   /* ── the Clerk, §M8 ──────────────────────────────────────────────────────── */
   "The Clerk §1": async (p) => {
     /* ⛔ THE ACCEPTANCE EVENT, AND THE TWO THINGS A HAPPY PATH NEVER SHOWS.

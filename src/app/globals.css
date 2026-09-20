@@ -3790,3 +3790,61 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
   width: 100%; padding: 8px 11px; border-radius: var(--r-xs);
   background: var(--color-surface); font-size: var(--t-body); color: var(--color-ink);
 }
+
+/* ⛔ ROUND 15 · §M8 · THE APPEAL. A set of eight decisions is a set a reader
+   scans, so BRIEF-14's rule holds and none of them takes a ground — a
+   hairline between rows, and the window carries the only colour, because the
+   window is the one fact that differs and the one a member is looking for. */
+.ap-sec { display: grid; gap: 12px; scroll-margin-top: 76px; }
+.ap-rule { font-size: var(--t-body); color: var(--color-ink-2); line-height: 1.55; max-width: 66ch; }
+.ap-list { display: grid; }
+.ap-row { display: grid; gap: 7px; padding: 15px 0; border-top: 1px solid var(--color-line); }
+.ap-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ap-head b { font-size: var(--t-body); font-weight: 700; }
+.ap-win {
+  font-size: var(--t-meta); font-weight: 700; white-space: nowrap;
+  color: var(--color-verified-deep);
+}
+.ap-win.ap-shut { color: var(--color-ink-3); font-weight: 600; }
+.ap-who {
+  display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap;
+  font-size: var(--t-meta); color: var(--color-ink-3);
+}
+.ap-had { display: grid; gap: 5px; }
+.ap-had > span {
+  display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap;
+  font-size: var(--t-body); color: var(--color-ink-2); line-height: 1.5;
+}
+.ap-had i { font-style: normal; font-size: var(--t-body); color: var(--color-ink); line-height: 1.5; }
+.ap-no-go { display: grid; gap: 3px; }
+.ap-no-go b { font-size: var(--t-body); font-weight: 650; color: var(--color-ink); }
+.ap-no-go span { font-size: var(--t-meta); color: var(--color-ink-3); line-height: 1.5; }
+.ap-can { display: grid; gap: 8px; }
+.ap-go, .ap-yes, .ap-no {
+  border: 0; cursor: pointer; font: inherit; justify-self: start;
+  min-height: 32px; padding: 0 14px; border-radius: var(--r-pill);
+  font-size: var(--t-body); font-weight: 650;
+}
+.ap-go { background: var(--color-sunk); color: var(--color-ink); }
+.ap-go:hover { background: var(--color-line); }
+.ap-yes { background: var(--color-brand); color: var(--color-ink); font-weight: 700; }
+.ap-yes:disabled { background: var(--color-sunk); color: var(--color-ink-3); cursor: not-allowed; }
+.ap-no { background: var(--color-sunk); color: var(--color-ink-2); }
+.ap-ask {
+  display: grid; gap: 9px; padding: 13px 15px; border-radius: var(--r-sm);
+  background: var(--color-sunk);
+}
+.ap-ask > span {
+  display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap;
+  font-size: var(--t-body); color: var(--color-ink-2); line-height: 1.5;
+}
+.ap-ask textarea {
+  width: 100%; resize: vertical; min-height: 54px; padding: 9px 11px;
+  border-radius: var(--r-xs); background: var(--color-surface);
+  font-size: var(--t-body); line-height: 1.45; color: var(--color-ink);
+}
+.ap-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.ap-theirs {
+  display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap;
+  font-size: var(--t-body); color: var(--color-ink-2); line-height: 1.5;
+}

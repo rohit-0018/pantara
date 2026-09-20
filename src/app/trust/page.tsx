@@ -16,6 +16,8 @@ import { NOW, DAY } from "@/lib/taxonomy";
 import { DISPUTE_STATE } from "@/lib/types";
 import type { ReportReason } from "@/lib/types";
 import { Countdown } from "@/components/Countdown";
+import { Appeals } from "@/components/Appeals";
+import { decisions, mayAppeal, seededAppeals, type Verdict } from "@/lib/appeal";
 
 const tfig = (v: number) => { const m = money(v); return `£${m.figure}${m.unit}`; };
 
@@ -56,6 +58,13 @@ function Reports({ of }: { of: string }) {
 }
 
 export default function Trust() {
+  /* §M8 · the appeal, computed on the server so the resting page already holds
+     every window and every verdict. */
+  const decisionRows = decisions();
+  const seeded = seededAppeals();
+  const verdicts: Record<string, Verdict> = Object.fromEntries(
+    decisionRows.map((d) => [d.id, mayAppeal(d, ME, seeded)]),
+  );
   const hue = SURFACE_HUE.trust;
   /* ⛔ ROUND THREE T6 · THE MOST COLOURFUL OBJECT ON THE TAB WAS THE ONE PLACE
      COLOUR MEANT NOTHING. Seven report reasons were painted with SIX DOMAIN
@@ -302,6 +311,15 @@ export default function Trust() {
                 })}
               </div>
             </section>
+
+            {/* ⛔ §M8 · THE APPEAL. `/trust` carried the rule as one sentence
+                under one dispute card — "One appeal, to a different reviewer" —
+                which told a reader the rule exists and nothing about whether it
+                still applies to them. `lib/appeal.ts` holds why it could not be
+                built until the appeal came out of the report's outcome enum. */}
+            <Panel>
+              <Appeals decisions={decisionRows} verdicts={verdicts} seeded={seeded} me={ME} />
+            </Panel>
 
             <section id="restricted" style={{ display: "grid", gap: 14, scrollMarginTop: 76 }}>
               <H level={2} >

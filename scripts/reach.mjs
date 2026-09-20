@@ -89,6 +89,7 @@ const TARGETS = [
   { what: "a suggested pair you can refuse, and say why", find: () => !!document.querySelector("[data-pair]") },
   { what: "a way to say you are waiting on a stuck job", find: () => !!document.querySelector(".wt-go") },
   { what: "an offer on your own job, with one decision over the set", find: () => !!document.querySelector(".of-go") },
+  { what: "a decision with its appeal window stated", find: () => !!document.querySelector(".ap-win") },
 ];
 
 const browser = await chromium.launch();
