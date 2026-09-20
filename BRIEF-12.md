@@ -1,0 +1,128 @@
+# ROUND TWELVE — THE GEO MODULE. A GAP BECOMES A BRICK, AND THE WORLD TICKS IT.
+
+⛔ **QUEUED. Opens when `BRIEF-17.md` closes.** *Written now so it is on disk and does not depend on
+anyone remembering it.*
+
+> # ⛔ **HIS RULING, 20 SEPTEMBER: DRAFT FOR SIGNATURE. NEVER AUTO-POST. NO TIER BUYS AUTONOMY.**
+> *If a scan is wrong and the brick posts itself, the cost lands on the stranger who spent two hours
+> reading it and pricing a bid.* ⚑ **"On your behalf" is a spam cannon. "For your signature" is the
+> product.** *Same mechanism, opposite trust outcome.*
+
+> ⛔ **A LINE IS NOT A STOPPING POINT. THIS FILE FINISHING IS.**
+
+---
+
+## ⛔ ① THE FIRST LINE, BECAUSE EVERYTHING ELSE RESTS ON IT
+
+- [ ] **G1 · ⛔ `visibility = mentions ÷ eligible observations`, COMPUTED — AND `house.ts:94` IS DELETED
+  IN THE SAME COMMIT THAT ADDS THE OBSERVATIONS.**
+  *Today: `const vis = m.id === "in" ? 0.04 : m.id === "br" ? 0.11 : 0.22 + r() * 0.5` — a seeded
+  random wearing the word "visibility".*
+  > ⛔ **THE TRAP, AND IT IS WHY THIS IS LINE ONE: this module's headline promise is that every figure
+  > walks back to the observations that produced it. An observation table added BESIDE that line ships
+  > the walk-back AND PASSES IT ON INVENTED EVIDENCE. That is worse than not building it, because it
+  > looks honest.**
+  **Every figure shows its numerator, its denominator and its sample size.** *`BRIEF-16` J4 already
+  gates the form; this gates the source.*
+
+---
+
+## ⛔ ② THE MEASUREMENT UNIT, AND WHAT IS SEEDED VERSUS WHAT COSTS MONEY
+
+- [ ] **G2 · THE OBSERVATION IS THE ATOM.** *One execution of one exact prompt version against one
+  engine/surface in one market at one timestamp.* **Immutable. Never overwritten.**
+  **It carries: `prompt_version_id · engine_surface_id · market · language · run_date · repeat_index ·
+  status · raw response · sources · citations · detected brands · recommendation rank · sentiment ·
+  classifier version.**
+- [ ] **G3 · ⛔ EVERY DATAPOINT CARRIES A `measurement_type`: `measured · derived · estimated ·
+  inferred · unknown · not_tested · failed`.** **An estimate never renders in the styling of a
+  measurement.**
+- [ ] **G4 · ⛔ A FAILURE IS NEVER A ZERO.** *A 503 is not "schema missing". A timeout is not absent.
+  A surface that exposes no citations is not a 0% citation rate.* ⚑ **This is this build's own law —
+  *an empty result is a hypothesis, never a finding* — arriving from outside, which is why it is
+  right.** **In code and in a test.**
+- [ ] **G5 · ⛔ API AND CONSUMER SURFACES ARE NEVER MERGED.** *An API response is not ChatGPT's
+  interface.* **`provider · model · surface_type · surface_name · collection_method` on every row.**
+- [ ] **G6 · ⛔ THE WHOLE CHAIN RUNS ON SEEDED OBSERVATIONS AND SAYS SO ON ITS FACE.** *No external API
+  call is made. **The scan and the retest are the only parts that need his wallet — roughly 160 calls
+  per market per round — and they stay dark until he says otherwise.*** **The tab already has the
+  sentence for it: "These are a worked example, not your figures."**
+
+---
+
+## ⛔ ③ `COUNTERSIGN` — TWO STAGES, TWO VETOES, AND THEY NEVER TALK
+
+> ⛔ **THE ANALYST PROPOSES. THE CLERK COUNTERSIGNS. THEY DO NOT CONFER.** *Two machines reading the
+> same rows and agreeing together is a verdict with no address, in a product where every figure names
+> the row it came from.* **Two different questions: *is it worth doing* · *can it be written down*.**
+
+- [ ] **G7 · THE ANALYST'S PASS.** *A gap becomes a block with ordered bricks.* **Priced from the
+  registry's SETTLED MEDIANS, never from a literal.** ⚑ *`BRIEF-15 §M5` built `ConsiderationPart.
+  onCriterion` — payment timing joined to ordered criteria — so the payment shape already exists.*
+- [ ] **G8 · ⛔ THE CLERK'S PASS, AND ITS FOUR CHECKS ARE ARITHMETIC, NOT A MODEL.** *Enough distinct
+  observations · enough settled comparables · worth per search recovered against the ceiling ·
+  **and the criterion is an ACT THE HOLDER CONTROLS.*** **Verdict: `signed · narrowed · refused`.**
+- [ ] **G9 · ⛔ THE CRITERION IS THE ACT, NEVER THE NUMBER — AND THIS IS THE WHOLE INSIGHT.**
+  > *"Ostium is cited in at least one of these 40 India prompts by 12 November"* **asks a stranger to
+  > guarantee what four models decide to say. Nobody controls that.**
+  > ✅ *"The twelve comparison pages and the product schema are published and crawlable on
+  > ostium.com/in by 12 November."*
+  **THE MEASUREMENT STAYS. IT JUST STOPS DECIDING WHETHER SOMEONE GETS PAID.**
+- [ ] **G10 · THE TWO-COLUMN CARD.** *Left: what the Analyst proposed. Right: what the Clerk will sign,
+  with the changed line marked.* **Underneath, one sentence in `VOICE.md`'s voice.** **He can override
+  either, and the override is written on the brick forever.**
+- [ ] **G11 · ⛔ THE REFUSALS ARE READABLE TOO**, each with what would make it pass. *A refusal nobody
+  can read is the `ROUND-15` fault — a stale refusal is found by nothing, because everything about it
+  reads as rigour.*
+
+---
+
+## ⛔ ④ HE SIGNS. THEN IT IS AN ORDINARY JOB.
+
+- [ ] **G12 · ⛔ DRAFT ONLY. THE POST CONTROL IS HIS AND NO TIER BUYS IT.** *A flow may not wire "post
+  a job" downstream of a scan without a hold-for-you step between them — **a graph rule, gated by
+  `walk`**, not a promise.*
+- [ ] **G13 · THE BRICK ENTERS THE MARKET WEARING ITS ORIGIN AND A DOOR BACK TO THE EVIDENCE.**
+  ⛔ **THE TEST OF WHETHER THIS SHIPPED: open the brick and walk backwards to the answers that did not
+  mention you. If that walk breaks anywhere, it did not ship.**
+- [ ] **G14 · ⛔ MACHINE-ORIGINATED BRICKS ARE EXCLUDED FROM HOUSE'S REACH PERK** *(`BRIEF-17` Q8)*,
+  **or that tier becomes a flooding licence.**
+- [ ] **G15 · IT IS CLAIMED, DELIVERED, TICKED BY BOTH SIDES, AND PAID — IDENTICALLY TO EVERY OTHER
+  JOB.** ⚑ **No special path is the entire safety argument.**
+
+---
+
+## ⛔ ⑤ THE RETEST — AND THIS IS WHY THE WHOLE THING IS WORTH BUILDING
+
+> # ⛔ **PANTARA'S CLAIM IS "LINKEDIN IS CLAIMS, THIS IS PROOF" — AND PROOF HAS MEANT TWO PEOPLE
+> # TICKING A BOX. TWO PEOPLE CAN AGREE ABOUT ANYTHING. HERE THE SECOND TICK IS THE WORLD.**
+
+- [ ] **G16 · AT THE RETEST DATE, THE SAME FROZEN PROMPT SET PLUS A CONTROL SET IS READ AGAIN.**
+  **One of four marks: `moved · flat · moved-with-control · unreadable`.**
+- [ ] **G17 · ⛔ THE MARK LANDS ON THE BRICK AND THE ISSUER. NEVER ON THE HOLDER.** *They controlled the
+  pages they published. They did not control the model.* **Their record gets the act and the two ticks
+  like every other job.**
+- [ ] **G18 · ⛔ THREE CUTS THAT STOP IT BEING GAMEABLE, AND THEY ARE NOT OPTIONAL.** *Prompt sets come
+  from a governed list nobody writes per-brand · **the retest reads a HELD-OUT set drawn at retest time
+  and disclosed only after settlement** · and **retest marks are TERMINAL — they never feed a price, a
+  ranking or standing.*** ⚑ *Without these it is a number worth gaming; with them it is a useful fact.*
+- [ ] **G19 · IT AGGREGATES TO THE CONSENSUS.** *"Which kinds of GEO work actually move a number" is a
+  fact only Pantara can see.* ⚑ **And `BRIEF-17` Q7 just settled what that room is for.**
+
+---
+
+## ⛔ ⑥ WHAT THIS REFUSES FROM THE RESEARCH IT CAME FROM
+
+*Named so nobody re-imports them. Each was measured against this product.*
+⛔ **"Purely additive — never modify business logic"** *(under it we would have animated a market with
+no buy button)* · **"3–6 signature moments platform-wide"** *(a ceiling on a build whose disease is
+ceilings)* · **"No animation on dense work surfaces"** *(Pantara is almost entirely dense work
+surfaces)* · **a fresh branch, CI, Vercel, GitHub Actions** *(nothing deploys — that is his law)* ·
+**`npx motion-ai` pre-flight** *(Motion+ is installed and verified)*.
+
+---
+
+**Every floor already built still binds: `job` · `walk` · `contrast` · `measure` · `mechanisms` ·
+`voice` · `reach` · `spec`. A `SCREENS.md` row before any surface is touched.**
+
+> # ⛔ **DO NOT STOP. AND NO FIGURE SHIPS THAT CANNOT NAME THE ROWS UNDER IT.**
