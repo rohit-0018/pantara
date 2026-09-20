@@ -2877,12 +2877,31 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    ⚑ The stretched anchor carries its own `aria-label`, because an empty
    anchor filling a card is unnameable otherwise. */
 .card-link { position: relative; }
+/* ⛔ ROUND 16 · J3 · THE STRETCH WAS UNDERNEATH THE CARD'S OWN CONTENT, AND
+   THE CARD THEREFORE DID NOT OPEN FROM ANYWHERE A READER WOULD PRESS.
+   `z-index: 0` on an element that comes FIRST in the markup paints below every
+   sibling that comes after it, so the anchor filling the card sat under the
+   title, the code, the price and the pill — that is, under all of it except
+   the gaps. The note above this rule says "the whole card still opens the job
+   on a click anywhere it is not covered", and measured, almost all of it is
+   covered.
+
+   ⛔ DRIVEN RATHER THAN REASONED, because both readings are plausible from the
+   source. A real click at the centre of `FE-0122` on `/market`: the element on
+   top is the code itself, there is no anchor above it, and the URL does not
+   change. THE SAME CLICK ON `/work` OPENS THE JOB — because that card's hit
+   link is written AFTER its content and paints over it. One pattern, two
+   orderings, and only one of them worked.
+
+   The fix is a paint order rather than a markup move: the stretch rises above
+   ordinary content, and anything that is its OWN door rises above the stretch.
+   Tab order is untouched, which a markup move would have reversed. */
 .card-link > .stretch {
-  position: absolute; inset: 0; z-index: 0; border-radius: inherit;
+  position: absolute; inset: 0; z-index: 1; border-radius: inherit;
 }
 .card-link > .stretch:focus-visible { outline-offset: -3px; }
 /* anything inside the card that is its own door */
-.card-link .over { position: relative; z-index: 1; }
+.card-link .over { position: relative; z-index: 2; }
 
 /* ─── ROUND ELEVEN · FB1 · THE BLOCK DEVICE ───────────────────────────────────
    One constant row, the same on every card, saying the word the whole rendered

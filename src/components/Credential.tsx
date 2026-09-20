@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import Link from "next/link";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, Reorder, useReducedMotion } from "motion/react";
 import { Micro, Fig, Money, Panel, PanelHead, Btn, Chip, Seal } from "./prim";
@@ -140,18 +141,35 @@ export function Credential({ handle, isMe }: { handle: string; isMe: boolean }) 
         <div style={{ display: "grid", gap: 1, maxHeight: 172, overflowY: "auto", overscrollBehavior: "contain", border: "1px solid var(--color-line)" }}>
           {rows.map((b) => {
             const on = picked.includes(b.code);
+            /* ⛔ ROUND 16 · J3 · THE ROW IS NO LONGER ONE BUTTON, AND THIS IS
+               THE THIRTY-TWO CODES `npm run job` FOUND GOING NOWHERE ON A
+               RECORD. The whole row was a `<button>` that toggled selection, so
+               the job code inside it — the identifier of the thing you are
+               deciding whether to disclose — could not be a door, because an
+               anchor cannot live inside a button.
+
+               ⚑ AND IT IS THE PLACE WHERE THE DOOR MATTERS MOST. This is the
+               list where a member picks which deliveries a stranger will see.
+               Deciding that without being able to open the job and look at it
+               is deciding blind. The tick stays a button and the code becomes a
+               link beside it; the title still toggles, so the row reads and
+               behaves exactly as it did for anybody who was not trying to
+               check what they were about to publish. */
             return (
-              <button type="button" key={b.code} onClick={() => toggle(b.code)}
+              <div key={b.code}
                 style={{
                   display: "grid", gridTemplateColumns: "13px 62px minmax(0,1fr) auto", gap: 8, alignItems: "center",
                   padding: "5px 8px", background: on ? "var(--color-sunk)" : "transparent",
                   borderBottom: "1px solid var(--color-line-2)", textAlign: "left",
                 }}>
-                <span style={{ width: 11, height: 11, border: `1px solid ${on ? "var(--color-ink)" : "var(--color-line)"}`, background: on ? "var(--color-ink)" : "transparent", display: "block" }} />
-                <Fig value={b.code} size={10} />
-                <span style={{ fontSize: 11.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: "var(--color-ink-2)" }}>{b.title}</span>
+                <button type="button" onClick={() => toggle(b.code)} aria-pressed={on}
+                  aria-label={`${on ? "Leave out" : "Include"} ${b.code}`}
+                  style={{ width: 11, height: 11, border: `1px solid ${on ? "var(--color-ink)" : "var(--color-line)"}`, background: on ? "var(--color-ink)" : "transparent", display: "block", padding: 0 }} />
+                <Link href={`/brick/${b.code}`} className="hoverable"><Fig value={b.code} size={10} /></Link>
+                <button type="button" onClick={() => toggle(b.code)}
+                  style={{ fontSize: 11.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: "var(--color-ink-2)", textAlign: "left", background: "none", border: 0, padding: 0, font: "inherit", cursor: "pointer" }}>{b.title}</button>
                 <Money gbp={totalGbp(b.consideration)} size={10} weight={400} />
-              </button>
+              </div>
             );
           })}
         </div>

@@ -98,8 +98,24 @@ export function BrickLead({ b, take, blockedBy }: { b: Brick; take?: boolean; bl
   const confirmed = b.state === "verified" || b.state === "settled";
   const comps = comparables(b.domain, b.typeCode).filter((c) => c.brick !== b.code);
 
+  /* ⛔ ROUND 16 · J3 · THE LEAD CARD STOPS BEING AN ANCHOR, AND IT IS THE THIRD
+     PLACE THIS SAME FAULT HAS BEEN FOUND. `§FB1` found it on the block pill and
+     fixed the brick card. `§M8` never looked. Here the whole card is a `<Link>`
+     to its own job while carrying, inside it, THE CODES OF THREE OTHER JOBS —
+     the comparables that say what this type has settled at. An anchor cannot
+     live inside an anchor, so those three could not be doors, and pressing one
+     opened the card's own brick instead. `npm run job` counted eleven of them
+     on the market alone.
+
+     ⚑ AND THE COMPARABLES ARE THE PART OF THIS CARD WORTH PRESSING. "PROTO.
+     BRIDGE has settled at £38.0k, £12.7k, £618k" is a claim about three real
+     jobs, and a reader who wants to know whether this price is fair wants to
+     open one of them. The card keeps its whole-area door as a stretched anchor
+     the content now paints under; the three codes rise above it with `.over`
+     and go where they say. */
   return (
-    <Link href={`/brick/${b.code}`} className="bw-lead" style={{ display: "block", height: "100%" }}>
+    <div className="card-link bw-lead" style={{ display: "block", height: "100%" }}>
+      <Link href={`/brick/${b.code}`} className="stretch" aria-label={`${b.code} · ${b.title}`} />
       <div style={{
         height: "100%", borderRadius: "var(--r-card)", overflow: "hidden",
         display: "grid", gridTemplateRows: "auto 1fr", background: "var(--color-surface)",
@@ -148,10 +164,11 @@ export function BrickLead({ b, take, blockedBy }: { b: Brick; take?: boolean; bl
                 </span>
                 <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
                   {comps.slice(0, 3).map((c) => (
-                    <span key={c.brick} style={{ display: "grid", gap: 1 }}>
+                    <Link key={c.brick} href={`/brick/${c.brick}`} className="over hoverable"
+                      style={{ display: "grid", gap: 1 }}>
                       <SpringNum value={c.gbp} prefix="£" compact size={13} weight={750} tone={h.deep} />
                       <span className="fig" style={{ fontSize: 10, color: "var(--color-ink-3)" }}>{c.brick}</span>
-                    </span>
+                    </Link>
                   ))}
                 </div>
               </div>
@@ -184,7 +201,7 @@ export function BrickLead({ b, take, blockedBy }: { b: Brick; take?: boolean; bl
           </div>
         </div>
       </div>
-    </Link>
+    </div>
   );
 }
 

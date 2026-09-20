@@ -132,7 +132,23 @@ export function BlockTag({ b, size = 11.5, linked = true }: { b: Brick; size?: n
 
 /** §AD6 · what must finish first, by name. A waiting job is not a worse job —
     it is a job whose turn has not come, and the record says whose turn it is. */
-export function Waits({ b, size = 11.5, linked }: { b: Brick; size?: number; linked?: boolean }) {
+/* ⛔ ROUND 16 · J3 · `linked` DEFAULTS TO TRUE, AND THE REASON IS THE SAME ONE
+   `FB1` GAVE FOR THE BLOCK PILL — which is exactly why this was missed. That
+   round fixed the pill, on these cards, for this reason, and left the
+   dependency codes beside it doing the identical thing.
+
+   ⛔ AND THESE WERE WORSE THAN THE PILL EVER WAS. The pill was inert: a control
+   that did nothing. `Waits on PR-0115` sits inside a card that opens FE-0164,
+   so pressing the thing that names a place TOOK YOU TO A DIFFERENT PLACE.
+   Measured by `npm run job`: 22 on the market, 27 on My Work, 5 in a room, 3 on
+   a venture. *An object that names a place and goes somewhere else is the one
+   fault a reader cannot learn around.*
+
+   The card stopped being an anchor in round eleven — it is a `div.card-link`
+   with a stretched anchor inside it — so a link here is a sibling of that
+   anchor rather than a child of it, and `.over` lifts it above. The `linked`
+   prop stays for the one caller that is inside a real `<a>`. */
+export function Waits({ b, size = 11.5, linked = true }: { b: Brick; size?: number; linked?: boolean }) {
   const r = readiness(b);
   if (r.state !== "waiting") return null;
   const d = depth(b.code);
@@ -143,7 +159,7 @@ export function Waits({ b, size = 11.5, linked }: { b: Brick; size?: number; lin
       }} />
       <span>Waits on</span>
       {r.blockedBy.slice(0, 2).map((x) => linked ? (
-        <Link key={x.code} href={`/brick/${x.code}`} className="fig hoverable"
+        <Link key={x.code} href={`/brick/${x.code}`} className="fig hoverable over"
           style={{ color: "var(--color-ink-2)", fontWeight: 600 }}>{x.code}</Link>
       ) : (
         <span key={x.code} className="fig" style={{ color: "var(--color-ink-2)", fontWeight: 600 }}>{x.code}</span>

@@ -458,7 +458,13 @@ export function InboxView({
                     <div style={{ background: h.room, color: h.deep, borderRadius: "var(--r-card)", padding: 18, display: "grid", gap: 11, height: "100%", alignContent: "start" }}>
                       <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
                         <span style={{ fontSize: 11.5, fontWeight: 700 }}>{KIND_LABEL[r.kind] ?? r.kind}</span>
-                        {r.brick && <span className="fig" style={{ fontSize: 11.5, color: "var(--room-ink-2)" }}>{r.brick}</span>}
+                        {/* ⛔ J3 · the code names a job and now opens it. It sat
+                            here as a span on five cards whose only door was a
+                            `Look first` button three rows below it. */}
+                        {r.brick && (
+                          <Link href={`/brick/${r.brick}`} className="fig hoverable"
+                            style={{ fontSize: 11.5, color: "var(--room-ink-2)" }}>{r.brick}</Link>
+                        )}
                       </div>
                       <MemberName handle={r.from} size={13} squareSize={22} />
                       <span style={{ fontSize: 13, lineHeight: 1.45, color: "var(--room-ink-2)" }}>{r.body}</span>

@@ -179,12 +179,44 @@ const READ = () => {
     if (!vis(el)) continue;
     if ([...el.children].some((c) => (c.textContent || "").trim() === t)) continue;
     if (here.includes(t)) continue;
-    const anchor = el.closest("a[href]");
-    const card = !anchor && el.closest(".card-link");
-    const stretch = card && card.querySelector(":scope > .stretch[href], :scope > a.stretch");
-    const href = (anchor || stretch)?.getAttribute("href") || "";
+    /* ⛔ THE QUESTION IS WHERE A CLICK GOES, AND NOTHING ELSE ANSWERS IT.
+       Two readings of the DOM were tried and both were wrong in opposite
+       directions. "Is there an ancestor anchor" called 37 codes dead on the
+       market when the card was meant to open them. "Is it inside a card-link"
+       called them all fine — and a real click did NOTHING, because the
+       stretched anchor painted underneath the content. On `/work` the same
+       markup, written in the other order, worked.
+
+       So it hit-tests: take the centre of the object, ask the browser what is
+       on top there, and read the anchor from THAT. It is the only version of
+       this question a reader could disagree with, because it is the one they
+       perform. */
+    const r = el.getBoundingClientRect();
+    const cx = Math.round(r.left + r.width / 2), cy = Math.round(r.top + r.height / 2);
+    const inView = cx >= 0 && cy >= 0 && cx < innerWidth && cy < innerHeight;
+    const onTop = inView ? document.elementFromPoint(cx, cy) : null;
+    /* ⚑ AND OFF-SCREEN OBJECTS NEED A SECOND METHOD, because `elementFromPoint`
+       only answers inside the viewport and most of a long page is not. The
+       stand-in is the geometry the hit test would have used: every anchor whose
+       box CONTAINS this object's box, and of those the last one written, since
+       among equal z-indexes the later sibling paints on top. It agrees with the
+       hit test wherever both can run — checked on `/work`, whose twenty-seven
+       codes sit under a card-wide link that is written after them. */
+    /* ⚑ AND THE SMALLEST COVERING ANCHOR, NOT THE LAST ONE WRITTEN. Taking the
+       last put a page-wide wrapper — an anchor whose box contains the entire
+       document — ahead of the card's own stretch, and every off-screen code
+       resolved to `/`. The most specific container is the one a click would
+       reach first, so the fallback ranks by area. */
+    const covering = [...document.querySelectorAll("a[href]")]
+      .map((a) => ({ a, b: a.getBoundingClientRect() }))
+      .filter(({ b }) => b.width > 0 && b.height > 0 && b.left <= r.left && b.right >= r.right && b.top <= r.top && b.bottom >= r.bottom)
+      .sort((x, z) => x.b.width * x.b.height - z.b.width * z.b.height);
+    const anchor = (onTop && onTop.closest("a[href]"))
+      || el.closest("a[href]")
+      || covering[0]?.a;
+    const href = anchor?.getAttribute("href") || "";
     if (href.includes(t)) continue;
-    dead.push({ text: t, goes: href || null, top: Math.round(el.getBoundingClientRect().top) });
+    dead.push({ text: t, goes: href || null, top: Math.round(r.top) });
   }
 
   /* ── J4 · a figure repeated in prose beside its own chart ─────────────────
