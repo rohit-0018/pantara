@@ -7,6 +7,7 @@ import { HouseGate } from "@/components/HouseGate";
 import { SpringNum, FigText } from "@/components/draw";
 import { ActBtn } from "@/components/ActBtn";
 import { markets, gaps, unseenSearches, shortfall, MEDIAN, BUSINESS, isHouse } from "@/lib/house";
+import { SCAN } from "@/lib/geo/observe";
 import { creditsOf, PRICE } from "@/lib/credits";
 import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
@@ -58,6 +59,11 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
   const unseen = unseenSearches();
   /* your own best market — the second wall. `ms` is sorted worst-first. */
   const best = ms[ms.length - 1]?.visibility ?? 0;
+  /* ⛔ THE SMALLEST MOVE THIS SCAN CAN SEE, taken across the eight markets
+     rather than stated. `detectable` is twice the standard error of a
+     difference of two proportions — it is what 160 answers buy you. */
+  const res = [...ms.map((m) => m.change.detectable)].sort((a, z) => a - z);
+  const resolution = Math.round(res[Math.floor(res.length / 2)] ?? 0);
 
   return (
     <Shell title="SEO & GEO" sub={BUSINESS.name} hue={hue} wide>
@@ -81,7 +87,7 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
           fact={`Search and answer engines, read against what ${BUSINESS.name} sells. The Analyst looks at this
                  on its own, and what it finds it writes up as work rather than as a chart.`}
           state={[
-            { figure: `${Math.round(worst.visibility * 100)}%`, label: `visibility in ${worst.name}, your worst market` },
+            { figure: `${Math.round(worst.visibility * 100)}%`, label: `of ${worst.reading.denominator} answers in ${worst.name} named you — ${worst.reading.numerator} did` },
             { figure: compact(unseen), label: "searches a month you miss" },
             { figure: compact(lostTotal), label: `of them recoverable by reaching the ${Math.round(MEDIAN * 100)}% median` },
             { figure: String(unposted.length), label: "jobs drafted and waiting on you" },
@@ -127,9 +133,14 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
                  market and read by NOTHING, while the surface recomputed the same
                  comparison inline beside it. It is the comparison now. */
               const short = m.versus < 0;
-              /* last month's share, recovered from the proportional change, so
-                 the movement can be stated in the same unit as the share */
-              const pts = m.visibility - m.visibility / (1 + m.trend);
+              /* ⛔ ROUND 12 · G1 · THIS RECONSTRUCTED LAST MONTH FROM A RANDOM.
+                 `const pts = m.visibility - m.visibility / (1 + m.trend)` was
+                 arithmetic on a seeded draw — the model stored a PROPORTIONAL
+                 change, so the surface had to undo it to print points, and the
+                 whole exercise recovered a month that never happened. There are
+                 two real runs now, thirty days apart, and `trend` is the points
+                 between them. */
+              const pts = m.trend;
               /* ⛔ §12 · SEVERITY IS DEPTH IN THIS TAB'S OWN HUE, NOT TWO
                  BORROWED STATE COLOURS. The bar was painted `--color-disputed`
                  below 12% and `--color-delivered` below 38%. `palette.ts`
@@ -230,7 +241,14 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
                       against has to move, and the place it belongs is its own
                       column — which is also what makes the rows scan as a
                       table (19–86: tight tabular alignment). */}
-                  <span className="fig seo-pct" style={{ color: tintInk }}>{Math.round(m.visibility * 100)}%</span>
+                  {/* ⛔ G1 · A SHARE CARRIES ITS DENOMINATOR, and `SCREENS.md`
+                      has claimed this row does since round sixteen — "visibility
+                      as a share with its denominator" — while the model behind it
+                      was a literal with no denominator to carry. */}
+                  <span className="fig seo-pct" style={{ color: tintInk }}>
+                    {Math.round(m.visibility * 100)}%
+                    <i>{m.reading.numerator} of {m.reading.denominator}</i>
+                  </span>
                   <span className="fig seo-searches">{compact(m.searches)}</span>
                   {/* ⛔ solid as 13px text on paper — 2.50:1 measured. A trend
                       figure is text and takes the writing tone. */}
@@ -245,13 +263,36 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
                       eleven-point market. SYSTEM-9 §⑤.3: a figure carries its
                       denominator. Both columns are POINTS OF SHARE now, which is
                       the one unit this tab is about, and the figure says `pts`. */}
-                  <span className="fig seo-trend" style={{ color: pts >= 0 ? "var(--color-verified-deep)" : "var(--color-disputed-deep)" }}>
-                    {pts >= 0 ? "▲" : "▼"} {Math.abs(pts * 100).toFixed(1)} pts
+                  {/* ⛔ ROUND 12 · AND SEVEN OF THESE EIGHT SAY `flat`, WHICH IS
+                      THE FINDING. Four models answering the same forty questions
+                      twice do not answer the same way twice; the difference
+                      between two readings of an unchanged market is noise, and a
+                      column that paints every wobble green is lying quietly,
+                      every month, where nobody is looking. A move is printed
+                      when it is bigger than what this many answers can see. */}
+                  <span className="fig seo-trend" style={{
+                    color: m.change.mark !== "moved" ? "var(--color-ink-3)"
+                      : pts >= 0 ? "var(--color-verified-deep)" : "var(--color-disputed-deep)",
+                    fontWeight: m.change.mark === "moved" ? 700 : 500,
+                  }}>
+                    {m.change.mark === "moved"
+                      ? `${pts >= 0 ? "▲" : "▼"} ${Math.abs(pts * 100).toFixed(1)} pts`
+                      : m.change.mark === "flat" ? "flat" : "unreadable"}
                   </span>
                 </div>
               );
             })}
           </div>
+          {/* ⛔ ROUND 12 · G1 · ONE SENTENCE FOR EIGHT ROWS, WHICH IS THE
+              SUBTRACTION. Every row could carry its own resolution and its own
+              sample; the table would then say the same thing eight times in
+              11.5px. The threshold is computed across the eight rather than
+              asserted — change the scan size and this sentence changes with
+              it. */}
+          <p className="seo-source">
+            Forty questions, four engines, {SCAN.calls} answers a market. That many spot a move of about{" "}
+            {resolution} points — under that, you are reading noise.
+          </p>
         </section>
 
         {/* ── what it found, and what it wrote ───────────────────────────── */}

@@ -214,7 +214,7 @@ not how a screen LOOKS but how it is ORDERED and where the action sits.**
 - **first:** Where nobody can find you
 - **second:** 4%
 - **onward:** /premium
-- **facts:** visibility as a share with its denominator · a gap as a named absence · **one primary, not two — the second control is the surface's, not the House's.**
+- **facts:** visibility as a share with its denominator, counted from the answers under it · a month's change as `flat` unless it is bigger than the scan can see · a gap as a named absence · **one primary, not two — the second control is the surface's, not the House's.**
 
 ### `/flows?preview=1`
 - **for:** Automatic work: build it once and watch it run.

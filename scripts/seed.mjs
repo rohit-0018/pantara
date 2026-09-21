@@ -93,6 +93,11 @@ const CHAPTERS = [
   ["outside",  "the messages from outside and the daily brief"],
   ["life",     "the life profiles and what they match on"],
   ["company",  "the companies, their seats and their trees"],
+  /* ⛔ ROUND 12 · the GEO module, locked the day it landed rather than the round
+     after somebody notices it moved. `geo/stream.ts` is not here on purpose: it
+     declares a generator and draws from none. */
+  ["geo/model",   "the presence weighting — a policy number, arguable out loud"],
+  ["geo/observe", "the engine surfaces, the footprints, the governed prompts, and every observation the figures are counted from"],
 ];
 
 /* ⛔ AN INDEX IS THE SAME ROWS IN A MAP. Digesting `BRICK_BY_CODE` beside
@@ -130,6 +135,27 @@ const DERIVED = [
   ["life",   "intentSupply()",        (M) => M.life.intentSupply()],
   ["company", "companyOf(:member)",   (M) => Object.fromEntries(M.seed.MEMBERS.map((m) => [m.handle, M.company.companyOf(m.handle)]).filter(([, v]) => v))],
   ["company", "treeOf(:company)",     (M) => Object.fromEntries(M.seed.MEMBERS.filter((m) => m.kind === "organisation").map((m) => [m.handle, M.company.treeOf(m.handle)]).filter(([, v]) => v))],
+
+  /* ⛔ EVERY OBSERVATION IS ITS OWN ROW, all 2,560 of them, because the point of
+     this table is that a figure walks back to answers a person can read — and a
+     gate that reported "the India observations changed" would be the coarse
+     version of exactly the problem it exists to solve. The market names come
+     from `house`, which owns them; nothing in GEO holds a second copy. */
+  ["geo/observe", "promptsFor(:market)", (M) => Object.fromEntries(
+    M.house.markets().flatMap((m) => M["geo/observe"].promptsFor(m.id, m.name).map((p) => [p.id, p])))],
+  ["geo/observe", "observationsFor(:market)", (M) => Object.fromEntries(
+    M.house.markets().flatMap((m) => ["prior", "now"].flatMap((run) =>
+      M["geo/observe"].observationsFor(m.id, m.name, M.house.BUSINESS.name, run).map((o) => [o.id, o]))))],
+  ["geo/observe", "visibilityOf(:market)", (M) => Object.fromEntries(
+    M.house.markets().map((m) => [m.id, M["geo/observe"].visibilityOf(m.id, m.name, M.house.BUSINESS.name)]))],
+  ["geo/observe", "trendOf(:market)", (M) => Object.fromEntries(
+    M.house.markets().map((m) => [m.id, M["geo/observe"].trendOf(m.id, m.name, M.house.BUSINESS.name)]))],
+  ["geo/observe", "citationRateOf(:market)", (M) => Object.fromEntries(
+    M.house.markets().map((m) => [m.id, M["geo/observe"].citationRateOf(m.id, m.name, M.house.BUSINESS.name)]))],
+  ["geo/observe", "rankOf(:market)", (M) => Object.fromEntries(
+    M.house.markets().map((m) => [m.id, M["geo/observe"].rankOf(m.id, m.name, M.house.BUSINESS.name)]))],
+  ["geo/observe", "bySurfaceFor(:market)", (M) => Object.fromEntries(
+    M.house.markets().map((m) => [m.id, M["geo/observe"].bySurfaceFor(m.id, m.name, M.house.BUSINESS.name)]))],
 ];
 
 /* ── A DETERMINISTIC SHAPE FOR ANY VALUE ─────────────────────────────────── */

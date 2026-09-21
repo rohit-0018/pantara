@@ -1,6 +1,8 @@
 import { BRICKS, MEMBER_BY_HANDLE, ME } from "./seed";
 import { DOMAINS, DOMAIN_BY_ID, NOW, DAY } from "./taxonomy";
 import { mulberry, hash, int, pick, chance } from "./rng";
+import { visibilityOf, trendOf } from "./geo/observe";
+import type { Datapoint } from "./geo/model";
 import { PRICE } from "./credits";
 import type { DomainId } from "./types";
 
@@ -34,15 +36,32 @@ import type { DomainId } from "./types";
 
 export interface Market {
   id: string; name: string; region: string;
-  /** share of searches in this market that find you at all, 0–1 */
+  /** ⛔ ROUND 12 · G1 · `mentions ÷ eligible observations`, COUNTED.
+      This used to be `m.id === "in" ? 0.04 : m.id === "br" ? 0.11 : 0.22 + r() * 0.5`
+      — a seeded random wearing the word "visibility", on the one tab whose whole
+      promise is that a figure walks back to what produced it. `reading` carries
+      the numerator, the denominator, the sample and the answers that never came
+      back, so nothing on a screen has to restate this number from memory. */
   visibility: number;
+  /** the arithmetic behind `visibility`, for any surface that shows the figure */
+  reading: Datapoint;
   /** where you sit against the median competitor, in POINTS of share.
       ⛔ Round three found this computed on every market and read by nothing —
       the single quantity the whole tab exists to show, stored in the model while
       the surface recomputed `visibility < MEDIAN` inline beside it. */
   versus: number;
   searches: number;     /* monthly, in the categories you sell in */
-  trend: number;        /* proportional change on the previous month */
+  /** ⛔ POINTS OF SHARE against last month's run, measured the same way.
+      It was a proportional change drawn from the same stream as the visibility
+      beside it — the same fault one table column along — and `/seo` had to
+      reconstruct last month's share from it to print anything a reader could
+      use. There are two real runs now, thirty days apart. */
+  trend: number;
+  /** ⛔ AND WHETHER THAT DIFFERENCE IS BIGGER THAN WHAT 160 ANSWERS CAN SEE.
+      Seven of the eight markets are `flat` and one `moved`, and the flat ones
+      are the finding: a tab that prints every wobble as movement is lying
+      quietly, every month, in the column nobody doubts. */
+  change: ReturnType<typeof trendOf>;
 }
 
 export interface Gap {
@@ -80,7 +99,7 @@ export interface DraftJob {
 const BIZ = { name: "Ostium Hydration", sells: "sports drinks" };
 export const BUSINESS = BIZ;
 
-const MARKETS: Omit<Market, "visibility" | "versus" | "trend">[] = [
+const MARKETS: Omit<Market, "visibility" | "versus" | "trend" | "reading" | "change">[] = [
   { id: "uk", name: "United Kingdom", region: "Europe", searches: 412_000 },
   { id: "de", name: "Germany", region: "Europe", searches: 388_000 },
   { id: "us", name: "United States", region: "North America", searches: 1_240_000 },
@@ -91,16 +110,33 @@ const MARKETS: Omit<Market, "visibility" | "versus" | "trend">[] = [
   { id: "za", name: "South Africa", region: "Africa", searches: 88_000 },
 ];
 
+/* ⛔ ROUND 12 · G1 · THE LINE THAT WAS HERE, AND WHY IT HAD TO GO FIRST.
+
+       const r = mulberry(hash("mkt" + m.id));
+       const vis = m.id === "in" ? 0.04 : m.id === "br" ? 0.11 : 0.22 + r() * 0.5;
+
+   Three literals and a draw, under the word "visibility", on the tab whose
+   model opens NOTHING HERE INVENTS A FIGURE IT CANNOT POINT AT. Every number
+   below now comes off `src/lib/geo` — a footprint the business controls, a
+   stated weighting, forty governed prompts read against four consumer surfaces,
+   and a count. **Open a market, read its hundred and sixty answers, count the
+   ones that name you, and you get the figure on the card.**
+
+   ⚑ India still reads 4%, which is his worked example, and it reads 4% because
+   6 of 151 answers that came back named the business — not because a branch
+   says `0.04`. */
 export function markets(): Market[] {
   return MARKETS.map((m) => {
-    const r = mulberry(hash("mkt" + m.id));
-    /* India is the hole in the record, because it is his example */
-    const vis = m.id === "in" ? 0.04 : m.id === "br" ? 0.11 : 0.22 + r() * 0.5;
+    const reading = visibilityOf(m.id, m.name, BIZ.name);
+    const change = trendOf(m.id, m.name, BIZ.name);
+    const vis = reading.value ?? 0;
     return {
       ...m,
       visibility: Number(vis.toFixed(3)),
+      reading,
       versus: Number((vis - MEDIAN).toFixed(3)),
-      trend: Number(((r() - 0.45) * 0.3).toFixed(3)),
+      trend: change.value ?? 0,
+      change,
     };
   }).sort((a, z) => a.visibility - z.visibility);
 }
@@ -365,8 +401,22 @@ export function traceFor(flow: Flow): Trace[] {
         return { node: n.id, cost: b.cost, line: "A figure you set a line under crossed it.", href: "/seo?preview=1", door: "the figures" };
       case "trigger-job":
         return { node: n.id, cost: b.cost, line: "Something opened in a field you named.", href: "/market?s=open", door: "the market" };
-      case "read-seo":
-        return { node: n.id, cost: b.cost, line: "India read at 4% of 1,980k searches. Down 1 point.", href: "/seo?preview=1", door: "the reading" };
+      case "read-seo": {
+        /* ⛔ ROUND 12 · G1 · THIS WAS A LITERAL — "India read at 4% of 1,980k
+           searches. Down 1 point." — sitting eighteen lines below a model that
+           opens NOTHING HERE INVENTS A FIGURE IT CANNOT POINT AT, and it would
+           have become a lie the moment the reading moved. It reads the worst
+           market and says what the scan actually counted. */
+        const w = markets()[0];
+        const mv = w.change.mark === "moved"
+          ? `${w.trend >= 0 ? "Up" : "Down"} ${Math.abs(w.trend * 100).toFixed(1)} points on last month.`
+          : "Flat on last month.";
+        return {
+          node: n.id, cost: b.cost,
+          line: `${w.name} read at ${Math.round(w.visibility * 100)}% — ${w.reading.numerator} of ${w.reading.denominator} answers named you. ${mv}`,
+          href: "/seo?preview=1", door: "the reading",
+        };
+      }
       case "ask-analyst":
         return {
           node: n.id, cost: b.cost,

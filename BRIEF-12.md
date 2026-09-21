@@ -14,7 +14,7 @@ anyone remembering it.*
 
 ## ⛔ ① THE FIRST LINE, BECAUSE EVERYTHING ELSE RESTS ON IT
 
-- [ ] **G1 · ⛔ `visibility = mentions ÷ eligible observations`, COMPUTED — AND `house.ts:94` IS DELETED
+- [x] **G1 · ⛔ `visibility = mentions ÷ eligible observations`, COMPUTED — AND `house.ts:94` IS DELETED
   IN THE SAME COMMIT THAT ADDS THE OBSERVATIONS.**
   *Today: `const vis = m.id === "in" ? 0.04 : m.id === "br" ? 0.11 : 0.22 + r() * 0.5` — a seeded
   random wearing the word "visibility".*
@@ -24,6 +24,22 @@ anyone remembering it.*
   > looks honest.**
   **Every figure shows its numerator, its denominator and its sample size.** *`BRIEF-16` J4 already
   gates the form; this gates the source.*
+  ✅ **DONE, AND `house.ts:94` WENT IN THE SAME COMMIT AS THE ROWS.** *`src/lib/geo/model.ts` and
+  `src/lib/geo/observe.ts`: a footprint the holder CONTROLS → one stated weighting `PRESENCE_WEIGHT`
+  → 40 governed prompts × 4 consumer surfaces = 160 observations a market → a count.* **India still
+  reads 4%, and it reads 4% because 6 of 151 answers that came back named the business.**
+  ⛔ **AND THE SAME FAULT ONE TABLE COLUMN ALONG: `trend` was `(r() - 0.45) * 0.3` — a seeded random
+  wearing the words "Change this month", which `/seo` then ran arithmetic on to recover a month that
+  never happened.** *The record holds TWO runs now, thirty days apart, against the footprint as it
+  stood each time.* ⛑ **Seven of eight markets read `flat` and that is the finding: 160 answers can
+  only see a move of about 11 points, so a column that painted every wobble green was lying quietly
+  every month in the place nobody doubts.*** **The one that moved is the one where the schema, ten
+  comparison pages and two distributor pages went up.**
+  ⚑ **`house.ts`'s flow trace carried a third: the literal `"India read at 4% of 1,980k searches.
+  Down 1 point."`, eighteen lines under a model that opens NOTHING HERE INVENTS A FIGURE IT CANNOT
+  POINT AT.** *Computed now.*
+  ⛔ **AND `npm run seed` PROVED THE CLAIM G0b MAKES: 3,043 GEO rows landed and exactly 14 rows of the
+  existing record moved — the 8 markets, the 4 gaps and the 2 flow traces that were meant to.**
 
 ---
 

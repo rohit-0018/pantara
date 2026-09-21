@@ -1269,7 +1269,11 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    style 7a8c99db): crisp 1px rules, tight columns, full width. */
 .seo-grid {
   display: grid;
-  grid-template-columns: minmax(0, 220px) minmax(0, 1fr) 52px 88px 92px;
+  /* ⛔ ROUND 12 · the Visible column went 52px → 74px when the share grew a
+     denominator under it: at 52px `83 of 155` wrapped to two lines on five of
+     the eight rows, and a fraction broken across a line break is not a
+     fraction. The 22px comes out of the bar, which has a whole `1fr`. */
+  grid-template-columns: minmax(0, 220px) minmax(0, 1fr) 74px 88px 92px;
   gap: 16px; align-items: center;
 }
 .seo-head {
@@ -1313,6 +1317,10 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .seo-row:last-of-type .seo-wall, .seo-row:last-of-type .seo-best,
 .seo-row:last-of-type .seo-void { bottom: 0; }
 .seo-pct { font-size: var(--t-body); font-weight: 750; text-align: right; font-variant-numeric: tabular-nums; }
+/* ⛔ ROUND 12 · G1 · THE DENOMINATOR UNDER THE SHARE. A share with no bottom
+   half is a claim; with one it is a count somebody can go and check. */
+.seo-pct i { display: block; font-style: normal; font-size: var(--t-micro); font-weight: 500; color: var(--color-ink-3); letter-spacing: 0.01em; white-space: nowrap; }
+.seo-source { font-size: var(--t-meta); color: var(--color-ink-3); margin-top: 10px; }
 .seo-searches { font-size: var(--t-body); text-align: right; color: var(--color-ink-2); }
 .seo-trend { font-size: var(--t-body); font-weight: 700; text-align: right; white-space: nowrap; }
 

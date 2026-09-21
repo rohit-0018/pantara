@@ -2012,3 +2012,53 @@ sequence is load-bearing and a deletion inside it is a product-wide change.**
 
 **To reverse:** delete both lines and re-drive `npm run job`, every driver and
 every baseline in one commit — never in the commit that removes a field.
+
+---
+
+## ROUND 12 · G1 · A CHANGE COLUMN THAT REFUSES TO CALL NOISE MOVEMENT — `lib/geo/observe.ts`, `/seo`
+
+**Nobody asked for this and the tab is only honest with it.** `/seo` has always
+carried a "Change this month" column. It used to read a seeded random through
+some arithmetic; it now reads two real runs of the same forty questions, thirty
+days apart. **And the first thing two real runs show is that they disagree with
+each other when nothing has changed.**
+
+Four models answering the same question twice do not answer the same way twice.
+So `trendOf` computes the standard error of a difference of two proportions and
+prints `flat` unless the gap is bigger than twice it. Seven of the eight markets
+read `flat`; one moved, and it is the one where the schema, ten comparison pages
+and two distributor pages went up last month.
+
+**Why the surface is better:** a column that painted every wobble green was
+lying quietly, every month, in the place nobody doubts — and it is the exact
+figure somebody would point at to justify renewing work that did nothing. The
+sentence under the table is the other half: *forty questions, four engines, 160
+answers a market — that many spot a move of about 11 points.* **That number is
+computed across the eight markets, so a bigger scan changes the sentence.**
+
+**Bound to:** the scan being 160 observations a market. A larger scan lowers the
+threshold and more months read `moved`; the sentence and the column follow it
+without an edit, which is the point.
+
+**To reverse:** return `mark: "moved"` unconditionally from `trendOf` and drop
+the sentence. The arrow comes back on all eight rows and the column starts
+lying again.
+
+## ROUND 12 · G1 · THE SHARE CARRIES ITS BOTTOM HALF, AND THE ARROW LEAVES — `/seo`, `globals.css`
+
+**The visual half of the same line.** `SCREENS.md` has declared since round
+sixteen that this surface prints "visibility as a share with its denominator",
+and the model behind it was a literal with no denominator to carry. Every share
+now prints `6 of 151` beneath it in micro ink — the numerator, the denominator
+and, by subtraction from the sample, the answers that never came back.
+
+The column that paid for it is the one next door: seven of eight rows lost a
+coloured arrow and a decimal and gained the word `flat` in ink-3. **A table
+where every row shouts has no emphasis; one where a single row shouts has one.**
+
+**Why the surface is better:** the Visible column went 52px → 74px and the bar
+gave up 22px it had a whole `1fr` of. Nothing else moved, and the table now
+answers *where did that number come from* without a click.
+
+**To reverse:** delete `.seo-pct i` and its `<i>`; the column can go back to
+52px.
