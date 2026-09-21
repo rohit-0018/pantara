@@ -135,6 +135,48 @@ anyone remembering it.*
 
 ---
 
+## ⛔ ⑤b EVERY SURFACE THIS ROUND CREATES IS DESIGNED, NOT TYPED
+
+> ⛔ **THIS FILE WAS WRITTEN AS A MECHANISM BRIEF AND NAMED REFERO ZERO TIMES. HIS CORRECTION, AND HE
+> IS RIGHT: it creates SIX new surfaces and none of them was told where its design comes from.**
+> ⚑ *Every flat surface in this product's history came from the same cause — typed from the data
+> shape instead of drawn.*
+
+**THE SIX, AND EACH ONE IS A SURFACE CLASS SOMEBODY HAS SOLVED BEFORE:**
+
+| the surface | the class to search refero for |
+|---|---|
+| **the two-column card** — proposed against will-sign, the changed line marked | **a diff, a review, a side-by-side approval** |
+| **the refusal register** — every refusal readable, with what would make it pass | **an audit log, a rejected-items queue** |
+| **the draft queue on `/seo`** | **an inbox, a review backlog, an approvals list** |
+| **the evidence drill-down** — a figure opens the observations under it | **an analytics drill-down, a query-results panel** |
+| **the retest state machine** — `moved · flat · moved-with-control · unreadable` | **a pipeline, an experiment result, a status ladder** |
+| **the Consensus aggregate** — which kinds of work moved a number | **a cross-sectional dashboard** |
+
+- [ ] **G20 · ⛔ REFERO DECIDES THE COMPOSITION, AND YOU OPEN THE IMAGES.** *`refero_search_screens`
+  and `refero_search_flows` **both require `platform: "web"`** or they return only "Missing required
+  arguments: platform".* **Take how the reference ORDERS the screen and where it puts the primary
+  action. Refero holds NO motion — do not look for it there.**
+  ⚑ **AND ITS FLOWS LAYER IS THE RIGHT TOOL FOR THIS ROUND SPECIFICALLY:** *the whole module IS a
+  flow — gap → draft → countersign → sign → post → retest — and a flow ends where it started, changed
+  and visible.*
+
+- [ ] **G21 · ⛔ MOTION+ DECIDES THE MOVEMENT, AND THE SOURCE IS RESOLVED, NOT REMEMBERED.**
+  *`readMcpResource "motion://examples/react/<name>"` returns real source. **Take the code.***
+  ⛔ **`MECHANISMS.md` still binds — no mechanism counts twice — so each of the six earns a DISTINCT
+  one, because each does a different job.** *The countersign is a verdict landing. The drill-down is a
+  figure opening into its rows. The retest is a state changing. Those are three different movements.*
+  **Every animation names its source in a comment; `walk` rule 14 fails any that does not.**
+
+- [ ] **G22 · AND EVERY FLOOR ALREADY BUILT APPLIES TO ALL SIX.** *`npm run job` — one primary action
+  above the fold, first-second-third against what the surface is for, zero objects that name a place
+  and do not go there, every fact in its right form · `SCREENS.md` row written BEFORE the surface ·
+  `VOICE.md` on every line · `SUBTRACT BEFORE YOU ADD` · a ground is a distinction · `npm run reach`
+  from the signed-in account.*
+  ⛔ **A surface built before its `SCREENS.md` row is a surface typed from the data shape again.**
+
+---
+
 ## ⛔ ⑥ WHAT THIS REFUSES FROM THE RESEARCH IT CAME FROM
 
 *Named so nobody re-imports them. Each was measured against this product.*
