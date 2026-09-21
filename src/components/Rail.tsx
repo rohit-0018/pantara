@@ -5,8 +5,8 @@ import { Avatar } from "./Picture";
 import { MarkLoop } from "./Mark";
 import { CreditMeter } from "./Credits";
 import { creditsOf } from "@/lib/credits";
-import { ME, BRICKS, MEMBER_BY_HANDLE } from "@/lib/seed";
-import { THREADS, REQUESTS } from "@/lib/content";
+import { ME, MEMBER_BY_HANDLE } from "@/lib/seed";
+import { railCounts } from "@/lib/atlas";
 import { findIndex } from "@/lib/find";
 
 /* ─── ROUND 15 · §M1 · THE RAIL, LIFTED OUT OF THE PAGE ──────────────────────
@@ -41,18 +41,17 @@ import { findIndex } from "@/lib/find";
    repaint, not a persistence, and if `MobileNav` ever holds open state it will
    have to follow the rail up.                                                 */
 
+/* §AA4 · the rail said 11, the page said 24 and the hero said 17, because three
+   files each had their own idea of what "my work" is. One definition:
+   everything you hold that has not finished.
+
+   ⛔ ROUND 18 · S5 · AND IT LIVES IN `lib/atlas.ts` NOW, NOT HERE. The map on
+   the front page gives every place a live figure, and a map with its own idea
+   of "my work" would be the same fault with a nicer view — a fourth copy.
+   `railCounts()` and the map read one definition, so the badge beside a name
+   and the figure under it cannot disagree. */
 function counts(): Record<string, number> {
-  const unread = THREADS.filter((t) => {
-    const last = t.messages[t.messages.length - 1];
-    return last && (t.readUpTo[ME] ?? 0) < last.at && t.members.includes(ME);
-  }).length;
-  /* §AA4 · the rail said 11, the page said 24 and the hero said 17, because
-     three files each had their own idea of what "my work" is. One definition:
-     everything you hold that has not finished. */
-  return {
-    work: BRICKS.filter((b) => b.holder === ME && !["settled", "returned", "expired"].includes(b.state)).length,
-    inbox: unread + REQUESTS.filter((r) => r.state === "open").length,
-  };
+  return railCounts();
 }
 
 export function Rail() {

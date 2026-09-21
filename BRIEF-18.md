@@ -36,15 +36,49 @@
 ⚑ **DRIVEN BEFORE: 0 of 20 place links on the index carry a one-line description, and a build report
 about our own work takes 24% of the page.**
 
-- [ ] **S4 · ⛔ HOME ANSWERS "WHERE DO I GO" AND NOTHING ELSE.** **Every place, named, with ONE line
+- [x] **S4 · ⛔ HOME ANSWERS "WHERE DO I GO" AND NOTHING ELSE.** **Every place, named, with ONE line
   in `VOICE.md`'s voice saying what it is for** — *the copy already exists three times over in the
   code and the ⌘K overlay and disagrees with itself; **pick one, delete two.***
-- [ ] **S5 · AND EACH ONE CARRIES ITS OWN LIVE STATE.** *Not a description — a fact.* **"Nine jobs you
+  ✅ ⛑ **AND THE DRIVEN CLAIM ABOVE THIS SECTION IS STALE: all 20 place links ALREADY carry a
+  one-line description, and "pick one, delete two" was already done.** *Round eleven's `FB6` made
+  four places read one string — `surfaces.ts`'s `plain`. Driven today: 20 chips, 20 `plain` lines.*
+  ⛔ **WHAT WAS ACTUALLY WRONG WAS THE ORDER. The map was the SEVENTH section, below four drawings
+  and a build report.** *It is the second now, directly under the hero, and `npm run job` confirms
+  it: "Every place in Pantara" is what a stranger sees first at 1440.*
+  ⚑ **What did NOT move, and why: the hero stays first.** *It is the one screen a stranger reads
+  before they know what any of the twenty places are. Everything BELOW the map is the argument, and
+  an argument after the directions is a different page from an argument before them.*
+- [x] **S5 · AND EACH ONE CARRIES ITS OWN LIVE STATE.** *Not a description — a fact.* **"Nine jobs you
   could take" · "Two waiting on your tick" · "£12,400 released this week."** ⛔ **A map that shows
   where things are HAPPENING is navigation; a list of names is a table of contents.**
-- [ ] **S6 · ⛔ DELETE THE BUILD REPORT.** *It is about our process, on the page a member opens most.*
-- [ ] **S7 · `npm run job` STILL BINDS: one primary action above the fold, first-second-third against
+  ✅ **`src/lib/atlas.ts` — one live fact per place, all twenty, read off the record on every
+  render.** *61 jobs you could take · 27 jobs you hold · £49.7k released this week · 4% in India
+  against a 38% median · 0 credits left this month.*
+  ⛔ **AND IT IS STATED ONCE, WHICH IS THE HALF THAT MATTERS.** *`Rail.tsx` carried its own
+  definitions of "my work" and "the inbox", and its own comment records why: **the rail said 11, the
+  page said 24 and the hero said 17, because three files each had their own idea of what my work
+  is.** A map with a fourth idea would be that fault with a nicer view — so the rail's badges read
+  `atlas.ts` too.*
+  ⚑ **Two figures were about strangers on the first pass and are about YOU now:** *money summed every
+  release on the record (£205.9k) under a line on your own money door, and onboarding counted the 63
+  members who finished it.* ⚑ **A ZERO STAYS ON THE PAGE, quietly — a map that shows only the busy
+  places hides where you are needed.**
+- [x] **S6 · ⛔ DELETE THE BUILD REPORT.** *It is about our process, on the page a member opens most.*
+  ✅ **Gone, with its nineteen CSS rules and the two `npm run dead` found afterwards.** *Round eleven
+  folded it into a `<details>` and argued the fold was enough; a quarter of a stranger's first screen
+  being an internal objectives table is a subject problem, not a disclosure one.*
+  ⛔ **MOVED, NOT LOST, AND YOUR WINDOW IS BETTER FOR IT: `MANIFEST.tsv` holds every row and
+  `npm run spec` drives fourteen of them against the objectives' own claims in a real browser — a
+  harder instrument than a table that could only ever repeat what somebody typed into it.**
+- [x] **S7 · `npm run job` STILL BINDS: one primary action above the fold, first-second-third against
   what the page is FOR.** ⛔ **Home's job is now ORIENTATION, so the ranking is judged against that.**
+  ✅ **Clean at both widths, and the `SCREENS.md` row was rewritten to the new job first.** *`for` is
+  now "Where everything is, and what is happening in each of them"; `first` is "Every place in
+  Pantara", which is what the gate measures as the largest thing in the viewport.*
+  ⛔ **AND MOVING `TheClose` OUT OF THE HERO BROKE `contrast` — five strings at 2.0, 2.05 and 3.73
+  against a floor of 4.5.** *It was tuned for the dark room and landed on paper.* **A component that
+  carries its own colours carries its own ground, or it is being moved and recoloured in one
+  commit.** *It has a dark `Room` around it where it now sits; nothing inside it changed.*
 
 ---
 

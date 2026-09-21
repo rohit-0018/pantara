@@ -50,12 +50,12 @@ not how a screen LOOKS but how it is ORDERED and where the action sits.**
 # THE TWENTY-ONE TABS
 
 ### `/`
-- **for:** The founder's window: what this product is, and the one place to start.
+- **for:** Where everything is, and what is happening in each of them.
 - **primary:** Browse the market
-- **first:** How a job travels
+- **first:** Every place in Pantara
 - **second:** You name the price. You name the deadline. Nobody else does.
 - **onward:** /market
-- **facts:** the twelve fields as a navigable bar, each a link · settled-per-week as a line · a standing interval as a band · every figure carried by its own drawing and never restated in the prose beside it.
+- **facts:** every place as a name, a live figure and one line saying what it is for — ⛔ **`ROUND 18` S5: a map that shows where things are HAPPENING is navigation; a list of names is a table of contents** · the twelve fields as a navigable bar, each a link · settled-per-week as a line · a standing interval as a band · every figure carried by its own drawing and never restated in the prose beside it.
 
 ### `/market`
 - **for:** Say what you want, or take what somebody else wants done.

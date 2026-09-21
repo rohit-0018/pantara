@@ -25,7 +25,18 @@
      node scripts/reach.mjs           every target
      node scripts/reach.mjs --map     print what is reachable in three clicks
 */
+import "./_ts.mjs";
 import { chromium } from "playwright";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import path from "node:path";
+
+/* ⛔ ROUND 18 · S1 · THE PLACES COME FROM `surfaces.ts` AND ARE NEVER RETYPED
+   HERE. A gate holding its own copy of the list goes stale the first time
+   somebody adds a place — and the whole point of this check is to catch a place
+   nobody can get to. `scripts/_ts.mjs`, built last round, is what makes reading
+   the record from a plain Node script possible at all. */
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const { SURFACES } = await import(pathToFileURL(path.join(ROOT, "src", "lib", "surfaces.ts")).href);
 
 const BASE = "http://localhost:3300";
 const DEPTH = 3;
@@ -59,6 +70,30 @@ const DEPTH = 3;
    treat them as one. Per depth, so each surface gets its own look. */
 const PER_FAMILY = 10;
 const PER_DEPTH = 120;
+
+/* ─── ROUND 18 · S1 · THE PLACES, NOT THE FEATURES ──────────────────────────
+
+   ⛔ THIS GATE HAS PASSED SINCE ROUND FIFTEEN AND IT HAS NEVER ONCE ASKED THE
+   SIMPLEST QUESTION IN THE PRODUCT: **can a person get to the page at all?**
+   Every target above is a THING ON a page — an attachment control, a barred
+   tile, a criterion that states what it releases — and each was found by
+   walking to whatever page happened to carry it. **Not one of them asks whether
+   a PLACE has a front door.**
+
+   ⚑ HIS COMPLAINT IS "CLUTTERED AND COMPLICATED TO NAVIGATE", and the cause is
+   the opposite of clutter: the rail has five links against twenty places, so
+   everything has to be crammed into the five pages that are reachable. That is
+   why subtracting made it cleaner and no easier to use.
+
+   ⛔ TWO PRESSES, AND THAT IS THE WHOLE BAR. `BRIEF-18` S1. One press tighter
+   than the feature walk above, because a PLACE is where you START rather than
+   where you end up — past two a member is not navigating, they are hunting. */
+const PLACE_DEPTH = 2;
+const PLACES = [
+  { slug: "home", name: "Home", route: "/" },
+  ...SURFACES.map((x) => ({ slug: x.slug, name: x.name, route: `/${x.slug}` })),
+];
+const pathOf = (r) => r.split("?")[0].split("#")[0].replace(/\/$/, "") || "/";
 
 /* `/brick/PR-0108` and `/brick/DS-0199` are the same SHAPE to a person */
 const family = (r) => r.replace(/\/(brick|block|venture|society|record|life|call|pair)\/[^/?#]+/, "/$1/*");
@@ -115,6 +150,8 @@ const famCount = new Map();
 const found = new Map();
 let frontier = ["/"];
 const visited = [];
+/* pathname → the fewest presses it took to get there from `/` */
+const reachedAt = new Map();
 
 for (let depth = 0; depth <= DEPTH && frontier.length; depth++) {
   const next = new Set();
@@ -138,6 +175,10 @@ for (let depth = 0; depth <= DEPTH && frontier.length; depth++) {
       await page.waitForTimeout(220);
     } catch { continue; }
     visited.push(route);
+    /* ⛔ S1 · HOW MANY PRESSES IT TOOK TO STAND HERE, recorded on arrival so a
+       place found twice keeps the shortest walk to it. */
+    const here = pathOf(route);
+    if (!reachedAt.has(here)) reachedAt.set(here, depth);
 
     for (const t of TARGETS) {
       if (found.has(t.what)) continue;
@@ -242,9 +283,29 @@ if (process.argv.includes("--map")) {
   process.exit(0);
 }
 
+/* ─── ROUND 18 · S1 · THE PLACES ────────────────────────────────────────── */
+const places = PLACES.map((p) => ({ ...p, at: reachedAt.get(pathOf(p.route)) }));
+const doorless = places.filter((p) => p.at === undefined || p.at > PLACE_DEPTH);
+
+console.log(`\n  PLACES — from \`/\`, at most ${PLACE_DEPTH} presses, one account, no typed URL`);
+console.log(`           ${places.length - doorless.length} of ${places.length} have a door\n`);
+for (const p of places) {
+  const ok = p.at !== undefined && p.at <= PLACE_DEPTH;
+  const how = p.at === undefined ? "NO DOOR — not reachable by clicking at all"
+    : p.at === 0 ? "the front page"
+    : `${p.at} press${p.at === 1 ? "" : "es"}${p.at > PLACE_DEPTH ? " — too far" : ""}`;
+  console.log(`    ${ok ? "✓" : "✗"}  ${p.name.padEnd(22)} ${p.route.padEnd(14)} ${how}`);
+}
+console.log("");
+if (doorless.length) {
+  console.log(`  ⛔ ${doorless.length} of ${places.length} PLACES ARE MORE THAN ${PLACE_DEPTH} PRESSES FROM THE FRONT PAGE.`);
+  console.log("     A place a member cannot get to is a place that has to be crammed into one they can,");
+  console.log("     which is the clutter — not the cause of it, the RESULT of it.\n");
+}
+
 const missing = TARGETS.filter((t) => !found.has(t.what));
 
-console.log(`\n  REACH — from \`/\`, ${DEPTH} clicks, one account, no typed URL`);
+console.log(`  REACH — from \`/\`, ${DEPTH} clicks, one account, no typed URL`);
 console.log(`          ${found.size} of ${TARGETS.length} found across ${visited.length} surfaces\n`);
 for (const t of TARGETS) {
   const f = found.get(t.what);
@@ -252,7 +313,8 @@ for (const t of TARGETS) {
 }
 console.log("");
 
-if (!missing.length) process.exit(0);
-console.log(`  ⛔ ${missing.length} cannot be reached by clicking from the signed-in account.`);
-console.log("  A feature reachable only by somebody who knows it is there is not shipped.\n");
-process.exit(1);
+if (missing.length) {
+  console.log(`  ⛔ ${missing.length} cannot be reached by clicking from the signed-in account.`);
+  console.log("  A feature reachable only by somebody who knows it is there is not shipped.\n");
+}
+process.exit(missing.length || doorless.length ? 1 : 0);

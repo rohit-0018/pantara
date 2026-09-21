@@ -994,39 +994,19 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .idx-dot { width: 7px; height: 7px; border-radius: var(--r-pill); background: var(--idx-hue); flex: 0 0 auto; }
 .idx-chip b { font-size: var(--t-body); font-weight: 650; letter-spacing: -0.01em; color: var(--idx-deep); }
 .idx-chip i { font-style: normal; font-size: var(--t-meta); font-weight: 700; letter-spacing: 0.02em; }
+/* ⛔ ROUND 18 · S5 · THE LIVE FACT. A `<u>` with no underline, because the one
+   thing it must never be is a second link inside a link — this whole chip is
+   already the door. The figure takes the chip's own hue so a reader scanning
+   the column sees quantities first and prose second. */
+.idx-live {
+  grid-column: 1; display: block; text-decoration: none;
+  font-size: var(--t-meta); color: var(--color-ink-2); line-height: 1.35;
+}
+.idx-live b { font-size: var(--t-meta); font-weight: 750; color: var(--idx-deep); letter-spacing: 0; }
+/* a zero is still a reading; it just stops shouting */
+.idx-live[data-quiet] { color: var(--color-ink-3); }
+.idx-live[data-quiet] b { color: var(--color-ink-3); }
 
-.idx-head, .idx-row {
-  display: grid; grid-template-columns: 104px minmax(0, 250px) minmax(0, 1fr) 150px;
-  gap: 16px; align-items: baseline;
-}
-.idx-head {
-  padding: 0 4px 10px; border-bottom: 1px solid var(--color-ink-4);
-  font-family: var(--font-mono); font-size: var(--t-micro); letter-spacing: 0.16em;
-  text-transform: uppercase; color: var(--color-ink-3);
-}
-.idx-row { padding: 11px 4px 12px; border-bottom: 1px solid var(--color-line); }
-.idx-st {
-  font-size: var(--t-micro); font-weight: 700; letter-spacing: 0.06em;
-  color: var(--color-delivered-deep);
-}
-.idx-row[data-status="absent"] .idx-st { color: var(--color-ink-2); }
-.idx-obj { display: grid; gap: 2px; min-width: 0; }
-.idx-obj b { font-size: var(--t-body); font-weight: 700; letter-spacing: -0.01em; }
-.idx-obj i { font-style: normal; font-size: var(--t-meta); color: var(--color-ink-3); }
-.idx-note { font-size: var(--t-body); line-height: 1.45; color: var(--color-ink-2); }
-.idx-where { font-size: var(--t-meta); text-align: right; color: var(--color-ink-3); word-break: break-word; }
-.idx-foot { padding: 12px 4px 0; font-size: var(--t-body); line-height: 1.5; color: var(--color-ink-3); max-width: 78ch; }
-
-@media (max-width: 860px) {
-  .idx-head { display: none; }
-  .idx-row {
-    grid-template-columns: minmax(0, 1fr) max-content;
-    grid-template-areas: "obj st" "note note" "where where";
-    gap: 4px 12px;
-  }
-  .idx-st { grid-area: st; } .idx-obj { grid-area: obj; }
-  .idx-note { grid-area: note; } .idx-where { grid-area: where; text-align: left; }
-}
 
 /* ── THE FRONT DOOR'S STRIP AND BOARD ────────────────────────────────────────
    §6 · a stranger could read the whole front door and never see one job; 900px
@@ -3140,27 +3120,10 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 .bt-of { font-size: 10px; color: var(--color-ink-2); flex: 0 0 auto; }
 .bt-go { font-size: 11.5px; color: var(--color-ink-2); flex: 0 0 auto; }
 
-/* ─── ROUND ELEVEN · FB6 · THE BUILD REPORT, FOLDED ───────────────────────────
-   Native `<details>`: the counts are on screen at rest, the rows are one click
-   away. ⛔ The marker is the product's own, because a default triangle is the
-   one piece of browser chrome this build has nowhere else. */
-.idx-report > summary {
-  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  min-height: 44px; padding: 0 4px; cursor: pointer; list-style: none;
-  border-top: 1px solid var(--color-line-2);
-}
-.idx-report > summary::-webkit-details-marker { display: none; }
-.idx-report-say {
-  display: inline-flex; align-items: center; gap: 8px;
-  font-size: 13px; font-weight: 700; color: var(--color-ink);
-}
-.idx-report-say::before {
-  content: ""; width: 9px; height: 9px; border-right: 2px solid var(--color-ink-2);
-  border-bottom: 2px solid var(--color-ink-2); transform: rotate(-45deg);
-  transition: transform var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui);
-}
-.idx-report[open] > summary .idx-report-say::before { transform: rotate(45deg); }
-.idx-report-of { font-size: 11.5px; color: var(--color-ink-3); margin-left: auto; }
+/* ⛔ ROUND 18 · S6 · THE BUILD REPORT'S RULES CAME OUT WITH IT — nineteen of
+   them, plus the two `dead` found afterwards. A stylesheet that keeps the
+   clothes of a thing the page no longer has is how a repo grows a second
+   product nobody can see. */
 
 /* ─── ROUND ELEVEN · N3 · THE COUNTERSIGNATURE INDEX ──────────────────────────
    MOTION SOURCE · the two figures are `AnimateNumber` through `SpringNum`.

@@ -7,7 +7,8 @@ import { Room, Shelf, Tile } from "@/components/Room";
 import { SpringNum, Dial, StackBar, Deplete, Area, Columns, Reveal, Stagger, StaggerItem } from "@/components/draw";
 import { Label, Btn, Chip, H, StateMark, DomainMark } from "@/components/prim";
 import { SURFACES, JOBS, TOTAL_OBJECTIVES } from "@/lib/surfaces";
-import { SURFACE_STATUS, OBJECTIVES, OUTSTANDING, TOTALS } from "@/lib/manifest";
+import { SURFACE_STATUS } from "@/lib/manifest";
+import { atlas } from "@/lib/atlas";
 import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE, STATE_MEANS, inkOn } from "@/lib/palette";
 import { BRICKS, ME, MEMBER_BY_HANDLE, ACTIVE } from "@/lib/seed";
 import { NOW, DAY, DOMAIN_BY_ID, DOMAINS } from "@/lib/taxonomy";
@@ -121,6 +122,9 @@ export default function Home() {
     href: `/market?d=${d.id}`,
   })).sort((a, z) => z.value - a.value);
 
+  /* ⛔ ROUND 18 · S5 · one live fact per place, from the one file that defines
+     them. Keyed here so the map does not walk a twenty-row array per chip. */
+  const live = Object.fromEntries(atlas().map((a) => [a.slug, a]));
   const built = SURFACES.filter((x) => SURFACE_STATUS[x.slug].status === "built").length;
   const partial = SURFACES.filter((x) => SURFACE_STATUS[x.slug].status === "partial").length;
 
@@ -256,22 +260,159 @@ export default function Home() {
               </div>
             </Reveal>
 
-            {/* ⛔ ROUND 9V · V-F3 · THE SIGNATURE. The headline four inches above
-                this says a job closes only when both sides tick it, and in
-                twenty-three tabs that sentence had never been DRAWN. It is drawn
-                here, from the newest settlements in the record, as the four
-                beats it actually was — and every beat is a real column with a
-                real date. He said the front page looks sad and still; this is
-                the one object on it that is alive and is also TRUE. */}
-            <Reveal delay={0.3}>
-              <TheClose rows={closes(6)} hues={DOMAIN_HUE} />
-            </Reveal>
           </div>
         </Room>
+
+        {/* ⛔ ROUND 18 · S4 · THE MAP IS THE SECOND THING ON THE PAGE, AND IT
+            USED TO BE THE SEVENTH.
+
+            His complaint is "cluttered and complicated to navigate" and the
+            cause is the opposite of clutter: the rail has five links against
+            twenty places, so everything has to be crammed into the five pages
+            anybody can reach. **A front page whose answer to "where do I go"
+            was below four drawings and a build report was not answering it.**
+
+            ⚑ WHAT DID NOT MOVE, AND WHY. The hero stays first: it is the one
+            screen a stranger reads before they know what any of the twenty
+            places are, and `SCREENS.md` rule ① puts the primary action with the
+            fact that motivates it. Everything BELOW the map is the argument —
+            how a job travels, what is in the market — and an argument after the
+            directions is a different page from an argument before them. */}
+        {/* ── Every place ───────────────────────────────────────────────── */}
+        <section style={{ display: "grid", gap: 22 }}>
+          {/* ⛔ ROUND ELEVEN · FB6 · THIS SECTION CARRIED AN INTERNAL BUILD
+              REPORT WHERE A HUMAN DESCRIPTION SHOULD BE. Measured: **37% of
+              the index** — the brief said 24% and it has grown — and what it
+              said about each place was `N short`, a count of unfinished
+              SPEC objectives. **A stranger reading the index learned how many
+              objectives each surface owes and nothing about what any of them
+              is for.**
+
+              The build report is not deleted: it is the founder's own
+              instrument and it is still below, by name, generated from the
+              manifest. What moves is the ORDER OF THE PAGE — the places are
+              described first, and the report is the report. */}
+          <H level={2} sub={`Twenty places. What each one is for, and what is happening in it right now.`}>
+            Every place in Pantara
+          </H>
+          {/* ⛔ ROUND THREE NEW-5 · 1,644px OF THE FOUNDER'S INDEX WAS A
+              STRICTLY WORSE COPY OF A CONTROL THAT NEVER LEAVES THE SCREEN.
+              `Nav.tsx` carries a permanent `All 20` button with ⌘K printed on
+              it; `Switcher.tsx` imports the SAME `SURFACES`, filters on the SAME
+              name/plain/job strings and groups by the SAME `JOBS`. So this
+              section spent 36.0% of the page at 1440 and 46.1% at 390
+              duplicating something that is on every route, keyboard-reachable,
+              searchable and 0px tall at rest — and the duplicate was worse on
+              every axis except that it carried a build status.
+
+              ⛔ AND THE BUILD STATUS HAD ONE VALUE. `SURFACE_STATUS` is `built`
+              for all twenty-one keys, so twenty cards each rendered the word
+              "Built" while, twenty-nine pixels above, three chips read
+              `Built 258 · Partial 14 · Stated absent 4` about OBJECTIVES — the
+              same word meaning two different things on one screen.
+
+              Navigation is not removed: every surface is still one click away,
+              one line each instead of a 236px card. What replaces the 1,400px is
+              the thing the switcher cannot give and the founder actually needs —
+              WHICH eighteen objectives are outstanding, by name. */}
+          <div style={{ display: "grid", gap: 14 }}>
+            {JOBS.map((job) => {
+              const items = SURFACES.filter((x) => x.job === job);
+              if (!items.length) return null;
+              return (
+                <div key={job} style={{ display: "grid", gap: 8 }}>
+                  <Label>{job}</Label>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    {items.map((x) => {
+                      const h = SURFACE_HUE[x.slug] ?? SURFACE_HUE.home;
+                      const state = live[x.slug];
+                      return (
+                        <Link key={x.slug} href={`/${x.slug}`} className="idx-chip" style={{
+                          ["--idx-hue" as string]: h.solid,
+                          ["--idx-room" as string]: h.room,
+                          ["--idx-deep" as string]: h.deep,
+                        }}>
+                          <span aria-hidden className="idx-dot" />
+                          <b>{x.name}</b>
+                          {/* ⛔ ROUND 18 · S5 · THE LIVE FACT, AND IT IS WHAT
+                              MAKES THIS A MAP RATHER THAN A TABLE OF CONTENTS.
+                              A description does not change; *61 jobs you could
+                              take* does, and it is the thing that answers
+                              "should I go there". `lib/atlas.ts` states one
+                              definition per place and the rail's badges read
+                              the same file, so the count beside a name and the
+                              figure under it cannot disagree.
+                              ⚑ A ZERO IS A READING and it stays on the page —
+                              a map that only shows the busy places hides where
+                              you are needed. It just stops shouting. */}
+                          {state && (
+                            <u className="idx-live" data-quiet={state.quiet ? "" : undefined}>
+                              <b className="fig">{state.figure}</b> {state.says}
+                            </u>
+                          )}
+                          {/* ⛔ FB6 · THE HUMAN LINE, AND IT IS THE SAME ONE
+                              EVERYWHERE. `surfaces.ts`'s `plain` is what the
+                              browser tab carries (B7), what the door carries
+                              (FB3) and what the switcher carries. FB6's
+                              instruction was *"pick one, delete two"* — this
+                              is the one, and it is now four places reading a
+                              single string instead of three disagreeing.
+                              ⚑ The `N short` figure that stood here is gone:
+                              it counted unfinished SPEC objectives, which is
+                              the build report's business and not a stranger's. */}
+                          <i className="idx-plain">{x.plain}</i>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* ⛔ ROUND 18 · S6 · THE BUILD REPORT IS GONE FROM THIS PAGE.
+
+              It was 24% of the index — measured twice, in round eleven and
+              again in round eighteen's own audit — and **it is about our
+              process, on the page a member opens most.** Round eleven folded it
+              into a `<details>` and argued the fold was enough; a quarter of a
+              stranger's first screen being an internal objectives table is not
+              a disclosure problem, it is a subject problem.
+
+              ⛔ IT IS MOVED, NOT LOST, AND THE FOUNDER'S WINDOW IS BETTER FOR
+              IT. `MANIFEST.tsv` holds every row and `npm run spec` drives 14 of
+              them against the objectives' own claims in a real browser — which
+              is a harder instrument than a table that could only ever repeat
+              what somebody typed into it. `THE-ORDER.md` §① is the state.
+
+              ⚑ AND IT IS THE ONE PIECE OF THIS ROUND THAT IS PURE SUBTRACTION:
+              the page's whole job is now ORIENTATION, and a report about the
+              builders is the single clearest thing on it that answers a
+              question no member is asking. */}
+        </section>
 
         {/* ── How it works, drawn ───────────────────────────────────────── */}
         <section style={{ display: "grid", gap: 20 }}>
           <H level={2} >How a job travels</H>
+          {/* ⛔ ROUND 18 · S4 · `TheClose` CAME DOWN OUT OF THE HERO TO SIT WITH
+              THE DRAWING IT IS ABOUT. It draws how a job CLOSES; this section
+              draws how a job TRAVELS, and they were four hundred pixels apart
+              for no reason except the order they were built in. Moving it also
+              shortens the first screen, which is what lets the map begin above
+              the fold.
+
+              ⛔ AND IT BROUGHT ITS GROUND WITH IT, BECAUSE `npm run contrast`
+              SAID SO. It was tuned for the hero's dark room — `--color-oink`,
+              `--color-oink-2` — and on paper five of its strings measured 2.0,
+              2.05 and 3.73 against floors of 4.5. **A component that carries its
+              own colours carries its own ground, or it is being moved and
+              recoloured at the same time, which is two changes wearing one
+              commit.** Nothing inside it changed. */}
+          <Reveal delay={0.1}>
+            <Room tone="dark" style={{ borderRadius: "var(--r-room)" }}>
+              <TheClose rows={closes(6)} hues={DOMAIN_HUE} />
+            </Room>
+          </Reveal>
           <Stagger className="loop" style={{ display: "grid", gridTemplateColumns: `repeat(${LOOP.length}, minmax(0,1fr))`, gap: 12 }} gap={0.07}>
             {LOOP.map((l, i) => {
               const h = STATE_HUE[l.state];
@@ -426,138 +567,6 @@ export default function Home() {
             </Room>
           </div>
         </div>
-
-        {/* ── Every place ───────────────────────────────────────────────── */}
-        <section style={{ display: "grid", gap: 22 }}>
-          {/* ⛔ ROUND ELEVEN · FB6 · THIS SECTION CARRIED AN INTERNAL BUILD
-              REPORT WHERE A HUMAN DESCRIPTION SHOULD BE. Measured: **37% of
-              the index** — the brief said 24% and it has grown — and what it
-              said about each place was `N short`, a count of unfinished
-              SPEC objectives. **A stranger reading the index learned how many
-              objectives each surface owes and nothing about what any of them
-              is for.**
-
-              The build report is not deleted: it is the founder's own
-              instrument and it is still below, by name, generated from the
-              manifest. What moves is the ORDER OF THE PAGE — the places are
-              described first, and the report is the report. */}
-          <H level={2} sub="Twenty places, and what each one is for">
-            Every place in Pantara
-          </H>
-          {/* ⛔ ROUND THREE NEW-5 · 1,644px OF THE FOUNDER'S INDEX WAS A
-              STRICTLY WORSE COPY OF A CONTROL THAT NEVER LEAVES THE SCREEN.
-              `Nav.tsx` carries a permanent `All 20` button with ⌘K printed on
-              it; `Switcher.tsx` imports the SAME `SURFACES`, filters on the SAME
-              name/plain/job strings and groups by the SAME `JOBS`. So this
-              section spent 36.0% of the page at 1440 and 46.1% at 390
-              duplicating something that is on every route, keyboard-reachable,
-              searchable and 0px tall at rest — and the duplicate was worse on
-              every axis except that it carried a build status.
-
-              ⛔ AND THE BUILD STATUS HAD ONE VALUE. `SURFACE_STATUS` is `built`
-              for all twenty-one keys, so twenty cards each rendered the word
-              "Built" while, twenty-nine pixels above, three chips read
-              `Built 258 · Partial 14 · Stated absent 4` about OBJECTIVES — the
-              same word meaning two different things on one screen.
-
-              Navigation is not removed: every surface is still one click away,
-              one line each instead of a 236px card. What replaces the 1,400px is
-              the thing the switcher cannot give and the founder actually needs —
-              WHICH eighteen objectives are outstanding, by name. */}
-          <div style={{ display: "grid", gap: 14 }}>
-            {JOBS.map((job) => {
-              const items = SURFACES.filter((x) => x.job === job);
-              if (!items.length) return null;
-              return (
-                <div key={job} style={{ display: "grid", gap: 8 }}>
-                  <Label>{job}</Label>
-                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                    {items.map((x) => {
-                      const h = SURFACE_HUE[x.slug] ?? SURFACE_HUE.home;
-                      const o = OBJECTIVES[x.slug];
-                      const short = o ? o.partial + o.absent : 0;
-                      return (
-                        <Link key={x.slug} href={`/${x.slug}`} className="idx-chip" style={{
-                          ["--idx-hue" as string]: h.solid,
-                          ["--idx-room" as string]: h.room,
-                          ["--idx-deep" as string]: h.deep,
-                        }}>
-                          <span aria-hidden className="idx-dot" />
-                          <b>{x.name}</b>
-                          {/* ⛔ FB6 · THE HUMAN LINE, AND IT IS THE SAME ONE
-                              EVERYWHERE. `surfaces.ts`'s `plain` is what the
-                              browser tab carries (B7), what the door carries
-                              (FB3) and what the switcher carries. FB6's
-                              instruction was *"pick one, delete two"* — this
-                              is the one, and it is now four places reading a
-                              single string instead of three disagreeing.
-                              ⚑ The `N short` figure that stood here is gone:
-                              it counted unfinished SPEC objectives, which is
-                              the build report's business and not a stranger's. */}
-                          <i className="idx-plain">{x.plain}</i>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* ⛔ THE BUILD REPORT — the eighteen objectives this product has not
-              finished, by name, on the page whose whole job is to be honest
-              about what is here. They were a five-pixel bar. */}
-          {/* ⛔ ROUND ELEVEN · FB6 · THE BUILD REPORT IS FOLDED. Measured after
-              the copy moved above it, it is still **24% of the index** — the
-              exact figure the brief named. The copy is no longer behind it,
-              which was the complaint; a quarter of the page a stranger reads
-              being an internal objectives table is the rest of it.
-
-              ⛔ IT IS NOT REMOVED AND IT IS NOT HIDDEN. `<details>` is native:
-              the summary states the counts at rest, so the page still says
-              what is unfinished without being asked, and one click gives the
-              founder every row by name. Keyboard-reachable, no JavaScript, and
-              complete at rest — which is standing rule 1 read literally.
-              *Reverse by:* deleting the two tags. */}
-          <details className="idx-report">
-            <summary>
-              <span className="idx-report-say">The build report</span>
-              <Chip hue={STATE_HUE.verified} count={TOTALS.built}>Built</Chip>
-              <Chip hue={STATE_HUE.delivered} count={TOTALS.partial}>Partial</Chip>
-              <Chip count={TOTALS.absent}>Stated absent</Chip>
-              <span className="idx-report-of">{TOTAL_OBJECTIVES} objectives, tracked in MANIFEST.tsv</span>
-            </summary>
-          <div style={{ display: "grid", gap: 0, paddingTop: 8 }}>
-            {/* ⛔ FB6 · the build figures live with the build report now, which
-                is the only place the word "Built" means what it says. Above,
-                twenty places each printed a count of unfinished objectives
-                while three chips twenty-nine pixels away counted the same
-                thing differently — round three caught that shape once already
-                and it grew back in a new form. */}
-            <div className="idx-head">
-              <span>outstanding</span><span>objective</span>
-              <span>what is there, and what is not</span>
-              <span style={{ textAlign: "right" }}>where</span>
-            </div>
-            {OUTSTANDING.map((o) => (
-              <div key={`${o.part}-${o.n}`} className="idx-row" data-status={o.status}>
-                <span className="fig idx-st">{o.status === "absent" ? "stated absent" : "partial"}</span>
-                <span className="idx-obj"><b>{o.objective}</b><i>{o.part}</i></span>
-                <span className="idx-note">{o.note}</span>
-                <span className="fig idx-where">{o.where}</span>
-              </div>
-            ))}
-            {/* ⛔ V-F1 · the three figures in the build report's own footer are
-                counts of the manifest, and they move when the manifest does. */}
-            <div className="idx-foot">
-              <SpringNum value={OUTSTANDING.filter((o) => o.status === "partial").length} size={13} weight={700} /> partial and
-              {" "}<SpringNum value={OUTSTANDING.filter((o) => o.status === "absent").length} size={13} weight={700} /> stated absent,
-              out of <SpringNum value={TOTAL_OBJECTIVES} size={13} weight={700} />. Every one of them is a row in MANIFEST.tsv and this
-              list is generated from it, so the index cannot claim more than the manifest does.
-            </div>
-          </div>
-          </details>
-        </section>
 
         {/* ── And what was built that SPEC does not number ────────────────
             The index has to be honest about everything, not only the parts the
