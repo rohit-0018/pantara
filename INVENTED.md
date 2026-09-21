@@ -2206,3 +2206,53 @@ its module finishes. A round that appends to another adds it to `POOLS` on the
 same commit.
 **To reverse:** point the generators back at `BRICKS` and the next appended row
 re-rolls the product.
+
+## ROUND 12 · G16 · THE CONTROL SAYS WHAT IT CANNOT SEE — `lib/geo/retest.ts`
+
+**Nobody asked for this and the retest is worthless without it.** `BRIEF-12`
+G18 requires a held-out control set, so the retest reads ten questions nobody
+was paid to move alongside the forty somebody was. **Measured on the first real
+run: the forty went up 12.3 points and the ten went up 12.8.**
+
+Forty observations can only resolve a move of about fifteen points, so the
+control cannot tell 12.8 from noise — and the first version of this file printed
+*"the ten nobody touched did not move, so it was the work and not the
+weather."* ⛔ **A control that cannot resolve the result it is policing is not a
+control, and a sentence claiming otherwise is the exact thing these cuts exist
+to prevent.**
+
+So the design carries `resolution` — what the control can actually see, in
+points — beside `points`, what it actually did. A control that moved further
+than it can resolve makes the mark `moved-with-control`. **A control that moved
+a lot and still cannot resolve it gets a sentence saying so, not a clean bill.**
+
+**Why the product is better:** `npm run geo` G16 FAILS any mark whose sentence
+claims more than its control can see, so this cannot rot back into a flattering
+default. And the limitation is now a decision on his desk with a price on it —
+a forty-question control is a second full scan and doubles what a round costs.
+
+**Bound to:** the control being ten of fifty. Widen the held-out set and
+`resolution` falls on its own; the sentence follows without an edit.
+**To reverse:** drop `unresolved` and the retest starts telling everybody their
+money worked.
+
+## ROUND 12 · G21 · THE RETEST IS A THING YOU DRAG — `components/RetestSlider.tsx`
+
+**The visual decision for the same line.** *The forty went up 12.3 points. The
+ten nobody touched went up 12.8.* Read as prose, the second sentence slides
+straight past. **Dragged, it is unmissable: both bars move together and the
+question answers itself.**
+
+`motion://examples/react/image-reveal-slider` — a drag `x` mapped through
+`useTransform` into a `clipPath` inset, with the example's keyboard handler so
+it is a control and not a mouse toy. Distinct from `clipPath polygon reveal`,
+which is a keyframed cut that opens on its own: **this one never moves unless a
+person moves it.**
+
+**Why the surface is better:** the before figure and the after figure are
+printed beside every bar whatever the handle is doing, so nothing here is only
+legible once it has been dragged (standing rule 1). The handle runs over the
+tracks and nothing else — constrained to the whole row it sat on top of `24%`,
+measured on the rendered page.
+
+**To reverse:** print the two numbers and let the comparison slide past again.

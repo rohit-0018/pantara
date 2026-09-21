@@ -39,7 +39,7 @@ second time.
 the RECORD rather than the rendered page.** Thirty-eight instruments open a browser; a re-roll is
 invisible to every one of them until it happens to change a word somebody is looking at.
 
-- **13,720 rows across 19 chapters, 0.25s, no browser.**
+- **13,809 rows across 20 chapters, 0.25s, no browser.**
 - `notes/seed.lock.json` is the one a human reads — its diff IS the commit saying the record was
   meant to move. `notes/seed.rows.json` is the forensic index, so a failure says *`PR-0416` changed
   subject* rather than *the hash moved*.
@@ -174,7 +174,7 @@ ten move with the forty**).
 
 | | what it holds |
 |---|---|
-| **`npm run seed`** | the record does not move by accident. 13,720 rows, 19 chapters, six injuries driven |
+| **`npm run seed`** | the record does not move by accident. 13,809 rows, 20 chapters, six injuries driven |
 | **`npm run geo`** | **sixteen laws**, every one driven to fail: the atom whole and frozen · every figure saying how it is known · **an absent figure carrying no value at all, so no surface can print a digit for it** · a failure never in a denominator · no API row in a consumer figure · nothing signed binding what an engine decides · every refusal saying what would make it pass · **no posting step reachable from a trigger without a hold** · a machine-written job getting one field whatever the tier · **no special path** · the mark landing on the brick and the issuer and staying terminal · the held-out set never read · no `fetch` anywhere under `src/lib/geo` |
 
 Both are inside `npm run walk`, which is ten gates now and stops on the first failure.
