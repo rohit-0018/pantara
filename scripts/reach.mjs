@@ -140,9 +140,20 @@ for (let depth = 0; depth <= DEPTH && frontier.length; depth++) {
     }
 
     if (depth === DEPTH) continue;
-    const links = await page.evaluate(() => [...document.querySelectorAll("a[href^='/']")]
-      .filter((a) => a.getBoundingClientRect().width > 0)
-      .map((a) => a.getAttribute("href")));
+    /* ⛔ ROUND 12 · A GATE THAT CRASHES IS WORSE THAN A GATE THAT FAILS, and
+       this one crashed. `page.evaluate` throws *"Execution context was
+       destroyed, most likely because of a navigation"* whenever a page
+       navigates while the links are being collected — a prefetch, a router
+       push, a redirect. Measured: one uncaught throw took the whole run down
+       with a stack trace and NO REPORT, so the answer to "can he reach it by
+       clicking" was neither yes nor no. An unreadable page contributes no
+       links; it does not end the walk. */
+    let links = [];
+    try {
+      links = await page.evaluate(() => [...document.querySelectorAll("a[href^='/']")]
+        .filter((a) => a.getBoundingClientRect().width > 0)
+        .map((a) => a.getAttribute("href")));
+    } catch { continue; }
     for (const l of links) {
       const clean = l.split("#")[0];
       if (!clean || seen.has(clean) || next.has(clean)) continue;
@@ -178,8 +189,11 @@ if (missingNow.length) {
       await page.waitForFunction(() => !document.querySelector(".ld"), null, { timeout: 6000 }).catch(() => {});
       await page.waitForTimeout(160);
     } catch { continue; }
-    const links = await page.evaluate(() => [...new Set([...document.querySelectorAll("a[href^='/']")]
-      .filter((a) => a.getBoundingClientRect().width > 0).map((a) => a.getAttribute("href").split("#")[0]))]);
+    let links = [];
+    try {
+      links = await page.evaluate(() => [...new Set([...document.querySelectorAll("a[href^='/']")]
+        .filter((a) => a.getBoundingClientRect().width > 0).map((a) => a.getAttribute("href").split("#")[0]))]);
+    } catch { continue; }
     for (const l of links.slice(0, 26)) {
       if (!missingNow.length) break outer;
       try {

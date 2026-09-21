@@ -111,6 +111,19 @@ const KINDS = [
     src: "motion://examples/react/path-drawing", what: "a stroke draws itself along its own length" },
   { id: "clipPath polygon reveal", re: /clipPath[\s\S]{0,80}polygon|useMotionTemplate`polygon/, plus: true,
     src: "motion://examples/react/loading-line-reveal", what: "a cut that opens from a hairline to the full frame" },
+  /* ⛔ ROUND 12 · THREE ROWS, AND EACH IS A DIFFERENT WAY OF MOVING.
+     `clipPath polygon reveal` above is a KEYFRAMED cut that opens on its own;
+     this is a GESTURE mapped through `useTransform` into a clip, and it never
+     moves unless a person moves it. `useScroll({ container })` is an ELEMENT's
+     own scroll rather than the page's, which is what a list inside a page has.
+     `useMotionValueEvent` is a value reporting its own changes to React, which
+     is how a mechanism becomes a figure on the screen rather than a flourish. */
+  { id: "useTransform · a gesture mapped into a clip", re: /useTransform\([\s\S]{0,160}?inset\(/, plus: true,
+    src: "motion://examples/react/image-reveal-slider", what: "a drag position transformed into a clip that wipes between two readings" },
+  { id: "useScroll · a container's own scroll", re: /useScroll\(\s*\{\s*container:/, plus: true,
+    src: "motion://examples/react/scroll-container", what: "the scroll position of one element rather than the page" },
+  { id: "useMotionValueEvent", re: /\buseMotionValueEvent\s*\(/, plus: true,
+    src: "motion://docs/react/react-use-motion-value-event", what: "a motion value reporting its own changes, so a figure can be read off it" },
   { id: "scroll-linked parallax", re: /useScroll\([\s\S]{0,200}?offset:\s*\[/, plus: true,
     src: "motion://ui/react/parallax-layers", what: "layers travel at different rates against scroll" },
   { id: "scroll-linked colour resolve", re: /useTransform\([\s\S]{0,120}?(START|--color-ink-2)/, plus: true,

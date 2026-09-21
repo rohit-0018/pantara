@@ -143,6 +143,21 @@ export interface Brick {
   block: string | null;
   /** §AD2 · brick codes that must close before this one may be taken. */
   dependsOn: string[];
+  /** ⛔ ROUND 12 · G13 · WHERE THIS JOB CAME FROM, WHEN IT DID NOT COME FROM A
+   *  PERSON. A machine wrote it, he signed it, and the brick carries both facts
+   *  for good — with the market whose reading produced it, so anybody holding
+   *  it can walk backwards to the answers that did not name the issuer.
+   *  Absent on every job a person wrote, which is almost all of them. */
+  origin?: {
+    kind: "scan";
+    /** the market whose reading produced it — the door to `/evidence/<market>` */
+    market: string;
+    marketName: string;
+    /** the reading it was written against, stated so the brick cannot drift from it */
+    read: string;
+    /** when he signed it. A machine proposed; a person signed. */
+    signedAt: number;
+  };
   splitWith?: string;      /* handle — both names written to the record     */
   escrow?: { locked: boolean; contract: string; releasedAt?: number };
   disputeId?: string;

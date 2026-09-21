@@ -8,7 +8,7 @@ import { SpringNum, FigText } from "@/components/draw";
 import { GeoFig } from "@/components/GeoFig";
 import { Countersign } from "@/components/Countersign";
 import { ActBtn } from "@/components/ActBtn";
-import { markets, gaps, unseenSearches, shortfall, MEDIAN, BUSINESS, isHouse } from "@/lib/house";
+import { markets, gaps, signedScanBrick, unseenSearches, shortfall, MEDIAN, BUSINESS, isHouse } from "@/lib/house";
 import { SCAN, READ_SURFACES, DARK_SURFACES } from "@/lib/geo/observe";
 import { creditsOf, PRICE } from "@/lib/credits";
 import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
@@ -252,7 +252,13 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
                       has claimed this row does since round sixteen — "visibility
                       as a share with its denominator" — while the model behind it
                       was a literal with no denominator to carry. */}
-                  <GeoFig point={m.reading} className="fig seo-pct" tone={tintInk} />
+                  {/* ⛔ ROUND 12 · G13 · THE FIGURE IS THE DOOR. The whole
+                      promise of this module is that a number walks back to the
+                      answers under it, and a number you cannot press is a
+                      promise in a comment. */}
+                  <Link href={`/evidence/${m.id}`} className="seo-pct-door" aria-label={`Read the ${m.reading.denominator} answers behind ${m.name}'s ${Math.round(m.visibility * 100)}%`}>
+                    <GeoFig point={m.reading} className="fig seo-pct" tone={tintInk} />
+                  </Link>
                   <span className="fig seo-searches">{compact(m.searches)}</span>
                   {/* ⛔ solid as 13px text on paper — 2.50:1 measured. A trend
                       figure is text and takes the writing tone. */}
@@ -317,7 +323,22 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
                      the row that produced it are the same colour. `deep` rather
                      than `solid`, because this band carries white TEXT: Jade
                      solid against white is 4.02:1 and its deep is 8.98. */
-                  background: g.severity === "wide" ? hue.deep : g.severity === "open" ? hue.solid : `color-mix(in srgb, ${hue.solid} 70%, var(--color-ink))`,
+                  /* ⛔ ROUND 12 · THE NARROW BAND WENT UNDER ITS FLOOR WHEN THE
+                     READING BECAME REAL. It was `color-mix(hue.solid 70%, ink)`
+                     and no market had been `narrow` with white text on it until
+                     South Africa landed at 26%; measured then, 4.02:1 on the
+                     15px headline and 3.34:1 on the 11.5px age beside it, against
+                     floors of 4.5 and 4.5.
+
+                     ⛔ AND IT WAS THE `open` BRANCH, NOT THE `narrow` ONE — a
+                     branch that had never rendered until the reading became
+                     real, so its colour had never been measured against
+                     anything. `ROUND-15`, once more: a path with no data is a
+                     path nothing has tested. Three depths between the hue's own
+                     solid and its deep, and all three carry white text. */
+                  background: g.severity === "wide" ? hue.deep
+                    : g.severity === "open" ? `color-mix(in srgb, ${hue.deep} 80%, ${hue.solid})`
+                    : `color-mix(in srgb, ${hue.deep} 55%, ${hue.solid})`,
                   color: "#fff",
                 }}>
                   <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.02em" }}>{g.headline}</span>
@@ -390,7 +411,19 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
                         line anybody can check, and the diff where the Clerk
                         changed one; the ONE loud control belongs to the block,
                         at the foot, which is `SCREENS.md` rule ②. */}
-                    <Countersign rows={g.sig.rows} marketName={g.market} posted={g.drafts.filter((d) => d.posted).map((d) => d.code)} />
+                    <Countersign
+                      rows={g.sig.rows}
+                      marketName={g.market}
+                      /* ⛔ ROUND 12 · THE ONE LINE HE HAS ALREADY SIGNED. Its
+                          work is the comparison pages, so the row that names
+                          that field says where the brick went instead of
+                          offering an override for a job already in the market. */
+                      postedAs={(() => {
+                        const brick = signedScanBrick(g.proposal.market);
+                        const line = g.sig.rows.find((r) => r.brick.field === "localisedPages");
+                        return brick && line ? { [line.brick.code]: brick.code } : {};
+                      })()}
+                    />
 
                     <span style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
                       <Link

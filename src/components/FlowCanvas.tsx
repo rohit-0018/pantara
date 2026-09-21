@@ -5,7 +5,7 @@ import { Icon, type IconName } from "./icons";
 import { SURFACE_HUE } from "@/lib/palette";
 import { SpringNum } from "./draw";
 import { RunLedger } from "./RunLedger";
-import { STEP_BY_KIND, STEPS, SURFACE_NAME, wavesOf, type Flow, type FlowEdge, type FlowNode, type FlowRun, type StepKind, type Trace } from "@/lib/house";
+import { POSTS, STEP_BY_KIND, STEPS, SURFACE_NAME, unheld, wavesOf, type Flow, type FlowEdge, type FlowNode, type FlowRun, type StepKind, type Trace } from "@/lib/house";
 
 /* ⛔ §W2 · THE FLOW BUILDER.
 
@@ -86,6 +86,18 @@ export function FlowCanvas({
      And whatever the edges never reach falls out as an orphan for free. */
   const { waves, orphans } = React.useMemo(() => wavesOf(nodes, edges), [nodes, edges]);
   const orphan = React.useMemo(() => new Set(orphans), [orphans]);
+  /* ⛔ ROUND 12 · G12 · HIS RULING, ON THE CANVAS AND NOT ONLY IN A GATE.
+     DRAFT FOR SIGNATURE. NEVER AUTO-POST. NO TIER BUYS AUTONOMY. `unheld` is
+     the same function `npm run geo` runs over the seeded flows, so the gate and
+     the canvas cannot disagree about what a member is allowed to build. */
+  const loose = React.useMemo(() => new Set(unheld(nodes, edges)), [nodes, edges]);
+  /* whether a posting step added HERE would be one. Computed against the
+     selected step, because that is where `addStep` puts it. */
+  const wouldPost = React.useMemo(() => {
+    if (!sel) return false;
+    const probe = [...nodes, { id: "__probe", kind: "post-job" as StepKind, x: 0, y: 0 }];
+    return unheld(probe, [...edges, { from: sel, to: "__probe" }]).includes("__probe");
+  }, [nodes, edges, sel]);
   const order = React.useMemo(() => waves.flat(), [waves]);
   const byId = Object.fromEntries(nodes.map((n) => [n.id, n]));
 
@@ -491,17 +503,26 @@ export function FlowCanvas({
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(212px, 1fr))", gap: 8 }}>
               {matches.map((b) => {
                 const h = SURFACE_HUE[b.surface] ?? SURFACE_HUE.flows;
+                /* ⛔ G12 · A POSTING STEP WITH NOTHING HOLDING IT IS NOT OFFERED,
+                   and the tile says why rather than failing on the press.
+                   `ROUND-15`: the consequence is the label, before the press —
+                   including the case that disables it. */
+                const barred = POSTS.includes(b.kind) && wouldPost;
                 return (
-                  <button key={b.kind} type="button" onClick={() => addStep(b.kind)} className="fl-pal"
+                  <button key={b.kind} type="button" disabled={barred}
+                    onClick={() => !barred && addStep(b.kind)} className="fl-pal"
                     style={{
                       display: "grid", gap: 4, padding: 11, borderRadius: "var(--r-xs)", textAlign: "left",
-                      background: h.room, color: h.deep,
+                      background: barred ? "var(--color-sunk)" : h.room, color: barred ? "var(--color-ink-3)" : h.deep,
+                      cursor: barred ? "not-allowed" : "pointer",
                     }}>
                     <span style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
                       <span style={{ fontSize: 13, fontWeight: 700 }}>{b.name}</span>
                       <span className="fig" style={{ fontSize: 10, opacity: 0.75 }}>{b.cost ? `${b.cost}c` : "free"}</span>
                     </span>
-                    <span style={{ fontSize: 11.5, lineHeight: 1.35, opacity: 0.86 }}>{b.what}</span>
+                    <span style={{ fontSize: 11.5, lineHeight: 1.35, opacity: 0.86 }}>
+                      {barred ? "Put a hold before this. Nothing posts on your behalf." : b.what}
+                    </span>
                   </button>
                 );
               })}
@@ -619,13 +640,14 @@ export function FlowCanvas({
                    whole page was zero, so pressing Run announced nothing at all.
                    Each step is a button that says what it is, where it reaches
                    and what it costs, and the bar announces every wave. */
-                aria-label={`Step ${order.indexOf(n.id) + 1} of ${order.length}, ${b.name}, ${b.role === "when" ? "starts the flow" : b.role === "read" ? `reads from ${SURFACE_NAME[b.surface] ?? b.surface}` : b.kind === "hold-for-approval" ? "stops the run until you say so" : `acts on ${SURFACE_NAME[b.surface] ?? b.surface}`}, ${b.cost ? `costs ${b.cost} credits` : "free"}${isOrphan ? ", nothing runs into it so it will not run" : ""}`}
+                aria-label={`Step ${order.indexOf(n.id) + 1} of ${order.length}, ${b.name}, ${b.role === "when" ? "starts the flow" : b.role === "read" ? `reads from ${SURFACE_NAME[b.surface] ?? b.surface}` : b.kind === "hold-for-approval" ? "stops the run until you say so" : `acts on ${SURFACE_NAME[b.surface] ?? b.surface}`}, ${b.cost ? `costs ${b.cost} credits` : "free"}${isOrphan ? ", nothing runs into it so it will not run" : ""}${loose.has(n.id) ? ", and nothing holds it for you first, so it may not run at all" : ""}`}
                 aria-pressed={sel === n.id}
                 onKeyDown={(e) => onNodeKey(e, n)}
                 onPointerDown={(e) => onDown(e, n)}
                 animate={now && !reduced ? { scale: [1, 1.03, 1] } : { scale: 1 }}
                 transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
                 className="fl-node" data-orphan={isOrphan ? "" : undefined}
+                data-unheld={loose.has(n.id) ? "" : undefined}
                 style={{
                   position: "absolute", left: n.x, top: n.y, width: W, minHeight: H,
                   borderRadius: "var(--r-sm)", background: "var(--color-paper)",

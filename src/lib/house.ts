@@ -4,8 +4,11 @@ import { mulberry, hash, int, pick, chance } from "./rng";
 import { visibilityOf, trendOf, observationsFor, LANGUAGE } from "./geo/observe";
 import type { Datapoint } from "./geo/model";
 import { proposalFor } from "./geo/analyst";
+import { typePrice } from "./consensus";
 import type { Proposal } from "./geo/analyst";
 import { countersign } from "./geo/clerk";
+import { retestFor } from "./geo/retest";
+import type { Retest } from "./geo/retest";
 import type { Countersignature, Verdict } from "./geo/clerk";
 import { PRICE } from "./credits";
 import type { DomainId } from "./types";
@@ -218,7 +221,7 @@ export function gaps(): Gap[] {
     const lost = shortfall(m);
     const wide = m.visibility < 0.12;
 
-    const proposal = proposalFor(m.id, m.name, LANGUAGE[m.id] ?? "en-GB", MEDIAN);
+    const proposal = proposalFor(m.id, m.name, LANGUAGE[m.id] ?? "en-GB", MEDIAN, typePrice);
     if (!proposal) continue;
 
     /* the Clerk reads the same observations the figure came from, and counts
@@ -238,7 +241,18 @@ export function gaps(): Gap[] {
        posted in its own order: the first `reached` are in the market and the
        rest are waiting. */
     const shape: Gap["shape"] = kept.length >= 3 ? "block" : "solo";
-    const reached = shape === "block" ? int(r, 0, kept.length - 1) : 0;
+    /* ⛔ ROUND 12 · NOTHING HERE IS POSTED, BECAUSE HE HAS SIGNED NOTHING.
+       These drafts used to arrive with `posted` already true on some of them —
+       a seeded record in which the Analyst had put four jobs into the market on
+       its own. **That contradicts the ruling this whole round is built on: no
+       tier buys autonomy, and a machine does not post.** The one line that IS
+       in the market is `GR-9001`, and it is there because he signed it.
+
+       ⛔ AND THE TWO DRAWS ARE STILL TAKEN. `ROUND-17` §⑥: a retired draw is
+       consumed, never removed — deleting these two would shift every later draw
+       on the `gap<market>` stream and re-roll `found` and `auto` on all four
+       gaps, for a change that is supposed to mean the opposite of a change. */
+    void int(r, 0, Math.max(0, kept.length - 1));
 
     const drafts: DraftJob[] = kept.map((row, i) => ({
       code: row.brick.code,
@@ -248,7 +262,7 @@ export function gaps(): Gap[] {
       why: row.brick.why,
       criterion: row.changed ? row.changed.now : row.brick.criterion,
       verdict: row.verdict,
-      posted: shape === "block" ? i < reached : chance(r, 0.25),
+      posted: (void chance(r, 0.25), false),
       after: row.brick.after.filter((code) => kept.some((k) => k.brick.code === code)),
     }));
 
@@ -717,6 +731,80 @@ export function wavesOf(nodes: FlowNode[], edges: FlowEdge[]): { waves: string[]
     layer = next;
   }
   return { waves, orphans: nodes.filter((n) => !seen.has(n.id)).map((n) => n.id) };
+}
+
+/* ─── ROUND 12 · G12 · NOTHING POSTS WITHOUT A HOLD ─────────────────────────
+
+   ⛔ HIS RULING, 20 SEPTEMBER: **DRAFT FOR SIGNATURE. NEVER AUTO-POST. NO TIER
+   BUYS AUTONOMY.** *If a scan is wrong and the brick posts itself, the cost
+   lands on the stranger who spent two hours reading it and pricing a bid.*
+   "On your behalf" is a spam cannon; "for your signature" is the product — the
+   same mechanism, the opposite trust outcome.
+
+   `BRIEF-12` G12 asks for it as a graph rule rather than a promise, and names
+   the scan: *a flow may not wire "post a job" downstream of a scan without a
+   hold-for-you step between them.* ⚑ **THIS IS BROADER THAN THAT LINE ON
+   PURPOSE.** His ruling is about auto-posting, not about scans: a flow that
+   posts off a schedule, or off a message arriving, is the same cannon pointed
+   the same way. **Any posting step reachable from any trigger without a hold in
+   between is a violation.**
+
+   ⛔ AND IT IS STATED ONCE. `npm run geo` runs it over the seeded flows and
+   `FlowCanvas` runs it over the one a member is building, so the gate and the
+   canvas cannot disagree about what is allowed. */
+export const POSTS: StepKind[] = ["post-job", "post-block", "send-intro"];
+
+/** ⛔ ROUND 12 · THE ONE LINE OF THIS MARKET'S SCAN THAT IS ALREADY IN THE
+    MARKET, because he signed it. Without this the tab would print the same job
+    twice — once as a draft waiting on him and once as a brick he has already
+    posted — which is the class of fault this round keeps finding. */
+/* ⛔ ROUND 12 · G16–G18 · THE RETESTS THE RECORD CAN ACTUALLY SHOW.
+   A retest reads the world thirty days after work closed, so it exists for a
+   scan-written brick that SETTLED and for nothing else. `G18`: the held-out set
+   is disclosed only after settlement, and `disclosed` carries that. */
+export function retests(): Retest[] {
+  return BRICKS
+    .filter((b) => b.origin?.kind === "scan")
+    .map((b) => retestFor({
+      market: b.origin!.market,
+      marketName: b.origin!.marketName,
+      brand: BIZ.name,
+      brick: b.code,
+      issuer: b.issuer,
+      settledAt: b.settledAt ?? b.postedAt,
+      settled: b.state === "settled",
+    }))
+    .filter((r) => r.disclosed);
+}
+
+export function signedScanBrick(market: string) {
+  return BRICKS.find((b) => b.origin?.kind === "scan" && b.origin.market === market) ?? null;
+}
+
+export function unheld(nodes: FlowNode[], edges: FlowEdge[]): string[] {
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const out = new Map<string, string[]>(nodes.map((n) => [n.id, []]));
+  for (const e of edges) if (byId.has(e.from) && byId.has(e.to)) out.get(e.from)!.push(e.to);
+
+  const bad = new Set<string>();
+  const starts = nodes.filter((n) => STEP_BY_KIND[n.kind]?.role === "when");
+  for (const start of starts) {
+    /* walk forwards, and a hold STOPS the walk — everything past it is held */
+    const seen = new Set([start.id]);
+    const queue = [start.id];
+    while (queue.length) {
+      const id = queue.shift()!;
+      for (const to of out.get(id) ?? []) {
+        if (seen.has(to)) continue;
+        seen.add(to);
+        const kind = byId.get(to)!.kind;
+        if (kind === "hold-for-approval") continue;   /* held from here on */
+        if (POSTS.includes(kind)) bad.add(to);
+        queue.push(to);
+      }
+    }
+  }
+  return [...bad];
 }
 
 export function flowCost(flow: Flow): number {

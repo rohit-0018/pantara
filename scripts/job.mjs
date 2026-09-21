@@ -66,6 +66,7 @@ const ROUTES = [
   ["/race", "race"], ["/societies", "societies"], ["/life?preview=1", "life"],
   ["/workroom", "workroom"], ["/clerk", "clerk"], ["/onboarding", "onboarding"],
   ["/trust", "trust"], ["/seo?preview=1", "seo"], ["/flows?preview=1", "flows"],
+  ["/evidence/in", "evidence"],
   ["/brick/PR-0108", "brick"], ["/block/BL-0104", "block"], ["/venture/ostium", "venture"],
   ["/society/assurance", "society"], ["/call/call-15", "call"], ["/premium?locked=1", "premium-locked"],
 ];

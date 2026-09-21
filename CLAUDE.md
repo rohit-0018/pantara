@@ -24,7 +24,8 @@ in return. It serves 32 page routes on `localhost:3300`. `SPEC.md` is the functi
 | `BRIEF-15.md` | ✅ **CLOSED 2026-09-20 — 9 of 9, 17 commits.** The machinery. `MANIFEST.tsv` 18 incomplete → 5, `npm run spec` and `npm run reach` built and driven to fail first |
 | **`ROUND-15.md`** | the machinery round's ledger. §① the one finding, eleven times · §④ eleven faults driving found and reading did not · §⑥ the honest cross |
 | `BRIEF-17.md` | ✅ **CLOSED 2026-09-21 — 10 of 10, 4 commits.** The three he answered. **TELL, DON'T ASK** is in; the Board's arithmetic followed it into the Consensus; a tier buys **places, never position**. ⚑ **Its finding: `FB9` was held for three rounds on a mis-read, and ROUND FOURTEEN HAD ALREADY MOVED THE BOARD — the blocker outlived the thing it blocked** |
-| **`BRIEF-12.md`** | ⛔ **LIVE — START HERE. Opened 2026-09-21, 0 of 12.** THE GEO MODULE, and it is the first round in six that BUILDS A SUBJECT rather than correcting one. ⛔ **His ruling: DRAFT FOR SIGNATURE, never auto-post — no tier buys autonomy.** §① `visibility = mentions ÷ eligible observations`, and **`house.ts:94` is deleted in the SAME COMMIT that adds the observations** — a walk-back shipped beside invented evidence is worse than no walk-back · **COUNTERSIGN**: the Analyst proposes, the Clerk refuses any brick its own contract could not settle · ⛔ **the criterion is the ACT, never the number** |
+| **`BRIEF-12.md`** | ✅ **CLOSED 2026-09-21 — 24 of 24.** THE GEO MODULE, and it is the first round in six that BUILT A SUBJECT rather than correcting one. `house.ts:94` died in the same commit as the observations; `visibility = mentions ÷ eligible`, counted; the Analyst proposes and the Clerk countersigns on four arithmetic checks; the criterion is the ACT; a machine drafts and only he signs. **Read it for the method, never for the next action** |
+| **`ROUND-12.md`** | ⛔ **THE GEO ROUND'S LEDGER, AND §① IS THE ONE THAT BINDS EVERY ROUND AFTER IT.** §① **the landmine has THREE forms — a shifted DRAW, a shifted POOL and a shifted POSITION** · §② the gate that made the round possible · §④ the five findings, four of them about saying less than you know · §⑤ what was designed rather than typed · §⑦ what the next round inherits |
 | `BRIEF-16.md` | ✅ **CLOSED 2026-09-20 — 9 of 9.** The screen's job. `npm run job` 78 findings → 0. ⚑ **Sixteen of twenty-seven surfaces had no primary action above the fold, and `Doorway`'s `actions` slot had existed since round nine with 8 of 21 filling it** |
 | **`SCREENS.md`** | ⛔ **A CONTRACT, NOT A DESCRIPTION — one row per surface and `npm run job` checks every row against the rendered page.** What it is FOR · the ONE primary action · first-second-third · the way onward · every fact and the form it takes. **A new surface without a row is a finding** |
 | **`ROUND-17.md`** | ⛔ **THE LAST ROUND'S LEDGER. READ THIS FIRST AFTER A COMPACTION.** §① the rule he retracted and the four places it was written · §② notice is not permission, and the notice was in a drawer · §③ the blocker that outlived the thing it blocked · §④ why a tier cannot buy position · §⑤ the cross-reading the record cannot support · ⛔ **§⑥ RETRACTING A FIELD RE-ROLLED THE PRODUCT** |
@@ -32,23 +33,27 @@ in return. It serves 32 page routes on `localhost:3300`. `SPEC.md` is the functi
 | `BRIEF-10.md` | ✅ **CLOSED 2026-09-19 — 22 of 24.** Profiles split, the company profile and tree, attachments, the market view-bar, Pantara Swipe, and §AN's one loading language. ✅ **ITS TWO OPEN LINES ARE CLOSED BY `BRIEF-17`: `AO2`'s consent clause is retracted and tell-don't-ask is built; `AO3`, the House lift, is answered — a tier buys places, never position** |
 | `ROUND-10.md` | the profiles round's ledger. The measured loader amplitude, every surface's before-and-after, the honest ✗s, **and §⑤ — the six faults that were invisible on the page and obvious the moment it ran** |
 
-> # ⛔ **`BRIEF-12.md` IS LIVE — THE GEO MODULE. `BRIEF-17` CLOSED 2026-09-21 AT 10 OF 10.**
-> **Read `ROUND-17.md` for what the last round left and `THE-ORDER.md` §① for the state. Do not
-> re-open a closed file.**
+> # ⛔ **THERE IS NO LIVE BRIEF. `BRIEF-12` CLOSED 2026-09-21 AT 24 OF 24.**
+> **Read `ROUND-12.md` for what the last round left, and `THE-ORDER.md` §① for the state. Do not
+> re-open a closed file.** *Which brief is live is a question for the TABLE above, never for a
+> sentence down here — it has been wrong three times.*
 >
-> ⛔ **AND NOTHING IS BLOCKED ON THE FOUNDER ANY MORE. He ruled on all three, 20 September, and round
-> seventeen spent every one of them:** *the Clerk asks nobody and tells everybody · the Board's room
-> is the Consensus · a tier buys **places, never position** · and GEO drafts for signature and never
-> auto-posts.* **`lib/places.ts` carries the tier answer AND its reasoning, so he can overrule it on
-> sight — the caps are one line.**
+> ⛔ **AND NOTHING IS BLOCKED ON THE FOUNDER. He ruled on all three, 20 September; round seventeen
+> spent every one of them and round twelve built on top of them.** ⚑ **The one thing that is HIS to
+> decide and is written down waiting for him: `ROUND-12.md` §⑦.1 — ten held-out questions cannot
+> falsify a forty-question result, and a control that could is a second full scan at double the cost
+> of a round. The surface says so in his own figures.**
 >
-> ⚑ **WHAT ROUND SEVENTEEN PROVED ABOUT THIS FILE: `FB9` SAT BLOCKED FOR THREE ROUNDS WHILE ROUND
-> FOURTEEN HAD ALREADY DONE IT.** *A blocker is a claim about the product, and a claim about the
-> product goes stale. **Drive the thing before you believe the record that says it is waiting.***
+> # ⛔ **ROUND TWELVE'S RULE, AND IT COST THREE MORNINGS:**
+> # **ROUND SEVENTEEN'S LANDMINE HAS THREE FORMS. A SHIFTED DRAW, A SHIFTED POOL, AND A SHIFTED POSITION — AND ALL THREE RE-ROLL THE PRODUCT WITH A GREEN BUILD, GREEN TYPES AND A GREEN WALK.**
+> *`pick(r, xs)` scales the draw by `xs.LENGTH`, so appending ONE brick changed the subject of 43
+> seeded calls with no draw added or removed. `id: at-${++n}` makes every row's identity depend on
+> everything written before it, so the same brick changed the identity of 25 block attachments with
+> no value changing anywhere.* ⛔ **ANYTHING THAT DEPENDS ON A SEQUENCE, A LENGTH OR A POSITION IS A
+> RE-ROLL WAITING FOR A COMMIT. KEY IT TO WHAT IT IS, NOT TO WHERE IT SITS.**
 >
-> *This paragraph has been wrong three times — it has read "`BRIEF-9.md` IS LIVE" and "THERE IS NO
-> LIVE BRIEF" while the table above said otherwise. **Which brief is live is a question for the
-> table, never for a sentence down here.***
+> ⚑ **AND THE ONLY REASON THE ROUND SURVIVED THEM IS THAT IT BUILT `npm run seed` FIRST, BEFORE A
+> SINGLE GEO FIELD EXISTED.** *Both were caught on the commit that created them.*
 
 **WHAT THE LAST ROUNDS PROVED, AND IT BINDS THE NEXT ONE:**
 
@@ -144,9 +149,9 @@ Read these before you draw anything, and never re-derive what is in them.**
 | **`INVENTED.md`** | every mechanism invented rather than briefed, with the condition it is bound to and how to reverse it. **Add yours here** |
 | **`motion.theme.ts`** | ✅ **INSTALLED AND TUNED AT THE REPO ROOT.** Mounted by `src/components/MotionRoot.tsx` at the app root, which also emits the theme as `--motion-ui-*` custom properties so a CSS `:hover` and a JS spring share one feel. **This is where the product's motion is tuned — five named transitions, a stagger scale, a travel scale. Retune here, never per-component** |
 | **`MANIFEST.tsv`** | every numbered objective in `SPEC.md` and whether it is built, partial or absent |
-| **`npm run walk`** | ⛔ **TEN GATES IN SEQUENCE, and it exits on the first failure.** `seed` — the seeded record is where it was left, hashed row by row · `geo` — the GEO module's own nine laws · `type` — every `fontSize` on the nine rungs · `dead` — no unrendered class, no unread prop · `vars` — every `var(--x)` resolves · `atrest` — nothing hidden on the frame its own delay holds · `idiolect` · `runtimes` — the motion nest is pinned, exit 1 on any change · `mechanisms --gate` — 25 distinct Motion+ mechanisms is a FLOOR · then **63 routes at two widths against 21 rules**, including **20** the voice shapes and **21** heading word-boundary loss. `npm run contrast` is separate and reads **zero** |
-| **`npm run seed`** | ⛔ **THE RE-ROLL GATE, AND IT IS THE FIRST INSTRUMENT IN THIS REPO THAT READS THE RECORD INSTEAD OF THE PAGE.** 10,632 rows across 14 chapters — every member, brick, approval, settlement, call and *derived figure* — digested into `notes/seed.lock.json` (the one a human reads) and `notes/seed.rows.json` (the forensic index). **One added or deleted draw on a shared stream shifts every draw after it and re-rolls the product with a green build, green types and a green `walk`.** `--accept` blesses a deliberate move and its diff IS the commit saying so · `--selftest` drives it to fail FIVE ways · `--streams` is the census: a file that calls `mulberry(` and is covered by no chapter FAILS, as does any GEO file reaching past `geoStream(kind, key)` for the raw generator or any file outside `src/lib/geo/` reaching in for it. ⛑ *Its first run found `seed.ts`'s assumed trunk stream had been declared and never drawn from since the first commit* |
-| **`npm run geo`** | ⛔ **THE GEO MODULE'S OWN NINE LAWS, AND EVERY ONE OF THEM IS THE KIND THAT DIES QUIETLY.** *"Immutable." "A failure is never a zero." "API and consumer surfaces are never merged." Written in a comment each is true the day it is written and true-ish six weeks later, and nothing would notice.* `G2a` all fourteen fields on 2,560 atoms · `G2b` frozen, driven by trying to write to one · `G3` every figure says how it is known · **`G3b` the type picks the styling, from ONE table `REGISTER` that `GeoFig` and the gate both read — an `absent` figure carries no value, so no surface can print a digit for it** · `G4a`/`G4b` a failure never enters a denominator and a blind surface has no rate · `G5` no API row inside a consumer figure · `G18` the held-out set is never read · `G6` no `fetch` anywhere under `src/lib/geo`. **`--selftest` breaks all nine and watches each fire.** |
+| **`npm run walk`** | ⛔ **TEN GATES IN SEQUENCE, and it exits on the first failure.** `seed` — the seeded record is where it was left, hashed row by row · `geo` — the GEO module's own fourteen laws · `type` — every `fontSize` on the nine rungs · `dead` — no unrendered class, no unread prop · `vars` — every `var(--x)` resolves · `atrest` — nothing hidden on the frame its own delay holds · `idiolect` · `runtimes` — the motion nest is pinned, exit 1 on any change · `mechanisms --gate` — 25 distinct Motion+ mechanisms is a FLOOR · then **63 routes at two widths against 21 rules**, including **20** the voice shapes and **21** heading word-boundary loss. `npm run contrast` is separate and reads **zero** |
+| **`npm run seed`** | ⛔ **THE RE-ROLL GATE, AND IT IS THE FIRST INSTRUMENT IN THIS REPO THAT READS THE RECORD INSTEAD OF THE PAGE.** 10,632 rows across 14 chapters — every member, brick, approval, settlement, call and *derived figure* — digested into `notes/seed.lock.json` (the one a human reads) and `notes/seed.rows.json` (the forensic index). **One added or deleted draw on a shared stream shifts every draw after it and re-rolls the product with a green build, green types and a green `walk`.** `--accept` blesses a deliberate move and its diff IS the commit saying so · `--selftest` drives it to fail SIX ways · `--streams` is the census: a file that calls `mulberry(` and is covered by no chapter FAILS, as does any GEO file reaching past `geoStream(kind, key)` for the raw generator or any file outside `src/lib/geo/` reaching in for it. ⛔ **AND THE SECOND FORM OF THE SAME LANDMINE, which it found on the commit that created it: `pick(r, xs)` scales the draw by `xs.LENGTH`, so appending ONE row to a pool re-rolls every pick that ever read it — measured, one new brick changed the subject of 43 seeded calls with no draw added or removed. It fails any `pick` from a pool that grows.** ⛑ *Its first run found `seed.ts`'s assumed trunk stream had been declared and never drawn from since the first commit* |
+| **`npm run geo`** | ⛔ **THE GEO MODULE'S OWN FOURTEEN LAWS, AND EVERY ONE OF THEM IS THE KIND THAT DIES QUIETLY.** *"Immutable." "A failure is never a zero." "API and consumer surfaces are never merged." Written in a comment each is true the day it is written and true-ish six weeks later, and nothing would notice.* `G2a` all fourteen fields on 2,560 atoms · `G2b` frozen, driven by trying to write to one · `G3` every figure says how it is known · **`G3b` the type picks the styling, from ONE table `REGISTER` that `GeoFig` and the gate both read — an `absent` figure carries no value, so no surface can print a digit for it** · `G4a`/`G4b` a failure never enters a denominator and a blind surface has no rate · `G5` no API row inside a consumer figure · **`G9` nothing signed binds what an engine decides, and every verdict has data behind it** · `G11` every refusal says what would make it pass · **`G12` no posting step is reachable from a trigger without a hold — `FlowCanvas` runs the same function** · `G14` a job a machine wrote gets one field whatever the tier · **`G15` no special path: one extra FIELD, never a route, and no line may read `origin` beside a state, a tick or a settlement** · `G18` the held-out set is never read · `G6` no `fetch` anywhere under `src/lib/geo`. **`--selftest` breaks all fourteen and watches each fire.** |
 | **`npm run measure`** | ⛔ **THE SUBTRACTION INSTRUMENT, AND IT IS THE HALF HE KEEPS ASKING FOR.** Per route: `words` · `wordsAboveFold` · `clutterPer100` · `whitespaceShare` · and the amplitude triple `movedOnScroll / aliveAtRest / aliveOnClick`. ⛔ **`--save <name>` BEFORE you touch a surface, `--against <name>` after. Baselines live in `notes/measure/*.json`.** *A surface is not done until words and clutter fell and whitespace rose — `ROUND-14.md` is twenty-seven worked examples of that* |
 | **`node scripts/suspend.mjs`** | ⛔ **THE AMPLITUDE INSTRUMENT, AND IT IS THE OTHER HALF.** Drives a REAL client-side navigation into all twenty routes and reports how long each loading boundary is actually MOUNTED — 220ms shortest, 360ms median, 1000ms p90, 1750ms longest, and `--warm` barely moves them. **`ROUND-10.md` §② is the worked example: every duration in the loader is one of those four.** ⚑ *Its first version reported 0 of 20, because a `MutationObserver` batches and a boundary that mounts and unmounts inside one task is invisible to it. Sample per FRAME* |
 | **`STILL.md`** · **`FOUND-NOT-FIXED.md`** | what was deliberately left unanimated and why · what was found and deliberately put down, with what it would actually take |
@@ -256,12 +261,13 @@ their state, and `ROUND-9.md` carries the next action once it exists.*
 
     git status --short           # what you were mid-way through
     git log --oneline -8         # what actually landed
-    cat BRIEF-12.md              # ⛔ THE LIVE FILE — which lines are ticked
-    cat ROUND-17.md              # THE LEDGER of the last closed round, and §⑧ what this one inherits
+    cat ROUND-12.md              # ⛔ THE LAST ROUND'S LEDGER — §① the three forms of the landmine
+    cat BRIEF-12.md              # closed 24 of 24; read it for the method, never for the next action
     cat THE-ORDER.md             # §① — the state, and what is blocked on whom (2026-09-21: nobody)
     cat SCREENS.md               # the contract every surface is held to
     cat STILL.md                 # what was deliberately left alone, and why
     cat FOUND-NOT-FIXED.md       # lens 1 is shut — what was found and put down
+    npm run seed && npm run geo  # ⛔ has the record moved, and do the GEO laws still hold
     npm run job && npm run walk  # what is broken right now
 
 ⛔ **AND THE RULE THAT MAKES ALL OF THAT WORK: COMMIT EVERY STEP THE MOMENT IT FINISHES, NAMED FOR THE

@@ -118,8 +118,25 @@ four equal big numbers is four primaries, which is none (`BRIEF-16` J1).
 
 ## ⛔ THE FLOWS LAYER, WHICH IS WHY THIS ROUND SPECIFICALLY NEEDED IT
 
-**`SCREENS.md` rule ③, already decided in round sixteen and it binds every one of the six:**
-*a flow ends where it started, with the thing changed and visible.*
+**Searched separately, `refero_search_flows`, `platform: "web"`.**
 
-**This module IS a flow** — gap → draft → countersign → sign → post → retest — so the last screen of
-it is the market, with the brick in it, wearing its origin. **Not a confirmation page.**
+> **Jasper AI · Instant Magic content creation** — flow `5307`, six steps, and it is the closest
+> published analogue to what this module does: *a machine generates a draft → progress → **the
+> generated item appears in the list** → open it in the editor to refine.* ⛔ **Its last screen is
+> not a confirmation. It is the person taking the machine's output in hand.**
+>
+> **Hashnode · Unschedule Article** — flow `3933`, four steps, ending on *"the item is removed with
+> a success toast and an **updated count**"* — the list you started on, changed.
+
+**`SCREENS.md` rule ③, decided in round sixteen from Netflix `10521`, ShareWillow `2089` and
+Linktree `12412`, and these two confirm it:** *a flow ends where it started, with the thing changed
+and visible.*
+
+⛔ **SO THIS MODULE'S FLOW — gap → draft → countersign → sign → post → retest — ENDS ON `/seo`, THE
+LIST IT BEGAN ON, WITH THE LINE MARKED.** *`GX-IN-01` reads "You signed this one · it is in the
+market as GR-9001" and goes there. Not a confirmation page, and not a dead end: the door out of the
+flow is the door back into the thing it changed.*
+
+⚑ **AND THE RETEST CLOSES THE SAME LOOP ONE MONTH LATER.** The brick that left `/seo` comes back to
+`/consensus` carrying what the world said about it — which is the only reason any of this is
+evidence rather than an account of itself.

@@ -56,7 +56,7 @@
      npm run seed -- --accept      bless it; the lock's diff is the commit saying so
      npm run seed -- --chapter X   print one chapter's rows
      npm run seed -- --streams     the census only — who draws, and is it covered
-     npm run seed -- --selftest    ⛔ five injuries, and the gate has to name all five
+     npm run seed -- --selftest    ⛔ six injuries, and the gate has to name all six
    ──────────────────────────────────────────────────────────────────────────── */
 import "./_ts.mjs";
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
@@ -98,8 +98,10 @@ const CHAPTERS = [
      declares a generator and draws from none. */
   ["geo/model",   "the presence weighting — a policy number, arguable out loud"],
   ["geo/observe", "the engine surfaces, the footprints, the governed prompts, and every observation the figures are counted from"],
+  ["consensus",   "the demand, the price reference and the settled medians every draft is priced from"],
   ["geo/analyst", "what the Analyst proposes against a footprint, and what it prices it at"],
   ["geo/clerk",   "the four checks, the things nobody controls, and the verdict on every line"],
+  ["geo/retest",  "the second reading, the held-out control, and the four marks"],
 ];
 
 /* ⛔ AN INDEX IS THE SAME ROWS IN A MAP. Digesting `BRICK_BY_CODE` beside
@@ -159,9 +161,14 @@ const DERIVED = [
   ["geo/observe", "bySurfaceFor(:market)", (M) => Object.fromEntries(
     M.house.markets().map((m) => [m.id, M["geo/observe"].bySurfaceFor(m.id, m.name, M.house.BUSINESS.name)]))],
   ["geo/analyst", "proposalFor(:market)", (M) => Object.fromEntries(
-    M.house.markets().map((m) => [m.id, M["geo/analyst"].proposalFor(m.id, m.name, M["geo/observe"].LANGUAGE[m.id], M.house.MEDIAN)]).filter(([, v]) => v))],
+    M.house.markets().map((m) => [m.id, M["geo/analyst"].proposalFor(m.id, m.name, M["geo/observe"].LANGUAGE[m.id], M.house.MEDIAN, M.consensus.typePrice)]).filter(([, v]) => v))],
   ["geo/clerk", "countersign(:market)", (M) => Object.fromEntries(
     M.house.gaps().map((g) => [g.id, g.sig]))],
+  ["geo/retest", "retests()", (M) => Object.fromEntries(M.house.retests().map((r) => [r.brick, r]))],
+  ["geo/retest", "ladderOf(retests)", (M) => M["geo/retest"].ladderOf(M.house.retests())],
+  ["geo/retest", "controlObservationsFor(:market)", (M) => Object.fromEntries(
+    M.house.retests().flatMap((r) => ["prior", "now"].flatMap((run) =>
+      M["geo/observe"].controlObservationsFor(r.market, r.marketName, M.house.BUSINESS.name, run).map((o) => [o.id, o]))))],
 ];
 
 /* ── A DETERMINISTIC SHAPE FOR ANY VALUE ─────────────────────────────────── */
@@ -256,6 +263,46 @@ function census() {
   return draws.sort((a, z) => a.file.localeCompare(z.file));
 }
 
+/* ── THE SECOND FORM OF THE LANDMINE · AN APPENDABLE PICK POOL ─────────────
+
+   ⛔ `ROUND-17` §⑥ IS ABOUT A SHIFTED DRAW SEQUENCE. THIS IS A SHIFTED POOL,
+   AND IT HAS THE SAME SYMPTOM FROM A COMPLETELY DIFFERENT CAUSE.
+
+   `pick(r, xs)` is `xs[floor(r() * xs.length)]` — the random number is scaled
+   by the pool's LENGTH. Append one row to the pool and every pick that ever
+   read it lands somewhere else, with no draw added or removed anywhere.
+
+   ⚑ MEASURED, ON THE COMMIT THAT CREATED IT: placing one scan-written brick
+   changed the subject of 43 seeded calls and four trust reports. The hash gate
+   above caught it; this is the cheaper warning that names the cause rather than
+   the damage. `content.ts` picks from `WRITTEN_BY_PEOPLE` now — byte-for-byte
+   the array it used to read, and it stays that way however many scan-written
+   bricks this product adds.
+
+   ⛔ `BRICKS` IS THE ONLY POOL ON THIS LIST because it is the only exported
+   array this repo appends to after its module finishes. A round that appends to
+   another adds it here on the same commit. */
+const POOLS = ["BRICKS"];
+
+function appendablePools() {
+  const bad = [];
+  for (const f of sources(path.join(ROOT, "src"))) {
+    const text = readFileSync(f, "utf8");
+    for (const pool of POOLS) {
+      /* the first argument is any expression, not just an identifier — a
+           narrower pattern missed its own selftest, which is the cheapest
+           possible way to find out a regex is too tight */
+        const re = new RegExp(`\\bpick\\s*\\(\\s*[^,()]+\\s*,\\s*${pool}\\b`, "g");
+      let m;
+      while ((m = re.exec(text))) {
+        const line = text.slice(0, m.index).split("\n").length;
+        bad.push(`${path.relative(ROOT, f)}:${line} picks from ${pool}, which grows — one appended row re-rolls every pick that ever read it`);
+      }
+    }
+  }
+  return bad;
+}
+
 /* ── G0b · THE GEO MODULE DRAWS FROM ITS OWN STREAM, AND THIS IS THE PROOF ──
 
    ⛔ TWO RULES, AND THE SECOND MATTERS AS MUCH AS THE FIRST.
@@ -319,6 +366,7 @@ async function read() {
     chapters,
     streams: census().map((d) => ({ file: d.file, draws: d.n, covered: d.covered })),
     geo: geoRules(),
+    pools: appendablePools(),
     rows,
   };
 }
@@ -363,6 +411,7 @@ if (has("--selftest")) {
   const streamFile = path.join(LIB, "zz-selftest-stream.ts");
   const geoRaw = path.join(LIB, "geo", "zz-selftest-raw.ts");
   const outsideUse = path.join(LIB, "zz-selftest-outside.ts");
+  const poolUse = path.join(LIB, "zz-selftest-pool.ts");
   const original = readFileSync(seedFile, "utf8");
   /* ⛔ THE ANCHOR IS A TRUNK STREAM, AND FINDING ONE WAS THE FIRST THING THIS
      SELFTEST TAUGHT. The obvious candidate — `const r = mulberry(0x7a11e5)` on
@@ -419,25 +468,34 @@ if (has("--selftest")) {
     if (rawRun.status !== 1 || !rawSeen) { fails++; P("     ⛔ A SECOND SHARED TRUNK INSIDE GEO IS THE SAME LANDMINE ONE DIRECTORY ALONG."); }
     unlink(geoRaw);
 
+    writeFileSync(poolUse, 'import { pick } from "./rng";\nimport { BRICKS } from "./seed";\nconst r = () => 0.5;\nexport const SELFTEST = pick(r, BRICKS);\n');
+    const poolRun = run();
+    const poolSeen = /POOL THAT GROWS/.test(poolRun.stdout);
+    P();
+    P(`  ⑤ A PICK FROM A POOL THAT GROWS — exit ${poolRun.status}, ${poolSeen ? "named" : "NOT SEEN"}`);
+    for (const line of poolRun.stdout.split("\n").filter((l) => /zz-selftest|POOL THAT GROWS/.test(l)).slice(0, 3)) P(`     ${line.trim()}`);
+    if (poolRun.status !== 1 || !poolSeen) { fails++; P("     ⛔ ONE APPENDED ROW RE-ROLLS EVERY PICK THAT EVER READ IT."); }
+    unlink(poolUse);
+
     writeFileSync(outsideUse, 'import { geoStream } from "./geo/stream";\nexport const SELFTEST = geoStream("observation", "x")();\n');
     const outRun = run();
     const outSeen = /GEO MODULE'S OWN STREAM/.test(outRun.stdout);
     P();
-    P(`  ④ A SURFACE OUTSIDE GEO DRAWING FROM THE GEO STREAM — exit ${outRun.status}, ${outSeen ? "named" : "NOT SEEN"}`);
+    P(`  ⑥ A SURFACE OUTSIDE GEO DRAWING FROM THE GEO STREAM — exit ${outRun.status}, ${outSeen ? "named" : "NOT SEEN"}`);
     for (const line of outRun.stdout.split("\n").filter((l) => /zz-selftest|OWN STREAM/.test(l)).slice(0, 3)) P(`     ${line.trim()}`);
     if (outRun.status !== 1 || !outSeen) { fails++; P("     ⛔ THE GEO STREAM IS THAT MODULE'S, NOT A WAY AROUND THE RECORD'S."); }
     unlink(outsideUse);
   } finally {
     writeFileSync(seedFile, original);
-    for (const f of [streamFile, geoRaw, outsideUse]) unlink(f);
+    for (const f of [streamFile, geoRaw, outsideUse, poolUse]) unlink(f);
   }
 
   const after = run();
   P();
-  P(`  ⑤ RESTORED — exit ${after.status}: ${after.status === 0 ? "the record is back where it was left." : "⛔ THE SELFTEST LEFT THE RECORD INJURED."}`);
+  P(`  ⑦ RESTORED — exit ${after.status}: ${after.status === 0 ? "the record is back where it was left." : "⛔ THE SELFTEST LEFT THE RECORD INJURED."}`);
   if (after.status !== 0) fails++;
   P();
-  P(fails ? `  ⛔ SELFTEST FAILED — ${fails} of 5.` : "  SELFTEST PASSED, 5 of 5 — the gate fails when the record moves, when a stream is uncovered, and when GEO reaches outside its own.");
+  P(fails ? `  ⛔ SELFTEST FAILED — ${fails} of 6.` : "  SELFTEST PASSED, 6 of 6 — the gate fails when the record moves, when a stream is uncovered, when a pick pool grows, and when GEO reaches outside its own.");
   P();
   process.exit(fails ? 1 : 0);
 }
@@ -446,10 +504,20 @@ const now = await read();
 
 /* ── THE CENSUS, ALWAYS, BECAUSE AN UNCOVERED STREAM IS A BLIND SPOT ─────── */
 const blind = now.streams.filter((s) => !s.covered);
-if (has("--streams") || blind.length || now.geo.length) {
+if (has("--streams") || blind.length || now.geo.length || now.pools.length) {
   P();
   P("  STREAMS — every file that draws, and whether a chapter covers it");
   for (const s of now.streams) P(`    ${s.covered ? "ok " : "⛔ "} ${s.file}  ${s.draws} draw${s.draws === 1 ? "" : "s"}`);
+  if (now.pools.length) {
+    P();
+    P(`  ⛔ ${now.pools.length} PICK${now.pools.length === 1 ? "" : "S"} FROM A POOL THAT GROWS.`);
+    for (const g of now.pools) P(`     ${g}`);
+    P();
+    P("     `pick(r, xs)` scales the draw by `xs.length`. Appending one row re-rolls every");
+    P("     pick that ever read it — no draw added, no draw removed, the whole product moved.");
+    P();
+    process.exit(1);
+  }
   if (now.geo.length) {
     P();
     P(`  ⛔ G0b — ${now.geo.length} FILE${now.geo.length === 1 ? "" : "S"} BREAK${now.geo.length === 1 ? "S" : ""} THE GEO MODULE'S OWN STREAM.`);

@@ -1,6 +1,11 @@
 import { mulberry, hash, pick, int, chance, some } from "./rng";
 import { NOW, DAY, DOMAINS, REGISTRY, JURISDICTIONS, TYPE_BY_CODE } from "./taxonomy";
 import { PEOPLE, ORGS, BIOS_PERSON, BIOS_ORG } from "./names";
+import { firstLineFor } from "./geo/analyst";
+
+/** the reading the signed scan brick was written against, stated once so the
+    brief and the evidence page cannot disagree about it */
+const SCAN_READ = "4% of 1,980,000 monthly searches, against a median of 38%";
 import type {
   Member, Brick, Venture, Society, Membership, Application, Approval,
   SettlementRow, StandingEvent, DomainId, BrickState, ConsiderationPart,
@@ -795,6 +800,139 @@ for (const b of BRICKS) {
   b.approvals = { holder: b.deliveredAt, issuer: b.verifiedAt };
   b.criteria = b.criteria.map((c) => ({ ...c, status: "met" as const }));
   b.escrow = { locked: false, contract: `0x${hash("closed" + b.code).toString(16).padStart(8, "0")}`, releasedAt: b.settledAt };
+}
+
+/* ─── ROUND 12 · G13 · THE ONE JOB A SCAN WROTE AND HE SIGNED ────────────────
+
+   ⛔ `BRIEF-12` G13: *the brick enters the market wearing its origin and a door
+   back to the evidence.* And its test: **open the brick and walk backwards to
+   the answers that did not mention you. If that walk breaks anywhere, it did
+   not ship.**
+
+   ⛔ IT IS AN ORDINARY BRICK AND THAT IS THE ENTIRE SAFETY ARGUMENT (G15). Same
+   array, same code shape, same state machine, same market, same both-sides-tick
+   close. The only thing it carries that others do not is `origin` — a fact, not
+   a path.
+
+   ⛔ AND IT IS SIGNED, NOT POSTED BY A MACHINE. His ruling of 20 September is
+   that no tier buys autonomy; a seeded record where the Analyst had already put
+   four jobs in the market would contradict the round it belongs to. **One line,
+   and a person put it there.** Everything else the Analyst wrote is still a
+   draft on `/seo` waiting for him.
+
+   ⚑ THE PRICE IS THE MEDIAN OF WHAT THIS TYPE HAS SETTLED AT, computed here
+   over the bricks above rather than imported — `consensus.ts` reads `BRICKS`,
+   so importing it into this file would make the record's own construction
+   depend on a module that depends on the record. */
+{
+  const line = firstLineFor("in", "India", "en-IN");
+  const vals = BRICKS
+    .filter((b) => b.state === "settled" && b.typeCode === line?.typeCode)
+    .map((b) => b.consideration.reduce((t, p) => t + p.gbp, 0))
+    .sort((a, z) => a - z);
+  const median = vals.length ? vals[Math.floor(vals.length / 2)] : 0;
+  const signedAt = NOW - 9 * DAY;
+
+  if (line && median > 0) {
+    BRICKS.push({
+      code: "GR-9001",
+      typeCode: line.typeCode,
+      domain: line.domain,
+      title: line.title,
+      brief: `${line.why} A scan of India read ${SCAN_READ} and the Analyst wrote this against what it found. Every figure it rests on is on the evidence page for that market, answer by answer.`,
+      state: "open",
+      issuer: ME,
+      holder: null,
+      approvals: {},
+      venture: null,
+      society: null,
+      visibility: "public",
+      postedAt: signedAt,
+      deadline: NOW + 38 * DAY,
+      consideration: [{ kind: "cash", gbp: median, note: "On acceptance of every criterion", when: "on-confirmation" }],
+      criteria: [
+        { id: "c-gr9001-1", text: line.criterion, status: "proposed" },
+        { id: "c-gr9001-2", text: "Every page is reachable from the India index in two clicks and carries a canonical link.", status: "proposed" },
+      ],
+      jurisdiction: "IN",
+      transferable: false,
+      opens: 0,
+      watchers: 0,
+      block: null,
+      dependsOn: [],
+      origin: { kind: "scan", market: "in", marketName: "India", read: SCAN_READ, signedAt },
+    });
+  }
+}
+
+/* ─── ROUND 12 · G16–G18 · THE ONE THAT HAS ALREADY BEEN RETESTED ───────────
+
+   ⛔ A RETEST NEEDS WORK THAT CLOSED, so the record holds a second scan-written
+   job: the United States, settled three months ago. It is not an invention
+   standing beside the model — `geo/observe.ts` `PUBLISHED_SINCE.us` already
+   says what went up in that market between the two runs (the product schema,
+   ten comparison pages and two distributor pages), and the reading already
+   moved 12.3 points because of it. **This is the job that did it.**
+
+   ⚑ IT IS SETTLED, WHICH IS WHAT MAKES THE HELD-OUT SET READABLE. `G18`: the
+   control is drawn at retest time and disclosed only after settlement. India's
+   scan brick is still open, so India's control stays shut. */
+{
+  const line = firstLineFor("us", "United States", "en-US");
+  const vals = BRICKS
+    .filter((b) => b.state === "settled" && b.typeCode === line?.typeCode)
+    .map((b) => b.consideration.reduce((t, p) => t + p.gbp, 0))
+    .sort((a, z) => a - z);
+  const median = vals.length ? vals[Math.floor(vals.length / 2)] : 0;
+  const signedAt = NOW - 118 * DAY;
+  const settledAt = NOW - 62 * DAY;
+  /* a holder with delivered Growth work, chosen by the record rather than drawn
+     — a draw here would be a new number on a stream nothing else uses, and the
+     record already knows who has done this kind of work */
+  const holder = [...new Set(
+    BRICKS.filter((b) => b.domain === "GR" && b.state === "settled" && b.holder).map((b) => b.holder!),
+  )].sort()[3];
+
+  if (line && median > 0 && holder) {
+    BRICKS.push({
+      code: "GR-9002",
+      typeCode: line.typeCode,
+      domain: line.domain,
+      title: "Make the United States pages readable — schema, comparisons, stockists",
+      brief: "A scan of the United States read 12% of 1,240,000 monthly searches, against a median of 38%. Three things were missing and none of them was an opinion: the product schema, the comparison pages and a stockist page a crawler could reach. This job put all three up.",
+      state: "settled",
+      issuer: ME,
+      holder,
+      approvals: { holder: settledAt - 6 * DAY, issuer: settledAt - 2 * DAY },
+      venture: null,
+      society: null,
+      visibility: "public",
+      postedAt: signedAt,
+      deadline: settledAt + 4 * DAY,
+      claimedAt: signedAt + 5 * DAY,
+      deliveredAt: settledAt - 6 * DAY,
+      verifiedAt: settledAt - 2 * DAY,
+      settledAt,
+      consideration: [{ kind: "cash", gbp: median, note: "On acceptance of every criterion", when: "on-confirmation" }],
+      criteria: [
+        { id: "c-gr9002-1", text: "10 comparison pages are published in en-US on the United States path and return 200 to a crawler.", status: "met" },
+        { id: "c-gr9002-2", text: "Product schema is present on every United States product page and passes the validator with no errors.", status: "met" },
+        { id: "c-gr9002-3", text: "2 named distributors in the United States each have a live stockist page that resolves and names the product.", status: "met" },
+      ],
+      jurisdiction: "US",
+      transferable: false,
+      opens: 0,
+      watchers: 0,
+      block: null,
+      dependsOn: [],
+      escrow: { locked: false, contract: `0x${hash("scan" + "GR-9002").toString(16).padStart(8, "0")}`, releasedAt: settledAt },
+      origin: {
+        kind: "scan", market: "us", marketName: "United States",
+        read: "12% of 1,240,000 monthly searches, against a median of 38%",
+        signedAt,
+      },
+    });
+  }
 }
 
 export const BRICK_BY_CODE: Record<string, Brick> = Object.fromEntries(BRICKS.map((b) => [b.code, b]));

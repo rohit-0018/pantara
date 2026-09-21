@@ -4,6 +4,9 @@ import { Shell } from "@/components/Shell";
 import { Doorway } from "@/components/Doorway";
 import { Room, Shelf } from "@/components/Room";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, Money, DomainMark } from "@/components/prim";
+import { RetestLadder } from "@/components/RetestLadder";
+import { retests } from "@/lib/house";
+import { ladderOf } from "@/lib/geo/retest";
 import { SpringNum, Area, Columns, StackBar } from "@/components/draw";
 import { Cartogram } from "@/components/Cartogram";
 import { SavedViews } from "@/components/SavedViews";
@@ -59,6 +62,11 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
   const velocity = fillVelocity();
   const reach = regulatoryReach();
   const refs = refusals();
+  /* ⛔ G19 · the retests this record can actually show, and the ladder they add
+     up to. `retests()` returns only the disclosed ones — `G18`: the held-out set
+     is disclosed after settlement and not before. */
+  const rts = retests();
+  const ladder = ladderOf(rts);
   const series = settledSeries(focus ?? null, 26);
   const sp2 = spread();
 
@@ -181,6 +189,32 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
               <Withheld shape="rows" hue={hue.solid}
                 note={`Twelve fields, two shares each, and the gap between them. Operator opens it — and nothing that was free before is behind it.`} />
             )}
+          </Panel>
+        </section>
+
+        {/* ─── ROUND 12 · G19 · WHICH KINDS OF WORK ACTUALLY MOVED A NUMBER ───
+            ⛔ A FACT ONLY PANTARA CAN SEE, because it needs the work, the money,
+            the two ticks and the WORLD'S second answer in one record. Nobody
+            else holds all four.
+            ⛔ AND IT COUNTS WITHOUT CONCLUDING. One retest has settled and the
+            floor is eight, so this prints the ladder and the clause it refused
+            on — which is the rule this whole surface already runs on, and a
+            section that drew a conclusion from one row would be the one place
+            on this platform arguing with its own standard. */}
+        <section style={{ display: "grid", gap: 14 }}>
+          <H level={2} sub="A job says what it will publish. Thirty days after it closes, the same frozen questions are read again — and so are ten nobody was paid to touch.">
+            Which kinds of work moved a number
+          </H>
+          <Panel>
+            <div style={{ display: "grid", gap: 12 }}>
+              <RetestLadder ladder={ladder} />
+              {rts.map((r) => (
+                <span key={r.brick} style={{ display: "flex", gap: 10, alignItems: "baseline", flexWrap: "wrap", fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+                  <Link href={`/brick/${r.brick}`} className="fig" style={{ fontWeight: 700, color: "var(--color-ink)" }}>{r.brick}</Link>
+                  <span style={{ minWidth: 0 }}>{r.marketName} — {r.line}</span>
+                </span>
+              ))}
+            </div>
           </Panel>
         </section>
 

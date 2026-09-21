@@ -40,8 +40,15 @@
 import type { DomainId } from "../types";
 import type { Datapoint, Footprint } from "./model";
 import { PRESENCE_WEIGHT, presenceOf, footprintParts } from "./model";
-import { typePrice } from "../consensus";
 import { FOOTPRINTS, FLOOR, SPAN, AVERAGE_BIAS } from "./observe";
+
+/* ⛔ THE PRICER IS HANDED IN, NOT IMPORTED. `typePrice` lives in `consensus.ts`,
+   which reads `BRICKS` from `seed.ts` — so importing it here would put
+   `seed → geo/analyst → consensus → seed` in the graph, and this round's whole
+   subject is what a load-bearing import order costs. The caller passes the
+   function; `house.ts` passes `typePrice` and `seed.ts` passes its own median
+   over the bricks it has just finished building. */
+export type Pricer = (domain: DomainId, typeCode: string) => { gbp: number; n: number; thin: boolean };
 
 export type FootField = keyof typeof PRESENCE_WEIGHT;
 
@@ -94,6 +101,25 @@ const WORK: Record<FootField, {
     why: (f, m) => `No named face in ${m} on ${f.namedAthletes === 0 ? "any" : "most"} of the category's own pages.`,
   },
 };
+
+/** ⛔ THE ONE LINE A MARKET'S SCAN WRITES FIRST, with no price and no verdict.
+    `seed.ts` uses this to place the brick he has already signed — the same
+    words the Analyst would write, so the record and the proposal cannot
+    describe the same job differently. */
+export function firstLineFor(market: string, marketName: string, language: string) {
+  const foot = FOOTPRINTS[market];
+  if (!foot) return null;
+  const spec = WORK.localisedPages;
+  const full = PRESENCE_WEIGHT.localisedPages.full;
+  return {
+    field: "localisedPages" as FootField,
+    domain: spec.domain,
+    typeCode: spec.typeCode!,
+    title: spec.title(full - foot.localisedPages, marketName, language),
+    criterion: spec.criterion(full, marketName, language),
+    why: spec.why(foot, marketName),
+  };
+}
 
 /* ⛔ PAGES, THEN SCHEMA ON THEM, THEN WHAT POINTS AT BOTH. The order is the
    mechanism and it is stated once. */
@@ -160,7 +186,7 @@ function after(f: Footprint, bricks: ProposedBrick[]): Footprint {
   return out;
 }
 
-export function proposalFor(market: string, marketName: string, language: string, median: number): Proposal | null {
+export function proposalFor(market: string, marketName: string, language: string, median: number, typePrice: Pricer): Proposal | null {
   const foot = FOOTPRINTS[market];
   if (!foot) return null;
   const parts = new Map(footprintParts(foot).map((p) => [p.key as FootField, p]));

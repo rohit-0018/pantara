@@ -2159,3 +2159,50 @@ conversation. Words rose 945 → 1,423, and that rise is the subject: the criter
 the verdict and the reason did not exist on this tab before.
 
 **To reverse:** put the grid back and the card has four primaries again.
+
+## ROUND 12 · G12 · THE HOLD RULE IS BROADER THAN THE BRIEF ASKED — `lib/house.ts`, `FlowCanvas`
+
+**`BRIEF-12` G12 names the scan:** *a flow may not wire "post a job" downstream
+of a scan without a hold-for-you step between them.* **His ruling underneath it
+does not:** *draft for signature, never auto-post, no tier buys autonomy.*
+
+A flow that posts off a schedule, or off a message arriving, is the same cannon
+pointed the same way. So `unheld()` walks forwards from **every** trigger and a
+hold stops the walk — any posting step reachable without one is a violation,
+scan or no scan.
+
+**Why the product is better:** the same function runs in two places. `npm run
+geo` G12 runs it over the seeded flows; `FlowCanvas` runs it over the flow a
+member is building, marks the loose step, and will not offer a posting tile
+where it would be loose — *"Put a hold before this. Nothing posts on your
+behalf."* **A gate and a canvas that disagree about what is allowed is how a
+rule ends up applying only to the seed.**
+
+**To reverse:** narrow `unheld` to paths that begin at `read-seo` and the
+schedule-triggered spam cannon is legal again.
+
+## ROUND 12 · G13 · A `pick` POOL THAT GROWS IS A RE-ROLL WAITING FOR A COMMIT — `lib/content.ts`, `npm run seed`
+
+**Round seventeen's landmine has a second form and this round found it by
+walking into it.** `ROUND-17` §⑥ is about a shifted draw SEQUENCE. This is a
+shifted POOL: `pick(r, xs)` is `xs[floor(r() * xs.length)]`, so the random
+number is scaled by the pool's LENGTH, and **appending one row re-rolls every
+pick that ever read it — with no draw added or removed anywhere.**
+
+Measured, on the commit that created it: placing one scan-written brick changed
+the subject of **43 seeded calls and four trust reports**. `content.ts` reads
+`WRITTEN_BY_PEOPLE` now — byte-for-byte the array it used to read, so nothing
+moved, and it stays that way however many machine-written bricks arrive. It is
+also what the pool MEANS: those calls happened over the last month and the
+machine wrote its first job nine days ago.
+
+**Why the repo is better:** `npm run seed` fails any `pick` from a pool that
+grows, and names the cause rather than the damage. **Its own selftest caught the
+first pattern being too tight** — `\w+` for the first argument missed
+`pick(Math.min, BRICKS)`, so the tooth did not bite.
+
+**Bound to:** `BRICKS` being the only exported array this repo appends to after
+its module finishes. A round that appends to another adds it to `POOLS` on the
+same commit.
+**To reverse:** point the generators back at `BRICKS` and the next appended row
+re-rolls the product.

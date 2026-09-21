@@ -113,6 +113,90 @@ export const FOOTPRINTS: Record<string, Footprint> = {
 export type RunId = "prior" | "now";
 export const RUN_AGO: Record<RunId, number> = { prior: 30, now: 0 };
 
+/* ── G18 · THE HELD-OUT SET, READ AT THE RETEST AND NOT BEFORE ─────────────
+
+   ⛔ THE THREE CUTS THAT STOP THIS BEING GAMEABLE, AND THEY ARE NOT OPTIONAL.
+   The prompt set comes from a governed list nobody writes per brand. **The
+   retest reads a HELD-OUT set drawn at retest time and disclosed only after
+   settlement.** And a retest mark is TERMINAL — it never feeds a price, a
+   ranking or standing.
+
+   ⚑ THE CONTROL IS THE ONE THAT MATTERS AND IT IS THE ONE PEOPLE LEAVE OUT.
+   If the ten questions nobody worked on moved as much as the forty somebody was
+   paid for, then something outside this work moved the market and the work did
+   not. **A retest with no control cannot tell "we did it" from "the weather
+   changed", and it will say "we did it" every time.** */
+export function controlObservationsFor(market: string, marketName: string, brand: string, run: RunId): Observation[] {
+  const key = `control:${run}:${market}`;
+  const hit = CACHE.get(key);
+  if (hit) return hit;
+
+  const foot = footprintAt(market, run);
+  const presence = foot ? presenceOf(foot) : 0;
+  const held = promptsFor(market, marketName).filter((p) => p.heldOut);
+  const language = LANGUAGE[market] ?? "en-GB";
+  const runR = geoStream("control", `run:${run}:${market}`);
+  const runDate = NOW - (RUN_AGO[run] + 1 + Math.floor(runR() * 4)) * DAY;
+  const locals = LOCAL[market] ?? [];
+  const out: Observation[] = [];
+
+  for (const p of held) {
+    for (const s of READ_SURFACES) {
+      const r = geoStream("control", `${run}:${market}:${p.id}:${s.id}`);
+      const fr = r();
+      const status: ObservationStatus = fr < 0.03 ? "timeout" : "ok";
+      if (status !== "ok") {
+        out.push({
+          id: `cb-${run}-${market}-${p.id.slice(-3)}-${s.id.slice(3, 6)}`,
+          promptVersionId: p.id, engineSurfaceId: s.id, market, language, runDate,
+          repeatIndex: 0, status, response: "", sources: [], citations: [], brands: [],
+          rank: null, sentiment: null, classifier: "brand-detect v4.2",
+        });
+        continue;
+      }
+      const pool = [...locals, ...FIELD];
+      const named: string[] = [];
+      const n = 3 + Math.floor(r() * 3);
+      for (let i = 0; i < n; i++) {
+        const c = pool[Math.floor(r() * pool.length)];
+        if (!named.includes(c)) named.push(c);
+      }
+      const pm = Math.min(0.97, FLOOR + SPAN * presence * (SURFACE_BIAS[s.id] ?? 1) * INTENT_BIAS[p.intent]);
+      const mentioned = r() < pm;
+      let rank: number | null = null;
+      if (mentioned) { rank = 1 + Math.floor(r() * named.length); named.splice(rank - 1, 0, brand); }
+      out.push({
+        id: `cb-${run}-${market}-${p.id.slice(-3)}-${s.id.slice(3, 6)}`,
+        promptVersionId: p.id, engineSurfaceId: s.id, market, language, runDate,
+        repeatIndex: 0, status: "ok",
+        response: mentioned
+          ? `${named.slice(0, 3).join(", ")} — ${brand} named at ${rank} of ${named.length}.`
+          : `${named.slice(0, 3).join(", ")}. No mention of ${brand}.`,
+        sources: [], citations: [], brands: named, rank,
+        sentiment: mentioned ? "neutral" : null, classifier: "brand-detect v4.2",
+      });
+    }
+  }
+  for (const o of out) Object.freeze(o);
+  Object.freeze(out);
+  CACHE.set(key, out);
+  return out;
+}
+
+/** the control's own share, the same arithmetic as the measured set */
+export function controlShareOf(market: string, marketName: string, brand: string, run: RunId): Datapoint {
+  const obs = controlObservationsFor(market, marketName, brand, run);
+  const eligible = obs.filter((o) => o.status === "ok");
+  const mentions = eligible.filter((o) => o.rank !== null).length;
+  return {
+    value: eligible.length ? Number((mentions / eligible.length).toFixed(4)) : 0,
+    type: eligible.length ? "measured" : "failed",
+    numerator: mentions, denominator: eligible.length, sample: obs.length,
+    failed: obs.length - eligible.length,
+    why: `${mentions} of ${eligible.length} held-out questions named you. Nobody worked on these.`,
+  };
+}
+
 /** what went up between the two runs. Acts, all of them — the same fields a
     criterion may bind, which is why the retest can mean anything at all. */
 export const PUBLISHED_SINCE: Record<string, Partial<Footprint>> = {

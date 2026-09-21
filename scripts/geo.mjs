@@ -41,6 +41,27 @@
           them. A verdict with no data is a verdict nothing has ever tested.
      G11  EVERY REFUSAL IS READABLE and says what would make it pass. A refusal
           nobody can act on is a badge, which is the `ROUND-15` fault.
+     G12  NOTHING POSTS WITHOUT A HOLD. His ruling — draft for signature, never
+          auto-post, no tier buys autonomy — as a graph rule over the flows
+          rather than a promise. `house.ts` `unheld()` states it once and
+          `FlowCanvas` runs the same function, so the gate and the canvas
+          cannot disagree about what a member may build.
+     G14  A JOB A MACHINE WROTE GETS ONE FIELD, WHATEVER THE TIER. House buys
+          four places and a scan does not get tired; four places times eight
+          markets is a hundred and twenty-eight listings in fields nobody has
+          ever delivered in. The lift applies to what a person wrote.
+     G15  NO SPECIAL PATH, AND IT IS THE ENTIRE SAFETY ARGUMENT. The machine-
+          written job has one extra field and it is a FACT, not a route: same
+          array, same state machine, same both-sides-tick close, same market
+          listing. Any line that reads `origin` beside a state, a tick or a
+          settlement is a special path being built one condition at a time.
+     G16  FOUR MARKS, AND THE CONTROL IS READ. ⛔ And a mark's sentence may not
+          claim more than the control can SEE — the first version of `retest.ts`
+          printed "it was the work and not the weather" while the control had
+          moved 12.8 points and could only resolve 15.
+     G17  THE MARK LANDS ON THE BRICK AND THE ISSUER, NEVER ON THE HOLDER — and
+          it is TERMINAL: no line may read a mark beside a price, a ranking or
+          standing, because the moment it does it is worth gaming.
      G18  THE HELD-OUT SET IS NEVER READ — a control prompt that appears in a
           scan is a control set that has been disclosed.
      G6   NOTHING CALLS OUT — no `fetch`, no http client, nowhere under
@@ -66,6 +87,10 @@ const M = {
   observe: await import(pathToFileURL(path.join(GEO, "observe.ts")).href),
   analyst: await import(pathToFileURL(path.join(GEO, "analyst.ts")).href),
   clerk: await import(pathToFileURL(path.join(GEO, "clerk.ts")).href),
+  consensus: await import(pathToFileURL(path.join(LIB, "consensus.ts")).href),
+  seed: await import(pathToFileURL(path.join(LIB, "seed.ts")).href),
+  places: await import(pathToFileURL(path.join(LIB, "places.ts")).href),
+  market: await import(pathToFileURL(path.join(LIB, "market.ts")).href),
   house: await import(pathToFileURL(path.join(LIB, "house.ts")).href),
 };
 
@@ -95,7 +120,7 @@ function context() {
        computed the way `house.ts` computes them so the gate and the surface
        cannot be reading two different things */
     countersigned: (market) => {
-      const p = M.analyst.proposalFor(market.id, market.name, M.observe.LANGUAGE[market.id], M.house.MEDIAN);
+      const p = M.analyst.proposalFor(market.id, market.name, M.observe.LANGUAGE[market.id], M.house.MEDIAN, M.consensus.typePrice);
       if (!p) return null;
       const obs = M.observe.observationsFor(market.id, market.name, BRAND).filter((o) => o.status === "ok");
       return {
@@ -108,6 +133,13 @@ function context() {
       };
     },
     notYours: M.clerk.notYours,
+    flows: M.house.FLOWS,
+    bricks: M.seed.BRICKS,
+    visible: M.market.visibleBricks(),
+    retests: M.house.retests(),
+    fieldsFor: M.places.fieldsFor,
+    placesSays: M.places.placesSays,
+    unheld: M.house.unheld,
     frozen: true,
   };
 }
@@ -341,6 +373,117 @@ const LAWS = [
     },
   },
   {
+    id: "G12", what: "nothing posts without a hold — draft for signature, and no tier buys otherwise",
+    run(c) {
+      const bad = [];
+      let checked = 0;
+      for (const f of c.flows) {
+        checked++;
+        for (const id of c.unheld(f.nodes, f.edges)) {
+          const n = f.nodes.find((x) => x.id === id);
+          bad.push(`flow "${f.name}": ${n?.kind ?? id} can be reached from a trigger with nothing holding it first`);
+        }
+      }
+      return { bad, count: `${checked} flows, every posting step held` };
+    },
+  },
+  {
+    id: "G14", what: "a job a machine wrote gets one field, whatever the tier",
+    run(c) {
+      const bad = [];
+      const written = c.bricks.filter((b) => b.origin);
+      if (!written.length) bad.push("no machine-written brick in the record, so this rule has never been tested");
+      for (const b of written) {
+        const f = c.fieldsFor(b);
+        if (f.extra.length) bad.push(`${b.code} was written by a scan and is listed in ${f.extra.length + 1} fields`);
+        if (!/machine wrote/.test(c.placesSays(b))) bad.push(`${b.code} does not say why it gets one field`);
+      }
+      return { bad, count: `${written.length} machine-written, ${written.length} in one field` };
+    },
+  },
+  {
+    id: "G15", what: "no special path — a machine-written job travels the same road as every other",
+    run(c) {
+      const bad = [];
+      const written = c.bricks.filter((b) => b.origin);
+      const ordinary = c.bricks.find((b) => !b.origin && b.state === "open");
+      for (const b of written) {
+        /* ① the same shape. One extra field, and it is a FACT, not a path. */
+        const extra = Object.keys(b).filter((k) => !(k in ordinary));
+        if (extra.length !== 1 || extra[0] !== "origin") {
+          bad.push(`${b.code} carries ${extra.join(", ") || "nothing"} that an ordinary job does not`);
+        }
+        for (const k of ["state", "approvals", "criteria", "consideration", "issuer", "deadline", "postedAt"]) {
+          if (!(k in b)) bad.push(`${b.code} has no ${k} — it is not on the ordinary road`);
+        }
+        /* ② it is in the ordinary market listing, not a list of its own */
+        if (!c.visible.some((x) => x.code === b.code)) bad.push(`${b.code} is not in visibleBricks() — it has its own listing`);
+      }
+      /* ③ ⛔ AND THE STATE MACHINE DOES NOT KNOW ABOUT IT. A line that reads
+         `origin` in the same breath as a state, a tick or a settlement is a
+         special path being built one condition at a time. */
+      const MACHINE = /\bstate\b|\bapprovals\b|\bclaimedAt\b|\bdeliveredAt\b|\bverifiedAt\b|\bsettledAt\b|\bescrow\b/;
+      for (const f of [...files(path.join(ROOT, "src", "lib")), ...files(path.join(ROOT, "src", "app")), ...files(path.join(ROOT, "src", "components"))]) {
+        const text = readFileSync(f, "utf8");
+        text.split("\n").forEach((line, i) => {
+          if (/^\s*(\*|\/\*|\/\/)/.test(line)) return;           /* a comment is not a code path */
+          if (!/\.origin\b|\borigin[?]?:/.test(line)) return;
+          if (MACHINE.test(line)) bad.push(`${path.relative(ROOT, f)}:${i + 1} branches on origin beside the state machine`);
+        });
+      }
+      return { bad, count: `${written.length} machine-written, ${written.length} on the ordinary road` };
+    },
+  },
+  {
+    id: "G16", what: "four marks, and the control is read at the retest",
+    run(c) {
+      const bad = [];
+      const MARKS = ["moved", "flat", "moved-with-control", "unreadable"];
+      for (const r of c.retests) {
+        if (!MARKS.includes(r.mark)) bad.push(`${r.brick} carries the mark "${r.mark}"`);
+        if (!r.control?.now?.denominator) bad.push(`${r.brick} has no control reading — the held-out set was not read`);
+        if (!r.line?.trim()) bad.push(`${r.brick} has a mark and no sentence`);
+        /* ⛔ THE SENTENCE MAY NOT CLAIM MORE THAN THE CONTROL CAN SEE. The first
+           version of `retest.ts` printed "it was the work and not the weather"
+           while the control had moved 12.8 points and could only resolve 15. */
+        if (r.mark === "moved" && r.control.unresolved && /not the weather/.test(r.line)) {
+          bad.push(`${r.brick} says the control was flat while the control moved further than it can resolve`);
+        }
+      }
+      return { bad, count: `${c.retests.length} settled retest${c.retests.length === 1 ? "" : "s"}, ${MARKS.length} marks` };
+    },
+  },
+  {
+    id: "G17", what: "the mark lands on the brick and the issuer, never on the holder",
+    run(c) {
+      const bad = [];
+      for (const r of c.retests) {
+        const brick = c.bricks.find((b) => b.code === r.brick);
+        if (!brick) { bad.push(`${r.brick} has a retest and no brick`); continue; }
+        if (r.lands.brick !== brick.code) bad.push(`${r.brick}'s mark does not land on its own brick`);
+        if (r.lands.issuer !== brick.issuer) bad.push(`${r.brick}'s mark does not land on the issuer`);
+        if (brick.holder && Object.values(r.lands).includes(brick.holder)) {
+          bad.push(`${r.brick}'s mark lands on ${brick.holder}, who did not control the model`);
+        }
+      }
+      /* ⛔ AND G18's THIRD CUT: TERMINAL. A retest mark that reaches a price, a
+         ranking or a standing event is a number worth gaming, and every cut
+         above it becomes theatre. */
+      const TERMINAL = /\bstanding\b|\bprice\b|\bmedian\b|\brank\b|\bsort\b|\bscore\b/i;
+      for (const f of [...files(path.join(ROOT, "src", "lib")), ...files(path.join(ROOT, "src", "app")), ...files(path.join(ROOT, "src", "components"))]) {
+        if (f.endsWith(path.join("geo", "retest.ts"))) continue;      /* the definition, not a reader */
+        const text = readFileSync(f, "utf8");
+        text.split("\n").forEach((line, i) => {
+          if (/^\s*(\*|\/\*|\/\/)/.test(line)) return;
+          if (!/\bretest\b/i.test(line)) return;
+          if (!/\.mark\b|RetestMark/.test(line)) return;
+          if (TERMINAL.test(line)) bad.push(`${path.relative(ROOT, f)}:${i + 1} reads a retest mark beside a price, a ranking or standing`);
+        });
+      }
+      return { bad, count: `${c.retests.length} mark${c.retests.length === 1 ? "" : "s"}, terminal` };
+    },
+  },
+  {
     id: "G18", what: "the held-out set is never read — a disclosed control is not a control",
     run(c) {
       const bad = [];
@@ -423,6 +566,26 @@ if (argv.includes("--selftest")) {
       ...c,
       countersigned: (m) => { const r = c.countersigned(m); if (!r) return r;
         return { ...r, sig: { ...r.sig, rows: r.sig.rows.map((x) => ({ ...x, checks: x.checks.map((ch) => (ch.ok ? ch : { ...ch, toPass: "" })) })) } }; },
+    })],
+    ["G12", "a scan wired straight into a posting", (c) => ({
+      ...c,
+      flows: [{
+        name: "selftest", id: "selftest",
+        nodes: [{ id: "a", kind: "trigger-schedule", x: 0, y: 0 }, { id: "b", kind: "read-seo", x: 0, y: 0 }, { id: "c", kind: "post-job", x: 0, y: 0 }],
+        edges: [{ from: "a", to: "b" }, { from: "b", to: "c" }],
+      }],
+    })],
+    ["G14", "a machine-written job takes the House lift", (c) => ({
+      ...c, fieldsFor: (b) => (b.origin ? { own: b.domain, extra: ["PR", "SC", "FE"], capped: 0 } : c.fieldsFor(b)),
+    })],
+    ["G15", "a machine-written job is kept out of the ordinary market listing", (c) => ({
+      ...c, visible: c.visible.filter((b) => !b.origin),
+    })],
+    ["G16", "a mark claims the control was flat when it was not", (c) => ({
+      ...c, retests: c.retests.map((r) => ({ ...r, mark: "moved", control: { ...r.control, unresolved: true }, line: "It was the work and not the weather." })),
+    })],
+    ["G17", "the mark lands on the holder", (c) => ({
+      ...c, retests: c.retests.map((r) => ({ ...r, lands: { ...r.lands, issuer: c.bricks.find((b) => b.code === r.brick)?.holder ?? "x" } })),
     })],
     ["G18", "a control prompt is read in the open scan", (c) => ({
       ...c,

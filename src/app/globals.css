@@ -820,6 +820,11 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .fl-node:hover { outline-width: 2.25px; }
 /* a step nothing runs into is drawn as what it is */
 .fl-node[data-orphan] { outline-style: dashed !important; }
+/* ⛔ ROUND 12 · G12 · a step that would post with nothing holding it first. Not
+   a state colour: the eight state hues mean eight specific things and "this
+   would post on your behalf" is not one of them. A double rule in ink says the
+   step is stopped, which is what it is. */
+.fl-node[data-unheld] { outline-style: double !important; outline-width: 3px !important; outline-color: var(--color-ink) !important; }
 .fl-pal { transition: transform var(--motion-ui-transition-ui-spring-duration) var(--motion-ui-transition-ui-spring), filter var(--motion-ui-transition-ui-duration) var(--motion-ui-transition-ui); }
 .fl-pal:hover { filter: brightness(1.04); }
 
@@ -1320,6 +1325,11 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
    from the datapoint's measurement type, because an estimate may not wear a
    measurement's clothes and a stylesheet cannot see which one it has. */
 .seo-pct { text-align: right; font-variant-numeric: tabular-nums; }
+/* the share is a door to the answers it was counted from. It is not styled as a
+   link: every row would then be underlined and the underline would stop meaning
+   anything — the hover says it, and the aria-label says it out loud. */
+.seo-pct-door { display: block; text-align: right; border-radius: var(--r-xs); }
+.seo-pct-door:hover .seo-pct { text-decoration: underline; text-underline-offset: 3px; }
 /* ⛔ ROUND 12 · G1 · THE DENOMINATOR UNDER THE SHARE. A share with no bottom
    half is a claim; with one it is a count somebody can go and check. */
 .seo-pct i { display: block; font-style: normal; font-size: var(--t-micro); font-weight: 500; color: var(--color-ink-3); letter-spacing: 0.01em; white-space: nowrap; }
@@ -1370,6 +1380,104 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   .seo-searches::before { content: "searches "; font-size: var(--t-micro); letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-ink-3); }
   .seo-trend::after { content: " m/m"; font-size: var(--t-micro); letter-spacing: 0.08em; color: var(--color-ink-3); }
 }
+/* ─── ROUND 12 · G16 + G21 · THE RETEST SLIDER ──────────────────────────────
+   `motion://examples/react/image-reveal-slider`, restyled to this product: no
+   photographs, two bars, and the clip wipes between what the world said before
+   the work and what it says now. Legible with the handle anywhere. */
+.rs-wrap { display: grid; gap: 8px; }
+.rs-stage { position: relative; display: grid; gap: 10px; padding: 12px 0 14px; touch-action: pan-y; }
+.rs-row { display: grid; grid-template-columns: minmax(0, 210px) 1fr 122px; gap: 14px; align-items: center; }
+.rs-label { font-size: var(--t-meta); font-weight: 650; color: var(--room-ink-2, var(--color-ink-2)); }
+.rs-track { position: relative; display: block; height: 14px; border-radius: var(--r-pill); background: var(--color-sunk); overflow: hidden; }
+.rs-bar { position: absolute; left: 0; top: 0; bottom: 0; border-radius: var(--r-pill); }
+.rs-figs { font-size: var(--t-body); text-align: right; white-space: nowrap; }
+.rs-figs b { font-weight: 750; }
+.rs-figs i { font-style: normal; color: var(--color-ink-3); margin: 0 3px; }
+.rs-lane { position: absolute; top: 0; bottom: 0; left: 224px; right: 136px; pointer-events: none; }
+.rs-handle {
+  position: absolute; top: 4px; bottom: 4px; left: calc(224px + (100% - 360px) / 2); width: 2px;
+  background: var(--color-ink); cursor: grab; touch-action: none;
+}
+.rs-handle:active { cursor: grabbing; }
+.rs-grip {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: 30px; height: 30px; border-radius: var(--r-pill);
+  background: var(--color-paper); border: 1.5px solid var(--color-ink);
+}
+.rs-handle:focus-visible { outline: none; }
+.rs-handle:focus-visible .rs-grip { outline: 3px solid var(--color-brand); outline-offset: 2px; }
+.rs-say { font-size: var(--t-meta); color: var(--room-ink-2, var(--color-ink-2)); line-height: 1.5; }
+@media (max-width: 720px) {
+  .rs-row { grid-template-columns: 1fr; gap: 4px; }
+  .rs-figs { text-align: left; }
+  /* at 390 the label and the figures stack above and below the track, so the
+     lane is the whole width and the handle starts in the middle of it */
+  .rs-lane { left: 0; right: 0; }
+  .rs-handle { left: 50%; }
+}
+
+/* ─── ROUND 12 · G16 + G19 · THE RETEST LADDER ──────────────────────────────
+   `notes/geo-references.md` ⑤ — Linear's project statuses: a ring in the mark's
+   own depth, a name, a count. The ring is the distinction; a ground on all four
+   would be paint. */
+.rt-ladder { display: grid; gap: 2px; }
+.rt-row { display: grid; grid-template-columns: 16px 1fr auto; gap: 12px; align-items: baseline; padding: 9px 2px; }
+.rt-row + .rt-row { border-top: 1px solid var(--color-line-2); }
+.rt-ring { width: 12px; height: 12px; border-radius: var(--r-pill); border: 2.5px solid; align-self: center; }
+.rt-name { font-size: var(--t-body); font-weight: 650; min-width: 0; }
+.rt-name i { display: block; font-style: normal; font-size: var(--t-meta); font-weight: 500; color: var(--color-ink-3); line-height: 1.4; margin-top: 1px; }
+.rt-n { font-size: var(--t-head); font-weight: 800; font-variant-numeric: tabular-nums; }
+.rt-mark {
+  display: inline-flex; align-items: center; gap: 8px; padding: 9px 13px;
+  border-radius: var(--r-sm); background: var(--color-sunk);
+  font-size: var(--t-body); font-weight: 700;
+}
+
+/* ─── ROUND 12 · G13 · THE EVIDENCE LIST ────────────────────────────────────
+   `notes/geo-references.md` ④ — Canva's drill-down: the figure and the rows that
+   make it are one stacked object, each row openable, no modal. The list is its
+   own scroller so `useScroll({ container })` has something to measure, and the
+   edges fade rather than cut. */
+.ev-wrap { display: grid; gap: 10px; }
+.ev-lenses { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ev-lens {
+  display: inline-flex; align-items: baseline; gap: 7px; min-height: 36px; padding: 0 13px;
+  border-radius: var(--r-pill); font-size: var(--t-body); font-weight: 650;
+  background: transparent; color: var(--color-ink-3); cursor: pointer;
+}
+/* ⛔ ONE LENS IS LIT AND THE OTHER TWO ARE NOT — a ground on all three would
+   distinguish nothing (`ROUND-14` §②). And it is ink, not the brand: this
+   chooses what you are reading, it does not act (`ROUND-16` — a filter wearing
+   the brand fill spends the signal that means "press this"). */
+.ev-lens[data-on] { background: var(--color-sunk); color: var(--color-ink); }
+.ev-lens i { font-style: normal; font-size: var(--t-meta); font-weight: 700; }
+.ev-read { margin-left: auto; font-size: var(--t-meta); color: var(--color-ink-3); }
+.ev-list {
+  max-height: 460px; overflow-y: auto; overscroll-behavior: contain;
+  display: grid; gap: 0; align-content: start;
+  border-top: 1px solid var(--color-line-2);
+}
+.ev-row { border-bottom: 1px solid var(--color-line-2); }
+.ev-row[data-open] { background: var(--color-sunk); }
+.ev-head {
+  width: 100%; display: grid; grid-template-columns: 148px 1fr 132px 18px; gap: 12px;
+  align-items: baseline; padding: 11px 6px; text-align: left; background: none; cursor: pointer;
+}
+.ev-engine { font-size: var(--t-meta); font-weight: 700; color: var(--color-ink-2); }
+.ev-q { font-size: var(--t-body); color: var(--color-ink); min-width: 0; }
+.ev-verdict { font-size: var(--t-meta); color: var(--color-ink-3); text-align: right; white-space: nowrap; }
+.ev-chev { font-size: var(--t-body); color: var(--color-ink-3); text-align: right; }
+.ev-body { padding: 2px 6px 14px; display: grid; gap: 7px; }
+.ev-said { font-size: var(--t-body); color: var(--color-ink); line-height: 1.55; max-width: 84ch; }
+.ev-meta { font-size: var(--t-meta); color: var(--color-ink-2); line-height: 1.5; max-width: 84ch; }
+.ev-meta b { font-weight: 700; color: var(--color-ink-3); }
+@media (max-width: 720px) {
+  .ev-head { grid-template-columns: 1fr 18px; grid-template-areas: "eng chev" "q q" "v v"; }
+  .ev-engine { grid-area: eng; } .ev-q { grid-area: q; } .ev-verdict { grid-area: v; text-align: left; }
+  .ev-chev { grid-area: chev; }
+  .ev-list { max-height: 520px; }
+}
+
 /* ─── ROUND 12 · G10 + G11 · THE COUNTERSIGN STACK ──────────────────────────
    `notes/geo-references.md` ①: a vertical stack of small two-column objects,
    not one split pane — the version that survives 390px. The columns lock to the

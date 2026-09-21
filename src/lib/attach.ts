@@ -99,7 +99,25 @@ function build(): Attachment[] {
   if (CACHE) return CACHE;
   const out: Attachment[] = [];
   let n = 0;
-  const add = (a: Omit<Attachment, "id">) => out.push({ ...a, id: `at-${++n}` });
+  /* ⛔ ROUND 12 · THE THIRD FORM OF THE LANDMINE, AND `npm run seed` FOUND IT.
+     This read `id: at-${++n}` — a serial counter over every attachment in the
+     record. Not a shifted draw and not a shifted pool: **a shifted POSITION.**
+     Placing one scan-written brick gave it an attachment, and every id after it
+     moved along by one: measured, 25 block attachments changed identity without
+     a single value changing.
+
+     ⛔ AN ID DERIVED FROM A COUNTER IS AN ID THAT DEPENDS ON EVERYTHING WRITTEN
+     BEFORE IT. This one is derived from what it is attached to and its place
+     among that thing's own attachments, so a new brick anywhere in the record
+     cannot rename an attachment on a block. */
+  const seq = new Map<string, number>();
+  const add = (a: Omit<Attachment, "id">) => {
+    const key = `${a.on.kind}-${a.on.id}`;
+    const i = (seq.get(key) ?? 0) + 1;
+    seq.set(key, i);
+    n += 1;
+    out.push({ ...a, id: `at-${key}-${i}` });
+  };
 
   for (const m of MEMBERS) {
     if (m.handle === "pantara") continue;

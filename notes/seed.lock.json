@@ -1,6 +1,6 @@
 {
   "what": "The seeded record, hashed. `npm run seed` fails when any of this moves. If you MEANT it to move, this file's diff is the commit saying so.",
-  "record": "14a6353bf70cf4a1",
+  "record": "b14dc49016f7cef3",
   "chapters": [
     {
       "chapter": "taxonomy",
@@ -23,8 +23,8 @@
     {
       "chapter": "seed",
       "what": "the members, ventures, societies, memberships, applications, bricks, blocks, approvals, settlements and the standing log",
-      "rows": 9072,
-      "hash": "14594790078dc72d"
+      "rows": 9079,
+      "hash": "73b62ad44c11f628"
     },
     {
       "chapter": "content",
@@ -35,8 +35,8 @@
     {
       "chapter": "house",
       "what": "the markets, the gaps, the flows and their run ledgers",
-      "rows": 80,
-      "hash": "9118e89913a71e95"
+      "rows": 81,
+      "hash": "04e088a0350d5b44"
     },
     {
       "chapter": "places",
@@ -47,26 +47,26 @@
     {
       "chapter": "attach",
       "what": "the attachments on members, bricks and blocks",
-      "rows": 363,
-      "hash": "f0ee4e98b0c7900e"
+      "rows": 364,
+      "hash": "85266473eda0ac02"
     },
     {
       "chapter": "offers",
       "what": "the offers on a job and the engagements against an issuer",
-      "rows": 76,
-      "hash": "e863f2bb0a139502"
+      "rows": 77,
+      "hash": "6e8c8fddf1329969"
     },
     {
       "chapter": "market",
       "what": "the lenses and what is visible in them",
       "rows": 29,
-      "hash": "c5e0d333dacce2a5"
+      "hash": "2b2e1aac35df1aa4"
     },
     {
       "chapter": "social",
       "what": "who follows whom",
       "rows": 65,
-      "hash": "7737f6fbd4931bd8"
+      "hash": "9a3ee36d0f8d8771"
     },
     {
       "chapter": "outside",
@@ -99,16 +99,28 @@
       "hash": "99ec116ee21d05aa"
     },
     {
+      "chapter": "consensus",
+      "what": "the demand, the price reference and the settled medians every draft is priced from",
+      "rows": 2,
+      "hash": "edfb277dfcfbee25"
+    },
+    {
       "chapter": "geo/analyst",
       "what": "what the Analyst proposes against a footprint, and what it prices it at",
       "rows": 5,
-      "hash": "c0f821a4a0bc1d81"
+      "hash": "86827d777ba57283"
     },
     {
       "chapter": "geo/clerk",
       "what": "the four checks, the things nobody controls, and the verdict on every line",
       "rows": 5,
-      "hash": "443cd9a9613f4739"
+      "hash": "9e1830d7c8a2755d"
+    },
+    {
+      "chapter": "geo/retest",
+      "what": "the second reading, the held-out control, and the four marks",
+      "rows": 89,
+      "hash": "c9b10c95c0902b93"
     }
   ],
   "streams": [

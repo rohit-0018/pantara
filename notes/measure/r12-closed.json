@@ -1,0 +1,82 @@
+{
+  "/seo?preview=1": {
+    "height": 5060,
+    "words": 1419,
+    "wordsAboveFold": 166,
+    "textNodes": 378,
+    "borderedPer100": 13.5,
+    "clutterPer100": 7.4,
+    "chartCells": 1,
+    "whitespaceShare": 0.902,
+    "elements": 527,
+    "painted": 89,
+    "movedOnScroll": 0,
+    "aliveAtRest": 0,
+    "clickPressed": "Sign it anyway",
+    "aliveOnClick": 233,
+    "keyframes": {
+      "defined": 22,
+      "inUse": 2
+    }
+  },
+  "/evidence/in": {
+    "height": 1885,
+    "words": 2240,
+    "wordsAboveFold": 180,
+    "textNodes": 714,
+    "borderedPer100": 1.8,
+    "clutterPer100": 1.3,
+    "chartCells": 1,
+    "whitespaceShare": 0.878,
+    "elements": 1048,
+    "painted": 166,
+    "movedOnScroll": 0,
+    "aliveAtRest": 0,
+    "clickPressed": "Named you 6",
+    "aliveOnClick": 908,
+    "keyframes": {
+      "defined": 22,
+      "inUse": 1
+    }
+  },
+  "/consensus": {
+    "height": 3919,
+    "words": 948,
+    "wordsAboveFold": 149,
+    "textNodes": 424,
+    "borderedPer100": 253.8,
+    "clutterPer100": 47.2,
+    "chartCells": 169,
+    "whitespaceShare": 0.92,
+    "elements": 1456,
+    "painted": 1126,
+    "movedOnScroll": 4,
+    "aliveAtRest": 0,
+    "clickPressed": "link /consensus?m=2025-10",
+    "aliveOnClick": 302,
+    "keyframes": {
+      "defined": 22,
+      "inUse": 2
+    }
+  },
+  "/brick/GR-9002": {
+    "height": 2802,
+    "words": 678,
+    "wordsAboveFold": 274,
+    "textNodes": 205,
+    "borderedPer100": 16.1,
+    "clutterPer100": 7.3,
+    "chartCells": 1,
+    "whitespaceShare": 0.869,
+    "elements": 436,
+    "painted": 62,
+    "movedOnScroll": 0,
+    "aliveAtRest": 0,
+    "clickPressed": "Anyone",
+    "aliveOnClick": 1,
+    "keyframes": {
+      "defined": 22,
+      "inUse": 3
+    }
+  }
+}

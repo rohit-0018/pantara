@@ -22,6 +22,8 @@ import { ActBtn } from "@/components/ActBtn";
 import { OfferDesk } from "@/components/OfferDesk";
 import { allOffersOn } from "@/lib/offers";
 import { fieldsFor, placesSays } from "@/lib/places";
+import { retests } from "@/lib/house";
+import { RetestSlider } from "@/components/RetestSlider";
 import { totalGbp, gbp, date, dateLong, until } from "@/lib/fmt";
 import { ASSET_LABEL, TIMING_LABEL } from "@/lib/types";
 import { PayTiming } from "@/components/block";
@@ -73,6 +75,10 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
   const blk = blockOf(b);
   const roll = blk ? blockRoll(blk.id) : null;
   const metCount = b.criteria.filter((c) => c.status === "met").length;
+  /* ⛔ G16 · only a scan-written job that SETTLED has one — `retests()` filters
+     on `disclosed`, which is `G18`'s rule that the held-out set is shown after
+     the money has moved and not before. */
+  const retest = retests().find((r) => r.brick === b.code) ?? null;
 
   const steps = [
     { at: b.postedAt, label: "Posted", who: b.issuer, note: `Visible to ${b.visibility === "public" ? "everybody" : b.visibility === "society" ? society?.name ?? "a room" : "named parties only"}`, done: true },
@@ -114,6 +120,17 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
               {b.transferable && <Chip title="Can be handed on — to somebody who accepts">Transferable</Chip>}
               {b.splitWith && <Chip>Split between two</Chip>}
               {type?.gap && <Chip hue={STATE_HUE.delivered}>No registry type fits this</Chip>}
+              {/* ⛔ ROUND 12 · G13 · THE BRICK WEARS ITS ORIGIN, and the origin
+                  is a door back to the evidence. A machine proposed this job; a
+                  person signed it; and anybody holding it can walk backwards
+                  from here to the hundred and fifty answers that did not name
+                  the issuer. **That walk is `BRIEF-12` G13's own test, and if
+                  it breaks anywhere the round did not ship.** */}
+              {b.origin && (
+                <Chip href={`/evidence/${b.origin.market}`} hue={SURFACE_HUE.seo}>
+                  Written from the {b.origin.marketName} scan
+                </Chip>
+              )}
             </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 34, alignItems: "end" }} className="bk-hero">
@@ -121,6 +138,42 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                 <span className="fig" style={{ fontSize: 13, fontWeight: 600, color: "var(--room-ink-3)" }}>{b.code}</span>
                 <h1 className="display" style={{ fontSize: "clamp(24px, 4.2vw, 52px)" }}>{b.title}</h1>
                 <p style={{ fontSize: 15, color: "var(--room-ink-2)", lineHeight: 1.5, maxWidth: "58ch" }}>{b.brief}</p>
+                {/* ⛔ ROUND 12 · G16 + G17 · THE SECOND TICK IS THE WORLD, AND
+                    IT LANDS HERE. On the brick and on the issuer — never on the
+                    holder, who controlled the pages they published and did not
+                    control the model. Their record gets the act and the two
+                    ticks like every other job, and nothing else. */}
+                {retest && (
+                  <span className="rt-mark" style={{ color: retest.mark === "flat" ? "var(--color-ink-2)" : "var(--color-ink)" }}>
+                    <span aria-hidden className="rt-ring" style={{
+                      borderColor: retest.mark === "moved" ? "var(--color-verified-deep)"
+                        : retest.mark === "moved-with-control" ? "var(--color-ink)"
+                        : "var(--color-ink-3)",
+                    }} />
+                    {retest.mark === "moved" ? "The world answered differently"
+                      : retest.mark === "moved-with-control" ? "The market moved, and so did this"
+                      : retest.mark === "flat" ? "The world answered the same way"
+                      : "Not readable"}
+                  </span>
+                )}
+                {retest && <RetestSlider retest={retest} tone={hue.solid} />}
+                {retest && (
+                  <p style={{ fontSize: 13, color: "var(--room-ink-2)", lineHeight: 1.5, maxWidth: "58ch" }}>
+                    {retest.line}{" "}
+                    <Link href={`/evidence/${retest.market}`} style={{ fontWeight: 650, textDecoration: "underline", textUnderlineOffset: 3 }}>
+                      Read what they said
+                    </Link>.
+                  </p>
+                )}
+                {b.origin && (
+                  <p style={{ fontSize: 13, color: "var(--room-ink-2)", lineHeight: 1.5, maxWidth: "58ch" }}>
+                    The Analyst wrote it from {b.origin.read}. {MEMBER_BY_HANDLE[b.issuer]?.name ?? b.issuer} signed it on{" "}
+                    {new Date(b.origin.signedAt).toISOString().slice(0, 10)} — nothing here posts without that.{" "}
+                    <Link href={`/evidence/${b.origin.market}`} style={{ fontWeight: 650, textDecoration: "underline", textUnderlineOffset: 3 }}>
+                      Read the answers it was written against
+                    </Link>.
+                  </p>
+                )}
                 {/* ⛔ ROUND 16 · §J1 · A JOB IS THE OBJECT THIS WHOLE PRODUCT IS
                     ABOUT AND IT HAD NO ACT ABOVE THE FOLD. Everything a person
                     can do to a brick — take it, tick it, decide on an offer,

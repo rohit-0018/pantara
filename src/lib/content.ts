@@ -10,9 +10,31 @@ import type {
 } from "./types";
 
 const HANDLES = ACTIVE.map((m) => m.handle);
-const settled = BRICKS.filter((b) => b.state === "settled");
-const verified = BRICKS.filter((b) => b.state === "verified" || b.state === "settled");
-const open = BRICKS.filter((b) => b.state === "open");
+
+/* ⛔ ROUND 12 · THE SECOND FORM OF THE LANDMINE, AND `npm run seed` FOUND IT
+   ON THE COMMIT THAT CREATED IT.
+
+   `ROUND-17` §⑥ is about a shifted draw SEQUENCE: delete a `chance()` and every
+   later draw moves along by one. **This is a shifted POOL, and it has the same
+   symptom from a completely different cause.** `pick(r, xs)` is
+   `xs[floor(r() * xs.length)]` — the random number is scaled by the pool's
+   LENGTH, so adding one brick to `BRICKS` re-rolls every `pick` that ever read
+   it. Measured: placing the single scan-written brick `GR-9001` changed the
+   subject of **43 of the 28 seeded calls and their notes**, with no draw added
+   or removed anywhere.
+
+   ⛔ SO THE CONTENT PICKS FROM THE JOBS PEOPLE WROTE. That is also what it
+   MEANS: these twenty-eight calls happened over the last month and the machine
+   wrote its first job nine days ago. `WRITTEN_BY_PEOPLE` is byte-for-byte the
+   array this file used to read, so nothing re-rolled — and it stays that way
+   for every scan-written brick this product ever adds.
+
+   ⚑ THE RULE, AND IT IS GENERAL: **a `pick` pool that anything can be appended
+   to is a re-roll waiting for a commit.** Pin the pool or key the draw. */
+const WRITTEN_BY_PEOPLE = BRICKS.filter((b) => !b.origin);
+const settled = WRITTEN_BY_PEOPLE.filter((b) => b.state === "settled");
+const verified = WRITTEN_BY_PEOPLE.filter((b) => b.state === "verified" || b.state === "settled");
+const open = WRITTEN_BY_PEOPLE.filter((b) => b.state === "open");
 
 /* ── The Wire ────────────────────────────────────────────────────────────── */
 
@@ -406,7 +428,7 @@ export const POSTS: Post[] = [];
         deadline: b.deadline, at, likes: likers, audience: "everyone",
       });
     } else if (roll < 0.30) {
-      const b = pick(rr, BRICKS);
+      const b = pick(rr, WRITTEN_BY_PEOPLE);
       POSTS.push({
         id, author, kind: "quote", brick: b.code, at, likes: likers, audience: "everyone",
         body: quoteD(),
@@ -448,7 +470,7 @@ export const POSTS: Post[] = [];
         body: say(author, replyD),
       });
     } else if (roll < 0.545) {
-      const b = pick(rr, BRICKS.filter((x) => x.jurisdiction !== "GB"));
+      const b = pick(rr, WRITTEN_BY_PEOPLE.filter((x) => x.jurisdiction !== "GB"));
       POSTS.push({
         id, author: "pantara", kind: "say", at, likes: some(rr, HANDLES, 1, 12), audience: "everyone", house: true,
         body: `An instrument named on ${b.code} appears in a publisher item today.`,
@@ -650,7 +672,7 @@ export const THREADS: Thread[] = [];
         id: `m-${i}-${k}`,
         author: parties[k % 2],
         body, at: t,
-        brick: k === lines.length - 1 && chance(rr, 0.4) ? pick(rr, BRICKS).code : undefined,
+        brick: k === lines.length - 1 && chance(rr, 0.4) ? pick(rr, WRITTEN_BY_PEOPLE).code : undefined,
       };
     });
     if (i === 4) messages[2].tombstone = { by: "pantara", at: t + DAY, };
@@ -771,26 +793,30 @@ export const REQUESTS: RequestRow[] = [];
      A job can only be handed on while somebody is holding it and the clock is
      still running, and only where the issuer marked it transferable. Both
      tests, not one. */
-  const handable = BRICKS.filter((b) => b.transferable && b.state === "held" && b.holder !== ME);
-  const t1 = pick(rr, handable.length ? handable : BRICKS.filter((b) => b.state === "held"));
+  const handable = WRITTEN_BY_PEOPLE.filter((b) => b.transferable && b.state === "held" && b.holder !== ME);
+  const t1 = pick(rr, handable.length ? handable : WRITTEN_BY_PEOPLE.filter((b) => b.state === "held"));
   mk("hand-on", t1.code, `Wants to hand you ${t1.code}. The issuer marked it transferable at issuance and it is still running, so the offer is valid — but you have to accept it.`, { brick: t1.code, from: t1.holder ?? undefined });
   mk("invitation", "night-shift", "Invitation to Night Shift. Membership is hidden from outside the room, and it stays hidden after you join.", { society: "night-shift" });
   mk("society-application", "reorg", "Applied to Reorg. You are an admin there, so this one is yours to decide.", { society: "reorg" });
   /* same shape, same fix: a call about a closed job is defensible but a poor
      first impression, so it is proposed about work that is still moving */
-  const callable = BRICKS.filter((b) => b.holder === ME && ["held", "delivered", "disputed"].includes(b.state));
-  const cb = pick(rr, callable.length ? callable : BRICKS.filter((b) => b.holder === ME));
+  const callable = WRITTEN_BY_PEOPLE.filter((b) => b.holder === ME && ["held", "delivered", "disputed"].includes(b.state));
+  const cb = pick(rr, callable.length ? callable : WRITTEN_BY_PEOPLE.filter((b) => b.holder === ME));
   mk("call", cb.code, `Proposes a call about ${cb.code}. Thursday 09:00 London, 17:00 Singapore.`, { brick: cb.code, from: cb.issuer });
   /* §H4, still live here after the sweep: this described the removed mechanism
      in full — a third party "eligible" to verify because they are neither the
      holder nor the issuer. Under both-parties-tick, the only person who can be
      asked is the other party, and eligibility is not a thing. */
-  const vb = pick(rr, BRICKS.filter((b) => b.state === "delivered" && (b.issuer === ME || b.holder === ME)))
-    ?? pick(rr, BRICKS.filter((b) => b.state === "delivered"));
+  const vb = pick(rr, WRITTEN_BY_PEOPLE.filter((b) => b.state === "delivered" && (b.issuer === ME || b.holder === ME)))
+    ?? pick(rr, WRITTEN_BY_PEOPLE.filter((b) => b.state === "delivered"));
   mk("verification", vb.code, `Has delivered ${vb.code} and ticked it. It closes when you tick it too, and nobody can tick it for you.`, { brick: vb.code });
-  const db = pick(rr, BRICKS.filter((b) => b.state === "disputed"));
+  const db = pick(rr, WRITTEN_BY_PEOPLE.filter((b) => b.state === "disputed"));
   mk("dispute", db.code, `A delivery dispute on ${db.code}. Held settlement does not release while this is open.`, { brick: db.code });
-  const ob = pick(rr, BRICKS.filter((b) => b.issuer === ME && b.state === "open"));
+  /* ⛔ THIS ONE WAS LUCK, NOT SAFETY. `GR-9001` is issued by ME and open, so it
+     joined this pool and the pick could have landed anywhere — it happened to
+     land on the same row, and the hash did not move. A pool that survives by
+     coincidence is a pool that re-rolls on the next commit. */
+  const ob = pick(rr, WRITTEN_BY_PEOPLE.filter((b) => b.issuer === ME && b.state === "open"));
   if (ob) mk("offer", ob.code, `An offer to fill ${ob.code}. Acceptance moves the brick into their hand, writes the hold and starts the delivery clock in one transaction.`, { brick: ob.code });
 }
 
@@ -818,7 +844,7 @@ export const CALL_NOTES: CallNote[] = [];
       : pick(rr, ["accepted", "accepted", "requested", "proposed"] as const);
     const subjectKind = pick(rr, ["brick", "brick", "venture", "society"] as const);
     const subject =
-      subjectKind === "brick" ? pick(rr, BRICKS).code :
+      subjectKind === "brick" ? pick(rr, WRITTEN_BY_PEOPLE).code :
       subjectKind === "venture" ? pick(rr, VENTURES).id : pick(rr, SOCIETIES).id;
     const id = `call-${i}`;
     /* ⛔ ROUND 17 · §Q1 · ONE SIDE TURNS IT ON. The old roll asked both and
@@ -965,10 +991,10 @@ export const ADMIN_TRAIL: AdminEvent[] = [];
          them there, and a stray fourth made the card say "three" over four rows.
          A count on a card and the rows under it cannot disagree. */
       : kind === "member" ? pick(rr, HANDLES.filter((h) => !SANCTIONED.some((x) => x.handle === h)))
-      : kind === "brick" ? pick(rr, BRICKS).code
+      : kind === "brick" ? pick(rr, WRITTEN_BY_PEOPLE).code
       : kind === "room" ? (pick(rr, SOCIETIES) as { id: string }).id
       /* a verification report is about the tick on a job, so it names the job */
-      : kind === "verification" ? pick(rr, BRICKS).code
+      : kind === "verification" ? pick(rr, WRITTEN_BY_PEOPLE).code
       : pick(rr, HANDLES);
     REPORTS.push({
       id: `rep-${i}`, reporter: pick(rr, HANDLES),

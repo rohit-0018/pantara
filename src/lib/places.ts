@@ -44,6 +44,23 @@ export const PLACES: Record<Tier, number> = { standard: 1, operator: 2, house: 4
    What a tier lifts is the CAP on the extra ones the venture already earned. */
 export function fieldsFor(b: Brick): { own: DomainId; extra: DomainId[]; capped: number } {
   const cap = PLACES[tierOf(b.issuer)];
+  /* ⛔ ROUND 12 · G14 · A JOB A MACHINE WROTE GETS ONE FIELD, WHATEVER THE TIER
+     — OR THIS PERK IS A FLOODING LICENCE.
+
+     The perk above is sound because a person writing a job is rate-limited by
+     being a person: they have to want it, price it and defend it. **A scan does
+     not get tired.** House buys four places; a market scan can write four lines
+     a market across eight markets in an afternoon; four places times that is a
+     machine putting a hundred and twenty-eight listings into fields it has
+     never delivered in, and every one of them true to the letter of "a tier
+     buys places, never position".
+
+     ⛔ The rule that survives is the one round seventeen actually settled: a
+     tier buys CAPACITY, and capacity is the thing a machine already has for
+     free. So the lift applies to what a person wrote and to nothing else.
+     `BRIEF-12` G14, and it is the only line in this file a signature cannot
+     overrule — he can sign the job, and the job still gets one field. */
+  if (b.origin) return { own: b.domain, extra: [], capped: 0 };
   if (!b.venture) return { own: b.domain, extra: [], capped: 0 };
   const across = [...new Set(
     BRICKS.filter((x) => x.venture === b.venture && x.domain !== b.domain).map((x) => x.domain),
@@ -78,6 +95,7 @@ export function reachedBy(b: Brick): { extra: number; own: number } {
 export function placesSays(b: Brick): string {
   const { extra, capped } = fieldsFor(b);
   const r = reachedBy(b);
+  if (b.origin) return "In one field. A machine wrote this one, and no tier widens a job a machine wrote — that is how a perk becomes a flood.";
   if (!b.venture) return "In one field. A job outside a venture has no other field to be in — a tier cannot invent one.";
   if (!extra.length) {
     return capped

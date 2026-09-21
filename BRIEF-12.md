@@ -213,16 +213,51 @@ anyone remembering it.*
 
 ## ⛔ ④ HE SIGNS. THEN IT IS AN ORDINARY JOB.
 
-- [ ] **G12 · ⛔ DRAFT ONLY. THE POST CONTROL IS HIS AND NO TIER BUYS IT.** *A flow may not wire "post
+- [x] **G12 · ⛔ DRAFT ONLY. THE POST CONTROL IS HIS AND NO TIER BUYS IT.** *A flow may not wire "post
   a job" downstream of a scan without a hold-for-you step between them — **a graph rule, gated by
   `walk`**, not a promise.*
-- [ ] **G13 · THE BRICK ENTERS THE MARKET WEARING ITS ORIGIN AND A DOOR BACK TO THE EVIDENCE.**
+  ✅ **`house.ts` `unheld()`, run by `npm run geo` G12 — which `npm run walk` runs first, so it is
+  gated by `walk`.** ⛔ **AND IT IS BROADER THAN THE LINE ON PURPOSE:** *your ruling is about
+  auto-posting, not about scans. A flow that posts off a schedule, or off a message arriving, is the
+  same cannon pointed the same way.* **Any posting step reachable from any trigger without a hold in
+  between is a violation.**
+  ⚑ **And `FlowCanvas` runs THE SAME FUNCTION**, so a member building a flow sees the step marked and
+  the palette will not offer a posting step where it would be loose — *"Put a hold before this.
+  Nothing posts on your behalf."* **The gate and the canvas cannot disagree about what is allowed.**
+- [x] **G13 · THE BRICK ENTERS THE MARKET WEARING ITS ORIGIN AND A DOOR BACK TO THE EVIDENCE.**
   ⛔ **THE TEST OF WHETHER THIS SHIPPED: open the brick and walk backwards to the answers that did not
   mention you. If that walk breaks anywhere, it did not ship.**
-- [ ] **G14 · ⛔ MACHINE-ORIGINATED BRICKS ARE EXCLUDED FROM HOUSE'S REACH PERK** *(`BRIEF-17` Q8)*,
+  ✅ **THE WALK RUNS END TO END: `/market` → `/brick/GR-9001` → its origin chip → `/evidence/in` →
+  the 145 answers that did not name you, each openable to its raw text, its sources, its citations,
+  the engine and the classifier that read it.**
+  ⛔ **`/evidence/[market]` is a new surface and its `SCREENS.md` row was written before the file
+  existed** (`G22`). *Composed from refero with the image opened — Canva's design analytics
+  `055c7255`: the figure and the rows that make it are ONE stacked object, so a reader never holds a
+  number in their head while hunting for its rows. The modal is refused: analytics is a side errand
+  there and the evidence is the subject here.* ⚑ **The default view is the answers that did NOT name
+  you, because those are the finding — a drill-down that opens on the six that went well is a
+  drill-down arranged to flatter.**
+  ⚑ **The movement is `useScroll({ container })` with the overflow edges faded**
+  (`motion://examples/react/scroll-container`), **made into a fact rather than a flourish: the figure
+  is 6 of 151, so the rail says how many of the 151 you have actually read.**
+  ⛔ **AND PLACING THE BRICK FOUND THE SECOND FORM OF THE LANDMINE.** *One appended row changed the
+  subject of 43 seeded calls and four trust reports, with no draw added or removed anywhere: `pick`
+  scales the draw by the POOL'S LENGTH. `npm run seed` caught it on the commit that created it, and
+  it now fails any `pick` from a pool that grows.*
+- [x] **G14 · ⛔ MACHINE-ORIGINATED BRICKS ARE EXCLUDED FROM HOUSE'S REACH PERK** *(`BRIEF-17` Q8)*,
   **or that tier becomes a flooding licence.**
-- [ ] **G15 · IT IS CLAIMED, DELIVERED, TICKED BY BOTH SIDES, AND PAID — IDENTICALLY TO EVERY OTHER
+  ✅ **`places.ts` `fieldsFor()` returns one field for any brick carrying an `origin`, whatever the
+  tier, and `placesSays()` says why.** ⛔ *The perk is sound because a person writing a job is
+  rate-limited by being a person. **A scan does not get tired**: four places × four lines × eight
+  markets is 128 listings in fields nobody has ever delivered in, every one of them true to the
+  letter of "a tier buys places, never position".* **Gated by `npm run geo` G14 and driven to fail.**
+- [x] **G15 · IT IS CLAIMED, DELIVERED, TICKED BY BOTH SIDES, AND PAID — IDENTICALLY TO EVERY OTHER
   JOB.** ⚑ **No special path is the entire safety argument.**
+  ✅ **AND IT IS GATED RATHER THAN ASSERTED, which is the only way that argument is worth anything.**
+  `npm run geo` G15: the machine-written brick carries **exactly one** field an ordinary one does not
+  — `origin`, a FACT — it is in `visibleBricks()` like everything else, and ⛔ **no line anywhere in
+  `src` may read `origin` beside a state, a tick or a settlement.** *That is how a special path gets
+  built: one condition at a time, each one reasonable.*
 
 ---
 
@@ -231,17 +266,44 @@ anyone remembering it.*
 > # ⛔ **PANTARA'S CLAIM IS "LINKEDIN IS CLAIMS, THIS IS PROOF" — AND PROOF HAS MEANT TWO PEOPLE
 > # TICKING A BOX. TWO PEOPLE CAN AGREE ABOUT ANYTHING. HERE THE SECOND TICK IS THE WORLD.**
 
-- [ ] **G16 · AT THE RETEST DATE, THE SAME FROZEN PROMPT SET PLUS A CONTROL SET IS READ AGAIN.**
+- [x] **G16 · AT THE RETEST DATE, THE SAME FROZEN PROMPT SET PLUS A CONTROL SET IS READ AGAIN.**
   **One of four marks: `moved · flat · moved-with-control · unreadable`.**
-- [ ] **G17 · ⛔ THE MARK LANDS ON THE BRICK AND THE ISSUER. NEVER ON THE HOLDER.** *They controlled the
+  ✅ **`src/lib/geo/retest.ts`, and `GR-9002` is the worked example: the United States job that put
+  the schema, ten comparison pages and two stockist pages up, settled 62 days ago.** *Not an
+  invention standing beside the model — `PUBLISHED_SINCE.us` already said that work happened and the
+  reading already moved 12.3 points because of it. This is the job that did it.*
+  ⛔ **AND BUILDING THE CONTROL PRODUCED THE ROUND'S MOST UNCOMFORTABLE FINDING. The forty went up
+  12.3 points. THE TEN NOBODY WORKED ON WENT UP 12.8.** *Forty observations resolve about fifteen
+  points, so the control cannot tell 12.8 from noise — and the first version of the file printed
+  "the ten nobody touched did not move, so it was the work and not the weather."*
+  # ⛔ **A CONTROL THAT CANNOT RESOLVE THE RESULT IT IS POLICING IS NOT A CONTROL.**
+  *The mark stays `moved` and the sentence says the control moved too and could not tell it from
+  noise. `npm run geo` G16 FAILS any mark whose sentence claims more than its control can see.*
+  ⚑ **The alternative is a forty-question control — a second full scan, double what a round costs.
+  That is your call and not this file's.**
+- [x] **G17 · ⛔ THE MARK LANDS ON THE BRICK AND THE ISSUER. NEVER ON THE HOLDER.** *They controlled the
   pages they published. They did not control the model.* **Their record gets the act and the two ticks
   like every other job.**
-- [ ] **G18 · ⛔ THREE CUTS THAT STOP IT BEING GAMEABLE, AND THEY ARE NOT OPTIONAL.** *Prompt sets come
+  ✅ **`lands: { brick, issuer }` in the data, not in a comment, and `npm run geo` G17 checks the
+  holder is not in it.** *The mark renders on `/brick/GR-9002` and on `/consensus`; nothing on a
+  member's record reads it.*
+- [x] **G18 · ⛔ THREE CUTS THAT STOP IT BEING GAMEABLE, AND THEY ARE NOT OPTIONAL.** *Prompt sets come
   from a governed list nobody writes per-brand · **the retest reads a HELD-OUT set drawn at retest time
   and disclosed only after settlement** · and **retest marks are TERMINAL — they never feed a price, a
   ranking or standing.*** ⚑ *Without these it is a number worth gaming; with them it is a useful fact.*
-- [ ] **G19 · IT AGGREGATES TO THE CONSENSUS.** *"Which kinds of GEO work actually move a number" is a
+  ✅ **All three.** *The governed list is `CAT-014`, twenty questions naming no brand, frozen with a
+  version.* **The held-out ten draw on their own stream and `retests()` returns only the DISCLOSED
+  ones — India's control stays shut because India's scan brick has not settled.**
+  ⛔ **And terminal is gated, not promised: `npm run geo` G17 fails any line in `src` that reads a
+  retest mark beside a price, a ranking, a sort or a standing event.**
+- [x] **G19 · IT AGGREGATES TO THE CONSENSUS.** *"Which kinds of GEO work actually move a number" is a
   fact only Pantara can see.* ⚑ **And `BRIEF-17` Q7 just settled what that room is for.**
+  ✅ **On `/consensus`, drawn from refero ⑤ — Linear's project statuses `176eb554`: a ring in each
+  mark's own depth, a name and a count, and the ring is the distinction rather than a ground on all
+  four.** ⛔ **AND IT COUNTS WITHOUT CONCLUDING.** *One retest has settled against a floor of eight,
+  so the section prints the ladder and the clause it refused on — the rule this surface already runs
+  on. A section that concluded from one row would be the one place on this platform arguing with its
+  own standard.*
 
 ---
 
@@ -263,27 +325,67 @@ anyone remembering it.*
 | **the retest state machine** — `moved · flat · moved-with-control · unreadable` | **a pipeline, an experiment result, a status ladder** |
 | **the Consensus aggregate** — which kinds of work moved a number | **a cross-sectional dashboard** |
 
-- [ ] **G20 · ⛔ REFERO DECIDES THE COMPOSITION, AND YOU OPEN THE IMAGES.** *`refero_search_screens`
+- [x] **G20 · ⛔ REFERO DECIDES THE COMPOSITION, AND YOU OPEN THE IMAGES.** *`refero_search_screens`
   and `refero_search_flows` **both require `platform: "web"`** or they return only "Missing required
   arguments: platform".* **Take how the reference ORDERS the screen and where it puts the primary
   action. Refero holds NO motion — do not look for it there.**
   ⚑ **AND ITS FLOWS LAYER IS THE RIGHT TOOL FOR THIS ROUND SPECIFICALLY:** *the whole module IS a
   flow — gap → draft → countersign → sign → post → retest — and a flow ends where it started, changed
   and visible.*
+  ✅ **`notes/geo-references.md` is the lock, written before any of the six was built.** *Six classes
+  searched, images OPENED on the four that decided a composition:* **GitHub's PR files `4b64c360`**
+  (two columns locked to one row, the change marked AT THE LINE) · **Cursor `8b5529af`** (a stack of
+  small objects, not one split pane — the version that survives 390px) · **Understory `ad8a45d2`** (a
+  failed row in the same list as a finished one) · **Canva's analytics `055c7255`** (the figure and
+  its rows are ONE stacked object) · **Linear's statuses `176eb554`** (a ring per state, a count, and
+  prose only where it is needed) · **Mercury `a06ca922`** and **Resend `54391b2a`** (one question
+  answered large).
+  ⛔ **AND WHAT IS REFUSED IS WRITTEN DOWN TOO:** *red and green as the diff colours — green here
+  means both sides ticked · the modal on the drill-down — the evidence IS the subject here · the KPI
+  grid — four equal big numbers is four primaries, which is none.*
+  ✅ **The flows layer, searched separately: Jasper `5307` is the closest published analogue to this
+  module** — *a machine generates a draft, the item appears in the list, and the last screen is the
+  person taking it in hand, never a confirmation.* **Hashnode `3933` ends on the list you started on
+  with the count updated.** ⛔ **So this flow ends on `/seo` with `GX-IN-01` reading "You signed this
+  one · it is in the market as GR-9001" — and the retest closes the same loop a month later on
+  `/consensus`.**
 
-- [ ] **G21 · ⛔ MOTION+ DECIDES THE MOVEMENT, AND THE SOURCE IS RESOLVED, NOT REMEMBERED.**
+- [x] **G21 · ⛔ MOTION+ DECIDES THE MOVEMENT, AND THE SOURCE IS RESOLVED, NOT REMEMBERED.**
   *`readMcpResource "motion://examples/react/<name>"` returns real source. **Take the code.***
   ⛔ **`MECHANISMS.md` still binds — no mechanism counts twice — so each of the six earns a DISTINCT
   one, because each does a different job.** *The countersign is a verdict landing. The drill-down is a
   figure opening into its rows. The retest is a state changing. Those are three different movements.*
   **Every animation names its source in a comment; `walk` rule 14 fails any that does not.**
+  ✅ **`MECHANISMS.md` 26 → 31, and every new row is a DIFFERENT WAY OF MOVING rather than a second
+  file doing the same thing.**
+  *`arc()` as an animation path and a spring handed an IMPACT VELOCITY* (`add-to-basket`) — **the
+  countersign, a verdict landing, and it fires on the override because that is the one press that
+  changes what the record says.**
+  *`useScroll({ container })` and `useMotionValueEvent`* (`scroll-container`) — **the drill-down, and
+  it is made into a FACT: the figure is 6 of 151, so the rail says how many of the 151 you have read.**
+  *`useTransform` mapping a gesture into a clip* (`image-reveal-slider`) — **the retest, and it is the
+  control's whole argument made physical: drag it and watch whether the ten move with the forty.**
+  ⛔ **The first `arc()` pattern matched a local SVG helper in `draw.tsx` and claimed a file used a
+  mechanism it does not. It looks for `path: arc(` now — a register that is wrong about one row is a
+  register nobody can cite.**
 
-- [ ] **G22 · AND EVERY FLOOR ALREADY BUILT APPLIES TO ALL SIX.** *`npm run job` — one primary action
+- [x] **G22 · AND EVERY FLOOR ALREADY BUILT APPLIES TO ALL SIX.** *`npm run job` — one primary action
   above the fold, first-second-third against what the surface is for, zero objects that name a place
   and do not go there, every fact in its right form · `SCREENS.md` row written BEFORE the surface ·
   `VOICE.md` on every line · `SUBTRACT BEFORE YOU ADD` · a ground is a distinction · `npm run reach`
   from the signed-in account.*
   ⛔ **A surface built before its `SCREENS.md` row is a surface typed from the data shape again.**
+  ✅ **`npm run job` 28 of 28 surfaces, both widths, clean** — and `/evidence/in`'s row was written
+  before the file existed. ⛑ **AND IT CAUGHT THE ROUND-17 FAULT HAPPENING AGAIN, THIS TIME IN THE
+  OPEN:** *adding one settled job moved `/money`'s net from −£1.22m to −£1.23m and its `SCREENS.md`
+  row silently stopped being true. Last round that went unseen for three rounds; this round it was a
+  line of output.*
+  ✅ **`npm run contrast` reads zero** — ⛔ *and getting there found a branch that had never rendered:
+  the `open` severity band. Two gaps were `wide` and two `narrow` before the reading became real, so
+  `hue.solid` with white text on it had never been measured. 4.02:1 against a floor of 4.5. Three
+  depths now, and all three carry white text.*
+  ✅ **`npm run seed` · `geo` 16 laws · `type` · `dead` · `vars` · `atrest` · `idiolect` · `voice` ·
+  `mechanisms` · `walk` 63 routes at two widths · `reach`.**
 
 ---
 

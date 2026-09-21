@@ -67,21 +67,21 @@ const TONE: Record<Verdict, { ink: string; ground: string }> = {
   refused: { ink: "var(--color-ink)", ground: "var(--color-sunk)" },
 };
 
-export function Countersign({ rows, marketName, posted }: {
+export function Countersign({ rows, marketName, postedAs }: {
   rows: Countersigned[]; marketName: string;
-  /** draft codes already in the market. A line in the market is past overriding. */
-  posted: string[];
+  /** draft code → the brick code it was signed as. A line in the market is past overriding. */
+  postedAs: Record<string, string>;
 }) {
   return (
     <div className="cs-list">
       {rows.map((row) => (
-        <Row key={row.brick.code} row={row} marketName={marketName} posted={posted.includes(row.brick.code)} />
+        <Row key={row.brick.code} row={row} marketName={marketName} posted={postedAs[row.brick.code] ?? null} />
       ))}
     </div>
   );
 }
 
-function Row({ row, marketName, posted }: { row: Countersigned; marketName: string; posted: boolean }) {
+function Row({ row, marketName, posted }: { row: Countersigned; marketName: string; posted: string | null }) {
   const [scope, animate] = useAnimate();
   const reduced = useReducedMotion();
   const [overridden, setOverridden] = React.useState<Verdict | null>(null);
@@ -179,8 +179,8 @@ function Row({ row, marketName, posted }: { row: Countersigned; marketName: stri
           where it went rather than offering a control that would do nothing —
           `walk` rule 19: every object that names a place goes there. */}
       {posted ? (
-        <Link href={`/market?d=${row.brick.domain}`} className="cs-posted">
-          In the market · find it under {row.brick.domain}
+        <Link href={`/brick/${posted}`} className="cs-posted">
+          You signed this one · it is in the market as {posted}
         </Link>
       ) : !overridden && (
         <span className="cs-act">

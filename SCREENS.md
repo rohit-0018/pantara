@@ -100,7 +100,7 @@ not how a screen LOOKS but how it is ORDERED and where the action sits.**
 ### `/money`
 - **for:** Owed, owing, held and paid — in cash and in everything else.
 - **primary:** none — a ledger is a record of what other people's ticks did. **Nothing on this surface moves money**, and the product's own §11 says releasing held money is a decision only a person makes, on the job, with both ticks. A brand-filled control here would be the one place in the product that implied otherwise. The four lenses are filters and a filter is not an action.
-- **first:** −£1.22m
+- **first:** −£1.23m
 - **second:** Where it all stands
 - **onward:** /money/owed
 - **facts:** the net as one figure · owed, owing, held and settled as four quantities on one bar · a release as a row naming its cause · a waterfall whose zero line is drawn · **the figure is in the drawing, and the sentence beside it says what changed.**
@@ -135,7 +135,7 @@ not how a screen LOOKS but how it is ORDERED and where the action sits.**
 - **first:** What everything actually costs
 - **second:** 812
 - **onward:** /make
-- **facts:** a price as a median with quartiles · a wait as a rate with its trend · a dated outside item as a hairline on the week it fell in · **a refusal where the sample is under three** · **the settlement board, twelve fields by twelve months, every cell a door** — ⛔ **ROUND 17 §Q5: the board LIVES here and the Wire has none. Its arithmetic lives in `lib/board.ts` rather than in the feed's module, which is the half of that move round fourteen did not make.**
+- **facts:** a price as a median with quartiles · a wait as a rate with its trend · a dated outside item as a hairline on the week it fell in · **a refusal where the sample is under three** · a retest mark as a ring in its own depth with a count beside it, and a refusal where the retests are under eight · **the settlement board, twelve fields by twelve months, every cell a door** — ⛔ **ROUND 17 §Q5: the board LIVES here and the Wire has none. Its arithmetic lives in `lib/board.ts` rather than in the feed's module, which is the half of that move round fourteen did not make.**
 
 > ⛔ **§Q7 · THE `for:` LINE IS HIS, VERBATIM WHERE IT MATTERS.** *"This is the tab where we have data
 > across the platform for users to access, and make insightful decisions based on it."* **That
@@ -216,6 +216,14 @@ not how a screen LOOKS but how it is ORDERED and where the action sits.**
 - **onward:** /premium
 - **facts:** visibility as a share with its denominator, counted from the answers under it · a month's change as `flat` unless it is bigger than the scan can see · a gap as a named absence · a proposed job as a line anybody can check, with the Clerk's verdict beside it and two columns only where a line changed · a refusal as its own row in the same list, carrying what would make it pass · **one primary, not two — the second control is the surface's, not the House's.**
 
+### `/evidence/in`
+- **for:** The hundred and sixty answers your visibility figure was counted from.
+- **primary:** Turn it into work
+- **first:** 4%
+- **second:** Where nobody can find you in India
+- **onward:** /seo
+- **facts:** the figure with its numerator, its denominator and the answers that never came back · an observation as the question asked, the engine that answered, and what it said · a brand as a name in the order the answer named them · a failure as its own status, never a zero · **the answers that did NOT name you are the default view, because they are the finding.**
+
 ### `/flows?preview=1`
 - **for:** Automatic work: build it once and watch it run.
 - **primary:** See what House opens
@@ -234,7 +242,7 @@ not how a screen LOOKS but how it is ORDERED and where the action sits.**
 - **first:** Settlement core with partial-fill accounting
 - **second:** What counts as done
 - **onward:** /record/
-- **facts:** consideration as parts with their timing · a criterion as a row that may bind money · a hold as a figure with its cause · a deadline as a countdown · **every job code it names as a link to that job.**
+- **facts:** consideration as parts with their timing · a criterion as a row that may bind money · a hold as a figure with its cause · a deadline as a countdown · a machine-written origin as a chip that opens the evidence it was written from · a retest as two bars you drag between what the world said before the work and after it · **every job code it names as a link to that job.**
 
 ### `/block/BL-0104`
 - **for:** A bounded set of jobs held as one piece of work.
