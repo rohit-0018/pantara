@@ -95,6 +95,13 @@ const TARGETS = [
   { what: "a post you can tag the Analyst on", find: () => !!document.querySelector("article[data-audience]") },
   { what: "a way to read your calendar from elsewhere", find: () => !!document.querySelector(".cal-go") },
   { what: "a dated outside item placed on a demand series", find: () => !!document.querySelector("#overlay svg line[stroke-dasharray]") },
+  /* ⛔ ROUND 12 · §G22 · THE THREE THIS ROUND BUILT, and each is the far end of
+     the module's own claim. A figure that walks back to its rows is worth
+     nothing if the walk starts with a typed URL: the evidence page has to be
+     ARRIVED at, from the figure, by pressing it. */
+  { what: "the answers a visibility figure was counted from", find: () => !!document.querySelector(".ev-list .ev-row") },
+  { what: "a job a machine wrote, wearing its origin", find: () => /Written from the .* scan/.test(document.body.innerText) },
+  { what: "a retest you can drag between before and after", find: () => !!document.querySelector(".rs-handle") },
   { what: "an engagement over several of your jobs at one price", find: () => !!document.querySelector(".of-eng") },
 ];
 
@@ -194,7 +201,21 @@ if (missingNow.length) {
       links = await page.evaluate(() => [...new Set([...document.querySelectorAll("a[href^='/']")]
         .filter((a) => a.getBoundingClientRect().width > 0).map((a) => a.getAttribute("href").split("#")[0]))]);
     } catch { continue; }
-    for (const l of links.slice(0, 26)) {
+    /* ⛔ ROUND 12 · 26 WAS TOO FEW AND THE GATE'S OWN FLIP PROVED IT. Adding two
+       bricks to the record made `an offer on your own job` and `an engagement
+       over several of your jobs` go from FOUND to NOT REACHABLE with nothing
+       about either of them changed — the first pass samples ten of a family per
+       depth and the market lists ninety, so which ten it takes moved. **A gate
+       whose verdict depends on which rows it happened to sample gives a
+       different answer about the same product**, which is `ROUND-15`'s lesson
+       about this very file arriving a second time.
+
+       This is the pass whose whole purpose is *only enough of them to answer the
+       question, and only for the targets still open*, so it follows more of them
+       and skips what the first pass already walked. It costs page loads and it
+       only runs when something is still missing. */
+    const fresh = links.filter((l) => !seen.has(l));
+    for (const l of [...fresh, ...links].slice(0, 70)) {
       if (!missingNow.length) break outer;
       try {
         await page.goto(BASE + l, { waitUntil: "domcontentloaded" });

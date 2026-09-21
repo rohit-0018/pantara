@@ -385,7 +385,16 @@ anyone remembering it.*
   `hue.solid` with white text on it had never been measured. 4.02:1 against a floor of 4.5. Three
   depths now, and all three carry white text.*
   ✅ **`npm run seed` · `geo` 16 laws · `type` · `dead` · `vars` · `atrest` · `idiolect` · `voice` ·
-  `mechanisms` · `walk` 63 routes at two widths · `reach`.**
+  `jargon` · `provenance` · `mechanisms` 31 · `walk` 66 routes at two widths, clean · `reach` 23 of
+  23 across 318 surfaces, three of them this round's own.**
+  ⛔ **`walk` CAUGHT §④'S NAMED FAILURE ON THE LAST COMMIT — rule 6, *a circle where a rounded square
+  belongs*, on the retest slider's handle at both widths.** *The reference draws a 40px round grip
+  and this product's radii start at `--r-xs`. Take structure and motion from a reference; take
+  identity from Pantara. The gate held the boundary before a person had to.*
+  ⛔ **And `reach` had to be fixed twice before it could answer at all — it CRASHED on a navigation
+  mid-walk, and then it FLIPPED two targets that had passed twenty minutes earlier, because adding
+  two bricks moved which ten of ninety its sampler takes.** *A gate whose verdict depends on which
+  rows it happened to sample gives a different answer about the same product.*
 
 ---
 

@@ -201,6 +201,15 @@ Both are inside `npm run walk`, which is ten gates now and stops on the first fa
    both widths. **The reference draws a 40px round grip and this product's radii start at `--r-xs`.**
    *Take structure and motion from a reference; take identity from Pantara. The boundary that has
    failed more than any other, and this time the gate held it before a person had to.*
-6. **`npm run reach` crashed rather than reported** the first time it met a navigation mid-walk —
-   `page.evaluate` throws *"Execution context was destroyed"* and nothing caught it. Wrapped.
-   **A gate that crashes is worse than a gate that fails: the answer is neither yes nor no.**
+6. **`npm run reach` — 23 of 23 across 318 surfaces**, three of them this round's own. ⛔ **And it
+   took two fixes to get an answer out of it at all, both about the gate rather than the product.**
+   *It CRASHED the first time it met a navigation mid-walk — `page.evaluate` throws "Execution
+   context was destroyed" and nothing caught it, so the answer to "can he reach it by clicking" was
+   neither yes nor no. And then it FLIPPED: `an offer on your own job` and `an engagement over
+   several of your jobs` went FOUND → NOT REACHABLE with nothing about either of them changed,
+   because adding two bricks moved which ten of ninety its sampler takes.*
+   # ⛔ **A GATE WHOSE VERDICT DEPENDS ON WHICH ROWS IT HAPPENED TO SAMPLE GIVES A DIFFERENT ANSWER ABOUT THE SAME PRODUCT.**
+   *`ROUND-15` learned this about this very file once — "three of ninety bricks is not a sample, it
+   is a guess" — and raising it to ten did not settle it. The second pass, whose whole stated purpose
+   is only the targets still open, follows 70 links instead of 26 and skips what the first pass
+   already walked. It only runs when something is missing.*
