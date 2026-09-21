@@ -10,9 +10,9 @@
 > **A MECHANISM here is a WAY OF MOVING, not a file and not an instance. `AnimateNumber` on**
 > **twenty tabs is ONE row below. A tab's floor is met by mechanisms nothing else uses.**
 
-**Motion+ mechanisms resolved into the product: 28. The floor is 25.** ✅ **met**
+**Motion+ mechanisms resolved into the product: 32. The floor is 25.** ✅ **met**
 
-**Every way of moving, Motion+ and CSS together: 54.**
+**Every way of moving, Motion+ and CSS together: 58.**
 
 ## ① THE MOTION+ MECHANISMS — these count toward F5
 
@@ -26,9 +26,10 @@
 | `clipPath polygon reveal` | a cut that opens from a hairline to the full frame | `motion://examples/react/loading-line-reveal` | 2 — `components/Arrival.tsx`, `components/brick.tsx` |
 | `Cursor · custom content` | a reticule beside the pointer that reads its zone | `motion://examples/react/cursor-custom-content` | 1 — `components/Places.tsx` |
 | `Curtains` | a clip-wipe transition between two surfaces | `motion://docs/react/curtains` | 1 — `components/ClerkDoc.tsx` |
-| `drag` | a surface a pointer can throw | `motion://docs/react/react-gestures` | 2 — `components/FlowCanvas.tsx`, `components/Swipe.tsx` |
+| `drag` | a surface a pointer can throw | `motion://docs/react/react-gestures` | 3 — `components/FlowCanvas.tsx`, `components/RetestSlider.tsx`, `components/Swipe.tsx` |
 | `layout projection` | an element animates between two layouts it never tweened | `motion://docs/react/react-layout-animations` | 9 — `components/ClerkDoor.tsx`, `components/CutPlan.tsx`, `components/Follow.tsx` +6 |
 | `motionPath · offsetDistance` | an element travels a real SVG path | `motion://examples/react/motion-path` | 2 — `components/FlowCanvas.tsx`, `components/TheWay.tsx` |
+| `onViewportEnter · a reading band` | the row inside a strip of the screen knows it is the one being read | `motion://examples/react/scroll-highlight` | 1 — `components/StudioWhen.tsx` |
 | `path drawing · pathLength` | a stroke draws itself along its own length | `motion://examples/react/path-drawing` | 4 — `components/CompanyTree.tsx`, `components/TheWay.tsx`, `components/blockdraw.tsx` +1 |
 | `Reorder · drag to order` | a list a pointer can re-order, with the others giving way | `motion://docs/react/react-reorder` | 1 — `components/Credential.tsx` |
 | `ScrambleText` | characters cycle before settling | `motion://docs/react/react-scramble-text` | 2 — `components/Tiers.tsx`, `components/WireFlank.tsx` |
@@ -42,9 +43,12 @@
 | `useAnimationFrame` | a value driven off the frame loop rather than off a transition | `motion://docs/react/react-use-animation-frame` | 1 — `components/Countdown.tsx` |
 | `useMagneticPull` | a control that leans toward the pointer as it approaches | `motion://docs/react/cursor` | 1 — `components/ClerkDraft.tsx` |
 | `useMotionTemplate` | motion values interpolated into a live CSS string | `motion://docs/react/react-use-motion-template` | 2 — `components/Arrival.tsx`, `components/BarGauge.tsx` |
+| `useMotionValueEvent` | a motion value reporting its own changes, so a figure can be read off it | `motion://docs/react/react-use-motion-value-event` | 5 — `components/Arrival.tsx`, `components/Evidence.tsx`, `components/TheClose.tsx` +2 |
 | `usePointerPosition` | an element tracks the pointer | `motion://examples/react/cursor-floating-target` | 1 — `components/RunOut.tsx` |
 | `usePresenceData` | a leaving element reads why it is leaving and exits differently for it | `motion://examples/react/use-presence-data` | 1 — `components/Verticals.tsx` |
+| `useScroll · a container's own scroll` | the scroll position of one element rather than the page | `motion://examples/react/scroll-container` | 1 — `components/Evidence.tsx` |
 | `useTickerItem · per-item transform` | each item transformed by its own distance from centre | `motion://examples/react/carousel-coverflow` | 1 — `components/LifeMatches.tsx` |
+| `useTransform · a gesture mapped into a clip` | a drag position transformed into a clip that wipes between two readings | `motion://examples/react/image-reveal-slider` | 1 — `components/RetestSlider.tsx` |
 | `useVelocity · scroll speed` | how FAST you scroll drives the transform, not how far | `motion://examples/react/scroll-velocity-linked-offset` | 1 — `components/VentureTape.tsx` |
 
 ## ② THE REST — gestures, presence and CSS keyframes
@@ -76,7 +80,7 @@
 | `@keyframes tape-pulse` | a keyframe block | 1 |
 | `@keyframes tier-turn` | a keyframe block | 1 |
 | `AnimatePresence · exit` | an element that animates as it leaves | 40 |
-| `imperative animate()` | an animation started from an effect rather than from props | 6 |
+| `imperative animate()` | an animation started from an effect rather than from props | 8 |
 | `stagger()` | one interval turned into a sequence of delays | 1 |
 | `whileHover` | a hover state with physics | 4 |
 | `whileInView` | an entrance fired by the viewport | 1 |

@@ -22,12 +22,34 @@
 - [ ] **S1 · ⛔ EVERY PLACE IS REACHABLE BY CLICKING, FROM THE SIGNED-IN ACCOUNT, IN AT MOST TWO
   PRESSES.** *`npm run reach` already exists and passes 20/20 on FEATURES — it has never been pointed
   at PLACES.* **Point it there and let it fail first.**
-- [ ] **S2 · ⛔ THE RAIL STAYS SMALL.** *Five is a good number and eighteen would be the clutter he is
+- [x] **S2 · ⛔ THE RAIL STAYS SMALL.** *Five is a good number and eighteen would be the clutter he is
   describing.* **The rail carries where you GO OFTEN. Everything else is reached from §② and from the
   place it logically belongs to.**
-- [ ] **S3 · THE ⌘K PALETTE IS ZERO PIXELS AT REST AND IT IS GOOD.** *An audit called its copy
+  ✅ **FIVE BECOMES SIX AND STOPS THERE:** `DEFAULT_RAIL = ["", "market", "work", "projects", "inbox",
+  "wire"]`. **The one addition is the one destination that did not exist** — `S14` built `/projects`,
+  and a place nobody can reach from anywhere is not a place. *Every other candidate was refused: the
+  Studio is reached from a project, the Evidence panel from a market, the Analyst from the handle
+  `S3` returned, and the remaining fifteen from the map `S4` put on the front page.*
+  ⛔ **AND THE RAIL'S COUNTS NOW COME FROM ONE PLACE.** `Rail.tsx`'s `counts()` was computing its own
+  arithmetic over `BRICKS` and `THREADS`; it is now `return railCounts()` from `lib/atlas.ts`, the
+  same function the map reads. **A figure on the rail and the same figure on the map disagreeing is a
+  bug nobody would ever see, because nobody looks at both at once.**
+- [x] **S3 · THE ⌘K PALETTE IS ZERO PIXELS AT REST AND IT IS GOOD.** *An audit called its copy
   "genuinely good, in his tone".* **Give it a visible handle. A palette nobody knows about is a
   palette nobody uses.**
+  ⛔ **THE HANDLE EXISTED AND HAD BEEN TAKEN.** *The topbar carried a pill reading "Ask Pantara
+  anything ⌘K" on all sixty-three routes and linked to `/analyst`, while `Nav.tsx:61` binds ⌘K to the
+  Switcher.* **The loudest control in the product advertised a keystroke that does something else**,
+  and the palette's only real handle was a 40px dashed tile at the foot of the rail reading `All 20`.
+  ✅ **SO THE PILL BECOMES THE HANDLE IT WAS ALREADY DRESSED AS** — `components/PaletteHandle.tsx`,
+  same size, same place, same weight, same `⌘K`. The only thing that changed is that pressing it now
+  does what the key beside it does. `aria-haspopup="dialog"`, because the label reads as a search box.
+  ⚑ **AN EVENT, NOT A PROVIDER, AND THE REASON IS ARCHITECTURAL.** *The palette's state lives in
+  `Nav`, inside `Rail`, which round fifteen lifted ABOVE the page so it survives a navigation. The
+  topbar stays with the page, because the crumb is the page.* **They are siblings that never share a
+  render, and threading a provider between them would put a client boundary around the whole shell to
+  carry one boolean.** `lib/rail.ts` already solves this exact problem with `pantara:rail` — this is
+  that idiom, on the same window, for the same reason.
 
 ---
 
@@ -120,9 +142,18 @@ being built, deadlines, maps, plans, expected finish times."*
   ✅ **It was already built and nobody had ever surfaced it.** *`content.ts` makes `th-blk-<id>` per
   block with `members: holders` — computed, not stored. The Studio renders it: the faces, the count
   with the sentence that explains where it came from, the last thing said, and the door in.*
-- [ ] **S13 · ⛔ THE WORKROOM FOLDS IN AND STOPS BEING A PLACE.** *Its calls belong to a project.*
+- [x] **S13 · ⛔ THE WORKROOM FOLDS IN AND STOPS BEING A PLACE.** *Its calls belong to a project.*
   ⚑ **It was never in the rail and that was not an oversight — it was never a destination.**
   **RAISE, do not decide: does it disappear entirely, or stay as a thin cross-project diary?**
+  ⛔ **RAISED, NOT DECIDED — `THE-ORDER.md` §② carries it. Nothing was deleted.**
+  ⚑ **AND THE LINE'S OWN PREMISE IS HALF TRUE, WHICH IS WHY IT COULD NOT BE DECIDED HERE.** *Driven
+  before writing:* **28 calls. 17 have a brick as their subject and only 3 of those 17 belong to a
+  brick inside a project. Eight are about a society and three about a venture — neither of which has
+  a project to fold into at all.** *So "its calls belong to a project" is true of three calls in
+  twenty-eight, and folding on that basis would put twenty-five somewhere they do not belong.*
+  ⛔ **WHICH MAKES IT HIS QUESTION AND NOT A MEASUREMENT PROBLEM: the eleven society-and-venture calls
+  are either a thing this product does, in which case the Workroom has a subject nothing else covers,
+  or they are a thing it should stop doing.** *That is a decision about what Pantara is for.*
 - [x] **S14 · ⛔ AND ONE DOOR HE HAS NOT GOT: "MY PROJECTS".** *There is no index of the blocks you are
   in.* **Build it, and it is the sixth rail link.**
 
@@ -158,11 +189,34 @@ being built, deadlines, maps, plans, expected finish times."*
   destination but a LOOP — you arrive from a brick and every door out leads back to a brick with
   something different true about it. A workspace whose exits all lead away from the work is a
   report.**
-- [ ] **S16 · MOTION+ FOR WHAT THE STUDIO DOES THAT NO OTHER PAGE DOES.** *A dependency unlocking when
+- [x] **S16 · MOTION+ FOR WHAT THE STUDIO DOES THAT NO OTHER PAGE DOES.** *A dependency unlocking when
   its predecessor closes. A brick changing hands. A block assembling from its pieces.*
   ⛔ **`MECHANISMS.md` binds — no mechanism counted twice. These are movements nothing else in the
   product makes, so they earn distinct ones.** **`readMcpResource "motion://examples/react/<name>"`,
   take the source, name it in a comment.**
+  ✅ **ONE OF THE THREE IS BUILT AND THE OTHER TWO ARE REFUSED IN WRITING.** ⛔ **A LINE NAMING THREE
+  MOVEMENTS IS NOT A LICENCE TO INVENT THREE: two of these are TRANSITIONS, and the seeded record
+  does not make them.** *Every dependency is already in its final state when the page is served and
+  every handover happened weeks ago, to the day, on the brick. A dependency that unlocks on arrival
+  is the page pretending to watch something finish — which is the argument `/flows` already lost.*
+  **`STILL.md` carries all three refusals with the condition that would reverse each.**
+  ⚑ **AND THE THIRD, *a block assembling from its pieces*, is refused on `MECHANISMS.md`'s own rule:
+  `The order` already spends `path drawing · pathLength` drawing the graph, and an assembly on the
+  same page is the same idea twice.**
+  ✅ **WHAT IS REAL IS KEEPING YOUR PLACE IN A COLUMN OF DEADLINES** — `components/StudioWhen.tsx`,
+  from `motion://examples/react/scroll-highlight` (MotionScore S). `onViewportEnter` with
+  `viewport.margin: "-28% 0px -68% 0px"` — a reading band a third of the way down rather than the
+  whole screen — **driving React STATE, which is what separates it from `whileInView`: the row
+  carries a fact, not a style.** Registered as mechanism 32 of 32 Motion+, 58 in all.
+  ⛔ **AND §④ EXACTLY: THE COMPOSITION IS TAKEN AND THE STYLING IS REFUSED.** *The example dims every
+  other item to `opacity: 0.3`. On a column of dates and overdue counts that puts every row a reader
+  is NOT on under its contrast floor, and standing rule 1 says a surface is legible AT REST.*
+  **Nothing dims. Driven at 1440: the row in the band gains a 3px rule in the brand and its date goes
+  to `#1b1420`; all four others hold `#6f6676` unchanged.**
+  ⚑ **AND DRIVING IT FOUND A FAULT THE CODE COULD NOT SHOW: a `1fr` title column put eight hundred
+  pixels of nothing between a job and its deadline on a 1180px panel** — the same join-two-lists-by-
+  eye fault `notes/studio-references.md` ③ refuses. The title now hugs to 34rem and the slack falls
+  off the end. `notes/shots/studio-when.png`.
 
 ---
 

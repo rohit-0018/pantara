@@ -1048,7 +1048,13 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   background: var(--color-disputed-room); color: var(--color-disputed-deep);
 }
 .st-when {
-  display: grid; grid-template-columns: auto minmax(0, 1fr) 96px 84px; gap: 12px;
+  /* ⛔ THE DATE SITS BESIDE THE TITLE, NOT AT THE FAR EDGE. A `1fr` title
+     column on a 1180px panel put eight hundred pixels of nothing between a job
+     and its deadline, which is the same "join two lists by eye" fault
+     `notes/studio-references.md` ③ refuses. The title hugs to 34rem; the slack
+     falls off the end, where it belongs. */
+  display: grid; grid-template-columns: auto minmax(0, 34rem) 96px 84px; gap: 12px;
+  justify-content: start;
   align-items: center; padding: 9px 2px; border-top: 1px solid var(--color-line-2);
   font-size: var(--t-body); color: var(--color-ink);
 }
@@ -1057,6 +1063,20 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .st-when-n { font-size: var(--t-meta); font-weight: 700; text-align: right; }
 .st-when[data-over] .st-when-n { color: var(--color-disputed-deep); }
 .st-when:hover { background: var(--color-sunk); }
+/* ⛔ S16 · THE ROW IN THE READING BAND. Nothing dims — the example's
+   `opacity: 0.3` on every other item would put them under their contrast floor
+   and standing rule 1 says a surface is legible AT REST. What the band does is
+   ADD: a rule in the brand and the date at full ink. */
+.st-when { position: relative; padding-left: 9px; }
+.st-when::before {
+  content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px;
+  border-radius: var(--r-pill); background: var(--color-brand);
+  transform: scaleY(0); transform-origin: center;
+  transition: transform var(--motion-ui-transition-ui-duration, .3s) var(--motion-ui-transition-ui, ease);
+}
+.st-when[data-here]::before { transform: scaleY(1); }
+.st-when[data-here] .st-when-d { color: var(--color-ink); }
+@media (prefers-reduced-motion: reduce) { .st-when::before { transition: none; } }
 
 .st-people { display: grid; gap: 10px; }
 .st-person {

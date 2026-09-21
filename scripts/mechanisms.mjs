@@ -120,6 +120,12 @@ const KINDS = [
      is how a mechanism becomes a figure on the screen rather than a flourish. */
   { id: "useTransform · a gesture mapped into a clip", re: /useTransform\([\s\S]{0,160}?inset\(/, plus: true,
     src: "motion://examples/react/image-reveal-slider", what: "a drag position transformed into a clip that wipes between two readings" },
+  /* ⛔ ROUND 18 · `onViewportEnter` WITH A READING BAND IS NOT `whileInView`.
+     `whileInView` is a prop that animates and knows nothing; this sets React
+     STATE from a `viewport.margin` covering a STRIP of the screen, so the row a
+     reader is on can carry a fact rather than only a style. */
+  { id: "onViewportEnter · a reading band", re: /onViewportEnter[\s\S]{0,240}?margin:\s*"-/, plus: true,
+    src: "motion://examples/react/scroll-highlight", what: "the row inside a strip of the screen knows it is the one being read" },
   { id: "useScroll · a container's own scroll", re: /useScroll\(\s*\{\s*container:/, plus: true,
     src: "motion://examples/react/scroll-container", what: "the scroll position of one element rather than the page" },
   { id: "useMotionValueEvent", re: /\buseMotionValueEvent\s*\(/, plus: true,

@@ -36,7 +36,7 @@
 import Link from "next/link";
 import { Avatar } from "./Picture";
 import { Label, H, Panel, Btn, DomainMark } from "./prim";
-import { StateMark } from "./prim";
+import { StudioWhen } from "./StudioWhen";
 import { MEMBER_BY_HANDLE, SETTLEMENTS, ME } from "@/lib/seed";
 import { THREADS } from "@/lib/content";
 import { standingOf } from "@/lib/standing";
@@ -134,17 +134,14 @@ export function Studio({ block, bricks }: { block: Block; bricks: Brick[] }) {
             ) : (
               <span className="st-finish"><b className="fig">Closed</b><i>nothing in it is still running</i></span>
             )}
-            {soonest.slice(0, 5).map((b) => {
+            {/* ⛔ S16 · THE ONE MOVEMENT THE STUDIO EARNS, and it is on the
+                only thing here a reader has to keep their place in.
+                `components/StudioWhen.tsx` carries the source and what was
+                refused from it. */}
+            <StudioWhen rows={soonest.slice(0, 6).map((b) => {
               const u = until(b.deadline);
-              return (
-                <Link key={b.code} href={`/brick/${b.code}`} className="st-when" data-over={u.overdue ? "" : undefined}>
-                  <StateMark state={b.state} size="sm" />
-                  <span className="st-when-t">{b.title}</span>
-                  <span className="fig st-when-d">{day(b.deadline)}</span>
-                  <span className="fig st-when-n">{u.overdue ? `${Math.abs(u.days)}d over` : `${u.days}d left`}</span>
-                </Link>
-              );
-            })}
+              return { code: b.code, title: b.title, state: b.state, day: day(b.deadline), days: u.days, overdue: u.overdue };
+            })} />
           </div>
         </Panel>
       </section>
