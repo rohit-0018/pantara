@@ -1316,11 +1316,30 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .seo-row:first-of-type .seo-void { top: 0; }
 .seo-row:last-of-type .seo-wall, .seo-row:last-of-type .seo-best,
 .seo-row:last-of-type .seo-void { bottom: 0; }
-.seo-pct { font-size: var(--t-body); font-weight: 750; text-align: right; font-variant-numeric: tabular-nums; }
+/* ⛔ ROUND 12 · G3 · size and weight left this rule: `GeoFig` decides them
+   from the datapoint's measurement type, because an estimate may not wear a
+   measurement's clothes and a stylesheet cannot see which one it has. */
+.seo-pct { text-align: right; font-variant-numeric: tabular-nums; }
 /* ⛔ ROUND 12 · G1 · THE DENOMINATOR UNDER THE SHARE. A share with no bottom
    half is a claim; with one it is a count somebody can go and check. */
 .seo-pct i { display: block; font-style: normal; font-size: var(--t-micro); font-weight: 500; color: var(--color-ink-3); letter-spacing: 0.01em; white-space: nowrap; }
 .seo-source { font-size: var(--t-meta); color: var(--color-ink-3); margin-top: 10px; }
+/* ⛔ ROUND 12 · G6 · WHAT WAS READ, AND WHAT WAS DELIBERATELY NOT.
+   Four names separated by a rule, and two with a ground — because the reader
+   scanning this is looking for what was LEFT OUT, and a ground on all six
+   distinguishes nothing (`ROUND-14` §②). */
+/* ⛔ THE RULE BETWEEN THE NAMES CAME OFF AGAIN, AND `measure` IS WHY. Three
+   border-lefts took `borderedPer100` up 1.5 on a surface this round is supposed
+   to be subtracting from, and four bold names in a row at 22px apart are
+   already four things. A separator that costs a border to say what a gap
+   already says is paint. */
+.seo-read { display: flex; flex-wrap: wrap; gap: 2px 22px; font-size: var(--t-body); font-weight: 650; }
+.seo-dark { display: flex; flex-wrap: wrap; gap: 6px; }
+.seo-dark i {
+  font-style: normal; font-size: var(--t-meta); font-weight: 600;
+  padding: 2px 9px; border-radius: var(--r-pill);
+  background: var(--color-sunk); color: var(--color-ink-3);
+}
 .seo-searches { font-size: var(--t-body); text-align: right; color: var(--color-ink-2); }
 .seo-trend { font-size: var(--t-body); font-weight: 700; text-align: right; white-space: nowrap; }
 

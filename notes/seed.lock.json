@@ -1,6 +1,6 @@
 {
   "what": "The seeded record, hashed. `npm run seed` fails when any of this moves. If you MEANT it to move, this file's diff is the commit saying so.",
-  "record": "b1d2bf2b84267e7b",
+  "record": "022d10ed042f3500",
   "chapters": [
     {
       "chapter": "taxonomy",
@@ -89,8 +89,8 @@
     {
       "chapter": "geo/model",
       "what": "the presence weighting — a policy number, arguable out loud",
-      "rows": 5,
-      "hash": "8fe7e4a34ee9d676"
+      "rows": 20,
+      "hash": "b8fa6688fcd726bb"
     },
     {
       "chapter": "geo/observe",

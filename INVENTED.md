@@ -2062,3 +2062,51 @@ answers *where did that number come from* without a click.
 
 **To reverse:** delete `.seo-pct i` and its `<i>`; the column can go back to
 52px.
+
+## ROUND 12 · G3 · `GeoFig` — THE MEASUREMENT TYPE PICKS THE STYLING, FROM ONE TABLE
+
+**`BRIEF-12` G3's second sentence is *an estimate never renders in the styling
+of a measurement*, and that is a rendering rule.** A rendering rule written only
+in a brief is the `ROUND-15` fault waiting to happen — eleven times, a rule in
+the record that nothing reads.
+
+So the seven measurement types map to three registers in `geo/model.ts`, and
+`GeoFig` is the only thing that reads that table. **Counted** gets the figure at
+full weight with its numerator and denominator underneath. **Stood-in** gets it
+lighter, under a dotted rule, with the word — *a dotted rule and not a colour,
+because the state palette means eight specific things here and "we guessed" is
+not one of them*. **Absent** gets no number at all: not a zero, not a dash with a
+tooltip, a word.
+
+**Why the surface is better:** `.seo-pct` used to set the size and the weight in
+CSS, and a stylesheet cannot see which kind of figure it has. `npm run geo` G3b
+reads the same table and fails any other file in the view layer that imports it.
+
+**Bound to:** the three registers being enough. A fourth kind of knowing means a
+fourth register, in `model.ts`, and both readers follow it.
+**To reverse:** inline the branch and the rule becomes a comment again.
+
+## ROUND 12 · G6 · A CONTROL THAT SPENDS MONEY OUTSIDE PANTARA SAYS SO IN BOTH CURRENCIES — `/seo`
+
+**`Read every market now · 12 credits` said `Queued`, and nothing was.** A scan
+is 160 calls a market to four engines that charge for them: eight markets is
+1,280 calls and £38.40 of *his* money, spent outside Pantara, on top of the
+credits. The control priced one of those two and hid the other.
+
+`ROUND-15` already decided the shape — the consequence is the label, in figures,
+before the press — so the ask now counts both, and the page carries one line
+under it: *These answers are seeded. No engine has been called.* **His ruling on
+this module was that no tier buys autonomy. This is the same sentence about a
+wallet.**
+
+**And the branch beside it had been wrong since round nine:** `cr.left <
+PRICE.seoScan` printed *"A read is not run on part of the markets"* — true, and
+about a different subject. Measured on the page, `creditsOf()` reads `allowance
+360, spent 379, left 0`, so it is the branch that actually renders. It says how
+short you are.
+
+**Bound to:** the scan staying dark. The moment an engine account is connected,
+the pounds figure becomes a real charge and this control needs his signature,
+not just his press.
+**To reverse:** drop the second currency from the ask and the scan is sold as
+twelve credits again.

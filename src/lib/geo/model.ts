@@ -105,30 +105,48 @@ export type ObservationStatus =
   | "blocked"          /* the surface refused the collector */
   | "empty";           /* answered, said nothing usable — a hypothesis, not a finding */
 
+/* ⛔ G2 · IMMUTABLE, AND THAT IS ENFORCED RATHER THAN ASSERTED. Every field is
+   `readonly` so the compiler refuses an assignment, every row is `Object.freeze`d
+   so the runtime refuses one too, and `npm run geo` drives both.
+
+   ⚑ IT MATTERS BECAUSE THE RETEST IS THE WHOLE ARGUMENT. Pantara's claim is
+   that proof is not two people agreeing; the second tick here is the world. If
+   a row could be edited after it was written, the second reading could be made
+   to agree with the first by touching the first. **A second reading is a second
+   observation. It is never an edit to an old one.** */
 export interface Observation {
-  id: string;
-  promptVersionId: string;
-  engineSurfaceId: string;
-  market: string;
-  language: string;
-  runDate: number;
-  repeatIndex: number;
-  status: ObservationStatus;
+  readonly id: string;
+  readonly promptVersionId: string;
+  readonly engineSurfaceId: string;
+  readonly market: string;
+  readonly language: string;
+  readonly runDate: number;
+  readonly repeatIndex: number;
+  readonly status: ObservationStatus;
   /** the raw answer, kept whole. A summary of evidence is not evidence. */
-  response: string;
+  readonly response: string;
   /** the domains the answer drew on */
-  sources: string[];
+  readonly sources: readonly string[];
   /** the exact links it cited, where the surface exposes them at all */
-  citations: string[];
+  readonly citations: readonly string[];
   /** every brand named, in the order the answer named them */
-  brands: string[];
+  readonly brands: readonly string[];
   /** where this business sits in that order, 1-based. null when unnamed. */
-  rank: number | null;
-  sentiment: "positive" | "neutral" | "negative" | null;
+  readonly rank: number | null;
+  readonly sentiment: "positive" | "neutral" | "negative" | null;
   /** which classifier read this answer — a figure whose classifier moved is a
       different figure, and a retest that changes classifier proves nothing */
-  classifier: string;
+  readonly classifier: string;
 }
+
+/** ⛔ THE FOURTEEN FIELDS THE BRIEF NAMES, AS DATA, so `npm run geo` can check an
+    atom carries all of them rather than trusting that a type once said so. A
+    type is erased at runtime; this is not. */
+export const OBSERVATION_FIELDS = [
+  "promptVersionId", "engineSurfaceId", "market", "language", "runDate",
+  "repeatIndex", "status", "response", "sources", "citations",
+  "brands", "rank", "sentiment", "classifier",
+] as const;
 
 /* ── G3 · EVERY DATAPOINT SAYS HOW IT IS KNOWN ────────────────────────────
 
@@ -145,6 +163,41 @@ export interface Observation {
      failed      asked, and the asking did not return */
 export type MeasurementType =
   | "measured" | "derived" | "estimated" | "inferred" | "unknown" | "not_tested" | "failed";
+
+/* ⛔ G3's SECOND SENTENCE, AS A TABLE BOTH SIDES READ.
+   *An estimate never renders in the styling of a measurement* is a RENDERING
+   rule, and a rendering rule written only in a brief is the `ROUND-15` fault
+   waiting to happen. So the three registers live here, `GeoFig` reads them to
+   choose a styling, and `npm run geo` reads the same table to check the rule —
+   the move `house.ts` makes with `MEDIAN`: stated once, read by the model and
+   the surface alike, so the two cannot disagree.
+
+     counted   you can go and count the rows under it
+     stood-in  a model or something adjacent answered for the rows
+     absent    ⛔ NO NUMBER EXISTS. Not a zero, not a dash — a word. */
+export type Register = "counted" | "stood-in" | "absent";
+
+export const REGISTER: Record<MeasurementType, Register> = {
+  measured: "counted",
+  derived: "counted",
+  estimated: "stood-in",
+  inferred: "stood-in",
+  unknown: "absent",
+  not_tested: "absent",
+  failed: "absent",
+};
+
+/** what an absent figure says instead of a number. Said to the person, never
+    naming a state in the model — `VOICE.md` §③.3. */
+export const REGISTER_WORD: Record<MeasurementType, string | null> = {
+  measured: null,
+  derived: null,
+  estimated: "estimated",
+  inferred: "read off something else",
+  unknown: "not asked",
+  not_tested: "not read",
+  failed: "nothing came back",
+};
 
 export interface Datapoint {
   /** null whenever the type is not one that produces a number */

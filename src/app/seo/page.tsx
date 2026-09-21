@@ -5,9 +5,10 @@ import { Doorway } from "@/components/Doorway";
 import { Panel, Label, H, Btn, Refusal, DomainMark } from "@/components/prim";
 import { HouseGate } from "@/components/HouseGate";
 import { SpringNum, FigText } from "@/components/draw";
+import { GeoFig } from "@/components/GeoFig";
 import { ActBtn } from "@/components/ActBtn";
 import { markets, gaps, unseenSearches, shortfall, MEDIAN, BUSINESS, isHouse } from "@/lib/house";
-import { SCAN } from "@/lib/geo/observe";
+import { SCAN, READ_SURFACES, DARK_SURFACES } from "@/lib/geo/observe";
 import { creditsOf, PRICE } from "@/lib/credits";
 import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
@@ -64,6 +65,11 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
      difference of two proportions — it is what 160 answers buy you. */
   const res = [...ms.map((m) => m.change.detectable)].sort((a, z) => a - z);
   const resolution = Math.round(res[Math.floor(res.length / 2)] ?? 0);
+  /* ⛔ G6 · WHAT A REAL SCAN WOULD ACTUALLY TAKE, added up from the surfaces
+     rather than asserted — 160 calls a market across eight markets, at each
+     engine's own per-call price. Change a surface's price and this follows. */
+  const scanCalls = SCAN.calls * ms.length;
+  const scanPounds = ((SCAN.pencePerMarket * ms.length) / 100).toFixed(2);
 
   return (
     <Shell title="SEO & GEO" sub={BUSINESS.name} hue={hue} wide>
@@ -245,10 +251,7 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
                       has claimed this row does since round sixteen — "visibility
                       as a share with its denominator" — while the model behind it
                       was a literal with no denominator to carry. */}
-                  <span className="fig seo-pct" style={{ color: tintInk }}>
-                    {Math.round(m.visibility * 100)}%
-                    <i>{m.reading.numerator} of {m.reading.denominator}</i>
-                  </span>
+                  <GeoFig point={m.reading} className="fig seo-pct" tone={tintInk} />
                   <span className="fig seo-searches">{compact(m.searches)}</span>
                   {/* ⛔ solid as 13px text on paper — 2.50:1 measured. A trend
                       figure is text and takes the writing tone. */}
@@ -297,7 +300,7 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
 
         {/* ── what it found, and what it wrote ───────────────────────────── */}
         <section style={{ display: "grid", gap: 16 }}>
-          <H level={2} sub="Every finding names the number it was read from. Nothing here is a recommendation without a measurement behind it.">
+          <H level={2} sub="Every finding names the number it was read from.">
             What the Analyst found, and the work it wrote
           </H>
 
@@ -442,13 +445,33 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
           <Panel hue={hue}>
             <div style={{ display: "grid", gap: 10 }}>
               <Label tone={hue.deep}>What a scan costs</Label>
+              {/* ⛔ ROUND 12 · G6 · THIS PARAGRAPH SAID `12 credits` TWELVE
+                  PIXELS ABOVE A BUTTON SAYING `12 credits`, which is `BRIEF-16`
+                  J4 — a figure repeated in prose beside its own control. Sixty
+                  words down to twenty; the price lives on the control, where
+                  `ROUND-15` put it, and the control now carries the OTHER price
+                  as well. */}
               <span style={{ fontSize: 13, lineHeight: 1.5 }}>
-                A full read of every market is <span className="fig" style={{ fontWeight: 750 }}>{PRICE.seoScan} credits</span>, out of the
-                same pool the Analyst, the Clerk and your flows spend — and every one of the four now shows its own
-                line in the account. You have <SpringNum value={cr.left} size={13} weight={750} /> left.
-                A flow that reads these figures every morning costs that every morning, and the flow says so
-                before you switch it on.
+                Every read comes out of the same pool as the Analyst, the Clerk and your flows.
+                You have <SpringNum value={cr.left} size={13} weight={750} /> left.
               </span>
+
+              {/* ⛔ G5 AND G6, ON THE FACE OF IT RATHER THAN IN A COMMENT.
+                  Four surfaces are read and two are deliberately not, and the
+                  two that are not are the ones worth a ground here — a reader
+                  scanning this is looking for what was left out, and a ground on
+                  all six would distinguish nothing (`ROUND-14` §②). */}
+              <div style={{ display: "grid", gap: 7 }}>
+                <span className="seo-read">
+                  {READ_SURFACES.map((s2) => <b key={s2.id}>{s2.surfaceName}</b>)}
+                </span>
+                <span className="seo-dark">
+                  {DARK_SURFACES.map((s2) => <i key={s2.id}>{s2.surfaceName} — not read</i>)}
+                </span>
+                <span style={{ fontSize: 11.5, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
+                  An API answer is not what a person sees. It never joins these figures.
+                </span>
+              </div>
               {/* ⛔ §13 · THE TAB STATED A PRICE FOR AN ACTION IT DOES NOT
                   OFFER. "A full read of every market is 12 credits… You have 189
                   left" — and zero controls on the page could spend them. The
@@ -465,20 +488,46 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
                   House it becomes an `onAct`. The price comes off `PRICE.seoScan`
                   and the balance off the same pool, so the tab and the flow
                   canvas cannot quote different numbers. */}
+              {/* ⛔ ROUND 12 · G6 · THIS BUTTON SAID `Queued` AND NOTHING WAS.
+                  It offered a scan priced in credits — and a scan is 160 calls
+                  a market against four engines that charge for them. **Those
+                  calls are HIS money, spent outside Pantara.** The comment
+                  above it already admitted nothing here re-reads the markets.
+
+                  ⛔ SO IT IS DARK, AND IT SAYS SO IN FIGURES. `ROUND-15` decided
+                  this shape: a control states what it will take BEFORE the
+                  press, counted against what is on screen — *including when it
+                  would reach nobody, which is the case that disables it*. Both
+                  currencies, because there are two: credits inside Pantara and
+                  pounds outside it. His ruling on the module was that no tier
+                  buys autonomy; this is the same sentence about a wallet. */}
               <span style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
                 <ActBtn
                   kind="decides"
                   tone="solid"
-                  label={`Read every market now · ${PRICE.seoScan} credits`}
-                  ask={`This spends ${PRICE.seoScan} of your ${cr.left} credits and reads all eight markets. A read is not run on part of them.`}
-                  done="Queued"
-                  records="the next scan, ahead of tomorrow's 07:00"
+                  label={`Read all eight markets · ${PRICE.seoScan} credits`}
+                  ask={`Eight markets, ${scanCalls.toLocaleString("en-GB")} calls to four engines on your own account with each — £${scanPounds} of your money, outside Pantara, on top of ${PRICE.seoScan} of your ${cr.left} credits. Connect those accounts first: nothing here calls out until you do.`}
+                  done="Held"
+                  records="the scan, waiting on your credits and your engine accounts"
                 />
                 <Btn href="/flows?preview=1" size="sm">See the flow that reads them</Btn>
               </span>
+              <span style={{ fontSize: 11.5, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
+                These answers are seeded. No engine has been called.
+              </span>
+              {/* ⛔ ROUND 12 · THE BRANCH SAID THE WRONG THING, AND IT HAS SINCE
+                  ROUND NINE. Its condition is *you do not have enough credits*
+                  and its sentence was "A read is not run on part of the markets.
+                  It runs on all eight or it does not run." — true, and about a
+                  different subject entirely. Measured on the rendered page:
+                  `creditsOf()` reads `allowance 360, spent 379, left 0`, so this
+                  is the branch that actually fires, and the one fact a reader
+                  needs from it is how short they are. `BRIEF-4` §T: a refusal
+                  names its own clause. */}
               {cr.left < PRICE.seoScan && (
                 <span style={{ fontSize: 11.5, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
-                  A read is not run on part of the markets. It runs on all eight or it does not run.
+                  You are <b className="fig">{PRICE.seoScan - cr.left}</b> credits short of this. Press it and the scan
+                  waits; it runs when you have them.
                 </span>
               )}
             </div>

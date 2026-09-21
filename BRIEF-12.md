@@ -92,24 +92,55 @@ anyone remembering it.*
 
 ## ⛔ ② THE MEASUREMENT UNIT, AND WHAT IS SEEDED VERSUS WHAT COSTS MONEY
 
-- [ ] **G2 · THE OBSERVATION IS THE ATOM.** *One execution of one exact prompt version against one
+- [x] **G2 · THE OBSERVATION IS THE ATOM.** *One execution of one exact prompt version against one
   engine/surface in one market at one timestamp.* **Immutable. Never overwritten.**
   **It carries: `prompt_version_id · engine_surface_id · market · language · run_date · repeat_index ·
   status · raw response · sources · citations · detected brands · recommendation rank · sentiment ·
   classifier version.**
-- [ ] **G3 · ⛔ EVERY DATAPOINT CARRIES A `measurement_type`: `measured · derived · estimated ·
+  ✅ **All fourteen, on 2,560 rows.** ⛔ *Immutable is ENFORCED, not asserted: every field `readonly`
+  so the compiler refuses an assignment, every row and the table `Object.freeze`d so the runtime
+  refuses one too — and `npm run geo --selftest` proves it by trying.* ⚑ **It matters because the
+  retest is the whole argument: if a row could be edited after it was written, the second reading
+  could be made to agree with the first by touching the first.**
+- [x] **G3 · ⛔ EVERY DATAPOINT CARRIES A `measurement_type`: `measured · derived · estimated ·
   inferred · unknown · not_tested · failed`.** **An estimate never renders in the styling of a
   measurement.**
-- [ ] **G4 · ⛔ A FAILURE IS NEVER A ZERO.** *A 503 is not "schema missing". A timeout is not absent.
+  ✅ **Both halves, and the second one is the hard one.** *The field is on every figure and `npm run
+  geo` G3 checks it.* ⛔ **The RENDERING rule is a table — `REGISTER` in `geo/model.ts`, seven types
+  into three registers — which `GeoFig` reads to choose a styling and the gate reads to check the
+  rule.** *The move `house.ts` makes with `MEDIAN`: stated once, read by the model and the surface
+  alike, so the two cannot disagree.* ⚑ **An `absent` figure carries NO VALUE AT ALL, so a surface
+  cannot print a digit for it even by accident — and no other file in the view layer may import that
+  table.**
+- [x] **G4 · ⛔ A FAILURE IS NEVER A ZERO.** *A 503 is not "schema missing". A timeout is not absent.
   A surface that exposes no citations is not a 0% citation rate.* ⚑ **This is this build's own law —
   *an empty result is a hypothesis, never a finding* — arriving from outside, which is why it is
   right.** **In code and in a test.**
-- [ ] **G5 · ⛔ API AND CONSUMER SURFACES ARE NEVER MERGED.** *An API response is not ChatGPT's
+  ✅ **In code and in two laws.** *`G4a`: the denominator is exactly the answers that came back — 77
+  failures across sixteen scans, every one of them outside a denominator and counted beside it.
+  `G4b` is the sharpest case and it is driven by handing the law a market where no surface exposes a
+  citation: the figure must come back `not_tested` with no value, never 0%.*
+- [x] **G5 · ⛔ API AND CONSUMER SURFACES ARE NEVER MERGED.** *An API response is not ChatGPT's
   interface.* **`provider · model · surface_type · surface_name · collection_method` on every row.**
-- [ ] **G6 · ⛔ THE WHOLE CHAIN RUNS ON SEEDED OBSERVATIONS AND SAYS SO ON ITS FACE.** *No external API
+  ✅ **Six surfaces in the registry, four read and two deliberately not — and `not_tested` is a real
+  measurement type, so this is a real use of it rather than an omission nobody would notice.** *The
+  two API surfaces render on `/seo` wearing their reason: "An API answer is not what a person sees.
+  It never joins these figures."* ⚑ **A ground on the two that were NOT read and none on the four
+  that were — the reader scanning that line is looking for what was left out** (`ROUND-14` §②).
+- [x] **G6 · ⛔ THE WHOLE CHAIN RUNS ON SEEDED OBSERVATIONS AND SAYS SO ON ITS FACE.** *No external API
   call is made. **The scan and the retest are the only parts that need his wallet — roughly 160 calls
   per market per round — and they stay dark until he says otherwise.*** **The tab already has the
   sentence for it: "These are a worked example, not your figures."**
+  ✅ **160 calls a market is exactly 40 governed prompts × 4 consumer surfaces, and `npm run geo` G6
+  fails any `fetch` anywhere under `src/lib/geo`.** ⛔ **AND THE CONTROL WAS LYING: `/seo` offered
+  "Read every market now · 12 credits" and said `Queued` — priced in CREDITS, for an act that is
+  1,280 calls to four engines on his own accounts, £38.40 of HIS money spent outside Pantara.**
+  *`ROUND-15`'s rule — the consequence is the label, in figures, before the press — so the ask now
+  names both currencies and the page says "These answers are seeded. No engine has been called."*
+  ⚑ **AND A BRANCH THAT HAS SAID THE WRONG THING SINCE ROUND NINE: `cr.left < PRICE.seoScan` fired
+  the sentence "A read is not run on part of the markets" — true, and about a different subject.
+  Measured on the page, `creditsOf()` reads `allowance 360, spent 379, left 0`, so that is the branch
+  that actually renders. It says how short you are now.**
 
 ---
 

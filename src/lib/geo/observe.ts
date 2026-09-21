@@ -269,8 +269,13 @@ const CACHE = new Map<string, Observation[]>();
    nothing published in India, answered by four engines that have nothing to go
    on, lands at 4%. `FLOOR` is what a broad list names anyway; `SPAN` is what
    the footprint buys on top of it. Both are policy numbers, stated once. */
-const FLOOR = 0.042;
-const SPAN = 0.53;
+export const FLOOR = 0.042;
+export const SPAN = 0.53;
+/* ⛔ THE AVERAGE OF THE TWO BIASES, so the Analyst can run this arithmetic
+   FORWARDS to say what a footprint would be worth — and run it off the same
+   constants rather than a second copy of them. `house.ts` makes the same move
+   with `MEDIAN`: stated once, read by the model and the surface alike. */
+export const AVERAGE_BIAS = 0.95;
 const SURFACE_BIAS: Record<string, number> = {
   "es-chatgpt": 1.00, "es-aio": 0.78, "es-perplexity": 1.16, "es-claude": 0.94,
   "es-openai-api": 1.0, "es-gemini-api": 1.0,
@@ -357,6 +362,12 @@ export function observationsFor(market: string, marketName: string, brand: strin
     }
   }
 
+  /* ⛔ G2 · FROZEN ON THE WAY OUT, ROW BY ROW AND THEN THE TABLE. `readonly`
+     is a compiler opinion and disappears at runtime; this is the half that
+     survives into the running product, and `npm run geo` drives it by trying
+     to write to one. */
+  for (const o of out) Object.freeze(o);
+  Object.freeze(out);
   CACHE.set(`${run}:${market}`, out);
   return out;
 }

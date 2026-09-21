@@ -1,0 +1,22 @@
+{
+  "/seo?preview=1": {
+    "height": 3561,
+    "words": 945,
+    "wordsAboveFold": 166,
+    "textNodes": 308,
+    "borderedPer100": 17.9,
+    "clutterPer100": 14.6,
+    "chartCells": 1,
+    "whitespaceShare": 0.9,
+    "elements": 426,
+    "painted": 82,
+    "movedOnScroll": 0,
+    "aliveAtRest": 0,
+    "clickPressed": "Read every market now · 12 credits",
+    "aliveOnClick": 25,
+    "keyframes": {
+      "defined": 22,
+      "inUse": 2
+    }
+  }
+}
