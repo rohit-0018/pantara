@@ -2256,3 +2256,90 @@ tracks and nothing else — constrained to the whole row it sat on top of `24%`,
 measured on the rendered page.
 
 **To reverse:** print the two numbers and let the comparison slide past again.
+
+---
+
+## ROUND 18 · S5 · A MAP'S FIGURES COME FROM ONE FUNCTION OR THEY WILL DISAGREE — `lib/atlas.ts`
+
+**Functional.** The front page's map gives every one of twenty-one places a LIVE fact rather than a
+description — *61 jobs you could take · £49.7k released this week · 0 credits left this month.*
+
+⛔ **THE INVENTION IS NOT THE FACTS, IT IS THAT THEY HAVE EXACTLY ONE DEFINITION.** *`Rail.tsx`
+already carried its own idea of "my work" and "the inbox", and its own comment recorded the cost:*
+**the rail said 11, the page said 24 and the hero said 17, because three files each had their own
+answer.** *A map with a fourth would be that fault with a nicer view.* **`myWork()` and `myInbox()`
+live in `atlas.ts`, and `Rail.tsx`'s `counts()` is now one line: `return railCounts()`.**
+
+⚑ **AND A ZERO STAYS ON THE PAGE, QUIETLY** — `data-quiet` takes it to `--color-ink-3` rather than
+hiding it. *A map that shows only the busy places hides where you are needed.*
+
+**Bound to:** *the index being a MAP.* If home ever stops being the place you orient from, the facts
+should go with it — they cost ~5 words each and they are only worth that on a page whose job is
+navigation.
+**To reverse:** delete `atlas.ts`, put `plain` back as the only line under each chip, and give
+`Rail.tsx` its arithmetic back. **The rail will start disagreeing with the page again, so if this is
+reversed, reverse it to a SHARED count rather than to three private ones.**
+
+---
+
+## ROUND 18 · S16 · A READING BAND THAT ADDS AND NEVER DIMS — `components/StudioWhen.tsx`
+
+**Visual/motion.** From `motion://examples/react/scroll-highlight` (MotionScore S). `onViewportEnter`
+with `viewport.margin: "-28% 0px -68% 0px"` — a strip a third of the way down the screen rather than
+the whole viewport — driving React **state**, which is what separates it from `whileInView`: *the row
+carries a fact, not a style.*
+
+⛔ **THE INVENTION IS THE REFUSAL. The example dims every other item to `opacity: 0.3`.** *On a column
+of dates and overdue counts that puts every row a reader is NOT on under its contrast floor, and
+standing rule 1 says a surface is complete and legible AT REST.* **Nothing dims. The band ADDS: a 3px
+rule in the brand and the date at full ink.** *Driven at 1440 — the lit row's date reads `#1b1420`,
+all four others hold `#6f6676`, unchanged.*
+
+**Bound to:** *a list long enough to scroll and uniform enough to lose your place in.* The Studio's
+deadline column is one. **It does not belong on a list of five things you can see at once**, and it
+must never be used where the un-lit rows carry information a reader needs — because the whole design
+is that they still do.
+**To reverse:** drop `StudioWhen` and render the rows as plain `Link`s. Nothing else changes; the
+fact, the date and the overdue count are all in the served HTML.
+
+---
+
+## ROUND 18 · S14 · AN INDEX SORTS BY WHAT IS STUCK ON YOU, NEVER BY SIZE — `/projects`
+
+**Functional.** `/projects` separates *what is waiting on you* from *what is waiting on somebody
+else*, and sorts on the first, then on what is past its date, then on money.
+
+⛔ **THEY ARE DIFFERENT PROBLEMS AND A SINGLE COUNT OF "OPEN" ANSWERS NEITHER.** *One is a thing you
+can go and do this afternoon; the other is a thing you can only watch.* **An index sorted by size
+would bury the one job that is actually stuck on you under sixteen projects that are somebody else's
+problem** — and the Doorway's primary action, *"Open the one waiting on you"*, points at the first
+row rather than at the biggest.
+
+⚑ **WHAT COUNTS AS WAITING ON YOU IS TWO ACTS AND ONLY YOU CAN PERFORM EITHER:** *a job you hold that
+the clock is on, and a job you issued whose holder has delivered and is waiting for your tick.*
+
+**Bound to:** *a member holding work in more than a handful of projects.* Below about four the sort
+is invisible and a plain list would do.
+**To reverse:** sort on `gbp` and collapse `yoursToDo` into `open`. **The page still works and it
+stops being worth opening**, which is the argument for the sort in the first place.
+
+---
+
+## ROUND 18 · S3 · A CROSS-TREE CONTROL ASKS BY EVENT, NOT BY PROVIDER — `components/PaletteHandle.tsx`
+
+**Functional.** The topbar's pill opens the ⌘K palette by dispatching `pantara:palette` on `window`;
+`Nav` listens.
+
+⛔ **THE REASON IS ARCHITECTURAL AND IT IS WORTH WRITING DOWN, because "just use context" is the
+reflex.** *The palette's state lives in `Nav`, inside `Rail`, which round fifteen deliberately lifted
+ABOVE the page so it survives a navigation. The topbar stays WITH the page, because the crumb is the
+page.* **They are siblings that never share a render, and threading a provider between them would put
+a client boundary around the whole shell to carry one boolean.**
+
+⚑ **AND IT IS NOT A NEW IDIOM — `lib/rail.ts` already does exactly this with `pantara:rail`.** *A
+second mechanism for the same problem would be the invention; using the first one is not.*
+
+**Bound to:** *the rail staying above the page.* If the shell ever becomes one client tree, a context
+is better and this should go.
+**To reverse:** lift the palette's open state into a provider at the app root and pass a setter. **Do
+it for `pantara:rail` at the same time or the product will have two answers to one question.**
