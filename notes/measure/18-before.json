@@ -1,0 +1,22 @@
+{
+  "/": {
+    "height": 3818,
+    "words": 999,
+    "wordsAboveFold": 231,
+    "textNodes": 544,
+    "borderedPer100": 19.7,
+    "clutterPer100": 10.1,
+    "chartCells": 1,
+    "whitespaceShare": 0.841,
+    "elements": 900,
+    "painted": 118,
+    "movedOnScroll": 543,
+    "aliveAtRest": 514,
+    "clickPressed": "(unlabelled)",
+    "aliveOnClick": 635,
+    "keyframes": {
+      "defined": 22,
+      "inUse": 5
+    }
+  }
+}

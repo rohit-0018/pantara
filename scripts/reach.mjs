@@ -39,7 +39,11 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const { SURFACES } = await import(pathToFileURL(path.join(ROOT, "src", "lib", "surfaces.ts")).href);
 
 const BASE = "http://localhost:3300";
-const DEPTH = 3;
+/* ⛔ ROUND 18 · S1 · A `--places` RUN WALKS ONLY AS DEEP AS ITS OWN QUESTION.
+   The places bar is TWO presses; walking a third costs ~120 more page loads to
+   answer nothing the report prints. */
+const PLACES_ONLY = process.argv.includes("--places");
+const DEPTH = PLACES_ONLY ? 2 : 3;
 /* ⛔ THE WALK HAS TO BE BOUNDED AND THE FIRST RUN PROVED IT: breadth-first three
    deep across this product is tens of thousands of page loads, because the
    market alone links ninety bricks and each brick links its block, its venture
@@ -88,12 +92,34 @@ const PER_DEPTH = 120;
    ⛔ TWO PRESSES, AND THAT IS THE WHOLE BAR. `BRIEF-18` S1. One press tighter
    than the feature walk above, because a PLACE is where you START rather than
    where you end up — past two a member is not navigating, they are hunting. */
-const PLACE_DEPTH = 2;
+/* ⛔ ROUND 18 · S1 · `--selftest` — AND THE ROUND HAD TO BUILD IT, BECAUSE THE
+   GATE DID NOT FAIL FIRST AND HONESTY ABOUT THAT IS THE WHOLE POINT.
+
+   The brief says *point it at places and let it fail first*. **Driven against
+   the index as it stood BEFORE the map went in, it reported 22 of 22 at one
+   press.** The eighteen doorless places in the brief's own header are doorless
+   from the RAIL; the index has carried twenty place chips since round eleven.
+   So what the map changed is not REACHABILITY — it is order and state, and
+   §② of `ROUND-18.md` says so instead of claiming a failure that never happened.
+
+   ⛔ WHICH LEAVES THE REAL QUESTION: **CAN THIS GATE FAIL AT ALL?** A check
+   that has only ever printed ✓ is `ROUND-15`'s lesson about eleven unread
+   rules, one more time. So it is injured on purpose, two ways, and must report
+   the injury and exit 1 both times. */
+const SELFTEST = process.argv.includes("--selftest");
+/* injury ①: the bar itself. At zero presses only `/` has a door, so every
+   other place must read "too far" — this exercises the DEPTH comparison, not
+   the lookup. */
+const PLACE_DEPTH = SELFTEST ? 0 : 2;
 const PLACES = [
   { slug: "home", name: "Home", route: "/" },
   ...SURFACES.map((x) => ({ slug: x.slug, name: x.name, route: `/${x.slug}` })),
 ];
 const pathOf = (r) => r.split("?")[0].split("#")[0].replace(/\/$/, "") || "/";
+/* injury ②: a place nothing links to. It must read NO DOOR rather than being
+   quietly absent from the report — which is the failure mode that would let a
+   surface ship with no front door and no complaint. */
+if (SELFTEST) PLACES.push({ slug: "__nowhere", name: "Nowhere", route: "/__nowhere" });
 
 /* `/brick/PR-0108` and `/brick/DS-0199` are the same SHAPE to a person */
 const family = (r) => r.replace(/\/(brick|block|venture|society|record|life|call|pair)\/[^/?#]+/, "/$1/*");
@@ -230,7 +256,17 @@ for (let depth = 0; depth <= DEPTH && frontier.length; depth++) {
    question, and only for the targets still open. Bounded by the miss, not by
    the product. */
 let missingNow = TARGETS.filter((t) => !found.has(t.what));
-if (missingNow.length) {
+/* ⛔ ROUND 18 · S1 · `--places` ANSWERS THE PLACES QUESTION AND STOPS THERE.
+   `reachedAt` is filled by the breadth-first walk above and the second look
+   below cannot change it — that pass exists to recover a missing FEATURE and
+   records no depth. So a run that only wants the doors should not pay for it.
+
+   ⚑ AND THE REASON THIS MATTERS IS THAT IT IS THE FAIL-FIRST RUN. Driving the
+   gate against the index as it stood BEFORE the map means most targets go
+   missing, which is exactly when the recovery pass is slowest: seventy links
+   per visited route, for every visited route. **A fail-first check nobody can
+   afford to run twice is a check that gets run once and believed.** */
+if (missingNow.length && !PLACES_ONLY) {
   outer: for (const route of visited) {
     try {
       await page.goto(BASE + route, { waitUntil: "domcontentloaded" });
@@ -302,6 +338,20 @@ if (doorless.length) {
   console.log("     A place a member cannot get to is a place that has to be crammed into one they can,");
   console.log("     which is the clutter — not the cause of it, the RESULT of it.\n");
 }
+
+/* ⛔ AND IT STOPS HERE ON `--places`. The feature report below depends on the
+   second look, which this run skipped — printing it would show ✗ against
+   features that ARE reachable, and a gate that reports a fault it did not
+   measure is worse than one that reports nothing. */
+if (SELFTEST) {
+  const far = places.filter((p) => p.at !== undefined && p.at > PLACE_DEPTH).length;
+  const nodoor = places.some((p) => p.slug === "__nowhere" && p.at === undefined);
+  const ok = far >= 20 && nodoor && doorless.length > 0;
+  console.log(`  SELFTEST — ${far} places reported too far, invented place reported doorless: ${nodoor}`);
+  console.log(`  ${ok ? "✓  the gate fails when the product is injured." : "⛔  THE GATE DID NOT FAIL ON AN INJURED PRODUCT."}\n`);
+  process.exit(ok ? 0 : 1);
+}
+if (PLACES_ONLY) process.exit(doorless.length ? 1 : 0);
 
 const missing = TARGETS.filter((t) => !found.has(t.what));
 

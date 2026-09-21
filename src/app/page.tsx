@@ -30,26 +30,6 @@ const mfig = (v: number) => { const m = money(v); return `£${m.figure}${m.unit}
 export const dynamic = "force-dynamic";
 
 /* Routes no objective asked for. INVENTED.md says why each exists. */
-const EXTRA = [
-  /* ⛔ ROUND THREE · THIS DESCRIBED A MECHANISM THAT DOES NOT EXIST. "The bricks
-     assemble into the mark as you scroll" — there is no such animation on
-     /welcome and there never was. The index is the founder's only window onto
-     this build, so a line in it that describes something the product does not do
-     is the most expensive kind of wrong. It says what the page actually is. */
-  /* ⛔ ROUND 14 · THIS DESCRIPTION WENT FALSE WHEN ROUND THIRTEEN DELETED WHAT
-     IT DESCRIBED. It read "…and the eight newest open jobs with the test each
-     one must pass" — that table came off the door, because it was the door
-     justifying itself with jobs. The index is the founder's only window and a
-     line in it describing something the product does not do is the most
-     expensive kind of wrong; round three wrote that sentence about this exact
-     entry, and the entry went stale again the moment the door changed. 36 words
-     to 18, and true. */
-  { href: "/welcome", name: "The front face", n: "1 page", d: "What a stranger sees: the twelve fields as a board, what has settled as a strip, and the twenty places named." },
-  { href: "/market/cut", name: "The Market's lenses", n: "9 pages", d: "Each a question somebody arrives with, including jobs cut after nobody took them." },
-  { href: "/money/owed", name: "Money's four positions", n: "7 pages", d: "Owed, owing, held and settled, each with the jobs behind the figure." },
-  { href: "/consensus/prices", name: "The Consensus layers", n: "3 pages", d: "What a field pays, the views you keep, and where the record runs out." },
-  { href: "/record/bea/followers", name: "Followers and following", n: "2 pages per person", d: "Who follows somebody, ordered by standing, and who they follow." },
-];
 
 const LOOP: { state: BrickState; who: string }[] = [
   { state: "open", who: "Anyone can take it" },
@@ -572,41 +552,20 @@ export default function Home() {
           </div>
         </div>
 
-        {/* ── And what was built that SPEC does not number ────────────────
-            The index has to be honest about everything, not only the parts the
-            specification counts. These are pages with their own routes that no
-            objective asked for. */}
-        <section style={{ display: "grid", gap: 14 }}>
-          <H level={2} sub="Routes with no objective behind them. They exist because somebody would reach for them.">
-            {/* ⛔ ROUND THREE ⑦ · "BUILT BEYOND THE SEVENTEEN" WHILE THE GRID
-                UNDER IT RENDERED TWENTY. `SURFACES.length` has been 20 since
-                the briefs added three, and the heading was written when it was
-                17 and never read again. A heading is a claim about the thing
-                below it; this one counts it. */}
-            Built beyond the {SURFACES.length}
-          </H>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(258px, 1fr))", gap: 12 }}>
-            {EXTRA.map((x, i) => (
-              <Link key={x.href} href={x.href} className="arrive" style={{ ["--delay" as string]: `${Math.min(i * 34, 200)}ms` }}>
-                <div className="hoverable" style={{
-                  background: "var(--color-surface)", borderRadius: "var(--r-card)", padding: 17,
-                  display: "grid", gap: 8, alignContent: "start", height: "100%",
-                }}>
-                  <span style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
-                    <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.02em" }}>{x.name}</span>
-                    {/* ⛔ NOT every `.fig` is a figure. `x.n` is a LABEL — "AD1", "§W" —
-                        not a quantity, and V-F1 asks for AnimateNumber on figures.
-                        Animating a reference would be spending the mechanism on
-                        something that does not change. */}
-                    <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{x.n}</span>
-                  </span>
-                  <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.42 }}>{x.d}</span>
-                  <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)", marginTop: "auto" }}>{x.href}</span>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </section>
+        {/* ⛔ ROUND 18 · S6, APPLIED A SECOND TIME AND IT IS THE SAME ARGUMENT.
+            "Built beyond the 21 — routes with no objective behind them" was the
+            build report's SIBLING: its subject is our own specification, on the
+            page a member opens most, and it printed raw hrefs as body text.
+            **A member does not know what an objective is**, and a route is not
+            interesting to them for failing to have one.
+
+            ⚑ AND IT ADDED NOTHING TO REACHABILITY, which is the only thing this
+            page is now for. All five were sub-pages of places the map above
+            already sends you to — `/market/cut` from the Market, `/money/owed`
+            from Money, `/consensus/prices` from the Consensus — which is S2's
+            whole principle: everything else is reached from the place it
+            logically belongs to. 115 words for five doors that were already
+            open. */}
       </div>
 
       <style>{`

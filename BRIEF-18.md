@@ -1,6 +1,6 @@
 # ROUND EIGHTEEN — THE MAP, THE STUDIO, AND THE EIGHTEEN PLACES WITH NO DOOR
 
-✅ **LIVE from 2026-09-21.** *`BRIEF-12` closed 24 of 24.*
+✅ **CLOSED 2026-09-21 — 16 of 16.** *`ROUND-18.md` is the ledger.* *`BRIEF-12` closed 24 of 24.*
 
 > # ⛔ **DRIVEN TODAY, AND IT IS NOT WHAT EITHER OF US THOUGHT.**
 > **The rail has FIVE links — Home · Market · My Work · Inbox · Wire.** ⛔ **EIGHTEEN OF
@@ -19,9 +19,32 @@
 
 ## ⛔ ① THE DOORS — AND THE FIX IS NOT EIGHTEEN MORE RAIL LINKS
 
-- [ ] **S1 · ⛔ EVERY PLACE IS REACHABLE BY CLICKING, FROM THE SIGNED-IN ACCOUNT, IN AT MOST TWO
+- [x] **S1 · ⛔ EVERY PLACE IS REACHABLE BY CLICKING, FROM THE SIGNED-IN ACCOUNT, IN AT MOST TWO
   PRESSES.** *`npm run reach` already exists and passes 20/20 on FEATURES — it has never been pointed
   at PLACES.* **Point it there and let it fail first.**
+  ✅ **POINTED THERE. `reach` now prints TWO reports and the places one is the stricter** — one press
+  tighter than the feature walk, *because a place is where you START rather than where you end up.*
+  **`22 of 22 have a door`, every one at ONE press, exit 0.**
+  ⛔ **THE LIST IS NEVER TYPED: it is `SURFACES` plus `/`.** *A surface added to `surfaces.ts` without
+  a door fails the gate on the next run, which is the only version of this check that outlives the
+  round that wrote it.*
+  ⛔ **AND "LET IT FAIL FIRST" WAS OBEYED AND THE GATE DID NOT FAIL, SO THAT IS WHAT IS WRITTEN
+  DOWN.** *Driven against the index as it stood before `S4` — `git show 18cbb0f^:src/app/page.tsx`
+  put back, the rail put back, the gate run — it reported **22 of 22 at one press**.*
+  ⚑ **THE EIGHTEEN DOORLESS PLACES IN THIS FILE'S OWN HEADER ARE DOORLESS FROM THE *RAIL*; the INDEX
+  has carried twenty place chips since round eleven's `FB6`.** **So what the map changed is not
+  reachability — it is ORDER and STATE**, which is `S4` and `S5`. *Claiming a fail-first that did not
+  happen would have been the easiest sentence in this round to write and the only dishonest one.*
+  ✅ **WHICH LEAVES THE QUESTION THAT MATTERED — CAN THE GATE FAIL AT ALL? `--selftest` INJURES IT
+  TWO WAYS AND CATCHES BOTH:** *the bar set to ZERO presses, which exercises the depth comparison
+  rather than the lookup — **21 places reported "1 press — too far"**; and an invented place nothing
+  links to — **`NO DOOR — not reachable by clicking at all`**, which is the failure mode that would
+  otherwise let a surface ship with no front door and no complaint.* **Exit 1 both times.**
+  ⚑ **AND `--places` EXISTS BECAUSE THE FAIL-FIRST RUN WAS UNAFFORDABLE: eleven minutes, killed
+  twice.** *With the old index most FEATURE targets go missing, which is exactly when the recovery
+  pass is slowest — seventy links per visited route, for every visited route.* **`--places` walks
+  only as deep as its own question and skips a pass that records no depth and cannot change the
+  answer. A fail-first check nobody can afford to run twice gets run once and believed.**
 - [x] **S2 · ⛔ THE RAIL STAYS SMALL.** *Five is a good number and eighteen would be the clutter he is
   describing.* **The rail carries where you GO OFTEN. Everything else is reached from §② and from the
   place it logically belongs to.**
