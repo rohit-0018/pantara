@@ -1399,9 +1399,16 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   background: var(--color-ink); cursor: grab; touch-action: none;
 }
 .rs-handle:active { cursor: grabbing; }
+/* ⛔ THE REFERENCE'S HANDLE IS A CIRCLE AND THIS ONE IS NOT. `walk` rule 6
+   caught it at both widths — *a circle where a rounded square belongs* — and it
+   is `CLAUDE.md` §④ exactly: take structure and motion from a reference, take
+   identity from Pantara. `motion://examples/react/image-reveal-slider` draws a
+   40px round grip; this product's radii are `--r-xs` upward and a 30px circle
+   is not one of them. **The boundary that has failed more than any other, and
+   the gate held it.** */
 .rs-grip {
   position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-  width: 30px; height: 30px; border-radius: var(--r-pill);
+  width: 30px; height: 30px; border-radius: var(--r-xs);
   background: var(--color-paper); border: 1.5px solid var(--color-ink);
 }
 .rs-handle:focus-visible { outline: none; }

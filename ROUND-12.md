@@ -196,6 +196,11 @@ Both are inside `npm run walk`, which is ten gates now and stops on the first fa
    and bordered 17.9 → 12.9 on a section that gained the entire countersign conversation. **A round
    that ADDS a subject cannot be measured by `BRIEF-14`'s sweep bar, and pretending otherwise would
    have meant hiding the criterion, the verdict or the reason.**
-5. **`npm run reach` crashed rather than reported** the first time it met a navigation mid-walk —
+5. ⛔ **AND THE LAST THING THE ROUND FOUND WAS §④'S OWN NAMED FAILURE, ON THE LAST COMMIT.**
+   `walk` rule 6 — *a circle where a rounded square belongs* — caught the retest slider's handle at
+   both widths. **The reference draws a 40px round grip and this product's radii start at `--r-xs`.**
+   *Take structure and motion from a reference; take identity from Pantara. The boundary that has
+   failed more than any other, and this time the gate held it before a person had to.*
+6. **`npm run reach` crashed rather than reported** the first time it met a navigation mid-walk —
    `page.evaluate` throws *"Execution context was destroyed"* and nothing caught it. Wrapped.
    **A gate that crashes is worse than a gate that fails: the answer is neither yes nor no.**
