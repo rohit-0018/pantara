@@ -1,4 +1,6 @@
 {
+  "model": "claude-opus-5[1m]",
+  "effortLevel": "xhigh",
   "hooks": {
     "SessionStart": [
       {
