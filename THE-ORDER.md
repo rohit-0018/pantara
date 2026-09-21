@@ -4,8 +4,13 @@
 a bug report — with what triggers it, what blocks it, and what is sent when it is due. Nothing is
 outstanding unless it is on this page.*
 
-> ⛔ **THIS IS THE FILE THE DESK READS WHEN THE FOUNDER PASTES A BUILDER REPORT.** *Find the current
-> state in §THE GATE, and the paste is named there. Everything else is context.*
+> ⛔ **THIS IS THE FILE THE DESK READS WHEN THE FOUNDER PASTES A BUILDER REPORT.**
+> **§① is the state — what is outstanding and what is waiting on him. §⑤ is the gate — which paste
+> to send for the state §① names.** *Everything else is context.*
+>
+> ⚑ **THIS POINTER USED TO SEND A READER TO §⑤ FOR "THE CURRENT STATE", AND §⑤ HOLDS NO STATE** — it
+> is a routing table. *A cold reader arriving from the start hook was sent to §① by the hook and to
+> §⑤ by this line.*
 
 **Opened 2026-09-18. Rewritten, never appended to — a plan that is only ever added to becomes a plan
 that disagrees with itself.**
@@ -14,9 +19,53 @@ that disagrees with itself.**
 
 ## ① WHERE IT IS RIGHT NOW
 
+> # ⛔ **NO BRIEF IS LIVE. TWO QUESTIONS ARE WAITING ON THE FOUNDER — AND 24 TICK LINES ARE STILL OPEN ON DISK.**
+> **Nothing is blocked on the desk and there is no live round, so a session arriving now has NO NEXT
+> LINE TO WRITE.** *The correct first action is to say that out loud and stop — not to pick a brief
+> off the table below. Every row in it is a closed round kept for its finding.*
+>
+> ⛔ **THIS HEADLINE USED TO READ "THERE IS NOTHING TO DO. Every brief on disk is closed. Nothing is
+> half-built" — AND THE COMMAND PRINTED 25 LINES BELOW IT REFUTES THAT, TODAY.** *Three briefs carry
+> unticked lines whose rounds this page records as closed.* **A verdict a file's own command refutes
+> is the exact fault this whole page exists to stop, and "no live brief" is not the same sentence as
+> "nothing is half-built".**
+>
+> ⚑ **SO THE TICKS ARE AN OPEN QUESTION AND THEY NEED AN OWNER** — *either the work landed and nobody
+> ticked, or it did not land. Nobody has driven which, and the rows below cannot answer it because a
+> row is a record of its own date.* **Derive it; never read the number off this page:**
+>
+>     for f in BRIEF*.md; do o=$(grep -c '^- \[ \]' "$f"); [ "$o" -gt 0 ] && echo "$f: $o OPEN"; done
+>     cat BRIEF*.md | grep -c '^- \[ \]'      # the total
+>
+> **THE TWO, in plain language:**
+> 1. **THE WORKROOM — does it disappear, or stay?** *The cross-project diary of calls; nothing has
+>    been deleted pending his word.* **`S13`, and the row near the bottom of this table carries the
+>    measurement that makes it his rather than a measurement problem.**
+> 2. **THE GEO CONTROL SET — is it worth doubling what a round costs to make it able to fail?**
+>    *Ten held-out questions cannot falsify a forty-question result; only a forty-question control
+>    could, and that is a second full scan.* **`ROUND-12.md` §⑦.1, in his own figures.**
+>
+> ⚑ *This said "ONE QUESTION… Nothing else" while a row below named the second — the same defect as
+> the LIVE copies, smaller: a count and its rows are two homes for one fact.*
+
+> ### ⛔ **WHICH BRIEF IS LIVE IS NOT STATED IN THIS FILE AND MUST NEVER BE AGAIN.**
+> **Its one home is the row in `CLAUDE.md` §① carrying the marker `LIVE — START HERE`** — *read by
+> `session-start.sh`, `stop-guard.sh` and `on-write.sh`, none of which read this file.* **Derive it;
+> never quote it:**
+>
+>     grep -- 'LIVE — START HERE' CLAUDE.md | grep -E '^[[:space:]]*[|]'    # no output ⇒ no live brief
+>     git log -1 --format= --name-only -- 'ROUND-*.md' | head -1            # the last round's ledger
+>     for f in BRIEF*.md; do printf '%s %s done %s open\n' "$f" \
+>       "$(grep -c '^- \[x\]' "$f")" "$(grep -c '^- \[ \]' "$f")"; done      # and the ticks themselves
+>
+> ⛔ **WHY.** *On 2026-09-21 this file claimed a live round in THREE places: §① said `BRIEF-12` closed
+> 24 of 24, §② said **LIVE, 0 of 12**, §⑥ said **LIVE**. The ticks say 24 done, 0 open — §① was right
+> and the other two were copies nobody updated.* **The counts in the rows below are a RECORD of what
+> was true on the date beside them, never a reading. Run the commands for a reading.**
+
 | | |
 |---|---|
-| **live brief** | ⛔ **NONE. `BRIEF-18.md` CLOSED 2026-09-21 — 16 of 16, 7 commits.** *`ROUND-18.md` is the ledger and §⑪ is what the next round inherits.* **`BRIEF-12.md` closed the same day at 24 of 24.** |
+| **live brief** | ⛔ **NONE — and that is derived, not remembered.** *No row in `CLAUDE.md` carries `LIVE — START HERE`, which is the only place the question has an answer.* **Last closed: `BRIEF-18.md` and `BRIEF-12.md`, both 2026-09-21.** *The last round's ledger is derived by the block above, never named here.* |
 | **`BRIEF-12` the GEO module** | ✅ **CLOSED 2026-09-21 — 24 of 24.** *The first round in six that BUILT a subject rather than correcting one.* **`house.ts:94` — three literals and a draw under the word "visibility" — died in the same commit as the 2,560 observations that replaced it; India still reads 4%, and it reads 4% because 6 of 151 answers that came back named the business.** *The Analyst proposes against a FOOTPRINT and prices from settled medians; the Clerk countersigns on four arithmetic checks and its fourth is a linter that caught the Analyst on its first run; a machine drafts and only he signs; the second tick is the world.* ⛔ **Its finding is about every round after it: `ROUND-12.md` §① — the round-seventeen landmine has THREE forms, a shifted DRAW, a shifted POOL and a shifted POSITION, and two of them were found this round** |
 | **what `BRIEF-12` left for him** | ⚑ **ONE decision, written down where he will meet it: `ROUND-12.md` §⑦.1.** *Ten held-out control questions cannot falsify a forty-question result — measured, the control moved 12.8 points and can only resolve 15. A control that could is a second full scan and doubles what a round costs. The surface says so in his own figures rather than pretending the control was clean.* **The scan and the retest stay dark meanwhile: £4.80 a market a round, £38.40 for eight, named on the control before the press** |
 | **`BRIEF-17` the three he answered** | ✅ **CLOSED 2026-09-21 — 10 of 10, 4 commits.** *The Clerk tells and never asks; the Board's ARITHMETIC followed it into the Consensus a round late; a tier buys **places, never position**, because the Market's default sort is a count of real rows and a paid boost there would make a true figure lie.* ⛔ **Its finding is about THIS FILE: `FB9` sat blocked for three rounds and ROUND FOURTEEN HAD ALREADY DONE IT — a blocker is a claim about the product, and it goes stale.** `ROUND-17.md` is the ledger |
@@ -31,83 +80,83 @@ that disagrees with itself.**
 | **blocked on the desk** | **nothing** |
 | **`BRIEF-18` the map and the Studio** | ✅ **CLOSED 2026-09-21 — 16 of 16.** *He asked for two things: a front page that answers **where do I go** and nothing else, and a place where you can see a whole piece of work being built.* ✅ **Both are on disk.** `lib/atlas.ts` gives all twenty-one places one LIVE fact each and the rail, the map and the palette now read the same function; the build report is deleted; `/projects` is the index of the projects you are in, sorted so the job waiting on YOU is first; and `/block/[id]` became the Studio — where the money is, when it lands, who is on it, and the room the work made, **which already existed and was reachable only from the Inbox.** ⛔ **AND ITS OWN FINDING: `reach` pointed at PLACES **DID NOT FAIL FIRST** — driven against the pre-map index it reported 22 of 22 at one press. The eighteen doorless places were doorless from the RAIL; the index had carried twenty chips since round eleven. So `--selftest` injures the gate two ways instead, and it fails on both.** |
 | **⚑ ONE QUESTION `BRIEF-18` RAISES AND DOES NOT ANSWER** | ⛔ **`S13` — THE WORKROOM. Does it disappear, or stay as a thin cross-project diary? Nothing was deleted pending his word.** *Driven: **28 calls; 17 have a brick as their subject and only 3 of those belong to a brick inside a project.** Eight are about a society, three about a venture — neither has a project to fold into at all.* **So the brief's premise, "its calls belong to a project", is true of three calls in twenty-eight.** ⚑ **Which makes it his and not a measurement problem: the eleven society-and-venture calls are either a thing Pantara does — in which case the Workroom has a subject nothing else covers — or a thing it should stop doing.** |
-| **blocked on the founder** | ⛔ **ONE QUESTION, AND IT IS `S13` IN THE ROW ABOVE. Nothing else. He ruled on all of it, 20 September, and round seventeen spent every ruling.** *`D2` the consent rule — retracted, tell-don't-ask built. `D3` the tiers — he asked the desk to decide and `lib/places.ts` carries the answer AND its reasoning, overrulable on sight in one line. `D4` GEO — draft for signature, and it is `BRIEF-12`'s opening sentence. `D1`, `D5` and `D6` no longer block anything: the two titles never arrived and `BRIEF-13` derived `VOICE.md` from two of his own sentences instead, one builder was the answer, and §③'s bug list now says which three are verified fixed and which three were never re-driven* |
+| **blocked on the founder** | ⛔ **THE TWO NAMED AT THE TOP OF §① — `S13` the Workroom, and the GEO control set.** *This cell read "ONE QUESTION… Nothing else" while a row above it named the second one. **The count lives at the top of §① and nowhere else now; this cell points at it.*** **He ruled on everything else, 20 September, and round seventeen spent every ruling.** *`D2` the consent rule — retracted, tell-don't-ask built. `D3` the tiers — he asked the desk to decide and `lib/places.ts` carries the answer AND its reasoning, overrulable on sight in one line. `D4` GEO — draft for signature, and it is `BRIEF-12`'s opening sentence. `D1`, `D5` and `D6` no longer block anything: the two titles never arrived and `BRIEF-13` derived `VOICE.md` from two of his own sentences instead, one builder was the answer, and §③'s bug list now says which three are verified fixed and which three were never re-driven* |
 
 ---
 
-## ② THE ORDER — what happens, and what triggers it
+## ② THE QUEUE — what happens next, and what triggers it
 
+> # ⛔ **ONE ROW IS WAITING TO START — `H1`, A HOOK REPAIR. NO ROUND IS.**
+> **Every round that was ever in it has closed** — `9V`, `10`, `11`, `12`, `13`, `14`, `15`, `16`,
+> `17`, `18`. **§① is the state; the per-round closure notes that used to fill this section were a
+> second copy of §①'s rows and are gone.** *Each round's own `ROUND-*.md` carries its finding.*
+>
 > ⛔ **NOTHING JUMPS THE QUEUE EXCEPT §③'s BUGS, AND ONLY ON HIS WORD.**
+>
+> ### ⛔ **`H1` — THE START HOOK READS AN EMPTY OR UNREADABLE `CLAUDE.md` AS A FINISHED ROUND.**
+> **OWNER: whoever owns `.claude/hooks/`. NOT the desk, and NOT a law file — which is why it is a row
+> here rather than a repair.** *Driven 2026-09-21. With `: > CLAUDE.md`, and again with
+> `chmod 000 CLAUDE.md`, `session-start.sh` prints the SAME four lines as the healthy no-live-brief
+> state: exit 0, zero stderr. A MISSING law file is loud — "THE LAW FILE … DOES NOT EXIST" — an EMPTY
+> one is silent.*
+>
+> ⛔ **AND IT IS LIVE RATHER THAN THEORETICAL:** *`CLAUDE.md` rule 3 tells a cold builder that that
+> exact message "is right" and to stop on it. So a failed write to the law file — the one file that
+> survives a compaction — ends the session quietly and correctly-looking.* **It is the hook's own
+> header fault one level up: it already lists "A MISSING BRIEF READ AS A FINISHED ONE" as fixed.**
+>
+> **WHAT CLOSES IT:** *a size-and-readability assertion before the live-row read, in all three hooks
+> (the read is byte-identical across them and `hooks-fixture.sh` enforces that, so the assertion goes
+> in all three or the fixture fails), **driven to FAIL on a zero-byte and on a `chmod 000` law file
+> before any pass of it is believed.*** **Reproduce in three lines:**
+>
+>     cp CLAUDE.md /tmp/c.bak && : > CLAUDE.md
+>     CLAUDE_PROJECT_DIR=$PWD .claude/hooks/session-start.sh; echo EXIT=$?
+>     cp /tmp/c.bak CLAUDE.md; diff -q /tmp/c.bak CLAUDE.md && echo RESTORED
+>
+> ⚑ **THIS SECTION HELD THE SECOND OF THREE "WHICH ROUND IS LIVE" CLAIMS** — a heading reading
+> *"NOW · `BRIEF-12` — LIVE from 2026-09-21, 0 of 12"*, wrong on both halves: the brief holds 24
+> ticked lines and none open. *It also still called `BRIEF-10` blocked on `D2` and `D3`, both ruled
+> on 20 September.* **Live/closed is §①'s command and `CLAUDE.md`'s marker, never a heading here.**
 
-### ✅ **CLOSED · `BRIEF-13` — the door, the subtraction and the voice.** 15 of 15, 2026-09-19.
-*Triggered: his verdict on the visual round — **"it has not got cleaner… the front face is still so
-dead… I bought Motion+ for a reason."*** ⚑ **DRIVEN AND HE IS RIGHT: Motion+ examples in the product
-went 4 → 5 across the whole visual round; `Cursor` 0, `motionPath` 0; `/welcome` is 5,699px tall with
-two keyframes, both entrance fades.**
-⛔ **THE CAUSE WAS MY FLOOR — a COUNT is satisfied by repetition, and it was purely additive.** This
-floor cannot be: **a distinct-mechanism registry (no mechanism counts twice) · declared and measured
-amplitude · subtraction measured before and after · the door as its own surface class · 25 distinct
-Motion+ examples or the file does not close.**
-**Order inside it is not negotiable: `VOICE.md` + the homepage h1 → the door → `MECHANISMS.md` → every
-tab and every in-between place.**
+### ⛔ THE STANDING RULINGS THAT OUTLIVED THEIR ROUND — these do NOT belong to a closed brief
 
-### ✅ **CLOSED · `BRIEF-11` — the correction round.** 22 of 24, 2026-09-19.
-*Its two open lines are `FB5` and `FB9+FB10`, both his, correctly left unresolved.* ⚑ **Its biggest
-finding: `BRIEF-9V`'s own `V-F1` sweep caused the lag — 786ms → 283ms blocked once fixed.**
-
-### ✅ **CLOSED · `BRIEF-9V` — the visual round.** 23 of 23, 2026-09-18.
-
-### **THEN · `BRIEF-10` — profiles, companies, attachments, Swipe.** ✅ ON DISK.
-*Triggered by: ⛔ **`BRIEF-13` closing** — adding nineteen new surfaces to a product he finds cluttered is the wrong order, which is why 13 goes first.* **Already carries FB4.** Gains **FB8** (House feed lift, ⛔ *blocked
-on D3*) and **FB7** (the Clerk in the call, ⛔ *blocked on D2*).
-> ⚑ **Every surface it creates then gets `BRIEF-9V`'s method — its own floor, its own signature.**
-
-### **NOW · `BRIEF-12` — the GEO / AI-visibility module.** ⛔ **LIVE from 2026-09-21, 0 of 12. WRITTEN AND ON DISK SINCE 20 SEPTEMBER.**
-*Triggered by: `BRIEF-17` closing. **D4 is ruled: DRAFT FOR SIGNATURE, never auto-post, no tier buys autonomy.*** **Architecture ruled: `COUNTERSIGN`.**
-- **The Analyst proposes** — gap becomes priced, ordered bricks. **The Clerk countersigns** — refuses
-  any brick whose acceptance criterion its own contract could not settle. **They never talk to each
-  other.** Two stages, two vetoes, two different questions: *is it worth doing* · *can it be written
-  down.*
-- ⛔ **THE CRITERION IS THE ACT, NEVER THE NUMBER.** *"Ostium is cited in 40 prompts by 12 November"*
-  asks a stranger to guarantee what four models decide to say. **"The twelve pages and the schema are
+**GEO, ruled with `D4` and built in `BRIEF-12`:**
+- **Architecture is `COUNTERSIGN`.** *The **Analyst proposes** — a gap becomes priced, ordered bricks.
+  The **Clerk countersigns** — it refuses any brick whose acceptance criterion its own contract could
+  not settle.* **They never talk to each other: two stages, two vetoes, two questions —** *is it worth
+  doing* · *can it be written down.*
+- ⛔ **THE CRITERION IS THE ACT, NEVER THE NUMBER.** *"Ostium is cited in 40 prompts by 12 November"
+  asks a stranger to guarantee what four models decide to say.* **"The twelve pages and the schema are
   published and crawlable by 12 November"** is the contract. **The measurement stays; it stops
   deciding whether someone gets paid.**
+- ⛔ **DRAFT FOR SIGNATURE. NEVER AUTO-POST. NO TIER BUYS AUTONOMY.** *"On your behalf" is a spam
+  cannon; "for your signature" is the product — same mechanism, opposite trust outcome.*
 - **The retest mark lands on the BRICK and the ISSUER. Never on the holder.**
-- ⛔ **DRAFT, NEVER AUTO-POST. No tier buys autonomy.**
-- ⛔ **FIRST LINE OF THE BRIEF, from `FOUND-NOT-FIXED` 7: `visibility = mentions ÷ eligible
-  observations`, and `house.ts:94` is DELETED in the same commit that adds the observations.** *An
-  observation table added BESIDE it ships the evidence walk-back and passes it on invented evidence —
-  worse than not building it, because it looks honest.*
-- **~70% builds on seeded data. Only the scan and the retest need money** — ~160 API calls per market
-  per round.
+- ⛔ **`visibility = mentions ÷ eligible observations`.** *An observation table added BESIDE a literal
+  ships the evidence walk-back and passes it on invented evidence — worse than not building it,
+  because it looks honest.*
+- **Only the scan and the retest cost money** — ~160 API calls per market per round.
 
----
+## ③ ⛔ THE SIX BUGS — audited 2026-09-18 · THREE VERIFIED FIXED, THREE NOT RE-DRIVEN
 
-## ③ ⛔ THE SIX BUGS — audited 2026-09-18, and THIS SECTION IS STALE ON PURPOSE UNTIL RE-DRIVEN
+| # | status | what it was, and where | cost |
+|---|---|---|---|
+| **B1** | ✅ **FIXED in `BRIEF-11`** | **THE LAG HE COMPLAINED ABOUT** — the Market ticker rewrote its whole `style` attribute 60×/sec forever: 74 DOM writes/sec at rest, a filter click freezing the main thread 0.8s. *786ms → 283ms blocked once fixed, and `ROUND-11`'s own finding was that `BRIEF-9V`'s `V-F1` sweep had caused it* | was small |
+| **B4** | ✅ **FIXED** | **The paid Clerk was free if you found it** — `/clerk` gated, the Workroom toggle not. *`app/workroom/page.tsx` passes `paid={isOperator()}` in both places now* | was small |
+| **B6** | ✅ **FIXED** | **`ClerkDoc.tsx` used `find` where it needs `some`** — the Sign button gated on THE FIRST blocking check, so a contract whose first check passes could be signed while a later one failed. *It uses `.some()` now, with the reason above it* | was one line |
+| **B2** | ⚑ **NOT RE-DRIVEN** | The field filter **collapses the only chart to one blank rectangle**; the five lens routes drop it entirely — `.fb-track` | small |
+| **B3** | ⚑ **NOT RE-DRIVEN** | **"Pantara Life" goes to two different places** — `/premium` in ⌘K, `/life` in the mobile menu, and four other rows the same — the switcher. *`npm run reach` is green across its walk, which covers this CLASS of fault but is not a test of B3* | small |
+| **B5** | ⚑ **NOT RE-DRIVEN** | **The Wire certifies something untrue about itself** — footer says *"6 posts above the fold"*, measured ZERO; the check counts position in a LIST, not on screen | ⚑ *a false green, so worth more than its size* |
 
-> ⛔ **ROUND SEVENTEEN'S RULE, APPLIED TO THIS FILE'S OWN CONTENTS: a blocker is a claim about the
-> product, and a claim about the product goes stale.** *`FB9` sat here marked blocked for three
-> rounds while round fourteen had already done it.* **So the two that can be settled by reading are
-> settled below, and the other four are marked NOT RE-DRIVEN rather than left to read as live.**
-
-| verified 2026-09-21 | |
-|---|---|
-| **B1** | ✅ **FIXED in `BRIEF-11`** — the ticker's per-frame `style` rewrite. *786ms → 283ms blocked, and `ROUND-11`'s own finding was that `BRIEF-9V`'s `V-F1` sweep had caused it* |
-| **B4** | ✅ **FIXED** — `app/workroom/page.tsx` passes `paid={isOperator()}` in both places. *The Workroom toggle has the tier check `/clerk` always had* |
-| **B6** | ✅ **FIXED** — `ClerkDoc.tsx` uses `.some()`, with the reason written above it at line 120. *The one-line correctness defect in the act that binds a deal* |
-| **B2 · B3 · B5** | ⚑ **NOT RE-DRIVEN since the audit.** *`npm run reach` walks 318 surfaces and is green, which covers B3's class of fault but is not a test of B3. **Anybody who needs these current must drive them, not read this table.*** |
+> ⛔ **THE THREE MARKED NOT RE-DRIVEN ARE CLAIMS, NOT FACTS. Anybody who needs them current must
+> DRIVE them, not read this table.** *That is round seventeen's rule applied to this file's own
+> contents — `FB9` sat here marked blocked for three rounds while round fourteen had already done it.*
+> ⚑ **And the three marked FIXED are written in the PAST TENSE on purpose: they read as live defects
+> in this file for three days after they were repaired.**
 
 *Five found by a driven ten-agent audit, one by the desk. **They are the only things in this file that
 may jump the queue, and only on his word.***
-
-| # | what | where | cost to fix |
-|---|---|---|---|
-| **B1** | ⛔ **THE LAG HE COMPLAINED ABOUT.** The Market ticker rewrites its whole `style` attribute **60×/sec forever** — **74 DOM writes/sec at rest**, plus 45 endless CSS animations. A filter click freezes the main thread **0.8s** and redraws for **3.5s**; at 6× throttle **8.5s**, one task **2.3s**. *Proof it is the ticker: `/market/open` is the same shell, 8,197 elements, **zero** writes at rest* | the Market ticker | **small, and it is his loudest complaint** |
-| **B2** | The field filter **collapses the only chart to one blank rectangle**; the five lens routes drop it entirely | `.fb-track` | small |
-| **B3** | **"Pantara Life" goes to two different places** — `/premium` in ⌘K, `/life` in the mobile menu. Four other rows the same | the switcher | small |
-| **B4** | **The paid Clerk is free if you find it** — `/clerk` is gated, the Workroom toggle has no tier check | Workroom | small |
-| **B5** | **The Wire certifies something untrue about itself** — footer says *"6 posts above the fold"*, measured **zero**. The check counts position in a LIST, not on screen | the Wire's own gate | ⚑ *a false green, so it is worth more than its size* |
-| **B6** | ⛔ **`ClerkDoc.tsx:71` uses `find` where it needs `some`.** The Sign button is gated on **the first** blocking check — **a contract whose first blocking check passes can be signed while a later one fails.** `.filter` is on the next line and is not the one the gate reads | the act that binds a deal | **one line** |
 
 > ⚑ **B1 and B6 are the two worth interrupting for.** *B1 because it is the thing he keeps feeling;
 > B6 because it is correctness in a money-bearing flow.*
@@ -118,7 +167,11 @@ is inert · the Analyst page prints one sentence twice.
 
 ---
 
-## ④ ✅ THE SIX DECISIONS — ALL RULED OR DEAD AS OF 2026-09-21. NOTHING IS BLOCKED ON HIM.
+## ④ ✅ THE SIX DECISIONS `D1`–`D6` — ALL RULED OR DEAD AS OF 2026-09-21
+
+> ⚑ **THIS HEADING ENDED "NOTHING IS BLOCKED ON HIM" AND THAT IS NOT THIS SECTION'S TO SAY.**
+> *It was true of `D1`–`D6` and false of the file — §① names TWO questions waiting on him.* **What
+> is waiting on the founder has one home and it is §①; this section rules only on `D1`–`D6`.**
 
 > ⛔ **HE RULED ON D2, D3 AND D4 ON 20 SEPTEMBER AND ROUND SEVENTEEN SPENT ALL THREE.** *Kept below
 > with what he said, because a decision with its reasoning deleted is a decision that gets re-taken.*
@@ -169,12 +222,7 @@ is inert · the Analyst page prints one sentence twice.
 
 | source | items | where it lives now |
 |---|---|---|
-| `BRIEF-13.md` | the voice with his specimen · the door as its own class · distinct-mechanism + amplitude + subtraction floors · 25 Motion+ examples | ✅ closed 15 of 15 |
-| `BRIEF-14.md` · `BRIEF-15.md` · `BRIEF-16.md` · `BRIEF-17.md` | the sweep · the machinery · the screen's job · the three he answered | ✅ all closed — `ROUND-14/15/16/17.md` |
-| **`BRIEF-12.md`** | G1–G12: the visibility denominator · COUNTERSIGN · the criterion is the act · draft for signature | ⛔ **LIVE** |
-| `BRIEF-11.md` | ✅ **CLOSED 22 of 24** — `FB5` and `FB9+FB10` open, both his | done |
-| `BRIEF-9V.md` | ✅ **CLOSED 23 of 23.** V-P4 left open on purpose → `BRIEF-11` §① | done |
-| **`BRIEF-10.md`** | AI1–4 profiles · AJ1–4 company profile and tree · AK1–5 attachments · AL1–2 market view-bar · AM1–4 **Pantara Swipe** | on disk, queued |
+| **every `BRIEF*.md`** | the voice and the door · the sweep · the machinery · the screen's job · the three he answered · GEO · profiles, the company tree, attachments and Swipe · the map and the Studio | ⛔ **STATE IS §①'s, NEVER A CELL HERE.** *These rows were a THIRD home for brief status inside one file, and a fourth answer — this cell called `BRIEF-12` **LIVE** while §① said closed, and `BRIEF-10` "on disk, queued" while §① said closed* |
 | **`FOUND-NOT-FIXED.md`** | 7 entries — Market chrome · a call has no page · countersignature index · Home above-the-fold · three money formatters · **B6 the signing defect** · **the GEO visibility trap** | on disk |
 | **`FOUNDER-FEEDBACK-2026-09-18.md`** | FB1–FB10, verbatim | on disk |
 | **the ten-agent audit** | 5 live bugs · 10 status verdicts · the things he did not ask about | ⚑ **§③ and §④ of this file** |
@@ -204,5 +252,9 @@ is inert · the Analyst page prints one sentence twice.
 `localhost:3300`. *Committing locally is not a deployment.* · **Install nothing new** · **No AI
 generation — refero for every surface, Motion+ for every movement** · **The mark, the palette, the
 twelve hues, the three faces and the radii are settled** · **No functionality removed unless replaced
-by something better** · **The builder makes the design choices, not the desk** · **Build without
-stopping: a tab is not a stopping point, 23 of 23 is.**
+by something better** · **The builder makes the design choices, not the desk.**
+
+⛔ **THE STOPPING RULE IS NOT RESTATED HERE. ITS ONE HOME IS `CLAUDE.md` §⑤ RULE 3**, which is the
+file the builder's session actually re-reads after every compaction. *This file's copy said "a tab is
+not a stopping point, 23 of 23 is" — a count belonging to one closed round, still being quoted as a
+standing rule two rounds after that round shut.*

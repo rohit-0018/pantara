@@ -144,7 +144,45 @@ fi
 # NOTHING IS EXCLUDED. `grep -v playwright-mcp` named a tree that `ls -d` says is not here.
 DIRTY=$(git status --short 2>/dev/null | grep -c '[^[:space:]]') || DIRTY=0
 case "$DIRTY" in ''|*[!0-9]*) DIRTY=0 ;; esac
-[ "$DIRTY" -gt 0 ] && echo "⚑ $DIRTY uncommitted file(s) — that is your in-progress row. Read the diff."
+# ⛔ IT NO LONGER SAYS "THAT IS YOUR IN-PROGRESS ROW", AND A DRIVEN INCIDENT IS WHY: the
+#    four uncommitted paths this line described belonged to FOUR DIFFERENT PARALLEL AGENTS,
+#    two of them mid-write. A cold builder obeying "read the diff" would have read another
+#    lane's half-finished work, and one `git add -A` away from committing it.
+# ⚑ THE HOOK CANNOT KNOW WHOSE THEY ARE. So it states the count, which it can derive, and
+#    REFUSES THE INFERENCE, which it cannot. An assertion a hook cannot support is the same
+#    defect as a count that sounds like a verdict.
+if [ "$DIRTY" -gt 0 ]; then
+  echo "⚑ $DIRTY uncommitted file(s) — NOT NECESSARILY YOURS. Another lane may be mid-write in this tree."
+  echo "   Name them before you touch them (git status --short), and commit BY PATHSPEC — never -A."
+fi
+
+# ── THE AUDIT TRIGGER, NAMED WHERE A BUILDER WILL SEE IT. Before this block, `grep -rn
+#    audit-trigger` over the law files matched NOTHING: a commit could launch a detached
+#    audit and the person being audited was never told it existed, where its log was, or
+#    that `already-claimed` means that commit will not be read a second time.
+# ⛔ EVERY VALUE HERE IS ASKED OF THE HOOK ITSELF — `--selftest-paths` for the log directory
+#    and `--selftest-decide` for what it would do at this instant. A path retyped here would
+#    be a second copy to go stale, which is the one thing that hook refuses to hold. Neither
+#    self-test claims a commit and neither launches anything, so this costs a few git calls.
+TRIGGER='.claude/hooks/audit-trigger.sh'
+if [ -x "$TRIGGER" ]; then
+  TPATHS=$("$TRIGGER" --selftest-paths "$(pwd)" 2>/dev/null) || TPATHS=""
+  TRUNS=$(printf '%s\n' "$TPATHS" | awk '$1=="runs"{print $2}')
+  TAUD=$(printf '%s\n' "$TPATHS" | awk '$1=="auditor"{print $2}')
+  # ⛔ A TRIGGER THAT CANNOT RESOLVE ITS AUDITOR DECLINES EVERY COMMIT FOREVER, and it
+  #    resolves by globbing the project's siblings — so ONE clone, backup or worktree of the
+  #    desk turns the whole channel off. It is logged, but nothing reads that log, and
+  #    "detectable" is not "detected". This is the one state that must be LOUD rather than
+  #    suppressed: silence here is indistinguishable from a healthy trigger with nothing to do.
+  if [ "$TAUD" = "AMBIGUOUS" ]; then
+    echo "⛔ THE AUDIT TRIGGER CANNOT RESOLVE ITS AUDITOR — more than one candidate beside this project."
+    echo "   It is declining EVERY commit until that is fixed. Nothing is being audited."
+  elif [ -n "$TRUNS" ] && [ "$TRUNS" != "(none)" ]; then
+    TDEC=$("$TRIGGER" --selftest-decide "$(pwd)" 2>/dev/null | head -1) || TDEC=""
+    echo "⚑ A COMMIT THAT TICKS A ROW LAUNCHES A DRY-RUN AUDIT of it, detached — your turn never waits."
+    echo "   Log and per-commit receipts: $TRUNS · right now it would say: ${TDEC:-(could not decide)}"
+  fi
+fi
 
 echo "   Orient from the repo, never from a summary: git status --short · git log --oneline -8"
 echo "$RULE"

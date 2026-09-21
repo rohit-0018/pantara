@@ -22,6 +22,15 @@
             "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/stop-guard.sh"
           }
         ]
+      },
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/audit-trigger.sh"
+          }
+        ]
       }
     ],
     "PostToolUse": [
