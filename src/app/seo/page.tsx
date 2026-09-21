@@ -6,6 +6,7 @@ import { Panel, Label, H, Btn, Refusal, DomainMark } from "@/components/prim";
 import { HouseGate } from "@/components/HouseGate";
 import { SpringNum, FigText } from "@/components/draw";
 import { GeoFig } from "@/components/GeoFig";
+import { Countersign } from "@/components/Countersign";
 import { ActBtn } from "@/components/ActBtn";
 import { markets, gaps, unseenSearches, shortfall, MEDIAN, BUSINESS, isHouse } from "@/lib/house";
 import { SCAN, READ_SURFACES, DARK_SURFACES } from "@/lib/geo/observe";
@@ -353,13 +354,12 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
                   {g.tooSmall ? (
                     <Refusal label="Nothing written against this one">{g.tooSmall}</Refusal>
                   ) : (
-                  <div style={{ display: "grid", gap: 8 }}>
+                  <div style={{ display: "grid", gap: 10 }}>
                     {/* §AG8 · WHERE A BLOCK IS THE RIGHT SHAPE, IT MAKES ONE.
                         Entering a market you are invisible in has an order in
-                        it — the entry plan decides the label and the
-                        partnerships — and four loose postings lose exactly the
-                        part nobody can reconstruct afterwards. A narrow gap is
-                        two unrelated jobs and stays two bricks. */}
+                        it — the pages have to exist before anything can be read
+                        on them — and four loose postings lose exactly the part
+                        nobody can reconstruct afterwards. */}
                     <span style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
                       <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
                         {g.shape === "block"
@@ -372,67 +372,42 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
                           background: "var(--color-brand-deep)", color: "var(--color-oink)",
                         }}>one block</span>
                       )}
+                      {/* ⛔ ROUND 12 · THE CLERK'S TALLY, BESIDE THE ANALYST'S.
+                          Two machines, two counts, and the reader can see they
+                          did not agree — which is the whole reason they do not
+                          confer. */}
+                      <span className="fig" style={{ marginLeft: "auto", fontSize: 11.5, color: "var(--color-ink-3)" }}>
+                        {g.sig.signed} to sign · {g.sig.narrowed} narrowed · {g.sig.refused} refused
+                      </span>
                     </span>
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(268px, 1fr))", gap: 10 }}>
-                      {g.drafts.map((d) => {
-                        const dh = DOMAIN_HUE[d.domain];
-                        return (
-                          <div key={d.code} style={{
-                            borderRadius: "var(--r-sm)", padding: 14, display: "grid", gap: 8, alignContent: "start",
-                            background: d.posted ? "var(--color-sunk)" : dh.room, color: d.posted ? "var(--color-ink-2)" : dh.deep,
-                          }}>
-                            <span style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
-                              <DomainMark id={d.domain} size={24} />
-                              <FigText value={mfig(d.gbp)} size={15} weight={800} className="fig" />
-                            </span>
-                            <span style={{ fontSize: 13, fontWeight: 650, lineHeight: 1.3 }}>{d.title}</span>
-                            <span style={{ fontSize: 11.5, lineHeight: 1.4, color: d.posted ? "var(--color-ink-3)" : "var(--room-ink-2)" }}>{d.why}</span>
-                            {d.after && d.after.length > 0 && (
-                              <span className="fig" style={{ fontSize: 11.5, color: d.posted ? "var(--color-ink-3)" : "var(--room-ink-3)" }}>
-                                after {d.after.join(", ")}
-                              </span>
-                            )}
-                            {d.posted ? (
-                              <Link href={`/market?d=${d.domain}`} style={{ fontSize: 11.5, fontWeight: 650, color: "var(--color-verified-deep)", textDecoration: "underline", textUnderlineOffset: 3 }}>
-                                Posted · find it in the Market
-                              </Link>
-                            ) : (
-                              /* ⛔ §9 · SEVEN CTAs, ALL FAILING AA, FIVE UNDER
-                                 3:1 — `dh.solid` with `#fff` on it. Measured
-                                 2.11 ×3 (eight copies of "Open the project" on
-                                 the page), 2.22, 2.36, 4.69 ×2. A domain solid is
-                                 a FILL and it was carrying the only text on the
-                                 only button this tab has. `deep` writes.
-                                 ⛔ §10 · AND SEVEN BUTTONS SHARED TWO
-                                 DESTINATIONS: bare `/make` and bare `/market`,
-                                 so pressing "Post it at £11.2k" landed on the
-                                 Market index with nothing selected.
-                                 ⚑ THE NOTE PROPOSED `/block/${g.id}` and
-                                 `/brick/${d.code}` AND I CHECKED BEFORE WIRING
-                                 THEM: both 404. `curl /block/gap-in` → 404,
-                                 `curl /brick/DR-0001` → 404 — and rightly, because
-                                 a DRAFT has no brick page until somebody posts
-                                 it, and a gap that would make a project is not
-                                 yet a project. Linking there would have replaced
-                                 a vague destination with a broken one.
-                                 So each button goes where the work would
-                                 actually appear: a project to the Workshop, a
-                                 job to the Market filtered to its own field.
-                                 ⛔ The real answer is §13 — this button should
-                                 POST the draft, and that needs the tab's first
-                                 control. Named in ROUND-9.md, not faked here. */
-                              <Link
-                                href={g.shape === "block" ? "/make?t=make" : `/market?d=${d.domain}`}
-                                className="seo-post" style={{
-                                display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 40,
-                                padding: "0 12px",
-                                borderRadius: "var(--r-xs)", background: dh.deep, color: "#fff", fontSize: 13, fontWeight: 650,
-                              }}>{g.shape === "block" ? `Open the project` : `Post it at ${mfig(d.gbp)}`}</Link>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
+
+                    {/* ⛔ ROUND 12 · G10 + G11 · THE GRID OF SEVEN EQUALLY LOUD
+                        `Post it at £X` FILLS IS GONE. Measured on the rendered
+                        page: the India card carried four of them, every one a
+                        domain-deep fill at the same weight — four primaries in
+                        one card, which is none (`BRIEF-16` J1, at card level).
+                        The lines are a stack now, each with its verdict, the
+                        line anybody can check, and the diff where the Clerk
+                        changed one; the ONE loud control belongs to the block,
+                        at the foot, which is `SCREENS.md` rule ②. */}
+                    <Countersign rows={g.sig.rows} marketName={g.market} posted={g.drafts.filter((d) => d.posted).map((d) => d.code)} />
+
+                    <span style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+                      <Link
+                        href={g.shape === "block" ? "/make?t=make" : `/market?d=${g.drafts[0]?.domain ?? "GR"}`}
+                        className="seo-post" style={{
+                          display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 40,
+                          padding: "0 16px", borderRadius: "var(--r-xs)", background: hue.deep, color: "#fff",
+                          fontSize: 13, fontWeight: 650,
+                        }}>
+                        {g.shape === "block"
+                          ? `Open the project · ${mfig(g.sig.totalGbp)}`
+                          : `Post it at ${mfig(g.sig.totalGbp)}`}
+                      </Link>
+                      <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
+                        £{g.perSearch?.toFixed(2)} a month for every search it recovers.
+                      </span>
+                    </span>
                   </div>
                   )}
                 </div>

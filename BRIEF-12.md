@@ -150,24 +150,64 @@ anyone remembering it.*
 > same rows and agreeing together is a verdict with no address, in a product where every figure names
 > the row it came from.* **Two different questions: *is it worth doing* · *can it be written down*.**
 
-- [ ] **G7 · THE ANALYST'S PASS.** *A gap becomes a block with ordered bricks.* **Priced from the
+- [x] **G7 · THE ANALYST'S PASS.** *A gap becomes a block with ordered bricks.* **Priced from the
   registry's SETTLED MEDIANS, never from a literal.** ⚑ *`BRIEF-15 §M5` built `ConsiderationPart.
   onCriterion` — payment timing joined to ordered criteria — so the payment shape already exists.*
-- [ ] **G8 · ⛔ THE CLERK'S PASS, AND ITS FOUR CHECKS ARE ARITHMETIC, NOT A MODEL.** *Enough distinct
+  ✅ **`src/lib/geo/analyst.ts`, and it replaced six literals** — `gbp: 46_000` and five more, typed
+  into the file whose opening comment reads NOTHING HERE INVENTS A FIGURE IT CANNOT POINT AT, with a
+  refusal three sections down computing cost-per-search off them. **Every price is now
+  `typePrice(domain, typeCode)`: the median of what that registry type has actually settled at, with
+  the row count beside it.**
+  ⛔ **IT WRITES AGAINST THE FOOTPRINT, NEVER AGAINST THE PERCENTAGE — so `G9` is not a rule bolted
+  on top of it, it is the only thing the function can produce.**
+  ⚑ **And the target is the MEDIAN, not total coverage.** *Driving every field to full would cost the
+  same in every market and be a template wearing a reading's clothes. India gets four lines, the
+  United States one.* ⛔ **AND ONE THING IT WILL NOT DO: mint a registry row for product schema.**
+  *I checked — `seed.ts` picks a type with `inDomain[(i * 7 + 3) % inDomain.length]`, so one new row
+  re-rolls every archived brick in that domain. `npm run seed` would have named it. `typeCode: null`
+  instead, and the Clerk deals with it.*
+- [x] **G8 · ⛔ THE CLERK'S PASS, AND ITS FOUR CHECKS ARE ARITHMETIC, NOT A MODEL.** *Enough distinct
   observations · enough settled comparables · worth per search recovered against the ceiling ·
   **and the criterion is an ACT THE HOLDER CONTROLS.*** **Verdict: `signed · narrowed · refused`.**
-- [ ] **G9 · ⛔ THE CRITERION IS THE ACT, NEVER THE NUMBER — AND THIS IS THE WHOLE INSIGHT.**
+  ✅ **`src/lib/geo/clerk.ts`. Four checks, four figures, no model.** *Across the four gaps: 7 signed,
+  2 narrowed, 2 refused — and `npm run geo` G9 FAILS if any verdict has no data behind it, because a
+  verdict nothing has ever tested is a verdict nobody has tested.*
+- [x] **G9 · ⛔ THE CRITERION IS THE ACT, NEVER THE NUMBER — AND THIS IS THE WHOLE INSIGHT.**
   > *"Ostium is cited in at least one of these 40 India prompts by 12 November"* **asks a stranger to
   > guarantee what four models decide to say. Nobody controls that.**
   > ✅ *"The twelve comparison pages and the product schema are published and crawlable on
   > ostium.com/in by 12 November."*
   **THE MEASUREMENT STAYS. IT JUST STOPS DECIDING WHETHER SOMEONE GETS PAID.**
-- [ ] **G10 · THE TWO-COLUMN CARD.** *Left: what the Analyst proposed. Right: what the Clerk will sign,
+  ✅ **BUILT AS A LINTER, NOT A RULE — a list of things nobody controls, each row naming WHO DECIDES
+  IT.** ⛑ **It caught one on its first run, one level below your own example: the Analyst wrote
+  *"2,310 third-party reviews in en-IN are live and independently retrievable"*, which reads exactly
+  like an act and is not.** *The holder controls asking. Strangers decide whether to write. Narrowed
+  to the send, with the count kept as a measurement that no longer decides whether anybody is paid.*
+  ⛔ **AND IT CAUGHT ITSELF: the first pattern had no window and refused the rewrite it had just
+  produced.** *A blunt linter that refuses its own answer makes the narrowing look impossible.*
+- [x] **G10 · THE TWO-COLUMN CARD.** *Left: what the Analyst proposed. Right: what the Clerk will sign,
   with the changed line marked.* **Underneath, one sentence in `VOICE.md`'s voice.** **He can override
   either, and the override is written on the brick forever.**
-- [ ] **G11 · ⛔ THE REFUSALS ARE READABLE TOO**, each with what would make it pass. *A refusal nobody
+  ✅ **`src/components/Countersign.tsx`, drawn from refero with the images opened** — GitHub's PR
+  files view for the two columns locked to one row and the change marked AT THE LINE, Cursor's
+  review workspace for a stack of small objects rather than one split pane (the version that survives
+  390px), Understory's reports for a failed row living in the same list as a finished one.
+  ⛔ **A LINE WITH NOTHING ON ITS RIGHT IS NOT A DIFF — a signed row is one line.** *Red and green are
+  refused: green here means both sides ticked.*
+  ⚑ **And it found a fault J1 cannot see: the India card carried FOUR equally loud `Post it at £X`
+  fills — four primaries in one object, which is none.** *One block-level control now, at the foot.*
+  ⛔ **The override fires the round's own motion: `arc()` as an animation path with an impact velocity
+  handed to the spring that receives it** (`motion://examples/react/add-to-basket`, neither anywhere
+  else in this product). *It fires on the one press that changes what the record says — an entrance
+  would have been decoration.*
+- [x] **G11 · ⛔ THE REFUSALS ARE READABLE TOO**, each with what would make it pass. *A refusal nobody
   can read is the `ROUND-15` fault — a stale refusal is found by nothing, because everything about it
   reads as rigour.*
+  ✅ **Every failed check carries `says` AND `toPass`, and `npm run geo` G11 fails any that does not.**
+  ⛔ **Nothing is in a drawer** — `ROUND-17` §② found notice-in-a-drawer once already, and a refusal
+  you have to press to read is the same fault. ⚑ *Except where the fix is already on screen: on a
+  narrowed row the right-hand column IS `toPass`, and printing the instruction under the thing it
+  describes is the same sentence twice.*
 
 ---
 

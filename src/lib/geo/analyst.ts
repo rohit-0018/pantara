@@ -192,6 +192,17 @@ export function proposalFor(market: string, marketName: string, language: string
     taken.push(c);
     got += c.gain;
   }
+  /* ⛔ A LINE THE MECHANISM REQUIRES COMES WITH THE LINE THAT REQUIRES IT, and
+     this is not a preference. Thirty pages a parser cannot read is thirty pages:
+     publishing them and leaving the schema off is paying for a shelf and not
+     putting anything on it. The first pass ranked schema last — it has no
+     registry type and therefore no price, and an unpriced line cannot be ranked
+     on price — and the arithmetic then dropped the one structural prerequisite
+     from every proposal. **Cheapest-first is how the list is CHOSEN; it is not
+     allowed to break what the list is FOR.** */
+  const pages = taken.find((c) => c.field === "localisedPages");
+  const schema = candidates.find((c) => c.field === "schema");
+  if (pages && schema && !taken.includes(schema)) taken.push(schema);
   if (!taken.length) return null;
 
   /* selected on price, SEQUENCED on the mechanism: pages have to exist before

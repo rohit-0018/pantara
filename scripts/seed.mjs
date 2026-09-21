@@ -98,6 +98,8 @@ const CHAPTERS = [
      declares a generator and draws from none. */
   ["geo/model",   "the presence weighting — a policy number, arguable out loud"],
   ["geo/observe", "the engine surfaces, the footprints, the governed prompts, and every observation the figures are counted from"],
+  ["geo/analyst", "what the Analyst proposes against a footprint, and what it prices it at"],
+  ["geo/clerk",   "the four checks, the things nobody controls, and the verdict on every line"],
 ];
 
 /* ⛔ AN INDEX IS THE SAME ROWS IN A MAP. Digesting `BRICK_BY_CODE` beside
@@ -156,6 +158,10 @@ const DERIVED = [
     M.house.markets().map((m) => [m.id, M["geo/observe"].rankOf(m.id, m.name, M.house.BUSINESS.name)]))],
   ["geo/observe", "bySurfaceFor(:market)", (M) => Object.fromEntries(
     M.house.markets().map((m) => [m.id, M["geo/observe"].bySurfaceFor(m.id, m.name, M.house.BUSINESS.name)]))],
+  ["geo/analyst", "proposalFor(:market)", (M) => Object.fromEntries(
+    M.house.markets().map((m) => [m.id, M["geo/analyst"].proposalFor(m.id, m.name, M["geo/observe"].LANGUAGE[m.id], M.house.MEDIAN)]).filter(([, v]) => v))],
+  ["geo/clerk", "countersign(:market)", (M) => Object.fromEntries(
+    M.house.gaps().map((g) => [g.id, g.sig]))],
 ];
 
 /* ── A DETERMINISTIC SHAPE FOR ANY VALUE ─────────────────────────────────── */

@@ -57,6 +57,19 @@ const KINDS = [
      `components/VentureTape.tsx` carries the scroll-driven strip without it. */
   { id: "Ticker · scroll-driven", re: /<MotionTicker[^>]*offset=/, plus: true,
     src: "motion://examples/react/ticker-scroll", what: "the same track, with scroll as its offset — BLOCKED, see the note in this file" },
+  /* ⛔ ROUND 12 · TWO ROWS FROM ONE PREMIUM EXAMPLE, AND THEY ARE DISTINCT WAYS
+     OF MOVING RATHER THAN ONE. `arc()` decides the SHAPE OF THE PATH between two
+     points; an explicit impact `velocity` decides how the thing that receives it
+     BEHAVES ON ARRIVAL. A product could take either without the other, which is
+     this file's own test for a row. */
+  /* ⛔ `path: arc(` AND NOT `arc(`. The first version matched a local helper in
+     `draw.tsx` that computes an SVG dasharray and has nothing to do with Motion,
+     so the registry claimed a file used a mechanism it does not. A register that
+     is wrong about one row is a register nobody can cite. */
+  { id: "arc() · a curved path between two points", re: /path:\s*arc\s*\(/, plus: true,
+    src: "motion://examples/react/add-to-basket", what: "an animation travels a curve rather than a straight line between where it was and where it lands" },
+  { id: "spring handed an impact velocity", re: /velocity:\s*-?\d|velocity:\s*[A-Za-z_$][\w$]*\.getVelocity/, plus: true,
+    src: "motion://examples/react/add-to-basket", what: "a spring starts with the speed of the thing that hit it instead of from rest" },
   { id: "ScrambleText", re: /\bScrambleText\b/, plus: true,
     src: "motion://docs/react/react-scramble-text", what: "characters cycle before settling" },
   { id: "usePointerPosition", re: /\busePointerPosition\b/, plus: true,

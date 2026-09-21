@@ -1,6 +1,6 @@
 {
   "what": "The seeded record, hashed. `npm run seed` fails when any of this moves. If you MEANT it to move, this file's diff is the commit saying so.",
-  "record": "022d10ed042f3500",
+  "record": "14a6353bf70cf4a1",
   "chapters": [
     {
       "chapter": "taxonomy",
@@ -36,7 +36,7 @@
       "chapter": "house",
       "what": "the markets, the gaps, the flows and their run ledgers",
       "rows": 80,
-      "hash": "ea0d725a072c7053"
+      "hash": "9118e89913a71e95"
     },
     {
       "chapter": "places",
@@ -95,8 +95,20 @@
     {
       "chapter": "geo/observe",
       "what": "the engine surfaces, the footprints, the governed prompts, and every observation the figures are counted from",
-      "rows": 3043,
-      "hash": "2805287efa056cfe"
+      "rows": 3046,
+      "hash": "99ec116ee21d05aa"
+    },
+    {
+      "chapter": "geo/analyst",
+      "what": "what the Analyst proposes against a footprint, and what it prices it at",
+      "rows": 5,
+      "hash": "c0f821a4a0bc1d81"
+    },
+    {
+      "chapter": "geo/clerk",
+      "what": "the four checks, the things nobody controls, and the verdict on every line",
+      "rows": 5,
+      "hash": "443cd9a9613f4739"
     }
   ],
   "streams": [

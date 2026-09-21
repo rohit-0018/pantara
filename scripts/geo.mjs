@@ -36,6 +36,11 @@
           surface exposes any.
      G5   CONSUMER AND API ARE NEVER MERGED — no API row is inside a consumer
           figure, and every API surface reports `not_tested` with its reason.
+     G9   THE CRITERION IS THE ACT — nothing signed or narrowed binds payment
+          to something nobody controls, and all three verdicts have data behind
+          them. A verdict with no data is a verdict nothing has ever tested.
+     G11  EVERY REFUSAL IS READABLE and says what would make it pass. A refusal
+          nobody can act on is a badge, which is the `ROUND-15` fault.
      G18  THE HELD-OUT SET IS NEVER READ — a control prompt that appears in a
           scan is a control set that has been disclosed.
      G6   NOTHING CALLS OUT — no `fetch`, no http client, nowhere under
@@ -59,6 +64,8 @@ const P = (s = "") => console.log(s);
 const M = {
   model: await import(pathToFileURL(path.join(GEO, "model.ts")).href),
   observe: await import(pathToFileURL(path.join(GEO, "observe.ts")).href),
+  analyst: await import(pathToFileURL(path.join(GEO, "analyst.ts")).href),
+  clerk: await import(pathToFileURL(path.join(GEO, "clerk.ts")).href),
   house: await import(pathToFileURL(path.join(LIB, "house.ts")).href),
 };
 
@@ -84,6 +91,23 @@ function context() {
     fields: M.model.OBSERVATION_FIELDS,
     register: M.model.REGISTER,
     word: M.model.REGISTER_WORD,
+    /* the Analyst's proposal and the Clerk's countersignature, per market,
+       computed the way `house.ts` computes them so the gate and the surface
+       cannot be reading two different things */
+    countersigned: (market) => {
+      const p = M.analyst.proposalFor(market.id, market.name, M.observe.LANGUAGE[market.id], M.house.MEDIAN);
+      if (!p) return null;
+      const obs = M.observe.observationsFor(market.id, market.name, BRAND).filter((o) => o.status === "ok");
+      return {
+        proposal: p,
+        sig: M.clerk.countersign(p, {
+          shortfall: M.house.shortfall(M.house.markets().find((x) => x.id === market.id)),
+          distinctPrompts: new Set(obs.map((o) => o.promptVersionId)).size,
+          ceiling: M.house.WORTH_PER_SEARCH,
+        }),
+      };
+    },
+    notYours: M.clerk.notYours,
     frozen: true,
   };
 }
@@ -270,6 +294,53 @@ const LAWS = [
     },
   },
   {
+    id: "G9", what: "the criterion is the act — nothing signed binds payment to something nobody controls",
+    run(c) {
+      const bad = [];
+      let signed = 0, refused = 0, narrowed = 0;
+      for (const m of c.markets) {
+        const cs = c.countersigned(m);
+        if (!cs) continue;
+        for (const row of cs.sig.rows) {
+          if (row.verdict === "refused") { refused++; continue; }
+          if (row.verdict === "narrowed") narrowed++; else signed++;
+          /* the criterion that will actually be signed — the Clerk's, where it
+             rewrote one */
+          const text = row.changed ? row.changed.now : row.brick.criterion;
+          const wrong = c.notYours(text);
+          if (wrong) bad.push(`${row.brick.code} is ${row.verdict} and still binds ${wrong.decider}`);
+          if (row.verdict === "narrowed" && !row.changed) bad.push(`${row.brick.code} is narrowed and does not say what changed`);
+        }
+      }
+      if (!narrowed) bad.push("no line was ever narrowed — a verdict with no data is a verdict nothing has tested");
+      if (!refused) bad.push("no line was ever refused — a verdict with no data is a verdict nothing has tested");
+      return { bad, count: `${signed} signed, ${narrowed} narrowed, ${refused} refused` };
+    },
+  },
+  {
+    id: "G11", what: "every refusal is readable, and says what would make it pass",
+    run(c) {
+      const bad = [];
+      let n = 0;
+      for (const m of c.markets) {
+        const cs = c.countersigned(m);
+        if (!cs) continue;
+        for (const row of cs.sig.rows) {
+          for (const check of row.checks) {
+            if (check.ok) continue;
+            n++;
+            if (!check.says?.trim()) bad.push(`${row.brick.code}/${check.id} refuses and does not say on what`);
+            if (!check.toPass?.trim()) bad.push(`${row.brick.code}/${check.id} refuses and does not say what would make it pass`);
+          }
+          if (row.verdict !== "signed" && !row.line?.trim()) {
+            bad.push(`${row.brick.code} is ${row.verdict} with no sentence under it`);
+          }
+        }
+      }
+      return { bad, count: `${n} failed checks, every one of them readable` };
+    },
+  },
+  {
     id: "G18", what: "the held-out set is never read — a disclosed control is not a control",
     run(c) {
       const bad = [];
@@ -342,6 +413,16 @@ if (argv.includes("--selftest")) {
     ["G5", "an API row joins a consumer figure", (c) => ({
       ...c,
       obs: (m, r) => [...c.obs(m, r), { ...c.obs(m, r)[0], id: "ob-injected", engineSurfaceId: "es-openai-api" }],
+    })],
+    ["G9", "a signed line binds what an engine decides", (c) => ({
+      ...c,
+      countersigned: (m) => { const r = c.countersigned(m); if (!r) return r;
+        return { ...r, sig: { ...r.sig, rows: r.sig.rows.map((x, i) => (i === 0 ? { ...x, brick: { ...x.brick, criterion: "Ostium is cited in at least one of these 40 prompts by 12 November." } } : x)) } }; },
+    })],
+    ["G11", "a refusal arrives with no way out of it", (c) => ({
+      ...c,
+      countersigned: (m) => { const r = c.countersigned(m); if (!r) return r;
+        return { ...r, sig: { ...r.sig, rows: r.sig.rows.map((x) => ({ ...x, checks: x.checks.map((ch) => (ch.ok ? ch : { ...ch, toPass: "" })) })) } }; },
     })],
     ["G18", "a control prompt is read in the open scan", (c) => ({
       ...c,

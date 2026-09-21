@@ -2110,3 +2110,52 @@ the pounds figure becomes a real charge and this control needs his signature,
 not just his press.
 **To reverse:** drop the second currency from the ask and the scan is sold as
 twelve credits again.
+
+## ROUND 12 · G8 · THE FOURTH CHECK IS A LINTER, NOT A RULE — `lib/geo/clerk.ts`
+
+**`BRIEF-12` G9 is the round's whole insight and it arrived as a sentence:**
+*the criterion is the act, never the number.* A sentence in a brief dies the
+first time somebody is in a hurry.
+
+So it is a list of things nobody controls, each row naming **who actually
+decides it** — *the engine decides what it cites · four models decide what they
+say · strangers decide whether to write a review* — and the Clerk runs every
+proposed criterion through it before it can be signed. `npm run geo` G9 holds
+it: no signed or narrowed line may match.
+
+**Why the product is better:** it refuses sentences the brief did not think of.
+It caught one on its first run, one level below the brief's own example — the
+Analyst wrote *"2,310 third-party reviews in en-IN are live and independently
+retrievable"*, which reads exactly like an act and is not. The holder controls
+asking; strangers decide whether to write. So the Clerk narrowed it to the send.
+
+⛔ **And it caught itself.** The first pattern had no window — `\breviews?\b[^.]*`
+— so it matched *"A review request is sent … and the send log is retrievable"*
+and refused the rewrite it had just produced. **A blunt linter that refuses its
+own answer is worse than no linter: it makes the narrowing look impossible.**
+The window is forty characters now.
+
+**Bound to:** the decider being nameable. A row that cannot say who decides the
+thing does not belong in the list — that is the difference between this and a
+word blacklist.
+**To reverse:** empty `NOT_YOURS` and every criterion signs.
+
+## ROUND 12 · G10 · SEVEN EQUALLY LOUD `Post it at £X` FILLS BECOME ONE — `/seo`
+
+**Measured on the rendered page: the India gap card carried four of them**, each
+a domain-deep fill at the same weight, in one card. That is `BRIEF-16` J1's
+fault at card level — four primaries in one object, which is none — and it had
+survived because J1 measures the SCREEN's fold, not a card's interior.
+
+The lines are a stack now, each with its verdict, the act anybody can check, and
+two columns **only where the Clerk changed something**. The one loud control
+belongs to the block, at the foot: *Open the project · £39.5k*. `SCREENS.md`
+rule ②, which round sixteen took from Microsoft Marketplace's forty product
+cards, none of which is the page's loud control.
+
+**Why the surface is better:** `clutterPer100` fell 14.6 → 6.8 and
+`borderedPer100` 17.9 → 12.9 on a section that gained the entire countersign
+conversation. Words rose 945 → 1,423, and that rise is the subject: the criterion,
+the verdict and the reason did not exist on this tab before.
+
+**To reverse:** put the grid back and the card has four primaries again.
