@@ -68,7 +68,18 @@ SELF=$0
 #    later, set it to the auditor's own write flag — and NOT before the revert defect above
 #    is closed. No other line in this file may put a flag into the child's argv, and
 #    `--selftest-argv` prints the argv so that claim is checkable rather than promised.
-AUDITOR_WRITE_SWITCH=""
+# ⛔ ENABLED 2026-09-22. The revert defect this was held for IS CLOSED: the auditor now refuses
+#    rather than overwriting when the brief changed under it, appends bytes instead of rebuilding
+#    from a remembered buffer, and verifies that every tick present at read time is STILL present.
+#    Driven with a real racing background process at several timings.
+#    `--retry-collision 2` closes the gap its own fixer named: nothing outside the auditor treated
+#    exit 15 (a lost race) as "re-run me", so a builder ticking during a multi-minute derivation
+#    made the run publish NOTHING, silently — the safe direction, and a silent one.
+#    AND THE FLOOD IS BOUNDED BY THE AUDITOR'S OWN CAP, not by this switch: the cap is the count of
+#    lines the builder has closed, so a fresh round starts at ZERO and ratchets up one at a time.
+#    The auditor cannot outrun the builder by construction.
+#    TO TURN WRITES OFF AGAIN: set this back to an empty array. It is the only line that grants it.
+AUDITOR_WRITE_SWITCH=( --write --retry-collision 2 )
 
 # ── DECLARED PREDICATE CONSTANTS, each with the reason it is that number ──────────────────
 # WATCHDOG — seconds before a launched run is killed. A run drives served pages; if nothing
@@ -237,7 +248,7 @@ decide(){ # sets DECISION to: FIRE <sha> <range> | DECLINE <reason>
 # ── THE ARGV. Built in ONE place, so `--selftest-argv` prints the same list that is exec'd.
 build_argv(){
   ARGV=( "$NODE" "$AUDITOR" )
-  [ -n "$AUDITOR_WRITE_SWITCH" ] && ARGV+=( "$AUDITOR_WRITE_SWITCH" )
+  [ ${#AUDITOR_WRITE_SWITCH[@]} -gt 0 ] && ARGV+=( "${AUDITOR_WRITE_SWITCH[@]}" )
   return 0
 }
 
