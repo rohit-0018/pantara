@@ -8,7 +8,16 @@ import type {
   Block, BlockState, PriorRole,
 } from "./types";
 
-const r = mulberry(0x7a11e5);
+/* ⛔ ROUND 12 · G0 · THE TRUNK STREAM THAT WAS NEVER A TRUNK.
+   `const r = mulberry(0x7a11e5)` stood here from the first commit — the stream
+   a reader would assume this whole file draws from, and it was DECLARED AND
+   NEVER DRAWN FROM. Fourteen streams in this file and not one of them was it.
+   `npm run seed --selftest` found it by injecting a draw into it and watching
+   nothing move, which read as a broken gate for ten minutes and was a broken
+   assumption. Removing it moves nothing — and that is not a claim, it is the
+   one thing this round can now prove: the record hash is identical either side
+   of this deletion. The real trunk is `ar` at the archive, and it is named
+   there. (`ROUND-15`: a rule in the record that nothing reads is not a rule.) */
 
 /* ── Members ─────────────────────────────────────────────────────────────── */
 
@@ -425,7 +434,12 @@ function bindToCriteria(rr: () => number, parts: ConsiderationPart[], criteria: 
 
 function makeConsideration(rr: () => number, domain: DomainId, base: number): ConsiderationPart[] {
   const parts: ConsiderationPart[] = [];
-  const style = r === undefined ? 0 : rr();
+  /* ⛔ ROUND 12 · G0 · this read `r === undefined ? 0 : rr()`, where `r` was the
+     module-level generator declared at the top of this file. A generator is a
+     function and a function is never `undefined`, so the first branch could not
+     fire and the only thing that reference did was keep a dead stream alive.
+     Same value, same draw, one fewer ghost. */
+  const style = rr();
   const P = (p: Omit<ConsiderationPart, "when">): ConsiderationPart => ({ ...p, when: "on-confirmation" });
   if (domain === "CP") {
     parts.push(P({ kind: "equity", gbp: base, note: `${(base / 40000).toFixed(2)}% on a £${(base * 40 / 1e6).toFixed(1)}m post`, vesting: { months: 48, cliffMonths: 12 } }));

@@ -1,0 +1,142 @@
+{
+  "what": "The seeded record, hashed. `npm run seed` fails when any of this moves. If you MEANT it to move, this file's diff is the commit saying so.",
+  "record": "6d931e7e7d3c4cfe",
+  "chapters": [
+    {
+      "chapter": "taxonomy",
+      "what": "the domains, the registry of types, the jurisdictions",
+      "rows": 79,
+      "hash": "3d4804f97d20d07a"
+    },
+    {
+      "chapter": "names",
+      "what": "the people and the organisations the record is drawn from",
+      "rows": 4,
+      "hash": "a1944bca43337e2e"
+    },
+    {
+      "chapter": "credits",
+      "what": "what every metered act costs",
+      "rows": 9,
+      "hash": "f481b98cdd443b62"
+    },
+    {
+      "chapter": "seed",
+      "what": "the members, ventures, societies, memberships, applications, bricks, blocks, approvals, settlements and the standing log",
+      "rows": 9072,
+      "hash": "14594790078dc72d"
+    },
+    {
+      "chapter": "content",
+      "what": "the wire, the threads, the requests, the calls, trust's rows, the forms, the contracts and the meters",
+      "rows": 713,
+      "hash": "303c97c3af34fe44"
+    },
+    {
+      "chapter": "house",
+      "what": "the markets, the gaps, the flows and their run ledgers",
+      "rows": 80,
+      "hash": "bfddc0ba1fa6a770"
+    },
+    {
+      "chapter": "places",
+      "what": "how many fields a tier's brick is listed in",
+      "rows": 3,
+      "hash": "cae2fe8810eb42bf"
+    },
+    {
+      "chapter": "attach",
+      "what": "the attachments on members, bricks and blocks",
+      "rows": 363,
+      "hash": "f0ee4e98b0c7900e"
+    },
+    {
+      "chapter": "offers",
+      "what": "the offers on a job and the engagements against an issuer",
+      "rows": 76,
+      "hash": "e863f2bb0a139502"
+    },
+    {
+      "chapter": "market",
+      "what": "the lenses and what is visible in them",
+      "rows": 29,
+      "hash": "c5e0d333dacce2a5"
+    },
+    {
+      "chapter": "social",
+      "what": "who follows whom",
+      "rows": 65,
+      "hash": "7737f6fbd4931bd8"
+    },
+    {
+      "chapter": "outside",
+      "what": "the messages from outside and the daily brief",
+      "rows": 17,
+      "hash": "fdfa067a0ff2fe40"
+    },
+    {
+      "chapter": "life",
+      "what": "the life profiles and what they match on",
+      "rows": 102,
+      "hash": "b6ec708ee0046d03"
+    },
+    {
+      "chapter": "company",
+      "what": "the companies, their seats and their trees",
+      "rows": 20,
+      "hash": "0f79157c454b9c4d"
+    }
+  ],
+  "streams": [
+    {
+      "file": "src/lib/attach.ts",
+      "draws": 3,
+      "covered": true
+    },
+    {
+      "file": "src/lib/company.ts",
+      "draws": 1,
+      "covered": true
+    },
+    {
+      "file": "src/lib/content.ts",
+      "draws": 9,
+      "covered": true
+    },
+    {
+      "file": "src/lib/house.ts",
+      "draws": 4,
+      "covered": true
+    },
+    {
+      "file": "src/lib/life.ts",
+      "draws": 1,
+      "covered": true
+    },
+    {
+      "file": "src/lib/market.ts",
+      "draws": 2,
+      "covered": true
+    },
+    {
+      "file": "src/lib/offers.ts",
+      "draws": 2,
+      "covered": true
+    },
+    {
+      "file": "src/lib/outside.ts",
+      "draws": 1,
+      "covered": true
+    },
+    {
+      "file": "src/lib/seed.ts",
+      "draws": 14,
+      "covered": true
+    },
+    {
+      "file": "src/lib/social.ts",
+      "draws": 1,
+      "covered": true
+    }
+  ]
+}

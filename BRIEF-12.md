@@ -39,12 +39,23 @@ anyone remembering it.*
 > # OBSERVATIONS, ENGINE SURFACES, PROMPT VERSIONS — SO IT RE-ROLLS THE PRODUCT UNLESS IT IS BUILT
 > # NOT TO.**
 
-- [ ] **G0 · ⛔ BEFORE ANY GEO FIELD EXISTS: A GATE THAT CATCHES A RE-ROLL.** *`npm run seed`: hash the
+- [x] **G0 · ⛔ BEFORE ANY GEO FIELD EXISTS: A GATE THAT CATCHES A RE-ROLL.** *`npm run seed`: hash the
   seeded record — every member, job, settlement, call and figure a surface reads — and FAIL when the
   hash moves without a commit saying it should.* ⛔ **Driven to fail first: add one throwaway
   `chance()` draw and make the gate name what moved.**
   ⚑ **Nothing in thirty-eight instruments looks at this. Build it, and it protects every round after
   this one, not just this one.**
+  ✅ **`npm run seed`, and it is `walk`'s FIRST gate now — 10,632 rows across 14 chapters, 0.25s, no
+  browser.** *`notes/seed.lock.json` is the one a human reads; `notes/seed.rows.json` is the forensic
+  index that lets a failure say `PR-0416 changed subject` instead of `the hash moved`.* **Driven to
+  fail, 3 of 3: one extra draw on the archive's trunk stream reported 6,212 rows changed, 1,398 added
+  and 1,371 gone, each named by key — and a new file drawing from a stream no chapter covers fails
+  the census.**
+  ⛔ **AND ITS FIRST RUN FOUND ONE: `seed.ts`'s assumed trunk — `const r = mulberry(0x7a11e5)`, there
+  since the first commit — was DECLARED AND NEVER DRAWN FROM.** *Its only reader was
+  `r === undefined ? 0 : rr()`, a branch that cannot fire because a generator is never `undefined`.
+  Both are gone, and the removal is **proven** inert rather than assumed: the record hash reads
+  `6d931e7e7d3c4cfe` on either side of it.*
 - [ ] **G0b · ⛔ AND THE GEO MODEL DRAWS FROM ITS OWN STREAM, NEVER THE SHARED ONE.** *A separate
   seeded generator for observations and prompts.* **Then this module cannot move a single figure on
   any existing surface, and the gate above proves it rather than assuming it.**
