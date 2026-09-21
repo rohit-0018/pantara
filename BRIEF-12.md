@@ -27,6 +27,30 @@ anyone remembering it.*
 
 ---
 
+## ⛔ ①b THE SEED IS ORDER-DEPENDENT — AND THIS ROUND WILL TRIP IT ON ITS FIRST COMMIT
+
+> ⛔ **`ROUND-17` FOUND IT BY ACCIDENT AND IT IS A LANDMINE, NOT AN INCIDENT.** *Deleting
+> `consentToRecord` deleted its two `chance()` draws, **shifting every later pick**. A named call
+> changed subject, a door's figure went 11 → 17, and two `SCREENS.md` rows silently stopped being
+> true — **with a green build, green types and a green `walk`.*** ⚑ **`npm run job`, one round old,
+> was the only thing that saw it.**
+>
+> # ⛔ **ADDING DRAWS DOES EXACTLY WHAT DELETING THEM DID. THIS ROUND ADDS A WHOLE DATA MODEL —
+> # OBSERVATIONS, ENGINE SURFACES, PROMPT VERSIONS — SO IT RE-ROLLS THE PRODUCT UNLESS IT IS BUILT
+> # NOT TO.**
+
+- [ ] **G0 · ⛔ BEFORE ANY GEO FIELD EXISTS: A GATE THAT CATCHES A RE-ROLL.** *`npm run seed`: hash the
+  seeded record — every member, job, settlement, call and figure a surface reads — and FAIL when the
+  hash moves without a commit saying it should.* ⛔ **Driven to fail first: add one throwaway
+  `chance()` draw and make the gate name what moved.**
+  ⚑ **Nothing in thirty-eight instruments looks at this. Build it, and it protects every round after
+  this one, not just this one.**
+- [ ] **G0b · ⛔ AND THE GEO MODEL DRAWS FROM ITS OWN STREAM, NEVER THE SHARED ONE.** *A separate
+  seeded generator for observations and prompts.* **Then this module cannot move a single figure on
+  any existing surface, and the gate above proves it rather than assuming it.**
+
+---
+
 ## ⛔ ② THE MEASUREMENT UNIT, AND WHAT IS SEEDED VERSUS WHAT COSTS MONEY
 
 - [ ] **G2 · THE OBSERVATION IS THE ATOM.** *One execution of one exact prompt version against one
