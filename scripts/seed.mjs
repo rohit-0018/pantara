@@ -38,13 +38,25 @@
    A chapter list goes stale the moment somebody adds a module. So the gate also
    greps the source for `mulberry(` and fails when a file that draws is not
    covered by a chapter. **A new generator cannot slip past this gate by being
-   new.** That is `G0b`'s teeth as much as `G0`'s.
+   new.**
+
+   ── AND `G0b` · THE GEO MODULE'S OWN STREAM ────────────────────────────────
+
+   Two rules, both checked here, because the round that adds observations,
+   engine surfaces and prompt versions is the round most likely to rebuild the
+   landmine one directory along:
+
+     ① nothing under `src/lib/geo/` calls `mulberry` — every GEO draw goes
+        through `geoStream(kind, key)`, which is KEYED, so adding a row cannot
+        move a row;
+     ② nothing outside `src/lib/geo/` calls `geoStream` — that stream is the
+        module's own, not a way around the record's.
 
      npm run seed                  check the record against the lock
      npm run seed -- --accept      bless it; the lock's diff is the commit saying so
      npm run seed -- --chapter X   print one chapter's rows
      npm run seed -- --streams     the census only — who draws, and is it covered
-     npm run seed -- --selftest    ⛔ add a throwaway draw and prove it is named
+     npm run seed -- --selftest    ⛔ five injuries, and the gate has to name all five
    ──────────────────────────────────────────────────────────────────────────── */
 import "./_ts.mjs";
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
@@ -193,17 +205,51 @@ function sources(dir, out = []) {
   return out;
 }
 
+const GEO_DIR = path.join(LIB, "geo");
+const GEO_STREAM = path.join(GEO_DIR, "stream.ts");
+/* the two generators themselves. Declaring a stream is not drawing from one, and
+   the files that declare them are the two this census cannot ask to be covered. */
+const GENERATORS = new Set([path.join(LIB, "rng.ts"), GEO_STREAM]);
+
 function census() {
   const covered = new Set(CHAPTERS.map(([m]) => path.join(LIB, `${m}.ts`)));
   const draws = [];
   for (const f of sources(path.join(ROOT, "src"))) {
-    if (f === path.join(LIB, "rng.ts")) continue;          /* the generator itself, not a draw */
+    if (GENERATORS.has(f)) continue;
     const text = readFileSync(f, "utf8");
     const n = (text.match(/\bmulberry\s*\(/g) ?? []).length;
     if (!n) continue;
     draws.push({ file: path.relative(ROOT, f), n, covered: covered.has(f) });
   }
   return draws.sort((a, z) => a.file.localeCompare(z.file));
+}
+
+/* ── G0b · THE GEO MODULE DRAWS FROM ITS OWN STREAM, AND THIS IS THE PROOF ──
+
+   ⛔ TWO RULES, AND THE SECOND MATTERS AS MUCH AS THE FIRST.
+     ① Nothing under `src/lib/geo/` calls `mulberry` except `geo/stream.ts`.
+        A GEO file reaching for the raw generator is a GEO file building its own
+        shared trunk, which is the round-seventeen landmine rebuilt one directory
+        along.
+     ② Nothing outside `src/lib/geo/` calls `geoStream`. It is this module's own
+        generator, not a general-purpose way around the record's streams — and a
+        surface that reached for it would be drawing GEO numbers into a figure
+        that has nothing to do with GEO. */
+function geoRules() {
+  const bad = [];
+  if (!existsSync(GEO_DIR)) return bad;
+  for (const f of sources(path.join(ROOT, "src"))) {
+    const rel = path.relative(ROOT, f);
+    const text = readFileSync(f, "utf8");
+    const inGeo = f.startsWith(GEO_DIR + path.sep);
+    if (inGeo && f !== GEO_STREAM && /\bmulberry\s*\(/.test(text)) {
+      bad.push({ rel, why: "calls mulberry directly — every GEO draw goes through geoStream(kind, key)" });
+    }
+    if (!inGeo && /\bgeoStream\s*\(/.test(text)) {
+      bad.push({ rel, why: "calls geoStream from outside src/lib/geo — that stream belongs to the GEO module" });
+    }
+  }
+  return bad;
 }
 
 /* ── THE RECORD ──────────────────────────────────────────────────────────── */
@@ -240,6 +286,7 @@ async function read() {
     record: hashOf(chapters.map((c) => c.chapter + "=" + c.hash).join("\n")),
     chapters,
     streams: census().map((d) => ({ file: d.file, draws: d.n, covered: d.covered })),
+    geo: geoRules(),
     rows,
   };
 }
@@ -278,8 +325,12 @@ if (has("--selftest")) {
   const { spawnSync } = await import("node:child_process");
   const me = fileURLToPath(import.meta.url);
   const run = () => spawnSync(process.execPath, [me], { cwd: ROOT, encoding: "utf8" });
+  const { unlinkSync } = await import("node:fs");
+  const unlink = (f) => { if (existsSync(f)) unlinkSync(f); };
   const seedFile = path.join(LIB, "seed.ts");
   const streamFile = path.join(LIB, "zz-selftest-stream.ts");
+  const geoRaw = path.join(LIB, "geo", "zz-selftest-raw.ts");
+  const outsideUse = path.join(LIB, "zz-selftest-outside.ts");
   const original = readFileSync(seedFile, "utf8");
   /* ⛔ THE ANCHOR IS A TRUNK STREAM, AND FINDING ONE WAS THE FIRST THING THIS
      SELFTEST TAUGHT. The obvious candidate — `const r = mulberry(0x7a11e5)` on
@@ -323,17 +374,38 @@ if (has("--selftest")) {
     P(`  ② A NEW FILE DRAWING FROM AN UNCOVERED STREAM — exit ${blindRun.status}, ${saw ? "named" : "NOT SEEN"}`);
     for (const line of blindRun.stdout.split("\n").filter((l) => /selftest|COVERS/.test(l)).slice(0, 4)) P(`     ${line.trim()}`);
     if (blindRun.status !== 1 || !saw) { fails++; P("     ⛔ A GENERATOR THIS GATE CANNOT SEE IS A RE-ROLL THIS GATE CANNOT CATCH."); }
+    unlink(streamFile);
+
+    /* ⛔ G0b'S TWO RULES, BOTH DRIVEN. A rule written in a comment above a
+       directory is the `ROUND-15` fault — a rule nothing reads is not a rule. */
+    writeFileSync(geoRaw, 'import { mulberry } from "../rng";\nexport const SELFTEST = mulberry(2)();\n');
+    const rawRun = run();
+    const rawSeen = /GEO MODULE'S OWN STREAM/.test(rawRun.stdout);
+    P();
+    P(`  ③ A GEO FILE REACHING PAST geoStream FOR THE RAW GENERATOR — exit ${rawRun.status}, ${rawSeen ? "named" : "NOT SEEN"}`);
+    for (const line of rawRun.stdout.split("\n").filter((l) => /zz-selftest|OWN STREAM/.test(l)).slice(0, 3)) P(`     ${line.trim()}`);
+    if (rawRun.status !== 1 || !rawSeen) { fails++; P("     ⛔ A SECOND SHARED TRUNK INSIDE GEO IS THE SAME LANDMINE ONE DIRECTORY ALONG."); }
+    unlink(geoRaw);
+
+    writeFileSync(outsideUse, 'import { geoStream } from "./geo/stream";\nexport const SELFTEST = geoStream("observation", "x")();\n');
+    const outRun = run();
+    const outSeen = /GEO MODULE'S OWN STREAM/.test(outRun.stdout);
+    P();
+    P(`  ④ A SURFACE OUTSIDE GEO DRAWING FROM THE GEO STREAM — exit ${outRun.status}, ${outSeen ? "named" : "NOT SEEN"}`);
+    for (const line of outRun.stdout.split("\n").filter((l) => /zz-selftest|OWN STREAM/.test(l)).slice(0, 3)) P(`     ${line.trim()}`);
+    if (outRun.status !== 1 || !outSeen) { fails++; P("     ⛔ THE GEO STREAM IS THAT MODULE'S, NOT A WAY AROUND THE RECORD'S."); }
+    unlink(outsideUse);
   } finally {
     writeFileSync(seedFile, original);
-    if (existsSync(streamFile)) { const { unlinkSync } = await import("node:fs"); unlinkSync(streamFile); }
+    for (const f of [streamFile, geoRaw, outsideUse]) unlink(f);
   }
 
   const after = run();
   P();
-  P(`  ③ RESTORED — exit ${after.status}: ${after.status === 0 ? "the record is back where it was left." : "⛔ THE SELFTEST LEFT THE RECORD INJURED."}`);
+  P(`  ⑤ RESTORED — exit ${after.status}: ${after.status === 0 ? "the record is back where it was left." : "⛔ THE SELFTEST LEFT THE RECORD INJURED."}`);
   if (after.status !== 0) fails++;
   P();
-  P(fails ? `  ⛔ SELFTEST FAILED — ${fails} of 3.` : "  SELFTEST PASSED — the gate fails when the record moves, and says what moved.");
+  P(fails ? `  ⛔ SELFTEST FAILED — ${fails} of 5.` : "  SELFTEST PASSED, 5 of 5 — the gate fails when the record moves, when a stream is uncovered, and when GEO reaches outside its own.");
   P();
   process.exit(fails ? 1 : 0);
 }
@@ -342,10 +414,20 @@ const now = await read();
 
 /* ── THE CENSUS, ALWAYS, BECAUSE AN UNCOVERED STREAM IS A BLIND SPOT ─────── */
 const blind = now.streams.filter((s) => !s.covered);
-if (has("--streams") || blind.length) {
+if (has("--streams") || blind.length || now.geo.length) {
   P();
   P("  STREAMS — every file that draws, and whether a chapter covers it");
   for (const s of now.streams) P(`    ${s.covered ? "ok " : "⛔ "} ${s.file}  ${s.draws} draw${s.draws === 1 ? "" : "s"}`);
+  if (now.geo.length) {
+    P();
+    P(`  ⛔ G0b — ${now.geo.length} FILE${now.geo.length === 1 ? "" : "S"} BREAK${now.geo.length === 1 ? "S" : ""} THE GEO MODULE'S OWN STREAM.`);
+    for (const g of now.geo) P(`     ${g.rel}  —  ${g.why}`);
+    P();
+    P("     A second shared trunk inside GEO keeps every existing surface safe and rebuilds");
+    P("     the landmine one directory along. A stream is keyed by what it is FOR.");
+    P();
+    process.exit(1);
+  }
   if (blind.length) {
     P();
     P(`  ⛔ ${blind.length} FILE${blind.length === 1 ? "" : "S"} DRAW${blind.length === 1 ? "S" : ""} FROM A STREAM NO CHAPTER COVERS.`);

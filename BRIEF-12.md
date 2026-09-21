@@ -56,9 +56,21 @@ anyone remembering it.*
   `r === undefined ? 0 : rr()`, a branch that cannot fire because a generator is never `undefined`.
   Both are gone, and the removal is **proven** inert rather than assumed: the record hash reads
   `6d931e7e7d3c4cfe` on either side of it.*
-- [ ] **G0b · ⛔ AND THE GEO MODEL DRAWS FROM ITS OWN STREAM, NEVER THE SHARED ONE.** *A separate
+- [x] **G0b · ⛔ AND THE GEO MODEL DRAWS FROM ITS OWN STREAM, NEVER THE SHARED ONE.** *A separate
   seeded generator for observations and prompts.* **Then this module cannot move a single figure on
   any existing surface, and the gate above proves it rather than assuming it.**
+  ✅ **`src/lib/geo/stream.ts` — `geoStream(kind, key)`, and it is KEYED, not merely separate.**
+  ⛔ *A second shared trunk at the top of the GEO module would keep every existing surface safe and
+  **rebuild the landmine one directory along** — add an observation for a ninth market and every
+  later row in that table re-rolls. A stream keyed by what it is FOR has no sequence to shift:
+  adding a row cannot move a row, deleting one cannot move a row, reordering the table cannot move a
+  row.* **`GeoKind` is a union of eight, so a typo cannot open a ninth namespace; a duplicate
+  `(kind, key)` warns in development, because two facts off one sequence agree because they are the
+  same numbers rather than because the record agrees.**
+  ⛔ **TWO RULES, BOTH MACHINE-CHECKED BY `npm run seed`, BOTH DRIVEN TO FAIL:** *nothing under
+  `src/lib/geo/` may call `mulberry` · nothing outside it may call `geoStream`.* **`--selftest` is 5
+  of 5 now.** ✅ **And the proof, not the assurance: the record hash reads `6d931e7e7d3c4cfe` with
+  the GEO stream landed — identical to before it existed.**
 
 ---
 
