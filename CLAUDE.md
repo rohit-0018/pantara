@@ -24,7 +24,8 @@ in return. It serves 32 page routes on `localhost:3300`. `SPEC.md` is the functi
 | `BRIEF-15.md` | ✅ **CLOSED 2026-09-20 — 9 of 9, 17 commits.** The machinery. `MANIFEST.tsv` 18 incomplete → 5, `npm run spec` and `npm run reach` built and driven to fail first |
 | **`ROUND-15.md`** | the machinery round's ledger. §① the one finding, eleven times · §④ eleven faults driving found and reading did not · §⑥ the honest cross |
 | `BRIEF-17.md` | ✅ **CLOSED 2026-09-21 — 10 of 10, 4 commits.** The three he answered. **TELL, DON'T ASK** is in; the Board's arithmetic followed it into the Consensus; a tier buys **places, never position**. ⚑ **Its finding: `FB9` was held for three rounds on a mis-read, and ROUND FOURTEEN HAD ALREADY MOVED THE BOARD — the blocker outlived the thing it blocked** |
-| **`BRIEF-18.md`** | ⛔ **LIVE — START HERE. Opened 2026-09-21.** ⚑ **DRIVEN: the rail has FIVE links and EIGHTEEN of twenty-three places have no front door at all.** §① the doors · §② **HOME IS THE MAP — he calls this the most important thing** · §③ **THE STUDIO: `/block/[id]` becomes the workspace, gathering six scattered views — not a new tab** · §④ refero for the composition, Motion+ for what only a Studio does |
+| `BRIEF-18.md` | ✅ **CLOSED 2026-09-21 — 16 of 16, 7 commits.** THE MAP AND THE STUDIO. `lib/atlas.ts` gives all twenty-one places one LIVE fact and the rail, the map and the palette now read ONE function; the build report is gone and so is the sibling `S6` did not see; `/projects` is the index he had not got; `/block/[id]` became the Studio without a twenty-fourth room being built. ⛔ **Its finding: `reach` pointed at PLACES DID NOT FAIL FIRST — the eighteen doorless places were doorless from the RAIL, and the index had carried twenty chips since round eleven** |
+| **`ROUND-18.md`** | ⛔ **THE LAST ROUND'S LEDGER. READ THIS FIRST AFTER A COMPACTION.** §① the gate that would not fail, and how it was injured until it did · §② why the fix is not eighteen more rail links · §③ a map of names is a table of contents · §⑤ the Studio, four things the block page did not carry · §⑧ **a line naming three movements is not a licence to invent three** · §⑨ the one question raised and not decided · §⑩ **the two crosses, named** · §⑪ what the next round inherits |
 | **`BRIEF-12.md`** | ✅ **CLOSED 2026-09-21 — 24 of 24.** THE GEO MODULE, and it is the first round in six that BUILT A SUBJECT rather than correcting one. `house.ts:94` died in the same commit as the observations; `visibility = mentions ÷ eligible`, counted; the Analyst proposes and the Clerk countersigns on four arithmetic checks; the criterion is the ACT; a machine drafts and only he signs. **Read it for the method, never for the next action** |
 | **`ROUND-12.md`** | ⛔ **THE GEO ROUND'S LEDGER, AND §① IS THE ONE THAT BINDS EVERY ROUND AFTER IT.** §① **the landmine has THREE forms — a shifted DRAW, a shifted POOL and a shifted POSITION** · §② the gate that made the round possible · §④ the five findings, four of them about saying less than you know · §⑤ what was designed rather than typed · §⑦ what the next round inherits |
 | `BRIEF-16.md` | ✅ **CLOSED 2026-09-20 — 9 of 9.** The screen's job. `npm run job` 78 findings → 0. ⚑ **Sixteen of twenty-seven surfaces had no primary action above the fold, and `Doorway`'s `actions` slot had existed since round nine with 8 of 21 filling it** |
@@ -40,7 +41,7 @@ in return. It serves 32 page routes on `localhost:3300`. `SPEC.md` is the functi
 > and a pre-commit hook fails any commit where two rows say LIVE or where "NO LIVE BRIEF" appears
 > beside a LIVE row.** *A fact with two homes is a fact that will disagree with itself.*
 >
-> **`ROUND-12.md` is the last round's ledger. `THE-ORDER.md` §① is the state.**
+> **`ROUND-18.md` is the last round's ledger. `THE-ORDER.md` §① is the state.**
 >
 > ⛔ **AND NOTHING IS BLOCKED ON THE FOUNDER. He ruled on all three, 20 September; round seventeen
 > spent every one of them and round twelve built on top of them.** ⚑ **The one thing that is HIS to
@@ -60,6 +61,22 @@ in return. It serves 32 page routes on `localhost:3300`. `SPEC.md` is the functi
 > SINGLE GEO FIELD EXISTED.** *Both were caught on the commit that created them.*
 
 **WHAT THE LAST ROUNDS PROVED, AND IT BINDS THE NEXT ONE:**
+
+> # ⛔ **ROUND EIGHTEEN'S RULE, AND IT INVERTS FOUR ROUNDS OF WORK:**
+> # **HIS "CLUTTERED AND COMPLICATED TO NAVIGATE" WAS THE OPPOSITE OF CLUTTER. MOST OF THE PRODUCT HAD NO FRONT DOOR, SO EVERYTHING HAD TO BE CRAMMED INTO THE FIVE PAGES THAT DID.**
+> *`BRIEF-14` subtracted words from twenty-seven surfaces and `BRIEF-16` put a primary action on all
+> of them, and he still could not find anything.* **Both rounds were right and neither was the
+> problem. A tidy room you cannot get to is not a tidy room.**
+>
+> ⛔ **AND ITS SECOND HALF, WHICH IS ROUND SEVENTEEN'S RULE POINTED AT A DIFFERENT TARGET: A BRIEF'S
+> OWN DRIVEN FINDING GOES STALE TOO.** *`S4`'s "0 of 20 place links carry a one-line description" was
+> already false when it was written — round eleven's `FB6` had done it. `S1`'s "point it at places
+> and let it fail first" did not fail, because the index had carried twenty chips for seven rounds.*
+> **A blocker is a claim about the product; so is a finding. Drive it before you build against it.**
+>
+> ⚑ **AND THE THING TO DO WHEN A GATE WILL NOT FAIL: INJURE IT.** *`reach --places --selftest` sets
+> the bar to zero presses and adds a place nothing links to, and must report both and exit 1.* **A
+> check that has only ever printed ✓ is `ROUND-15`'s eleven unread rules one more time.**
 
 > # ⛔ **ROUND SEVENTEEN'S RULE, AND IT COST THREE ROUNDS BEFORE IT WAS WRITTEN:**
 > # **A BLOCKER IS A CLAIM ABOUT THE PRODUCT, AND A CLAIM ABOUT THE PRODUCT GOES STALE. DRIVE THE THING BEFORE YOU BELIEVE THE RECORD THAT SAYS IT IS WAITING.**
@@ -267,7 +284,7 @@ their state, and `ROUND-9.md` carries the next action once it exists.*
     git log --oneline -8         # what actually landed
     cat ROUND-12.md              # ⛔ THE LAST ROUND'S LEDGER — §① the three forms of the landmine
     cat BRIEF-12.md              # closed 24 of 24; read it for the method, never for the next action
-    cat THE-ORDER.md             # §① — the state, and what is blocked on whom (2026-09-21: nobody)
+    cat THE-ORDER.md             # §① — the state, and the ONE question waiting on him (S13)
     cat SCREENS.md               # the contract every surface is held to
     cat STILL.md                 # what was deliberately left alone, and why
     cat FOUND-NOT-FIXED.md       # lens 1 is shut — what was found and put down
