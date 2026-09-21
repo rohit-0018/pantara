@@ -2,8 +2,7 @@ import * as React from "react";
 import Link from "next/link";
 import { MobileNav } from "./MobileNav";
 import { PageIn } from "./PageIn";
-import { Icon } from "./icons";
-import { SURFACE_HUE } from "@/lib/palette";
+import { PaletteHandle } from "./PaletteHandle";
 
 export function Shell({
   children, title, sub, wide, flush, hue,
@@ -46,15 +45,26 @@ export function Shell({
             )}
             {sub && <span className="hide-sm" style={{ fontSize: 13, color: "var(--color-ink-3)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{sub}</span>}
           </div>
-          <Link href="/analyst" className="hide-sm"
-            style={{
-              display: "inline-flex", alignItems: "center", gap: 9, height: 38, padding: "0 16px 0 14px",
-              borderRadius: "var(--r-pill)", background: "var(--color-surface)", color: "var(--color-ink-2)", fontSize: 13,
-            }}>
-            <span style={{ color: SURFACE_HUE.analyst.solid }}><Icon name="analyst" size={16} /></span>
-            Ask Pantara anything
-            <kbd className="fig" style={{ fontSize: 10, padding: "2px 5px", borderRadius: 5, background: "var(--color-sunk)", color: "var(--color-ink-3)" }}>⌘K</kbd>
-          </Link>
+          {/* ─── ROUND 18 · S3 · THE PALETTE'S HANDLE, AND IT WAS ALREADY HERE
+               WEARING SOMEBODY ELSE'S NAME ──────────────────────────────────
+
+               ⛔ THIS PILL PRINTED `⌘K` ON ALL SIXTY-THREE ROUTES AND LINKED TO
+               `/analyst`. **`Nav.tsx:61` binds ⌘K to the Switcher.** So the
+               loudest control in the product — a wide pill at the top right of
+               every screen — advertised a keystroke that does something else,
+               and the palette's only visible handle was a 40px dashed tile at
+               the bottom of the rail reading `All 20`.
+
+               ⚑ S3 ASKS FOR A VISIBLE HANDLE AND THE HANDLE EXISTED; IT HAD
+               BEEN TAKEN. The pill is already the right size, the right place
+               and the right weight, and it already says ⌘K. The only thing
+               wrong with it was where it went.
+
+               ⛔ AND THE ANALYST LOSES NOTHING. It is one of twenty places on
+               the map with a live figure of its own, it is a rail tile anybody
+               can pin, and typing its name into this palette finds it — which
+               is more doors than it had when this pill was its only one. */}
+          <PaletteHandle />
         </header>
         <main style={{
           flex: 1, minWidth: 0,

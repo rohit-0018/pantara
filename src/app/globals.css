@@ -994,6 +994,26 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .idx-dot { width: 7px; height: 7px; border-radius: var(--r-pill); background: var(--idx-hue); flex: 0 0 auto; }
 .idx-chip b { font-size: var(--t-body); font-weight: 650; letter-spacing: -0.01em; color: var(--idx-deep); }
 .idx-chip i { font-style: normal; font-size: var(--t-meta); font-weight: 700; letter-spacing: 0.02em; }
+/* ─── ROUND 18 · S3 · THE PALETTE'S HANDLE ──────────────────────────────────
+   The pill that already stood here, doing what the ⌘K printed on it says. Same
+   size, same place, same weight — a `<button>` now instead of a link to
+   somewhere else. */
+.pal-handle {
+  display: inline-flex; align-items: center; gap: 9px; height: 38px;
+  padding: 0 14px 0 12px; border-radius: var(--r-pill);
+  background: var(--color-surface); color: var(--color-ink-2);
+  font-size: var(--t-body); cursor: pointer; white-space: nowrap;
+  transition: background-color var(--motion-ui-transition-ui-duration, .2s) var(--motion-ui-transition-ui, ease);
+}
+.pal-handle:hover { background: var(--color-sunk); color: var(--color-ink); }
+.pal-mark { display: inline-flex; color: var(--color-ink-3); }
+.pal-handle:hover .pal-mark { color: var(--color-brand); }
+.pal-key {
+  font-size: var(--t-micro); padding: 2px 5px; border-radius: 5px;
+  background: var(--color-sunk); color: var(--color-ink-3);
+}
+.pal-handle:hover .pal-key { background: var(--color-paper); }
+
 /* ⛔ ROUND 18 · S5 · THE LIVE FACT. A `<u>` with no underline, because the one
    thing it must never be is a second link inside a link — this whole chip is
    already the door. The figure takes the chip's own hue so a reader scanning

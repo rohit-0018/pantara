@@ -84,9 +84,31 @@ const scan = (d) => {
          sees them — and `Tally` at its default drew **1,213 digits at 11px on
          the Wire alone**. A default is the size a component renders when
          nobody says otherwise, which is most of the time. */
+      /* ⛔ ROUND 18 · THE EXEMPTION WAS A 900-CHARACTER LOOKBEHIND FOR A
+         COMPONENT'S NAME, AND THAT IS A PROXIMITY TEST, NOT A STRUCTURAL ONE.
+         `Shell.tsx`'s `Mark({ size = 30 })` draws an SVG box and passed for
+         rounds — because the word `Icon` happened to appear in an import
+         eighty lines above it. **Removing an unrelated import made a gate fire
+         on a number nobody had touched.**
+
+         ⚑ THIS IS THE THIRD TIME THIS SESSION A GATE HAS MATCHED ON NEARBY TEXT
+         RATHER THAN ON STRUCTURE — `npm run geo` fired on the word REGISTER in
+         a prose comment, `npm run vars` fired on a token named inside one. A
+         gate that reads its neighbours gives a different answer when a
+         neighbour moves.
+
+         SO IT ASKS WHAT THE SIZE IS FOR. A `size` default whose component body
+         opens an `<svg>` is a BOX, not type — and that is true wherever the
+         file's imports happen to sit. The name list stays for the components
+         whose svg is further away than this window reaches. */
       for (const m of t.matchAll(/\bsize\s*=\s*([0-9]+(?:\.[0-9]+)?)\s*[,}]/g)) {
         const px = parseFloat(m[1]);
-        if (!RUNGS.includes(px) && !/\b(Icon|Avatar|MarkGrid|Loading|Dial|IdentitySquare|Seal|squareSize)\b/.test(t.slice(Math.max(0, m.index - 900), m.index))) {
+        if (RUNGS.includes(px)) continue;
+        const before = t.slice(Math.max(0, m.index - 900), m.index);
+        const after = t.slice(m.index, m.index + 400);
+        const named = /\b(Icon|Avatar|MarkGrid|Loading|Dial|IdentitySquare|Seal|squareSize)\b/.test(before);
+        const drawsABox = /<svg\b/.test(after);
+        if (!named && !drawsABox) {
           off.push(`${q}:${lineAt(m.index)}  default size ${px} → ${rung(px)}`);
         }
       }

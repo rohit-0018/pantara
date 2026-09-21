@@ -7,6 +7,7 @@ import { SURFACES } from "@/lib/surfaces";
 import { SURFACE_HUE, inkOn } from "@/lib/palette";
 import { Icon, type IconName } from "./icons";
 import { Switcher } from "./Switcher";
+import { PALETTE_EVENT } from "./PaletteHandle";
 import { DEFAULT_RAIL, readRail, writeRail } from "@/lib/rail";
 import type { Hit } from "@/lib/find";
 
@@ -53,6 +54,17 @@ export function Nav({ counts, index }: { counts: Record<string, number>; index?:
     const on = (e: Event) => setRail((e as CustomEvent<string[]>).detail);
     window.addEventListener("pantara:rail", on as EventListener);
     return () => window.removeEventListener("pantara:rail", on as EventListener);
+  }, []);
+
+  /* ⛔ ROUND 18 · S3 · ANYBODY MAY ASK THE PALETTE TO OPEN. The topbar's handle
+     lives with the page and this lives above it (round fifteen lifted the rail
+     so it survives a navigation), so they are siblings that never share a
+     render. `lib/rail.ts` already crosses that gap with a window event for the
+     same reason; this is the same idiom, and the state stays owned here. */
+  React.useEffect(() => {
+    const on = () => setOpen(true);
+    window.addEventListener(PALETTE_EVENT, on);
+    return () => window.removeEventListener(PALETTE_EVENT, on);
   }, []);
 
   React.useEffect(() => {
@@ -160,6 +172,11 @@ export function Nav({ counts, index }: { counts: Record<string, number>; index?:
         })}
         </AnimatePresence>
 
+        {/* ⛔ ROUND 18 · S3 · THE RAIL TILE STAYS AND IS NO LONGER THE ONLY
+            HANDLE. `PaletteHandle` in the topbar asks this to open through
+            `pantara:palette` — the same window-event idiom `lib/rail.ts`
+            already uses, because the rail lives above the page and the topbar
+            lives with it. */}
         <button type="button" onClick={() => setOpen(true)} title={`All ${SURFACES.length} places  ⌘K`}
           style={{
             display: "grid", justifyItems: "center", gap: 4, padding: "9px 4px 8px",
