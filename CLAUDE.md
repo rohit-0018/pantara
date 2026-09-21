@@ -34,10 +34,13 @@ in return. It serves 32 page routes on `localhost:3300`. `SPEC.md` is the functi
 | `BRIEF-10.md` | ✅ **CLOSED 2026-09-19 — 22 of 24.** Profiles split, the company profile and tree, attachments, the market view-bar, Pantara Swipe, and §AN's one loading language. ✅ **ITS TWO OPEN LINES ARE CLOSED BY `BRIEF-17`: `AO2`'s consent clause is retracted and tell-don't-ask is built; `AO3`, the House lift, is answered — a tier buys places, never position** |
 | `ROUND-10.md` | the profiles round's ledger. The measured loader amplitude, every surface's before-and-after, the honest ✗s, **and §⑤ — the six faults that were invisible on the page and obvious the moment it ran** |
 
-> # ⛔ **THERE IS NO LIVE BRIEF. `BRIEF-12` CLOSED 2026-09-21 AT 24 OF 24.**
-> **Read `ROUND-12.md` for what the last round left, and `THE-ORDER.md` §① for the state. Do not
-> re-open a closed file.** *Which brief is live is a question for the TABLE above, never for a
-> sentence down here — it has been wrong three times.*
+> # ⛔ **WHICH BRIEF IS LIVE IS A QUESTION FOR THE TABLE ABOVE. NEVER FOR A SENTENCE DOWN HERE.**
+> **This paragraph has now been wrong FOUR times** — it has read "`BRIEF-9` IS LIVE", "THERE IS NO
+> LIVE BRIEF" twice, and each time the table said otherwise. ⛔ **It no longer names a brief at all,
+> and a pre-commit hook fails any commit where two rows say LIVE or where "NO LIVE BRIEF" appears
+> beside a LIVE row.** *A fact with two homes is a fact that will disagree with itself.*
+>
+> **`ROUND-12.md` is the last round's ledger. `THE-ORDER.md` §① is the state.**
 >
 > ⛔ **AND NOTHING IS BLOCKED ON THE FOUNDER. He ruled on all three, 20 September; round seventeen
 > spent every one of them and round twelve built on top of them.** ⚑ **The one thing that is HIS to
