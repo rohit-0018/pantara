@@ -5,6 +5,7 @@ import { Label, H, Panel, Chip, Btn, MemberName, Empty, DomainMark } from "@/com
 import { ActBtn } from "@/components/ActBtn";
 import { BrickRow } from "@/components/brick";
 import { DepGraph, PayTiming } from "@/components/block";
+import { Studio } from "@/components/Studio";
 import { Stagger, StaggerItem, SpringNum } from "@/components/draw";
 import { blockRoll, readiness, isClosed, paySplit, depth, unlocks } from "@/lib/blocks";
 import { BLOCKS, VENTURES, SOCIETIES, ME } from "@/lib/seed";
@@ -285,6 +286,15 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
         </section>
 
         {/* ── the money ─────────────────────────────────────────────────── */}
+        {/* ⛔ ROUND 18 · §③ · THE STUDIO, AND IT IS FOUR THINGS THIS PAGE DID NOT
+            CARRY. Driven before a line was written: it already had the order,
+            the steps, what it carries, when the money arrives, where it belongs
+            and your part in it. **It had no answer to who is on this, when does
+            it land, what has the money actually done, or where do we talk.**
+            `components/Studio.tsx` is those four, in the order
+            `notes/studio-references.md` ① takes from Runey. */}
+        <Studio block={block} bricks={bricks} />
+
         <section style={{ display: "grid", gap: 16 }}>
           <H level={2} sub={split.upfront
             ? `${gbp(split.upfront)} of ${gbp(split.total)} is paid when a brick is taken, before any of it is delivered.`

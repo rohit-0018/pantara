@@ -45,7 +45,7 @@ const ROUTES = [
   "/money/owed", "/money/held", "/money/assets", "/money/cascade", "/money/pending", "/consensus/prices", "/consensus/views", "/consensus/limits",
   "/market/for-you", "/market/open", "/market/cut", "/market/quiet", "/market/soon", "/market/barter", "/market/returned", "/market/rooms", "/market/fields",
   "/", "/market", "/market?d=SC", "/market?k=block", "/market?k=upfront",
-  "/make", "/make?t=accept", "/block/BL-0130", "/block/BL-0104",
+  "/make", "/make?t=accept", "/projects", "/block/BL-0130", "/block/BL-0104",
   "/brick/PR-0108", "/brick/GR-9002", "/work", "/record/ines",
   /* ⛔ ROUND 12 · THE EVIDENCE PAGE, AND A NEW SURFACE THIS LIST DOES NOT NAME
      IS A SURFACE WITH TWENTY-ONE RULES UNAPPLIED TO IT. Two markets, because

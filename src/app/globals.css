@@ -994,6 +994,107 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .idx-dot { width: 7px; height: 7px; border-radius: var(--r-pill); background: var(--idx-hue); flex: 0 0 auto; }
 .idx-chip b { font-size: var(--t-body); font-weight: 650; letter-spacing: -0.01em; color: var(--idx-deep); }
 .idx-chip i { font-style: normal; font-size: var(--t-meta); font-weight: 700; letter-spacing: 0.02em; }
+/* ─── ROUND 18 · S14 · MY PROJECTS ──────────────────────────────────────────
+   One row per project, and the ONE distinction the page exists to make is
+   whether something in it is waiting on YOU. That row keeps a ground; the rest
+   do not, because a ground on every member of a set distinguishes nothing
+   (`ROUND-14` §②). */
+.pj-list { display: grid; gap: 10px; }
+.pj {
+  display: grid; gap: 10px; padding: 15px 17px;
+  border-radius: var(--r-card); background: var(--color-surface); color: var(--color-ink);
+}
+.pj[data-you] { background: color-mix(in srgb, var(--color-brand) 8%, var(--color-paper)); }
+.pj:hover { background: var(--color-sunk); }
+.pj[data-you]:hover { background: color-mix(in srgb, var(--color-brand) 13%, var(--color-paper)); }
+.pj-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pj-head b { font-size: var(--t-lead); font-weight: 700; letter-spacing: -0.02em; min-width: 0; }
+.pj-head i { font-style: normal; font-size: var(--t-meta); color: var(--color-ink-3); }
+.pj-you {
+  font-style: normal; font-size: var(--t-meta); font-weight: 700;
+  padding: 2px 9px; border-radius: var(--r-pill);
+  background: var(--color-brand-deep); color: var(--color-oink);
+}
+.pj-gbp { margin-left: auto; font-size: var(--t-body); font-weight: 750; }
+.pj-bar { display: block; height: 4px; border-radius: var(--r-pill); background: var(--color-line-2); overflow: hidden; }
+.pj-bar i { display: block; height: 100%; border-radius: var(--r-pill); }
+.pj-facts { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: var(--t-meta); color: var(--color-ink-2); }
+.pj-facts b { font-weight: 750; color: var(--color-ink); }
+.pj-facts span[data-late] { color: var(--color-disputed-deep); }
+.pj-facts span[data-late] b { color: var(--color-disputed-deep); }
+.pj-who { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.pj-who i { font-style: normal; font-size: var(--t-meta); color: var(--color-ink-3); margin-left: 6px; }
+
+/* ─── ROUND 18 · §③ · THE STUDIO ────────────────────────────────────────────
+   `notes/studio-references.md` ①, from Runey's project page: a row of figures
+   where each is a DIFFERENT KIND of money, then the time, then the people —
+   and the people carry the work rather than sitting beside it. */
+.st-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.st-fig {
+  display: grid; gap: 3px; align-content: start; padding: 15px 17px;
+  border-radius: var(--r-card); background: var(--color-surface); color: var(--color-ink);
+}
+.st-fig b { font-size: var(--t-room); font-weight: 800; letter-spacing: -0.035em; }
+.st-fig i { font-style: normal; font-size: var(--t-meta); color: var(--color-ink-3); line-height: 1.4; }
+.st-fig:hover { background: var(--color-sunk); }
+
+.st-finish { display: flex; align-items: baseline; gap: 11px; flex-wrap: wrap; }
+.st-finish b { font-size: var(--t-head); font-weight: 800; letter-spacing: -0.03em; }
+.st-finish i { font-style: normal; font-size: var(--t-body); color: var(--color-ink-2); }
+/* ⛔ a project whose jobs are already late does not get to quote a clean date */
+.st-finish em {
+  font-style: normal; font-size: var(--t-meta); font-weight: 700;
+  padding: 2px 9px; border-radius: var(--r-pill);
+  background: var(--color-disputed-room); color: var(--color-disputed-deep);
+}
+.st-when {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) 96px 84px; gap: 12px;
+  align-items: center; padding: 9px 2px; border-top: 1px solid var(--color-line-2);
+  font-size: var(--t-body); color: var(--color-ink);
+}
+.st-when-t { min-width: 0; }
+.st-when-d { font-size: var(--t-meta); color: var(--color-ink-3); text-align: right; }
+.st-when-n { font-size: var(--t-meta); font-weight: 700; text-align: right; }
+.st-when[data-over] .st-when-n { color: var(--color-disputed-deep); }
+.st-when:hover { background: var(--color-sunk); }
+
+.st-people { display: grid; gap: 10px; }
+.st-person {
+  display: grid; gap: 9px; padding: 14px 16px;
+  border-radius: var(--r-card); background: var(--color-surface);
+}
+/* ⛔ A GROUND ON EVERY MEMBER OF A SET DISTINGUISHES NOTHING. The one row that
+   is not a person — the work nobody has taken — is the one a reader is
+   scanning for, so it is the one that changes (`ROUND-14` §②). */
+.st-person[data-open] { background: var(--color-sunk); }
+.st-who { display: flex; align-items: center; gap: 11px; color: var(--color-ink); }
+.st-who b { display: block; font-size: var(--t-body); font-weight: 700; }
+.st-who i { display: block; font-style: normal; font-size: var(--t-meta); color: var(--color-ink-3); }
+.st-nobody {
+  width: 34px; height: 34px; border-radius: var(--r-xs); flex: 0 0 auto;
+  border: 1.5px dashed var(--color-line);
+}
+.st-holds { display: flex; flex-wrap: wrap; gap: 7px; }
+.st-hold {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 0 11px 0 7px;
+  border-radius: var(--r-pill); background: var(--color-paper); color: var(--color-ink-2);
+  font-size: var(--t-meta); font-weight: 600; max-width: 100%;
+}
+.st-person[data-open] .st-hold { background: var(--color-surface); }
+.st-hold:hover { color: var(--color-ink); }
+
+.st-room-who { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+/* the door out of the room is a door, not a banner across the panel */
+.st-room-go { justify-self: start; }
+.st-room-who i { font-style: normal; font-size: var(--t-meta); color: var(--color-ink-3); margin-left: 6px; }
+.st-room-last { font-size: var(--t-body); color: var(--color-ink-2); line-height: 1.5; max-width: 74ch; }
+.st-room-last b { font-weight: 700; color: var(--color-ink); }
+.st-room-last i { font-style: normal; font-size: var(--t-meta); color: var(--color-ink-3); margin-left: 7px; }
+@media (max-width: 720px) {
+  .st-when { grid-template-columns: auto minmax(0, 1fr); }
+  .st-when-d, .st-when-n { text-align: left; grid-column: 2; }
+}
+
 /* ─── ROUND 18 · S3 · THE PALETTE'S HANDLE ──────────────────────────────────
    The pill that already stood here, doing what the ⌘K printed on it says. Same
    size, same place, same weight — a `<button>` now instead of a link to

@@ -93,30 +93,71 @@ being built, deadlines, maps, plans, expected finish times."*
 
 ⚑ **EVERY PIECE ALREADY EXISTS, SCATTERED ACROSS SIX PLACES. THIS IS A COMPOSITION JOB, NOT A BUILD.**
 
-- [ ] **S8 · THE TREE** — every brick, who holds it, what blocks what, what is free to start now.
+- [x] **S8 · THE TREE** — every brick, who holds it, what blocks what, what is free to start now.
   *`BRIEF-7 AD2` built the dependency model; nothing has ever drawn it whole.*
-- [ ] **S9 · THE PEOPLE** — each holder with their record, reachable from the brick they hold.
-- [ ] **S10 · THE TIME** — deadlines, what is ready now, what waits, expected finish. *`My Work` holds
+  ✅ ⛑ **DRIVEN FIRST, AND THE BLOCK PAGE ALREADY DREW MOST OF IT.** *It carries `The order` (the
+  dependency graph with the longest path marked), `The steps` ("everything in step one can begin
+  today"), `What it carries`, `When the money arrives`, `Where it belongs` and `Your part in it`.*
+  ⛔ **WHAT IT DID NOT CARRY WAS THE OTHER FOUR: who is on it, when the whole thing lands, what the
+  money has actually DONE, and the room.** *`components/Studio.tsx` is those four and nothing else —
+  which is what "a composition job, not a build" turns out to mean when you drive the page first.*
+- [x] **S9 · THE PEOPLE** — each holder with their record, reachable from the brick they hold.
+- [x] **S10 · THE TIME** — deadlines, what is ready now, what waits, expected finish. *`My Work` holds
   this for YOU; the Studio holds it for the PROJECT.*
-- [ ] **S11 · THE MONEY** — held, released, outstanding, for this block. *Three different things on
+  ✅ **The expected finish is COMPUTED, not promised: the whole finishes when its last open job
+  does, so it is the furthest deadline still standing.** ⛔ *And a project whose jobs are already
+  past does not get to quote a clean date — the figure carries "3 of them are already past" beside
+  it, because a figure that states a thing the rows underneath contradict is the fault both `job`
+  and `walk` exist to catch.*
+- [x] **S11 · THE MONEY** — held, released, outstanding, for this block. *Three different things on
   one job, already modelled.*
-- [ ] **S12 · ⛔ THE ROOM — AND IT IS ALREADY BUILT.** *The Inbox derives group membership from who
+  ✅ **Three figures, and each answers a different question.** *`Held` has left an issuer and not
+  arrived · `Released` has arrived · `Outstanding` is money nobody has moved yet. `When the money
+  arrives` was already there and is a different fact — payment TIMING, not where the money is.*
+- [x] **S12 · ⛔ THE ROOM — AND IT IS ALREADY BUILT.** *The Inbox derives group membership from who
   holds the bricks.* **Surface that room IN the Studio. Nobody creates it; it exists because the work
   exists.**
+  ✅ **It was already built and nobody had ever surfaced it.** *`content.ts` makes `th-blk-<id>` per
+  block with `members: holders` — computed, not stored. The Studio renders it: the faces, the count
+  with the sentence that explains where it came from, the last thing said, and the door in.*
 - [ ] **S13 · ⛔ THE WORKROOM FOLDS IN AND STOPS BEING A PLACE.** *Its calls belong to a project.*
   ⚑ **It was never in the rail and that was not an oversight — it was never a destination.**
   **RAISE, do not decide: does it disappear entirely, or stay as a thin cross-project diary?**
-- [ ] **S14 · ⛔ AND ONE DOOR HE HAS NOT GOT: "MY PROJECTS".** *There is no index of the blocks you are
+- [x] **S14 · ⛔ AND ONE DOOR HE HAS NOT GOT: "MY PROJECTS".** *There is no index of the blocks you are
   in.* **Build it, and it is the sixth rail link.**
 
 ---
 
 ## ⛔ ④ REFERO AND MOTION+ — THE STUDIO IS A NEW COMPOSITION AND MUST BE DRAWN
 
-- [ ] **S15 · ⛔ REFERO FIRST, `platform: "web"`, AND OPEN THE IMAGES.** *Search the surface class:
+  ✅ **`/projects`, and it is the sixth rail link.** ⛑ *Driven before building: `/make` holds two
+  tabs and reads `BLOCKS` nowhere, so a member holding work in seventeen projects could only ever
+  arrive at one sideways, from a brick that happened to belong to it.*
+  ⛔ **ITS ONE DESIGN DECISION: what is waiting on YOU is separated from what is waiting on somebody
+  else, and sorted first.** *They are different problems — one you can do this afternoon, the other
+  you can only watch — and a single count of "open" answers neither. Sorting by size would bury the
+  one job you could close today under sixteen that are somebody else's.*
+  ⚑ **Registering it found three places that would have gone stale:** `SURFACE_STATUS` is keyed by
+  slug and the home page reads it unguarded · `TOTAL_OBJECTIVES` sums the `objectives` column, so it
+  is `0` and honest rather than a number invented to look complete · and the map's heading said
+  "Twenty places" as a literal, which round three had already caught once on this exact line.
+- [x] **S15 · ⛔ REFERO FIRST, `platform: "web"`, AND OPEN THE IMAGES.** *Search the surface class:
   **a production dashboard · a project workspace · a dependency graph · a team roster · a delivery
   timeline.*** **Take how a reference ORDERS a workspace and where it puts the one thing that
   matters.** ⚑ **Its FLOWS layer answers the Studio directly — a project IS a flow.**
+  ✅ **`notes/studio-references.md` is the lock, written before a line of the Studio.** *Runey's
+  project page `330d9bf7`, **opened** — the order is the whole lesson: what it is · what it is worth ·
+  when it happens · who is doing what, with a row of figures where **each is a DIFFERENT KIND of
+  money rather than five slices of one number**. Aboard's org chart `f1886045`, **opened** — hairline
+  connectors, colour on the node, a count of what hangs beneath. Runey's tasks tab `0efe0173` and
+  Amie's week `eb26d488`, read.*
+  ⛔ **WHAT IS REFUSED, AND IT IS THE SHARPEST LINE IN THE LOCK: Runey's fifth card, `Expenses`.**
+  *This product has no such concept, and a card added to make a row of five is a figure invented to
+  fill a grid — the one thing `house.ts`'s opening comment forbids.*
+  ⚑ **And the flows layer answers it directly: a project IS a flow, so the Studio is not a
+  destination but a LOOP — you arrive from a brick and every door out leads back to a brick with
+  something different true about it. A workspace whose exits all lead away from the work is a
+  report.**
 - [ ] **S16 · MOTION+ FOR WHAT THE STUDIO DOES THAT NO OTHER PAGE DOES.** *A dependency unlocking when
   its predecessor closes. A brick changing hands. A block assembling from its pieces.*
   ⛔ **`MECHANISMS.md` binds — no mechanism counted twice. These are movements nothing else in the

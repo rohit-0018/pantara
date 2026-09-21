@@ -10,7 +10,12 @@
    business. */
 
 export const RAIL_KEY = "pantara.rail.v1";
-export const DEFAULT_RAIL = ["", "market", "work", "inbox", "wire"];
+/* ⛔ ROUND 18 · S2 + S14 · SIX, AND NOT EIGHTEEN. `BRIEF-18` S2: the rail carries
+   where you GO OFTEN, and eighteen links would be the clutter he is describing —
+   everything else is reached from the map on the front page and from the place
+   it logically belongs to. S14 names the one destination that was missing
+   entirely: there was no index of the projects you are IN. */
+export const DEFAULT_RAIL = ["", "market", "work", "projects", "inbox", "wire"];
 
 export function readRail(): string[] {
   if (typeof window === "undefined") return DEFAULT_RAIL;

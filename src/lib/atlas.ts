@@ -29,7 +29,7 @@
    rather than being hidden: *nothing waiting* is information, and a map that
    only shows the busy places is a map that hides where you are needed. */
 import { BRICKS, BLOCKS, MEMBERSHIPS, SETTLEMENTS, ME, MEMBER_BY_HANDLE } from "./seed";
-import { THREADS, REQUESTS, POSTS, CALLS, REPORTS } from "./content";
+import { THREADS, REQUESTS, POSTS, CALLS, REPORTS, CONTRACTS } from "./content";
 import { NOW, DAY } from "./taxonomy";
 import { creditsOf } from "./credits";
 import { standingOf } from "./standing";
@@ -89,6 +89,12 @@ export function atlas(): PlaceState[] {
   const runsToday = FLOWS.reduce((t, f) => t + runsFor(f).filter((r) => r.at > NOW - DAY).length, 0);
   const matches = matchesFor(ME).length;
   const myDelivered = BRICKS.filter((b) => b.holder === ME && (b.state === "verified" || b.state === "settled")).length;
+  /* ⛔ THE WORKSHOP AND THE CLERK USED THE SAME COUNT — "your open jobs" — for
+     two different reasons, which is one figure answering two questions and
+     therefore answering neither. The Workshop is where your jobs go; the Clerk
+     is what it has drawn for you. */
+  const myCodes = new Set(BRICKS.filter((b) => b.issuer === ME || b.holder === ME).map((b) => b.code));
+  const CONTRACTS_FOR_ME = CONTRACTS.filter((c) => myCodes.has(c.brick)).length;
   const me = MEMBER_BY_HANDLE[ME];
   const declared = (me?.domains.length ?? 0) + (me?.credentials.length ?? 0)
     + (me?.capital && me.capital !== "none" ? 1 : 0) + (me?.location ? 1 : 0)
@@ -101,11 +107,12 @@ export function atlas(): PlaceState[] {
     ["wire", String(postsToday), postsToday === 1 ? "post today" : "posts today"],
     ["money", money(releasedThisWeek), "released this week"],
     ["record", String(myDelivered), myDelivered === 1 ? "piece of confirmed work" : "pieces of confirmed work"],
-    ["make", String(myBlocks), myBlocks === 1 ? "project you are in" : "projects you are in"],
+    ["make", String(BRICKS.filter((b) => b.issuer === ME && b.state === "open").length), "of your jobs are in the market"],
+    ["projects", String(myBlocks), myBlocks === 1 ? "project you are in" : "projects you are in"],
     ["network", String(reachable), "people reachable through confirmed work"],
     ["consensus", String(settledThisWeek), "jobs settled this week"],
     ["analyst", String(cr.left), cr.left === 1 ? "credit left this month" : "credits left this month"],
-    ["clerk", String(BRICKS.filter((b) => b.issuer === ME && b.state === "open").length), "of your jobs it could draft for"],
+    ["clerk", String(CONTRACTS_FOR_ME), CONTRACTS_FOR_ME === 1 ? "contract it has drawn for you" : "contracts it has drawn for you"],
     ["trust", String(openReports), openReports === 1 ? "open report on the platform" : "open reports on the platform"],
     ["premium", tierOf(ME), "is your tier"],
     ["race", String(Math.round(st.score)), "standing, out of a hundred"],

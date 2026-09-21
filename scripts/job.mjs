@@ -62,7 +62,7 @@ const BASE = "http://localhost:3300";
 const ROUTES = [
   ["/", "home"], ["/market", "market"], ["/wire", "wire"], ["/work", "work"],
   ["/inbox", "inbox"], ["/record/ines", "record"], ["/money", "money"], ["/analyst", "analyst"],
-  ["/make", "make"], ["/network", "network"], ["/consensus", "consensus"], ["/premium", "premium"],
+  ["/make", "make"], ["/projects", "projects"], ["/network", "network"], ["/consensus", "consensus"], ["/premium", "premium"],
   ["/race", "race"], ["/societies", "societies"], ["/life?preview=1", "life"],
   ["/workroom", "workroom"], ["/clerk", "clerk"], ["/onboarding", "onboarding"],
   ["/trust", "trust"], ["/seo?preview=1", "seo"], ["/flows?preview=1", "flows"],

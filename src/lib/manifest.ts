@@ -27,6 +27,11 @@ export const SURFACE_STATUS: Record<string, { status: Status; note: string }> = 
   societies:  { status: "built",   note: "Three doors with the failed clause named, the banded membership probe with its ten-question window, both walls enforced at the read, the append-only trail, escalation, the room lens on the market." },
   seo:        { status: "built",   note: "House only. Your own figures read against where you are invisible, the Analyst's findings as ranked gaps, and jobs drafted from them — either from a conversation or on its own." },
   flows:      { status: "built",   note: "House only. A run built from blocks, watched while it executes, and changed by dragging. Each block does a real thing the platform does, and every run spends credits." },
+  /* ⛔ ROUND 18 · S14 · A place with no numbered objective behind it. SPEC.md
+     never asked for an index of the projects you are in, and a member had no
+     way to find one — so it is `built` against nothing, which is what the
+     `EXTRA` list on the index has always been for and what this row says. */
+  projects:   { status: "built",   note: "Every block you hold work in or issued, with what it is waiting on, when it lands and what is still yours to answer. No objective asked for it." },
 };
 
 /* ⛔ ROUND THREE NEW-4 · A STATUS FIELD WITH ONE VALUE IS NOT A STATUS FIELD.

@@ -51,6 +51,13 @@ export const SURFACES: Surface[] = [
      a locked door you can read is the whole point of the progression. */
   { slug: "seo",        name: "SEO & GEO",      group: "House",   section: "6 · House",             objectives: 14, blurb: "Your own figures, read by the Analyst and turned into jobs.", plain: "Where your business is invisible, and what to post about it.", job: "Know the market", icon: "consensus" },
   { slug: "flows",      name: "Pantara Flows",  group: "House",   section: "6 · House",             objectives: 16, blurb: "Build a run once, watch it execute, change it by dragging.", plain: "Automatic work: build it once and watch it run.", job: "Run your account", icon: "split" },
+  /* ⛔ ROUND 18 · S14 · THE ONE DOOR HE HAS NOT GOT. There was no index of the
+     projects you are IN — `/make` creates work and `/work` lists your own jobs,
+     and a block was only ever reachable from a brick that happened to belong to
+     one. **`objectives: 0` because SPEC.md numbers none of it**, and that is
+     the honest figure: `TOTAL_OBJECTIVES` sums this column and a made-up number
+     here would make the index claim more than the manifest holds. */
+  { slug: "projects",   name: "My Projects",    group: "Work",    section: "1 · The Core Business", objectives: 0,  blurb: "Every block you are in, what it is waiting on, and when it lands.", plain: "Every project you are in, and what each is waiting on.", job: "Do the work", icon: "split" },
 ];
 
 /* §Motion · not a place a member navigates to, so it is not in SURFACES — but

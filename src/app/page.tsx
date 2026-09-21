@@ -292,7 +292,11 @@ export default function Home() {
               instrument and it is still below, by name, generated from the
               manifest. What moves is the ORDER OF THE PAGE — the places are
               described first, and the report is the report. */}
-          <H level={2} sub={`Twenty places. What each one is for, and what is happening in it right now.`}>
+          {/* ⛔ ROUND 18 · S14 · "TWENTY PLACES" WAS A LITERAL AND THE ROUND
+              ADDED A TWENTY-FIRST. A heading is a claim about the thing below
+              it — round three caught this exact line reading "the seventeen"
+              over a grid of twenty — so it counts them. */}
+          <H level={2} sub={`${SURFACES.length} places. What each one is for, and what is happening in it right now.`}>
             Every place in Pantara
           </H>
           {/* ⛔ ROUND THREE NEW-5 · 1,644px OF THE FOUNDER'S INDEX WAS A

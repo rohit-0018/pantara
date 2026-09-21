@@ -121,6 +121,14 @@ not how a screen LOOKS but how it is ORDERED and where the action sits.**
 - **onward:** /market
 - **facts:** a cut as a plan with a week axis · a price as the record's median for that type · the difference between three cuts as a figure, not a paragraph.
 
+### `/projects`
+- **for:** Every project you are in, and what each is waiting on.
+- **primary:** Open the one waiting on you
+- **first:** Every project you are in
+- **second:** 17
+- **onward:** /block/
+- **facts:** a project as its name, how far through it is, and the one thing it is waiting on · **what is waiting on YOU separated from what is waiting on somebody else — they are different problems and a single count of "open" answers neither** · a deadline as a date with the days beside it · the whole as one figure per project, never a total across projects nobody would ever spend.
+
 ### `/network`
 - **for:** Who has worked with whom, and who could unblock you.
 - **primary:** Find who can unblock you
@@ -245,12 +253,12 @@ not how a screen LOOKS but how it is ORDERED and where the action sits.**
 - **facts:** consideration as parts with their timing · a criterion as a row that may bind money · a hold as a figure with its cause · a deadline as a countdown · a machine-written origin as a chip that opens the evidence it was written from · a retest as two bars you drag between what the world said before the work and after it · **every job code it names as a link to that job.**
 
 ### `/block/BL-0104`
-- **for:** A bounded set of jobs held as one piece of work.
+- **for:** The whole piece of work: what blocks what, who is on it, when it lands, and what it is worth.
 - **primary:** Take one of the
 - **first:** Delivery layer to mainnet
 - **second:** £949,680
 - **onward:** /brick/
-- **facts:** the order as a drawn graph with the longest path marked · ready and waiting computed, never stored · the whole as one figure · **every job code as a link** · **the count lives in the primary's own label** — a project with one job open and a project with nine are different propositions and the button should not hide which.
+- **facts:** the order as a drawn graph with the longest path marked · ready and waiting computed, never stored · the whole as one figure · **every job code as a link** · **the count lives in the primary's own label** — a project with one job open and a project with nine are different propositions and the button should not hide which · ⛔ **`ROUND 18` §③, THE STUDIO: who holds each job, ON the job rather than in a roster beside it · held, released and outstanding as THREE figures and never one · a deadline as a date and the whole as an expected finish · the room that exists because the work exists, with its members computed from who holds the bricks.**
 
 ### `/venture/ostium`
 - **for:** Everything one venture is carrying, and what is holding it up.
