@@ -20,12 +20,12 @@ esac
 
 # ② An animation with no source named. walk rule 14 catches this at round end; here it is instant.
 case "$F" in *.tsx|*.ts)
-  if grep -qE 'animate\(|transition:|keyframes' "$F" 2>/dev/null; then
+  if grep -qE 'animate\(|animate=\{|transition[:=]|whileHover=|whileTap=|keyframes|useScroll|useSpring|motionPath|offsetPath' "$F" 2>/dev/null; then
     grep -qiE 'motion://|MOTION SOURCE|motion-plus|refero' "$F" 2>/dev/null || OUT="$OUT
 ⚑ $F declares motion and names no source. Every animation names where it came from — walk rule 14 will fail this at round end."
   fi
   # ③ A hardcoded duration. The nine-rung ladder and motion.theme.ts exist for this.
-  if grep -qE 'transition[a-z-]*:[^;"]*[0-9]+m?s' "$F" 2>/dev/null; then
+  if grep -qE 'transition[a-z-]*:[^;"]*[0-9]+m?s|duration:[[:space:]]*[0-9.]+' "$F" 2>/dev/null; then
     grep -qE 'var\(--|prefers-reduced-motion' "$F" 2>/dev/null || OUT="$OUT
 ⚑ $F carries a hardcoded transition duration. Everything resolves from motion.theme.ts."
   fi
