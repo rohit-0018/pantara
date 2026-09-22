@@ -50,9 +50,11 @@
    ──────────────────────────────────────────────────────────────────────────── */
 import { readFileSync, existsSync } from "node:fs";
 import { chromium } from "playwright";
-import { BASE, aim } from "./_base.mjs";
+import { BASE, aim, budget } from "./_base.mjs";
 /* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
 await aim();
+/* ⛔ ROUND 19 · S7 · a bound and a heartbeat, both from `_base.mjs`. */
+const B = budget({ seconds: 600, label: "job", every: 20 });
 
 /* ⛔ THE TWENTY-ONE TABS AND THE SIX IN-BETWEEN PLACES, which is `BRIEF-16` §②'s
    own list. Not `walk`'s sixty-three: a lens of the market is the market with a
@@ -476,6 +478,7 @@ const ctx = await browser.newContext();
 const seenRoutes = [];
 
 for (const [route, slug] of ROUTES) {
+  B.spend(route);
   if (only && route !== only) continue;
   const row = ROWS[route];
   seenRoutes.push({ route, slug, row: !!row });

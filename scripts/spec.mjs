@@ -36,9 +36,11 @@
 */
 import { readFileSync, existsSync } from "node:fs";
 import { chromium } from "playwright";
-import { BASE, aim } from "./_base.mjs";
+import { BASE, aim, budget } from "./_base.mjs";
 /* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
 await aim();
+/* ⛔ ROUND 19 · S7 · a bound and a heartbeat, both from `_base.mjs`. */
+const B = budget({ seconds: 600, label: "spec", every: 20 });
 
 const rows = readFileSync("MANIFEST.tsv", "utf8").trim().split("\n").slice(1)
   .map((l) => { const [part, n, objective, status, where, note] = l.split("\t"); return { part, n, objective, status, where, note }; });
@@ -718,6 +720,7 @@ let proven = 0, reachable = 0, noWhere = 0;
 const seen = new Map();
 
 for (const r of work) {
+  B.spend(r.where ?? r.part ?? "probe");
   const key = `${r.part} §${r.n}`;
   const ps = places(r.where);
   if (!ps.length) { noWhere++; unreachable.push([key, r.objective, "claims `built` and names nowhere"]); continue; }

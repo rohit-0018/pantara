@@ -29,9 +29,15 @@ import "./_ts.mjs";
 import { chromium } from "playwright";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
-import { BASE, aim } from "./_base.mjs";
+import { BASE, aim, budget } from "./_base.mjs";
 /* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
 await aim();
+/* ⛔ ROUND 19 · S7 · THIS IS THE GATE THE ROW WAS WRITTEN ABOUT. Killed at 600s
+   having produced ZERO bytes of stdout, while its own `--places` report
+   finished in 106s on the same server. It has a bound and a heartbeat now, and
+   neither lives in this file — `scripts/_base.mjs` carries both, because a
+   timeout was named in 8 of 47 scripts and the absence was the repo's. */
+const B = budget({ seconds: process.argv.includes("--places") ? 240 : 600, label: "reach", every: 20 });
 
 /* ⛔ ROUND 18 · S1 · THE PLACES COME FROM `surfaces.ts` AND ARE NEVER RETYPED
    HERE. A gate holding its own copy of the list goes stale the first time
@@ -203,6 +209,7 @@ for (let depth = 0; depth <= DEPTH && frontier.length; depth++) {
       await page.waitForTimeout(220);
     } catch { continue; }
     visited.push(route);
+    B.spend(`depth ${depth} · ${visited.length} surfaces`);
     /* ⛔ S1 · HOW MANY PRESSES IT TOOK TO STAND HERE, recorded on arrival so a
        place found twice keeps the shortest walk to it. */
     const here = pathOf(route);
@@ -301,6 +308,7 @@ if (missingNow.length && !PLACES_ONLY) {
         await page.waitForFunction(() => !document.querySelector(".ld"), null, { timeout: 6000 }).catch(() => {});
         await page.waitForTimeout(120);
       } catch { continue; }
+      B.spend(`second look · ${missingNow.length} still missing`);
       for (const t of missingNow) {
         let hit = false;
         try { hit = await page.evaluate(t.find); } catch { hit = false; }

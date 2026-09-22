@@ -18,9 +18,11 @@
 
    `npm run atrest`, and it is part of `walk`. */
 import { chromium } from "playwright";
-import { BASE, aim } from "./_base.mjs";
+import { BASE, aim, budget } from "./_base.mjs";
 /* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
 await aim();
+/* ⛔ ROUND 19 · S7 · a bound and a heartbeat, both from `_base.mjs`. */
+const B = budget({ seconds: 300, label: "atrest", every: 20 });
 
 const ROUTES = ["/", "/market", "/market/soon", "/market/barter", "/wire", "/work", "/inbox",
   "/money", "/seo", "/flows", "/brick/PR-0108", "/record/ines", "/network", "/race",
@@ -30,6 +32,7 @@ const ROUTES = ["/", "/market", "/market/soon", "/market/barter", "/wire", "/wor
 const browser = await chromium.launch();
 const bad = [];
 for (const route of ROUTES) {
+  B.spend(route);
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   /* ⛔ HOW THIS TEST WORKS, AND THE FIRST VERSION OF IT WAS WRONG.
      Pausing at frame zero holds the `from` frame whatever the fill mode is, so

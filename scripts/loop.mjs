@@ -34,9 +34,11 @@
    one press; `lib/from.ts` is the rule about what a return may point at.       */
 import { chromium } from "playwright";
 import "./_ts.mjs";
-import { BASE, aim } from "./_base.mjs";
+import { BASE, aim, budget } from "./_base.mjs";
 /* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
 await aim();
+/* ⛔ ROUND 19 · S7 · a bound and a heartbeat, both from `_base.mjs`. */
+const B = budget({ seconds: 600, label: "loop", every: 20 });
 
 const SELFTEST = process.argv.includes("--selftest");
 
@@ -82,6 +84,7 @@ let checked = 0, noReturn = [], carries = 0;
 const t0 = Date.now();
 
 for (const home of WORKSPACES) {
+  B.spend(home);
   const { id, codes } = codesFor(home);
   try { await page.goto(BASE + home, { waitUntil: "domcontentloaded" }); } catch { continue; }
   await settle();

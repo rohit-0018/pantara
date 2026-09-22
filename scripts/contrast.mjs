@@ -24,9 +24,11 @@
    ──────────────────────────────────────────────────────────────────────────── */
 
 import { chromium } from "playwright";
-import { BASE, aim } from "./_base.mjs";
+import { BASE, aim, budget } from "./_base.mjs";
 /* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
 await aim();
+/* ⛔ ROUND 19 · S7 · a bound and a heartbeat, both from `_base.mjs`. */
+const B = budget({ seconds: 600, label: "contrast", every: 20 });
 
 const WIDTHS = [[1440, 900], [390, 844]];
 /* ⛔ ROUND 19 · S6 · `--selftest` raises both floors past the highest ratio
@@ -151,6 +153,7 @@ const browser = await chromium.launch();
 let worstCount = 0;
 
 for (const route of ALL) {
+  B.spend(route);
   const findings = [];
   for (const [w, h] of WIDTHS) {
     const page = await browser.newPage({ viewport: { width: w, height: h } });

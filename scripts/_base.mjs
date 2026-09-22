@@ -100,3 +100,65 @@ export async function aim({ reach = true } = {}) {
   }
   return BASE;
 }
+
+/* ─── ROUND 19 · S7 · NO GATE RUNS UNBOUNDED, AND SILENCE IS NOT PROGRESS ────
+
+   ⛔ **DRIVEN: `reach`, with no arguments, was killed at 600 seconds having
+   produced ZERO BYTES of stdout** — and its own `--places` report, on the same
+   server, finished in 106 seconds. *The last round's ledger records the same
+   shape from the other side: a fail-first attempt that took over eleven minutes
+   and was killed twice.*
+
+   **THE MECHANISM WAS TWO THINGS, NOT ONE:**
+   - **no wall-clock budget** — it walks to a fixed depth with a per-depth
+     quota, then runs a recovery pass of up to seventy links PER VISITED ROUTE,
+     and nothing counts the total;
+   - ⚑ **every line it prints is printed after the walk ends**, so *"still
+   working"* and *"wedged"* are the same observation and the only available
+   response to either is to kill it.
+
+   ⛔ **AND A TIMEOUT IS NAMED IN 8 OF 47 SCRIPTS. The bound is not a property
+   of `reach`; its absence is a property of the repo** — so it lives here, with
+   the address and the exit codes, and not in one gate.
+
+   **THE FOURTH CODE:** `3` — ⛔ **RAN PAST ITS BOUND.** A caller can tell it
+   from `0` clean, from `1` faults found, and from `2` could not measure.       */
+export const OVER_BUDGET = 3;
+
+const budgetArg = (() => {
+  const i = process.argv.indexOf("--budget");
+  if (i > -1) return Number(process.argv[i + 1]);
+  if (process.env.PANTARA_BUDGET) return Number(process.env.PANTARA_BUDGET);
+  return null;
+})();
+
+/** ⛔ A BOUND AND A HEARTBEAT, and the two are one object because a gate that
+ *  has one without the other is still unreadable from outside: a bound with no
+ *  heartbeat is a gate that dies silently, and a heartbeat with no bound is a
+ *  gate that talks forever. */
+export function budget({ seconds = 300, label = "", every = 15 } = {}) {
+  const limit = (budgetArg ?? seconds) * 1000;
+  const t0 = Date.now();
+  let lastSaid = 0;
+  const secs = () => (Date.now() - t0) / 1000;
+  return {
+    /** elapsed seconds, for a report's own header */
+    secs,
+    /** ⛔ CALL THIS IN THE LOOP. It prints at most every `every` seconds, so a
+     *  watcher can tell a slow gate from a wedged one — and it EXITS 3 the
+     *  moment the bound is passed, naming what it had got through. */
+    spend(doing = "") {
+      const ms = Date.now() - t0;
+      if (ms - lastSaid >= every * 1000) {
+        lastSaid = ms;
+        console.log(`  … ${label || "working"} — ${Math.round(ms / 1000)}s of ${limit / 1000}s${doing ? ` · ${doing}` : ""}`);
+      }
+      if (ms > limit) {
+        console.log(`\n  ⛔ RAN PAST ITS BOUND — ${Math.round(ms / 1000)}s of a ${limit / 1000}s budget${doing ? `, at ${doing}` : ""}`);
+        console.log(`     Nothing below is a verdict: the run did not finish. Raise it with`);
+        console.log(`     \`--budget <seconds>\` if this is genuinely how long it takes. Exit ${OVER_BUDGET}.\n`);
+        process.exit(OVER_BUDGET);
+      }
+    },
+  };
+}

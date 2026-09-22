@@ -27,9 +27,11 @@ import { chromium } from "playwright";
    a run that found faults. `scripts/_base.mjs` owns that, once, for all of
    them. */
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
-import { BASE, aim } from "./_base.mjs";
+import { BASE, aim, budget } from "./_base.mjs";
 /* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
 await aim();
+/* ⛔ ROUND 19 · S7 · a bound and a heartbeat, both from `_base.mjs`. */
+const B = budget({ seconds: 300, label: "measure", every: 20 });
 
 const argv = process.argv.slice(2);
 const flag = (n) => { const i = argv.indexOf(n); return i < 0 ? null : argv[i + 1]; };
@@ -42,6 +44,7 @@ const browser = await chromium.launch();
 const out = {};
 
 for (const route of routes.length ? routes : ["/welcome"]) {
+  B.spend(route);
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await page.goto(BASE + route, { waitUntil: "networkidle" });
   await page.waitForTimeout(1400);

@@ -25,9 +25,11 @@
    Usage: node scripts/at-rest.mjs [--base http://localhost:3300] [--json]
    ──────────────────────────────────────────────────────────────────────────── */
 import { chromium } from "playwright";
-import { BASE, aim } from "./_base.mjs";
+import { BASE, aim, budget } from "./_base.mjs";
 /* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
 await aim();
+/* ⛔ ROUND 19 · S7 · a bound and a heartbeat, both from `_base.mjs`. */
+const B = budget({ seconds: 600, label: "at-rest", every: 20 });
 
 const JSON_OUT = process.argv.includes("--json");
 
@@ -76,6 +78,7 @@ const ctx = await browser.newContext({ reducedMotion: "no-preference" });
 const noJs = await browser.newContext({ javaScriptEnabled: false });
 
 for (const route of ROUTES) {
+  B.spend(route);
   /* A — the served HTML itself, before any JavaScript runs at all.
 
      ⛔ ROUND 19 · S4 · **THIS WAS A FINDING AND IT IS A COUNT NOW, because it

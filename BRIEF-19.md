@@ -436,7 +436,42 @@ can fail.** The capability and the demonstration are two claims and this round o
 
 ---
 
-- [ ] **S7 · NO GATE RUNS UNBOUNDED, AND SILENCE IS NOT PROGRESS**
+- [x] **S7 · NO GATE RUNS UNBOUNDED, AND SILENCE IS NOT PROGRESS**
+
+✅ **CLOSED. A FOURTH CODE, AND A HEARTBEAT — both in `scripts/_base.mjs`, beside the address and the
+other three, because a timeout was named in 8 of 47 scripts and the absence was the REPO's.**
+
+**THE FOUR CODES, EVERY ONE DRIVEN ON THE SAME GATE:**
+
+| | |
+|---|---|
+| `0` | **measured, clean** — `node scripts/job.mjs` |
+| `1` | **measured, found faults** — `node scripts/mechanisms.mjs --gate --floor 999` |
+| `2` | **could not measure** — `node scripts/job.mjs --base http://localhost:3399` |
+| `3` | ⛔ **ran past its bound** — `node scripts/job.mjs --budget 5` |
+
+⛔ **THE BOUND AND THE HEARTBEAT ARE ONE OBJECT AND THAT IS THE POINT.** *A bound with no heartbeat is
+a gate that dies silently; a heartbeat with no bound is a gate that talks forever.* **`budget()`
+prints at most every 20 seconds and exits `3` the moment it is passed, naming what it had got
+through** — *"`⛔ RAN PAST ITS BOUND — 31s of a 30s budget, at depth 1 · 46 surfaces. Nothing below is
+a verdict: the run did not finish.`"*
+
+✅ **THE NAMED CASE, REPAIRED AND DRIVEN:** *`reach` was killed at 600 seconds having produced **zero
+bytes of stdout**, while its own `--places` report finished in 106s on the same server.* **It now
+says what it is doing while it does it:**
+
+    … reach — 20s of 240s · depth 1 · 29 surfaces
+    … reach — 41s of 240s · depth 2 · 62 surfaces
+    … reach — 102s of 240s · depth 2 · 166 surfaces
+
+⚑ **A caller — a person, a chain or a hook — can now tell a slow gate from a wedged one**, which is
+the whole of the row's second half. *Before this, "still working" and "wedged" were the same
+observation and the only response to either was to kill it.*
+
+✅ **AND IT IS NOT A PATCH TO ONE GATE: ten now carry a bound and a heartbeat** — `reach` · `at-rest`
+· `atrest` · `job` · `contrast` · `loop` · `spec` · `measure` · `suspend` · `walk`. *A timeout or a
+budget is named in **13 of 47** scripts, against 8 before.* ⛔ **And the budget is AIMABLE — `--budget
+<seconds>` or `PANTARA_BUDGET` — because a bound nobody can raise is a bound somebody will delete.**
 
 **THE END:** No gate can run without a bound. **A gate that exceeds its bound says so and exits with a
 code its caller can tell apart from both a clean run and a fault.** And while it is working it **says
