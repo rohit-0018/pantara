@@ -109,6 +109,30 @@ if [ -z "$LIVEROW" ]; then
   if [ -n "$STRAY" ]; then
     emit "CLAUDE.md carries the LIVE marker on a line that is NOT a table row, so this hook cannot read a pointer out of it and the compel channel is OFF. The line, verbatim: $STRAY — put the live marker in a table row whose first cell names the brief, or say to the desk that the convention changed. Do not read this silence as nothing-to-do."
   fi
+  # ── ⛔ H308 · NOTHING USED TO WATCH FOR THE NEXT ROUND, AND THE LOOP DIED IN THIS BRANCH.
+  #    Driven 2026-09-22 19:01: the builder closed a round, correctly ended a turn with no brief
+  #    marked live, and went idle. The desk's marker landed two commits later and NOTHING WOKE IT.
+  #    It sat in front of a live brief until a human noticed.
+  #    ⚑ AND THE DOORBELL IS NOT A FIX: a cross-session message is HELD FOR APPROVAL when the desk
+  #    and the builder run in different permission modes, which they now do. A loop whose only wake
+  #    mechanism needs a human awake is not a loop.
+  #    SO THE BUILDER ASKS FOR ITSELF. The desk's queue oracle says whether the next round is READY;
+  #    READY means its brief was written AND survived a cold-read gauntlet AND names its refero and
+  #    motion sources. If one is waiting, this turn does not end.
+  #    FAIL-OPEN BY DESIGN: no desk, no oracle, a crash or a timeout all fall through to exit 0 —
+  #    exactly today's behaviour. This branch may only ADD a stop, never remove one.
+  DESK=""
+  for _d in "$(cd .. 2>/dev/null && pwd)"/*; do
+    [ -f "$_d/queue.mjs" ] && DESK="$_d" && break
+  done
+  if [ -n "$DESK" ] && command -v node >/dev/null 2>&1; then
+    QOUT=$(cd "$DESK" && node queue.mjs 2>/dev/null); QCODE=$?
+    case "$QCODE" in ''|*[!0-9]*) QCODE=99 ;; esac
+    if [ "$QCODE" -eq 1 ]; then
+      QNEXT=$(printf '%s' "$QOUT" | grep -m1 '^NEXT' | sed 's/^NEXT *//')
+      emit "THE ROUND IS CLOSED AND THE NEXT ONE IS READY — this turn does not end here. The desk's queue says: $QNEXT. Read \$DESK/QUEUE.md for the row, add its marker row to CLAUDE.md's table exactly as the previous round's row was written, set that queue row to LIVE, commit both by pathspec, then read the brief and start at its first line. Derive everything: \`node \$DESK/queue.mjs\` names the brief and must exit 0 once you have promoted it. If you believe the queue is wrong, say so and tick nothing — do not invent a brief and do not promote anything that is not READY."
+    fi
+  fi
   exit 0
 fi
 
