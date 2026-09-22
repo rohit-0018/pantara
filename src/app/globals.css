@@ -4317,3 +4317,27 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 .ac-wait i { font-style: normal; font-size: var(--t-meta); color: var(--color-ink-2); }
 .ac-wait:hover b { color: var(--color-brand); }
 .ac-none { font-size: var(--t-body); color: var(--color-ink-2); line-height: 1.5; margin: 0; }
+
+/* ─── ROUND 19 · S2 · THE ONE PRESS BACK ─────────────────────────────────────
+   ⛔ QUIET. It is not a place to go, it is the place you were — and a return
+   competing with the crumb beside it would make every page look like it had
+   two subjects. */
+.fromlink {
+  display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto;
+  padding: 4px 10px 4px 8px; border-radius: var(--r-pill);
+  background: var(--color-sunk); color: var(--color-ink-2); text-decoration: none;
+  font-size: var(--t-meta);
+}
+.fromlink b { font-size: var(--t-meta); font-weight: 700; letter-spacing: 0; color: var(--color-ink-2); }
+.fromlink:hover { background: var(--color-line-2); }
+.fromlink:hover b, .fromlink:hover { color: var(--color-ink); }
+
+/* ⛔ ROUND 19 · S2 · THE WORK THAT MADE THE ROOM. Quiet — the room's own title
+   is the subject and this is its provenance, which is a smaller claim. */
+.inb-of {
+  display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  font-size: var(--t-meta); color: var(--color-ink-3); text-decoration: none;
+}
+.inb-of b { font-weight: 700; color: var(--color-ink-2); }
+.inb-of i { font-style: normal; color: var(--color-ink-3); }
+.inb-of:hover b { color: var(--color-brand); }

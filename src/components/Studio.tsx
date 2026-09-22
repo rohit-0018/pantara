@@ -38,6 +38,7 @@ import { Avatar } from "./Picture";
 import { Label, H, Panel, Btn, DomainMark } from "./prim";
 import { StudioWhen } from "./StudioWhen";
 import { Acts } from "./Acts";
+import { withFrom } from "@/lib/from";
 import { MEMBER_BY_HANDLE, SETTLEMENTS, ME } from "@/lib/seed";
 import { THREADS } from "@/lib/content";
 import { standingOf } from "@/lib/standing";
@@ -49,6 +50,13 @@ const gbp = (v: number) => { const m = money(v); return `£${m.figure}${m.unit}`
 const day = (t: number) => new Date(t).toISOString().slice(0, 10);
 
 export function Studio({ block, bricks }: { block: Block; bricks: Brick[] }) {
+  /* ⛔ ROUND 19 · S2 · EVERY DOOR THIS COMPOSITION OPENS CARRIES THE WAY BACK.
+     Driven before: of the eighteen content doors out of `/block/BL-0104`, eight
+     could not be returned from in one press — including `/inbox?open=th-blk-…`,
+     the room that exists BECAUSE this work exists. `lib/from.ts` says why the
+     return is a path and not a name. */
+  const home = `/block/${block.id}`;
+  const out = (href: string) => withFrom(href, home);
   const codes = new Set(bricks.map((b) => b.code));
   const rows = SETTLEMENTS.filter((r) => codes.has(r.brick));
 
@@ -98,7 +106,7 @@ export function Studio({ block, bricks }: { block: Block; bricks: Brick[] }) {
           ordering rule round sixteen decided, applied to a page that had no
           first tier to apply it to. `lib/acts.ts` carries the computation and
           the reason it is not written twice. */}
-      <Acts bricks={bricks} what="project" primary={false} />
+      <Acts bricks={bricks} what="project" primary={false} home={home} />
 
       {/* ── what it is worth, and it is three answers ─────────────────── */}
       <section style={{ display: "grid", gap: 16 }}>
@@ -111,7 +119,7 @@ export function Studio({ block, bricks }: { block: Block; bricks: Brick[] }) {
             { k: "Released", v: released, note: `paid out across ${bricks.length} jobs`, href: "/money" },
             { k: "Outstanding", v: outstanding, note: "agreed, not yet locked or paid", href: "/money/owed" },
           ].map((f) => (
-            <Link key={f.k} href={f.href} className="st-fig">
+            <Link key={f.k} href={out(f.href)} className="st-fig">
               <Label>{f.k}</Label>
               <b className="fig">{gbp(f.v)}</b>
               <i>{f.note}</i>
@@ -166,7 +174,7 @@ export function Studio({ block, bricks }: { block: Block; bricks: Brick[] }) {
             const st = standingOf(p.handle);
             return (
               <div key={p.handle} className="st-person">
-                <Link href={`/record/${p.handle}`} className="st-who">
+                <Link href={out(`/record/${p.handle}`)} className="st-who">
                   <Avatar handle={p.handle} size={34} />
                   <span>
                     <b>{m?.name ?? p.handle}{p.handle === ME ? " · you" : ""}</b>
@@ -179,7 +187,7 @@ export function Studio({ block, bricks }: { block: Block; bricks: Brick[] }) {
                     each one is its own door. */}
                 <span className="st-holds">
                   {p.bricks.map((b) => (
-                    <Link key={b.code} href={`/brick/${b.code}`} className="st-hold">
+                    <Link key={b.code} href={out(`/brick/${b.code}`)} className="st-hold">
                       <DomainMark id={b.domain} size={18} />
                       {b.title}
                     </Link>
@@ -199,7 +207,7 @@ export function Studio({ block, bricks }: { block: Block; bricks: Brick[] }) {
               </span>
               <span className="st-holds">
                 {unheld.map((b) => (
-                  <Link key={b.code} href={`/brick/${b.code}`} className="st-hold">
+                  <Link key={b.code} href={out(`/brick/${b.code}`)} className="st-hold">
                     <DomainMark id={b.domain} size={18} />
                     {b.title}
                   </Link>
@@ -229,7 +237,7 @@ export function Studio({ block, bricks }: { block: Block; bricks: Brick[] }) {
                   <i>{Math.max(1, Math.round((NOW - lastMsg.at) / DAY))}d ago</i>
                 </p>
               )}
-              <span className="st-room-go"><Btn href={`/inbox?open=${room.id}`} size="sm">Open the room</Btn></span>
+              <span className="st-room-go"><Btn href={out(`/inbox?open=${room.id}`)} size="sm">Open the room</Btn></span>
             </div>
           </Panel>
         </section>

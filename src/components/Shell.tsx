@@ -3,6 +3,7 @@ import Link from "next/link";
 import { MobileNav } from "./MobileNav";
 import { PageIn } from "./PageIn";
 import { PaletteHandle } from "./PaletteHandle";
+import { FromLink } from "./FromLink";
 
 export function Shell({
   children, title, sub, wide, flush, hue,
@@ -30,6 +31,11 @@ export function Shell({
         }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
             <MobileNav />
+            {/* ⛔ ROUND 19 · S2 · THE ONE PRESS BACK, and it sits BEFORE the
+                crumb because that is the order the two facts are read in:
+                where you came from, then where you are. It renders nothing on
+                a route reached any other way. */}
+            <FromLink />
             {/* Raw Materials (3b1f007e) runs a strip under its numbered rail
                 reading "You are now entering ( Hello ) section". In a product
                 with seventeen places, knowing which one you are standing in is

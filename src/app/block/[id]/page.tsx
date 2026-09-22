@@ -7,6 +7,7 @@ import { BrickRow } from "@/components/brick";
 import { DepGraph, PayTiming } from "@/components/block";
 import { Studio } from "@/components/Studio";
 import { firstAct } from "@/lib/acts";
+import { withFrom } from "@/lib/from";
 import { Stagger, StaggerItem, SpringNum } from "@/components/draw";
 import { blockRoll, readiness, isClosed, paySplit, depth, unlocks } from "@/lib/blocks";
 import { BLOCKS, VENTURES, SOCIETIES, ME } from "@/lib/seed";
@@ -46,6 +47,9 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
   /* ⛔ ROUND 19 · S1 · the one act the hero carries, or null. Same sort as the
      panel below, so the two can never disagree about which act is first. */
   const act = firstAct(bricks);
+  /* ⛔ ROUND 19 · S2 · this page's own doors carry the way back. */
+  const home = `/block/${block.id}`;
+  const out = (href: string) => withFrom(href, home);
   const hue = DOMAIN_HUE[block.domain];
   const blAttach = attachmentsOn("block", block.id).map((a) => ({ a, ...mayOpen(a, ME) }));
   const venture = block.venture ? VENTURES.find((v) => v.id === block.venture) : null;
@@ -94,10 +98,10 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
               {block.objective}
             </p>
             <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", paddingTop: 2 }}>
-              <MemberName handle={block.owner} size={13} squareSize={22} onDark />
+              <MemberName handle={block.owner} size={13} squareSize={22} onDark from={home} />
               {/* oink-3 on this ground is 4.14:1 — oink-2 is the readable step */}
               <span style={{ fontSize: 11.5, color: "var(--color-oink-2)" }}>holds the block</span>
-              {venture && <Link href={`/venture/${venture.id}`} className="hoverable" style={{ fontSize: 13, fontWeight: 600, color: "var(--color-oink-2)" }}>{venture.name} →</Link>}
+              {venture && <Link href={out(`/venture/${venture.id}`)} className="hoverable" style={{ fontSize: 13, fontWeight: 600, color: "var(--color-oink-2)" }}>{venture.name} →</Link>}
             </div>
           </div>
 
@@ -165,8 +169,8 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
                 records="this project's watch list"
               />
             )}
-            <Btn href={`/record/${block.owner}`} size="sm">Who is running it</Btn>
-            <Btn href={`/market?d=${block.domain}`} size="sm">Open work in this field</Btn>
+            <Btn href={out(`/record/${block.owner}`)} size="sm">Who is running it</Btn>
+            <Btn href={out(`/market?d=${block.domain}`)} size="sm">Open work in this field</Btn>
           </div>
         </section>
 
@@ -327,11 +331,11 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
             <div style={{ display: "grid", gap: 14 }}>
               <H level={3}>Where it belongs</H>
               <div style={{ display: "grid", gap: 11 }}>
-                {venture && <Row k="Venture"><Link href={`/venture/${venture.id}`} className="hoverable" style={{ fontWeight: 600, fontSize: 13 }}>{venture.name}</Link></Row>}
-                {society && <Row k="Room"><Link href={`/society/${society.id}`} className="hoverable" style={{ fontWeight: 600, fontSize: 13 }}>{society.name}</Link></Row>}
+                {venture && <Row k="Venture"><Link href={out(`/venture/${venture.id}`)} className="hoverable" style={{ fontWeight: 600, fontSize: 13 }}>{venture.name}</Link></Row>}
+                {society && <Row k="Room"><Link href={out(`/society/${society.id}`)} className="hoverable" style={{ fontWeight: 600, fontSize: 13 }}>{society.name}</Link></Row>}
                 <Row k="Fields">
                   <span style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                    {block.domains.map((d) => <Chip key={d} href={`/market?d=${d}`} hue={DOMAIN_HUE[d]}>{DOMAIN_BY_ID[d].name}</Chip>)}
+                    {block.domains.map((d) => <Chip key={d} href={out(`/market?d=${d}`)} hue={DOMAIN_HUE[d]}>{DOMAIN_BY_ID[d].name}</Chip>)}
                   </span>
                 </Row>
                 <Row k="Target"><span className="fig" style={{ fontSize: 13 }}>{date(block.targetAt)}</span></Row>

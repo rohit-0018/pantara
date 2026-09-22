@@ -10,7 +10,7 @@ import { services, outsideMessages, dailyBrief, contactsOnPantara } from "@/lib/
 import { InboxView, type ThreadLite, type RequestLite } from "@/components/InboxView";
 import { openPairs } from "@/lib/pair";
 import { THREADS, REQUESTS } from "@/lib/content";
-import { ME, MEMBER_BY_HANDLE, MEMBERS, MEMBERSHIPS } from "@/lib/seed";
+import { ME, MEMBER_BY_HANDLE, MEMBERS, MEMBERSHIPS, BLOCK_BY_ID } from "@/lib/seed";
 import { mutuals } from "@/lib/network";
 import { SURFACE_HUE } from "@/lib/palette";
 import { ago } from "@/lib/fmt";
@@ -49,7 +49,10 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<SP
     : me.consent.mayIntroduce === "mutuals" ? active.filter((x) => mutuals(ME, x.handle).length > 0).length
     : 0;
   const sp = await searchParams;
-  const openOn = (Array.isArray(sp.open) ? sp.open[0] : sp.open) as "requests" | "unread" | "derived" | undefined;
+  /* ⛔ ROUND 19 · S2 · the cast was the whole bug. `open` carried a thread id
+     from the Studio and this line TYPED it as one of three tab names, so the
+     value arrived intact and the component had no branch for it. */
+  const openOn = (Array.isArray(sp.open) ? sp.open[0] : sp.open) as string | undefined;
   const hue = SURFACE_HUE.inbox;
 
   const threads: ThreadLite[] = THREADS
@@ -60,7 +63,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<SP
         id: t.id, kind: t.kind, title: t.title, members: t.members,
         unread: !!last && (t.readUpTo[ME] ?? 0) < last.at,
         lastAt: last?.at ?? 0, agoLabel: last ? ago(last.at) : "", preview: last?.body.slice(0, 90) ?? "",
-        society: t.society, venture: t.venture, block: t.block,
+        society: t.society, venture: t.venture, block: t.block, blockName: t.block ? BLOCK_BY_ID[t.block]?.name : undefined,
         messages: t.messages.map((m) => ({ id: m.id, author: m.author, body: m.body, at: m.at, brick: m.brick, analyst: m.analyst, tombstone: m.tombstone })),
       };
     })

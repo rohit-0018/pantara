@@ -17,6 +17,7 @@ import { BRICK_STATES } from "@/lib/types";
 import { VentureTape } from "@/components/VentureTape";
 import { Acts, } from "@/components/Acts";
 import { firstAct } from "@/lib/acts";
+import { withFrom } from "@/lib/from";
 import { ActBtn } from "@/components/ActBtn";
 
 export const dynamic = "force-dynamic";
@@ -49,6 +50,9 @@ export default async function Venture({ params, searchParams }: {
   const people = new Set(jobs.flatMap((b) => [b.issuer, b.holder].filter(Boolean) as string[])).size;
   const thread = THREADS.find((t) => t.venture === id);
   const act = firstAct(jobs);
+  /* ⛔ ROUND 19 · S2 · every door out of a venture carries the way back to it. */
+  const home = `/venture/${v.id}`;
+  const out = (href: string) => withFrom(href, home);
   const blocking = jobs.filter((b) => {
     if (["verified", "settled"].includes(b.state)) return false;
     const deps = b.dependsOn.map((c) => jobs.find((x) => x.code === c)).filter(Boolean);
@@ -140,7 +144,7 @@ export default async function Venture({ params, searchParams }: {
                       and walk rule 17 is scoped to the shared chrome, so the
                       product's one contrast gate cannot see it. The word is
                       `onDark`. */}
-                  <MemberName handle={v.owner} size={13} squareSize={24} onDark />
+                  <MemberName handle={v.owner} size={13} squareSize={24} onDark from={home} />
                 </div>
               </div>
               <div style={{ display: "grid", gap: 18, justifyItems: "end" }}>
@@ -195,7 +199,7 @@ export default async function Venture({ params, searchParams }: {
             can only watch is the same fault the Studio had, one level up.
             Same component, same computation — `lib/acts.ts` — so the two
             surfaces cannot drift into two answers. */}
-        <Acts bricks={jobs} what="venture" primary={false} />
+        <Acts bricks={jobs} what="venture" primary={false} home={home} />
 
         {blocking.length > 0 && (
           <section id="blocking" style={{ display: "grid", gap: 14, scrollMarginTop: 76 }}>
@@ -223,7 +227,7 @@ export default async function Venture({ params, searchParams }: {
               const h = DOMAIN_HUE[b.domain];
               const confirmed = ["verified", "settled"].includes(b.state);
               return (
-                <Link key={b.code} href={`/brick/${b.code}`}>
+                <Link key={b.code} href={out(`/brick/${b.code}`)}>
                   <div className="hoverable v-row" style={{
                     display: "grid", gridTemplateColumns: "minmax(0,1fr) auto auto",
                     /* ⛔ ROUND 14 · S3 · FORTY-FOUR FILLED ROWS. The same
@@ -304,7 +308,7 @@ export default async function Venture({ params, searchParams }: {
               <div style={{ display: "flex", gap: 7, flexWrap: "wrap" }}>
                 {holders.slice(0, 10).map((h) => <Avatar key={h} handle={h} size={24} />)}
               </div>
-              <Btn size="sm" href={`/inbox`}>Open the room</Btn>
+              <Btn size="sm" href={out(`/inbox`)}>Open the room</Btn>
             </div>
           </Panel>
         )}

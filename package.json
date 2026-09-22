@@ -22,7 +22,8 @@
     "atrest": "node scripts/atrest.mjs",
     "spec": "node scripts/spec.mjs",
     "job": "node scripts/job.mjs",
-    "reach": "node scripts/reach.mjs"
+    "reach": "node scripts/reach.mjs",
+    "loop": "node scripts/loop.mjs"
   },
   "dependencies": {
     "clsx": "2.1.1",

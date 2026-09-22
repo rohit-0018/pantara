@@ -21,6 +21,13 @@ export interface ThreadLite {
   id: string; kind: "direct" | "venture" | "society" | "contract";
   title: string; members: string[]; unread: boolean; lastAt: number; preview: string;
   society?: string; venture?: string; block?: string;
+  /* ⛔ ROUND 19 · S2 · THE ROOM NAMES THE WORK THAT MADE IT.
+     Driven: `/inbox?open=th-blk-BL-0104` was the ONE door out of the Studio
+     that neither named the project nor came back to it — and it is the room
+     that exists BECAUSE the project exists, whose members are computed from
+     who holds its bricks. It said "whoever holds a job inside this project"
+     and never said WHICH. The server has the name; it just never sent it. */
+  blockName?: string;
   messages: { id: string; author: string; body: string; at: number; brick?: string; analyst?: boolean; tombstone?: { by: string; at: number } }[];
 }
 export interface RequestLite {
@@ -45,7 +52,10 @@ export function InboxView({
   /** ⛔ N2 · the calls this member is party to, so "Book a call" can point at
    *  one. The server resolves them; this component only chooses which. */
   calls?: { id: string; requester: string; recipient: string; start: number }[];
-  open?: "requests" | "unread" | "derived";
+  /** ⛔ ROUND 19 · S2 · a tab name OR a thread id. It was typed as three tab
+   *  names, so a thread id from the Studio type-checked its way to a branch
+   *  that did not exist. */
+  open?: string;
   /* §Z2 · the third choice. It is deliberately NOT a fourth folder per service —
      see the note at the top of src/lib/outside.ts. */
   outside?: React.ReactNode;
@@ -59,9 +69,18 @@ export function InboxView({
   const [lens, setLens] = React.useState<"direct" | "societies" | "outside">("direct");
   /* The doorway names a destination; the view opens on it rather than on
      whatever happened to be first. */
+  /* ⛔ ROUND 19 · S2 · AND A THREAD ID OPENS THAT THREAD, WHICH IT NEVER DID.
+     `openOn` accepted exactly three tab names — `unread`, `derived`,
+     `requests` — and anything else fell through to "whatever is first". **The
+     Studio has been linking to `/inbox?open=th-blk-<id>` since round eighteen
+     and it has never once opened that room.** The `job` gate's *no object that
+     names a place without going there* check could not see it, because
+     `/inbox` does exist and does render; what did not happen is the part the
+     label promised. */
   const first =
     openOn === "unread" ? threads.find((t) => t.unread && t.kind !== "society")
     : openOn === "derived" ? threads.find((t) => t.kind === "venture")
+    : openOn ? threads.find((t) => t.id === openOn)
     : undefined;
   const [openId, setOpenId] = React.useState<string>(
     (first ?? threads.find((t) => t.kind !== "society"))?.id ?? "");
@@ -303,11 +322,19 @@ export function InboxView({
             <div style={{ padding: "18px 22px", display: "flex", justifyContent: "space-between", gap: 14, flexWrap: "wrap", alignItems: "center" }}>
               <div style={{ display: "grid", gap: 4, minWidth: 0 }}>
                 <span style={{ fontSize: 17.5, fontWeight: 700, letterSpacing: "-0.024em" }}>{open.title}</span>
+                {/* ⛔ ROUND 19 · S2 · THE WORK THAT MADE THE ROOM, AS A DOOR. */}
+                {open.block && (
+                  <Link href={`/block/${open.block}`} className="inb-of">
+                    <span>the room this work made ·</span>
+                    <b>{open.blockName ?? open.block}</b>
+                    <i className="fig">{open.block}</i>
+                  </Link>
+                )}
                 <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                   {open.members.slice(0, 6).map((m) => <Avatar key={m} handle={m} size={18} />)}
                   <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
                     {open.block
-                      ? "Nobody set this room up. Its members are whoever holds a job inside this project — the set whose work is in an order with each other."
+                      ? "Nobody set this room up. Its members are whoever holds a job inside it — the set whose work is in an order with each other."
                       : open.kind === "venture"
                       ? "Nobody set this room up. Its members are whoever holds the jobs cut from this venture."
                       : open.kind === "society" ? "A society's conversation" : `${open.members.length} people`}

@@ -134,7 +134,41 @@ builder would have refuted it in one minute.* **The read is the IMPORT, never th
 
 ---
 
-- [ ] **S2 · EVERY DOOR OUT OF THE WORKSPACE COMES BACK TO THE WORK**
+- [x] **S2 · EVERY DOOR OUT OF THE WORKSPACE COMES BACK TO THE WORK**
+
+✅ **CLOSED, BY WALKING IT. `npm run loop` — 4 workspaces, 140 content doors followed in a real
+browser on the signed-in account, 67s. `140 of 140 return in one press.`**
+
+⛔ **AND IT WAS RED FIRST, WHICH IS THE POINT: `18 content doors out of /block/BL-0104 · 13 land
+somewhere that names the work · 10 can get back · EIGHT CANNOT.`**
+
+⚑ **THE THREE KINDS OF FAILURE WERE NOT ONE PROBLEM, and only one of them was a missing link:**
+
+| | what was wrong | what it is now |
+|---|---|---|
+| **the room the work made** | ⛔ **`/inbox?open=th-blk-BL-0104` NEVER OPENED THAT ROOM.** *`openOn` accepted exactly three tab names — `unread`, `derived`, `requests` — and a thread id fell through to "whatever is first". **The Studio has linked to it since round eighteen and it has never once worked.*** **`job`'s *no object that names a place without going there* check could not see it, because `/inbox` does exist and does render — what did not happen is the part the LABEL promised.** ⚑ *And the cast was the bug: `sp.open` was typed `as "requests" \| "unread" \| "derived"`, so a thread id type-checked its way to a branch that did not exist.* | it opens, **and it names the work that made it** — *"the room this work made · Delivery layer to mainnet · BL-0104"*, as a door. A room whose members are computed from who holds the bricks said *"whoever holds a job inside this project"* and never said WHICH |
+| **the owner in the hero** | ⛔ **the ONE door out with no door back, three times over.** *An owner who holds no job in their own project has a record page that names nothing about the work* | `MemberName` takes a `from` |
+| **the money and the market by field** | they land on platform views that do not carry one project and never could | **the return, in the topbar** |
+
+⛔ **SO THE RETURN IS ONE MECHANISM AND NOT EIGHT PATCHES.** *`lib/from.ts` + `components/FromLink.tsx`:
+a door the workspace opens carries where it came from, and the topbar renders `← BL-0104` beside the
+crumb that already says where you ARE.* **It renders nothing on a route reached any other way —
+driven — and it refuses `//evil.com`, because a single leading slash is not a local path.**
+
+⚑ **WHY A PATH AND NOT A NAME, and it was a real choice:** *the nicer version passes a label so the
+return can read "← Delivery layer to mainnet".* **That means either putting a title in a URL, where
+anybody can edit it and the page prints what they typed, or importing `BLOCKS` into a client
+component, which ships the seeded record to the browser.** *The code is the product's own idiom and
+cannot be forged into a sentence.*
+
+> ⛔ **AND THE GATE DOES NOT FAIL ON `CARRIES`, BECAUSE THE ROW FORBIDS IT IN THE SAME SENTENCE.**
+> *"A person's record, **the market the work sits in**, and the venture above it are all legitimate
+> places to go. The row is about the RETURN, not about the exits."* **A market filtered to a domain
+> does not carry one project and never could; failing on it would be asking for the exits to be
+> deleted.** So `carries` is REPORTED — `116 of 140` — and the bar is the return.
+> ⚑ **`--selftest` refuses the return on every door and the gate must name all of them: `143 of 143
+> reported with no way back`, exit 1.** *A check that has only ever printed ✓ is `ROUND-15`'s eleven
+> unread rules one more time.*
 
 **THE END:** From the workspace, a member who follows any door arrives somewhere that **carries this
 piece of work with it**, and can get back to the workspace in one press. **Proven by walking it**, on

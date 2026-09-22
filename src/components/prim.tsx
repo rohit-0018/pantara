@@ -1,4 +1,5 @@
 import * as React from "react";
+import { withFrom } from "@/lib/from";
 import { below } from "@/lib/type";
 import Link from "next/link";
 import { Avatar, PremiumMark } from "./Picture";
@@ -104,8 +105,14 @@ export function Seal({ size = 18, title }: { size?: number; title?: string }) {
 
 /* ── Member name, carrying the identity square and any earned ink. ──────── */
 export function MemberName({
-  handle, size = 13, showHandle, square = true, squareSize = 22, bold, noLink, onDark,
+  handle, size = 13, showHandle, square = true, squareSize = 22, bold, noLink, onDark, from,
 }: { handle: string; size?: number; showHandle?: boolean; square?: boolean; squareSize?: number; bold?: boolean; noLink?: boolean;
+  /** ⛔ ROUND 19 · S2 · the way back, for a caller that is a workspace. The
+   *  loop gate found this exact link three times: the OWNER of a project is
+   *  named in its hero, and an owner who holds no job in it has a record page
+   *  that names nothing about the work — so it was the one door out with no
+   *  door back. `lib/from.ts`. */
+  from?: string;
   /** ⛔ On a dark ground the earned-face ink and the default ink are both
       near-black, so the name renders invisible AT REST. Any caller placing a
       name on the dark room must say so. */
@@ -130,7 +137,7 @@ export function MemberName({
     </span>
   );
   if (noLink) return inner;
-  return <Link href={`/record/${handle}`} style={{ minWidth: 0 }} className="hoverable">{inner}</Link>;
+  return <Link href={withFrom(`/record/${handle}`, from ?? "")} style={{ minWidth: 0 }} className="hoverable">{inner}</Link>;
 }
 
 /* ── Chip. Pills are actions; rounded rectangles are content (Spotify). ─── */

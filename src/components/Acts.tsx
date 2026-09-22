@@ -26,6 +26,7 @@ import { Avatar } from "./Picture";
 import { actsOn, waitingOn, isLive } from "@/lib/acts";
 import { ME } from "@/lib/seed";
 import { until } from "@/lib/fmt";
+import { withFrom } from "@/lib/from";
 import type { Brick } from "@/lib/types";
 
 /* ⛔ `primary` — WHETHER THIS PANEL CARRIES THE ACT, OR ONLY WHAT IT APPLIES TO.
@@ -37,7 +38,10 @@ import type { Brick } from "@/lib/types";
    that act was sitting below a dependency graph.** So the hero takes the first
    act and this panel drops it, rather than the two shouting at each other
    above one fold. */
-export function Acts({ bricks, what, primary = true }: { bricks: Brick[]; what: "project" | "venture"; primary?: boolean }) {
+export function Acts({ bricks, what, primary = true, home }: { bricks: Brick[]; what: "project" | "venture"; primary?: boolean; home?: string }) {
+  /* ⛔ ROUND 19 · S2 · the jobs and the people this panel opens carry the way
+     back to the surface that opened them. */
+  const out = (href: string) => (home ? withFrom(href, home) : href);
   const acts = actsOn(bricks);
   const waits = waitingOn(bricks);
   const live = bricks.filter(isLive).length;
@@ -80,7 +84,7 @@ export function Acts({ bricks, what, primary = true }: { bricks: Brick[]; what: 
               {first.bricks.slice(0, 6).map((b) => {
                 const u = until(b.deadline);
                 return (
-                  <Link key={b.code} href={`/brick/${b.code}`} className="ac-job">
+                  <Link key={b.code} href={out(`/brick/${b.code}`)} className="ac-job">
                     <StateMark state={b.state as never} size="sm" />
                     <span className="ac-job-t">{b.title}</span>
                     <span className="fig ac-job-d" data-over={u.overdue ? "" : undefined}>
@@ -118,7 +122,7 @@ export function Acts({ bricks, what, primary = true }: { bricks: Brick[]; what: 
             {waits.length ? (
               <span className="ac-waits">
                 {waits.map((w) => (
-                  <Link key={w.handle} href={`/record/${w.handle}`} className="ac-wait">
+                  <Link key={w.handle} href={out(`/record/${w.handle}`)} className="ac-wait">
                     <Avatar handle={w.handle} size={30} />
                     <span>
                       <b>{w.name}{w.handle === ME ? " · you" : ""}</b>
