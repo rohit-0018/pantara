@@ -4633,3 +4633,24 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
    an apology at the top of a surface is louder than the thing it qualifies. */
 .mk-honest { margin: 0; font-size: var(--t-meta); color: var(--color-ink-3); line-height: 1.5; max-width: 76ch; }
 .mk-honest b { font-weight: 650; color: var(--color-ink-2); }
+
+/* ─── ROUND 21 · D4 · THE SIGN-IN DOOR ───────────────────────────────────────
+   ⛔ THE BOUNDARY IS PROSE AT FULL INK, NOT A WARNING STRIP. A coloured band
+   would make the product's own honesty look like an error state. */
+.en-warn { margin: 0; font-size: var(--t-body); color: var(--color-ink-2); line-height: 1.55; max-width: 76ch; }
+.en-warn b { color: var(--color-ink); font-weight: 700; }
+.en-warn code { font-size: var(--t-meta); }
+.en-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.en-who {
+  display: flex; gap: 10px; align-items: center; text-align: left;
+  padding: 9px 11px; border-radius: var(--r-card); background: var(--color-surface);
+}
+.en-who:hover { background: var(--color-sunk); }
+/* ⛔ ONE OF SIXTY-FIVE WEARS IT, and it is the one the record can actually
+   show you — which is the boundary above restated as a control rather than
+   said twice in prose. */
+.en-who[data-me] { background: var(--color-brand); }
+.en-who[data-me] b, .en-who[data-me] i { color: var(--color-ink); }
+.en-who span { display: grid; gap: 1px; min-width: 0; }
+.en-who b { font-size: var(--t-body); font-weight: 650; }
+.en-who i { font-style: normal; font-size: var(--t-micro); color: var(--color-ink-3); }

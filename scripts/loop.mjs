@@ -1,3 +1,6 @@
+/* ⛔ ROUND 21 · D4 · SIGNED IN. Every route requires a session now, so a
+   cookieless context is redirected to the front door and a gate without one
+   would measure the door and report it as the product. */
 /* ─── ROUND 19 · S2 · THE LOOP GATE ──────────────────────────────────────────
 
    ⛔ **`ROUND-18.md` §⑪.4 WROTE THIS AS A PRINCIPLE AND NOTHING EVER MEASURED
@@ -34,7 +37,7 @@
    one press; `lib/from.ts` is the rule about what a return may point at.       */
 import { chromium } from "playwright";
 import "./_ts.mjs";
-import { BASE, aim, budget } from "./_base.mjs";
+import { BASE, aim, budget, signedIn } from "./_base.mjs";
 /* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
 await aim();
 /* ⛔ ROUND 19 · S7 · a bound and a heartbeat, both from `_base.mjs`. */
@@ -73,7 +76,7 @@ const codesFor = (home) => {
 };
 
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1440, height: 1200 } });
+const page = await (await signedIn(browser, { viewport: { width: 1440, height: 1200 } })).newPage();
 const settle = async () => {
   await page.waitForFunction(() => !document.querySelector(".ld"), null, { timeout: 6000 }).catch(() => {});
   await page.waitForTimeout(170);

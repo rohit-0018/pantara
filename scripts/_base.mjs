@@ -162,3 +162,59 @@ export function budget({ seconds = 300, label = "", every = 15 } = {}) {
     },
   };
 }
+
+/* ─── ROUND 21 · D4 · THE GATES GET A SESSION ───────────────────────────────
+
+   ⛔ **THIS SHIPS IN `D4` AND NOT IN A LATER ROW, BECAUSE THE RULE `D4` ADDS
+   WOULD OTHERWISE KILL EVERY GATE IN THE REPOSITORY ON THE DAY IT LANDS.**
+   *Driven before it landed: nine scripts open a browser context and NOT ONE
+   carries a cookie — `grep -rl "storageState\|addCookies" scripts/*.mjs`
+   returned **zero**.* **Every gate would have redirected to the front door and
+   measured THAT, and it would have read as a product fault rather than a
+   harness one.** ⚑ *`D5` and `D7` both require `npm run walk` green and both
+   land after `D4`, so their exit condition would have been unreachable through
+   no fault of their own.*
+
+   > # ⛔ **AND IT SIGNS IN THE WAY A PERSON DOES, WHICH IS A CORRECTION I WAS FORCED INTO RATHER THAN ONE I CHOSE.**
+   > *The first version minted the session row directly — `open(handle)` from a
+   > node script.* **It hung. PGlite is single-writer per folder and the dev
+   > server already holds `.data/pantara`**, so a gate writing behind the
+   > server's back contends with it. *The spine's own comment documents the
+   > two-boot hazard and this is its other face: not two boots in one process,
+   > but two processes on one folder.*
+   > ⚑ **THE FORCED ANSWER IS THE BETTER ONE.** *The gate opens the sign-in
+   > door, presses a member, and keeps the cookie the product gave it* — **so
+   > every gate exercises the real path end to end instead of a hole beside
+   > it**, and the brief's own alternative (*"a viewer the resolver honours only
+   > when the environment is not production"*) stays refused: **that is a door
+   > shut by a convention, and a convention is what gets shipped.**          */
+
+/** ⛔ `--cookieless` IS D4'S OWN EXIT CONDITION, NOT A CONVENIENCE. The row
+ *  does not close until `walk` is green signed in AND FAILS, by name, without
+ *  a cookie — *a gate suite that passes both ways is not testing the rule this
+ *  row exists to add.* */
+
+/** sign in through the product and return the cookies it set. */
+export async function signIn(browser, handle = "ines") {
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  await page.goto(`${BASE}/enter`, { waitUntil: "domcontentloaded" });
+  await page.click(`button[name="handle"][value="${handle}"]`);
+  await page.waitForURL((u) => !u.pathname.startsWith("/enter"), { timeout: 15000 }).catch(() => {});
+  const cookies = await ctx.cookies();
+  await ctx.close();
+  const got = cookies.find((c) => c.name === "pantara.session");
+  if (!got) throw new Error(`signing in as ${handle} set no session cookie`);
+  return cookies;
+}
+
+/** ⛔ ONE SIGN-IN PER RUN, REUSED. Thirty gates each opening the door is thirty
+ *  session rows and thirty page loads for one fact. */
+let _cookies = null;
+export async function signedIn(browser, opts = {}) {
+  const { as = "ines", ...rest } = opts;
+  if (!_cookies) _cookies = await signIn(browser, as);
+  const ctx = await browser.newContext(rest);
+  if (!process.argv.includes('--cookieless')) await ctx.addCookies(_cookies);
+  return ctx;
+}

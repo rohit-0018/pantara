@@ -1,3 +1,6 @@
+/* ⛔ ROUND 21 · D4 · SIGNED IN. Every route requires a session now, so a
+   cookieless context is redirected to the front door and a gate without one
+   would measure the door and report it as the product. */
 /* ─── ROUND 13 · F2 + F3 · THE INSTRUMENT ────────────────────────────────────
    `BRIEF-13.md` F3: word count above the fold must FALL, bordered small objects
    per 100 text nodes must FALL, whitespace share must RISE — and a tab whose
@@ -27,7 +30,7 @@ import { chromium } from "playwright";
    a run that found faults. `scripts/_base.mjs` owns that, once, for all of
    them. */
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
-import { BASE, aim, budget } from "./_base.mjs";
+import { BASE, aim, budget, signedIn } from "./_base.mjs";
 /* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
 await aim();
 /* ⛔ ROUND 19 · S7 · a bound and a heartbeat, both from `_base.mjs`. */
@@ -45,7 +48,7 @@ const out = {};
 
 for (const route of routes.length ? routes : ["/welcome"]) {
   B.spend(route);
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const page = await (await signedIn(browser, { viewport: { width: 1440, height: 900 } })).newPage();
   await page.goto(BASE + route, { waitUntil: "networkidle" });
   await page.waitForTimeout(1400);
 

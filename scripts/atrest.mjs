@@ -1,3 +1,6 @@
+/* ⛔ ROUND 21 · D4 · SIGNED IN. Every route requires a session now, so a
+   cookieless context is redirected to the front door and a gate without one
+   would measure the door and report it as the product. */
 /* ⛔ TWO GATES SHARE THIS NAME AND THEY CHECK DIFFERENT THINGS.
    **`atrest.mjs` (this file) pauses every animation AT TIME ZERO** and fails
    anything invisible or collapsed in that frame — the frame a reader sees while
@@ -18,7 +21,7 @@
 
    `npm run atrest`, and it is part of `walk`. */
 import { chromium } from "playwright";
-import { BASE, aim, budget } from "./_base.mjs";
+import { BASE, aim, budget, signedIn } from "./_base.mjs";
 import { requireEveryScreen } from "./_screens.mjs";
 /* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
 await aim();
@@ -36,7 +39,7 @@ const browser = await chromium.launch();
 const bad = [];
 for (const route of ROUTES) {
   B.spend(route);
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const page = await (await signedIn(browser, { viewport: { width: 1440, height: 900 } })).newPage();
   /* ⛔ HOW THIS TEST WORKS, AND THE FIRST VERSION OF IT WAS WRONG.
      Pausing at frame zero holds the `from` frame whatever the fill mode is, so
      it condemned every no-fill animation in the product along with the guilty

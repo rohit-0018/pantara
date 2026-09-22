@@ -1,0 +1,69 @@
+/* ─── ROUND 21 · D4 · ONE FUNCTION ANSWERS "WHO IS THIS REQUEST" ────────────
+
+   ⛔ **AND THE MOST IMPORTANT SENTENCE IN THIS ROUND IS THE ONE IT CANNOT FIX.**
+   *`export const ME` is not a label — it is a key the record is GENERATED FROM.*
+   `content.ts` uses it to decide which rooms you are in (`parties = [ME, other]`),
+   which requests are addressed to you (`to: ME`), which jobs are yours to hand
+   on or verify (`b.holder === ME`), which contract you are party to, and who
+   appears in the meeting tables. **306 references.**
+
+   > # ⚑ **SO SIGNING IN AS A SECOND MEMBER DOES NOT SHOW THEM THEIR OWN RECORD. IT SHOWS THEM INES'S RECORD WITH THEIR NAME ON THE RAIL.**
+   > **That is a BOUNDARY, not a defect this round can fix** — generating a
+   > second life for a second member is not a session change. **The round's job
+   > is to make it TRUE ON SCREEN rather than to hide it**, and
+   > `components/Protagonist.tsx` is that sentence.
+
+   ⚑ **`viewer()` IS THE REQUEST'S ANSWER; `ME` REMAINS THE RECORD'S.** Every
+   surface that needs to know who is looking asks this. Every surface still
+   generated around one protagonist keeps using `ME` and says so.           */
+import { sql } from "./pg";
+import { NOW } from "../taxonomy";
+
+/* ⛔ RE-EXPORTED FROM `lib/public.ts`, WHERE IT LIVES. Declaring it here made
+   the middleware import this module, which imports the spine, which imports
+   `node:fs` — and the edge runtime 500s on it. */
+import { COOKIE } from "../public";
+export { COOKIE };
+export const TTL_DAYS = 30;
+
+export interface Viewer { handle: string; id: string }
+
+/** ⛔ THE ONE RESOLVER. Null when there is no live session — which is a real
+ *  state this round invents: before it, every request was Ines. */
+export async function viewer(): Promise<Viewer | null> {
+  /* ⛔ `next/headers` IS IMPORTED INSIDE THE FUNCTION, NOT AT THE TOP, AND THE
+     REASON IS THE GATES. A module-level import makes this file unloadable
+     outside a Next request — and `scripts/_base.mjs` must call `open()` to mint
+     the session every browser context carries. **The one function that needs a
+     request scopes its own import; the two that do not stay portable.** */
+  const { cookies } = await import("next/headers");
+  const token = (await cookies()).get(COOKIE)?.value;
+  if (!token) return null;
+  const rows = await sql<{ handle: string; id: string; expires_at: string }>(
+    `select m.label as handle, m.id::text as id, s.expires_at
+       from sessions s join members m on m.id = s.member_id
+      where s.token = $1`, [token]);
+  const r = rows[0];
+  if (!r) return null;
+  /* ⚑ EXPIRY IS CHECKED ON THE READ, not swept by a job. A session table with
+     a cleaner is a second system; a `where` clause is not. */
+  if (Number(r.expires_at) < NOW) return null;
+  return { handle: r.handle, id: r.id };
+}
+
+/** sign in as a member who exists. Returns the token to set as a cookie. */
+export async function open(handle: string): Promise<string | null> {
+  const m = await sql<{ id: string }>(`select id::text as id from members where label = $1`, [handle]);
+  if (!m[0]) return null;
+  const token = crypto.randomUUID() + crypto.randomUUID().replace(/-/g, "");
+  await sql(`insert into sessions (token, member_id, created_at, expires_at) values ($1,$2,$3,$4)`,
+    [token, m[0].id, NOW, NOW + TTL_DAYS * 86400000]);
+  return token;
+}
+
+/** ⛔ SIGNING OUT DELETES THE ROW. A cookie-only sign-out leaves a live
+ *  credential on whatever copied it — which is the whole reason this is a
+ *  table and not a JWT. */
+export async function close(token: string | undefined): Promise<void> {
+  if (token) await sql(`delete from sessions where token = $1`, [token]);
+}

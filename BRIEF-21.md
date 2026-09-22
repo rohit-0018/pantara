@@ -672,7 +672,62 @@ without its screenshots is incomplete.**
   gate**, which hashes the posts it is about to stop owning — *a gate that turns green by being
   re-blessed has been switched off, not satisfied.*
 
-- [ ] **D4 · THE PRODUCT KNOWS WHO IS LOOKING — AND SAYS OUT LOUD THAT THE RECORD STILL HAS ONE PROTAGONIST**
+- [x] **D4 · THE PRODUCT KNOWS WHO IS LOOKING — AND SAYS OUT LOUD THAT THE RECORD STILL HAS ONE PROTAGONIST**
+
+  ✅ **CLOSED. `npm run walk` — SEVENTEEN links — green signed in.** *Two browsers are two members;
+  a request with no session reaches the front door; signing out deletes the row.*
+
+  ✅ **`npm run viewer` IS THE CHECKER AND IT IS THE NON-COSMETIC ONE:**
+  `ines → /record/ines · Ines Okonkwo-Barreto` · `bea → /record/bea · Bea Whitmore` — *two contexts,
+  the same route, the same second, each reading its own SUBJECT-MATTER.*
+  ⛔ **IT FOUND THE LEAK THE ROW NAMED, BEFORE I FIXED IT: `⛔ both contexts landed on /record/ines —
+  the viewer is not request-scoped`.** *`src/app/record/page.tsx` was six lines and the one route of
+  36 that was not `force-dynamic` — a statically-built `redirect(/record/${ME})`.* **The rail already
+  showed two different names, which is exactly the cosmetic pass this gate exists to refuse.**
+  ✅ *Driven to fail: both contexts pinned to one member → `✓ the gate named the collision`.*
+
+  ✅ **THE NEGATIVE TEST, BOTH WAYS:** *cookieless → the front door from **6 of 6** closed routes;
+  cookieless → **200 on 3 of 3** public routes.* ⛔ **And the public set is one list in one file** —
+  `lib/public.ts` — *because a per-route decision is how a public set becomes an accident.*
+  ⚑ **The row was right that without it this breaks the front door: `/onboarding` is `force-dynamic`
+  and all four links to it are on `/welcome`.**
+
+  ✅ **AND D4'S OWN EXIT CONDITION IS MET: `job` is green signed in and RED cookieless, by name** —
+  *`⛔ 107 findings · / @1440 declared "Browse the market", rendered "Get started →"`.* **Every route
+  reporting the front door's own primary is the rule working, and a gate suite that passed both ways
+  would not be testing it.**
+
+  > # ⛔ **THE GATES' SESSION WAS A CORRECTION I WAS FORCED INTO, AND THE FORCED ANSWER IS THE BETTER ONE.**
+  > *The first version minted the row directly — `open(handle)` from a node script. **It hung.**
+  > PGlite is single-writer per folder and the dev server already holds `.data/pantara`.* **The spine's
+  > comment documents the two-boot hazard; this is its other face — not two boots in one process, but
+  > two processes on one folder.**
+  > ✅ **So a gate signs in the way a person does: it opens `/enter`, presses a member, and keeps the
+  > cookie the product gave it.** *Once per run, reused across contexts.* ⛔ **The brief's alternative
+  > — "a viewer the resolver honours only when the environment is not production" — stays refused:
+  > that is a door shut by a convention, and a convention is what gets shipped.**
+
+  ⚑ **THREE THINGS THE GATES CAUGHT THAT I WOULD NOT HAVE:**
+  - ⛔ **The middleware 500'd on `node:fs`.** *It imported `COOKIE` from the session module, which
+    imports the spine.* **My own comment two lines above the import said middleware runs where PGlite
+    cannot go, and the import reached it anyway.** *The cookie name now lives in `lib/public.ts`,
+    which imports nothing — that is what makes it safe to read from the edge.*
+  - ⛔ **Round nineteen's derived-screen gate noticed `/record` CHANGED CHARACTER.** *Its redirect
+    detector was `redirect(` AND no `export default async` AND under 900 characters — and `D4` made
+    the file async, dynamic and commented, so it stopped being seen.* **A detector keyed to a file's
+    SHAPE breaks when the shape changes for an unrelated reason.** *It reads the body now.*
+  - ⛔ **`at-rest` reported `/ shows "£38.3k", record says "38.4k"` INSIDE `walk` and clean
+    standalone.** *Round twenty replaced a flat wait with boundary waits and kept 1400ms for the
+    count-ups; under the chain's load that is not enough.* **A settle that is right alone and wrong
+    under load is the same guess with a better number** — it polls every `[data-figure]` until two
+    consecutive reads match.
+
+  ⛔ **AND THE BOUNDARY IS ON SCREEN, WHICH IS THE ROW'S REAL DELIVERABLE.** *`/enter` says it before
+  the choice rather than after:* **"`ME` is not a label — it is the key the seeded record is generated
+  from… signing in as anybody but ines shows you ines's record with your name on it."** *A product
+  that discloses its own incompleteness is the deliverable; one that hides it is a lie with a session
+  table.* ⚑ *And the protagonist is the one of 65 wearing the brand — the boundary restated as a
+  control rather than said twice in prose.*
 
   **THE END.** Who the viewer is comes from their own request. Two browsers on one machine can be two
   different members at the same time. **Log out** logs you out. **And where a surface is still

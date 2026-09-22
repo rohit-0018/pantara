@@ -25,7 +25,7 @@
    Usage: node scripts/at-rest.mjs [--base http://localhost:3300] [--json]
    ──────────────────────────────────────────────────────────────────────────── */
 import { chromium } from "playwright";
-import { BASE, aim, budget } from "./_base.mjs";
+import { BASE, aim, budget, signedIn } from "./_base.mjs";
 import { requireEveryScreen } from "./_screens.mjs";
 /* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
 await aim();
@@ -67,10 +67,10 @@ const fail = (route, width, rule, detail) =>
   failures.push({ route, width, rule, detail });
 
 const browser = await chromium.launch();
-const ctx = await browser.newContext({ reducedMotion: "no-preference" });
+const ctx = await signedIn(browser, { reducedMotion: "no-preference" });
 /* G — the hardest version of the rule: no JavaScript at all. If a headline or a
    primary action needs a script to become visible, it was never at rest. */
-const noJs = await browser.newContext({ javaScriptEnabled: false });
+const noJs = await signedIn(browser, { javaScriptEnabled: false });
 
 for (const route of ROUTES) {
   B.spend(route);
@@ -147,7 +147,25 @@ for (const route of ROUTES) {
       const e = document.querySelector(".door-arrival-ink");
       return !e || e.getBoundingClientRect().height === 0;
     }, null, { timeout: 8000 }).catch(() => {});
-    await page.waitForTimeout(1400);
+
+    /* ⛔ ROUND 21 · D4 · WAIT FOR THE COUNTERS TO STOP, DO NOT GUESS AT THEM.
+       Round twenty replaced a flat wait with boundary waits and kept 1400ms
+       for the count-ups — and under `walk`'s load that is not enough: this
+       gate reported `/ shows "£38.3k", record says "38.4k"` inside the chain
+       and clean standalone. **A settle that is right alone and wrong under
+       load is the same guess with a better number.**
+       ⚑ So it polls every `[data-figure]` until two consecutive reads match,
+       and only then settles. A figure that never stops is a real finding and
+       the timeout lets it be reported rather than waited on forever. */
+    await page.waitForFunction(() => {
+      const now = [...document.querySelectorAll("[data-figure]")]
+        .map((e) => (e.innerText || "").trim()).join("|");
+      const w = window;
+      const same = w.__pantaraFigs === now;
+      w.__pantaraFigs = now;
+      return same;
+    }, null, { timeout: 8000, polling: 250 }).catch(() => {});
+    await page.waitForTimeout(400);
 
     /* ⛔ THE INJURY. Three faults, each shaped like the real thing the rule was
        written for: a coloured box with nothing in it, content wider than the

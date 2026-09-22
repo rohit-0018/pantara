@@ -50,7 +50,7 @@
    ──────────────────────────────────────────────────────────────────────────── */
 import { readFileSync, existsSync } from "node:fs";
 import { chromium } from "playwright";
-import { BASE, aim, budget } from "./_base.mjs";
+import { BASE, aim, budget, signedIn } from "./_base.mjs";
 import { requireEveryScreen } from "./_screens.mjs";
 /* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
 await aim();
@@ -477,7 +477,7 @@ const findings = [];
 const add = (route, width, rule, detail) => findings.push({ route, width, rule, detail });
 
 const browser = await chromium.launch();
-const ctx = await browser.newContext();
+const ctx = await signedIn(browser, );
 const seenRoutes = [];
 
 for (const [route, slug] of ROUTES) {

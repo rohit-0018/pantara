@@ -1,3 +1,6 @@
+/* ⛔ ROUND 21 · D4 · SIGNED IN. Every route requires a session now, so a
+   cookieless context is redirected to the front door and a gate without one
+   would measure the door and report it as the product. */
 /* ─── ROUND 15 · §M4 · A GATE THAT READS THE MANIFEST ────────────────────────
 
    ⛔ SEVENTEEN SCRIPTS AND NOT ONE OF THEM OPENED `MANIFEST.tsv`. Every other
@@ -36,7 +39,7 @@
 */
 import { readFileSync, existsSync } from "node:fs";
 import { chromium } from "playwright";
-import { BASE, aim, budget } from "./_base.mjs";
+import { BASE, aim, budget, signedIn } from "./_base.mjs";
 /* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
 await aim();
 /* ⛔ ROUND 19 · S7 · a bound and a heartbeat, both from `_base.mjs`. */
@@ -710,7 +713,7 @@ const work = rows
   .filter((r) => !only || PROBE[`${r.part} §${r.n}`]);
 
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const page = await (await signedIn(browser, { viewport: { width: 1440, height: 900 } })).newPage();
 
 const unreachable = [];
 const failed = [];
@@ -762,7 +765,7 @@ for (const r of work) {
   const probe = PROBE[key];
   if (!probe) continue;
   const claimed = r.status === "built";
-  const pp = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const pp = await (await signedIn(browser, { viewport: { width: 1440, height: 900 } })).newPage();
   try {
     const bad = await probe(pp);
     if (bad) { if (claimed) failed.push([key, r.objective, bad]); else stillShort.push([key, r.objective, bad]); }

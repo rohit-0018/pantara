@@ -1,0 +1,43 @@
+/* ─── ROUND 21 · D4 · THE PUBLIC SET — ONE FILE, ONE LIST ───────────────────
+
+   ⛔ **EVERY ROUTE REQUIRES A SESSION AND A REQUEST WITHOUT ONE GOES TO THE
+   FRONT DOOR — EXCEPT THIS CLOSED SET.** *One rule and one list, in one file
+   the resolver reads.* **Never a per-route judgement: a per-route decision is
+   how a public set becomes an accident.**
+
+   > ⛔ **AND WITHOUT THIS LIST THE ROW BREAKS THE FRONT DOOR ON THE DAY IT
+   > LANDS.** *"No exceptions" was the brief's own words and it is wrong.*
+   > **Driven: `/onboarding` is `force-dynamic` and ALL FOUR links to it are on
+   > the front door** — `welcome/page.tsx:194` and `:497`, `Canvas.tsx:152` and
+   > `:313`, and `Canvas` is mounted only on `welcome`. **A signed-out visitor
+   > presses *Join*, `/onboarding` finds no session, and the rule sends them
+   > back to the page they just left.**
+
+   ⚑ **THE SET IS FOUR THINGS: the front door · the join funnel · the sign-in
+   act · the handle-availability check.** *Nothing else.*                    */
+
+/* ⛔ THE COOKIE NAME LIVES HERE, NOT IN `db/session.ts`, AND THE REASON IS A
+   500 I SHIPPED FOR NINETY SECONDS. The middleware imported `COOKIE` from the
+   session module, which imports the spine, which imports `node:fs` — and the
+   edge runtime cannot load it: *"Failed to load external module node:fs."*
+   **My own comment two lines above the import said middleware runs where
+   PGlite cannot go, and then the import reached it anyway.**
+   ⚑ **THIS FILE IMPORTS NOTHING.** That is what makes it safe to read from the
+   edge, and it is why the list and the name share it. */
+export const COOKIE = "pantara.session";
+
+/** reachable by a person who is not yet anybody. */
+export const PUBLIC = [
+  "/welcome",      // the front door
+  "/onboarding",   // the join funnel — four links, all of them on the door
+  "/enter",        // the sign-in act
+  "/api/handle",   // the handle-availability check
+] as const;
+
+/** ⛔ PREFIX MATCH, because `/onboarding` carries steps and `/enter` carries a
+ *  member — and an exact-match list would send a visitor mid-funnel to the
+ *  front door, which is the same defect one level down. */
+export function isPublic(path: string): boolean {
+  const p = path.replace(/\/+$/, "") || "/";
+  return PUBLIC.some((r) => p === r || p.startsWith(r + "/"));
+}

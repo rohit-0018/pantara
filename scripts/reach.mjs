@@ -1,3 +1,6 @@
+/* ⛔ ROUND 21 · D4 · SIGNED IN. Every route requires a session now, so a
+   cookieless context is redirected to the front door and a gate without one
+   would measure the door and report it as the product. */
 /* ─── ROUND 15 · §M9 · CAN THE FOUNDER GET THERE BY CLICKING ─────────────────
 
    > **"Twice the signed-in account could not reach the feature that had just
@@ -29,7 +32,7 @@ import "./_ts.mjs";
 import { chromium } from "playwright";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
-import { BASE, aim, budget } from "./_base.mjs";
+import { BASE, aim, budget, signedIn } from "./_base.mjs";
 /* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
 await aim();
 /* ⛔ ROUND 19 · S7 · THIS IS THE GATE THE ROW WAS WRITTEN ABOUT. Killed at 600s
@@ -175,7 +178,7 @@ const TARGETS = [
 ];
 
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const page = await (await signedIn(browser, { viewport: { width: 1440, height: 900 } })).newPage();
 
 /* breadth-first through the anchors a person can actually see. Same-origin,
    no query-only links beyond the first hop, and never the log-out door. */

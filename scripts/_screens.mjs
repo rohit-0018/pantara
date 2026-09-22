@@ -51,7 +51,15 @@ function walk(dir, base = "") {
          **Derived by reading the file, never listed here**, so a page that
          stops being a redirect rejoins the population on the next run. */
       const src = readFileSync(p, "utf8");
-      const redirects = /\bredirect\s*\(/.test(src) && !/export default async/.test(src) && src.length < 900;
+      /* ⛔ ROUND 21 · D4 · WHAT THE PAGE DOES, NOT HOW LONG IT IS. The first
+         version was `redirect(` AND no `export default async` AND under 900
+         characters — and `D4` made `/record` an async, force-dynamic,
+         commented file that still only redirects, so the heuristic stopped
+         seeing it and the gate demanded an example for a screen that does not
+         exist. **A detector keyed to a file's SHAPE breaks when the shape
+         changes for an unrelated reason.** It reads the body now: a page that
+         calls `redirect(` and returns no markup serves no screen. */
+      const redirects = /\bredirect\s*\(/.test(src) && !/return\s*\(?\s*</.test(src);
       (redirects ? REDIRECTS : out).push(base || "/");
     }
   }
@@ -74,6 +82,7 @@ export const EXAMPLE = {
   "/clerk": "/clerk",
   "/consensus": "/consensus",
   "/consensus/[view]": "/consensus/limits",
+  "/enter": "/enter",
   "/evidence/[market]": "/evidence/in",
   "/flows": "/flows?preview=1",
   "/inbox": "/inbox",

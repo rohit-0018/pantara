@@ -1,3 +1,6 @@
+/* ⛔ ROUND 21 · D4 · SIGNED IN. Every route requires a session now, so a
+   cookieless context is redirected to the front door and a gate without one
+   would measure the door and report it as the product. */
 /* ─────────────────────────────────────────────────────────────────────────────
    CONTRAST — every readable string on a route, at both widths, worst first.
 
@@ -24,7 +27,7 @@
    ──────────────────────────────────────────────────────────────────────────── */
 
 import { chromium } from "playwright";
-import { BASE, aim, budget } from "./_base.mjs";
+import { BASE, aim, budget, signedIn } from "./_base.mjs";
 import { requireEveryScreen } from "./_screens.mjs";
 /* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
 await aim();
@@ -153,7 +156,7 @@ for (const route of ALL) {
   B.spend(route);
   const findings = [];
   for (const [w, h] of WIDTHS) {
-    const page = await browser.newPage({ viewport: { width: w, height: h } });
+    const page = await (await signedIn(browser, { viewport: { width: w, height: h } })).newPage();
     let ok = true;
     try {
       const r = await page.goto(BASE + route, { waitUntil: "networkidle", timeout: 25_000 });

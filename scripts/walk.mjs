@@ -34,7 +34,7 @@ import { provenanceFindings } from "./provenance.mjs";
 import { jargonFindings } from "./jargon.mjs";
 import { voiceFindings, duplicateFindings } from "./voice.mjs";
 import { actFindings } from "./act.mjs";
-import { BASE, aim, budget } from "./_base.mjs";
+import { BASE, aim, budget, signedIn } from "./_base.mjs";
 import { requireEveryScreen } from "./_screens.mjs";
 /* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
 await aim();
@@ -62,7 +62,7 @@ const RADIUS_TOKENS = [40, 20, 14, 10, 9999];
 const add = (route, width, rule, detail) => findings.push({ route, width, rule, detail });
 
 const browser = await chromium.launch();
-const ctx = await browser.newContext();
+const ctx = await signedIn(browser, );
 
 for (const route of ROUTES) {
   B.spend(route);

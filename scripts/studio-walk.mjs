@@ -1,3 +1,6 @@
+/* ⛔ ROUND 21 · D4 · SIGNED IN. Every route requires a session now, so a
+   cookieless context is redirected to the front door and a gate without one
+   would measure the door and report it as the product. */
 /* ─── ROUND 20B · B2 · FROM THE RAIL TO A PROJECT'S STUDIO ──────────────────
 
    ⛔ **THE ONE WALK NOTHING MEASURED.** `npm run reach --places` asks whether a
@@ -20,7 +23,7 @@
    ⚑ **AND THE RAIL STAYS AT SIX — `W1`'s ruling is not reopened.** The walk
    starts at whatever the rail holds and clicks.                              */
 import { chromium } from "playwright";
-import { BASE, aim, budget } from "./_base.mjs";
+import { BASE, aim, budget, signedIn } from "./_base.mjs";
 await aim();
 import "./_ts.mjs";
 
@@ -28,7 +31,7 @@ const B = budget({ seconds: 240, label: "studio-walk", every: 20 });
 const { DEFAULT_RAIL } = await import("../src/lib/rail.ts");
 
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+const page = await (await signedIn(browser, { viewport: { width: 1440, height: 1000 } })).newPage();
 const settle = async () => {
   await page.waitForFunction(() => !document.querySelector(".ld"), null, { timeout: 8000 }).catch(() => {});
   await page.waitForTimeout(220);

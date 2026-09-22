@@ -1,3 +1,6 @@
+/* ⛔ ROUND 21 · D4 · SIGNED IN. Every route requires a session now, so a
+   cookieless context is redirected to the front door and a gate without one
+   would measure the door and report it as the product. */
 /* ─── suspend.mjs — HOW LONG A ROUTE ACTUALLY SUSPENDS ────────────────────────
    ⛔ BRIEF-10 §AN2 asks for an amplitude MEASURED rather than chosen: "derive
    the route-loader duration from how long a route actually suspends — measure
@@ -16,7 +19,7 @@
    after an edit, warm is what he sees all day.
 */
 import { chromium } from "playwright";
-import { BASE, aim, budget } from "./_base.mjs";
+import { BASE, aim, budget, signedIn } from "./_base.mjs";
 import { requireEveryScreen } from "./_screens.mjs";
 /* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
 await aim();
@@ -30,7 +33,7 @@ const routes = ROUTES.length ? ROUTES : requireEveryScreen("SUSPEND").map(({ rou
 const warm = process.argv.includes("--warm");
 
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const page = await (await signedIn(browser, { viewport: { width: 1440, height: 900 } })).newPage();
 
 /* ⛔ THE BOUNDARY IS SAMPLED PER FRAME, NOT OBSERVED PER MUTATION, AND THE
    FIRST VERSION OF THIS SCRIPT REPORTED 0 OF 20 BECAUSE OF IT.
