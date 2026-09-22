@@ -15,6 +15,9 @@ import { WireClock } from "@/components/WireClock";
 import { SpringNum } from "@/components/draw";
 import { Avatar } from "@/components/Picture";
 import { BRICKS, BRICK_BY_CODE, ME, MEMBER_BY_HANDLE, SOCIETIES } from "@/lib/seed";
+import { POSTS } from "@/lib/content";
+import { postsFromDb } from "@/lib/db/posts";
+import type { Post } from "@/lib/types";
 import { blockRoll } from "@/lib/blocks";
 import { standingOf } from "@/lib/standing";
 import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
@@ -64,7 +67,23 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
      whole set, because that is the interesting number, and the line under the
      feed now says how much of it you are looking at. */
   const FEED = 42;
-  const full = applyHouseRules(lensFeed(lens));
+  /* ─── ROUND 21 · D3 · THE WIRE READS THE TABLE ────────────────────────────
+     ⛔ **THE POSTS COME OUT OF A DATABASE AND THE PAGE BELOW THIS LINE IS
+     UNCHANGED.** `postsFromDb()` returns the array's exact shape, ids resolved
+     back to the labels every other file still looks things up by — so the five
+     `wire.ts` functions take their rows and nothing else moves.
+
+     ⚑ **AND IT FALLS BACK TO THE GENERATED ARRAY RATHER THAN FAILING.** *This
+     is one surface reading a database that 35 other routes do not, and a Wire
+     that 500s because a migration has not run would make the database a
+     liability before it is an asset.* **The fallback is named, not silent: the
+     page says which it read.** */
+  let rows: Post[] = POSTS;
+  let source: "the database" | "the generated record" = "the database";
+  try { rows = await postsFromDb(); } catch { source = "the generated record"; }
+  if (!rows.length) { rows = POSTS; source = "the generated record"; }
+
+  const full = applyHouseRules(lensFeed(lens, ME, rows));
   const ordered = full.slice(0, FEED);
   const feed: FeedPost[] = ordered.map((post, i) => {
     const aboveFold = i < FOLD;
@@ -74,8 +93,8 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
     return {
       post, atRest, onDemand, aboveFold,
       /* ⛔ ROUND THREE W9 · the rows, not just the count. */
-      replies: repliesTo(post.id).length,
-      replyRows: repliesTo(post.id).map((r) => ({
+      replies: repliesTo(post.id, rows).length,
+      replyRows: repliesTo(post.id, rows).map((r) => ({
         id: r.id, author: r.author, body: r.body, at: r.at, likes: r.likes.length,
       })),
       liked: post.likes.includes(ME),
@@ -99,7 +118,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
   });
 
   const hotSets = HOT_WINDOWS.map((w) => {
-    const h = hotBricks(w.id);
+    const h = hotBricks(w.id, rows);
     return {
       id: w.id, label: w.label, says: w.says, quiet: h.quiet, thin: h.thin,
       rows: h.rows.map(({ b, refs }) => {
@@ -120,7 +139,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
     handle: x.handle, name: MEMBER_BY_HANDLE[x.handle]?.name ?? x.handle, why: x.why, short: x.short, s: standingOf(x.handle),
   }));
   const tick = ticker();
-  const note = notices();
+  const note = notices(ME, rows);
   const houseAbove = feed.slice(0, FOLD).filter((f) => f.post.house).length;
   const openBricks = BRICKS.filter((b) => b.state === "open").slice(0, 40).map((b) => ({ code: b.code, title: b.title }));
 
@@ -167,7 +186,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
             today={today} reach={reach} tone={SURFACE_HUE.wire.solid} />
         </div>
         <LensTabs hue={SURFACE_HUE.wire} active={lens}
-          lenses={LENSES.map((l) => ({ id: l.id, name: l.name, icon: l.icon, count: applyHouseRules(lensFeed(l.id)).length }))} />
+          lenses={LENSES.map((l) => ({ id: l.id, name: l.name, icon: l.icon, count: applyHouseRules(lensFeed(l.id, ME, rows)).length }))} />
       </div>
 
       {/* ⛔ ROUND THREE W15 · THE TAPE WAS 1 300px OVER 972px OF COLUMNS —

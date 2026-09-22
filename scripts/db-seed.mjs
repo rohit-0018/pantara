@@ -66,5 +66,53 @@ for (const [table, labels] of TABLES) {
   const after = (await sql(`select count(*)::int as n from ${table}`))[0].n;
   console.log(`    ${table.padEnd(10)} ${String(after).padStart(5)} rows  ${after - before ? `(+${after - before})` : "(unchanged)"}`);
 }
+/* ─── ROUND 21 · D3 · THE POSTS AND THEIR LIKES ─────────────────────────────
+   ⛔ EVERY REFERENCE IS RESOLVED TO AN ID BEFORE IT IS WRITTEN. The array holds
+   handles and codes; the table holds uuids. That resolution is the migration. */
+const idOf = async (table) => {
+  const rows = await sql(`select id, label from ${table}`);
+  return new Map(rows.map((r) => [r.label, r.id]));
+};
+const [mem, job, prj, ven, soc] = await Promise.all(
+  ["members", "jobs", "projects", "ventures", "societies"].map(idOf));
+
+const { POSTS } = await import("../src/lib/content.ts");
+const beforeP = (await sql(`select count(*)::int as n from posts`))[0].n;
+
+/* ⚑ TWO PASSES, BECAUSE A REPLY POINTS AT A POST. `parent` is a self-key, so
+   every row must exist before any parent is set — the alternative is ordering
+   149 rows by a graph, which is work the database will do for free. */
+for (const p of POSTS) {
+  await sql(`insert into posts (id, label, author, kind, body, deferred, brick, block,
+              venture, person, society, price, deadline, at, house, chart, outside_event)
+             values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
+             on conflict (label) do nothing`,
+    [nextId(), p.id, mem.get(p.author), p.kind, p.body, p.deferred ?? null,
+     p.brick ? job.get(p.brick) : null, p.block ? prj.get(p.block) : null,
+     p.venture ? ven.get(p.venture) : null, p.person ? mem.get(p.person) : null,
+     p.audience && p.audience !== "everyone" ? soc.get(p.audience) : null,
+     p.price ?? null, p.deadline ?? null, p.at, p.house ?? false,
+     p.chart ? JSON.stringify(p.chart) : null,
+     p.outsideEvent ? JSON.stringify(p.outsideEvent) : null]);
+}
+const post = await idOf("posts");
+for (const p of POSTS) {
+  if (!p.parent) continue;
+  await sql(`update posts set parent = $1 where label = $2`, [post.get(p.parent), p.id]);
+}
+const afterP = (await sql(`select count(*)::int as n from posts`))[0].n;
+console.log(`    ${"posts".padEnd(10)} ${String(afterP).padStart(5)} rows  ${afterP - beforeP ? `(+${afterP - beforeP})` : "(unchanged)"}`);
+
+/* the likes join — pairs of member and post */
+const beforeL = (await sql(`select count(*)::int as n from post_likes`))[0].n;
+if (!beforeL) {
+  for (const p of POSTS)
+    for (const h of p.likes ?? [])
+      await sql(`insert into post_likes (post_id, member_id) values ($1, $2)`,
+        [post.get(p.id), mem.get(h)]);
+}
+const afterL = (await sql(`select count(*)::int as n from post_likes`))[0].n;
+console.log(`    ${"post_likes".padEnd(10)} ${String(afterL).padStart(5)} rows  ${afterL - beforeL ? `(+${afterL - beforeL})` : "(unchanged)"}`);
+
 console.log("");
 process.exit(0);

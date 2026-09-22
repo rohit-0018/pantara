@@ -9,14 +9,29 @@ import type { Post } from "./types";
    never by likes combined with recency, so no rank contains time. */
 export type Lens = "following" | "trending" | "global";
 
-export function lensFeed(lens: Lens, viewer = ME): Post[] {
+
+/* ─── ROUND 21 · D3 · THE POSTS COME IN, THEY ARE NO LONGER REACHED FOR ──────
+
+   ⛔ **FIVE FUNCTIONS READ THE MODULE-LEVEL `POSTS` ARRAY. Each now TAKES its
+   rows, defaulting to that same array** — which is `lib/acts.ts`'s idiom in this
+   codebase already (`actsOn(bricks, me)`), and it is what lets `/wire` read the
+   database without any of the other 86 importers of the record moving.
+
+   ⚑ **WHY A DEFAULT PARAMETER RATHER THAN A REWRITE.** `arch/BACKEND.md` §③
+   Stage 2 counted **61 functions in `src/lib` that are already `= ME` default
+   parameters** and observed *"those functions already accept a subject and only
+   the default is wrong."* **This is the same move one type over: the function
+   already accepts its rows the moment the array becomes an argument, and the
+   day the default is deleted is the day the seam closes — which is Stage 3 and
+   is not this round.**                                                       */
+export function lensFeed(lens: Lens, viewer = ME, posts: Post[] = POSTS): Post[] {
   const rooms = MEMBERSHIPS.filter((m) => m.handle === viewer).map((m) => m.society);
   /* objective 18: a post's audience is set on the post. Same object either way. */
   /* ⛔ ROUND THREE W9 · a reply is not a post in the feed. It was appearing at
      top level, stripped of the thing it was answering — "Fair. I withdraw the
      second half." on its own, between two strangers. Replies read under their
      parent, where they mean something, and nowhere else. */
-  const readable = POSTS.filter((p) => !p.parent && (p.audience === "everyone" || rooms.includes(p.audience)));
+  const readable = posts.filter((p) => !p.parent && (p.audience === "everyone" || rooms.includes(p.audience)));
 
   if (lens === "trending") return [...readable].sort((a, z) => z.likes.length - a.likes.length);
   if (lens === "following") {
@@ -127,11 +142,11 @@ export const HOT_WINDOWS: { id: HotWindow; label: string; ms: number; says: stri
   { id: "30d", label: "30 days", ms: 30 * DAY, says: "what the market has settled on" },
 ];
 
-export function hotBricks(win: HotWindow = "24h") {
+export function hotBricks(win: HotWindow = "24h", posts: Post[] = POSTS) {
   const w = HOT_WINDOWS.find((x) => x.id === win)!;
   const since = NOW - w.ms;
   const refs = new Map<string, number>();
-  for (const p of POSTS) {
+  for (const p of posts) {
     if (!p.brick || p.at < since) continue;
     refs.set(p.brick, (refs.get(p.brick) ?? 0) + 1);
   }
@@ -206,9 +221,9 @@ export function joinOutsideEvent(instrument: string): string[] {
 /* Wire objective 14: a notification names the row that caused it and stops. */
 export interface Notice { id: string; kind: "like" | "verify" | "offer" | "quote" | "mention"; row: string; at: number; who: string; post?: string }
 
-export function notices(viewer = ME): Notice[] {
+export function notices(viewer = ME, posts: Post[] = POSTS): Notice[] {
   const out: Notice[] = [];
-  for (const p of POSTS) {
+  for (const p of posts) {
     if (p.author === viewer) {
       for (const l of p.likes.slice(0, 3)) out.push({ id: `${p.id}-${l}`, kind: "like", row: `posts.likes[${p.id},${l}]`, at: p.at, who: l, post: p.id });
     }
@@ -220,8 +235,8 @@ export function notices(viewer = ME): Notice[] {
   return out.sort((a, z) => z.at - a.at).slice(0, 14);
 }
 
-export function repliesTo(id: string) {
-  return POSTS.filter((p) => p.parent === id).sort((a, z) => a.at - z.at);
+export function repliesTo(id: string, posts: Post[] = POSTS) {
+  return posts.filter((p) => p.parent === id).sort((a, z) => a.at - z.at);
 }
 
 /* J2 · BREAKING — live and rotating.

@@ -542,7 +542,53 @@ without its screenshots is incomplete.**
   member's rows are never deleted, **so a cascade would contradict the product** — the ruling is this
   row's, the enforcement is `D3`'s and `D7`'s.
 
-- [ ] **D3 · THE WIRE'S POSTS ARE ROWS, AND THE PAGE DOES NOT CHANGE**
+- [x] **D3 · THE WIRE'S POSTS ARE ROWS, AND THE PAGE DOES NOT CHANGE**
+
+  ✅ **CLOSED. `/wire` reads a database. 149 posts and 1,086 like pairs in the table, 42 posts on the
+  page, and it looks the same.** *`npm run walk` is **sixteen** links.*
+
+  ✅ **THE CONSUMER COUNT IS CONFIRMED AND IT IS THREE, NOT SIX** — `atlas.ts`, `wire.ts`,
+  `overlay.ts`. *The other two of that six are `house.ts:755`'s `export const POSTS: StepKind[]`, an
+  unrelated array.* **The row that warns against reading a name instead of a thing was written by
+  reading a name instead of a thing, and it said so.**
+  ⚑ **AND THE FIELD AUDIT: 16 of 18 declared `Post` fields carry data; `venture` and `person` carry
+  none** — which is `S21b`, found by the seam audit and confirmed twice more by `D2`'s walk.
+
+  ⛔ **EVERY COLUMN HOLDS AN ID, WHICH IS `S21a`'s REPAIR SHIPPED RATHER THAN WRITTEN.** *`author`,
+  `brick`, `block`, `venture`, `person`, `parent` and `society` are all `uuid ... references X(id)`.*
+  ⚑ **AND `everyone` TURNED OUT TO BE THE INTERESTING ONE: it is a SENTINEL, not a society**, so it
+  cannot live in a uuid column — the society moves to its own nullable key and the sentinel becomes
+  *the absence of one*, which is what it always meant.
+
+  ✅ **THE EXIT CONDITION IS THE STRENGTHENED ONE AND BOTH HALVES RUN:**
+  *① **2,235 field comparisons** across 15 fields × 149 posts, ids resolved back to labels — clean.*
+  *② **the stored value is not the label**: read raw, every `posts.author` is a uuid and none is any
+  member's handle.* ⛔ **The second cannot be satisfied by the fault the first misses, which was the
+  whole of `S21a`.**
+  ✅ **③ AND `D2`'S ROUTED FAIL-DRIVE RUNS HERE, WHERE ITS TABLE EXISTS: a post naming a job that
+  does not exist is refused by the DATABASE, not by the application.**
+
+  ⛔ **DRIVEN TO FAIL: every post by `amara` re-pointed at `anand`.** *`⛔ p89.author: array "amara" ·
+  table "anand"` — and two more, named individually.*
+
+  ⚑ **THE DRIFT GATE IS UNMOVED AT `b14dc49016f7cef3`, AND IT WAS NOT RE-BLESSED.** *This row copies
+  the generated array into a table; it does not change the array.* **A gate that turns green by
+  being re-blessed has been switched off, not satisfied** — this one simply did not move.
+
+  ✅ **AND THE PAGE DOES NOT CHANGE, WHICH COST ONE DESIGN DECISION.** *Five `wire.ts` functions read
+  the module-level `POSTS`; each now TAKES its rows, defaulting to that same array.* **That is
+  `lib/acts.ts`'s idiom already, and it is `BACKEND.md` §③ Stage 2's observation one type over —
+  *"those functions already accept a subject and only the default is wrong."*** *The day the default
+  is deleted is the day the seam closes, and that is Stage 3, not this round.*
+  ⚑ **AND `/wire` FALLS BACK TO THE GENERATED ARRAY RATHER THAN FAILING, NAMED AND NOT SILENT** —
+  *one surface reads a database that 35 other routes do not, and a Wire that 500s because a migration
+  has not run would make the database a liability before it is an asset.*
+
+  > ⚑ **AND THE SPINE'S OWN WARNING CAUGHT ME MID-ROW.** *Two node processes booting PGlite against
+  > the same `.data/pantara` folder hung for ten minutes.* **`src/lib/db/pg.ts`'s comment documents
+  > exactly this — *"the process opens a SECOND PGlite against the SAME folder"* — and the fix was to
+  > do the work in one boot.** *A file whose comments carry what it cost to get right paid for itself
+  > the first day it was in this tree.*
 
   **THE END.** The posts on the Wire come out of a table instead of an array, `npm run dev` is still
   one command with no daemon, and the Wire reads the same as it does today.
