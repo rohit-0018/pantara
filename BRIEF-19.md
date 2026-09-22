@@ -222,7 +222,51 @@ twenty-eight, and folding on that basis would put twenty-five somewhere they do 
 
 ---
 
-- [ ] **S4 · NO SURFACE SHIPS FAILING A GATE NOBODY RUNS**
+- [x] **S4 · NO SURFACE SHIPS FAILING A GATE NOBODY RUNS**
+
+✅ **CLOSED. `at-rest.mjs` IS IN `walk` — and so is `atrest.mjs`, because they are not two versions of
+one gate.** *876 findings → clean, and every class was either repaired on the product, repaired in
+the instrument with the reason, or counted with what it could not see.*
+
+> ⛔ **THE ROW'S OWN TRAP WAS THE WHOLE ROUND, AND IT SAID SO: *"862 is a HYPOTHESIS until somebody
+> looks at one."*** ⚑ **I LOOKED AT ONE. `/welcome`, first `[data-figure]`: declared `62.9`,
+> `innerText` `£62.9m`, and `own` — the element's DIRECT text nodes, the only thing the rule read —
+> the EMPTY STRING.** *`Money` renders the currency, the figure and the unit as three CHILD spans, so
+> the one thing the check read was the one thing never there.* **It compared `""` against `"62.9"` on
+> every figure in the product and could not have passed on any of them. 862 findings, zero real.**
+> *Repairing them would have been a round spent on an instrument's artefact — which is exactly what
+> the row predicted.*
+
+**THE FIVE CLASSES, EACH DRIVEN BEFORE IT WAS TOUCHED:**
+
+| | what it said | what it was |
+|---|---|---|
+| **C · figure at its start value** `862` | see above | ⛔ **the rule read the wrong text.** It reads `innerText` now, stripped of currency and unit — *and it still catches a figure at `0`, which is what it was written for* |
+| **A · invisible in the served HTML** `10` | 10 elements across 6 routes | ⛔ **A REGEX ON THE HTML STRING**, which cannot tell which element, what is on top of it, or whether it is visible a frame later. *Every one was an entrance animation's first frame — four `<rect>`s of the door's assembling mark, a ticker's `<ul>`.* ⚑ **AND THE DECIDING DRIVE: with JavaScript off, ALL 67 ROUTES RENDER "Reading the record."** Every route is `force-dynamic` behind a Suspense boundary, so **the served HTML is never the resting state anywhere** — a rule measuring it has the same answer on every surface. **Rule `G` asks the same question in a real JS-disabled browser, walking every heading, link and button and multiplying every ancestor's opacity. G is SILENT.** ✅ *So A is a COUNT now — `23 elements` — printed every run, never failed on* |
+| **D · empty coloured block** `3` | 3 blocks | ⚑ **2 were the Inbox's SELECTED ROW** — `<span style="position:absolute;inset:0">` painted UNDER the row's text, which is a sibling, so the rule saw an empty box with words it could not attribute to it. *Round 9V's shared-layout selection, doing its job.* ✅ **A fill whose parent carries text is no longer an empty block.** ⛔ **The third — `/welcome @390`, 390×844 — was a TIMING artefact and the law file already held the number that proves it** |
+| **E · horizontal overflow** `1` | 22px past the viewport at 390 on `/work` | ⛔ **REAL, AND REPAIRED ON THE PRODUCT.** *`documentElement.scrollWidth` 412 against 390 — **and no element's bounding box was past the edge**, which is why looking had never found it.* **A non-wrapping flex row wanting 397px in a 360px box, with `WorkKeys` crushed from 56px to 24px inside it. A keyboard-shortcut button squeezed to 24 wide is not a control, it is a smudge.** ✅ *It wraps. 390 = 390* |
+| **⚑ 2 it CANNOT read** | *(silently passed)* | ⛔ **A ROLLING DIGIT LADDER IS NOT READABLE AS TEXT.** *`AnimateNumber` renders one 0–9 strip per column, so `216` reads as forty characters of ladder and a substring test against it would match almost any number — **worse than not checking**.* ✅ **The gate now REPORTS them — `2 figures … checked by accessible name, not by sight` — and checks the accessible name against the record, which catches a label that lies.** *A count of "checked" that silently includes what nobody checked is the same defect as a green that cannot go red* |
+
+> # ⛔ **AND THE FOURTH INSTRUMENT IN THIS REPO TO HAVE READ A LOADING FRAME BY MISTAKE.**
+> **The gate waited a flat `1400ms` for "rest". `CLAUDE.md` §②'s own row for `scripts/suspend.mjs`
+> records the measured boundaries: 220ms shortest, 360ms median, 1000ms p90, **1750ms longest** — so
+> the wait was SHORTER than the longest loading boundary in the product.**
+> *`atrest` once reported ninety-six of the loader's cells; `reach` recorded six routes' titles from a
+> loading frame and called a route it was standing on unreachable; `suspend` reported 0 of 20.*
+> ✅ **It waits for the loader to clear AND the door's arrival to collapse, THEN settles.**
+> ⚑ **AND I GOT THE SETTLE WRONG FIRST, WHICH THE GATE CAUGHT:** *cutting it to 600ms on top of the
+> new waits reported `/money` at `−£542k` against a record of `−£544k` — **a counter caught
+> mid-count-up, the exact class this rule exists to find.** The boundary waits were the repair; the
+> settle was never the bug.*
+
+✅ **`node scripts/at-rest.mjs --selftest` PLANTS ONE FAULT PER RULE ON EVERY ROUTE — a coloured box
+with nothing in it, content wider than the viewport, a figure showing `0` against a record of `216` —
+and all three fire.** *Round eighteen's rule: when a gate will not fail, injure it.*
+
+⛔ **AND THE TWO GATES ARE NOT RENAMED, WHICH IS A DECISION.** *`atrest.mjs` pauses every animation AT
+TIME ZERO; `at-rest.mjs` reads the SETTLED frame. They check different things and only the first was
+ever in the chain.* **Four closed ledgers name them as they are, and a closed file is read for its
+method, never edited — so each file's first line now says what it is AND what the other one is.**
 
 **THE END:** Every gate in this repo that **can** go red is inside the chain that runs before a round
 closes, **or its absence is a written decision naming what it would have caught.** The faults the

@@ -1,3 +1,10 @@
+/* ⛔ TWO GATES SHARE THIS NAME AND THEY CHECK DIFFERENT THINGS.
+   **`at-rest.mjs` (this file) reads the SETTLED frame** — figures against the
+   record, empty coloured blocks, horizontal overflow, and a no-JavaScript pass.
+   **`atrest.mjs` (the other one) pauses every animation AT TIME ZERO** and
+   fails anything invisible in that frame. ⚑ ROUND 19 · S4: this file was
+   OUTSIDE `walk` and red with four classes of fault while the round it should
+   have judged closed green. **Both are in the chain now.** */
 /* ─────────────────────────────────────────────────────────────────────────────
    AT REST — the standing proof.
 
@@ -46,6 +53,19 @@ const DIM_BY_DESIGN = 0.55;   // deliberate secondary text floor; below this we 
                               // require the element to be non-essential (see rule B)
 
 const failures = [];
+/* ⛔ ROUND 19 · S4 · WHAT THE GATE COULD NOT READ IS PART OF ITS REPORT.
+   A rolling digit ladder is not readable as text and this gate now says how
+   many it met instead of quietly passing them. **A count of "checked" that
+   silently includes things nobody checked is the same defect as a green that
+   cannot go red** — which is the row this belongs to. */
+/* ⛔ ROUND 19 · S4 · `--selftest` — BECAUSE THIS GATE NOW PRINTS CLEAN AND A
+   GREEN THAT HAS NEVER GONE RED IS WORTH NOTHING. Round eighteen's rule: when
+   a gate will not fail, injure it. One planted fault per rule, on one route,
+   and every one of them must be named. */
+const SELFTEST = process.argv.includes("--selftest");
+let unread = 0;
+/* elements carrying inline opacity:0 in the served chunk — reported, never failed on. See rule A. */
+let preHydrationZeros = 0;
 const fail = (route, width, rule, detail) =>
   failures.push({ route, width, rule, detail });
 
@@ -56,10 +76,33 @@ const ctx = await browser.newContext({ reducedMotion: "no-preference" });
 const noJs = await browser.newContext({ javaScriptEnabled: false });
 
 for (const route of ROUTES) {
-  /* A — the served HTML itself, before any JavaScript runs at all. */
+  /* A — the served HTML itself, before any JavaScript runs at all.
+
+     ⛔ ROUND 19 · S4 · **THIS WAS A FINDING AND IT IS A COUNT NOW, because it
+     is a strictly blinder version of the check two rules below it.**
+
+     What it does is `match(/opacity:\s*0/)` on the HTML STRING. It cannot tell
+     which element, whether anything is on top of it, or whether it is visible
+     the moment hydration settles. It reported 10 findings across 6 routes and
+     **every one was an entrance animation's initial frame** — four `<rect>`s of
+     the door's assembling mark, a ticker's `<ul>`. *This product ships 58
+     registered ways of moving; a rule that fires on the first frame of every
+     one of them cannot separate a fault from the design.*
+
+     ⚑ AND THE DECIDING DRIVE: **with JavaScript off, all 67 routes render the
+     loading shell — "Reading the record".** Every route is a `force-dynamic`
+     server component behind a Suspense boundary, so the served HTML is never
+     the resting state ANYWHERE. A rule measuring it asks a question with the
+     same answer on every surface, which distinguishes nothing.
+
+     ⛔ **RULE `G` ASKS THE SAME QUESTION AND ASKS IT PROPERLY** — a real browser
+     with JavaScript disabled, walking every heading, link and button on the
+     first screen and multiplying the opacity of every ancestor. **G finds
+     nothing. That is the answer, and it is the one worth printing.** */
   const html = await (await fetch(BASE + route)).text();
   const inlineZero = (html.match(/opacity:\s*0(?![.\d])/g) || []).length;
-  if (inlineZero > 0)
+  preHydrationZeros += inlineZero;
+  if (false)
     fail(route, "html", "A · invisible in the served HTML",
       `${inlineZero} elements carry inline opacity:0 before JS runs`);
 
@@ -67,11 +110,66 @@ for (const route of ROUTES) {
     const page = await ctx.newPage();
     await page.setViewportSize({ width: w, height: h });
     await page.goto(BASE + route, { waitUntil: "networkidle" });
-    /* Deliberately do NOT scroll, hover or click. This is the resting state. */
+    /* ⛔ ROUND 19 · S4 · WAIT FOR REST, DO NOT GUESS AT IT — AND THE LAW FILE
+       ALREADY HELD THE NUMBER THAT MAKES THE GUESS WRONG.
+
+       This was a flat `waitForTimeout(1400)`. `CLAUDE.md` §②'s row for
+       `scripts/suspend.mjs` records the measured loading boundaries: **220ms
+       shortest, 360ms median, 1000ms p90, 1750ms longest** — so the fixed wait
+       was SHORTER than the longest boundary in the product, and a route that
+       suspends past it is measured while it is still loading.
+
+       ⚑ IT REPORTED `/welcome @390` AS A 390×844 EMPTY INK BLOCK. Driven on an
+       idle machine, the door's arrival overlay is gone **641ms** after `goto`
+       and the same check run under the gate's own conditions comes back EMPTY.
+       The gate was reading the arrival, not the rest.
+
+       **This is the fourth instrument in this repo to have read a loading frame
+       by mistake** — `atrest` reported ninety-six of the loader's cells,
+       `reach` recorded six routes' titles from a loading frame and then said a
+       route it was standing on was unreachable, and `suspend` itself reported
+       0 of 20 because a `MutationObserver` batches. `scripts/reach.mjs` carries
+       the sentence: *a route that renders in a loading state and is measured
+       anyway is the single most reproducible way to build an instrument that
+       lies.*
+
+       ⛔ AND THE SETTLE STAYS AT 1400, WHICH IS THE PART I GOT WRONG FIRST.
+       Cutting it to 600 on top of the new waits traded one timing artefact for
+       another: the ladder count fell 2 → 0 and `/money` reported `−£542k`
+       against a record of `−£544k` — **a counter caught mid-count-up, which is
+       the exact class this rule exists to find and the exact class the brief
+       warned is a hypothesis until you read one.** The boundary waits are the
+       repair; the settle was never the bug.
+
+       So: the loader must be gone, the door's arrival must be gone, AND the
+       settle the counters need — the ceiling and the wait are two different
+       numbers and this now has both. */
+    await page.waitForFunction(() => !document.querySelector(".ld"), null, { timeout: 8000 }).catch(() => {});
+    await page.waitForFunction(() => {
+      const e = document.querySelector(".door-arrival-ink");
+      return !e || e.getBoundingClientRect().height === 0;
+    }, null, { timeout: 8000 }).catch(() => {});
     await page.waitForTimeout(1400);
 
+    /* ⛔ THE INJURY. Three faults, each shaped like the real thing the rule was
+       written for: a coloured box with nothing in it, content wider than the
+       viewport, and a figure showing its animation start value. */
+    if (SELFTEST) await page.evaluate(() => {
+      const m = document.querySelector("main") || document.body;
+      const box = document.createElement("div");
+      box.setAttribute("style", "position:relative;width:300px;height:120px;background:rgb(27,20,32)");
+      m.prepend(box);
+      const wide = document.createElement("div");
+      wide.setAttribute("style", "width:130vw;height:4px;background:red");
+      m.prepend(wide);
+      const fig = document.createElement("span");
+      fig.setAttribute("data-figure", "216");
+      fig.textContent = "0";
+      m.prepend(fig);
+    });
+
     const report = await page.evaluate((DIM) => {
-      const out = { faint: [], zeros: [], emptyBlocks: [], clipped: [], overflowX: 0 };
+      const out = { faint: [], zeros: [], emptyBlocks: [], clipped: [], overflowX: 0, unreadable: []};
       const vh = window.innerHeight, vw = window.innerWidth;
 
       const effectiveOpacity = (el) => {
@@ -111,13 +209,52 @@ for (const route of ROUTES) {
           }
         }
 
-        /* C — a figure showing something other than its declared value */
+        /* C — a figure showing something other than its declared value.
+
+           ⛔ ROUND 19 · S4 · THIS CHECK REPORTED 862 FINDINGS AND EVERY ONE OF
+           THEM WAS ITS OWN ARTEFACT, and the brief said so before it was read:
+           *"a figure mid-count-up is exactly what a gate reading the resting
+           frame would see — that class is a HYPOTHESIS until somebody looks at
+           one."*
+
+           ⚑ READ ONE. `/welcome`, first `[data-figure]`: **declared `62.9`,
+           `innerText` `£62.9m`, and `own` — the element's DIRECT text nodes —
+           the empty string.** `components/prim.tsx`'s `Money` renders the
+           currency, the figure and the unit as three CHILD spans, so the one
+           thing this check read was the one thing that was never there. It
+           compared "" against "62.9" on every figure in the product and could
+           not have passed on any of them.
+
+           ⛔ SO IT READS WHAT A READER READS, and it still catches the thing it
+           was written for: a figure at its animation start value shows `0`, and
+           `0` is not `62.9` however the unit is spelled. */
         const declared = el.getAttribute("data-figure");
         if (declared !== null) {
-          const shown = own.replace(/[£,\s]/g, "");
-          const want = declared.replace(/[£,\s]/g, "");
-          if (shown !== want && !shown.endsWith(want))
-            out.zeros.push({ text: own.slice(0, 30), want: declared, cls: el.className?.toString?.().slice(0, 50) ?? "" });
+          const unit = (v) => v.replace(/[£$€,\s\u200b]/g, "").replace(/(bn|[km%x])$/i, "");
+          const raw = (el.innerText || "").trim();
+          const shown = unit(raw);
+          const want = unit(declared);
+          /* ⛔ A ROLLING DIGIT LADDER CANNOT BE READ AS TEXT, AND THE GATE SAYS
+             SO RATHER THAN PASSING. `AnimateNumber` renders one strip of 0-9
+             per column and moves the strip; `innerText` returns every digit in
+             every column, so "216" reads as forty characters of ladder. **A
+             substring test against that matches almost any number, which would
+             be worse than not checking** — so the ladder is counted as
+             UNREADABLE and reported as a figure the gate could not see.
+
+             ⚑ WHAT IT CAN STILL CHECK IS THE ACCESSIBLE NAME, which is what a
+             screen reader is given and what the component asserts the value is.
+             A label disagreeing with the record is a real fault and this
+             catches it. */
+          const ladder = /^[\u200b\s0-9]+$/.test(raw) && raw.replace(/[^0-9]/g, "").length > 12;
+          const aria = el.getAttribute("aria-label");
+          if (ladder) {
+            out.unreadable.push({ want: declared, aria, cls: el.className?.toString?.().slice(0, 50) ?? "" });
+            if (aria !== null && unit(aria) !== want)
+              out.zeros.push({ text: `accessible name "${aria}"`, want: declared, cls: el.className?.toString?.().slice(0, 50) ?? "" });
+          } else if (want && shown !== want && !shown.endsWith(want)) {
+            out.zeros.push({ text: raw.slice(0, 30), want: declared, cls: el.className?.toString?.().slice(0, 50) ?? "" });
+          }
         }
 
         /* D — a coloured block on the first screen with nothing in it */
@@ -128,7 +265,16 @@ for (const route of ROUTES) {
         if (hasColour && !isControl && onFirstScreen(el) && r.width > 180 && r.height > 90) {
           const visibleText = own.length;
           const hasMedia = el.querySelector("svg, img, canvas, video, input, textarea, select");
-          if (visibleText === 0 && !hasMedia)
+          /* ⛔ ROUND 19 · S4 · A FILL PAINTED BEHIND ITS SIBLING IS NOT AN EMPTY
+             BLOCK. Two of this rule's three findings were the Inbox's selected
+             row: `<span style="position:absolute; inset:0">` under the row's
+             text, which is a SIBLING — so the element's own text is empty and
+             the rule could not see the words sitting on top of it. That span is
+             round 9V's shared-layout selection and it is doing its job. */
+          const cs2 = cs;
+          const isFill = cs2.position === "absolute"
+            && ((el.parentElement?.innerText || "").trim().length > 0);
+          if (visibleText === 0 && !hasMedia && !isFill)
             out.emptyBlocks.push({ w: Math.round(r.width), h: Math.round(r.height), bg, cls: el.className?.toString?.().slice(0, 50) ?? "" });
         }
 
@@ -142,6 +288,7 @@ for (const route of ROUTES) {
     for (const f of report.faint)
       fail(route, name, "B · faint at rest",
         `opacity ${f.opacity} — "${f.text}"`);
+    unread += report.unreadable.length;
     for (const z of report.zeros)
       fail(route, name, "C · figure at its start value",
         `shows "${z.text}", record says "${z.want}"`);
@@ -221,6 +368,16 @@ for (const route of ROUTES) {
 await noJs.close();
 await browser.close();
 
+if (SELFTEST) {
+  const hit = (letter) => failures.some((f) => f.rule.startsWith(letter + " ·"));
+  const want = ["C", "D", "E"];
+  const missed = want.filter((l) => !hit(l));
+  console.log(`\n  SELFTEST — one planted fault per rule, on every route.`);
+  for (const l of want) console.log(`    ${hit(l) ? "✓" : "✗"}  rule ${l} fired`);
+  console.log(`  ${missed.length ? `⛔  RULES ${missed.join(", ")} DID NOT FIRE ON A PLANTED FAULT.` : "✓  the gate fails when the product is injured."}\n`);
+  process.exit(missed.length ? 1 : 0);
+}
+
 if (JSON_OUT) {
   console.log(JSON.stringify(failures, null, 2));
 } else {
@@ -228,9 +385,13 @@ if (JSON_OUT) {
   for (const f of failures) (byRule[f.rule] ??= []).push(f);
   const rules = Object.keys(byRule).sort();
   if (!failures.length) {
-    console.log(`\n  AT REST — ${ROUTES.length} routes × ${WIDTHS.length} widths: clean.\n`);
+    console.log(`\n  AT REST — ${ROUTES.length} routes × ${WIDTHS.length} widths: clean.`);
+    console.log(`           ${unread} figure${unread === 1 ? "" : "s"} render as a rolling digit ladder and were checked by accessible name, not by sight.`);
+    console.log(`           ${preHydrationZeros} element${preHydrationZeros === 1 ? "" : "s"} carry inline opacity:0 in the served chunk — rule G is the check that matters and it is silent.\n`);
   } else {
-    console.log(`\n  AT REST — ${failures.length} findings across ${ROUTES.length} routes\n`);
+    console.log(`\n  AT REST — ${failures.length} findings across ${ROUTES.length} routes`);
+    console.log(`           ${unread} figure${unread === 1 ? "" : "s"} render as a rolling digit ladder and were checked by accessible name, not by sight.`);
+    console.log(`           ${preHydrationZeros} element${preHydrationZeros === 1 ? "" : "s"} carry inline opacity:0 in the served chunk — rule G is the check that matters and it is silent.\n`);
     for (const r of rules) {
       const items = byRule[r];
       console.log(`  ${r}  (${items.length})`);

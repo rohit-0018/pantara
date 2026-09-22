@@ -199,7 +199,15 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
               all: qs({ band: undefined }),
               byBand: Object.fromEntries(BANDS.map((x) => [x.id, qs({ band: band === x.id ? undefined : x.id })])) as Record<BandId, string>,
             }} />
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          {/* ⛔ ROUND 19 · S4 · THIS ROW PUSHED THE WHOLE PAGE 22px PAST A PHONE.
+              Driven at 390: `documentElement.scrollWidth` 412 against a
+              `clientWidth` of 390, and **no element's bounding box was past the
+              edge** — which is why it had never been spotted by looking. The
+              cause is here: a non-wrapping flex row whose content wants 397px in
+              a 360px box, with `WorkKeys` crushed from 56px to 24px inside it.
+              **A keyboard-shortcut button squeezed to 24 wide is not a control,
+              it is a smudge.** It wraps now. */}
+          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", minWidth: 0 }}>
             {issued.length > 0 && (<>
               <Chip href={qs({ side: undefined, band: undefined })} active={side === "held"} count={held.length}>You are doing</Chip>
               <Chip href={qs({ side: "issued", band: undefined })} active={side === "issued"} count={issued.length}>You are waiting on</Chip>

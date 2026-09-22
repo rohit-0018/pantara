@@ -1,3 +1,13 @@
+/* ⛔ TWO GATES SHARE THIS NAME AND THEY CHECK DIFFERENT THINGS.
+   **`atrest.mjs` (this file) pauses every animation AT TIME ZERO** and fails
+   anything invisible or collapsed in that frame — the frame a reader sees while
+   an `animation-delay` runs under a `backwards` fill.
+   **`at-rest.mjs` (the other one) reads the SETTLED frame** — figures against
+   the record, empty coloured blocks, horizontal overflow, and a no-JavaScript
+   pass. ⚑ ROUND 19 · S4: until this round only THIS one was in `walk`, and the
+   other was red with four classes of fault. **Both are in the chain now.**
+   They are not renamed because four closed ledgers name them as they are, and
+   a closed file is read for its method, never edited. */
 /* ⛔ ROUND 9V · V-H1's PROOF, AND IT IS A GATE.
    Standing rule 1 says every surface is complete at rest. The mechanism that
    broke it four times in one day was a keyframe whose `from` frame hides, under
