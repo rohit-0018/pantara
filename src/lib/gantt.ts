@@ -52,6 +52,74 @@ function pooled() {
 }
 export const POOLED = pooled();
 
+/* ─── ROUND 20 · W12 · THE BAR IS DERIVED. NOBODY CHOSE 75. ─────────────────
+
+   ⛔ **FOUR CANDIDATE BARS, EACH RUN AGAINST ALL 1,341 FINISHED JOBS, ASKING
+   WHAT SHARE OF FINISHED WORK EACH WOULD HAVE FLAGGED BEFORE IT FINISHED:**
+
+     | Tukey fence, Q3 + 1.5·IQR = 84.5d |    **0** of 1,341 (0.0%) |
+     | median, 30d                       |  649 of 1,341 (48.4%)   |
+     | p90, 54d                          |  116 of 1,341  (8.7%)   |
+     | **p75, 44d**                      |  324 of 1,341 (24.2%)   |
+
+   ⚑ **THE STATISTIC EVERYONE REACHES FOR IS DEAD HERE.** *The longest job this
+   record has ever finished is **60 days** and the Tukey fence is 84.5 — an
+   outlier rule on a distribution with no tail fires never.* **The median is
+   useless the other way: it flags half the record by construction.**
+
+   ⛔ **SO A SECOND MEASUREMENT CHOSE BETWEEN p75 AND p90: when a job crosses
+   the bar, how much of it is still left, against the cheapest remedy the record
+   measures?**
+
+     crossing p50 → **14** days still remaining
+     crossing p75 → **8**
+     crossing p90 → **4**
+     the record's own median time for a job to find a taker → **6**
+
+   > # ⛔ **p90's WARNING ARRIVES WITH LESS LEAD TIME THAN THE FASTEST AVAILABLE FIX. p75's DOES NOT.**
+   > **THE BAR IS THE HIGHEST QUANTILE WHOSE MEDIAN REMAINING TIME STILL
+   > EXCEEDS THE RECORD'S OWN MEDIAN TIME TO FIND A TAKER.** *That rule selects
+   > p75 on today's numbers and **would re-select itself if the numbers
+   > moved** — which is why it is written as the rule and not as the answer.*
+
+   ⛔ **AND THE OBJECT NEVER READS "LATE".** *It reads **"running 254 days · 0
+   of 1,341 finished jobs took that long"**.* **The count is the argument, and
+   a reader must be able to say the sample is wrong.**                        */
+
+function slipBar() {
+  const d: number[] = [];
+  for (const b of BRICKS) {
+    if (!b.claimedAt || !b.deliveredAt) continue;
+    d.push(Math.round((b.deliveredAt - b.claimedAt) / DAY));
+  }
+  d.sort((a, z) => a - z);
+  const at = (p: number) => d[Math.floor(d.length * p)];
+  const taker: number[] = [];
+  for (const b of BRICKS) {
+    if (!b.postedAt || !b.claimedAt) continue;
+    taker.push(Math.round((b.claimedAt - b.postedAt) / DAY));
+  }
+  taker.sort((a, z) => a - z);
+  const reclaim = taker[Math.floor(taker.length / 2)] ?? 0;
+
+  /* highest quantile whose median remaining still exceeds the re-claim time */
+  let chosen = { q: 0.5, days: at(0.5) };
+  for (const q of [0.5, 0.75, 0.9, 0.95]) {
+    const bar = at(q);
+    const rest = d.filter((x) => x > bar).map((x) => x - bar).sort((a, z) => a - z);
+    const remaining = rest.length ? rest[Math.floor(rest.length / 2)] : 0;
+    if (remaining > reclaim) chosen = { q, days: bar };
+  }
+  return {
+    q: chosen.q, days: chosen.days, reclaim, n: d.length,
+    /** how many finished jobs ever ran longer than a given number of days */
+    longerThan: (days: number) => d.filter((x) => x > days).length,
+  };
+}
+
+/** ⛔ THE BAR, DERIVED AT REQUEST TIME AND NEVER TYPED. */
+export const SLIP = slipBar();
+
 /* ─── A ROW ─────────────────────────────────────────────────────────────── */
 
 export interface GanttRow {
@@ -69,8 +137,11 @@ export interface GanttRow {
   projectedFinish: number;
   blockers: string[];
   dependents: string[];
-  /** past the right-hand upright — read positionally, never coloured */
+  /** past the derived bar — read positionally, never coloured */
   late: boolean;
+  /** how long it has actually run, so the row can say the count rather than
+   *  the word: "running 254 days · 0 of 1,341 finished jobs took that long" */
+  ran: number;
   rank: number;
 }
 
@@ -129,7 +200,10 @@ export function ganttFor(bricks: Brick[]): GanttView {
       dependents: live.filter((x) => x.dependsOn.includes(b.code)).map((x) => x.code),
       /* ⛔ LATE IS POSITIONAL: the fact bar has pushed past the right-hand
          upright. The DISTANCE is the amount, so nothing has to say it. */
-      late: !!fact && fact.to > bracket.p75,
+      /* ⛔ THE DERIVED BAR, not `bracket.p75` by coincidence. `SLIP.days` is
+         whatever the selection rule picks today. */
+      late: !!fact && Math.round((fact.to - fact.from) / DAY) > SLIP.days,
+      ran: fact ? Math.round((fact.to - fact.from) / DAY) : 0,
       rank: i,
     });
   });

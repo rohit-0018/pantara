@@ -4433,7 +4433,7 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 /* ⛔ AT REST, A JOB WITH BLOCKERS SAYS SO IN QUIET INK AND NOTHING IS DRAWN. */
 .gt-waits { font-size: var(--t-micro); color: var(--color-ink-3); flex: 0 0 auto; }
 
-.gt-track { position: relative; height: 26px; }
+.gt-track { position: relative; height: 28px; }
 /* ⛔ THE BRACKET: one box, two borders, one tick. Never a filled rectangle —
    a filled range is a third grey box on a product whose standing complaint is
    too many boxes, and six of twelve domain rooms are LIGHTER than the well it
@@ -4463,7 +4463,8 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
   clip-path: polygon(6px 0, 100% 0, 100% 100%, 6px 100%, 0 50%);
 }
 
-.gt-said { position: absolute; left: 0; right: 0; bottom: -3px; font-size: var(--t-micro); color: var(--color-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* ⛔ clear of the bar, which THICKENS when a job is past the derived bar */
+.gt-said { position: absolute; left: 0; right: 0; bottom: -5px; font-size: var(--t-micro); color: var(--color-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gt-said b { font-weight: 700; color: var(--color-ink-2); }
 
 /* ⛔ THE EDGES EXIST ONLY WHILE A ROW IS TOUCHED, AND THE BOUND IS FIVE. */
@@ -4563,7 +4564,9 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 .hd-top i { font-style: normal; font-size: var(--t-meta); color: var(--color-ink-2); }
 .hd-top:hover b { color: var(--color-brand); }
 .hd-seat {
-  width: 34px; height: 34px; border-radius: var(--r-xs); flex: 0 0 auto;
+  /* 32, not 34 — `npm run type` holds every size to the nine rungs, and the
+     seat must be exactly the avatar it stands in for. */
+  width: 32px; height: 32px; border-radius: var(--r-xs); flex: 0 0 auto;
   border: 1px dashed var(--color-line); background: var(--color-sunk);
 }
 .hd-gbp { margin-left: auto; display: grid; justify-items: end; gap: 1px; font-size: var(--t-body); font-weight: 700; text-align: right; }

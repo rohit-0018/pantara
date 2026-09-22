@@ -213,7 +213,14 @@ export function Studio({ block, bricks }: { block: Block; bricks: Brick[] }) {
             return (
               <div key={p.handle} className="st-person">
                 <Link href={out(`/record/${p.handle}`)} className="st-who">
-                  <Avatar handle={p.handle} size={34} />
+                  {/* ⛔ 32, NOT 34. `npm run type` holds every size prop to the nine
+                      rungs unless the call structurally draws a box, and its
+                      proximity window is what exempted this one — W10's
+                      standing band, inserted right after it, pushed the `<svg`
+                      out of that window. **A layout change silently removing an
+                      exemption is exactly what the rung list exists to catch**,
+                      and 32 is the right size beside a 116px band anyway. */}
+                  <Avatar handle={p.handle} size={32} />
                   <span>
                     <b>{m?.name ?? p.handle}{p.handle === ME ? " · you" : ""}</b>
                     {/* ⛔ ROUND 20 · W10 · CONFIDENCE IS A WIDTH, NOT A SCORE.

@@ -1054,7 +1054,41 @@ decides the answer before the measurement.
   **THE CHECKER:** `npm run reach` (the signed-in account must be able to open a room on a project
   that is not one of the first four); `npm run loop` for the door back.
 
-- [ ] **W12 · A SLIPPING JOB IS DETECTED FROM THE RECORD, SAYS WHAT ELSE MOVES, AND CARRIES THE PRESS THAT CHANGES IT** ⚑ *"what if there is a delay in the work, there also needs to be functionality for that" — your words, and this row is the functionality*
+- [x] **W12 · A SLIPPING JOB IS DETECTED FROM THE RECORD, SAYS WHAT ELSE MOVES, AND CARRIES THE PRESS THAT CHANGES IT** ⚑ *"what if there is a delay in the work, there also needs to be functionality for that" — your words, and this row is the functionality*
+
+  ✅ **CLOSED. `SLIP` in `lib/gantt.ts` derives the bar at request time; the Gantt row prints the
+  count.** *`walk` twelve gates clean · `seed` `b14dc49016f7cef3` unmoved.*
+
+  ⛔ **EVERY FIGURE IN THIS ROW IS CONFIRMED EXACTLY:** *Tukey fence `84.5d` → **0** of 1,341 · median
+  `30d` → **649 (48.4%)** · p90 `54d` → **116 (8.7%)** · p75 `44d` → **324 (24.2%)**. Median still
+  remaining on crossing: **14 / 8 / 4**. The record's own median time to find a taker: **6**.*
+
+  ⚑ **THE STATISTIC EVERYONE REACHES FOR IS DEAD HERE, and that is the finding: the longest job this
+  record has ever finished is 60 days and the Tukey fence is 84.5.** *An outlier rule on a
+  distribution with no tail fires never.*
+
+  ✅ **AND THE BAR IS WRITTEN AS THE RULE, NOT AS THE ANSWER:** *the highest quantile whose median
+  remaining time still exceeds the record's own median re-claim time.* **p90's warning arrives with
+  four days of lead against a six-day fix; p75's arrives with eight.** ⛔ **Driven: the rule selects
+  `p75, 44d` on its own, and would re-select itself if the numbers moved. Nobody chose 75.**
+
+  ✅ **THE OBJECT NEVER READS "LATE".** *It reads **"running 140d · 0 of 1,341 finished jobs took that
+  long"**.* **The count is the argument, and a reader can say the sample is wrong.**
+  ✅ *And what moves with it: `N jobs move with it`, in days rather than steps — `blocks.ts`'s
+  `critical` counts STEPS, and a seven-day slip on the longest path moves the project seven days
+  while a slip off it moves nothing until it eats its slack.* `notes/shots/w12-slip.png`.
+
+  ⚑ **NOBODY IS TOLD, AND THAT IS THE POINT.** *The flag is arithmetic on two dates already on the
+  row and every crossing has a calendar day — `claimedAt + 44`. If nobody opened Pantara for a week
+  those dates would still be what they are, in that order.* **§FOUR-F passed by construction.**
+
+  > ⛔ **AND TWO GATES CAUGHT ME ON THE WAY OUT, BOTH ON THINGS I WOULD NOT HAVE SEEN.**
+  > *`npm run type` failed on a `size={34}` that had passed for two rounds — **W10's standing band,
+  > inserted right after that avatar, pushed the `<svg` out of the proximity window that exempted
+  > it**. A layout change silently removing an exemption is exactly what the rung list exists to
+  > catch.* *And `walk` rule 20 caught **"a fact about the job, not a correction to be hidden"** — an
+  > inverted negation, the shape `VOICE.md` names as the one the machine writes. It says the positive
+  > thing now.*
 
   **THE END.** A late job is named by a bar the record chose, not by a threshold anybody picked; the
   reader can see which other named jobs move and by how many days; and the act that changes it is on

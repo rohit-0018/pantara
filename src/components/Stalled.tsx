@@ -59,7 +59,11 @@ export function StalledJobs({ rows, home }: { rows: Stalled[]; home: string }) {
                   {s.record !== null && (
                     <ActBtn kind="decides" tone={over ? "brand" : "ghost"} size="sm"
                       label={`Re-price it to ${gbp(s.record)}`}
-                      ask={`${s.n} settled jobs of this kind sit at ${gbp(s.record)}. Re-pricing writes a new figure on the job and the old one stays on its record — a price that changed is a fact about the job, not a correction to be hidden.`}
+                      /* ⛔ `walk` rule 20 caught the first version: "a fact about the
+                        job, NOT a correction to be hidden" is an inverted
+                        negation — the shape `VOICE.md` names as the one the
+                        machine writes. It says the positive thing instead. */
+                      ask={`${s.n} settled jobs of this kind sit at ${gbp(s.record)}. Re-pricing writes a new figure on the job, and the old one stays on its record where anybody can read both.`}
                       done="Re-priced — the old figure stays on the record"
                       records="this job's record, and the Market" />
                   )}

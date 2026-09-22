@@ -41,7 +41,7 @@ export function Holding({ stones, home }: { stones: Stone[]; home: string }) {
             {/* ⛔ AN EMPTY SEAT IS NOT A PERSON AND IS NOT DRAWN AS ONE. */}
             {s.empty
               ? <span aria-hidden className="hd-seat" />
-              : <Avatar handle={s.holder!} size={34} />}
+              : <Avatar handle={s.holder!} size={32} />}
             <span>
               <b>{s.brick.title}</b>
               <i>{s.empty ? "nobody has taken it" : `${who?.name ?? s.holder} · ${s.brick.state}`}</i>

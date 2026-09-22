@@ -48,7 +48,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { StateMark } from "./prim";
-import { at, POOLED, type GanttView, type GanttRow } from "@/lib/gantt";
+import { at, POOLED, SLIP, type GanttView, type GanttRow } from "@/lib/gantt";
 import { DAY } from "@/lib/taxonomy";
 import { withFrom } from "@/lib/from";
 
@@ -157,9 +157,25 @@ function Bar({ r, view, out, lit, edged, onTouch, onLeave }: {
             aria-hidden />
         )}
         <span className="gt-said">
+          {/* ⛔ ROUND 20 · W12 · THE OBJECT NEVER READS "LATE". It reads the
+              count: "running 254 days · 0 of 1,341 finished jobs took that
+              long." The count is the argument, and a reader must be able to
+              say the sample is wrong. `lib/gantt.ts` `SLIP` carries how the
+              bar chose itself. */}
           {r.fact
-            ? <>ran <b className="fig">{inDays}d</b>{r.late ? <> · <b className="fig">{Math.round((r.fact.to - r.bracket.p75) / DAY)}d</b> past where jobs like it finish</> : null}</>
+            ? r.late
+              ? <>running <b className="fig">{r.ran}d</b> · <b className="fig">{SLIP.longerThan(r.ran)}</b> of{" "}
+                 {POOLED.n.toLocaleString()} finished jobs took that long</>
+              : <>ran <b className="fig">{inDays}d</b></>
             : <>expected <b className="fig">{day(r.projectedFinish)}</b>{r.blockers.length ? <> · cannot start until {r.blockers.join(" and ")} closes</> : null}</>}
+          {/* ⛔ WHAT MOVES WHEN IT SLIPS — days, not steps. `blocks.ts`'s
+              `critical` counts STEPS; this is the chain in days, because a
+              seven-day slip on the longest path moves the project seven days
+              and a slip off it moves nothing until it eats its slack. */}
+          {r.dependents.length > 0 && (
+            <> · <b className="fig">{r.dependents.length}</b>{" "}
+              {r.dependents.length === 1 ? "job moves" : "jobs move"} with it</>
+          )}
         </span>
       </span>
     </span>
