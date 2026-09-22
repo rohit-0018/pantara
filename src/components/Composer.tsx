@@ -121,6 +121,9 @@ export function Composer({ me, openBricks }: { me: string; openBricks: { code: s
   }>(null);
 
   const current = ACTS.find((a) => a.id === act)!;
+  /* ⛔ ROUND 21 · D5 · a write that can be refused needs somewhere to say so. */
+  const [saving, setSaving] = React.useState(false);
+  const [refused, setRefused] = React.useState<string | null>(null);
   const needsObject = current.bound !== null;
   const firstPara = body.split("\n\n")[0] ?? "";
   const words = firstPara.trim() ? firstPara.trim().split(/\s+/).length : 0;
@@ -228,9 +231,30 @@ export function Composer({ me, openBricks }: { me: string; openBricks: { code: s
                 <option value="reorg">Reorg</option>
               </select>
             </div>
-            <Btn tone="solid" size="sm" disabled={!body.trim() || (needsObject && !object)}
-              onClick={() => {
+            {/* ⛔ ROUND 21 · D5 · THIS IS THE LAST INCH, AND IT IS THE ONLY
+                THING THAT WAS MISSING. The composer was never a mock — 357
+                lines, six acts, the object binding each one requires, a live
+                fold reading against the twenty-word ceiling. **What it did not
+                do was write a row.**
+
+                ⚑ AND THE FAILURE PATH IS PART OF THE ACT, NOT A POLISH ITEM:
+                if the write is refused the member's words STAY IN THE BOX, the
+                refusal says what happened in one sentence, and nothing renders
+                as if it had saved. */}
+            <Btn tone="solid" size="sm" disabled={saving || !body.trim() || (needsObject && !object)}
+              onClick={async () => {
                 if (!body.trim() || (needsObject && !object)) return;
+                setSaving(true); setRefused(null);
+                const r = await fetch("/api/post", {
+                  method: "POST", headers: { "content-type": "application/json" },
+                  body: JSON.stringify({ act, body: body.trim(), deferred: deferred.trim(), object, audience }),
+                }).catch(() => null);
+                setSaving(false);
+                if (!r || !r.ok) {
+                  const said = r ? (await r.json().catch(() => ({}))).error : null;
+                  setRefused(said ?? "the record could not be reached — nothing was written");
+                  return;   /* the words stay in the box */
+                }
                 setPosted({ act, body: body.trim(), deferred: deferred.trim(), object, audience });
                 setBody(""); setDeferred(""); setObject(null); setOpen(false);
                 /* ⛔ ROUND THREE W14 · "the lens counts read 72 / 112 / 112
@@ -242,8 +266,14 @@ export function Composer({ me, openBricks }: { me: string; openBricks: { code: s
                    is the same fault in a different costume. */
                 window.dispatchEvent(new CustomEvent("pantara:posted", { detail: { audience } }));
               }}>
-              {needsObject && !object ? `Name a ${current.bound} first` : current.label}
+              {saving ? "Posting…" : needsObject && !object ? `Name a ${current.bound} first` : current.label}
             </Btn>
+            {/* ⛔ ONE SENTENCE, WHERE THE PRESS WAS. A refusal in a toast is a
+                refusal a member reads after they have looked away, and the four
+                acts that do not write yet say so HERE rather than by doing
+                nothing — an act that silently ignores a press is how an act
+                comes back as a bug report. */}
+            {refused && <span className="cmp-refused">{refused}</span>}
           </div>
         </div>
       </div>

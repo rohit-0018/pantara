@@ -105,3 +105,18 @@ if (findings.length) {
 }
 console.log("  IDENTITY — every entity has exactly one row and every row has exactly one entity.\n");
 process.exit(0);
+
+/* ─── ROUND 21 · D5 · WHY THIS IS NOT IN `walk` ─────────────────────────────
+
+   ⛔ **PGLITE IS SINGLE-WRITER PER FOLDER AND THE DEV SERVER HOLDS IT.** *Any
+   gate that opens `.data/pantara` while `next dev` is up either hangs or
+   crashes with `Aborted()` — driven twice in this round, once as a ten-minute
+   hang and once as a corrupted 39MB data directory.*
+
+   ⚑ **SO THE CHAIN KEEPS THE GATES THAT READ THROUGH THE PRODUCT and this one
+   runs beside it: `npm run db:verify`.** *`walk` still proves the database is
+   real, through `writes.mjs` — a post that survives a reload and appears in a
+   second browser is a database fact reached the way a member reaches it.*
+   ⛔ **A gate that must open the database behind the server's back is a gate
+   that cannot run while the product is running, and saying so is better than a
+   chain that crashes on its fourteenth link.**                              */

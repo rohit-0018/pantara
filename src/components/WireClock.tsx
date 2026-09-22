@@ -132,7 +132,30 @@ export function WireClock({
     );
   }
 
-  const age = NOW + elapsed - newestAt;
+  /* ─── ROUND 21 · D5 · THE TRUE AGE, WHOEVER WROTE THE POST ────────────────
+
+     ⛔ **THIS LINE WAS `NOW + elapsed - newestAt` AND IT WAS RIGHT UNTIL `D5`.**
+     The comment sixty lines up is its own author explaining why: a live clock
+     beside a pinned feed made the band say *"Newest 6 days ago"* over rows
+     reading `4m`, *"and mine was the new one."* **They were right to pin it
+     then and it is exactly wrong now — because this is the round that puts a
+     row in the feed the pinned clock did not generate.**
+
+     ⚑ **DRIVEN BEFORE THE REPAIR: a member's post carries a WALL-CLOCK stamp,
+     about ten days AHEAD of `NOW`. The feed sorts newest-first, so that post
+     becomes the newest, `age` goes NEGATIVE, `split` clamps at zero and
+     `live = age < HOUR` is true — so the masthead reads "Live · 0 seconds ago"
+     and stays there for as long as the server is up.** *`D5` would have gone
+     green while the largest text on the surface was wrong.*
+
+     ⛔ **SO THE ORIGIN IS WHICHEVER CLOCK THE NEWEST POST WAS WRITTEN BY.** A
+     seeded post is measured from the pinned present; a written one from the
+     wall clock it carries. **Two clocks in the record means the reading picks
+     the one its subject belongs to — which is not two clocks on one screen,
+     it is one clock per fact.** *`D8` is where the pin retires generally; this
+     is the one instance `D5` cannot leave for it, because `D5` creates it.* */
+  const origin = newestAt > NOW ? Date.now() : NOW + elapsed;
+  const age = origin - newestAt;
   const { n, word } = split(age);
   const live = age < HOUR;
 

@@ -139,7 +139,26 @@ async function boot(): Promise<PGlite> {
  *  HMR graph) does. A developer could work for a week without seeing it and then hit it while
  *  touching the one file whose corruption is least recoverable. */
 export function pg(): Promise<PGlite> {
-  return (G.__pantara_pg ??= boot());
+  return (G.__pantara_pg ??= boot().then((db) => {
+    /* ─── ROUND 21 · D5 · CLOSE IT ON THE WAY OUT ─────────────────────────
+
+       ⛔ **DRIVEN, AND IT COST THE DATABASE.** `D5`'s third proof stops and
+       starts the server. The stop was `pkill -f 'next dev'` — a SIGTERM — and
+       the next boot threw **`Uncaught RuntimeError: Aborted()`** on
+       `new PGlite(DIR)`. *PGlite is Postgres compiled to WASM running inside
+       the node process: a signal that ends the process without closing it
+       leaves the data directory in a state it cannot reopen.* **39MB of real
+       Postgres, unopenable, and the corrupt copy is kept beside it as
+       evidence rather than deleted.**
+
+       ⚑ **THE ORIGINAL FILE HAD NO SHUTDOWN PATH AND DID NOT NEED ONE** — it
+       was never asked to survive a restart. *`D5` is the row that asks.*   */
+    const shut = async () => { try { await db.close(); } catch {} };
+    for (const sig of ["SIGTERM", "SIGINT", "SIGHUP"] as const)
+      process.once(sig, () => { void shut().then(() => process.exit(0)); });
+    process.once("beforeExit", shut);
+    return db;
+  }));
 }
 
 /** ⚑ THE CALL SHAPE IS THE PORTABLE ONE — `sql(text, params)` returning rows. `postgres`, `pg`

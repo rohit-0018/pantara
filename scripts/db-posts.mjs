@@ -34,8 +34,17 @@ const fromDb = await postsFromDb();
 const byId = new Map(fromDb.map((p) => [p.id, p]));
 const norm = (v) => (Array.isArray(v) ? [...v].sort().join("|") : v === undefined ? "∅" : JSON.stringify(v));
 
-if (fromDb.length !== POSTS.length)
-  findings.push(`the table returns ${fromDb.length} posts and the array holds ${POSTS.length}`);
+/* ⛔ ROUND 21 · D5 · THE ARRAY IS THE SEED, NOT THE CEILING. This asserted
+   the counts were EQUAL, and it was right until `D5` — the round that lets a
+   member write a row the generated array will never have. **A gate that
+   requires the table to stay the size of the seed forbids the product from
+   working.**
+   ⚑ So the assertion is CONTAINMENT: every post in the array is in the table,
+   field for field. What the product wrote beyond it is reported, never failed
+   on — and a table SMALLER than the seed is still a finding. */
+const written = fromDb.length - POSTS.length;
+if (fromDb.length < POSTS.length)
+  findings.push(`the table returns ${fromDb.length} posts and the seed holds ${POSTS.length} — rows are missing`);
 
 const FIELDS = ["author", "kind", "body", "deferred", "brick", "block", "venture", "person",
                 "parent", "audience", "price", "deadline", "at", "house", "likes"];
@@ -79,7 +88,7 @@ if (SELFTEST) {
   process.exit(caught ? 0 : 1);
 }
 
-console.log(`\n  POSTS — ${fromDb.length} from the table against ${POSTS.length} from the array`);
+console.log(`\n  POSTS — ${fromDb.length} in the table · ${POSTS.length} from the seed · ${written} written by the product`);
 console.log(`          ${compared} field comparisons · ids resolved back to labels`);
 console.log(`          the stored author is a uuid and is not any member's handle`);
 console.log(`          a post naming a job that does not exist is refused by the DATABASE\n`);

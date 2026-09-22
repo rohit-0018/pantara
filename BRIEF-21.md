@@ -809,7 +809,60 @@ without its screenshots is incomplete.**
   FIRST FROM A COOKIELESS ONE** — the cookieless run MUST fail, by name, naming the front door. *A gate
   suite that passes both ways is not testing the rule this row exists to add.*
 
-- [ ] **D5 · THE WIRE SAVES — TWO ACTS, NOT SIX**
+- [x] **D5 · THE WIRE SAVES — TWO ACTS, NOT SIX**
+
+  ✅ **CLOSED. A member says something on the Wire and it becomes a row — and all THREE proofs pass,
+  including the one that distinguishes a table from a variable.**
+
+  | | |
+  |---|---|
+  | **it survives a reload** | ✅ |
+  | **a second member sees it** | ✅ |
+  | ⛔ **it survives the server being stopped and started** | ✅ — `npm run writes:restart` |
+
+  ⚑ **AND THE FIRST TWO PASS AGAINST A MODULE-LEVEL ARRAY, WHICH IS WHY THE THIRD EXISTS.** *One
+  process, one memory, two readers.* **Only stopping the server tells a table from a variable.**
+
+  ✅ **TWO ACTS, AND THE OTHER FOUR REFUSE OUT LOUD.** *`say` and `ask` write. `cut`, `quote`, `offer`
+  and `verify` change the state of somebody else's work — `verify` is half of what closes a job and
+  releases money — and there is no permission model in this round.* **`/api/post` returns 403 naming
+  round 23 rather than ignoring them: a write path that silently drops an act is how an act comes
+  back as a bug report.**
+
+  ✅ **THE FAILURE PATH IS PART OF THE ACT.** *The words stay in the box, the refusal says what
+  happened in one sentence, where the press was, and nothing renders as if it saved.*
+  ⛔ **Driven to fail: the API made to return success and write nothing** → `✗ it survives a reload ·
+  ✗ a second member sees it`, exit 1. **The gate catches an act that pretends.**
+
+  ✅ **AND THE MASTHEAD, WHICH THE ROW SAID THE FIRST REAL POST WOULD BREAK.** *`WireClock.tsx:135`
+  was `NOW + elapsed - newestAt` — it counts forward from the pinned clock. A written post carries a
+  wall-clock stamp ten days AHEAD, becomes the newest, `age` goes negative, and the band reads
+  **"Live · 0 seconds ago"** for as long as the server is up.* ⛔ **The origin is now whichever clock
+  the newest post was written by** — *a seeded post from the pinned present, a written one from the
+  wall clock it carries.* **That is not two clocks on one screen; it is one clock per fact.**
+
+  > # ⛔ **AND THE THIRD PROOF DESTROYED THE DATABASE THE FIRST TIME IT RAN, WHICH IS THE ROUND'S SHARPEST FINDING.**
+  > *`writes-restart.mjs` stops the server with `pkill` — a SIGTERM — and the next boot threw
+  > **`Uncaught RuntimeError: Aborted()`** on `new PGlite(DIR)`.* **PGlite is Postgres compiled to
+  > WASM inside the node process: a signal that ends the process without closing the database leaves
+  > the data directory unopenable. 39MB of real Postgres, dead.**
+  > ⚑ *The corrupt copy is kept beside the live one as evidence rather than deleted.*
+  > ✅ **THE SPINE NOW CLOSES ON `SIGTERM`, `SIGINT`, `SIGHUP` AND `beforeExit`.** *The original file
+  > had no shutdown path and did not need one — it was never asked to survive a restart.* **`D5` is
+  > the row that asks, and it found out the way you find these out.**
+
+  ⚑ **TWO ASSERTIONS HAD TO CHANGE BECAUSE THIS ROW MAKES THE TABLE GROW:**
+  - *`db-posts` asserted the table EQUALS the array and reported `151 against 149`.* **The array is
+    the seed, not the ceiling — a gate that requires the table to stay seed-sized forbids the product
+    from working.** ✅ *Containment now: every seeded post present field-for-field, what the product
+    wrote reported, and a table SMALLER than the seed still a finding.*
+  - ⛔ *`db-check` and `db-posts` came OUT of `walk`.* **PGlite is single-writer per folder and the
+    dev server holds it** — *driven twice, once as a ten-minute hang and once as the corruption
+    above.* **The chain keeps the gates that read THROUGH the product and `npm run db:verify` runs
+    beside it.** *`walk` still proves the database is real, through `writes.mjs`: a post that
+    survives a reload and appears in a second browser is a database fact reached the way a member
+    reaches it.* ⚑ **A gate that must open the database behind the server's back cannot run while the
+    product is running, and saying so is better than a chain that crashes on its fourteenth link.**
 
   **THE END.** A member says something or asks for something on the Wire and it becomes a row. Three
   proofs, in order of how much they prove: **it survives a reload · it appears in somebody else's

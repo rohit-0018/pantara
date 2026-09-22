@@ -11,7 +11,7 @@
     "at-rest": "node scripts/at-rest.mjs",
     "seed": "node scripts/seed.mjs",
     "geo": "node scripts/geo.mjs",
-    "walk": "node scripts/seed.mjs && node scripts/geo.mjs && node scripts/type.mjs && node scripts/dead.mjs && node scripts/vars.mjs && node scripts/atrest.mjs && node scripts/at-rest.mjs && node scripts/idiolect.mjs && node scripts/runtimes.mjs && node scripts/mechanisms.mjs --gate && node scripts/walk.mjs && node scripts/job.mjs && node scripts/studio-walk.mjs && node scripts/db-check.mjs && node scripts/refs.mjs --gate && node scripts/db-posts.mjs && node scripts/viewer.mjs",
+    "walk": "node scripts/seed.mjs && node scripts/geo.mjs && node scripts/type.mjs && node scripts/dead.mjs && node scripts/vars.mjs && node scripts/atrest.mjs && node scripts/at-rest.mjs && node scripts/idiolect.mjs && node scripts/runtimes.mjs && node scripts/mechanisms.mjs --gate && node scripts/walk.mjs && node scripts/job.mjs && node scripts/studio-walk.mjs && node scripts/refs.mjs --gate && node scripts/viewer.mjs && node scripts/writes.mjs",
     "contrast": "node scripts/contrast.mjs",
     "vars": "node scripts/vars.mjs",
     "voice": "node scripts/voice.mjs",
@@ -30,7 +30,10 @@
     "db:check": "node scripts/db-check.mjs",
     "refs": "node scripts/refs.mjs",
     "db:posts": "node scripts/db-posts.mjs",
-    "viewer": "node scripts/viewer.mjs"
+    "viewer": "node scripts/viewer.mjs",
+    "writes": "node scripts/writes.mjs",
+    "writes:restart": "node scripts/writes-restart.mjs",
+    "db:verify": "node scripts/db-check.mjs && node scripts/db-posts.mjs"
   },
   "dependencies": {
     "clsx": "2.1.1",
