@@ -94,7 +94,10 @@
       "Bash(npm i:*)",
       "Bash(npm run:*)",
       "Bash(npx tsx:*)",
-      "Bash(node --experimental-strip-types:*)"
+      "Bash(node --experimental-strip-types:*)",
+      "Read(//Users/kirillpovarenkin/pantara-next/lib/db/**)",
+      "Bash(node /Users/kirillpovarenkin/pantara-promptdesk/queue.mjs:*)",
+      "Read(//Users/kirillpovarenkin/pantara-promptdesk/QUEUE.md)"
     ],
     "ask": [
       "Bash(npx vercel:*)",
