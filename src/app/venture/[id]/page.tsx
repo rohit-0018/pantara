@@ -15,6 +15,9 @@ import { DOMAIN_HUE, STATE_HUE, SURFACE_HUE } from "@/lib/palette";
 import { totalGbp, date } from "@/lib/fmt";
 import { BRICK_STATES } from "@/lib/types";
 import { VentureTape } from "@/components/VentureTape";
+import { Acts, } from "@/components/Acts";
+import { firstAct } from "@/lib/acts";
+import { ActBtn } from "@/components/ActBtn";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +48,7 @@ export default async function Venture({ params, searchParams }: {
      brought up here so the hero's figure can name what it is a fraction of */
   const people = new Set(jobs.flatMap((b) => [b.issuer, b.holder].filter(Boolean) as string[])).size;
   const thread = THREADS.find((t) => t.venture === id);
+  const act = firstAct(jobs);
   const blocking = jobs.filter((b) => {
     if (["verified", "settled"].includes(b.state)) return false;
     const deps = b.dependsOn.map((c) => jobs.find((x) => x.code === c)).filter(Boolean);
@@ -102,10 +106,24 @@ export default async function Venture({ params, searchParams }: {
                     "4 jobs are holding it up" — and gave a reader no way to do
                     anything about it. Refero rule ①: the action sits with the
                     fact that motivates it. */}
-                <div style={{ display: "flex", gap: 10, flexWrap: "wrap", paddingTop: 4 }}>
-                  <Btn href="#blocking" tone="brand" size="lg">
+                {/* ⛔ ROUND 19 · S1 · THE BRAND CAME OFF THIS AND THE GATE TOOK
+                    IT OFF. `npm run job` reported two primaries above the fold
+                    the moment a real act arrived, and round sixteen's rule
+                    settles which one loses it: **the brand fill means one
+                    thing — this is the control to press.** This control does
+                    not ACT. It scrolls to an anchor on the page you are
+                    already standing on, and it wore the brand for three rounds
+                    because nothing else on the surface deserved it. Something
+                    does now. ⚑ And its label stops promising an act it cannot
+                    perform: `Take one of the 4` was a scroll. */}
+                <div style={{ display: "flex", gap: 10, flexWrap: "wrap", paddingTop: 4, alignItems: "center" }}>
+                  {act && (
+                    <ActBtn kind="decides" tone="brand" size="lg"
+                      label={act.label} ask={act.ask} done={act.done} records={act.records} />
+                  )}
+                  <Btn href="#blocking" size="lg" tone={act ? "ghost" : "brand"}>
                     {blocking.length
-                      ? `Take one of the ${blocking.length} holding it up`
+                      ? `See the ${blocking.length} holding it up`
                       : "See what it is carrying"}
                   </Btn>
                 </div>
@@ -168,6 +186,16 @@ export default async function Venture({ params, searchParams }: {
           <KeyLine figures={keyInfoVenture(id)} />
         </section>
 
+
+        {/* ⛔ ROUND 19 · S1 · THE CLASS, NOT THE PAGE. Driven before building:
+            this surface named the act component ZERO times against the brick
+            page's eight, and its one brand control was a jump link to an
+            anchor further down itself. **"How the business you are building is
+            being built" is his sentence about THIS page**, and a venture you
+            can only watch is the same fault the Studio had, one level up.
+            Same component, same computation — `lib/acts.ts` — so the two
+            surfaces cannot drift into two answers. */}
+        <Acts bricks={jobs} what="venture" primary={false} />
 
         {blocking.length > 0 && (
           <section id="blocking" style={{ display: "grid", gap: 14, scrollMarginTop: 76 }}>

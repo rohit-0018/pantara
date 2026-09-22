@@ -37,6 +37,7 @@ import Link from "next/link";
 import { Avatar } from "./Picture";
 import { Label, H, Panel, Btn, DomainMark } from "./prim";
 import { StudioWhen } from "./StudioWhen";
+import { Acts } from "./Acts";
 import { MEMBER_BY_HANDLE, SETTLEMENTS, ME } from "@/lib/seed";
 import { THREADS } from "@/lib/content";
 import { standingOf } from "@/lib/standing";
@@ -91,6 +92,14 @@ export function Studio({ block, bricks }: { block: Block; bricks: Brick[] }) {
 
   return (
     <>
+      {/* ⛔ ROUND 19 · S1 · THE VERB, AND IT IS FIRST.
+          Round eighteen built four sections of seeing and mounted no act at
+          all. **A thing you can DO outranks every figure below it** — the
+          ordering rule round sixteen decided, applied to a page that had no
+          first tier to apply it to. `lib/acts.ts` carries the computation and
+          the reason it is not written twice. */}
+      <Acts bricks={bricks} what="project" primary={false} />
+
       {/* ── what it is worth, and it is three answers ─────────────────── */}
       <section style={{ display: "grid", gap: 16 }}>
         <H level={2} sub="Held has left the issuer and not arrived. Released has arrived. Outstanding is money nobody has moved yet.">

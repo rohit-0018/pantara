@@ -61,7 +61,49 @@ premise turned out to be wrong?** — and the answer is recorded under it.*
 
 ---
 
-- [ ] **S1 · A PIECE OF WORK CAN BE MANAGED FROM ITS OWN PAGE, NOT ONLY WATCHED**
+- [x] **S1 · A PIECE OF WORK CAN BE MANAGED FROM ITS OWN PAGE, NOT ONLY WATCHED**
+
+✅ **CLOSED. `src/lib/acts.ts` computes the acts, `src/components/Acts.tsx` composes them, and BOTH
+surfaces of the class carry them — `/block/[id]` and `/venture/[id]`.**
+
+⛔ **NOTHING IS INVENTED. All five acts are ones `/brick` already settles**, with the same wording,
+the same `kind`, and the same place each is written to: *tick the second tick · declare it done ·
+re-scope what nobody took · hand it back · take one that is open.* **`node scripts/act.mjs` passes
+18 acts — every one declares whether it changes anything**, which is the test the row asked for.
+
+⚑ **AND THE ACT IS GATED ON YOUR OWN RELATIONSHIP TO EACH JOB, which is the same gate `/brick` uses.**
+*Driven across all 24 projects: **20 offer at least one act, 2 name who they are waiting on, and 2
+are fully closed and say so.** No project falls through to a vague message.*
+
+> ⛔ **AND THE ORDER IS THE CONSEQUENCE, NOT THE COUNT.** *An act that CLOSES something outranks one
+> that starts something, whatever the counts are — a single job waiting on your tick beats nine you
+> could take.*
+
+⛔ **THE ROW'S REAL FINDING, AND `npm run job` FOUND IT: BOTH HEROES CARRIED A CONTROL FOR A
+STRANGER.** *`/block`'s was "Take one of the N that are open"; `/venture`'s was "Take one of the 4
+holding it up" — and that one was not an act at all, it was a **scroll to an anchor on the page you
+are already standing on**, wearing the brand fill for three rounds because nothing else on the
+surface deserved it.* **A member who HOLDS a job in this project came to tick it, and that act
+existed only on the job's own page, below a dependency graph.** *Round sixteen's rule: the primary
+action sits with the fact that motivates it.* ✅ **So the hero takes the first act and the panel
+drops it. The outsider's act is not deleted — it is one of the five — it simply stopped outranking
+the one that closes something.**
+
+⚑ **THE COMPOSITION IS REFERO AND THE COPY IS REFUSED, which is §④ exactly.**
+*`330d9bf7` (Runey, a project, opened) — **one control on the task list, not one per row**, which is
+the rule that keeps this from being the row of buttons this line forbids.*
+⛔ *`56b931e7` (Navan, approvals, opened) — the empty state reads **"There are no requests for
+approval. When a traveler requests approval it will show up here."** **That is a sentence about the
+software.** It names the mechanism and says nothing about the situation.* **This one names the
+people: `Vera Novak · 1 job — to finish work they are holding`, each a door to their record.**
+
+⚑ **TWO WIDTH FAULTS FOUND BY LOOKING, NOT BY READING:** *a full-width brand bar with six words
+floating in the middle of an 850px panel, and a `1fr` title column putting a job and its deadline at
+opposite ends of the screen — **the same fault round eighteen fixed on `.st-when`, reintroduced by
+the next component written.*** `notes/shots/s1-block-hero.png`, `s1-venture-hero.png`.
+
+⚑ **AND THE PREMISES WERE RE-DRIVEN RATHER THAN TAKEN: `PL1` 0/0/2 · `PL2` 0 and 8 · `PL3` 5 doors
+and 2 bricks · `PL7` 0 and 0 and 0. All four hold.**
 
 **THE END:** A member looking at a whole piece of work can change its state **from that page**,
 without going somewhere else to do it. **Every act offered is one the record already models and the

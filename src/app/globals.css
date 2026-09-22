@@ -4284,3 +4284,36 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
   background: var(--color-brand);
 }
 .cr-told-link { color: var(--color-oink); text-decoration: underline; }
+
+/* ─── ROUND 19 · S1 · WHAT YOU CAN DO HERE ───────────────────────────────────
+   ⛔ NO GROUND ON EITHER LIST. Round fourteen's rule — a ground on every member
+   of a set distinguishes nothing and is paint — and here the distinction is
+   already carried by the state mark and by the deadline's own colour. */
+.ac-on { display: grid; gap: 0; }
+.ac-go { display: flex; }
+/* ⛔ THE DEADLINE SITS BESIDE THE TITLE. Same correction as `.st-when`, and the
+   same reason: a `1fr` title column on a full-width panel puts the job and the
+   number a reader is comparing it against at opposite ends of the screen. */
+.ac-job {
+  display: grid; grid-template-columns: auto minmax(0, 30rem) auto; gap: 11px;
+  justify-content: start;
+  align-items: center; padding: 9px 2px; border-top: 1px solid var(--color-line-2);
+  font-size: var(--t-body); color: var(--color-ink); text-decoration: none;
+}
+.ac-job:hover { background: var(--color-sunk); }
+.ac-job-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ac-job-d { font-size: var(--t-meta); font-weight: 700; color: var(--color-ink-3); }
+.ac-job-d[data-over] { color: var(--color-disputed-deep); }
+.ac-more { display: block; font-style: normal; font-size: var(--t-meta); color: var(--color-ink-3); padding: 9px 2px 0; }
+.ac-rest { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.ac-waits { display: grid; gap: 10px; }
+.ac-wait {
+  display: flex; gap: 11px; align-items: center; text-decoration: none; color: var(--color-ink);
+  padding: 4px 2px;
+}
+.ac-wait span { display: grid; gap: 2px; min-width: 0; }
+.ac-wait b { font-size: var(--t-body); font-weight: 700; }
+.ac-wait i { font-style: normal; font-size: var(--t-meta); color: var(--color-ink-2); }
+.ac-wait:hover b { color: var(--color-brand); }
+.ac-none { font-size: var(--t-body); color: var(--color-ink-2); line-height: 1.5; margin: 0; }

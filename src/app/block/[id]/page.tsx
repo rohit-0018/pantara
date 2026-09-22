@@ -6,6 +6,7 @@ import { ActBtn } from "@/components/ActBtn";
 import { BrickRow } from "@/components/brick";
 import { DepGraph, PayTiming } from "@/components/block";
 import { Studio } from "@/components/Studio";
+import { firstAct } from "@/lib/acts";
 import { Stagger, StaggerItem, SpringNum } from "@/components/draw";
 import { blockRoll, readiness, isClosed, paySplit, depth, unlocks } from "@/lib/blocks";
 import { BLOCKS, VENTURES, SOCIETIES, ME } from "@/lib/seed";
@@ -42,6 +43,9 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
   const roll = blockRoll(decodeURIComponent(id));
   if (!roll) notFound();
   const { block, bricks } = roll;
+  /* ⛔ ROUND 19 · S1 · the one act the hero carries, or null. Same sort as the
+     panel below, so the two can never disagree about which act is first. */
+  const act = firstAct(bricks);
   const hue = DOMAIN_HUE[block.domain];
   const blAttach = attachmentsOn("block", block.id).map((a) => ({ a, ...mayOpen(a, ME) }));
   const venture = block.venture ? VENTURES.find((v) => v.id === block.venture) : null;
@@ -136,18 +140,31 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
                 thing a reader does to a project — take a step that is open —
                 and it was styled as a second-tier control on a page with no
                 first tier at all. */}
-            <ActBtn
-              kind="decides"
-              tone="brand"
-              label={roll.ready.length
-                ? `Take one of the ${roll.ready.length} that ${roll.ready.length === 1 ? "is" : "are"} open`
-                : "Tell me when a step opens"}
-              ask={roll.ready.length
-                ? `${roll.ready.length} ${roll.ready.length === 1 ? "job is" : "jobs are"} open in this project right now. Taking one commits you to its criteria and its date.`
-                : `Nothing here is takeable yet — ${roll.waiting.length} ${roll.waiting.length === 1 ? "job is" : "jobs are"} waiting on something else and ${roll.held.length} ${roll.held.length === 1 ? "is" : "are"} in hand. This asks to be told when one opens.`}
-              done="Written"
-              records={roll.ready.length ? "the issuer's inbox" : "this project's watch list"}
-            />
+            {/* ⛔ ROUND 19 · S1 · THIS CONTROL WAS FOR A STRANGER, IN THE HERO
+                OF A PAGE A MEMBER OPENS BECAUSE THEY HOLD WORK IN IT. *Take
+                one of the N that are open* is the act of somebody with no
+                relationship to the project; a member holding a job in it came
+                to tick that job, and until now that act existed only on the
+                job's own page, below a dependency graph. **Round sixteen: the
+                primary action sits with the fact that motivates it.**
+
+                ⚑ AND THE OUTSIDER'S ACT IS NOT DELETED — it is one of the five
+                `lib/acts.ts` computes, so a member with no work in this project
+                still gets exactly the control they had. It simply stopped
+                outranking the one that closes something. */}
+            {act ? (
+              <ActBtn kind="decides" tone="brand"
+                label={act.label} ask={act.ask} done={act.done} records={act.records} />
+            ) : (
+              <ActBtn
+                kind="decides"
+                tone="brand"
+                label="Tell me when a step opens"
+                ask={`Nothing here is takeable yet — ${roll.waiting.length} ${roll.waiting.length === 1 ? "job is" : "jobs are"} waiting on something else and ${roll.held.length} ${roll.held.length === 1 ? "is" : "are"} in hand. This asks to be told when one opens.`}
+                done="Written"
+                records="this project's watch list"
+              />
+            )}
             <Btn href={`/record/${block.owner}`} size="sm">Who is running it</Btn>
             <Btn href={`/market?d=${block.domain}`} size="sm">Open work in this field</Btn>
           </div>

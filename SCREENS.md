@@ -254,19 +254,19 @@ not how a screen LOOKS but how it is ORDERED and where the action sits.**
 
 ### `/block/BL-0104`
 - **for:** The whole piece of work: what blocks what, who is on it, when it lands, and what it is worth.
-- **primary:** Take one of the
+- **primary:** Declare 1 job done
 - **first:** Delivery layer to mainnet
 - **second:** £949,680
 - **onward:** /brick/
-- **facts:** the order as a drawn graph with the longest path marked · ready and waiting computed, never stored · the whole as one figure · **every job code as a link** · **the count lives in the primary's own label** — a project with one job open and a project with nine are different propositions and the button should not hide which · ⛔ **`ROUND 18` §③, THE STUDIO: who holds each job, ON the job rather than in a roster beside it · held, released and outstanding as THREE figures and never one · a deadline as a date and the whole as an expected finish · the room that exists because the work exists, with its members computed from who holds the bricks.**
+- **facts:** the order as a drawn graph with the longest path marked · ready and waiting computed, never stored · the whole as one figure · **every job code as a link** · **the count lives in the primary's own label** — a project with one job open and a project with nine are different propositions and the button should not hide which · ⛔ **`ROUND 18` §③, THE STUDIO: who holds each job, ON the job rather than in a roster beside it · held, released and outstanding as THREE figures and never one · a deadline as a date and the whole as an expected finish · the room that exists because the work exists, with its members computed from who holds the bricks.** ⛔ **`ROUND 19` S1, THE VERB: the acts a member can perform on THIS project, computed from their own relationship to each job and offered here rather than only on the job's own page · every act is one the record already models and the product already settles on `/brick` — nothing is invented to fill a row · the SCREEN's act is the one that closes something and carries its count in its label; a job's own act is quiet, on its row · ⛔ AND A PROJECT WITH NOTHING YOU CAN DO NAMES WHO IT IS WAITING ON, by handle and by count — never a disabled control, never an explanation of how the feature works.**
 
 ### `/venture/ostium`
 - **for:** Everything one venture is carrying, and what is holding it up.
-- **primary:** Take one of the
+- **primary:** Declare 1 job done
 - **first:** Ostium
 - **second:** 4 jobs are holding it up
 - **onward:** /brick/
-- **facts:** progress as done-over-total · a blocking job as a row naming what it waits on · **every job code as a link to the job it names, and this surface had three that went to the wrong one.**
+- **facts:** progress as done-over-total · a blocking job as a row naming what it waits on · **every job code as a link to the job it names, and this surface had three that went to the wrong one.** ⛔ **`ROUND 19` S1: this surface could be READ and not TOUCHED — zero acts against the brick page's eight. It carries the same acts panel as the Studio, because *how the business you are building is being built* is his sentence about THIS page and a venture you can only watch is the same fault one level up.**
 
 ### `/society/assurance`
 - **for:** One room: who is in it, what it decides, and the work inside it.
