@@ -4396,3 +4396,42 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 .fl-moved[data-cold] { color: var(--color-disputed-deep); font-weight: 650; }
 .fl-none { font-size: var(--t-body); color: var(--color-ink-2); line-height: 1.55; margin: 0; max-width: 62ch; }
 @media (max-width: 700px) { .fl-gbp { margin-left: 0; } }
+
+/* ─── ROUND 20 · W3 · FINISHED WORK NOBODY HAS CLOSED ────────────────────────
+   ⛔ ONLY THE ROWS THAT ARE YOURS KEEP A MARK. Round fourteen: a ground on
+   every member of a set distinguishes nothing — and 3 of these 18 are the
+   reader's own money, which is exactly the distinction worth drawing. */
+.fz-figs { display: flex; gap: 26px; flex-wrap: wrap; }
+.fz-figs > span { display: grid; gap: 2px; }
+.fz-figs b { font-size: var(--t-h3); font-weight: 700; letter-spacing: -0.03em; }
+.fz-figs i { font-style: normal; font-size: var(--t-meta); color: var(--color-ink-2); }
+.fz-figs > span[data-mine] b { color: var(--color-brand); }
+
+.fz-list { display: grid; gap: 0; }
+.fz { display: grid; gap: 4px; padding: 10px 2px 11px; border-top: 1px solid var(--color-line-2); }
+.fz[data-mine] { position: relative; padding-left: 12px; }
+.fz[data-mine]::before {
+  content: ""; position: absolute; left: 0; top: 11px; bottom: 11px; width: 3px;
+  border-radius: var(--r-pill); background: var(--color-brand);
+}
+.fz-job {
+  display: grid; grid-template-columns: auto minmax(0, 26rem) auto auto; gap: 11px;
+  justify-content: start; align-items: center;
+  text-decoration: none; color: var(--color-ink); font-size: var(--t-body);
+}
+.fz-job:hover .fz-t { color: var(--color-brand); }
+.fz-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* ⛔ THE AGE IS THE SCANDAL, SO IT IS THE FIGURE THAT CARRIES THE COLOUR. */
+.fz-d { font-size: var(--t-meta); font-weight: 700; color: var(--color-disputed-deep); }
+.fz-g { font-size: var(--t-meta); font-weight: 700; color: var(--color-ink-2); }
+.fz-who { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding-left: 2px; }
+.fz-who i { font-style: normal; font-size: var(--t-meta); color: var(--color-ink-2); }
+.fz-who b { font-weight: 700; color: var(--color-ink); }
+.fz-more { font-size: var(--t-meta); color: var(--color-ink-2); text-decoration: none; }
+.fz-more:hover { color: var(--color-brand); }
+.fz-note { margin: 0; font-size: var(--t-meta); color: var(--color-ink-2); line-height: 1.5; max-width: 66ch; }
+.fz-note b { color: var(--color-ink); font-weight: 700; }
+@media (max-width: 700px) {
+  .fz-job { grid-template-columns: auto minmax(0, 1fr); }
+  .fz-d, .fz-g { grid-column: 2; }
+}

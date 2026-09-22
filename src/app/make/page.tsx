@@ -11,6 +11,8 @@ import { makeBlockRefusals, type Tier } from "@/lib/escalation";
 import { blockAllowance, myBlocks, floorFor } from "@/lib/blocks";
 import { actsOn } from "@/lib/acts";
 import { Floor } from "@/components/Floor";
+import { FrozenMoney } from "@/components/Frozen";
+import { frozenSum } from "@/lib/frozen";
 import { ME, MEMBER_BY_HANDLE } from "@/lib/seed";
 import { DOMAINS } from "@/lib/taxonomy";
 import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
@@ -47,6 +49,9 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
   /* ⛔ ROUND 20 · W2 · EVERY PROJECT YOU ARE IN, not only the ones you run.
      Driven for `ines`: 2 owned, 9 holding — the floor showed 18% of itself. */
   const floor = floorFor(ME, actsOn);
+  /* ⛔ ROUND 20 · W3 · money that cannot move. Computed at request time and
+     never stored: an age goes stale at one day per day. */
+  const stuck = frozenSum(ME);
 
   return (
     <Shell title="Make" sub={tab === "accept" ? "What you accept" : "Bricks and blocks"} hue={hue} wide>
@@ -95,6 +100,12 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
               <span>A standing declaration, not a search — work arrives designated to you with the clauses it satisfied attached.</span>
               <em className="fig">{count} matched to it right now</em>
             </Link>
+
+            {/* ⛔ ROUND 20 · W3 · ABOVE THE FLOOR, BECAUSE IT IS ABOUT EVERY
+                project at once and the floor is one row per project. A member
+                opening the Workshop learns without looking for it that
+                finished work is sitting behind an unpressed signature. */}
+            <FrozenMoney sum={stuck} home="/make" />
 
             <Floor rows={floor} />
           </>

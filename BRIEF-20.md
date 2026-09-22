@@ -383,7 +383,54 @@ decides the answer before the measurement.
   first-second-third and its way onward, checked against the rendered page. **Whether it reads CALM is
   your eye and nothing else.**
 
-- [ ] **W3 · MONEY THAT CANNOT MOVE IS NAMED, AND THE PRESS THAT MOVES IT IS ON THE SAME ROW**
+- [x] **W3 · MONEY THAT CANNOT MOVE IS NAMED, AND THE PRESS THAT MOVES IT IS ON THE SAME ROW**
+
+  ✅ **CLOSED. `lib/frozen.ts` + `components/Frozen.tsx`, above the floor in the Workshop.**
+  *`at-rest` clean — it reads figures in the settled frame against the record, so a wrong total goes
+  red · `job` 35 of 35 · `dead`, `vars`, `act` clean.*
+
+  ⚑ **THE TWO FIGURES IN CIRCULATION ARE BOTH RIGHT AND THEY COUNT DIFFERENT POPULATIONS:**
+  **18 of 18** delivered jobs anywhere await the issuer's signature; **8 of those sit inside a
+  project**, which is this row's figure. *All 18 have the holder's signature stamped, all 18 have
+  money in escrow — **£526,600**, of which **£178,900** is inside projects.*
+
+  > # ⛔ **AND THE FACT THAT DECIDES THE DESIGN IS IN NEITHER THE ROW NOR THE DESK'S MESSAGE: THE SIGNED-IN MEMBER HAS NO PRESS.**
+  > **She is the HOLDER on 3 — £68,700 of her own money — and the ISSUER on ZERO of the eighteen.**
+  > *Every one of those signatures belongs to somebody else.* **So a row ending in "sign it" offers
+  > her a control she cannot press, which is the one thing `ActBtn` exists to stop.** ✅ **What she
+  > can do is ASK, and the record settles it: a note on the job's record and a row in the issuer's
+  > inbox. The act on the row is the one the reader can actually press** — which is `W13`'s rule,
+  > arriving ten rows early because the record forced it.
+
+  > # ⛔ **AND THE ONE THING I GOT WRONG IS THE MOST USEFUL FINDING IN THE ROUND, SO IT IS WRITTEN INTO `lib/frozen.ts` RATHER THAN QUIETLY FIXED.**
+  > **My first pass measured every age with `Date.now()` and reported this row's age list as stale by
+  > ten days on every entry. THE ROW WAS RIGHT AND I WAS WRONG.**
+  > ⚑ *`taxonomy.ts`'s `NOW` is pinned to **2026-09-12** and the wall clock is **2026-09-22** — a
+  > ten-day gap that grows by one day every day.*
+  > ⛔ **ANY FIGURE DRIVEN WITH `Date.now()` DISAGREES WITH THE PRODUCT BY THE AGE OF THE PINNED
+  > CLOCK, AND THE DISAGREEMENT LOOKS EXACTLY LIKE A STALE DOCUMENT.** *I nearly "corrected" eight
+  > true figures, and on the same bad clock I refuted this row's structural claim.*
+  > ✅ **RE-DRIVEN ON THE PRODUCT'S CLOCK: 11 live project jobs past their deadline, 8 delivered, 3
+  > open — the row's own figure, and it stands.** **The most common overdue condition in a project is
+  > not that nobody is working on it; it is that the work is finished and nobody closed it.**
+
+  ✅ **IT NAMES ITS EVENT AND STOPS.** *THE EVENT: a delivery with a date and an id. THE CONSEQUENCE:
+  this member's money cannot move. THE HONESTY: it says that and stops.* **Week test: if nobody
+  opened the product for a year, 358 days would still be 358 days** — no read-state, nothing to
+  dismiss, computed at request time and never stored.
+
+  ⚑ **THREE FIGURES AND THE THIRD IS THE ONE THAT MATTERS:** *`£527k locked behind a signature` ·
+  `358d the longest anyone has waited` ·* **`£68.7k of it is yours, on 3 jobs`** — *a total is a
+  platform fact; the third is not, and it is the only one in the brand.*
+  ⛔ **THE AGE CARRIES THE COLOUR, NOT THE MONEY, because the age is the scandal** — and the rows are
+  sorted by age, never by size: *a sum sorted by size buries the 358-day one under the expensive
+  one.* `notes/shots/w3-frozen.png`.
+
+<!-- ⛔ NEXT ACTION: W4 — the Gantt. Verify the brief's three establishing facts
+     FIRST and on the product's own NOW, never Date.now(): 1,341 of 1,470 bricks
+     carry claimedAt AND deliveredAt; 164 declare dependsOn; 155 sit in a block.
+     And seed.ts:726 draws every duration from one uniform with no reference to
+     typeCode — so a bar may claim the POOLED 17/30/44 and nothing finer. -->
 
   **THE END.** A member opening the Workshop learns, without looking for it, that finished work is
   sitting behind an unpressed signature — whose, how long, how much, and which of it is their own.
@@ -1223,3 +1270,10 @@ applied to the chart itself, which every previous pass skipped.
 **PREPARED ONLY:** ⛔ **everything. This is a brief, and briefs are preparation.** Four of the last
 five rounds on this surface produced documents. **The drift is real and it ends when `BL-0208` is
 drawn, not when a fourteenth row is added.**
+
+## § AUDIT
+
+<!-- audited-at: a428c85 · 2026-09-22T14:23:07.254Z · appended by auditor.mjs, whose only power is to ADD an unticked line -->
+
+- [ ] `Aecb093` — `check-return.mjs` ran as a child of this audit and did not return its own clean code — it ran and exited 1. Both of its own readers say the same thing: its own reader calls exit 1 `fail` — `the round does not close`, and it exited 1, which its own header labels `faults` and is not the code it calls clean · **reproduce:** `node -e 'const{spawnSync}=require("node:child_process");const a=process.argv;const r=spawnSync(process.execPath,[a[1],...a.slice(4)],{cwd:a[2],timeout:Number(a[3]),killSignal:"SIGKILL",encoding:"utf8",maxBuffer:33554432});console.log(r.status===null?("KILLED "+(r.signal||"?")+(r.error?" "+(r.error.code||r.error.message):"")):r.status);console.log("re-ran under the same "+a[3]+"ms bound")' "/Users/kirillpovarenkin/pantara-promptdesk/check-return.mjs" "/Users/kirillpovarenkin/pantara-promptdesk" "20000"`
+- [ ] `Ae2e73e` — `check-lanes.mjs` ran as a child of this audit and did not return its own clean code — it ran and exited 3. it exited 3, which its own header labels `NOTHING TO COMPARE` and is not the code it calls clean · **reproduce:** `node -e 'const{spawnSync}=require("node:child_process");const a=process.argv;const r=spawnSync(process.execPath,[a[1],...a.slice(4)],{cwd:a[2],timeout:Number(a[3]),killSignal:"SIGKILL",encoding:"utf8",maxBuffer:33554432});console.log(r.status===null?("KILLED "+(r.signal||"?")+(r.error?" "+(r.error.code||r.error.message):"")):r.status);console.log("re-ran under the same "+a[3]+"ms bound")' "/Users/kirillpovarenkin/pantara-promptdesk/check-lanes.mjs" "/Users/kirillpovarenkin/pantara-promptdesk" "20000"`
