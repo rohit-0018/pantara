@@ -4512,3 +4512,23 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
    flex with `space-between`, so a third child lands beside the figures and
    competes with them. Where a figure came from sits UNDER the figure. */
 .cp-from { flex: 1 0 100%; font-size: var(--t-micro); color: var(--color-ink-3); line-height: 1.45; max-width: 72ch; }
+
+/* ─── ROUND 20 · W6 · WHAT LET EACH POUND GO ─────────────────────────────────
+   ⛔ ONLY A RELEASE THAT NAMES A TEST KEEPS A MARK. 8 of 89 do; marking all
+   89 would invent a milestone concept the record does not hold. */
+.st-rel { display: grid; gap: 0; padding-top: 4px; }
+.st-rel-row {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: baseline;
+  padding: 8px 2px; border-top: 1px solid var(--color-line-2);
+  font-size: var(--t-meta); color: var(--color-ink-2); text-decoration: none;
+}
+.st-rel-row b { font-weight: 700; color: var(--color-ink); }
+.st-rel-row i { font-style: normal; color: var(--color-ink-3); }
+.st-rel-row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-rel-row[data-test] { position: relative; padding-left: 12px; }
+.st-rel-row[data-test]::before {
+  content: ""; position: absolute; left: 0; top: 11px; bottom: 9px; width: 3px;
+  border-radius: var(--r-pill); background: var(--color-verified-deep);
+}
+.st-rel-row:hover span { color: var(--color-brand); }
+.st-rel-more { display: block; font-style: normal; font-size: var(--t-micro); color: var(--color-ink-3); padding: 9px 2px 0; }

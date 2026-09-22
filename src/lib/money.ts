@@ -284,3 +284,23 @@ export function upfrontMarket(): { jobs: number; upfront: number; total: number;
   }
   return { jobs, upfront, total, share: total ? upfront / total : 0 };
 }
+
+/* ⛔ ROUND 20 · W6 · `projectMoney` LIVES IN `blocks.ts`, NOT HERE, AND THE
+   REASON IS A CYCLE THAT BROKE THE PRODUCT.
+
+   It was written here — the money file is its natural home — and `blocks.ts`
+   imported it. **But this file already imports `paySplit` and `jobMoney` from
+   `blocks.ts`, so the two became mutually dependent, and `/analyst` and
+   `/flows` started serving "This page couldn't load."** *An ESM cycle does not
+   fail at build: whichever module is evaluated second finds the first one's
+   `const` bindings still in the temporal dead zone, so it fails at RUNTIME, on
+   some routes and not others, depending on import order.*
+
+   ⚑ **`npm run job` caught it — 8 findings on two surfaces this row never
+   touched — and `tsc` did not.** *A type checker cannot see an initialisation
+   order.*
+
+   ⛔ **SO IT SITS BESIDE `paySplit`, WHICH IT NEEDS, AND IS RE-EXPORTED HERE SO
+   A CALLER MAY IMPORT IT FROM THE MONEY FILE.** *The row asks for ONE function
+   and one it is; which file holds it is not the claim.* */
+export { projectMoney, type ProjectMoney } from "./blocks";

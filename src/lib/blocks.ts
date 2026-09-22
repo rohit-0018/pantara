@@ -15,7 +15,7 @@
    WAITING when one has not. Nothing else gates it: a waiting brick is not a
    worse job, it is a job whose turn has not come, and the market says which.  */
 
-import { BLOCKS, BLOCK_BY_ID, BRICKS, BRICK_BY_CODE, ME } from "./seed";
+import { BLOCKS, BLOCK_BY_ID, BRICKS, BRICK_BY_CODE, SETTLEMENTS, ME } from "./seed";
 import type { Block, BlockState, Brick, ConsiderationPart, PaymentTiming } from "./types";
 import { CAPS, type Tier } from "./escalation";
 
@@ -99,14 +99,19 @@ export function blockRoll(id: string): BlockRoll | null {
     if (b.state === "held" || b.state === "delivered") { held.push(b); continue; }
     (readiness(b).state === "waiting" ? waiting : ready).push(b);
   }
-  const gbp = bricks.reduce((t, b) => t + b.consideration.reduce((u, p) => u + p.gbp, 0), 0);
-  const split = bricks.reduce((t, b) => { const s = paySplit(b.consideration); return { up: t.up + s.upfront, def: t.def + s.deferred }; }, { up: 0, def: 0 });
+  /* ⛔ ROUND 20 · W6 · THIS FILE NO LONGER HAS ITS OWN OPINION ABOUT MONEY.
+     It computed committed/upfront/deferred here while `Studio.tsx` computed
+     held/released/outstanding inline from the settlement rows — two models of
+     one project's money in two files, which is the fault this codebase names
+     twice in its own headers. `lib/money.ts` `projectMoney` is the only
+     answer, and a second one is now a bug by construction. */
+  const m = projectMoney(bricks);
   return {
     block, bricks,
     done: bricks.filter(isClosed).length,
     total: bricks.length,
     ready, waiting, held,
-    gbp, upfront: split.up, deferred: split.def,
+    gbp: m.committed, upfront: m.upfront, deferred: m.deferred,
     critical: bricks.length ? Math.max(...bricks.map((b) => depth(b.code))) + 1 : 0,
     state: block.closedAt ? "closed" : rollState(bricks),
   };
@@ -331,4 +336,85 @@ export function floorFor(handle = ME, actsOn: (rows: Brick[], me: string) => { i
        A project nobody has touched for 251 days sorts last among equals, which
        is right: it is the least urgent and the most worth noticing. */
     .sort((a, z) => (z.yours - a.yours) || (z.theirs - a.theirs) || ((z.lastAt ?? 0) - (a.lastAt ?? 0)));
+}
+
+/* ─── ROUND 20 · W6 · ONE PROJECT'S MONEY, ONE ARITHMETIC ───────────────────
+
+   ⛔ **TWO FILES HELD TWO MODELS OF THE SAME THING.** *`blocks.ts` computed
+   committed, upfront and deferred from `consideration`; `Studio.tsx` computed
+   held, released and outstanding inline from the settlement rows; and this
+   file — the money file — had no per-project function at all.*
+
+   **That is the exact fault the codebase names twice in its own headers**
+   (`lib/acts.ts`, `lib/atlas.ts`): *"the rail said 11, the page said 24 and the
+   hero said 17, because three files each had their own idea of what my work
+   is."* ⛔ **`W3`'s £178,900 was not trustworthy until this was one function.**
+
+   ⚑ **AND THE SUBSTRATE NOBODY HAD DRAWN: 275 of 3,417 settlement rows attach
+   to a job inside a project** — 185 holds, 89 releases, 1 refund — *and every
+   release carries the cause that let the money go.*
+
+   ⛔ **BUT THE CAUSE IS A MILESTONE ONLY SOMETIMES, AND THE SURFACE MUST SAY
+   WHICH.** *Driven: of the 89 releases inside projects, **81 read "the whole
+   job was accepted" and 8 name an actual test*** — *"Coverage at or above 95%
+   on statements and branches", "Gas cost per settlement under 180,000 at the
+   stated calldata size".* **So "every pound names the test that released it"
+   is true of eight of them, and the other eighty-one honestly say the whole
+   job was taken.** *A surface that presented all 89 as milestones would be
+   inventing a milestone concept the record does not hold.*                   */
+
+export interface ProjectMoney {
+  /** everything the jobs are priced at */
+  committed: number;
+  upfront: number;
+  deferred: number;
+  /** left an issuer and reached nobody */
+  held: number;
+  released: number;
+  /** agreed, not yet locked or paid */
+  outstanding: number;
+  /** ⛔ the releases, newest first, each with what let it go */
+  releases: { brick: string; gbp: number; at: number; cause: string; test: boolean }[];
+  /** how many of those name a test rather than the whole job */
+  tests: number;
+}
+
+/** ⛔ THE ONLY ANSWER. `blocks.ts` and every surface call this; nothing
+ *  recomputes it, and a second opinion is a bug by construction. */
+export function projectMoney(bricks: Brick[]): ProjectMoney {
+  const codes = new Set(bricks.map((b) => b.code));
+  const rows = SETTLEMENTS.filter((r) => codes.has(r.brick));
+
+  let held = 0, released = 0;
+  for (const r of rows) {
+    if (r.kind === "hold") held += r.gbp;
+    else if (r.kind === "release") { held -= r.gbp; released += r.gbp; }
+    else if (r.kind === "refund") held -= r.gbp;
+  }
+
+  /* the split rule is `paySplit`'s and is not restated — it is three lines up
+     in this same file now, which is the whole point of moving this here */
+  let committed = 0, upfront = 0, deferred = 0;
+  for (const b of bricks) {
+    for (const p of b.consideration) committed += p.gbp;
+    const sp = paySplit(b.consideration);
+    upfront += sp.upfront; deferred += sp.deferred;
+  }
+
+  const releases = rows
+    .filter((r) => r.kind === "release")
+    .sort((a, z) => z.at - a.at)
+    .map((r) => {
+      const cause = r.cause ?? "the whole job was accepted";
+      return { brick: r.brick, gbp: r.gbp, at: r.at, cause, test: cause !== "the whole job was accepted" };
+    });
+
+  return {
+    committed, upfront, deferred,
+    held: Math.max(0, held),
+    released,
+    outstanding: Math.max(0, committed - released - Math.max(0, held)),
+    releases,
+    tests: releases.filter((r) => r.test).length,
+  };
 }

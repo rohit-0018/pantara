@@ -40,7 +40,8 @@ import { Gantt } from "./Gantt";
 import { ganttFor } from "@/lib/gantt";
 import { Acts } from "./Acts";
 import { withFrom } from "@/lib/from";
-import { MEMBER_BY_HANDLE, SETTLEMENTS, ME } from "@/lib/seed";
+import { MEMBER_BY_HANDLE, ME } from "@/lib/seed";
+import { projectMoney } from "@/lib/money";
 import { THREADS } from "@/lib/content";
 import { standingOf } from "@/lib/standing";
 import { NOW, DAY } from "@/lib/taxonomy";
@@ -58,18 +59,13 @@ export function Studio({ block, bricks }: { block: Block; bricks: Brick[] }) {
      return is a path and not a name. */
   const home = `/block/${block.id}`;
   const out = (href: string) => withFrom(href, home);
-  const codes = new Set(bricks.map((b) => b.code));
-  const rows = SETTLEMENTS.filter((r) => codes.has(r.brick));
-
-  /* ⛔ S11 · THREE FIGURES, NOT ONE CUT THREE WAYS. Held is money that has left
-     an issuer and not reached a holder; released is money that has arrived;
-     outstanding is money nobody has moved yet. They answer three different
-     questions and a single "total" answers none of them. */
-  const held = rows.filter((r) => r.kind === "hold").reduce((t, r) => t + r.gbp, 0)
-    - rows.filter((r) => r.kind === "release" || r.kind === "refund").reduce((t, r) => t + r.gbp, 0);
-  const released = rows.filter((r) => r.kind === "release").reduce((t, r) => t + r.gbp, 0);
-  const whole = bricks.reduce((t, b) => t + b.consideration.reduce((u, p) => u + p.gbp, 0), 0);
-  const outstanding = Math.max(0, whole - released - Math.max(0, held));
+  /* ⛔ ROUND 20 · W6 · THIS COMPONENT NO LONGER HAS ITS OWN OPINION ABOUT
+     MONEY. It computed held/released/outstanding inline from the settlement
+     rows while `blocks.ts` computed committed/upfront/deferred from the
+     consideration — two models of one project's money in two files, which is
+     the fault `lib/acts.ts` and `lib/atlas.ts` both name in their own headers.
+     `lib/money.ts` `projectMoney` is the only answer now. */
+  const m = projectMoney(bricks);
 
   /* ⛔ ROUND 20 · W4 · THE DEADLINE ARITHMETIC IS GONE WITH THE SECTION IT FED.
      Round eighteen's S10 computed the finish as the furthest `deadline` still
@@ -108,14 +104,22 @@ export function Studio({ block, bricks }: { block: Block; bricks: Brick[] }) {
 
       {/* ── what it is worth, and it is three answers ─────────────────── */}
       <section style={{ display: "grid", gap: 16 }}>
-        <H level={2} sub="Held has left the issuer and not arrived. Released has arrived. Outstanding is money nobody has moved yet.">
+        {/* ⛔ ROUND 20 · W6 · §FOUR-Q. The three figures below carry their own
+            one-line notes — "locked against criteria nobody has met yet",
+            "paid out across N jobs", "agreed, not yet locked or paid" — so a
+            sentence above them restating the same three definitions is the
+            same fact twice on one screen. The heading says what the section
+            is; the figures say what they are. */}
+        <H level={2} sub={m.releases.length
+          ? `${m.releases.length} ${m.releases.length === 1 ? "release" : "releases"} so far, each naming what let it go.`
+          : "Nothing has been released out of this project yet."}>
           Where the money is
         </H>
         <div className="st-figs">
           {[
-            { k: "Held", v: Math.max(0, held), note: "locked against criteria nobody has met yet", href: "/money/held" },
-            { k: "Released", v: released, note: `paid out across ${bricks.length} jobs`, href: "/money" },
-            { k: "Outstanding", v: outstanding, note: "agreed, not yet locked or paid", href: "/money/owed" },
+            { k: "Held", v: m.held, note: "locked against criteria nobody has met yet", href: "/money/held" },
+            { k: "Released", v: m.released, note: `paid out across ${bricks.length} jobs`, href: "/money" },
+            { k: "Outstanding", v: m.outstanding, note: "agreed, not yet locked or paid", href: "/money/owed" },
           ].map((f) => (
             <Link key={f.k} href={out(f.href)} className="st-fig">
               <Label>{f.k}</Label>
@@ -124,6 +128,31 @@ export function Studio({ block, bricks }: { block: Block; bricks: Brick[] }) {
             </Link>
           ))}
         </div>
+
+        {/* ⛔ ROUND 20 · W6 · EVERY POUND THAT MOVED NAMES WHAT LET IT GO —
+            AND SAYS HONESTLY WHEN THAT WAS THE WHOLE JOB. Driven across every
+            project: 89 releases, of which **8 name an actual test** and 81
+            read "the whole job was accepted". **Presenting all 89 as
+            milestones would invent a milestone concept the record does not
+            hold**, so the ones that name a test are marked and the rest say
+            plainly what happened. */}
+        {m.releases.length > 0 && (
+          <span className="st-rel">
+            {m.releases.slice(0, 5).map((r, i) => (
+              <Link key={`${r.brick}-${i}`} href={`/brick/${r.brick}`} className="st-rel-row" data-test={r.test ? "" : undefined}>
+                <b className="fig">{gbp(r.gbp)}</b>
+                <span>{r.cause}</span>
+                <i className="fig">{day(r.at)}</i>
+              </Link>
+            ))}
+            {m.releases.length > 5 && (
+              <i className="st-rel-more">
+                and {m.releases.length - 5} more
+                {m.tests > 0 && <> · {m.tests} of {m.releases.length} named a test rather than the whole job</>}
+              </i>
+            )}
+          </span>
+        )}
       </section>
 
       {/* ── when it lands, and what is waiting on what ──────────────── */}

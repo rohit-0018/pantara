@@ -708,7 +708,50 @@ decides the answer before the measurement.
   **THE CHECKER:** a unit assertion that the quoted weeks for a given kind equal the median of that
   kind's closed comparables, and that a thin kind returns no figure. **Drive the thin path first.**
 
-- [ ] **W6 · A PROJECT'S MONEY IS ONE ARITHMETIC, AND EVERY POUND THAT MOVED NAMES THE TEST THAT RELEASED IT**
+- [x] **W6 · A PROJECT'S MONEY IS ONE ARITHMETIC, AND EVERY POUND THAT MOVED NAMES THE TEST THAT RELEASED IT**
+
+  ✅ **CLOSED. `projectMoney(bricks)` is the only answer, and both callers use it** — `blocks.ts`'s
+  `blockRoll` and `Studio.tsx`. *`walk` clean · `job` 35 of 35 · `seed` `b14dc49016f7cef3` unmoved ·
+  `BL-0104` still reads £949,680 / £16,600 / £933,080, so the merge changed no figure.*
+
+  **THE TWO MODELS WERE EXACTLY AS DESCRIBED:** *`blocks.ts` computed committed/upfront/deferred from
+  `consideration`; `Studio.tsx` computed held/released/outstanding inline from the settlement rows;
+  `money.ts` had no per-project function at all.* **`W3`'s £178,900 is trustworthy now because one
+  function answers all six.**
+
+  ⚑ **THE SUBSTRATE IS EXACT: 275 of 3,417 settlement rows attach to a job inside a project** — 185
+  holds, 89 releases, 1 refund.
+
+  > # ⛔ **BUT "EVERY POUND NAMES THE TEST THAT RELEASED IT" IS TRUE OF EIGHT OF THEM, AND THE SURFACE SAYS SO.**
+  > **Driven: of the 89 releases inside projects, 81 read *"the whole job was accepted"* and 8 name an
+  > actual test** — *"Coverage at or above 95% on statements and branches", "Gas cost per settlement
+  > under 180,000 at the stated calldata size", "Dataset licence stated and compatible with reuse".*
+  > ⛔ **Presenting all 89 as milestones would invent a milestone concept the record does not hold**,
+  > which is the row's own *"no milestone concept invented"* read the other way. **The eight carry a
+  > rule in the verified hue; the eighty-one say plainly what happened.**
+  > `notes/shots/w6-money-test.png`.
+
+  ✅ **§FOUR-Q SPENT: the sentence above the three figures is gone.** *It restated the same three
+  definitions the figures already carry in their own notes — "locked against criteria nobody has met
+  yet", "paid out across N jobs", "agreed, not yet locked or paid".* **The heading says what the
+  section is; the figures say what they are.** *It now counts the releases instead.*
+
+  > # ⛔ **AND THE ROW COST ME A RUNTIME BREAK THAT `tsc` COULD NOT SEE, WHICH IS WORTH MORE THAN THE ROW.**
+  > *`projectMoney` was written into `money.ts` — its natural home — and `blocks.ts` imported it.*
+  > **But `money.ts` already imports `paySplit` and `jobMoney` FROM `blocks.ts`, so the two became
+  > mutually dependent, and `/analyst` and `/flows` began serving *"This page couldn't load."***
+  > ⚑ **An ESM cycle does not fail at build: whichever module is evaluated second finds the first's
+  > `const` bindings still in the temporal dead zone — so it fails at RUNTIME, on some routes and not
+  > others, depending on import order.**
+  > ⛔ **`npm run job` caught it — 8 findings on two surfaces this row never touched — and `tsc`
+  > passed clean. A type checker cannot see an initialisation order.** ✅ *It sits beside `paySplit`,
+  > which it needs, and `money.ts` re-exports it. The row asks for ONE function and one it is; which
+  > file holds it was never the claim.*
+
+<!-- ⛔ NEXT ACTION: W7 — a stalled job carries the price the record supports and
+     the act that changes it. Marked *creative* in the brief. Drive what counts
+     as stalled before building: `readiness` + `state` + how long since
+     postedAt, on the product's NOW. -->
 
   **THE END.** One function answers what a project committed, holds, has released and still owes. No
   second file has its own opinion.
