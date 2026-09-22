@@ -520,8 +520,25 @@ without its screenshots is incomplete.**
 
   **⛔ AND THE STATE THIS ROUND INVENTS AND REVISION 1 NEVER NAMED: NOT SIGNED IN.** It does not exist
   today — every request is Ines. **The ruling, so the builder does not have to invent one: every route
-  requires a session, and a request without one goes to the front door.** *One rule, no exceptions, no
-  per-route judgement.*
+  requires a session, and a request without one goes to the front door — EXCEPT the closed set of
+  routes a person who is not yet anybody must be able to reach.** *One rule and one list, in one file
+  the resolver reads. **Never a per-route judgement.***
+
+  > # ⛔ **AND THE LIST IS NOT A DETAIL — WITHOUT IT THIS ROW BREAKS THE FRONT DOOR ON THE DAY IT LANDS.**
+  > **"No exceptions" was my own words and it is wrong.** ⚑ **DRIVEN: `/onboarding` is a route, it is
+  > `force-dynamic`, and ALL FOUR links to it are on the front door** — `welcome/page.tsx:194` and
+  > `:497`, `Canvas.tsx:152` and `:313`, and `Canvas` is mounted only on `welcome`. **So a signed-out
+  > visitor clicks *Join*, `/onboarding` finds no session, and this rule sends them back to the page
+  > they just left.** *A visible, reachable product defect, shipped by the row that was meant to make
+  > the product safe, a whole round before anyone would have looked for it.*
+  >
+  > **THE PUBLIC SET, STATED SO THE BUILDER DOES NOT HAVE TO JUDGE:** the front door · the join funnel ·
+  > the sign-in act · the handle-availability check. ⛔ **Nothing else, and it lives in ONE file the
+  > resolver reads** — *a per-route decision is how a public set becomes an accident.*
+  >
+  > ⚑ **AND THE NEGATIVE TEST IS REWRITTEN IN THE SAME BREATH, BECAUSE A RULE THAT ONLY FAILS ONE WAY
+  > IS UNTESTED:** a cookieless request reaches the front door from every route **except** that set,
+  > **and reaches every member of that set with a 200.** *Driven both ways.*
 
   > # ⛔ **AND THAT RULING BREAKS EVERY GATE IN THIS REPOSITORY THE MOMENT IT LANDS, SO IT SHIPS WITH ITS OWN REPAIR.**
   > **DRIVEN: nine scripts open a browser context and NOT ONE of them carries a cookie** — `walk.mjs:65`

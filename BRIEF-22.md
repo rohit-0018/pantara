@@ -77,14 +77,37 @@ the rule is that there IS a reference, studied, before the drawing starts.*
   OF TYPING, not on submit** — *a funnel that takes eight answers and then refuses the first one is
   the worst failure this surface can have.*
 
-  **THE CHECKER.** Run the funnel end to end in a browser as a person who does not exist; assert a
-  member row appears; close the context, reopen, sign in, assert it is the same member. **Driven to
-  fail first** by submitting a handle that is already taken.
+  ⛔ **AND THIS ROW DEPENDS ON A REPAIR MADE IN ROUND 21, NAMED HERE SO THE DEPENDENCY IS NOT
+  ASSUMED.** `BRIEF-21`'s `D4` originally ruled *every* route session-gated with **"no exceptions"** —
+  which would have closed this funnel to the only person it is for. **It now carries a public set: the
+  front door, the join funnel, the sign-in act and the handle check.** ⚑ **If that set is not in the
+  tree when this row starts, this row cannot start** — *say so and tick nothing rather than adding an
+  exemption here, because a public set assembled in two places is how one becomes an accident.*
+
+  **THE CHECKER.** Run the funnel end to end in a browser as a person who does not exist **and who
+  carries no cookie**; assert a member row appears; close the context, reopen, sign in, assert it is
+  the same member. **Driven to fail first** by submitting a handle that is already taken.
 
 - [ ] **E2 · THE EIGHT ANSWERS ARE THE PROFILE — ONE STORE, NOT THREE**
 
   **THE END.** Everything a member said at the door is on their profile, is editable there, and is
   read from one place. **The browser key, the cards store and the picture store stop being the truth.**
+
+  > # ⛔ **AND THE FIRST CLAUSE OF THIS ROW IS NOT THE MAPPING — IT IS THAT A NEW MEMBER EXISTS AT ALL.**
+  > **DRIVEN: `src/app/record/[handle]/page.tsx:52` is `const m = MEMBER_BY_HANDLE[handle]; if (!m)
+  > notFound();`** — and `MEMBER_BY_HANDLE` is built **at module load, from the generated record**, and
+  > is reached by **65 files.** `BRIEF-21`'s `D1` creates a members table of **id and label only** and
+  > says in its own words that **not one of the importing files is touched.**
+  >
+  > ⛔ **SO A MEMBER CREATED BY `E1` 404s ON THEIR OWN PROFILE, AND `E2`, `E4` AND `E5` ALL TERMINATE IN
+  > `notFound()`.** ⚑ **And my own diagnosis in the sentence above was wrong: the three browser stores
+  > are not what makes a real member invisible. The GENERATED RECORD is.**
+  >
+  > **SO THIS ROW OPENS WITH ONE RESOLVER — *the member known by this handle* — answered from the
+  > database and falling back to the generated record while the seeded members are still there** (his
+  > ruling: they stay for now). **The 65 call sites route through it.** *That is the largest single
+  > piece of work in this round, it was inherited from round 21 unnamed, and naming it is the
+  > difference between a round that can close and one that cannot.*
 
   **THE MAP, AND EVERY ANSWER LANDS SOMEWHERE OR THE ROW IS NOT DONE.** Eight answers — the handle,
   person-or-organisation, the fields they work in, the capital band, the three visibility choices, and
