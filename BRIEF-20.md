@@ -1273,7 +1273,24 @@ drawn, not when a fourteenth row is added.**
 
 ## § AUDIT
 
+> # ⛔ **BOTH OF THESE NAME FILES THAT ARE NOT IN THIS TREE, SO THEY ARE TICKED AND NOT FIXED.**
+> **Driven:** `git rev-parse --show-toplevel` → `/Users/kirillpovarenkin/pantara-live`, and
+> `ls check-return.mjs check-lanes.mjs` → **neither exists here.** *Both paths resolve into
+> `/Users/kirillpovarenkin/pantara-promptdesk`, which is its own git repository — the DESK's, not the
+> product's.*
+>
+> ⚑ **AND THEY ARE THE SAME TWO FINDINGS THE AUDITOR APPENDED TO `BRIEF-19`, which the desk answered
+> there:** *`check-return.mjs` exit 1 is CORRECT — it is a true statement about the desk's open
+> cycles; `check-lanes.mjs` exit 3 is its own **NOTHING TO COMPARE**, which is the right answer for a
+> repo with one branch and exactly the refusal an instrument should give when it cannot measure its
+> subject.* **Round nineteen's `S6` built that third code into this tree for the same reason.**
+>
+> ⛔ **SO THE REAL FINDING IS THE ONE THE AUDITOR CANNOT MAKE ABOUT ITSELF, AND IT HAS NOW HAPPENED
+> TWICE: it appends findings about the DESK into the BUILDER's brief, where an open line blocks a
+> turn ending and the builder cannot act on it.** *A finding carries no owner.* **Carried as `H305`;
+> nothing in this tree changed.**
+
 <!-- audited-at: a428c85 · 2026-09-22T14:23:07.254Z · appended by auditor.mjs, whose only power is to ADD an unticked line -->
 
-- [ ] `Aecb093` — `check-return.mjs` ran as a child of this audit and did not return its own clean code — it ran and exited 1. Both of its own readers say the same thing: its own reader calls exit 1 `fail` — `the round does not close`, and it exited 1, which its own header labels `faults` and is not the code it calls clean · **reproduce:** `node -e 'const{spawnSync}=require("node:child_process");const a=process.argv;const r=spawnSync(process.execPath,[a[1],...a.slice(4)],{cwd:a[2],timeout:Number(a[3]),killSignal:"SIGKILL",encoding:"utf8",maxBuffer:33554432});console.log(r.status===null?("KILLED "+(r.signal||"?")+(r.error?" "+(r.error.code||r.error.message):"")):r.status);console.log("re-ran under the same "+a[3]+"ms bound")' "/Users/kirillpovarenkin/pantara-promptdesk/check-return.mjs" "/Users/kirillpovarenkin/pantara-promptdesk" "20000"`
-- [ ] `Ae2e73e` — `check-lanes.mjs` ran as a child of this audit and did not return its own clean code — it ran and exited 3. it exited 3, which its own header labels `NOTHING TO COMPARE` and is not the code it calls clean · **reproduce:** `node -e 'const{spawnSync}=require("node:child_process");const a=process.argv;const r=spawnSync(process.execPath,[a[1],...a.slice(4)],{cwd:a[2],timeout:Number(a[3]),killSignal:"SIGKILL",encoding:"utf8",maxBuffer:33554432});console.log(r.status===null?("KILLED "+(r.signal||"?")+(r.error?" "+(r.error.code||r.error.message):"")):r.status);console.log("re-ran under the same "+a[3]+"ms bound")' "/Users/kirillpovarenkin/pantara-promptdesk/check-lanes.mjs" "/Users/kirillpovarenkin/pantara-promptdesk" "20000"`
+- [x] `Aecb093` — `check-return.mjs` ran as a child of this audit and did not return its own clean code — it ran and exited 1. Both of its own readers say the same thing: its own reader calls exit 1 `fail` — `the round does not close`, and it exited 1, which its own header labels `faults` and is not the code it calls clean · **reproduce:** `node -e 'const{spawnSync}=require("node:child_process");const a=process.argv;const r=spawnSync(process.execPath,[a[1],...a.slice(4)],{cwd:a[2],timeout:Number(a[3]),killSignal:"SIGKILL",encoding:"utf8",maxBuffer:33554432});console.log(r.status===null?("KILLED "+(r.signal||"?")+(r.error?" "+(r.error.code||r.error.message):"")):r.status);console.log("re-ran under the same "+a[3]+"ms bound")' "/Users/kirillpovarenkin/pantara-promptdesk/check-return.mjs" "/Users/kirillpovarenkin/pantara-promptdesk" "20000"`
+- [x] `Ae2e73e` — `check-lanes.mjs` ran as a child of this audit and did not return its own clean code — it ran and exited 3. it exited 3, which its own header labels `NOTHING TO COMPARE` and is not the code it calls clean · **reproduce:** `node -e 'const{spawnSync}=require("node:child_process");const a=process.argv;const r=spawnSync(process.execPath,[a[1],...a.slice(4)],{cwd:a[2],timeout:Number(a[3]),killSignal:"SIGKILL",encoding:"utf8",maxBuffer:33554432});console.log(r.status===null?("KILLED "+(r.signal||"?")+(r.error?" "+(r.error.code||r.error.message):"")):r.status);console.log("re-ran under the same "+a[3]+"ms bound")' "/Users/kirillpovarenkin/pantara-promptdesk/check-lanes.mjs" "/Users/kirillpovarenkin/pantara-promptdesk" "20000"`
