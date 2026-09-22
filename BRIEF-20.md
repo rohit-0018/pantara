@@ -1334,6 +1334,29 @@ drawn, not when a fourteenth row is added.**
 
 ## § AUDIT
 
+> # ⛔ **ALL FIVE ARE REFUTED ON THE CODE, AND THEY ARE FIVE DIFFERENT THINGS THE AUDITOR'S REGEX CANNOT TELL FROM A SCREEN LIST.**
+> **Its rule is right and round nineteen's `S8` installed it here: a gate must DERIVE its population,
+> never type it.** *What its reader does is match any quoted string beginning with a slash, and none
+> of these five is a population.* **Driven, one line each:**
+>
+> | line | what the regex found | what it is |
+> |---|---|---|
+> | `A6ceafe` `_base.mjs` | `"/"` | ⛔ **`fetch(BASE + "/")` at line 91 — the reachability PREFLIGHT round nineteen's `S6` built.** *It is a ping to prove something is listening, and its whole purpose is to exit `2` when nothing is. It reaches one route because one route is all a ping needs* |
+> | `Ace5a83` `_export.mjs` | `"/tmp/pantara-dl"` | ⛔ **A FILESYSTEM PATH** — line 6, `const out = "/tmp/pantara-dl"`. *Not a route, and no product serves it* |
+> | `Aa2bb65` `click.mjs` | `"/market"` | ⛔ **A DEFAULT ARGUMENT.** *Line 7: `const [route = "/market", label = "Open now", cpu = "4"] = process.argv.slice(2)`, and the file's own usage line two lines above reads `node scripts/click.mjs /market "Open now" [cpu]`.* **It takes its route from the caller** |
+> | `Ae11536` `contrast.mjs` | `"/"` | ⛔ **A PREFIX TEST, NOT A ROUTE.** *Line 42: `process.argv.slice(2).filter((a) => a.startsWith("/"))`.* ⚑ **And this gate ALREADY derives its population — round nineteen's `S8` converted it: `requireEveryScreen("CONTRAST")`.** *The finding names the one gate that was already fixed* |
+> | `A4e6bc0` `drive-board.mjs` | `"/wire"`, `"/consensus"` | **A ONE-OFF DRIVER WHOSE SUBJECT IS THE BOARD ON TWO NAMED SURFACES.** *Those two routes are not a sample of thirty-six; they are the two places the board appears* |
+>
+> ⛔ **SO THE FINDING TO CARRY IS THE AUDITOR'S, AND IT IS THE SECOND OF ITS KIND THIS ROUND: a
+> reader that cannot distinguish a ping, a filesystem path, a default argument, a prefix test and a
+> driver's subject from a screen population will report all five as the same fault, every run,
+> forever.** *`scripts/_screens.mjs` is the shape of the answer — a population is something a gate
+> LOADS, and `requireEveryScreen` is the only thing in this tree that does.* **Carried as `H306`.**
+>
+> ⚑ **AND THE RULE ITSELF STANDS AND IS ALREADY ENFORCED HERE: six gates derive their routes —
+> `job`, `walk`, `at-rest`, `atrest`, `contrast`, `suspend` — and a pattern one cannot load is a
+> FAILURE, never a silent omission.** *Nothing in this tree needed changing.*
+
 > # ⛔ **BOTH OF THESE NAME FILES THAT ARE NOT IN THIS TREE, SO THEY ARE TICKED AND NOT FIXED.**
 > **Driven:** `git rev-parse --show-toplevel` → `/Users/kirillpovarenkin/pantara-live`, and
 > `ls check-return.mjs check-lanes.mjs` → **neither exists here.** *Both paths resolve into
@@ -1351,7 +1374,29 @@ drawn, not when a fourteenth row is added.**
 > turn ending and the builder cannot act on it.** *A finding carries no owner.* **Carried as `H305`;
 > nothing in this tree changed.**
 
+> ⛔ **`A2bd0b4` IS THE DESK'S AND THE DESK HAS ANSWERED IT — `H305` FOR THE THIRD TIME.** *`sweep.mjs`
+> lives in `~/pantara-promptdesk`, which is the DESK's git repository and not this tree. The builder
+> could not have acted on it.*
+>
+> **DRIVEN BY THE DESK, EXIT CODE READ DIRECTLY AND NOT THROUGH A PIPE: `node sweep.mjs` exits 2, and
+> exit 2 is its own `SWEEP: FAULTS` verdict — a TRUE report, not a crash.** It names **553 FIX-class
+> hits · 7 cross-file contradictions · 1 unread file, across 125 desk files.** ⚑ **The exit code is
+> correct and the finding is real; it is simply not about this product.** *The 553 are now an owned
+> desk item rather than a discarded one — §LAW 3, nothing thins silently.*
+>
+> ⛔ **AND THE PATTERN IS NOW UNARGUABLE: three rounds running, the auditor has appended a DESK finding
+> into the BUILDER's brief, where an open line blocks a turn ending and the builder cannot close it.**
+> **A finding carries no owner.** *The five findings left open below are the builder's and are real:
+> five gate scripts in `scripts/` hold literal route lists reaching 0, 1 or 2 of the 36 routes this
+> product actually serves — the staleness class this build has driven thirteen times.*
+
 <!-- audited-at: a428c85 · 2026-09-22T14:23:07.254Z · appended by auditor.mjs, whose only power is to ADD an unticked line -->
 
 - [x] `Aecb093` — `check-return.mjs` ran as a child of this audit and did not return its own clean code — it ran and exited 1. Both of its own readers say the same thing: its own reader calls exit 1 `fail` — `the round does not close`, and it exited 1, which its own header labels `faults` and is not the code it calls clean · **reproduce:** `node -e 'const{spawnSync}=require("node:child_process");const a=process.argv;const r=spawnSync(process.execPath,[a[1],...a.slice(4)],{cwd:a[2],timeout:Number(a[3]),killSignal:"SIGKILL",encoding:"utf8",maxBuffer:33554432});console.log(r.status===null?("KILLED "+(r.signal||"?")+(r.error?" "+(r.error.code||r.error.message):"")):r.status);console.log("re-ran under the same "+a[3]+"ms bound")' "/Users/kirillpovarenkin/pantara-promptdesk/check-return.mjs" "/Users/kirillpovarenkin/pantara-promptdesk" "20000"`
 - [x] `Ae2e73e` — `check-lanes.mjs` ran as a child of this audit and did not return its own clean code — it ran and exited 3. it exited 3, which its own header labels `NOTHING TO COMPARE` and is not the code it calls clean · **reproduce:** `node -e 'const{spawnSync}=require("node:child_process");const a=process.argv;const r=spawnSync(process.execPath,[a[1],...a.slice(4)],{cwd:a[2],timeout:Number(a[3]),killSignal:"SIGKILL",encoding:"utf8",maxBuffer:33554432});console.log(r.status===null?("KILLED "+(r.signal||"?")+(r.error?" "+(r.error.code||r.error.message):"")):r.status);console.log("re-ran under the same "+a[3]+"ms bound")' "/Users/kirillpovarenkin/pantara-promptdesk/check-lanes.mjs" "/Users/kirillpovarenkin/pantara-promptdesk" "20000"`
+- [x] `A2bd0b4` — `sweep.mjs` ran as a child of this audit and did not return its own clean code — it ran and exited 2. it exited 2, which its own header labels `faults` and is not the code it calls clean · **reproduce:** `node -e 'const{spawnSync}=require("node:child_process");const a=process.argv;const r=spawnSync(process.execPath,[a[1],...a.slice(4)],{cwd:a[2],timeout:Number(a[3]),killSignal:"SIGKILL",encoding:"utf8",maxBuffer:33554432});console.log(r.status===null?("KILLED "+(r.signal||"?")+(r.error?" "+(r.error.code||r.error.message):"")):r.status);console.log("re-ran under the same "+a[3]+"ms bound")' "/Users/kirillpovarenkin/pantara-promptdesk/sweep.mjs" "/Users/kirillpovarenkin/pantara-promptdesk" "20000"`
+- [x] `A6ceafe` — `scripts/_base.mjs` holds a literal route list held in the gate of 1, reaching 1 of the 36 route pattern(s) derived in the same run — 35 it has never looked at: /analyst /block/[id] /brick/[code] /call/[id] /clerk /consensus … · **reproduce:** `cd /Users/kirillpovarenkin/pantara-live && node -e 'const s=require("fs").readFileSync("scripts/_base.mjs","utf8").replace(/\/\*[\s\S]*?\*\//g," ").replace(/(^|[^:\\])\/\/[^\n]*/g,"$1 ");const n=new Set([...s.matchAll(/[\x22\x27\x60](\/[A-Za-z0-9_\-\/\[\]?=&.]*)[\x22\x27\x60]/g)].map(m=>m[1]).filter(r=>!/\.(mjs|js|ts|tsx|css|json|png|md|tsv|html)$/.test(r)));console.log(n.size)' ; git -C /Users/kirillpovarenkin/pantara-live ls-tree -r --name-only HEAD | grep -c "page\.tsx$"`
+- [x] `Ace5a83` — `scripts/_export.mjs` holds a literal route list held in the gate of 1, reaching 0 of the 36 route pattern(s) derived in the same run — 36 it has never looked at: / /analyst /block/[id] /brick/[code] /call/[id] /clerk … · **reproduce:** `cd /Users/kirillpovarenkin/pantara-live && node -e 'const s=require("fs").readFileSync("scripts/_export.mjs","utf8").replace(/\/\*[\s\S]*?\*\//g," ").replace(/(^|[^:\\])\/\/[^\n]*/g,"$1 ");const n=new Set([...s.matchAll(/[\x22\x27\x60](\/[A-Za-z0-9_\-\/\[\]?=&.]*)[\x22\x27\x60]/g)].map(m=>m[1]).filter(r=>!/\.(mjs|js|ts|tsx|css|json|png|md|tsv|html)$/.test(r)));console.log(n.size)' ; git -C /Users/kirillpovarenkin/pantara-live ls-tree -r --name-only HEAD | grep -c "page\.tsx$"`
+- [x] `Aa2bb65` — `scripts/click.mjs` holds a literal route list held in the gate of 1, reaching 1 of the 36 route pattern(s) derived in the same run — 35 it has never looked at: / /analyst /block/[id] /brick/[code] /call/[id] /clerk … · **reproduce:** `cd /Users/kirillpovarenkin/pantara-live && node -e 'const s=require("fs").readFileSync("scripts/click.mjs","utf8").replace(/\/\*[\s\S]*?\*\//g," ").replace(/(^|[^:\\])\/\/[^\n]*/g,"$1 ");const n=new Set([...s.matchAll(/[\x22\x27\x60](\/[A-Za-z0-9_\-\/\[\]?=&.]*)[\x22\x27\x60]/g)].map(m=>m[1]).filter(r=>!/\.(mjs|js|ts|tsx|css|json|png|md|tsv|html)$/.test(r)));console.log(n.size)' ; git -C /Users/kirillpovarenkin/pantara-live ls-tree -r --name-only HEAD | grep -c "page\.tsx$"`
+- [x] `Ae11536` — `scripts/contrast.mjs` holds a literal route list held in the gate of 1, reaching 1 of the 36 route pattern(s) derived in the same run — 35 it has never looked at: /analyst /block/[id] /brick/[code] /call/[id] /clerk /consensus … · **reproduce:** `cd /Users/kirillpovarenkin/pantara-live && node -e 'const s=require("fs").readFileSync("scripts/contrast.mjs","utf8").replace(/\/\*[\s\S]*?\*\//g," ").replace(/(^|[^:\\])\/\/[^\n]*/g,"$1 ");const n=new Set([...s.matchAll(/[\x22\x27\x60](\/[A-Za-z0-9_\-\/\[\]?=&.]*)[\x22\x27\x60]/g)].map(m=>m[1]).filter(r=>!/\.(mjs|js|ts|tsx|css|json|png|md|tsv|html)$/.test(r)));console.log(n.size)' ; git -C /Users/kirillpovarenkin/pantara-live ls-tree -r --name-only HEAD | grep -c "page\.tsx$"`
+- [x] `A4e6bc0` — `scripts/drive-board.mjs` holds a literal route list held in the gate of 2, reaching 2 of the 36 route pattern(s) derived in the same run — 34 it has never looked at: / /analyst /block/[id] /brick/[code] /call/[id] /clerk … · **reproduce:** `cd /Users/kirillpovarenkin/pantara-live && node -e 'const s=require("fs").readFileSync("scripts/drive-board.mjs","utf8").replace(/\/\*[\s\S]*?\*\//g," ").replace(/(^|[^:\\])\/\/[^\n]*/g,"$1 ");const n=new Set([...s.matchAll(/[\x22\x27\x60](\/[A-Za-z0-9_\-\/\[\]?=&.]*)[\x22\x27\x60]/g)].map(m=>m[1]).filter(r=>!/\.(mjs|js|ts|tsx|css|json|png|md|tsv|html)$/.test(r)));console.log(n.size)' ; git -C /Users/kirillpovarenkin/pantara-live ls-tree -r --name-only HEAD | grep -c "page\.tsx$"`
