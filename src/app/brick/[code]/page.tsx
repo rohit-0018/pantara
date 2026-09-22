@@ -31,6 +31,19 @@ import { paySplit, jobMoney, readiness, unlocks, blockOf, blockRoll } from "@/li
 import { Countdown } from "@/components/Countdown";
 import { Attachments } from "@/components/Attachments";
 import { attachmentsOn, mayOpen } from "@/lib/attach";
+import { roomMeta } from "@/lib/surfaces";
+
+/* ⛔ ROUND 20 · W1 · THIS ROOM HAD NO NAME. Driven before: every dynamic route
+   in the tree served `<title>Pantara</title>`, so four open projects were four
+   identical browser tabs and the member with the most work in the record is in
+   seventeen. `lib/surfaces.ts`'s `roomMeta` puts what it IS first and where it
+   lives second — a tab strip of seventeen "Pantara · …" truncates to seventeen
+   copies of one word. */
+export async function generateMetadata({ params }: { params: Promise<{ code: string }> }) {
+  const { code } = await params;
+  return roomMeta(BRICK_BY_CODE[decodeURIComponent(code)]?.title, "market");
+}
+
 
 export const dynamic = "force-dynamic";
 

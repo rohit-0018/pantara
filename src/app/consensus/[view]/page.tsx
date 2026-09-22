@@ -16,6 +16,14 @@ import type { DomainId } from "@/lib/types";
 
 import { notFound } from "next/navigation";
 import type { IconName } from "@/components/icons";
+import { roomMeta } from "@/lib/surfaces";
+
+/* ⛔ ROUND 20 · W1 · this room had no name — `lib/surfaces.ts` `roomMeta`. */
+export async function generateMetadata({ params }: { params: Promise<{ view: string }> }) {
+  const { view } = await params;
+  return roomMeta(VIEWS.find((v) => v.id === view)?.name, "consensus");
+}
+
 
 export const dynamic = "force-dynamic";
 

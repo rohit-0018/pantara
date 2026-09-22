@@ -19,6 +19,19 @@ import { Acts, } from "@/components/Acts";
 import { firstAct } from "@/lib/acts";
 import { withFrom } from "@/lib/from";
 import { ActBtn } from "@/components/ActBtn";
+import { roomMeta } from "@/lib/surfaces";
+
+/* ⛔ ROUND 20 · W1 · THIS ROOM HAD NO NAME. Driven before: every dynamic route
+   in the tree served `<title>Pantara</title>`, so four open projects were four
+   identical browser tabs and the member with the most work in the record is in
+   seventeen. `lib/surfaces.ts`'s `roomMeta` puts what it IS first and where it
+   lives second — a tab strip of seventeen "Pantara · …" truncates to seventeen
+   copies of one word. */
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  return roomMeta(VENTURES.find((v) => v.id === decodeURIComponent(id))?.name, "make");
+}
+
 
 export const dynamic = "force-dynamic";
 

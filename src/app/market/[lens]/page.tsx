@@ -19,6 +19,14 @@ import { totalGbp, money, until, ago } from "@/lib/fmt";
 import { priceReference } from "@/lib/consensus";
 import type { IconName } from "@/components/icons";
 import type { DomainId } from "@/lib/types";
+import { roomMeta } from "@/lib/surfaces";
+
+/* ⛔ ROUND 20 · W1 · this room had no name — `lib/surfaces.ts` `roomMeta`. */
+export async function generateMetadata({ params }: { params: Promise<{ lens: string }> }) {
+  const { lens } = await params;
+  return roomMeta(LENS_BY_ID[lens as LensId]?.name, "market");
+}
+
 
 export const dynamic = "force-dynamic";
 

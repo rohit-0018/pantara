@@ -106,3 +106,36 @@ export function pageMeta(slug: string) {
 export function PLAIN(slug: string): string {
   return SURFACES.find((x) => x.slug === slug)?.plain ?? "";
 }
+
+/* ─── ROUND 20 · W1 · EVERY ROOM HAS A NAME ──────────────────────────────────
+
+   ⛔ **DRIVEN: `/block/BL-0104`, `/block/BL-0299` AND `/venture/ostium` ALL
+   SERVE `<title>Pantara</title>`.** *Four open projects are four identical
+   browser tabs, and the member with the most work in the record is in
+   seventeen.* **The brief's own sentence: "Four open projects are four browser
+   tabs you can tell apart."**
+
+   ⚑ **AND IT IS A CLASS, NOT THE STUDIO.** Every dynamic route in the tree has
+   the same fault — a job, a person, a room, a call. Only `/evidence/[market]`
+   ever got a `generateMetadata`, in round twelve, because that walk ends there
+   and somebody was looking.
+
+   ⛔ **SO THE NAME COMES FIRST AND THE PLACE SECOND, which is the opposite of
+   what a tab usually does.** *A tab strip of seventeen entries reading
+   "Pantara · …" truncates to seventeen copies of the word Pantara.* **The thing
+   that distinguishes them goes at the front.**                                */
+
+/** a dynamic room's tab: what it IS first, then where it lives.
+ *  ⛔ `where` OVERRIDES THE PLACE'S OWN NAME, and two routes need it: a place
+ *  called "My Record" is a lie above somebody else's record, and a pair page
+ *  is not the Inbox even though it is reached from it. A tab that misnames
+ *  where you are is worse than one that says nothing. */
+export function roomMeta(name: string | null | undefined, place: string, where?: string) {
+  if (!name) return pageMeta(place);
+  const s = SURFACES.find((x) => x.slug === place);
+  const label = where ?? s?.name ?? "Pantara";
+  return {
+    title: label.includes("Pantara") ? `${name} · ${label}` : `${name} · ${label} · Pantara`,
+    description: s?.plain,
+  };
+}

@@ -8,6 +8,15 @@ import { followersOf, followingOf, isFollowing, suggestions } from "@/lib/social
 import { ME, MEMBER_BY_HANDLE, BRICKS } from "@/lib/seed";
 import { standingOf } from "@/lib/standing";
 import { SURFACE_HUE } from "@/lib/palette";
+import { roomMeta } from "@/lib/surfaces";
+
+/* ⛔ ROUND 20 · W1 · this room had no name — `lib/surfaces.ts` `roomMeta`. */
+export async function generateMetadata({ params }: { params: Promise<{ handle: string; list: string }> }) {
+  const { handle, list } = await params;
+  return roomMeta(MEMBER_BY_HANDLE[decodeURIComponent(handle)]?.name, "record",
+    list === "followers" ? "Who follows them" : "Who they follow");
+}
+
 
 export const dynamic = "force-dynamic";
 

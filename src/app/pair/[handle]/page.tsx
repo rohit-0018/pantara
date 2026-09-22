@@ -7,6 +7,19 @@ import { pairWith, openPairs } from "@/lib/pair";
 import { MEMBER_BY_HANDLE, ME } from "@/lib/seed";
 import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
 import { totalGbp, money, ago, date } from "@/lib/fmt";
+import { roomMeta } from "@/lib/surfaces";
+
+/* ⛔ ROUND 20 · W1 · THIS ROOM HAD NO NAME. Driven before: every dynamic route
+   in the tree served `<title>Pantara</title>`, so four open projects were four
+   identical browser tabs and the member with the most work in the record is in
+   seventeen. `lib/surfaces.ts`'s `roomMeta` puts what it IS first and where it
+   lives second — a tab strip of seventeen "Pantara · …" truncates to seventeen
+   copies of one word. */
+export async function generateMetadata({ params }: { params: Promise<{ handle: string }> }) {
+  const { handle } = await params;
+  return roomMeta(MEMBER_BY_HANDLE[decodeURIComponent(handle)]?.name, "inbox", "What is open between you");
+}
+
 
 export const dynamic = "force-dynamic";
 

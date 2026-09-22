@@ -15,7 +15,27 @@ export const RAIL_KEY = "pantara.rail.v1";
    everything else is reached from the map on the front page and from the place
    it logically belongs to. S14 names the one destination that was missing
    entirely: there was no index of the projects you are IN. */
-export const DEFAULT_RAIL = ["", "market", "work", "projects", "inbox", "wire"];
+/* ─── ROUND 20 · W1 · THE SLOT SWAPS, AND THE RAIL STAYS AT SIX ──────────────
+
+   ⛔ **THE HALF YOU CAN REACH IS NOT IN THE RAIL AND THE HALF IN THE RAIL IS
+   REACHABLE FROM NOWHERE.** *Driven: `/make` — the Workshop — has **20 href
+   call sites across 14 files** and no rail tile. `/projects` has a rail tile
+   and **ZERO inbound links** from anywhere outside its own directory.*
+
+   ⚑ **THE BRIEF SAID 9 ACROSS 7 FILES FOR `/make`. IT IS 20 ACROSS 14** —
+   refuted in place, and it makes the row's case stronger rather than weaker:
+   `grep -rn '"/make\|'"'"'/make\|\`/make' src --include='*.tsx' --include='*.ts' | grep -v '^src/app/make/'`
+
+   ⛔ **AND IT COSTS NOTHING, WHICH IS WHY IT IS FIRST.** *No link rewrites —
+   `/projects` is referenced from nowhere. No new tile — the rail stays at six.
+   And the colour fixes itself: `palette.ts` has a `make` hue and **no
+   `projects` key**, so the tile that falls back to the front page's Persimmon
+   today takes the Workshop's own Umber.*
+
+   ⚑ **THE INDEX DOES NOT DIE AND THE OLD PATH KEEPS SERVING** — `readRail()`
+   below returns the STORED rail whenever one exists, so anybody who has ever
+   touched the pin control still has `projects` in their own browser. */
+export const DEFAULT_RAIL = ["", "market", "work", "make", "inbox", "wire"];
 
 export function readRail(): string[] {
   if (typeof window === "undefined") return DEFAULT_RAIL;

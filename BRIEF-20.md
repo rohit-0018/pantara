@@ -231,7 +231,48 @@ decides the answer before the measurement.
 | **W12** | a late job is detectable from the record without the deadline field | ⛔ **row dies with it.** Re-driven today: the bar is derived from 1,341 finished jobs and selects itself |
 | **W13** | late work and late approval are different shapes | ✅ survives — and it is the most robust premise here: **work duration has a 60-day tail, approval wait ends at 14 with none** |
 
-- [ ] **W1 · THE WORKSHOP IS REACHABLE FROM THE RAIL, AND EVERY ROOM IN IT HAS A NAME**
+- [x] **W1 · THE WORKSHOP IS REACHABLE FROM THE RAIL, AND EVERY ROOM IN IT HAS A NAME**
+
+  ✅ **CLOSED, AND IT WAS TWO FAULTS RATHER THAN ONE.** *`npm run reach --places` 22 of 22 at one
+  press, `/make` and `/projects` BOTH · `npm run loop` 140 of 140 · `npm run job` 35 of 35.*
+
+  ⛔ **① THE RAIL SLOT SWAPPED AND THE RAIL STAYED AT SIX.** `DEFAULT_RAIL` is
+  `["", "market", "work", "make", "inbox", "wire"]`. *No link rewrites — `/projects` is referenced
+  from nowhere outside its own directory. No new tile. And the colour fixed itself: `palette.ts` has
+  a `make` hue and **no `projects` key**, so the tile that fell back to the front page's Persimmon now
+  takes the Workshop's own Umber.* ⚑ **The index does not die and the old path keeps serving** —
+  `readRail()` returns the STORED rail whenever one exists, so anybody who has ever touched the pin
+  control still has `projects` in their own browser, and `reach` confirms it is still one press away.
+
+  ⚑ **THE BRIEF SAID `/make` HAS 9 CALL SITES ACROSS 7 FILES. IT IS 20 ACROSS 14** — refuted in
+  place, and it makes the row's case stronger:
+  `grep -rn '"/make\|'"'"'/make\|\`/make' src --include='*.tsx' --include='*.ts' | grep -v '^src/app/make/'`
+
+  ⛔ **② AND THE BRIEF'S OTHER PREMISE IS STALE — BUT THE FAULT IT POINTS AT IS REAL AND TWELVE TIMES
+  BIGGER.** *"The project page serves a bare `<title>Pantara</title>`" is FALSE: `/projects` has
+  served `My Projects · Pantara` since round eighteen's `pageMeta`.* ⚑ **WHAT IS TRUE IS THAT EVERY
+  DYNAMIC ROUTE IN THE TREE SERVED `<title>Pantara</title>` — twelve of twelve.** *Driven:
+  `/block/BL-0104`, `/block/BL-0299` and `/venture/ostium` were three identical browser tabs, and the
+  member with the most work in the record is in seventeen projects.* **That IS the row's own sentence
+  — *"four open projects are four browser tabs you can tell apart"* — and only `/evidence/[market]`
+  had ever been given a name, in round twelve, because that walk ends there and somebody was looking.**
+
+  ✅ **`lib/surfaces.ts` `roomMeta` — and the NAME COMES FIRST, which is the opposite of what a tab
+  usually does.** *A strip of seventeen entries reading "Pantara · …" truncates to seventeen copies of
+  one word.* **All twelve named:**
+
+      Delivery layer to mainnet · The Workshop · Pantara
+      Settlement core with partial-fill accounting · The Market · Pantara
+      Bea Whitmore · A record · Pantara
+      Lucía Fernández-Ortiz · What is open between you · Pantara
+      A call about Quiet Capital · The Workroom · Pantara
+
+  ⛔ **AND TWO OF THEM NEEDED THE PLACE'S NAME OVERRIDDEN, WHICH IS A FAULT A TAB MAKES WORSE THAN NO
+  TAB AT ALL:** *`record`'s surface name is **"My Record"**, and that is a lie above somebody else's
+  record; a pair page is not the Inbox even though it is reached from one.* **A tab that misnames
+  where you are is worse than one that says nothing**, so `roomMeta` takes an explicit `where`.
+  ⚑ *And the call's subject is an ID: `A call about pellucid` is a society's key. Resolved by kind —
+  `A call about Pellucid`.*
 
   **THE END.** From any page, the Workshop is one press away, and a member who has never opened a
   project can reach one without knowing a URL. Four open projects are four browser tabs you can tell

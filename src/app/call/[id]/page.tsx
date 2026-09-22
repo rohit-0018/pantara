@@ -13,6 +13,22 @@ import { SURFACE_HUE } from "@/lib/palette";
 import { dateLong, TZ, totalGbp, until } from "@/lib/fmt";
 import { NOW } from "@/lib/taxonomy";
 import { Countdown } from "@/components/Countdown";
+import { roomMeta } from "@/lib/surfaces";
+
+/* ⛔ ROUND 20 · W1 · this room had no name — `lib/surfaces.ts` `roomMeta`. */
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const c = CALLS.find((x) => x.id === id);
+  /* ⛔ THE SUBJECT IS AN ID AND A TAB IS FOR A PERSON. `A call about pellucid`
+     is a society's key, not its name — resolve it by kind or say nothing. */
+  const about = !c ? null
+    : c.subjectKind === "brick" ? BRICK_BY_CODE[c.subject]?.title
+    : c.subjectKind === "society" ? SOCIETIES.find((x) => x.id === c.subject)?.name
+    : c.subjectKind === "venture" ? VENTURES.find((x) => x.id === c.subject)?.name
+    : null;
+  return roomMeta(about ? `A call about ${about}` : c ? "A call" : null, "workroom");
+}
+
 
 export const dynamic = "force-dynamic";
 

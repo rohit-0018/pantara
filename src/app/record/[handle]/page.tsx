@@ -30,6 +30,20 @@ import { date, totalGbp, compact , money } from "@/lib/fmt";
 import type { DomainId } from "@/lib/types";
 import { myBlocks, blockRecordOf } from "@/lib/blocks";
 import { defaultAcceptance, designatedCount } from "@/lib/accept";
+import { roomMeta } from "@/lib/surfaces";
+
+/* ⛔ ROUND 20 · W1 · THIS ROOM HAD NO NAME. Driven before: every dynamic route
+   in the tree served `<title>Pantara</title>`, so four open projects were four
+   identical browser tabs and the member with the most work in the record is in
+   seventeen. `lib/surfaces.ts`'s `roomMeta` puts what it IS first and where it
+   lives second — a tab strip of seventeen "Pantara · …" truncates to seventeen
+   copies of one word. */
+export async function generateMetadata({ params }: { params: Promise<{ handle: string }> }) {
+  const { handle } = await params;
+  const h = decodeURIComponent(handle);
+  return roomMeta(MEMBER_BY_HANDLE[h]?.name, "record", h === ME ? "My Record" : "A record");
+}
+
 
 export const dynamic = "force-dynamic";
 
