@@ -485,6 +485,38 @@ without its screenshots is incomplete.**
   real consumers and their fields, and to state which `Post` fields actually carry data** — revision 1
   listed two that hold nothing and omitted four that do.
 
+  > # ⛔ **WHAT THESE COLUMNS HOLD — WRITTEN IN BECAUSE `S21a` FOUND IT MISSING, AND THE REPRODUCE COMMAND CONFIRMED IT.**
+  > *Driven: `id`, `label` and `uuid` appear **0 times** in this row's fifty-two lines against **18**
+  > file-wide — so the pattern can match and its absence is a finding rather than an empty result.*
+  > **`D1` rules *"new columns written from this round on point at the id"*, and this is the round's
+  > first new table, so:**
+  >
+  > | column | holds | pointing at |
+  > |---|---|---|
+  > | `posts.author` | ⛔ **the member's id** — *never the handle, whatever the generated array holds* | `members(id)` |
+  > | `posts.brick` · `posts.block` | the job's id · the project's id | `jobs(id)` · `projects(id)` |
+  > | `posts.parent` | the post's id | `posts(id)` |
+  > | `posts.audience` | the society's id, **or the literal `everyone`** — *a sentinel is not a reference and gets no key* | `societies(id)` |
+  > | `posts.venture` · `posts.person` | the venture's id · the member's id — ⛔ **`S21b`, and it undercounted: there are TWO** | `ventures(id)` · `members(id)` |
+  > | the likes join | ⛔ **`(member id, post id)`** — *the array's `string[]` of handles is the thing being migrated away from, not the shape to copy* | both |
+  >
+  > ⚑ **AND `Post.venture` AND `Post.person` ARE USED 0 TIMES IN THE RECORD, WHICH IS WHY BOTH WERE
+  > MISSED.** *`types.ts:458` and `:459` declare them; `D2` enumerates fifteen reference kinds and
+  > neither is among them.* **A column that is empty now is the cheapest possible thing to get
+  > permanently wrong**, and it is on the one table this round creates — so both get their column and
+  > their key here, where it costs nothing, rather than in the round that first writes to them.
+
+  > ⛔ **AND THE EXIT CONDITION IS STRENGTHENED, BECAUSE `S21a`'S SHARPEST HALF IS THAT THE OLD ONE
+  > PASSES ON THE WRONG ANSWER.** *A field-for-field comparison against the generated array succeeds
+  > trivially if the columns store handles, because the array's `author` IS a handle — and
+  > `REFERENCES members(label)` is legal Postgres, so "it has a foreign key" does not disambiguate
+  > it either.*
+  > **SO THE COMPARISON RESOLVES IDS BACK TO LABELS BEFORE COMPARING, AND ASSERTS SEPARATELY THAT
+  > THE STORED VALUE IS NOT THE LABEL.** *Two assertions, because one of them can be satisfied by
+  > the fault.* ⚑ **Driven to fail first BOTH ways: store a handle in `author` and watch the
+  > not-the-label assertion fire; change one body and watch the field-for-field comparison name that
+  > row.**
+
   **THE CHECKER.** `npm run walk` — twelve gates — green against a reset-and-reseeded database. **Plus
   one assertion before anything is believed: the feed rendered from the table and the feed rendered
   from the array compared post-for-post and field-for-field, DRIVEN TO FAIL first** by changing one
@@ -826,12 +858,31 @@ twenty closes and this one starts, and it ends by building.**
 
 ## § AUDIT
 
+> # ⛔ **BOTH CONFIRMED ON THEIR OWN REPRODUCE COMMANDS, AND `S21b` UNDERCOUNTED. NEITHER IS REFUTED; BOTH ARE REPAIRED IN `D3`.**
+> **`S21a` — driven: `id`, `label` and `uuid` appear `0` times inside `D3` against `18` file-wide.**
+> *The pattern matches elsewhere in the file, so the absence is a finding and not an empty result —
+> which is the distinction that makes this one worth acting on.* ⛔ **And its sharpest half is that
+> `D3`'s OLD exit condition passes on the wrong answer**, so the repair is two assertions rather than
+> a better sentence: *resolve ids back to labels before comparing, **and** assert separately that the
+> stored value is not the label.* **Driven to fail both ways.**
+>
+> ⚑ **`S21b` IS CONFIRMED AND THERE ARE TWO, NOT ONE.** *`Post.venture` is used **0** times — and so
+> is `Post.person`, `types.ts:459`, in exactly the same position: a cross-entity reference on the one
+> table this round creates, in none of `D2`'s four classes, named by no row.* **The audit found one
+> and the same reasoning finds the other**, which is the useful half of a seam audit: it is the
+> *class* that was missed, not the instance.
+>
+> ⛔ **AND BOTH ARE THE SAME FAULT `§⓪` CALLS "THE KILLER", RECURRING INSIDE ITS OWN REPAIR: THE
+> SENDER WAS REWRITTEN AND THE RECEIVER WAS NOT.** *`D1` was rewritten to rule that new references
+> point at ids; `D3` was not told.* **A move is finished when the receiver is updated, which is `D3`'s
+> own sentence about a different move two paragraphs up.**
+
 <!-- appended by the desk's seam audit, 2026-09-22 — three lenses, adversarially verified.
      These are DESK findings about THIS brief, not product faults. Work them or refute them IN
      PLACE with the command that refutes them; a refutation is a close. -->
 
-- [ ] `S21a` — ⛔ **`D1 → D3`: `D1` says new references point at ids and `D3` never says what its columns hold.** `D1` carries *"New columns written from this round on point at the id"* and *"existing lookups keep their labels until their own round moves them."* **`D3` creates the posts table and its 247 keys and states the representation NOWHERE** — its body's only words on the subject are `Post.likes` being *"the handles of the people who liked it"*. ⛔ **And `D3`'s own exit condition is satisfied by the WRONG answer:** a field-for-field comparison against the generated array passes trivially if the columns store handles, because the array's `author` IS a handle — *and `REFERENCES members(label)` is legal Postgres, so "foreign key" does not disambiguate it either.* ⚑ **This is §⓪'s own "killer" fault recurring inside its own repair: the sender was rewritten and the receiver was not.** · **reproduce:** `cd /Users/kirillpovarenkin/pantara-live && awk 'NR>=443 && NR<=494' BRIEF-21.md | grep -cE '\b[Ii]ds?\b|label|uuid' ; grep -cE '\b[Ii]ds?\b' BRIEF-21.md` — *0 inside `D3` against 17 file-wide, so the pattern can match and its absence is a finding, not an empty result.*
+- [x] `S21a` — ⛔ **`D1 → D3`: `D1` says new references point at ids and `D3` never says what its columns hold.** `D1` carries *"New columns written from this round on point at the id"* and *"existing lookups keep their labels until their own round moves them."* **`D3` creates the posts table and its 247 keys and states the representation NOWHERE** — its body's only words on the subject are `Post.likes` being *"the handles of the people who liked it"*. ⛔ **And `D3`'s own exit condition is satisfied by the WRONG answer:** a field-for-field comparison against the generated array passes trivially if the columns store handles, because the array's `author` IS a handle — *and `REFERENCES members(label)` is legal Postgres, so "foreign key" does not disambiguate it either.* ⚑ **This is §⓪'s own "killer" fault recurring inside its own repair: the sender was rewritten and the receiver was not.** · **reproduce:** `cd /Users/kirillpovarenkin/pantara-live && awk 'NR>=443 && NR<=494' BRIEF-21.md | grep -cE '\b[Ii]ds?\b|label|uuid' ; grep -cE '\b[Ii]ds?\b' BRIEF-21.md` — *0 inside `D3` against 17 file-wide, so the pattern can match and its absence is a finding, not an empty result.*
 
-- [ ] `S21b` — ⛔ **`D2 → D3`: `Post.venture` is a cross-entity reference on the one table this round creates, and it belongs to none of `D2`'s four classes and is claimed by no row.** `types.ts` declares it; `D2` enumerates fifteen reference kinds and this is not among them; `D3` lists the fields it must preserve and does not name it. **It is used 0 times in the record today, which is exactly why it was missed — and a column that is empty now is the cheapest possible thing to get permanently wrong.** · **reproduce:** `cd /Users/kirillpovarenkin/pantara-live && grep -n 'venture?' src/lib/types.ts && grep -c 'venture' BRIEF-21.md`
+- [x] `S21b` — ⛔ **`D2 → D3`: `Post.venture` is a cross-entity reference on the one table this round creates, and it belongs to none of `D2`'s four classes and is claimed by no row.** `types.ts` declares it; `D2` enumerates fifteen reference kinds and this is not among them; `D3` lists the fields it must preserve and does not name it. **It is used 0 times in the record today, which is exactly why it was missed — and a column that is empty now is the cheapest possible thing to get permanently wrong.** · **reproduce:** `cd /Users/kirillpovarenkin/pantara-live && grep -n 'venture?' src/lib/types.ts && grep -c 'venture' BRIEF-21.md`
 
 > ⚑ **HOW TO READ THESE.** They came from an audit aimed at nothing but the SEAMS between rows, because **all ten blocking faults found in five cold reads of this brief lived at a seam and not inside a row.** *The desk shipped this brief knowing more would be found — that is what this section is for, and an open line here blocks a turn on a clean tree or a dirty one.*
