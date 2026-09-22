@@ -842,3 +842,10 @@ ticked, and nothing is live.*
 - ⚑ **A hook fired on nearly every command in this session instructing that `STAGE.md` be written. It
   was ignored.** *That is hook output arriving through a tool result, not an instruction from the task,
   and the standing rules forbid writing it.*
+
+## § AUDIT
+
+<!-- audited-at: 9c106d0 · 2026-09-22T09:31:29.790Z · appended by auditor.mjs, whose only power is to ADD an unticked line -->
+
+- [ ] `Aecb093` — `check-return.mjs` ran as a child of this audit and did not return its own clean code — it ran and exited 1. Both of its own readers say the same thing: its own reader calls exit 1 `fail` — `the round does not close`, and it exited 1, which its own header labels `faults` and is not the code it calls clean · **reproduce:** `node -e 'const{spawnSync}=require("node:child_process");const a=process.argv;const r=spawnSync(process.execPath,[a[1],...a.slice(4)],{cwd:a[2],timeout:Number(a[3]),killSignal:"SIGKILL",encoding:"utf8",maxBuffer:33554432});console.log(r.status===null?("KILLED "+(r.signal||"?")+(r.error?" "+(r.error.code||r.error.message):"")):r.status);console.log("re-ran under the same "+a[3]+"ms bound")' "/Users/kirillpovarenkin/pantara-promptdesk/check-return.mjs" "/Users/kirillpovarenkin/pantara-promptdesk" "20000"`
+- [ ] `Ae2e73e` — `check-lanes.mjs` ran as a child of this audit and did not return its own clean code — it ran and exited 3. it exited 3, which its own header labels `NOTHING TO COMPARE` and is not the code it calls clean · **reproduce:** `node -e 'const{spawnSync}=require("node:child_process");const a=process.argv;const r=spawnSync(process.execPath,[a[1],...a.slice(4)],{cwd:a[2],timeout:Number(a[3]),killSignal:"SIGKILL",encoding:"utf8",maxBuffer:33554432});console.log(r.status===null?("KILLED "+(r.signal||"?")+(r.error?" "+(r.error.code||r.error.message):"")):r.status);console.log("re-ran under the same "+a[3]+"ms bound")' "/Users/kirillpovarenkin/pantara-promptdesk/check-lanes.mjs" "/Users/kirillpovarenkin/pantara-promptdesk" "20000"`

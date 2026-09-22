@@ -164,12 +164,28 @@ decide(){ # sets DECISION to: FIRE <sha> <range> | DECLINE <reason>
   head=$(git -C "$PROJ" rev-parse HEAD 2>/dev/null) || head=""
   [ -n "$head" ] || { decline not-a-git-repo; return 0; }
 
-  # ── THE DIRTY-TREE GUARD. A dirty tree is a builder mid-thought, and §④ is explicit that
-  #    the auditor reads COMMITS, never the working tree — auditing a tree someone is still
-  #    typing into is a read of the typist. This is the same read stop-guard.sh performs.
+  # ── ⛔ THE DIRTY-TREE GUARD IS GONE, AND ITS REMOVAL IS WHY THIS CHANNEL NEVER RAN.
+  #    It declined on ANY uncommitted path — a builder's normal state — and the log proves
+  #    the cost: 8 invocations, 8 DECLINE, 0 FIRE, 0 receipts, and two closed rows that went
+  #    past the auditor with nothing recording that they did.
+  #
+  #    ⚑ THE COMMENT THAT STOOD HERE CITED THE RULE THAT REFUTES IT: "§④ is explicit that
+  #    the auditor reads COMMITS, never the working tree." Exactly — so a dirty tree cannot
+  #    poison a read of a commit diff, and declining on one defends against something the
+  #    auditor does not do.
+  #
+  #    THE FINER GUARD ALREADY EXISTS AND IS BETTER: the auditor separates dirty-overall from
+  #    dirty-in-files-COMPILED-INTO-THE-SERVED-PAGE and skips only the leg that would actually
+  #    be poisoned. Driven on this tree today: "2 uncommitted path(s); 0 of them are compiled
+  #    into the served page" — it ran, derived the cap, and reached its children. This hook's
+  #    cruder copy would have declined that identical run.
+  #
+  #    ⛔ TWO READERS OF ONE FACT MUST SHARE THE DERIVATION, NOT MERELY AGREE TODAY. There is
+  #    now ONE reader of "is the tree safe to audit", and it is the one that can tell the
+  #    difference. This hook decides only WHETHER A ROW LANDED. The dirty count is still read
+  #    and still logged, for the record — it is simply never acted on.
   dirty=$(git -C "$PROJ" status --porcelain 2>/dev/null | grep -c '[^[:space:]]') || dirty=0
   case "$dirty" in ''|*[!0-9]*) dirty=0 ;; esac
-  if [ "$dirty" -gt 0 ]; then decline "dirty-tree $dirty path(s)"; return 0; fi
 
   a=$(find_auditor "$PROJ")
   if [ "$a" = "AMBIGUOUS" ]; then decline ambiguous-auditor; return 0; fi
