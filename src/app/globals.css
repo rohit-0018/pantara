@@ -4548,3 +4548,37 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 .sx-say b[data-gap="over"] { color: var(--color-disputed-deep); }
 .sx-say b[data-gap="under"] { color: var(--color-verified-deep); }
 .sx-acts { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 2px; }
+
+/* ─── ROUND 20 · W8 · WHAT IS HOLDING THIS UP ────────────────────────────────
+   ⛔ AN EMPTY SEAT IS NOT A PERSON AND IS NOT DRAWN AS ONE — a dashed square
+   where an avatar would be, because 22 of 35 stones have nobody holding them
+   and an avatar there would name somebody for a hiring gap. */
+.hd { display: grid; gap: 13px; }
+/* ⛔ CAPPED, NOT FULL-WIDTH. Third time this round: a `margin-left:auto`
+   figure on a full-width panel puts the fact and its label at opposite ends of
+   the screen. Same correction as `.st-when`, `.ac-job` and `.fz-job`. */
+.hd-top { display: flex; gap: 12px; align-items: center; text-decoration: none; color: var(--color-ink); max-width: 56rem; }
+.hd-top > span { display: grid; gap: 2px; min-width: 0; }
+.hd-top b { font-size: var(--t-lead); font-weight: 700; letter-spacing: -0.02em; }
+.hd-top i { font-style: normal; font-size: var(--t-meta); color: var(--color-ink-2); }
+.hd-top:hover b { color: var(--color-brand); }
+.hd-seat {
+  width: 34px; height: 34px; border-radius: var(--r-xs); flex: 0 0 auto;
+  border: 1px dashed var(--color-line); background: var(--color-sunk);
+}
+.hd-gbp { margin-left: auto; display: grid; justify-items: end; gap: 1px; font-size: var(--t-body); font-weight: 700; text-align: right; }
+.hd-gbp em { font-style: normal; font-size: var(--t-micro); font-weight: 400; color: var(--color-ink-3); letter-spacing: 0; }
+.hd-behind { display: grid; gap: 0; }
+.hd-row {
+  display: flex; gap: 9px; align-items: center; padding: 7px 2px; max-width: 56rem;
+  border-top: 1px solid var(--color-line-2); font-size: var(--t-meta);
+  color: var(--color-ink-2); text-decoration: none;
+}
+.hd-row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hd-row:hover span { color: var(--color-brand); }
+/* the one distinction: work outside this project's own frame */
+.hd-row i { font-style: normal; margin-left: auto; flex: 0 0 auto; font-size: var(--t-micro); color: var(--color-ink-3); }
+.hd-row[data-out] i { color: var(--color-brand); font-weight: 650; }
+.hd-say { margin: 0; font-size: var(--t-meta); color: var(--color-ink-2); line-height: 1.5; max-width: 72ch; }
+.hd-say b { color: var(--color-ink); font-weight: 700; }
+@media (max-width: 700px) { .hd-gbp { margin-left: 0; justify-items: start; text-align: left; } }

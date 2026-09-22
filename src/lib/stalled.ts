@@ -87,3 +87,72 @@ export function stalledIn(bricks: Brick[]): Stalled[] {
  *  exactly three. A job at 1.2× is simply new. */
 export const REFUSED_AT = 3;
 export const isRefused = (s: Stalled) => s.times !== null && s.times >= REFUSED_AT;
+
+/* ─── ROUND 20 · W8 · WHAT IS HOLDING A PROJECT UP ──────────────────────────
+
+   ⛔ **THE BOUNDARY WITH `W4`: the Gantt draws holding-up INSIDE a project, as
+   the gap between one row and the next.** *Driven: **189** dependency edges,
+   **146 of them with both ends in one project** — so the chart covers most of
+   it.* **This exists for the half a project-scoped chart physically cannot
+   draw: work behind a job that is OUTSIDE the project.**
+
+   **DRIVEN, AND TWO OF THE ROW'S FIGURES NEEDED CORRECTING:**
+
+     · **35** live project jobs have unfinished work behind them — ✅ exact.
+     · ⚑ **15 of the 35** have some of that work OUTSIDE the project, not the
+       21 the row claims. *Still forty-three per cent, and still invisible in
+       every project-scoped view in the product.*
+     · ⛔ **22 of 35 — 63% — HAVE NOBODY HOLDING THE JOB AT ALL.** ✅ the row's
+       rate exactly. **A studio drawing "who is holding you up" as a roster of
+       named people would point at the wrong thing twenty-two times in
+       thirty-five, and would blame teammates for a hiring gap.**
+     · ⚑ **AND THE ROW'S EXEMPLAR IS THE WRONG JOB.** *It names `FE-0136` with
+       "6 jobs and £1,033,000 behind it, 3 in somebody else's business".
+       Driven, `FE-0136` has **2 behind, none outside, £814,000**.* **The
+       £1,031,760 cross-project stone is `RS-0143` — open, held by NOBODY, with
+       work behind it in another project entirely.** *The story is true and it
+       belongs to a different job, which is exactly why the surface computes it
+       instead of quoting it.*                                                */
+
+export interface Stone {
+  brick: Brick;
+  /** unfinished work that waits on this job */
+  behind: Brick[];
+  /** …of which this much is in some other project */
+  outside: Brick[];
+  otherProjects: number;
+  /** …and this much is not in a project at all */
+  solo: number;
+  gbp: number;
+  /** ⛔ THE DISTINCTION THE WHOLE ROW EXISTS FOR */
+  empty: boolean;
+  holder: string | null;
+}
+
+/** ⛔ THE ONE THING WITH THE MOST WORK QUEUED BEHIND IT, and whether it is a
+ *  slow person or an empty seat. Sorted by what is at stake, never by age:
+ *  the question here is what it is holding, not how long it has held it. */
+export function holdingUp(bricks: Brick[]): Stone[] {
+  return bricks
+    .filter((b) => !["settled", "verified", "expired", "returned"].includes(b.state) || b.state === "returned")
+    .map((b) => {
+      const behind = BRICKS.filter((x) => x.dependsOn.includes(b.code)
+        && !["settled", "verified"].includes(x.state));
+      const outside = behind.filter((x) => x.block !== b.block);
+      return {
+        brick: b, behind, outside,
+        /* ⛔ A SOLO BRICK IS OUTSIDE THIS PROJECT AND IS NOT "ANOTHER
+           PROJECT". Driven on `BL-0117`: the one job behind `PR-0381` has no
+           block at all, and the first draft printed "in no project" on the row
+           and "in another project" in the sentence under it — the surface
+           contradicting itself in two lines. */
+        otherProjects: new Set(outside.map((x) => x.block).filter(Boolean)).size,
+        solo: outside.filter((x) => !x.block).length,
+        gbp: behind.reduce((t, x) => t + x.consideration.reduce((u, p) => u + p.gbp, 0), 0),
+        empty: !b.holder,
+        holder: b.holder ?? null,
+      };
+    })
+    .filter((s) => s.behind.length > 0)
+    .sort((a, z) => z.gbp - a.gbp);
+}

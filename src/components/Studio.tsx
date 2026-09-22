@@ -40,7 +40,8 @@ import { Gantt } from "./Gantt";
 import { ganttFor } from "@/lib/gantt";
 import { Acts } from "./Acts";
 import { StalledJobs } from "./Stalled";
-import { stalledIn } from "@/lib/stalled";
+import { stalledIn, holdingUp } from "@/lib/stalled";
+import { Holding } from "./Holding";
 import { withFrom } from "@/lib/from";
 import { MEMBER_BY_HANDLE, ME } from "@/lib/seed";
 import { projectMoney } from "@/lib/money";
@@ -109,6 +110,13 @@ export function Studio({ block, bricks }: { block: Block; bricks: Brick[] }) {
           in the product that is not the project owner's fault and not their
           jobs' fault. `lib/stalled.ts` carries the measurement. */}
       <StalledJobs rows={stalledIn(bricks)} home={home} />
+
+      {/* ⛔ ROUND 20 · W8 · ONE SHAPE, AND IT IS THE HALF THE GANTT BELOW
+          physically cannot draw: 189 dependency edges, 146 with both ends in
+          one project — the chart covers those. This is for work behind a job
+          that is OUTSIDE the project, which is off the chart's frame by
+          definition and 15 of 35 stones. */}
+      <Holding stones={holdingUp(bricks)} home={home} />
 
       {/* ── what it is worth, and it is three answers ─────────────────── */}
       <section style={{ display: "grid", gap: 16 }}>

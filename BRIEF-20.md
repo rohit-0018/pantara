@@ -837,7 +837,40 @@ decides the answer before the measurement.
   refusal and not a zero. **Drive the thin path (`PR-0115`) first — it is the one that would silently
   print £0.**
 
-- [ ] **W8 · WHAT IS HOLDING A PROJECT UP IS DRAWN AS ONE SHAPE, AND IT SAYS WHEN IT IS NOBODY** ⚑ *creative — an ecosystem decision I made*
+- [x] **W8 · WHAT IS HOLDING A PROJECT UP IS DRAWN AS ONE SHAPE, AND IT SAYS WHEN IT IS NOBODY** ⚑ *creative — an ecosystem decision I made*
+
+  ✅ **CLOSED. `holdingUp` in `lib/stalled.ts` + `components/Holding.tsx`, between the acts and the
+  money.** *`dead`, `vars` clean · `job` 35 of 35.*
+
+  ✅ **THE BOUNDARY WITH `W4` HOLDS AND IS MEASURED: 189 dependency edges, 146 with both ends in one
+  project** — the Gantt covers those as the gap between rows. **This is for the half a project-scoped
+  chart cannot draw.**
+
+  ⛔ **THE FINDING THAT REFRAMES THE PEOPLE HALF IS EXACT: 22 of the 35 stones — 63% — HAVE NOBODY
+  HOLDING THE JOB AT ALL.** *A studio drawing "who is holding you up" as a roster of named people
+  would point at the wrong thing twenty-two times in thirty-five, **and would blame teammates for a
+  hiring gap**.* ✅ **An empty seat is drawn as a dashed square where an avatar would be, and the
+  sentence says it in words: *"Nobody is holding it. This is not somebody being slow — it is a seat
+  that was never filled."***
+
+  ⚑ **TWO OF THE ROW'S FIGURES NEEDED CORRECTING, AND BOTH IN THE SAME DIRECTION — SMALLER, STILL
+  DECISIVE:**
+  - *"21 of 35 have work behind them OUTSIDE the project"* → **15 of 35.** *Forty-three per cent, and
+    invisible in every project-scoped view in the product.*
+  - ⛔ *The exemplar is the wrong job.* **`FE-0136` is named with "6 jobs and £1,033,000 behind it, 3
+    in somebody else's business". Driven, it has 2 behind, NONE outside, £814,000.** *The £1,031,760
+    cross-project stone is `RS-0143` — open, held by **nobody**, with work behind it in another
+    project entirely.* **The story is true and belongs to a different job, which is exactly why the
+    surface computes it rather than quoting it.**
+
+  > # ⛔ **AND THE SURFACE CONTRADICTED ITSELF IN TWO LINES ON THE ONE SENTENCE THIS ROW EXISTS FOR.**
+  > *Driven on `BL-0117`: the row read **"in no project"** and the sentence under it read **"in
+  > another project"**.* **A solo brick is OUTSIDE this project and is not another project** — and
+  > `new Set([undefined]).size` is 1, so the count was right and the word was wrong. ✅ *Both say the
+  > same thing now: "on its own, in no project".* `notes/shots/w8-holding.png`.
+
+  ⚑ *And the row was capped rather than left full-width — **the third time this round** a
+  `margin-left: auto` figure put a fact and its label at opposite ends of the screen.*
 
   > ⛔ **THE BOUNDARY WITH W4, BECAUSE THEY LOOK LIKE THE SAME ROW AND ARE NOT.** The Gantt draws
   > holding-up **inside** the project, as the gap between one job and the next — and **146 of the 189
