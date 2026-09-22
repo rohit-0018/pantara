@@ -74,6 +74,45 @@ if (index) {
   }
 }
 
+/* ─── ROUND 20B · B3 · THE SAME FIGURES, ASSERTED RATHER THAN LOOKED AT ─────
+
+   ⛔ **`W6` CLOSED BECAUSE A PROJECT'S MONEY WAS COMPUTED IN TWO FILES WITH TWO
+   OPINIONS.** *A second money read drawn for the new surface would be that
+   fault reintroduced by the row that joined the halves.* **So this compares
+   what the Studio's FLOOR prints for a project against what that project's own
+   page prints, and they must be the same string.**
+
+   ⚑ *It reads the rendered pages, not the functions — two callers of one
+   function can still disagree if one of them formats differently, and a figure
+   a reader can see is the only one that counts.* */
+let figures = null;
+if (studio) {
+  B.spend("figures");
+  const id = studio.href.split("/")[2];
+  /* what the Studio's floor says about this project */
+  try { await page.goto(BASE + "/make", { waitUntil: "domcontentloaded" }); await settle(); } catch {}
+  const onFloor = await page.evaluate((id) => {
+    const row = [...document.querySelectorAll(".fl")]
+      .find((a) => (a.getAttribute("href") || "").includes(`/block/${id}`));
+    if (!row) return null;
+    return {
+      gbp: row.querySelector(".fl-gbp")?.textContent?.trim() ?? null,
+      closed: row.querySelector(".fl-facts")?.textContent?.trim().split(" can begin")[0] ?? null,
+    };
+  }, id).catch(() => null);
+
+  /* and what the project's own page says */
+  try { await page.goto(BASE + studio.href, { waitUntil: "domcontentloaded" }); await settle(); } catch {}
+  const onPage = await page.evaluate(() => {
+    const worth = [...document.querySelectorAll("*")]
+      .find((e) => /^WORTH$/i.test((e.textContent || "").trim()) && e.children.length === 0);
+    const fig = worth?.parentElement?.querySelector(".fig");
+    return { gbp: fig?.textContent?.trim() ?? null };
+  }).catch(() => null);
+
+  figures = { id, onFloor, onPage };
+}
+
 await browser.close();
 
 console.log(`\n  STUDIO WALK — from the rail, no typed URL, no all-places palette`);
@@ -88,5 +127,41 @@ if (!studio) {
   console.log(`    ✗  no project on the index opens a Studio carrying the Gantt AND the money\n`);
   process.exit(1);
 }
-console.log(`    ✓  and it carries the Gantt and the money he named\n`);
+console.log(`    ✓  and it carries the Gantt and the money he named`);
+
+/* ⛔ B3 · ONE PROJECT, TWO SURFACES, ONE FIGURE. */
+if (!figures?.onFloor?.gbp || !figures?.onPage?.gbp) {
+  console.log(`    ✗  could not read the same figure on both surfaces for ${figures?.id ?? "?"}\n`);
+  process.exit(1);
+}
+/* ⛔ IT COMPARES THE QUANTITY, NOT THE STRING, AND THE FIRST VERSION COMPARED
+   THE STRING AND WAS WRONG. Driven: `£302k` on the floor against `£302,100` on
+   the page — **the same money in two forms**, and the forms are the product's
+   own rule rather than a bug: a figure in a LIST is short, a figure in a HERO
+   is exact. `£527k` in the frozen panel and `£949,680` in a block hero are the
+   same pattern everywhere.
+
+   **A gate demanding one string would have forced the product to print
+   `£302,100` inside an eleven-row list to satisfy an instrument.** What `W6`
+   forbids is two OPINIONS about one quantity, so that is what this asks. */
+const num = (v) => {
+  const t = v.replace(/[£,\s]/g, "");
+  const mult = /m$/i.test(t) ? 1e6 : /k$/i.test(t) ? 1e3 : 1;
+  return parseFloat(t) * mult;
+};
+const a = num(figures.onFloor.gbp), z = num(figures.onPage.gbp);
+/* the short form rounds to three significant figures, so agreement is within
+   half a unit of the coarser of the two */
+const tol = Math.max(Math.abs(a), Math.abs(z)) * 0.005;
+const same = Math.abs(a - z) <= tol;
+console.log(`    ${same ? "✓" : "✗"}  ${figures.id} is worth ${figures.onFloor.gbp} on the Studio's floor and ${figures.onPage.gbp} on its own page`);
+if (same && figures.onFloor.gbp !== figures.onPage.gbp)
+  console.log(`         (the same quantity in two forms — short in a list, exact in a hero)`);
+if (!same) {
+  console.log(`\n  ⛔ ONE PROJECT, TWO QUANTITIES — ${a} against ${z}. \`W6\` closed because a`);
+  console.log(`     project's money was computed in two files with two opinions; this is that`);
+  console.log(`     fault on two surfaces.\n`);
+  process.exit(1);
+}
+console.log("");
 process.exit(0);

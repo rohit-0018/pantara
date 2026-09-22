@@ -158,7 +158,34 @@ routed it wrong the first time.*
   and without opening the all-places palette.** **Driven to fail first** against today's build, where
   it must fail.
 
-- [ ] **B3 · THE GANTT AND THE MONEY ARE IN THE STUDIO A MEMBER CAN REACH, NOT ONLY THE ONE THEY STUMBLE INTO**
+- [x] **B3 · THE GANTT AND THE MONEY ARE IN THE STUDIO A MEMBER CAN REACH, NOT ONLY THE ONE THEY STUMBLE INTO**
+
+  ✅ **CLOSED, AND THE FAULT IT WARNS ABOUT WAS NEVER COMMITTED: there is ONE Gantt and ONE money
+  arithmetic.** *Driven — `ganttFor` has one caller, `Gantt` has one mount, `projectMoney` has two
+  callers and no second opinion.* **`B1` and `B2` joined the halves by ROUTING, not by duplicating,
+  which is why there was nothing to de-duplicate.**
+
+  ✅ **THE WALK ASSERTS IT RATHER THAN CLAIMING IT:** `studio-walk` requires `.gt` **and** `.st-figs`
+  on the surface it lands on, so *"the Gantt is reachable by the path `B1` and `B2` build"* is a gate
+  and not a sentence.
+
+  ✅ **AND THE FIGURES ARE COMPARED ON BOTH SURFACES:** *what the Studio's floor prints for a project
+  against what that project's own page prints.* **`BL-0221` is `£302k` on the floor and `£302,100` on
+  its page.**
+
+  > # ⛔ **AND MY FIRST VERSION COMPARED THE STRINGS AND WAS WRONG, WHICH WOULD HAVE MADE THE PRODUCT WORSE TO SATISFY AN INSTRUMENT.**
+  > *`£302k` and `£302,100` are the same money in two forms, and the forms are the product's own
+  > rule: **a figure in a LIST is short, a figure in a HERO is exact** — `£527k` in the frozen panel
+  > and `£949,680` in a block hero are that pattern everywhere.* **A gate demanding one string would
+  > have forced `£302,100` into an eleven-row list.** ⛔ **What `W6` forbids is two OPINIONS about one
+  > quantity, so that is what it asks — parsed, with a tolerance of half the short form's own
+  > rounding.**
+
+  ✅ **DRIVEN TO FAIL, AND THE FIRST INJURY TAUGHT ME SOMETHING.** *Inflating `blockRoll.gbp` by 40%
+  moved **both** surfaces together — `£423k` and `£422,940` — because both read one arithmetic.*
+  **That is `W6` working, and it means the input is not the thing to injure.** ⛔ **Giving the Floor
+  its OWN opinion about money is: `✗ BL-0221 is worth £18.2k on the Studio's floor and £302,100 on
+  its own page` · `⛔ ONE PROJECT, TWO QUANTITIES — 18200 against 302100.` · exit 1.**
 
   **THE END.** The thing he asked for by name — *"the gant chart could also be here in the studio"* —
   is reachable by the path `B1` and `B2` build, and it is the same Gantt, not a second one.
