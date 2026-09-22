@@ -21,8 +21,8 @@ and a fact in a law file is the thing nobody re-checks. **DERIVE BOTH, AND THIS 
 
 | file | what it is |
 |---|---|
-| `BRIEF-20.md` | ⛔ **LIVE — START HERE.** THE WORKSHOP, THE STUDIO AND THE GANTT. *The project page says one job lands on 2 October and, a thousand pixels above, that the same job cannot start until another closes on 19 October. Both sentences are on the screen today and nobody can see the contradiction, because the page draws ORDER in one place and TIME in another and never puts them on one axis.* **13 rows: the front door · the bench · money that cannot move · one time axis · the delay chain · late work and late approval as two different marks.** ⛔ **`BRIEF-19`'s Workroom question is carried in and is still the founder's.** *Count, never assume:* `grep -c '^- \[ \]' BRIEF-20.md` |
-| `BRIEF-19.md` | ✅ **CLOSED 2026-09-22 — 7 of 8, 9 commits.** THE WORKSPACE YOU COULD ONLY WATCH. *Round eighteen built the seeing and mounted no act at all.* **`lib/acts.ts` gives the Studio and the venture page the five acts `/brick` already settles; `npm run loop` proves 140 of 140 doors come back; four exit codes; every route list derived.** ⛔ **`S3` IS STILL OPEN AND IT IS HIS — the Workroom ruling. Both answers are priced in `notes/workroom-ruling.md` and nothing was deleted while it waits.** |
+| `BRIEF-20.md` | ✅ **CLOSED 2026-09-22 — ten W-rows built, three SETTLED and moved.** THE WORKSHOP, THE STUDIO AND THE GANTT. *The Workshop takes the rail slot and twelve rooms get a name; the Gantt puts ORDER and TIME on one axis, so the page stops dating a job seventeen days before the job it waits on; time is quoted from the record instead of a constant; a job nobody takes reads as being REFUSED at a price.* ⛔ **`W9`, `W11` and `W13` are SETTLED, never shipped — all three create data or turn on a signed-in member, and there is none.** |
+| **`ROUND-20.md`** | ⛔ **THE LAST ROUND'S LEDGER. READ THIS FIRST AFTER A COMPACTION.** §① **the round's lesson, and it is about the builder rather than the brief** · §② where the figures moved the product · §④ **the two faults the gates caught that nothing else would have** · §⑤ seven audit lines, all seven the auditor's · §⑥ what the next round inherits || `BRIEF-19.md` | ✅ **CLOSED 2026-09-22 — 7 of 8, 9 commits.** THE WORKSPACE YOU COULD ONLY WATCH. *Round eighteen built the seeing and mounted no act at all.* **`lib/acts.ts` gives the Studio and the venture page the five acts `/brick` already settles; `npm run loop` proves 140 of 140 doors come back; four exit codes; every route list derived.** ⛔ **`S3` IS STILL OPEN AND IT IS HIS — the Workroom ruling. Both answers are priced in `notes/workroom-ruling.md` and nothing was deleted while it waits.** |
 | **`ROUND-19.md`** | ⛔ **THE LAST ROUND'S LEDGER. READ THIS FIRST AFTER A COMPACTION.** §① the verb, and the hero control that was a scroll · §② the room link that has never once worked · ⛔ **§③ 862 of 876 findings were the instrument describing itself** · §④ a green that could not go red · §⑤ thirty typings of one number, and one that left the machine · §⑥ two instruments agreed and their agreement was the fault · §⑧ what the next round inherits |
 | **every `BRIEF*.md` on disk** | ✅ **CLOSED.** *`BRIEF`, `PROGRESS`, `2`–`8` · `9` and `9V` the visual round · `10`–`18` · `12` the GEO module, the first round in six that BUILT a subject rather than correcting one.* ⛔ **`BRIEF-6` was DISCHARGED — it pointed at work already finished. `BRIEF-9`'s rounds four and five are CANCELLED; `BRIEF-9V` replaced them.** ⚑ **CLOSED HERE MEANS THE ROUND CLOSED, NOT THAT EVERY TICK WAS MADE — three files still carry unticked lines and nobody has driven whether the work landed. That is an open question with an owner in `THE-ORDER.md` §①, and this cell states it rather than letting a `✅` deny it.** *Count, never assume:* `grep -c '^- \[ \]' BRIEF*.md` |
 | `ROUND-*.md` | **one ledger per round; each one's own §① carries its finding.** ⛔ *Which is the LAST is DERIVED, never typed — three rows of the old table claimed it at once. The command is in §⑥, and only in §⑥* |
@@ -103,6 +103,24 @@ and a fact in a law file is the thing nobody re-checks. **DERIVE BOTH, AND THIS 
 > drifted to "three forms".*
 
 **WHAT THE LAST ROUNDS PROVED, AND IT BINDS THE NEXT ONE:**
+
+> # ⛔ **ROUND TWENTY'S RULE, AND IT IS NOT ROUND NINETEEN'S:**
+> # **WHEN A DRIVEN FIGURE DISAGREES WITH A WRITTEN ONE, SUSPECT THE DEFINITION BEFORE THE DOCUMENT.**
+> *Nineteen learned that a gate's findings go stale like any claim. **Twenty learned the narrower
+> thing: four times the builder measured, disagreed with the brief, and was wrong.***
+> ⛔ **A FIGURE DRIVEN WITH `Date.now()` DISAGREES WITH THE PRODUCT BY EXACTLY THE AGE OF THE PINNED
+> CLOCK, AND LOOKS FOR ALL THE WORLD LIKE A STALE DOCUMENT.** *`taxonomy.ts`'s `NOW` is the present —
+> it was ten days behind the wall clock that day and drifts a day further every day.* **Nothing
+> measuring days-ago may call `Date.now()`.**
+>
+> ⚑ **AND A SURFACE QUOTES WHAT IT CAN RECOMPUTE.** *Where a brief's figure and a function's figure
+> disagree, the function wins: the brief cannot be re-run and the surface can.*
+>
+> ⛔ **THE ROUND'S SHARPEST FAULT WAS ONE `tsc` PASSED CLEAN ON — an ESM cycle between two libraries
+> served *"This page couldn't load"* on two routes.** *A cycle does not fail at build: whichever
+> module is evaluated second finds the first's `const` bindings in the temporal dead zone, so it
+> fails at RUNTIME, on some routes and not others, depending on import order.* **`npm run job`
+> caught it. A type checker cannot see an initialisation order.**
 
 > # ⛔ **ROUND EIGHTEEN'S RULE, AND IT INVERTS FOUR ROUNDS OF WORK:**
 > # **HIS "CLUTTERED AND COMPLICATED TO NAVIGATE" WAS THE OPPOSITE OF CLUTTER. MOST OF THE PRODUCT HAD NO FRONT DOOR, SO EVERYTHING HAD TO BE CRAMMED INTO THE FIVE PAGES THAT DID.**
