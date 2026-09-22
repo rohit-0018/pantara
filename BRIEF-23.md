@@ -80,6 +80,28 @@ designs without naming its sources, and the queue will not promote one that fail
   imports another, and **no act signature accepts a member identifier.** **Driven to fail first** by
   adding an act that takes `who` and asserting the gate names it.
 
+- [ ] **G1b · A JOB BECOMES A ROW WITH ATTRIBUTES, NOT JUST AN IDENTITY — AND IT IS THE SUBJECT EVERY LATER ROW ACTS ON**
+
+  **THE END.** A job in the database carries who issued it, who holds it, what state it is in, and
+  the ticks against it. **`G2`'s `WHERE` clauses and `G3`'s state changes have something to act on.**
+
+  **⛔ WHY THIS ROW EXISTS, AND IT IS THE THIRD TIME THIS EXACT FAULT HAS BEEN CAUGHT IN THIS CHAIN.**
+  `R21`'s `D1` has LANDED and gives `jobs` exactly **two columns — `id` and `label`** — which is
+  correct: `D1` moves identity and nothing else, and says so. `D2` then **routed 2,847 references — a
+  job's `issuer` and `holder` — to "round 23"**, which is this brief. ⛔ **And this brief never claimed
+  them: `column`, `migration`, `foreign key` and `jobs` each appeared ZERO times in it.** *The sender
+  routed and the receiver was never told. Again.*
+
+  **WHAT THIS ROW MOVES** — and only this, because a round that migrates everything migrates nothing
+  well: **`issuer` and `holder` as real keys onto members · the eight-state `state` · and the ticks as
+  their own table, `(job, by, member, at)`, because an approval is an EVENT and `{issuer?, holder?}`
+  is a shape that cannot hold two of them honestly.** ⚑ **Money stays out** — `R26` owns settlement,
+  and 10,251 settlement references are routed to a round that is not this one.
+
+  **THE CHECKER.** Every job's `issuer` and `holder` resolve to a member row, counted in both
+  directions. **Plus `D2`'s own fail-drive, which has never yet run anywhere:** insert a job naming a
+  member who does not exist and assert **the database** refuses it. **Driven to fail first.**
+
 - [ ] **G2 · WHO MAY DO WHAT, AND IT IS A `WHERE` CLAUSE**
 
   **THE END.** Every act states who may perform it, in the statement itself, and a member cannot
@@ -132,8 +154,24 @@ designs without naming its sources, and the queue will not promote one that fail
   derived. **A message written into a derived room must still be there when the derivation changes** —
   *which is the question this row must answer rather than discover.*
 
+  > # ⛔ **AND THE CHECKER I FIRST WROTE FOR THIS ROW WAS SATISFIED BY THE DEFECT.**
+  > *"Two members, two browsers: A sends, B sees it."* **DRIVEN: `content.ts:667` is
+  > `const parties = [ME, otherHandle]` and every room's read state is keyed `{ [ME]: … }`.** ⛔ **The
+  > 27 rooms are ONE member's rooms, generated once at module load — so both signed-in members are
+  > looking at the SAME room, and "B sees it" passes because they share a surface rather than because
+  > anything was addressed to anybody.** ⚑ *`R21`'s `D4` states this boundary in its own words — "it
+  > shows them Ines's record with their name on the rail" — and this row did not acknowledge it.*
+  >
+  > **SO THE CHECKER GAINS THE ASSERTION THAT CAN FAIL: a THIRD signed-in member who is not in the
+  > room does NOT see the message.** *Driven to fail first against today's build, where they would.*
+
+  **AND THIS ROW CLAIMS THE KEYS `D2` ROUTED TO IT:** a message's author, its job and its project; a
+  room's venture, project and society; and **the non-computed half of the 265 memberships** — *the
+  venture rooms stay derived, which `D2` classed as COMPUTED and which no foreign key can constrain.*
+
   **THE CHECKER.** Two members, two browsers: A sends, B sees it, B replies, A sees the reply, both
-  reload, both still there. **Driven to fail first** against today's build, where it must fail.
+  reload, both still there — **and a third member sees none of it.** **Driven to fail first** against
+  today's build, where the third member sees everything.
 
 - [ ] **G5 · POSTING A BRICK IS A REAL ACT, AND THE MARKET SEES IT**
 
