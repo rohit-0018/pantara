@@ -131,6 +131,7 @@
       "Read(//Users/kirillpovarenkin/.zshrc)",
       "Read(//Users/kirillpovarenkin/.claude.json)",
       "Read(//Users/kirillpovarenkin/pantara-live/.npmrc)"
-    ]
+    ],
+    "defaultMode": "bypassPermissions"
   }
 }
