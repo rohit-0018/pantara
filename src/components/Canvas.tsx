@@ -151,7 +151,15 @@ export function Canvas({
           <div style={{ display: "grid", gap: 9 }}>
             <Link href="/onboarding" style={{
               display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, height: 50, padding: "0 26px",
-              borderRadius: "var(--r-pill)", background: "var(--color-ink)", color: "var(--color-paper)", fontSize: 15, fontWeight: 650,
+              /* ⛔ ROUND 19 · S8 · THE BRAND, AND THE FRONT DOOR HAD NEVER BEEN
+                 ASKED. `npm run job` carried a typed list of 29 routes and
+                 `/welcome` was not one of them — so the one page a stranger
+                 sees first was the one page nothing judged. Driven: `Join` and
+                 `Get started →` both in ink, nothing in the brand at either
+                 width. **Round sixteen's rule is that the brand fill means one
+                 thing — this is the control to press** — and on a page whose
+                 whole job is to be entered, this is it. */
+              borderRadius: "var(--r-pill)", background: "var(--color-brand)", color: "var(--color-ink)", fontSize: 15, fontWeight: 650,
             }}>Get started <span aria-hidden>→</span></Link>
             <Link href="/market" style={{
               display: "inline-flex", alignItems: "center", justifyContent: "center", height: 50, padding: "0 26px",
@@ -304,7 +312,10 @@ export function Canvas({
           <StaggerRevealItem style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <Link href="/onboarding" style={{
               display: "inline-flex", alignItems: "center", gap: 10, height: 52, padding: "0 30px",
-              borderRadius: "var(--r-pill)", background: "var(--color-ink)", color: "var(--color-paper)",
+              /* ⛔ ROUND 19 · S8 · the wide half of the same door — the two are
+                 display:none to each other, so both must carry it or the brand
+                 appears at one width and not the other. */
+              borderRadius: "var(--r-pill)", background: "var(--color-brand)", color: "var(--color-ink)",
               fontSize: 15, fontWeight: 650,
             }}>Get started <span aria-hidden>→</span></Link>
             <Link href="/market" style={{

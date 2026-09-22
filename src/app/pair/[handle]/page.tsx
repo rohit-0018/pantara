@@ -90,6 +90,22 @@ export default async function Pair({ params }: { params: Promise<{ handle: strin
               <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>@{handle}</span>
             </span>
             <span style={{ flex: 1 }} />
+            {/* ⛔ ROUND 19 · S8 · THE ACT THIS PAGE EXISTS FOR, AND IT HAD
+                NONE. `npm run job`'s typed list did not hold `/pair/[handle]`,
+                so nothing had ever asked. Driven at both widths: *"nothing
+                carries the brand fill. Loudest above the fold: nothing."*
+
+                The page's whole subject is what is open between two people and
+                which of them it is waiting on — **so the act is the job
+                waiting on YOU**, which is the same rule `S1` settled on the
+                Studio: an act that CLOSES something outranks a door that only
+                shows you more. Their record is still here; it stopped being
+                the only thing here. */}
+            {p.owedByYou.n > 0
+              ? <Btn href={`/brick/${(p.owedByYou.what[0].match(/[A-Z]{2}-\d{4}/) ?? [""])[0]}`} tone="brand" size="sm">
+                  {p.owedByYou.n === 1 ? "Open the one waiting on you" : `Open the first of ${p.owedByYou.n} waiting on you`}
+                </Btn>
+              : <Btn href={`/make?t=make&to=${handle}`} tone="brand" size="sm">Ask them for something</Btn>}
             <Btn href={`/record/${handle}`} size="sm">Their record</Btn>
           </div>
 

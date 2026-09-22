@@ -35,34 +35,18 @@ import { jargonFindings } from "./jargon.mjs";
 import { voiceFindings, duplicateFindings } from "./voice.mjs";
 import { actFindings } from "./act.mjs";
 import { BASE, aim, budget } from "./_base.mjs";
+import { requireEveryScreen } from "./_screens.mjs";
 /* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
 await aim();
 /* ⛔ ROUND 19 · S7 · a bound and a heartbeat, both from `_base.mjs`. */
 const B = budget({ seconds: 900, label: "walk", every: 20 });
 
-const ROUTES = [
-  "/life?preview=1", "/workroom", "/seo?preview=1", "/flows?preview=1", "/seo", "/flows", "/clerk?preview=1",
-  "/welcome",
-  "/record/bea/followers", "/record/bea/following", "/network?m=rooms", "/network?m=growth",
-  "/money/owed", "/money/held", "/money/assets", "/money/cascade", "/money/pending", "/consensus/prices", "/consensus/views", "/consensus/limits",
-  "/market/for-you", "/market/open", "/market/cut", "/market/quiet", "/market/soon", "/market/barter", "/market/returned", "/market/rooms", "/market/fields",
-  "/", "/market", "/market?d=SC", "/market?k=block", "/market?k=upfront",
-  "/make", "/make?t=accept", "/projects", "/block/BL-0130", "/block/BL-0104",
-  "/brick/PR-0108", "/brick/GR-9002", "/work", "/record/ines",
-  /* ⛔ ROUND 12 · THE EVIDENCE PAGE, AND A NEW SURFACE THIS LIST DOES NOT NAME
-     IS A SURFACE WITH TWENTY-ONE RULES UNAPPLIED TO IT. Two markets, because
-     they are different states of the same page: India's control is shut (its
-     scan brick has not settled) and the United States' is open. */
-  "/evidence/in", "/evidence/us",
-  "/record/kasper", "/money", "/wire", "/consensus", "/race", "/race?b=breadth", "/race?b=chain", "/race?b=flow",
-  "/network", "/inbox", "/workroom", "/societies", "/society/assurance",
-  "/venture/ostium", "/life/ines", "/premium", "/analyst", "/clerk", "/trust",
-  "/onboarding",
-  /* ⛔ ROUND THREE N7 / INV-2 · the pair. Two of them: one with open loops in
-     both directions, and `/pair/ines` — the member reading — which must refuse
-     rather than render a relationship with itself. */
-  "/pair/lucia", "/pair/ines",
-];
+/* ⛔ ROUND 19 · S8 · THE TYPED LIST IS GONE. It is derived from the route
+   tree on every run — `scripts/_screens.mjs` — and a pattern it cannot load
+   is a FAILURE, never a silent omission. **The old list is not kept here as
+   a comment: a dead list in a comment is the stale fact this repo removes,
+   and git holds it.** */
+const ROUTES = requireEveryScreen("WALK").map(({ route }) => route);
 const WIDTHS = [{ w: 1440, h: 900, n: "1440" }, { w: 390, h: 844, n: "390" }];
 
 const findings = [];

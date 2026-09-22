@@ -51,6 +51,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { chromium } from "playwright";
 import { BASE, aim, budget } from "./_base.mjs";
+import { requireEveryScreen } from "./_screens.mjs";
 /* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
 await aim();
 /* ⛔ ROUND 19 · S7 · a bound and a heartbeat, both from `_base.mjs`. */
@@ -62,17 +63,19 @@ const B = budget({ seconds: 600, label: "job", every: 20 });
    the same screen the same question nine times. The in-between places are the
    objects a member lands ON from a tab, and they are where "where do I go next"
    is most often unanswered. */
-const ROUTES = [
-  ["/", "home"], ["/market", "market"], ["/wire", "wire"], ["/work", "work"],
-  ["/inbox", "inbox"], ["/record/ines", "record"], ["/money", "money"], ["/analyst", "analyst"],
-  ["/make", "make"], ["/projects", "projects"], ["/network", "network"], ["/consensus", "consensus"], ["/premium", "premium"],
-  ["/race", "race"], ["/societies", "societies"], ["/life?preview=1", "life"],
-  ["/workroom", "workroom"], ["/clerk", "clerk"], ["/onboarding", "onboarding"],
-  ["/trust", "trust"], ["/seo?preview=1", "seo"], ["/flows?preview=1", "flows"],
-  ["/evidence/in", "evidence"],
-  ["/brick/PR-0108", "brick"], ["/block/BL-0104", "block"], ["/venture/ostium", "venture"],
-  ["/society/assurance", "society"], ["/call/call-15", "call"], ["/premium?locked=1", "premium-locked"],
-];
+/* ─── ROUND 19 · S8 · THE TYPED LIST IS GONE ─────────────────────────────────
+
+   ⛔ **IT HELD 29 ROUTES. THE TREE SERVES 36 PATTERNS. AND `SCREENS.md` — the
+   declaration file this gate checks against — ALSO HELD 29.** *They agreed, and
+   their agreement hid every screen they both left out: eight patterns with no
+   declared job at all, including `/welcome`, the one page a stranger sees
+   first.* **Agreement is not evidence.**
+
+   `scripts/_screens.mjs` derives the population from the route tree on every
+   run and **fails on a pattern it cannot load**, so a route added tomorrow is a
+   red gate rather than a silent omission. */
+const ROUTES = requireEveryScreen("JOB").map(({ pattern, route }) =>
+  [route, pattern.replace(/^\//, "").replace(/\/\[[^\]]+\]/g, "").replace(/\//g, "-") || "home"]);
 const WIDTHS = [{ w: 1440, h: 900, n: "1440" }, { w: 390, h: 844, n: "390" }];
 
 /* ── SCREENS.md, parsed ───────────────────────────────────────────────────── */

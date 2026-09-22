@@ -25,6 +25,7 @@
 
 import { chromium } from "playwright";
 import { BASE, aim, budget } from "./_base.mjs";
+import { requireEveryScreen } from "./_screens.mjs";
 /* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
 await aim();
 /* ⛔ ROUND 19 · S7 · a bound and a heartbeat, both from `_base.mjs`. */
@@ -39,13 +40,9 @@ const AA_NORMAL = SELFTEST ? 99 : 4.5;
 const AA_LARGE = SELFTEST ? 99 : 3;
 
 const ROUTES = process.argv.slice(2).filter((a) => a.startsWith("/"));
-const ALL = ROUTES.length ? ROUTES : [
-  "/", "/welcome", "/market", "/wire", "/work", "/inbox", "/record/bea",
-  "/record/bea/followers", "/record/bea/following", "/money", "/money/pending",
-  "/analyst", "/make", "/network", "/consensus", "/consensus/prices", "/premium",
-  "/race", "/societies", "/society/ew-counsel", "/life?preview=1", "/workroom",
-  "/clerk?preview=1", "/onboarding", "/trust", "/seo?preview=1", "/flows?preview=1",
-];
+/* ⛔ ROUND 19 · S8 · the typed list is derived. Arguments still win, so a
+   single route can still be driven by hand. */
+const ALL = ROUTES.length ? ROUTES : requireEveryScreen("CONTRAST").map(({ route }) => route);
 
 /* ⛔ THE FOUR THINGS A NAIVE READING OF A COLOUR GETS WRONG. All four were found
    on THIS product, two of them by round-three agents reading this very file:

@@ -17,17 +17,16 @@
 */
 import { chromium } from "playwright";
 import { BASE, aim, budget } from "./_base.mjs";
+import { requireEveryScreen } from "./_screens.mjs";
 /* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
 await aim();
 /* ⛔ ROUND 19 · S7 · a bound and a heartbeat, both from `_base.mjs`. */
 const B = budget({ seconds: 300, label: "suspend", every: 20 });
 
 const ROUTES = process.argv.slice(2).filter((a) => a.startsWith("/"));
-const routes = ROUTES.length ? ROUTES : [
-  "/market", "/wire", "/work", "/inbox", "/record", "/money", "/analyst", "/make",
-  "/network", "/consensus", "/premium", "/race", "/societies", "/workroom",
-  "/clerk", "/onboarding", "/trust", "/seo", "/flows", "/welcome",
-];
+/* ⛔ ROUND 19 · S8 · the typed list is derived. Arguments still win, so a
+   single route can still be driven by hand. */
+const routes = ROUTES.length ? ROUTES : requireEveryScreen("SUSPEND").map(({ route }) => route);
 const warm = process.argv.includes("--warm");
 
 const browser = await chromium.launch();

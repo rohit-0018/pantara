@@ -108,7 +108,20 @@ export default async function MoneyLayer({ params }: { params: Promise<{ view: s
         <LayerBar home="/money" homeName="Money" here={meta.name} hue={hue}
           siblings={VIEWS.map((v) => ({ href: `/money/${v.id}`, name: v.name, icon: v.icon, count: count(v.id), active: v.id === meta.id }))} />
 
-        <LayerHead title={meta.title} fact={meta.fact} hue={hue} icon={meta.icon} figure={figure} label={label} />
+        {/* ⛔ ROUND 19 · S8 · `LayerHead` HAS CARRIED AN `actions` SLOT ALL
+            ALONG AND FOUR SURFACES PASSED IT NOTHING. Round sixteen found the
+            same thing one component over — *"`Doorway` has carried an
+            `actions` slot since round nine and eight surfaces of twenty-one
+            passed one — not a missing component, a prop nobody filled."*
+            These four were never loaded by the gate that would have said so.
+
+            ⚑ AND THE ACT IS THE ROW THE FIGURE IS MADE OF. A money view's
+            whole subject is a set of jobs; the thing to do is open the one at
+            the front of it, not to read the total again. */}
+        <LayerHead title={meta.title} fact={meta.fact} hue={hue} icon={meta.icon} figure={figure} label={label}
+          actions={rows.length
+            ? <Btn href={`/brick/${rows[0].brick.code}`} tone="brand">Open the one at the front</Btn>
+            : <Btn href="/market" tone="brand">Find work that pays</Btn>} />
 
         {["owed", "owing", "held", "settled"].includes(meta.id) && (
           rows.length === 0

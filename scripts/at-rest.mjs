@@ -26,6 +26,7 @@
    ──────────────────────────────────────────────────────────────────────────── */
 import { chromium } from "playwright";
 import { BASE, aim, budget } from "./_base.mjs";
+import { requireEveryScreen } from "./_screens.mjs";
 /* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
 await aim();
 /* ⛔ ROUND 19 · S7 · a bound and a heartbeat, both from `_base.mjs`. */
@@ -33,18 +34,12 @@ const B = budget({ seconds: 600, label: "at-rest", every: 20 });
 
 const JSON_OUT = process.argv.includes("--json");
 
-const ROUTES = [
-  "/life?preview=1", "/seo?preview=1", "/flows?preview=1", "/seo", "/flows", "/clerk?preview=1", "/workroom",
-  "/welcome",
-  "/record/bea/followers", "/record/bea/following", "/network?m=rooms", "/network?m=growth",
-  "/money/owed", "/money/held", "/money/assets", "/money/cascade", "/money/pending", "/consensus/prices", "/consensus/views", "/consensus/limits",
-  "/market/for-you", "/market/open", "/market/cut", "/market/quiet", "/market/soon", "/market/barter", "/market/returned", "/market/rooms", "/market/fields",
-  "/", "/market", "/market?d=SC", "/brick/PR-0108", "/work", "/record/ines",
-  "/record/kasper", "/money", "/wire", "/consensus", "/race", "/race?b=breadth",
-  "/network", "/inbox", "/workroom", "/societies", "/society/assurance",
-  "/venture/ostium", "/life/ines", "/premium", "/analyst", "/clerk", "/trust",
-  "/onboarding",
-];
+/* ⛔ ROUND 19 · S8 · THE TYPED LIST IS GONE. It is derived from the route
+   tree on every run — `scripts/_screens.mjs` — and a pattern it cannot load
+   is a FAILURE, never a silent omission. **The old list is not kept here as
+   a comment: a dead list in a comment is the stale fact this repo removes,
+   and git holds it.** */
+const ROUTES = requireEveryScreen("AT REST").map(({ route }) => route);
 const WIDTHS = [
   { w: 1440, h: 900, name: "1440" },
   { w: 390, h: 844, name: "390" },

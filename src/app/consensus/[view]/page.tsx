@@ -82,7 +82,11 @@ export default async function ConsensusLayer({ params, searchParams }: { params:
         <LayerBar home="/consensus" homeName="The Consensus" here={meta.name} hue={hue}
           siblings={VIEWS.map((v) => ({ href: `/consensus/${v.id}`, name: v.name, icon: v.icon, count: count(v.id), active: v.id === meta.id }))} />
 
-        <LayerHead title={meta.title} fact={meta.fact} hue={hue} icon={meta.icon} figure={figure} label={label} />
+        {/* ⛔ ROUND 19 · S8 · the `actions` slot, filled. A reading of what
+            the market pays is worth nothing until somebody prices work against
+            it, and that is the one act this layer has. */}
+        <LayerHead title={meta.title} fact={meta.fact} hue={hue} icon={meta.icon} figure={figure} label={label}
+          actions={<Btn href="/make?t=make" tone="brand">Price a job against this</Btn>} />
 
         {meta.id === "prices" && (
           <div style={{ display: "grid", gap: 22 }}>

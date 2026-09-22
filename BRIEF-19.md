@@ -498,7 +498,41 @@ killed twice".*
 
 ---
 
-- [ ] **S8 · NO GATE CARRIES A TYPED SCREEN LIST, AND THE ONE ASKING THE SCREEN'S JOB IS IN THE CHAIN**
+- [x] **S8 · NO GATE CARRIES A TYPED SCREEN LIST, AND THE ONE ASKING THE SCREEN'S JOB IS IN THE CHAIN**
+
+✅ **CLOSED. `scripts/_screens.mjs` DERIVES THE POPULATION FROM THE ROUTE TREE ON EVERY RUN, six gates
+read it, and `job` is the twelfth link in `walk`.**
+
+> # ⛔ **THE PREMISE WAS TRUE AND WORSE THAN IT READS. `job` HELD 29 ROUTES; `SCREENS.md` HELD 29 ROWS; THE TREE SERVES 35 SCREENS.**
+> **They agreed, and their agreement hid every screen they both left out.** ⚑ *Agreement is not
+> evidence.* **Eight patterns had no declared job at all — and one of them was `/welcome`, the one
+> page a stranger sees first.**
+
+**WHAT THE NEWLY-LOADED SCREENS TURNED OUT TO BE CARRYING — 19 findings on seven surfaces nothing had
+ever judged:**
+
+| | |
+|---|---|
+| ⛔ **`/welcome`** | **`Join` and `Get started →` BOTH IN INK, nothing in the brand at either width.** *Round sixteen: the brand fill means one thing — this is the control to press — and on the page whose entire job is to be entered, that is `Get started`.* ⚑ **Both halves of the door had to take it: `.cv-narrow` and `.cv-wide` are `display:none` to each other, so one alone gives a brand at one width and not the other** |
+| ⛔ **`LayerHead` HAS CARRIED AN `actions` SLOT ALL ALONG AND FOUR SURFACES PASSED IT NOTHING** | **This is round sixteen's finding again, one component over** — *"`Doorway` has carried an `actions` slot since round nine and eight surfaces of twenty-one passed one — not a missing component, a prop nobody filled."* **These four were never loaded by the gate that would have said so.** ✅ `/money/[view]` opens the row the figure is made of · `/consensus/[view]` prices a job against the reading · `/record/[handle]/[list]` goes back to the person whose list it is |
+| ⛔ **`/market/[lens]`** | **a FIFTH control wearing the brand on a filter** — `Clear the filters`, beside a real primary. *It undoes a choice; it does not act* |
+| ⛔ **`/pair/[handle]`** | *"nothing carries the brand fill. Loudest above the fold: nothing"* — on a page whose whole subject is **which of two people something is waiting on.** ✅ **The act is the job waiting on YOU**, which is `S1`'s rule |
+| ✅ **seven `SCREENS.md` rows written** | *and three of them were wrong on their first attempt — `job` reported `declared "6", rendered "Where the record runs out"`. **A figure is not the first thing a stranger sees; the sentence beside it is.*** |
+
+⚑ **AND A REDIRECT IS NOT A SCREEN, DERIVED RATHER THAN LISTED.** *`src/app/record/page.tsx` is six
+lines of `redirect()`. It serves no surface and has no job to declare.* **The module reads the file
+and says so — `1 more page file is a redirect and serves no screen: /record` — so a page that stops
+being a redirect rejoins the population on the next run.**
+
+✅ **AND IT IS THE CLASS, NOT THE INSTANCE, WHICH IS WHAT THE ROW ASKED FOR.** *Typed route lists sat
+in 8 scripts at 8 different lengths.* **Six now derive: `job` · `walk` · `at-rest` · `atrest` ·
+`contrast` · `suspend`.** ⛔ *And the old lists are NOT kept as comments — a dead list in a comment is
+the stale fact this repo removes, and git holds it.*
+
+⛔ **LOADING NOTHING IS A FAILURE, NEVER A PASS: a pattern with no concrete example exits 1 and names
+it.** *The example is keyed to the PATTERN, so a route added tomorrow is a missing KEY rather than a
+row nobody notices is absent.* ⚑ **This is `reach`'s idiom, which has derived its places from
+`surfaces.ts` since round eighteen — the row's own line: *"the idiom exists; this row spends it."***
 
 **THE END:** No gate carries a typed list of screens. **Each derives its population in the same run and
 prints what it LOADED against what it DERIVED; loading nothing is a failure, never a pass.** The gate

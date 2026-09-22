@@ -303,3 +303,69 @@ and `/seo` had two.** *Measured, `npm run job`, 2026-09-20.* **Two rows declare 
 **Sixteen place-objects went to the wrong door or to none.** *Five surfaces: `/work` 27, `/record` 32,
 `/inbox` 5, `/market` 22, `/venture` 3.* **Every row above that says "as a link" is that fault,
 declared.**
+
+<!-- ─── ROUND 19 · S8 · THE SEVEN SURFACES THIS FILE HAD NEVER DECLARED ──────
+
+     ⛔ THIS FILE HELD 29 ROWS. `npm run job` HELD 29 ROUTES. THE TREE SERVES
+     35 SCREENS. **They agreed, and their agreement hid every screen they both
+     left out** — including `/welcome`, the one page a stranger sees first.
+     `scripts/_screens.mjs` derives the population from the route tree now, so
+     a surface added without a row is a red gate rather than a silent absence.
+     ─────────────────────────────────────────────────────────────────────── -->
+
+### `/welcome`
+- **for:** A stranger deciding whether this is a real place. What it is, what is on it right now, and the one way in.
+- **primary:** Get started
+- **first:** Pantara
+- **second:** Ask anyone for anything. Do anything for anyone.
+- **onward:** /onboarding
+- **facts:** the twelve fields as live blocks whose AREA is the market's own volume · what has settled, as a strip · every place named · ⛔ **the one act wears the brand and nothing else does — `ROUND 19` S8 found `Join` and `Get started →` both in ink, on the page whose entire job is to be entered.**
+
+### `/consensus/limits`
+- **for:** Where the record runs out — what this layer cannot tell you, and why.
+- **primary:** Price a job against this
+- **first:** Where the record runs out
+- **second:** What it cannot tell you
+- **onward:** /consensus
+- **facts:** every limit as a thing the record does not hold, never as a thing the product will not say · the dated registry items the overlay is drawn from · ⛔ **a reading is worth nothing until somebody prices work against it, and that is this layer's only act.**
+
+### `/money/held`
+- **for:** Money that has left an issuer and reached nobody — what is locked, and against which criteria.
+- **primary:** Open the one at the front
+- **first:** £346k
+- **second:** Committed, and out of everybody's reach
+- **onward:** /money
+- **facts:** every held sum with the criterion that releases it · the job behind each figure, as a door · ⛔ **the act is the ROW the figure is made of: a money view's subject is a set of jobs, and the thing to do is open the one at the front of it, not read the total again.**
+
+### `/pair/lucia`
+- **for:** What is open between you and one other person, and which of you it is waiting on.
+- **primary:** Open the first of
+- **first:** Waiting on an answer
+- **second:** Every job between you
+- **onward:** /record/lucia
+- **facts:** who is waiting on whom as one sentence with figures · a tick and the money as two different kinds of waiting · ⛔ **the act is the job waiting on YOU — `S1`'s rule, that an act which CLOSES something outranks a door that only shows you more.**
+
+### `/record/bea/followers`
+- **for:** Who follows one person, ordered by standing — and who they follow.
+- **primary:** Back to their record
+- **first:** 53
+- **second:** Who follows them
+- **onward:** /record/bea
+- **facts:** ordered by standing and never alphabetically · a Follow on every row · ⛔ **`SCREENS.md` rule ②: on a list the SCREEN's act is the screen's and the ROW's is quiet. Every row carries a Follow; what the screen is for is the person whose list it is.**
+
+### `/market/returned`
+- **for:** Work that was handed back or that nobody came for — the lens the Market would rather not show.
+- **primary:** Describe what you need
+- **first:** Handed back, or nobody came
+- **second:** The Market
+- **onward:** /market
+- **facts:** the figure says what it IS the count of, never a bare number · the lens's own accent, declared in `market.ts` · ⛔ **`Clear the filters` LOST the brand fill — it undoes a choice, it does not act, and the screen's act is already in the head.**
+
+### `/life/ines`
+- **for:** One person's life side — the half of a profile that is not their work.
+- **primary:** The matching place
+- **first:** Ines Okonkwo-Barreto
+- **second:** 32
+- **onward:** /record/ines
+- **facts:** the work half named as a half and reachable from here · what they are looking for, in their own words · ⛔ **the two halves are never merged and never compared — `BRIEF-10`'s rule, and this surface is where it is most tempting to break it.**
+

@@ -268,7 +268,15 @@ export default async function MarketLayer({
                     {lens.name} holds <b>{all.length}</b> {all.length === 1 ? "job" : "jobs"} right now.
                     None of them is left once your filters are applied.
                   </span>
-                  <Btn href={`/market/${lens.id}`} tone="brand" size="sm">Clear the filters</Btn>
+                  {/* ⛔ ROUND 19 · S8 · THE BRAND CAME OFF THIS AND `npm run job`
+                      TOOK IT OFF. Round sixteen: **the brand fill means one
+                      thing — this is the control to press** — and it found
+                      four controls wearing it on a filter, a lens, a tab and a
+                      lit selection. This is a fifth, on a surface the gate had
+                      never loaded: *Clear the filters* undoes a choice, it
+                      does not act, and the screen's act is already in the
+                      head. */}
+                  <Btn href={`/market/${lens.id}`} size="sm">Clear the filters</Btn>
                 </span>
               </Empty>
             ) : (

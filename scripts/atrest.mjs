@@ -19,15 +19,18 @@
    `npm run atrest`, and it is part of `walk`. */
 import { chromium } from "playwright";
 import { BASE, aim, budget } from "./_base.mjs";
+import { requireEveryScreen } from "./_screens.mjs";
 /* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
 await aim();
 /* ⛔ ROUND 19 · S7 · a bound and a heartbeat, both from `_base.mjs`. */
 const B = budget({ seconds: 300, label: "atrest", every: 20 });
 
-const ROUTES = ["/", "/market", "/market/soon", "/market/barter", "/wire", "/work", "/inbox",
-  "/money", "/seo", "/flows", "/brick/PR-0108", "/record/ines", "/network", "/race",
-  "/consensus", "/societies", "/trust", "/premium", "/life/ines", "/welcome", "/clerk",
-  "/make", "/workroom", "/analyst", "/onboarding", "/pair/lucia"];
+/* ⛔ ROUND 19 · S8 · THE TYPED LIST IS GONE. It is derived from the route
+   tree on every run — `scripts/_screens.mjs` — and a pattern it cannot load
+   is a FAILURE, never a silent omission. **The old list is not kept here as
+   a comment: a dead list in a comment is the stale fact this repo removes,
+   and git holds it.** */
+const ROUTES = requireEveryScreen("AT REST (first frame)").map(({ route }) => route);
 
 const browser = await chromium.launch();
 const bad = [];

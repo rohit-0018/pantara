@@ -44,7 +44,12 @@ export default async function RecordList({ params }: { params: Promise<{ handle:
             active: l.id === meta.id,
           }))} />
 
+        {/* ⛔ ROUND 19 · S8 · the slot, filled — and the act is the SCREEN's,
+            not the row's. `SCREENS.md` rule ②: on a list the screen's action
+            is the screen's and the row's is quiet. Every row here carries a
+            Follow; what the screen is for is the person whose list it is. */}
         <LayerHead title={meta.title} fact={meta.fact} hue={hue} icon="societies"
+          actions={<Btn href={`/record/${handle}`} tone="brand">Back to their record</Btn>}
           figure={String(rows.length)}
           label={rows.length > LIST_CAP
             ? `${meta.id === "followers" ? "following them" : "they follow"} · showing ${LIST_CAP}`

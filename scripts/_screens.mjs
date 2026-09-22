@@ -1,0 +1,128 @@
+/* ─── ROUND 19 · S8 · EVERY SCREEN, DERIVED FROM THE TREE ───────────────────
+
+   ⛔ **THE GATE THAT ASKS "DOES THIS SCREEN HAVE A JOB" CARRIED A TYPED LIST OF
+   29 ROUTES. THE TREE SERVES 36 PATTERNS. AND `SCREENS.md` — the declaration
+   file that gate checks against — ALSO HELD 29.**
+
+   ⚑ **THEY AGREED, AND THEIR AGREEMENT HID EVERY SCREEN THEY BOTH LEFT OUT.**
+   *Agreement is not evidence.* **Eight patterns had no declared job at all —
+   including `/welcome`, the front door, the one page a stranger sees first.**
+
+   ⛔ **AND IT IS A CLASS, NOT AN INSTANCE: typed route lists sit in 8 scripts,
+   at 8 different lengths, against 36 derived pages.** Each gate looks at a
+   different product and none of them says which.
+
+   ⚑ **THE PRODUCT ALREADY SOLVED THIS ONCE AND THE SOLUTION WAS NOT REUSED.**
+   `scripts/reach.mjs` derives its places from `src/lib/surfaces.ts` and never
+   retypes them — which is why *"a surface added without a door fails the gate
+   on the next run"* is true of that gate and of no other. **This is that idiom,
+   spent on the rest.**
+
+   ── THE ONE THING THAT CANNOT BE DERIVED, AND WHY IT IS NOT A LIST ─────────
+
+   A pattern is `/brick/[code]`; a browser needs `/brick/PR-0108`. **The example
+   is keyed to the PATTERN, so adding a route adds a KEY that is missing rather
+   than a row nobody notices is absent** — and a pattern with no example is a
+   **FAILURE**, never a silent omission.
+
+   ⛔ **LOADING NOTHING IS A FAILURE, NEVER A PASS.**                           */
+import { readdirSync, statSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+/** ⛔ pages whose whole body is a redirect — derived, never typed. */
+export const REDIRECTS = [];
+
+function walk(dir, base = "") {
+  const out = [];
+  for (const e of readdirSync(dir)) {
+    const p = join(dir, e);
+    if (statSync(p).isDirectory()) {
+      /* route groups `(x)` and private folders `_x` are not URL segments */
+      const seg = e.startsWith("(") || e.startsWith("_") ? "" : "/" + e;
+      out.push(...walk(p, base + seg));
+    } else if (e === "page.tsx" || e === "page.ts") {
+      /* ⛔ A REDIRECT IS NOT A SCREEN. `src/app/record/page.tsx` is six lines:
+         `redirect(`/record/${ME}`)`. It serves no surface, has no job to
+         declare, and a gate asking whether it has a primary action above the
+         fold is asking about the page it lands on — which has its own row.
+         **Derived by reading the file, never listed here**, so a page that
+         stops being a redirect rejoins the population on the next run. */
+      const src = readFileSync(p, "utf8");
+      const redirects = /\bredirect\s*\(/.test(src) && !/export default async/.test(src) && src.length < 900;
+      (redirects ? REDIRECTS : out).push(base || "/");
+    }
+  }
+  return out;
+}
+
+/** every route pattern the tree serves, derived on every run */
+export const PATTERNS = [...new Set(walk(join(root, "src", "app")))].sort();
+/* the redirects are reported, never silently dropped */
+export const REDIRECTED = [...new Set(REDIRECTS)].sort();
+
+/** ⛔ ONE CONCRETE EXAMPLE PER PATTERN. Keyed to the pattern, so a new route is
+ *  a MISSING KEY and not a row nobody notices is absent. */
+export const EXAMPLE = {
+  "/": "/",
+  "/analyst": "/analyst",
+  "/block/[id]": "/block/BL-0104",
+  "/brick/[code]": "/brick/PR-0108",
+  "/call/[id]": "/call/call-15",
+  "/clerk": "/clerk",
+  "/consensus": "/consensus",
+  "/consensus/[view]": "/consensus/limits",
+  "/evidence/[market]": "/evidence/in",
+  "/flows": "/flows?preview=1",
+  "/inbox": "/inbox",
+  "/life": "/life?preview=1",
+  "/life/[handle]": "/life/ines",
+  "/make": "/make",
+  "/market": "/market",
+  "/market/[lens]": "/market/returned",
+  "/money": "/money",
+  "/money/[view]": "/money/held",
+  "/network": "/network",
+  "/onboarding": "/onboarding",
+  "/pair/[handle]": "/pair/lucia",
+  "/premium": "/premium",
+  "/projects": "/projects",
+  "/race": "/race",
+  "/record/[handle]": "/record/ines",
+  "/record/[handle]/[list]": "/record/bea/followers",
+  "/seo": "/seo?preview=1",
+  "/societies": "/societies",
+  "/society/[id]": "/society/assurance",
+  "/trust": "/trust",
+  "/venture/[id]": "/venture/ostium",
+  "/welcome": "/welcome",
+  "/wire": "/wire",
+  "/work": "/work",
+  "/workroom": "/workroom",
+};
+
+/** ⛔ THE POPULATION, AND WHAT IT COULD NOT RESOLVE. A caller that ignores
+ *  `missing` is writing the fault this module exists to end. */
+export function screens() {
+  const missing = PATTERNS.filter((p) => !EXAMPLE[p]);
+  const routes = PATTERNS.filter((p) => EXAMPLE[p]).map((p) => ({ pattern: p, route: EXAMPLE[p] }));
+  return { routes, missing, derived: PATTERNS.length };
+}
+
+/** print the population and DIE if a pattern has no example. */
+export function requireEveryScreen(who) {
+  const { routes, missing, derived } = screens();
+  console.log(`\n  ${who} — ${routes.length} of ${derived} derived route patterns, every one loaded`);
+  if (REDIRECTED.length)
+    console.log(`        ${REDIRECTED.length} more page file${REDIRECTED.length === 1 ? " is" : "s are"} a redirect and serve${REDIRECTED.length === 1 ? "s" : ""} no screen: ${REDIRECTED.join(", ")}`);
+  if (missing.length) {
+    console.log(`\n  ⛔ ${missing.length} ROUTE PATTERN${missing.length === 1 ? "" : "S"} THE TREE SERVES AND THIS GATE CANNOT LOAD:\n`);
+    for (const m of missing) console.log(`       ${m}`);
+    console.log(`\n     Add one concrete example per pattern to \`scripts/_screens.mjs\`.`);
+    console.log(`     A screen nothing loads is not a screen that passed.\n`);
+    process.exit(1);
+  }
+  return routes;
+}
