@@ -263,3 +263,72 @@ export function blockRecordOf(handle: string): BlockRecord {
   const owned = BLOCKS.filter((b) => b.owner === handle && bricksOf(b.id).length > 0 && bricksOf(b.id).every(isClosed)).length;
   return { carried: blocks.length, landed: blocks.filter((x) => x.closed).length, owned, blocks };
 }
+
+/* ─── ROUND 20 · W2 · THE FLOOR: EVERY PROJECT YOU ARE IN, AND WHEN IT MOVED ──
+
+   ⛔ **THE WORKSHOP RENDERED `myBlocks().owned` AND NOTHING ELSE.** Driven for
+   `ines`: **2 owned, 9 holding — so the floor showed 18% of itself.** *A
+   workspace that omits every project somebody else runs is a workspace for
+   people who run projects, and the record says most members are in projects
+   they do not run.*
+
+   ⚑ **AND THE BRIEF'S THREE ARRIVAL FIGURES ARE ALL WRONG — driven across all
+   65 members, and the corrections make the small arrivals matter MORE:**
+
+     | | brief | driven |
+     |---|---|---|
+     | in no project | 1 | **8** |
+     | in exactly one | 3 | **27** — forty-two per cent |
+     | the rest | 2–17 | **2–11**, and only ONE member is in 11 |
+
+   **So "open the only one inline" is the common arrival, not the rare one.**
+
+   ⛔ **AND ONE LINE PER ROW: WHEN IT LAST MOVED, AS A DATE.** *Driven: a last
+   change exists for **24 of 24** projects — min 11 days, median 47, max 251.
+   The brief said min 1, median 12, max 240.* **Where a feed would be blank this
+   line is at its most useful, because "nothing has happened here for 251 days"
+   is the most important sentence that project carries.** A date, never a count,
+   and never the word "new".                                                   */
+
+const STAMPS = ["postedAt", "claimedAt", "deliveredAt", "verifiedAt", "settledAt"] as const;
+
+/** the most recent lifecycle stamp anywhere in a project, or null. */
+export function lastMoved(rows: Brick[]): number | null {
+  let t = 0;
+  for (const b of rows) for (const k of STAMPS) {
+    const v = b[k] as number | undefined;
+    if (v && v > t) t = v;
+  }
+  return t || null;
+}
+
+export interface FloorRow extends BlockRoll {
+  /** ⛔ whose move it is, and it is the sort */
+  yours: number;
+  theirs: number;
+  lastAt: number | null;
+  owner: boolean;
+}
+
+/** ⛔ EVERY PROJECT YOU ARE IN — owned AND holding — sorted by whose move it is.
+ *  The act computation is `lib/acts.ts`'s and is not repeated: round eighteen's
+ *  lesson was that a second idea of "what is waiting on me" is the fault. */
+export function floorFor(handle = ME, actsOn: (rows: Brick[], me: string) => { id: string; bricks: Brick[] }[]): FloorRow[] {
+  const { owned, holding } = myBlocks(handle);
+  return [...owned, ...holding]
+    .map((r) => {
+      const acts = actsOn(r.bricks, handle);
+      const closing = acts.filter((a) => a.id === "tick" || a.id === "declare");
+      return {
+        ...r,
+        yours: closing.reduce((t, a) => t + a.bricks.length, 0),
+        theirs: r.bricks.filter((b) => !["settled", "verified", "expired", "returned"].includes(b.state)).length,
+        lastAt: lastMoved(r.bricks),
+        owner: r.block.owner === handle,
+      };
+    })
+    /* ⛔ WHOSE MOVE IT IS, THEN WHAT IS STILL OPEN, THEN WHEN IT LAST MOVED.
+       A project nobody has touched for 251 days sorts last among equals, which
+       is right: it is the least urgent and the most worth noticing. */
+    .sort((a, z) => (z.yours - a.yours) || (z.theirs - a.theirs) || ((z.lastAt ?? 0) - (a.lastAt ?? 0)));
+}

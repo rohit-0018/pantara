@@ -298,7 +298,59 @@ decides the answer before the measurement.
   written after this exact fault happened four times. Plus `npm run loop`, which proves every door out
   returns in one press. **If `reach` passes and you still cannot find it, your eye wins.**
 
-- [ ] **W2 · THE WORKSHOP IS ONE SURFACE: A BENCH AND A FLOOR, WITH NO TAB ROW**
+- [x] **W2 · THE WORKSHOP IS ONE SURFACE: A BENCH AND A FLOOR, WITH NO TAB ROW**
+
+  ✅ **CLOSED. The tab row is gone; the bench is the top, the floor is the bottom, and nothing
+  navigates between them.** *`npm run job` 35 of 35 · `dead` clean · `vars` clean.*
+
+  ⛔ **THE FLOOR SHOWED 18% OF ITSELF.** *The Workshop rendered `myBlocks().owned` and nothing else.
+  Driven for `ines`: **2 owned, 9 holding.*** **A workspace that omits every project somebody else
+  runs is a workspace for people who run projects, and the record says most members are in projects
+  they do not run.** ✅ `lib/blocks.ts` `floorFor` returns both, sorted by whose move it is.
+
+  ⚑ **AND ALL THREE ARRIVAL FIGURES IN THIS ROW ARE WRONG — driven across all 65 members, and every
+  correction makes the SMALL arrivals matter more, not less:**
+
+  | | this row said | driven |
+  |---|---|---|
+  | in no project | 1 | **8** |
+  | in exactly one | 3 | **27 — forty-two per cent** |
+  | the rest | 2–17 | **2–11**, and exactly ONE member is in 11 |
+
+  **So "open the only one inline" is the COMMON arrival, not the rare one**, and the empty arrival is
+  eight times more of the product than the row thought. *Both are built and both say something rather
+  than nothing: one project opens with its acts; no project gets the sentence that the bench above is
+  the answer.* ⛔ **Neither could be DRIVEN in a browser — `ME` is a seed constant and the signed-in
+  account is `ines`, who is in eleven. The code path is exercised by `floorFor` on `callum` (none) and
+  `tomasl` (one); the RENDER is not, and this says so rather than claiming a screenshot.**
+
+  ✅ **THE ONE LINE PER ROW IS WHEN IT LAST MOVED, AS A DATE.** *Driven: a last change exists for
+  **24 of 24** projects — **min 11 days, median 47, max 251.** The row said min 1, median 12, max
+  240.* **`last moved 2026-01-15 · 240d ago`, in the disputed hue past ninety days** — *because where
+  a feed would be blank this line is at its most useful, and "nothing has happened here for 240 days"
+  is the most important sentence that project carries.* **A date, never a count, never "new".**
+
+  ⚑ **THE CLAIM IS KEPT AND THE TAB IS NOT:** *What you accept* is one line at the foot of the bench
+  carrying its own count — *"a standing declaration, not a search"* — and `/make?t=accept` still
+  serves the form.
+
+  ⛔ **AND ROUND FOURTEEN'S RULE NEARLY GOT BROKEN AGAIN, CAUGHT BY LOOKING.** *The first draft gave
+  every row with something waiting on you a coloured ground — and the sort puts those FIRST, so the
+  whole visible top of the list wore one and the statement was made twice.* **The brand pill `2 on
+  you` IS the distinction and is already the loudest thing on the row.** *What the row keeps is a 3px
+  rule in the brand, which is the correction round fourteen made in twenty places.*
+  `notes/shots/w2-make.png`.
+
+  ⚑ **AND `npm run vars` CAUGHT A SECOND HOME FOR A FACT:** *the first draft wrote
+  `var(--color-make-deep)` into `globals.css`.* **`palette.ts` is the ONE home of the surface hues and
+  they reach CSS as inline custom properties** — the hue is handed in from the component.
+
+<!-- ⛔ NEXT ACTION, IF THIS TURN ENDED HERE: W3 — money that cannot move is named,
+     and the press that moves it is on the same row. Drive its premise FIRST:
+     the row claims 8 jobs inside projects are delivered with the issuer's
+     signature absent, all 8 with the holder's stamped and money in escrow.
+     The peer's message says 18 of 18 delivered bricks await one signature —
+     those two figures disagree, so drive it before building against either. -->
 
   **THE END.** Making work and overseeing it are the same place. A member types an objective and gets
   priced cuts; below it, every project they are in, sorted by whose move it is. Nothing navigates

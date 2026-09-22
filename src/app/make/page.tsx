@@ -8,7 +8,9 @@ import { BrickRow } from "@/components/brick";
 import { shapes, priced } from "@/lib/making";
 import { defaultAcceptance, designatedFor, designatedCount } from "@/lib/accept";
 import { makeBlockRefusals, type Tier } from "@/lib/escalation";
-import { blockAllowance, myBlocks } from "@/lib/blocks";
+import { blockAllowance, myBlocks, floorFor } from "@/lib/blocks";
+import { actsOn } from "@/lib/acts";
+import { Floor } from "@/components/Floor";
 import { ME, MEMBER_BY_HANDLE } from "@/lib/seed";
 import { DOMAINS } from "@/lib/taxonomy";
 import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
@@ -42,7 +44,9 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
   const seeded = defaultAcceptance(ME);
   const count = designatedCount(seeded);
   const designated = designatedFor(seeded, 6);
-  const mine = myBlocks(ME);
+  /* ⛔ ROUND 20 · W2 · EVERY PROJECT YOU ARE IN, not only the ones you run.
+     Driven for `ines`: 2 owned, 9 holding — the floor showed 18% of itself. */
+  const floor = floorFor(ME, actsOn);
 
   return (
     <Shell title="Make" sub={tab === "accept" ? "What you accept" : "Bricks and blocks"} hue={hue} wide>
@@ -54,10 +58,15 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
             that is navigation, and navigation is not an action. The act is
             posting what you cut, and it lives at the bottom of the desk. This
             names it at the top and lands on it. */}
+        {/* ⛔ ROUND 20 · W2 · THE TAB ROW IS GONE. *"Post a brick or a block"*
+            was never two tabs: the analyst returns three cuts and **one IS a
+            brick, a sequence IS a block**, and the choice is priced rather
+            than tabbed. A tab row on the surface he called clunky is the
+            complaint rebuilt.
+
+            ⚑ THE CLAIM IS KEPT AND THE TAB IS NOT: *What you accept* is one
+            line at the foot of the bench carrying its own count, below. */}
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-          <Chip href="/make" active={tab === "make"}>Make work</Chip>
-          <Chip href="/make?t=accept" active={tab === "accept"}>What you accept</Chip>
-          <span style={{ flex: 1 }} />
           {tab === "make" && <Btn href="#desk" tone="brand">Make work</Btn>}
           {/* ⛔ ROUND THREE B3 · "Running 2 of 1 blocks." `ME` is standard, the
               cap is 1, and she owns two — so the chrome asserted an impossible
@@ -79,33 +88,15 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
               refusals={refusals}
               allowance={{ used: allow.used, limit: allow.limit, atLimit: allow.atLimit }} />
 
-            {mine.owned.length > 0 && (
-              <section style={{ display: "grid", gap: 14, paddingTop: 10, borderTop: "1px solid var(--color-line)" }}>
-                <H level={2} sub="Everything you have already put up as a project.">Blocks you are running</H>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px,1fr))", gap: 12 }}>
-                  {mine.owned.map((r) => (
-                    <Link key={r.block.id} href={`/block/${r.block.id}`} className="hoverable" style={{
-                      display: "grid", gap: 9, padding: 18, borderRadius: "var(--r-card)",
-                      background: "var(--color-surface)", alignContent: "start",
-                    }}>
-                      <span style={{ display: "flex", alignItems: "center", gap: 9 }}>
-                        <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{r.block.id}</span>
-                        <span style={{
-                          fontSize: 11.5, fontWeight: 650, padding: "2px 8px", borderRadius: "var(--r-pill)",
-                          background: DOMAIN_HUE[r.block.domain].room, color: DOMAIN_HUE[r.block.domain].deep,
-                        }}>{r.done}/{r.total} closed</span>
-                      </span>
-                      <span style={{ fontSize: 15, fontWeight: 650, letterSpacing: "-0.02em", lineHeight: 1.25 }}>{r.block.name}</span>
-                      <span style={{ display: "flex", gap: 12, fontSize: 11.5, color: "var(--color-ink-3)", flexWrap: "wrap" }}>
-                        <span className="fig" style={{ fontWeight: 650, color: "var(--color-ink)" }}>{gbp(r.gbp)}</span>
-                        <span>{r.ready.length} ready</span>
-                        <span>{r.waiting.length} waiting</span>
-                      </span>
-                    </Link>
-                  ))}
-                </div>
-              </section>
-            )}
+            {/* ⛔ ROUND 20 · W2 · THE CLAIM IS KEPT AND THE TAB IS NOT. One
+                line at the foot of the bench, carrying its own count. */}
+            <Link href="/make?t=accept" className="mk-accept" style={{ ["--fl-deep" as string]: hue.deep }}>
+              <b>What you will accept</b>
+              <span>A standing declaration, not a search — work arrives designated to you with the clauses it satisfied attached.</span>
+              <em className="fig">{count} matched to it right now</em>
+            </Link>
+
+            <Floor rows={floor} />
           </>
         ) : (
           <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.35fr) minmax(0,1fr)", gap: 26, alignItems: "start" }} className="mk-split">

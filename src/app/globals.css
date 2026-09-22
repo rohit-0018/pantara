@@ -4341,3 +4341,58 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 .inb-of b { font-weight: 700; color: var(--color-ink-2); }
 .inb-of i { font-style: normal; color: var(--color-ink-3); }
 .inb-of:hover b { color: var(--color-brand); }
+
+/* ─── ROUND 20 · W2 · THE BENCH'S FOOT AND THE FLOOR ─────────────────────────
+   ⛔ NO GROUND ON EVERY ROW. Round fourteen's rule — a ground on every member
+   of a set distinguishes nothing — so only the row with something waiting on
+   YOU keeps one, which is the single distinction this list exists to make. */
+.mk-accept {
+  display: grid; gap: 4px; padding: 14px 16px; border-radius: var(--r-card);
+  background: var(--color-sunk); text-decoration: none; color: var(--color-ink);
+}
+.mk-accept b { font-size: var(--t-body); font-weight: 700; }
+.mk-accept span { font-size: var(--t-meta); color: var(--color-ink-2); line-height: 1.45; }
+/* ⛔ THE HUE COMES IN FROM THE COMPONENT, NOT FROM A TOKEN HERE. `palette.ts`
+   is the ONE home of the twelve domain hues and the surface hues; defining
+   `--color-make-deep` in this file would give that fact a second home, and a
+   fact with two homes disagrees with itself. `npm run vars` caught it. */
+.mk-accept em { font-style: normal; font-size: var(--t-meta); font-weight: 700; color: var(--fl-deep, var(--color-ink-2)); }
+.mk-accept:hover b { color: var(--color-brand); }
+
+.fl-list { display: grid; gap: 0; }
+.fl {
+  display: grid; gap: 8px; padding: 14px 13px; text-decoration: none; color: var(--color-ink);
+  border-top: 1px solid var(--color-line-2);
+}
+.fl:hover { background: var(--color-sunk); }
+/* ⛔ ROUND 14's RULE, AND IT NEARLY GOT BROKEN AGAIN: a ground on every member
+   of a set distinguishes nothing. Driven for `ines`, 6 of 11 rows carry
+   something waiting on her and the sort puts them first — so the whole visible
+   top of the list wore one ground and the statement was made twice. **The
+   brand pill IS the distinction and it is already the loudest thing on the
+   row.** What the row keeps is a 3px rule in the brand, which is the correction
+   round fourteen made twenty places. */
+.fl[data-you] { position: relative; padding-left: 20px; }
+.fl[data-you]::before {
+  content: ""; position: absolute; left: 9px; top: 12px; bottom: 12px; width: 3px;
+  border-radius: var(--r-pill); background: var(--color-brand);
+}
+.fl-head { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.fl-head b { font-size: var(--t-body); font-weight: 700; letter-spacing: -0.02em; }
+.fl-head i { font-style: normal; font-size: var(--t-meta); color: var(--color-ink-3); }
+.fl-you {
+  font-style: normal; font-size: var(--t-meta); font-weight: 700;
+  padding: 2px 9px; border-radius: var(--r-pill);
+  background: var(--color-brand); color: var(--color-ink);
+}
+.fl-runs { font-size: var(--t-meta); color: var(--color-ink-3); }
+.fl-gbp { margin-left: auto; font-size: var(--t-meta); font-weight: 700; }
+.fl-bar { display: block; height: 3px; border-radius: var(--r-pill); background: var(--color-line-2); overflow: hidden; }
+.fl-bar i { display: block; height: 100%; border-radius: var(--r-pill); }
+.fl-facts { display: flex; gap: 14px; flex-wrap: wrap; font-size: var(--t-meta); color: var(--color-ink-2); }
+.fl-facts b { font-weight: 700; color: var(--color-ink); }
+/* ⛔ A PROJECT NOBODY HAS TOUCHED FOR THREE MONTHS SAYS SO IN ITS OWN COLOUR.
+   This is the one line the row exists to carry when nothing else is true. */
+.fl-moved[data-cold] { color: var(--color-disputed-deep); font-weight: 650; }
+.fl-none { font-size: var(--t-body); color: var(--color-ink-2); line-height: 1.55; margin: 0; max-width: 62ch; }
+@media (max-width: 700px) { .fl-gbp { margin-left: 0; } }
