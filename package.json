@@ -23,7 +23,8 @@
     "spec": "node scripts/spec.mjs",
     "job": "node scripts/job.mjs",
     "reach": "node scripts/reach.mjs",
-    "loop": "node scripts/loop.mjs"
+    "loop": "node scripts/loop.mjs",
+    "red": "node scripts/red.mjs"
   },
   "dependencies": {
     "clsx": "2.1.1",

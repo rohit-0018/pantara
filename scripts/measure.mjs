@@ -12,6 +12,20 @@
      node scripts/measure.mjs --against before /welcome # and the delta
    ──────────────────────────────────────────────────────────────────────────── */
 import { chromium } from "playwright";
+/* ⛔ ROUND 19 · S6 · THIS IS AN INSTRUMENT AND IT HAS NO VERDICT TO CARRY, WHICH
+   IS A DECISION AND NOT AN OVERSIGHT.
+
+   `S6` asks every callable script to report what it FOUND through its exit
+   code. This one reports NUMBERS — words, clutter, whitespace, the amplitude
+   triple — and there is no pass and no fail in them. `--against` prints a ✓ or
+   a ✗ per metric, and `ROUND-14.md` §⑤ is seven worked examples of a ✗ that was
+   the right answer: **a surface whose words rose because the words were the
+   point.** A gate that failed on those would be asking for the wrong product.
+
+   ⚑ WHAT IT DOES CARRY IS THE THIRD CODE: aimed at nothing, it exits 2 —
+   COULD NOT MEASURE — rather than 1, because a run that never happened is not
+   a run that found faults. `scripts/_base.mjs` owns that, once, for all of
+   them. */
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { BASE, aim } from "./_base.mjs";
 /* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */

@@ -369,7 +369,53 @@ prose claiming it happened.
 
 ---
 
-- [ ] **S6 · A GATE'S EXIT CODE CARRIES ITS VERDICT, AND A CRASH IS NOT A VERDICT**
+- [x] **S6 · A GATE'S EXIT CODE CARRIES ITS VERDICT, AND A CRASH IS NOT A VERDICT**
+
+✅ **CLOSED. THREE CODES AND ONLY THREE, DECIDED IN ONE PLACE — `scripts/_base.mjs`:**
+**`0` measured, clean · `1` measured, found faults · `2` ⛔ COULD NOT MEASURE — nothing was checked,
+so nothing is claimed.**
+
+⛔ **THE THIRD CODE IS THE HALF THAT DID NOT EXIST, AND IT IS THE ROW'S TITLE.** *With the server
+down, a Playwright `goto` throws, node exits **1**, and a chain reads that as "this gate found
+faults" — the loudest possible way to be wrong about a run that never happened.* **Driven:
+`node scripts/job.mjs --base http://localhost:3399` → `⛔ COULD NOT MEASURE — nothing is listening`,
+exit **2**. Same gate on this tree: exit **0**.** ⚑ *The preflight is in the module that already
+knows the address, because thirty gates writing their own is thirty chances to spell it differently.*
+
+> # ⛔ **AND THE LIVE CASE WAS WORSE THAN THE ROW SAID.**
+> **`contrast` contained `process.exit` ZERO times. It ran 103 seconds, printed *"Every string clears
+> its floor"*, and exited 0 — because a script that falls off its last line exits 0 whatever it
+> found.** *`ROUND-18` §⑩b cites that green at the close of that round.* **It was worth nothing, and
+> so was every other green it had ever printed.** ✅ *It carries a verdict now, and
+> `--selftest` raises both floors past 21:1 — the highest ratio any pair of colours can reach —
+> so every string is under its floor: **`4772 reported below it`, and the gate says so.***
+
+**THE SELF-TEST CLAUSE, WHICH THE ROW SAYS IS A SECOND CLAIM: `npm run red`.**
+*Eight gates in `walk` held a non-zero exit nobody had ever seen. It injures the tree, runs the gate,
+requires it to go red, and puts the tree back with `git checkout --` in a `finally` — **and it
+refuses to start on a dirty tree**, because restoring a file it did not write is the same accident in
+reverse.*
+
+| gate | the injury | |
+|---|---|---|
+| `dead` | a class nobody renders | ✓ exit 1 |
+| `vars` | a token referenced and defined nowhere | ✓ exit 1 |
+| `type` | a `fontSize` off the nine rungs | ✓ exit 1 |
+| `atrest` | a keyframe whose first frame hides, under a `backwards` fill | ✓ exit 1 |
+| `mechanisms --gate` | the Motion+ floor raised past what the product holds | ✓ exit 1 |
+
+⛔ **AND THE THREE THAT ARE NOT IN IT ARE NAMED RATHER THAN QUIETLY OMITTED — all three hold a real
+non-zero exit and all three are UNPROVEN:** *`idiolect` fails on the VARIANCE of how members write,
+so injuring it means writing fake posts into the seeded record — which `npm run seed` would then
+correctly report as a re-roll · `runtimes` pins the installed motion nest, so injuring it means
+mutating `node_modules` · `spec` drives 14 probes against `MANIFEST.tsv`, and the manifest is the
+founder's record of what is built, which this harness does not write to.*
+
+✅ **AND ONE ABSENCE IS A WRITTEN DECISION: `measure` HAS NO VERDICT TO CARRY.** *It reports
+numbers — words, clutter, whitespace, the amplitude triple — and there is no pass in them.
+`ROUND-14.md` §⑤ is **seven worked examples of a ✗ that was the right answer**, a surface whose words
+rose because the words were the point.* **A gate failing on those would be asking for the wrong
+product.** ⚑ *It still carries the third code: aimed at nothing it exits 2, never 1.*
 
 **THE END:** Every script a person or a chain can call reports what it found **through its exit code** —
 faults non-zero, clean zero. A script that could not reach what it was asked to measure **says so, and
