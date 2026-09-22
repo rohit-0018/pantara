@@ -826,4 +826,12 @@ twenty closes and this one starts, and it ends by building.**
 
 ## § AUDIT
 
-<!-- nothing appended yet — this brief is not live -->
+<!-- appended by the desk's seam audit, 2026-09-22 — three lenses, adversarially verified.
+     These are DESK findings about THIS brief, not product faults. Work them or refute them IN
+     PLACE with the command that refutes them; a refutation is a close. -->
+
+- [ ] `S21a` — ⛔ **`D1 → D3`: `D1` says new references point at ids and `D3` never says what its columns hold.** `D1` carries *"New columns written from this round on point at the id"* and *"existing lookups keep their labels until their own round moves them."* **`D3` creates the posts table and its 247 keys and states the representation NOWHERE** — its body's only words on the subject are `Post.likes` being *"the handles of the people who liked it"*. ⛔ **And `D3`'s own exit condition is satisfied by the WRONG answer:** a field-for-field comparison against the generated array passes trivially if the columns store handles, because the array's `author` IS a handle — *and `REFERENCES members(label)` is legal Postgres, so "foreign key" does not disambiguate it either.* ⚑ **This is §⓪'s own "killer" fault recurring inside its own repair: the sender was rewritten and the receiver was not.** · **reproduce:** `cd /Users/kirillpovarenkin/pantara-live && awk 'NR>=443 && NR<=494' BRIEF-21.md | grep -cE '\b[Ii]ds?\b|label|uuid' ; grep -cE '\b[Ii]ds?\b' BRIEF-21.md` — *0 inside `D3` against 17 file-wide, so the pattern can match and its absence is a finding, not an empty result.*
+
+- [ ] `S21b` — ⛔ **`D2 → D3`: `Post.venture` is a cross-entity reference on the one table this round creates, and it belongs to none of `D2`'s four classes and is claimed by no row.** `types.ts` declares it; `D2` enumerates fifteen reference kinds and this is not among them; `D3` lists the fields it must preserve and does not name it. **It is used 0 times in the record today, which is exactly why it was missed — and a column that is empty now is the cheapest possible thing to get permanently wrong.** · **reproduce:** `cd /Users/kirillpovarenkin/pantara-live && grep -n 'venture?' src/lib/types.ts && grep -c 'venture' BRIEF-21.md`
+
+> ⚑ **HOW TO READ THESE.** They came from an audit aimed at nothing but the SEAMS between rows, because **all ten blocking faults found in five cold reads of this brief lived at a seam and not inside a row.** *The desk shipped this brief knowing more would be found — that is what this section is for, and an open line here blocks a turn on a clean tree or a dirty one.*
