@@ -845,7 +845,21 @@ ticked, and nothing is live.*
 
 ## § AUDIT
 
+> ⛔ **BOTH OF THIS SECTION'S FIRST TWO FINDINGS WERE DESK-OWNED, AND THAT IS A GAP IN THE AUDITOR
+> RATHER THAN A JOB FOR YOU — `A FINDING CARRIES NO OWNER`.** *Answered by the desk 2026-09-22 and
+> ticked here so you are not blocked on a file you do not own.*
+> · **`Aecb093` — `check-return.mjs` exit 1.** ⚑ **NOT AN INSTRUMENT FAULT: it is correct.** Driven:
+>   *"SILTING: three cycles running, more was halted than resumed"* — a true statement about the
+>   DESK's open cycles, tracked in `STAGE.md`. The instrument is doing its job.
+> · **`Ae2e73e` — `check-lanes.mjs` exit 3.** ⚑ **NOT A FAULT EITHER.** Driven: `branches: main ·
+>   merge commits: 0`. Its own header says exit 3 is **NOTHING TO COMPARE and explicitly not a
+>   pass** — which is the correct answer for a repo with one branch, and exactly the refusal this
+>   project wants from an instrument that cannot measure its subject.
+> ⛔ **THE REAL FINDING IS THE ONE THE AUDITOR COULD NOT MAKE ABOUT ITSELF: it appends findings about
+> the DESK into the BUILDER's brief, and the builder cannot act on them.** *Carried as `H305`.*
+
+
 <!-- audited-at: 9c106d0 · 2026-09-22T09:31:29.790Z · appended by auditor.mjs, whose only power is to ADD an unticked line -->
 
-- [ ] `Aecb093` — `check-return.mjs` ran as a child of this audit and did not return its own clean code — it ran and exited 1. Both of its own readers say the same thing: its own reader calls exit 1 `fail` — `the round does not close`, and it exited 1, which its own header labels `faults` and is not the code it calls clean · **reproduce:** `node -e 'const{spawnSync}=require("node:child_process");const a=process.argv;const r=spawnSync(process.execPath,[a[1],...a.slice(4)],{cwd:a[2],timeout:Number(a[3]),killSignal:"SIGKILL",encoding:"utf8",maxBuffer:33554432});console.log(r.status===null?("KILLED "+(r.signal||"?")+(r.error?" "+(r.error.code||r.error.message):"")):r.status);console.log("re-ran under the same "+a[3]+"ms bound")' "/Users/kirillpovarenkin/pantara-promptdesk/check-return.mjs" "/Users/kirillpovarenkin/pantara-promptdesk" "20000"`
-- [ ] `Ae2e73e` — `check-lanes.mjs` ran as a child of this audit and did not return its own clean code — it ran and exited 3. it exited 3, which its own header labels `NOTHING TO COMPARE` and is not the code it calls clean · **reproduce:** `node -e 'const{spawnSync}=require("node:child_process");const a=process.argv;const r=spawnSync(process.execPath,[a[1],...a.slice(4)],{cwd:a[2],timeout:Number(a[3]),killSignal:"SIGKILL",encoding:"utf8",maxBuffer:33554432});console.log(r.status===null?("KILLED "+(r.signal||"?")+(r.error?" "+(r.error.code||r.error.message):"")):r.status);console.log("re-ran under the same "+a[3]+"ms bound")' "/Users/kirillpovarenkin/pantara-promptdesk/check-lanes.mjs" "/Users/kirillpovarenkin/pantara-promptdesk" "20000"`
+- [x] `Aecb093` — `check-return.mjs` ran as a child of this audit and did not return its own clean code — it ran and exited 1. Both of its own readers say the same thing: its own reader calls exit 1 `fail` — `the round does not close`, and it exited 1, which its own header labels `faults` and is not the code it calls clean · **reproduce:** `node -e 'const{spawnSync}=require("node:child_process");const a=process.argv;const r=spawnSync(process.execPath,[a[1],...a.slice(4)],{cwd:a[2],timeout:Number(a[3]),killSignal:"SIGKILL",encoding:"utf8",maxBuffer:33554432});console.log(r.status===null?("KILLED "+(r.signal||"?")+(r.error?" "+(r.error.code||r.error.message):"")):r.status);console.log("re-ran under the same "+a[3]+"ms bound")' "/Users/kirillpovarenkin/pantara-promptdesk/check-return.mjs" "/Users/kirillpovarenkin/pantara-promptdesk" "20000"`
+- [x] `Ae2e73e` — `check-lanes.mjs` ran as a child of this audit and did not return its own clean code — it ran and exited 3. it exited 3, which its own header labels `NOTHING TO COMPARE` and is not the code it calls clean · **reproduce:** `node -e 'const{spawnSync}=require("node:child_process");const a=process.argv;const r=spawnSync(process.execPath,[a[1],...a.slice(4)],{cwd:a[2],timeout:Number(a[3]),killSignal:"SIGKILL",encoding:"utf8",maxBuffer:33554432});console.log(r.status===null?("KILLED "+(r.signal||"?")+(r.error?" "+(r.error.code||r.error.message):"")):r.status);console.log("re-ran under the same "+a[3]+"ms bound")' "/Users/kirillpovarenkin/pantara-promptdesk/check-lanes.mjs" "/Users/kirillpovarenkin/pantara-promptdesk" "20000"`
