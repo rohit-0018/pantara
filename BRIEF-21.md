@@ -385,7 +385,7 @@ without its screenshots is incomplete.**
   | | references | constrained this round |
   |---|---:|---|
   | a post names its author · its job · its project · its parent · its audience | 149 · 46 · 11 · 33 · 8 | ✅ **yes** — `D3` creates posts |
-  | a like names a member and a post | 1,086 | ✅ **yes** — `D7` creates the join |
+  | a like names a member and a post | 1,086 | ✅ **yes** — ⚑ **table in `D3`, keys and uniqueness in `D7`** |
   | ⛔ **a job names who issued it · who holds it** | ⛔ **1,470 · 1,377** | **round 23** — 2,847 references, **61.5% of the whole walk**, and the largest single block |
   | a message names its author · its job · its project | 148 · 11 · 12 | **round 23** — the DM round |
   | a room names its venture · project · society | 5 · 4 · 4 | **round 23** |
@@ -424,6 +424,13 @@ without its screenshots is incomplete.**
   classes or in none.** ⚑ **Driven to fail first** by deleting one kind from the file and asserting the
   total stops matching, and by putting one kind in two classes and asserting it is named.
 
+  ⛔ **AND ONE ASSERTION THAT EXISTS ONLY BECAUSE THIS ROW ALREADY FAILED WITHOUT IT: THE OWNING ROW
+  MUST CLAIM THE WORK.** For every kind routed to another row, **that row's own text is searched for
+  the claim, and a key routed to a row which does not claim it is NAMED.** *Routing is not delivery.
+  Checking that a destination was written down, without checking the destination received anything,
+  is the exact fault this gate is for.* **Driven to fail first** by deleting one receiving paragraph
+  and asserting the gate names that row.
+
   ⛔ **AND THE TWO FAIL-DRIVES MOVE WITH THEIR KEYS, BECAUSE THEY CANNOT RUN HERE:**
   - **into `D3`** — *insert a post naming a job that does not exist; assert **the database** refuses
     it, not the application.*
@@ -451,10 +458,19 @@ without its screenshots is incomplete.**
 
   **⛔ THE TRAP, AND THE NUMBER THAT SETTLES IT.** `Post.likes` is `string[]` — the handles of the
   people who liked it — **1,086 pairs today.** **That is a join table, not a column**, and storing it
-  as JSON is the decision that makes `D7` a rewrite instead of an insert. ⚑ **THE JOIN TABLE IS
-  `D7`'S, NOT THIS ROW'S** — *revision 3 said both in two places and a table with 1,086 rows may not
-  have ambiguous ownership.* **This row seeds the 1,086 pairs into the shape `D7` will constrain; `D7`
-  adds the uniqueness and the keys.**
+  as JSON is the decision that makes `D7` a rewrite instead of an insert. ⚑ **THIS ROW CREATES THE
+  LIKES JOIN AND SEEDS ITS 1,086 PAIRS, AND THE REASON IS THIS ROW'S OWN EXIT CONDITION.** Its checker
+  compares the feed from the table against the feed from the array **field for field** — and
+  `post.likes` is a REQUIRED field that drives three rendered things: `liked`, the visible tally, and
+  every reply row's count. ⛔ **So this row cannot go green without the like data already in the
+  database.** **`D7` adds the `(member, post)` uniqueness, the two foreign keys and the write path.**
+  *Creation here, constraint there, and neither row may claim the other's half.*
+
+  > ⛔ **AND THAT IS THE SECOND TIME THIS ROUND'S OWN RULE CAUGHT ME — §④, *"no row's checker may be
+  > satisfied by a later row's work."*** *Revision 4 rewrote `D2` to obey it and then relocated the
+  > violation into this row: it ordered the seeding of 1,086 rows into a table two sentences said `D7`
+  > created.* **A move is not finished when the sender is updated. It is finished when the receiver
+  > is.**
 
   ⛔ **AND THIS ROW NOW CARRIES `D2`'S POST FOREIGN KEYS, because this is the row that creates the table
   they sit on.** **247 references** — a post's author, its job, its project, the post it answers, the
@@ -653,6 +669,22 @@ without its screenshots is incomplete.**
 
   **THE SCALE IS NOT HYPOTHETICAL.** **1,086 likes and 33 replies** across 149 posts. **Those are rows
   on day one**, so the join is exercised by the seed itself and a bad shape shows immediately.
+
+  ⛔ **AND THIS ROW NOW CARRIES `D2`'S LIKE FOREIGN KEYS, because this is the row that CONSTRAINS the
+  table they sit on** — `D3` creates and seeds it. **1,086 references — a like names a member and a
+  post — become real constraints here**, and they are `ON DELETE RESTRICT` per `D2`'s ruling, *because
+  the product already says on screen that a member's rows are never deleted and a cascade would
+  contradict the product.*
+
+  **PLUS `D2`'S SECOND FAIL-DRIVE, WHICH COULD NOT RUN THERE:** *delete an identity row that a like
+  points at, and assert **the constraint** names it — not the application.*
+
+  > ⚑ **THIS PARAGRAPH EXISTS BECAUSE ITS ABSENCE WAS THE FOURTH GAUNTLET'S FIRST FINDING.** Revision 4
+  > moved the keys out of `D2` and wrote the inheritance into `D3` **and not into here** — so **1,086 of
+  > the round's 1,333 constrained references, 81.5% of its headline guarantee, sat in two rows' prose
+  > and in no row's exit condition.** *`D2`'s checker could not catch it: it verified that every
+  > reference kind NAMES an owning row, never that the named row CONTAINS the work.* **§FOUR-V arriving
+  > at the level of the brief — a reader reporting an absence as a pass.**
 
   **THE CHECKER.** Press like twice as one member: the count returns to where it started and the table
   holds no row. Press it as two members: two rows, count of two. **Then reload.** A reply asserts the
