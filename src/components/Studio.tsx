@@ -36,14 +36,15 @@
 import Link from "next/link";
 import { Avatar } from "./Picture";
 import { Label, H, Panel, Btn, DomainMark } from "./prim";
-import { StudioWhen } from "./StudioWhen";
+import { Gantt } from "./Gantt";
+import { ganttFor } from "@/lib/gantt";
 import { Acts } from "./Acts";
 import { withFrom } from "@/lib/from";
 import { MEMBER_BY_HANDLE, SETTLEMENTS, ME } from "@/lib/seed";
 import { THREADS } from "@/lib/content";
 import { standingOf } from "@/lib/standing";
 import { NOW, DAY } from "@/lib/taxonomy";
-import { money, until } from "@/lib/fmt";
+import { money } from "@/lib/fmt";
 import type { Brick, Block } from "@/lib/types";
 
 const gbp = (v: number) => { const m = money(v); return `£${m.figure}${m.unit}`; };
@@ -70,15 +71,12 @@ export function Studio({ block, bricks }: { block: Block; bricks: Brick[] }) {
   const whole = bricks.reduce((t, b) => t + b.consideration.reduce((u, p) => u + p.gbp, 0), 0);
   const outstanding = Math.max(0, whole - released - Math.max(0, held));
 
-  /* ⛔ S10 · WHEN IT LANDS, AND IT IS COMPUTED RATHER THAN PROMISED. The whole
-     finishes when its LAST open job does — so the expected finish is the
-     furthest deadline still standing, and a project whose last job is already
-     late says so instead of quoting a date that has passed. */
-  const openBricks = bricks.filter((b) => !["settled", "verified", "expired", "returned"].includes(b.state));
-  const finish = openBricks.length ? Math.max(...openBricks.map((b) => b.deadline)) : null;
-  const late = openBricks.filter((b) => b.deadline < NOW);
-  const soonest = [...openBricks].sort((a, z) => a.deadline - z.deadline);
-
+  /* ⛔ ROUND 20 · W4 · THE DEADLINE ARITHMETIC IS GONE WITH THE SECTION IT FED.
+     Round eighteen's S10 computed the finish as the furthest `deadline` still
+     standing, which was honest about its own source and wrong about the world:
+     on `BL-0312` it served 2026-04-25 as an EXPECTED FINISH against a present
+     of 2026-09-12. `lib/gantt.ts` projects from the chain and the pooled
+     record instead, and it carries where its numbers came from. */
   /* ⛔ S9 · THE PEOPLE, AND EACH ONE IS THE WORK THEY HOLD. */
   const byHolder = new Map<string, Brick[]>();
   for (const b of bricks) if (b.holder) (byHolder.get(b.holder) ?? byHolder.set(b.holder, []).get(b.holder)!).push(b);
@@ -128,38 +126,33 @@ export function Studio({ block, bricks }: { block: Block; bricks: Brick[] }) {
         </div>
       </section>
 
-      {/* ── when it lands ────────────────────────────────────────────── */}
+      {/* ── when it lands, and what is waiting on what ──────────────── */}
       <section style={{ display: "grid", gap: 16 }}>
-        <H level={2} sub={finish
-          ? `The whole finishes when its last open job does. ${openBricks.length} are still open.`
-          : "Every job in it has closed."}>
+        {/* ⛔ ROUND 20 · W4 · THIS SECTION WAS *"When it lands"* AND IT IS THE
+            GANTT NOW. `components/StudioWhen.tsx` is DELETED and so is the
+            finish line above it. Two things were wrong with what was here and
+            both were driven on the served page:
+
+            ① THE FINISH WAS `Math.max(...openBricks.map(b => b.deadline))` —
+            one line from the one field that cannot be trusted. On `BL-0312` it
+            served **2026-04-25 · expected finish**, a date 140 days in the
+            past against the product's own `NOW` of 2026-09-12.
+
+            ② IT EXCLUDED `returned`. On `BL-0208` the returned `IN-0192`
+            blocks `CP-0122`, which blocks `SC-0164`, which blocks `LE-0136` —
+            **so the one job actually holding the project up did not appear in
+            the list of what the project was waiting for.** The Gantt gives it a
+            row, and the chain now projects `LE-0136` to 2027-01-10 instead of
+            printing the deadline field's 2026-10-02, which was seventeen days
+            BEFORE the job it waits on.
+
+            ⚑ THE PAGE'S SECTION COUNT DOES NOT RISE. This replaces a section;
+            it does not extend the page. */}
+        <H level={2} sub="How long each job has run, where jobs like it usually finish, and which jobs cannot start because of which. The gaps are the dependencies.">
           When it lands
         </H>
         <Panel>
-          <div style={{ display: "grid", gap: 13 }}>
-            {finish ? (
-              <span className="st-finish">
-                <b className="fig">{day(finish)}</b>
-                <i>expected finish — the furthest deadline still standing</i>
-                {late.length > 0 && (
-                  /* ⛔ AND A PROJECT WHOSE JOBS ARE ALREADY LATE DOES NOT GET TO
-                     QUOTE A CLEAN DATE. `walk` and `job` both fail a figure that
-                     states a thing the rows underneath contradict. */
-                  <em>{late.length} of them {late.length === 1 ? "is" : "are"} already past</em>
-                )}
-              </span>
-            ) : (
-              <span className="st-finish"><b className="fig">Closed</b><i>nothing in it is still running</i></span>
-            )}
-            {/* ⛔ S16 · THE ONE MOVEMENT THE STUDIO EARNS, and it is on the
-                only thing here a reader has to keep their place in.
-                `components/StudioWhen.tsx` carries the source and what was
-                refused from it. */}
-            <StudioWhen rows={soonest.slice(0, 6).map((b) => {
-              const u = until(b.deadline);
-              return { code: b.code, title: b.title, state: b.state, day: day(b.deadline), days: u.days, overdue: u.overdue };
-            })} />
-          </div>
+          <Gantt view={ganttFor(bricks)} home={`/block/${block.id}`} />
         </Panel>
       </section>
 

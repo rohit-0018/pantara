@@ -1,0 +1,155 @@
+/* ─── ROUND 20 · W4 · ONE TIME AXIS ─────────────────────────────────────────
+
+   > # ⛔ **THE PRODUCT ARGUES WITH ITSELF ON `BL-0208` AND IT IS ON THE SCREEN TODAY.**
+   > *Driven, not read off the source:* **`LE-0136` is dated `2026-10-02` under
+   > *When it lands*, and a thousand pixels above, under *The steps*, the same
+   > page says it cannot be taken until `SC-0164` closes — and `SC-0164` is
+   > dated `2026-10-19`.* **The last job in the chain is dated seventeen days
+   > BEFORE the job it waits on.**
+   >
+   > **Nobody can see it because ORDER is drawn on one axis and TIME on another
+   > and the page never puts them together.** *A Gantt is those two sections
+   > merged. That is the whole argument, and it costs no new data.*
+
+   ── WHAT PAID FOR IT, VERIFIED HERE RATHER THAN TAKEN ──────────────────────
+
+   **1,341 of 1,470 bricks carry both a `claimedAt` and a `deliveredAt`; 164
+   declare `dependsOn`; 155 sit in a block.** *Driven this session.*
+
+   ⛔ **AND PER-KIND DURATIONS ARE NOT REAL, WHICH DECIDES THE WHOLE DESIGN.**
+   `seed.ts` draws every duration from one uniform with no reference to
+   `typeCode`. *Spot-checked rather than taken on faith: the observed spread
+   between kind medians is **22 days**, and **105 of 400 label shuffles produce
+   a spread that large or larger — p = 0.26.*** **A quarter of random
+   relabellings look like this, so the kind label carries no information.**
+
+   ✅ **SO A BAR MAY CLAIM THE POOLED FIGURE AND NOTHING FINER:** *"30d typical ·
+   17–44 · from 1,341 finished jobs"* — never *"from 128 of this kind"*, which
+   is a receipt the record cannot honour.
+
+   ⛔ **AND NOTHING HERE READS THE REAL CLOCK.** `NOW` is frozen in
+   `taxonomy.ts` and the chart takes its present from there. *Round twenty's
+   `W3` cost an hour to this exact fault: a figure driven with `Date.now()`
+   disagrees with the product by the age of the pinned clock and looks for all
+   the world like a stale document.*                                          */
+
+import { BRICKS, BRICK_BY_CODE } from "./seed";
+import { NOW, DAY } from "./taxonomy";
+import { isClosed, topo } from "./blocks";
+import type { Brick } from "./types";
+
+/* ─── THE POOLED RECORD, COMPUTED ONCE ──────────────────────────────────── */
+
+function pooled() {
+  const d: number[] = [];
+  for (const b of BRICKS) {
+    if (!b.claimedAt || !b.deliveredAt) continue;
+    d.push(Math.round((b.deliveredAt - b.claimedAt) / DAY));
+  }
+  d.sort((a, z) => a - z);
+  const at = (p: number) => d[Math.floor(d.length * p)];
+  return { p25: at(0.25), median: at(0.5), p75: at(0.75), n: d.length };
+}
+export const POOLED = pooled();
+
+/* ─── A ROW ─────────────────────────────────────────────────────────────── */
+
+export interface GanttRow {
+  brick: Brick;
+  /** ⛔ THE FACT BAR — the only thing that actually happened. `null` when
+   *  nobody has claimed it, which is the COMMON case and not the exception. */
+  fact: { from: number; to: number } | null;
+  /** ⛔ WHERE JOBS OF THIS SORT NORMALLY FINISH, from the pooled record. It
+   *  starts at the real claim when there is one and at the projected start
+   *  when there is not. */
+  bracket: { start: number; p25: number; median: number; p75: number };
+  /** the day its last blocker is projected to finish — so the horizontal GAP
+   *  between one row and the next IS the dependency, and no line is drawn. */
+  projectedStart: number;
+  projectedFinish: number;
+  blockers: string[];
+  dependents: string[];
+  /** past the right-hand upright — read positionally, never coloured */
+  late: boolean;
+  rank: number;
+}
+
+export interface GanttView {
+  rows: GanttRow[];
+  /** ⛔ CLOSED JOBS DO NOT BECOME ROWS. Spans from `postedAt` run past 1,100
+   *  days and are undrawable at any useful scale; the closed half collapses to
+   *  one line. That is what keeps a nine-job project at one to five rows. */
+  closed: Brick[];
+  closedLast: number | null;
+  from: number;
+  to: number;
+  now: number;
+}
+
+export function ganttFor(bricks: Brick[]): GanttView {
+  const ordered = topo(bricks);
+  const closed = ordered.filter(isClosed);
+  /* ⛔ `returned` IS A ROW. `Studio.tsx` excluded it from "When it lands", and
+     on `BL-0208` the returned `IN-0192` blocks `CP-0122`, which blocks
+     `SC-0164`, which blocks `LE-0136` — so the one job actually holding the
+     project up did not appear in the list of what the project was waiting
+     for. */
+  const live = ordered.filter((b) => !isClosed(b));
+
+  const finishOf = new Map<string, number>();
+  const rows: GanttRow[] = [];
+
+  live.forEach((b, i) => {
+    const blockers = b.dependsOn.filter((c) => BRICK_BY_CODE[c] && !isClosed(BRICK_BY_CODE[c]));
+    /* a blocker already drawn has a projected finish; one that closed is done */
+    const blockerFinish = blockers
+      .map((c) => finishOf.get(c) ?? NOW)
+      .reduce((m, t) => Math.max(m, t), 0);
+
+    const claimed = b.claimedAt ?? null;
+    const delivered = b.deliveredAt ?? null;
+    const fact = claimed ? { from: claimed, to: delivered ?? NOW } : null;
+
+    /* ⛔ THE START TICK IS PARKED AT THE DAY ITS LAST BLOCKER IS PROJECTED TO
+       FINISH. An unstarted job with no blocker starts now. */
+    const start = claimed ?? Math.max(blockerFinish || NOW, NOW);
+    const bracket = {
+      start,
+      p25: start + POOLED.p25 * DAY,
+      median: start + POOLED.median * DAY,
+      p75: start + POOLED.p75 * DAY,
+    };
+    finishOf.set(b.code, bracket.median);
+
+    rows.push({
+      brick: b, fact, bracket,
+      projectedStart: start,
+      projectedFinish: bracket.median,
+      blockers,
+      dependents: live.filter((x) => x.dependsOn.includes(b.code)).map((x) => x.code),
+      /* ⛔ LATE IS POSITIONAL: the fact bar has pushed past the right-hand
+         upright. The DISTANCE is the amount, so nothing has to say it. */
+      late: !!fact && fact.to > bracket.p75,
+      rank: i,
+    });
+  });
+
+  /* ⛔ THE WINDOW IS FORWARD-LOOKING — a short way behind the present to the
+     furthest projected finish. A bar starting before it is CLAMPED and its
+     true figure goes in the label, never faded. */
+  const back = NOW - 21 * DAY;
+  const to = rows.reduce((m, r) => Math.max(m, r.bracket.p75, r.fact?.to ?? 0), NOW + 30 * DAY);
+  const from = Math.min(back, ...rows.map((r) => Math.max(r.fact?.from ?? back, back)));
+
+  return {
+    rows, closed,
+    closedLast: closed.length
+      ? closed.reduce((m, b) => Math.max(m, b.settledAt ?? b.verifiedAt ?? b.deliveredAt ?? 0), 0) || null
+      : null,
+    from, to, now: NOW,
+  };
+}
+
+/** how far into the window a moment sits, 0–1. Clamped, never wrapped. */
+export const at = (t: number, v: GanttView) =>
+  Math.max(0, Math.min(1, (t - v.from) / Math.max(1, v.to - v.from)));

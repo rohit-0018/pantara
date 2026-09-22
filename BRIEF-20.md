@@ -460,7 +460,68 @@ decides the answer before the measurement.
   **THE CHECKER:** `npm run at-rest` reads figures in the settled frame against the record, so a wrong
   total goes red. `npm run job` proves the row's action is the screen's primary one.
 
-- [ ] **W4 · A PROJECT IS DRAWN ON ONE TIME AXIS — WHAT HAPPENED, WHAT USUALLY HAPPENS, AND WHAT IS WAITING ON WHAT** ⚑ *this is the Gantt, and it is the row you asked for by name*
+- [x] **W4 · A PROJECT IS DRAWN ON ONE TIME AXIS — WHAT HAPPENED, WHAT USUALLY HAPPENS, AND WHAT IS WAITING ON WHAT** ⚑ *this is the Gantt, and it is the row you asked for by name*
+
+  ✅ **CLOSED. `lib/gantt.ts` + `components/Gantt.tsx`, in the slot *When it lands* used to hold.**
+  *`walk` twelve gates clean · `job` 35 of 35 · `at-rest` clean · `contrast` clean · `dead` clean ·
+  `seed` `b14dc49016f7cef3` unmoved.*
+
+  > # ⛔ **THE CONTRADICTION IS RESOLVED, AND IT WAS VERIFIED ON THE SERVED PAGE BEFORE A LINE WAS WRITTEN.**
+  > **`LE-0136` · deadline `2026-10-02` · `dependsOn: ["SC-0164"]` · `SC-0164` deadline
+  > `2026-10-19`.** *The last job in the chain was dated seventeen days before the job it waits on.*
+  > ✅ **The Gantt projects it to `2027-01-10` from the chain and the pooled record, and prints
+  > *"cannot start until SC-0164 closes"* on the same row.** `notes/shots/w4-gantt.png`.
+
+  **THE THREE ESTABLISHING FACTS, RE-DRIVEN AND EXACT:** *1,341 of 1,470 bricks carry both a
+  `claimedAt` and a `deliveredAt` · 164 declare `dependsOn` · 155 sit in a block.* **Pooled duration
+  `17 / 30 / 44`.**
+
+  ⛔ **AND THE PER-KIND CLAIM WAS SPOT-CHECKED RATHER THAN TAKEN ON FAITH, because the whole design
+  rests on it.** *The observed spread between kind medians is **22 days** — which looks like a signal
+  until you shuffle the labels: **105 of 400 shuffles produce a spread that large or larger, p = 0.26**.*
+  **A quarter of random relabellings look like this, so the kind label carries no information** — and
+  the sentence beside the bar reads *"30d typical · 17–44 · from 1,341 finished jobs"* and never
+  *"from 128 of this kind"*, which is a receipt the record cannot honour.
+
+  ⚑ **THE SUBTRACTION IS REAL: `components/StudioWhen.tsx` IS DELETED, and so is the finish line
+  above it.** *Both faults were driven:* **`Studio.tsx` computed the finish as
+  `Math.max(...openBricks.map(b => b.deadline))` and served `2026-04-25` on `BL-0312` — a date 140
+  days in the past against the product's own `NOW` of 2026-09-12** — *and it excluded `returned`, so
+  on `BL-0208` the returned `IN-0192` blocks `CP-0122` blocks `SC-0164` blocks `LE-0136`, and **the
+  one job actually holding the project up did not appear in the list of what the project was waiting
+  for.*** **The Gantt gives it a row. The page's section count does not rise.**
+  ⛔ *`npm run dead` then named five orphaned CSS classes the moment the component went, and
+  `MECHANISMS.md` fell 32 → 31 — the reading band went with the list it ran along. `INVENTED.md`
+  carries the reversal beside the original entry rather than deleting it, and says why it is not
+  re-homed: **the Gantt has no entrance and no band.***
+
+  ⛔ **EVERY DECISION IS MADE AGAINST ONE MEASUREMENT: the busiest project draws 5 live rows, the
+  median draws 2, and two draw none. THIS CHART FAILS FOR EMPTINESS, NOT CLUTTER.** *So: no
+  gridlines, no axis ticks, no legend, no header row, no status colour, no percentage, no delay
+  badge.* ⚑ **And the bracket is ONE element rather than four** — *two uprights, a spine and a median
+  tick is four marks per row and eight on a median project before a single fact is drawn; it is one
+  box with a left and right border and a single tick inside.*
+
+  ✅ **LATENESS IS NEVER A HUE** — *`lib/bands.ts` rules that urgency is WEIGHT, and a ruling
+  outranks a population.* **Past the right-hand upright the bar THICKENS, and the distance IS the
+  amount.** ✅ **Zero lines at rest**: an unstarted job's start is parked at its last blocker's
+  projected finish, *the gap IS the dependency*, and a row says `waits on 1` in quiet ink. **Edges
+  only while a row is touched, bounded at five by the record.**
+
+  ⚑ **THREE THINGS FOUND BY LOOKING, NOT BY READING:** *the present's date sat on the first row's
+  title — the one label the chart cannot do without was the one overlapping content · `1,341` inside
+  `.fig` rendered as `1, 341`, the mono comma wide enough to read as two numbers, so the provenance
+  is prose now · and at 390 the caption sat on the bracket, so the stacked track gets a line rather
+  than a smaller font, because `npm run type` fails a floor lowered to fit.*
+
+  > ⛔ **AND ROUND NINETEEN'S WORK PAID OFF INSIDE ONE ROUND.** *`contrast` reported
+  > **`4.29:1 needs 4.5 · 10px · "2026-09-12"`** — my own new label, `--color-ink-3` at 10px, under
+  > the floor.* **That gate held no non-zero exit at all until `S6` built one, so this would have
+  > printed *"Every string clears its floor"* and shipped.**
+
+<!-- ⛔ NEXT ACTION: W5 — the Workshop quotes time the way it already quotes money.
+     The pooled triple and its provenance are in `lib/gantt.ts` as POOLED; the
+     price quote is `lib/making.ts`. Drive what the desk quotes today first. -->
 
   **THE END.** A reader opening a project sees, in one drawing, how long each job has been running,
   how long jobs like it usually take, where today sits between those two, and which jobs cannot start

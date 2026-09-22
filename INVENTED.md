@@ -2282,7 +2282,27 @@ reversed, reverse it to a SHARED count rather than to three private ones.**
 
 ---
 
-## ROUND 18 · S16 · A READING BAND THAT ADDS AND NEVER DIMS — `components/StudioWhen.tsx`
+## ROUND 18 · S16 · A READING BAND THAT ADDS AND NEVER DIMS — ⛔ **REVERSED BY ROUND 20 · W4**
+
+> # ⛔ **`components/StudioWhen.tsx` IS DELETED AND SO IS THE SECTION IT LIVED IN.**
+> **The entry below stands as written — it was right, and its reasoning is worth keeping — but the
+> code is gone.** *Round twenty's `W4` replaced *"When it lands"* with the Gantt, because the list
+> this band ran along was a list of `deadline` values, and the `deadline` field is the one field that
+> contradicts the dependency graph: on `BL-0208` it dated the last job in a chain **seventeen days
+> before the job it waits on.***
+>
+> ⚑ **THE MECHANISM WENT WITH IT: `MECHANISMS.md` fell 32 → 31 distinct Motion+, still above the
+> floor of 25.** *It is not re-homed on the Gantt, and that is deliberate: **the Gantt has no
+> entrance and no reading band.** A bar that grows on arrival animates a measurement, and a band that
+> follows your eye across a chart implies the chart is tracking you.* **The only movement on it is
+> the hover edges, which are a response to a person.**
+>
+> ⛔ **AND THE CONDITION THIS WAS BOUND TO IS EXACTLY WHY IT WENT:** *"a list long enough to scroll
+> and uniform enough to lose your place in… it does not belong on a list of five things you can see
+> at once."* **The Gantt's median project draws TWO rows.** *The band was never going to be right
+> here; the list it was built for is what was wrong.*
+
+### the original entry, unedited
 
 **Visual/motion.** From `motion://examples/react/scroll-highlight` (MotionScore S). `onViewportEnter`
 with `viewport.margin: "-28% 0px -68% 0px"` — a strip a third of the way down the screen rather than

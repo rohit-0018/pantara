@@ -10,9 +10,9 @@
 > **A MECHANISM here is a WAY OF MOVING, not a file and not an instance. `AnimateNumber` on**
 > **twenty tabs is ONE row below. A tab's floor is met by mechanisms nothing else uses.**
 
-**Motion+ mechanisms resolved into the product: 32. The floor is 25.** ✅ **met**
+**Motion+ mechanisms resolved into the product: 31. The floor is 25.** ✅ **met**
 
-**Every way of moving, Motion+ and CSS together: 58.**
+**Every way of moving, Motion+ and CSS together: 57.**
 
 ## ① THE MOTION+ MECHANISMS — these count toward F5
 
@@ -29,7 +29,6 @@
 | `drag` | a surface a pointer can throw | `motion://docs/react/react-gestures` | 3 — `components/FlowCanvas.tsx`, `components/RetestSlider.tsx`, `components/Swipe.tsx` |
 | `layout projection` | an element animates between two layouts it never tweened | `motion://docs/react/react-layout-animations` | 9 — `components/ClerkDoor.tsx`, `components/CutPlan.tsx`, `components/Follow.tsx` +6 |
 | `motionPath · offsetDistance` | an element travels a real SVG path | `motion://examples/react/motion-path` | 2 — `components/FlowCanvas.tsx`, `components/TheWay.tsx` |
-| `onViewportEnter · a reading band` | the row inside a strip of the screen knows it is the one being read | `motion://examples/react/scroll-highlight` | 1 — `components/StudioWhen.tsx` |
 | `path drawing · pathLength` | a stroke draws itself along its own length | `motion://examples/react/path-drawing` | 4 — `components/CompanyTree.tsx`, `components/TheWay.tsx`, `components/blockdraw.tsx` +1 |
 | `Reorder · drag to order` | a list a pointer can re-order, with the others giving way | `motion://docs/react/react-reorder` | 1 — `components/Credential.tsx` |
 | `ScrambleText` | characters cycle before settling | `motion://docs/react/react-scramble-text` | 2 — `components/Tiers.tsx`, `components/WireFlank.tsx` |
