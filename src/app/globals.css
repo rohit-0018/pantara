@@ -4627,3 +4627,9 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 .mk-bench span { font-size: var(--t-meta); color: var(--color-ink-2); line-height: 1.45; max-width: 68ch; }
 .mk-bench:hover { border-color: var(--fl-deep, var(--color-ink-3)); }
 .mk-bench:hover b { color: var(--color-brand); }
+
+/* ⛔ ROUND 20B · B4 · what the Studio cannot do yet, said once and quietly.
+   Not a banner: a banner is a second way of saying what `records` says, and
+   an apology at the top of a surface is louder than the thing it qualifies. */
+.mk-honest { margin: 0; font-size: var(--t-meta); color: var(--color-ink-3); line-height: 1.5; max-width: 76ch; }
+.mk-honest b { font-weight: 650; color: var(--color-ink-2); }

@@ -113,6 +113,19 @@ if (studio) {
   figures = { id, onFloor, onPage };
 }
 
+/* ⛔ B4 · does the joined tab say what it cannot do yet? */
+let honest = false;
+try {
+  await page.goto(BASE + "/make", { waitUntil: "domcontentloaded" });
+  await settle();
+  honest = await page.evaluate(() => {
+    const m = document.querySelector("main") || document.body;
+    const acts = m.querySelectorAll("button").length > 0;
+    const says = /moves nothing yet|nothing has moved yet/i.test(m.innerText || "");
+    return !acts || says;
+  });
+} catch {}
+
 await browser.close();
 
 console.log(`\n  STUDIO WALK — from the rail, no typed URL, no all-places palette`);
@@ -163,5 +176,18 @@ if (!same) {
   console.log(`     fault on two surfaces.\n`);
   process.exit(1);
 }
+/* ─── ROUND 20B · B4 · NOTHING ON THIS SURFACE MIMES ────────────────────────
+   ⛔ **`walk` already enforces the rule over the tree** — every `ActBtn` passes
+   `onAct` or `records`, never neither and never both. **What this asserts is
+   the surface-level half: the tab a member now arrives at SAYS, before any
+   press, that its acts write and move nothing.** *The sentence is the product's
+   own — `records` renders "nothing has moved yet" after a press, and this is
+   the same claim where it can be read first.* */
+if (!honest) {
+  console.log(`    ✗  Pantara Studio offers acts and does not say they move nothing yet\n`);
+  console.log(`  ⛔ A TAB THAT LOOKS THIS CONFIDENT AND WRITES NOTHING IS TELLING A MEMBER A LIE.\n`);
+  process.exit(1);
+}
+console.log(`    ✓  and it says, before any press, that its acts write and move nothing yet`);
 console.log("");
 process.exit(0);

@@ -181,6 +181,26 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
               </>
             )}
 
+            {/* ⛔ ROUND 20B · B4 · WHAT THIS TAB CANNOT DO YET, IT SAYS — AND IT
+                SAYS IT ONCE, IN THE PRODUCT'S OWN WORDS.
+
+                Driven: the Studio's whole stack carries **0 `onAct` callbacks,
+                0 API routes and 0 server actions** — the four `onAct` sites in
+                the tree are `ClerkDoc` and `Countersign`, neither of them
+                here. Every act on this surface renders a pill reading
+                *"Written to … — nothing has moved yet"* and changes nothing.
+
+                ⛔ **`ActBtn`'s `records` ALREADY SAYS THIS AND THE ROW FORBIDS
+                A SECOND WAY OF SAYING IT** — so this is not a badge on
+                thirty-nine controls. It is the same sentence, once, where a
+                member can read it BEFORE pressing rather than after. **Joining
+                the two halves into one confident-looking tab is exactly the
+                moment that stops being obvious.** */}
+            <p className="mk-honest">
+              Every act in this Studio writes to a record and moves nothing yet — the pill after a
+              press says so too. <b>The signing, the money and the calendar are the next rounds.</b>
+            </p>
+
             {/* ⛔ ROUND 20 · W2 · THE CLAIM IS KEPT AND THE TAB IS NOT. One
                 line at the foot, carrying its own count. */}
             <Link href="/make?t=accept" className="mk-accept" style={{ ["--fl-deep" as string]: hue.deep }}>

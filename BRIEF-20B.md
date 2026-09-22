@@ -227,7 +227,52 @@ without its screenshots is incomplete.**
   **THE CHECKER.** The figures on the new surface and the figures on `/block/[id]` for the same project
   are **identical, asserted by a gate**, not by looking. **Driven to fail first** by changing one input.
 
-- [ ] **B4 · WHAT THE STUDIO CANNOT DO YET, IT SAYS — IT DOES NOT MIME**
+- [x] **B4 · WHAT THE STUDIO CANNOT DO YET, IT SAYS — IT DOES NOT MIME**
+
+  ✅ **CLOSED. The rule was already enforced; the half that was missing is the one a member reads
+  BEFORE pressing.**
+
+  **THE PREMISE IS EXACT AND I RE-DROVE IT:** *the Studio's whole stack carries **0 `onAct`
+  callbacks, 0 API routes and 0 server actions**. The four `onAct` sites in the tree are `ClerkDoc`
+  and `Countersign`, neither of them here.* ⚑ *39 `ActBtn` call sites, 35 with `records` — the row
+  says 38 and 34, one round old.*
+
+  ✅ **THE "NO THIRD CASE" GATE ALREADY EXISTS AND ALREADY RUNS.** *`scripts/act.mjs`'s
+  `actFindings()` walks the whole tree and fails any `ActBtn` declaring neither `onAct` nor `records`
+  — or both — and **`walk.mjs` imports and runs it as a rule.*** **It is not a chain link; it is
+  enforced inside one, which is stronger.** *It covers `Acts.tsx`, `Stalled.tsx` and `Frozen.tsx`
+  because it walks rather than lists.*
+
+  > # ⛔ **SO THE ONLY THING GENUINELY MISSING WAS THE MOMENT.**
+  > **`records` renders *"Written to … — nothing has moved yet"* AFTER a press. At rest, a member
+  > sees `Re-price it to £118k` in the brand fill and has no way to know.** *Joining the two halves
+  > into one confident-looking tab is exactly the moment that stops being obvious.*
+  > ✅ **One line, at the foot, in the product's own words — not a badge on thirty-nine controls, and
+  > not a second mechanism, which this row forbids. It is the same sentence, earlier.**
+
+  ✅ **AND IT IS ASSERTED: `studio-walk` requires that a surface offering acts says they move nothing
+  yet.** *Driven to fail by changing the line to "Every act in this Studio is ready":*
+  **`✗ Pantara Studio offers acts and does not say they move nothing yet` · `⛔ A TAB THAT LOOKS THIS
+  CONFIDENT AND WRITES NOTHING IS TELLING A MEMBER A LIE.` · exit 1.**
+
+  ⚑ **AND THE REFERENCE BASE IS ASSEMBLED, WHICH §SOURCES NOW REQUIRES — `notes/studio-sources.md`.**
+  > **Spotify · "What's New", the empty state** — refero `748901db-08d9-4ce8-b9a1-1fd04065be2e`,
+  > opened. *The absence is stated in the content column, in the content's own type.* ⛔ **NO BANNER,
+  > no coloured strip, no icon.**
+  **TAKEN: the refusal of a banner** — *a strip across the top is louder than the thing it qualifies,
+  and it qualifies the whole surface when only part of it is affected.*
+  ⛔ **REFUSED: its POSITION.** *Spotify's line is the whole content column because for Spotify there
+  is nothing else; **Pantara Studio is full** — eleven projects, £527k behind signatures, a Gantt.*
+  **The distance between "nothing here yet" and "everything here is real except the pressing" is the
+  whole problem, and the reference solves the first.** *So the line sits at the foot, quiet, where it
+  is read after the content rather than instead of it.*
+  ⚑ **`B4` adds no movement, so it names no motion source** — *and `STILL.md`'s rule is that a
+  sentence about what a surface cannot do is the last thing here that should animate.*
+
+  ⛔ **`B1` WAS BUILT BEFORE §SOURCES EXISTED AND CARRIES NO REFERENCE BASE. The desk has taken that
+  debt and `B1` is not reopened** — *but `notes/studio-sources.md` records what the next round that
+  touches this composition owes: `screens` for the pattern and `flows` for the journey, never
+  `styles` alone.*
 
   **THE END.** Every control in Pantara Studio that does not yet change anything says so, in the
   product's own words, in the one place that already does this.
