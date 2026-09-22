@@ -21,10 +21,71 @@
 
 import { ANALYST_OPENING } from "./content";
 import { comparables } from "./consensus";
-import { TYPE_BY_CODE } from "./taxonomy";
+import { TYPE_BY_CODE, DAY } from "./taxonomy";
+import { BRICKS } from "./seed";
 import type { DraftBlock, DraftBrick, DomainId } from "./types";
 
-const WEEK_PER_JOB = 2.2;
+/* ─── ROUND 20 · W5 · THE WORKSHOP QUOTED TIME FROM A CONSTANT ──────────────
+
+   ⛔ **`WEEK_PER_JOB = 2.2` WAS THE SOLE INPUT TO EVERY DURATION THIS FILE
+   QUOTES, and the rule that fixes it sits four lines above it** — *median of
+   comparables, refuse below three* — **obeyed for MONEY since the file was
+   written and ignored for TIME.**
+
+   **DRIVEN END TO END, on the product's own clock and never `Date.now()`:**
+
+     | segment                  |     n | median |
+     |--------------------------|------:|-------:|
+     | posted → claimed         | 1,377 |    6 d |
+     | claimed → delivered      | 1,341 |   30 d |
+     | delivered → verified     | 1,249 |    7 d |
+     | **posted → verified**    | **1,249** | **44 d** |
+
+   ⚑ **AND THE FULL FIGURE IS MEASURED END TO END, NOT SUMMED.** *The brief adds
+   the three segment medians to 43 days; the median of the whole journey is
+   **44**.* **A median of sums is not a sum of medians, and the thing a member
+   is about to commit somebody to is the whole journey.** `44 d = 6.29 weeks`.
+
+   ⛔ **SO THE WORKSHOP UNDERSTATED ITS OWN RECORD BY 2.86×** — it quoted two
+   weeks for a job the record says takes six and a quarter.
+
+   > # ⛔ **AND `W5` ASKS FOR THIS PER KIND OF WORK. THE RECORD WILL NOT SUPPORT THAT, AND `W4` ALREADY RULED ON IT.**
+   > *`W4` found the claimed→delivered duration statistically indistinguishable
+   > from a shuffled label (`p = 0.26`, spot-checked).* **Re-driven here for the
+   > FULL journey, which is a different measurement and deserved its own test:
+   > the observed spread between kind medians is 26 days, and 27 of 400 label
+   > shuffles produce a spread that large or larger — `p = 0.07`.**
+   > ⚑ *Suggestive, and not significant at any conventional bar — and it is 32
+   > kinds tested at once, which is exactly where a p of 0.07 stops meaning what
+   > it looks like it means.*
+   > ⛔ **A per-kind duration would therefore be a receipt the record cannot
+   > honour, which is the same sentence `W4` used to refuse the per-kind
+   > bracket. The quote is POOLED and says so.**
+
+   ✅ **WHAT SURVIVES OF THE ROW IS ITS OTHER HALF AND IT IS THE REAL DEFECT:
+   the figure comes from the record now instead of from a constant, and it
+   carries where it came from.**                                              */
+
+/** ⛔ MEASURED, NEVER TYPED — the median whole journey, posted to verified,
+ *  over every job that finished one. The Workshop quotes this and nothing
+ *  finer; `lib/gantt.ts` quotes the same record for the bar's bracket. */
+function measuredWeeksPerJob(): { weeks: number; days: number; n: number } {
+  const d: number[] = [];
+  for (const b of BRICKS) {
+    if (!b.postedAt || !b.verifiedAt) continue;
+    d.push(Math.round((b.verifiedAt - b.postedAt) / DAY));
+  }
+  d.sort((a, z) => a - z);
+  const days = d.length ? d[Math.floor(d.length / 2)] : 0;
+  return { weeks: days / 7, days, n: d.length };
+}
+
+/** ⛔ AND IT REFUSES WHEN THE RECORD IS THIN — the same bar `priced` uses for
+ *  money, three, applied to time for the first time. Below three finished
+ *  journeys there is no figure to state. */
+export const JOURNEY = measuredWeeksPerJob();
+export const WEEK_PER_JOB = JOURNEY.n >= 3 ? JOURNEY.weeks : 0;
+export const TIME_THIN = JOURNEY.n < 3;
 
 /** The record's own answer for a draft: median of settled comparables, and
     whether there are enough of them to state one at all. */
@@ -103,7 +164,11 @@ export function shapes(objective: string): DraftBlock[] {
     return {
       id, cut, name, objective, headline, tradeoff, bricks: b,
       depth: d, width: widthOf(b), gbp: sum(b),
-      weeks: Math.max(2, Math.round(d * WEEK_PER_JOB)),
+      /* ⛔ NO `Math.max(2, …)` FLOOR. It existed to stop the old constant
+         producing a one-week quote, and a floor on a measured figure is the
+         constant coming back in through a side door. A thin record returns
+         nothing; a measured one returns what it measured. */
+      weeks: TIME_THIN ? null : Math.round(d * WEEK_PER_JOB),
     };
   };
 

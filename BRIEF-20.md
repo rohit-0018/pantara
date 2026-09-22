@@ -644,7 +644,48 @@ decides the answer before the measurement.
   confirm it is named — before any pass is believed. **Whether the weight step between a normal bar
   and an overrun bar carries at a glance is your eye, after the render.**
 
-- [ ] **W5 · THE WORKSHOP QUOTES TIME THE WAY IT ALREADY QUOTES MONEY**
+- [x] **W5 · THE WORKSHOP QUOTES TIME THE WAY IT ALREADY QUOTES MONEY**
+
+  ✅ **CLOSED. `WEEK_PER_JOB` IS MEASURED, NOT TYPED** — `lib/making.ts`. *`seed` unmoved · `job` 35
+  of 35 · `dead`, `vars`, `type` clean.*
+
+  **THE SEGMENT TABLE IS CONFIRMED EXACTLY:** *posted→claimed **6d** (n 1,377) · claimed→delivered
+  **30d** (n 1,341) · delivered→verified **7d** (n 1,249).*
+
+  ⚑ **BUT THE FULL FIGURE IS 44 DAYS, NOT 43 — AND THE DIFFERENCE IS THE METHOD.** *This row adds the
+  three segment medians to 43; the median of the whole journey, measured end to end over the same
+  1,249 jobs, is **44**.* **A median of sums is not a sum of medians, and what a member is about to
+  commit somebody else to is the whole journey.** *So the quote is `44d = 6.29 weeks`, and the
+  understatement was **2.86×**, not 2.79.*
+
+  > # ⛔ **AND THIS ROW ASKS FOR IT *PER KIND OF WORK*. THE RECORD WILL NOT SUPPORT THAT, AND `W4` ALREADY RULED ON THE SAME QUESTION.**
+  > *`W4` found the claimed→delivered duration indistinguishable from a shuffled label at `p = 0.26`.*
+  > **The FULL journey is a different measurement and got its own test: observed spread between kind
+  > medians **26 days**, and **27 of 400 shuffles produce a spread that large or larger — `p = 0.07`**.*
+  > ⚑ **Suggestive, not significant at any conventional bar — and it is 32 kinds tested at once,
+  > which is exactly where a p of 0.07 stops meaning what it looks like it means.**
+  > ⛔ **A per-kind duration would be a receipt the record cannot honour, which is the sentence `W4`
+  > used to refuse the per-kind bracket. The quote is POOLED and the surface says so.**
+
+  ✅ **WHAT THE WORKSHOP QUOTES NOW, AND THE MOVE IS LARGE:** *one brick **2 → 6** weeks · a sequence
+  of nine **20 → 57** · run wide **9 → 25**.* **Those are the record's own answers, and the twelve-week
+  objective on the desk is now visibly impossible on every cut — which is a true thing for the surface
+  to show and was hidden by a constant.**
+
+  ✅ **AND THE REFUSAL IS REAL, NOT DECORATIVE.** *`TIME_THIN` applies the same bar money has obeyed
+  since this file was written — **three** — so a thin record yields `weeks: null` and the plan prints
+  *"no duration — under three finished jobs to measure"*.* ⛔ **The `Math.max(2, …)` floor is
+  DELETED: it existed to stop the old constant quoting one week, and a floor on a measured figure is
+  the constant returning through a side door.**
+
+  ⚑ **THE FIGURE CARRIES WHERE IT CAME FROM, the way the price beside it always has:** *"44d is the
+  median whole job in this record — posted to verified, over 1,249 that finished one. Pooled, because
+  the kind of work does not predict how long it takes."* `notes/shots/w5-plan.png`.
+
+<!-- ⛔ NEXT ACTION: W6 — a project's money is one arithmetic and every pound
+     that moved names the test that released it. `Studio.tsx` already computes
+     held/released/outstanding from SETTLEMENTS; drive whether the three agree
+     with `lib/money.ts` before adding anything. -->
 
   **THE END.** The duration a member reads *before* committing other people's time comes from the
   record, per kind of work, and is refused where the record is thin.

@@ -111,7 +111,11 @@ export function MakeDesk({
   /* the live draft for the CHOSEN cut, and its week figure by the same ratio the
      cards use — one arithmetic, read in two places, never re-derived */
   const chosen = rows[pick] ?? shape.bricks;
-  const chosenWeeks = Math.max(chosen.length ? 1 : 0,
+  /* ⛔ ROUND 20 · W5 · NULL IS AN ANSWER. A thin record states no duration,
+     the same way `priced` states no price under three comparables — so this
+     scales a figure when there is one and passes the refusal through when
+     there is not. */
+  const chosenWeeks = shape.weeks === null ? null : Math.max(chosen.length ? 1 : 0,
     Math.round(shape.weeks * (shape.bricks.length ? chosen.length / shape.bricks.length : 0)));
   const isBlock = shape.cut !== "one";
   /* ⛔ ROUND THREE N2 · A REFUSAL RENDERED AND NEVER ENFORCED, BESIDE AN ENABLED
@@ -246,7 +250,7 @@ export function MakeDesk({
               /* weeks and width scale with what is actually left: a cut that has
                  lost a third of its jobs does not still take nine weeks */
               const ratio = s.bricks.length ? live.length / s.bricks.length : 0;
-              const liveWeeks = Math.max(live.length ? 1 : 0, Math.round(s.weeks * ratio));
+              const liveWeeks = s.weeks === null ? null : Math.max(live.length ? 1 : 0, Math.round(s.weeks * ratio));
               const liveWidth = Math.max(live.length ? 1 : 0, Math.min(s.width, live.length));
               return (
                 /* ⛔ ROUND 14 · S3 · THE CHOSEN CUT IS A CARD; THE OTHER TWO ARE

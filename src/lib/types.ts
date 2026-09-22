@@ -764,7 +764,11 @@ export interface DraftBlock {
   /** How many people could be working at once at the widest point. */
   width: number;
   gbp: number;
-  weeks: number;
+  /** ⛔ ROUND 20 · W5 · NULL WHEN THE RECORD IS TOO THIN TO STATE ONE. Time
+   *  now obeys the same bar money has obeyed since `making.ts` was written —
+   *  median of comparables, refuse below three — so a duration is a figure the
+   *  record can honour or it is absent. It is never a constant. */
+  weeks: number | null;
 }
 
 

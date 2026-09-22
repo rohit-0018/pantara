@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { useMotionUITheme } from "./motion-ui/ui-theme";
 import { DOMAIN_HUE } from "@/lib/palette";
 import type { DraftBrick } from "@/lib/types";
+import { JOURNEY } from "@/lib/making";
 
 /* ─── ROUND 9V · V-F3 · THE SHAPE, MORPHED — the Workshop's signature ─────────
 
@@ -44,7 +45,9 @@ import type { DraftBrick } from "@/lib/types";
 export function CutPlan({ bricks, hue, weeks }: {
   bricks: DraftBrick[];
   hue: string;
-  weeks: number;
+  /** ⛔ ROUND 20 · W5 · null when the record is too thin to state a duration —
+   *  the same bar money has always obeyed. */
+  weeks: number | null;
 }) {
   const reduced = useReducedMotion();
   const theme = useMotionUITheme();
@@ -80,9 +83,26 @@ export function CutPlan({ bricks, hue, weeks }: {
         <span className="eyebrow">The plan, drawn</span>
         <span className="cp-say">
           <b>{cols.length}</b> {cols.length === 1 ? "step" : "steps"} deep · <b>{lanes}</b> at once ·{" "}
-          <b>{weeks}</b> weeks
+          {/* ⛔ ROUND 20 · W5 · A DURATION THE RECORD CANNOT SUPPORT IS ABSENT,
+              NOT ZERO AND NOT A GUESS. Below three finished journeys there is
+              nothing to state, and saying so is the answer. */}
+          {weeks === null
+            ? <i className="cp-thin">no duration — under three finished jobs to measure</i>
+            : <><b>{weeks}</b> weeks</>}
         </span>
       </div>
+
+      {/* ⛔ ROUND 20 · W5 · THE FIGURE CARRIES WHERE IT CAME FROM, the way
+          the price beside it has since this file was written. Until today
+          every duration here came from `WEEK_PER_JOB = 2.2`, a constant with
+          no source, which understated the record by 2.86×. */}
+      <span className="cp-from">
+        {weeks === null
+          ? <>The record holds under three finished jobs of this shape.</>
+          : <>{JOURNEY.days}d is the median whole job in this record — posted to verified,
+             over {JOURNEY.n.toLocaleString()} that finished one. Pooled, because the kind of
+             work does not predict how long it takes.</>}
+      </span>
 
       <div className="cp-grid" style={{ gridTemplateColumns: `repeat(${cols.length}, minmax(96px, 1fr))` }}>
         {cols.map((col, i) => (

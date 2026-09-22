@@ -4505,3 +4505,10 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
   .gt-fact[data-late] { top: 0; }
   .gt-bracket i { top: -1px; }
 }
+
+/* ⛔ ROUND 20 · W5 · a duration the record cannot support */
+.cp-thin { font-style: normal; color: var(--color-ink-3); }
+/* ⛔ ROUND 20 · W5 · PROVENANCE GETS ITS OWN ROW. `.cp-head` is a wrapping
+   flex with `space-between`, so a third child lands beside the figures and
+   competes with them. Where a figure came from sits UNDER the figure. */
+.cp-from { flex: 1 0 100%; font-size: var(--t-micro); color: var(--color-ink-3); line-height: 1.45; max-width: 72ch; }
