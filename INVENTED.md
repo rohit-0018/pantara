@@ -2343,3 +2343,92 @@ second mechanism for the same problem would be the invention; using the first on
 is better and this should go.
 **To reverse:** lift the palette's open state into a provider at the app root and pass a setter. **Do
 it for `pantara:rail` at the same time or the product will have two answers to one question.**
+
+---
+
+## ROUND 19 · S1 · AN ACT'S RANK IS ITS CONSEQUENCE, NEVER ITS COUNT — `lib/acts.ts`
+
+**Functional.** `actsOn(bricks, me)` returns the five acts `/brick` already settles, gated on the
+member's own relationship to each job, **sorted by what the act DOES and not by how many it applies
+to.** A single job waiting on your tick outranks nine you could take.
+
+⛔ **THE INVENTION IS THE ORDER, and the alternative is what every list does: sort by size.** *Driven
+across all 24 projects — 20 offer at least one act, 2 name who they are waiting on, 2 have closed.*
+**A project page sorted by count would have put "Take one of the 9 that are open" above "Tick the job
+that is waiting on you", which is a stranger's act above the holder's on the holder's own page.**
+
+⚑ **AND THE SCOPE IS A CLASS, WHICH IS WHY IT IS A LIBRARY AND NOT A COMPONENT.** The Studio and the
+venture page ask the same question — *what can this person do here* — and `ROUND-18` had already paid
+for a second answer once: **the rail said 11, the page said 24 and the hero said 17.**
+
+**Bound to:** *the acts being ones the record already settles.* The moment somebody adds an act here
+that `/brick` does not have, this stops being a composition of what exists and becomes the
+"on your behalf" failure `THE-ORDER.md` §② ruled against.
+**To reverse:** delete `Acts` from both surfaces and put the outsider's control back in each hero.
+**The acts do not disappear — they go back to being reachable only from the job's own page**, which
+is where round eighteen left them and why he could see a project and not manage one.
+
+---
+
+## ROUND 19 · S2 · A DOOR CARRIES WHERE IT CAME FROM, AS A PATH AND NEVER A NAME — `lib/from.ts`
+
+**Functional.** A door the workspace opens appends `?from=/block/BL-0104`; `FromLink` renders
+`← BL-0104` in the topbar and nothing at all when there is no return to make.
+
+⛔ **THE INVENTION IS THE REFUSAL TO CARRY A LABEL.** *The nicer version passes the project's name so
+the return can read "← Delivery layer to mainnet".* **That means either putting a title in a URL —
+where anybody can edit it and the page prints what they typed — or importing `BLOCKS` into a client
+component, which ships the seeded record to the browser.** *The code is the product's own idiom, it
+is already mono everywhere, and it cannot be forged into a sentence.*
+
+⚑ **AND `safeFrom` LIVES IN ONE FUNCTION THAT BOTH THE WRITER AND THE READER CALL**, because a single
+leading slash is not a local path: `//evil.com` is protocol-relative and a browser treats it as
+another host. *Driven: refused.*
+
+**Bound to:** *the topbar existing on every route.* It is the one element that is always there and
+always above the content, which is what makes one mechanism enough for every door.
+**To reverse:** delete the `?from=` appends and `FromLink`. ⛔ **`npm run loop` goes red the same
+minute, which is the point of having built the gate first** — and the eight doors it names are the
+eight that were broken before this existed.
+
+---
+
+## ROUND 19 · S6 · A GATE THAT COULD NOT MEASURE SAYS SO IN ITS EXIT CODE — `scripts/_base.mjs`
+
+**Functional.** Four codes: `0` clean, `1` faults, `2` could not measure, `3` ran past its bound.
+
+⛔ **THE INVENTION IS `2`, AND THE ALTERNATIVE WAS ACTIVELY MISLEADING.** *With the server down a
+Playwright `goto` throws, node exits 1, and a chain reads that as "this gate found faults" — a
+verdict about a run that never happened.* **A gate that reports on nothing is worse than one that
+does not run.**
+
+⚑ **AND IT IS ONE PREFLIGHT, IN THE MODULE THAT ALREADY KNOWS THE ADDRESS.** *Thirty gates writing
+their own is thirty chances to spell it differently — which is exactly how the address came to be
+typed into thirty scripts in the first place.*
+
+**Bound to:** *gates that reach a running server.* A purely static gate has nothing to be unable to
+reach and passes `{ reach: false }`.
+**To reverse:** drop the preflight and let the throw stand. **Then write down that exit 1 means
+either "found faults" or "never ran", because that is what it will mean.**
+
+---
+
+## ROUND 19 · S8 · A POPULATION IS DERIVED AND A PATTERN IT CANNOT LOAD IS A FAILURE — `scripts/_screens.mjs`
+
+**Functional.** Every route pattern comes from the route tree on every run. One concrete example per
+pattern, **keyed to the pattern**, so a new route is a missing KEY rather than a row nobody notices
+is absent — and a pattern with no example exits 1.
+
+⛔ **THE INVENTION IS THAT LOADING NOTHING IS A FAILURE.** *The natural shape is a list of routes with
+a fallback, and the fallback is the fault: `job` and `SCREENS.md` both held 29 against a tree of 35
+and **agreed with each other**, which is the most convincing way for two instruments to be wrong.*
+
+⚑ **AND A REDIRECT IS NOT A SCREEN, DERIVED BY READING THE FILE RATHER THAN LISTED HERE** — so a page
+that stops being a redirect rejoins the population on the next run instead of waiting for somebody to
+remember it.
+
+**Bound to:** *the App Router's file convention.* If routing ever stops being `page.tsx` under
+`src/app`, the derivation goes with it.
+**To reverse:** put a typed list back in each gate. ⛔ **Do not keep the derivation "as a comment" —
+a dead list in a comment is the stale fact this file exists to stop**, and it is why the old lists
+were deleted rather than preserved when this landed.
