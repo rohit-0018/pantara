@@ -1,0 +1,174 @@
+# ROUND TWENTY-FOUR — THE ANALYST AND THE CUTTER ARE ONE THING, AND IT HAS NEVER READ A SENTENCE
+
+⚠ **DRAFT — NOT LIVE.** *`R21` (the spine), `R22` (the door) and `R23` (the acts) land first: a conversation is rows, and a cut you agree with becomes bricks.*
+
+> ⛔ **A LINE IS NOT A STOPPING POINT. THIS FILE FINISHING IS.**
+> ⚑ **IF YOU COMPACT:** the `SessionStart` hook re-prints this brief and the tree state on every start, resume AND compaction. Read what it prints, then `git log --oneline -8`. **Never work from a summary.**
+
+> **THE LIFT SENTENCE.** *Ask your product to decompose a vegan bakery in Lisbon and it returns nine
+> crypto-protocol jobs at £281,000. Ask it for a carbon registry in Kenya and it returns the same
+> nine. Type `asdfgh qwerty zxcvbn` and it returns the same nine — because the function that cuts
+> work into jobs takes no argument at all, and the screen that calls it passes a sentence somebody
+> hardcoded in twelve weeks ago.*
+
+**HIS WORDS, BOTH TIMES:**
+> *"how would the decomposition work, etc etc"*
+> *"you ask the pantara analyst inside the studio to design you a project to build a restaurant and
+> after some back and forth you come to a consensus you are happy paying x money for x bricks…
+> even the analyst itself, make sure it works."*
+
+⚑ **AND THE FIRST THING THIS BRIEF RULES IS THAT THEY ARE ONE FEATURE.** *The Analyst is not a
+chatbot beside the cutter. **The Analyst IS how you cut**, and the back-and-forth he describes is the
+mechanism: a proposal, a correction, a proposal, an agreement, and bricks at the end of it.*
+
+---
+
+## ⓪ WHAT IS THERE, DRIVEN
+
+| | |
+|---|---:|
+| `src/lib/ask.ts` — the answer path | **334 lines** |
+| `src/components/AnalystChat.tsx` — the surface | **320 lines** |
+| ⛔ what it can answer | **one class: a price, from settlements** |
+| ⛔ what it writes | **nothing** |
+| ⛔ what it remembers between turns | **nothing** |
+| the type registry a cut could emit from | **44 type codes across 12 domains** |
+| the drafts `shapes()` actually returns | ⛔ **9 rows, from ONE hardcoded turn** |
+
+**⛔ THE THREE FACTS THAT ARE THE WHOLE ROUND:**
+1. **`making.ts:99` — `function base(): DraftBrick[]` takes no argument.** It reads one fixed list out
+   of `content.ts`.
+2. **`making.ts` — `shapes(objective)` touches its `objective` in exactly one place:** the title
+   string of the single-brick option.
+3. ⛔ **`app/make/page.tsx:30` — `const OBJECTIVE = "I want to launch a settlement layer for physical
+   commodity delivery on mainnet in twelve weeks."` and line 39 passes THAT to `shapes()`.**
+   **So what a member types never reaches the cutter at all. The Workshop decomposes one sentence,
+   forever.**
+
+> # ⚑ **AND WHAT IS REAL IS THE HARD HALF, WHICH IS WHY THIS IS A ROUND AND NOT A REWRITE.**
+> **The three cuts — one person takes it all · a strict chain · run wide — carry TRUE dependency
+> depth, true width, a real price per row and a written trade-off each.** *The machine for reasoning
+> about how work splits is built and it is good. **The thing that decides what the work IS was never
+> written.***
+
+---
+
+## ⛔ THE SOURCES — NOTHING IN THIS ROUND IS DESIGNED COLD
+
+**His standing instruction, given many times:** *"only reffero design and motion.dev plus."*
+⚑ **A gate:** `node ~/pantara-promptdesk/check-sources.mjs`, and the queue will not promote a brief
+that fails it.
+
+| for | use | specifically |
+|---|---|---|
+| **anything DRAWN** | ⛔ **refero**, the `refero-design` skill and its MCP | **all three layers.** ⚑ **This round is a CONVERSATION that ends in a commitment — `flows` is the layer it lives in, and it is the one this build has used least.** *`screens` for the proposal-and-correction pattern; `styles` last.* |
+| **anything that MOVES** | ⛔ **motion.dev and Motion+**, the `motion` skill | ⚑ **A cut arriving, and a cut CHANGING under a correction, are the two moments here.** *Both are real events with rows behind them — §FOUR-F's test passes — so they may be made to feel like something.* |
+
+---
+
+## ① THE ROWS
+
+- [ ] **H1 · THE SENTENCE REACHES THE CUTTER**
+
+  **THE END.** What a member types is what gets decomposed. **Two different sentences produce two
+  different cuts, and a sentence about a bakery does not produce a token audit.**
+
+  ⛔ **THE SMALLEST HONEST FIRST STEP, AND IT IS SMALLER THAN IT SOUNDS.** `app/make/page.tsx:30`
+  hardcodes the objective and line 39 passes it. **Remove that constant, pass the member's own
+  sentence, and `shapes()` receives a real input for the first time.** *The cut will still be wrong —
+  `base()` ignores it — but the wiring is then honest and the fault is in one function instead of
+  two.*
+
+  ⚑ **AND THE ROW MUST NOT PRETEND THAT FIXES IT.** *A cut that ignores its input is not improved by
+  receiving the input.* **Until `H2` lands, the surface says plainly that the split is a worked
+  example and not an answer to what was typed.** *This product does not ship a confident wrong answer;
+  it refuses by name — that is `ask.ts`'s own rule and it binds here.*
+
+  **THE CHECKER.** Two unrelated objectives produce cuts whose type codes differ. **Driven to fail
+  first** against today's build, where they are byte-identical — *including for `asdfgh qwerty
+  zxcvbn`.*
+
+- [ ] **H2 · THE CUTTER — TEMPLATE FIRST, A MODEL WHERE NO TEMPLATE FITS, AN OPERATOR ON REQUEST**
+
+  **THE END.** A sentence becomes rows drawn from the 44-code registry, with real dependencies, and
+  **every cut says which of the three paths produced it.**
+
+  **HIS RULING, 2026-09-22, AND ITS THREE SCHEMA CONSEQUENCES ARE NOT OPTIONAL:**
+  1. ⛔ **A CUT NAMES ITS PATH — template, model or operator — on every row, always.** *A member is
+     entitled to know whether the nine jobs in front of them came from a written-up trade or from a
+     guess, and this product already refuses to let a figure stand without its source.*
+  2. ⛔ **A CUT CARRIES A CONFIDENCE AND MAY REFUSE.** **The Workshop already refuses to price where
+     the record is thin — the same refusal, in the same voice, for the split.**
+  3. ⛔ **A TEMPLATE IS A ROW, NOT A FILE.** *Operators write them up, they grow with the record, and
+     **the day a human corrects a model's cut, that correction becomes a template.*** ⚑ **That is the
+     flywheel this ruling buys and the two single-path answers do not: the fallback teaches the
+     library.**
+
+  **THE MODEL IS A DEPENDENCY AND IT IS THE FIRST ONE OF ITS KIND HERE.** *Name it, price it per cut,
+  and put it behind the same adapter shape the money rails use — the provider is a row, not an
+  import.* **No key is ever committed; it lives where the founder puts it and the builder never reads
+  one.**
+
+  **THE CHECKER.** The bakery, the carbon registry, the dog walk and the gibberish: **four sentences,
+  four outcomes, and the gibberish REFUSES.** **Driven to fail first** on all four.
+
+- [ ] **H3 · THE BACK AND FORTH IS ROWS, AND THE AGREEMENT IS THE END OF IT**
+
+  **THE END.** A member can say *"drop that one"*, *"this is two jobs not one"*, *"I will not pay that
+  for the third"* — **and the cut changes, and the conversation is still there tomorrow.**
+
+  **THIS IS THE HALF HE DESCRIBED AND THE PRODUCT HAS NONE OF IT.** The Analyst holds **nothing**
+  between turns. ⚑ **A conversation that ends in a commitment must be a record, because what was
+  agreed is the thing both parties later argue about** — *which is this product's entire subject.*
+
+  **AND THE END OF THE CONVERSATION IS AN ACT, NOT A BUTTON.** *"you come to a consensus you are happy
+  paying x money for x bricks"* — **the agreement is the moment the draft becomes real jobs**, it uses
+  `R23`'s seam, and it obeys `R23`'s permission model. ⛔ **No money moves here** — `R26` owns escrow;
+  a posted job states its consideration and holds nothing.
+
+  **THE CHECKER.** Propose · correct · re-propose · agree · find the bricks in the Market. **Reload at
+  every step.** **Driven to fail first** by correcting and asserting the cut actually changed rather
+  than re-rendering.
+
+- [ ] **H4 · THE ANALYST ANSWERS FROM THE RECORD, AND REFUSES BY NAME — EVERYWHERE IT IS TAGGED**
+
+  **THE END.** The Analyst answers where a member asks it: on its own surface, inside the Studio, and
+  tagged in a post or a reply. **It reads only what the asker may see.**
+
+  **WHAT EXISTS AND IS GOOD.** `ask.ts` is **a read of the record, not a generation** — *"every figure
+  it returns is computed from `BRICKS` by the same functions the Consensus and the Market use, and
+  every claim carries the rows it came from."* ⚑ **That property is the reason this feature is
+  trustworthy and it must survive contact with a model:** a model may phrase and may propose, **it
+  may never be the source of a figure.**
+
+  ⛔ **AND THE SCOPE RULE IS ALREADY WRITTEN AND ALREADY BINDING:** *"it must read ONLY the society it
+  was tagged in."* **A member's consent and a society's walls apply to the Analyst exactly as they
+  apply to a member** — *an oracle that can see everything is a leak with a friendly voice.*
+
+  **THE CHECKER.** Tag it in a society post and assert its answer contains nothing from outside that
+  society. **Driven to fail first** by widening the scope and watching the check name the leak.
+
+---
+
+## ② WHAT THIS ROUND DOES NOT DO
+
+**No money.** *A cut states prices; `R26` moves them.* **No new place** — the Analyst has a surface
+and the Studio has a surface, and this round adds neither. **And it does not deploy.**
+
+## ③ THE DISSENT
+
+**One, and it is the largest in the plan.** ⛔ **This round introduces the first model dependency in
+the product, and a model is the one component that cannot be made deterministic.** Every gate in this
+build asserts a served figure against a record. **A cut from a model is not reproducible, so the gates
+for `H2` must assert its SHAPE and its REFUSALS rather than its content** — *which is a weaker gate
+than anything else here, and saying so is better than discovering it.*
+
+⚑ **The mitigation is the ruling itself: template first means the common case is deterministic and
+auditable, and the model is the fallback rather than the default.** *If that ordering is ever
+inverted for convenience, this round's honesty goes with it.*
+
+---
+
+## § AUDIT
+
+<!-- nothing appended yet — this brief is not live -->
