@@ -1,0 +1,188 @@
+/* ─── ROUND 21 · D1 · THE SPINE ──────────────────────────────────────────────
+
+   ⛔ **COPIED, NOT WRITTEN, AND THAT IS THE DECISION.** `~/pantara-promptdesk/
+   arch/BACKEND.md` §② refuses `drizzle-kit`, `prisma` and the `supabase` CLI
+   and rules: *"`pantara-next/lib/db/pg.ts` already is one: 139 lines, one
+   transaction per file, `schema_migrations`. **Copying a file we wrote and
+   drove is not installing.**"*
+
+   **Its own comments carry what it cost to get right and they are kept intact:**
+   the `globalThis` boot ledger (a module-scope counter could only ever read 1,
+   so it could never have caught a second boot), the `globalThis` handle (driven:
+   editing THIS module under `next dev` re-evaluates it and opens a SECOND
+   PGlite against the same folder), and `db.transaction()` over bare
+   `begin`/`commit` (ablated: **5 of 5 failed units left their rows behind**
+   against **0**).
+
+   ⚑ **WHAT IS PGLITE-SPECIFIC IS THIS FILE AND ONLY THIS FILE — three lines.**
+   The SQL is plain Postgres and `sql(text, params)` is the shape `postgres`,
+   `pg` and `supabase-js` all express. **Production is `@neondatabase/serverless`
+   and is this file, replaced.**
+
+   ⛔ **AND IT IS A FOLDER, NOT A SERVICE.** *`docker`, `podman` and `orbstack`
+   are none of them installed on this machine* — `npm run dev` stays one command
+   with zero daemons, which `BACKEND.md` names as the precondition for five of
+   the twelve gates.
+
+   ── ROUND 21's ONE CHANGE TO IT ───────────────────────────────────────────
+
+   The original reads its migrations from `db/migrations` relative to
+   `process.cwd()`. **That is kept**, because this tree's gates run from the
+   repo root and `scripts/_base.mjs` already proves a derived path beats a typed
+   one. Nothing else is altered.                                             */
+
+/* ⛔ ROUND 21 · D1 · `import "server-only"` IS REMOVED, AND THE REASON IS A
+   BUDGET RATHER THAN A DISAGREEMENT.
+
+   The original opens with it, and it is a real guard: it makes the BUILD fail
+   if a client component imports this file. **But it is a package, it is not
+   installed here, and `arch/BACKEND.md` §② prices this round at 7 → 8 runtime
+   dependencies with the ONE that ships being `@neondatabase/serverless`.**
+   Adding a second to buy a lint would spend the budget on the wrong thing.
+
+   ⚑ **AND IT WOULD HAVE BLOCKED THE SEEDER ANYWAY:** `server-only` resolves
+   inside Next's bundler and throws under plain Node, so every gate and script
+   that touches the database would have had to route around it.
+
+   ⛔ **WHAT REPLACES IT IS A CHECK RATHER THAN A HOPE** — `scripts/db-check.mjs`
+   fails if any file under `src/app` or `src/components` carrying `"use client"`
+   imports this module. *A guard that runs is worth more than an import that
+   asserts.* */
+import { PGlite } from "@electric-sql/pglite";
+import { readFileSync, readdirSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+
+/** ⛔ THE SPINE'S CONNECTION — file-backed Postgres, in process.
+ *
+ *  LIFT SENTENCE: a real Postgres that lives in a folder, so what the product writes is still
+ *  there after a restart.
+ *
+ *  ⚑ **FILE-BACKED, WHICH IS HIS CONDITION 2 AND NOT A DETAIL.** PGlite defaults to `memory://`
+ *  and an in-memory database is the FIXTURE with more ceremony — the exact thing this commission
+ *  exists to replace. The data directory is `.data/pantara`, gitignored, and a restart finds
+ *  every row where it was left.
+ *
+ *  ⚑ **WHAT IS PGLITE-SPECIFIC, NAMED AS HE ASKED:** this file, and only this file. Three lines:
+ *  the import, the `new PGlite(dir)` constructor, and `db.exec`/`db.query`. **The SQL is plain
+ *  Postgres** (see `db/migrations/0001_spine.sql` for the clause-by-clause statement) and the
+ *  call sites use `sql()` below, whose signature is the same one `postgres`/`pg`/`supabase-js`
+ *  all offer. **Moving to Supabase is this file, replaced.**
+ *
+ *  ⚑ AND THE MIGRATIONS ARE FILES, RUN IN ORDER, RECORDED. `schema_migrations` is the same table
+ *  Supabase's own CLI keeps, so the two will not fight when the switch happens: a migration that
+ *  ran here is marked as run there.
+ */
+
+const DIR = process.env.PANTARA_DB_DIR ?? ".data/pantara";
+
+/** ⚑ THE BOOT LEDGER LIVES ON `globalThis`, NOT IN MODULE SCOPE — and that is the whole point.
+ *  A counter that is re-created every time this module is re-evaluated can only ever read 1, so
+ *  it could never have caught a second boot. It is the reader, and §FOUR-V says the reader is the
+ *  instrument nobody tests. This one is on the process, so it counts across re-evaluations. */
+type Ledger = { boots: number; instances: string[]; dirs: string[];
+                txInFlight: number; txMaxOverlap: number; txCount: number };
+const G = globalThis as typeof globalThis & {
+  __pantara_boot_ledger?: Ledger;
+  __pantara_pg?: Promise<PGlite>;
+};
+const ledger: Ledger = (G.__pantara_boot_ledger ??= { boots: 0, instances: [], dirs: [],
+                                                     txInFlight: 0, txMaxOverlap: 0, txCount: 0 });
+
+export function bootLedger(): Ledger & { pid: number; dir: string } {
+  return { ...ledger, pid: process.pid, dir: DIR };
+}
+
+async function boot(): Promise<PGlite> {
+  mkdirSync(DIR, { recursive: true });
+  ledger.boots += 1;
+  ledger.instances.push(`${process.pid}-${ledger.boots}-${Math.random().toString(36).slice(2, 8)}`);
+  ledger.dirs.push(DIR);
+  console.log(`[pantara] PGlite boot #${ledger.boots} pid=${process.pid} dir=${DIR}`);
+  const db = new PGlite(DIR);
+  await db.exec(`create table if not exists schema_migrations (
+    version text primary key, applied_at timestamptz not null default now())`);
+  const dir = join(process.cwd(), "db/migrations");
+  const files = readdirSync(dir).filter(f => f.endsWith(".sql")).sort();
+  for (const f of files) {
+    const version = f.replace(/\.sql$/, "");
+    const done = await db.query<{ n: number }>(
+      "select count(*)::int as n from schema_migrations where version = $1", [version]);
+    if (done.rows[0]?.n) continue;
+    /* ⚑ EACH MIGRATION IS ONE TRANSACTION. A migration that fails half-way and leaves a table
+       behind is the thing that makes the next run's "already applied" check lie. */
+    await db.exec("begin");
+    try {
+      await db.exec(readFileSync(join(dir, f), "utf8"));
+      await db.query("insert into schema_migrations (version) values ($1)", [version]);
+      await db.exec("commit");
+      console.log(`[pantara] migration applied: ${version}`);
+    } catch (e) {
+      await db.exec("rollback");
+      throw e;
+    }
+  }
+  return db;
+}
+
+/** the one accessor. Everything server-side goes through it, so there is one connection and one
+ *  boot, and a caller cannot get a database whose migrations have not run.
+ *
+ *  ⛔ **THE HANDLE LIVES ON `globalThis`, NOT IN MODULE SCOPE, AND THIS WAS DRIVEN.** It held a
+ *  module-level `let ready` until 2026-09-03. Under `next dev` an edit to THIS FILE re-evaluates
+ *  the module, `ready` comes back `null`, and `boot()` runs again — so the process opens a
+ *  SECOND PGlite against the SAME folder. Measured, not feared:
+ *  `docs/desk/p0/P0.2-instance-FAIL-FIRST.json` records `boots: 2`, one pid, and
+ *  `dirs: [".data/p0-drive", ".data/p0-drive"]`.
+ *
+ *  ⚑ **AND THE HAZARD IS SNEAKY IN A SPECIFIC WAY WORTH WRITING DOWN: editing an unrelated
+ *  route did NOT reproduce it.** Only editing this module (or something upstream of it in the
+ *  HMR graph) does. A developer could work for a week without seeing it and then hit it while
+ *  touching the one file whose corruption is least recoverable. */
+export function pg(): Promise<PGlite> {
+  return (G.__pantara_pg ??= boot());
+}
+
+/** ⚑ THE CALL SHAPE IS THE PORTABLE ONE — `sql(text, params)` returning rows. `postgres`, `pg`
+ *  and `supabase-js`'s `.rpc`/REST all express this; nothing above this line knows which. */
+export async function sql<T = Record<string, unknown>>(
+  text: string, params: unknown[] = []): Promise<T[]> {
+  const db = await pg();
+  const r = await db.query<T>(text, params);
+  return r.rows;
+}
+
+/** ⚑ A REAL TRANSACTION, because the loop's steps are not independent: taking a brick writes a
+ *  `holds` row AND moves the brick's state, and a crash between them is a brick held by nobody
+ *  that says it is claimed. */
+export async function tx<T>(fn: (q: typeof sql) => Promise<T>): Promise<T> {
+  const db = await pg();
+  ledger.txCount += 1;
+  ledger.txInFlight += 1;
+  if (ledger.txInFlight > ledger.txMaxOverlap) ledger.txMaxOverlap = ledger.txInFlight;
+  try {
+    /* ⛔ `db.transaction()`, NOT `exec("begin")` … `exec("commit")`. **Ablated, not assumed** —
+       `docs/desk/p0/tx-ablation.mjs` ran the same 30-good/5-failing workload through both shapes
+       on two scratch databases and read the rows back:
+
+         bare `begin`/`commit` → **5 of 5 failed units LEFT THEIR ROWS BEHIND**
+         `db.transaction()`    → **0**
+
+       One connection has ONE transaction. Thirty concurrent callers issuing `begin` produce one
+       transaction and twenty-nine warnings; the first `commit` to arrive commits everybody's
+       work, including the work of a caller that is about to fail. Its own `rollback` then finds
+       nothing to undo. ⚑ **That is not a lost write — it is an ORPHAN**, and on this schema it is
+       the shape of a `holds` row for a brick nobody ever claimed.
+
+       `transaction()` takes PGlite's transaction mutex, so the sequence is atomic against other
+       callers rather than merely against itself. */
+    return await db.transaction(async (t) => {
+      /* the callback still receives `sql`'s exact signature, so no call site changes — but the
+         queries now run on the TRANSACTION handle instead of the shared connection. */
+      const q = (async <R = Record<string, unknown>>(text: string, params: unknown[] = []) =>
+        (await t.query<R>(text, params)).rows) as typeof sql;
+      return fn(q);
+    });
+  } finally {
+    ledger.txInFlight -= 1;
+  }
+}

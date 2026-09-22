@@ -278,7 +278,67 @@ without its screenshots is incomplete.**
 
 ## ⑥ THE ROWS
 
-- [ ] **D1 · EVERY THING IN THE RECORD GETS AN IDENTITY ROW — AND NOTHING ELSE MOVES**
+- [x] **D1 · EVERY THING IN THE RECORD GETS AN IDENTITY ROW — AND NOTHING ELSE MOVES**
+
+  ✅ **CLOSED. There is a real Postgres in this tree and `npm run dev` is still one command with no
+  daemon.** *`npm run walk` — now **fourteen** links — green with the database in it.*
+
+  | | seeded | the row said |
+  |---|---:|---:|
+  | members | **65** | 65 |
+  | jobs | **1,470** | 1,470 |
+  | projects · ventures · societies · rooms | **24 · 14 · 9 · 27** | 24 · 14 · 9 · 27 |
+
+  ✅ **AND NOT ONE ATTRIBUTE MOVED.** *Six tables, each `id` + `label`. None of the 86 files that
+  import the record is touched, and every one of them still resolves a member by handle because the
+  label column is still there and still unique.*
+
+  ⚑ **THE MACHINERY WAS DRIVEN BEFORE THE RECORD, WHICH IS `§⓪`'S OWN LESSON** — *"I write against
+  the RECORD and not against the MACHINERY THAT HOLDS IT… twice the measurements were perfect and
+  twice the engineering was not."* **`arch/BACKEND.md` answered every question it raised:** PGlite in
+  dev (*a folder, not a service — `docker`, `podman` and `orbstack` are none of them installed*),
+  `@neondatabase/serverless` in production, and a migration runner **copied rather than installed**.
+  ⛔ **RUNTIME DEPENDENCIES ARE STILL 7.** *PGlite is a `devDependency` and `next.config.ts` now
+  carries `serverExternalPackages` so the bundler leaves it alone.*
+
+  ⚑ **I NEARLY REFUTED A TRUE PREMISE.** *`arch/BACKEND.md` is not in this tree and my first read
+  was `ls arch/` here, which returned nothing.* **The brief cites it with its full path at line 29 —
+  `~/pantara-promptdesk/arch/BACKEND.md`, 166 lines — and `D1`'s shorthand is the same file.**
+  *Round twenty's rule again, this time saving the document rather than the measurement: suspect the
+  definition — including my own reading of where a path points.*
+
+  **THREE ENGINEERING DECISIONS THE ROW DID NOT CONTAIN, TAKEN AND WRITTEN DOWN:**
+  - ⛔ **UUIDv7 IS MINTED IN JAVASCRIPT.** *Postgres grows `uuidv7()` natively at 18 and
+    `gen_random_uuid()` is v4, which is not time-ordered.* **Minting it in the seeder is the only
+    answer that is identical on PGlite today and Neon later** — which is the point of the column
+    being `uuid` rather than `text`. ⚑ *And its time component is `taxonomy.ts`'s `NOW`, not the wall
+    clock: a time-ordered id whose order is the seeder's run time lies about the record it describes.*
+  - ⛔ **`import "server-only"` IS REMOVED FROM THE COPY, AND REPLACED BY A CHECK.** *It is a package,
+    it is not installed, and `BACKEND.md` prices this round at 7 → 8 with the one that ships being
+    the Neon driver — a second to buy a lint spends the budget on the wrong thing.* ⚑ *It would also
+    have blocked every gate: it resolves inside Next's bundler and throws under plain Node.*
+    **`db-check` fails if any `"use client"` file imports the spine. A guard that runs beats an import
+    that asserts.**
+  - ⚑ **`.gitignore` NOW COVERS A BARE `.env` AND `.data/`** — *§⓪ flagged that `.env*.local` covers
+    neither, and this round creates the repo's first of both.* **Driven: `git check-ignore .data` ✓.**
+
+  ✅ **THE CHECKER COUNTS BOTH DIRECTIONS AND SAYS WHY:** *every entity has exactly one row **and**
+  every row has exactly one entity* — **a single `count(*) = 65` passes with one member missing and
+  one member twice.** *It also asserts every id matches the UUIDv7 layout, which is `BACKEND.md`'s
+  only one-way door.*
+  ⛔ **DRIVEN TO FAIL FIRST, BOTH INJURIES NAMED SPECIFICALLY:**
+  `⛔ members: 1 in the record with NO identity row — pantara` ·
+  `⛔ rooms: 1 identity row(s) naming nothing in the record — __selftest_orphan` · **exit 0 only
+  because both were named.**
+  ✅ **And the seeder is safe to run twice — a second run reports `(unchanged)` on all six tables**,
+  because the upsert is on the LABEL: *an id that changed between runs would silently re-point every
+  foreign key written against it.*
+
+  > ⚑ **AND THE SELFTEST CARRIES ITS OWN EXPIRY, BECAUSE IT STOPS BEING SAFE IN `D3`.** *It deletes a
+  > member and the restore mints a NEW id. Harmless today because nothing points at one yet — **`D3`
+  > writes the first foreign key at `members(id)`**, and from that commit the injury must delete
+  > something nothing references or the database will refuse it.* **A selftest that stops being safe
+  > without saying so is the fault this row warns about, committed by the row's own checker.**
 
   **THE END.** Every member, job, project, venture, society and room in the record has a permanent id
   in the database and its existing name beside it. **Not one attribute moves, not one surface changes,

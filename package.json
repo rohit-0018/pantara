@@ -11,7 +11,7 @@
     "at-rest": "node scripts/at-rest.mjs",
     "seed": "node scripts/seed.mjs",
     "geo": "node scripts/geo.mjs",
-    "walk": "node scripts/seed.mjs && node scripts/geo.mjs && node scripts/type.mjs && node scripts/dead.mjs && node scripts/vars.mjs && node scripts/atrest.mjs && node scripts/at-rest.mjs && node scripts/idiolect.mjs && node scripts/runtimes.mjs && node scripts/mechanisms.mjs --gate && node scripts/walk.mjs && node scripts/job.mjs && node scripts/studio-walk.mjs",
+    "walk": "node scripts/seed.mjs && node scripts/geo.mjs && node scripts/type.mjs && node scripts/dead.mjs && node scripts/vars.mjs && node scripts/atrest.mjs && node scripts/at-rest.mjs && node scripts/idiolect.mjs && node scripts/runtimes.mjs && node scripts/mechanisms.mjs --gate && node scripts/walk.mjs && node scripts/job.mjs && node scripts/studio-walk.mjs && node scripts/db-check.mjs",
     "contrast": "node scripts/contrast.mjs",
     "vars": "node scripts/vars.mjs",
     "voice": "node scripts/voice.mjs",
@@ -25,7 +25,9 @@
     "reach": "node scripts/reach.mjs",
     "loop": "node scripts/loop.mjs",
     "red": "node scripts/red.mjs",
-    "studio-walk": "node scripts/studio-walk.mjs"
+    "studio-walk": "node scripts/studio-walk.mjs",
+    "db:seed": "node scripts/db-seed.mjs",
+    "db:check": "node scripts/db-check.mjs"
   },
   "dependencies": {
     "clsx": "2.1.1",
@@ -37,6 +39,7 @@
     "tailwind-merge": "3.3.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.5.8",
     "@tailwindcss/postcss": "4.3.3",
     "@types/node": "24.10.1",
     "@types/react": "19.3.0",

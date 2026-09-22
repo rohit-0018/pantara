@@ -9,3 +9,13 @@ dev.log
 .env.local
 .mkt-*
 .vercel
+
+# ─── ROUND 21 · D1/§④ · THE FIRST SECRETS AND THE FIRST DATA DIRECTORY ───────
+# ⛔ `.env*.local` and `.env.local` were already here and NEITHER COVERS A BARE
+#    `.env` — which is the file a Neon connection string lands in. This round
+#    creates the repo's first of both, so both are named before either exists.
+.env
+.env.*
+!.env.example
+# the local Postgres is a FOLDER, not a service — 57MB of it in the sibling tree
+.data/
