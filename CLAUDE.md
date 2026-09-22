@@ -21,6 +21,7 @@ and a fact in a law file is the thing nobody re-checks. **DERIVE BOTH, AND THIS 
 
 | file | what it is |
 |---|---|
+| `BRIEF-20.md` | ⛔ **LIVE — START HERE.** THE WORKSHOP, THE STUDIO AND THE GANTT. *The project page says one job lands on 2 October and, a thousand pixels above, that the same job cannot start until another closes on 19 October. Both sentences are on the screen today and nobody can see the contradiction, because the page draws ORDER in one place and TIME in another and never puts them on one axis.* **13 rows: the front door · the bench · money that cannot move · one time axis · the delay chain · late work and late approval as two different marks.** ⛔ **`BRIEF-19`'s Workroom question is carried in and is still the founder's.** *Count, never assume:* `grep -c '^- \[ \]' BRIEF-20.md` |
 | `BRIEF-19.md` | ✅ **CLOSED 2026-09-22 — 7 of 8, 9 commits.** THE WORKSPACE YOU COULD ONLY WATCH. *Round eighteen built the seeing and mounted no act at all.* **`lib/acts.ts` gives the Studio and the venture page the five acts `/brick` already settles; `npm run loop` proves 140 of 140 doors come back; four exit codes; every route list derived.** ⛔ **`S3` IS STILL OPEN AND IT IS HIS — the Workroom ruling. Both answers are priced in `notes/workroom-ruling.md` and nothing was deleted while it waits.** |
 | **`ROUND-19.md`** | ⛔ **THE LAST ROUND'S LEDGER. READ THIS FIRST AFTER A COMPACTION.** §① the verb, and the hero control that was a scroll · §② the room link that has never once worked · ⛔ **§③ 862 of 876 findings were the instrument describing itself** · §④ a green that could not go red · §⑤ thirty typings of one number, and one that left the machine · §⑥ two instruments agreed and their agreement was the fault · §⑧ what the next round inherits |
 | **every `BRIEF*.md` on disk** | ✅ **CLOSED.** *`BRIEF`, `PROGRESS`, `2`–`8` · `9` and `9V` the visual round · `10`–`18` · `12` the GEO module, the first round in six that BUILT a subject rather than correcting one.* ⛔ **`BRIEF-6` was DISCHARGED — it pointed at work already finished. `BRIEF-9`'s rounds four and five are CANCELLED; `BRIEF-9V` replaced them.** ⚑ **CLOSED HERE MEANS THE ROUND CLOSED, NOT THAT EVERY TICK WAS MADE — three files still carry unticked lines and nobody has driven whether the work landed. That is an open question with an owner in `THE-ORDER.md` §①, and this cell states it rather than letting a `✅` deny it.** *Count, never assume:* `grep -c '^- \[ \]' BRIEF*.md` |
@@ -29,7 +30,8 @@ and a fact in a law file is the thing nobody re-checks. **DERIVE BOTH, AND THIS 
 | **`VOICE.md`** · **`MECHANISMS.md`** | the voice, derived from his own two sentences · the generated registry of every distinct way this product moves |
 | **`THE-ORDER.md`** | ⛔ **§① IS THE STATE** — what is outstanding, and what is waiting on him. *This file says what is LAW; that file says what is LEFT.* |
 
-> # ⛔ **THERE IS NO LIVE BRIEF. `BRIEF-19.md` CLOSED 2026-09-22 AT 7 OF 8.**
+> # ⛔ **WHICH BRIEF IS LIVE IS A QUESTION FOR THE TABLE ABOVE, AND ONLY FOR THE TABLE.**
+> *This paragraph has been wrong five times. It names no brief. Derive it:* `grep -- 'LIVE — START HERE' CLAUDE.md | grep -E '^[[:space:]]*[|]'`
 > **Its one open row is `S3` and it is the FOUNDER's: does the Workroom disappear, or stay as a thin
 > cross-project diary? `notes/workroom-ruling.md` prices both answers and `THE-ORDER.md` §① carries
 > it. Nothing was deleted, moved or built while it waits.**

@@ -28,6 +28,7 @@
 #     is marked live and I could not read a filename out of it". They print differently now.
 # ═══════════════════════════════════════════════════════════════════════════════
 set -u
+SELFDIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "${CLAUDE_PROJECT_DIR:-.}" 2>/dev/null || exit 0
 
 # THE SAFE COUNTER. Always prints an integer, whatever grep does with its exit code.
@@ -179,7 +180,11 @@ if [ -x "$TRIGGER" ]; then
     echo "   It is declining EVERY commit until that is fixed. Nothing is being audited."
   elif [ -n "$TRUNS" ] && [ "$TRUNS" != "(none)" ]; then
     TDEC=$("$TRIGGER" --selftest-decide "$(pwd)" 2>/dev/null | head -1) || TDEC=""
-    echo "⚑ A COMMIT THAT TICKS A ROW LAUNCHES A DRY-RUN AUDIT of it, detached — your turn never waits."
+    # ⛔ DERIVED, NEVER TYPED. This line said "DRY-RUN AUDIT" for hours after the write switch was
+    #    turned on — a fact in prose disagreeing with the code three files away, which is the exact
+    #    class this project has burned four rounds on. Ask the trigger what argv it actually passes.
+    _mode=$("$SELFDIR/audit-trigger.sh" --selftest-argv 2>/dev/null | grep -q -- '--write' && echo "AUDIT THAT MAY APPEND TO YOUR BRIEF" || echo "DRY-RUN AUDIT")
+    echo "⚑ A COMMIT THAT TICKS A ROW LAUNCHES AN $_mode, detached — your turn never waits."
     echo "   Log and per-commit receipts: $TRUNS · right now it would say: ${TDEC:-(could not decide)}"
   fi
 fi
