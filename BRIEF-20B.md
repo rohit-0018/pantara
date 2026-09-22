@@ -45,7 +45,35 @@ routed it wrong the first time.*
 
 ## ① THE ROWS
 
-- [ ] **B1 · ONE TAB, CALLED PANTARA STUDIO, AND A STRANGER KNOWS WHICH HALF THEY ARE IN**
+- [x] **B1 · ONE TAB, CALLED PANTARA STUDIO, AND A STRANGER KNOWS WHICH HALF THEY ARE IN**
+
+  ✅ **CLOSED. The rail tile, the crumb, the tab title and the palette all read `Pantara Studio`** —
+  *from ONE home, `surfaces.ts:30`, which every one of them already read.* **The crumb says
+  *"You are in Pantara Studio · What you are running"*.**
+
+  ⛔ **IT STAYS AT `/make`, AND THAT IS `W1`'s RULING APPLIED AGAIN RATHER THAN LAZINESS.** *Driven
+  this round: `/make` carries **23** inbound references across the tree; `/studio` does not exist.*
+  **A new slug creates a second Studio and orphans twenty-three links.** *The NAME is his and the
+  route is not a name.*
+
+  **THE JUDGEMENT THIS ROW OWNS, WITH TWO ALTERNATIVES KILLED IN WRITING BEFORE THE THIRD WAS BUILT:**
+
+  | | |
+  |---|---|
+  | ⛔ **① A TAB ROW — `Make` / `Run`** | **KILLED.** *Round twenty's `W2` deleted a tab row from THIS EXACT SURFACE eleven commits ago, because a tab row on the surface he called clunky is the complaint rebuilt.* **Putting one back the round after is undoing `W2`, and it would be the third time this product answered "two jobs on one page" with a tab** |
+  | ⛔ **② BOTH HALVES OPEN, STACKED** | **KILLED — and it is what shipped this morning.** *The bench runs ~900px before the floor begins; the floor is eleven rows for the signed-in member, under a frozen-money panel of six.* **The row's own bar: a tab that opens onto both halves shouting is worse than the two places it replaces. It fails calm-at-rest by arithmetic, not by taste** |
+  | ✅ **③ THE HALF WITH SOMETHING IN IT LEADS** | **BUILT.** *The mood difference IS the design, and the record already sizes it — `W2` drove that **27 of 65 members are in exactly one project and 8 are in none**.* **A member with work running opens onto what is running, and the bench is a door. A member with nothing running gets the bench at full height, because for them there is nothing else true.** ⚑ *Nothing is hidden from either; what changes is which half is open on arrival, computed from their own record rather than from a preference* |
+
+  ⚑ **AND `npm run job` CAUGHT THE CONTRACT DRIFTING FROM THE SURFACE IN THE SAME COMMIT:**
+  *`declared "Make the work", rendered "Finished work nobody has closed"`.* **The `SCREENS.md` row is
+  rewritten to the new job** — *and so is the brand control, which read **"Make work"** above content
+  it is no longer about.* **Round sixteen's rule: the primary sits with the fact that motivates it,
+  and the fact beside it was a plan warning.** *It says `Start something new` now — the same target
+  and the same phrase as the bench door below it.*
+
+  ✅ **THE CHECKER, DRIVEN TO FAIL FIRST.** *`npm run loop` — **142 of 142** doors return in one
+  press.* **Injured by pointing one link at a dead slug: `132 of 143`, and it named all four.**
+  `notes/shots/b1-studio.png`.
 
   **THE END.** One place in the rail named **Pantara Studio**. Opening it, a stranger can both **start
   something new** and **open something already running**, and can tell in one second which is which.

@@ -52,9 +52,52 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
   /* ⛔ ROUND 20 · W3 · money that cannot move. Computed at request time and
      never stored: an age goes stale at one day per day. */
   const stuck = frozenSum(ME);
+  /* ⛔ B1 · which half leads. Computed from the member's own record. */
+  const running = floor.length > 0;
 
   return (
-    <Shell title="Make" sub={tab === "accept" ? "What you accept" : "Bricks and blocks"} hue={hue} wide>
+    /* ─── ROUND 20B · B1 · ONE TAB, CALLED PANTARA STUDIO ────────────────────
+
+       **His words, twice:** *"the workshop… should be merged into a new tab
+       called **pantara studio** which is where all the stuff we were talking
+       about gantt charts and the like were being discussed."*
+
+       ⛔ **IT STAYS AT `/make` AND THAT IS NOT LAZINESS, IT IS `W1`'s RULING
+       APPLIED AGAIN.** *Driven this round: `/make` carries **23** inbound
+       references across the tree and `/studio` does not exist.* **A new slug
+       creates a second Studio and orphans twenty-three links.** *The NAME is
+       his and lives in one place — `surfaces.ts:30` — which the rail tile, the
+       tab title, the palette and the map chip all read.*
+
+       ── ⛔ THE JUDGEMENT THIS ROW OWNS, WITH TWO ALTERNATIVES KILLED FIRST ──
+
+       **Making and running are different jobs in different moods: one is empty
+       and hopeful, one is full and accountable.** Three ways to put them on one
+       surface, and two die in writing:
+
+       ⛔ **① A TAB ROW — `Make` / `Run`. KILLED.** *Round twenty's `W2` deleted
+       a tab row from THIS EXACT SURFACE eleven commits ago, for the reason that
+       a tab row on the surface he called clunky is the complaint rebuilt.*
+       **Putting one back the round after is undoing `W2`, and it would be the
+       third time this product has answered "two jobs on one page" with a tab.**
+
+       ⛔ **② BOTH HALVES OPEN, STACKED. KILLED, AND IT IS WHAT SHIPS TODAY.**
+       *The bench is ~900px before the floor begins, and the floor runs to
+       eleven rows for the signed-in member, under a frozen-money panel of six.*
+       **The brief's own bar: "a tab that opens onto both halves shouting is
+       worse than the two separate places it replaces."** *It fails
+       calm-at-rest by arithmetic, not by taste.*
+
+       ✅ **③ THE HALF WITH SOMETHING IN IT LEADS, AND THE OTHER IS A DOOR.**
+       *The mood difference IS the design and the record already sizes it:
+       `W2` drove that **27 of 65 members are in exactly one project and 8 are
+       in none**.* **A member with work running opens this tab to run it — that
+       is what they came back for — and the bench becomes one line they press.
+       A member with nothing running gets the bench at full height, because for
+       them there is nothing else true.** ⚑ *Nothing is hidden from anybody;
+       what changes is which half is open when you arrive, and the surface
+       computes that from your own record rather than from a preference.* */
+    <Shell title="Pantara Studio" sub={tab === "accept" ? "What you accept" : running ? "What you are running" : "Start something"} hue={hue} wide>
       <div style={{ display: "grid", gap: 26, paddingTop: 6 }}>
 
         {/* ⛔ ROUND 16 · §J1 · THE WORKSHOP'S ACT WAS EIGHT HUNDRED PIXELS DOWN,
@@ -72,7 +115,15 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
             ⚑ THE CLAIM IS KEPT AND THE TAB IS NOT: *What you accept* is one
             line at the foot of the bench carrying its own count, below. */}
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-          {tab === "make" && <Btn href="#desk" tone="brand">Make work</Btn>}
+          {/* ⛔ ROUND 20B · B1 · THE LABEL FOLLOWS THE ORDER. With the running
+              half leading, a brand control reading "Make work" sits above
+              content it is not about — round sixteen's rule is that the primary
+              sits with the fact that motivates it, and the fact beside this one
+              is a plan warning. It is the same target as the bench door below
+              and now says the same thing. */}
+          {tab === "make" && (
+            <Btn href="#desk" tone="brand">{running ? "Start something new" : "Make work"}</Btn>
+          )}
           {/* ⛔ ROUND THREE B3 · "Running 2 of 1 blocks." `ME` is standard, the
               cap is 1, and she owns two — so the chrome asserted an impossible
               ratio on every load of the tab. Over the cap is a real state and it
@@ -88,26 +139,55 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
 
         {tab === "make" ? (
           <>
-            <span id="desk" style={{ display: "block", scrollMarginTop: 76 }} />
-            <MakeDesk shapes={cuts} prices={prices} objective={OBJECTIVE} hue={hue}
-              refusals={refusals}
-              allowance={{ used: allow.used, limit: allow.limit, atLimit: allow.atLimit }} />
+            {/* ⛔ ROUND 20B · B1 · THE HALF WITH SOMETHING IN IT LEADS. The
+                two alternatives are killed above the `Shell`. Nothing is
+                hidden from anybody — what changes is which half is open when
+                you arrive, and the surface computes that from the member's own
+                record rather than from a preference. */}
+            {running ? (
+              <>
+                {/* ⛔ THE RUNNING HALF FIRST — money that cannot move is about
+                    every project at once, so it precedes the one-row-per-
+                    project floor. */}
+                <FrozenMoney sum={stuck} home="/make" />
+                <Floor rows={floor} />
+
+                {/* ⛔ AND THE BENCH IS A DOOR, NOT A SECTION. A member with
+                    eleven projects running did not open this tab to type a new
+                    objective; they came back to run what they have. The bench
+                    is one press away and says what it is. */}
+                <Link href="/make#desk" className="mk-bench" style={{ ["--fl-deep" as string]: hue.deep }}>
+                  <b>Start something new</b>
+                  <span>Describe what you need. It comes back as priced jobs, in the order they have to happen — one job, a sequence, or run wide.</span>
+                </Link>
+                <span id="desk" style={{ display: "block", scrollMarginTop: 76 }} />
+                <MakeDesk shapes={cuts} prices={prices} objective={OBJECTIVE} hue={hue}
+                  refusals={refusals}
+                  allowance={{ used: allow.used, limit: allow.limit, atLimit: allow.atLimit }} />
+              </>
+            ) : (
+              <>
+                {/* ⛔ NOTHING IS RUNNING, SO THE BENCH IS AT FULL HEIGHT AND
+                    LEADS. Driven in round 20: 8 of 65 members are in no project
+                    at all — for them there is nothing else true, and a floor
+                    above the bench would be an empty room with the door at the
+                    back. */}
+                <span id="desk" style={{ display: "block", scrollMarginTop: 76 }} />
+                <MakeDesk shapes={cuts} prices={prices} objective={OBJECTIVE} hue={hue}
+                  refusals={refusals}
+                  allowance={{ used: allow.used, limit: allow.limit, atLimit: allow.atLimit }} />
+                <FrozenMoney sum={stuck} home="/make" />
+                <Floor rows={floor} />
+              </>
+            )}
 
             {/* ⛔ ROUND 20 · W2 · THE CLAIM IS KEPT AND THE TAB IS NOT. One
-                line at the foot of the bench, carrying its own count. */}
+                line at the foot, carrying its own count. */}
             <Link href="/make?t=accept" className="mk-accept" style={{ ["--fl-deep" as string]: hue.deep }}>
               <b>What you will accept</b>
               <span>A standing declaration, not a search — work arrives designated to you with the clauses it satisfied attached.</span>
               <em className="fig">{count} matched to it right now</em>
             </Link>
-
-            {/* ⛔ ROUND 20 · W3 · ABOVE THE FLOOR, BECAUSE IT IS ABOUT EVERY
-                project at once and the floor is one row per project. A member
-                opening the Workshop learns without looking for it that
-                finished work is sitting behind an unpressed signature. */}
-            <FrozenMoney sum={stuck} home="/make" />
-
-            <Floor rows={floor} />
           </>
         ) : (
           <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.35fr) minmax(0,1fr)", gap: 26, alignItems: "start" }} className="mk-split">

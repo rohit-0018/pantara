@@ -4614,3 +4614,16 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
    it — so "Carrying one job 92d past, elsewhere" broke into three lines with
    `nowrap` set. One sentence, one line, inline. */
 .st-owes, .st-owes b { display: inline; }
+
+/* ─── ROUND 20B · B1 · THE BENCH AS A DOOR ───────────────────────────────────
+   ⛔ QUIETER THAN THE FLOOR ABOVE IT. A member with work running came back to
+   run it; starting something new is a real act and not the one they arrived
+   for, so it reads as a door rather than as a second headline. */
+.mk-bench {
+  display: grid; gap: 4px; padding: 15px 17px; border-radius: var(--r-card);
+  border: 1px dashed var(--color-line); text-decoration: none; color: var(--color-ink);
+}
+.mk-bench b { font-size: var(--t-lead); font-weight: 700; letter-spacing: -0.02em; }
+.mk-bench span { font-size: var(--t-meta); color: var(--color-ink-2); line-height: 1.45; max-width: 68ch; }
+.mk-bench:hover { border-color: var(--fl-deep, var(--color-ink-3)); }
+.mk-bench:hover b { color: var(--color-brand); }

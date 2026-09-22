@@ -114,12 +114,12 @@ not how a screen LOOKS but how it is ORDERED and where the action sits.**
 - **facts:** an answer's provenance as the rows it came from · a refusal as a named absence · a price as a median with its count · **a drawn answer carries its figure once.**
 
 ### `/make`
-- **for:** Make the work: one job, or a whole project in order.
-- **primary:** Make work
-- **first:** Make the work
-- **second:** Describe what you need. It comes back as priced jobs, in the order they have to happen.
-- **onward:** /market
-- **facts:** a cut as a plan with a week axis · a price as the record's median for that type · the difference between three cuts as a figure, not a paragraph.
+- **for:** Pantara Studio. Start something new, or open something already running — the bench, your projects, the order they happen in and where the money is.
+- **primary:** Start something new
+- **first:** Finished work nobody has closed
+- **second:** £527k
+- **onward:** /block/
+- **facts:** a cut as a plan with a week axis · a price as the record's median for that type · a duration as the median WHOLE JOB, posted to verified, and the figure says so · the difference between three cuts as a figure, not a sentence · ⛔ **`ROUND 20B` B1, THE TWO HALVES JOINED: this is ONE tab and the half with something in it LEADS** — a member running work opens onto what is running and the bench is a door; a member running nothing opens onto the bench at full height. *Nothing is hidden from either; what changes is which half is open on arrival, computed from the member's own record.* ⛔ **AND IT STAYS AT `/make`: `/make` carries 23 inbound references and a `/studio` slug would orphan every one of them. The NAME is his and lives once, in `surfaces.ts`.**
 
 ### `/projects`
 - **for:** Every project you are in, and what each is waiting on.
