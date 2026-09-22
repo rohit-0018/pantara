@@ -1,0 +1,207 @@
+# ROUND TWENTY-THREE — EVERY TAB'S ACTS BECOME REAL, THROUGH ONE SEAM
+
+⚠ **DRAFT — NOT LIVE.** *`R21` (the spine) and `R22` (the door) land first: an act needs a row to write and a member to attribute it to.*
+
+> ⛔ **A LINE IS NOT A STOPPING POINT. THIS FILE FINISHING IS.**
+> ⚑ **IF YOU COMPACT:** the `SessionStart` hook re-prints this brief, its counts and the tree state on every start, resume AND compaction. Read what it prints, then `git log --oneline -8`. **Never work from a summary.**
+
+> **THE LIFT SENTENCE.** *Your product offers forty acts across seventeen surfaces, and thirty-six of
+> them render a pill that says, on screen, to the member — **"nothing has moved yet."** They are all
+> the same component. Give that component somewhere to write and the whole product starts working in
+> one round instead of forty.*
+
+**HIS WORDS:** *"every feature of every tab should work properly like it should."*
+
+---
+
+## ⓪ THE COUNT, DERIVED TODAY — AND IT MOVED WHILE THE DESK WATCHED
+
+| | |
+|---|---:|
+| `<ActBtn>` call sites | **40** |
+| files they live in | **17** |
+| ⛔ of the 40, how many pass `onAct` and write | ⛔ **4** |
+| of the 40, how many pass `records` — *"nothing has moved yet"* | ⛔ **36** |
+| write paths in the whole tree, all of them `localStorage` | **11**, across **10 keys** |
+
+⚑ **THE DESK'S OWN NUMBER WAS 38 THIS AFTERNOON AND IT IS 40 TONIGHT** — round 20B added two. *Count,
+never assume:* `grep -ro '<ActBtn' src | wc -l`.
+
+**THE SEVENTEEN SURFACES:** the Societies and a Society · the Workroom · a job · a venture · Trust ·
+the Market evidence · Premium · a project's Studio · the Inbox · a stalled job · the Clerk's
+documents · frozen money — ⚑ **which is very nearly every tab you have.**
+
+> # ⛔ **AND THE PRODUCT HAS BEEN HONEST ABOUT THIS IN ONE PLACE, THIRTY-SIX TIMES.**
+> `ActBtn.tsx`'s own signature carries both halves: **`onAct?: (note: string) => void`** — *"the
+> surface changes"* — and **`records`** — *"nothing outside this button changes."* **The rule that
+> every unwired control must declare itself was written for honesty, and it turns out to have built
+> the seam.** *This round spends it.*
+
+---
+
+## ⛔ THE SOURCES — NOTHING IN THIS ROUND IS DESIGNED COLD
+
+**His standing instruction, given many times:**
+> *"for all new features and animations as we have done prior **only reffero design and motion.dev
+> plus** and use those resources i have iterated this many time."*
+
+⚑ **A GATE, NOT A REMINDER:** `node ~/pantara-promptdesk/check-sources.mjs` fails an open brief that
+designs without naming its sources, and the queue will not promote one that fails.
+
+| for | use | specifically |
+|---|---|---|
+| **anything DRAWN** | ⛔ **refero** — the `refero-design` skill and its MCP | **all three layers.** *`styles` is direction and does not cover dashboards; `screens` is the concrete pattern; `flows` is the journey.* ⚑ **An act has a BEFORE, a PENDING, a DONE and a REFUSED state — `screens` is where those are studied, and this build has mostly used `styles`** |
+| **anything that MOVES** | ⛔ **motion.dev and Motion+** — the `motion` skill; both packages are already dependencies | **search the codex first.** ⚑ **An act completing is the single most earned moment in this product** — it is a real event with a row behind it, which is exactly what §FOUR-F says a moment must have |
+
+**LAW 5: the reference base is assembled FIRST.** *A design act with no reference base is INCOMPLETE.*
+
+---
+
+## ① THE ROWS
+
+- [ ] **G1 · ONE SEAM, BUILT ONCE — AND EXACTLY ONE WAY TO WRITE ANYTHING**
+
+  **THE END.** `ActBtn` can perform a named act. One act is one file, one exported server action, one
+  statement. **No second way to write exists anywhere in the product.**
+
+  **THE FIVE RULES, AND THEY ARE THE ROUND.** *(`arch/THE-BACKEND-TEMPLATE.md` is the long form.)*
+  1. **One act = one file = one action = one statement.** *If it needs two, it is two acts.* **No act
+     calls another act.**
+  2. ⛔ **THE VIEWER IS NEVER AN ARGUMENT.** It comes from the session, server-side. *An act that
+     accepts `who` as a parameter is an impersonation hole with a friendly signature* — **and all four
+     acts that already pass `onAct` today take a free-text note and no identity at all.**
+  3. **Every guard is a `WHERE` clause**, never an `if` above the call. *A guard in the caller is one
+     a new caller forgets.*
+  4. **An act returns what the surface should now show** — so a write nobody can read is impossible
+     to write.
+  5. **Named after the member's sentence, not the table.** `takeBrick`, not `insertBrickHolder`.
+
+  **THE CHECKER.** A gate over the tree: every write in `src/server/acts/` is one statement, no act
+  imports another, and **no act signature accepts a member identifier.** **Driven to fail first** by
+  adding an act that takes `who` and asserting the gate names it.
+
+- [ ] **G2 · WHO MAY DO WHAT, AND IT IS A `WHERE` CLAUSE**
+
+  **THE END.** Every act states who may perform it, in the statement itself, and a member cannot
+  perform an act on work that is not theirs.
+
+  **⛔ WHY THIS IS A ROW AND NOT A PARAGRAPH IN `G1`.** The acts this round makes real include
+  **`verify`** — *"Against a job you issued and somebody has delivered. Your tick is half of what
+  closes it."* **A job closes when the issuer and the holder have each ticked, and closing releases
+  money.** *Making these writable without a permission model lets any member stamp any job's
+  approval, and this product's entire claim is that its record is proof.*
+
+  **THE RECORD ALREADY CARRIES THE VOCABULARY AND IT MUST BE SPENT, NOT REINVENTED.** A job names its
+  `issuer` and its `holder`; approvals are keyed `{ issuer?, holder? }`; a tick records `by:
+  "issuer" | "holder"`; a member has a `tier`; a society has a `bar`; `Consent` governs contact,
+  introduction and naming. ⚑ **Nine-tenths of the model is already typed. What is missing is that
+  nothing enforces it.**
+
+  **THE CHECKER.** For every act, a negative drive: perform it as a member who is not entitled and
+  assert **the database** refuses it, not the application. **Driven to fail first** by removing one
+  `WHERE` clause and watching the cross-write succeed.
+
+- [ ] **G3 · A JOB MOVES THROUGH ITS LIFE, AND EVERY MOVE IS A ROW**
+
+  **THE END.** Take a job · deliver it · tick that it is done · dispute it · refuse it. **The eight
+  states the record already declares become reachable by a member rather than only by the generator.**
+
+  **WHAT EXISTS.** `BrickState` declares the states and `WorkActs.tsx` (349 lines) already draws the
+  acts and their conditions. ⛔ **Every one of them currently sets React state.**
+
+  **AND THE TWO-SIDED TICK IS THE PRODUCT'S THESIS, NOT A DETAIL.** *"BOTH PARTIES TICK. A job closes
+  when the issuer and the holder have each ticked."* **A one-sided close would be the single most
+  damaging thing this round could ship** — it is the mechanism the whole trust record rests on.
+
+  **THE CHECKER.** Drive a job end to end as two different signed-in members, in two browser
+  contexts: issued · taken · delivered · ticked by one · **still open** · ticked by the other ·
+  closed. **Driven to fail first** by ticking twice as the same member and asserting it does not close.
+
+- [ ] **G4 · A MEMBER CAN SPEAK TO A MEMBER, AND THE ROOM KEEPS IT**
+
+  **THE END.** A direct message sends and is still there tomorrow. A reply, a quote and a follow all
+  leave the browser. **`§FOUR-G`'s four questions — how you message, how you post, how you reply, how
+  you ask a specific person to fill a brick before any work exists — all have an answer that writes.**
+
+  **WHAT EXISTS.** The Inbox models **27 rooms, 265 memberships and 148 messages**, and a venture
+  room's membership is **computed from who holds the bricks.** ⛔ **So the shape is built and nothing
+  can add to it.** *`§FOUR-G` is the law that says a world which cannot answer these four is
+  INCOMPLETE regardless of how good its record is — and it has been incomplete since it was written.*
+
+  **⚑ AND THE COMPUTED MEMBERSHIP IS A DESIGN CONSTRAINT, NOT A BUG.** A venture room's members are
+  derived. **A message written into a derived room must still be there when the derivation changes** —
+  *which is the question this row must answer rather than discover.*
+
+  **THE CHECKER.** Two members, two browsers: A sends, B sees it, B replies, A sees the reply, both
+  reload, both still there. **Driven to fail first** against today's build, where it must fail.
+
+- [ ] **G5 · POSTING A BRICK IS A REAL ACT, AND THE MARKET SEES IT**
+
+  **THE END.** A member posts a job from the Workshop and **somebody else finds it in the Market.**
+
+  **THE DEFECT, DRIVEN.** `MakeDesk.tsx:412` — the central act of this entire product — is
+  `onClick={() => setPosted(true)}`. **A boolean.** *Driven earlier today: clicking it left
+  `localStorage` at zero keys, the desk collapsed into a green "Posted —" pill, and after a reload the
+  pill was gone. Nothing was written, nothing reached the market, nobody was told.*
+
+  **WHAT A POSTED JOB CARRIES, ALL OF IT ALREADY TYPED:** a code, an issuer, a domain and type, its
+  consideration with each part's payment timing, its ordered acceptance criteria, a jurisdiction, a
+  deadline, and whether it is transferable. ⛔ **No money moves in this round** — *`R26` owns escrow,
+  and a job may be posted with its consideration STATED and nothing held.* **Say so on the surface.**
+
+  **THE CHECKER.** Post a job as member A; find it in the Market as member B; open it; see A as the
+  issuer. **Driven to fail first** by posting with a thin type and asserting the refusal the Workshop
+  already gives for price is given here too.
+
+- [ ] **G6 · THE STUDIO'S ACTS WORK, AND THE PROJECT MOVES**
+
+  **THE END.** The five acts the Studio offers change the project. **The Gantt redraws from what
+  changed.**
+
+  **THE DEFECT.** Driven: the Studio's whole stack carries **0 `onAct` callbacks, 0 API routes and 0
+  server actions.** *Its reads are the most connected thing in the product — it already pulls the
+  Gantt, the settlements, the rooms and standing. Its writes do not exist.*
+
+  ⚑ **AND ROUND 20B JUST JOINED IT TO THE WORKSHOP AS PANTARA STUDIO**, so this row lands on a surface
+  a member can now actually reach — *which it could not, a day ago.*
+
+  **THE CHECKER.** Change a project through the Studio and assert the Gantt's own figures move with
+  it, **asserted by a gate rather than by looking.** The project page and the Studio must print the
+  same committed total — *the rule `W6` already established.*
+
+- [ ] **G7 · WHAT STILL CANNOT ACT SAYS SO — AND THE COUNT ONLY EVER GOES DOWN**
+
+  **THE END.** Every act in the product either writes, or declares that it does not. **No third
+  case** — and the number declaring is a figure a gate prints, so it can be watched falling.
+
+  **THE MECHANISM EXISTS AND MUST NOT BE REINVENTED.** `records` already renders *"nothing has moved
+  yet"*, thirty-six times. ⛔ **Do not write a second way of saying the same thing.**
+
+  **AND THE ACTS THIS ROUND DELIBERATELY LEAVES UNWIRED, NAMED SO THEIR ABSENCE IS A DECISION:**
+  anything that moves money (`R26`) · anything gated on verification (`R27`) · the flow engine, which
+  needs a job queue nothing else needs.
+
+  **THE CHECKER.** A gate: every `<ActBtn>` passes `onAct` or `records`, never neither and never both,
+  **and it prints the two counts.** **Driven to fail first** by adding one that passes neither.
+
+---
+
+## ② WHAT THIS ROUND DOES NOT DO
+
+**No money, no KYC, no decomposition.** *`R24` is the Analyst and the cutter; `R26` is escrow; `R27`
+is the gate.* **And it does not deploy — he deploys.**
+
+## ③ THE DISSENT
+
+**One, about size.** This is the largest round in the plan: seven rows, seventeen surfaces, forty
+acts. **Every previous round of this shape has had its faults at the SEAMS between rows** — ten of
+them across five cold reads of `BRIEF-21`. ⚑ **So `G1` and `G2` must land and be driven BEFORE `G3`
+onward begin**, and if the seam is not clean, the right answer is to stop after `G2` and say so
+rather than fan out onto a bad foundation. **A round that fans out from a broken seam fails forty
+times instead of once.**
+
+---
+
+## § AUDIT
+
+<!-- nothing appended yet — this brief is not live -->
