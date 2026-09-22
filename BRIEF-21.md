@@ -380,7 +380,49 @@ without its screenshots is incomplete.**
   see a duplicate.** Then `npm run walk`. **Driven to fail first** by deleting one row and by inserting
   a duplicate label, and asserting each is named specifically.
 
-- [ ] **D2 · EVERY REFERENCE THAT CAN BE A FOREIGN KEY IS ONE, AND EVERY REFERENCE THAT CANNOT IS NAMED** ⚑ *his words: "all data and backend to be interoprable with each features"*
+- [x] **D2 · EVERY REFERENCE THAT CAN BE A FOREIGN KEY IS ONE, AND EVERY REFERENCE THAT CANNOT IS NAMED** ⚑ *his words: "all data and backend to be interoprable with each features"*
+
+  ✅ **CLOSED. `scripts/refs.mjs` + `notes/references.tsv` — a file a reader can check, whose total is
+  re-derived in the same run.** *`npm run walk` is fifteen links now.*
+
+  > # ⛔ **THE ROW'S FIRST JOB WAS TO FINISH THE COUNT AND NOT TRUST ITS OWN. THE COLD READER WAS RIGHT AND THE TOTAL IS 20,983, NOT 4,629.**
+  > *The row walked **15** kinds; `src/lib/types.ts` carries **73 candidate reference fields across 41
+  > interfaces**, and resolving them gives **36 real kinds**.*
+  > ⛔ **THE GAP IS ALMOST ENTIRELY MONEY AND APPROVALS, WHICH THE ORIGINAL WALK NEVER TOUCHED:**
+  > *`SettlementRow` — brick, from, to — is **3,417 × 3 = 10,251**, and `Approval` — brick, handle —
+  > is **2,512 × 2 = 5,024**. **15,275 of the 16,354 missing references are those two tables.***
+  > ⚑ **And the row said so honestly in advance rather than being caught: *"a cold reader puts the
+  > record's real total far higher… I could not reproduce that and I am not asserting it either
+  > way."*** **Reproduced. Now asserted, with its population attached.**
+
+  ✅ **AND THE OTHER HALF OF THAT READER'S CLAIM IS REFUTED: NOT ONE OF THE 20,983 IS BROKEN.**
+  *Driven across all 36 kinds, resolved against the collection each names.* ⛔ **`0`.**
+
+  ✅ **`CONSTRAINED THIS ROUND` IS EXACTLY 1,333 — the row's own figure, confirmed rather than
+  assumed.** *`DEFERRED` 19,385 · `COMPUTED` 265 · and every kind carries a class and an owning
+  row-or-round.*
+
+  ⚑ **FOUR KINDS RESOLVE `0 of 0` AND ARE REPORTED AS `UNUSED`, NOT AS PASSING** — *`Post.venture`,
+  `Post.person`, `Venture.society`, `Thread.brick`.* **An empty result is a hypothesis; so is a clean
+  one**, and two of those four are `S21b`, which the seam audit found and this walk confirms.
+
+  ✅ **`PROSE` CONFIRMED EXACTLY: 18 posts write a job's code into the sentence, and 4 carry no
+  reference.** *The row's own correction of revision 1 — which presented two overlapping sets as
+  disjoint — holds: the genuinely unlinkable case is four.*
+
+  ⛔ **AND THE ASSERTION THAT EXISTS BECAUSE THIS ROW ALREADY FAILED WITHOUT IT — ROUTING IS NOT
+  DELIVERY — IS BUILT AND IT FIRES.** *For every kind routed to another row, that row's own text in
+  `BRIEF-21.md` is searched for the claim.* **Driven to fail by stripping `D7`'s claims:
+  `⛔ D7: 1 kind(s) routed to it and its text claims no key — routing is not delivery`, exit 1.**
+
+  ✅ **THREE FAIL-DRIVES, ALL THREE NAMED:** *a kind in two classes → `Post.author: appears twice — in
+  CONSTRAINED and DEFERRED` · one member removed from the target set → **13 broken on `Post.author`,
+  4 on `Message.author`, 1 on `Society.owner`** · and the routing drive above.*
+
+  ⚑ **AND THE ROW DOES NOT BUILD THE KEYS, WHICH IS ITS OWN THIRD CORRECTION HONOURED.** *All 1,333
+  live in tables `D3` and `D7` create, so at this position the database holds zero rows that could
+  carry one.* **`§④` — no row's checker may be satisfied by a later row's work — and this row's
+  checker now runs entirely at its own position.**
 
   **THE END.** ⛔ **Every cross-entity reference in the product is enumerated, put in exactly one of
   four classes, and routed to the row or round that constrains it** — a file on disk that a reader can

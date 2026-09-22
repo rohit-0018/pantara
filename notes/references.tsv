@@ -1,0 +1,38 @@
+kind	class	owner	references	broken
+Post.author	CONSTRAINED	D3	149	0
+Post.brick	CONSTRAINED	D3	46	0
+Post.block	CONSTRAINED	D3	11	0
+Post.venture	CONSTRAINED	D3	0	0
+Post.person	CONSTRAINED	D3	0	0
+Post.parent	CONSTRAINED	D3	33	0
+Post.audience	CONSTRAINED	D3	8	0
+Post.likes[]	CONSTRAINED	D7	1086	0
+Brick.issuer	DEFERRED	round 23	1470	0
+Brick.holder	DEFERRED	round 23	1377	0
+Brick.venture	DEFERRED	round 23	586	0
+Brick.society	DEFERRED	round 23	184	0
+Brick.block	DEFERRED	round 23	155	0
+Block.owner	DEFERRED	round 23	24	0
+Block.venture	DEFERRED	round 23	24	0
+Block.society	DEFERRED	round 23	3	0
+Venture.owner	DEFERRED	round 23	14	0
+Venture.society	DEFERRED	round 23	0	0
+Society.owner	DEFERRED	round 23	9	0
+Message.author	DEFERRED	round 23	148	0
+Message.brick	DEFERRED	round 23	11	0
+Thread.venture	DEFERRED	round 23	5	0
+Thread.society	DEFERRED	round 23	4	0
+Thread.block	DEFERRED	round 23	4	0
+Thread.brick	DEFERRED	round 23	0	0
+Approval.brick	DEFERRED	round 23	2512	0
+Approval.handle	DEFERRED	round 23	2512	0
+SettlementRow.brick	DEFERRED	round 23	3417	0
+SettlementRow.from	DEFERRED	round 23	3417	0
+SettlementRow.to	DEFERRED	round 23	3417	0
+Call.requester	DEFERRED	round 23	28	0
+Call.recipient	DEFERRED	round 23	28	0
+CallNote.author	DEFERRED	round 23	18	0
+CallNote.call	DEFERRED	round 23	18	0
+Thread.members[]	COMPUTED	never	265	0
+Post.body names a job in prose	PROSE	never	18	4
+TOTAL (excluding PROSE)	—	—	20983	0
