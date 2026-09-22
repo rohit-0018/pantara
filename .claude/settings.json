@@ -89,7 +89,12 @@
       "Bash(mkdir -p:*)",
       "Read(//Users/kirillpovarenkin/pantara-live/**)",
       "Edit(//Users/kirillpovarenkin/pantara-live/**)",
-      "Write(//Users/kirillpovarenkin/pantara-live/**)"
+      "Write(//Users/kirillpovarenkin/pantara-live/**)",
+      "Bash(npm install:*)",
+      "Bash(npm i:*)",
+      "Bash(npm run:*)",
+      "Bash(npx tsx:*)",
+      "Bash(node --experimental-strip-types:*)"
     ],
     "ask": [
       "Bash(npx vercel:*)",
