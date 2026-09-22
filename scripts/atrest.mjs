@@ -20,7 +20,7 @@
 import { chromium } from "playwright";
 import { BASE, aim } from "./_base.mjs";
 /* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
-aim();
+await aim();
 
 const ROUTES = ["/", "/market", "/market/soon", "/market/barter", "/wire", "/work", "/inbox",
   "/money", "/seo", "/flows", "/brick/PR-0108", "/record/ines", "/network", "/race",

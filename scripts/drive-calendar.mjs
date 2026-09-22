@@ -26,7 +26,7 @@ import { writeFileSync, readFileSync, rmSync } from "node:fs";
 import { createJiti } from "jiti";
 import { BASE, aim } from "./_base.mjs";
 /* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
-aim();
+await aim();
 
 const jiti = createJiti(import.meta.url, { interopDefault: true });
 const { CALLS } = await jiti.import("../src/lib/content.ts");

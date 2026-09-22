@@ -36,7 +36,7 @@ import { chromium } from "playwright";
 import "./_ts.mjs";
 import { BASE, aim } from "./_base.mjs";
 /* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
-aim();
+await aim();
 
 const SELFTEST = process.argv.includes("--selftest");
 

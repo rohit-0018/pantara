@@ -31,7 +31,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
 import { BASE, aim } from "./_base.mjs";
 /* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
-aim();
+await aim();
 
 /* ⛔ ROUND 18 · S1 · THE PLACES COME FROM `surfaces.ts` AND ARE NEVER RETYPED
    HERE. A gate holding its own copy of the list goes stale the first time

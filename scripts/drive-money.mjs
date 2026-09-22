@@ -1,7 +1,7 @@
 import { chromium } from "playwright";
 import { BASE, aim } from "./_base.mjs";
 /* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
-aim();
+await aim();
 /* ─── drive-money.mjs — THE MARKET'S MACHINERY, WALKED BY HAND ───────────────
    ⛔ `BRIEF-15` §M5: *"Drive each one end to end as a PERSON, from his
    signed-in account, before ticking it."* This is that walk, kept as a script

@@ -1,7 +1,7 @@
 import { chromium } from "playwright";
 import { BASE, aim } from "./_base.mjs";
 /* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
-aim();
+await aim();
 const [route, y, out, w, h] = [process.argv[2], Number(process.argv[3] ?? 0), process.argv[4] ?? "shot", Number(process.argv[5] ?? 1440), Number(process.argv[6] ?? 900)];
 const b = await chromium.launch(); const p = await b.newPage();
 await p.setViewportSize({ width: w, height: h });

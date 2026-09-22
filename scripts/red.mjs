@@ -1,0 +1,79 @@
+/* ─── ROUND 19 · S6 · THE DEMONSTRATION, NOT THE CAPABILITY ─────────────────
+
+   ⛔ **THE ROW'S SELF-TEST CLAUSE: *a gate that has never been driven to fail
+   does not count as a gate that can fail. The capability and the demonstration
+   are two claims and this round owes both.***
+
+   **Eight gates in `walk` hold a non-zero exit that nobody has ever seen.** This
+   injures the tree, runs the gate, asserts it goes red, and puts the tree back.
+
+   ⚑ **IT RESTORES FROM `git`, NOT FROM A COPY IN MEMORY.** *A harness that
+   breaks a tree and then restores it from its own variable is one crash away
+   from leaving the product broken.* `git checkout -- <path>` is exact, and it
+   runs in a `finally`. **It refuses to start on a dirty tree**, because
+   restoring a file it did not write is the same accident in reverse.          */
+import { execSync, spawnSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
+
+const dirty = execSync("git status --porcelain", { encoding: "utf8" }).trim();
+if (dirty && !process.argv.includes("--force")) {
+  console.log("\n  ⛔ THE TREE IS DIRTY. This harness restores files with `git checkout --`,");
+  console.log("     which would throw away uncommitted work. Commit first.\n");
+  console.log(dirty.split("\n").slice(0, 8).map((l) => "     " + l).join("\n") + "\n");
+  process.exit(2);
+}
+
+const append = (file, text) => { const s = readFileSync(file, "utf8"); writeFileSync(file, s + text); return file; };
+
+/* ⛔ ONE INJURY PER GATE, each shaped like the real fault it was written for. */
+const CASES = [
+  { gate: "dead", args: [],
+    why: "a class nobody renders",
+    hurt: () => append("src/app/globals.css", "\n.red-selftest-class-nobody-renders { color: red; }\n") },
+  { gate: "vars", args: [],
+    why: "a token referenced and defined nowhere",
+    hurt: () => append("src/app/globals.css", "\n.red-selftest-var { color: var(--red-selftest-token-that-does-not-exist); }\n") },
+  { gate: "type", args: [],
+    why: "a fontSize off the nine rungs",
+    hurt: () => append("src/components/prim.tsx", "\nexport const RedSelftestOffScale = () => <span style={{ fontSize: 13.7 }}>off the scale</span>;\n") },
+  { gate: "atrest", args: [],
+    why: "a keyframe whose first frame hides",
+    hurt: () => append("src/app/globals.css",
+      "\n@keyframes red-selftest-hide { from { opacity: 0; } to { opacity: 1; } }\n"
+      + ".idx-chip b { animation: red-selftest-hide 1s 3s backwards; }\n") },
+  { gate: "mechanisms", args: ["--gate", "--floor", "999"],
+    why: "the Motion+ floor raised past what the product holds",
+    hurt: () => null },
+];
+
+/* ⛔ AND THE THREE THAT ARE NOT HERE, NAMED RATHER THAN QUIETLY OMITTED:
+     `idiolect`  — it fails on the VARIANCE of how members write. Injuring it
+                   means writing fake posts into the seeded record, which
+                   `npm run seed` would then correctly report as a re-roll.
+     `runtimes`  — it pins the installed motion nest and fails on any change to
+                   it. Injuring it means mutating `node_modules`.
+     `spec`      — it drives 14 probes against `MANIFEST.tsv`; injuring it is a
+                   manifest edit, which is cheap, but the manifest is the
+                   founder's record of what is built and this harness does not
+                   write to it.
+   **All three hold a real non-zero exit and all three are unproven. That is
+   stated in `ROUND-19.md` rather than hidden behind a green.** */
+
+let failed = 0;
+console.log("\n  RED — every gate injured, and required to go red\n");
+for (const c of CASES) {
+  let touched = null;
+  try {
+    touched = c.hurt();
+    const r = spawnSync("node", [`scripts/${c.gate}.mjs`, ...c.args], { encoding: "utf8" });
+    const red = r.status !== 0;
+    if (!red) failed++;
+    console.log(`    ${red ? "✓" : "✗"}  ${c.gate.padEnd(12)} exit ${String(r.status).padStart(2)}  ${c.why}`);
+  } finally {
+    if (touched) execSync(`git checkout -- ${touched}`);
+  }
+}
+console.log("");
+if (failed) console.log(`  ⛔ ${failed} gate${failed === 1 ? "" : "s"} STAYED GREEN ON AN INJURED TREE.\n`);
+else console.log("  Every gate above has now printed a failure at least once.\n");
+process.exit(failed ? 1 : 0);

@@ -38,7 +38,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { chromium } from "playwright";
 import { BASE, aim } from "./_base.mjs";
 /* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
-aim();
+await aim();
 
 const rows = readFileSync("MANIFEST.tsv", "utf8").trim().split("\n").slice(1)
   .map((l) => { const [part, n, objective, status, where, note] = l.split("\t"); return { part, n, objective, status, where, note }; });

@@ -17,7 +17,7 @@
 import { chromium } from "playwright";
 import { BASE, aim } from "./_base.mjs";
 /* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
-aim();
+await aim();
 
 /* ⛔ DS-0129 IS THE PLAIN CASE AND LE-0136 IS THE ASSEMBLED ONE. The Market's
    §13 adds an ENGAGEMENT over several jobs with one acceptance, so the driver

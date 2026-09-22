@@ -58,14 +58,45 @@ export const BASE = (aimedAt || D.base).replace(/\/$/, "");
 /** true when this run was aimed somewhere other than this tree */
 export const ELSEWHERE = BASE !== D.base;
 
-/** ⛔ PRINT THIS BEFORE ANY VERDICT. A gate aimed elsewhere that reports in
- *  silence is indistinguishable from one reporting on this tree, which is the
- *  exact confusion two servers at once would cause. */
-export function aim() {
+/* ─── ROUND 19 · S6 · A CRASH IS NOT A VERDICT ──────────────────────────────
+
+   ⛔ **A GATE THAT CANNOT REACH WHAT IT WAS ASKED TO MEASURE MUST BE
+   DISTINGUISHABLE, BY ITS CALLER, FROM ONE THAT MEASURED AND FOUND FAULTS.**
+   *With the server down, a Playwright `goto` throws, node exits **1**, and a
+   chain reads that as "this gate found faults" — the loudest possible way to
+   be wrong about a run that never happened.*
+
+   **SO THERE ARE THREE CODES AND ONLY THREE:**
+
+     `0`  measured, clean
+     `1`  measured, found faults
+     `2`  ⛔ **COULD NOT MEASURE.** Nothing was checked. Nothing is claimed.
+
+   ⚑ *It is checked once, here, by the same module that knows the address —
+   because a preflight that each gate writes for itself is thirty chances to
+   spell it differently.* */
+export const CANNOT_MEASURE = 2;
+
+/** ⛔ PRINT THIS BEFORE ANY VERDICT, AND PROVE THE TARGET IS THERE.
+ *  A gate aimed elsewhere that reports in silence is indistinguishable from
+ *  one reporting on this tree — the exact confusion two servers at once would
+ *  cause — and a gate that reports on a server that is not running is worse. */
+export async function aim({ reach = true } = {}) {
   if (ELSEWHERE) {
     console.log(`\n  ⛔ AIMED ELSEWHERE — ${BASE}`);
     console.log(`     This tree's dev address is ${DERIVED}, derived from \`${D.dev}\`.`);
     console.log(`     Everything below is about ${BASE}, not about this tree.`);
+  }
+  if (reach) {
+    const ok = await fetch(BASE + "/", { redirect: "manual" })
+      .then((r) => r.status > 0).catch(() => false);
+    if (!ok) {
+      console.log(`\n  ⛔ COULD NOT MEASURE — nothing is listening at ${BASE}`);
+      console.log(`     ${ELSEWHERE ? "Aimed there with --base or PANTARA_BASE." : `Derived from \`${D.dev}\`.`}`);
+      console.log(`     Nothing was checked, so nothing is claimed. Exit ${CANNOT_MEASURE}, which is`);
+      console.log(`     not the same as exit 1 — that one means the gate ran and found faults.\n`);
+      process.exit(CANNOT_MEASURE);
+    }
   }
   return BASE;
 }

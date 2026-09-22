@@ -1,7 +1,7 @@
 import { chromium } from "playwright";
 import { BASE, aim } from "./_base.mjs";
 /* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
-aim();
+await aim();
 /* ─── flicker.mjs — DOES THE CHROME SURVIVE A NAVIGATION ─────────────────────
    ⛔ THE PROOF FOR `BRIEF-15` §M1, AND IT IS NOT A SCREENSHOT. Mark the rail's DOM node on
    the first page, navigate by CLICKING, and ask whether the SAME node is still

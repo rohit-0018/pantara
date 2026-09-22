@@ -3,7 +3,7 @@
 import { chromium } from "playwright";
 import { BASE, aim } from "./_base.mjs";
 /* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
-aim();
+await aim();
 const ROUTES = ["/", "/market", "/wire", "/work", "/inbox", "/record", "/money", "/make",
   "/race", "/societies", "/trust", "/premium", "/workroom", "/consensus", "/network", "/life"];
 const b = await chromium.launch();

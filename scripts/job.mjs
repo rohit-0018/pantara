@@ -52,7 +52,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { chromium } from "playwright";
 import { BASE, aim } from "./_base.mjs";
 /* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
-aim();
+await aim();
 
 /* ⛔ THE TWENTY-ONE TABS AND THE SIX IN-BETWEEN PLACES, which is `BRIEF-16` §②'s
    own list. Not `walk`'s sixty-three: a lens of the market is the market with a

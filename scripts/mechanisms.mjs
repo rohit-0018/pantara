@@ -31,7 +31,14 @@ import { join, relative } from "node:path";
 /* ── THE FLOOR ───────────────────────────────────────────────────────────────
    `BRIEF-13.md` F5: at least TWENTY-FIVE distinct Motion+ examples resolved and
    in the product when the file closes. Five were in it when the round opened. */
-const FLOOR = 25;
+/* ⛔ ROUND 19 · S6 · THE FLOOR IS AIMABLE, so the gate's red can be SEEN.
+   `--floor <n>` raises it; `scripts/red.mjs` uses that to prove this gate
+   fails, which it had never been made to do. A gate whose red has never been
+   printed is a gate whose green nobody has grounds to believe. */
+const FLOOR = (() => {
+  const i = process.argv.indexOf("--floor");
+  return i > -1 ? Number(process.argv[i + 1]) : 25;
+})();
 
 /* Each row is one WAY OF MOVING. `re` is how it is recognised in source, `src`
    is the Motion+ example or doc it was resolved from, `plus` marks the ones

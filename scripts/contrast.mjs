@@ -26,11 +26,15 @@
 import { chromium } from "playwright";
 import { BASE, aim } from "./_base.mjs";
 /* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
-aim();
+await aim();
 
 const WIDTHS = [[1440, 900], [390, 844]];
-const AA_NORMAL = 4.5;
-const AA_LARGE = 3;
+/* ⛔ ROUND 19 · S6 · `--selftest` raises both floors past the highest ratio
+   any pair of colours can reach (21:1 is white on black), so EVERY string is
+   under its floor and the gate must say so. Its red had never been seen. */
+const SELFTEST = process.argv.includes("--selftest");
+const AA_NORMAL = SELFTEST ? 99 : 4.5;
+const AA_LARGE = SELFTEST ? 99 : 3;
 
 const ROUTES = process.argv.slice(2).filter((a) => a.startsWith("/"));
 const ALL = ROUTES.length ? ROUTES : [
@@ -190,3 +194,24 @@ for (const route of ALL) {
 
 await browser.close();
 console.log(worstCount ? `\n  ${worstCount} strings below their floor.\n` : "\n  Every string clears its floor.\n");
+
+/* ─── ROUND 19 · S6 · THIS GATE HAD NO ENDING ────────────────────────────────
+
+   ⛔ **IT RAN FOR 103 SECONDS, PRINTED "Every string clears its floor." AND
+   EXITED 0 — AND IT WOULD HAVE PRINTED THAT WITH A STRING UNDER THE FLOOR**,
+   because `process.exit` appeared in it ZERO times and a script that falls off
+   its last line exits 0 whatever it found.
+
+   ⚑ `ROUND-18` §⑩b cites this gate's green at the close of that round. **That
+   green was worth nothing, and so was every other one it has ever printed.**
+
+   ⛔ AND `--selftest` RAISES THE FLOOR SO HIGH THAT EVERY STRING IS UNDER IT.
+   *A gate whose red has never been seen is a gate whose green means nothing —
+   which is the whole of this row.* */
+if (process.argv.includes("--selftest")) {
+  const ok = worstCount > 0;
+  console.log(`  SELFTEST — the floor was raised past every string: ${worstCount} reported below it`);
+  console.log(`  ${ok ? "✓  the gate fails when a string is under its floor." : "⛔  THE GATE FOUND NOTHING WITH THE FLOOR ABOVE EVERYTHING."}\n`);
+  process.exit(ok ? 0 : 1);
+}
+process.exit(worstCount ? 1 : 0);

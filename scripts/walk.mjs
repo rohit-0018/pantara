@@ -36,7 +36,7 @@ import { voiceFindings, duplicateFindings } from "./voice.mjs";
 import { actFindings } from "./act.mjs";
 import { BASE, aim } from "./_base.mjs";
 /* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
-aim();
+await aim();
 
 const ROUTES = [
   "/life?preview=1", "/workroom", "/seo?preview=1", "/flows?preview=1", "/seo", "/flows", "/clerk?preview=1",
