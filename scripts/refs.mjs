@@ -22,7 +22,7 @@
    row's own text in `BRIEF-21.md` for the claim and names any that is silent.**
                                                                               */
 import "./_ts.mjs";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 
 const S = await import("../src/lib/seed.ts");
 const C = await import("../src/lib/content.ts");
@@ -148,12 +148,54 @@ const rowText = (id) => {
   const m = brief.match(new RegExp(`^- \\[[ x]\\] \\*\\*${id} ·[\\s\\S]*?(?=\\n- \\[[ x]\\] \\*\\*D|\\n## )`, "m"));
   return m ? m[0] : null;
 };
-for (const owner of [...new Set(rows.filter((r) => /^D\d$/.test(r.owner)).map((r) => r.owner))]) {
-  const t = rowText(owner);
+/* ⛔ THE PREDICATE WAS `/^D\d$/` AND IT DROPPED 26 OF 36 KINDS BEFORE THE CHECK
+   RAN — every owner naming a ROUND rather than a ROW. **That is 19,385 of the
+   20,983 references, 92% of this gate's own subject, and it printed "every
+   owning row claims its keys" about a population it never looked at.**
+
+   ⚑ **`S21c` FOUND IT AND IT IS THE `§FOUR-V` FAULT THIS GATE EXISTS TO CATCH
+   — a reader reporting an absence as a pass** — committed inside the guard
+   written to catch it. *An empty filter result is a hypothesis; mine was
+   reported as a verdict.*
+
+   ⛔ **SO THE PREDICATE IS ANY OWNER, AND A ROUND RESOLVES RATHER THAN SKIPS.**
+   A row owner is searched in this brief. A ROUND owner is searched in that
+   round's brief if one exists — and when it does not, **the claim must live
+   where rounds are recorded and outlive this file**: `THE-ORDER.md`. *A key
+   routed to a brief nobody has written is a key nobody will build, and the
+   only thing standing between 19,385 references and silence is whether the
+   destination is written down somewhere the next round reads.* */
+const order = (() => { try { return readFileSync("THE-ORDER.md", "utf8"); } catch { return ""; } })();
+const briefFor = (round) => {
+  const n = String(round).match(/\d+/)?.[0];
+  if (!n) return null;
+  for (const f of readdirSync(".")) if (new RegExp(`^BRIEF-${n}[A-Z]?\\.md$`).test(f)) return readFileSync(f, "utf8");
+  return null;
+};
+const CLAIM = /foreign key|constraint|REFERENCES|references \w+\(id\)/i;
+
+for (const owner of [...new Set(rows.map((r) => r.owner))]) {
+  if (owner === "never" || owner === "—") continue;   /* COMPUTED and PROSE own nothing */
   const mine = rows.filter((r) => r.owner === owner);
-  if (!t) { findings.push(`${owner}: routed ${mine.length} kind(s) and that row is not in the brief`); continue; }
-  const claims = /foreign key|constraint|REFERENCES|references \w+\(id\)/i.test(t);
-  if (!claims) findings.push(`${owner}: ${mine.length} kind(s) routed to it and its text claims no key — routing is not delivery`);
+  const refs = mine.reduce((t, r) => t + r.seen, 0);
+
+  if (/^D\d$/.test(owner)) {
+    const t = rowText(owner);
+    if (!t) { findings.push(`${owner}: ${mine.length} kind(s) routed to a row that is not in this brief`); continue; }
+    if (!CLAIM.test(t)) findings.push(`${owner}: ${mine.length} kind(s) routed to it and its text claims no key — routing is not delivery`);
+    continue;
+  }
+
+  /* ── an owner naming a ROUND ─────────────────────────────────────────── */
+  const b = briefFor(owner);
+  if (b) {
+    if (!CLAIM.test(b)) findings.push(`${owner}: ${mine.length} kind(s) · ${refs} references routed to a brief that claims no key`);
+    continue;
+  }
+  /* no brief yet — then the destination must be written where rounds are kept */
+  const named = order.includes(owner) || order.toLowerCase().includes(owner.toLowerCase());
+  if (!named)
+    findings.push(`${owner}: ${mine.length} kind(s) · ${refs} references routed to a round with no brief AND no entry in THE-ORDER.md — nothing will build them`);
 }
 console.log(findings.length ? `  ⛔ ${findings.length} finding(s)\n${findings.map((f) => "    " + f).join("\n")}\n`
                             : "  Every kind carries a class and an owner, nothing is broken, and every owning row claims its keys.\n");
