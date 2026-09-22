@@ -39,6 +39,8 @@ import { Label, H, Panel, Btn, DomainMark } from "./prim";
 import { Gantt } from "./Gantt";
 import { ganttFor } from "@/lib/gantt";
 import { Acts } from "./Acts";
+import { StalledJobs } from "./Stalled";
+import { stalledIn } from "@/lib/stalled";
 import { withFrom } from "@/lib/from";
 import { MEMBER_BY_HANDLE, ME } from "@/lib/seed";
 import { projectMoney } from "@/lib/money";
@@ -101,6 +103,12 @@ export function Studio({ block, bricks }: { block: Block; bricks: Brick[] }) {
           first tier to apply it to. `lib/acts.ts` carries the computation and
           the reason it is not written twice. */}
       <Acts bricks={bricks} what="project" primary={false} home={home} />
+
+      {/* ⛔ ROUND 20 · W7 · DIRECTLY UNDER WHAT YOU CAN DO, because a job the
+          market is refusing IS something you can do — and it is the one thing
+          in the product that is not the project owner's fault and not their
+          jobs' fault. `lib/stalled.ts` carries the measurement. */}
+      <StalledJobs rows={stalledIn(bricks)} home={home} />
 
       {/* ── what it is worth, and it is three answers ─────────────────── */}
       <section style={{ display: "grid", gap: 16 }}>

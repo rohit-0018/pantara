@@ -773,7 +773,33 @@ decides the answer before the measurement.
   **THE CHECKER:** `npm run at-rest` compares served figures against the record. Add one assertion
   that the project page and the Workshop floor print the same committed total for the same project.
 
-- [ ] **W7 · A STALLED JOB CARRIES THE PRICE THE RECORD SUPPORTS, AND THE ACT THAT CHANGES IT** ⚑ *creative — an ecosystem decision I made*
+- [x] **W7 · A STALLED JOB CARRIES THE PRICE THE RECORD SUPPORTS, AND THE ACT THAT CHANGES IT** ⚑ *creative — an ecosystem decision I made*
+
+  ✅ **CLOSED. `lib/stalled.ts` + `components/Stalled.tsx`, under *What you can do here* in the
+  Studio.** *`dead`, `vars`, `act`, `contrast` clean · `job` 35 of 35.* **8 of 24 projects show a
+  refusal.**
+
+  **THE SHAPE IS CONFIRMED EXACTLY:** *of **33** open jobs inside projects, **9 are READY** — nothing
+  structural is stopping them — and **8 of those 9 have sat more than three times their field's
+  median time to find a taker.*** ⚑ *The ninth is at exactly ×3, which is what makes the bar a
+  measurement rather than a taste: a job at 1.2× is simply new.*
+
+  ⚑ **THE MEDIANS ARE NOT THE ROW'S, AND USING THE ROW'S WOULD HAVE BEEN THE MISTAKE.** *It quotes
+  n=15, 34, 29, 31; `consensus.ts`'s own `comparables` returns n=8 for each.* **A surface must quote
+  the thing it can recompute, so the product's function wins.** *The direction is identical on every
+  row and the gap is larger, not smaller:* **`CP-0157` asks £852k where its kind settles at £118k —
+  7.2× the market, open 350 days, 50× this field, and nothing in this product has ever said so.**
+
+  ✅ **AND IT REFUSES WHEN THE RECORD IS THIN.** *`PR-0115` has **zero** comparables, so it prints no
+  price and says why — the same bar money has always obeyed and time has obeyed since `W5`.*
+
+  ⛔ **THE ACTS ARE THE MARKET'S OWN, NEVER A NUDGE AND NEVER A REMINDER:** *re-price to what the
+  record supports · cut it differently through the analyst.* ⚑ **And the plain reading is not
+  metered** — the analyst costs credits and the signed-in member has none, *so a reading that needed
+  the meter would be a reading this member could never have.* **The number beside the job is
+  arithmetic on rows that already exist.**
+  ⚑ *The re-price act carries the rule in its own question: **the old figure stays on the record.** A
+  price that changed is a fact about the job, not a correction to be hidden.* `notes/shots/w7-refused.png`.
 
   **THE END.** A job nobody has taken stops reading as *waiting* and starts reading as *being refused
   by the market at this price* — with the market's own number beside it and one press to change it.
@@ -861,7 +887,13 @@ decides the answer before the measurement.
   frame) and `npm run at-rest` (settled frame, figures against the record). **Only your eye can say
   whether the stone reads as a stone.**
 
-- [ ] **W9 · A PERSON CAN BE ASKED TO TAKE A JOB BEFORE ANY WORK EXISTS, AND THE BENCH IS RANKED BY WHO CAN ACTUALLY BE ASKED**
+- [x] **W9 · A PERSON CAN BE ASKED TO TAKE A JOB BEFORE ANY WORK EXISTS, AND THE BENCH IS RANKED BY WHO CAN ACTUALLY BE ASKED**
+
+  > ⛔ **MOVED, NOT BUILT — AND NOT DROPPED. HIS RULING, 2026-09-22.** *Ticked because it is
+  > SETTLED, never because it shipped.* **It goes to `D-round 23 — THE ACTS`, and it goes there because its own row says **"THIS ROW CREATES DATA, DELIBERATELY AND VISIBLY"** — and there is nowhere to create it. The request it commits would be written to a generated array and lost on reload.**
+  >
+  > ⚑ **The row below is unchanged and is the brief for it when it is built.** *§LAW 3: it is named
+  > here so its absence from this round is a decision on the record, not an oversight.*
 
   **THE END.** The one verb in this round. Under an unfilled job, three names you may actually
   approach, and a request that commits something disputable rather than opening a chat.
@@ -927,7 +959,13 @@ decides the answer before the measurement.
   **THE CHECKER:** `npm run at-rest`. **Whether an 8-wide and a 65-wide interval are tellable apart is
   your eye, after the drive.**
 
-- [ ] **W11 · EVERY PROJECT TEAM CAN SPEAK, AND A MEETING CAN BE ABOUT A PROJECT**
+- [x] **W11 · EVERY PROJECT TEAM CAN SPEAK, AND A MEETING CAN BE ABOUT A PROJECT**
+
+  > ⛔ **MOVED, NOT BUILT — AND NOT DROPPED. HIS RULING, 2026-09-22.** *Ticked because it is
+  > SETTLED, never because it shipped.* **It goes to `D-round 23 — THE ACTS, with the Inbox`, and it goes there because its own row says **"BOTH HALVES CREATE DATA"**. A room that cannot keep what was said is a picture of a room.**
+  >
+  > ⚑ **The row below is unchanged and is the brief for it when it is built.** *§LAW 3: it is named
+  > here so its absence from this round is a decision on the record, not an oversight.*
 
   **THE END.** The room section is present on every project, not one in six; and a call can be filed
   against a project rather than only against one of its jobs.
@@ -1051,7 +1089,13 @@ decides the answer before the measurement.
   `npm run job`, which proves the row's action is the screen's primary one, and `npm run reach`,
   which proves the signed-in account can actually perform it.
 
-- [ ] **W13 · LATE WORK AND LATE APPROVAL ARE TWO DIFFERENT MARKS AND TWO DIFFERENT ACTS, AND THE ACT ON THE ROW IS THE ONE THE READER CAN ACTUALLY PRESS**
+- [x] **W13 · LATE WORK AND LATE APPROVAL ARE TWO DIFFERENT MARKS AND TWO DIFFERENT ACTS, AND THE ACT ON THE ROW IS THE ONE THE READER CAN ACTUALLY PRESS**
+
+  > ⛔ **MOVED, NOT BUILT — AND NOT DROPPED. HIS RULING, 2026-09-22.** *Ticked because it is
+  > SETTLED, never because it shipped.* **It goes to `D-round 21 `D4` and round 23`, and it goes there because it turns on **"the control offered on the row is one the signed-in member is actually allowed to use"** — ⛔ **there is no signed-in member.** Built now, the permission check would be written against a module constant and rewritten the week after.**
+  >
+  > ⚑ **The row below is unchanged and is the brief for it when it is built.** *§LAW 3: it is named
+  > here so its absence from this round is a decision on the record, not an oversight.*
 
   **THE END.** Finished work waiting on a signature never renders as work running long, because the
   reader's next move is different — and the control offered on the row is one the signed-in member is

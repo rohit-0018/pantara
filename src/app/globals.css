@@ -4532,3 +4532,19 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 }
 .st-rel-row:hover span { color: var(--color-brand); }
 .st-rel-more { display: block; font-style: normal; font-size: var(--t-micro); color: var(--color-ink-3); padding: 9px 2px 0; }
+
+/* ─── ROUND 20 · W7 · A JOB THE MARKET IS REFUSING ───────────────────────────
+   ⛔ THE GAP IS THE FINDING, SO THE GAP CARRIES THE COLOUR — and nothing else
+   does. Round fourteen: a ground on every member distinguishes nothing. */
+.sx { display: grid; gap: 6px; padding: 11px 2px; border-top: 1px solid var(--color-line-2); }
+.sx:first-child { border-top: 0; padding-top: 0; }
+.sx-job { display: flex; gap: 11px; align-items: baseline; flex-wrap: wrap; text-decoration: none; color: var(--color-ink); }
+.sx-t { font-size: var(--t-body); font-weight: 650; }
+.sx-job:hover .sx-t { color: var(--color-brand); }
+.sx-d { font-size: var(--t-micro); color: var(--color-disputed-deep); font-weight: 700; }
+.sx-say { font-size: var(--t-meta); color: var(--color-ink-2); line-height: 1.5; max-width: 74ch; }
+.sx-say b { font-weight: 700; color: var(--color-ink); }
+.sx-say i { font-style: normal; color: var(--color-ink-3); }
+.sx-say b[data-gap="over"] { color: var(--color-disputed-deep); }
+.sx-say b[data-gap="under"] { color: var(--color-verified-deep); }
+.sx-acts { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 2px; }
