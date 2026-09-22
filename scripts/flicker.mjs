@@ -1,4 +1,7 @@
 import { chromium } from "playwright";
+import { BASE, aim } from "./_base.mjs";
+/* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
+aim();
 /* ─── flicker.mjs — DOES THE CHROME SURVIVE A NAVIGATION ─────────────────────
    ⛔ THE PROOF FOR `BRIEF-15` §M1, AND IT IS NOT A SCREENSHOT. Mark the rail's DOM node on
    the first page, navigate by CLICKING, and ask whether the SAME node is still
@@ -11,7 +14,7 @@ await p.addInitScript(() => {
   const tick = () => { window.__frames++; if (!document.querySelector(".rail")) window.__gone++; requestAnimationFrame(tick); };
   requestAnimationFrame(tick);
 });
-await p.goto("http://localhost:3300/market", { waitUntil: "networkidle" });
+await p.goto(`${BASE}/market`, { waitUntil: "networkidle" });
 await p.waitForTimeout(600);
 await p.evaluate(() => { document.querySelector(".rail").dataset.marked = "yes"; window.__gone = 0; window.__frames = 0; });
 /* a dynamic segment: no loading.tsx of its own, the root boundary catches it */

@@ -10,12 +10,15 @@
    Run with the dev server up:  node scripts/drive-waiting.mjs
 */
 import { chromium } from "playwright";
+import { BASE, aim } from "./_base.mjs";
+/* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
+aim();
 
 const b = await chromium.launch();
 const ctx = await b.newContext({ viewport: { width: 1440, height: 1000 } });
 const p = await ctx.newPage();
 
-await p.goto("http://localhost:3300/network", { waitUntil: "networkidle" });
+await p.goto(`${BASE}/network`, { waitUntil: "networkidle" });
 await p.evaluate(() => localStorage.removeItem("pantara.network.demand.v1"));
 await p.reload({ waitUntil: "networkidle" });
 await p.waitForTimeout(900);
@@ -70,11 +73,11 @@ if (panel) {
 }
 
 /* ⑤ and taking it down removes it from the market too */
-await p.goto("http://localhost:3300/network", { waitUntil: "networkidle" });
+await p.goto(`${BASE}/network`, { waitUntil: "networkidle" });
 await p.waitForTimeout(900);
 await p.evaluate(() => document.querySelector(".wt-undo").click());
 await p.waitForTimeout(500);
-await p.goto("http://localhost:3300/market?d=RS", { waitUntil: "networkidle" });
+await p.goto(`${BASE}/market?d=RS`, { waitUntil: "networkidle" });
 await p.waitForTimeout(900);
 const gone = await p.evaluate(() => !document.querySelector(".wt-here"));
 console.log(`\n  TOOK IT DOWN — ${gone ? "✓" : "✗"} the market no longer carries it\n`);

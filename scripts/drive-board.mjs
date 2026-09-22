@@ -9,12 +9,15 @@
    Run with the dev server up:  node scripts/drive-board.mjs
 */
 import { chromium } from "playwright";
+import { BASE, aim } from "./_base.mjs";
+/* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
+aim();
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
 
 console.log("\n  §Q5 §Q6 · WHICH ROOM THE BOARD IS IN");
 const read = async (r) => {
-  await p.goto("http://localhost:3300" + r, { waitUntil: "networkidle" });
+  await p.goto(BASE + r, { waitUntil: "networkidle" });
   await p.waitForTimeout(900);
   return p.evaluate(() => {
     const board = document.querySelector('section[aria-label="Settlements by field and month"]');

@@ -1,10 +1,13 @@
 import { chromium } from "playwright";
 import { existsSync, readFileSync, rmSync } from "node:fs";
+import { BASE, aim } from "./_base.mjs";
+/* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
+aim();
 const out = "/tmp/pantara-dl";
 const b = await chromium.launch();
 const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
 const p = await ctx.newPage();
-await p.goto("http://localhost:3300/network", { waitUntil: "networkidle" }); await p.waitForTimeout(800);
+await p.goto(`${BASE}/network`, { waitUntil: "networkidle" }); await p.waitForTimeout(800);
 await p.evaluate(() => document.querySelector(".xp-go")?.scrollIntoView({block:"center"}));
 const [dl] = await Promise.all([ p.waitForEvent("download", { timeout: 8000 }), p.click(".xp-go") ]);
 const path = `${out}-${dl.suggestedFilename()}`;

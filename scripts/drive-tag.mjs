@@ -13,6 +13,9 @@
 */
 import { chromium } from "playwright";
 import { createJiti } from "jiti";
+import { BASE, aim } from "./_base.mjs";
+/* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
+aim();
 
 const jiti = createJiti(import.meta.url, { interopDefault: true });
 const { rowsIn } = await jiti.import("../src/lib/ask.ts");
@@ -28,7 +31,7 @@ const p = await b.newPage({ viewport: { width: 1440, height: 1000 } });
    room post IN THE FEED is exactly the case the visibility clause is about,
    because it is the one where the two answers sit inches apart. */
 async function tag(pick, question, what) {
-  await p.goto("http://localhost:3300/wire", { waitUntil: "networkidle" });
+  await p.goto(`${BASE}/wire`, { waitUntil: "networkidle" });
   await p.waitForTimeout(1200);
   const opened = await p.evaluate((wantRoom) => {
     const arts = [...document.querySelectorAll("article[data-audience]")]

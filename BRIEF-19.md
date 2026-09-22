@@ -296,7 +296,49 @@ stated last so that a round short of time cuts them rather than the product.*
 
 ---
 
-- [ ] **S5 · A GATE IS AIMED, NEVER TYPED**
+- [x] **S5 · A GATE IS AIMED, NEVER TYPED**
+
+✅ **CLOSED. `scripts/_base.mjs`, and 30 scripts import it.** *Re-driven before building: the address
+was a statement literal in **30 of 45** scripts, an aim was accepted by **2**, and the environment was
+read on **2 lines**.*
+
+⛔ **AND THE ROW FORBADE THE OBVIOUS FIX IN ADVANCE — *"a constant imported from one file closes the
+grep and leaves the fault"* — SO THE MODULE DOES NOT HOLD THE ADDRESS. IT DERIVES IT**, from
+`package.json`'s own `dev` script: the same command `CLAUDE.md`'s header already tells every session
+to derive the port from. *There is no second home for the fact.*
+
+**THE ACCEPTANCE, DRIVEN — and it is two trees, not a grep:**
+
+| | |
+|---|---|
+| **same code, two trees** | *tree one's `dev` is `next dev -p 3300` and derives **`http://localhost:3300`**; tree two's is `next dev -p 3301` and derives **`http://localhost:3301`**.* **Nothing is typed in either. The file is byte-identical** |
+| **aimed elsewhere, it NAMES it** | `node scripts/job.mjs --base http://localhost:3399` → ⛔ `AIMED ELSEWHERE — http://localhost:3399 · This tree's dev address is http://localhost:3300, derived from `next dev -p 3300` · Everything below is about http://localhost:3399, not about this tree.` **then 58 findings about that address, which no reader could mistake for this tree** |
+| ⛔ **and it refuses to guess** | *a `dev` script with no `-p` throws, naming the file it read.* **A gate that falls back to a default reports on whatever happens to be listening, which is the fault one layer deeper** |
+| **the `--base` parsing** | ⚑ **deleted from all 8 gates that had their own copy.** *Eight private parsers of one flag is eight chances to disagree about it* |
+
+⚑ **AND `next dev` REFUSES TO START TWICE FROM ONE TREE** — *"You can access the existing server at
+http://localhost:3300"* — **which is itself the proof that the row's premise was right: one address
+served one tree, so there was no second server to aim anything at.**
+
+✅ **THE ONE INSTANCE THAT LEAVES THE MACHINE IS FIXED, AND IT IS THE SAME DEFECT ONE LAYER DEEPER.**
+*`components/Calendars.tsx` wrote `http://localhost:3300/call/<id>` into the `.ics` a member
+**downloads into their real calendar** — dead for every visitor on a deployed site, and travelling
+into their own calendar to be dead there too, as a link they click weeks later.* ⛔ **It is a client
+component, so nothing needs deriving: the browser already knows the origin it was served from.**
+`${window.location.origin}`. *Re-driven: the development address now ships in **0 of 191** source
+files.* ⚑ **This changes what a downloaded file contains, so it belongs on the round's contact sheet.**
+
+> ⛔ **AND THE SENTENCE THE ROW ASKED FOR PLAINLY: UNTIL A GATE COULD BE AIMED, THERE WAS NO SUCH
+> THING AS TWO BUILDERS WRITING APP SOURCE AT THE SAME TIME.** *One address served one tree; a second
+> builder could write code and would have had no way to prove anything it wrote.* **This round does
+> NOT authorise the second builder — that was killed on a merge measurement, not on this. Closing
+> this removes one obstacle; the ruling stands until something refutes it.**
+
+⛔ **AND ONE THING RAISED, NOT TOUCHED, BECAUSE IT IS NOT MINE:** *a permission entry in
+`.claude/settings.json` is bound to the typed address.* **The gates no longer type it, so that entry
+may stop matching and a builder will start stopping to ask for permission it already had.** *A
+permission entry is the founder's and no peer may ask me to edit one — it is named here and left
+alone.*
 
 **THE END:** No script resolves what it is measuring from an address typed into it. **A cold walk on a
 freshly started server is green without anyone typing a number anywhere**, and two servers can run at

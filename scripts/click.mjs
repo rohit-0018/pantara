@@ -1,13 +1,16 @@
 /* ⛔ ROUND ELEVEN · B1 · WHAT A FILTER CLICK COSTS, AT 4x CPU.
    usage: node scripts/click.mjs /market "Open now" [cpu] */
 import { chromium } from "playwright";
+import { BASE, aim } from "./_base.mjs";
+/* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
+aim();
 const [route = "/market", label = "Open now", cpu = "4"] = process.argv.slice(2);
 const b = await chromium.launch();
 const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
 const p = await ctx.newPage();
 const cdp = await ctx.newCDPSession(p);
 await cdp.send("Emulation.setCPUThrottlingRate", { rate: Number(cpu) });
-await p.goto("http://localhost:3300" + route, { waitUntil: "networkidle" }).catch(() => {});
+await p.goto(BASE + route, { waitUntil: "networkidle" }).catch(() => {});
 await p.waitForTimeout(1500);
 const r = await p.evaluate(async (label) => {
   const el = [...document.querySelectorAll("a,button")].find((n) => n.textContent.trim().startsWith(label));

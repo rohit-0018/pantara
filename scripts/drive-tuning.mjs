@@ -14,8 +14,11 @@
    Run with the dev server up:  node scripts/drive-tuning.mjs
 */
 import { chromium } from "playwright";
+import { BASE, aim } from "./_base.mjs";
+/* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
+aim();
 
-const B = "http://localhost:3300/network";
+const B = `${BASE}/network`;
 const b = await chromium.launch();
 const ctx = await b.newContext({ viewport: { width: 1440, height: 1000 } });
 const p = await ctx.newPage();

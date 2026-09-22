@@ -13,6 +13,9 @@
    ──────────────────────────────────────────────────────────────────────────── */
 import { chromium } from "playwright";
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
+import { BASE, aim } from "./_base.mjs";
+/* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
+aim();
 
 const argv = process.argv.slice(2);
 const flag = (n) => { const i = argv.indexOf(n); return i < 0 ? null : argv[i + 1]; };
@@ -26,7 +29,7 @@ const out = {};
 
 for (const route of routes.length ? routes : ["/welcome"]) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  await page.goto("http://localhost:3300" + route, { waitUntil: "networkidle" });
+  await page.goto(BASE + route, { waitUntil: "networkidle" });
   await page.waitForTimeout(1400);
 
   const m = await page.evaluate(() => {

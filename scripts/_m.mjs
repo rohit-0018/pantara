@@ -1,7 +1,10 @@
 import { chromium } from "playwright";
+import { BASE, aim } from "./_base.mjs";
+/* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
+aim();
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
-await p.goto("http://localhost:3300/market", { waitUntil: "networkidle" });
+await p.goto(`${BASE}/market`, { waitUntil: "networkidle" });
 await p.waitForTimeout(600);
 const r = await p.evaluate(() => {
   const main = document.querySelector("main") || document.body;

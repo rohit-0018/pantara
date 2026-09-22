@@ -34,9 +34,9 @@ import { provenanceFindings } from "./provenance.mjs";
 import { jargonFindings } from "./jargon.mjs";
 import { voiceFindings, duplicateFindings } from "./voice.mjs";
 import { actFindings } from "./act.mjs";
-
-const BASE = process.argv.includes("--base")
-  ? process.argv[process.argv.indexOf("--base") + 1] : "http://localhost:3300";
+import { BASE, aim } from "./_base.mjs";
+/* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
+aim();
 
 const ROUTES = [
   "/life?preview=1", "/workroom", "/seo?preview=1", "/flows?preview=1", "/seo", "/flows", "/clerk?preview=1",

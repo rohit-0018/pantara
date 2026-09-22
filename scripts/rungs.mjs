@@ -1,13 +1,16 @@
 /* ⛔ WHICH RUNGS ACTUALLY RENDER, PER PAGE — the oracle counts them but does
    not say WHICH, and "six rungs" is not actionable until you know which six. */
 import { chromium } from "playwright";
+import { BASE, aim } from "./_base.mjs";
+/* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
+aim();
 const ROUTES = ["/", "/market", "/wire", "/work", "/inbox", "/record", "/money", "/make",
   "/race", "/societies", "/trust", "/premium", "/workroom", "/consensus", "/network", "/life"];
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
 const tally = new Map();
 for (const r of ROUTES) {
-  await p.goto("http://localhost:3300" + r, { waitUntil: "networkidle" }).catch(() => {});
+  await p.goto(BASE + r, { waitUntil: "networkidle" }).catch(() => {});
   const sizes = await p.evaluate(() => {
     const seen = new Map();
     for (const el of document.querySelectorAll("*")) {

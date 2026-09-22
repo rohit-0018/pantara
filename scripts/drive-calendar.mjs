@@ -24,6 +24,9 @@
 import { chromium } from "playwright";
 import { writeFileSync, readFileSync, rmSync } from "node:fs";
 import { createJiti } from "jiti";
+import { BASE, aim } from "./_base.mjs";
+/* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
+aim();
 
 const jiti = createJiti(import.meta.url, { interopDefault: true });
 const { CALLS } = await jiti.import("../src/lib/content.ts");
@@ -67,7 +70,7 @@ const ctx = await b.newContext({ viewport: { width: 1440, height: 1000 }, accept
 const p = await ctx.newPage();
 
 async function drop(file, what) {
-  await p.goto("http://localhost:3300/workroom", { waitUntil: "networkidle" });
+  await p.goto(`${BASE}/workroom`, { waitUntil: "networkidle" });
   await p.waitForTimeout(900);
   await p.setInputFiles(".cal-file", file);
   await p.waitForTimeout(700);

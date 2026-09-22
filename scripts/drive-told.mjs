@@ -16,6 +16,9 @@
    Run with the dev server up:  node scripts/drive-told.mjs
 */
 import { chromium } from "playwright";
+import { BASE, aim } from "./_base.mjs";
+/* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
+aim();
 
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 1440, height: 1000 } });
@@ -30,7 +33,7 @@ const ASKS = [
 ];
 console.log("\n  Q1 · NOTHING ON THESE SURFACES ASKS THE OTHER PARTY");
 for (const route of ["/workroom", "/call/call-15", "/clerk"]) {
-  await p.goto("http://localhost:3300" + route, { waitUntil: "networkidle" });
+  await p.goto(BASE + route, { waitUntil: "networkidle" });
   await p.waitForTimeout(800);
   const text = await p.evaluate(() => document.body.innerText);
   const hits = ASKS.filter((re) => re.test(text)).map((re) => String(re));
@@ -42,7 +45,7 @@ for (const route of ["/workroom", "/call/call-15", "/clerk"]) {
    rendered by the Workroom; the call's own page carries the record of a call
    rather than the call. The first version of this driver asked `/call/call-15`
    and reported three failures that were all its own address. */
-await p.goto("http://localhost:3300/workroom", { waitUntil: "networkidle" });
+await p.goto(`${BASE}/workroom`, { waitUntil: "networkidle" });
 await p.waitForTimeout(900);
 
 const before = await p.evaluate(() => !!document.querySelector(".cr-told"));

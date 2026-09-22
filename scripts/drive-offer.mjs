@@ -15,13 +15,16 @@
    Run with the dev server up:  node scripts/drive-offer.mjs
 */
 import { chromium } from "playwright";
+import { BASE, aim } from "./_base.mjs";
+/* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
+aim();
 
 /* ⛔ DS-0129 IS THE PLAIN CASE AND LE-0136 IS THE ASSEMBLED ONE. The Market's
    §13 adds an ENGAGEMENT over several jobs with one acceptance, so the driver
    runs both: a desk with four single-job offers, and a desk whose first offer
    takes three jobs at once. */
 const JOB = process.argv[2] ?? "DS-0129";
-const B = `http://localhost:3300/brick/${JOB}`;
+const B = `${BASE}/brick/${JOB}`;
 const b = await chromium.launch();
 const ctx = await b.newContext({ viewport: { width: 1440, height: 1000 } });
 const p = await ctx.newPage();

@@ -34,8 +34,10 @@
    one press; `lib/from.ts` is the rule about what a return may point at.       */
 import { chromium } from "playwright";
 import "./_ts.mjs";
+import { BASE, aim } from "./_base.mjs";
+/* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
+aim();
 
-const BASE = process.env.PANTARA_BASE || "http://localhost:3300";
 const SELFTEST = process.argv.includes("--selftest");
 
 const { BLOCKS, VENTURES, BRICKS } = await import("../src/lib/seed.ts");

@@ -25,10 +25,10 @@
    Usage: node scripts/at-rest.mjs [--base http://localhost:3300] [--json]
    ──────────────────────────────────────────────────────────────────────────── */
 import { chromium } from "playwright";
+import { BASE, aim } from "./_base.mjs";
+/* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
+aim();
 
-const BASE = process.argv.includes("--base")
-  ? process.argv[process.argv.indexOf("--base") + 1]
-  : "http://localhost:3300";
 const JSON_OUT = process.argv.includes("--json");
 
 const ROUTES = [

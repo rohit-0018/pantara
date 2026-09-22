@@ -68,7 +68,16 @@ export function Calendars({ slots, now }: { slots: Slot[]; now: number }) {
       uid: s.id, start: s.start, end: s.end,
       summary: `Pantara call with ${s.who}`,
       description: `A call arranged on Pantara. The room opens at the start time.`,
-      url: `http://localhost:3300/call/${s.id}`,
+      /* ⛔ ROUND 19 · S5 · THIS ADDRESS LEFT THE MACHINE, and it is the same
+         defect as a gate with a typed port, one layer deeper: **the
+         development address was written into the `.ics` file a member
+         downloads into their real calendar.** On a deployed site it is dead
+         for every visitor, and it travels into their own calendar to be dead
+         there too — a link they will click weeks later, pointing at a server
+         that was never theirs.
+         ⚑ THIS IS A CLIENT COMPONENT, so it can read the origin it is actually
+         being served from. Nothing derives it; the browser already knows. */
+      url: `${window.location.origin}/call/${s.id}`,
     }, now);
     const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
     const url = URL.createObjectURL(blob);

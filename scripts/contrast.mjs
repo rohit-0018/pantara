@@ -24,8 +24,10 @@
    ──────────────────────────────────────────────────────────────────────────── */
 
 import { chromium } from "playwright";
+import { BASE, aim } from "./_base.mjs";
+/* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
+aim();
 
-const BASE = "http://localhost:3300";
 const WIDTHS = [[1440, 900], [390, 844]];
 const AA_NORMAL = 4.5;
 const AA_LARGE = 3;

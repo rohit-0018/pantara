@@ -18,7 +18,10 @@
 
    `npm run atrest`, and it is part of `walk`. */
 import { chromium } from "playwright";
-const BASE = "http://localhost:3300";
+import { BASE, aim } from "./_base.mjs";
+/* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
+aim();
+
 const ROUTES = ["/", "/market", "/market/soon", "/market/barter", "/wire", "/work", "/inbox",
   "/money", "/seo", "/flows", "/brick/PR-0108", "/record/ines", "/network", "/race",
   "/consensus", "/societies", "/trust", "/premium", "/life/ines", "/welcome", "/clerk",

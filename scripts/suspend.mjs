@@ -16,6 +16,9 @@
    after an edit, warm is what he sees all day.
 */
 import { chromium } from "playwright";
+import { BASE, aim } from "./_base.mjs";
+/* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
+aim();
 
 const ROUTES = process.argv.slice(2).filter((a) => a.startsWith("/"));
 const routes = ROUTES.length ? ROUTES : [
@@ -51,16 +54,16 @@ await page.addInitScript(() => {
   requestAnimationFrame(tick);
 });
 
-await page.goto("http://localhost:3300/", { waitUntil: "networkidle" });
+await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
 
 if (warm) {
-  for (const r of routes) { await page.goto("http://localhost:3300" + r, { waitUntil: "domcontentloaded" }); }
-  await page.goto("http://localhost:3300/", { waitUntil: "networkidle" });
+  for (const r of routes) { await page.goto(BASE + r, { waitUntil: "domcontentloaded" }); }
+  await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
 }
 
 const out = [];
 for (const r of routes) {
-  await page.goto("http://localhost:3300/", { waitUntil: "networkidle" });
+  await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
   await page.waitForTimeout(250);
   await page.evaluate(() => { window.__ld.spans = []; window.__ld.url = location.pathname; window.__ld.navAt = 0; });
   /* a real client-side navigation — an anchor click is what a person does, and

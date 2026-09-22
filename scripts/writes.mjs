@@ -3,11 +3,14 @@
    A number that does not move means the cause was something else.
    usage: node scripts/writes.mjs /market [seconds] */
 import { chromium } from "playwright";
+import { BASE, aim } from "./_base.mjs";
+/* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
+aim();
 const route = process.argv[2] ?? "/market";
 const secs = Number(process.argv[3] ?? 10);
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
-await p.goto("http://localhost:3300" + route, { waitUntil: "networkidle" }).catch(() => {});
+await p.goto(BASE + route, { waitUntil: "networkidle" }).catch(() => {});
 await p.waitForTimeout(1200);
 const r = await p.evaluate(async (secs) => {
   const hits = new Map();

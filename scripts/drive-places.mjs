@@ -9,6 +9,9 @@
 */
 import { chromium } from "playwright";
 import { createJiti } from "jiti";
+import { BASE, aim } from "./_base.mjs";
+/* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
+aim();
 const jiti = createJiti(import.meta.url, { interopDefault: true });
 const { BRICKS, MEMBER_BY_HANDLE, ME } = await jiti.import("../src/lib/seed.ts");
 const P = await jiti.import("../src/lib/places.ts");
@@ -20,7 +23,7 @@ const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
 /* ── Q8 · a job is in more lists, and the list says so ───────────────────── */
 console.log("\n  Q8 · MORE PLACES");
 const read = async (d) => {
-  await p.goto(`http://localhost:3300/market?d=${d}`, { waitUntil: "networkidle" });
+  await p.goto(`${BASE}/market?d=${d}`, { waitUntil: "networkidle" });
   await p.waitForTimeout(800);
   return p.evaluate(() => {
     const h = [...document.querySelectorAll("h2")].find((x) => /^\d+ jobs?$/.test(x.textContent.trim()));
@@ -91,7 +94,7 @@ const capped = /your tier lists one at a time/.test(P.placesSays(mine));
 console.log(`    ${capped ? "✓" : "✗"} the cap is stated to the member it binds, not only the perk to the one it helps`);
 
 /* ── Q9 · the eight promises are still in print ──────────────────────────── */
-await p.goto("http://localhost:3300/premium", { waitUntil: "networkidle" });
+await p.goto(`${BASE}/premium`, { waitUntil: "networkidle" });
 await p.waitForTimeout(800);
 const prem = await p.evaluate(() => document.body.innerText);
 console.log(`\n  Q9 · NOTHING LIFTED`);
@@ -103,7 +106,7 @@ for (const [what, re] of [
 ]) console.log(`    ${re.test(prem) ? "✓" : "✗"} ${what}`);
 
 /* ── Q10 · the new depth is gated, the old depth is not ──────────────────── */
-await p.goto("http://localhost:3300/consensus", { waitUntil: "networkidle" });
+await p.goto(`${BASE}/consensus`, { waitUntil: "networkidle" });
 await p.waitForTimeout(900);
 const cons = await p.evaluate(() => ({
   board: !!document.querySelector('section[aria-label="Settlements by field and month"]'),

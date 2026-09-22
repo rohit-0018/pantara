@@ -5,8 +5,11 @@
    rule", and the only proof of that is the control changing.
 */
 import { chromium } from "playwright";
+import { BASE, aim } from "./_base.mjs";
+/* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
+aim();
 const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1440, height: 1000 } });
-await p.goto("http://localhost:3300/life?preview=1", { waitUntil: "networkidle" }); await p.waitForTimeout(800);
+await p.goto(`${BASE}/life?preview=1`, { waitUntil: "networkidle" }); await p.waitForTimeout(800);
 await p.evaluate(() => [...document.querySelectorAll(".fmt-opt")].find(e=>e.textContent.trim()==="Swipe")?.click());
 await p.waitForTimeout(700);
 for (let i = 0; i < 8; i++) {

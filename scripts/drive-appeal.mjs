@@ -20,6 +20,9 @@
 */
 import { chromium } from "playwright";
 import { createJiti } from "jiti";
+import { BASE, aim } from "./_base.mjs";
+/* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
+aim();
 
 const jiti = createJiti(import.meta.url, { interopDefault: true });
 const A = await jiti.import("../src/lib/appeal.ts");
@@ -27,7 +30,7 @@ const { ME, MEMBER_BY_HANDLE } = await jiti.import("../src/lib/seed.ts");
 
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 1440, height: 1000 } });
-await p.goto("http://localhost:3300/trust", { waitUntil: "networkidle" });
+await p.goto(`${BASE}/trust`, { waitUntil: "networkidle" });
 await p.waitForTimeout(900);
 
 const rows = await p.$$eval("[data-appeal]", (rs) => rs.map((r) => ({

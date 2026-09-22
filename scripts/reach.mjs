@@ -29,6 +29,9 @@ import "./_ts.mjs";
 import { chromium } from "playwright";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
+import { BASE, aim } from "./_base.mjs";
+/* ⛔ ROUND 19 · S5 · a gate aimed elsewhere says so before it says anything else. */
+aim();
 
 /* ⛔ ROUND 18 · S1 · THE PLACES COME FROM `surfaces.ts` AND ARE NEVER RETYPED
    HERE. A gate holding its own copy of the list goes stale the first time
@@ -38,7 +41,6 @@ import path from "node:path";
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const { SURFACES } = await import(pathToFileURL(path.join(ROOT, "src", "lib", "surfaces.ts")).href);
 
-const BASE = "http://localhost:3300";
 /* ⛔ ROUND 18 · S1 · A `--places` RUN WALKS ONLY AS DEEP AS ITS OWN QUESTION.
    The places bar is TWO presses; walking a third costs ~120 more page loads to
    answer nothing the report prints. */
