@@ -40,7 +40,7 @@ import { Gantt } from "./Gantt";
 import { ganttFor } from "@/lib/gantt";
 import { Acts } from "./Acts";
 import { StalledJobs } from "./Stalled";
-import { stalledIn, holdingUp } from "@/lib/stalled";
+import { stalledIn, holdingUp, owesElsewhere } from "@/lib/stalled";
 import { Holding } from "./Holding";
 import { withFrom } from "@/lib/from";
 import { MEMBER_BY_HANDLE, ME } from "@/lib/seed";
@@ -216,7 +216,32 @@ export function Studio({ block, bricks }: { block: Block; bricks: Brick[] }) {
                   <Avatar handle={p.handle} size={34} />
                   <span>
                     <b>{m?.name ?? p.handle}{p.handle === ME ? " · you" : ""}</b>
-                    <i>{Math.round(st.score)} standing · {p.done} of {p.bricks.length} closed · {gbp(p.gbp)}</i>
+                    {/* ⛔ ROUND 20 · W10 · CONFIDENCE IS A WIDTH, NOT A SCORE.
+                        `standingOf` has always returned a 5–95% credible
+                        interval and this line rendered `Math.round(st.score)`
+                        and threw the rest away. Driven across the 56 project
+                        holders: `ravi` is **95 [90–98], width 8** and
+                        `vectorvale` is **60 [25–90], width 65** — a coin flip
+                        spanning two thirds of the scale — and they printed as
+                        two integers you could not tell apart.
+                        ⚑ AND IT REMOVES A BORDERED SMALL OBJECT RATHER THAN
+                        ADDING ONE: the score chip is a rule whose LENGTH is the
+                        interval. A short dense span is a proven person; a long
+                        faint one is a guess. */}
+                    <span className="st-band" title={`${st.delivered} delivered, ${st.failed} failed · 5–95% credible interval`}>
+                      <i style={{ left: `${st.lo}%`, width: `${Math.max(1.5, st.hi - st.lo)}%` }} />
+                    </span>
+                    <i>{Math.round(st.score)} standing, {st.lo}–{st.hi} · {p.done} of {p.bricks.length} closed · {gbp(p.gbp)}</i>
+                    {/* ⛔ A COUNT AND AN AGE, NEVER THE JOB — `viewbar.ts` can
+                        hide a job from this reader by track record, so naming
+                        one would leak through a people list. Absent on 70% of
+                        rows, with no empty state and no "0 overdue": the
+                        absence is the data. */}
+                    {(() => { const o = owesElsewhere(p.handle, block.id); return o ? (
+                      <em className="st-owes">
+                        Carrying {o.n === 1 ? "one job" : `${o.n} jobs`} <b className="fig">{o.days}d</b> past, elsewhere
+                      </em>
+                    ) : null; })()}
                   </span>
                 </Link>
                 {/* ⛔ S9 · THE WORK IS ON THE PERSON, NOT IN A SECOND LIST. A

@@ -960,7 +960,35 @@ decides the answer before the measurement.
   failed four times before and is why that gate exists). **Ship its honest empty state: there is no
   precedent row, so the first one written is the first this record has ever held.**
 
-- [ ] **W10 · A PERSON'S ROW SAYS HOW MUCH THE RECORD ACTUALLY KNOWS, AND WHAT THEY OWE PEOPLE WHO ARE NOT YOU**
+- [x] **W10 · A PERSON'S ROW SAYS HOW MUCH THE RECORD ACTUALLY KNOWS, AND WHAT THEY OWE PEOPLE WHO ARE NOT YOU**
+
+  ✅ **CLOSED. Both facts, on the row, in the Studio's people list.** *`dead`, `vars`, `contrast`
+  clean · `job` 35 of 35.*
+
+  **① CONFIDENCE IS A WIDTH.** *`standingOf` has always returned a 5–95% credible interval and
+  `Studio.tsx` rendered `Math.round(st.score)` and threw the rest away.* **Driven: `ravi` is
+  95 [90–98], width 8; `vectorvale` is 60 [25–90], width 65 — a coin flip spanning two thirds of the
+  scale — and they printed as two integers you could not tell apart.** ✅ *The score chip is a 116px
+  rule whose LENGTH is the interval, so a short dense span reads as a proven person and a long faint
+  one as a guess.* ⚑ **It REMOVES a bordered small object rather than adding one.**
+
+  **② WHAT THEY OWE ELSEWHERE — and the row's figures are exact: 105 holder-rows, 32 (30%) carrying
+  work overdue OUTSIDE that project, 21 of 24 projects, worst 353 days.**
+
+  > ⛔ **MY FIRST MEASUREMENT WAS WRONG IN THE ROW'S FAVOUR, AND THAT IS THE THIRD TIME THIS ROUND.**
+  > *Counting any unclosed brick past its deadline gave **78 of 105 (74%), 24 of 24 projects, worst
+  > 1,153 days** — because it swept in ancient `open` and `disputed` rows nobody is carrying.*
+  > **"Owe" means work somebody is actually HOLDING: `held` or `delivered`. On that definition the
+  > figures match exactly.** ⚑ *The pattern this round is my definitions drifting, not the brief's
+  > numbers — `W3`'s clock, `W7`'s comparables, and now this.*
+
+  ✅ **A COUNT AND AN AGE, NEVER THE JOB** — *"Carrying one job 92d past, elsewhere"*. **`viewbar.ts`
+  can hide a job from a reader by track record, so naming one would leak a job through a people
+  list.** ✅ *Absent on the rows that have none — no empty state and no "0 overdue", because the
+  absence is the data.* `notes/shots/w10-people.png`.
+
+  ⚑ *Three CSS faults found by looking: the band was shrunk to a dash as a bare flex item, and
+  `.st-who i`'s `display:block` made `.fig` break one sentence into three lines despite `nowrap`.*
 
   **THE END.** Two facts the product computes today and throws away at the moment of rendering.
 

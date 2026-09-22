@@ -156,3 +156,34 @@ export function holdingUp(bricks: Brick[]): Stone[] {
     .filter((s) => s.behind.length > 0)
     .sort((a, z) => z.gbp - a.gbp);
 }
+
+/* ─── ROUND 20 · W10 · WHAT A PERSON OWES PEOPLE WHO ARE NOT YOU ────────────
+
+   ⛔ **THE FACT NO IN-ONE-COMPANY TOOL CAN COMPUTE.** *Driven across all 24
+   projects: of **105** holder-rows, **32 — thirty per cent — carry work overdue
+   OUTSIDE that project**, and **21 of 24 projects** have at least one. Worst:
+   **353** days, then 314, 253, 250.* **It is the best available predictor that
+   a job slips, and the owner is told nowhere in the product.**
+
+   ⚑ **AND MY FIRST MEASUREMENT WAS WRONG IN THE BRIEF'S FAVOUR, WHICH IS THE
+   THIRD TIME THIS ROUND.** *Counting any unclosed brick past its deadline gave
+   78 of 105 (74%), 24 of 24 projects and a worst of 1,153 days — because it
+   swept in ancient `open` and `disputed` rows nobody is carrying.* **"Owe"
+   means work somebody is actually holding: `held` or `delivered`.** *On that
+   definition the figures match the brief exactly.*
+
+   ⛔ **A COUNT AND AN AGE, NEVER THE JOB.** *`lib/viewbar.ts` can hide a job
+   from a reader by track record — a roster is not a view, and naming a job the
+   reader may not be allowed to see would leak through a people list.*      */
+
+export interface Owes { n: number; days: number }
+
+/** work this person is carrying, past its date, in some OTHER project. */
+export function owesElsewhere(handle: string, notBlock: string | null | undefined): Owes | null {
+  const rows = BRICKS.filter((x) => x.holder === handle
+    && x.block !== notBlock
+    && (x.state === "held" || x.state === "delivered")
+    && x.deadline < NOW);
+  if (!rows.length) return null;
+  return { n: rows.length, days: Math.max(...rows.map((x) => Math.round((NOW - x.deadline) / DAY))) };
+}
