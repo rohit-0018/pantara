@@ -1,0 +1,188 @@
+# ROUND TWENTY-TWO — THE DOOR: A STRANGER BECOMES A MEMBER, AND WHAT THEY TYPED IS THEIR PROFILE
+
+⚠ **DRAFT — NOT LIVE.** *It becomes `READY` only when its cold read returns clean. `BRIEF-21` must land first: this round has no member to create until there is a members table and a session.*
+
+> ⛔ **A LINE IS NOT A STOPPING POINT. THIS FILE FINISHING IS.**
+> ⚑ **IF YOU COMPACT:** the `SessionStart` hook re-prints this brief and the tree state on every start, resume AND compaction. Read what it prints, then `git log --oneline -8`. **Never work from a summary.**
+
+> **THE LIFT SENTENCE.** *Your onboarding asks eight questions, and not one of the answers reaches any
+> of the forty fields on a member's profile — they go into one browser key that exactly one file
+> writes and no file reads, and the last button is an ordinary link to the Market. This round makes
+> the eight answers into a person.*
+
+**HIS WORDS, VERBATIM:**
+> *"I want the onboarding to work properly, I want the right questions being asked i want that to be
+> moved to the profile and then for someone to be able to have an account."*
+
+---
+
+## ⓪ THE FIVE THINGS DRIVEN BEFORE THIS WAS WRITTEN
+
+| | driven |
+|---|---|
+| **questions onboarding asks** | **8.** *The screen says "six answers" — step 4 asks three and gates them as one* |
+| **leaf fields on `Member` / `Consent` / `PersonalCard` they could fill** | **40** |
+| ⛔ **how many of the 8 reach any of the 40** | ⛔ **0** |
+| **where they go instead** | one browser key, `Onboard.tsx:91`. ⚑ **1 file writes it · 0 files read it** |
+| **what the final control does** | `Onboard.tsx:345` — **a plain `href="/market"` link.** No account is created and nothing typed is kept |
+
+> ⛔ **AND IT IS ALREADY LYING ON SCREEN.** `src/lib/match.ts:39` tells a member **"You declared
+> {domain} at onboarding"** — about a field **onboarding cannot write.** *A sentence the product says
+> with confidence about an act that has never once happened.*
+
+**AND THE GAP RUNS BOTH WAYS, WHICH IS THE HALF THAT ANSWERS *"the right questions being asked"*:**
+**six of the nine consent settings are NEVER ASKED and all nine are READ** · **the whole
+`PersonalCard` — nine fields — is never asked and has no editor anywhere** · and
+`TwoCards.tsx:38` writes a **third, incompatible** store for the two profile cards.
+
+---
+
+## ⛔ THE SOURCES — NOTHING IN THIS ROUND IS DESIGNED COLD
+
+**His standing instruction, 2026-09-22, and his own note that he has given it many times:**
+> *"for all new features and animations as we have done prior **only reffero design and motion.dev
+> plus** and use those resources i have iterated this many time."*
+
+⚑ **IT IS A GATE: `node ~/pantara-promptdesk/check-sources.mjs` fails any open brief that designs
+without naming its sources, and the queue refuses to promote one that fails.**
+
+| for | use | and specifically |
+|---|---|---|
+| **anything DRAWN** | ⛔ **refero** — the `refero-design` skill and its MCP | **all three layers.** *`styles` is direction and does NOT cover dashboards; `screens` is the concrete pattern; `flows` is the journey.* ⚑ **This round IS a flow — a stranger moving through eight questions into a product. `flows` is the layer it lives in, and the one this build has used least.** |
+| **anything that MOVES** | ⛔ **motion.dev and Motion+** — the `motion` skill; `motion` and `motion-plus` are already dependencies | **search the codex before writing a line.** A funnel's motion is progress and arrival, and both are earned events |
+
+**LAW 5:** the reference base is assembled **first** and the session's ledger shows it. **A design act
+with no reference base is INCOMPLETE.** *Where our answer beats the reference, keep ours and say why —
+the rule is that there IS a reference, studied, before the drawing starts.*
+
+---
+
+## ① THE ROWS
+
+- [ ] **E1 · A STRANGER BECOMES A MEMBER, AND THE ROW IS THEIRS**
+
+  **THE END.** A person who has never been here answers the questions, and at the end a member row
+  exists that is them. They can close the browser, come back, sign in, and still be that person.
+
+  **WHAT EXISTS AND MUST NOT BE REBUILT.** `/onboarding` is **80 lines**, `force-dynamic`, linked from
+  the front door in **four places**, and `Onboard.tsx` already asks the questions and already computes
+  which rooms the answers clear — **on the client, from live answers, because three of the five
+  admission clauses ARE the answers.** *That computation is correct and is not touched.*
+
+  **WHAT IS MISSING IS THE LAST ACT.** The final control is a link. It becomes the act that creates
+  the member, on the identity and session machinery `BRIEF-21` builds.
+
+  ⛔ **AND THE HANDLE IS THE FIRST IRREVERSIBLE THING A STRANGER CHOOSES.** It is a unique label on an
+  id, it appears in 86 files' worth of lookups, and **it must be checked for collision AT THE MOMENT
+  OF TYPING, not on submit** — *a funnel that takes eight answers and then refuses the first one is
+  the worst failure this surface can have.*
+
+  **THE CHECKER.** Run the funnel end to end in a browser as a person who does not exist; assert a
+  member row appears; close the context, reopen, sign in, assert it is the same member. **Driven to
+  fail first** by submitting a handle that is already taken.
+
+- [ ] **E2 · THE EIGHT ANSWERS ARE THE PROFILE — ONE STORE, NOT THREE**
+
+  **THE END.** Everything a member said at the door is on their profile, is editable there, and is
+  read from one place. **The browser key, the cards store and the picture store stop being the truth.**
+
+  **THE MAP, AND EVERY ANSWER LANDS SOMEWHERE OR THE ROW IS NOT DONE.** Eight answers — the handle,
+  person-or-organisation, the fields they work in, the capital band, the three visibility choices, and
+  the first screen — **each maps to a named column on `Member`, `Consent` or `PersonalCard`.**
+  ⚑ **The row's first act is to write that mapping down and check it covers all eight**, because
+  *"moved to the profile" is a claim about a correspondence, not about a feature.*
+
+  ⛔ **AND THE LIE GOES.** `match.ts:39` says **"You declared {domain} at onboarding."** After this row
+  it is true. **Until it is, no surface may say a member declared something they were never asked.**
+
+  **THE CHECKER.** Answer the eight at the door; open the profile; assert all eight are there and
+  editable. **Then the reverse drive, which is the one that catches a half-built map:** change each on
+  the profile and assert the door's own view of that member changes with it.
+
+- [ ] **E3 · THE QUESTIONS THAT ARE NOT ASKED ARE ASKED, OR THEIR ABSENCE IS A DECISION**
+
+  **THE END.** No field the product READS is a field the member was never given a chance to SET.
+
+  **THE DEFECT, DRIVEN.** **Six of nine `Consent` fields are never asked and all nine are read** —
+  so six of the rules governing who may contact you, introduce you, name you on a venture or list you
+  as a reference are **decided for you by a generator.** The whole `PersonalCard` — hobbies,
+  interests, causes, nationality, age, industry, and the bars — **is never asked and has no editor.**
+
+  ⛔ **THIS IS HIS *"the right questions being asked"* AND IT IS NOT A LONGER FUNNEL.** *A stranger
+  will not answer seventeen questions at a door.* **The ruling this row must make and write down: which
+  answers are required to become a member, which are asked later in the product at the moment they
+  first matter, and which are simply defaulted — with the default stated on the profile so it is
+  visible rather than silent.** ⚑ **Silence is refusal in this record; a default nobody was shown is
+  silence pretending to be an answer.**
+
+  **THE CHECKER.** Every field the product reads is either asked at the door, asked in-product with
+  its moment named, or carries a stated default visible on the profile. **A gate over the type, not a
+  reading of the screen** — driven to fail by adding a read of a field nobody sets.
+
+- [ ] **E4 · A PROFILE IS A PLACE YOU CHANGE, AND EVERY CHANGE IS A ROW**
+
+  **THE END.** A member edits their own profile and it saves — and nobody can edit anybody else's.
+
+  **WHAT IS THERE TODAY.** `TwoCards.tsx`, `Picture.tsx` and `Frames.tsx` all write to the browser:
+  the two cards, the picture as a data URL, the equipped frame. ⚑ **Every one is invisible to everyone
+  including a second device of the same member.**
+
+  ⛔ **AND THE AUTHORISATION IS THE ROW, NOT A DETAIL.** Every write names its subject and **the
+  subject is the session's member, never an argument** — *an edit that accepts "whose profile" as a
+  parameter is an impersonation hole with a friendly signature.*
+
+  **AND WHAT A PROFILE MAY NOT BECOME.** The record separates what a member CLAIMS from what the
+  platform CONFIRMED — `prior` is the member's own history and `components/Prior.tsx` is forbidden
+  from drawing it the way a confirmed row is drawn. **Editing must not let a member's own words wear
+  the clothes of a verified fact.**
+
+  **THE CHECKER.** Edit as member A, reload, assert it persisted. Attempt the same write against
+  member B's profile and assert the **database** refuses it. **Driven to fail first** by removing the
+  subject clause and watching the cross-write succeed.
+
+- [ ] **E5 · WHAT IS STILL LOCKED SAYS WHAT WOULD UNLOCK IT**
+
+  **THE END.** A brand-new member with an empty record can see where they stand: what they have given,
+  what it opened, and the one next step that opens the most.
+
+  **WHY IT IS IN THIS ROUND AND NOT THE KYC ROUND.** ⛔ **The first member through this door has no
+  history, and this product is built to display one.** A record page, a standing figure, a market
+  ranked by delivery — every one of them assumes rows that a new member does not have. *This row is
+  where the product meets a person it knows nothing about, and it is the only round in the plan where
+  that case is the SUBJECT rather than an edge.*
+
+  ⚑ **THE PRIMITIVE EXISTS: `components/HouseGate.tsx` already shows what is behind a gate, COUNTED
+  FROM THE RECORD** — *"a paywall that will not say how much is behind it is asking to be trusted on
+  exactly the point it is being paid for."* **Use it. Do not write a second way of saying the same
+  thing.** The KYC tiers land in their own round; this row builds the honest empty state they will sit
+  in.
+
+  **THE CHECKER.** Sign in as a member created minutes ago with no rows at all and walk every place in
+  the rail. **No surface renders a blank, a zero pretending to be a measurement, or a figure computed
+  from nothing.** Each either shows the member's real state or says plainly that there is nothing yet
+  and what would put something there.
+
+---
+
+## ② WHAT THIS ROUND DOES NOT DO
+
+**No KYC tier, no verification vendor, no money.** *Those are their own rounds.* **It does not touch
+the seeded members** — ⛔ **his ruling, 2026-09-22: the simulated accounts stay visible for now and
+removing them is a later, unhurried act.** It does not move the other 57 entity types into the
+database, and **it does not deploy: the credential path is real in this round, and the founder still
+deploys.**
+
+## ③ THE DISSENT
+
+**One, and it is about `E3`.** It asks the builder to make a product ruling — which questions are at
+the door, which are in-product, which are defaulted — and that is close to the line where a brief
+should be carrying a founder's answer instead. **I am leaving it with the builder deliberately,
+because the ruling is only makeable with the funnel in front of you and the alternatives rendered.**
+⚑ **But it is marked: if the two rendered alternatives disagree on something that changes what a
+stranger is asked, that goes to him rather than being resolved on the bench.**
+
+---
+
+## § AUDIT
+
+<!-- nothing appended yet — this brief is not live -->

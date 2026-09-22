@@ -43,6 +43,35 @@ routed it wrong the first time.*
 
 ---
 
+## ⛔ THE SOURCES — NOTHING IN THIS ROUND IS DESIGNED COLD
+
+**His standing instruction, 2026-09-22, and his own note that he has given it many times:**
+> *"for all new features and animations as we have done prior **only reffero design and motion.dev
+> plus** and use those resources i have iterated this many time."*
+
+⚑ **IT IS A GATE NOW, NOT A REMINDER: `node ~/pantara-promptdesk/check-sources.mjs` fails any open
+brief that designs something and does not name its sources.** *It was built because two briefs
+written on the day he said it — including a round whose whole subject is a NEW TAB — named refero
+zero times.*
+
+**BEFORE ANY DESIGN ACT IN THIS ROUND — a surface, a layout, a component, a state, a movement:**
+
+| for | use | and specifically |
+|---|---|---|
+| **anything DRAWN** | ⛔ **refero** — the `refero-design` skill, and the MCP when it is live | **all three layers, not one.** *`styles` is visual direction and explicitly does NOT cover dashboards — a dense terminal sourced from styles alone is how this product came to read as generated. `screens` is the concrete pattern; `flows` is the journey.* |
+| **anything that MOVES** | ⛔ **motion.dev and Motion+** — the `motion` skill, and `motion` / `motion-plus`, which are already dependencies | **search the codex before writing a line of animation.** Naming the npm package is not naming a source |
+
+**AND THE RULE THAT MAKES IT MORE THAN A CITATION — LAW 5:** *the reference base is assembled
+**first**, captured and decomposed to numbers, and the session's own ledger shows it.* ⚑ **A design
+act with no reference base is INCOMPLETE — not wrong, incomplete — in the same sense a surface
+without its screenshots is incomplete.**
+
+> ⛔ **AND WHAT IS FORBIDDEN IS INVENTING FROM A BLANK PAGE, NEVER DEVIATING FROM THE REFERENCE.**
+> *Where our own answer beats the reference, keep ours and say why. The rule is that there IS a
+> reference, studied, before the drawing starts.*
+
+---
+
 ## ① THE ROWS
 
 - [x] **B1 · ONE TAB, CALLED PANTARA STUDIO, AND A STRANGER KNOWS WHICH HALF THEY ARE IN**
