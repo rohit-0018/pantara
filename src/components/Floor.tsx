@@ -52,7 +52,8 @@ export function Floor({ rows }: { rows: FloorRow[] }) {
       ["--fl-room" as string]: SURFACE_HUE.make.room, ["--fl-deep" as string]: SURFACE_HUE.make.deep }}>
       <H level={2} sub={yours.length
         ? `${yours.length} of them ${yours.length === 1 ? "is" : "are"} waiting on something only you can do. Those are first.`
-        : "Nothing in any of them is waiting on you."}>
+        : "Nothing in any of them is waiting on you."}
+        right={rows.length > 3 ? <Btn href="/projects" size="sm">The index</Btn> : undefined}>
         Every project you are in
       </H>
 

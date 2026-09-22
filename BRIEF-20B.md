@@ -96,7 +96,39 @@ routed it wrong the first time.*
   **THE CHECKER.** Every inbound link to every route touched still resolves — `npm run loop` proves the
   doors come back. **Driven to fail first** by pointing one link at a dead slug.
 
-- [ ] **B2 · THE PROJECT INDEX IS REACHABLE, AND IT IS THE DOOR INTO THE RUNNING HALF**
+- [x] **B2 · THE PROJECT INDEX IS REACHABLE, AND IT IS THE DOOR INTO THE RUNNING HALF**
+
+  ✅ **CLOSED. `npm run studio-walk` — a walk from the rail to a project's Studio, in a browser, with
+  no typed URL and without opening the all-places palette. It is the twelfth link in `walk`.**
+
+  > # ⛔ **AND THE ROW'S DEFECT IS REFUTED. `/projects` WAS ALREADY REACHABLE, AND THE GREP THAT SAID OTHERWISE CANNOT SEE A TEMPLATE.**
+  > **`href="/projects"` appears 0 times — TRUE, and it is a fact about STRING LITERALS, not about
+  > reachability.** *Driven: it is linked from **four** components —* `page.tsx:314` *(the front-page
+  > map),* `MobileNav`*,* `Places` *and* `Switcher` *— every one of them as* `` href={`/${x.slug}`} ``
+  > *, built from `SURFACES`.* **The walk proves it end to end: `rail / → /projects → /block/BL-0221`,
+  > and the front page IS a rail tile.** ⚑ *`npm run reach --places` has said `My Projects · 1 press`
+  > all along.*
+  >
+  > ⛔ **THIS IS MY OWN RULE FROM LAST ROUND, POINTED AT THE DESK'S BRIEF RATHER THAN MINE: when a
+  > driven figure disagrees with a written one, suspect the DEFINITION.** *The definition of
+  > "reachable" as "a string literal exists" is the thing that was wrong.*
+
+  ✅ **WHAT WAS GENUINELY MISSING IS THE ROW'S END, AND IT IS BUILT: from Pantara Studio a member can
+  now reach the index.** *The Floor already listed every project you are in and opened one directly —
+  so the first half of the END was met. What did not exist was any link from the Studio to the index
+  itself.* ⚑ **It appears only past three projects, because an index button above a list of two is
+  furniture** — *the same argument `W2` used for opening a single project inline.*
+
+  ✅ **DRIVEN TO FAIL FIRST, AND IT TOOK TWO INJURIES BECAUSE ONE WAS NOT ENOUGH — which is itself the
+  proof the path is now doubled.** *Taking the front page off the rail: still passes, via
+  `/make → /projects`, because the Studio owns that path now. Removing the Studio's index link too:*
+  **`✗ the project index is not one press from any rail tile` · `⛔ THERE IS NO PATH FROM "I WANT TO
+  LOOK AT MY PROJECTS" TO LOOKING AT THEM.` · exit 1.**
+
+  ⚑ **AND THE GATE REFUSES THE PALETTE ON PURPOSE.** *It is a real door and it is not the one being
+  tested: a walk that may open a directory of every place in the product proves nothing about whether
+  a path exists.* ⛔ **The rail stays at six — `W1`'s ruling is not reopened, and the walk derives the
+  rail from `lib/rail.ts` rather than typing it.**
 
   **THE END.** From Pantara Studio a member can see the projects they are in and open one. **`/projects`
   stops being a page nothing links to.**
