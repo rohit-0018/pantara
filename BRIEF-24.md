@@ -84,9 +84,21 @@ that fails it.
   example and not an answer to what was typed.** *This product does not ship a confident wrong answer;
   it refuses by name — that is `ask.ts`'s own rule and it binds here.*
 
-  **THE CHECKER.** Two unrelated objectives produce cuts whose type codes differ. **Driven to fail
-  first** against today's build, where they are byte-identical — *including for `asdfgh qwerty
-  zxcvbn`.*
+  > ⛔ **AND THE CHECKER I FIRST WROTE FOR THIS ROW WAS `H2`'S CHECKER, NOT `H1`'S.** It demanded *"two
+  > unrelated objectives produce cuts whose type codes differ"* — **four lines below this row's own
+  > sentence saying the cut will still be wrong because `base()` ignores it.** ⚑ **And the invariance
+  > is STRUCTURAL: all three cuts derive from `base()`, and the one-brick code is
+  > `rows[0]?.typeCode ?? "PROTO.SOL.CORE"` — so no `H1`-legal change can vary a type code.** ⛔ **With
+  > this file's own header saying a line is not a stopping point, an agent would not have stopped: it
+  > would have done `H2`'s work inside `H1` and destroyed both things `H1` exists to protect — the
+  > honest "worked example" banner and the template-first boundary.**
+
+  **THE CHECKER — and every part of it is satisfied by THIS row's work.** Type two different sentences
+  and assert **what was typed comes back**: the single-brick cut's title and the block's own
+  `objective` field equal the member's words, for both, **after a reload**. **Plus the banner: while
+  the split is a worked example the surface says so, and a gate asserts that sentence is present.**
+  **Driven to fail first** against today's build, where both sentences return the hardcoded settlement
+  layer. ⚑ *"Two sentences, two different cuts" is `H2`'s checker and it stays there.*
 
 - [ ] **H2 · THE CUTTER — TEMPLATE FIRST, A MODEL WHERE NO TEMPLATE FITS, AN OPERATOR ON REQUEST**
 
@@ -104,10 +116,28 @@ that fails it.
      flywheel this ruling buys and the two single-path answers do not: the fallback teaches the
      library.**
 
-  **THE MODEL IS A DEPENDENCY AND IT IS THE FIRST ONE OF ITS KIND HERE.** *Name it, price it per cut,
-  and put it behind the same adapter shape the money rails use — the provider is a row, not an
-  import.* **No key is ever committed; it lives where the founder puts it and the builder never reads
-  one.**
+  **THE MODEL IS A DEPENDENCY AND IT IS THE FIRST ONE OF ITS KIND HERE.**
+
+  > ⛔ **I FIRST WROTE "put it behind the same adapter shape the money rails use" AND THERE IS NO SUCH
+  > SHAPE.** *Driven: `adapter` appears once in `src` and it is a fixture string inside a seeded job;
+  > the money rails are a LATER round and `R23` says so in its own text.* **An agent was being told to
+  > copy an artifact it could not find, on the product's first model dependency, with no interface
+  > given. It would have invented one, and the rails would not match it.** ⚑ *So the contract is stated
+  > here, because nothing in the tree can be copied.*
+
+  **THE PROVIDER CONTRACT — one function, and it is the whole surface:**
+  - **IN:** the member's objective, the 44-code registry, and the record's own medians for pricing.
+  - **OUT:** rows carrying `typeCode`, `domain`, `dependsOn`, a **confidence**, and the **path** that
+    produced them — *never a price the model invented; a price comes from the record, always.*
+  - **ON FAILURE OR TIMEOUT:** it returns a REFUSAL, in the Analyst's existing refusal voice, naming
+    what it could not do. ⛔ **It never returns a partial cut and never a silent empty one** — *an
+    empty result is a hypothesis, and this product refuses by name.*
+  - **THE PROVIDER IS A ROW:** which one, its model, its per-cut cost and whether it is enabled.
+    **With no provider configured the cutter is template-only and says so** — *that is the default, and
+    it means the round ships working before any key exists.*
+
+  ⛔ **NO KEY IS EVER COMMITTED.** It lives where the founder puts it, the builder never reads one, and
+  the deny list already refuses the files where secrets live.
 
   **THE CHECKER.** The bakery, the carbon registry, the dog walk and the gibberish: **four sentences,
   four outcomes, and the gibberish REFUSES.** **Driven to fail first** on all four.
