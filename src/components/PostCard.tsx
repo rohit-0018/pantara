@@ -51,9 +51,25 @@ export interface FeedPost {
 
 export function PostCard({ p }: { p: FeedPost }) {
   const [open, setOpen] = React.useState(false);
+  /* ─── ROUND 21 · D7 · THE LIKE LEAVES THE BROWSER ─────────────────────────
+     ⛔ **THIS WAS `setLiked((l) => !l)` AND THE FIGURE WAS `p.post.likes.length
+     + (liked && !p.liked ? 1 : 0)`** — *arithmetic wearing a measurement's
+     clothes, which is the exact fault round three killed the "seen" figure
+     for.* **The count on screen is now the count of rows the server returned**,
+     never this component's opinion of it: a press that fails cannot leave a
+     number behind that no row supports. */
   const [liked, setLiked] = React.useState(p.liked);
+  const [likes, setLikes] = React.useState(p.post.likes.length);
+  const [likeSaving, setLikeSaving] = React.useState(false);
+  const [likeRefused, setLikeRefused] = React.useState<string | null>(null);
   const [act, setAct] = React.useState<"reply" | "quote" | "offer" | null>(null);
-  const [sent, setSent] = React.useState("");
+  /* ⛔ ROUND 21 · D7 · WHAT WAS SENT, AND WHETHER IT WAS WRITTEN. The panel used
+     to confirm all three acts with one green block reading "Written · under your
+     name". **A reply is a row now and a quote and an offer are not** — and a
+     surface where one act persists and two lie, with nothing telling them apart,
+     is the worst state this round could leave. */
+  const [sent, setSent] = React.useState<null | { line: string; row?: string; written: boolean; why?: string }>(null);
+  const [replies, setReplies] = React.useState(p.replies);
   /* §M8 · the Analyst's answer to a tag, held beside the row that tagged it */
   const [answer, setAnswer] = React.useState<AnalystTurn | null>(null);
   const [answerScope, setAnswerScope] = React.useState("");
@@ -183,8 +199,26 @@ export function PostCard({ p }: { p: FeedPost }) {
             appears under the finger. Spacing moved from an 18px gap into the
             padding, so the row looks the same and can be hit. */}
         <div className="act-row" style={{ display: "flex", gap: 2, alignItems: "center", paddingTop: 2, marginLeft: -10 }}>
-          <Act label="reply" count={p.replies} on={act === "reply"} onClick={() => setAct(act === "reply" ? null : "reply")} />
-          <button type="button" onClick={() => setLiked((l) => !l)}
+          <Act label="reply" count={replies} on={act === "reply"} onClick={() => setAct(act === "reply" ? null : "reply")} />
+          <button type="button" disabled={likeSaving} aria-busy={likeSaving}
+            onClick={async () => {
+              setLikeSaving(true); setLikeRefused(null);
+              const r = await fetch("/api/like", {
+                method: "POST", headers: { "content-type": "application/json" },
+                body: JSON.stringify({ post: p.post.id }),
+              }).catch(() => null);
+              setLikeSaving(false);
+              if (!r || !r.ok) {
+                /* ⛔ NOTHING MOVES ON A REFUSAL. A mark that flips and a number
+                   that rises while the row was never written is the optimistic
+                   lie this row exists to delete. */
+                const said = r ? (await r.json().catch(() => ({}))).error : null;
+                setLikeRefused(said ?? "the record could not be reached — nothing changed");
+                return;
+              }
+              const got = await r.json();
+              setLiked(!!got.liked); setLikes(Number(got.count));
+            }}
             style={{ display: "inline-flex", gap: 7, alignItems: "center" }} aria-pressed={liked}
             aria-label={liked ? "Remove your like" : "Like this"}>
             <Burst on={liked} tint="var(--color-brand)">
@@ -195,7 +229,7 @@ export function PostCard({ p }: { p: FeedPost }) {
                 transition: "background-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap), border-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap)",
               }} />
             </Burst>
-            <Tally value={p.post.likes.length + (liked && !p.liked ? 1 : 0)} tone={liked ? "var(--color-brand-ink)" : "var(--color-ink-3)"} />
+            <Tally value={likes} tone={liked ? "var(--color-brand-ink)" : "var(--color-ink-3)"} />
           </button>
           <Act label="quote" on={act === "quote"} onClick={() => setAct(act === "quote" ? null : "quote")} />
           {p.brick && <Act label="offer to fill" on={act === "offer"} onClick={() => setAct(act === "offer" ? null : "offer")} />}
@@ -207,6 +241,7 @@ export function PostCard({ p }: { p: FeedPost }) {
               at a post and will not pretend to. Where a post names a job it
               shows that job's OPENS, which is a row the record actually holds,
               and where it names nothing it shows nothing. */}
+          {likeRefused && <span className="cmp-refused" style={{ marginLeft: 6 }}>{likeRefused}</span>}
           {p.brick && (
             <Link href={`/brick/${p.brick.code}`} style={{ marginLeft: "auto" }}>
               <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
@@ -226,8 +261,11 @@ export function PostCard({ p }: { p: FeedPost }) {
               style={{ overflow: "hidden" }}
             >
               <ActPanel
-                act={act} post={p} sent={sent}
-                onSend={(v, a, sc) => { setSent(v); setAnswer(a ?? null); setAnswerScope(sc ?? ""); setAct(null); }}
+                act={act} post={p}
+                onSend={(v, a, sc) => {
+                  setSent(v); setAnswer(a ?? null); setAnswerScope(sc ?? ""); setAct(null);
+                  if (v.written) setReplies((n) => n + 1);
+                }}
                 onCancel={() => setAct(null)}
               />
             </motion.div>
@@ -271,16 +309,25 @@ export function PostCard({ p }: { p: FeedPost }) {
         {sent && (
           <div style={{
             display: "grid", gap: 5, padding: "11px 13px", marginTop: 4,
-            borderRadius: "var(--r-sm)", background: "var(--color-verified-room)",
-            borderLeft: "2px solid var(--color-verified)",
+            borderRadius: "var(--r-sm)",
+            background: sent.written ? "var(--color-verified-room)" : "var(--color-sunk)",
+            borderLeft: `2px solid ${sent.written ? "var(--color-verified)" : "var(--color-line)"}`,
           }}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-              <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--color-verified-deep)" }}>
-                Written · under your name
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <span style={{
+                fontSize: 10, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase",
+                color: sent.written ? "var(--color-verified-deep)" : "var(--color-ink-3)",
+              }}>
+                {sent.written ? "Written · under your name" : "Not written"}
               </span>
-              <span className="fig" style={{ fontSize: 10, color: "var(--color-verified-deep)", opacity: 0.8 }}>just now</span>
+              {/* ⛔ THE ROW, NAMED. This product confirms an act by naming the row
+                  it wrote — `Composer.tsx` has done it since round three and this
+                  panel said "Written" and named nothing. */}
+              {sent.row && <span className="fig" style={{ fontSize: 10, color: "var(--color-verified-deep)" }}>posts[{sent.row}]</span>}
+              {sent.written && <span className="fig" style={{ fontSize: 10, color: "var(--color-verified-deep)", opacity: 0.8 }}>just now</span>}
             </span>
-            <span style={{ fontSize: 13, lineHeight: 1.5, color: "var(--color-ink)" }}>{sent}</span>
+            <span style={{ fontSize: 13, lineHeight: 1.5, color: "var(--color-ink)" }}>{sent.line}</span>
+            {sent.why && <span style={{ fontSize: 11.5, lineHeight: 1.45, color: "var(--color-ink-2)" }}>{sent.why}</span>}
           </div>
         )}
 
@@ -325,14 +372,19 @@ export function PostCard({ p }: { p: FeedPost }) {
 const TAG = "@analyst";
 const isTagged = (s: string) => /(^|\s)@(analyst|pantara)\b/i.test(s);
 
+type Sent = { line: string; row?: string; written: boolean; why?: string };
+
 function ActPanel({
-  act, post, sent, onSend, onCancel,
+  act, post, onSend, onCancel,
 }: {
-  act: "reply" | "quote" | "offer"; post: FeedPost; sent: string;
-  onSend: (v: string, answer?: AnalystTurn, scope?: string) => void; onCancel: () => void;
+  act: "reply" | "quote" | "offer"; post: FeedPost;
+  onSend: (v: Sent, answer?: AnalystTurn, scope?: string) => void; onCancel: () => void;
 }) {
   const [v, setV] = React.useState(act === "offer" ? "" : "");
   const [price, setPrice] = React.useState(post.brick ? String(post.brick.gbp) : "");
+  /* ⛔ ROUND 21 · D7 · A REPLY IS A WRITE AND THE OTHER TWO ARE NOT YET. */
+  const [saving, setSaving] = React.useState(false);
+  const [refused, setRefused] = React.useState<string | null>(null);
   const ready = act === "offer" ? Number(price) > 0 : v.trim().length > 1;
   /* ⛔ THE SCOPE COMES OFF THE POST, NEVER OFF A SETTING. A reply to a post
      made inside a room is a message in that room, so the Analyst tagged there
@@ -410,22 +462,56 @@ function ActPanel({
       )}
 
       <div style={{ display: "flex", gap: 9, alignItems: "center", flexWrap: "wrap" }}>
-        <button type="button" disabled={!ready}
+        <button type="button" disabled={!ready || saving} aria-busy={saving}
           /* ⛔ An agent caught this claiming more than it does: "it is on your
              own wire" when the quote appears nowhere, "it is on the thread" with
              no thread. The confirmation now says exactly what happened — the row
              is written and shown right here — and the written row is rendered
              underneath, so the sentence is true. */
-          onClick={() => {
+          onClick={async () => {
             const line = act === "reply" ? `You replied: “${v.trim()}”`
               : act === "quote" ? `You quoted @${post.post.author}: “${v.trim()}”`
               : `You offered £${Number(price).toLocaleString("en-GB")}${v.trim() ? ` — “${v.trim()}”` : ""}`;
-            /* the question is what is left once the handle is taken out of it */
-            if (act === "reply" && tagged) {
-              const ask = v.replace(/(^|\s)@(analyst|pantara)\b/gi, " ").trim();
-              const turn = answerFor(ask, `wire-${post.post.id}`, scope);
-              onSend(line, turn, scopeLine(scope, rowsIn(scope).length));
-            } else onSend(line);
+
+            /* ⛔ ROUND 21 · D7 · THE REPLY GOES THROUGH THE SAME WRITE PATH AS
+               THE COMPOSER, CARRYING A PARENT. One endpoint, one viewer check,
+               one refusal, one resolution of the names in it — a second write
+               path for one kind of row is how one of them stops resolving. */
+            if (act === "reply") {
+              setSaving(true); setRefused(null);
+              const r = await fetch("/api/post", {
+                method: "POST", headers: { "content-type": "application/json" },
+                body: JSON.stringify({
+                  act: "say", body: v.trim(),
+                  parent: post.post.id, audience: post.post.audience,
+                }),
+              }).catch(() => null);
+              setSaving(false);
+              if (!r || !r.ok) {
+                const said = r ? (await r.json().catch(() => ({}))).error : null;
+                setRefused(said ?? "the record could not be reached — nothing was written");
+                return;   /* the words stay in the box */
+              }
+              const got = await r.json().catch(() => ({} as { id?: string }));
+              /* the question is what is left once the handle is taken out of it */
+              if (tagged) {
+                const ask = v.replace(/(^|\s)@(analyst|pantara)\b/gi, " ").trim();
+                const turn = answerFor(ask, `wire-${post.post.id}`, scope);
+                onSend({ line, row: got.id, written: true }, turn, scopeLine(scope, rowsIn(scope).length));
+              } else onSend({ line, row: got.id, written: true });
+              return;
+            }
+
+            /* ⛔ AND THE OTHER TWO SAY THEY WROTE NOTHING, IN THE SAME BREATH AS
+               THE REPLY THAT DID. `D5` made the composer's four unbuilt acts say
+               so and left these two saying "Written · under your name" over
+               nothing at all. */
+            onSend({
+              line, written: false,
+              why: act === "quote"
+                ? "Nothing was written. A quote carries somebody else's work into your feed at a price you set, and that needs a permission model. Round 23 owns it."
+                : "Nothing was written. An offer puts one terminal decision in somebody else's inbox, and that needs a permission model. Round 23 owns it.",
+            });
           }}
           style={{
             height: 34, padding: "0 16px", borderRadius: "var(--r-pill)", fontSize: 13, fontWeight: 700,
@@ -433,16 +519,21 @@ function ActPanel({
             color: ready ? "var(--color-paper)" : "var(--color-ink-3)",
             cursor: ready ? "pointer" : "default",
           }}>
-          {act === "reply" ? "Reply" : act === "quote" ? "Quote it" : "Send the offer"}
+          {saving ? "Writing…" : act === "reply" ? "Reply" : act === "quote" ? "Quote it" : "Send the offer"}
         </button>
         <button type="button" onClick={onCancel}
           style={{ height: 34, padding: "0 13px", borderRadius: "var(--r-pill)", fontSize: 13, fontWeight: 600, color: "var(--color-ink-3)" }}>
           Cancel
         </button>
         <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
-          {act === "offer" ? "An offer is a row the issuer can accept or refuse. It never moves money."
-            : "It goes on the record under your name."}
+          {/* ⛔ THE CONSEQUENCE IS THE LABEL, AND IT HAS TO BE TRUE OF THIS ACT.
+              "It goes on the record under your name" was said over all three,
+              and it was true of none of them until this round. */}
+          {act === "reply" ? "It becomes a row under this post, readable by everybody who can read this post."
+            : act === "quote" ? "Not yet: a quote needs the permission model round 23 builds."
+            : "Not yet: an offer needs the permission model round 23 builds."}
         </span>
+        {refused && <span className="cmp-refused">{refused}</span>}
       </div>
     </div>
   );

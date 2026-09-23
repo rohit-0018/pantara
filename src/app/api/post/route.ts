@@ -116,6 +116,21 @@ export async function POST(req: Request) {
   };
   const named = plan(written, known);
 
+  /* ─── ROUND 21 · D7 · A REPLY IS A POST WITH A PARENT ─────────────────────
+     ⛔ **AND IT GOES THROUGH THIS PATH RATHER THAN A SECOND ONE.** A reply is
+     already a row in this table — 33 of them in the record, `Post.parent` — so
+     a separate endpoint would be a second write path for one kind of row, with
+     its own copy of the viewer check, the refusal, the transaction and `D6`'s
+     name resolution. *Two write paths is how one of them quietly stops
+     resolving names.* **The reply control sends a parent; everything else is
+     the same act.** */
+  const parentLabel = b.parent ? String(b.parent) : "";
+  const parent = parentLabel
+    ? (await sql<{ id: string }>(`select id::text as id from posts where label = $1`, [parentLabel]))[0]
+    : null;
+  if (parentLabel && !parent)
+    return NextResponse.json({ error: "the post you are answering is not in the record" }, { status: 404 });
+
   try {
     const soc = b.audience && b.audience !== "everyone"
       ? (await sql<{ id: string }>(`select id::text as id from societies where label = $1`, [String(b.audience)]))[0]
@@ -125,10 +140,10 @@ export async function POST(req: Request) {
        nothing on the screen would say so. */
     await tx(async (q) => {
       await q(
-        `insert into posts (id, label, author, kind, body, deferred, society, at, house)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,false)`,
+        `insert into posts (id, label, author, kind, body, deferred, society, parent, at, house)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,false)`,
         [id, label, who.id, act, body,
-         tail || null, soc?.id ?? null, at]);
+         tail || null, soc?.id ?? null, parent?.id ?? null, at]);
       for (const r of named.refs) {
         const target = idOf[`${r.kind}:${r.key}`];
         if (!target) continue;   /* unreachable: `plan` only names what resolved */

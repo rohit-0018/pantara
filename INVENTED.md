@@ -2494,3 +2494,41 @@ free text, nothing can fail to resolve and these lines have nothing to say.
 **To reverse:** drop the `words` half of `plan()`. ⛔ **Then take the `PROSE` row out of
 `notes/references.tsv` as well, or the map will claim a class the product stopped being able to
 produce.**
+
+
+---
+
+## ROUND 21 · D7 · THE COUNT IS THE SERVER'S ANSWER, NOT A DELTA — `src/components/PostCard.tsx`
+
+**Functional.** Pressing like sends the post and gets back `{ liked, count }`, and the component
+**draws what came back**. It never adds one to what it had.
+
+⛔ **THE INVENTION IS REFUSING THE OPTIMISTIC UPDATE**, which is the standard pattern and is wrong for
+this product specifically. *A figure here is a claim about the record — this repo has already killed
+one for being arithmetic wearing a measurement's clothes — and an optimistic count is a number on
+screen that no row supports, for however long the request takes and forever if it fails.* **Two
+members pressing at the same moment converge on the row count instead of disagreeing.**
+
+**Bound to:** *the write being fast and local.* Over a slow link the mark not moving for 200ms is the
+cost, and it is the right cost while the database is in the same process.
+**To reverse:** flip the mark on press and reconcile on the answer. ⛔ **Then decide what the number
+says when the answer never comes, and write that down — that decision is the whole of why this one
+went the other way.**
+
+---
+
+## ROUND 21 · D7 · AN ACT THAT WRITES NOTHING LOOKS DIFFERENT FROM ONE THAT WRITES — `src/components/PostCard.tsx`
+
+**Visual.** A written reply keeps the verified ground and names its row; a quote and an offer get a
+quiet `--color-sunk` ground, the label **NOT WRITTEN**, and one sentence saying what is missing and
+which round owns it.
+
+⛔ **THE INVENTION IS THAT THE UNBUILT ACT STAYS ON THE SURFACE, VISIBLY UNBUILT.** *The natural moves
+are to hide the control or to let it keep lying; the first loses the affordance a member is looking
+for and the second is the state this round exists to end.* **A product that discloses its own
+incompleteness is the deliverable** — the same call `D4` made on `/enter`.
+
+**Bound to:** *round 23 being real.* When the permission model lands these two become writes and the
+quiet ground has nothing left to mark.
+**To reverse:** one ground for all three again. ⛔ **Then the reply's confirmation stops meaning
+anything, because it will read the same as an act that did nothing.**

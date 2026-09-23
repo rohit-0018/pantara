@@ -71,7 +71,7 @@ not how a screen LOOKS but how it is ORDERED and where the action sits.**
 - **first:** What just happened
 - **second:** Say something, ask for something, or offer to fill a job
 - **onward:** /brick/
-- **facts:** a settlement as a figure with its job · a standing move as a sparkline beside the name · a chart in a house post carries its own numbers and **the post's words carry only what the chart cannot** — what changed, who it affects, what to do · ⛔ **a name in a sentence as a link to the person or the job it names, DRAWN FROM THE ROW AND NEVER FROM THE TEXT** — a handle that resolves to nobody stays as words, on screen and in the record · **the composer says what the post will name before the press, and what will stay as words.**
+- **facts:** a settlement as a figure with its job · a standing move as a sparkline beside the name · a chart in a house post carries its own numbers and **the post's words carry only what the chart cannot** — what changed, who it affects, what to do · ⛔ **a name in a sentence as a link to the person or the job it names, DRAWN FROM THE ROW AND NEVER FROM THE TEXT** — a handle that resolves to nobody stays as words, on screen and in the record · **the composer says what the post will name before the press, and what will stay as words** · ⛔ **the figure beside a post is the number of like ROWS, never a delta** — a press that is refused moves nothing · **an act that writes says *Written* and names its row; an act that does not says *Not written* and which round owns it.**
 
 ### `/work`
 - **for:** Everything you took on, soonest deadline first.

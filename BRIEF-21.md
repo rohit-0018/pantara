@@ -1065,7 +1065,70 @@ without its screenshots is incomplete.**
   to both records. **Then change a member's display name in the label column and assert the post still
   resolves** — *which is the whole reason it is a reference.*
 
-- [ ] **D7 · A LIKE AND A REPLY ARE WRITES TOO, AND A COUNT THIS PRODUCT SHOWS IS A COUNT IT CAN DEFEND**
+- [x] **D7 · A LIKE AND A REPLY ARE WRITES TOO, AND A COUNT THIS PRODUCT SHOWS IS A COUNT IT CAN DEFEND**
+
+  ✅ **CLOSED. The number beside a post is the number of rows, and one member counts once however many
+  times they press it.** *`npm run walk` is **eighteen** links — `likes` joins it; `db:likes` joins
+  `db:verify`, which is four gates now.*
+
+  ✅ **THE ROW'S CHECKER, CLAUSE FOR CLAUSE, AND THE GATE WRITES ITS OWN SUBJECT FIRST.** *A post
+  written a second ago is liked by nobody, so every figure below is an absolute number rather than a
+  delta against whatever the feed happened to hold — **and a delta against a number nobody checked is
+  precisely the arithmetic this row exists to delete.***
+  *0 → one press reads **1** → a second press reads **0**, and a reload agrees · a second member's
+  browser reads 1 and their own press makes **2** · the first member reloads and reads 2 with their
+  own mark lit · a reply names its row, survives a reload, and appears in somebody else's browser.*
+
+  ⛔ **THE COUNT ON SCREEN IS THE SERVER'S COUNT OF ROWS, NEVER THIS COMPONENT'S OPINION OF IT.** *It
+  was `p.post.likes.length + (liked && !p.liked ? 1 : 0)`.* **A press that fails now leaves nothing
+  behind** — no lit mark, no raised figure, and one sentence where the press was.
+
+  ✅ **`post_likes_pair` IS THE FIRST THING THAT HAS EVER ENFORCED "ONE MEMBER COUNTS ONCE".**
+  *`types.ts` has said it in a comment on `Post.likes` since round one, and until this migration the
+  only thing making it true was that a generator wrote every row.* **1,086 seeded pairs, 0 duplicates,
+  and the index built over them without a single row to drop.**
+
+  ✅ **AND `D2`'S SECOND FAIL-DRIVE RUNS HERE, WHERE ITS CONSTRAINT LIVES: deleting a member a like
+  points at is refused by the DATABASE.** ⛔ *The keys are `on delete restrict` and that is `D2`'s
+  ruling spent, not a default — the product says on screen that a member's rows are never deleted, so
+  a cascade would make deleting a member silently delete the evidence that they were ever here.*
+
+  > ⛔ **AND THE DRIVE WAS WRONG THE FIRST TIME IN A WAY WORTH KEEPING.** *It deleted any member who
+  > had a like — and that member had also WRITTEN posts, so the constraint that fired was
+  > `posts_author_fkey`.* **The database refused, correctly, and named a different table, and the
+  > assertion read as a failure of the thing it was testing.** *A fail-drive that asserts WHICH
+  > constraint fires must pick a row whose only blocker is that constraint; otherwise it is testing
+  > the planner's order.* **It isolates its subject now — `@callum`, whose only blocker is a like.**
+
+  ⚑ **AND BOTH FAIL-DRIVES ARE PROBES THAT ROLL BACK.** *Each asks the database to accept something it
+  must refuse, and if it ever DOES accept one, the gate must not be the thing that deleted a member or
+  double-counted a like.* **The refusal is caught on the way out of a transaction that always rolls
+  back.**
+
+  ⛔ **A REPLY GOES THROUGH THE COMPOSER'S WRITE PATH, CARRYING A PARENT — NOT A SECOND ENDPOINT.** *A
+  reply is already a row in this table: 33 of them in the record, `Post.parent`.* **A second write
+  path would be a second viewer check, a second refusal, a second transaction and a second copy of
+  `D6`'s name resolution — which is how one of them quietly stops resolving names.** *So a reply
+  carries `@handles` and job codes exactly as a post does, because it IS one.*
+
+  > # ⛔ **AND THE STATE THE ROW WARNED ABOUT WAS ALREADY HALF-BUILT IN THE OTHER DIRECTION: `PostCard`'s THREE ACTS ALL CONFIRMED WITH "WRITTEN · UNDER YOUR NAME" AND NONE OF THEM WROTE ANYTHING.**
+  > *`D5` made the composer's four unbuilt acts say so and left these two saying it over nothing at
+  > all.* **Now the reply says *Written · under your name* and names its row — `posts[p-live-…]` —
+  > and the quote and the offer say *Not written*, in a quiet ground, with the reason and the round
+  > that owns them.** ⚑ *That is the whole of "a Wire where one act persists and two lie, with nothing
+  > on screen telling them apart", answered on the screen rather than in the brief.*
+
+  > ⚑ **AND ONE FINDING ABOUT INSTRUMENTS, WHICH COST TEN MINUTES AND IS WORTH MORE THAN THAT.** *The
+  > gate's first reader took the like count off the button's `innerText` and one press read
+  > **2345678901234567700**.* **A number in this product goes to `SpringNum`, which ROLLS its digits,
+  > so the text of the element is the whole odometer column.** *`Tally` and `SpringNum` both write the
+  > resting value to `data-figure` for exactly this reason and `at-rest.mjs` has polled it since round
+  > twenty.* ⛔ **An animated figure cannot be read with `innerText`, and a gate that tries reports a
+  > number nobody has ever seen.**
+
+  ⚑ **AND `liked` NOW READS THE VIEWER RATHER THAN `ME`** — *it was `post.likes.includes(ME)`, so
+  every member saw Ines's likes lit.* **The feed and the lenses stay on `ME`, because those are
+  generated around one protagonist; `post_likes` is real, so this is not.**
 
   **THE END.** Liking a post and replying to one both leave the browser. The number beside a post is
   the number of rows, and one member counts once however many times they press it.

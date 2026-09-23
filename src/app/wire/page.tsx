@@ -114,7 +114,11 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
       replyRows: repliesTo(post.id, rows).map((r) => ({
         id: r.id, author: r.author, body: r.body, at: r.at, likes: r.likes.length, refs: r.refs,
       })),
-      liked: post.likes.includes(ME),
+      /* ⛔ ROUND 21 · D7 · WHETHER YOU LIKED IT IS A ROW WITH YOUR ID IN IT.
+         It read `ME`, so every member saw Ines's likes lit. The feed and the
+         lenses stay on `ME` — those are generated around one protagonist — and
+         this does not, because `post_likes` is real. */
+      liked: post.likes.includes(you),
       society: post.audience !== "everyone" ? SOCIETIES.find((s) => s.id === post.audience)?.name : undefined,
       joined: post.outsideEvent ? joinOutsideEvent(post.outsideEvent.instrument) : undefined,
       brick: b ? {

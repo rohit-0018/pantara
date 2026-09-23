@@ -11,7 +11,7 @@
     "at-rest": "node scripts/at-rest.mjs",
     "seed": "node scripts/seed.mjs",
     "geo": "node scripts/geo.mjs",
-    "walk": "node scripts/seed.mjs && node scripts/geo.mjs && node scripts/type.mjs && node scripts/dead.mjs && node scripts/vars.mjs && node scripts/atrest.mjs && node scripts/at-rest.mjs && node scripts/idiolect.mjs && node scripts/runtimes.mjs && node scripts/mechanisms.mjs --gate && node scripts/walk.mjs && node scripts/job.mjs && node scripts/studio-walk.mjs && node scripts/refs.mjs --gate && node scripts/viewer.mjs && node scripts/writes.mjs && node scripts/mentions.mjs",
+    "walk": "node scripts/seed.mjs && node scripts/geo.mjs && node scripts/type.mjs && node scripts/dead.mjs && node scripts/vars.mjs && node scripts/atrest.mjs && node scripts/at-rest.mjs && node scripts/idiolect.mjs && node scripts/runtimes.mjs && node scripts/mechanisms.mjs --gate && node scripts/walk.mjs && node scripts/job.mjs && node scripts/studio-walk.mjs && node scripts/refs.mjs --gate && node scripts/viewer.mjs && node scripts/writes.mjs && node scripts/mentions.mjs && node scripts/likes.mjs",
     "contrast": "node scripts/contrast.mjs",
     "vars": "node scripts/vars.mjs",
     "voice": "node scripts/voice.mjs",
@@ -33,9 +33,11 @@
     "viewer": "node scripts/viewer.mjs",
     "writes": "node scripts/writes.mjs",
     "mentions": "node scripts/mentions.mjs",
+    "likes": "node scripts/likes.mjs",
+    "db:likes": "node scripts/db-likes.mjs",
     "db:mentions": "node scripts/db-mentions.mjs",
     "writes:restart": "node scripts/writes-restart.mjs",
-    "db:verify": "node scripts/db-check.mjs && node scripts/db-posts.mjs && node scripts/db-mentions.mjs"
+    "db:verify": "node scripts/db-check.mjs && node scripts/db-posts.mjs && node scripts/db-mentions.mjs && node scripts/db-likes.mjs"
   },
   "dependencies": {
     "clsx": "2.1.1",
