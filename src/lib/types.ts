@@ -763,6 +763,12 @@ export interface DraftBrick {
   timing?: PaymentTiming;
   /** Share of the opening price paid on signing, 0–1. */
   upfront?: number;
+  /** ⛔ ROUND 24 · H3 · THE MEMBER NAMED THIS PRICE, THE RECORD DID NOT.
+   *  *"I will not pay that for the third" is his own example, and a figure a
+   *  member typed and a median of settled comparables are two different
+   *  claims.* **This product does not let them wear the same type**, so the row
+   *  says which it is and `correct()` sets it. */
+  quoted?: boolean;
 }
 
 /** §AD3 · WHAT DECOMPOSITION PRODUCES NOW.

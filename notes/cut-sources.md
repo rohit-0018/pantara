@@ -66,3 +66,43 @@ track across it.* **`STILL.md` carries this as a deliberate absence.**
 ⚑ **AND THE MOMENT THE BRIEF NAMES IS `H3`'s, NOT `H1`'s:** *"a cut ARRIVING, and a cut CHANGING under
 a correction."* **A correction changes rows in place, which is exactly what `mode="wait"` is for** —
 so the example is logged here and spent there, by the row that owns the moment.
+
+---
+
+# `H3` · THE BACK AND FORTH, AND THE AGREEMENT AT THE END OF IT
+
+## ① THE FLOW — `flows/4880`, Contra, *Create and Send Project Proposal*, `platform: "web"`
+
+**Fourteen screens: an empty project list · a proposal wizard (Proposal · Contract · Review · Sign) ·
+and it ends on the DRAFT PROJECTS LIST with the draft visible.**
+
+⛔ **TAKEN, AND IT IS `SCREENS.md` RULE ③ WITH A SOURCE ATTACHED: a flow ends where it started, with
+the thing changed and visible.** *The last screen is not a receipt — it is the list you began on,
+carrying the thing you just made.* **`H3` ends in the Market, on the jobs the agreement created.**
+
+⛔ **REFUSED: the wizard.** *`H1`'s notes already ruled the step indicator out and this is the same
+call one layer up — a member may correct a cut ten times or none, and Proposal·Contract·Review·Sign
+is a shape the conversation does not have.*
+
+## ② THE SCREEN — `48aaa05c-0d69-492e-9964-bc876505e2b3`, *Review project details*, **image opened**
+
+> **"The following project terms will be included in the contract. Both you and Mike are responsible
+> for confirming the terms below are correct. If changes are needed, please request a revision."**
+
+⛔ **TAKEN, AND IT IS THE WHOLE DESIGN DECISION FOR THE AGREEMENT: the review states the terms and
+NAMES WHO IS BOUND BY THEM.** *Not "confirm" — "both you and Mike are responsible". This product's
+entire subject is what two parties later argue about, so the moment a draft becomes real jobs is the
+moment to say whose they are.*
+
+⛔ **AND THE CORRECTION IS OFFERED AT THE THING BEING CORRECTED** — a pencil on the group, in place,
+not a separate revision mode. *Which is round sixteen's rule again: the act sits with the fact that
+motivates it.*
+
+⛔ **REFUSED: "please request a revision".** *That is a sentence about a workflow. A member says "drop
+that one" and the row goes.*
+
+## ③ MOTION — `motion://docs/react/react-layout-animations` and `animate-presence-modes`
+
+**The moment `H1` logged and could not spend: a cut CHANGING under a correction.** *A correction
+re-renders the draft without leaving the page, so the rows ARE a presence and `mode="wait"` and
+`layout` both apply — which is exactly why `H1` refused to spend them on a navigation.*
