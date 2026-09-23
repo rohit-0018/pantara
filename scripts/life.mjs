@@ -32,15 +32,23 @@ const ctxFor = async (who) => {
   await c.addCookies(await signIn(browser, who));
   return c;
 };
+/* ⛔ THE CONFIRM IS WAITED FOR, NOT SLEPT PAST. *A fixed 400ms passed on three
+   runs and failed on the fourth — `PR-0115 did not close when the second side
+   ticked` — because the panel had not opened yet and the confirm was never
+   pressed.* **A gate that is flaky is a gate whose green means nothing**, and
+   the fix is to wait for the thing rather than for a number. */
 const press = async (p, label) => {
   const b = p.locator("button").filter({ hasText: new RegExp(`^${label}$`) }).first();
   if (!(await b.count())) return false;
   await b.click({ timeout: 8000 }).catch(() => {});
-  await p.waitForTimeout(400);
   /* a `decides` act asks first — the confirm is inside the panel it opens */
-  const yes = p.locator("button").filter({ hasText: /^(Yes, do it|Writing…)$/ }).first();
-  if (await yes.count()) { await yes.click({ timeout: 8000 }).catch(() => {}); }
-  await p.waitForTimeout(1500);
+  const yes = p.locator("button").filter({ hasText: /^Yes, do it$/ }).first();
+  await yes.waitFor({ state: "visible", timeout: 6000 }).catch(() => {});
+  if (await yes.count()) await yes.click({ timeout: 8000 }).catch(() => {});
+  /* and the act's own pill is the thing that says it landed */
+  await p.locator("span").filter({ hasText: /Written|Taken|Ticked|Delivered|Handed|closed|tick/i }).first()
+    .waitFor({ state: "visible", timeout: 8000 }).catch(() => {});
+  await p.waitForTimeout(700);
   return true;
 };
 /* ⛔ THE STATE IS AN ATTRIBUTE, NOT A WORD ON THE PAGE. The first version read

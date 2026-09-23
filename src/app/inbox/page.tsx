@@ -1,4 +1,6 @@
 import { pageMeta } from "@/lib/surfaces";
+import { roomsFor } from "@/lib/db/rooms";
+import { viewer } from "@/lib/db/session";
 import { Generated } from "@/components/Generated";
 import { PLAIN } from "@/lib/surfaces";
 import { CALLS } from "@/lib/content";
@@ -56,13 +58,30 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<SP
   const openOn = (Array.isArray(sp.open) ? sp.open[0] : sp.open) as string | undefined;
   const hue = SURFACE_HUE.inbox;
 
-  const threads: ThreadLite[] = THREADS
-    .filter((t) => t.members.includes(ME) || t.kind === "society")
+  /* ─── ROUND 23 · G4 · THE ROOMS THIS MEMBER IS ACTUALLY IN ────────────────
+     ⛔ **`content.ts:667` IS `const parties = [ME, otherHandle]`** — the 27
+     rooms are ONE member's, generated once at module load. *So two signed-in
+     members were looking at the same room, and "B sees what A sent" passed
+     because they shared a surface rather than because anything was addressed to
+     anybody.* **`room_members` decides now, and a member with no row sees
+     nothing of it.**
+     ⚑ **It falls back to the record rather than failing** — the ruling `D3`
+     took for the Wire and `E1` took for the door. */
+  const who = await viewer();
+  const you = who?.handle ?? ME;
+  let rooms = THREADS;
+  try {
+    const mine = await roomsFor(you);
+    if (mine.length) rooms = mine;
+  } catch { /* the record stands */ }
+
+  const threads: ThreadLite[] = rooms
+    .filter((t) => t.members.includes(you) || t.kind === "society")
     .map((t) => {
       const last = t.messages[t.messages.length - 1];
       return {
         id: t.id, kind: t.kind, title: t.title, members: t.members,
-        unread: !!last && (t.readUpTo[ME] ?? 0) < last.at,
+        unread: !!last && (t.readUpTo[you] ?? 0) < last.at,
         lastAt: last?.at ?? 0, agoLabel: last ? ago(last.at) : "", preview: last?.body.slice(0, 90) ?? "",
         society: t.society, venture: t.venture, block: t.block, blockName: t.block ? BLOCK_BY_ID[t.block]?.name : undefined,
         messages: t.messages.map((m) => ({ id: m.id, author: m.author, body: m.body, at: m.at, brick: m.brick, analyst: m.analyst, tombstone: m.tombstone })),

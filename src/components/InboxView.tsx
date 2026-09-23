@@ -1,5 +1,6 @@
 "use client";
 import { ActBtn } from "./ActBtn";
+import { sayToRoom } from "@/server/acts/sayToRoom";
 import * as React from "react";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
@@ -451,7 +452,7 @@ export function InboxView({
               })}
             </div>
 
-            <CutBrick messages={open.messages} cutting={cutting} setCutting={setCutting} />
+            <CutBrick messages={open.messages} cutting={cutting} setCutting={setCutting} room={open.id} />
           </Panel>
         ) : <Panel><Empty title="Nothing open">
           Pick a thread on the left. The venture and project rooms below the direct messages were not set
@@ -636,10 +637,14 @@ const Draft = React.memo(function Draft({ text }: { text: string; still: boolean
 
 /* A brick cut from a thread: two fields mint it, and the message that produced
    it and the link back are written in the same transaction. */
-function CutBrick({ messages, cutting, setCutting }: {
+function CutBrick({ messages, cutting, setCutting, room }: {
   messages: ThreadLite["messages"];
   cutting: boolean;
   setCutting: (v: boolean) => void;
+  /* ⛔ ROUND 23 · G4 · WHICH ROOM THIS IS. The send control wrote to React
+     state; a message needs somewhere to go, and `sayToRoom`'s guard asks
+     whether the member has a row in THIS room. */
+  room: string;
 }) {
   const openForm = cutting;
   const setOpenForm = setCutting;
@@ -657,6 +662,8 @@ function CutBrick({ messages, cutting, setCutting }: {
   const [minted, setMinted] = React.useState(false);
   const [draft, setDraft] = React.useState("");
   const [sent, setSent] = React.useState("");
+  const [sending, setSending] = React.useState(false);
+  const [refused, setRefused] = React.useState<string | null>(null);
   const reduced = useReducedMotion();
   return (
     <div style={{ borderTop: "1px solid var(--color-line-2)", padding: "16px 22px", display: "grid", gap: 12 }}>
@@ -739,16 +746,29 @@ function CutBrick({ messages, cutting, setCutting }: {
            and the sent line is shown back where the thread is — which is the
            only place a person looks after sending. */
         <form
-          onSubmit={(e) => { e.preventDefault(); if (!draft.trim()) return; setSent(draft.trim()); setDraft(""); }}
+          /* ⛔ ROUND 23 · G4 · THE ACT, AND THE FAILURE PATH IS PART OF IT: if
+             the room is not one you are in, the words stay in the box and the
+             refusal says so in one sentence. */
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const said = draft.trim();
+            if (!said || sending) return;
+            setSending(true); setRefused(null);
+            const out = await sayToRoom(room, said).catch(() => null);
+            setSending(false);
+            if (!out || !out.ok) { setRefused(out?.says ?? "The record could not be reached — nothing was sent."); return; }
+            setSent(said); setDraft("");
+          }}
           style={{ display: "flex", gap: 10, alignItems: "center" }}
         >
           <input value={draft} onChange={(e) => setDraft(e.target.value)}
             aria-label="Write a message" placeholder="Write a message"
             style={{ flex: 1, height: 44, padding: "0 18px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", fontSize: 15 }} />
           <Btn onClick={() => setOpenForm(true)}>Cut a job</Btn>
-          <Btn type="submit" tone="brand" disabled={!draft.trim()}>Send</Btn>
+          <Btn type="submit" tone="brand" disabled={!draft.trim() || sending}>{sending ? "Sending…" : "Send"}</Btn>
         </form>
       )}
+      {refused && <span className="cmp-refused">{refused}</span>}
       <style>{`@media (max-width: 620px) { .cut-form { grid-template-columns: minmax(0,1fr) !important; } }`}</style>
     </div>
   );

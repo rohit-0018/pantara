@@ -302,7 +302,54 @@ designs without naming its sources, and the queue will not promote one that fail
   contexts: issued · taken · delivered · ticked by one · **still open** · ticked by the other ·
   closed. **Driven to fail first** by ticking twice as the same member and asserting it does not close.
 
-- [ ] **G4 · A MEMBER CAN SPEAK TO A MEMBER, AND THE ROOM KEEPS IT**
+- [x] **G4 · A MEMBER CAN SPEAK TO A MEMBER, AND THE ROOM KEEPS IT**
+
+  ✅ **CLOSED. `npm run room`: @ines writes, it survives a reload, @ravi reads it in their own
+  browser, replies, @ines reads that — and @pantara, who has no row in the room, sees none of it,
+  neither in their Inbox nor by asking for the room's address.** *`npm run walk` is **twenty-nine**
+  links; `db:verify` is six.*
+
+  > # ⛔ **THE BRIEF REWROTE THIS CHECKER BEFORE THE ROW WAS BUILT AND IT WAS RIGHT TO.**
+  > *"Two members, two browsers: A sends, B sees it" — and `content.ts:667` is `const parties = [ME,
+  > otherHandle]`. **The 27 rooms are ONE member's rooms, generated once at module load**, so both
+  > signed-in members were looking at the same room and "B sees it" passed because they shared a
+  > surface rather than because anything was addressed to anybody.*
+  > ✅ **`room_members` decides now — 265 rows — and the third member is the assertion that can
+  > fail.**
+
+  ⛔ **THE MEMBERSHIP IS THE GUARD, WHICH IS WHY IT IS A TABLE AND NOT A DERIVATION AT READ TIME.**
+  *`sayToRoom` is `insert … select … where exists (a row saying you are in this room)`, so a member
+  who is not in it does not get a refusal from the application — they get zero rows.* **A guard has
+  to be a row; a derivation is something a caller can be given the wrong answer about.**
+
+  ✅ **AND THE ROW CLAIMS THE KEYS `D2` ROUTED TO IT:** *a message's author, its job and its project ·
+  a room's venture, project and society · and the 265 memberships the record STORES.* ⚑ **The venture
+  rooms stay derived — `D2` classed them COMPUTED and no foreign key can constrain a derived set** —
+  and the seeded rows are the derivation's answer at seed time, said here rather than discovered.
+
+  > ⛔ **THREE FAULTS, AND TWO OF THEM WERE MINE IN THE SAME STATEMENT.**
+  > - **`insert … select $1, $2, …` CANNOT INFER A PARAMETER'S TYPE**, so Postgres answered *"could
+  >   not determine data type of parameter $1"* and the act returned its generic refusal. **Every
+  >   parameter in a select list is cast now** — the insert-select is worth it, because it is what
+  >   puts the membership check INSIDE the statement.
+  > - **AND THE ARGUMENTS WERE IN THE SENTENCE'S ORDER RATHER THAN THE STATEMENT'S** — `$3` is the
+  >   author and `$6` is the room. *Postgres said so exactly: **invalid input syntax for type uuid:
+  >   "th-0"**.*
+  > - ⛔ **AND ONE IN `G3`, FOUND BY `life` GOING RED ON A GREEN TREE: a tick that is already there is
+  >   not a refusal.** *`SC-0108` carried a seeded issuer approval, so the issuer's insert hit `on
+  >   conflict do nothing`, returned no rows, and the act refused — **leaving a job with two ticks
+  >   sitting at `delivered`**.* **The guard is still the insert's `where`; the act now asks which of
+  >   the two silences it was.**
+
+  ⚑ **AND `life` WAS FLAKY BEFORE IT WAS WRONG.** *It slept 400ms for a confirmation panel and passed
+  three runs before failing on the fourth.* **A gate that is flaky is a gate whose green means
+  nothing** — it waits for the control now, not for a number.
+
+  ⚑ **ONE THING NAMED RATHER THAN FAKED: THE READ MARK.** *`readUpTo` in the record is keyed
+  `{ [ME]: … }`, like everything else `D4` named.* **A room reads as read to the instant it was
+  opened, and anything written after that is new** — because an inbox calling 148 seeded messages
+  unread for a member who arrived a minute ago is `E5`'s figure-computed-from-nothing. *A real read
+  mark is a row somebody writes, and it is not this round's.*
 
   **THE END.** A direct message sends and is still there tomorrow. A reply, a quote and a follow all
   leave the browser. **`§FOUR-G`'s four questions — how you message, how you post, how you reply, how

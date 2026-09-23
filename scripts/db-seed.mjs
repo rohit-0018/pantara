@@ -79,6 +79,45 @@ const idOf = async (table) => {
 const [mem, job, prj, ven, soc] = await Promise.all(
   ["members", "jobs", "projects", "ventures", "societies"].map(idOf));
 
+/* ─── ROUND 23 · G4 · THE ROOMS, WHO IS IN THEM, AND WHAT WAS SAID ──────────
+   ⛔ **THE MEMBERSHIP IS THE GUARD.** `writeToRoom`'s `where exists (…)` is what
+   stops a member writing into a room they are not in — so it has to be rows,
+   not a derivation at read time.
+   ⚑ **A VENTURE ROOM'S MEMBERSHIP IS DERIVED FROM WHO HOLDS ITS BRICKS** and
+   `D2` classed those COMPUTED. *They are written here anyway, as the record has
+   them today: the derivation is the AUTHORITY and these are its answer at seed
+   time — a room whose membership later changes gets its rows rewritten by the
+   round that owns the derivation.* **Said here rather than discovered.** */
+{
+  const { THREADS: TH } = await import("../src/lib/content.ts");
+  const room = await idOf("rooms");
+  for (const t of TH) {
+    await sql(`update rooms set kind = $1, title = $2, venture = $3, society = $4 where label = $5`,
+      [t.kind, t.title, t.venture ? ven.get(t.venture) ?? null : null,
+       t.society ? soc.get(t.society) ?? null : null, t.id]);
+    for (const h of t.members) {
+      const m = mem.get(h);
+      if (!m) continue;
+      await sql(`insert into room_members (room_id, member_id) values ($1,$2)
+                 on conflict (room_id, member_id) do nothing`, [room.get(t.id), m]);
+    }
+  }
+  const rm = (await sql(`select count(*)::int as n from room_members`))[0].n;
+  console.log(`    room_membe ${String(rm).padStart(5)} rows`);
+
+  const beforeM = (await sql(`select count(*)::int as n from messages`))[0].n;
+  for (const t of TH) {
+    for (const m of t.messages) {
+      await sql(`insert into messages (id, label, room_id, author, body, at, brick, block)
+                 values ($1,$2,$3,$4,$5,$6,$7,$8) on conflict (label) do nothing`,
+        [nextId(), m.id, room.get(t.id), mem.get(m.author), m.body, m.at,
+         m.brick ? job.get(m.brick) ?? null : null, m.block ? prj.get(m.block) ?? null : null]);
+    }
+  }
+  const afterM = (await sql(`select count(*)::int as n from messages`))[0].n;
+  console.log(`    messages   ${String(afterM).padStart(5)} rows        ${afterM - beforeM ? `(+${afterM - beforeM})` : "(unchanged)"}`);
+}
+
 /* ─── ROUND 23 · G1b · THE JOB'S OWN ATTRIBUTES, AND ITS TICKS ──────────────
    ⛔ **`D1` MOVED IDENTITY AND NOTHING ELSE; `D2` ROUTED 2,847 ISSUER AND
    HOLDER REFERENCES HERE.** *Both were right, and `S21d` named the debt so this

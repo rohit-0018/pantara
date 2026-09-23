@@ -105,13 +105,16 @@ const CASES = {
    denial is driven at the STATEMENT, in `scripts/db-jobs.mjs`, with the
    database open and a member who may not. **The names are read out of that
    file** — an act with no denial in either place is still named here. */
-const atTheStatement = readFileSync("scripts/db-jobs.mjs", "utf8");
+/* every db-side gate, so an act's denial can live wherever its table does */
+const atTheStatement = readdirSync("scripts")
+  .filter((f) => /^db-.*\.mjs$/.test(f))
+  .map((f) => readFileSync(join("scripts", f), "utf8")).join("\n");
 
 const rows = [];
 for (const act of ACTS) {
   B.spend(act);
   if (!CASES[act] && new RegExp(`\\b${act}\\b`).test(atTheStatement)) {
-    rows.push({ act, who: "driven at the statement, in db-jobs — zero rows for a member who may not", refused: true });
+    rows.push({ act, who: "driven at the statement, in its table's own db gate — zero rows for a member who may not", refused: true });
     continue;
   }
   const c = CASES[act];

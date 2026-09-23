@@ -42,7 +42,21 @@ export async function tickJob(code: string): Promise<Did> {
        on conflict (job_id, by) do nothing
        returning by`,
       [who.id, Date.now(), code]);
-    if (!wrote.length) return null;
+    /* ⛔ A TICK THAT IS ALREADY THERE IS NOT A REFUSAL, AND THE GATE FOUND IT.
+       *`SC-0108` had a seeded issuer approval, so the issuer's insert hit
+       `on conflict do nothing`, returned no rows, and the act refused — leaving
+       a job with two ticks sitting at `delivered`.* **The guard is still the
+       insert's `where`; this only asks which of the two silences it was.**
+       ⚑ A member who is not a party has no tick to find, so the answer is the
+       same refusal it always was. */
+    let side = wrote[0]?.by;
+    if (!wrote.length) {
+      const already = await q<{ by: string }>(
+        `select t.by from ticks t join jobs j on j.id = t.job_id
+          where j.label = $1 and t.member_id = $2`, [code, who.id]);
+      if (!already.length) return null;
+      side = already[0].by;
+    }
 
     /* ⛔ BOTH, OR NOTHING MOVES. */
     const closed = await q<{ state: string }>(
@@ -51,7 +65,7 @@ export async function tickJob(code: string): Promise<Did> {
           and (select count(*) from ticks t join jobs j2 on j2.id = t.job_id where j2.label = $2) = 2
         returning state`,
       [Date.now(), code]);
-    return { side: wrote[0].by, closed: closed.length > 0 };
+    return { side, closed: closed.length > 0 };
   });
 
   if (!out)
