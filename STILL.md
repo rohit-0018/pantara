@@ -210,3 +210,23 @@ example is logged in `notes/cut-sources.md` ④ and spent by the row that owns t
 
 **What would change this:** `H3` making the conversation a record. Once a correction re-renders the
 draft without leaving the page, the rows are a presence and this stops being a navigation.
+
+---
+
+## ROUND 24 · H3 · THE CORRECTED ROWS DO NOT ANIMATE, AND IT IS A DEBT RATHER THAN A DECISION
+
+**What is still: the draft table, when a correction drops a job or splits one in two.**
+
+⛔ **THIS IS THE MOMENT `H1` LOGGED AND COULD NOT SPEND** — *`motion://docs/react/react-layout-animations`
+and `motion://examples/react/animate-presence-modes` (MotionScore S), both in `notes/cut-sources.md`
+④ and H3 ③.* **A correction re-renders the draft without leaving the page, so the rows ARE a presence
+and both apply.**
+
+⚑ **WHAT STOPPED IT IS THE SHAPE OF THE ACT, NOT THE MOTION.** *`correctCut` writes and the page
+re-reads on a reload, so the rows arrive as new server markup rather than as a list that changed
+under the reader's eye. Animating an arrival that is really a navigation is the thing `H1` refused to
+do and this would be the same refusal broken.*
+
+**What would change this:** the correction updating the draft in place from the act's return value —
+`correctCut` already returns the new row count — so the list mutates client-side and `layout` has
+something to interpolate. **It is one state lift and it is not this row's.**

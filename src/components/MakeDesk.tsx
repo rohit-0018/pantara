@@ -1,9 +1,14 @@
 "use client";
 import * as React from "react";
 import { postBrick } from "@/server/acts/postBrick";
+import { startCut } from "@/server/acts/startCut";
+import { correctCut } from "@/server/acts/correctCut";
+import { agreeCut } from "@/server/acts/agreeCut";
+import { ActBtn } from "./ActBtn";
+import type { SavedCut } from "@/lib/db/cuts";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { CutPlan } from "./CutPlan";
 import { Label, Btn, Chip, DomainMark, Money } from "./prim";
 import { DOMAIN_HUE } from "@/lib/palette";
@@ -44,7 +49,7 @@ const TIMINGS: PaymentTiming[] = ["on-signing", "on-delivery", "on-confirmation"
 export interface PriceNote { gbp: number; n: number; thin: boolean; from: string[] }
 
 export function MakeDesk({
-  shapes, prices, objective, typed = false, refusals, allowance, hue,
+  shapes, prices, objective, typed = false, saved = null, refusals, allowance, hue,
 }: {
   shapes: DraftBlock[];
   /** typeCode → what the record says it settles at */
@@ -53,6 +58,10 @@ export function MakeDesk({
   /** ⛔ ROUND 24 · H1 · whether `objective` is the MEMBER's sentence or the
    *  Workshop's worked example. The surface may not present one as the other. */
   typed?: boolean;
+  /** ⛔ ROUND 24 · H3 · THE CONVERSATION, WHERE THERE IS ONE. *A cut nobody kept
+   *  is a preview; a cut with an id has turns, corrections applied, and it is
+   *  still there tomorrow.* */
+  saved?: SavedCut | null;
   refusals: { rule: string; why: string; clears: string; href?: string }[];
   allowance: { used: number; limit: number; atLimit: boolean };
   /** The surface's own colour. The band is the workshop's, not the field's —
@@ -61,7 +70,6 @@ export function MakeDesk({
 }) {
   const reduced = useReducedMotion();
   const router = useRouter();
-  const params = useSearchParams();
   const [ask, setAsk] = React.useState(objective);
   /* ⛔ EVERY HOOK RUNS WHETHER OR NOT THERE IS A CUT. *A refusal is a state of
      this surface, not a different component, and an early return above a hook
@@ -77,6 +85,7 @@ export function MakeDesk({
   const [posted, setPosted] = React.useState(false);
   const [codes, setCodes] = React.useState<string[]>([]);
   const [posting, setPosting] = React.useState(false);
+  const [cutting, setCutting] = React.useState(false);
   const [refused, setRefused] = React.useState<string | null>(null);
   /* ⛔ ROUND THREE B1 · THE TAB'S PRIMARY BUTTON WAS A NO-OP FROM THE DEFAULT
      VIEW. Replace the objective and press "Cut it into jobs":
@@ -95,10 +104,19 @@ export function MakeDesk({
      ⚑ AND IT SURVIVES A RELOAD, WHICH IS THE HALF A `useState` COULD NEVER DO.
      The sentence is in the address, so a refresh, a back button and a pasted
      link all return the same cut. */
-  const recut = () => {
-    const next = new URLSearchParams(params?.toString() ?? "");
-    next.set("ask", ask.trim());
-    router.push(`/make?${next.toString()}`);
+  /* ⛔ ROUND 24 · H3 · THE CUT IS AN ACT NOW, AND IT LANDS ON A ROW. *`H1` made
+     it a navigation so the sentence reached the server and survived a reload;
+     that got the words there and kept nothing a member SAID about them.*
+     **A conversation that ends in a commitment must be a record**, so the press
+     writes one and the address carries its id.
+     ⚑ AND `?ask=` STILL READS — a preview a link can carry, which is what the
+     Workshop opens on before anybody has kept anything. */
+  const recut = async () => {
+    setCutting(true); setRefused(null);
+    const out = await startCut(ask.trim()).catch(() => null);
+    setCutting(false);
+    if (!out || !out.ok) { setRefused(out?.says ?? "The record could not be reached — nothing was cut."); return; }
+    router.push(out.href ?? `/make?ask=${encodeURIComponent(ask.trim())}`);
   };
   /* ⛔ THE BUTTON IS DEAD WHEN THERE IS NOTHING TO CUT, and "nothing to cut" is
      now a comparison against what the SERVER cut, not against a remembered
@@ -216,8 +234,8 @@ export function MakeDesk({
               <span aria-hidden style={{ width: 7, height: 7, borderRadius: 2, background: "var(--color-brand)" }} />
               Pantara Analyst · 3 credits a cut
             </span>
-            <Btn tone="solid" size="sm" onClick={recut} disabled={ask.trim().length < 8 || !changed}>
-              {typed ? "Cut it again" : "Cut it into jobs"}
+            <Btn tone="solid" size="sm" onClick={recut} disabled={cutting || ask.trim().length < 8 || !changed}>
+              {cutting ? "Cutting…" : typed ? "Cut it again" : "Cut it into jobs"}
             </Btn>
           </div>
 
@@ -245,6 +263,34 @@ export function MakeDesk({
                   ? <>Cut from a trade somebody wrote up, not from a guess. <b className="fig">{Math.round(shape.confidence * 100)}%</b> confident it is that trade — <span className="fig">{shape.from}</span>.</>
                   : <>Cut by <span className="fig">{shape.from}</span>, which is a machine. <b className="fig">{Math.round(shape.confidence * 100)}%</b> confident — and every price below still comes from settled jobs, never from it.</>}
               </i>
+            </span>
+          )}
+
+          {/* ⛔ ROUND 24 · H3 · THE BACK AND FORTH, AND IT IS IN THE FIELD'S OWN
+              CARD BECAUSE IT IS THE SAME CONVERSATION. *Contra's review screen —
+              `notes/cut-sources.md` H3 ② — offers the correction AT the thing
+              being corrected rather than in a revision mode, and this is that
+              said in words: the sentence box sits with the cut it changes.*
+              ⚑ **AND THE TURNS ARE KEPT, INCLUDING THE ONES THAT CHANGED
+              NOTHING** — a correction the grammar could not read is the
+              sentence that would have become a template. */}
+          {saved && !saved.agreedAt && (
+            <span className="mk-talk">
+              {saved.turns.length > 0 && (
+                <span className="mk-turns">
+                  {saved.turns.slice(-4).map((t, i) => (
+                    <i key={`${t.at}-${i}`} data-changed={t.changed ? "" : undefined}>
+                      <b>{t.body}</b>
+                      {t.changed ? <em>{t.changed}</em> : <em>nothing changed</em>}
+                    </i>
+                  ))}
+                </span>
+              )}
+              <ActBtn kind="asks" size="sm" label="Change something"
+                placeholder="Drop the third · this is two jobs not one · I will not pay more than £20k for the second"
+                ask="Three changes are understood: drop a job, split one in two, or say what you will pay for one. Name which job by its place."
+                done="Changed"
+                act={correctCut.bind(null, saved.id)} />
             </span>
           )}
         </div>
@@ -461,6 +507,20 @@ export function MakeDesk({
               <Btn tone="brand" size="lg" disabled={blocked || posting}
                 onClick={async () => {
                   setPosting(true); setRefused(null);
+                  /* ⛔ ROUND 24 · H3 · A KEPT CUT IS AGREED IN ONE ACT, NOT
+                     POSTED JOB BY JOB. *`agreeCut` is one transaction: every
+                     job and the stamp that closes the conversation, or
+                     nothing.* **A partial agreement is not a thing a member
+                     can mean** — and the loop below is what an unkept preview
+                     still does, because it has no conversation to close. */
+                  if (saved && !saved.agreedAt) {
+                    const out = await agreeCut(saved.id).catch(() => null);
+                    setPosting(false);
+                    if (!out || !out.ok) { setRefused(out?.says ?? "The record could not be reached — nothing was agreed."); return; }
+                    setCodes(((out.shows as { jobs?: string[] })?.jobs ?? []));
+                    setPosted(true);
+                    return;
+                  }
                   /* ⛔ ONE ACT, ONE JOB — so a block of five is five acts from
                      one press, and the surface reports what landed rather than
                      claiming the set. *A partial post that said "Posted — 5"
@@ -482,7 +542,9 @@ export function MakeDesk({
                   setCodes(made);
                   if (made.length) setPosted(true);
                 }}>
-                {posting ? "Posting…" : isBlock ? `Post the block · ${draft.length} jobs` : "Post the brick"}
+                {posting ? (saved ? "Agreeing…" : "Posting…")
+                  : saved && !saved.agreedAt ? `Agree it · ${draft.filter((r) => !r.gap).length} jobs`
+                  : isBlock ? `Post the block · ${draft.length} jobs` : "Post the brick"}
               </Btn>
             )}
             {refused && <span className="cmp-refused">{refused}</span>}

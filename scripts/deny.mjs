@@ -104,6 +104,23 @@ const CASES = {
       return { refused: !landed.includes("/make") || (r?.status() ?? 0) >= 300, says: `sent to ${landed.replace(BASE, "")}` };
     },
   },
+  startCut: {
+    /* ⛔ ROUND 24 · H3 · `startCut` HAS NO OWNERSHIP TO GUARD — it makes the row
+       it owns — so its only "may not" is having no session at all, which is
+       `postBrick`'s case exactly and is driven the same way: at the Workshop,
+       cookieless, where a visitor would meet it.
+       ⚑ **Its second denial is the CUTTER's** — a sentence with no template and
+       no provider never becomes a row, and `npm run cutter` drives that. */
+    who: "a visitor with no session, at the Workshop where the act lives",
+    run: async () => {
+      const c = await ctxFor(null);
+      const p = await c.newPage();
+      const r = await p.goto(`${BASE}/make`, { waitUntil: "domcontentloaded" });
+      const landed = p.url();
+      await c.close();
+      return { refused: !landed.includes("/make") || (r?.status() ?? 0) >= 300, says: `sent to ${landed.replace(BASE, "")}` };
+    },
+  },
   changeAboutYourself: {
     who: "a signed-in member writing a field the platform owns",
     run: async () => {

@@ -942,6 +942,26 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   color: var(--color-ink-2); flex: 1 1 260px; min-width: 0;
 }
 
+/* ⛔ ROUND 24 · H3 · THE BACK AND FORTH, INSIDE THE FIELD'S OWN CARD.
+   `notes/cut-sources.md` H3 ② — Contra's review screen, image opened: the
+   correction is offered AT the thing being corrected, not in a revision mode.
+   ⚑ **A TURN IS A ROW WITH A HAIRLINE, NOT A BUBBLE.** *`BRIEF-14`: a ground on
+   every member of a set is paint, and a chat transcript is the most grounded
+   set there is.* **What the cut DID is the only coloured word**, and a turn
+   that changed nothing says so in quiet ink rather than disappearing. */
+.mk-talk { display: grid; gap: 10px; margin-top: 2px; }
+.mk-turns { display: grid; gap: 0; }
+.mk-turns i {
+  display: grid; gap: 2px; font-style: normal;
+  padding: 8px 0; border-top: 1px solid var(--color-line-2);
+}
+.mk-turns i:first-child { border-top: 0; }
+.mk-turns b { font-size: var(--t-meta); font-weight: 600; color: var(--color-ink); }
+.mk-turns em {
+  font-style: normal; font-size: var(--t-meta); color: var(--color-ink-3);
+}
+.mk-turns i[data-changed] em { color: var(--color-verified-deep); font-weight: 600; }
+
 /* ⛔ ROUND THREE §2 · FOUR OF THE NINE LENSES COLLAPSED THE COLUMN HOLDING THE
    WORDS TO ZERO — OR TO 44 PIXELS — AT 390. Every one declares fixed px tracks
    that exceed the 362px content box, and CSS Grid takes the whole deficit out of

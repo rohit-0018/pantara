@@ -2787,3 +2787,39 @@ renders its own absence is how a surface ends up with half its state unreachable
 **Bound to:** *the cutter being able to refuse.* If every sentence becomes a cut, this never renders.
 **To reverse:** render the refusal inside the desk. ⛔ **Then every hook in `MakeDesk` runs against an
 empty `shapes` array and the first `shapes[0].id` throws.**
+
+## ROUND 24 · H3 · A CORRECTION IS A SMALL GRAMMAR THAT REFUSES OUT LOUD — `lib/cut/correct.ts`
+
+**Functional.** Three corrections are understood — drop a job, split one in two, name what you will
+pay for one — and anything else is refused by name and kept as a turn.
+
+⛔ **THE INVENTION IS REFUSING TO GUESS.** *Reading an arbitrary sentence is the MODEL path and there
+is no provider configured, so the alternative to a small grammar was a heuristic — and a heuristic
+that guesses WHICH job to delete is the one guess this product must never make.* **"That one" is
+refused, not resolved.**
+⚑ **AND A REFUSED CORRECTION IS THE MOST VALUABLE TURN IN THE CONVERSATION.** *It is written to
+`cut_turns` anyway, because it is the sentence that would have become a template* — which is the
+flywheel his ruling buys, arriving as data rather than as an argument.
+
+**Bound to:** *there being no model.* When one is configured, a sentence the grammar cannot read goes
+to it — and the grammar stays, because a deterministic drop is better than a probabilistic one.
+**To reverse:** accept anything and apply a best guess. ⛔ **Then a member says "make it better" and
+loses a job they needed, and nothing on the page says which.**
+
+## ROUND 24 · H3 · THE AGREEMENT IS ONE TRANSACTION, NOT N POSTS — `server/acts/agreeCut.ts`
+
+**Functional.** A kept cut is agreed in one act: every job and the stamp that closes the conversation,
+or nothing. The desk's older path — `postBrick` once per row — stays for a preview nobody kept.
+
+⛔ **THE INVENTION IS REFUSING THE LOOP FOR THIS CASE.** *`G5` posts job by job and reports what
+landed, which is right for a member posting one thing at a time.* **An agreement is not that: "you
+come to a consensus you are happy paying x money for x bricks" is one decision, and a partial
+agreement is not a thing a member can mean.**
+⚑ **AND IT DOES NOT CALL `postBrick`** — rule 1, no act calls another act — so the insert is written
+out again inside the transaction. *That is the cost of the rule and it is the right cost: the
+alternative is an act whose guard lives in another act's `where`.*
+
+**Bound to:** *a cut being agreed whole.* If a member is ever allowed to agree part of a cut, this
+becomes a loop again and the stamp moves.
+**To reverse:** call `postBrick` in a loop. ⛔ **Then `npm run acts` fails on "no act calls another
+act", which is the rule that keeps a guard from living somewhere a new caller forgets.**

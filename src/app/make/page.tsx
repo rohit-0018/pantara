@@ -10,6 +10,7 @@ import { AcceptForm } from "@/components/Accept";
 import { BrickRow } from "@/components/brick";
 import { shapes, priced } from "@/lib/making";
 import { cutFor } from "@/lib/cut/cutter";
+import { cutFor as savedCutFor } from "@/lib/db/cuts";
 import { hydrateTemplates } from "@/lib/db/templates";
 import { defaultAcceptance, designatedFor, designatedCount } from "@/lib/accept";
 import { makeBlockRefusals, type Tier } from "@/lib/escalation";
@@ -63,13 +64,22 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
      where a READ parameter belongs, it costs no table `H3` will have to
      replace, and it is shareable, which a piece of React state is not.* */
   const typed = one(sp, "ask")?.trim();
-  const objective = typed || WORKED_EXAMPLE;
+  const typedObjective = typed || WORKED_EXAMPLE;
   /* ⛔ ROUND 24 · H2 · THE CUTTER, AND IT MAY REFUSE. *Template first, a model
      where no template fits, and a refusal where neither can honestly answer —
      his ruling, and `lib/cut/cutter.ts` carries why the ORDER is the ruling
      rather than an implementation detail.* */
   await hydrateTemplates();
-  const cut = await cutFor(objective);
+  /* ⛔ ROUND 24 · H3 · A SAVED CONVERSATION OUTRANKS A PREVIEW. *`?ask=` is a
+     cut nobody kept — `H1`'s address, a preview a link can carry. `?cut=` is a
+     row: it has turns, it has corrections applied, and it is still there
+     tomorrow.* **When both are in the address the row wins**, because the
+     preview cannot hold what a member said to it. */
+  const saved = who && one(sp, "cut") ? await savedCutFor(one(sp, "cut")!, who.id) : null;
+  const objective = saved?.objective ?? typedObjective;
+  const cut = saved
+    ? { ok: true as const, path: saved.path, confidence: saved.confidence, from: saved.source, rows: saved.rows }
+    : await cutFor(objective);
   const cuts = cut.ok ? shapes(objective, cut) : [];
   const prices: Record<string, PriceNote> = {};
   for (const s of cuts) for (const r of s.bricks) if (!prices[r.typeCode]) prices[r.typeCode] = priced(r.domain, r.typeCode);
@@ -207,7 +217,7 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
                     hidden is how a surface ends up with half its state
                     unreachable.* */}
                 {cut.ok ? (
-                  <MakeDesk shapes={cuts} prices={prices} objective={objective} typed={!!typed} hue={hue}
+                  <MakeDesk shapes={cuts} prices={prices} objective={objective} typed={!!typed || !!saved} saved={saved} hue={hue}
                     refusals={refusals}
                     allowance={{ used: allow.used, limit: allow.limit, atLimit: allow.atLimit }} />
                 ) : (
@@ -228,7 +238,7 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
                     hidden is how a surface ends up with half its state
                     unreachable.* */}
                 {cut.ok ? (
-                  <MakeDesk shapes={cuts} prices={prices} objective={objective} typed={!!typed} hue={hue}
+                  <MakeDesk shapes={cuts} prices={prices} objective={objective} typed={!!typed || !!saved} saved={saved} hue={hue}
                     refusals={refusals}
                     allowance={{ used: allow.used, limit: allow.limit, atLimit: allow.atLimit }} />
                 ) : (

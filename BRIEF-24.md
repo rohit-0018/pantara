@@ -222,7 +222,43 @@ that fails it.
   **THE CHECKER.** The bakery, the carbon registry, the dog walk and the gibberish: **four sentences,
   four outcomes, and the gibberish REFUSES.** **Driven to fail first** on all four.
 
-- [ ] **H3 · THE BACK AND FORTH IS ROWS, AND THE AGREEMENT IS THE END OF IT**
+- [x] **H3 · THE BACK AND FORTH IS ROWS, AND THE AGREEMENT IS THE END OF IT**
+
+  ✅ **CLOSED. `npm run talk` drives one conversation end to end, RELOADING AT EVERY STEP: proposed and
+  kept as a row · a correction the grammar cannot read changes nothing and is kept as a turn · "Drop
+  the third" takes nine jobs to eight · agreed in one act · and the first job opens.** *`npm run walk`
+  is **thirty-five** links.*
+
+  ✅ **THE CONVERSATION IS ROWS.** *`cuts` carries the objective, the path, the confidence and the rows
+  AS THEY STAND — corrected in place, so the surface reads one row rather than replaying a log to find
+  the present.* **`cut_turns` keeps every turn beside it INCLUDING the ones that changed nothing**,
+  because a correction the grammar could not read is the sentence that would have become a template.
+
+  ✅ **THREE ACTS THROUGH `R23`'s SEAM — `startCut` · `correctCut` · `agreeCut` — and `npm run deny`
+  drives a denial for each.** *`correctCut` and `agreeCut` are guarded at the statement in
+  `db-cuts.mjs`: a conversation you did not start is not yours, and a cut already agreed cannot be
+  agreed twice.* ⛔ **`agreeCut` does not call `postBrick`** — no act calls another act — **so it is
+  ONE transaction: every job and the stamp that closes the conversation, or nothing.** *A partial
+  agreement is not a thing a member can mean.* ⚑ **No money moves; `R26` owns escrow. A gap row is not
+  posted.**
+
+  ✅ **HIS THREE EXAMPLES ARE THE WHOLE GRAMMAR AND IT REFUSES OUT LOUD.** *Drop a job, split one in
+  two, say what you will pay for one.* ⛔ **Anything else is refused by name** — a correction quietly
+  swallowed is the worst thing this row could ship. **"That one" is refused rather than resolved: a
+  guess about WHICH job to delete is the one guess this product must never make.** ⚑ *A price a member
+  names is marked `quoted` — their figure, not the record's, and the two do not wear the same type.*
+
+  > ⛔ **THE GATE'S FIRST THREE FINDINGS WERE ALL THE READER AND ALL THE SAME CLASS.**
+  > *It waited for "Yes, do it" on an `asks` act, which confirms with "Send it"; it read job codes
+  > per element when the pill joins them inside one span; and it ran as the protagonist, whose plan
+  > allows one block and who runs two — so the agreement was correctly DISABLED and the gate called
+  > it a fault.* ✅ **The member is derived now, from the same two functions the surface gates on.**
+
+  ⚑ **SOURCES: `notes/cut-sources.md` H3** — Contra `flows/4880` (*a flow ends where it started, with
+  the thing changed and visible*: this one ends on the job in the Market) and its review screen
+  **opened** — *"both you and Mike are responsible for confirming the terms"*, which is why
+  `agreeCut`'s own sentence names the issuer. ⛔ **`STILL.md` carries the motion this row did NOT
+  spend and why it is a debt rather than a decision.**
 
   **THE END.** A member can say *"drop that one"*, *"this is two jobs not one"*, *"I will not pay that
   for the third"* — **and the cut changes, and the conversation is still there tomorrow.**
