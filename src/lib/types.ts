@@ -462,10 +462,29 @@ export interface Post {
   parent?: string;      /* reply/quote target */
   at: number;
   likes: string[];      /* handles — one member counts once */
+  /** ⛔ ROUND 21 · D6 · WHAT THE POST NAMES — the join, resolved back to labels.
+   *  `person?: string` above is SINGULAR and has never been written; a post
+   *  names any number of things and each one is a row in `post_refs` pointing
+   *  at an id. **Absent on every generated post, because the record contains no
+   *  `@` of any kind — which is the defect D6 exists to fix.** */
+  refs?: PostRef[];
   audience: "everyone" | string; /* society id */
   chart?: ChartSpec;
   house?: boolean;
   outsideEvent?: { source: string; instrument: string; headline: string };
+}
+
+/** ⛔ ROUND 21 · D6 · A REFERENCE, NOT A PIECE OF TEXT.
+ *  `label` is read back THROUGH the id, so a member renamed tomorrow is drawn
+ *  under their new name and the link still lands; `typed` is the run of text the
+ *  author actually wrote, kept so the sentence can be found again and never
+ *  instead of the reference. */
+export interface PostRef {
+  kind: "member" | "job" | "project";
+  /** what it is called TODAY, resolved through the id at read time */
+  label: string;
+  /** what the author typed — `@ines`, `PR-0346` */
+  typed: string;
 }
 
 export interface ChartSpec {

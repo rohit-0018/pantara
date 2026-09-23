@@ -7,6 +7,7 @@ Post.person	CONSTRAINED	D3	0	0
 Post.parent	CONSTRAINED	D3	33	0
 Post.audience	CONSTRAINED	D3	8	0
 Post.likes[]	CONSTRAINED	D7	1086	0
+Post.refs[] (post_refs)	CONSTRAINED	D6	0	0
 Brick.issuer	DEFERRED	round 23	1470	0
 Brick.holder	DEFERRED	round 23	1377	0
 Brick.venture	DEFERRED	round 23	586	0

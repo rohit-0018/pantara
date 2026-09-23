@@ -24,7 +24,24 @@ type SP = Record<string, string | string[] | undefined>;
 export default async function Clerk({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
   const hue = SURFACE_HUE.clerk;
-  const c = CONTRACTS[0];
+  /* ─── ROUND 21 · D6 · THE DOOR NAMED A CONTRACT AND LANDED ON ANOTHER ─────
+     ⛔ **`/brick/[code]` HAS LINKED HERE AS `?c=<id>` SINCE ROUND NINE AND THIS
+     PAGE NEVER READ THE PARAMETER.** *It opened `CONTRACTS[0]` whatever the
+     link said.* **A door that names one document and opens a different one is
+     worse than no door** — and it was found by walking the route `§⑦` asks for
+     rather than by reading this file.
+     ⚑ `?b=<job code>` is the same door from a job that has no contract yet, and
+     it is answered rather than ignored. */
+  const one = (k: string) => (Array.isArray(sp[k]) ? sp[k]![0] : sp[k]) as string | undefined;
+  const askedC = one("c");
+  const askedB = one("b");
+  const wanted = (askedC && CONTRACTS.find((x) => x.id === askedC))
+    || (askedB && CONTRACTS.find((x) => x.brick === askedB)) || null;
+  const askedFor = askedC ?? askedB ?? null;
+  /* what was asked for and does not exist — stated, never silently swapped */
+  const notDrafted = askedFor && !wanted ? askedFor : null;
+  const carry = askedFor ? `&${askedC ? "c" : "b"}=${askedFor}` : "";
+  const c = wanted || CONTRACTS[0];
   const form = FORMS.find((f) => f.id === c.form)!;
   const brick = BRICK_BY_CODE[c.brick];
   const expired = FORMS.filter((f) => f.reviewExpiry < NOW);
@@ -50,7 +67,9 @@ export default async function Clerk({ searchParams }: { searchParams: Promise<SP
          THE CONTRACT and shows the one becoming the other. BRIEF-13 put the
          worked example here precisely so the sentence would not have to
          describe it, and then left the description in. */
-      what="put a clerk on your calls" preview="/clerk?preview=1"
+      /* ⚑ AND THE PREVIEW CARRIES WHAT WAS ASKED FOR. A gate that drops the
+         subject sends a reader who followed one job to a different one. */
+      what="put a clerk on your calls" preview={`/clerk?preview=1${carry}`}
       behind={[
         /* ⛔ ROUND 13 · F3 · FOURTEEN WORDS TO SEVEN. The labels explained what
            the Clerk does — "contract already drafted FROM A CALL", "standing
@@ -69,7 +88,7 @@ export default async function Clerk({ searchParams }: { searchParams: Promise<SP
          here is written for the door. `components/ClerkDraft.tsx`. */
       demo={demoNote && demoClause ? (
         <ClerkDraft said={demoNote} clause={demoClause}
-          action={<Btn href="/clerk?preview=1" tone="ghost" size="sm">Read the whole document</Btn>} />
+          action={<Btn href={`/clerk?preview=1${carry}`} tone="ghost" size="sm">Read the whole document</Btn>} />
       ) : undefined}
     />;
   }
@@ -101,6 +120,26 @@ export default async function Clerk({ searchParams }: { searchParams: Promise<SP
             { href: "#history", name: "What changed, and who signed", icon: "history", figure: String(c.version), label: "versions of this document" },
           ]}
         />
+
+        {/* ⛔ ROUND 21 · D6 · WHAT WAS ASKED FOR, WHEN IT IS NOT THIS. A reader
+            arrives here from one job; this page holds one document. Saying so
+            beats showing them somebody else's contract and letting them work it
+            out from the job code in the header. §G11: a refusal says what would
+            make it pass. */}
+        {notDrafted && (
+          <Refusal label={`No contract for ${notDrafted} yet`}>
+            You followed <b style={{ fontWeight: 650 }}>{notDrafted}</b> to the Clerk and there is no document for it.
+            A contract is drafted when a job is taken, from the rows already on it — the work, the criteria and the
+            payment. Below is the document the Clerk has written, for a different job, so you can see what yours
+            will be.
+          </Refusal>
+        )}
+        {wanted && (
+          <span style={{ fontSize: 13, color: "var(--color-ink-2)" }}>
+            This is the document for <Link href={`/brick/${c.brick}`}><b className="fig" style={{ fontWeight: 700 }}>{c.brick}</b></Link>,
+            which is the job you followed here.
+          </span>
+        )}
 
         <Panel hue={STATE_HUE.delivered}>
           <div style={{ display: "grid", gap: 10 }}>

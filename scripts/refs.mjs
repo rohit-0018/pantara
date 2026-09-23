@@ -50,6 +50,14 @@ const KINDS = [
   ["Post.parent",        C.POSTS, "parent",   POSTS,     "CONSTRAINED", "D3"],
   ["Post.audience",      C.POSTS, "audience", SOCIETIES, "CONSTRAINED", "D3"],
   ["Post.likes[]",       C.POSTS, "likes",    MEMBERS,   "CONSTRAINED", "D7"],
+  /* ⛔ ROUND 21 · D6 · THE ONE KIND WHOSE POPULATION IS NOT IN THE RECORD.
+     `post_refs` holds what a MEMBER named — 0 in the generated record by
+     construction, because the record contains no `@` of any kind, which is the
+     defect `D6` exists to fix. It is enumerated here anyway: `D2`'s contract is
+     that no reference kind is in NO class, and `S21b` is what happens when a
+     kind is left out because it happens to be empty today. **Its checker is
+     `npm run db:mentions`, which reads the database this gate cannot open.** */
+  ["Post.refs[] (post_refs)", C.POSTS, "refs", MEMBERS, "CONSTRAINED", "D6"],
 
   /* ── DEFERRED: real, stored, owning table in a later round ────────────── */
   ["Brick.issuer",       S.BRICKS, "issuer",   MEMBERS,   "DEFERRED", "round 23"],
@@ -126,7 +134,13 @@ console.log(`    DEFERRED to a later one ${String(by("DEFERRED")).padStart(5)}`)
 console.log(`    COMPUTED, never a key   ${String(by("COMPUTED")).padStart(5)}`);
 console.log(`    ─────────────────────────────`);
 console.log(`    TOTAL                   ${String(total).padStart(5)} · broken: ${brokenTotal}`);
-console.log(`    PROSE — a job code in a sentence: ${rows.at(-1).seen}, of which ${rows.at(-1).broken} carry no reference\n`);
+console.log(`    PROSE — a job code in a sentence: ${rows.at(-1).seen}, of which ${rows.at(-1).broken} carry no reference`);
+/* ⛔ AND THE ONE KIND THIS GATE CANNOT COUNT, SAID OUT LOUD RATHER THAN LEFT
+   READING "UNUSED". This instrument walks the RECORD; `post_refs` is written by
+   members, so its population lives in the database and 0 here is the truth
+   about the fixture rather than a finding about the product. */
+console.log(`    ⚑ post_refs is 0 in the RECORD by construction — it holds what members named,`);
+console.log(`      and the record contains no @ of any kind. \`npm run db:mentions\` counts it.\n`);
 
 if (!process.argv.includes("--gate")) process.exit(0);
 

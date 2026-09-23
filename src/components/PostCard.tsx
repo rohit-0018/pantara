@@ -9,9 +9,10 @@ import { Micro, Fig, Money, Chip, Seal, MemberName, StateMark, Btn, Chev } from 
 import { DOMAIN_HUE, SURFACE_HUE } from "@/lib/palette";
 import { LineChart, StackedBars, Flow } from "./charts";
 import { JoinFlash } from "./Authored";
+import { Named } from "./Named";
 import { ago, date, totalGbp, until } from "@/lib/fmt";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
-import type { AnalystTurn, Post, Brick, ChartSpec } from "@/lib/types";
+import type { AnalystTurn, Post, PostRef, Brick, ChartSpec } from "@/lib/types";
 import { type Scope, answerFor, rowsIn, scopeLine } from "@/lib/ask";
 
 /* MOTION SOURCE · the disclosure collapse.
@@ -39,7 +40,7 @@ export interface FeedPost {
   /** ⛔ ROUND THREE W9 · the rows, not just the count. `repliesTo` returned
       them and the page threw them away, so a rule ran from every avatar on the
       tab to nothing. */
-  replyRows?: { id: string; author: string; body: string; at: number; likes: number }[];
+  replyRows?: { id: string; author: string; body: string; at: number; likes: number; refs?: PostRef[] }[];
   joined?: string[];
   aboveFold: boolean;
   liked: boolean;
@@ -112,7 +113,13 @@ export function PostCard({ p }: { p: FeedPost }) {
           {p.society && <Chip tone="house" title="Posted to one room.">{p.society}</Chip>}
         </div>
 
-        <p style={{ margin: 0, fontSize: 13, lineHeight: 1.55, maxWidth: "68ch" }}>{p.atRest}</p>
+        {/* ⛔ ROUND 21 · D6 · THE POST'S PROSE, WITH WHAT IT NAMES DRAWN FROM
+            THE ROW. `Named` links only what `post_refs` holds — a handle that
+            resolved to nobody stays as words on screen exactly as it stayed as
+            words in the record. */}
+        <p style={{ margin: 0, fontSize: 13, lineHeight: 1.55, maxWidth: "68ch" }}>
+          <Named text={p.atRest} refs={p.post.refs} />
+        </p>
 
         {/* The deferred channel: on demand. The post is whole without it. */}
         {p.onDemand && (
@@ -128,7 +135,7 @@ export function PostCard({ p }: { p: FeedPost }) {
                   transition={{ duration: reduced ? 0 : 0.2, ease: [0.4, 0, 0.2, 1] }} style={{ overflow: "hidden" }}
                 >
                   <p style={{ margin: 0, fontSize: 13, lineHeight: 1.6, color: "var(--color-ink-2)", maxWidth: "70ch", paddingLeft: 10, borderLeft: "1px solid var(--color-line)" }}>
-                    {p.onDemand}
+                    <Named text={p.onDemand} refs={p.post.refs} />
                   </p>
                 </motion.div>
               )}
@@ -243,7 +250,9 @@ export function PostCard({ p }: { p: FeedPost }) {
                     <MemberName handle={r.author} size={11.5} bold square={false} />
                     <span className="fig" style={{ fontSize: 10, color: "var(--color-ink-3)" }}>{ago(r.at)}</span>
                   </span>
-                  <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: "var(--color-ink-2)", maxWidth: "62ch" }}>{r.body}</p>
+                  <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: "var(--color-ink-2)", maxWidth: "62ch" }}>
+                    <Named text={r.body} refs={r.refs} />
+                  </p>
                 </div>
               </div>
             ))}

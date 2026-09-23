@@ -14,9 +14,10 @@ import { LensTabs } from "@/components/LensTabs";
 import { WireClock } from "@/components/WireClock";
 import { SpringNum } from "@/components/draw";
 import { Avatar } from "@/components/Picture";
-import { BRICKS, BRICK_BY_CODE, ME, MEMBER_BY_HANDLE, SOCIETIES } from "@/lib/seed";
+import { BLOCKS, BRICKS, BRICK_BY_CODE, ME, MEMBERS, MEMBER_BY_HANDLE, SOCIETIES } from "@/lib/seed";
 import { POSTS } from "@/lib/content";
 import { postsFromDb } from "@/lib/db/posts";
+import { viewer } from "@/lib/db/session";
 import type { Post } from "@/lib/types";
 import { blockRoll } from "@/lib/blocks";
 import { standingOf } from "@/lib/standing";
@@ -39,6 +40,11 @@ type SP = Record<string, string | string[] | undefined>;
 const one = (sp: SP, k: string) => (Array.isArray(sp[k]) ? sp[k]![0] : sp[k]) as string | undefined;
 
 function rowWords(row: string): string {
+  /* ⛔ ROUND 21 · D6 · §AA4 AGAIN, ON THE NEW ROW. This function exists
+     because the panel once printed `posts.likes[p105,ferrous]` at a person.
+     A new table that skipped it would put the storage path back on screen. */
+  const ref = row.match(/^post_refs\[([^,\]]+),([^\]]+)\]/);
+  if (ref) return `on the reference row joining post ${ref[1]} to you`;
   const m = row.match(/^([a-z]+)\.([a-z]+)\[([^,\]]+)(?:,([^\]]+))?\]/i);
   if (!m) return row;
   const [, table, field, a] = m;
@@ -83,6 +89,17 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
   try { rows = await postsFromDb(); } catch { source = "the generated record"; }
   if (!rows.length) { rows = POSTS; source = "the generated record"; }
 
+  /* ─── ROUND 21 · D6 · WHO IS LOOKING, AND WHERE THAT IS ALLOWED TO MATTER ──
+     ⛔ **`D4`'s BOUNDARY IS KEPT EXACTLY AND THEN SPENT WHERE IT IS REAL.** The
+     feed, the lenses and `liked` stay on `ME`, because those are generated
+     around one protagonist and pretending otherwise is the cosmetic pass `D4`
+     refused. **The composer and the notifications move to the VIEWER, because
+     both are about rows that actually exist**: the post you are about to write
+     is written by you, and a notice that somebody named you is a fact about a
+     row in `post_refs` with your id in it. */
+  const who = await viewer();
+  const you = who?.handle ?? ME;
+
   const full = applyHouseRules(lensFeed(lens, ME, rows));
   const ordered = full.slice(0, FEED);
   const feed: FeedPost[] = ordered.map((post, i) => {
@@ -95,7 +112,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
       /* ⛔ ROUND THREE W9 · the rows, not just the count. */
       replies: repliesTo(post.id, rows).length,
       replyRows: repliesTo(post.id, rows).map((r) => ({
-        id: r.id, author: r.author, body: r.body, at: r.at, likes: r.likes.length,
+        id: r.id, author: r.author, body: r.body, at: r.at, likes: r.likes.length, refs: r.refs,
       })),
       liked: post.likes.includes(ME),
       society: post.audience !== "everyone" ? SOCIETIES.find((s) => s.id === post.audience)?.name : undefined,
@@ -139,9 +156,22 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
     handle: x.handle, name: MEMBER_BY_HANDLE[x.handle]?.name ?? x.handle, why: x.why, short: x.short, s: standingOf(x.handle),
   }));
   const tick = ticker();
-  const note = notices(ME, rows);
+  const note = notices(you, rows);
   const houseAbove = feed.slice(0, FOLD).filter((f) => f.post.house).length;
   const openBricks = BRICKS.filter((b) => b.state === "open").slice(0, 40).map((b) => ({ code: b.code, title: b.title }));
+  /* ─── ROUND 21 · D6 · WHAT THE COMPOSER NEEDS TO RESOLVE A NAME ───────────
+     ⛔ **THE WHOLE CODE LIST, NOT THE PICKER'S FORTY.** The picker offers the
+     open jobs; the SENTENCE may name any of them. A preview that resolved only
+     what the picker offers would tell a member their code stayed as words and
+     then the writer would store it — one rule with two readers is the point of
+     `lib/mentions.ts`, and two populations is how that promise breaks.
+     ⚑ And the consent is the generated one, because `D1` moved identity and no
+     attributes. Round 22 moves it and this line moves with it. */
+  const people = MEMBERS.filter((m) => !m.removed).map((m) => ({
+    handle: m.handle, name: m.name, work: m.consent.mayTagIntoWork,
+  }));
+  const codes = BRICKS.map((b) => b.code);
+  const blocks = BLOCKS.map((b) => b.id);
 
   /* ⛔ ROUND THREE W13 · `chartDomains` was computed on every request of a
      force-dynamic route and never rendered, which also made
@@ -182,7 +212,10 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
               `force-dynamic` route under a headline reading "What just happened"
               — true at the instant of render and wrong from the next second on.
               It is now the Wire's clock, and it runs. See `WireClock.tsx`. */}
-          <WireClock newestAt={ordered[0]?.at ?? null}
+          {/* ⛔ ROUND 21 · D6 · THE SERVED INSTANT IS A PROP, NOT A CALL INSIDE
+              THE COMPONENT. See `WireClock.tsx` — `Date.now()` in a client
+              component's render is two different numbers and React said so. */}
+          <WireClock newestAt={ordered[0]?.at ?? null} served={Date.now()}
             today={today} reach={reach} tone={SURFACE_HUE.wire.solid} />
         </div>
         <LensTabs hue={SURFACE_HUE.wire} active={lens}
@@ -240,7 +273,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
             </div>
           )}
 
-          <Composer me={ME} openBricks={openBricks} />
+          <Composer me={you} openBricks={openBricks} people={people} codes={codes} blocks={blocks} />
 
           {feed.length === 0 ? (
             <Empty title="Nothing in this lens">
@@ -311,7 +344,8 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
                 <div style={{ display: "flex", gap: 7, alignItems: "center" }}>
                   <Avatar handle={n.who} size={14} />
                   <span style={{ fontSize: 11.5 }}>
-                    {n.kind === "like" ? `${MEMBER_BY_HANDLE[n.who]?.name} liked a post`
+                    {n.kind === "mention" ? `${MEMBER_BY_HANDLE[n.who]?.name ?? n.who} named you in a post`
+                    : n.kind === "like" ? `${MEMBER_BY_HANDLE[n.who]?.name} liked a post`
                     : n.kind === "verify" ? `${MEMBER_BY_HANDLE[n.who]?.name} confirmed your delivery`
                     : `${MEMBER_BY_HANDLE[n.who]?.name} offered to fill your brick`}
                   </span>

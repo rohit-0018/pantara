@@ -227,6 +227,18 @@ export function notices(viewer = ME, posts: Post[] = POSTS): Notice[] {
     if (p.author === viewer) {
       for (const l of p.likes.slice(0, 3)) out.push({ id: `${p.id}-${l}`, kind: "like", row: `posts.likes[${p.id},${l}]`, at: p.at, who: l, post: p.id });
     }
+    /* ⛔ ROUND 21 · D6 · `mention` HAS BEEN IN THIS UNION SINCE ROUND NINE AND
+       WAS PRODUCED ZERO TIMES — round fifteen's rule found eleven of these and
+       this is the twelfth: a kind declared in a type, read by nothing, written
+       by nobody. It is real now, and it is the smallest honest channel the row
+       could build: **a notice the named member sees on their own next visit,
+       caused by a row that exists.**
+       ⚑ It reads `p.refs`, which the feed already carries — so the notice and
+       the link in the sentence are the same fact and cannot disagree. */
+    for (const r of p.refs ?? [])
+      if (r.kind === "member" && r.label === viewer && p.author !== viewer)
+        out.push({ id: `${p.id}-@${r.label}`, kind: "mention",
+                   row: `post_refs[${p.id},${r.label}]`, at: p.at, who: p.author, post: p.id });
     if (p.kind === "verify" && p.brick && BRICKS.find((b) => b.code === p.brick)?.holder === viewer)
       out.push({ id: `${p.id}-v`, kind: "verify", row: `verifications[${p.brick}]`, at: p.at, who: p.author, post: p.id });
     if (p.kind === "offer" && p.brick && BRICKS.find((b) => b.code === p.brick)?.issuer === viewer)

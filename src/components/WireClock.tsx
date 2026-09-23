@@ -99,13 +99,22 @@ function split(ms: number): { n: number; unit: "s" | "m" | "h" | "d"; word: stri
 }
 
 export function WireClock({
-  newestAt, today, reach, tone,
+  newestAt, today, reach, tone, served,
 }: {
   /** the real timestamp of the newest post in the feed, from the record */
   newestAt: number | null;
   today: number;
   reach: string | null;
   tone: string;
+  /** ⛔ ROUND 21 · D6 · THE WALL CLOCK AT THE INSTANT THE PAGE WAS SERVED,
+   *  PASSED IN RATHER THAN READ HERE. `D5` wrote `Date.now()` into this
+   *  component's render, which is a different number on the server and on the
+   *  client — **React reported a hydration mismatch on the Wire's masthead
+   *  every time the newest post was a written one**, and the whole subtree was
+   *  thrown away and re-rendered on the client. *The route is `force-dynamic`,
+   *  so the server already knows the number; sending it makes the first client
+   *  render identical and the clock starts ticking from it.* */
+  served: number;
 }) {
   const reduced = useReducedMotion();
   const theme = useMotionUITheme();
@@ -154,7 +163,9 @@ export function WireClock({
      the one its subject belongs to — which is not two clocks on one screen,
      it is one clock per fact.** *`D8` is where the pin retires generally; this
      is the one instance `D5` cannot leave for it, because `D5` creates it.* */
-  const origin = newestAt > NOW ? Date.now() : NOW + elapsed;
+  /* ⚑ `elapsed` is 0 on the server and on the first client render, so both
+     draw the same figure; it ticks from there. */
+  const origin = newestAt > NOW ? served + elapsed : NOW + elapsed;
   const age = origin - newestAt;
   const { n, word } = split(age);
   const live = age < HOUR;

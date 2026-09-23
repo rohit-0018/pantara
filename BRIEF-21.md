@@ -917,7 +917,116 @@ without its screenshots is incomplete.**
   check to fail first** against the current build, where it must fail. *I have already done exactly
   that and it took two minutes.*
 
-- [ ] **D6 · TAGGING SOMEBODY IS A REFERENCE, NOT A PIECE OF TEXT** ⚑ *his words: "if i tag someone on the wire it can work smoothly along side the clerk and all other functionalities"*
+- [x] **D6 · TAGGING SOMEBODY IS A REFERENCE, NOT A PIECE OF TEXT** ⚑ *his words: "if i tag someone on the wire it can work smoothly along side the clerk and all other functionalities"*
+
+  ✅ **CLOSED. A post names any number of people, jobs and projects; every one is a row with a
+  foreign key; and the four surfaces that already know how to draw those things draw them.**
+  *`npm run walk` is **seventeen** links — `mentions` joins it; `db:mentions` joins `db:verify`.*
+  ⚑ **THE COUNT IS DERIVED, NEVER TYPED** — `node -e 'console.log(require("./package.json").scripts.walk.split("&&").length)'`.
+  *I wrote "eighteen" first, from counting the rows above rather than the chain itself. Round
+  twenty's rule, one more time: drive the figure before you write it down.*
+
+  ⛔ **THE JOIN IS THREE NULLABLE KEYS, NOT ONE POLYMORPHIC COLUMN, AND THAT IS THE WHOLE ROUND IN
+  ONE DECISION.** *`post_refs.member_id references members(id)`, `job_id references jobs(id)`,
+  `project_id references projects(id)`, with `num_nonnulls(...) = 1` and a check per kind.* **A
+  `target uuid` that could name any of the three can carry NO foreign key** — and `D2`'s sentence is
+  that the way you keep this product coherent is that *the database refuses the row*. The cost is
+  three columns and four constraints; the alternative is the guarantee this round exists to build.
+
+  ✅ **THE ROW'S OWN CHECKER, ALL FOUR CLAUSES, AND THE FIRST COULD NOT RUN BEFORE THIS ROUND:**
+  *two members in ONE post* — `person?: string` is singular and cannot express it — *the rows store
+  ids not strings · the rendered post links to both records · **and a member renamed in the label
+  column is still named by the post**.* ⛔ **Driven: `marguerite` → `marguerite-renamed`, and the
+  post drew the NEW name and still landed on the same member.**
+
+  ⛔ **AND ONE ASSERTION THAT CANNOT BE SATISFIED BY THE FAULT, WHICH IS `S21a`'s LESSON APPLIED
+  BEFORE IT WAS NEEDED: `@nobody-at-all` AND `ZZ-9999` ARE IN THE POST AND ARE NOT LINKED.** *A
+  renderer that found `@ines` with a regex would link both. `Named.tsx` draws only what `post_refs`
+  holds, so the ABSENCE of a link is the proof that the row is the source and the text is not.*
+
+  ✅ **THE CONSENT RULING IS STATED AND ONLY ONE FIELD IS SPENT.** *Naming somebody in a sentence is
+  public speech and reads no consent field. Naming them **beside a job or a project** is
+  `mayTagIntoWork`, which defaults OFF because in this record silence is refusal — refused by name,
+  before the press, with what would make it pass.* ⛔ **`contactable` IS NOT READ ANYWHERE IN THIS
+  ROW, and that is the point: being named is not an introduction.** *Driven: `@tomasl` beside
+  `PR-0108` is refused, the post still goes, and the name stays as words.*
+
+  ✅ **THE NOTICE IS BUILT, NOT CLAIMED — AND `mention` HAS BEEN IN `Notice["kind"]` SINCE ROUND NINE
+  AND WAS PRODUCED ZERO TIMES.** *Round fifteen found eleven of these; this is the twelfth, and this
+  round is where it stops being a word in a union.* **A named member opens their own Wire and is
+  told, in the panel whose own rule is that every notification names the row that caused it** —
+  `rowWords()` gained the new table, because a panel that once printed `posts.likes[p105,ferrous]`
+  at a person would have printed `post_refs[...]` at them.
+
+  ⚑ **AND THE SAME ROW READ BACKWARDS: `/record/<handle>` CARRIES *NAMED IN*.** ⛔ *Public posts
+  only — `p.society is null`. A post written into a room is readable by that room, and listing it on
+  a page a stranger can open would publish it.* **`D2` ruled this in advance: a foreign key answers
+  *does this thing exist*, never *may this viewer see it*.**
+
+  > # ⛔ **§⑦'s SECOND DEMONSTRATION IS WALKED, AND WALKING IT FOUND TWO FAULTS NOTHING ELSE WOULD HAVE.**
+  > *The cold reader warned that the route from a post to a job and on to the Clerk **is not
+  > currently a path a person can walk** and told the row to make it one or report that it did not.*
+  > **It was right, and for two reasons neither of us had:**
+  > - ⛔ **`/brick/[code]` CARRIED A DOOR TO THE CLERK ONLY WHEN A CONTRACT ALREADY EXISTED** — so on
+  >   every OPEN job, which is every job a post is likely to name, the path stopped dead. *A job with
+  >   no contract is not a job with nothing to say about one: the Clerk is what drafts it.* **The
+  >   door is always there now and says which of the two it is.**
+  > - ⛔ **AND THE DOOR THAT DID EXIST WAS LYING. `/clerk?c=<id>` HAS BEEN LINKED SINCE ROUND NINE
+  >   AND THE CLERK NEVER READ THE PARAMETER** — it opened `CONTRACTS[0]` whatever the link said. *A
+  >   door that names one document and opens a different one is worse than no door.* **It honours
+  >   `?c=` and `?b=` now, carries them through the Operator gate's own preview, and says so when the
+  >   job you followed has no contract yet rather than silently showing you somebody else's.**
+  >
+  > ⚑ **WHAT IS NOT CLAIMED: the Clerk is an Operator surface and a standard member meets its gate.**
+  > *That is a pre-existing product ruling, not a missing link — the walk goes through the gate's
+  > preview, which now carries the job.*
+
+  **THE SOURCES, ASSEMBLED FIRST AND DECOMPOSED — `notes/mention-sources.md`.** *refero screens
+  `76eab7dd` (Cushion: **tagging is a CONTROL, not a syntax**, in the composer's own footer),
+  `5bc943cb` (Nextdoor: the position), two rejected type-`@`-to-summon patterns and why · refero flow
+  `12512`, whose step 5 — *the selected person is shown as a tagged participant* — is the whole of
+  what the product did not have · refero styles `7a8c99db` (19–86) for the ruled token and
+  `a0f473eb` (Operate) for the flat popover · and `motion://examples/react/base-menu`, MotionScore
+  **S**, whose five numbers the picker uses exactly, `whileFocus` included.*
+
+  ⚑ **TWO DELIBERATE DEVIATIONS FROM THE REFERENCE, BOTH OURS AND BOTH IN `INVENTED.md`:** *the
+  picker is a door and the SENTENCE is the truth — no tag list in state that can disagree with the
+  words on screen — and what stayed as words is said out loud before the press and after it.*
+
+  > ⛔ **AND ONE FINDING FROM MY OWN SELFTEST, WHICH IS THE ROUND'S SMALLEST AND MOST EMBARRASSING.**
+  > *`db-mentions --selftest` re-pointed **every** member reference on a post at one member — and the
+  > post names two, so the injury collided with `post_refs_post_member`, **the very uniqueness index
+  > three clauses above it assert is real.*** The insert threw, the restore threw on the same
+  > collision, and the record was left holding a member called `marguerite-renamed`. **A selftest that
+  > injures a live database restores in an order its own injury cannot block** — the reference first,
+  > while the labels are still moved, then the label, each in its own catch. *Driven: the injury fires
+  > the rename clause, and the record comes back.*
+
+  > # ⛔ **AND THE DRIVE FOUND TWO FAULTS IN `D5`'s WRITE PATH THAT `D5`'s OWN GATE COULD NOT SEE, BECAUSE BOTH NEED A SECOND POST.**
+  > - ⛔ **EVERY POST WRITTEN INSIDE THE SAME MINUTE WAS REFUSED BY THE DATABASE.** *The label was
+  >   `p-live-${id.slice(0, 8)}` and a UUIDv7's first eight hex characters are the **top 32 bits of a
+  >   48-bit millisecond stamp — they change once every 65.5 seconds**.* So the second post of any
+  >   minute collided on `posts_label_key` and came back a 500. **`writes.mjs` posts exactly one post
+  >   per run and could never have seen it; `mentions.mjs` posts two.** *The label now carries the
+  >   full stamp and four random characters.*
+  > - ⛔ **AND THE 500 SAID NOTHING ANYWHERE.** *The catch returned one honest sentence to the member
+  >   and wrote not a word to the log, so the only evidence was a status code.* **A refusal that tells
+  >   the member one sentence must tell the log the reason**, and that is what turned an hour into a
+  >   minute the second time it happened.
+  > - ⛔ **THE WIRE'S MASTHEAD THREW A HYDRATION MISMATCH ON EVERY LOAD WHERE THE NEWEST POST WAS A
+  >   WRITTEN ONE.** *`D5` put `Date.now()` inside a client component's render — a different number on
+  >   the server and on the client — so React discarded the subtree and re-rendered it.* **The route
+  >   is `force-dynamic` and the server already knows the number: it is a prop now, `served`, and the
+  >   first client render is identical.** *Driven before and after: the console goes from that error
+  >   to silent.*
+
+  ⚑ **AND TWO SMALL THINGS THE ROW DID NOT ORDER AND THE WORK REQUIRED.** *The composer and the
+  notification panel now read `viewer()` rather than `ME` — a post you are about to write is written
+  by you, and a notice that somebody named you is a fact about a row with your id in it. **The feed,
+  the lenses and `liked` stay on `ME`**, because those are generated around one protagonist and
+  pretending otherwise is the cosmetic pass `D4` refused.* **And `posts.brick` is NOT set by a name
+  in prose** — that column is the act's OBJECT, which the four bound acts set and round 23 owns; the
+  reference is the row.
 
   **THE END.** You name a person, a job or a project while writing; the product stores **which one**
   rather than **what you typed**; and every surface that already knows how to draw that thing draws it

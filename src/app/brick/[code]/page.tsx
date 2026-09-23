@@ -835,7 +835,17 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                 {venture && <Flank href={`/venture/${venture.id}`} l="Venture" v={venture.name} />}
                 {society && <Flank href={`/society/${society.id}`} l="Society" v={society.name} />}
                 {thread && <Flank href={`/inbox?t=${thread.id}`} l="Thread" v={thread.title} />}
-                {contract && <Flank href={`/clerk?c=${contract.id}`} l="Contract" v={`Version ${contract.version}`} />}
+                {/* ⛔ ROUND 21 · D6 · THE DOOR TO THE CLERK IS ALWAYS HERE, AND
+                    THE DRIVE THAT FOUND IT MISSING WAS FOLLOWING A SENTENCE.
+                    §⑦ asks for one walk — a post names a job, you follow it to
+                    the job and on to the Clerk — and it stopped dead on every
+                    OPEN job, because the door only existed once a contract did.
+                    ⚑ A job with no contract is not a job with nothing to say
+                    about one: the Clerk is what drafts it, and "not drafted
+                    yet" is a fact this page holds and was keeping to itself. */}
+                {contract
+                  ? <Flank href={`/clerk?c=${contract.id}`} l="Contract" v={`Version ${contract.version}`} />
+                  : <Flank href={`/clerk?b=${b.code}`} l="Contract" v="Not drafted yet" />}
                 {calls.length > 0 && <Flank href="/workroom" l="Calls" v={`${calls.length} about this`} />}
                 <Flank href={`/consensus?d=${b.domain}`} l="What this costs" v={DOMAIN_BY_ID[b.domain].name} />
               </div>

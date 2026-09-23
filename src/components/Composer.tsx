@@ -5,6 +5,7 @@ import { Avatar } from "./Picture";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Micro, Fig, Money, Panel, Btn, Chip, MemberName, Seal } from "./prim";
 import { FOLD_WORDS } from "@/lib/wire";
+import { plan, refRow, type Known, type Ref, type Words } from "@/lib/mentions";
 
 /* MOTION SOURCE · the disclosure collapse.
    An element mounts and unmounts under AnimatePresence, animating height and
@@ -52,6 +53,21 @@ type ActId = (typeof ACTS)[number]["id"];
    the difference is in the rows and not in the adjectives. */
 type Row = { table: string; key: string; what: string; href?: string };
 
+/* ⛔ ROUND 21 · D6 · AND THE REFERENCE ROWS, WHICH ARE ROWS LIKE ANY OTHER.
+   The card has named the rows an act writes since round three; naming a person
+   or a job writes one more, in the same transaction, and it says so. */
+function refRows(refs: Ref[]): Row[] {
+  return refs.map((r) => ({
+    table: "post_refs", key: refRow(r.kind, r.key).replace(/^post_refs\[|\]$/g, ""),
+    what: r.kind === "member"
+      ? "The person, stored as the person and not as the words you typed — rename them tomorrow and this still lands"
+      : r.kind === "job"
+        ? "The job, stored by its id. Follow it from the sentence to the job and on to the Clerk"
+        : "The project, stored by its id",
+    href: r.kind === "member" ? `/record/${r.key}` : r.kind === "job" ? `/brick/${r.key}` : `/block/${r.key}`,
+  }));
+}
+
 function rowsFor(act: ActId, object: string | null, audience: string, hasTail: boolean): Row[] {
   const ID = "p-new";
   const aud = audience === "everyone" ? "everyone" : audience;
@@ -96,7 +112,19 @@ function rowsFor(act: ActId, object: string | null, audience: string, hasTail: b
   }
 }
 
-export function Composer({ me, openBricks }: { me: string; openBricks: { code: string; title: string }[] }) {
+export function Composer({ me, openBricks, people, codes, blocks }: {
+  me: string;
+  openBricks: { code: string; title: string }[];
+  /* ⛔ ROUND 21 · D6 · THE COMPOSER RESOLVES WHAT THE WRITER WILL RESOLVE.
+     `lib/mentions.ts` is one rule with two readers — this one shows what a post
+     will name BEFORE the press, `/api/post` stores it after. The sets come from
+     the same record the identity tables were seeded from, and `D1`'s checker
+     asserts those two agree in both directions, which is what makes showing it
+     first honest rather than a guess. */
+  people: { handle: string; name: string; work: boolean }[];
+  codes: string[];
+  blocks: string[];
+}) {
   const [act, setAct] = React.useState<ActId>("say");
   const [body, setBody] = React.useState("");
   const [object, setObject] = React.useState<string | null>(null);
@@ -118,7 +146,20 @@ export function Composer({ me, openBricks }: { me: string; openBricks: { code: s
      labels. */
   const [posted, setPosted] = React.useState<null | {
     act: ActId; body: string; deferred: string; object: string | null; audience: string;
+    refs: Ref[]; words: Words[];
   }>(null);
+
+  /* ⛔ ROUND 21 · D6 · WHAT THIS POST WILL NAME, READ OFF THE TEXT AS IT IS
+     TYPED. Round fifteen's rule: the consequence is the label — a control says
+     what it will take before you press it, counted, against what is on screen. */
+  const [picking, setPicking] = React.useState(false);
+  const [q, setQ] = React.useState("");
+  const known: Known = React.useMemo(() => ({
+    members: people.map((x) => x.handle),
+    jobs: codes,
+    projects: blocks,
+    tagIntoWork: Object.fromEntries(people.map((x) => [x.handle, x.work])),
+  }), [people, codes, blocks]);
 
   const current = ACTS.find((a) => a.id === act)!;
   /* ⛔ ROUND 21 · D5 · a write that can be refused needs somewhere to say so. */
@@ -128,6 +169,9 @@ export function Composer({ me, openBricks }: { me: string; openBricks: { code: s
   const firstPara = body.split("\n\n")[0] ?? "";
   const words = firstPara.trim() ? firstPara.trim().split(/\s+/).length : 0;
   const overFold = words > FOLD_WORDS;
+
+  const written = [body, deferred].filter((x) => x.trim()).join("\n\n");
+  const names = plan(written, known);
 
   const card = posted ? <Posted key="posted" me={me} p={posted} onClear={() => setPosted(null)} /> : null;
 
@@ -220,8 +264,118 @@ export function Composer({ me, openBricks }: { me: string; openBricks: { code: s
             style={{ resize: "vertical", fontSize: 13, lineHeight: 1.55, border: "1px dashed var(--color-line)", padding: "7px 10px", background: "var(--color-paper)", color: "var(--color-ink-2)" }}
           />
 
+          {/* ⛔ ROUND 21 · D6 · WHAT THIS POST WILL NAME, AND WHAT WILL STAY AS
+              WORDS — BEFORE THE PRESS. Round fifteen: the consequence is the
+              label. `D2`'s PROSE class is 4 posts in the record that name a job
+              in a sentence nothing can resolve; this is the line that stops the
+              fifth being written by accident.
+              MOTION SOURCE · the disclosure collapse, motion://examples/react/exit-animation
+              (MotionScore S) — the same height/opacity enter and exit the fold
+              notice above uses, because it is the same kind of thing appearing. */}
+          <AnimatePresence initial={false}>
+            {(names.refs.length > 0 || names.words.length > 0) && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: reduced ? 0 : 0.2, ease: [0, 0, 0.2, 1] }} style={{ overflow: "hidden" }}
+              >
+                <div style={{ display: "grid", gap: 5, paddingTop: 1 }}>
+                  {names.refs.length > 0 && (
+                    <div style={{ display: "flex", gap: 7, alignItems: "baseline", flexWrap: "wrap" }}>
+                      <Micro style={{ color: "var(--color-ink-3)" }}>
+                        This post names {names.refs.length}
+                      </Micro>
+                      {names.refs.map((r) => (
+                        <span key={`${r.kind}-${r.key}`} className="named" style={{ fontSize: 11.5 }}>
+                          {r.kind === "member" ? `@${r.key}` : <span className="fig">{r.key}</span>}
+                        </span>
+                      ))}
+                      {/* ⛔ NO LEADING SEPARATOR. `WireClock.tsx` wrote this fault
+                          down once already — "the reach clause carried its own
+                          leading ·, and at 390 the band wraps, so the second
+                          line opened on a bullet with nothing before it" — and
+                          the first version of this line committed it again,
+                          found by looking at 390 rather than by a gate. */}
+                      <Micro style={{ color: "var(--color-ink-3)" }}>
+                        stored as {names.refs.length === 1 ? "a row" : "rows"}, not as words
+                      </Micro>
+                    </div>
+                  )}
+                  {names.words.map((w) => (
+                    <span key={w.typed} style={{ fontSize: 11.5, lineHeight: 1.45, color: "var(--color-ink-2)", borderLeft: "2px solid var(--color-line)", paddingLeft: 8 }}>
+                      <b className="fig" style={{ fontWeight: 700 }}>{w.typed}</b> {w.why}.
+                    </span>
+                  ))}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
           <div style={{ display: "flex", gap: 8, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
-            <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+            <div style={{ display: "flex", gap: 6, alignItems: "center", position: "relative" }}>
+              {/* ⛔ ROUND 21 · D6 · NAMING SOMEBODY IS A CONTROL, NOT A SYNTAX.
+                  refero screen 76eab7dd-1e39-4dce-9832-4c3b21e4239f (Cushion):
+                  a `⊕ Tag someone` button in the composer's own footer row,
+                  opening a people search directly under itself. **A feature you
+                  can only reach by knowing that `@` does something is not
+                  shipped** — `npm run reach`'s rule, and the argument this file's
+                  own Analyst tag made one component over.
+                  ⚑ AND THE TEXT STAYS THE TRUTH: the control writes the handle
+                  into the box you can still edit, exactly as `PostCard`'s does.
+                  Typing it yourself works because the writer reads the SENTENCE,
+                  never this control's state. */}
+              <button type="button" onClick={() => { setPicking((v) => !v); setQ(""); }}
+                aria-expanded={picking} className="name-go">
+                <span aria-hidden style={{ fontSize: 13, lineHeight: 1 }}>+</span> Name someone
+              </button>
+              <AnimatePresence>
+                {picking && (
+                  /* MOTION SOURCE · motion://examples/react/base-menu — "Base UI:
+                     Dropdown menu", MotionScore S. Its exact numbers: the popup
+                     mounts under AnimatePresence at opacity 0 / scale 0.85, lands
+                     at 1 / 1 over 0.2s and leaves the way it came, with
+                     willChange on transform and opacity; the rows highlight on
+                     hover AND on focus and press to 0.95. The package is its
+                     harness, not its motion — this is a plain element with those
+                     five numbers on it. */
+                  <motion.div className="name-pop"
+                    initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.85 }} transition={{ duration: reduced ? 0 : 0.2 }}
+                    style={{ willChange: "transform, opacity" }}>
+                    <input autoFocus value={q} onChange={(e) => setQ(e.target.value)}
+                      placeholder="Search people and jobs…" aria-label="Search people and jobs"
+                      className="name-q" />
+                    <div className="name-list">
+                      {people.filter((x) => !q || x.handle.includes(q.toLowerCase()) || x.name.toLowerCase().includes(q.toLowerCase())).slice(0, 6).map((x) => (
+                        <motion.button key={x.handle} type="button"
+                          whileHover={{ backgroundColor: "var(--color-sunk)" }}
+                          whileFocus={{ backgroundColor: "var(--color-sunk)" }}
+                          whileTap={{ scale: 0.95 }}
+                          onClick={() => { setBody((t) => `${t.trimEnd()} @${x.handle}`.trim()); setPicking(false); }}>
+                          <Avatar handle={x.handle} size={18} />
+                          <span className="name-who">{x.name}</span>
+                          <span className="fig name-key">@{x.handle}</span>
+                          {/* ⛔ §G11 · THE REFUSAL SAYS WHAT WOULD MAKE IT PASS,
+                              and it says it BEFORE the press rather than after. */}
+                          {!x.work && <span className="name-no">speech only</span>}
+                        </motion.button>
+                      ))}
+                      {openBricks.filter((bk) => !q || bk.code.toLowerCase().includes(q.toLowerCase()) || bk.title.toLowerCase().includes(q.toLowerCase())).slice(0, 4).map((bk) => (
+                        <motion.button key={bk.code} type="button"
+                          whileHover={{ backgroundColor: "var(--color-sunk)" }}
+                          whileFocus={{ backgroundColor: "var(--color-sunk)" }}
+                          whileTap={{ scale: 0.95 }}
+                          onClick={() => { setBody((t) => `${t.trimEnd()} ${bk.code}`.trim()); setPicking(false); }}>
+                          <span className="fig name-key" style={{ fontWeight: 700 }}>{bk.code}</span>
+                          <span className="name-who">{bk.title}</span>
+                        </motion.button>
+                      ))}
+                    </div>
+                    <span className="name-foot">
+                      A name goes in as the thing itself. Tagging somebody beside a job needs their consent; saying their name does not.
+                    </span>
+                  </motion.div>
+                )}
+              </AnimatePresence>
               <Micro>Audience</Micro>
               <select value={audience} onChange={(e) => setAudience(e.target.value)}
                 style={{ minHeight: 32, border: "1px solid var(--color-line)", background: "transparent", padding: "0 6px", fontSize: 11.5, borderRadius: 0 }}>
@@ -255,7 +409,14 @@ export function Composer({ me, openBricks }: { me: string; openBricks: { code: s
                   setRefused(said ?? "the record could not be reached — nothing was written");
                   return;   /* the words stay in the box */
                 }
-                setPosted({ act, body: body.trim(), deferred: deferred.trim(), object, audience });
+                /* ⚑ THE CARD REPORTS THE WRITER'S ANSWER, NOT THE PREVIEW'S.
+                   They are one rule and they agree — and if they ever did not,
+                   the half that wrote the rows is the half that is true. */
+                const said = await r.json().catch(() => ({} as { refs?: Ref[]; words?: Words[] }));
+                setPosted({
+                  act, body: body.trim(), deferred: deferred.trim(), object, audience,
+                  refs: said.refs ?? names.refs, words: said.words ?? names.words,
+                });
                 setBody(""); setDeferred(""); setObject(null); setOpen(false);
                 /* ⛔ ROUND THREE W14 · "the lens counts read 72 / 112 / 112
                    before and after". A tab that posts and leaves every figure
@@ -296,14 +457,19 @@ const AUDIENCE_LABEL: Record<string, string> = {
    word "posted" are one act wearing six labels. */
 function Posted({ me, p, onClear }: {
   me: string;
-  p: { act: ActId; body: string; deferred: string; object: string | null; audience: string };
+  p: { act: ActId; body: string; deferred: string; object: string | null; audience: string;
+       refs: Ref[]; words: Words[] };
   onClear: () => void;
 }) {
   const [showTail, setShowTail] = React.useState(false);
   const reduced = useReducedMotion();
   const spec = ACTS.find((a) => a.id === p.act)!;
   const paras = p.body.split("\n\n").filter(Boolean);
-  const rows = rowsFor(p.act, p.object, p.audience, !!p.deferred);
+  /* ⛔ ROUND 21 · D6 · THE REFERENCE ROWS ARE ROWS, AND THEY WERE WRITTEN IN
+     THE SAME TRANSACTION AS THE POST — `/api/post` does both inside `tx()`, so
+     the card's own sentence ("in one transaction") is now literally true of
+     more than one table. */
+  const rows = [...rowsFor(p.act, p.object, p.audience, !!p.deferred), ...refRows(p.refs)];
   const head = paras[0] ?? p.body;
   const tail = [...paras.slice(1), p.deferred].filter(Boolean).join("\n\n");
 
@@ -377,6 +543,15 @@ function Posted({ me, p, onClear }: {
             })}
           </span>
         </div>
+
+        {/* ⛔ AND WHAT DID NOT BECOME A ROW SAYS SO HERE TOO. A post that
+            quietly dropped a name would be `D2`'s PROSE class growing by one
+            with nobody told. */}
+        {p.words.map((w) => (
+          <span key={w.typed} style={{ fontSize: 11.5, lineHeight: 1.45, color: "var(--color-ink-2)", borderLeft: "2px solid var(--color-line)", paddingLeft: 8 }}>
+            <b className="fig" style={{ fontWeight: 700 }}>{w.typed}</b> {w.why} — it is in the post as words.
+          </span>
+        ))}
 
         <button type="button" onClick={() => { onClear(); window.dispatchEvent(new CustomEvent("pantara:unposted")); }} style={{ justifySelf: "start" }}>
           <Micro style={{ color: "var(--color-ink-3)" }}>Take it down</Micro>

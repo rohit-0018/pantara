@@ -2452,3 +2452,45 @@ remember it.
 **To reverse:** put a typed list back in each gate. ⛔ **Do not keep the derivation "as a comment" —
 a dead list in a comment is the stale fact this file exists to stop**, and it is why the old lists
 were deleted rather than preserved when this landed.
+
+---
+
+## ROUND 21 · D6 · THE PICKER IS A DOOR AND THE SENTENCE IS THE TRUTH — `src/components/Composer.tsx`
+
+**Functional.** The composer has a **Name someone** control — refero screen
+`76eab7dd-1e39-4dce-9832-4c3b21e4239f`, Cushion's `⊕ Tag someone` in the composer's own footer — and
+pressing a person in it writes `@handle` into the box the member can still edit. ⛔ **The writer never
+reads that control's state. It reads the sentence.** *So typing the handle yourself works exactly as
+well, deleting it afterwards actually removes the reference, and there is no hidden list of tagged
+people that can disagree with the words on screen.*
+
+⚑ **THE INVENTION IS WHICH ONE IS AUTHORITATIVE.** *Every reference product holds the tag list as
+state beside the text — which is why they all have the bug where you delete the name and the person
+still gets told.* **Here the text is the record and the control is only a way in**, which is also the
+answer to `npm run reach`'s rule: a feature reachable only by knowing that `@` does something is not
+shipped.
+
+**Bound to:** *the composer being a plain textarea.* A rich editor with real mention nodes would make
+the node the truth and this decision would invert.
+**To reverse:** hold the picked refs in state and post them as a list. **Then the delete-the-name bug
+is yours to solve, and `lib/mentions.ts`'s one-rule-two-readers promise goes with it.**
+
+---
+
+## ROUND 21 · D6 · WHAT STAYED AS WORDS IS SAID OUT LOUD, BEFORE THE PRESS AND AFTER IT — `src/lib/mentions.ts`
+
+**Visual, and it is `D2`'s PROSE class made into a surface.** A handle that resolves to nobody, a code
+that names no job, and a person who has not opened `mayTagIntoWork` beside a job all produce a line
+under the composer **naming the token and what would make it pass** — and the same line appears on the
+written card afterwards.
+
+⛔ **THE INVENTION IS REFUSING THE SILENT DROP.** *The natural shape is to store what resolves and
+ignore the rest, which grows `D2`'s four unlinkable posts by one every time somebody mistypes a code
+and nobody is told.* **Round fifteen's rule pointed at a write path: the consequence is the label, in
+figures, before the press.**
+
+**Bound to:** *there being a resolution step at all.* If naming ever becomes a picker-only act with no
+free text, nothing can fail to resolve and these lines have nothing to say.
+**To reverse:** drop the `words` half of `plan()`. ⛔ **Then take the `PROSE` row out of
+`notes/references.tsv` as well, or the map will claim a class the product stopped being able to
+produce.**

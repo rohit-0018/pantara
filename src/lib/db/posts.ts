@@ -29,7 +29,21 @@ export async function postsFromDb(): Promise<Post[]> {
            coalesce(
              (select array_agg(lm.label order by lm.label)
                 from post_likes pl join members lm on lm.id = pl.member_id
-               where pl.post_id = p.id), '{}') as likes
+               where pl.post_id = p.id), '{}') as likes,
+           /* ⛔ ROUND 21 · D6 · WHAT THE POST NAMES, RESOLVED THROUGH THE ID.
+              The coalesce below reads the reference back as the thing's
+              CURRENT name — which is the whole difference between a reference
+              and a piece of text, and it is what the rename test asserts. */
+           coalesce(
+             (select json_agg(json_build_object(
+                       'kind', r.kind, 'typed', r.as_typed,
+                       'label', coalesce(rm.label, rj.label, rp.label))
+                     order by r.kind, r.as_typed)
+                from post_refs r
+           left join members  rm on rm.id = r.member_id
+           left join jobs     rj on rj.id = r.job_id
+           left join projects rp on rp.id = r.project_id
+               where r.post_id = p.id), '[]') as refs
       from posts p
       join members  m   on m.id  = p.author
  left join jobs     j   on j.id  = p.brick
@@ -60,6 +74,11 @@ export async function postsFromDb(): Promise<Post[]> {
     if (r.house) out.house = true;
     if (r.chart != null) out.chart = r.chart;
     if (r.outside_event != null) out.outsideEvent = r.outside_event;
+    /* ⚑ AN ABSENT FIELD IS ABSENT — a post that names nothing has no key here,
+       which is every one of the 149 seeded posts and is why `db-posts`'s
+       field-for-field comparison does not move. */
+    const refs = (r.refs as unknown[]) ?? [];
+    if (refs.length) out.refs = refs;
     return out as unknown as Post;
   });
 }

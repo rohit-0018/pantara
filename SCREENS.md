@@ -71,7 +71,7 @@ not how a screen LOOKS but how it is ORDERED and where the action sits.**
 - **first:** What just happened
 - **second:** Say something, ask for something, or offer to fill a job
 - **onward:** /brick/
-- **facts:** a settlement as a figure with its job · a standing move as a sparkline beside the name · a chart in a house post carries its own numbers and **the post's words carry only what the chart cannot** — what changed, who it affects, what to do.
+- **facts:** a settlement as a figure with its job · a standing move as a sparkline beside the name · a chart in a house post carries its own numbers and **the post's words carry only what the chart cannot** — what changed, who it affects, what to do · ⛔ **a name in a sentence as a link to the person or the job it names, DRAWN FROM THE ROW AND NEVER FROM THE TEXT** — a handle that resolves to nobody stays as words, on screen and in the record · **the composer says what the post will name before the press, and what will stay as words.**
 
 ### `/work`
 - **for:** Everything you took on, soonest deadline first.
@@ -95,7 +95,7 @@ not how a screen LOOKS but how it is ORDERED and where the action sits.**
 - **first:** Ines Okonkwo-Barreto
 - **second:** 32
 - **onward:** /brick/
-- **facts:** confirmed deliveries as a figure · who accepted each as a named row · earlier work drawn unlike confirmed work · **every job code as a link** · standing as a band, never a badge.
+- **facts:** confirmed deliveries as a figure · who accepted each as a named row · earlier work drawn unlike confirmed work · **every job code as a link** · standing as a band, never a badge · ⛔ **the public posts that NAME this member, read back through their id** — a room post is never listed here, because a page a stranger can open may not publish a scoped row.
 
 ### `/money`
 - **for:** Owed, owing, held and paid — in cash and in everything else.

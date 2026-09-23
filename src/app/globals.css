@@ -579,6 +579,20 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 }
 
 /* An action on a post answers on approach. */
+/* ⛔ ROUND 21 · D6 · A NAME IN A SENTENCE THAT IS A REFERENCE.
+   refero style 7a8c99db-5ce7-4fa4-b491-8f1fcac18991 (19–86): "crisp 1px
+   horizontal rules … thin dividers as understated interface details". A named
+   member or job inside prose is a RULED token and never a coloured pill —
+   BRIEF-14's rule reaches into a run of text, and the brand fill means PRESS
+   THIS, which a mention is not. The rule is the only thing that moves. */
+.named { color: var(--color-ink); font-weight: 560;
+  border-bottom: 1px solid var(--color-line);
+  transition: border-color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap); }
+.named:hover { border-bottom-color: var(--color-ink); }
+/* ⚑ no font-size here: the token reads at the size of the sentence it is in,
+   and `npm run type` is right that a relative one is a size off the scale. */
+.named .fig { letter-spacing: 0; }
+
 .act { transition: color var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap); }
 .act:hover { color: var(--color-ink); }
 
@@ -4174,6 +4188,51 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
   border-radius: var(--r-pill); background: var(--color-sunk); color: var(--color-ink-2);
 }
 .an-ans-scope { font-size: var(--t-meta); color: var(--color-ink-3); line-height: 1.45; }
+
+/* ⛔ ROUND 21 · D6 · NAMING SOMEBODY IS A CONTROL, NOT A SYNTAX.
+   refero screen 76eab7dd-1e39-4dce-9832-4c3b21e4239f (Cushion): the composer's
+   footer carries the audience pill, a "Tag someone" button and the primary
+   action in one row, and the people search opens directly under the control
+   that asked for it. Taken exactly — a feature reachable only by somebody who
+   knows `@` does something is not shipped, which is `npm run reach`'s own rule.
+   ⚑ The surface is refero style a0f473eb (Operate): thin inset border, flat,
+   no drop shadow. Nothing here carries the brand fill — that means PRESS THIS
+   and the primary action in this same row already wears it. */
+.name-go {
+  border: 0; cursor: pointer; font: inherit;
+  min-height: 34px; padding: 0 12px; border-radius: var(--r-pill);
+  background: var(--color-sunk); color: var(--color-ink);
+  font-size: var(--t-meta); font-weight: 700; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.name-go[aria-expanded="true"] { background: var(--color-ink); color: var(--color-paper); }
+.name-pop {
+  position: absolute; top: calc(100% + 7px); left: 0; z-index: 30;
+  width: min(330px, 78vw); display: grid; overflow: hidden;
+  background: var(--color-surface); border: 1px solid var(--color-line);
+  border-radius: var(--r-xs);
+}
+.name-q {
+  min-height: 34px; padding: 0 11px; border: 0; font: inherit;
+  border-bottom: 1px solid var(--color-line-2);
+  background: var(--color-surface); color: var(--color-ink); font-size: var(--t-meta);
+}
+.name-list { display: grid; max-height: 212px; overflow-y: auto; }
+.name-list > button {
+  display: flex; align-items: center; gap: 8px; padding: 7px 11px;
+  border: 0; background: transparent; cursor: pointer; font: inherit; text-align: left;
+}
+.name-who {
+  flex: 1; min-width: 0; font-size: var(--t-meta); color: var(--color-ink);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.name-key { font-size: var(--t-micro); color: var(--color-ink-3); white-space: nowrap; }
+/* ⛔ §G11 · a refusal says what would make it pass, and says it before the press */
+.name-no { font-size: var(--t-micro); color: var(--color-ink-2); white-space: nowrap; }
+.name-foot {
+  font-size: var(--t-micro); color: var(--color-ink-3); line-height: 1.45;
+  padding: 8px 11px; border-top: 1px solid var(--color-line-2);
+}
 
 /* ⛔ ROUND 15 · §M8 · CALENDARS ELSEWHERE. The panel already sits in a column
    of panels, so BRIEF-14's rule holds — no ground inside it. A clash is the

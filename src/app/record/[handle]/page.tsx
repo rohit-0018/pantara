@@ -26,7 +26,8 @@ import { mutuals, route, neighbours, other } from "@/lib/network";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
 import { ringFor } from "@/lib/rings";
-import { date, totalGbp, compact , money } from "@/lib/fmt";
+import { date, ago, totalGbp, compact , money } from "@/lib/fmt";
+import { namedIn, type NamedIn } from "@/lib/db/mentions";
 import type { DomainId } from "@/lib/types";
 import { myBlocks, blockRecordOf } from "@/lib/blocks";
 import { defaultAcceptance, designatedCount } from "@/lib/accept";
@@ -108,6 +109,17 @@ export default async function Record({ params }: { params: Promise<{ handle: str
       latest: [...rows].sort((a, z) => z.at - a.at)[0],
       first: [...rows].sort((a, z) => a.at - z.at)[0],
     }));
+  /* ─── ROUND 21 · D6 · WHAT NAMES THIS MEMBER ──────────────────────────────
+     ⛔ **THE REFERENCE READ FROM THE OTHER END, WHICH IS WHAT MAKES IT ONE.**
+     A post naming this person stores their id; this is the same row entered
+     backwards, and it is §⑦'s second demonstration: *open the named person's
+     record and find the mention.*
+     ⚑ **AND IT FALLS BACK TO NOTHING RATHER THAN FAILING** — the same ruling
+     `D3` took for the Wire. A record that 500s because a migration has not run
+     would make the database a liability before it is an asset. */
+  let named: NamedIn[] = [];
+  try { named = await namedIn(handle); } catch { named = []; }
+
   const hue = SURFACE_HUE.record;
   /* T17 · the mark, read from the one place it is computed */
   const ring = ringFor(handle);
@@ -794,6 +806,34 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                           </span>
                         )}
                       </div>
+                    </div>
+                  </Panel>
+                )}
+
+                {/* ⛔ ROUND 21 · D6 · NAMED IN. Public posts only — a post
+                    written into a room is readable by that room, and putting it
+                    on a page a stranger can open would publish it. The rule is
+                    in `lib/db/mentions.ts` and it is a visibility decision, not
+                    a filter. */}
+                {named.length > 0 && (
+                  <Panel>
+                    <div style={{ display: "grid", gap: 10 }}>
+                      <Label>Named in</Label>
+                      {named.map((n) => (
+                        <Link key={n.post} href="/wire" className="row-hover"
+                          style={{ display: "grid", gap: 4, paddingBottom: 8, borderBottom: "1px solid var(--color-line-2)" }}>
+                          <span style={{ display: "flex", gap: 8, alignItems: "baseline", flexWrap: "wrap" }}>
+                            <MemberName handle={n.author} size={11.5} />
+                            <span className="fig" style={{ fontSize: 10, color: "var(--color-ink-3)" }}>{ago(n.at)}</span>
+                          </span>
+                          <span style={{ fontSize: 13, lineHeight: 1.45, color: "var(--color-ink-2)" }}>
+                            {n.body.length > 120 ? `${n.body.slice(0, 120)}…` : n.body}
+                          </span>
+                        </Link>
+                      ))}
+                      <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
+                        Each one stores this member, not their name. Rename them and every line here follows.
+                      </span>
                     </div>
                   </Panel>
                 )}
