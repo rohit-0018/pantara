@@ -1,4 +1,5 @@
 import * as React from "react";
+import { FellBack } from "./FellBack";
 import Link from "next/link";
 import { MobileNav } from "./MobileNav";
 import { PageIn } from "./PageIn";
@@ -77,6 +78,12 @@ export function Shell({
           padding: flush ? 0 : "6px clamp(13px, 2.4vw, 24px) 80px",
           maxWidth: wide ? undefined : 1280, width: "100%",
         }}>
+          {/* ⛔ ROUND 25 · J1 · AND IF THE DATABASE COULD NOT BE REACHED, EVERY
+              SURFACE SAYS SO. *It renders nothing when nothing fell back —
+              `components/FellBack.tsx` carries why that is the whole point —
+              and it sits ABOVE the page rather than inside it, because the
+              claim is about all of what follows.* */}
+          <FellBack />
           <PageIn>{children}</PageIn>
         </main>
     </div>

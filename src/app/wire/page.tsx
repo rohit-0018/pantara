@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { noteRead } from "@/lib/db/reached";
 import Link from "next/link";
 import { pageMeta } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
@@ -85,9 +86,20 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
      liability before it is an asset.* **The fallback is named, not silent: the
      page says which it read.** */
   let rows: Post[] = POSTS;
+  /* ⛔ ROUND 25 · J1 · THIS VARIABLE WAS COMPUTED AND NEVER PRINTED. *`BRIEF-25`
+     J1 names it by line: the Wire knows which of the two it read and told
+     nobody.* **It goes into the ledger now**, so the strip at the top of every
+     surface says it — `lib/db/reached.ts`. */
   let source: "the database" | "the generated record" = "the database";
-  try { rows = await postsFromDb(); } catch { source = "the generated record"; }
-  if (!rows.length) { rows = POSTS; source = "the generated record"; }
+  try { rows = await postsFromDb(); noteRead("posts", true); }
+  catch (e) { source = "the generated record"; noteRead("posts", false, e); }
+  if (!rows.length) {
+    rows = POSTS; source = "the generated record";
+    /* ⛔ AN EMPTY TABLE IS NOT A FAILED READ AND IT IS STILL A FALLBACK. *The
+       database answered and had nothing; the page shows the generated record
+       either way, so it says so either way.* */
+    noteRead("posts", false, "the posts table is empty");
+  }
 
   /* ─── ROUND 21 · D6 · WHO IS LOOKING, AND WHERE THAT IS ALLOWED TO MATTER ──
      ⛔ **`D4`'s BOUNDARY IS KEPT EXACTLY AND THEN SPENT WHERE IT IS REAL.** The

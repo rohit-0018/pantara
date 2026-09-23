@@ -7,6 +7,7 @@
    it applies to a read exactly as it applies to a write: a draft you did not
    start is not a draft you can open, and the `where` is what says so.*      */
 import { sql } from "./pg";
+import { noteRead } from "./reached";
 import type { DraftBrick } from "../types";
 import type { CutPath } from "../types";
 
@@ -34,12 +35,15 @@ export async function cutFor(id: string, memberId: string): Promise<SavedCut | n
   const rows = await sql<Row>(
     `select id, objective, path, confidence, source, rows, agreed_at
        from cuts where id = $1::uuid and member_id = $2::uuid`,
-    [id, memberId]).catch(() => [] as Row[]);
+    [id, memberId])
+    .then((r) => { noteRead("cuts", true); return r; })
+    /* ⛔ ROUND 25 · J1 · A SWALLOWED READ SAYS SO. `lib/db/reached.ts`. */
+    .catch((e) => { noteRead("cuts", false, e); return [] as Row[]; });
   const c = rows[0];
   if (!c) return null;
   const turns = await sql<{ by: string; body: string; changed: string | null; at: number }>(
     `select by, body, changed, at from cut_turns where cut_id = $1::uuid order by at`,
-    [id]).catch(() => []);
+    [id]).catch((e) => { noteRead("cuts", false, e); return []; });
   return {
     id: c.id, objective: c.objective, path: c.path as CutPath,
     confidence: Number(c.confidence), source: c.source, rows: parse(c.rows),

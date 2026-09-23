@@ -2860,3 +2860,38 @@ words — and it is what tells a member the answer is narrower than the market.*
 denominators and this component states one.
 **To reverse:** remove the mount. ⛔ **Then a member looking at work has to leave the work to ask
 about it, which is the one thing `H4` says the Analyst must not require.**
+
+---
+
+## ROUND 25 · J1 · THE FALLBACK LEDGER IS A STATE, NOT A LOG — `lib/db/reached.ts`
+
+**Functional.** Every read that may fall back to the generated record records its LAST outcome, and
+`FellBack` renders the ones currently failing. A source that failed and then succeeded is no longer
+falling back.
+
+⛔ **THE INVENTION IS REFUSING TO ACCUMULATE.** *The obvious shape is a log of failures, and a log
+would put a permanent warning on the product the first time anything hiccupped* — which is how a
+warning stops being read inside a week. **The absence is the data:** `FellBack` renders nothing when
+nothing fell back, which is `BRIEF-14`'s rule applied to a failure state.
+
+**Bound to:** *the fallback being right.* `D3` ruled it for the Wire and `E1` for the door: if the
+database cannot be reached the generated record stands. **If that ruling is ever reversed, this file
+goes with it and the product goes down instead.**
+**To reverse:** delete the notes and keep the catches. ⛔ **Then `npm run ships --selftest` goes red,
+which is the one gate that points a built product at no database at all.**
+
+## ROUND 25 · J1 · A MISSING DATABASE IS A VISITOR, NOT A FIVE HUNDRED — `db/session.ts`
+
+**Functional.** `viewer()` catches, notes, and returns null. A stranger cannot be signed in when the
+thing that holds sessions is gone.
+
+⛔ **THE INVENTION IS CALLING THAT THE HONEST ANSWER RATHER THAN AN ERROR.** *Driven: with
+`PANTARA_DB_DIR` pointing at nothing, that one `sql` call threw and every private route answered with
+a stack trace — so the product's only reachable screen was a Next.js error page.* **Now every visitor
+lands at the door, and the door says the database could not be reached** — which is the one thing a
+stranger needs told before they try to join.
+
+**Bound to:** *sessions living in the database.* A token signed rather than stored would survive the
+outage and this would be wrong.
+**To reverse:** let it throw. ⛔ **Then the product's answer to a missing database is a stack trace,
+which is `J1`'s END inverted: serving fiction replaced by serving nothing.**

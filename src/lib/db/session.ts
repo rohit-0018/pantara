@@ -17,6 +17,7 @@
    surface that needs to know who is looking asks this. Every surface still
    generated around one protagonist keeps using `ME` and says so.           */
 import { sql } from "./pg";
+import { noteRead } from "./reached";
 import { NOW } from "../taxonomy";
 
 /* ⛔ RE-EXPORTED FROM `lib/public.ts`, WHERE IT LIVES. Declaring it here made
@@ -39,10 +40,24 @@ export async function viewer(): Promise<Viewer | null> {
   const { cookies } = await import("next/headers");
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
-  const rows = await sql<{ handle: string; id: string; expires_at: string }>(
-    `select m.label as handle, m.id::text as id, s.expires_at
-       from sessions s join members m on m.id = s.member_id
-      where s.token = $1`, [token]);
+  /* ⛔ ROUND 25 · J1 · A DATABASE THAT CANNOT BE REACHED IS A VISITOR WITH NO
+     SESSION, AND THE PRODUCT SAYS SO RATHER THAN SERVING A 500. *Driven: with
+     `PANTARA_DB_DIR` pointing at nothing this line THREW, so every private
+     route answered with a stack trace and the door never rendered.* **A
+     stranger cannot be signed in when the thing that holds sessions is gone —
+     that is not an error, it is the honest answer** — and `lib/db/reached.ts`
+     is what puts it on screen. */
+  let rows: { handle: string; id: string; expires_at: string }[] = [];
+  try {
+    rows = await sql<{ handle: string; id: string; expires_at: string }>(
+      `select m.label as handle, m.id::text as id, s.expires_at
+         from sessions s join members m on m.id = s.member_id
+        where s.token = $1`, [token]);
+    noteRead("the session", true);
+  } catch (e) {
+    noteRead("the session", false, e);
+    return null;
+  }
   const r = rows[0];
   if (!r) return null;
   /* ⚑ EXPIRY IS CHECKED ON THE READ, not swept by a job. A session table with

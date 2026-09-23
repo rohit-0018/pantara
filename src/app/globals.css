@@ -942,6 +942,20 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   color: var(--color-ink-2); flex: 1 1 260px; min-width: 0;
 }
 
+/* ⛔ ROUND 25 · J1 · THE PRODUCT SAYING IT IS READING THE GENERATED RECORD.
+   `disputed` is the hue: this is the one state in the product where what is on
+   screen is not what has happened, and nothing else wears it on a whole strip.
+   ⚑ **It renders only when something fell back**, so it is a distinction and
+   not paint — `BRIEF-14`'s rule, which is why there is no permanent badge. */
+.fb {
+  display: grid; gap: 5px; padding: 12px 16px; margin-bottom: 14px;
+  border-radius: var(--r-sm); background: var(--color-disputed-room);
+  color: var(--color-disputed-deep);
+}
+.fb b { font-size: var(--t-meta); font-weight: 700; letter-spacing: 0.02em; }
+.fb span { font-size: var(--t-body); line-height: 1.5; }
+.fb i { font-style: normal; font-size: var(--t-meta); opacity: 0.8; }
+
 /* ⛔ ROUND 24 · H4 · THE ANALYST'S ANSWER WHERE THE WORK IS. One block, its own
    quiet ground, the scope line in mono because it is the denominator and not
    prose. No hue: `BRIEF-14` — a ground on every member of a set is paint, and

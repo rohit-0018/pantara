@@ -24,7 +24,41 @@ into place."* **No row here owes a designed empty state. Empty is the honest ans
 
 ## THE ROWS
 
-- [ ] **J1 · THE PRODUCT CAN BE DEPLOYED AT ALL**
+- [x] **J1 · THE PRODUCT CAN BE DEPLOYED AT ALL**
+
+✅ **CLOSED. `npm run build && npm run ships` starts the BUILT product in production mode and reads a
+job that exists only in the database — and `--selftest` starts it with `PANTARA_DB_DIR` pointing at
+nothing and requires the product to SAY SO.** *`npm run walk` is **thirty-six** links and `ships` is
+not one of them: it needs a production build, so it belongs with `contrast` and `red` — run before a
+deploy, and the gate's own header is the only place that says so.*
+
+✅ **`@electric-sql/pglite` IS A DEPENDENCY, AND THE LOCK FILE AGREES** — the gate asserts both, plus
+that nothing under `src/` imports a package a production install would not have.
+
+> # ⛔ **AND THE SELFTEST FOUND TWO THINGS THE ROW DID NOT NAME, BOTH BY POINTING A BUILT PRODUCT AT NO DATABASE.**
+> **① `viewer()` THREW.** *So with no database every private route answered with a stack trace and the
+> door never rendered at all.* ✅ **A missing database is a visitor, not a five hundred** — it catches,
+> notes, and returns null, and `INVENTED.md` carries why that is the honest answer rather than a
+> swallow.
+> **② WHICH MEANS THE ONLY PAGE ANYBODY CAN SEE IS `/welcome`, AND IT HAD NOTHING TO SAY.** ✅ *The
+> door asks the database directly now — one round trip — because a door that cannot take a new member
+> is the thing a stranger most needs told.*
+
+> ⛔ **AND ONE FAULT ONLY THE MODE THAT SHIPS COULD HAVE FOUND, WHICH IS THE WHOLE ARGUMENT FOR THIS ROW.**
+> *`reachable()` was first written in `lib/db/reached.ts` — which `FellBack` imports and `Shell`
+> imports — so a dynamic `import("./pg")` pulled `node:fs` into a CLIENT chunk.* **Turbopack failed
+> the production build outright: *"the chunking context does not support external modules (request:
+> node:fs)"*.** ⚑ *`npm run dev` had been green on it for twenty minutes.* ✅ It lives in `db/pg.ts`,
+> beside the connection it tests.
+
+✅ **THE SILENT FALLBACK IS DEAD.** *`lib/db/reached.ts` is one ledger; `overlay()`, the Wire, the
+session, the cuts read and the door all report through it; `components/FellBack.tsx` renders on every
+surface and renders NOTHING when nothing fell back.* ⛔ **The Wire's `source` variable — computed
+since round 21 and never printed, named by line in this row — is printed.**
+
+⚑ **WHAT THIS CANNOT PROVE, SAID RATHER THAN IMPLIED: that the HOST installs what the lock file
+says.** *This session does not deploy — `CLAUDE.md` §⑦ — so the first deploy is his to confirm, and
+`ROUND-25.md` will say so rather than letting a green tick stand for it.*
 
 **THE END:** *a production install has a working database, and if it ever does not, the product says
 so on screen instead of serving fiction.*

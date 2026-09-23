@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { FellBack } from "@/components/FellBack";
+import { reachable } from "@/lib/db/pg";
 import { MarkGrid } from "@/components/Mark";
 import { Canvas } from "@/components/Canvas";
 import { Arrival } from "@/components/Arrival";
@@ -81,6 +83,12 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
      default complete and correct and nothing is gated behind JavaScript. An
      unknown value falls back rather than throwing, which is what `walk` rule 19
      drives every parameter to check. */
+  /* ⛔ ROUND 25 · J1 · THE DOOR ASKS THE DATABASE DIRECTLY, AND IT IS THE ONLY
+     PAGE THAT MUST. *With the database gone there is no session, so every
+     visitor is sent HERE and every other surface is unreachable — this was the
+     one screen anybody could see and it had nothing to say.* `lib/db/reached.ts`
+     carries the round trip and the reasoning. */
+  await reachable();
   const sideRaw = Array.isArray(sp.side) ? sp.side[0] : sp.side;
   const side: "do" | "need" = sideRaw === "need" ? "need" : "do";
 
@@ -171,6 +179,11 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
 
   return (
     <div style={{ background: "var(--color-paper)", color: "var(--color-ink)", minHeight: "100dvh" }}>
+
+      {/* ⛔ ROUND 25 · J1 · AND IF IT COULD NOT BE REACHED, THE DOOR SAYS SO —
+          above everything, because a stranger reading a landing page needs to
+          know before they try to join that joining cannot work. */}
+      <div style={{ padding: "12px clamp(13px, 2.4vw, 24px) 0" }}><FellBack /></div>
 
       {/* ── §② D5 · the arrival. The one surface in this product where a
           preloader is correct — see `components/Arrival.tsx` for the reason and

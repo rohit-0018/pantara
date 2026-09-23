@@ -49,6 +49,7 @@
    imports this module. *A guard that runs is worth more than an import that
    asserts.* */
 import { PGlite } from "@electric-sql/pglite";
+import { noteRead } from "./reached";
 import { readFileSync, readdirSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 
@@ -204,4 +205,17 @@ export async function tx<T>(fn: (q: typeof sql) => Promise<T>): Promise<T> {
   } finally {
     ledger.txInFlight -= 1;
   }
+}
+
+/* ─── ROUND 25 · J1 · CAN THIS PRODUCT BE REACHED AT ALL ────────────────────
+   ⛔ **THE DOOR ASKS DIRECTLY, AND IT IS THE ONLY PAGE THAT MUST.** *Driven:
+   with the database gone there is no session, so every visitor is sent to
+   `/welcome` and every other surface is unreachable — that was the one screen
+   anybody could see and it had nothing to say.* **A door that cannot take a new
+   member is the thing a stranger most needs told**, and it is one round trip.
+   ⚑ IT LIVES HERE RATHER THAN IN `db/reached.ts` BECAUSE THAT FILE IS REACHED
+   FROM A CLIENT CHUNK — see its own comment, and the build it cost. */
+export async function reachable(): Promise<boolean> {
+  try { await sql(`select 1`); noteRead("the database", true); return true; }
+  catch (e) { noteRead("the database", false, e); return false; }
 }

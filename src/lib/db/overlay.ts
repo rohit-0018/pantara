@@ -29,6 +29,8 @@
    written, the page reloaded, and the chart identical. Three restarts of the
    dev server said the same thing before the cache was the suspect.* */
 
+import { noteRead } from "./reached";
+
 type Bus = { version: number };
 
 export function overlay(name: string, load: () => Promise<void>) {
@@ -48,9 +50,15 @@ export function overlay(name: string, load: () => Promise<void>) {
       doneFor = bus.version;
       /* ⛔ AND IT SAYS SO WHEN IT FAILS. A bare `catch {}` here hid a broken
          overlay behind a page that rendered perfectly. */
-      done = load().catch((e) => {
-        console.error(`[pantara] the ${name} overlay failed — the generated record stands:`, e);
-      });
+      done = load()
+        .then(() => noteRead(name, true))
+        .catch((e) => {
+          /* ⛔ ROUND 25 · J1 · IT SAYS SO ON SCREEN NOW, NOT ONLY IN A TERMINAL
+             NOBODY IS WATCHING. `lib/db/reached.ts` carries the ledger and
+             `components/FellBack.tsx` renders it on every surface. */
+          noteRead(name, false, e);
+          console.error(`[pantara] the ${name} overlay failed — the generated record stands:`, e);
+        });
       return done;
     },
   };
