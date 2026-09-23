@@ -31,7 +31,7 @@ export async function joinPantara(answers: {
   const handle = String(answers.handle ?? "").trim().toLowerCase();
   const shape = readHandle(handle);
   if (!shape.ok) return refused(shape.why);
-  if (MEMBER_BY_HANDLE[handle]) return refused("Taken by a member who is already here — try another.");
+  if (MEMBER_BY_HANDLE[handle]) return refused("Taken by a member who is already here — try another.", "not-yours");
 
   const kind = answers.kind === "organisation" ? "organisation" : answers.kind === "person" ? "person" : null;
   const picked = Array.isArray(answers.picked)
@@ -49,7 +49,7 @@ export async function joinPantara(answers: {
       [id, handle, kind, JSON.stringify(picked), capital, JSON.stringify(consent), at]);
   } catch (e) {
     console.error("[pantara] joinPantara refused:", e);
-    return refused("Taken by a member who is already here — try another.");
+    return refused("Taken by a member who is already here — try another.", "not-yours");
   }
   /* the next read sees them — `hydrate()` caches per process */
   refreshMembers();

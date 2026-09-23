@@ -26,13 +26,20 @@ export async function sayOnWire(input: {
   act: string; body: string; deferred?: string; audience?: string; parent?: string;
 }): Promise<Did> {
   const who = await viewer();
-  if (!who) return refused("You are not signed in, so there is nobody to write it under.");
+  if (!who) return refused("You are not signed in, so there is nobody to write it under.", "nobody");
 
   const act = String(input.act ?? "");
   const body = String(input.body ?? "").trim();
   if (!body) return refused("There is nothing in the box to write.");
+  /* ⛔ THE REFUSAL NAMES THE ROW THAT OWNS THE ACT, NOT THE ROUND. `G2` built
+     the permission model; the acts themselves are still being written, and a
+     member reading "round 23 owns it" after round 23 has landed is reading a
+     sentence that has quietly stopped being true. */
   if (!SPEAKS.has(act))
-    return refused(`“${act}” changes somebody else's work and needs a permission model. Round 23's G2 owns it.`);
+    return refused(act === "verify"
+      ? "A tick is half of what closes a job and releases money. It is written from the job itself, by the issuer or the holder — G3 builds it."
+      : `“${act}” changes somebody else's work. Cutting, quoting and offering are written from the job they act on — G5 builds them.`,
+      "not-yours");
 
   const tail = input.deferred ? String(input.deferred).trim() : "";
   const written = [body, tail].filter(Boolean).join("\n\n");
@@ -62,7 +69,7 @@ export async function sayOnWire(input: {
   const parent = parentLabel
     ? (await sql<{ id: string }>(`select id::text as id from posts where label = $1`, [parentLabel]))[0]
     : null;
-  if (parentLabel && !parent) return refused("The post you are answering is not in the record.");
+  if (parentLabel && !parent) return refused("The post you are answering is not in the record.", "not-here");
 
   try {
     const soc = input.audience && input.audience !== "everyone"

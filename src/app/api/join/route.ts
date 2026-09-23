@@ -9,6 +9,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { joinPantara } from "@/server/acts/joinPantara";
+import { statusOf } from "@/server/acts/_shape";
 import { open, COOKIE, TTL_DAYS } from "@/lib/db/session";
 
 export const runtime = "nodejs";
@@ -22,7 +23,7 @@ export async function POST(req: Request) {
     handle: String(b.handle ?? ""), kind: b.kind, picked: b.picked, capital: b.capital,
     consent: (b.consent ?? {}) as { record?: string; card?: string; contact?: string },
   });
-  if (!out.ok) return NextResponse.json({ error: out.says }, { status: /Taken/.test(out.says) ? 409 : 400 });
+  if (!out.ok) return NextResponse.json({ error: out.says }, { status: statusOf(out.why) });
 
   const handle = String((out.shows as { handle: string }).handle);
   const token = await open(handle);

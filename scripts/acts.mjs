@@ -79,9 +79,19 @@ try {
       findings.push(`${f}: ${writes} write statements and no transaction — if it needs two it is two acts, or a transaction with a name of its own`);
     if (!writes) findings.push(`${f}: writes nothing — an act that changes nothing is a read`);
 
-    /* 3 · a guard is a WHERE clause */
+    /* ─── 3 · A GUARD IS A `WHERE` CLAUSE, AND ROUND 23's `G2` MAKES IT
+       STRUCTURAL RATHER THAN A HABIT ────────────────────────────────────────
+       ⛔ **THE VIEWER'S OWN ID MUST APPEAR IN THE STATEMENT** — in the `where`
+       that narrows it, or in the values that write it. *An act that reads the
+       session and then writes a row the session does not appear in has read the
+       viewer for decoration.*
+       ⚑ The exception is the same one rule 2 has and it is the same fact: an
+       act with `NO VIEWER:` has no session to put anywhere. */
     const guarded = /\bwhere\b/i.test(bare) || /insert\s+into/i.test(bare);
     if (!guarded) findings.push(`${f}: its statement has no “where” — a guard in the caller is one a new caller forgets`);
+    const spendsViewer = /who\.id\b/.test(bare);
+    if (readsViewer && !spendsViewer)
+      findings.push(`${f}: reads the session and its statement never names \`who.id\` — the viewer is read for decoration, and the guard is somewhere a new caller can forget`);
 
     /* 4 · it returns what the surface should now show */
     if (!/\b(did|refused)\s*\(/.test(bare))

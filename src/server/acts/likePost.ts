@@ -16,10 +16,10 @@ import { did, refused, type Did } from "./_shape";
 
 export async function likePost(postLabel: string): Promise<Did> {
   const who = await viewer();
-  if (!who) return refused("You are not signed in, so there is nobody to count.");
+  if (!who) return refused("You are not signed in, so there is nobody to count.", "nobody");
 
   const post = (await sql<{ id: string }>(`select id::text as id from posts where label = $1`, [postLabel]))[0];
-  if (!post) return refused("That post is not in the record — nothing was counted.");
+  if (!post) return refused("That post is not in the record — nothing was counted.", "not-here");
 
   try {
     const liked = await tx(async (q) => {

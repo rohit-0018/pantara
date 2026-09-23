@@ -183,7 +183,37 @@ designs without naming its sources, and the queue will not promote one that fail
   directions. **Plus `D2`'s own fail-drive, which has never yet run anywhere:** insert a job naming a
   member who does not exist and assert **the database** refuses it. **Driven to fail first.**
 
-- [ ] **G2 · WHO MAY DO WHAT, AND IT IS A `WHERE` CLAUSE**
+- [x] **G2 · WHO MAY DO WHAT, AND IT IS A `WHERE` CLAUSE**
+
+  ✅ **CLOSED. `npm run deny` performs every act in the seam as somebody who may not, and every one of
+  them refuses — in its own words.** *`npm run walk` is **twenty-seven** links.*
+
+  ⛔ **THE POPULATION IS DERIVED FROM `src/server/acts/`, WHICH IS THE WHOLE POINT.** *An act added by
+  `G3`, `G4`, `G5` or `G6` arrives at this gate already failing: **no denial case, and the gate names
+  it**.* **That is the difference between a permission model and a habit — the next act cannot be
+  written without one.**
+
+  ✅ **AND THE STRUCTURAL HALF IS IN `npm run acts`: an act that reads the session and never names
+  `who.id` in its statement is named.** *Reading the viewer and then writing a row the viewer does not
+  appear in is reading it for decoration — and the guard is then somewhere a new caller can forget.*
+
+  > # ⛔ **THE FAULT THIS ROW FOUND IN ITS OWN WORK: A PERMISSION MODEL THAT IS LEGIBLE ONLY AS ENGLISH IS NOT A MODEL.**
+  > *`G1` left each route deciding its status code by GREPPING the refusal's prose —
+  > `/permission model/.test(out.says) ? 403 : 400`.* **So the day a sentence was reworded the status
+  > changed with it, silently** — and it was: rewording `sayOnWire`'s refusal turned a 403 into a 400
+  > and the gate went red for a wording.
+  > ✅ **A refusal carries a KIND now — `nobody` · `not-yours` · `not-here` · `refused` — and one
+  > function maps it.** *The sentence is for the member; the kind is for the caller.*
+
+  ✅ **AND THE `likePost` CASE IS TWO REFUSALS BECAUSE THEY ARE TWO DIFFERENT GUARDS.** *A cookieless
+  request never reaches the act — `D4`'s door turns it round — so the act's own denial is driven WITH
+  a session, on a post that is not in the record.* ⛔ **A gate that only proved the door would be
+  proving round 21's work and calling it this row's.**
+
+  ⚑ **AND THE REFUSALS NAME THE ROW THAT OWNS THE ACT RATHER THAN THE ROUND.** *`verify` says the tick
+  is written from the job itself and `G3` builds it; `cut`, `quote` and `offer` say `G5` does.* **A
+  member reading "round 23 owns it" after round 23 has landed is reading a sentence that has quietly
+  stopped being true.**
 
   **THE END.** Every act states who may perform it, in the statement itself, and a member cannot
   perform an act on work that is not theirs.

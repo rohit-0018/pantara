@@ -40,9 +40,9 @@ const WRITABLE: Record<string, (v: unknown) => unknown> = {
 
 export async function changeAboutYourself(field: string, value: unknown): Promise<Did> {
   const who = await viewer();
-  if (!who) return refused("You are not signed in, so there is no profile to change.");
+  if (!who) return refused("You are not signed in, so there is no profile to change.", "nobody");
   if (!Object.prototype.hasOwnProperty.call(WRITABLE, field))
-    return refused(`“${field}” is not a field you set. Verification, credentials and your tier are the platform's own — the ruling is on your record.`);
+    return refused(`“${field}” is not a field you set. Verification, credentials and your tier are the platform's own — the ruling is on your record.`, "not-yours");
 
   try {
     await sql(`update members set ${field} = $1 where id = $2`, [WRITABLE[field](value), who.id]);
