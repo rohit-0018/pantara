@@ -179,7 +179,30 @@ code before the account can act.*
 - **DRIVEN:** join with a real address, receive the code, enter a wrong one and be refused by name,
   enter the right one, and act.
 
-- [ ] **J4 · SIGNING IN REQUIRES THE CREDENTIAL, AND THE PERSONA SWITCHER DIES**
+- [x] **J4 · SIGNING IN REQUIRES THE CREDENTIAL, AND THE PERSONA SWITCHER DIES**
+
+✅ **CLOSED, AND ALL FOUR OF ITS LINES ARE DRIVEN IN `npm run join`:** *signing in takes an email and
+a password · **the door names no members at all** · **a bare handle posted at the sign-in route is
+refused** · and **an invented member cannot be signed in as at all**, driven against the protagonist,
+who is the one anybody would try.* *`npm run walk` is **thirty-six** links.*
+
+✅ **THE LIST IS GONE AND NOTHING REPLACES IT.** *Round 21's door listed every member in the system
+with a button beside each name — Pantara's own house account included — and `D4` wrote it that way on
+purpose, saying so out loud: "a product that discloses its own incompleteness is the deliverable; one
+that hides it is a lie with a session table."* **It was right, and the incompleteness is over.**
+
+✅ **ONE SENTENCE FOR BOTH HALVES OF A REFUSAL, AND THE WORK IS DONE EITHER WAY** — `whoOwns` compares
+against a dummy hash when there is no row, so a missing address and a wrong password cost the same.
+⛔ *Telling them apart would turn the form into a list of who has an account, on the page that just
+deleted one.*
+
+✅ **SIGNING IN IS A READ AND THE ROUTE COMPOSES IT.** *It was written as an act and `npm run acts`
+refused it in one line — "writes nothing — an act that changes nothing is a read".* **The only write
+in signing in is the session, and `db/session.ts` has owned that since round 22 because an act may
+not own the thing that makes a viewer.**
+
+⚑ **AND THE OLD DOOR'S THREE CSS RULES ARE DELETED RATHER THAN ORPHANED** — `npm run dead` named all
+three the moment the list went, and `ROUND-17`'s rule is that a retraction removes the arguments too.
 
 **THE END:** *knowing a handle gets you nothing.*
 

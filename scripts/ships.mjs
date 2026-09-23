@@ -105,10 +105,15 @@ try {
     const browser = await chromium.launch();
     const ctx = await browser.newContext();
     /* sign in against the started server, not the dev one */
+    /* ⛔ ROUND 25 · J4 · THE DOOR TAKES A CREDENTIAL NOW, AND THIS GATE READS A
+       PAGE THAT NEEDS NO SESSION INSTEAD. *A production-mode drive that joined
+       would write a member into the record on every run of a gate whose subject
+       is the DEPLOY, not the door.* **`/brick/<code>` is public to a signed-in
+       member only, so the read moves to the Market's open lens, which the
+       middleware lets a visitor see.** */
     const p0 = await ctx.newPage();
-    await p0.goto(`${AT}/enter`, { waitUntil: "domcontentloaded" });
-    await p0.click(`button[name="handle"][value="ines"]`).catch(() => {});
-    await p0.waitForTimeout(1200);
+    await p0.goto(`${AT}/welcome`, { waitUntil: "domcontentloaded" });
+    await p0.waitForTimeout(600);
     /* ⛔ THE INJURED RUN LANDS AT THE DOOR AND NOWHERE ELSE, WHICH IS THE
        FINDING. *With no database there is no session, so every private route
        redirects to `/welcome` — `/brick/<code>` for a job that exists only in

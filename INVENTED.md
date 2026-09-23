@@ -2933,3 +2933,18 @@ never did: it had been eating the open jobs one run at a time until the walk sai
 **Bound to:** *joining being the only way in.* The moment there is a second, this file has to choose.
 **To reverse:** a route that mints a session for a handle. ⛔ **That is a backdoor in the product,
 which is the thing this round exists to remove.**
+
+## ROUND 25 · J4 · ONE SENTENCE FOR BOTH HALVES OF A REFUSAL — `db/credentials.ts`
+
+**Functional.** "No address here" and "wrong password" get the same words, and the comparison runs
+against a dummy hash when there is no row so the two paths cost the same.
+
+⛔ **THE INVENTION IS REFUSING TO BE HELPFUL.** *Telling a stranger which half was wrong turns the
+sign-in form into a list of who has an account — on the page that has just deleted exactly such a
+list.* **The sentence says so out loud — "Nothing else about the account is said here, on purpose" —
+because a refusal that looks unhelpful and is not explained reads as a bug.**
+
+**Bound to:** *the door being reachable by anybody.* A door behind an invite that has already been
+proven could afford to say which.
+**To reverse:** two messages. ⛔ **Then the account-enumeration hole is back and `npm run join`'s
+"the refusal says nothing about the address" goes red.**

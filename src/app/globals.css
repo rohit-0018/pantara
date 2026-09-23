@@ -942,6 +942,35 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   color: var(--color-ink-2); flex: 1 1 260px; min-width: 0;
 }
 
+/* ⛔ ROUND 25 · J4 · THE DOOR. `notes/door-credential-sources.md` ③ — refero
+   `4fd4d6f2` (Zara, sign in), chosen for being the FURTHEST thing in the
+   library from this product: a compact column of fields, small uppercase
+   labels, a strict vertical rhythm. **Its severity is refused** — this product
+   has radii and a brand fill, and §④ says those are not a reference's to
+   change. */
+.en { display: grid; gap: 14px; max-width: 46ch; padding: 24px 0 60px; }
+.en h1 {
+  font-family: var(--font-display); font-size: var(--t-display);
+  letter-spacing: -0.03em; line-height: 1.05; margin: 0; color: var(--color-ink);
+}
+.en p { margin: 0; font-size: var(--t-body); line-height: 1.55; color: var(--color-ink-2); }
+.en form { display: grid; gap: 6px; margin-top: 8px; }
+.en label {
+  font-size: var(--t-meta); font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--color-ink-3); margin-top: 10px;
+}
+.en input {
+  height: 52px; padding: 0 20px; border: 0; outline: none;
+  border-radius: var(--r-pill); background: var(--color-sunk);
+  font-size: var(--t-lead); color: var(--color-ink); font-family: inherit; width: 100%;
+}
+.en i {
+  font-style: normal; font-size: var(--t-meta); line-height: 1.5; color: var(--color-ink);
+  border-left: 2px solid var(--color-delivered); padding-left: 9px; margin-top: 10px;
+}
+.en-go { margin-top: 14px; }
+.en-note { font-size: var(--t-meta); line-height: 1.5; color: var(--color-ink-3); }
+
 /* ⛔ ROUND 25 · J3 · THE CODE SCREEN. `notes/door-credential-sources.md` ②:
    heading, one line with the address echoed, one full-width field, the answer
    DIRECTLY UNDER IT, one filled primary and one quiet way out. The modal over a
@@ -4841,26 +4870,13 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 .mk-honest { margin: 0; font-size: var(--t-meta); color: var(--color-ink-3); line-height: 1.5; max-width: 76ch; }
 .mk-honest b { font-weight: 650; color: var(--color-ink-2); }
 
-/* ─── ROUND 21 · D4 · THE SIGN-IN DOOR ───────────────────────────────────────
-   ⛔ THE BOUNDARY IS PROSE AT FULL INK, NOT A WARNING STRIP. A coloured band
-   would make the product's own honesty look like an error state. */
-.en-warn { margin: 0; font-size: var(--t-body); color: var(--color-ink-2); line-height: 1.55; max-width: 76ch; }
-.en-warn b { color: var(--color-ink); font-weight: 700; }
-.en-warn code { font-size: var(--t-meta); }
-.en-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
-.en-who {
-  display: flex; gap: 10px; align-items: center; text-align: left;
-  padding: 9px 11px; border-radius: var(--r-card); background: var(--color-surface);
-}
-.en-who:hover { background: var(--color-sunk); }
-/* ⛔ ONE OF SIXTY-FIVE WEARS IT, and it is the one the record can actually
-   show you — which is the boundary above restated as a control rather than
-   said twice in prose. */
-.en-who[data-me] { background: var(--color-brand); }
-.en-who[data-me] b, .en-who[data-me] i { color: var(--color-ink); }
-.en-who span { display: grid; gap: 1px; min-width: 0; }
-.en-who b { font-size: var(--t-body); font-weight: 650; }
-.en-who i { font-style: normal; font-size: var(--t-micro); color: var(--color-ink-3); }
+/* ⛔ ROUND 25 · J4 · THE SIGN-IN DOOR'S OLD RULES ARE DELETED, NOT ORPHANED.
+   *`.en-warn`, `.en-list` and `.en-who` dressed a list of every member in the
+   system with a button beside each name — `npm run dead` named all three the
+   moment the list went.* **`ROUND-17`: when a rule is retracted, grep for its
+   reason** — and the reason these existed ("one of sixty-five wears the brand,
+   and it is the one the record can actually show you") is a sentence about a
+   product that no longer exists. `.en` above is what replaced them. */
 
 /* ⛔ ROUND 21 · D5 · a write that was refused, said where the press was */
 .cmp-refused { display: block; font-size: var(--t-meta); color: var(--color-disputed-deep); line-height: 1.45; max-width: 62ch; padding-top: 6px; }

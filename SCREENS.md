@@ -227,12 +227,12 @@ not how a screen LOOKS but how it is ORDERED and where the action sits.**
 - **facts:** visibility as a share with its denominator, counted from the answers under it · a month's change as `flat` unless it is bigger than the scan can see · a gap as a named absence · a proposed job as a line anybody can check, with the Clerk's verdict beside it and two columns only where a line changed · a refusal as its own row in the same list, carrying what would make it pass · **one primary, not two — the second control is the surface's, not the House's.**
 
 ### `/enter`
-- **for:** Choose who to be. The session is a row in a table, not a token in your browser.
-- **primary:** Ines Okonkwo-Barreto
-- **first:** The members who exist
-- **second:** The record still has one protagonist.
-- **onward:** /
-- **facts:** every member who exists, as a press · ⛔ **AND THE BOUNDARY BEFORE THE CHOICE, NOT AFTER IT: `ME` is the key the seeded record is GENERATED from — 306 references — so signing in as anybody else shows you Ines's record with your name on it.** *That is a boundary of the generated record and not of the session, and this surface exists to say so rather than to hide it.* ⚑ **It is one of four public routes** — the front door, the join funnel, this, and the handle check — *and the list lives in one file the resolver reads, because a per-route decision is how a public set becomes an accident.*
+- **for:** Sign in with the address you joined with and the password you set. Nothing else gets you in.
+- **primary:** Sign in
+- **first:** Sign in
+- **second:** The address you joined with, and the password you set.
+- **onward:** /onboarding
+- **facts:** ⛔ **NO MEMBER IS NAMED ON THIS PAGE.** *Round 21 listed every member in the system with a button beside each name — Pantara's own house account included — and said so out loud because there was no credential to ask for. There is one now.* · an email and a password, and neither is optional · ⛔ **ONE SENTENCE FOR BOTH HALVES OF A REFUSAL** — "no address here" and "wrong password" are two different facts, and telling them apart turns this form into a list of who has an account · **the record's own members named once, as what they are: scenery with no password** · ⚑ *an unverified account signs in and lands where it was going — `J3`: a check stops an ACT, never a READ.*
 
 ### `/evidence/in`
 - **for:** The hundred and sixty answers your visibility figure was counted from.

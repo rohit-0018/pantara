@@ -12,7 +12,7 @@
    Run with the dev server up:  npm run join                                 */
 import { chromium } from "playwright";
 import { BASE, aim, budget } from "./_base.mjs";
-import { fillFunnel, finishFunnel, proveAddress, stepOf } from "./_funnel.mjs";
+import { CREDENTIAL, fillFunnel, finishFunnel, proveAddress, stepOf } from "./_funnel.mjs";
 await aim();
 
 const SELFTEST = process.argv.includes("--selftest");
@@ -110,15 +110,63 @@ const c2 = await fresh();
 const p2 = await c2.newPage();
 await p2.goto(BASE + "/enter", { waitUntil: "domcontentloaded" });
 await settle(p2);
+/* ⛔ ROUND 25 · J4 · THE DOOR LISTS NOBODY, AND THAT IS THE ASSERTION NOW.
+   *It used to click the member out of a list; the list is what `J4` deletes,
+   and a gate that still clicked one would be keeping the hole alive.* */
 const door = await p2.locator("main").innerText();
-const listed = door.includes(`@${handle}`);
-if (!listed) findings.push("the door does not list the member who just joined — they cannot come back");
-await p2.locator(`button[name="handle"][value="${handle}"]`).first().click({ timeout: 8000 }).catch(() => {});
+const listed = !/@[a-z0-9-]{3,}/.test(door);
+if (!listed) findings.push("⛔ the door still names members — anyone with the URL can pick one");
+await p2.locator("#en-email").fill(`${handle}@${CREDENTIAL.domain}`, { timeout: 8000 }).catch(() => {});
+await p2.locator("#en-pass").fill(CREDENTIAL.password, { timeout: 8000 }).catch(() => {});
+await p2.locator('button[type="submit"]').first().click({ timeout: 8000 }).catch(() => {});
 await p2.waitForURL((u) => !u.pathname.startsWith("/enter"), { timeout: 15000 }).catch(() => {});
 await p2.goto(BASE + "/record", { waitUntil: "domcontentloaded" });
 await settle(p2);
 const sameMember = p2.url().includes(`/record/${handle}`);
 if (!sameMember) findings.push(`signing back in is not the same member — /record went to ${p2.url()}`);
+
+/* ─── ⑦ ⛔ AND THE OLD PATH IS DEAD ─────────────────────────────────────────
+   **`J4`'s own line: "a drive proves the old path is dead — post a bare handle
+   at the sign-in route and be refused."** *The door was a `<form>` posting a
+   handle to a server action; a form post carrying only a handle must now get a
+   member nowhere.* ⚑ *It is checked by what it DOES — no session cookie — and
+   not by a status code, because a server action answers 200 either way.* */
+B.spend("a bare handle at the door");
+const c3 = await fresh();
+const p3 = await c3.newPage();
+await p3.goto(BASE + "/enter", { waitUntil: "domcontentloaded" });
+await settle(p3);
+await p3.evaluate(async (h) => {
+  const f = document.querySelector("form");
+  if (!f) return;
+  const i = document.createElement("input");
+  i.name = "handle"; i.value = h; f.appendChild(i);
+  /* the credential fields are `required`, so the browser would stop the submit
+     before it left the page — a bare handle is exactly a submit with neither */
+  for (const el of f.querySelectorAll("input[required]")) el.removeAttribute("required");
+  f.requestSubmit();
+}, handle);
+await p3.waitForTimeout(2500);
+const bareCookie = (await c3.cookies()).find((c) => c.name === "pantara.session");
+const bareRefused = !bareCookie;
+if (!bareRefused) findings.push("⛔ a bare handle posted to the door signed somebody in");
+
+/* ⛔ AND AN INVENTED MEMBER CANNOT BE SIGNED IN AS AT ALL, which is `J4`'s
+   fourth line. *The protagonist is the one this product was generated around
+   and the one anybody would try; she has no credential row, so the door does
+   not know her.* ⚑ **The password is irrelevant and that is the point** —
+   `whoOwns` runs the comparison against a dummy hash so a missing address and a
+   wrong password cost the same. */
+await p3.goto(BASE + "/enter", { waitUntil: "domcontentloaded" });
+await settle(p3);
+await p3.locator("#en-email").fill("ines@pantara.test").catch(() => {});
+await p3.locator("#en-pass").fill(CREDENTIAL.password).catch(() => {});
+await p3.locator('button[type="submit"]').first().click({ timeout: 8000 }).catch(() => {});
+await p3.waitForTimeout(2000);
+const inventedIn = (await c3.cookies()).some((c) => c.name === "pantara.session");
+const inventedOut = !inventedIn;
+if (inventedIn) findings.push("⛔ an invented member was signed in as — the record's own members have a way in");
+await c3.close();
 
 if (SELFTEST) {
   const caught = refusedTaken && nextDisabled;
@@ -139,7 +187,10 @@ console.log(`    ${canAct ? "✓" : "✗"}  ⛔ and only then can the account wr
 console.log(`    ${saidFree ? "✓" : "✗"}  a free one is said to be free, in the field`);
 console.log(`    ${landed.includes(`/record/${handle}`) ? "✓" : "✗"}  the last control is an act: it lands on the member's own record`);
 console.log(`    ${rowExists ? "✓" : "✗"}  the row exists — the handle now reads as taken`);
-console.log(`    ${listed && sameMember ? "✓" : "✗"}  close the browser, come back, sign in: the same member\n`);
+console.log(`    ${listed ? "✓" : "✗"}  ⛔ the door names no members at all`);
+console.log(`    ${bareRefused ? "✓" : "✗"}  ⛔ a bare handle at the sign-in route is refused`);
+console.log(`    ${inventedOut ? "✓" : "✗"}  ⛔ and an invented member cannot be signed in as at all`);
+console.log(`    ${sameMember ? "✓" : "✗"}  close the browser, come back with the credential: the same member\n`);
 
 if (findings.length) {
   console.log(`  ⛔ ${findings.length} finding(s)\n${findings.map((f) => "    " + f).join("\n")}\n`);

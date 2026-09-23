@@ -17,7 +17,7 @@
    Run with the dev server up:  npm run profile                             */
 import { chromium } from "playwright";
 import { BASE, aim, budget } from "./_base.mjs";
-import { ANSWERS, fillFunnel, finishFunnel, proveAddress, stepOf } from "./_funnel.mjs";
+import { ANSWERS, CREDENTIAL, fillFunnel, finishFunnel, proveAddress, stepOf } from "./_funnel.mjs";
 await aim();
 
 const SELFTEST = process.argv.includes("--selftest");
@@ -69,12 +69,28 @@ if (/repeat discount|weigh 0\.0|0 confirmed jobs/i.test(own))
   findings.push("the profile runs the standing formulas over nothing — the zeroed record is back");
 
 /* ─── ③ IN A SECOND BROWSER, WHICH IS THE WHOLE PROOF ───────────────────── */
-B.spend("somebody else reads it");
+B.spend("somebody else joins and reads it");
+/* ⛔ ROUND 25 · J4 · THE SECOND MEMBER IS ONE THIS DRIVE MAKES. *It used to
+   sign in as `ines`, and an invented member has no credential.* */
+const other = `read${Date.now().toString(36)}`;
+const cJoin = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+const pJoin = await cJoin.newPage();
+await pJoin.goto(`${BASE}/onboarding`, { waitUntil: "domcontentloaded" });
+await settle(pJoin);
+await fillFunnel(pJoin, other);
+await finishFunnel(pJoin);
+await cJoin.close();
+
 const c2 = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
 const p2 = await c2.newPage();
 await p2.goto(`${BASE}/enter`, { waitUntil: "domcontentloaded" });
 await settle(p2);
-await p2.locator('button[name="handle"][value="ines"]').first().click({ timeout: 8000 }).catch(() => {});
+/* ⛔ ROUND 25 · J4 · `ines` IS AN INVENTED MEMBER AND CANNOT BE SIGNED IN AS.
+   *This step asked whether the editor is drawn on somebody ELSE's record, and
+   any other member does; the drive makes one.* */
+await p2.locator("#en-email").fill(`${other}@${CREDENTIAL.domain}`, { timeout: 8000 }).catch(() => {});
+await p2.locator("#en-pass").fill(CREDENTIAL.password, { timeout: 8000 }).catch(() => {});
+await p2.locator('button[type="submit"]').first().click({ timeout: 8000 }).catch(() => {});
 await p2.waitForURL((u) => !u.pathname.startsWith("/enter"), { timeout: 15000 }).catch(() => {});
 await p2.goto(`${BASE}/record/${handle}`, { waitUntil: "domcontentloaded" });
 await settle(p2);

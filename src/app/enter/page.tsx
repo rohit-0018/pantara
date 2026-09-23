@@ -1,124 +1,118 @@
-/* ─── ROUND 21 · D4 · THE DOOR LISTS THE MEMBERS WHO EXIST ──────────────────
+/* ─── ROUND 25 · J4 · KNOWING A HANDLE GETS YOU NOTHING ─────────────────────
 
-   ⛔ **AND IT SAYS WHAT SIGNING IN AS SOMEBODY ELSE ACTUALLY GETS YOU, WHICH IS
-   THE HONEST HALF OF THIS ROUND.** *`ME` is a key the record is GENERATED from
-   — 306 references — so a second member sees Ines's record with their name on
-   the rail.* **A product that discloses its own incompleteness is the
-   deliverable; one that hides it is a lie with a session table.**         */
+   > # ⛔ **WHAT THIS PAGE WAS, UNTIL TODAY: A LIST OF EVERY MEMBER IN THE SYSTEM WITH A BUTTON BESIDE EACH NAME.**
+   > *Pantara's own house account included. Its sign-in read only a handle.*
+   > **Anyone with the URL could be anyone**, and `D4` wrote it that way on
+   > purpose in round 21, when there was no credential to ask for and the honest
+   > thing was to say so out loud rather than to pretend.
+   > ⚑ *That page's own header argued the case: "a product that discloses its
+   > own incompleteness is the deliverable; one that hides it is a lie with a
+   > session table."* **It was right, and the incompleteness is over.**
+
+   ⛔ **THE LIST IS GONE AND NOTHING REPLACES IT.** *An email, a password, and
+   the refusal says nothing about which half was wrong.* **Invented members have
+   no credential row and cannot be signed in as at all** — `J4`'s ruling, and
+   `lib/db/credentials.ts` is where it is enforced.
+
+   ── THE COMPOSITION · `notes/door-credential-sources.md` ③ ──────────────────
+
+   > Refero `4fd4d6f2` (Zara, *Sign in*) — **chosen because it is the furthest
+   > thing in the library from this product**, which is rule 5. *A compact
+   > column of fields, small uppercase labels, a strict vertical rhythm with
+   > generous space.*
+   ⛔ **REFUSED: its severity.** *No rounding, no shadow, monochrome, a button
+   "more like a functional label than a control" — this product has radii
+   tokens, twelve domain hues and a brand fill, and §④ says those are not a
+   reference's to change.*
+
+   MOTION: none. ⚑ `STILL.md` — *a sign-in form that performs is a sign-in form
+   asking to be admired, and the one thing a member wants here is to be
+   through it.*                                                            */
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { pageMeta } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
-import { H, Panel } from "@/components/prim";
-import { Avatar } from "@/components/Picture";
-import { MEMBERS, MEMBER_BY_HANDLE, ME } from "@/lib/seed";
-import { sql } from "@/lib/db/pg";
-import { hydrate } from "@/lib/db/members";
-import { SURFACE_HUE } from "@/lib/palette";
+import { Btn } from "@/components/prim";
+import { whoOwns } from "@/lib/db/credentials";
 import { open, COOKIE, TTL_DAYS } from "@/lib/db/session";
 
 export const metadata = pageMeta("welcome");
 export const dynamic = "force-dynamic";
 
-export default async function Enter({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const sp = await searchParams;
-  const to = typeof sp.to === "string" ? sp.to : "/";
+type SP = Record<string, string | string[] | undefined>;
+const one = (sp: SP, k: string) => (Array.isArray(sp[k]) ? sp[k]![0] : sp[k]) as string | undefined;
 
-  /* ─── ROUND 22 · E1 · THE DOOR LISTS THE MEMBERS THE TABLE HOLDS ──────────
-     ⛔ **IT LISTED THE GENERATED RECORD, SO A MEMBER CREATED AT THE DOOR COULD
-     NOT COME BACK THROUGH IT.** *`open(handle)` has always read the table —
-     `D4` wrote it that way — and the LIST was the half still reading the
-     fixture.* **`E1`'s checker is "close the context, reopen, sign in, assert
-     it is the same member", and that sentence was unreachable.**
-     ⚑ **And it falls back to the generated record rather than failing**, which
-     is the ruling `D3` took for the Wire and `E2` will take for the resolver:
-     a door that 500s because a migration has not run is worse than a door
-     listing 65 members it can still name. */
-  /* ⛔ ROUND 22 · E2 · AND THE NAMES COME FROM THE RESOLVER. Without this the
-     door lists a member it cannot name — which `E1` handled by printing the
-     handle and `E2` fixes properly. */
-  await hydrate();
-  let roll = MEMBERS.map((m) => m.handle);
-  try {
-    const rows = await sql<{ label: string }>(`select label from members order by label`);
-    /* ⛔ THE PROTAGONIST LEADS, AND `npm run job` IS WHY THIS LINE EXISTS.
-       Ordering by label alphabetically pushed `ME` off the first screen at 390
-       — and `ME` is the one member whose record this generated product can
-       actually show you, which is why `D4` gave them the brand fill and made
-       them this door's primary action. **The gate caught a primary action that
-       had quietly moved below the fold on a surface I changed for an unrelated
-       reason.** */
-    if (rows.length) roll = [
-      ...rows.filter((r) => r.label === ME).map((r) => r.label),
-      ...rows.filter((r) => r.label !== ME).map((r) => r.label),
-    ];
-  } catch { /* the fixture, named below rather than silently */ }
+export default async function Enter({ searchParams }: { searchParams: Promise<SP> }) {
+  const sp = await searchParams;
+  const to = one(sp, "to") ?? "/";
+  /* ⛔ THE REFUSAL COMES BACK IN THE ADDRESS, NOT IN A COOKIE OR A STORE. *A
+     server action that redirects loses its state; the alternative is a client
+     component holding a form this page does not need to be.* ⚑ **And it is a
+     flag, not the sentence** — the words live here, in one place, so the act
+     cannot say one thing and the page another. */
+  const refused = one(sp, "no") === "1";
 
   async function signIn(form: FormData) {
     "use server";
-    const handle = String(form.get("handle") ?? "");
-    const token = await open(handle);
-    if (!token) return;
-    (await cookies()).set(COOKIE, token, {
+    const email = String(form.get("email") ?? "");
+    const password = String(form.get("password") ?? "");
+    const where = String(form.get("to") ?? "/");
+    const out = await whoOwns(email, password);
+    if (!out.ok) redirect(`/enter?no=1&to=${encodeURIComponent(where)}`);
+
+    const token = await open(out.who.handle);
+    if (!token) redirect(`/enter?no=1&to=${encodeURIComponent(where)}`);
+    (await cookies()).set(COOKIE, token!, {
       httpOnly: true, sameSite: "lax", path: "/", maxAge: TTL_DAYS * 86400,
     });
-    redirect(String(form.get("to") ?? "/"));
+    /* ⛔ AN UNVERIFIED ACCOUNT SIGNS IN AND LANDS WHERE IT WAS GOING. *`J3`: it
+       may READ and may not ACT — a check stops an act, never a read — so
+       sending it to `/verify` instead would be a wall.* */
+    redirect(where);
   }
 
   return (
-    <Shell title="Sign in" hue={SURFACE_HUE.record}>
-      <div style={{ display: "grid", gap: 20, paddingTop: 6 }}>
-        <H level={2} /* ⛔ `walk` rule 20: "a row in a table, NOT a token in your browser" is an
-           inverted negation — the shape `VOICE.md` names as the machine's. It
-           says the positive thing, and the consequence, which is the part a
-           member can act on. */
-        sub={`All ${roll.length} of them. Your session is a row in a table, so signing out deletes it everywhere.`}>
-          The members who exist
-        </H>
+    <Shell title="Sign in" sub="Pantara">
+      <div className="en">
+        <h1>Sign in</h1>
+        <p>
+          The address you joined with, and the password you set.
+          {" "}<Link href="/onboarding">Not a member yet?</Link>
+        </p>
 
-        {/* ⛔ THE BOUNDARY, ON SCREEN, BEFORE THE CHOICE RATHER THAN AFTER IT. */}
-        <Panel>
-          <p className="en-warn">
-            <b>The record still has one protagonist.</b> <code className="fig">ME</code> is not a
-            label — it is the key the seeded record is generated from, and it decides which rooms you
-            are in, which requests are addressed to you and which jobs are yours to finish.{" "}
-            <b>Signing in as anybody but {ME} shows you {ME}&rsquo;s record with your name on it.</b>{" "}
-            That is a boundary of the generated record and not of the session, and it is written here
-            rather than discovered.
-          </p>
-        </Panel>
-
-        <form action={signIn} className="en-list">
+        <form action={signIn}>
           <input type="hidden" name="to" value={to} />
-          {/* ⛔ ALL OF THEM. The first draft sliced to 24 and the viewer gate failed
-              on `bea`, who is 25th — a list that hides members on a door whose
-              whole job is choosing one. */}
-          {/* ⛔ ROUND 21 · D4 · THE PROTAGONIST WEARS THE BRAND, and it is the
-              honest primary rather than a decorated one: `ME` is the one member
-              whose record this generated product can actually show you, which
-              the panel above says in words. `npm run job` caught that nothing
-              here carried it. ⚑ And a JSX comment cannot be the direct child of
-              a `map` returning `(` — it is an expression position, not a
-              children one, which cost one build. */}
-          {roll.map((h) => {
-            const m = MEMBER_BY_HANDLE[h];
-            return (
-              <button key={h} name="handle" value={h} type="submit"
-                className="en-who" data-me={h === ME ? "" : undefined}>
-                <Avatar handle={h} size={32} />
-                <span>
-                  {/* ⛔ ROUND 22 · E1 · A MEMBER WHO JOINED AT THE DOOR HAS AN ID
-                      AND A LABEL AND NOTHING ELSE — `D1` moved identity and no
-                      attributes. Their handle IS their name here, and saying so
-                      beats printing "undefined" or hiding them from the list
-                      they were just added to. `E2` moves the attributes. */}
-                  <b>{m?.name ?? `@${h}`}</b>
-                  <i className="fig">@{h}{h === ME ? " · the protagonist" : m ? "" : " · joined here, nothing else known yet"}</i>
-                </span>
-              </button>
-            );
-          })}
+
+          <label htmlFor="en-email">Email</label>
+          <input id="en-email" name="email" type="email" autoComplete="email" required
+            placeholder="you@example.com" />
+
+          <label htmlFor="en-pass">Password</label>
+          <input id="en-pass" name="password" type="password" autoComplete="current-password" required />
+
+          {/* ⛔ ONE SENTENCE FOR BOTH HALVES, AND IT IS NOT LAZINESS. *"No
+              address here" and "wrong password" are two different facts, and
+              telling them apart turns this form into a list of who has an
+              account* — which is the thing the page above it just deleted. */}
+          {refused && (
+            <i>
+              That address and that password do not go together. Nothing else
+              about the account is said here, on purpose.
+            </i>
+          )}
+
+          <span className="en-go"><Btn tone="brand" type="submit">Sign in</Btn></span>
         </form>
+
+        {/* ⛔ AND THE RECORD'S OWN MEMBERS ARE NAMED AS WHAT THEY ARE, ONCE.
+            *Round 21 listed them because there was nothing else to offer; the
+            honest version of that disclosure is one line saying they exist and
+            cannot be entered.* */}
+        <span className="en-note">
+          The members the platform wrote are scenery: they have no password and
+          nobody can sign in as them. <Link href="/welcome">What Pantara is</Link>.
+        </span>
       </div>
     </Shell>
   );
