@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Generated } from "@/components/Generated";
 import { pageMeta } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
 import { Panel, Label, H, Btn, Chip, MemberName, Empty } from "@/components/prim";
@@ -98,6 +99,12 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
        what changes is which half is open when you arrive, and the surface
        computes that from your own record rather than from a preference.* */
     <Shell title="Pantara Studio" sub={tab === "accept" ? "What you accept" : running ? "What you are running" : "Start something"} hue={hue} wide>
+      {/* ⛔ ROUND 22 · E5 · WHOSE LIFE THIS IS. The record is generated
+          around one protagonist — `D4` named that boundary and it has not
+          moved — so a member who is not them reads somebody else's figures
+          here. Saying so is the only honest thing this round can do, and the
+          sentence names what puts their own rows on it. */}
+      <Generated what="studio" does="start something" />
       <div style={{ display: "grid", gap: 26, paddingTop: 6 }}>
 
         {/* ⛔ ROUND 16 · §J1 · THE WORKSHOP'S ACT WAS EIGHT HUNDRED PIXELS DOWN,

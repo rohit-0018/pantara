@@ -357,7 +357,39 @@ the rule is that there IS a reference, studied, before the drawing starts.*
   member B's profile and assert the **database** refuses it. **Driven to fail first** by removing the
   subject clause and watching the cross-write succeed.
 
-- [ ] **E5 · WHAT IS STILL LOCKED SAYS WHAT WOULD UNLOCK IT**
+- [x] **E5 · WHAT IS STILL LOCKED SAYS WHAT WOULD UNLOCK IT**
+
+  ✅ **CLOSED. `npm run empty` makes a member minutes old with no rows at all and walks every place on
+  the rail — read off the rail itself, never typed — and all six pass.** *`npm run walk` is
+  **twenty-five** links.*
+
+  > # ⛔ **THE CHECKER FOUND THE OPPOSITE OF WHAT IT WAS LOOKING FOR, AND THAT IS THE ROW.**
+  > *It was written to catch "a blank, a zero pretending to be a measurement, or a figure computed
+  > from nothing".* **Nothing was blank and almost nothing was zero. `/work` showed a brand-new member
+  > **46 non-zero figures**, `/` showed 42, `/inbox` 6** — *every one of them the protagonist's,
+  > because the record is generated around one member and those pages read it.*
+  > ⛔ **THAT IS WORSE THAN A ZERO: a zero says nothing has happened, and this says something has
+  > happened TO YOU that happened to somebody else.**
+
+  ✅ **WHAT THE ROUND CAN DO ABOUT IT IS WHAT `D4` DID ON `/enter`: SAY IT ON THE SCREEN.**
+  *`components/Generated.tsx` — "**This is Ines Okonkwo-Barreto's work, not yours.** You joined
+  minutes ago and have no rows yet… **Yours appear here the moment you take a job**", with the control
+  that does it beside the sentence.* ⛔ **The second half is what makes it `E5`'s and not a
+  disclaimer** — *`HouseGate` is the same idea one tier over: "a paywall that will not say how much is
+  behind it is asking to be trusted on exactly the point it is being paid for."*
+  ⚑ **It is mounted on the four surfaces that read the protagonist — `/`, `/work`, `/inbox`, `/make`
+  — and the gate's population is DERIVED from where it is mounted**, so a page that starts reading
+  those rows joins the check by mounting the component rather than by somebody remembering.
+
+  ⛔ **AND THE BOUNDARY IS `D4`'s, UNMOVED: generating a second life for a second member is not a
+  session change.** *It is round 23 and beyond. What this round owed was that a member is never
+  quietly shown somebody else's life as their own, and that is delivered.*
+
+  > ⚑ **THE SELFTEST HAD TO BE REWRITTEN FOR THE SAME REASON THE ROW EXISTS.** *The first one required
+  > a member with no rows to have no non-zero figure anywhere and expected that to be impossible — and
+  > it **passed**, because every surface has one.* **The finding a row is built on cannot also be its
+  > injury.** *It holds a public surface to a disclosure it does not carry instead, and `/market` —
+  > 104 figures, generated around nobody — is named in one line.*
 
   **THE END.** A brand-new member with an empty record can see where they stand: what they have given,
   what it opened, and the one next step that opens the most.

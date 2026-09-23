@@ -79,7 +79,7 @@ not how a screen LOOKS but how it is ORDERED and where the action sits.**
 - **first:** Which one bites first
 - **second:** the countdown on the job that bites first
 - **onward:** /brick/
-- **facts:** a deadline as a countdown · a cap as a ladder with your own position marked · **every dependency code as a link to the job it names** · a filter is not an action and does not wear the brand fill.
+- **facts:** ⛔ **a member who is not the protagonist is told whose figures these are, and what puts their own here** · a deadline as a countdown · a cap as a ladder with your own position marked · **every dependency code as a link to the job it names** · a filter is not an action and does not wear the brand fill.
 
 ### `/inbox`
 - **for:** Private messages, and the rooms that build themselves.
@@ -87,7 +87,7 @@ not how a screen LOOKS but how it is ORDERED and where the action sits.**
 - **first:** What needs an answer
 - **second:** the oldest thing waiting on you
 - **onward:** /pair/
-- **facts:** a count of open loops with one person as a figure that opens the pair · an offer as a row with one terminal decision · **every job code as a link.**
+- **facts:** ⛔ **a member who is not the protagonist is told whose figures these are, and what puts their own here** · a count of open loops with one person as a figure that opens the pair · an offer as a row with one terminal decision · **every job code as a link.**
 
 ### `/record/ines`
 - **for:** Your history. You cannot write a word of it.

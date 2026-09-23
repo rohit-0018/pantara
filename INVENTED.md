@@ -2642,3 +2642,38 @@ all** — the `where` clause is the session's member, so a forged request update
 request, and that request states the pair.
 **To reverse:** a form with a Save. ⛔ **Then the ruling about which fields a member may set has to
 move into the handler, and `npm run asked` stops being able to check it.**
+
+
+---
+
+## ROUND 22 · E5 · THE PAGE SAYS WHOSE LIFE IT IS SHOWING — `src/components/Generated.tsx`
+
+**Visual, and it is a disclosure rather than a feature.** On the four surfaces generated around the
+record's protagonist, a member who is not them reads: *This is Ines Okonkwo-Barreto's work, not
+yours… Yours appear here the moment you take a job* — with **Find work** beside it.
+
+⛔ **THE INVENTION IS PUTTING IT ABOVE THE FIGURES RATHER THAN HIDING THEM.** *The alternatives were
+to blank the page for a member with no rows — which is the empty surface §FOUR-P forbids — or to say
+nothing, which is a product quietly telling a stranger that 46 jobs are theirs.* **A product that
+discloses its own incompleteness is the deliverable**, which is the same call `D4` made on `/enter`.
+
+**Bound to:** *the record being generated around one member.* When a second member has a life of
+their own, this component has nothing to say and should be deleted, not edited.
+**To reverse:** remove the mount. ⛔ **Then `npm run empty` fails on that route by name, because its
+population is derived from where the component is mounted.**
+
+---
+
+## ROUND 22 · E5 · THE GATE READS THE RAIL OFF THE RENDERED PAGE — `scripts/empty.mjs`
+
+**Functional.** The places a new member can walk to are taken from `a.rail-item` on the page itself,
+not from a list in the gate.
+
+⛔ **THE INVENTION IS REFUSING THE SECOND LIST**, which is `ROUND-19`'s finding as a habit: a typed
+population is a fact that goes stale, and this one would go stale the first time the rail changed for
+a tier. **What a member can reach is what the rail says they can reach.**
+
+**Bound to:** *the rail being a rendered list of links.* A rail built from a command palette or a
+search would need its own derivation.
+**To reverse:** type the routes. ⛔ **Then add the check that the typed list matches the rail, which
+is the thing you were trying to avoid writing.**

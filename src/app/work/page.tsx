@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Generated } from "@/components/Generated";
 import { pageMeta } from "@/lib/surfaces";
 import { PLAIN } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
@@ -99,6 +100,12 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
 
   return (
     <Shell title="My Work" sub={`${all.length} open`} hue={hue} wide>
+      {/* ⛔ ROUND 22 · E5 · WHOSE LIFE THIS IS. The record is generated
+          around one protagonist — `D4` named that boundary and it has not
+          moved — so a member who is not them reads somebody else's figures
+          here. Saying so is the only honest thing this round can do, and the
+          sentence names what puts their own rows on it. */}
+      <Generated what="work" does="take a job" />
       <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
 
         <Doorway

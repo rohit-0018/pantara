@@ -1,4 +1,5 @@
 import { pageMeta } from "@/lib/surfaces";
+import { Generated } from "@/components/Generated";
 import { PLAIN } from "@/lib/surfaces";
 import { CALLS } from "@/lib/content";
 import { Shell } from "@/components/Shell";
@@ -81,6 +82,12 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<SP
 
   return (
     <Shell title="The Inbox" sub={`${unread} unread`} hue={hue} wide>
+      {/* ⛔ ROUND 22 · E5 · WHOSE LIFE THIS IS. The record is generated
+          around one protagonist — `D4` named that boundary and it has not
+          moved — so a member who is not them reads somebody else's figures
+          here. Saying so is the only honest thing this round can do, and the
+          sentence names what puts their own rows on it. */}
+      <Generated what="inbox" does="somebody writes to you" />
       <div style={{ display: "grid", gap: 26, paddingTop: 6 }}>
         {/* D3 · the conversation is the subject, so it is what you land on. This
             surface does NOT get the full-height doorway the others do: a place

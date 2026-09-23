@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Generated } from "@/components/Generated";
 import { Shell } from "@/components/Shell";
 import { SplitLines } from "@/components/SplitLines";
 import { TheClose } from "@/components/TheClose";
@@ -110,6 +111,12 @@ export default function Home() {
 
   return (
     <Shell title="Home" wide>
+      {/* ⛔ ROUND 22 · E5 · WHOSE LIFE THIS IS. The record is generated
+          around one protagonist — `D4` named that boundary and it has not
+          moved — so a member who is not them reads somebody else's figures
+          here. Saying so is the only honest thing this round can do, and the
+          sentence names what puts their own rows on it. */}
+      <Generated what="home" does="have a row of your own" />
       <div style={{ display: "grid", gap: "var(--room-y)", paddingTop: 6 }}>
 
         {/* ── The hero room ─────────────────────────────────────────────── */}
