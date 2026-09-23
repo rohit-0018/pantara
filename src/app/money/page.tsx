@@ -12,6 +12,8 @@ import { Consideration, BrickRow } from "@/components/brick";
 import { SpringNum, StackBar, Columns, Area, Deplete, Stagger, StaggerItem } from "@/components/draw";
 import { Export } from "@/components/Export";
 import { BRICKS, ME, SETTLEMENTS, MEMBER_BY_HANDLE } from "@/lib/seed";
+import { viewer } from "@/lib/db/session";
+import { hydrate } from "@/lib/db/members";
 import { positionOf, cascadeOf, unwindings, deferredPositions, exportRows, disputeHolds, linesFor, timingOf, upfrontMarket, type Bucket } from "@/lib/money";
 import { SURFACE_HUE, STATE_HUE, DOMAIN_HUE, ASSET_TONE } from "@/lib/palette";
 import { date, gbp, totalGbp, compact, money } from "@/lib/fmt";
@@ -32,16 +34,23 @@ export const dynamic = "force-dynamic";
    which borrows no meaning from anything. See `palette.ts`. */
 const KIND_HUE = ASSET_TONE;
 
-export default function MoneyPage() {
+export default async function MoneyPage() {
+  /* ⛔ ROUND 25 · J6 · WHOSE MONEY THIS IS, READ FROM THE SESSION. *Every figure
+     on this surface was `positionOf(you)` — the protagonist — so a member who
+     joined at the door was shown somebody else's ledger, in full, as theirs.*
+     ⚑ `you` is the fallback and not the answer: with no session the middleware
+     has already turned the request round. */
+  await hydrate();
+  const you = (await viewer())?.handle ?? ME;
   const hue = SURFACE_HUE.money;
-  const p = positionOf(ME);
+  const p = positionOf(you);
   /* §AF3 · the three states a payment timing introduces, which the four
      positions above cannot express: locked, moved, and merely promised. */
-  const t = timingOf(ME);
+  const t = timingOf(you);
   const mkt = upfrontMarket();
-  const deferred = deferredPositions(ME);
-  const unwound = unwindings(ME);
-  const disputes = disputeHolds(ME);
+  const deferred = deferredPositions(you);
+  const unwound = unwindings(you);
+  const disputes = disputeHolds(you);
   const assets = (Object.keys(p.byAsset) as AssetKind[]).filter((a) => Object.values(p.byAsset[a]).some((v) => v !== 0));
   /* What has come to you, or is on its way to you, in each kind. One
      direction: `settled` is netted both ways so only its positive part belongs
@@ -58,12 +67,12 @@ export default function MoneyPage() {
     return { by, total };
   })();
 
-  const cascadeBrick = BRICKS.filter((b) => b.state === "settled" && (b.holder === ME || b.issuer === ME))
+  const cascadeBrick = BRICKS.filter((b) => b.state === "settled" && (b.holder === you || b.issuer === you))
     .sort((a, z) => totalGbp(z.consideration) - totalGbp(a.consideration))[0]
     ?? BRICKS.filter((b) => b.state === "settled").sort((a, z) => totalGbp(z.consideration) - totalGbp(a.consideration))[0];
   const cascade = cascadeOf(cascadeBrick);
 
-  const lines = linesFor(ME);
+  const lines = linesFor(you);
 
   const figures = [
     { k: "owed", label: "Owed to you", v: p.owed, why: "Delivered, not yet released", hue: "var(--color-delivered-deep)" },
@@ -510,7 +519,7 @@ export default function MoneyPage() {
           </div>
         </div>
 
-        <Export handle={ME} />
+        <Export handle={you} />
 
         <Panel tone="dark">
           <div style={{ display: "grid", gap: 10, maxWidth: "76ch" }}>

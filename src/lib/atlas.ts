@@ -53,17 +53,23 @@ const WEEK = 7 * DAY;
 const money = (v: number) => (v >= 1000 ? `£${(v / 1000).toFixed(1)}k` : `£${v}`);
 
 /** ⛔ ONE DEFINITION OF MY WORK: everything you hold that has not finished.
-    `Rail.tsx` used to hold its own copy of this line. */
-export const myWork = () =>
-  BRICKS.filter((b) => b.holder === ME && !["settled", "returned", "expired"].includes(b.state));
+    `Rail.tsx` used to hold its own copy of this line.
+    ⚑ ROUND 25 · J6 · AND "MY" IS A PARAMETER NOW. *It meant the protagonist —
+    a constant — so the badge on the rail counted her work for everybody.* */
+export const myWork = (me: string = ME) =>
+  BRICKS.filter((b) => b.holder === me && !["settled", "returned", "expired"].includes(b.state));
 
 /** ⛔ ONE DEFINITION OF THE INBOX: unread threads plus requests still open. */
-export const myInbox = () => {
+export const myInbox = (me: string = ME) => {
   const unread = THREADS.filter((t) => {
     const last = t.messages[t.messages.length - 1];
-    return last && (t.readUpTo[ME] ?? 0) < last.at && t.members.includes(ME);
+    return last && (t.readUpTo[me] ?? 0) < last.at && t.members.includes(me);
   }).length;
-  return unread + REQUESTS.filter((r) => r.state === "open").length;
+  /* ⛔ ROUND 25 · J6 · AND THE REQUESTS ARE THE MEMBER'S TOO. *The unread half
+     was scoped and this half was not, so a member who had just joined met a
+     badge reading 7 for requests addressed to somebody else.* **A count on the
+     rail is a promise that something is waiting for YOU.** */
+  return unread + REQUESTS.filter((r) => r.state === "open" && r.to === me).length;
 };
 
 export function atlas(): PlaceState[] {
@@ -135,8 +141,8 @@ export function atlas(): PlaceState[] {
 
 /* ⛔ THE FIGURE THE RAIL BADGES, AND IT IS THE SAME ARITHMETIC. Two places wear
    a count in the rail; both read the definitions above rather than their own. */
-export function railCounts(): Record<string, number> {
-  return { work: myWork().length, inbox: myInbox() };
+export function railCounts(me: string = ME): Record<string, number> {
+  return { work: myWork(me).length, inbox: myInbox(me) };
 }
 
 /** the one waiting-on-a-tick figure, for the surfaces that print it */

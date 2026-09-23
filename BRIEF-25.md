@@ -255,7 +255,30 @@ has zero callers in the entire source tree.**
 **DONE WHEN:** pressing it deletes the session row and clears the cookie; **driven** by logging out
 and then requesting a private page and being refused.
 
-- [ ] **J6 · THE RAIL SAYS YOU, AND THE PLACES A MEMBER LIVES IN READ THE VIEWER**
+- [x] **J6 · THE RAIL SAYS YOU, AND THE PLACES A MEMBER LIVES IN READ THE VIEWER**
+
+✅ **CLOSED, AND IT IS THE FIRST CUT THE ROW SAYS IT IS. `npm run me` prints `52 file(s) still read
+the protagonist, ceiling 52` and REFUSES TO LET IT RISE** — driven to fail by lowering the ceiling one
+below today's count. *`npm run walk` is **thirty-eight** links.*
+
+✅ **THE RAIL IS THE VIEWER** — the avatar, the label and the link — **and the two badges beside it
+count the viewer's work and the viewer's inbox.** ⚑ **A visitor gets no "You" and NO BADGES, which is
+not a zero:** *a badge reading 0 says "you have nothing"; no badge says "this is not about you".*
+⛑ *And the requests half of the inbox count was not scoped at all — driven on a fresh account, the
+badge read **7**, every one addressed to somebody else.*
+
+✅ **MY WORK AND BOTH MONEY SURFACES READ THE SESSION.** *`positionOf(ME)` was every figure on a
+ledger; a member who joined at the door was shown somebody else's, in full, as theirs.*
+
+> ⛔ **AND MOVING `/work` ONTO THE VIEWER MADE TWO CLAIMS FALSE AT ONCE, WHICH IS THE ROUND'S OWN
+> LESSON ARRIVING ONE LAST TIME.**
+> *Round 22's `Generated` panel said "This is Ines's work, not yours — the figures below belong to
+> the member this record was written around". **True while the page read `ME`; false the moment it
+> read the session**, because the figures below became the reader's own.* ✅ **Gone from this
+> surface, kept on the ones still generated around the protagonist, which `npm run me` counts.**
+> *And with it gone the page had NO primary action at all for a member with no work* — ✅ **the door
+> carries `Find work that is open` beside the three zeros**, which is refero's rule ① and `BRIEF-16`'s
+> whole subject. **`BRIEF-25` rules an empty account normal, not stranded.**
 
 **THE END:** *a signed-in member sees their own name, their own record, and their own work.*
 

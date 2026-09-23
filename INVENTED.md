@@ -2984,3 +2984,36 @@ lost one.**
 through a redirect, the form can go back.
 **To reverse:** a server action. ⛔ **Then signing in appears to work and silently does not, which is
 the failure mode the whole round exists to remove.**
+
+## ROUND 25 · J6 · "MY" IS A PARAMETER — `lib/atlas.ts`
+
+**Functional.** `myWork()`, `myInbox()` and `railCounts()` take a handle. The rail passes the
+viewer's; with no session it passes nothing and renders no badges at all.
+
+⛔ **THE INVENTION IS THAT NO COUNT IS NOT ZERO.** *A badge reading 0 says "you have nothing"; no
+badge says "this is not about you", which is what a stranger at the door is owed.* **And a zero would
+have been a figure computed from somebody else's rows, which is the fault the row exists to end.**
+⚑ **AND THE REQUESTS HALF WAS NOT SCOPED AT ALL** — driven on a fresh account, the Inbox badge read
+**7**, every one of them addressed to somebody else.
+
+**Bound to:** *`atlas.ts` being the one definition of both counts.* `Rail.tsx` used to hold its own
+copy; if that ever comes back, this is two files again.
+**To reverse:** default the parameter and stop passing it. ⛔ **Then `npm run me`'s ceiling cannot
+fall, because the rail is on every screen and counts for one member.**
+
+## ROUND 25 · J6 · THE DOOR CARRIES THE ACT WHEN THERE IS NOTHING HELD — `/work`
+
+**Visual.** With no work, `Doorway`'s `actions` slot carries **Find work that is open** in the brand
+fill, beside the three figures reading zero.
+
+⛔ **THE INVENTION IS PUTTING IT THERE RATHER THAN IN THE EMPTY PANEL.** *The obvious place is beside
+the sentence that says you are holding nothing — and that is 600 pixels down, which `npm run job`
+said in its own words: "1 on the page, none in the first screen".* **Refero's rule ①: the act sits
+with the fact that motivates it, and the fact is the three zeros.**
+⚑ *And the empty panel does NOT get a copy — `ROUND THREE`'s R3-3 was one control existing twice,
+345 pixels apart, with the two copies disagreeing.*
+
+**Bound to:** *an empty account being a normal state.* `BRIEF-25` rules it so in its own words; if a
+member could never be empty this branch never renders.
+**To reverse:** show the filters and nothing else. ⛔ **Then the first surface a new member opens has
+no primary action on it, which is `BRIEF-16`'s whole subject.**

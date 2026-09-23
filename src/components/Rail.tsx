@@ -5,7 +5,9 @@ import { Avatar } from "./Picture";
 import { MarkLoop } from "./Mark";
 import { CreditMeter } from "./Credits";
 import { creditsOf } from "@/lib/credits";
-import { ME, MEMBER_BY_HANDLE } from "@/lib/seed";
+import { MEMBER_BY_HANDLE } from "@/lib/seed";
+import { viewer } from "@/lib/db/session";
+import { hydrate } from "@/lib/db/members";
 import { railCounts } from "@/lib/atlas";
 import { findIndex } from "@/lib/find";
 import { logOut } from "@/server/logOut";
@@ -51,12 +53,28 @@ import { logOut } from "@/server/logOut";
    of "my work" would be the same fault with a nicer view — a fourth copy.
    `railCounts()` and the map read one definition, so the badge beside a name
    and the figure under it cannot disagree. */
-function counts(): Record<string, number> {
-  return railCounts();
+function counts(me: string | null): Record<string, number> {
+  /* ⛔ ROUND 25 · J6 · A VISITOR HAS NO COUNTS, AND NO COUNTS IS NOT ZERO.
+     *A badge reading 0 says "you have nothing"; no badge says "this is not
+     about you", which is what a stranger at the door is owed.* */
+  return me ? railCounts(me) : {};
 }
 
-export function Rail() {
-  const me = MEMBER_BY_HANDLE[ME];
+export async function Rail() {
+  /* ─── ROUND 25 · J6 · THE RAIL IS THE VIEWER ───────────────────────────────
+     > # ⛔ **IT SHOWED THE PROTAGONIST'S AVATAR, LABELLED "You", LINKED TO HER RECORD, ON EVERY SCREEN, FOR EVERYBODY.**
+     > *And the two badges beside it counted HER work and HER inbox.* **`J6`: it
+     > is on every screen; it is the single highest-value fix in the product.**
+     ⚑ **A VISITOR AT THE DOOR GETS NO "You" AND NO COUNTS**, which is the
+     honest answer rather than a zero: `/enter` and `/welcome` are public and a
+     stranger has no work to count. */
+  /* ⛔ THE RESOLVER FIRST: a member who joined at the door is in
+     `MEMBER_BY_HANDLE` only after this, and the rail is the first thing that
+     needs their name. `lib/db/members.ts` carries why. */
+  await hydrate();
+  const who = await viewer();
+  const handle = who?.handle ?? null;
+  const me = handle ? MEMBER_BY_HANDLE[handle] : undefined;
   return (
     /* ⛔ ROUND NINE, SHARED CHROME · THE CREDITS CONTROL THAT HIDES.
        The rail is `height: 100dvh` with `overflow: visible`, so once its
@@ -79,15 +97,17 @@ export function Rail() {
         <Link href="/" style={{ display: "grid", placeItems: "center", height: "var(--topbar)" }} aria-label="Pantara home">
           <MarkLoop />
         </Link>
-        <Nav counts={counts()} index={findIndex()} />
+        <Nav counts={counts(handle)} index={findIndex()} />
       </div>
       <div style={{ display: "grid", justifyItems: "center", gap: 2, padding: "12px 6px 14px" }}>
         {/* §X1 · what you have left, bottom left, on every screen */}
         <CreditMeter c={creditsOf()} />
-        <Link href={`/record/${ME}`} style={{ display: "grid", justifyItems: "center", gap: 5, padding: "6px 4px" }} title={me.name}>
-          <Avatar handle={ME} size={30} />
-          <span style={{ fontSize: 10, fontWeight: 600, color: "var(--color-ink-2)" }}>You</span>
-        </Link>
+        {handle && me && (
+          <Link href={`/record/${handle}`} style={{ display: "grid", justifyItems: "center", gap: 5, padding: "6px 4px" }} title={me.name}>
+            <Avatar handle={handle} size={30} />
+            <span style={{ fontSize: 10, fontWeight: 600, color: "var(--color-ink-2)" }}>You</span>
+          </Link>
+        )}
         {/* ─── ROUND 25 · J5 · SIGNING OUT SIGNS YOU OUT ──────────────────────
             > # ⛔ **IT WAS A PLAIN LINK TO THE FRONT PAGE.**
             > *`lib/db/session.ts` `close(token)` has existed since round 22 and

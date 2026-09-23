@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { hydrateJobs } from "@/lib/db/jobs";
-import { Generated } from "@/components/Generated";
 import { pageMeta } from "@/lib/surfaces";
 import { PLAIN } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
@@ -17,6 +16,8 @@ import { Consideration } from "@/components/brick";
 import { SpringNum, Deplete, Stagger, StaggerItem } from "@/components/draw";
 import { Committed } from "@/components/Authored";
 import { BRICKS, ME } from "@/lib/seed";
+import { viewer } from "@/lib/db/session";
+import { hydrate } from "@/lib/db/members";
 import { NOW, DAY } from "@/lib/taxonomy";
 import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
 import { date, dateLong, totalGbp, until, money } from "@/lib/fmt";
@@ -46,15 +47,19 @@ function custody(b: Brick, viewer: string): { hand: string; why: string } | null
 export default async function MyWork({ searchParams }: { searchParams: Promise<SP> }) {
   /* ⛔ ROUND 23 · G3 · the jobs a member has moved, read back. */
   await hydrateJobs();
+  /* ⛔ ROUND 25 · J6 · WHOSE WORK THIS IS. *It was the protagonist's, on the tab
+     called My Work, for everybody.* `ME` is the fallback and not the answer. */
+  await hydrate();
+  const you = (await viewer())?.handle ?? ME;
   const sp = await searchParams;
   const side = (one(sp, "side") ?? "held") as "held" | "issued";
   const band = one(sp, "band") as BandId | undefined;
   const hue = SURFACE_HUE.work;
 
-  const held = BRICKS.filter((b) => b.holder === ME && !["settled", "returned", "expired"].includes(b.state));
+  const held = BRICKS.filter((b) => b.holder === you && !["settled", "returned", "expired"].includes(b.state));
   /* §M7 · the ladder below reads the same figure `takeRefusals` reads */
-  const myConfirmed = BRICKS.filter((b) => b.holder === ME && ["verified", "settled"].includes(b.state)).length;
-  const issued = BRICKS.filter((b) => b.issuer === ME && b.state !== "settled");
+  const myConfirmed = BRICKS.filter((b) => b.holder === you && ["verified", "settled"].includes(b.state)).length;
+  const issued = BRICKS.filter((b) => b.issuer === you && b.state !== "settled");
   const all = (side === "held" ? held : issued).sort((a, z) => a.deadline - z.deadline);
   /* ⛔ ROUND THREE · THE SAME CRASH THE RACE HAD. `/work?band=bogus` returned
      500 on a non-null assertion over a URL parameter. The race agent found one
@@ -108,7 +113,16 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
           moved — so a member who is not them reads somebody else's figures
           here. Saying so is the only honest thing this round can do, and the
           sentence names what puts their own rows on it. */}
-      <Generated what="work" does="take a job" />
+      {/* ⛔ ROUND 25 · J6 · `Generated` IS GONE FROM THIS SURFACE AND THAT IS
+          THE POINT OF THE ROW. *It said "This is Ines's work, not yours — the
+          figures below belong to the member this record was written around."
+          True while the page read `ME`; false the moment it read the viewer,
+          because the figures below are now the reader's own and there are
+          none.* **`ROUND-15`'s sharpest fault is a stale claim nothing can
+          find** — and this one would have gone on reassuring a member that
+          somebody else's numbers were on screen while their own empty ones
+          were. `E5`'s panel stays on the surfaces still generated around the
+          protagonist, which `npm run me` counts. */}
       <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
 
         <Doorway
@@ -145,6 +159,21 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
             {nearest && (
               <Btn href={`/brick/${nearest.code}`} tone="brand">
                 {side === "held" ? "Declare it done" : "Tick the one that bites first"}
+              </Btn>
+            )}
+            {/* ⛔ ROUND 25 · J6 · AND WHEN THERE IS NO SUCH JOB, THE ACT IS THE
+                ONE THAT MAKES ONE. *Once this page read the VIEWER, a member
+                with nothing held met a door whose three figures were zeros and
+                whose only controls were filters — `npm run job`: "nothing
+                carries the brand fill."* **Round sixteen's rule does not stop
+                applying because a member is new**, and `BRIEF-25` rules an
+                empty account normal rather than stranded. ⚑ *It is HERE and not
+                in the empty panel below, because refero's rule ① is that the
+                act sits with the fact that motivates it — and the fact is the
+                three zeros beside it.* */}
+            {!nearest && (
+              <Btn href={side === "held" ? "/market" : "/make"} tone="brand">
+                {side === "held" ? "Find work that is open" : "Cut a job from a sentence"}
               </Btn>
             )}
             <Btn href={qs({ side: side === "held" ? "issued" : undefined })}>
@@ -285,6 +314,16 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
             {side === "held"
               ? "Standing is written by deliveries somebody else ticked, so nothing here moves until you take a job. The Market has what is open."
               : "A job you post is money committed the moment somebody takes it, and nothing before that. The Workshop cuts one for you from a sentence."}
+            {/* ⛔ ROUND 25 · J6 · AND THE WAY FORWARD WEARS THE BRAND. *Once this
+                page reads the VIEWER, a member with no work sees a surface with
+                no primary action on it at all — `npm run job` said so the run
+                after: "nothing carries the brand fill."* **Round sixteen's rule
+                does not stop applying because a member is new**, and `BRIEF-25`
+                rules an empty account normal, not stranded. */}
+            {/* ⚑ AND NOT A SECOND COPY OF THE CONTROL. *The act lives on the
+                door above, with the figures that motivate it; a button here as
+                well would be `ROUND THREE R3-3`'s two copies of one control,
+                345 pixels apart.* */}
           </Empty></Panel>
         ) : (
           /* first band that matches wins, so no job appears twice and none is lost */
@@ -317,7 +356,7 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
                     void every time somebody read a date. */}
                 <Stagger style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 14, alignItems: "start" }} gap={0.03}>
                   {group.slice(0, 36).map((b) => {
-                    const c = custody(b, ME);
+                    const c = custody(b, you);
                     return (
                       <StaggerItem key={b.code}>
                         {/* ⛔ V-F4 · the card BECOMES the page it opens. Measured
@@ -367,7 +406,7 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
                               <Holding code={b.code} />
                             </div>
                           )}
-                          <div style={{ paddingLeft: 6, position: "relative" }}><Committed brick={b} viewer={ME} /></div>
+                          <div style={{ paddingLeft: 6, position: "relative" }}><Committed brick={b} viewer={you} /></div>
                           {c && (
                             <div style={{ display: "grid", gap: 5, padding: "11px 13px", borderRadius: "var(--r-sm)", background: "var(--color-sunk)", marginLeft: 6, position: "relative" }}>
                               <Label>Next hand</Label>
@@ -383,10 +422,10 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
                               no verbs at all — nineteen jobs and £376k with nothing to
                               press — and it has its own set now. */}
                           <span style={{ position: "relative" }}>
-                          {b.holder === ME ? (
+                          {b.holder === you ? (
                             <WorkActs code={b.code} state={b.state} transferable={!!b.transferable}
                               issuer={b.issuer} at={b.deliveredAt ?? b.verifiedAt ?? b.claimedAt} />
-                          ) : b.issuer === ME ? (
+                          ) : b.issuer === you ? (
                             <IssuerActs code={b.code} state={b.state} holder={b.holder}
                               at={b.deliveredAt ?? b.verifiedAt ?? b.claimedAt} />
                           ) : (

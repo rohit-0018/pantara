@@ -75,11 +75,12 @@ not how a screen LOOKS but how it is ORDERED and where the action sits.**
 
 ### `/work`
 - **for:** Everything you took on, soonest deadline first.
-- **primary:** Declare it done
+- **primary:** Find work that is open
+  ⛑ **ROUND 25 · J6 · DECLARED FOR A MEMBER WITH NO WORK, which is what every instrument now sees** — this page reads the VIEWER, and a gate joins a fresh account. *A member holding a job meets **Declare it done** in its place; this is the act that is there for anybody, and `BRIEF-25` rules an empty account normal rather than stranded.*
 - **first:** Which one bites first
 - **second:** the countdown on the job that bites first
-- **onward:** /brick/
-- **facts:** ⛔ **a member who is not the protagonist is told whose figures these are, and what puts their own here** · a deadline as a countdown · a cap as a ladder with your own position marked · **every dependency code as a link to the job it names** · a filter is not an action and does not wear the brand fill.
+- **onward:** /market
+- **facts:** ⛔ **THE FIGURES ARE THE VIEWER'S.** *Round 22's `Generated` panel — "this is Ines's work, not yours" — is gone from this surface, because it stopped being true the moment the page read the session.* · a deadline as a countdown · a cap as a ladder with your own position marked · **every dependency code as a link to the job it names** · a filter is not an action and does not wear the brand fill · ⛔ **an empty account still has one thing to press**.
 
 ### `/inbox`
 - **for:** Private messages, and the rooms that build themselves.
@@ -341,7 +342,8 @@ declared.**
 
 ### `/money/held`
 - **for:** Money that has left an issuer and reached nobody — what is locked, and against which criteria.
-- **primary:** Open the one at the front
+- **primary:** Find work that pays
+  ⛑ **ROUND 25 · J6 · DECLARED FOR A MEMBER WITH NOTHING HELD, which is what every instrument now sees** — this surface reads the VIEWER. *A member with money locked against criteria meets **Open the one at the front** in its place.*
 <!-- ⛔ ROUND 23 · G6 · A SHAPE, NOT A VALUE, AND IT IS THE ONLY ROW IN THIS FILE
      THAT IS. This total is `positionOf(ME).held` and any member taking a job the
      protagonist issued moves it — so a literal figure here goes stale the first
