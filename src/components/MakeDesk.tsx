@@ -3,6 +3,7 @@ import * as React from "react";
 import { postBrick } from "@/server/acts/postBrick";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { CutPlan } from "./CutPlan";
 import { Label, Btn, Chip, DomainMark, Money } from "./prim";
 import { DOMAIN_HUE } from "@/lib/palette";
@@ -43,12 +44,15 @@ const TIMINGS: PaymentTiming[] = ["on-signing", "on-delivery", "on-confirmation"
 export interface PriceNote { gbp: number; n: number; thin: boolean; from: string[] }
 
 export function MakeDesk({
-  shapes, prices, objective, refusals, allowance, hue,
+  shapes, prices, objective, typed = false, refusals, allowance, hue,
 }: {
   shapes: DraftBlock[];
   /** typeCode → what the record says it settles at */
   prices: Record<string, PriceNote>;
   objective: string;
+  /** ⛔ ROUND 24 · H1 · whether `objective` is the MEMBER's sentence or the
+   *  Workshop's worked example. The surface may not present one as the other. */
+  typed?: boolean;
   refusals: { rule: string; why: string; clears: string; href?: string }[];
   allowance: { used: number; limit: number; atLimit: boolean };
   /** The surface's own colour. The band is the workshop's, not the field's —
@@ -56,6 +60,8 @@ export function MakeDesk({
   hue: { solid: string; room: string; deep: string };
 }) {
   const reduced = useReducedMotion();
+  const router = useRouter();
+  const params = useSearchParams();
   const [ask, setAsk] = React.useState(objective);
   const [pick, setPick] = React.useState(shapes[2]?.id ?? shapes[0].id);
   const [rows, setRows] = React.useState<Record<string, DraftBrick[]>>(
@@ -69,34 +75,32 @@ export function MakeDesk({
   const [codes, setCodes] = React.useState<string[]>([]);
   const [posting, setPosting] = React.useState(false);
   const [refused, setRefused] = React.useState<string | null>(null);
-  /* The cut is a real act: it rewrites the one-brick row from what was typed
-     and says so. The nine-job decomposition and its prices come from the
-     record and are computed on the server, so re-cutting cannot invent rows —
-     which is the point. A button that only pretended would be walk rule 13. */
-  const [cuts, setCuts] = React.useState(0);
   /* ⛔ ROUND THREE B1 · THE TAB'S PRIMARY BUTTON WAS A NO-OP FROM THE DEFAULT
      VIEW. Replace the objective and press "Cut it into jobs":
      `JSON.stringify(before) === JSON.stringify(after)` → TRUE on the nine rows.
-     The handler rewrites only `rows.one` and the default pick is `shapes[2]`, so
+     The handler rewrote only `rows.one` and the default pick is `shapes[2]`, so
      the member changed what they wanted, pressed the button, watched nothing
      move, and got "Cut once." for it.
 
-     ⛔ AND THE COMMENT ABOVE IT IS RIGHT: re-cutting must not invent rows. The
-     nine-job decomposition and its prices are computed on the server from the
-     record, and a client that made up nine new jobs from a sentence would be the
-     fault this whole product exists to refuse. So the fix is not to fake a
-     recut — it is to stop offering one when there is nothing to cut, and to SAY
-     WHAT THE CUT DID when there is.
+     ⛔ ROUND 24 · H1 · AND THE FIX ROUND THREE COULD NOT MAKE: THE CUT IS A
+     NAVIGATION NOW. *Round three was right that a client must not invent nine
+     jobs from a sentence, and wrong about what followed from it — it concluded
+     the button should say what it did, when what it should do is send the
+     sentence to the thing that cuts.* `shapes()` runs on the server and reads
+     the record; this puts the member's words where it can see them.
 
-     `lastCut` is the objective as it stood when the button was last pressed. */
-  const [lastCut, setLastCut] = React.useState(objective.trim());
+     ⚑ AND IT SURVIVES A RELOAD, WHICH IS THE HALF A `useState` COULD NEVER DO.
+     The sentence is in the address, so a refresh, a back button and a pasted
+     link all return the same cut. */
   const recut = () => {
-    const title = ask.trim().replace(/^I want to /i, "").replace(/\.$/, "");
-    if (title) setRows((m) => ({ ...m, one: m.one.map((r) => ({ ...r, title })) }));
-    setLastCut(ask.trim());
-    setCuts((n) => n + 1);
+    const next = new URLSearchParams(params?.toString() ?? "");
+    next.set("ask", ask.trim());
+    router.push(`/make?${next.toString()}`);
   };
-  const changed = ask.trim() !== lastCut;
+  /* ⛔ THE BUTTON IS DEAD WHEN THERE IS NOTHING TO CUT, and "nothing to cut" is
+     now a comparison against what the SERVER cut, not against a remembered
+     press. One fact, one home. */
+  const changed = ask.trim() !== objective.trim();
 
   /* how many jobs deep the longest dependency chain runs, computed from the
      draft's own `dependsOn` so that dropping a row can shorten it */
@@ -114,6 +118,9 @@ export function MakeDesk({
     return rs.length ? Math.max(...rs.map((r) => depth(r.seq))) : 0;
   };
 
+  /* how many rows a block cut has — the figure the worked-example row quotes,
+     derived from the cut rather than typed. */
+  const other = shapes.find((x) => x.cut !== "one")?.bricks.length ?? 0;
   const shape = shapes.find((s) => s.id === pick)!;
   const isOne = shape.cut === "one";
   const draft = rows[pick];
@@ -157,7 +164,11 @@ export function MakeDesk({
     }));
 
   return (
-    <div style={{ display: "grid", gap: 0 }}>
+    /* ⛔ ROUND 24 · H1 · THE SENTENCE THIS CUT CAME FROM, AS AN ATTRIBUTE.
+       `npm run cut` asserts the block's own `objective` is the member's words
+       after a reload, and round 23 paid twice for reading a page's PROSE for a
+       fact the element already knew. */
+    <div style={{ display: "grid", gap: 0 }} data-objective={shape.objective}>
 
       {/* ── the generation band ───────────────────────────────────────────── */}
       <section style={{
@@ -203,25 +214,47 @@ export function MakeDesk({
               Pantara Analyst · 3 credits a cut
             </span>
             <Btn tone="solid" size="sm" onClick={recut} disabled={ask.trim().length < 8 || !changed}>
-              {cuts ? "Cut it again" : "Cut it into jobs"}
+              {typed ? "Cut it again" : "Cut it into jobs"}
             </Btn>
           </div>
+
+          {/* ⛔ ROUND 24 · H1 · THE SPLIT IS A WORKED EXAMPLE AND THE SURFACE SAYS SO.
+              `notes/cut-sources.md` ② — refero `355bf55f` (Jace AI, define a
+              trigger), image OPENED: a full-width helper row directly under the
+              field, its own quiet fill, a mark on the left of the words.
+              **Its place is taken and its copy is refused** — "combine sender
+              name, email address, domain…" is a sentence about the software,
+              which `VOICE.md` and `BRIEF-19` S1 both forbid.
+
+              ⛔ AND IT IS MONO, NOT A CAUTION BAND. `notes/cut-sources.md` ③ —
+              refero `b7df8424`, whose provisional state is *"a subtle
+              monospaced beta tag"*. **A yellow warning bar would say the
+              Workshop is broken; what is true is duller and narrower — these
+              rows are an example, and `--font-mono` in this product already
+              means "the machine's own word".**
+
+              ⚑ IT IS NOT ADDED. The caption below used to carry a longer
+              version of this and framed the invariance as a VIRTUE — "which is
+              why re-cutting cannot invent one" — which is true of the prices
+              and false of the choice of rows. Thirty-nine words out,
+              twenty-six in. */}
+          <span className="mk-example">
+            <b className="fig">worked example</b>
+            <i>
+              The {other} rows below are the same {other} whatever you write. Only the single
+              job is cut from your sentence{typed ? "" : ", and nobody has written one yet"}.
+            </i>
+          </span>
         </div>
         {/* ⛔ a 66% mix of `deep` toward the room is 3.9:1 — the same "quieter
             ink by mixing toward the ground" reflex found on five other surfaces
             this round, and it fails for the same reason. On a coloured room the
             hierarchy is size and weight; the ink is `deep`. */}
         <p style={{ fontSize: 13, color: hue.deep, margin: 0, textAlign: "center" }}>
-          {/* B1 · say what the cut did, and say what it did not. The rows and
-              their prices come from the record; the one thing your sentence
-              decides is the job it becomes if you post it whole. */}
-          {cuts > 0 && (
-            <><strong style={{ fontWeight: 650 }}>Cut {cuts === 1 ? "once" : `${cuts} times`}.</strong>{" "}
-              The single job now reads what you wrote. The {shapes.find((x) => x.cut !== "one")?.bricks.length ?? 9} rows
-              below it and their prices come from settled work of the same type, not from the sentence —
-              which is why re-cutting cannot invent one.{" "}</>
-          )}
-          {!changed && cuts === 0 && <>Change the sentence to cut it again.{" "}</>}
+          {/* ⛔ ROUND 24 · H1 · WHAT IS LEFT HERE IS THE MONEY RULE AND NOTHING
+              ELSE. *What the cut did and did not do moved into the row under
+              the field, where the thing it is about is.* Round sixteen's
+              ordering rule, applied to a caveat. */}
           Nothing is posted until you say so. A price is the median of settled jobs of the same type, and under three settlements the row carries none.
         </p>
 

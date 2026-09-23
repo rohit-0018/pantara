@@ -191,3 +191,22 @@ Speed is the constraint. Density never is.
 | | **a block assembling from its pieces** | S16's third. The dependency graph IS the assembly, drawn whole, and `The order` already spends `path drawing` on it. A second assembly on the same page would be the same idea twice — `MECHANISMS.md`'s one rule — and the thing a reader wants from a project map is to see all of it at once. |
 | | the three money figures arriving | Held, released and outstanding are a comparison: which of these three is the big one. A stagger makes a comparison arrive in pieces, which is the argument already made against the eight market bars on `seo`. |
 
+
+---
+
+## ROUND 24 · H1 · THE CUT ARRIVES WITH NO ANIMATION, AND THE REASON IS ARCHITECTURAL
+
+**What is still: the three cut cards and the draft rows, when a member presses *Cut it again*.**
+
+⛔ **THE CODEX WAS SEARCHED AND WHAT IT OFFERED DOES NOT APPLY HERE.**
+`motion://examples/react/animate-presence-modes` (MotionScore S) — `mode="wait"`, *the old content
+leaves before the new arrives* — is exactly the shape of a re-cut, and `motion://examples/react/exit-animation`
+is already in this product inside `ActBtn`. **Neither is spendable on this row: `H1` makes the cut a
+SERVER navigation, and a navigation replaces the tree, so there is no presence to track across it.**
+
+⚑ **AND THE MOMENT THE BRIEF NAMES IS `H3`'s.** *"A cut arriving, and a cut CHANGING under a
+correction."* **A correction changes rows IN PLACE — which is what `mode="wait"` is for — so the
+example is logged in `notes/cut-sources.md` ④ and spent by the row that owns the moment.**
+
+**What would change this:** `H3` making the conversation a record. Once a correction re-renders the
+draft without leaving the page, the rows are a presence and this stops being a navigation.

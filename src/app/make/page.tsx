@@ -29,7 +29,15 @@ export const dynamic = "force-dynamic";
 type SP = Record<string, string | string[] | undefined>;
 const one = (sp: SP, k: string) => (Array.isArray(sp[k]) ? sp[k]![0] : sp[k]) as string | undefined;
 
-const OBJECTIVE = "I want to launch a settlement layer for physical commodity delivery on mainnet in twelve weeks.";
+/* ⛔ ROUND 24 · H1 · THIS CONSTANT WAS THE OBJECTIVE, NOT AN EXAMPLE OF ONE.
+   *Driven: `shapes()` received it on every request, so a vegan bakery in
+   Lisbon, a carbon registry in Kenya and `asdfgh qwerty zxcvbn` all came back
+   as the same nine crypto-protocol jobs at £281,000 — because what a member
+   typed never left the browser.*
+   ⚑ **IT STAYS, AS WHAT IT ALWAYS ACTUALLY WAS: the sentence the Workshop
+   opens on when nobody has typed one.** A blank Workshop is the empty surface
+   §FOUR-P forbids, and an example that says it is an example is not a lie. */
+const WORKED_EXAMPLE = "I want to launch a settlement layer for physical commodity delivery on mainnet in twelve weeks.";
 
 export default async function Make({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
@@ -45,7 +53,15 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
   const me = MEMBER_BY_HANDLE[you] ?? MEMBER_BY_HANDLE[ME];
   const tier = (me?.tier ?? "standard") as Tier;
 
-  const cuts = shapes(OBJECTIVE);
+  /* ⛔ ROUND 24 · H1 · THE SENTENCE IS IN THE ADDRESS, AND THAT IS THE WHOLE
+     ROW. *A cut must survive a reload — a member who types a paragraph, cuts
+     it, and refreshes has not agreed to lose it — and `H3` owns the
+     conversation as rows. Until then the address is the honest place: it is
+     where a READ parameter belongs, it costs no table `H3` will have to
+     replace, and it is shareable, which a piece of React state is not.* */
+  const typed = one(sp, "ask")?.trim();
+  const objective = typed || WORKED_EXAMPLE;
+  const cuts = shapes(objective);
   const prices: Record<string, PriceNote> = {};
   for (const s of cuts) for (const r of s.bricks) if (!prices[r.typeCode]) prices[r.typeCode] = priced(r.domain, r.typeCode);
 
@@ -176,7 +192,7 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
                   <span>Describe what you need. It comes back as priced jobs, in the order they have to happen — one job, a sequence, or run wide.</span>
                 </Link>
                 <span id="desk" style={{ display: "block", scrollMarginTop: 76 }} />
-                <MakeDesk shapes={cuts} prices={prices} objective={OBJECTIVE} hue={hue}
+                <MakeDesk shapes={cuts} prices={prices} objective={objective} typed={!!typed} hue={hue}
                   refusals={refusals}
                   allowance={{ used: allow.used, limit: allow.limit, atLimit: allow.atLimit }} />
               </>
@@ -188,7 +204,7 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
                     above the bench would be an empty room with the door at the
                     back. */}
                 <span id="desk" style={{ display: "block", scrollMarginTop: 76 }} />
-                <MakeDesk shapes={cuts} prices={prices} objective={OBJECTIVE} hue={hue}
+                <MakeDesk shapes={cuts} prices={prices} objective={objective} typed={!!typed} hue={hue}
                   refusals={refusals}
                   allowance={{ used: allow.used, limit: allow.limit, atLimit: allow.atLimit }} />
                 <FrozenMoney sum={stuck} home="/make" />

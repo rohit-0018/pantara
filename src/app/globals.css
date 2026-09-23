@@ -916,6 +916,32 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .mk-late b { font-size: var(--t-meta); font-weight: 700; letter-spacing: 0.04em; }
 .mk-late i { font-style: normal; font-size: var(--t-meta); font-weight: 650; }
 
+/* ⛔ ROUND 24 · H1 · THE WORKED-EXAMPLE ROW, UNDER THE PROMPT FIELD AND INSIDE
+   ITS OUTLINE. `notes/cut-sources.md` ② — refero `355bf55f`, image opened: a
+   full-width helper row directly beneath the field, a fill one step off the
+   card's own, ~12-14px padding, a mark on the left of the words.
+
+   ⛔ AND THE MARK IS MONO AT `--t-meta`, NOT A CAUTION BAND — `notes/cut-sources.md` ③.
+   *A yellow bar says the software is broken. What is true is duller: these
+   rows are an example, and in this product mono already means "the machine's
+   own word".* **No hue, no border, no icon:** `BRIEF-14`'s rule is that a
+   ground on every member of a set is paint, and this is one row that must read
+   as quieter than the field above it, not louder. */
+.mk-example {
+  display: flex; align-items: baseline; gap: 9px; flex-wrap: wrap;
+  margin-top: 2px; padding: 10px 12px;
+  border-radius: var(--r-xs); background: var(--color-sunk);
+}
+.mk-example b {
+  font-family: var(--font-mono); font-size: var(--t-meta); font-weight: 600;
+  letter-spacing: 0.02em; color: var(--color-ink-3); text-transform: none;
+  flex: 0 0 auto;
+}
+.mk-example i {
+  font-style: normal; font-size: var(--t-meta); line-height: 1.45;
+  color: var(--color-ink-2); flex: 1 1 260px; min-width: 0;
+}
+
 /* ⛔ ROUND THREE §2 · FOUR OF THE NINE LENSES COLLAPSED THE COLUMN HOLDING THE
    WORDS TO ZERO — OR TO 44 PIXELS — AT 390. Every one declares fixed px tracks
    that exceed the 362px content box, and CSS Grid takes the whole deficit out of

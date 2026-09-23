@@ -2712,3 +2712,46 @@ Until this round the panel could not write, so the two could not disagree.**
 **Bound to:** *two of the five labels being singular.* If round 19's wording changes, `moves` changes
 with it — they are one decision in two places and the comment in `acts.ts` says so.
 **To reverse:** pass `bricks`. ⛔ **Then a member who wanted one job hands back four.**
+
+---
+
+## ROUND 24 · H1 · THE SENTENCE LIVES IN THE ADDRESS — `/make?ask=…`
+
+**Functional.** Pressing *Cut it into jobs* navigates. The member's words go into the query string,
+the server reads them, and `shapes()` receives a real input for the first time.
+
+⛔ **THE INVENTION IS REFUSING TO BUILD `H3`'s TABLE A ROW EARLY.** *The checker says "after a
+reload", and a `useState` inside a client component cannot survive one — a member who types a
+paragraph, cuts it and refreshes has not agreed to lose it.* **The address is the honest place for a
+READ parameter: it costs no schema the round that owns the conversation would have to replace, and it
+is shareable and back-buttonable, which no piece of React state is.**
+
+⚑ **AND IT MADE ROUND THREE'S FIX OBSOLETE RATHER THAN EXTENDING IT.** *`B1` concluded that a button
+which cannot honestly re-cut should SAY what it did. It was right about the constraint and the
+constraint has gone: the client still invents nothing, because the thing that cuts is now on the
+server with the record in front of it.*
+
+**Bound to:** *a cut being a pure function of one sentence.* The moment a cut carries a correction
+history — `H3` — the address cannot hold it and this becomes rows.
+**To reverse:** put the objective back in `useState`. ⛔ **Then `npm run cut` fails on the reload,
+which is the assertion the row exists for.**
+
+## ROUND 24 · H1 · THE WORKED-EXAMPLE ROW IS MONO, NOT A CAUTION BAND — `.mk-example`
+
+**Visual.** Under the prompt field and inside its outline: a mono mark reading `worked example`, then
+one line saying the nine rows are the same nine whatever you write.
+
+⛔ **THE INVENTION IS THE REGISTER.** *`notes/cut-sources.md` ③ — refero `b7df8424`, whose provisional
+state is "a subtle monospaced beta tag".* **A yellow caution band would say the Workshop is broken.
+What is true is duller and narrower: these rows are an example** — and in this product `--font-mono`
+already means *the machine's own word*. No hue, no border, no icon: `BRIEF-14`'s rule is that a ground
+on every member of a set is paint, and this row must read quieter than the field above it.
+
+⚑ **AND IT IS NOT ADDED — IT IS MOVED.** *The caption below carried a longer version and framed the
+invariance as a VIRTUE: "which is why re-cutting cannot invent one", true of the PRICES and false of
+the choice of rows.* **Thirty-nine words out, twenty-six in;** `npm run measure` against
+`r24-h1-before`: words −2, above the fold −2, whitespace +0.001, clutter unchanged.
+
+**Bound to:** *the split ignoring the sentence.* ⛔ **`H2` is the row that makes it false, and the row
+must be DELETED there rather than reworded — a product that keeps calling a real answer an example is
+the stale refusal `ROUND-15` calls the sharpest fault of all.**

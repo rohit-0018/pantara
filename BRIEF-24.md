@@ -68,7 +68,41 @@ that fails it.
 
 ## ① THE ROWS
 
-- [ ] **H1 · THE SENTENCE REACHES THE CUTTER**
+- [x] **H1 · THE SENTENCE REACHES THE CUTTER**
+
+  ✅ **CLOSED. `npm run cut` types two unrelated sentences, presses the cut, RELOADS, and asserts the
+  block's own `objective` and the single-brick row's title are the member's words both times — plus
+  that the surface names its own split a worked example.** *`npm run walk` is **thirty-three** links.*
+
+  ✅ **THE SENTENCE IS IN THE ADDRESS.** *`/make?ask=…` — the cut is a navigation now, `shapes()` runs
+  on the server with the record in front of it, and the words survive a refresh, a back button and a
+  pasted link.* ⛔ **A `useState` could never have passed the reload half of this row's checker**, and
+  `H3` owns the conversation as rows; the address costs no schema that round will have to replace.
+
+  ✅ **AND ROUND THREE'S `B1` IS OBSOLETE RATHER THAN EXTENDED.** *It ruled that a button which cannot
+  honestly re-cut should SAY what it did — right about the constraint, and the constraint has gone.*
+  **The client still invents nothing.** The cut counter, the remembered `lastCut` and the local title
+  rewrite are all deleted: one fact, one home, and it is the server's.
+
+  ✅ **THE ROW DOES NOT PRETEND IT FIXED THE CUT.** *Under the field, inside its outline:*
+  `worked example` — **"The 9 rows below are the same 9 whatever you write. Only the single job is cut
+  from your sentence."** ⛔ *It is MOVED, not added: the caption below framed the invariance as a
+  VIRTUE — "which is why re-cutting cannot invent one" — which is true of the PRICES and false of the
+  choice of rows.* **39 words out, 26 in; `measure` against `r24-h1-before`: words −2, above the fold
+  −2, whitespace +0.001.**
+
+  > ⛔ **THE GATE'S FIRST TWO FINDINGS WERE BOTH THE READER, AND BOTH ARE ROUND 23'S LESSON ONE LEVEL ALONG.**
+  > *It read the three cut CARDS for a job title — the desk opens on "run wide", so the one-brick row
+  > was not on screen — and then read `.mk-row` text for a title that is an `<input value>`, which
+  > `innerText` cannot see.* **Twice it reported a fault in the product that was a fault in the
+  > instrument.** ⚑ *Ask the element what it HOLDS.*
+
+  ⚑ **SOURCES, ASSEMBLED FIRST: `notes/cut-sources.md`** — flow `10222` (Jace AI, an email automation:
+  a plain-language sentence a machine will act on, with an EXAMPLE shown where the system has nothing
+  of yours), screen `355bf55f` **opened** (the helper row under the field: its place taken, its copy
+  refused for being about the software), style `b7df8424` (a provisional state as a mono tag, not a
+  caution band), and the motion codex searched — **`animate-presence-modes` logged and deliberately
+  NOT spent, because a navigation replaces the tree.** `STILL.md` carries that.
 
   **THE END.** What a member types is what gets decomposed. **Two different sentences produce two
   different cuts, and a sentence about a bakery does not produce a token audit.**

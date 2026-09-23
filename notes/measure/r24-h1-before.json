@@ -1,0 +1,22 @@
+{
+  "/welcome": {
+    "height": 6511,
+    "words": 837,
+    "wordsAboveFold": 156,
+    "textNodes": 374,
+    "borderedPer100": 12.6,
+    "clutterPer100": 12,
+    "chartCells": 9,
+    "whitespaceShare": 0.85,
+    "elements": 607,
+    "painted": 55,
+    "movedOnScroll": 186,
+    "aliveAtRest": 6,
+    "clickPressed": "⌘KAll 21",
+    "aliveOnClick": 353,
+    "keyframes": {
+      "defined": 22,
+      "inUse": 2
+    }
+  }
+}

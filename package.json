@@ -11,7 +11,7 @@
     "at-rest": "node scripts/at-rest.mjs",
     "seed": "node scripts/seed.mjs",
     "geo": "node scripts/geo.mjs",
-    "walk": "node scripts/seed.mjs && node scripts/geo.mjs && node scripts/clock.mjs && node scripts/answers.mjs && node scripts/asked.mjs && node scripts/acts.mjs && node scripts/act.mjs && node scripts/type.mjs && node scripts/dead.mjs && node scripts/vars.mjs && node scripts/atrest.mjs && node scripts/at-rest.mjs && node scripts/idiolect.mjs && node scripts/runtimes.mjs && node scripts/mechanisms.mjs --gate && node scripts/walk.mjs && node scripts/job.mjs && node scripts/studio.mjs && node scripts/studio-walk.mjs && node scripts/refs.mjs --gate && node scripts/viewer.mjs && node scripts/writes.mjs && node scripts/mentions.mjs && node scripts/likes.mjs && node scripts/join.mjs && node scripts/profile.mjs && node scripts/edit.mjs && node scripts/empty.mjs && node scripts/deny.mjs && node scripts/life.mjs && node scripts/room.mjs && node scripts/post.mjs",
+    "walk": "node scripts/seed.mjs && node scripts/geo.mjs && node scripts/clock.mjs && node scripts/answers.mjs && node scripts/asked.mjs && node scripts/acts.mjs && node scripts/act.mjs && node scripts/type.mjs && node scripts/dead.mjs && node scripts/vars.mjs && node scripts/atrest.mjs && node scripts/at-rest.mjs && node scripts/idiolect.mjs && node scripts/runtimes.mjs && node scripts/mechanisms.mjs --gate && node scripts/walk.mjs && node scripts/job.mjs && node scripts/studio.mjs && node scripts/studio-walk.mjs && node scripts/refs.mjs --gate && node scripts/viewer.mjs && node scripts/writes.mjs && node scripts/mentions.mjs && node scripts/likes.mjs && node scripts/join.mjs && node scripts/profile.mjs && node scripts/edit.mjs && node scripts/empty.mjs && node scripts/deny.mjs && node scripts/life.mjs && node scripts/room.mjs && node scripts/post.mjs && node scripts/cut.mjs",
     "contrast": "node scripts/contrast.mjs",
     "vars": "node scripts/vars.mjs",
     "voice": "node scripts/voice.mjs",
@@ -53,7 +53,8 @@
     "writes:restart": "node scripts/writes-restart.mjs",
     "db:verify": "node scripts/db-check.mjs && node scripts/db-posts.mjs && node scripts/db-mentions.mjs && node scripts/db-likes.mjs && node scripts/db-jobs.mjs && node scripts/db-rooms.mjs",
     "studio": "node scripts/studio.mjs",
-    "act": "node scripts/act.mjs"
+    "act": "node scripts/act.mjs",
+    "cut": "node scripts/cut.mjs"
   },
   "dependencies": {
     "clsx": "2.1.1",
