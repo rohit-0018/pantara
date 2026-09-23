@@ -135,7 +135,7 @@ across 60 files** and is several rounds. **This row takes the ones a member cann
 - ⛔ **THE SOURCES RULE BINDS EVERY ROW HERE.** Anything DRAWN names its **refero** source — flows,
   screens **with the image opened**, styles — never styles alone. Anything that MOVES names its
   **motion.dev / Motion+** example from the motion codex, with its condition and its **minimum
-  amplitude** on `#0B0C0E`. *J3 draws a code-entry screen and J6 redraws the rail; both are design
+  amplitude** on the product's OWN served ground — **warm paper `#fbf9f7`, NOT near-black**. *J3 draws a code-entry screen and J6 redraws the rail; both are design
   acts and neither may be done cold.*
 - **Commit by pathspec. Never `git add -A`.** ⛔ **Nothing is deployed, pushed or published — he
   deploys.**
