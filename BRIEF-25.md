@@ -1,0 +1,142 @@
+# BRIEF-25 — A REAL PERSON GETS A REAL ACCOUNT THAT IS REALLY THEIRS
+
+> **LIFT:** *Today anyone with the URL can sign in as anyone — including Pantara's own house account
+> — every page shows one seeded character's life to everybody, and a deploy would serve the invented
+> world with no database and say nothing. This round ends all three.*
+
+⛔ **WHY THIS ROUND AND WHY NOW.** He has ruled that **beta moves REAL MONEY**, that the door is an
+**invite link anyone can forward**, and that **each of 1000 members gets their own account**. With a
+forwardable link and real money, *the credential and the identity check are the only things between
+a stranger and a transaction.* **Nothing else on the list matters until this is true.**
+
+**HIS WORDS, and they are the specification:**
+> *"I want there to be email link and password"* → refined the same evening to
+> ⛔ *"Email and password and the email gets a one time code for verification of the email."*
+> *"No oeveryone msut have their own accounts, seeing it though someone elses lense is not useful,
+> if they sign on and they have some gaps becasue they ahve a fresh account that is normal."*
+> *"no i meant 1000 users and they can make an account and use the platform thats how it works"*
+
+⚑ **AND THE RELIEF THAT COMES WITH IT: A FRESH EMPTY ACCOUNT IS RULED NORMAL.** *"If their trust
+score is 0 and they have not done any kyc that is normal, as they use their account things will fall
+into place."* **No row here owes a designed empty state. Empty is the honest answer.**
+
+---
+
+## THE ROWS
+
+- [ ] **J1 · THE PRODUCT CAN BE DEPLOYED AT ALL**
+
+**THE END:** *a production install has a working database, and if it ever does not, the product says
+so on screen instead of serving fiction.*
+
+⛔ **DRIVEN BY THE DESK, 2026-09-23:** `package.json` `dependencies` holds exactly seven entries and
+**`@electric-sql/pglite` is not among them — it is in `devDependencies`.** A production install does
+not install those. **`.vercel/project.json` exists**, so this tree is already linked to a deploy
+target. Put together: **deploy it and the database module cannot load, every read falls into its
+catch, and the product serves the INVENTED world with nothing on screen saying so.**
+
+**DONE WHEN:**
+- The database dependency is where a production install will find it.
+- ⚑ **A PRODUCTION-MODE INSTALL IS DRIVEN** — install without dev dependencies, start, and read a
+  real row out of the database. **Not `npm run dev`. The mode that ships.**
+- ⛔ **THE SILENT FALLBACK IS KILLED.** Every surface that falls back to the fixture when the
+  database read fails **says so on screen, naming what it fell back from.** This build's own words:
+  *a silent fallback is a bug with a press release.* The Wire computes a `source` variable today and
+  never prints it — **print it, or remove the fallback.**
+- **The check is driven to FAIL first:** break the database deliberately, confirm the surface says
+  it fell back, then repair.
+
+- [ ] **J2 · NO FABRICATED REGULATOR CREDENTIAL SURVIVES**
+
+**THE END:** *no member in this product wears a credential that could belong to a real firm.*
+
+⛔ **DRIVEN:** `src/lib/seed.ts:117` deals one of `["SRA 8241173", "SRA 6690142", "FCA 913442",
+"CREST-registered"]` to **18% of generated members**, and `:138` **hardcodes `SRA 8241173` onto a
+second member** — so one solicitor's number is worn by two people, **on a platform whose entire
+pitch is proof rather than claims.**
+
+**DONE WHEN:**
+- Every invented credential uses a form that **cannot collide with a real registration** and is
+  obviously invalid on sight.
+- ⚑ **A CHECK EXISTS THAT FAILS THE BUILD** if any credential string in the fixture matches a
+  plausible real-registry format. **Driven to fail first** by reintroducing one.
+
+- [ ] **J3 · A STRANGER SETS A PASSWORD AND PROVES THE EMAIL IS THEIRS**
+
+**THE END:** *joining requires an email and a password, and the address is verified by a one-time
+code before the account can act.*
+
+**DONE WHEN:**
+- The join funnel takes **an email and a password**, and neither is optional.
+- ⚑ **A ONE-TIME CODE IS SENT TO THAT ADDRESS AND MUST BE ENTERED.** *His words exactly.*
+- ⛔ **AN UNVERIFIED ACCOUNT MAY READ AND MAY NOT ACT** — the same shape as every other gate in this
+  product: *a check stops an ACT, never a READ.*
+- The code **expires**, is **single-use**, and a wrong code says so without saying whether the
+  address exists.
+- Passwords are stored **hashed, never recoverable**. ⛔ **No secret is committed. No key is read by
+  the builder.** Where sending mail needs a provider, the code reads an environment variable and the
+  brief says which — **the founder puts the value in place.**
+- **DRIVEN:** join with a real address, receive the code, enter a wrong one and be refused by name,
+  enter the right one, and act.
+
+- [ ] **J4 · SIGNING IN REQUIRES THE CREDENTIAL, AND THE PERSONA SWITCHER DIES**
+
+**THE END:** *knowing a handle gets you nothing.*
+
+⛔ **TODAY:** `/enter` is on the public route set, **lists every member in the system with a button
+beside each name**, and its sign-in reads only a handle. The seeder writes **every invented member
+into that table, Pantara's own house account included.** *Anyone with the URL can be anyone.*
+
+**DONE WHEN:**
+- Signing in takes **an email and a password** and nothing else works.
+- ⛔ **THE LIST OF MEMBERS AT THE DOOR IS GONE.**
+- ⚑ **A DRIVE PROVES THE OLD PATH IS DEAD:** post a bare handle at the sign-in route and be refused.
+- Invented members **cannot be signed in as at all** — they have no credential, and per the ruled
+  design **the absence of a credential row IS the boundary between real and invented.**
+
+- [ ] **J5 · SIGNING OUT SIGNS YOU OUT**
+
+**THE END:** *pressing Log out ends the session.*
+
+⛔ **TODAY:** the control is a plain link to the front page. The correct function exists, **its own
+comment argues at length why deleting the row is the whole reason sessions live in a table, and it
+has zero callers in the entire source tree.**
+
+**DONE WHEN:** pressing it deletes the session row and clears the cookie; **driven** by logging out
+and then requesting a private page and being refused.
+
+- [ ] **J6 · THE RAIL SAYS YOU, AND THE PLACES A MEMBER LIVES IN READ THE VIEWER**
+
+**THE END:** *a signed-in member sees their own name, their own record, and their own work.*
+
+⛔ **TODAY:** of 37 pages, **8 ask who is looking.** The rest read a hardcoded constant meaning one
+seeded character — **including the permanent left rail, which shows her avatar labelled "You" and
+links to her record, on every screen, for everyone.**
+
+**THIS ROW IS THE FIRST CUT OF A LARGER PIECE AND SAYS SO.** The whole problem is **332 references
+across 60 files** and is several rounds. **This row takes the ones a member cannot avoid.**
+
+**DONE WHEN:**
+- ⚑ **THE RAIL** — the "You" avatar, its label and its link — **is the viewer.** *It is on every
+  screen; it is the single highest-value fix in the product.*
+- **My Work · My Record · Money** read the viewer.
+- ⛔ **A COUNT IS PUBLISHED AND BECOMES A RATCHET:** how many files still read the hardcoded
+  constant. **It may only go down**, and a check enforces it — the same shape as the acts counter
+  that went 36 → 27.
+- ⚑ **AND WHAT A FRESH MEMBER SEES IS SIMPLY WHAT THEY HAVE, WHICH IS NOTHING.** Per his ruling, an
+  empty record is not a defect and needs no invented filler. *Say what is true and stop.*
+
+---
+
+## HOW THIS ROUND IS JUDGED
+
+- **Every row is DRIVEN, not read.** The product enforces more than anyone has written.
+- **Every gate is driven to FAIL once before its pass is believed.**
+- ⛔ **THE SOURCES RULE BINDS EVERY ROW HERE.** Anything DRAWN names its **refero** source — flows,
+  screens **with the image opened**, styles — never styles alone. Anything that MOVES names its
+  **motion.dev / Motion+** example from the motion codex, with its condition and its **minimum
+  amplitude** on `#0B0C0E`. *J3 draws a code-entry screen and J6 redraws the rail; both are design
+  acts and neither may be done cold.*
+- **Commit by pathspec. Never `git add -A`.** ⛔ **Nothing is deployed, pushed or published — he
+  deploys.**
+- **A row that cannot be finished is marked `§ AUDIT` with what blocks it, and the round continues.**
