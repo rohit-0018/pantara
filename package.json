@@ -43,9 +43,10 @@
     "empty": "node scripts/empty.mjs",
     "acts": "node scripts/acts.mjs",
     "db:likes": "node scripts/db-likes.mjs",
+    "db:jobs": "node scripts/db-jobs.mjs",
     "db:mentions": "node scripts/db-mentions.mjs",
     "writes:restart": "node scripts/writes-restart.mjs",
-    "db:verify": "node scripts/db-check.mjs && node scripts/db-posts.mjs && node scripts/db-mentions.mjs && node scripts/db-likes.mjs"
+    "db:verify": "node scripts/db-check.mjs && node scripts/db-posts.mjs && node scripts/db-mentions.mjs && node scripts/db-likes.mjs && node scripts/db-jobs.mjs"
   },
   "dependencies": {
     "clsx": "2.1.1",

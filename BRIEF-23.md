@@ -123,7 +123,45 @@ designs without naming its sources, and the queue will not promote one that fail
   imports another, and **no act signature accepts a member identifier.** **Driven to fail first** by
   adding an act that takes `who` and asserting the gate names it.
 
-- [ ] **G1b · A JOB BECOMES A ROW WITH ATTRIBUTES, NOT JUST AN IDENTITY — AND IT IS THE SUBJECT EVERY LATER ROW ACTS ON**
+- [x] **G1b · A JOB BECOMES A ROW WITH ATTRIBUTES, NOT JUST AN IDENTITY — AND IT IS THE SUBJECT EVERY LATER ROW ACTS ON**
+
+  ✅ **CLOSED. 1,470 jobs carry `issuer uuid references members(id)`, `holder uuid references
+  members(id)` and the eight-state `state` — and 2,525 approvals are rows in `ticks`.** *`db:verify`
+  is five gates now.*
+
+  ⛔ **THESE ARE `D2`'s 2,847 REFERENCES, WHICH HAVE BEEN ROUTED AND UNBUILT SINCE ROUND 21 — 61.5% of
+  the entire reference walk, and the largest single block in it.** *`S21d` named the debt rather than
+  hiding it: "this line exists so the round that owns it inherits a named thing rather than a
+  surprise."* ✅ **`notes/references.tsv` moves them from `DEFERRED · round 23` to `CONSTRAINED · G1b`
+  in the same commit as the keys — a map that does not move with the work is a map that lies.**
+
+  ✅ **THE CHECKER COUNTS BOTH DIRECTIONS AND COMPARES THE VALUE: 4,410 field comparisons** — every
+  job's issuer, holder and state against the record, **plus every table row resolved back to a job the
+  record has.** *A count in one direction cannot see a swap.*
+  ⛔ **DRIVEN TO FAIL: every job issued by `amara` re-pointed at `anand` — named.**
+
+  ✅ **AND `D2`'s OWN FAIL-DRIVE, WHICH HAS NEVER RUN ANYWHERE UNTIL NOW: a job naming a member who
+  does not exist is refused by the DATABASE**, and the refusal names `jobs_issuer_fkey`.
+  ⚑ *The first version of that assertion grepped the message for "members" and failed — Postgres names
+  the CONSTRAINT and does not always name the table it points at. **A gate that greps for the wrong
+  word is testing the wording rather than the guard**, which is round 22's `db-likes` lesson one table
+  over.*
+
+  ⛔ **AN APPROVAL IS AN EVENT AND `{issuer?: number, holder?: number}` IS A SHAPE THAT CANNOT HOLD TWO
+  OF THEM HONESTLY.** *So the ticks are their own table — who ticked, on which side, and when — with
+  `unique (job_id, by)` putting the product's own rule in the schema: **one tick per side, nobody
+  ticks twice, nobody ticks for the other.*** ✅ *Driven: a second tick on the same side is refused.*
+
+  ⚑ **MONEY STAYS OUT, WHICH THE ROW ORDERED.** *`R26` owns settlement and its 10,251 references stay
+  routed there. A round that migrates everything migrates nothing well.*
+
+  > ⛔ **AND THE REFERENCE GATE ITSELF WAS READING A BRIEF BY NAME, WHICH IS THE STALE FACT THIS REPO
+  > HUNTS EVERYWHERE ELSE.** *`refs.mjs` read `BRIEF-21.md` — correct for exactly one round. The moment
+  > a row owner lived in `BRIEF-23.md` it reported **2,847 references "routed to a round with no
+  > brief"**: a true sentence about a file it was looking for in the wrong place.*
+  > ⚑ **AND THE SECOND ANSWER WAS ALSO WRONG:** reading the LIVE brief reported round 21's own rows as
+  > missing. **A row id is unique only in its era — eleven briefs on this tree carry a `D3` — so the
+  > search is every brief, newest first**, and the row terminator knows any letter rather than `D`.
 
   **THE END.** A job in the database carries who issued it, who holds it, what state it is in, and
   the ticks against it. **`G2`'s `WHERE` clauses and `G3`'s state changes have something to act on.**

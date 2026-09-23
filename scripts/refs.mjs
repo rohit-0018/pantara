@@ -19,7 +19,7 @@
 
    ⚑ **THE OWNER COLUMN IS THE POINT.** *Routing is not delivery: a key routed
    to a row that does not claim it is lost.* **`--gate` searches each owning
-   row's own text in `BRIEF-21.md` for the claim and names any that is silent.**
+   row's own text in the LIVE brief for the claim and names any that is silent.**
                                                                               */
 import "./_ts.mjs";
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
@@ -60,8 +60,13 @@ const KINDS = [
   ["Post.refs[] (post_refs)", C.POSTS, "refs", MEMBERS, "CONSTRAINED", "D6"],
 
   /* ── DEFERRED: real, stored, owning table in a later round ────────────── */
-  ["Brick.issuer",       S.BRICKS, "issuer",   MEMBERS,   "DEFERRED", "round 23"],
-  ["Brick.holder",       S.BRICKS, "holder",   MEMBERS,   "DEFERRED", "round 23"],
+  /* ⛔ ROUND 23 · G1b · BUILT. `S21d` named this debt in round 21 so the round
+     that owns it would inherit a named thing rather than a surprise — 2,847
+     references, 61.5% of the whole walk, and they are real keys onto
+     `members(id)` now. **The class moves with the work, which is the only way a
+     map stays true.** */
+  ["Brick.issuer",       S.BRICKS, "issuer",   MEMBERS,   "CONSTRAINED", "G1b"],
+  ["Brick.holder",       S.BRICKS, "holder",   MEMBERS,   "CONSTRAINED", "G1b"],
   ["Brick.venture",      S.BRICKS, "venture",  VENTURES,  "DEFERRED", "round 23"],
   ["Brick.society",      S.BRICKS, "society",  SOCIETIES, "DEFERRED", "round 23"],
   ["Brick.block",        S.BRICKS, "block",    PROJECTS,  "DEFERRED", "round 23"],
@@ -145,7 +150,20 @@ console.log(`      and the record contains no @ of any kind. \`npm run db:mentio
 if (!process.argv.includes("--gate")) process.exit(0);
 
 /* ─── THE GATE ───────────────────────────────────────────────────────────── */
-const brief = readFileSync("BRIEF-21.md", "utf8");
+/* ─── ROUND 23 · G1b · THE LIVE BRIEF IS DERIVED, NOT TYPED ─────────────────
+   ⛔ **THIS READ `BRIEF-21.md` BY NAME.** It was right for exactly one round —
+   and the moment a row owner lived in `BRIEF-23.md` the gate reported **2,847
+   references "routed to a round with no brief"**, which was a true sentence
+   about a file it was looking in the wrong place for.
+   ⚑ **The live row is the one the law file marks, and three hooks already
+   derive it the same way.** *A brief name typed into an instrument is the stale
+   fact this repo hunts everywhere else.* */
+const LIVE = (() => {
+  const law = readFileSync("CLAUDE.md", "utf8");
+  const row = law.split("\n").find((l) => /^\s*\|/.test(l) && l.includes("LIVE \u2014 START HERE"));
+  return row?.match(/BRIEF-\d+[A-Z]?\.md/)?.[0] ?? "BRIEF-21.md";
+})();
+const brief = readFileSync(LIVE, "utf8");
 const findings = [];
 
 /* ① every kind has a class and an owner, and no kind is in two classes */
@@ -159,8 +177,25 @@ for (const r of rows) {
 for (const r of rows) if (r.cls !== "PROSE" && r.broken) findings.push(`${r.kind}: ${r.broken} reference(s) resolve to nothing`);
 /* ③ ⛔ ROUTING IS NOT DELIVERY — the owning ROW must claim the work */
 const rowText = (id) => {
-  const m = brief.match(new RegExp(`^- \\[[ x]\\] \\*\\*${id} ·[\\s\\S]*?(?=\\n- \\[[ x]\\] \\*\\*D|\\n## )`, "m"));
-  return m ? m[0] : null;
+  /* ⛔ A ROW OWNER MAY LIVE IN ANY BRIEF, AND BOTH HARD-CODED ANSWERS WERE
+     WRONG IN TURN. *Reading `BRIEF-21.md` reported round 23's rows as missing;
+     reading the LIVE brief reported round 21's the same way.* **A row id is
+     unique across the tree, so the tree is what gets searched.**
+     ⚑ The next row is any row — `D1…D8` then `G1…G7`; a terminator that knows
+     one letter reads one row as a whole brief. */
+  const re = new RegExp(`^- \\[[ x]\\] \\*\\*${id} ·[\\s\\S]*?(?=\\n- \\[[ x]\\] \\*\\*[A-Z]|\\n## )`, "m");
+  /* ⛔ NEWEST FIRST, BECAUSE A ROW ID IS ONLY UNIQUE IN ITS OWN ERA. Eleven
+     briefs on this tree carry a `D3`; the one a live map routes to is the most
+     recent. *Reading them in directory order resolved `D3` to a round from
+     March and reported that it claims no key — a true sentence about the wrong
+     row.* */
+  const briefs = readdirSync(".").filter((f) => /^BRIEF-\d+[A-Z]?\.md$/.test(f))
+    .sort((a, z) => (parseInt(z.match(/\d+/)[0], 10) - parseInt(a.match(/\d+/)[0], 10)));
+  for (const f of briefs) {
+    const m = readFileSync(f, "utf8").match(re);
+    if (m) return m[0];
+  }
+  return null;
 };
 /* ⛔ THE PREDICATE WAS `/^D\d$/` AND IT DROPPED 26 OF 36 KINDS BEFORE THE CHECK
    RAN — every owner naming a ROUND rather than a ROW. **That is 19,385 of the
@@ -193,7 +228,8 @@ for (const owner of [...new Set(rows.map((r) => r.owner))]) {
   const mine = rows.filter((r) => r.owner === owner);
   const refs = mine.reduce((t, r) => t + r.seen, 0);
 
-  if (/^D\d$/.test(owner)) {
+  /* a ROW owner is a letter, a number and an optional suffix — `D3`, `G1b` */
+  if (/^[A-Z]\d+[a-z]?$/.test(owner)) {
     const t = rowText(owner);
     if (!t) { findings.push(`${owner}: ${mine.length} kind(s) routed to a row that is not in this brief`); continue; }
     if (!CLAIM.test(t)) findings.push(`${owner}: ${mine.length} kind(s) routed to it and its text claims no key — routing is not delivery`);

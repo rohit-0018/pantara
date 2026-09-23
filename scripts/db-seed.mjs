@@ -54,7 +54,10 @@ const TABLES = [
 
 await pg();   /* boots and runs the migrations */
 
-console.log("\n  SEED — identity rows only. No attribute moves.\n");
+/* ⛔ THE HEADLINE SAID "identity rows only. No attribute moves." — TRUE IN
+   ROUND 21 AND FALSE THE MOMENT `G1b` GAVE A JOB ITS ISSUER. *A stale sentence
+   in the instrument is the fault this repo hunts everywhere else.* */
+console.log("\n  SEED — identity for six kinds · and the attributes each round has moved since.\n");
 for (const [table, labels] of TABLES) {
   const before = (await sql(`select count(*)::int as n from ${table}`))[0].n;
   for (const label of labels) {
@@ -75,6 +78,42 @@ const idOf = async (table) => {
 };
 const [mem, job, prj, ven, soc] = await Promise.all(
   ["members", "jobs", "projects", "ventures", "societies"].map(idOf));
+
+/* ─── ROUND 23 · G1b · THE JOB'S OWN ATTRIBUTES, AND ITS TICKS ──────────────
+   ⛔ **`D1` MOVED IDENTITY AND NOTHING ELSE; `D2` ROUTED 2,847 ISSUER AND
+   HOLDER REFERENCES HERE.** *Both were right, and `S21d` named the debt so this
+   round would inherit a named thing rather than a surprise.*
+   ⚑ **AN UPDATE, NOT AN INSERT: the row already exists and only ever gains
+   columns** — which is what makes this safe to run twice. */
+{
+  const beforeJ = (await sql(`select count(*)::int as n from jobs where issuer is not null`))[0].n;
+  for (const b of BRICKS) {
+    await sql(`update jobs set issuer = $1, holder = $2, state = $3 where label = $4`,
+      [mem.get(b.issuer) ?? null, b.holder ? mem.get(b.holder) ?? null : null, b.state, b.code]);
+  }
+  const afterJ = (await sql(`select count(*)::int as n from jobs where issuer is not null`))[0].n;
+  console.log(`    jobs       ${String(afterJ).padStart(5)} with an issuer  ${afterJ - beforeJ ? `(+${afterJ - beforeJ})` : "(unchanged)"}`);
+
+  /* ⛔ THE TICKS. `approvals: { issuer?: number; holder?: number }` is two
+     optional timestamps on a shape that cannot say who ticked; the table says
+     it, once per side, and the unique index is the product's own rule. */
+  const jobId = await idOf("jobs");
+  const beforeT = (await sql(`select count(*)::int as n from ticks`))[0].n;
+  for (const b of BRICKS) {
+    const pairs = [
+      ["issuer", b.approvals?.issuer, b.issuer],
+      ["holder", b.approvals?.holder, b.holder],
+    ];
+    for (const [side, at, handle] of pairs) {
+      if (!at || !handle) continue;
+      await sql(`insert into ticks (job_id, by, member_id, at) values ($1,$2,$3,$4)
+                 on conflict (job_id, by) do nothing`,
+        [jobId.get(b.code), side, mem.get(handle), at]);
+    }
+  }
+  const afterT = (await sql(`select count(*)::int as n from ticks`))[0].n;
+  console.log(`    ticks      ${String(afterT).padStart(5)} rows        ${afterT - beforeT ? `(+${afterT - beforeT})` : "(unchanged)"}`);
+}
 
 const { POSTS } = await import("../src/lib/content.ts");
 const beforeP = (await sql(`select count(*)::int as n from posts`))[0].n;
