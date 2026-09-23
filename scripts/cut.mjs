@@ -31,11 +31,17 @@ const B = budget({ seconds: 240, label: "cut", every: 20 });
 const browser = await chromium.launch();
 const findings = [];
 
-/* two sentences that have nothing to do with each other, and nothing to do
-   with the settlement layer the Workshop has been decomposing since June */
+/* ⛔ TWO SENTENCES THE LIBRARY CAN ACTUALLY CUT, AND `H2` IS WHY THEY CHANGED.
+   *This gate was written against a bakery in Lisbon and a carbon registry in
+   Kenya — which is what `H1` could carry, because the cut ignored the sentence
+   and any two strings proved the wiring.* **`H2` made the cut real, and the
+   44-code registry is entirely protocol work: a bakery has no types to be cut
+   into and the honest answer is a refusal.** *`npm run cutter` asserts that
+   refusal; this row's claim is narrower and survives — what a member types is
+   what gets decomposed, and it is still there after a reload.* */
 const SENTENCES = [
-  "I want to open a vegan bakery in Lisbon by the spring.",
-  "I want a carbon registry for smallholder farms in Kenya.",
+  "I want to launch a settlement layer for perps clearing on mainnet.",
+  "I want a token launch with an emission schedule and a tokenomics review.",
 ];
 /* what `shapes()` does to a sentence before it becomes the one job's title —
    stated here because the gate must assert the WORDS, and this is the only
@@ -116,13 +122,15 @@ for (const sentence of SENTENCES) {
     findings.push(`the field came back holding "${r.field}" rather than the sentence`);
 }
 
-/* ⛔ AND THE BANNER, WHICH IS THE HALF THAT KEEPS THIS ROW HONEST. `H1` wires
-   the sentence through and does NOT make the split follow it, so a surface
-   that stayed quiet about that would be shipping a confident wrong answer —
-   which `ask.ts`'s own rule forbids by name. */
+/* ⛔ AND THE ROW UNDER THE FIELD SAYS WHERE THE CUT CAME FROM. *`H1` put a
+   worked-example caveat here because the split ignored the sentence; `H2`
+   deleted that sentence rather than rewording it and put the PATH in its
+   place, which is his ruling's first consequence.* **A product still calling a
+   real answer an example is the stale refusal `ROUND-15` calls the sharpest
+   fault of all.** */
 const last = seen[seen.length - 1];
-if (!last?.example) findings.push("⛔ NO WORKED-EXAMPLE ROW — the split does not follow the sentence and the surface does not say so");
-else if (!/worked example/i.test(last.example)) findings.push(`the row under the field does not name itself an example: "${last.example}"`);
+if (!last?.example) findings.push("⛔ NO PATH ROW — the cut does not say whether it came from a written-up trade or a guess");
+else if (!/^(template|model|operator)\b/i.test(last.example)) findings.push(`the row under the field does not name a path: "${last.example}"`);
 
 await browser.close();
 

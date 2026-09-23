@@ -19,11 +19,10 @@
    trail states, and the one that used to be stated and then broken two elements
    later. `thin` is how the surface knows to refuse.                          */
 
-import { ANALYST_OPENING } from "./content";
 import { comparables } from "./consensus";
 import { TYPE_BY_CODE, DAY } from "./taxonomy";
 import { BRICKS } from "./seed";
-import type { DraftBlock, DraftBrick, DomainId } from "./types";
+import type { DraftBlock, DraftBrick, DomainId, CutPath } from "./types";
 
 /* ─── ROUND 20 · W5 · THE WORKSHOP QUOTED TIME FROM A CONSTANT ──────────────
 
@@ -96,11 +95,20 @@ export function priced(domain: DomainId, typeCode: string): { gbp: number; n: nu
   return { gbp: vals.length >= 3 ? median : 0, n: vals.length, thin: vals.length < 3, from: c.slice(0, 3).map((x) => x.brick) };
 }
 
-function base(): DraftBrick[] {
-  const drafts = (ANALYST_OPENING.find((t) => t.drafts)?.drafts ?? []) as DraftBrick[];
-  return drafts.map((d) => {
+/* ⛔ ROUND 24 · H2 · `base()` IS GONE AND THIS IS WHAT REPLACED IT.
+   *It read ONE fixed list out of `content.ts` and took no argument, which is
+   why a bakery, a carbon registry and gibberish all came back as the same nine
+   crypto-protocol jobs.* **The rows now come from `lib/cut/cutter.ts` — the
+   template library first, a model where no template fits, and a refusal where
+   neither can honestly answer.**
+   ⚑ AND PRICING STAYS HERE, WHICH IS THE WHOLE POINT OF THE SPLIT. *A provider
+   may never return a price; every figure on this surface is the median of
+   settled comparables of the same type, computed from the same rows the
+   refusal counts.* */
+function price(rows: DraftBrick[]): DraftBrick[] {
+  return rows.map((d) => {
     const p = priced(d.domain, d.typeCode);
-    return { ...d, openingPrice: d.gap ? 0 : p.thin ? 0 : p.gbp, timing: "on-confirmation" as const, upfront: 0 };
+    return { ...d, openingPrice: d.gap ? 0 : p.thin ? 0 : p.gbp, timing: d.timing ?? "on-confirmation" as const, upfront: d.upfront ?? 0 };
   });
 }
 
@@ -134,9 +142,13 @@ const widthOf = (rows: DraftBrick[]) => {
 
 const sum = (rows: DraftBrick[]) => rows.reduce((t, r) => t + r.openingPrice, 0);
 
-/** The three cuts, computed from one objective. */
-export function shapes(objective: string): DraftBlock[] {
-  const rows = base();
+/** The three cuts, computed from one objective and the rows a cutter produced.
+ *  ⛔ ROUND 24 · H2 · IT TAKES THE ROWS NOW. *The three shapes are a way of
+ *  arranging work, and they were never the thing that decided what the work
+ *  IS — that was `base()`, and `base()` was a constant.* */
+export function shapes(objective: string, cut: { rows: DraftBrick[]; path: CutPath; confidence: number; from: string }): DraftBlock[] {
+  const rows = price(cut.rows);
+  if (!rows.length) return [];
 
   /* ONE · the whole objective as a single job, priced as the sum of the parts
      with nothing taken off, because one person carrying all of it is not
@@ -159,10 +171,12 @@ export function shapes(objective: string): DraftBlock[] {
      the Analyst's own ordering, which is the only one grounded in the work. */
   const parallel = rows.map((r) => ({ ...r }));
 
+  const { path: cutPath, confidence: cutConfidence, from: cutFrom } = cut;
   const mk = (id: string, cut: DraftBlock["cut"], name: string, headline: string, tradeoff: string, b: DraftBrick[]): DraftBlock => {
     const d = depthOf(b);
     return {
       id, cut, name, objective, headline, tradeoff, bricks: b,
+      path: cutPath, confidence: cutConfidence, from: cutFrom,
       depth: d, width: widthOf(b), gbp: sum(b),
       /* ⛔ NO `Math.max(2, …)` FLOOR. It existed to stop the old constant
          producing a one-week quote, and a floor on a measured figure is the

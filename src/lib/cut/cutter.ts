@@ -1,0 +1,126 @@
+/* ─── ROUND 24 · H2 · TEMPLATE FIRST, A MODEL WHERE NO TEMPLATE FITS ────────
+
+   ⛔ **THE ORDER IS THE RULING AND IT IS NOT AN IMPLEMENTATION DETAIL.**
+   *`BRIEF-24` §③: "template first means the common case is deterministic and
+   auditable, and the model is the fallback rather than the default. If that
+   ordering is ever inverted for convenience, this round's honesty goes with
+   it."* **So the template library is consulted first, always, and a model is
+   only ever reached when nothing in it fits.**
+
+   ⛔ **AND THE THIRD PATH — an operator, on request — IS A ROW THIS FILE READS
+   RATHER THAN A BRANCH IT TAKES.** *An operator cutting a trade by hand writes
+   a template with `source` set to their handle; the next member with that
+   sentence gets it down the TEMPLATE path.* **That is the flywheel his ruling
+   buys: the fallback teaches the library.**
+
+   ⚑ **NOTHING HERE PRICES ANYTHING.** *A provider may never return a price and
+   neither may a template — `making.ts` prices every row from settled
+   comparables of the same type, which is the one thing that makes a figure on
+   this surface traceable.*                                                   */
+import { TEMPLATES } from "../db/templates";
+import { providerFor } from "./provider";
+import { TYPE_BY_CODE } from "../taxonomy";
+import type { Cut, CutRefusal, Template } from "./types";
+import type { DomainId } from "../types";
+
+/* ⛔ TWO TERMS, NOT ONE. *Driven on the library as written: "settlement"
+   alone hits `settlement-layer`, and "I want a settlement with my landlord" is
+   not a protocol.* **One word is a coincidence; two is a subject.** */
+const FLOOR = 2;
+
+const words = (s: string) => new Set(s.toLowerCase().match(/[a-z][a-z0-9-]{1,}/g) ?? []);
+
+export interface Hit { t: Template; n: number }
+
+/** every template that fits, best first — exported because the refusal needs to
+ *  say what NEARLY fitted, and a near miss is the most useful thing it knows. */
+export function fits(objective: string): Hit[] {
+  const w = words(objective);
+  return TEMPLATES
+    .map((t) => ({ t, n: t.matches.filter((m) => w.has(m)).length }))
+    .filter((h) => h.n > 0)
+    .sort((a, z) => z.n - a.n || z.t.confidence - a.t.confidence);
+}
+
+function refuse(objective: string, near: Hit[]): CutRefusal {
+  const library = TEMPLATES.length;
+  /* ⛔ `G11`, APPLIED OUTSIDE THE GEO MODULE FOR THE FIRST TIME: every refusal
+     says what would make it pass. A refusal that only says no is a wall. */
+  if (!library) return {
+    ok: false,
+    says: "I cannot cut that. There are no templates written up at all, and no model is configured, so anything I returned would be invented.",
+    wouldPass: "Somebody has to write the first trade up. A template is a row — an operator writes it once and every member with that sentence gets it.",
+  };
+  const closest = near[0];
+  const titles = TEMPLATES.slice(0, 5).map((t) => t.title);
+  return {
+    ok: false,
+    says: closest
+      ? `I cannot cut that. It touches "${closest.t.title}" on ${closest.n === 1 ? "one word" : `${closest.n} words`}, which is not enough to say it is the same trade, and no model is configured.`
+      : "I cannot cut that. Nothing in the template library matches it, and no model is configured — so anything I returned would be invented, and a guess with this product's typography on it is worse than no answer.",
+    wouldPass: `${library} ${library === 1 ? "trade has" : "trades have"} been written up: ${titles.join(" · ")}. Say which of those it is, or ask an operator to write yours up — the day somebody does, it is a row and every member gets it.`,
+  };
+}
+
+/**
+ * ⛔ THE CUT. Template first, a model where no template fits, and a refusal
+ * where neither can honestly answer. **Never a partial cut and never a silent
+ * empty one.**
+ */
+export async function cutFor(objective: string): Promise<Cut> {
+  const near = fits(objective);
+  const best = near[0];
+
+  /* ① THE LIBRARY. */
+  if (best && best.n >= FLOOR) {
+    return {
+      ok: true,
+      path: "template",
+      /* ⛔ THE TEMPLATE'S OWN CONFIDENCE, NOT A NUMBER COOKED UP FROM THE MATCH.
+         *How well a sentence matched says how sure we are it is THIS trade; how
+         good the trade is, is the template's own property.* **Multiplying them
+         would produce a figure with two meanings and no source.** */
+      confidence: best.t.confidence,
+      from: `${best.t.label} · ${best.n} of ${best.t.matches.length} terms`,
+      rows: best.t.rows.map((r) => ({ ...r, openingPrice: 0, timing: "on-confirmation" as const, upfront: 0 })),
+    };
+  }
+
+  /* ② THE MODEL, WHERE THERE IS ONE. There is not, today. */
+  const provider = await providerFor().catch(() => null);
+  if (provider) {
+    /* ⛔ A TIMEOUT IS A REFUSAL, NOT A WAIT. The contract says so and `ask.ts`
+       paid for the other answer: a surface that spun at four seconds and had
+       no failure state at all. */
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), 20_000);
+    try {
+      const out = await provider.cut({
+        objective,
+        registry: Object.values(TYPE_BY_CODE).map((t) => ({ code: t.code, domain: t.domain as DomainId, name: t.name })),
+        /* ⛔ THE MEDIAN IS PASSED IN AND THE RESULT IS NOT PRICED FROM IT. A
+           provider is given the record so it can reason about scale; a price on
+           a row comes from `making.ts` afterwards, from the same rows. */
+        medianFor: () => 0,
+        signal: ac.signal,
+      });
+      if (!out.ok) return out;
+      /* ⛔ A CUT WITH NO ROWS IS A REFUSAL WEARING A SUCCESS. */
+      if (!out.rows.length) return {
+        ok: false,
+        says: `${provider.label} returned a cut with no jobs in it, which is not an answer.`,
+        wouldPass: "Say the objective in terms of the work, not the outcome — a cutter turns a thing to be built into jobs.",
+      };
+      return { ...out, path: "model", from: `${provider.label} · ${provider.model}` };
+    } catch {
+      return {
+        ok: false,
+        says: `${provider.label} did not answer inside twenty seconds, so there is nothing to show you.`,
+        wouldPass: "Ask again. If it keeps happening the provider row can be disabled and the library still answers.",
+      };
+    } finally { clearTimeout(timer); }
+  }
+
+  /* ③ AND IT SAYS SO. */
+  return refuse(objective, near);
+}

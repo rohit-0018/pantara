@@ -5,9 +5,12 @@ import { pageMeta } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
 import { Panel, Label, H, Btn, Chip, MemberName, Empty } from "@/components/prim";
 import { MakeDesk, type PriceNote } from "@/components/MakeDesk";
+import { CutRefused } from "@/components/CutRefused";
 import { AcceptForm } from "@/components/Accept";
 import { BrickRow } from "@/components/brick";
 import { shapes, priced } from "@/lib/making";
+import { cutFor } from "@/lib/cut/cutter";
+import { hydrateTemplates } from "@/lib/db/templates";
 import { defaultAcceptance, designatedFor, designatedCount } from "@/lib/accept";
 import { makeBlockRefusals, type Tier } from "@/lib/escalation";
 import { blockAllowance, myBlocks, floorFor } from "@/lib/blocks";
@@ -61,7 +64,13 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
      replace, and it is shareable, which a piece of React state is not.* */
   const typed = one(sp, "ask")?.trim();
   const objective = typed || WORKED_EXAMPLE;
-  const cuts = shapes(objective);
+  /* ⛔ ROUND 24 · H2 · THE CUTTER, AND IT MAY REFUSE. *Template first, a model
+     where no template fits, and a refusal where neither can honestly answer —
+     his ruling, and `lib/cut/cutter.ts` carries why the ORDER is the ruling
+     rather than an implementation detail.* */
+  await hydrateTemplates();
+  const cut = await cutFor(objective);
+  const cuts = cut.ok ? shapes(objective, cut) : [];
   const prices: Record<string, PriceNote> = {};
   for (const s of cuts) for (const r of s.bricks) if (!prices[r.typeCode]) prices[r.typeCode] = priced(r.domain, r.typeCode);
 
@@ -192,9 +201,18 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
                   <span>Describe what you need. It comes back as priced jobs, in the order they have to happen — one job, a sequence, or run wide.</span>
                 </Link>
                 <span id="desk" style={{ display: "block", scrollMarginTop: 76 }} />
-                <MakeDesk shapes={cuts} prices={prices} objective={objective} typed={!!typed} hue={hue}
-                  refusals={refusals}
-                  allowance={{ used: allow.used, limit: allow.limit, atLimit: allow.atLimit }} />
+                {/* ⛔ ROUND 24 · H2 · A REFUSAL IS ITS OWN SURFACE. *The desk IS a cut —
+                    three shapes, a configuration table, prices, a post control — so
+                    with no cut there is no desk, and mounting one with nine tenths
+                    hidden is how a surface ends up with half its state
+                    unreachable.* */}
+                {cut.ok ? (
+                  <MakeDesk shapes={cuts} prices={prices} objective={objective} typed={!!typed} hue={hue}
+                    refusals={refusals}
+                    allowance={{ used: allow.used, limit: allow.limit, atLimit: allow.atLimit }} />
+                ) : (
+                  <CutRefused objective={objective} says={cut.says} wouldPass={cut.wouldPass} hue={hue} />
+                )}
               </>
             ) : (
               <>
@@ -204,9 +222,18 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
                     above the bench would be an empty room with the door at the
                     back. */}
                 <span id="desk" style={{ display: "block", scrollMarginTop: 76 }} />
-                <MakeDesk shapes={cuts} prices={prices} objective={objective} typed={!!typed} hue={hue}
-                  refusals={refusals}
-                  allowance={{ used: allow.used, limit: allow.limit, atLimit: allow.atLimit }} />
+                {/* ⛔ ROUND 24 · H2 · A REFUSAL IS ITS OWN SURFACE. *The desk IS a cut —
+                    three shapes, a configuration table, prices, a post control — so
+                    with no cut there is no desk, and mounting one with nine tenths
+                    hidden is how a surface ends up with half its state
+                    unreachable.* */}
+                {cut.ok ? (
+                  <MakeDesk shapes={cuts} prices={prices} objective={objective} typed={!!typed} hue={hue}
+                    refusals={refusals}
+                    allowance={{ used: allow.used, limit: allow.limit, atLimit: allow.atLimit }} />
+                ) : (
+                  <CutRefused objective={objective} says={cut.says} wouldPass={cut.wouldPass} hue={hue} />
+                )}
                 <FrozenMoney sum={stuck} home="/make" />
                 <Floor rows={floor} />
               </>
@@ -227,9 +254,19 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
                 member can read it BEFORE pressing rather than after. **Joining
                 the two halves into one confident-looking tab is exactly the
                 moment that stops being obvious.** */}
+            {/* ⛔ ROUND 24 · H2 · THIS SENTENCE HAD STOPPED BEING TRUE AND WAS
+                STILL ON THE PAGE. *Round 20B wrote "every act in this Studio
+                writes to a record and MOVES NOTHING YET"; round 23 wired
+                thirteen acts and `npm run act` counts thirteen that move the
+                row.* **`ROUND-15`'s sharpest fault, exactly: a stale claim is
+                found by driving, and a stale REFUSAL is found by nothing,
+                because everything about it reads as rigour.**
+                ⚑ *Found while `H2` was rendering a refusal twenty pixels above
+                it, and corrected here rather than filed — a surface that
+                disclaims a capability it has teaches a member not to press.* */}
             <p className="mk-honest">
-              Every act in this Studio writes to a record and moves nothing yet — the pill after a
-              press says so too. <b>The signing, the money and the calendar are the next rounds.</b>
+              Taking, delivering, ticking and posting all move the record now — the pill after a
+              press names the row. <b>The signing, the money and the calendar are the next rounds.</b>
             </p>
 
             {/* ⛔ ROUND 20 · W2 · THE CLAIM IS KEPT AND THE TAB IS NOT. One

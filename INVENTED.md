@@ -2755,3 +2755,35 @@ the choice of rows.* **Thirty-nine words out, twenty-six in;** `npm run measure`
 **Bound to:** *the split ignoring the sentence.* ⛔ **`H2` is the row that makes it false, and the row
 must be DELETED there rather than reworded — a product that keeps calling a real answer an example is
 the stale refusal `ROUND-15` calls the sharpest fault of all.**
+
+## ROUND 24 · H2 · TWO TERMS, NOT ONE — `lib/cut/cutter.ts` `FLOOR`
+
+**Functional.** A template matches when the objective contains **two** of its terms. One is not a
+match.
+
+⛔ **THE INVENTION IS A THRESHOLD WHERE THE OBVIOUS ANSWER IS "ANY HIT".** *Driven on the library as
+written: "settlement" alone hits `settlement-layer`, so **"I want a settlement with my landlord"
+would come back as nine protocol jobs at £281,000.*** **One word is a coincidence; two is a subject.**
+⚑ *`npm run cutter --selftest` is exactly that sentence, and it requires the product to refuse it — so
+the threshold is a claim the gate can lose, not a number in a file.*
+
+**Bound to:** *templates matching on plain terms.* A cutter that reads a sentence properly — `H2`'s
+model path, when a provider exists — does not need a floor at all.
+**To reverse:** set it to 1. ⛔ **Then `cutter --selftest` goes red, which is the point of it.**
+
+## ROUND 24 · H2 · A REFUSAL IS ITS OWN SURFACE — `components/CutRefused.tsx`
+
+**Visual and functional.** When the cutter refuses, `/make` mounts a refusal rather than a desk with
+nine tenths hidden. It has the same band, the same field and the refusal in the row `H1` put the
+caveat in — and it is a plain `GET` form, so it works with scripting off.
+
+⛔ **THE INVENTION IS REFUSING THE BRANCH INSIDE `MakeDesk`.** *The desk IS a cut: three shapes, a
+configuration table, prices, a post control. With no cut there is no desk* — and a component that
+renders its own absence is how a surface ends up with half its state unreachable and untested.
+⚑ **AND `G11` LEAVES THE GEO MODULE FOR THE FIRST TIME:** every refusal says what would make it pass.
+*The refusal names the five trades that have been written up and says an operator can write yours up
+— which is `H2`'s flywheel stated to the person who would benefit from it.*
+
+**Bound to:** *the cutter being able to refuse.* If every sentence becomes a cut, this never renders.
+**To reverse:** render the refusal inside the desk. ⛔ **Then every hook in `MakeDesk` runs against an
+empty `shapes` array and the first `shapes[0].id` throws.**

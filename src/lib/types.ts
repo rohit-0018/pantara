@@ -788,7 +788,21 @@ export interface DraftBlock {
    *  median of comparables, refuse below three — so a duration is a figure the
    *  record can honour or it is absent. It is never a constant. */
   weeks: number | null;
+  /** ⛔ ROUND 24 · H2 · WHICH OF THE THREE PATHS PRODUCED IT — template, model
+   *  or operator — and how sure that path is. *His ruling, first consequence,
+   *  and it is on every row always: a member is entitled to know whether the
+   *  jobs in front of them came from a written-up trade or from a guess.* */
+  path: CutPath;
+  confidence: number;
+  /** the thing that produced it, named — a template's label or a provider's. */
+  from: string;
 }
+
+/** ⛔ DECLARED HERE RATHER THAN IMPORTED, because `lib/cut/types.ts` imports
+ *  this file for `DraftBrick` and a cycle between the two would fail at
+ *  RUNTIME on whichever route loaded second — `ROUND-20` paid a morning for
+ *  exactly that. `cut/types.ts` re-exports it. */
+export type CutPath = "template" | "model" | "operator";
 
 
 export const DISPUTE_STATE: Record<"open" | "evidence" | "decided" | "appealed", string> = {

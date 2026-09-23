@@ -192,5 +192,35 @@ if (!beforeL) {
 const afterL = (await sql(`select count(*)::int as n from post_likes`))[0].n;
 console.log(`    ${"post_likes".padEnd(10)} ${String(afterL).padStart(5)} rows  ${afterL - beforeL ? `(+${afterL - beforeL})` : "(unchanged)"}`);
 
+/* ─── ROUND 24 · H2 · THE TEMPLATE LIBRARY ─────────────────────────────────
+   ⛔ **A TEMPLATE IS A ROW, NOT A FILE** — his ruling, third consequence. So
+   `src/lib/cut/starters.ts` is an INPUT HERE and never a read path: with this
+   table empty the cutter has no library and refuses by name, which is a state
+   `npm run cutter` drives rather than a state nobody has seen.
+   ⚑ **IT ONLY EVER ADDS.** *An operator's written-up trade and `H3`'s
+   corrections are rows in this table; a seed run that overwrote them would
+   delete the flywheel the ruling exists to buy.* A starter whose label is
+   already there is left exactly as it is. */
+{
+  const { STARTERS } = await import("../src/lib/cut/starters.ts");
+  const beforeT = (await sql(`select count(*)::int as n from templates`))[0].n;
+  for (const t of STARTERS) {
+    await sql(
+      `insert into templates (id, label, title, domain, matches, rows, source, confidence, created_at)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       on conflict (label) do nothing`,
+      [nextId(), t.label, t.title, t.domain, t.matches.join(" "),
+       JSON.stringify(t.rows), t.source, t.confidence, NOW]);
+  }
+  const afterT = (await sql(`select count(*)::int as n from templates`))[0].n;
+  console.log(`    ${"templates".padEnd(10)} ${String(afterT).padStart(5)} rows  ${afterT - beforeT ? `(+${afterT - beforeT})` : "(unchanged)"}`);
+
+  /* ⛔ AND NO PROVIDER ROW IS WRITTEN. *With none enabled the cutter is
+     template-only and says so — that is the DEFAULT, and it is why this round
+     ships working before any key exists.* **No key is ever committed.** */
+  const prov = (await sql(`select count(*)::int as n from providers where enabled = true`))[0].n;
+  console.log(`    ${"providers".padEnd(10)} ${String(prov).padStart(5)} enabled  (template-only, and the surface says so)`);
+}
+
 console.log("");
 process.exit(0);

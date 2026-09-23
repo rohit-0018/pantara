@@ -63,7 +63,10 @@ export function MakeDesk({
   const router = useRouter();
   const params = useSearchParams();
   const [ask, setAsk] = React.useState(objective);
-  const [pick, setPick] = React.useState(shapes[2]?.id ?? shapes[0].id);
+  /* ⛔ EVERY HOOK RUNS WHETHER OR NOT THERE IS A CUT. *A refusal is a state of
+     this surface, not a different component, and an early return above a hook
+     is the one thing React will not have.* */
+  const [pick, setPick] = React.useState(shapes[2]?.id ?? shapes[0]?.id ?? "");
   const [rows, setRows] = React.useState<Record<string, DraftBrick[]>>(
     () => Object.fromEntries(shapes.map((s) => [s.id, s.bricks])));
   /* ⛔ ROUND 23 · G5 · THIS WAS `setPosted(true)` — A BOOLEAN — ON THE CENTRAL
@@ -121,7 +124,7 @@ export function MakeDesk({
   /* how many rows a block cut has — the figure the worked-example row quotes,
      derived from the cut rather than typed. */
   const other = shapes.find((x) => x.cut !== "one")?.bricks.length ?? 0;
-  const shape = shapes.find((s) => s.id === pick)!;
+  const shape = shapes.find((s) => s.id === pick) ?? shapes[0];
   const isOne = shape.cut === "one";
   const draft = rows[pick];
   /* the live draft for the CHOSEN cut, and its week figure by the same ratio the
@@ -218,33 +221,32 @@ export function MakeDesk({
             </Btn>
           </div>
 
-          {/* ⛔ ROUND 24 · H1 · THE SPLIT IS A WORKED EXAMPLE AND THE SURFACE SAYS SO.
-              `notes/cut-sources.md` ② — refero `355bf55f` (Jace AI, define a
-              trigger), image OPENED: a full-width helper row directly under the
-              field, its own quiet fill, a mark on the left of the words.
-              **Its place is taken and its copy is refused** — "combine sender
-              name, email address, domain…" is a sentence about the software,
-              which `VOICE.md` and `BRIEF-19` S1 both forbid.
+          {/* ⛔ ROUND 24 · H2 · EVERY CUT NAMES THE PATH THAT PRODUCED IT.
+              *His ruling, first consequence, and it is on every cut always: a
+              member is entitled to know whether the jobs in front of them came
+              from a written-up trade or from a guess.*
 
-              ⛔ AND IT IS MONO, NOT A CAUTION BAND. `notes/cut-sources.md` ③ —
-              refero `b7df8424`, whose provisional state is *"a subtle
-              monospaced beta tag"*. **A yellow warning bar would say the
-              Workshop is broken; what is true is duller and narrower — these
-              rows are an example, and `--font-mono` in this product already
-              means "the machine's own word".**
+              ⛔ AND THIS REPLACES `H1`'s WORKED-EXAMPLE ROW RATHER THAN SITTING
+              BESIDE IT. *`INVENTED.md` said so when that row was written: the
+              day the split follows the sentence, a product still calling it an
+              example is the stale refusal `ROUND-15` calls the sharpest fault
+              of all — found by nothing, because everything about it reads as
+              rigour.* **Same place, same shape, a true sentence.**
 
-              ⚑ IT IS NOT ADDED. The caption below used to carry a longer
-              version of this and framed the invariance as a VIRTUE — "which is
-              why re-cutting cannot invent one" — which is true of the prices
-              and false of the choice of rows. Thirty-nine words out,
-              twenty-six in. */}
-          <span className="mk-example">
-            <b className="fig">worked example</b>
-            <i>
-              The {other} rows below are the same {other} whatever you write. Only the single
-              job is cut from your sentence{typed ? "" : ", and nobody has written one yet"}.
-            </i>
-          </span>
+              ── THE PLACE · `notes/cut-sources.md` ② ──────────────────────────
+              Refero `355bf55f` (Jace AI), image opened: the helper row directly
+              under the field, its own quiet fill, a mono mark left of the words.
+              `notes/cut-sources.md` ③ is why it is mono and not a coloured band. */}
+          {shape && (
+            <span className="mk-example" data-path={shape.path}>
+              <b className="fig">{shape.path}</b>
+              <i>
+                {shape.path === "template"
+                  ? <>Cut from a trade somebody wrote up, not from a guess. <b className="fig">{Math.round(shape.confidence * 100)}%</b> confident it is that trade — <span className="fig">{shape.from}</span>.</>
+                  : <>Cut by <span className="fig">{shape.from}</span>, which is a machine. <b className="fig">{Math.round(shape.confidence * 100)}%</b> confident — and every price below still comes from settled jobs, never from it.</>}
+              </i>
+            </span>
+          )}
         </div>
         {/* ⛔ a 66% mix of `deep` toward the room is 3.9:1 — the same "quieter
             ink by mixing toward the ground" reflex found on five other surfaces

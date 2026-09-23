@@ -134,7 +134,53 @@ that fails it.
   **Driven to fail first** against today's build, where both sentences return the hardcoded settlement
   layer. ⚑ *"Two sentences, two different cuts" is `H2`'s checker and it stays there.*
 
-- [ ] **H2 · THE CUTTER — TEMPLATE FIRST, A MODEL WHERE NO TEMPLATE FITS, AN OPERATOR ON REQUEST**
+- [x] **H2 · THE CUTTER — TEMPLATE FIRST, A MODEL WHERE NO TEMPLATE FITS, AN OPERATOR ON REQUEST**
+
+  ✅ **CLOSED. `npm run cutter` drives six sentences: two are cut into DIFFERENT rows from the 44-code
+  registry, four are refused by name, and every cut prints its path and its confidence.** *`npm run
+  walk` is **thirty-four** links.* ⛔ **`making.ts`'s `base()` is deleted.**
+
+  ✅ **THE THREE SCHEMA CONSEQUENCES ARE BUILT AND NONE IS OPTIONAL.** *A cut names its path on the
+  surface (`template` · `60% confident` · `token-launch · 4 of 7 terms`) · it carries a confidence and
+  it may refuse · and **a template is a ROW** — `0013_cuts.sql`, five written up by the platform,
+  seeded by `db:seed`, and `cut/starters.ts` is an INPUT to that and never a read path.* ⚑ **With the
+  table empty the library is empty and the cutter refuses, which the gate drives.**
+
+  ✅ **THE PROVIDER CONTRACT IS TYPED AND NO PROVIDER IS CONFIGURED — that is the DEFAULT and it is
+  why the round ships working before any key exists.** *One function: objective, registry and the
+  record's medians in; rows with a `typeCode`, a `domain`, `dependsOn`, a confidence and a path out;
+  a refusal on failure or timeout, never a partial cut and never a silent empty one.* ⛔ **A price is
+  never the model's: `making.ts` prices every row from settled comparables, which is why
+  `openingPrice` is not in the shape a provider returns.** **No key is committed and none is stored.**
+
+  > # ⛔ **AND THE ROW'S OWN CHECKER IS REFUTED RATHER THAN QUIETLY SATISFIED.**
+  > *"The bakery, the carbon registry, the dog walk and the gibberish: four sentences, four outcomes,
+  > and the gibberish REFUSES."* **Driven: the 44-code registry is ENTIRELY protocol work — there is
+  > no code for a bakery, for smallholder farms or for a dog walk.** *So three of the four are
+  > refusals and the fourth is a refusal too; a cutter that answered "open a vegan bakery in Lisbon"
+  > out of this registry would be inventing, which is the one thing this product refuses.*
+  > ✅ **All four are driven and all four refuse, and the gate asserts the refusal — plus two
+  > sentences the library CAN cut, which produce nine rows and six.**
+
+  ✅ **A REFUSAL IS ITS OWN SURFACE — `CutRefused`, a plain `GET` form that works with scripting
+  off** — and `geo`'s `G11` leaves the GEO module for the first time: *every refusal says what would
+  make it pass.* **It names the five trades and says an operator can write yours up.**
+
+  ✅ **`H1`'s WORKED-EXAMPLE ROW IS DELETED, NOT REWORDED**, exactly as `INVENTED.md` said it must be:
+  *a product still calling a real answer an example is the stale refusal `ROUND-15` calls the sharpest
+  fault of all.* **Same place, same shape, a true sentence — the path.**
+
+  ⛑ **AND TWO STALE CLAIMS WERE FOUND BY BUILDING ON TOP OF THEM.** *`/make` still read "every act in
+  this Studio writes to a record and MOVES NOTHING YET" — twenty pixels above a live refusal, on a tab
+  whose thirteen acts had been writing since yesterday.* ⛔ **And `studio-walk`'s `B4` REQUIRED that
+  sentence, so the gate was enforcing the lie.** *`ROUND-17`'s rule pointed at a gate: it now fails
+  the blanket disclaimer rather than its absence, and the per-control half stays in `npm run act`,
+  asserted once.*
+
+  ⚑ **DRIVEN TO FAIL: `cutter --selftest` asks *"I want a settlement with my landlord before the
+  spring"*, which hits ONE term of the settlement template, and requires the product to refuse it.**
+  *One word is a coincidence; two is a subject — and with a floor of one, a settlement with a landlord
+  comes back as nine protocol jobs at £281,000.*
 
   **THE END.** A sentence becomes rows drawn from the 44-code registry, with real dependencies, and
   **every cut says which of the three paths produced it.**

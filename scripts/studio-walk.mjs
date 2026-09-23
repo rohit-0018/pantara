@@ -116,16 +116,21 @@ if (studio) {
   figures = { id, onFloor, onPage };
 }
 
-/* ⛔ B4 · does the joined tab say what it cannot do yet? */
+/* ⛔ B4 · AND IT IS THE INVERSE OF WHAT IT WAS. **ROUND 20B WROTE THIS CHECK TO
+   DEMAND THE TAB SAY "moves nothing yet", AND ROUND 23 MADE THAT A LIE.**
+   *Thirteen acts write; `npm run act` prints the count and ratchets it. A gate
+   still requiring the disclaimer would have held the product to a shortfall it
+   had fixed* — which is `ROUND-17`'s rule pointed at a gate rather than at a
+   blocker, and `ROUND-19` §③ said the same thing about findings.
+   ⚑ **SO IT NOW FAILS THE BLANKET CLAIM RATHER THAN ITS ABSENCE.** The
+   per-control honesty is `npm run act`'s and is not asserted twice. */
 let honest = false;
 try {
   await page.goto(BASE + "/make", { waitUntil: "domcontentloaded" });
   await settle();
   honest = await page.evaluate(() => {
     const m = document.querySelector("main") || document.body;
-    const acts = m.querySelectorAll("button").length > 0;
-    const says = /moves nothing yet|nothing has moved yet/i.test(m.innerText || "");
-    return !acts || says;
+    return !/moves nothing yet/i.test(m.innerText || "");
   });
 } catch {}
 
@@ -179,18 +184,20 @@ if (!same) {
   console.log(`     fault on two surfaces.\n`);
   process.exit(1);
 }
-/* ─── ROUND 20B · B4 · NOTHING ON THIS SURFACE MIMES ────────────────────────
-   ⛔ **`walk` already enforces the rule over the tree** — every `ActBtn` passes
-   `onAct` or `records`, never neither and never both. **What this asserts is
-   the surface-level half: the tab a member now arrives at SAYS, before any
-   press, that its acts write and move nothing.** *The sentence is the product's
-   own — `records` renders "nothing has moved yet" after a press, and this is
-   the same claim where it can be read first.* */
+/* ─── ROUND 20B · B4, REWRITTEN BY ROUND 24 · NOTHING ON THIS SURFACE LIES ──
+   ⛔ **THE ORIGINAL DEMANDED THE TAB SAY ITS ACTS "MOVE NOTHING YET", AND THAT
+   WAS RIGHT ON 2026-09-22 AND FALSE ON 2026-09-23.** *Round 23 wired thirteen
+   acts through one seam; `npm run act` prints `13 WRITE · 27 DECLARE THEY DO
+   NOT` and refuses to let the second number rise.*
+   ⚑ **A GATE'S CLAIM GOES STALE LIKE ANY OTHER** — `ROUND-17`'s rule, pointed
+   at a gate rather than a blocker. **So it asserts the absence of the blanket
+   disclaimer instead of its presence**, and the per-control half stays where
+   it belongs, in `npm run act`, asserted once. */
 if (!honest) {
-  console.log(`    ✗  Pantara Studio offers acts and does not say they move nothing yet\n`);
-  console.log(`  ⛔ A TAB THAT LOOKS THIS CONFIDENT AND WRITES NOTHING IS TELLING A MEMBER A LIE.\n`);
+  console.log(`    ✗  Pantara Studio still says its acts "move nothing yet", and thirteen of them move the record\n`);
+  console.log(`  ⛔ A DISCLAIMER THAT HAS STOPPED BEING TRUE TEACHES A MEMBER NOT TO PRESS.\n`);
   process.exit(1);
 }
-console.log(`    ✓  and it says, before any press, that its acts write and move nothing yet`);
+console.log(`    ✓  and it makes no claim about its acts that has stopped being true`);
 console.log("");
 process.exit(0);
