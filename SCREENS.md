@@ -205,8 +205,8 @@ not how a screen LOOKS but how it is ORDERED and where the action sits.**
 - **primary:** Claim a handle
 - **first:** Six answers, and none of them are decoration
 - **second:** Claim a handle
-- **onward:** /market
-- **facts:** each answer named with the field it later feeds · a step as one question · what is deferred stated on the last step.
+- **onward:** /record/
+- **facts:** each answer named with the field it later feeds · a step as one question · what is deferred stated on the last step · ⛔ **the handle is checked AS IT IS TYPED and the verdict gates step one** — a funnel that takes eight answers and then refuses the first one is the worst failure this surface can have · **the last control is an ACT, not a link: it writes the member and lands on their own record.**
 
 ### `/trust`
 - **for:** Report someone, block someone, or settle a disagreement.

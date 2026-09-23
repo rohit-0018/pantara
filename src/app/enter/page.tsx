@@ -11,7 +11,8 @@ import { pageMeta } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
 import { H, Panel } from "@/components/prim";
 import { Avatar } from "@/components/Picture";
-import { MEMBERS, ME } from "@/lib/seed";
+import { MEMBERS, MEMBER_BY_HANDLE, ME } from "@/lib/seed";
+import { sql } from "@/lib/db/pg";
 import { SURFACE_HUE } from "@/lib/palette";
 import { open, COOKIE, TTL_DAYS } from "@/lib/db/session";
 
@@ -21,6 +22,32 @@ export const dynamic = "force-dynamic";
 export default async function Enter({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const to = typeof sp.to === "string" ? sp.to : "/";
+
+  /* ─── ROUND 22 · E1 · THE DOOR LISTS THE MEMBERS THE TABLE HOLDS ──────────
+     ⛔ **IT LISTED THE GENERATED RECORD, SO A MEMBER CREATED AT THE DOOR COULD
+     NOT COME BACK THROUGH IT.** *`open(handle)` has always read the table —
+     `D4` wrote it that way — and the LIST was the half still reading the
+     fixture.* **`E1`'s checker is "close the context, reopen, sign in, assert
+     it is the same member", and that sentence was unreachable.**
+     ⚑ **And it falls back to the generated record rather than failing**, which
+     is the ruling `D3` took for the Wire and `E2` will take for the resolver:
+     a door that 500s because a migration has not run is worse than a door
+     listing 65 members it can still name. */
+  let roll = MEMBERS.map((m) => m.handle);
+  try {
+    const rows = await sql<{ label: string }>(`select label from members order by label`);
+    /* ⛔ THE PROTAGONIST LEADS, AND `npm run job` IS WHY THIS LINE EXISTS.
+       Ordering by label alphabetically pushed `ME` off the first screen at 390
+       — and `ME` is the one member whose record this generated product can
+       actually show you, which is why `D4` gave them the brand fill and made
+       them this door's primary action. **The gate caught a primary action that
+       had quietly moved below the fold on a surface I changed for an unrelated
+       reason.** */
+    if (rows.length) roll = [
+      ...rows.filter((r) => r.label === ME).map((r) => r.label),
+      ...rows.filter((r) => r.label !== ME).map((r) => r.label),
+    ];
+  } catch { /* the fixture, named below rather than silently */ }
 
   async function signIn(form: FormData) {
     "use server";
@@ -40,7 +67,7 @@ export default async function Enter({ searchParams }: { searchParams: Promise<Re
            inverted negation — the shape `VOICE.md` names as the machine's. It
            says the positive thing, and the consequence, which is the part a
            member can act on. */
-        sub={`All ${MEMBERS.length} of them. Your session is a row in a table, so signing out deletes it everywhere.`}>
+        sub={`All ${roll.length} of them. Your session is a row in a table, so signing out deletes it everywhere.`}>
           The members who exist
         </H>
 
@@ -68,16 +95,24 @@ export default async function Enter({ searchParams }: { searchParams: Promise<Re
               here carried it. ⚑ And a JSX comment cannot be the direct child of
               a `map` returning `(` — it is an expression position, not a
               children one, which cost one build. */}
-          {MEMBERS.map((m) => (
-            <button key={m.handle} name="handle" value={m.handle} type="submit"
-              className="en-who" data-me={m.handle === ME ? "" : undefined}>
-              <Avatar handle={m.handle} size={32} />
-              <span>
-                <b>{m.name}</b>
-                <i className="fig">@{m.handle}{m.handle === ME ? " · the protagonist" : ""}</i>
-              </span>
-            </button>
-          ))}
+          {roll.map((h) => {
+            const m = MEMBER_BY_HANDLE[h];
+            return (
+              <button key={h} name="handle" value={h} type="submit"
+                className="en-who" data-me={h === ME ? "" : undefined}>
+                <Avatar handle={h} size={32} />
+                <span>
+                  {/* ⛔ ROUND 22 · E1 · A MEMBER WHO JOINED AT THE DOOR HAS AN ID
+                      AND A LABEL AND NOTHING ELSE — `D1` moved identity and no
+                      attributes. Their handle IS their name here, and saying so
+                      beats printing "undefined" or hiding them from the list
+                      they were just added to. `E2` moves the attributes. */}
+                  <b>{m?.name ?? `@${h}`}</b>
+                  <i className="fig">@{h}{h === ME ? " · the protagonist" : m ? "" : " · joined here, nothing else known yet"}</i>
+                </span>
+              </button>
+            );
+          })}
         </form>
       </div>
     </Shell>

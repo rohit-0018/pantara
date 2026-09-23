@@ -2532,3 +2532,42 @@ incompleteness is the deliverable** — the same call `D4` made on `/enter`.
 quiet ground has nothing left to mark.
 **To reverse:** one ground for all three again. ⛔ **Then the reply's confirmation stops meaning
 anything, because it will read the same as an act that did nothing.**
+
+
+---
+
+## ROUND 22 · E1 · THE VERDICT GATES STEP ONE, NOT THE SUBMIT — `src/components/Onboard.tsx`
+
+**Functional.** The handle is asked of the record 300ms after the typing stops, and **step one will
+not advance until the answer is yes**. `lib/handles.ts` holds the rule and both the field and
+`/api/join` read it.
+
+⛔ **THE INVENTION IS WHERE THE GATE SITS.** *Every reference in the set validates on submit or one
+step in — refero flow `799` refuses the username on the step after it is typed.* **Here the funnel is
+eight answers long, so the refusal has to be the first thing that happens, not the last.** *The field
+is the convenience and the unique index is the guard; what this decides is that the member never
+reaches answer eight with a handle that cannot be theirs.*
+
+**Bound to:** *the handle being the first question.* If the order ever changes, this moves with it.
+**To reverse:** drop the `verdict?.ok` from `done[0]` and let `/api/join` be the only refusal. ⛔
+**Then write the case where a member who answered everything is sent back to step one, because that
+is what you have chosen.**
+
+---
+
+## ROUND 22 · E1 · THE ARRIVAL IS THE RECORD, AND IT SAYS WHAT IT HAS — `src/components/Arrived.tsx`
+
+**Visual.** The funnel used to end on `href="/market"`. It ends on `/record/<handle>` — and for a
+member whose only rows are an id and a label, that page draws a handle, an avatar derived from it,
+and one sentence: *a handle and an id, and nothing else. Nobody has ticked anything of yours yet.*
+
+⛔ **THE INVENTION IS REFUSING THE ZEROED PROFILE.** *The obvious move is to render the real record
+page with every figure at zero — and `ROUND-3 §6` already killed that on `/record/greta`: "a
+calculation with no inputs is not an explanation of the method, it is the method embarrassing
+itself."* **An empty record here is not a gap, it is the product working: on this platform a record is
+written by the people you finish work with.**
+
+**Bound to:** *`E2`'s resolver not existing yet.* When a member's attributes are readable, this branch
+narrows to the genuinely-empty case and the real page draws the rest.
+**To reverse:** `notFound()`. ⛔ **Then the funnel ends on a 404 for the member it just made, which is
+what it did before this row.**

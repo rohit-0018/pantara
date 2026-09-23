@@ -28,6 +28,9 @@ import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
 import { ringFor } from "@/lib/rings";
 import { date, ago, totalGbp, compact , money } from "@/lib/fmt";
 import { namedIn, type NamedIn } from "@/lib/db/mentions";
+import { sql } from "@/lib/db/pg";
+import { viewer } from "@/lib/db/session";
+import { Arrived } from "@/components/Arrived";
 import type { DomainId } from "@/lib/types";
 import { myBlocks, blockRecordOf } from "@/lib/blocks";
 import { defaultAcceptance, designatedCount } from "@/lib/accept";
@@ -51,7 +54,22 @@ export const dynamic = "force-dynamic";
 export default async function Record({ params }: { params: Promise<{ handle: string }> }) {
   const { handle } = await params;
   const m = MEMBER_BY_HANDLE[handle];
-  if (!m) notFound();
+  /* ─── ROUND 22 · E1 · A MEMBER THE TABLE KNOWS IS NOT A 404 ───────────────
+     ⛔ **`MEMBER_BY_HANDLE` IS BUILT AT MODULE LOAD FROM THE GENERATED RECORD**,
+     so a member created at the door is in neither it nor any of the 65 files
+     that read it — *and the funnel would have ended on `notFound()`.*
+     ⚑ **The resolver that fixes this properly is `E2`'s first clause and it is
+     the largest piece of work in the round.** This is the branch that keeps the
+     door honest until it lands. */
+  if (!m) {
+    let known = false;
+    try {
+      known = !!(await sql<{ n: number }>(`select count(*)::int as n from members where label = $1`, [handle]))[0]?.n;
+    } catch { known = false; }
+    if (!known) notFound();
+    const who = await viewer();
+    return <Arrived handle={handle} isYou={who?.handle === handle} />;
+  }
   const isMe = handle === ME;
   const followers = followersOf(handle);
   const s = standingOf(handle);

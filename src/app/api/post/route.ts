@@ -16,8 +16,8 @@
    to the record's protagonist rather than to whoever pressed the button would
    be `D4` undone on the one surface that proves it.                        */
 import { NextResponse } from "next/server";
-import { randomUUID } from "node:crypto";
 import { sql, tx } from "@/lib/db/pg";
+import { uuidv7 } from "@/lib/db/uuid";
 import { viewer } from "@/lib/db/session";
 import { CODE_RE, HANDLE_RE, plan, type Known } from "@/lib/mentions";
 import { MEMBER_BY_HANDLE } from "@/lib/seed";
@@ -26,15 +26,6 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const SPEAKS = new Set(["say", "ask"]);
-
-/** UUIDv7 — the same layout the seeder mints, and for the same reason: a
- *  time-ordered id whose order is the record's. */
-function uuidv7(ms: number) {
-  const t = BigInt(ms).toString(16).padStart(12, "0");
-  const r = randomUUID().replace(/-/g, "");
-  const hex = t + "7" + r.slice(13, 16) + ((parseInt(r[16], 16) & 0x3 | 0x8).toString(16)) + r.slice(17);
-  return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20,32)}`;
-}
 
 export async function POST(req: Request) {
   const who = await viewer();

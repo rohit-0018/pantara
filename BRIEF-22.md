@@ -59,7 +59,67 @@ the rule is that there IS a reference, studied, before the drawing starts.*
 
 ## ① THE ROWS
 
-- [ ] **E1 · A STRANGER BECOMES A MEMBER, AND THE ROW IS THEIRS**
+- [x] **E1 · A STRANGER BECOMES A MEMBER, AND THE ROW IS THEIRS**
+
+  ✅ **CLOSED. A person who does not exist, carrying no cookie, walks the funnel and comes out a
+  member — and can close the browser, come back, and sign in as themselves.** *`npm run walk` is
+  **twenty** links; `join` is the twentieth.*
+
+  ✅ **THE ROW'S CHECKER, EVERY CLAUSE, AND THE COOKIELESS HALF IS NOT A DETAIL:**
+  *the funnel is reachable with no session · **a taken handle is refused AS IT IS TYPED and step one
+  will not advance** · a free one is said to be free, in the field · the last control is an act and it
+  lands on the member's own record · the handle then reads as taken, asked through the product · and
+  a second browser signs in as the same member.*
+  ⛔ **Driven to fail first with `ines`, which is exactly the row's own instruction.**
+
+  ⛔ **THE DEPENDENCY THE ROW TOLD ME TO CHECK RATHER THAN ASSUME WAS THERE — AND IT WAS ONE ROUTE
+  SHORT, IN THE WORST AVAILABLE WAY.** *`D4`'s public set names the front door, the funnel, the
+  sign-in act and the handle check. **The act that turns a visitor into a member was a plain link when
+  that list was written, so there was nothing to name.*** **DRIVEN: a cookieless `POST /api/join` was
+  REDIRECTED to `/welcome`, which returns 200 — so `fetch` reported `ok`, the funnel believed it had
+  made a member, and it navigated to a record that did not exist.**
+  ⚑ **TWO REPAIRS, BECAUSE EITHER ALONE LEAVES THE CLASS OPEN:** *the act joins the one list* — which
+  is adding a member to the set, not assembling a second one — **and the caller stops trusting `ok`:
+  the proof is that the answer NAMES the member it made.** *A redirect is not a refusal and a 200 is
+  not a yes.*
+
+  ⛔ **AND `/api/handle` WAS IN THAT LIST SINCE `D4` AND DID NOT EXIST.** *A public set naming a route
+  nobody wrote is the same defect as a law naming a check nobody wrote: it stops anybody looking.*
+  **It exists now, it asks BOTH records — the identity table and the generated `MEMBER_BY_HANDLE` —
+  and when it cannot reach the record it says so rather than reporting free.**
+
+  ✅ **THE HANDLE RULE IS ONE FILE WITH TWO READERS — `lib/handles.ts`.** *The same shape as
+  `D6`'s `lib/mentions.ts`: the field may not say yes to something the writer will refuse.* **And
+  every refusal says what would make it pass**, which the reference this row is built from does not:
+  *refero screen `4c8c0436` says only "Username has already been taken".*
+
+  ⚑ **THE SOURCES — `notes/door-sources.md`, assembled before a line.** *refero flow `799`
+  (Dribbble, 18 steps) is the layer this round lives in: **step 5** puts the username refusal inside
+  the form, **steps 11–14** are intent questions that change what the product shows you, and **step
+  17** ends the funnel on the member's own profile in a limited state. **We deviate on one thing and
+  say why: Dribbble creates the account first and asks afterwards; ours asks first, because three of
+  the answers already decide which rooms the member clears and `Onboard.tsx` computes that live.***
+  *Motion: the codex has no pattern for a form verdict — searched twice — so the verdict swaps with
+  `motion://examples/react/animate-presence-modes` (MotionScore **S**, `mode="wait"`), which is the
+  grammar `WireClock` already uses for a word that replaces another.*
+
+  ⛔ **AND ONE THING THE ROW DID NOT ORDER AND THE FUNNEL COULD NOT DO WITHOUT: `/enter` LISTED THE
+  GENERATED RECORD.** *`open(handle)` has read the table since `D4`; the LIST was the half still
+  reading the fixture — so a member created at the door could not come back through it, and the row's
+  own last clause was unreachable.* **The door reads the table now, falls back to the record, and
+  names a member who has nothing but a handle as exactly that.**
+  ⚑ **AND `npm run job` CAUGHT WHAT THAT MOVED:** *ordering by label alphabetically pushed the
+  protagonist — the one member whose record this generated product can show you, and this door's
+  primary action — **off the first screen at 390**.* **The gate found a primary action that had
+  quietly moved below the fold on a surface changed for an unrelated reason.**
+
+  ⚑ **WHAT THIS ROW DELIBERATELY DOES NOT DO.** *`D1`'s `members` table is id and label — identity and
+  not one attribute — so the eight answers are still in the browser key and **`E2` moves them.*** **The
+  key is not cleared: a write path that deletes the only copy of something it has not stored yet is
+  the one unrecoverable mistake available here.** ⛔ **And `components/Arrived.tsx` is the branch that
+  keeps `E2`'s named fault — *"a member created by `E1` 404s on their own profile"* — from being true
+  in the meantime.** *It is not the resolver. It is the one page that says: you exist, the handle is
+  yours, and nobody has ticked anything of yours yet.*
 
   **THE END.** A person who has never been here answers the questions, and at the end a member row
   exists that is them. They can close the browser, come back, sign in, and still be that person.

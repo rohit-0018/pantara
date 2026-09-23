@@ -112,8 +112,36 @@ export function Onboard({
     catch { /* as above */ }
   }, [loaded, handle, kind, picked, capital, consent, finishedBy, step]);
 
+  /* ─── ROUND 22 · E1 · IS THIS HANDLE YOURS, ASKED AS YOU TYPE ─────────────
+     ⛔ **refero flow `799` step 5 — the username is refused INSIDE the form.**
+     *`E1`: "a funnel that takes eight answers and then refuses the first one is
+     the worst failure this surface can have."* **So the verdict gates step one
+     rather than the last press**, and the question is asked 300ms after the
+     typing stops rather than on every keystroke.
+     ⚑ The rule is `lib/handles.ts` and the writer reads the same file — one
+     rule, two readers, so the field cannot say yes to something `/api/join`
+     will refuse. */
+  const [verdict, setVerdict] = React.useState<null | { ok: boolean; why?: string }>(null);
+  const [asking, setAsking] = React.useState(false);
+  React.useEffect(() => {
+    setVerdict(null);
+    if (handle.length < 2) return;
+    setAsking(true);
+    const t = setTimeout(async () => {
+      const r = await fetch(`/api/handle?h=${encodeURIComponent(handle)}`).catch(() => null);
+      setAsking(false);
+      if (!r || !r.ok) { setVerdict({ ok: false, why: "The record cannot be reached, so this cannot be checked yet." }); return; }
+      setVerdict(await r.json().catch(() => ({ ok: false, why: "unreadable" })));
+    }, 300);
+    return () => { clearTimeout(t); setAsking(false); };
+  }, [handle]);
+
+  /* ⛔ ROUND 22 · E1 · AND THE LAST CONTROL IS AN ACT, NOT A LINK. */
+  const [joining, setJoining] = React.useState(false);
+  const [refused, setRefused] = React.useState<string | null>(null);
+
   const done = [
-    handle.length >= 3, kind !== null, picked.length > 0, capital !== null,
+    handle.length >= 3 && verdict?.ok === true, kind !== null, picked.length > 0, capital !== null,
     Object.values(consent).every(Boolean), finishedBy !== null,
   ];
   const canNext = done[step];
@@ -194,6 +222,37 @@ export function Onboard({
                       </motion.span>
                     )}
                   </div>
+                  {/* ⛔ ROUND 22 · E1 · THE VERDICT, IN ONE LINE, WHERE THE TYPING IS.
+                      refero screen `4c8c0436` says it twice — a summary above the
+                      form and a mark on the field — and here the step IS the
+                      field, so the two collapse into one line that carries both
+                      the mark and the sentence. ⚑ The tinted ground is NOT taken:
+                      `BRIEF-14`'s rule holds, and this product marks a state with
+                      a rule in its own hue rather than a wash.
+                      MOTION SOURCE · motion://examples/react/animate-presence-modes
+                      (MotionScore S) — `mode="wait"` swaps one child for another
+                      and waits for the exit, which is what a verdict moving
+                      through checking → taken → yours is. */}
+                  <AnimatePresence mode="wait" initial={false}>
+                    {handle.length >= 2 && (
+                      <motion.span key={asking ? "asking" : verdict?.ok ? "yes" : verdict ? "no" : "idle"}
+                        initial={reduced ? false : { opacity: 0, y: -3 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={reduced ? {} : { opacity: 0, y: 3 }}
+                        transition={{ duration: 0.16, ease: [0, 0, 0.2, 1] }}
+                        style={{
+                          display: "inline-flex", alignItems: "baseline", gap: 8, fontSize: 13, lineHeight: 1.45,
+                          borderLeft: `2px solid ${asking || !verdict ? "var(--color-line)"
+                            : verdict.ok ? "var(--color-verified)" : "var(--color-delivered)"}`,
+                          paddingLeft: 9,
+                          color: verdict && !verdict.ok ? "var(--color-ink)" : "var(--color-ink-2)",
+                        }}>
+                        {asking || !verdict ? "Checking that one…"
+                          : verdict.ok ? <><b style={{ fontWeight: 700 }}>@{handle} is free.</b> It is yours the moment you finish.</>
+                          : verdict.why}
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
                   {handle.length >= 3 && (
                     <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
                       Derived from the handle.
@@ -341,12 +400,50 @@ export function Onboard({
 
               <div style={{ display: "flex", gap: 10, justifyContent: "space-between", flexWrap: "wrap", paddingTop: 4 }}>
                 <Btn onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0}>Back</Btn>
+                {/* ⛔ ROUND 22 · E1 · THIS WAS A PLAIN LINK TO /market AND IT IS
+                    THE WHOLE ROW. Eight answers, five admission clauses computed
+                    live, and the last press NAVIGATED — no account was created
+                    and nothing typed was kept.
+                    ⚑ AND THE ARRIVAL IS THE MEMBER'S OWN RECORD, which is refero
+                    flow `799` step 17: the funnel ends on the profile it just
+                    made, in the state it is actually in. Landing a brand-new
+                    member in somebody else's marketplace is the version that
+                    reads as a redirect rather than as an arrival. */}
                 {step === STEPS.length - 1
-                  ? <Btn tone="brand" href="/market" disabled={!canNext}>Go to your Market</Btn>
+                  ? <Btn tone="brand" disabled={!canNext || joining}
+                      onClick={async () => {
+                        setJoining(true); setRefused(null);
+                        const r = await fetch("/api/join", {
+                          method: "POST", headers: { "content-type": "application/json" },
+                          body: JSON.stringify({ handle }),
+                        }).catch(() => null);
+                        /* ⛔ `ok` IS NOT AN ANSWER, IT IS A STATUS. Driven: a
+                           cookieless POST to a route the public set had not been
+                           told about was REDIRECTED to the front door, which
+                           returns 200 — so `r.ok` was true, the funnel believed
+                           it had made a member and navigated to a record that
+                           did not exist. **The proof is that the answer names
+                           the member it made.** */
+                        const got = r && r.ok ? await r.json().catch(() => null) : null;
+                        if (!got || got.handle !== handle) {
+                          setJoining(false);
+                          const said = got?.error ?? (r ? (await r.json().catch(() => ({}))).error : null);
+                          setRefused(said ?? "The record could not be reached — nothing was created and nothing you typed is lost.");
+                          return;
+                        }
+                        /* ⛔ A FULL NAVIGATION, NOT A ROUTER PUSH: the session
+                           cookie was set on this response and every surface
+                           after it has to be rendered by a request that carries
+                           it. */
+                        window.location.href = `/record/${handle}`;
+                      }}>
+                      {joining ? "Making you a member…" : "Finish — become a member"}
+                    </Btn>
                   : <Btn tone="brand" onClick={() => setStep((s) => s + 1)} disabled={!canNext}>
                       {canNext ? "Next" : `Answer this first`}
                     </Btn>}
               </div>
+              {refused && <span className="cmp-refused">{refused}</span>}
             </div>
           </Panel>
         </div>

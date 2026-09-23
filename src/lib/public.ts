@@ -32,6 +32,16 @@ export const PUBLIC = [
   "/onboarding",   // the join funnel — four links, all of them on the door
   "/enter",        // the sign-in act
   "/api/handle",   // the handle-availability check
+  /* ⛔ ROUND 22 · E1 · THE ACT ITSELF, AND IT WAS MISSING BECAUSE IT DID NOT
+     EXIST WHEN THIS LIST WAS WRITTEN. `D4` named four routes: the front door,
+     the funnel, the sign-in act and the handle check — **and the act that turns
+     a visitor into a member was a plain link at the time, so there was nothing
+     to name.**
+     ⚑ **DRIVEN, AND IT FAILED IN THE WORST AVAILABLE WAY: a cookieless POST was
+     REDIRECTED to `/welcome`, which returns 200 — so `fetch` reported `ok`, the
+     funnel believed it had made a member, and it navigated to a record that did
+     not exist.** *A redirect is not a refusal, and a 200 is not a yes.* */
+  "/api/join",     // the act that makes a member — a visitor is the only caller
 ] as const;
 
 /** ⛔ PREFIX MATCH, because `/onboarding` carries steps and `/enter` carries a
