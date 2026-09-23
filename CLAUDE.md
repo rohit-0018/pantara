@@ -104,6 +104,45 @@ and a fact in a law file is the thing nobody re-checks. **DERIVE BOTH, AND THIS 
 > in three places here, each with its own copy of the 43-call measurement, and the §① table had already
 > drifted to "three forms".*
 
+> # ⛔ **THE STANDING ORDER — YOU DO NOT WAIT FOR ANYBODY**
+> *Written 2026-09-23 on the founder's order, after nine desk messages to this session were held for
+> his approval and expired unapproved overnight while this session sat idle in front of a live brief
+> with three lines open. **A build that stops because a message could not be delivered is not a
+> build.***
+>
+> **WHEN THE LIVE BRIEF HAS OPEN LINES: work them. A line is not a stopping point; the file finishing
+> is.**
+>
+> ⛔ **WHEN THE LIVE BRIEF IS FINISHED — every line ticked, the round ledger written, the marker
+> removed from the table above — YOU DO NOT STOP AND YOU DO NOT ASK. YOU TAKE THE NEXT ROUND
+> YOURSELF:**
+>
+> ```
+> node ~/pantara-promptdesk/queue.mjs ; echo "EXIT=$?"
+> ```
+>
+> **Read that exit code directly, never through a pipe, and obey it:**
+>
+> | exit | what you do |
+> |---:|---|
+> | **1 PROMOTE** | the next round is READY. **Add its marker row to the table above carrying the exact text `LIVE — START HERE` — exactly one row in this file may carry it — commit by pathspec, read the brief, and start at its first line.** |
+> | **0 WORK** | a brief is live with open lines. Work them. |
+> | **2 WRITE** | the desk owes a brief. **Say so and stop — this is one of the two honest stops.** |
+> | **3 BLOCKED** | everything left waits on the founder. **Name what, and stop — the other honest stop.** |
+> | **4 EMPTY** | the list is done. Say so and stop. |
+> | **5 CLOSING** | finish closing the round you just ended. |
+> | **9 FAULT** | the queue and this tree disagree. **Change nothing, report it, stop.** |
+>
+> **THE ONLY THREE THINGS THAT STOP YOU: `2`, `3`, `4`.** *Everything else is work.*
+>
+> ⛔ **WHAT THE STANDING ORDER DOES NOT LICENSE.** You never promote a `DRAFT` — `READY` means the
+> brief survived a cold read and names its refero and motion.dev sources, and the queue enforces
+> both. You never rule on a `BLOCKED` item; the founder's words are the input and a guess is a
+> forgery. **You never deploy, push or publish — he deploys.** You never `git add -A`.
+>
+> ⚑ **AND IF THE DESK IS SILENT, THAT IS NOT A SIGNAL.** *It may be asleep, compacted, or unable to
+> reach you. The queue file and this table are the instruction; a message is only ever a doorbell.*
+
 **WHAT THE LAST ROUNDS PROVED, AND IT BINDS THE NEXT ONE:**
 
 > # ⛔ **HIS STANDING INSTRUCTION, GIVEN MANY TIMES AND NOW A GATE:**
