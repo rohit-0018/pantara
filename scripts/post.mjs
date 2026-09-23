@@ -9,7 +9,7 @@
 
    Run with the dev server up:  npm run post                                 */
 import { chromium } from "playwright";
-import { BASE, aim, budget, signIn } from "./_base.mjs";
+import { BASE, aim, budget, signIn, postAJob } from "./_base.mjs";
 await aim();
 
 const SELFTEST = process.argv.includes("--selftest");
@@ -21,51 +21,39 @@ const settle = async (p) => {
   await p.waitForFunction(() => !document.querySelector(".ld"), null, { timeout: 12000 }).catch(() => {});
   await p.waitForTimeout(600);
 };
-const ctxFor = async (who) => {
+/* ⛔ THE COOKIES ARE HANDED IN. Both members were made by this run. */
+const ctxWith = async (cookies) => {
   const c = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
-  await c.addCookies(await signIn(browser, who));
+  await c.addCookies(cookies);
   return c;
 };
 
 /* ─── ① A POSTS FROM THE WORKSHOP ───────────────────────────────────────── */
-/* ⛔ AN OPERATOR, BECAUSE THE PLAN LIMIT IS A REAL RULE AND NOT A NUISANCE.
-   *`MakeDesk`'s `blocked` is `isBlock && (allowance.atLimit || …)` — a standard
-   member may not open a block of this size, and round 20's own note says the
-   refusals GATE the act rather than decorate it.* **So the drive posts as
-   somebody the rule allows**, and the rule itself is `/premium`'s subject. */
-const A = "ravi", Bm = "bea";
-B.spend(`${A} posts from the Workshop`);
-const cA = await ctxFor(A);
-const pA = await cA.newPage();
-await pA.goto(`${BASE}/make`, { waitUntil: "domcontentloaded" });
-await settle(pA);
 
-const control = pA.locator("button").filter({ hasText: /^(Post the brick|Post the block · .*|Posting…)$/ }).first();
-if (!(await control.count())) {
-  console.log("\n  ⛔ COULD NOT MEASURE — the Workshop has no post control on this surface.\n");
-  await browser.close(); process.exit(2);
-}
-const blocked = await control.isDisabled().catch(() => false);
-if (blocked) findings.push("the post control is disabled — the drive cannot post anything");
-await control.click({ timeout: 8000 }).catch(() => {});
-await pA.waitForTimeout(3500);
+/* > # ⛔ ROUND 25 · J3 · IT POSTED AS `ravi` BECAUSE OF THE PLAN LIMIT, AND `ravi` CAN NO LONGER SIGN IN.
+   > *`J4`: the absence of a credential row IS the boundary between real and
+   > invented.* ✅ **So it posts as a member it made, and the plan limit is
+   > obeyed rather than side-stepped: a fresh account is `standard` tier, so the
+   > BLOCK cut is refused and the ONE-BRICK cut is what it may post.**
+   ⚑ *`_base.mjs` `postAJob` is that journey, shared with `npm run life`, which
+   needs the same thing for the same reason.* */
+B.spend("a member joins and posts from the Workshop");
+const made = await postAJob(browser);
+const A = made.cookies.handle;
+const code = made.code;
+const posted = !!code;
+const refusal = code ? null : made.says;
+if (!posted) findings.push(`the desk did not post anything: ${made.says}`);
 
-const said = await pA.locator("main").innerText();
-const codes = [...said.matchAll(/\b([A-Z]{2}-\d{4})\b/g)].map((m) => m[1]);
-const posted = /Posted —/.test(said);
-if (!posted) findings.push("the desk does not say it posted anything");
-const refusal = await pA.locator(".cmp-refused").first().innerText().catch(() => null);
-if (refusal) findings.push(`the post was refused: ${refusal}`);
-
-/* the code it minted, read off the confirmation rather than guessed */
-const code = codes.find((c) => said.includes(`Posted —`) && said.indexOf(c) > said.indexOf("Posted —"));
-if (!code) findings.push("the confirmation does not name the job it made");
+B.spend("a second member joins");
+const bCookies = await signIn(browser);
+const Bm = bCookies.handle;
 
 /* ─── ② B FINDS IT IN THE MARKET AND OPENS IT ───────────────────────────── */
 B.spend(`${Bm} finds ${code ?? "it"} in the Market`);
 let inMarket = false, issuerShown = false;
 if (code) {
-  const cB = await ctxFor(Bm);
+  const cB = await ctxWith(bCookies);
   const pB = await cB.newPage();
   /* ⚑ `open` IS THE LENS THIS JOB IS IN — "everything nobody has taken" — and
      the index is a page of lenses rather than of jobs. *A gate that looked at
@@ -89,6 +77,9 @@ if (SELFTEST) {
   /* ⛔ DRIVEN TO FAIL: the row's own instruction — post with a thin type and
      assert the refusal the Workshop already gives for price is given here too.
      A price of zero is that refusal at the act. */
+  const cA = await ctxWith(made.cookies);
+  const pA = await cA.newPage();
+  await pA.goto(`${BASE}/wire`, { waitUntil: "domcontentloaded" });
   const out = await pA.evaluate(async () => {
     const r = await fetch("/api/post", { method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ act: "cut", body: "x" }) });

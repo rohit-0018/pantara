@@ -249,6 +249,46 @@ export async function signIn(browser, _handle = "gate") {
   return cookies;
 }
 
+/* ─── ROUND 25 · J3 · AND A MEMBER WHO HAS POSTED SOMETHING ─────────────────
+
+   ⛔ **THE SECOND THING EVERY GATE NEEDED FROM THE FIXTURE AND CANNOT HAVE.**
+   *`life` took a seeded job and needed its ISSUER to tick — and a seeded job's
+   issuer is an invented member who can no longer sign in at all.* **So a gate
+   that needs a job with a real issuer makes one**, which is the product end to
+   end and a stronger drive than the seeded job ever was.
+
+   ⚑ **ONE BRICK, NOT A BLOCK.** *A fresh account is `standard` tier and
+   `blockAllowance` allows it one running block, so `MakeDesk`'s `blocked` gates
+   the block cut — which is round 20's rule doing its job.* **The one-brick cut
+   is what a new member may post, and it is what this posts.**            */
+export async function postAJob(browser) {
+  const cookies = await signIn(browser);
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  await ctx.addCookies(cookies);
+  const page = await ctx.newPage();
+  await page.goto(`${BASE}/make`, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => !document.querySelector(".ld"), null, { timeout: 12000 }).catch(() => {});
+  await page.waitForTimeout(900);
+
+  /* the one-brick cut — the cards are buttons and the first is "One brick" */
+  const one = page.locator("button").filter({ hasText: /^One brick/ }).first();
+  if (await one.count()) { await one.click({ timeout: 8000 }).catch(() => {}); await page.waitForTimeout(700); }
+
+  const control = page.locator("button").filter({ hasText: /^(Post the brick|Agree it · .*)$/ }).first();
+  if (!(await control.count())) { await ctx.close(); return { cookies, code: null, says: "the Workshop has no post control" }; }
+  if (await control.isDisabled().catch(() => false)) { await ctx.close(); return { cookies, code: null, says: "the post control is disabled" }; }
+  await control.click({ timeout: 8000 }).catch(() => {});
+  await page.waitForTimeout(3500);
+
+  const said = await page.locator("main").innerText();
+  const after = said.indexOf("Posted —");
+  const code = after === -1 ? null
+    : ([...said.slice(after).matchAll(/\b([A-Z]{2}-\d{4})\b/g)].map((m) => m[1])[0] ?? null);
+  const refusal = await page.locator(".cmp-refused").first().innerText().catch(() => null);
+  await ctx.close();
+  return { cookies, code, says: refusal ?? (code ? `posted ${code}` : "the desk did not name a job") };
+}
+
 /** ⛔ ONE SIGN-IN PER RUN, REUSED. Thirty gates each opening the door is thirty
  *  session rows and thirty page loads for one fact. */
 let _cookies = null;

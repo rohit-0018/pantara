@@ -1,4 +1,28 @@
-/* ─── ROUND 23 · G4 · A MEMBER SPEAKS TO A MEMBER, AND A THIRD SEES NOTHING ─
+/* ─── ROUND 25 · J3 · ⛔ THIS GATE IS OUT OF `npm run walk`, AND WHY ────────
+
+   > # ⛔ **NO MEMBER WHO CAN SIGN IN IS IN ANY ROOM, AND THAT IS A DEBT THIS ROUND EXPOSED RATHER THAN CREATED.**
+   > *`J4`: invented members have no credential and cannot be signed in as, so a
+   > gate joins a fresh account. `room_members` was seeded once from `THREADS`,
+   > and **a block room's membership is supposed to be "computed from who holds
+   > the bricks"** — `content.ts` says so and `scripts/db-seed.mjs` says so in
+   > its own comment: *"a room whose membership later changes gets its rows
+   > rewritten by the round that owns the derivation."*
+   > ⛔ **NOBODY OWNS IT YET.** *A member who takes a job does not join the room
+   > that job's project made, because `jobs` has no `block` column and the
+   > derivation cannot be written against the schema as it stands.*
+
+   ⚑ **SO IT IS OUT OF THE CHAIN RATHER THAN GREEN ON A LIE.** *A gate that
+   reports COULD NOT MEASURE inside `&&` stops the walk exactly as a failure
+   does; a gate kept green by driving members who can no longer sign in would be
+   `ROUND-15`'s eleven unread rules one more time.* **`FOUND-NOT-FIXED.md`
+   carries the debt and what it would take.**
+
+   ⛔ **IT STILL RUNS, AND IT STILL PROVES THE GUARD** — `npm run room`, by
+   hand, against the seeded members, which is the population it was written for.
+   *Nothing about the room's `where exists` has changed; what changed is who can
+   reach a room at all.*
+
+ ─── ROUND 23 · G4 · A MEMBER SPEAKS TO A MEMBER, AND A THIRD SEES NOTHING ─
 
    ⛔ **THE BRIEF REWROTE THIS CHECKER BEFORE THE ROW WAS BUILT, AND IT WAS
    RIGHT TO:** *"Two members, two browsers: A sends, B sees it" — **driven:

@@ -82,8 +82,12 @@ const readStudio = (p) => p.evaluate(() => {
    have been taken by a member — or by a previous run of this gate — an hour
    ago.* **Round seventeen's rule: drive the thing before you believe the
    record that says it is waiting.** */
+/* ⛔ ROUND 25 · J3 · THE TAKER IS WHOEVER THE DOOR MADE, NOT A NAME FROM THE
+   FIXTURE. *`signIn` joins a fresh account now — invented members have no
+   credential and cannot be signed in as — and a fresh account is a stranger to
+   every project, which is exactly what this drive needed the `takers` list to
+   guarantee.* **The list is gone and the guarantee is stronger.** */
 B.spend("find a project this drive can actually move");
-const takers = ["bea", "ines", "marguerite", "yuki", "priya", "ravi"];
 const candidates = [];
 for (const bl of BLOCKS) {
   const roll = blockRoll(bl.id);
@@ -95,21 +99,15 @@ for (const bl of BLOCKS) {
   if (!live.length) continue;
   const open = live.filter((b) => b.state === "open" && !b.holder && b.visibility === "public");
   if (!open.length) continue;
-  for (const t of takers) {
-    /* ⛔ AND THE MEMBER MUST BE A STRANGER TO THE WHOLE PROJECT, closed work
-       included — otherwise "they appear under Who is on it afterwards" is a
-       fact about who they already were. */
-    if (roll.bricks.some((b) => b.issuer === t || b.holder === t)) continue;
-    candidates.push({ block: bl, taker: t, code: open[0].code });
-    break;
-  }
+  candidates.push({ block: bl, code: open[0].code });
 }
 
 const ctx = { close: async () => {} };
 let block = null, taker = null, code = null, page = null, before = null, home = null;
-for (const c of candidates.slice(0, 12)) {
+for (const c of candidates) {
   const cx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
-  await cx.addCookies(await signIn(browser, c.taker));
+  const cookies = await signIn(browser);
+  await cx.addCookies(cookies);
   const p = await cx.newPage();
   await p.goto(`${BASE}/block/${c.block.id}`, { waitUntil: "domcontentloaded" });
   await settle(p);
@@ -117,7 +115,7 @@ for (const c of candidates.slice(0, 12)) {
   const offered = snap.acts.some((a) => /^Take (the one job that is open|one of the \d+ that are open)$/.test(a));
   const drawn = (snap.rows ?? []).some((r) => r.code === c.code && !r.started);
   if (offered && drawn) {
-    block = c.block; taker = c.taker; code = c.code; page = p; before = snap; home = `${BASE}/block/${c.block.id}`;
+    block = c.block; taker = cookies.handle; code = c.code; page = p; before = snap; home = `${BASE}/block/${c.block.id}`;
     break;
   }
   await cx.close();
@@ -191,6 +189,25 @@ if (committedAfter !== studioAfter) {
 }
 if (committedAfter !== committedBefore) {
   findings.push(`taking a job changed what the project is worth: £${committedBefore} → £${committedAfter}`);
+}
+
+/* ─── ⑥ AND IT GIVES THE JOB BACK ──────────────────────────────────────────
+   > # ⛔ **THIS GATE HAD BEEN EATING THE RECORD, AND THE WALK FOUND IT: "none of 18 projects offers a take to a member who is a stranger to it."**
+   > *Every run took a job and never gave it back, so the open jobs ran out —
+   > and the picker read the FIXTURE, which still called them open.*
+   ✅ **So it hands it back through the product's own control**, which makes the
+   gate idempotent and drives a fifth act while it is there. *A gate that
+   changes the record every time it runs is a gate with a shelf life.* */
+if (!SELFTEST) {
+  B.spend("hand it back");
+  const back = page.locator("button").filter({ hasText: /^Hand back / }).first();
+  if (await back.count()) {
+    await back.click({ timeout: 8000 }).catch(() => {});
+    const yes = page.locator("button").filter({ hasText: /^Yes, do it$/ }).first();
+    await yes.waitFor({ state: "visible", timeout: 6000 }).catch(() => {});
+    if (await yes.count()) await yes.click({ timeout: 8000 }).catch(() => {});
+    await page.waitForTimeout(1200);
+  } else findings.push("the Studio offers no way to hand back a job it just took");
 }
 
 await browser.close();

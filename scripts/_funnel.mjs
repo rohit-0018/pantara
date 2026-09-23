@@ -9,6 +9,15 @@
    ⚑ **THE SELECTORS COME FROM THE COMPONENT'S OWN LABELS.** A gate that guesses
    at a label goes green when the label changes.                            */
 
+/* ⛔ ROUND 25 · J3 · THE CREDENTIAL IS PART OF STEP ONE NOW. *His words: "Email
+   and password and the email gets a one time code."* **Neither is optional, so
+   a funnel driver that fills only the handle stops on step one with the control
+   disabled** — which is what `npm run join` reported the moment the row landed,
+   correctly. */
+import { BASE } from "./_base.mjs";
+
+export const CREDENTIAL = { domain: "pantara.test", password: "a gate drives the product" };
+
 export const ANSWERS = {
   kind: "A person",
   field: "Front End",
@@ -26,6 +35,10 @@ export async function fillFunnel(p, handle) {
   await p.locator('input[placeholder="yourname"]').first().fill(handle, { timeout: 8000 }).catch(() => {});
   /* the handle is asked of the record 300ms after the typing stops */
   await p.waitForTimeout(1400);
+  /* ⛔ ROUND 25 · J3 · AND THE ADDRESS AND THE PASSWORD, ON THE SAME STEP. */
+  await p.locator("#ob-email").fill(`${handle}@${CREDENTIAL.domain}`, { timeout: 8000 }).catch(() => {});
+  await p.locator("#ob-pass").fill(CREDENTIAL.password, { timeout: 8000 }).catch(() => {});
+  await p.waitForTimeout(250);
   await next();
   await p.locator("main button").filter({ hasText: new RegExp(ANSWERS.kind) }).first().click({ timeout: 8000 }).catch(() => {});
   await next();
@@ -55,6 +68,27 @@ export async function finishFunnel(p) {
   await p.waitForFunction(() => !document.querySelector(".ld"), null, { timeout: 9000 }).catch(() => {});
   await p.waitForTimeout(400);
   return p.url();
+}
+
+/* ─── ROUND 25 · J3 · AND THE ADDRESS IS PROVEN, OR NOTHING CAN BE WRITTEN ──
+   ⛔ **"An unverified account may READ and may not ACT" is `J3`'s third bullet
+   and fourteen acts enforce it**, so a gate that joins through the funnel and
+   then tries to change anything is refused by name — which is what `npm run
+   edit` reported the moment the guard landed, correctly.
+   ⚑ **THE CODE COMES FROM `.data/last-code.json`**, which `lib/db/mail.ts`
+   writes only when no mail provider is configured and only outside production.
+   *It is the only way a machine can drive a journey whose middle step is an
+   inbox, and `scripts/_base.mjs` `signIn` reads the same file.*             */
+export async function proveAddress(p, handle) {
+  const { readFileSync, existsSync } = await import("node:fs");
+  if (!existsSync(".data/last-code.json")) return "no mail provider and no .data/last-code.json";
+  const sent = JSON.parse(readFileSync(".data/last-code.json", "utf8"));
+  if (handle && sent.email !== `${handle}@${CREDENTIAL.domain}`) return `the last code went to ${sent.email}`;
+  /* ⛔ AN ABSOLUTE URL: a page's request context has no base, and the relative
+     form threw `Invalid URL` on the first run. The address is derived once, in
+     `_base.mjs`, and never typed. */
+  const r = await p.request.post(`${BASE}/api/verify`, { data: { code: sent.code } });
+  return r.ok() ? null : `the code was refused: ${r.status()}`;
 }
 
 /** the step a page is on, for a finding that names where it stopped. */

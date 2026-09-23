@@ -122,7 +122,46 @@ pitch is proof rather than claims.**
 - ⚑ **A CHECK EXISTS THAT FAILS THE BUILD** if any credential string in the fixture matches a
   plausible real-registry format. **Driven to fail first** by reintroducing one.
 
-- [ ] **J3 · A STRANGER SETS A PASSWORD AND PROVES THE EMAIL IS THEIRS**
+- [x] **J3 · A STRANGER SETS A PASSWORD AND PROVES THE EMAIL IS THEIRS**
+
+✅ **CLOSED. `npm run join` drives every line of this row's DONE-WHEN in order, in one gate:** *the
+funnel with no session · a taken handle refused as it is typed · **a wrong code refused, and the
+refusal says nothing about the address** · the code that was sent proving it · **and only then can
+the account write.*** *`npm run walk` is **thirty-six** links.*
+
+✅ **THE CREDENTIAL IS ITS OWN TABLE AND THAT IS THE RULING RATHER THAN A SCHEMA CHOICE** — the
+absence of a row IS the boundary between real and invented, and a nullable column would have made
+that boundary a value somebody can set by accident. **Joining is one transaction: the member, the
+credential and the first code, or none of them.**
+
+✅ **`scrypt` FROM NODE'S OWN CRYPTO — no eighth runtime dependency — and the CODE is hashed too**,
+because a code readable out of the table is a password reset for anybody with the table. **Ten
+minutes, single use, and one sentence covers wrong, used and expired.**
+
+✅ **AN UNVERIFIED ACCOUNT MAY READ AND MAY NOT ACT: fourteen acts take one line from one home.**
+*`_shape.ts` carries why it is an `if` where rule 3 says every guard is a `where` — that rule's
+reason is a guard a new CALLER forgets, and no write path exists outside `src/server/acts/`.*
+
+✅ **MAIL READS `PANTARA_MAIL_URL` AND `PANTARA_MAIL_KEY`.** *No secret is committed and the builder
+reads no key.* ⛔ **With none set, PRODUCTION REFUSES TO SEND rather than pretending** — outside it
+the code goes to the log and to `.data/last-code.json`, which is the only way a machine can drive a
+journey whose middle step is an inbox.
+
+> # ⛔ **AND THE ROW'S REAL COST WAS THE HARNESS, WHICH IT DOES NOT MENTION.**
+> *Every gate in the suite signed in by clicking a seeded member out of the list at the door, and
+> that member now has no credential.* ✅ **`signIn` JOINS**, `postAJob` posts a brick, and the gates
+> got stronger for it: **`life` drives a job's whole life between two members it made, with nothing
+> seeded in it**, and **`studio` hands the job back** — it had been eating the open jobs one run at a
+> time until the walk said *"none of 18 projects offers a take to a stranger"*.
+> ⚑ **Four `SCREENS.md` rows were written against the protagonist's data and now describe what a
+> member with no history sees**, which is the state every instrument is in from here.
+
+⛑ **THREE THINGS THE MIGRATION FOUND THAT NOTHING ELSE WOULD HAVE.** *A member who joined and is then
+named in a post could not see it on their own record — `D6` built that panel on the generated branch
+only.* ✅ **Fixed.** *A member who joined cannot be found in the composer's people search, and a
+member who joined is in no room at all* — ⛔ **both are `E2`'s and `S12`'s own deferred derivations
+and both are in `FOUND-NOT-FIXED.md` with what each would take.** **`npm run room` is out of the walk
+and its own header says why.**
 
 **THE END:** *joining requires an email and a password, and the address is verified by a one-time
 code before the account can act.*

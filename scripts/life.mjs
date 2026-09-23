@@ -13,11 +13,10 @@
 
    Run with the dev server up:  npm run life                                 */
 import { chromium } from "playwright";
-import { BASE, aim, budget, signIn } from "./_base.mjs";
+import { BASE, aim, budget, signIn, postAJob } from "./_base.mjs";
 import "./_ts.mjs";
 await aim();
 
-const { BRICKS } = await import("../src/lib/seed.ts");
 const SELFTEST = process.argv.includes("--selftest");
 const B = budget({ seconds: 420, label: "life", every: 20 });
 const browser = await chromium.launch();
@@ -27,9 +26,11 @@ const settle = async (p) => {
   await p.waitForFunction(() => !document.querySelector(".ld"), null, { timeout: 12000 }).catch(() => {});
   await p.waitForTimeout(500);
 };
-const ctxFor = async (who) => {
+/* ⛔ THE COOKIES ARE HANDED IN, NOT LOOKED UP BY NAME. *Both members were made
+   by this run; `signIn` joins rather than picking somebody out of a list.* */
+const ctxWith = async (cookies) => {
   const c = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
-  await c.addCookies(await signIn(browser, who));
+  await c.addCookies(cookies);
   return c;
 };
 /* ⛔ THE CONFIRM IS WAITED FOR, NOT SLEPT PAST. *A fixed 400ms passed on three
@@ -60,34 +61,33 @@ const stateOf = async (p) => {
   return all[0] ?? "";
 };
 
-/* ─── THE SUBJECT: AN OPEN JOB, AND A MEMBER WHO IS NOT ITS ISSUER ───────── */
-B.spend("find a job this drive can actually take");
-const open = BRICKS.filter((b) => b.state === "open" && !b.holder && b.visibility === "public");
-let code = null, issuer = null, taker = null;
-const takers = ["bea", "ines", "marguerite", "yuki", "priya"];
-const probe = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
-for (const b of open.slice(0, 14)) {
-  for (const t of takers) {
-    if (t === b.issuer) continue;
-    const c = await ctxFor(t);
-    const p = await c.newPage();
-    await p.goto(`${BASE}/brick/${b.code}`, { waitUntil: "domcontentloaded" });
-    await settle(p);
-    const can = await p.locator("button").filter({ hasText: /^Take it$/ }).count();
-    await c.close();
-    if (can) { code = b.code; issuer = b.issuer; taker = t; break; }
-  }
-  if (code) break;
-}
-await probe.close();
-if (!code) {
-  console.log("\n  ⛔ COULD NOT MEASURE — no open job in the record can be taken by any of the drive's members.\n");
+/* ─── THE SUBJECT: A JOB THIS DRIVE POSTED, AND A MEMBER WHO TAKES IT ──────
+
+   > # ⛔ **IT USED TO TAKE A SEEDED JOB AND NEEDED ITS ISSUER TO TICK, AND THAT MEMBER CAN NO LONGER SIGN IN.**
+   > *`J4`: the absence of a credential row IS the boundary between real and
+   > invented, and every one of the 1,470 seeded jobs was issued by an invented
+   > member.*
+   ✅ **SO THE DRIVE POSTS ITS OWN.** *Two accounts join through the real door,
+   one posts a brick and the other takes it* — which is the whole life of a job
+   between two real members with nothing seeded in it at all. **A stronger drive
+   than the one it replaces**, and the thing `J3` and `J4` make possible.      */
+B.spend("post a job to drive");
+const issued = await postAJob(browser);
+if (!issued.code) {
+  console.log(`\n  ⛔ COULD NOT MEASURE — the drive could not post a job: ${issued.says}\n`);
   await browser.close(); process.exit(2);
 }
+const code = issued.code;
+const issuerCookies = issued.cookies;
+const issuer = issuerCookies.handle;
+
+B.spend("a second member joins");
+const takerCookies = await signIn(browser);
+const taker = takerCookies.handle;
 
 /* ─── ① TAKEN ───────────────────────────────────────────────────────────── */
 B.spend(`${taker} takes ${code}`);
-const cT = await ctxFor(taker);
+const cT = await ctxWith(takerCookies);
 const pT = await cT.newPage();
 await pT.goto(`${BASE}/brick/${code}`, { waitUntil: "domcontentloaded" });
 await settle(pT);
@@ -119,7 +119,7 @@ if (!stillOpen) findings.push("⛔ the holder ticking twice closed it — one me
 
 /* ─── ⑤ THE OTHER SIDE TICKS, AND IT CLOSES ─────────────────────────────── */
 B.spend("the issuer ticks");
-const cI = await ctxFor(issuer);
+const cI = await ctxWith(issuerCookies);
 const pI = await cI.newPage();
 await pI.goto(`${BASE}/brick/${code}`, { waitUntil: "domcontentloaded" });
 await settle(pI);

@@ -13,7 +13,7 @@
    Run with the dev server up:  npm run edit                                 */
 import { chromium } from "playwright";
 import { BASE, aim, budget } from "./_base.mjs";
-import { fillFunnel, finishFunnel } from "./_funnel.mjs";
+import { fillFunnel, finishFunnel, proveAddress } from "./_funnel.mjs";
 await aim();
 
 const SELFTEST = process.argv.includes("--selftest");
@@ -39,6 +39,12 @@ await fillFunnel(p, handle);
 if (!(await finishFunnel(p))) {
   console.log("\n  ⛔ COULD NOT MEASURE — the funnel did not complete.\n");
   await browser.close(); process.exit(2);
+}
+/* ⛔ ROUND 25 · J3 · AND THE ADDRESS IS PROVEN, OR NOTHING CAN BE WRITTEN.
+   `_funnel.mjs` carries why and where the code comes from. */
+{
+  const no = await proveAddress(p, handle);
+  if (no) { console.log(`\n  ⛔ COULD NOT MEASURE — ${no}\n`); await browser.close(); process.exit(2); }
 }
 
 /* ─── ① EDIT, AND THE ROW SAYS WHICH COLUMN IT WROTE ────────────────────── */
@@ -83,6 +89,10 @@ await fillFunnel(p2, forger);
 if (!(await finishFunnel(p2))) {
   console.log("\n  ⛔ COULD NOT MEASURE — the forger's funnel did not complete.\n");
   await browser.close(); process.exit(2);
+}
+{
+  const no = await proveAddress(p2, forger);
+  if (no) { console.log(`\n  ⛔ COULD NOT MEASURE — ${no}\n`); await browser.close(); process.exit(2); }
 }
 await p2.goto(`${BASE}/record/${handle}`, { waitUntil: "domcontentloaded" });
 await settle(p2);

@@ -69,7 +69,16 @@ export default async function Record({ params }: { params: Promise<{ handle: str
      ticks something — `ROUND-3 §6`, on `/record/greta`, and it was right. */
   if (JOINED.has(handle)) {
     const who = await viewer();
-    return <Arrived m={m} isYou={who?.handle === handle} />;
+    /* ⛔ ROUND 25 · J3 · AND WHAT NAMES THEM, WHICH THIS BRANCH DID NOT CARRY.
+       *Driven: a member joined at the door, somebody named them in a post, the
+       Wire told them — and their own record said nothing.* **`D6` built "Named
+       in" on the generated branch only**, which was invisible while every
+       member was seeded and is the first thing a real member would look for.
+       ⚑ *It is the same read: `namedIn(handle)`, public posts only, and the
+       visibility rule is `lib/db/mentions.ts`'s and is not restated here.* */
+    let theirs: NamedIn[] = [];
+    try { theirs = await namedIn(handle); } catch { theirs = []; }
+    return <Arrived m={m} isYou={who?.handle === handle} named={theirs} />;
   }
   const isMe = handle === ME;
   const followers = followersOf(handle);

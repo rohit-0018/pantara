@@ -2895,3 +2895,41 @@ stranger needs told before they try to join.
 outage and this would be wrong.
 **To reverse:** let it throw. ⛔ **Then the product's answer to a missing database is a stack trace,
 which is `J1`'s END inverted: serving fiction replaced by serving nothing.**
+
+---
+
+## ROUND 25 · J3 · THE CREDENTIAL IS A ROW, NOT A COLUMN — `db/migrations/0015`
+
+**Functional.** `credentials` is its own table keyed on `member_id`. A member with no row there is an
+invented member, and that is the definition rather than a consequence of it.
+
+⛔ **THE INVENTION IS REFUSING A NULLABLE COLUMN ON `members`.** *The obvious shape is
+`members.email` and `members.password_hash`, and it would have made the boundary between real and
+invented a VALUE somebody can set by accident.* **A missing row cannot be set at all**, and every
+question the product asks — may this account act, can it be signed in as, is it a person — is a join
+away.
+
+**Bound to:** *every seeded member having no credential.* If the platform ever mints credentials for
+the record's own members, the boundary moves and this file is where it moves from.
+**To reverse:** two nullable columns. ⛔ **Then `J4`'s ruling has no enforcement and "invented" is a
+convention again.**
+
+## ROUND 25 · J3 · A GATE JOINS, AND THAT IS THE WHOLE HARNESS MIGRATION — `scripts/_base.mjs`
+
+**Functional.** `signIn` no longer clicks a member out of a list; it joins a fresh account through
+`/api/join`, reads the six-digit code out of `.data/last-code.json`, and proves the address.
+`postAJob` does the same and posts one brick, for the gates that need a job with a real issuer.
+
+⛔ **THE INVENTION IS THE FILE, AND IT IS THE ONLY WAY A MACHINE CAN DRIVE A JOURNEY WHOSE MIDDLE
+STEP IS AN INBOX.** *`lib/db/mail.ts` writes it ONLY when no mail provider is configured and ONLY
+outside production — in the mode that ships, the same function refuses to send and says so, so the
+file cannot exist there.* **It is a local-install artifact under a gitignored directory.**
+
+⚑ **AND THE GATES GOT STRONGER RATHER THAN WEAKER.** *`npm run life` used to take a seeded job and
+need its issuer — an invented member — to tick. It posts its own job now and drives the whole life
+between two real members with nothing seeded in it.* **`npm run studio` hands the job back, which it
+never did: it had been eating the open jobs one run at a time until the walk said so.**
+
+**Bound to:** *joining being the only way in.* The moment there is a second, this file has to choose.
+**To reverse:** a route that mints a session for a handle. ⛔ **That is a backdoor in the product,
+which is the thing this round exists to remove.**

@@ -17,7 +17,7 @@
    Run with the dev server up:  npm run profile                             */
 import { chromium } from "playwright";
 import { BASE, aim, budget } from "./_base.mjs";
-import { ANSWERS, fillFunnel, finishFunnel, stepOf } from "./_funnel.mjs";
+import { ANSWERS, fillFunnel, finishFunnel, proveAddress, stepOf } from "./_funnel.mjs";
 await aim();
 
 const SELFTEST = process.argv.includes("--selftest");
@@ -39,6 +39,8 @@ await settle(p);
 B.spend("answer the eight");
 await fillFunnel(p, handle);
 const landed = await finishFunnel(p);
+/* ⛔ ROUND 25 · J3 · the address is proven before anything is written. */
+await proveAddress(p, handle);
 if (!landed) {
   console.log(`\n  ⛔ COULD NOT MEASURE — the funnel stopped on "${await stepOf(p)}".\n`);
   await browser.close(); process.exit(2);

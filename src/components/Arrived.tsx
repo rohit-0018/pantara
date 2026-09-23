@@ -4,6 +4,7 @@ import { Avatar } from "./Picture";
 import { Label, Panel, Btn, Chip } from "./prim";
 import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
+import type { NamedIn } from "@/lib/db/mentions";
 import { CAPITAL_BAND_LABEL, type Member } from "@/lib/types";
 import { fromConsent } from "@/lib/answers";
 import { ASKED } from "@/lib/asked";
@@ -30,7 +31,13 @@ import { date } from "@/lib/fmt";
 
    *Source: refero flow `799` step 17 — the funnel ends on the member's own
    profile, in a limited state, saying what is not finished yet.*           */
-export function Arrived({ m, isYou }: { m: Member; isYou: boolean }) {
+export function Arrived({ m, isYou, named = [] }: {
+  m: Member; isYou: boolean;
+  /** ⛔ ROUND 25 · J3 · THE PUBLIC POSTS THAT NAME THEM. *`D6` built this panel
+   *  on the generated branch only, which was invisible while every member was
+   *  seeded — and it is the first thing a real member would look for.* */
+  named?: NamedIn[];
+}) {
   const seen = fromConsent(m.consent);
   const said: { k: string; v: React.ReactNode }[] = [
     { k: "Handle", v: <span className="fig">@{m.handle}</span> },
@@ -120,6 +127,25 @@ export function Arrived({ m, isYou }: { m: Member; isYou: boolean }) {
             already draws each answer as a labelled row, so the row becomes the
             control and there is no second screen to disagree with the first. */}
         {isYou && <ProfileEdit m={m} />}
+
+        {/* ⛔ ROUND 25 · J3 · WHAT NAMES THEM, ON THEIR OWN RECORD. Public posts
+            only — a post written into a room is readable by that room, and
+            putting it on a page a stranger can open would publish it. The rule
+            is `lib/db/mentions.ts`'s and is not restated here. */}
+        {named.length > 0 && (
+          <Panel>
+            <div style={{ display: "grid", gap: 10 }}>
+              <Label>Named in</Label>
+              {named.map((n) => (
+                <Link key={n.post} href="/wire" className="row-hover"
+                  style={{ display: "grid", gap: 4, paddingBottom: 8, borderBottom: "1px solid var(--color-line-2)" }}>
+                  <span style={{ fontSize: 13, color: "var(--color-ink)", lineHeight: 1.45 }}>{n.body}</span>
+                  <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>@{n.author}</span>
+                </Link>
+              ))}
+            </div>
+          </Panel>
+        )}
 
         {isYou && (
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>

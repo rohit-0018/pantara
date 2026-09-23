@@ -488,3 +488,51 @@ carries the ceiling. It may be lowered by the commit that wires an act and it ma
 
 ⛔ **THE CONDITION ON EVERY ROW: the round named in its last column opens.** *Two of them — the watch
 list and `Hand it on` — name no round, and those two are the ones a future round may simply take.*
+
+---
+
+## ROUND 25 · J3 · NO MEMBER WHO CAN SIGN IN IS IN ANY ROOM
+
+⛔ **DRIVEN: `npm run room` reports "ines has no send control in th-0" — for a member the drive made,
+who is not in `th-0` and never can be.** *`J4`'s ruling is that the absence of a credential row is
+the boundary between real and invented, so a gate joins a fresh account; `room_members` was seeded
+once from `THREADS`, and every one of those members is invented.*
+
+⛔ **AND THE DERIVATION THAT WOULD FIX IT IS ALREADY NAMED, BY THE FILE THAT DEFERRED IT.**
+*`content.ts` makes a thread per block **whose members are computed from who holds the bricks**, and
+`scripts/db-seed.mjs` wrote those rows with its own note: "a room whose membership later changes gets
+its rows rewritten by the round that owns the derivation."* **Nobody owns it yet.**
+
+**WHAT IT WOULD TAKE, and it is a column before it is anything else:**
+- ⛔ **`jobs` has no `block`.** *A brick's project lives in the generated record and not in the table,
+  so "the members of this project's room are whoever holds its jobs" cannot be written as SQL at all
+  today.* **One migration, and `db:seed` fills it from `BRICKS`.**
+- Then the membership is a read, not a write: `roomsFor` unions the seeded rows with the derived
+  ones, and `sayToRoom`'s `where exists` asks the same union. ⚑ *A write on `takeJob` would be the
+  wrong shape — it would make a member's presence in a room a fact somebody set rather than a fact
+  the work implies, which is the opposite of what `S12` argued when it built the room.*
+
+⚑ **MEANWHILE `npm run room` IS OUT OF `npm run walk` AND SAYS SO IN ITS OWN HEADER.** *It still
+runs by hand against the seeded population and still proves the guard it was written for: nothing
+about the room's `where exists` changed — what changed is who can reach a room at all.*
+
+**The condition: the round that gives `jobs` its project.**
+
+---
+
+## ROUND 25 · J3 · A MEMBER WHO JOINED CANNOT BE FOUND IN THE COMPOSER'S PEOPLE SEARCH
+
+⛔ **DRIVEN while migrating `npm run mentions`: the picker could not name a member the drive had just
+made.** *`E2` ruled that a member who joins goes into `MEMBER_BY_HANDLE` and **not** into `MEMBERS` —
+resolvable everywhere, absent from the derived population, because the social graph is derived over
+`MEMBERS` and five strangers became followers of somebody they had never heard of when it was not.*
+
+⛔ **THE PICKER READS THE POPULATION.** *So a real member can be named by TYPING their handle and
+cannot be found by searching for them* — which was invisible while every member was seeded and is
+not survivable from the round that makes them all real.
+
+**WHAT IT WOULD TAKE:** the people search reads `MEMBER_BY_HANDLE` rather than `MEMBERS`, and the
+social graph keeps reading `MEMBERS`. ⚑ *Two populations with two readers, which is what `E2`
+actually decided; what is missing is the second reader.*
+
+**The condition: `J6`, which is where the product stops reading the protagonist.**

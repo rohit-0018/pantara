@@ -43,9 +43,9 @@ const mark = `mention-${Date.now().toString(36)}`;
    have it today is a gate that goes green when the seed re-rolls. */
 const open = MEMBERS.filter((m) => !m.removed && m.consent.mayTagIntoWork && m.handle !== "ines");
 const shut = MEMBERS.find((m) => !m.removed && !m.consent.mayTagIntoWork && m.handle !== "pantara");
-const [one, two] = open;
+const [, two] = open;
 const job = BRICKS.find((b) => b.state === "open");
-if (!one || !two || !shut || !job) {
+if (!two || !shut || !job) {
   console.log("\n  ⛔ COULD NOT MEASURE — the record no longer holds the two consents this drives.\n");
   process.exit(2);
 }
@@ -74,6 +74,25 @@ const say = async (p) => {
 };
 
 /* ─── ① TWO MEMBERS IN ONE POST — one by the control, one typed ──────────── */
+/* ⛔ ROUND 25 · J3 · THE MEMBER WHO IS TOLD IS ONE THIS RUN MADE. *Step ⑥ signs
+   in AS the named member to read their own Wire, and after `J4` an invented
+   member cannot be signed in as at all.* **So the post names an account the
+   drive joined**, which the composer's picker finds exactly as it finds any
+   other member — it reads the record, and a joined member is in it.
+   > ⛔ **AND THE TWO ROLES ARE SWAPPED, WHICH IS A PRODUCT FINDING AND NOT A
+   > CONVENIENCE.** *Driven: the composer's people search could not find the
+   > joined account at all.* **`E2` ruled that a member who joins goes into
+   > `MEMBER_BY_HANDLE` and NOT into `MEMBERS`** — resolvable everywhere,
+   > absent from the derived population — *and the picker reads the population.*
+   > **So a real member can be named by TYPING and cannot be found in the
+   > search**, which is fine while every member is seeded and is not fine from
+   > the round that makes them all real. `FOUND-NOT-FIXED.md` carries it.
+   ⚑ *So the picker names a seeded member and the typed mention names the one
+   this run made — one of each, which still proves the two read the same rows.* */
+B.spend("a member who can be signed in as");
+const toldCookies = await signIn(browser);
+const one = { handle: toldCookies.handle };
+
 const a = await ctxFor("ines");
 const p = await a.newPage();
 await p.goto(BASE + "/wire", { waitUntil: "domcontentloaded" });
@@ -91,15 +110,15 @@ const pickOpened = await p.locator("button.name-go").first()
   .click({ timeout: 8000 }).then(() => true).catch(() => false);
 if (!pickOpened) findings.push("there is no control for naming somebody — the only door is knowing that @ does something");
 await p.waitForTimeout(350);
-await p.locator(".name-q").fill(one.handle).catch(() => {});
+await p.locator(".name-q").fill(two.handle).catch(() => {});
 await p.waitForTimeout(300);
-const picked = await p.locator(`.name-list button:has-text("@${one.handle}")`).first()
+const picked = await p.locator(`.name-list button:has-text("@${two.handle}")`).first()
   .click({ timeout: 6000 }).then(() => true).catch(() => false);
-if (!picked) findings.push(`the picker could not name @${one.handle}`);
+if (!picked) findings.push(`the picker could not name @${two.handle}`);
 await p.waitForTimeout(250);
 /* and the other one TYPED, because the sentence is the truth and not this
    control's state */
-await box.fill(`${await box.inputValue()} @${two.handle} @nobody-at-all ZZ-9999`.trim()).catch(() => {});
+await box.fill(`${await box.inputValue()} @${one.handle} @nobody-at-all ZZ-9999`.trim()).catch(() => {});
 await p.waitForTimeout(400);
 
 /* the consequence, stated BEFORE the press — round fifteen's rule */
@@ -183,7 +202,8 @@ if (toClerk) {
 
 /* ─── ⑥ THE NAMED MEMBER IS TOLD, IN THEIR OWN BROWSER ──────────────────── */
 B.spend("the named member is told");
-const b2 = await ctxFor(one.handle);
+const b2 = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+await b2.addCookies(toldCookies);
 const p2 = await b2.newPage();
 await p2.goto(BASE + "/wire", { waitUntil: "domcontentloaded" });
 await settle(p2);

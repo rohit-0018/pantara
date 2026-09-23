@@ -92,15 +92,20 @@ let figures = null;
 if (studio) {
   B.spend("figures");
   const id = studio.href.split("/")[2];
-  /* what the Studio's floor says about this project */
-  try { await page.goto(BASE + "/make", { waitUntil: "domcontentloaded" }); await settle(); } catch {}
+  /* ⛔ ROUND 25 · J3 · THE SECOND SURFACE IS `/projects`, NOT THE STUDIO'S OWN
+     FLOOR. *The floor lists the projects a member is IN, and `signIn` joins a
+     fresh account now — a member who is in none, which is correct and which
+     made this comparison impossible.* **`/projects` lists every project
+     whoever is looking**, which is the surface the walk above just came
+     through, so the pair is the one a reader actually meets. */
+  try { await page.goto(BASE + "/projects", { waitUntil: "domcontentloaded" }); await settle(); } catch {}
   const onFloor = await page.evaluate((id) => {
-    const row = [...document.querySelectorAll(".fl")]
+    const row = [...document.querySelectorAll("a.pj")]
       .find((a) => (a.getAttribute("href") || "").includes(`/block/${id}`));
     if (!row) return null;
     return {
-      gbp: row.querySelector(".fl-gbp")?.textContent?.trim() ?? null,
-      closed: row.querySelector(".fl-facts")?.textContent?.trim().split(" can begin")[0] ?? null,
+      gbp: row.querySelector(".pj-gbp")?.textContent?.trim() ?? null,
+      closed: row.querySelector(".pj-facts")?.textContent?.trim().split(" can begin")[0] ?? null,
     };
   }, id).catch(() => null);
 
@@ -175,7 +180,7 @@ const a = num(figures.onFloor.gbp), z = num(figures.onPage.gbp);
    half a unit of the coarser of the two */
 const tol = Math.max(Math.abs(a), Math.abs(z)) * 0.005;
 const same = Math.abs(a - z) <= tol;
-console.log(`    ${same ? "✓" : "✗"}  ${figures.id} is worth ${figures.onFloor.gbp} on the Studio's floor and ${figures.onPage.gbp} on its own page`);
+console.log(`    ${same ? "✓" : "✗"}  ${figures.id} is worth ${figures.onFloor.gbp} on the project index and ${figures.onPage.gbp} on its own page`);
 if (same && figures.onFloor.gbp !== figures.onPage.gbp)
   console.log(`         (the same quantity in two forms — short in a list, exact in a hero)`);
 if (!same) {

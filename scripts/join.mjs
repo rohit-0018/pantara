@@ -12,7 +12,7 @@
    Run with the dev server up:  npm run join                                 */
 import { chromium } from "playwright";
 import { BASE, aim, budget } from "./_base.mjs";
-import { fillFunnel, finishFunnel, stepOf } from "./_funnel.mjs";
+import { fillFunnel, finishFunnel, proveAddress, stepOf } from "./_funnel.mjs";
 await aim();
 
 const SELFTEST = process.argv.includes("--selftest");
@@ -63,6 +63,33 @@ if (!saidFree) findings.push(`a free handle was not confirmed free — the field
 B.spend("the eight answers");
 await fillFunnel(p, handle);
 const arrived = await finishFunnel(p);
+
+/* ─── ROUND 25 · J3 · THE CODE, WRONG AND THEN RIGHT ───────────────────────
+   ⛔ **THE ROW'S OWN DRIVEN LINE: "join with a real address, receive the code,
+   enter a WRONG one and be refused by name, enter the right one, and act."**
+   ⚑ *The refusal must not say whether the address exists, so what is asserted
+   is that it refuses and that its sentence covers all three ways a code can be
+   no good — wrong, used, expired — without naming which.* */
+let wrongRefused = false, wrongSays = "", proven = false, canAct = false;
+if (arrived) {
+  B.spend("a wrong code, then the right one");
+  const bad = await p.request.post(`${BASE}/api/verify`, { data: { code: "000000" } });
+  wrongRefused = !bad.ok();
+  wrongSays = String((await bad.json().catch(() => ({}))).error ?? "");
+  if (!wrongRefused) findings.push("⛔ a code that was never sent verified the address");
+  if (!/wrong|already been used|expired/i.test(wrongSays))
+    findings.push(`the refusal does not say what is wrong with the code: "${wrongSays.slice(0, 80)}"`);
+  if (/does not exist|no account|not a member/i.test(wrongSays))
+    findings.push("⛔ the refusal says something about whether the address exists");
+
+  proven = (await proveAddress(p, handle)) === null;
+  if (!proven) findings.push("the code that was sent did not prove the address");
+
+  /* ⛔ AND THEN IT CAN ACT, WHICH IS THE OTHER HALF OF THE RULE. */
+  const wrote = await p.request.post(`${BASE}/api/profile`, { data: { field: "bio", value: `joined ${handle}` } });
+  canAct = wrote.ok();
+  if (!canAct) findings.push("the account still cannot write after the address was proven");
+}
 if (!arrived) findings.push(`the funnel could not be completed — it stopped on "${await stepOf(p)}" with the last control disabled`);
 
 const landed = p.url();
@@ -106,6 +133,9 @@ await browser.close();
 console.log(`\n  JOIN — a person who did not exist, carrying no cookie, is @${handle}\n`);
 console.log(`    ${reached ? "✓" : "✗"}  the funnel is reachable with no session`);
 console.log(`    ${refusedTaken && nextDisabled ? "✓" : "✗"}  a taken handle is refused AS IT IS TYPED, and step one will not advance`);
+console.log(`    ${wrongRefused ? "✓" : "✗"}  a wrong code is refused, and the refusal says nothing about the address`);
+console.log(`    ${proven ? "✓" : "✗"}  the code that was sent proves it`);
+console.log(`    ${canAct ? "✓" : "✗"}  ⛔ and only then can the account write`);
 console.log(`    ${saidFree ? "✓" : "✗"}  a free one is said to be free, in the field`);
 console.log(`    ${landed.includes(`/record/${handle}`) ? "✓" : "✗"}  the last control is an act: it lands on the member's own record`);
 console.log(`    ${rowExists ? "✓" : "✗"}  the row exists — the handle now reads as taken`);
