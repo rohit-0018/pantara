@@ -238,7 +238,43 @@ the rule is that there IS a reference, studied, before the drawing starts.*
   editable. **Then the reverse drive, which is the one that catches a half-built map:** change each on
   the profile and assert the door's own view of that member changes with it.
 
-- [ ] **E3 · THE QUESTIONS THAT ARE NOT ASKED ARE ASKED, OR THEIR ABSENCE IS A DECISION**
+- [x] **E3 · THE QUESTIONS THAT ARE NOT ASKED ARE ASKED, OR THEIR ABSENCE IS A DECISION**
+
+  ✅ **CLOSED. `npm run asked` is a gate over the TYPE, and it is green: every field of `Member`,
+  `Consent` and `PersonalCard` that the product reads is ruled.** *`npm run walk` is **twenty-three**
+  links.*
+
+  ⛔ **THE RULING, WHICH IS THIS ROW'S DELIVERABLE — `src/lib/asked.ts`, 34 fields:**
+  **7 asked at the door · 16 asked IN THE PRODUCT at the moment they first matter · 3 defaulted and
+  stated on the profile · 8 the platform's own.**
+  ⚑ **AND IT IS NOT A LONGER FUNNEL, WHICH THE ROW FORBADE: a stranger will not answer seventeen
+  questions at a door.**
+
+  > # ⛔ **"LATER IN SETTINGS" IS NOT A MOMENT, AND THAT IS THE WHOLE OF THE SECOND CLASS.**
+  > *It is a place a member has to think of going — which is how a permission ends up decided by
+  > whoever wrote the default.* **Every `in-product` row names the event instead:** *`mayIntroduce`
+  > the first time a member asks to introduce you · `mayTagIntoWork` the first time somebody names you
+  > beside a job — **which round 21's composer already refuses by name and already says what would
+  > clear it** · `mayNameOnVenture` the first time a venture wall would carry your name.*
+
+  ⛔ **AND THE GATE FORCED A FOURTH CLASS I HAD NOT WRITTEN: `platform`.** *It found 15 more fields
+  the product reads — `tier` 22 times, `removed` 27, `name` **448** — and some of them are not
+  answers at all.* **A tier, a verification, a restriction and a removal are things the platform does
+  TO a member, and offering them as a question would be the lie.** ⚑ *They are ruled anyway, with
+  what decides each: a field read 27 times and explained nowhere is the same defect one class over.*
+
+  ✅ **THE DEFAULTS ARE ON THE PROFILE, WHICH IS THE ROW'S OWN CONDITION.** *"Silence is refusal in
+  this record; a default nobody was shown is silence pretending to be an answer."* **Every defaulted
+  field is drawn on the member's own record with the answer it holds — and every one of them is the
+  REFUSING answer.** *`shownInNetwork`: No, until you say otherwise. Nationality and age: not asked
+  and not held, because the record has no use for them a member has agreed to.*
+
+  > ⚑ **AND A LESSON FROM MY OWN SELFTEST, WHICH PASSED WHEN IT SHOULD HAVE FAILED.** *The first
+  > version injured the gate with `Member.removed` — "a field the product reads and the ruling does
+  > not name". **It had been unruled when I wrote the selftest and RULED by the time it ran, because
+  > the gate's own findings made me rule it.*** **A selftest aimed at a fault the gate has since fixed
+  > proves nothing** — round seventeen's rule arriving inside a selftest. *It removes a ruling now and
+  > asserts the gate names the field, which is the fault itself rather than an instance of it.*
 
   **THE END.** No field the product READS is a field the member was never given a chance to SET.
 

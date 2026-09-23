@@ -6,6 +6,7 @@ import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { CAPITAL_BAND_LABEL, type Member } from "@/lib/types";
 import { fromConsent } from "@/lib/answers";
+import { ASKED } from "@/lib/asked";
 import { date } from "@/lib/fmt";
 
 /* ─── ROUND 22 · E1 + E2 · THE RECORD OF A MEMBER WHO JUST WALKED IN ────────
@@ -76,6 +77,31 @@ export function Arrived({ m, isYou }: { m: Member; isYou: boolean }) {
                 <span style={{ fontSize: 13, color: "var(--color-ink)" }}>{r.v}</span>
               </div>
             ))}
+          </div>
+        </Panel>
+
+        {/* ⛔ ROUND 22 · E3 · WHAT WAS DECIDED FOR THEM, AND IT IS ON THE PAGE.
+            *Six of nine consent fields were never asked and all nine are read.*
+            **A default nobody was shown is silence pretending to be an answer**
+            — so every defaulted field is drawn here with the answer it holds,
+            and the ones that are asked later say when. `lib/asked.ts` is the
+            ruling and `npm run asked` checks nothing the product reads is
+            missing from it. */}
+        <Panel>
+          <div style={{ display: "grid", gap: 10 }}>
+            <Label>Decided for {isYou ? "you" : "them"}, until {isYou ? "you" : "they"} say otherwise</Label>
+            {ASKED.filter((a) => a.when === "default").map((a) => (
+              <div key={a.path} style={{ display: "grid", gridTemplateColumns: "minmax(0,200px) minmax(0,1fr)", gap: 14, alignItems: "baseline" }}>
+                <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{a.says}</span>
+                <span style={{ fontSize: 13, color: "var(--color-ink)" }}>{a.where}</span>
+              </div>
+            ))}
+            <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
+              Every one of those is the refusing answer. The other{" "}
+              <b style={{ fontWeight: 700 }}>{ASKED.filter((a) => a.when === "in-product").length}</b>{" "}
+              questions are asked in the product at the moment they first matter, rather than at a door nobody
+              would finish.
+            </span>
           </div>
         </Panel>
 
