@@ -48,6 +48,18 @@ export interface Act {
   records: string;
   /** the jobs this act applies to, in the order they became actionable */
   bricks: Brick[];
+  /** ⛔ ROUND 23 · G6 · AND THE JOBS ONE PRESS ACTUALLY MOVES, WHICH IS NOT
+   *  ALWAYS ALL OF THEM. *Round nineteen wrote these labels and two of the five
+   *  are singular on purpose: "Take **one** of the 3 that are open", "Hand back
+   *  **one** of the 3 you hold" — because taking three jobs at once is not a
+   *  thing a member means to do, and handing three back certainly is not.*
+   *  **Round fifteen's rule is THE CONSEQUENCE IS THE LABEL, and until the
+   *  panel could write, the label and the consequence could not disagree.**
+   *  ⛑ *Driven the day it could: `npm run studio` pressed "Take one of the 3"
+   *  and the band went `untaken 4→1 · in hand 1→4`.* A member picks WHICH on
+   *  the job's own page, which is what the list of doors under the control is
+   *  for — `Acts.tsx` says so, and S1 decided it. */
+  moves: Brick[];
   /** ⛔ THE ORDER IS THE CONSEQUENCE, NOT THE COUNT. An act that CLOSES
    *  something outranks one that starts something, whatever the counts are —
    *  a single job waiting on your tick is more urgent than nine you could take. */
@@ -67,7 +79,7 @@ export function actsOn(bricks: Brick[], me: string = ME): Act[] {
      most consequential thing anybody can do from this page. */
   const toTick = issued.filter((b) => b.state === "delivered" && !b.approvals.issuer);
   if (toTick.length) out.push({
-    id: "tick", weight: 4, bricks: toTick,
+    id: "tick", weight: 4, bricks: toTick, moves: toTick,
     label: toTick.length === 1 ? "Tick the job that is waiting on you" : `Tick the ${toTick.length} jobs waiting on you`,
     ask: "This says the work does what was agreed. It is the second tick, it closes the job, and it is the row that writes their standing.",
     done: "Ticked — the job is closed and the money releases",
@@ -78,7 +90,7 @@ export function actsOn(bricks: Brick[], me: string = ME): Act[] {
      the one that does. */
   const toDeclare = mine.filter((b) => b.state === "held" && !b.approvals.holder);
   if (toDeclare.length) out.push({
-    id: "declare", weight: 3, bricks: toDeclare,
+    id: "declare", weight: 3, bricks: toDeclare, moves: toDeclare,
     label: `Declare ${toDeclare.length} ${toDeclare.length === 1 ? "job" : "jobs"} done`,
     ask: "This is your tick. It says the work was handed over as agreed. It releases nothing on its own — the job closes when the issuer ticks it too.",
     done: "Ticked — waiting on the issuer",
@@ -89,7 +101,7 @@ export function actsOn(bricks: Brick[], me: string = ME): Act[] {
      holder, and a project is where you would actually notice it. */
   const toRescope = issued.filter((b) => b.state === "open" && !b.holder);
   if (toRescope.length) out.push({
-    id: "rescope", weight: 2, bricks: toRescope,
+    id: "rescope", weight: 2, bricks: toRescope, moves: toRescope,
     label: toRescope.length === 1 ? "Re-scope the one nobody has taken" : `Re-scope the ${toRescope.length} nobody has taken`,
     ask: "Nobody inside the room took it. Re-scoping widens the audience and the job carries its history with it.",
     done: "Re-scoped — it is visible to the whole market",
@@ -99,7 +111,7 @@ export function actsOn(bricks: Brick[], me: string = ME): Act[] {
   /* ④ HAND BACK. Always available on work you hold, and never a primary — it
      is the act you reach for when something has gone wrong. */
   if (mine.length) out.push({
-    id: "handback", weight: 1, bricks: mine,
+    id: "handback", weight: 1, bricks: mine, moves: mine.slice(0, 1),
     label: `Hand back ${mine.length === 1 ? "the job you hold" : `one of the ${mine.length} you hold`}`,
     ask: "The job returns to the Market carrying its history, and the hold is released. Your record keeps the row.",
     done: "Handed back — it is on the Market again",
@@ -109,7 +121,7 @@ export function actsOn(bricks: Brick[], me: string = ME): Act[] {
   /* ⑤ TAKE ONE. The outsider's act, and the one the block page already had. */
   const toTake = live.filter((b) => b.state === "open" && !b.holder && b.issuer !== me);
   if (toTake.length) out.push({
-    id: "take", weight: 0, bricks: toTake,
+    id: "take", weight: 0, bricks: toTake, moves: toTake.slice(0, 1),
     label: toTake.length === 1 ? "Take the one job that is open" : `Take one of the ${toTake.length} that are open`,
     ask: "Taking one commits you to its criteria and its date. It holds the money and starts the clock, in one transaction.",
     done: "Taken — the money is held and the clock is running",

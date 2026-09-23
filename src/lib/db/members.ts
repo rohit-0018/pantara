@@ -35,6 +35,7 @@
      digests is the generated one. *A hydrate that moved the seed lock would be
      the re-roll landmine wearing a feature's clothes.*                     */
 import { sql } from "./pg";
+import { overlay } from "./overlay";
 import { MEMBER_BY_HANDLE } from "../seed";
 import { hash } from "../rng";
 import { NOW } from "../taxonomy";
@@ -97,12 +98,9 @@ export { JOINED };
    `lib/joined.ts`. A route handler and a page are two bundles and two copies of
    this module; `refreshMembers()` in one must be seen by `hydrate()` in the
    other, or a member exists in the table and in nobody's map. */
-type Cache = { version: number; done: Promise<void> | null; doneFor: number };
-const G = globalThis as typeof globalThis & { __pantara_members?: Cache };
-const C: Cache = (G.__pantara_members ??= { version: 0, done: null, doneFor: -1 });
 
 /** a write path calls this and the next read sees it. */
-export function refreshMembers(): void { C.version += 1; C.done = null; }
+
 
 async function load(): Promise<void> {
   const rows = await sql<Row>(
@@ -147,12 +145,14 @@ async function load(): Promise<void> {
  *  idempotent, and it never throws: if the database cannot be reached the
  *  generated record stands on its own, which is the ruling `D3` took for the
  *  Wire and `E1` took for the door. */
-export async function hydrate(): Promise<void> {
-  if (C.done && C.doneFor === C.version) return C.done;
-  C.doneFor = C.version;
-  C.done = load().catch(() => { /* the record stands */ });
-  return C.done;
-}
+/* ⛔ ROUND 23 · G6 · THE CACHE RULE IS `lib/db/overlay.ts`'s. *It used to be
+   four lines here and four identical lines in `db/jobs.ts`, and both carried
+   the same defect: a flag on `globalThis` claiming a MUTATION had been applied
+   to a module copy it could not see.* */
+const O = overlay("members", load);
+export const hydrate = O.hydrate;
+/** every act that changes a member calls this, and the next read sees it. */
+export const refreshMembers = O.refresh;
 
 /** the resolver, for a caller that wants to say what it is doing. */
 export function memberOf(handle: string): Member | undefined {

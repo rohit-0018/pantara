@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { hydrateJobs } from "@/lib/db/jobs";
+import { viewer } from "@/lib/db/session";
 import { notFound } from "next/navigation";
 import { Shell } from "@/components/Shell";
 import { Label, H, Panel, Chip, Btn, MemberName, Empty, DomainMark } from "@/components/prim";
@@ -7,6 +9,7 @@ import { BrickRow } from "@/components/brick";
 import { DepGraph, PayTiming } from "@/components/block";
 import { Studio } from "@/components/Studio";
 import { firstAct } from "@/lib/acts";
+import { performAct } from "@/components/Acts";
 import { withFrom } from "@/lib/from";
 import { Stagger, StaggerItem, SpringNum } from "@/components/draw";
 import { blockRoll, readiness, isClosed, paySplit, depth, unlocks } from "@/lib/blocks";
@@ -54,13 +57,17 @@ export async function generateStaticParams() { return BLOCKS.map((b) => ({ id: b
    sequence.                                                                  */
 
 export default async function BlockPage({ params }: { params: Promise<{ id: string }> }) {
+  /* ⛔ ROUND 23 · G6 · whose acts these are, and the jobs a member has moved. */
+  await hydrateJobs();
+  const who = await viewer();
+  const you = who?.handle ?? ME;
   const { id } = await params;
   const roll = blockRoll(decodeURIComponent(id));
   if (!roll) notFound();
   const { block, bricks } = roll;
   /* ⛔ ROUND 19 · S1 · the one act the hero carries, or null. Same sort as the
      panel below, so the two can never disagree about which act is first. */
-  const act = firstAct(bricks);
+  const act = firstAct(bricks, you);
   /* ⛔ ROUND 19 · S2 · this page's own doors carry the way back. */
   const home = `/block/${block.id}`;
   const out = (href: string) => withFrom(href, home);
@@ -136,7 +143,18 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
               {/* `--color-oink-3` on this ground is 4.14:1 at 11px — the
                   dark-ground family's second step reads. */}
               <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-oink-2)" }}>Worth</span>
-              <span className="fig" style={{ fontSize: 32, fontWeight: 700, letterSpacing: "-0.035em" }}>{gbp(roll.gbp)}</span>
+              {/* ⛔ ROUND 23 · G6 · THE COMMITTED TOTAL CARRIES ITS OWN EXACT
+                  VALUE, AND NOT IN `data-figure`. *`gbp()` rounds to "£1.2m"
+                  and `W6`'s rule — the page and the Studio print the same
+                  committed total — is an equation, which a rounded string
+                  cannot carry.* **But `data-figure` already means something
+                  else in this repo: `at-rest` rule C reads it as what the
+                  element SHOWS, to catch a figure stopped at its animation
+                  start value.** *Driven: the first version of this line put the
+                  exact pounds there and turned three honest figures into six
+                  findings.* So the exact value is `data-gbp` and the two
+                  contracts stay one each. */}
+              <span className="fig" data-gbp={roll.gbp} style={{ fontSize: 32, fontWeight: 700, letterSpacing: "-0.035em" }}>{gbp(roll.gbp)}</span>
               <span style={{ fontSize: 11.5, color: "var(--color-oink-2)" }}>
                 {roll.upfront ? `${gbp(roll.upfront)} of it up front` : "nothing up front"}
               </span>
@@ -171,8 +189,15 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
                 still gets exactly the control they had. It simply stopped
                 outranking the one that closes something. */}
             {act ? (
+              /* ⛔ ROUND 23 · G6 · THE HERO CONTROL OF THE WHOLE STUDIO, AND
+                 IT DECLARED `records` — "nothing has moved yet" — on the one
+                 surface `BRIEF-19` built the act computation for. It performs
+                 the act now, through the same wire the panel below uses, so
+                 the two can no more disagree about what a press DOES than
+                 `firstAct` lets them disagree about which act is first. */
               <ActBtn kind="decides" tone="brand"
-                label={act.label} ask={act.ask} done={act.done} records={act.records} />
+                label={act.label} ask={act.ask} done={act.done}
+                act={performAct.bind(null, act.id, act.moves.map((b) => b.code))} />
             ) : (
               <ActBtn
                 kind="decides"
@@ -328,7 +353,7 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
             it land, what has the money actually done, or where do we talk.**
             `components/Studio.tsx` is those four, in the order
             `notes/studio-references.md` ① takes from Runey. */}
-        <Studio block={block} bricks={bricks} />
+        <Studio block={block} bricks={bricks} me={you} />
 
         <section style={{ display: "grid", gap: 16 }}>
           <H level={2} sub={split.upfront

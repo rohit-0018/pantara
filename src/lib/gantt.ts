@@ -44,6 +44,15 @@ function pooled() {
   const d: number[] = [];
   for (const b of BRICKS) {
     if (!b.claimedAt || !b.deliveredAt) continue;
+    /* ⛔ ROUND 23 · G6 · A ZERO-LENGTH SPAN IS NOT A FINISHED JOB'S DURATION.
+       `lib/db/jobs.ts` stamps a job a member moved at the product's pinned
+       present, so one taken and delivered in the same session carries
+       `claimedAt === deliveredAt`. **Without this line the overlay would walk
+       the pooled percentiles and the provenance count the chart quotes — a
+       figure this file's own header says nothing may move.** *Driven on the
+       record before it was written: 1,341 pairs, 0 of them zero-length, so it
+       changes nothing today and makes the drift impossible tomorrow.* */
+    if (b.deliveredAt === b.claimedAt) continue;
     d.push(Math.round((b.deliveredAt - b.claimedAt) / DAY));
   }
   d.sort((a, z) => a - z);
@@ -90,6 +99,15 @@ function slipBar() {
   const d: number[] = [];
   for (const b of BRICKS) {
     if (!b.claimedAt || !b.deliveredAt) continue;
+    /* ⛔ ROUND 23 · G6 · A ZERO-LENGTH SPAN IS NOT A FINISHED JOB'S DURATION.
+       `lib/db/jobs.ts` stamps a job a member moved at the product's pinned
+       present, so one taken and delivered in the same session carries
+       `claimedAt === deliveredAt`. **Without this line the overlay would walk
+       the pooled percentiles and the provenance count the chart quotes — a
+       figure this file's own header says nothing may move.** *Driven on the
+       record before it was written: 1,341 pairs, 0 of them zero-length, so it
+       changes nothing today and makes the drift impossible tomorrow.* */
+    if (b.deliveredAt === b.claimedAt) continue;
     d.push(Math.round((b.deliveredAt - b.claimedAt) / DAY));
   }
   d.sort((a, z) => a - z);

@@ -88,6 +88,22 @@ const CASES = {
       return { refused: r.status() === 403, says: said.error };
     },
   },
+  postBrick: {
+    /* ⛔ THE CENTRAL ACT HAS NO REQUEST TO FORGE — it is a server action — and
+       its only "may not" is having no session at all. *So the refusal is driven
+       where a visitor would meet it: the Workshop itself, cookieless.* **The
+       act's own `nobody` branch is the second line of the same guard**, and
+       `npm run acts` proves the statement names the viewer. */
+    who: "a visitor with no session, at the Workshop where the act lives",
+    run: async () => {
+      const c = await ctxFor(null);
+      const p = await c.newPage();
+      const r = await p.goto(`${BASE}/make`, { waitUntil: "domcontentloaded" });
+      const landed = p.url();
+      await c.close();
+      return { refused: !landed.includes("/make") || (r?.status() ?? 0) >= 300, says: `sent to ${landed.replace(BASE, "")}` };
+    },
+  },
   changeAboutYourself: {
     who: "a signed-in member writing a field the platform owns",
     run: async () => {

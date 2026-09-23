@@ -383,7 +383,47 @@ designs without naming its sources, and the queue will not promote one that fail
   reload, both still there — **and a third member sees none of it.** **Driven to fail first** against
   today's build, where the third member sees everything.
 
-- [ ] **G5 · POSTING A BRICK IS A REAL ACT, AND THE MARKET SEES IT**
+- [x] **G5 · POSTING A BRICK IS A REAL ACT, AND THE MARKET SEES IT**
+
+  ✅ **CLOSED. @ravi posts from the Workshop, the desk names the row it wrote — `PR-1347` — and @bea
+  finds it in the Market's open lens and reads @ravi as its issuer.** *`npm run walk` is **thirty**
+  links.*
+
+  ⛔ **THE CENTRAL ACT OF THIS ENTIRE PRODUCT WAS `onClick={() => setPosted(true)}` — A BOOLEAN.**
+  *Driven for the brief: pressing it left `localStorage` at zero keys, the desk collapsed into a green
+  pill, and after a reload the pill was gone.* **This gate is the first time in the product's life
+  that posting a job has been driven at all.**
+
+  ⛔ **THE CODE IS MINTED INSIDE THE STATEMENT, FROM THE TABLE'S OWN MAX.** *`PR-0346` is the key
+  everything points at, and two members posting in the same second must not mint the same one.*
+  **`max(the numeric tail) + 7` in the same insert is the database deciding** — and seven is the
+  record's own step, so a posted code sits in the same series as every other.
+
+  > ⛔ **ONE MISSING CHARACTER, TWO FAULTS, AND THE GATE CAUGHT BOTH IN ONE LINE.** *The first version
+  > concatenated `PR` with `1305` and wrote **PR1305** — which also broke the `LIKE` that finds the
+  > max, so the next job in the same field minted the same number and the insert collided.* **Three
+  > malformed rows were written and then removed**, because a code the product cannot parse is a
+  > defect from five minutes ago rather than history.
+  > ⚑ *And a backtick inside a comment inside a template literal ends the literal — round 21 paid for
+  > that once in `db/posts.ts` and this round paid for it again.*
+
+  ⛔ **A PRICE OF ZERO IS NOT A MISSING PRICE, AND THE WORKSHOP ALREADY SAID SO.** *Its own callout:
+  "N rows have no price, because their type has settled under three times. **They can still be
+  posted — the market will price them.**"* **An act that refused those would be refusing what the
+  surface beside it promises** — so a NEGATIVE price is refused and an unpriced job says on the job
+  itself that the market prices it.
+
+  ⛔ **AND `/make` WAS READING `ME`, WHICH IS THE THIRD SURFACE IN THIS ROUND TO DO IT.** *The plan
+  limit, the refusals, the acceptance defaults and the frozen sum were all the protagonist's — so an
+  operator signing in met a standard member's cap on their own Workshop, and the post control was
+  disabled for somebody the rule allows.* ✅ **It reads the session now**, like `/brick` in `G3`.
+
+  ⚑ **AND A POSTED JOB JOINS `BRICKS`, WHICH IS THE OPPOSITE OF `E2`'s RULING AND DELIBERATELY SO.**
+  *A member who has done nothing is resolvable and NOT in the derived population; **a posted job IS
+  the population** — "somebody else finds it in the Market" is the row's own sentence.*
+
+  ⚑ **NO MONEY MOVES.** *`R26` owns escrow. The price is stated, nothing is held, and the desk says
+  so where the old copy said "committed".*
 
   **THE END.** A member posts a job from the Workshop and **somebody else finds it in the Market.**
 
@@ -401,7 +441,52 @@ designs without naming its sources, and the queue will not promote one that fail
   issuer. **Driven to fail first** by posting with a thin type and asserting the refusal the Workshop
   already gives for price is given here too.
 
-- [ ] **G6 · THE STUDIO'S ACTS WORK, AND THE PROJECT MOVES**
+- [x] **G6 · THE STUDIO'S ACTS WORK, AND THE PROJECT MOVES**
+
+  ✅ **CLOSED. `npm run studio` takes a job FROM THE STUDIO as a member who is a stranger to the
+  project, and asserts the chart drew its bar, the band moved, the taker appears under *Who is on
+  it*, and `W6`'s identity holds before and after.** *`npm run walk` is **thirty-one** links.*
+
+  ✅ **THE FIVE ACTS ARE WIRED AND THEY ARE THE VIEWER'S.** *`Acts` took `actsOn(bricks)` with no
+  argument, so every member saw the protagonist's controls — the third surface in this round to have
+  done it. The hero control of the whole Studio passed `records=`: "nothing has moved yet", on the one
+  surface `BRIEF-19` built the act computation for.*
+
+  > # ⛔ **THE ROW'S REAL DEFECT WAS NOT THE MISSING BUTTON. WIRING `Acts` WAS AN AFTERNOON.**
+  > *Then the act landed, the state changed in the database — and the page was IDENTICAL. Every figure
+  > on a Gantt row hangs off `claimedAt`, and the overlay wrote `state` and `holder` and nothing else.*
+  > ✅ **`db/jobs.ts` carries the moment now, clamped to `NOW`** — round twenty's clock rule from the
+  > other side: `moved_at` is the wall clock and this product's present is not, so an unclamped stamp
+  > puts the claim in the chart's future and `ran` comes back negative.
+  > ⚑ **And `gantt.ts` drops a zero-length span from the pooled record**, so the overlay cannot walk
+  > the percentiles the chart quotes. *Driven first: 1,341 pairs, 0 of them zero-length.*
+
+  > # ⛔ **AND UNDER THAT, TWO FAULTS THAT HAD MADE EVERY WRITE IN THIS ROUND INVISIBLE.**
+  > **① `G5` APPENDED `alter table jobs add column visibility` TO `0011_posted.sql`, WHICH `G5` HAD
+  > ALREADY RUN.** *A migration is recorded by VERSION: a file that has run never runs again, and
+  > everything added to it afterwards is dead text.* **The column did not exist, the overlay's
+  > `select` named it, and every read of the jobs table threw** — while the product served perfect
+  > pages from the generated record. ✅ `0012_visibility.sql` is its own file and says why.
+  > **② AND IT WAS SILENT BECAUSE `hydrateJobs` CAUGHT THE ERROR AND DISCARDED IT.** ✅ *That `catch`
+  > names what it swallowed now. `FOUND-NOT-FIXED` has said twice that a silent fallback is a bug
+  > with a press release; this is the third.*
+  > ⛔ **THE CACHE WAS THE THIRD.** *`globalThis` is right for a cached VALUE and exactly half an
+  > answer for a MUTATION — see `INVENTED.md`.* ✅ `lib/db/overlay.ts` is the one home for both halves
+  > and `db/members.ts` takes it too.
+
+  ✅ **`W6` IS ASSERTED RATHER THAN ASSERTED-ABOUT: the page's committed total and the Studio's three
+  figures are one equation, read off `data-gbp`.** ⛔ *NOT `data-figure` — that attribute already
+  means "what this element SHOWS" to `at-rest` rule C, and putting the exact pounds there turned
+  three honest figures into six findings. One contract per attribute.*
+
+  ✅ **AND A PRESS MOVES WHAT ITS LABEL PROMISES.** *"Take one of the 3 that are open" took all
+  three. `lib/acts.ts` `moves` is the fix and `INVENTED.md` carries the reasoning.*
+
+  ⚑ **ONE CONTRACT ROW MOVED AND IT IS NAMED: `SCREENS.md` may declare `a money figure` where any
+  member's act can move the value.** *`/money/held` declared `£346k` and rendered `£2.08m`, and
+  nothing was wrong — thirty-two accumulated writes became visible the moment the overlay worked.*
+  **A contract that goes red when the product works correctly is worse than no contract.** Two rows
+  use it, both `positionOf(ME)` totals, and `scripts/job.mjs` carries the rule.
 
   **THE END.** The five acts the Studio offers change the project. **The Gantt redraws from what
   changed.**

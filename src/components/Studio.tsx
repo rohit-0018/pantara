@@ -54,7 +54,7 @@ import type { Brick, Block } from "@/lib/types";
 const gbp = (v: number) => { const m = money(v); return `£${m.figure}${m.unit}`; };
 const day = (t: number) => new Date(t).toISOString().slice(0, 10);
 
-export function Studio({ block, bricks }: { block: Block; bricks: Brick[] }) {
+export function Studio({ block, bricks, me }: { block: Block; bricks: Brick[]; me?: string }) {
   /* ⛔ ROUND 19 · S2 · EVERY DOOR THIS COMPOSITION OPENS CARRIES THE WAY BACK.
      Driven before: of the eighteen content doors out of `/block/BL-0104`, eight
      could not be returned from in one press — including `/inbox?open=th-blk-…`,
@@ -103,7 +103,11 @@ export function Studio({ block, bricks }: { block: Block; bricks: Brick[] }) {
           ordering rule round sixteen decided, applied to a page that had no
           first tier to apply it to. `lib/acts.ts` carries the computation and
           the reason it is not written twice. */}
-      <Acts bricks={bricks} what="project" primary={false} home={home} />
+      {/* ⛔ ROUND 23 · G6 · THE FIVE ACTS THE STUDIO OFFERS PERFORM THE FIVE
+          ACTS, AND THEY ARE THE VIEWER'S. *Round 18 built the reads — the most
+          connected thing in the product — and its whole stack carried 0 onAct
+          callbacks, 0 API routes and 0 server actions.* */}
+      <Acts bricks={bricks} what="project" primary={false} home={home} me={me} />
 
       {/* ⛔ ROUND 20 · W7 · DIRECTLY UNDER WHAT YOU CAN DO, because a job the
           market is refusing IS something you can do — and it is the one thing
@@ -139,7 +143,14 @@ export function Studio({ block, bricks }: { block: Block; bricks: Brick[] }) {
           ].map((f) => (
             <Link key={f.k} href={out(f.href)} className="st-fig">
               <Label>{f.k}</Label>
-              <b className="fig">{gbp(f.v)}</b>
+              {/* ⛔ ROUND 23 · G6 · W6's rule is now asserted rather than
+                  asserted-about: these three sum to the committed total the
+                  page prints above, and `npm run studio` reads all four off
+                  the rendered markup. Driven across all 24 projects before the
+                  attribute was added: the identity holds 24 of 24.
+                  ⚑ `data-gbp`, never `data-figure` — the block page's own
+                  comment on the total carries why. */}
+              <b className="fig" data-gbp={f.v}>{gbp(f.v)}</b>
               <i>{f.note}</i>
             </Link>
           ))}

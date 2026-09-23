@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { hydrateJobs } from "@/lib/db/jobs";
+import { viewer } from "@/lib/db/session";
 import { notFound } from "next/navigation";
 import { Shell } from "@/components/Shell";
 import { KeyLine } from "@/components/Follow";
@@ -39,6 +41,10 @@ export default async function Venture({ params, searchParams }: {
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  /* ⛔ ROUND 23 · G6 · the acts on this wall are the viewer's. */
+  await hydrateJobs();
+  const whoV = await viewer();
+  const you = whoV?.handle ?? ME;
   const { id } = await params;
   /* ⛔ ROUND 14 · S2 · THE PAGE HAD NO CONTROL ON IT AT ALL.
      `npm run measure` drives the first pressable thing on every route and
@@ -212,7 +218,7 @@ export default async function Venture({ params, searchParams }: {
             can only watch is the same fault the Studio had, one level up.
             Same component, same computation — `lib/acts.ts` — so the two
             surfaces cannot drift into two answers. */}
-        <Acts bricks={jobs} what="venture" primary={false} home={home} />
+        <Acts bricks={jobs} what="venture" primary={false} home={home} me={you} />
 
         {blocking.length > 0 && (
           <section id="blocking" style={{ display: "grid", gap: 14, scrollMarginTop: 76 }}>

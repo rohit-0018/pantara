@@ -100,7 +100,9 @@ not how a screen LOOKS but how it is ORDERED and where the action sits.**
 ### `/money`
 - **for:** Owed, owing, held and paid — in cash and in everything else.
 - **primary:** none — a ledger is a record of what other people's ticks did. **Nothing on this surface moves money**, and the product's own §11 says releasing held money is a decision only a person makes, on the job, with both ticks. A brand-filled control here would be the one place in the product that implied otherwise. The four lenses are filters and a filter is not an action.
-- **first:** −£1.23m
+<!-- ⛔ ROUND 23 · G6 · A SHAPE, NOT A VALUE — `scripts/job.mjs` carries why, and
+     this and `/money/held` are the only two rows in this file that are. -->
+- **first:** a money figure
 - **second:** Where it all stands
 - **onward:** /money/owed
 - **facts:** the net as one figure · owed, owing, held and settled as four quantities on one bar · a release as a row naming its cause · a waterfall whose zero line is drawn · **the figure is in the drawing, and the sentence beside it says what changed.**
@@ -340,7 +342,12 @@ declared.**
 ### `/money/held`
 - **for:** Money that has left an issuer and reached nobody — what is locked, and against which criteria.
 - **primary:** Open the one at the front
-- **first:** £346k
+<!-- ⛔ ROUND 23 · G6 · A SHAPE, NOT A VALUE, AND IT IS THE ONLY ROW IN THIS FILE
+     THAT IS. This total is `positionOf(ME).held` and any member taking a job the
+     protagonist issued moves it — so a literal figure here goes stale the first
+     time the product is used. `scripts/job.mjs` carries the rule and the one
+     token it understands. -->
+- **first:** a money figure
 - **second:** Committed, and out of everybody's reach
 - **onward:** /money
 - **facts:** every held sum with the criterion that releases it · the job behind each figure, as a door · ⛔ **the act is the ROW the figure is made of: a money view's subject is a set of jobs, and the thing to do is open the one at the front of it, not read the total again.**

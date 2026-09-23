@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { hydrateJobs } from "@/lib/db/jobs";
 import { pageMeta } from "@/lib/surfaces";
 import { PLAIN } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
@@ -40,6 +41,8 @@ type SP = Record<string, string | string[] | undefined>;
 const one = (sp: SP, k: string) => (Array.isArray(sp[k]) ? sp[k]![0] : sp[k]) as string | undefined;
 
 export default async function Market({ searchParams }: { searchParams: Promise<SP> }) {
+  /* ⛔ ROUND 23 · G5 · the jobs a member posted are in the counts too. */
+  await hydrateJobs();
   const sp = await searchParams;
   /* ⛔ ROUND THREE · THE THIRD INSTANCE, AND RULE 19 FOUND THIS ONE ITSELF.
      `?d=` was cast to a DomainId and then indexed into `DOMAIN_BY_ID`, so

@@ -1,0 +1,85 @@
+"use server";
+/* ─── ROUND 23 · G5 · “I am posting this job.” ──────────────────────────────
+
+   ⛔ **THE CENTRAL ACT OF THIS ENTIRE PRODUCT WAS `onClick={() =>
+   setPosted(true)}`.** *`MakeDesk.tsx:412` — a boolean. Driven for the brief:
+   pressing it left `localStorage` at zero keys, the desk collapsed into a green
+   "Posted —" pill, and after a reload the pill was gone.* **Nothing was
+   written, nothing reached the market, nobody was told.**
+
+   ⛔ **THE CODE IS MINTED INSIDE THE STATEMENT, FROM THE TABLE'S OWN MAX.**
+   *`PR-0346` is the key everything points at, and two members posting in the
+   same second must not be able to mint the same one.* **`max(the numeric tail)
+   + 7` in the same insert is the database deciding, and the unique index is
+   there if it is ever wrong.** ⚑ *Seven is the record's own step — `seed.ts`'s
+   `nextCode` counts by sevens — so a posted code sits in the same series as
+   every other.*
+
+   ⚑ **NO MONEY MOVES.** `R26` owns escrow. The price is the consideration
+   STATED and nothing is held; the Workshop says so beside the control.     */
+import { sql } from "@/lib/db/pg";
+import { viewer } from "@/lib/db/session";
+import { uuidv7 } from "@/lib/db/uuid";
+import { refreshJobs } from "@/lib/db/jobs";
+import { DOMAINS } from "@/lib/taxonomy";
+import { did, refused, type Did } from "./_shape";
+
+export async function postBrick(draft: {
+  domain: string; typeCode: string; title: string; price: number;
+  timing?: string; upfront?: number; days?: number;
+}): Promise<Did> {
+  const who = await viewer();
+  if (!who) return refused("You are not signed in, so there is nobody to issue it.", "nobody");
+
+  const domain = String(draft.domain ?? "");
+  if (!DOMAINS.some((d) => d.id === domain))
+    return refused("That is not one of the twelve fields — a job lives in a field the Market filters on.", "refused");
+  const title = String(draft.title ?? "").trim();
+  if (title.length < 4) return refused("Give it a title somebody could search for.", "refused");
+  /* ⛔ A PRICE OF ZERO IS NOT A MISSING PRICE, AND THE WORKSHOP ALREADY SAYS
+     SO: *"N rows have no price, because their type has settled under three
+     times. They can still be posted — **the market will price them** — but the
+     total above does not include them."* **An act that refused those would be
+     refusing what the surface beside it promises.** ⚑ A NEGATIVE price is a
+     different thing and it is refused. */
+  const price = Math.round(Number(draft.price) || 0);
+  if (price < 0) return refused("A price cannot be less than nothing.", "refused");
+
+  const at = Date.now();
+  const id = uuidv7(at);
+  const deadline = at + (Math.max(1, Math.round(Number(draft.days) || 21)) * 86_400_000);
+
+  let wrote: { label: string }[] = [];
+  try {
+    wrote = await sql<{ label: string }>(
+      `insert into jobs (id, label, issuer, state, domain, type_code, title, brief,
+                         price, timing, upfront, deadline, posted_at, moved_at, transferable)
+       select $1::uuid,
+              /* ⛔ THE DASH. PR-0346 is the shape every code in this record
+                 has, and the first version concatenated PR with 1305 — which
+                 also broke the LIKE that finds the max, so the next job in the
+                 same field minted the same number and the insert collided.
+                 One missing character, two faults.
+                 ⚑ And a backtick in a comment inside a template literal ends
+                 the literal — round 21 paid for that once in db/posts.ts. */
+              $2::text || '-' || lpad((coalesce(max(substring(j.label from '[0-9]+$')::int), 94) + 7)::text, 4, '0'),
+              $3::uuid, 'open', $2::text, $4::text, $5::text, $6::text,
+              $7::bigint, $8::text, $9::double precision, $10::bigint, $11::bigint, $11::bigint, false
+         from jobs j
+        where j.label like $2::text || '-%'
+       returning label`,
+      [id, domain, who.id, String(draft.typeCode ?? ""), title,
+       `Posted from the Workshop by @${who.handle}.`,
+       price, String(draft.timing ?? "on-delivery"), Number(draft.upfront ?? 0), deadline, at]);
+  } catch (e) {
+    console.error("[pantara] postBrick refused:", e);
+    return refused("The record refused it — nothing was posted.", "refused");
+  }
+  if (!wrote.length) return refused("The record refused it — nothing was posted.", "refused");
+
+  refreshJobs();
+  const code = wrote[0].label;
+  return did(
+    price > 0 ? `${code} is on the Market.` : `${code} is on the Market, unpriced — the market prices it.`,
+    `jobs[${code}]`, { code }, `/brick/${code}`);
+}

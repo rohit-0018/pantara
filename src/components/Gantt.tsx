@@ -74,7 +74,8 @@ export function Gantt({ view, home }: { view: GanttView; home: string }) {
   const edge = new Set<string>(row ? [...row.blockers, ...row.dependents] : []);
 
   return (
-    <div className="gt" data-lit={lit ? "" : undefined}>
+    <div className="gt" data-lit={lit ? "" : undefined}
+      data-rows={view.rows.length} data-closed={view.closed.length}>
       {/* ⛔ THE PRESENT, AND IT CARRIES ITS DATE BECAUSE IT IS NOT TODAY. */}
       <span className="gt-now" style={{ left: pct(at(view.now, view)) }} aria-hidden>
         <i className="fig">{day(view.now)}</i>
@@ -134,7 +135,12 @@ function Bar({ r, view, out, lit, edged, onTouch, onLeave }: {
   const inDays = r.fact ? Math.round((r.fact.to - r.fact.from) / DAY) : 0;
 
   return (
-    <span className="gt-row" data-lit={lit ? "" : undefined} data-edge={edged ? "" : undefined}
+    /* ⛔ ROUND 23 · G6 · THE ROW SAYS WHAT IT IS. `npm run studio` asks this
+       chart whether a job it just moved started, and `G3` paid for the
+       alternative: a reader that searched the page's PROSE for a word found
+       it in a legend and reported that one tick had closed a job. */
+    <span className="gt-row" data-job={r.brick.code} data-started={r.fact ? "" : undefined}
+      data-ran={r.ran} data-lit={lit ? "" : undefined} data-edge={edged ? "" : undefined}
       onMouseEnter={onTouch} onMouseLeave={onLeave} onFocus={onTouch} onBlur={onLeave}>
       <Link href={out(`/brick/${r.brick.code}`)} className="gt-label">
         <StateMark state={r.brick.state as never} size="sm" />

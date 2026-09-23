@@ -15,36 +15,100 @@
    ⛔ **AND IT NEVER TOUCHES THE FIXTURE'S HASH.** `npm run seed` imports
    `seed.ts` under plain Node with no database. */
 import { sql } from "./pg";
-import { BRICK_BY_CODE } from "../seed";
-import type { Brick } from "../types";
+import { overlay } from "./overlay";
+import { BRICKS, BRICK_BY_CODE } from "../seed";
+import { NOW } from "../taxonomy";
+import type { Brick, DomainId, PaymentTiming } from "../types";
 
-type Row = { label: string; state: string; holder: string | null; moved_at: string | number };
+type Row = {
+  label: string; state: string; holder: string | null; moved_at: string | number;
+  issuer: string | null; domain: string | null; type_code: string | null; title: string | null;
+  brief: string | null; price: string | number | null; timing: string | null;
+  upfront: number | null; deadline: string | number | null; posted_at: string | number | null;
+  visibility: string | null;
+};
 
-/* the cache lives on the process for the reason `lib/joined.ts` spells out: a
-   route handler and a page are two bundles and two copies of a module. */
-type Cache = { version: number; done: Promise<void> | null; doneFor: number };
-const G = globalThis as typeof globalThis & { __pantara_jobs?: Cache };
-const C: Cache = (G.__pantara_jobs ??= { version: 0, done: null, doneFor: -1 });
+/** ⛔ ROUND 23 · G5 · THE JOBS A MEMBER POSTED, WHICH THE RECORD HAS NEVER
+ *  HEARD OF. *`E2` learned the opposite lesson about members — resolvable, and
+ *  NOT in the derived population — and a posted job is the case where the
+ *  population IS the point:* **"a member posts a job from the Workshop and
+ *  somebody else finds it in the Market."** *So these go into `BRICKS` as well,
+ *  and every gate that counts the market counts them.* */
+export const POSTED = new Set<string>();
 
-/** every act that moves a job calls this, and the next read sees it. */
-export function refreshJobs(): void { C.version += 1; C.done = null; }
 
 async function load(): Promise<void> {
   const rows = await sql<Row>(`
-    select j.label, j.state, m.label as holder, j.moved_at
-      from jobs j left join members m on m.id = j.holder
+    select j.label, j.state, m.label as holder, j.moved_at, mi.label as issuer,
+           j.domain, j.type_code, j.title, j.brief, j.price, j.timing, j.upfront,
+           j.deadline, j.posted_at, j.visibility
+      from jobs j
+ left join members m  on m.id  = j.holder
+ left join members mi on mi.id = j.issuer
      where j.moved_at is not null`);
   for (const r of rows) {
     const b: Brick | undefined = BRICK_BY_CODE[r.label];
-    if (!b) continue;
-    b.state = r.state as Brick["state"];
-    b.holder = r.holder;
+    if (b) {
+      b.state = r.state as Brick["state"];
+      b.holder = r.holder;
+      /* ⛔ ROUND 23 · G6 · and what the issuer re-scoped. A null means the
+         generator's own answer still stands. */
+      if (r.visibility) b.visibility = r.visibility as Brick["visibility"];
+      /* ⛔ ROUND 23 · G6 · AND THE MOMENT, OR THE GANTT CANNOT DRAW THE THING
+         THAT JUST HAPPENED. *A member took a job through the Studio, the state
+         changed on every surface that reads it — and the chart stayed
+         identical, because every figure on it hangs off `claimedAt` and
+         nothing wrote one.*
+
+         ⛔ **`moved_at` IS THE WALL CLOCK AND THIS PRODUCT'S PRESENT IS NOT.**
+         `taxonomy.ts`'s `NOW` is pinned and runs days behind; an unclamped
+         stamp puts the claim in the chart's future and `ran` comes back
+         NEGATIVE. *Round twenty's own rule, from the other side: a figure
+         driven with the real clock disagrees with the product by exactly the
+         age of the pinned one.* **So a thing done now happened at `NOW`.**
+
+         ⚑ AND THEY ARE DERIVED FROM THE STATE, NEVER ACCUMULATED — a job
+         handed back is open, nobody holds it, and a bar drawn from the
+         previous holder's claim would be a fact about somebody who left. */
+      const moment = Math.min(NOW, Number(r.moved_at));
+      const started = ["held", "delivered", "verified", "settled", "disputed"].includes(r.state);
+      const handed = ["delivered", "verified", "settled", "disputed"].includes(r.state);
+      b.claimedAt = started ? (b.claimedAt ?? moment) : undefined;
+      b.deliveredAt = handed ? (b.deliveredAt ?? moment) : undefined;
+      continue;
+    }
+    /* ⛔ A JOB THE RECORD NEVER HAD — a member posted it. Everything it carries
+       is what they decided; everything it does not is empty rather than
+       invented. *`ROUND-3 §6`: a figure with no input is not an explanation.* */
+    if (!r.domain || !r.issuer) continue;
+    const made: Brick = {
+      code: r.label, typeCode: r.type_code ?? "", domain: r.domain as DomainId,
+      title: r.title ?? r.label, brief: r.brief ?? "",
+      state: r.state as Brick["state"], issuer: r.issuer, holder: r.holder,
+      approvals: {}, venture: null, society: null,
+      visibility: (r.visibility ?? "public") as Brick["visibility"],
+      postedAt: Number(r.posted_at ?? r.moved_at), deadline: Number(r.deadline ?? 0),
+      consideration: [{
+        kind: "cash", gbp: Number(r.price ?? 0),
+        note: Number(r.price ?? 0) > 0
+          ? "Stated at posting. Nothing is held — escrow is round 26."
+          : "Unpriced at posting: this type has settled under three times, so the market prices it.",
+        when: (r.timing ?? "on-delivery") as PaymentTiming,
+      }],
+      criteria: [], jurisdiction: "England and Wales", transferable: false,
+      opens: 0, watchers: 0, block: null, dependsOn: [],
+    };
+    BRICK_BY_CODE[r.label] = made;
+    BRICKS.push(made);
+    POSTED.add(r.label);
   }
 }
 
-export async function hydrateJobs(): Promise<void> {
-  if (C.done && C.doneFor === C.version) return C.done;
-  C.doneFor = C.version;
-  C.done = load().catch(() => { /* the record stands */ });
-  return C.done;
-}
+/* ⛔ ROUND 23 · G6 · THE CACHE RULE IS `lib/db/overlay.ts`'s AND IT IS NOT
+   RESTATED HERE. *The version is shared across bundles; the applied promise is
+   this module's own, because what it records is a mutation of THIS copy of the
+   record.* */
+const O = overlay("jobs", load);
+/** every act that moves a job calls this, and the next read sees it. */
+export const refreshJobs = O.refresh;
+export const hydrateJobs = O.hydrate;

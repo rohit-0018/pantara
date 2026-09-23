@@ -2677,3 +2677,38 @@ a tier. **What a member can reach is what the rail says they can reach.**
 search would need its own derivation.
 **To reverse:** type the routes. ⛔ **Then add the check that the typed list matches the rail, which
 is the thing you were trying to avoid writing.**
+
+---
+
+## ROUND 23 · G6 · THE OVERLAY'S CACHE IS SPLIT IN TWO — `src/lib/db/overlay.ts`
+
+**Functional.** An overlay's VERSION lives on `globalThis` and its APPLIED promise lives in the
+module. One home for both halves, and `db/jobs.ts` and `db/members.ts` both take it.
+
+⛔ **THE INVENTION IS NOTICING THAT AN OVERLAY IS NOT A CACHE OF A VALUE.** *Round 21 moved these
+caches onto `globalThis` because a route handler and a page are two bundles — correct for a VALUE and
+exactly half an answer for a MUTATION. `hydrate()` writes into `BRICK_BY_CODE`; a flag on
+`globalThis` outlives the module it describes, so the second copy is told the work is done and never
+does it.* **Driven: a job taken through the Studio, the row written, the page reloaded, and the chart
+identical — three restarts before the cache was the suspect.**
+
+**Bound to:** *the overlay mutating module-level record objects.* If the record is ever read through
+a function rather than a module object, the whole file goes.
+**To reverse:** put `done` back on the bus. ⛔ **Then a second bundle — or one HMR — silently serves
+the generated record while claiming it has been overlaid.**
+
+## ROUND 23 · G6 · A PRESS MOVES WHAT THE LABEL PROMISES — `lib/acts.ts` `moves`
+
+**Visual and functional at once, because it is a label.** An `Act` carries `bricks` (what it applies
+to, and lists as doors) and `moves` (what one press actually changes). For `tick`, `declare` and
+`rescope` they are the same list; for `take` and `handback` — the two labels round nineteen wrote as
+*"one of the 3"* — `moves` is one job.
+
+⛔ **THE INVENTION IS TREATING THE LABEL AS THE CONTRACT RATHER THAN THE CODE.** *The first wiring
+passed the whole set to every act, and `npm run studio` printed `untaken 4→1 · in hand 1→4` from a
+control reading "Take one of the 3 that are open".* **Round fifteen: the consequence is the label.
+Until this round the panel could not write, so the two could not disagree.**
+
+**Bound to:** *two of the five labels being singular.* If round 19's wording changes, `moves` changes
+with it — they are one decision in two places and the comment in `acts.ts` says so.
+**To reverse:** pass `bricks`. ⛔ **Then a member who wanted one job hands back four.**

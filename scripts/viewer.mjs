@@ -74,13 +74,20 @@ for (const path of CLOSED) {
 for (const path of PUBLIC) {
   if (path.startsWith("/api")) continue;
   const r = await probe(path);
-  if (r.status === 200 && r.landed === path) openOk.push(path);
+  /* ⛔ ROUND 23 · G5 · A PUBLIC ROUTE IS ONE THE DOOR DOES NOT TURN ROUND, AND
+     TWO OF THEM ARE POST-ONLY. *`/api/join` answers 405 to a GET, which is the
+     route working; the old rule demanded 200 and counted it as a failure —
+     printing "3 of 4" about a set of five.* **The assertion is that a
+     cookieless request is not REDIRECTED to the front door**, which is what
+     `lib/public.ts` actually promises. */
+  const sentToTheDoor = r.landed !== path && /welcome/.test(String(r.landed));
+  if (!sentToTheDoor && (r.status === 200 || path.startsWith("/api/"))) openOk.push(path);
   else findings.push(`${path}: public, and a cookieless request got ${r.status} at ${r.landed}`);
 }
 await browser.close();
 
 console.log(`\n    cookieless → the front door from ${shut.length} of ${CLOSED.length} closed routes`);
-console.log(`    cookieless → 200 on ${openOk.length} of ${PUBLIC.length - 1} public routes: ${openOk.join(" ")}\n`);
+console.log(`    cookieless → not turned round on ${openOk.length} of ${PUBLIC.length} public routes: ${openOk.join(" ")}\n`);
 
 if (SELFTEST) {
   const caught = findings.some((f) => f.includes("not request-scoped"));

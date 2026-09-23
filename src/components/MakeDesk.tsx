@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { postBrick } from "@/server/acts/postBrick";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { CutPlan } from "./CutPlan";
@@ -59,7 +60,15 @@ export function MakeDesk({
   const [pick, setPick] = React.useState(shapes[2]?.id ?? shapes[0].id);
   const [rows, setRows] = React.useState<Record<string, DraftBrick[]>>(
     () => Object.fromEntries(shapes.map((s) => [s.id, s.bricks])));
+  /* ⛔ ROUND 23 · G5 · THIS WAS `setPosted(true)` — A BOOLEAN — ON THE CENTRAL
+     ACT OF THE ENTIRE PRODUCT. *Driven for the brief: pressing it left
+     `localStorage` at zero keys, the desk collapsed into a green pill, and
+     after a reload the pill was gone.* **Nothing was written, nothing reached
+     the market, nobody was told.** */
   const [posted, setPosted] = React.useState(false);
+  const [codes, setCodes] = React.useState<string[]>([]);
+  const [posting, setPosting] = React.useState(false);
+  const [refused, setRefused] = React.useState<string | null>(null);
   /* The cut is a real act: it rewrites the one-brick row from what was typed
      and says so. The nine-job decomposition and its prices come from the
      record and are computed on the server, so re-cutting cannot invent rows —
@@ -410,15 +419,40 @@ export function MakeDesk({
                 borderRadius: "var(--r-pill)", background: "var(--color-verified-room)", color: "var(--color-verified-deep)",
                 fontSize: 13, fontWeight: 650,
               }}>
-                Posted — {draft.length} {draft.length === 1 ? "job" : "jobs"}{isBlock ? " as one block" : ""}, {gbp(total)} committed
+                Posted — {codes.length} {codes.length === 1 ? "job" : "jobs"}{isBlock ? " as one block" : ""}, {gbp(total)} stated
+                {codes.length > 0 && <span className="fig" style={{ fontWeight: 700 }}>{codes.slice(0, 4).join(" · ")}{codes.length > 4 ? " …" : ""}</span>}
               </span>
             ) : (
-              <Btn tone="brand" size="lg" disabled={blocked} onClick={() => setPosted(true)}>
-                {isBlock ? `Post the block · ${draft.length} jobs` : "Post the brick"}
+              <Btn tone="brand" size="lg" disabled={blocked || posting}
+                onClick={async () => {
+                  setPosting(true); setRefused(null);
+                  /* ⛔ ONE ACT, ONE JOB — so a block of five is five acts from
+                     one press, and the surface reports what landed rather than
+                     claiming the set. *A partial post that said "Posted — 5"
+                     would be the pill this row exists to delete, wearing a
+                     number.* */
+                  const made: string[] = [];
+                  for (const r of draft) {
+                    const out = await postBrick({
+                      domain: r.domain, typeCode: r.typeCode, title: r.title,
+                      price: r.openingPrice, timing: r.timing, upfront: r.upfront,
+                    }).catch(() => null);
+                    if (!out || !out.ok) {
+                      setRefused(`${out?.says ?? "The record could not be reached."}${made.length ? ` ${made.length} went up: ${made.join(" · ")}.` : " Nothing went up."}`);
+                      break;
+                    }
+                    made.push(String((out.shows as { code: string }).code));
+                  }
+                  setPosting(false);
+                  setCodes(made);
+                  if (made.length) setPosted(true);
+                }}>
+                {posting ? "Posting…" : isBlock ? `Post the block · ${draft.length} jobs` : "Post the brick"}
               </Btn>
             )}
+            {refused && <span className="cmp-refused">{refused}</span>}
             <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
-              {posted ? "Money is held when somebody takes a job, not now."
+              {posted ? "The price is stated, and nothing is held — money is round 26."
                 : blocked ? "Blocked by your plan's limit. The jobs can still go up one at a time."
                 : "Not posted. Nothing is visible to anybody until you post it."}
             </span>

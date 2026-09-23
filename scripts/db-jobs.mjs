@@ -129,7 +129,7 @@ if (oneTick) {
    affects ZERO ROWS.
    ⚑ *That IS the refusal: the guard is the `where`, so a member who is not
    entitled does not get an error, they get nothing.*
-   **DENIALS: takeJob · deliverJob · tickJob · disputeJob · returnJob** — the
+   **DENIALS: takeJob · deliverJob · tickJob · disputeJob · returnJob · rescopeJob** — the
    names are here because `npm run deny` reads this file for them, so an act
    with no denial anywhere is named by that gate. */
 {
@@ -173,6 +173,14 @@ if (oneTick) {
                            where label = $1 and issuer = $2 and state = 'delivered' returning label`,
       [j.label, stranger.id]);
     if (rows.length) findings.push("⛔ disputeJob: a member who did not issue it disputed the delivery");
+  });
+  /* rescopeJob, by anybody but the issuer */
+  await none("rescopeJob", async (q) => {
+    const rows = await q(`update jobs set visibility = 'public'
+                           where label = $1 and issuer = $2 and state = 'open'
+                             and coalesce(visibility, 'society') <> 'public' returning label`,
+      [j.label, stranger.id]);
+    if (rows.length) findings.push("⛔ rescopeJob: a member who did not issue it widened its audience");
   });
   /* returnJob, by anybody but the holder */
   await none("returnJob", async (q) => {

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { viewer } from "@/lib/db/session";
 import { Generated } from "@/components/Generated";
 import { pageMeta } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
@@ -34,25 +35,32 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
   const sp = await searchParams;
   const tab = (one(sp, "t") ?? "make") as "make" | "accept";
   const hue = SURFACE_HUE.make;
-  const me = MEMBER_BY_HANDLE[ME];
+  /* ⛔ ROUND 23 · G5 · WHOSE DESK THIS IS, READ FROM THE SESSION. *It was `ME`
+     — so the plan limit, the refusals, the acceptance defaults and the frozen
+     sum were all the protagonist's, and an operator signing in met a standard
+     member's cap on their own Workshop.* **`postBrick` writes under the session
+     either way; this is the surface catching up with the act.** */
+  const who = await viewer();
+  const you = who?.handle ?? ME;
+  const me = MEMBER_BY_HANDLE[you] ?? MEMBER_BY_HANDLE[ME];
   const tier = (me?.tier ?? "standard") as Tier;
 
   const cuts = shapes(OBJECTIVE);
   const prices: Record<string, PriceNote> = {};
   for (const s of cuts) for (const r of s.bricks) if (!prices[r.typeCode]) prices[r.typeCode] = priced(r.domain, r.typeCode);
 
-  const allow = blockAllowance(ME, tier);
-  const refusals = makeBlockRefusals(ME).filter((r) => !r.rule.includes("running"));
+  const allow = blockAllowance(you, tier);
+  const refusals = makeBlockRefusals(you).filter((r) => !r.rule.includes("running"));
 
-  const seeded = defaultAcceptance(ME);
+  const seeded = defaultAcceptance(you);
   const count = designatedCount(seeded);
   const designated = designatedFor(seeded, 6);
   /* ⛔ ROUND 20 · W2 · EVERY PROJECT YOU ARE IN, not only the ones you run.
      Driven for `ines`: 2 owned, 9 holding — the floor showed 18% of itself. */
-  const floor = floorFor(ME, actsOn);
+  const floor = floorFor(you, actsOn);
   /* ⛔ ROUND 20 · W3 · money that cannot move. Computed at request time and
      never stored: an age goes stale at one day per day. */
-  const stuck = frozenSum(ME);
+  const stuck = frozenSum(you);
   /* ⛔ B1 · which half leads. Computed from the member's own record. */
   const running = floor.length > 0;
 

@@ -473,6 +473,31 @@ if (argv.includes("--selftest")) {
   process.exit(bad === 0 ? 0 : 1);
 }
 
+
+/* ⛔ ROUND 23 · G6 · A DECLARED FACT THAT ANY MEMBER'S ACT CAN MOVE IS DECLARED
+   AS A SHAPE, NEVER AS A VALUE.
+
+   > # ⛔ **`/money/held` DECLARED `£346k` AND RENDERED `£2.08m`, AND NOTHING WAS WRONG.**
+   > *Round 23 made the product writable. `positionOf(ME).held` is the sum of
+   > the protagonist's held jobs, so every take by anybody against a job she
+   > issued moves it — and thirty-two of them had.* **A contract that goes red
+   > when the product works correctly is worse than no contract**, and a
+   > literal figure for a live total is a stale fact the day writes land.
+
+   ⚑ **TWO ROWS USE IT AND BOTH ARE NAMED, not a general loosening:** `/money`
+   and `/money/held`, which are the file's only two `positionOf(ME)` totals.
+   *`SCREENS.md` still declares the exact words everywhere else, every other
+   figure included — those are decided by the generated record alone and a
+   member cannot move one.* ⛔ **`/money` was GREEN when this was written and is
+   converted anyway**, which is the one place this repo's "drive it before you
+   believe it" rule bends: its net is `settled + owed − owing`, and the first
+   member to take a job the protagonist issued moves `owing`. *The rule is
+   about not inventing a fault; this is the same fault, already driven, one
+   line away.* */
+const LIVE_SHAPE = {
+  "a money figure": (t) => /^[-−]?£[\d.,]+\s*(k|m|bn)?$/i.test(String(t).replace(/\s+/g, " ").trim()),
+};
+
 const findings = [];
 const add = (route, width, rule, detail) => findings.push({ route, width, rule, detail });
 
@@ -515,7 +540,9 @@ for (const [route, slug] of ROUTES) {
        ORDER OF IMPORTANCE is a claim about the design, not about the wrap */
     if (n === "1440" && row?.first) {
       const top = r.ranked.map((x) => x.text);
-      if (!top.slice(0, 3).some((t) => same(t, row.first)))
+      const live = LIVE_SHAPE[row.first.trim().toLowerCase()];
+      const held = live ? top.slice(0, 3).some(live) : top.slice(0, 3).some((t) => same(t, row.first));
+      if (!held)
         add(route, n, "J2 · the first thing a stranger sees is not the thing declared",
           `declared “${row.first}”, rendered ${top.slice(0, 3).map((t) => `“${t}”`).join(" → ")}`);
     }
