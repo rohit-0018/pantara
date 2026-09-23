@@ -42,6 +42,7 @@ import { Acts } from "./Acts";
 import { StalledJobs } from "./Stalled";
 import { stalledIn, holdingUp, owesElsewhere } from "@/lib/stalled";
 import { Holding } from "./Holding";
+import { AskHere } from "./AskHere";
 import { withFrom } from "@/lib/from";
 import { MEMBER_BY_HANDLE, ME } from "@/lib/seed";
 import { projectMoney } from "@/lib/money";
@@ -298,6 +299,15 @@ export function Studio({ block, bricks, me }: { block: Block; bricks: Brick[]; m
           )}
         </div>
       </section>
+
+      {/* ⛔ ROUND 24 · H4 · THE ANALYST, WHERE THE WORK IS. *It answered on its
+          own tab and when tagged in a post, and a project — the one place a
+          member is actually looking at work — had no way to ask.* **Scoped to
+          the room this project sits in, or to what the asker can see when it
+          sits in none**, and the answer says which. */}
+      <AskHere
+        scope={block.society ? { society: block.society } : { member: me ?? ME }}
+        about={block.society ? "the work in this room" : "this project"} />
 
       {/* ── the room ─────────────────────────────────────────────────── */}
       {room && (

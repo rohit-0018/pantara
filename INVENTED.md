@@ -2823,3 +2823,40 @@ alternative is an act whose guard lives in another act's `where`.*
 becomes a loop again and the stamp moves.
 **To reverse:** call `postBrick` in a loop. ⛔ **Then `npm run acts` fails on "no act calls another
 act", which is the rule that keeps a guard from living somewhere a new caller forgets.**
+
+## ROUND 24 · H4 · A SCOPE MAY BE A MEMBER — `lib/ask.ts` `{ member }`
+
+**Functional.** `rowsIn` takes a handle and returns what that account can actually see: work posted in
+the open, work that is theirs either side, and work inside rooms they are in. Nothing else.
+
+⛔ **THE INVENTION IS NOTICING THAT `everywhere` WAS THE LEAK, NOT THE SOCIETY SCOPE.** *`H4` points at
+the tagged case and the tagged case was already correct — driven before a line was written: zero ids
+outside the room across nine societies and four question classes.* **What was wrong was the Analyst's
+own tab: `rowsIn("everywhere")` returned every job in the record, societies the asker had never been
+admitted to included, under a line reading "everything your account can see".**
+⚑ *And this file's own header had already made the argument — "an analyst that reads a room's jobs
+and prints the median in the open feed has leaked the room, and it would have done it while every
+gate stayed green". It was written about the Wire and it was true of the Analyst.*
+
+**Bound to:** *visibility being a property of a job.* If a room's wall ever governs reads rather than
+the job's own `visibility` and `society`, this moves to wherever that lives.
+**To reverse:** pass `everywhere` from a surface. ⛔ **Then `npm run scoped` names the file, because
+the gate greps for the caller and not only for the answer.**
+
+## ROUND 24 · H4 · THE ANALYST IN THE STUDIO IS A ROW, NOT A CHAT — `components/AskHere.tsx`
+
+**Visual.** One field and one answer, inside a project, scoped to the room the project sits in — with
+the scope line in mono under the answer and a door to the full tab carrying the question.
+
+⛔ **THE INVENTION IS REFUSING TO MOUNT `AnalystChat`.** *It is a surface — turns, drafts, provenance
+panels, its own post control — and dropping it into the Studio would put a second page inside the
+densest page in the product.* **`SUBTRACT BEFORE YOU ADD`, and `BRIEF-24` §② says the round adds no
+new place.**
+⚑ **AND THE SCOPE LINE IS NOT DECORATION.** *A figure whose denominator is invisible is the fault this
+product corrects everywhere else; here the denominator is a visibility rule, so it is stated in
+words — and it is what tells a member the answer is narrower than the market.*
+
+**Bound to:** *a project being in at most one room.* A project spanning two rooms has two
+denominators and this component states one.
+**To reverse:** remove the mount. ⛔ **Then a member looking at work has to leave the work to ask
+about it, which is the one thing `H4` says the Analyst must not require.**

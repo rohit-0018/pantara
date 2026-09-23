@@ -51,7 +51,11 @@ import type { AnalystTurn, DomainId } from "./types";
    A scope is a filter on the rows, applied before a single figure is computed.
    Three of them, and each is a place a member can tag from:
 
-     `everywhere`  the member's own Analyst tab. Their record, their rooms.
+     `everywhere`  ⛔ EVERY JOB IN THE RECORD, AND IT IS NOT WHAT THE SENTENCE
+                   BESIDE IT SAYS. Kept for a caller that genuinely reads the
+                   whole market; see the ruling under `{ member }`.
+     a handle      ⛔ ROUND 24 · H4 · **what THIS account can actually see** —
+                   public work, its own, and the rooms it is in.
      `public`      the open feed. Only jobs posted in the open — a job scoped to
                    a society is not a public fact about the market.
      a society id  a room. Only jobs issued inside it, which is §10 verbatim.
@@ -59,20 +63,48 @@ import type { AnalystTurn, DomainId } from "./types";
    ⚑ AND THE ANSWER SAYS WHICH ONE IT READ. A figure whose denominator is
    invisible is the fault this product corrects everywhere else; here the
    denominator is a visibility rule, so it is stated in words. */
-export type Scope = "everywhere" | "public" | { society: string };
+/* > # ⛔ ROUND 24 · H4 · `everywhere` MEANT EVERY ROW AND THE PRODUCT SAID IT MEANT "EVERYTHING YOUR ACCOUNT CAN SEE".
+   > *Driven: `rowsIn("everywhere")` returned `BRICKS` — all of them, including
+   > every job issued inside a society the asker has never been admitted to —
+   > and `scopeLine` printed "everything your account can see" underneath the
+   > answer.* **That is `ROUND-15`'s eleventh fault exactly: a surface stating a
+   > rule nothing enforces, and the sharper half of it — everything about the
+   > sentence reads as rigour.**
+   > ⚑ **AND THIS FILE'S OWN HEADER HAD ALREADY ARGUED THE CASE**: *"an analyst
+   > that reads a room's jobs and prints the median in the open feed has leaked
+   > the room, and it would have done it while every gate stayed green."* **It
+   > was written about the WIRE and it was true of the Analyst's own tab.**
+   ✅ **SO A SCOPE MAY NOW BE A MEMBER, AND `/analyst` PASSES THE SESSION'S.**
+   *`everywhere` survives, narrowed to what it always was — every row — for a
+   caller that means it, and `npm run scoped` asserts no surface passes it.* */
+export type Scope = "everywhere" | "public" | { society: string } | { member: string };
 
 export function rowsIn(scope: Scope) {
   if (scope === "everywhere") return BRICKS;
   if (scope === "public") return BRICKS.filter((b) => b.visibility === "public");
-  return BRICKS.filter((b) => b.society === scope.society);
+  if ("society" in scope) return BRICKS.filter((b) => b.society === scope.society);
+  /* ⛔ THE THREE WAYS A JOB IS VISIBLE TO A MEMBER, AND NO FOURTH: it was posted
+     in the open · it is theirs, either side · or it sits in a room they are in.
+     **A job with no society and a non-public visibility is NOT visible** — the
+     absence of a room is not permission. */
+  const rooms = new Set(MEMBERSHIPS.filter((m) => m.handle === scope.member).map((m) => m.society));
+  return BRICKS.filter((b) =>
+    b.visibility === "public"
+    || b.issuer === scope.member || b.holder === scope.member
+    || (!!b.society && rooms.has(b.society)));
 }
 
 /** What the answer says it read, in the answer's own voice. */
 export function scopeLine(scope: Scope, n: number): string {
-  if (scope === "everywhere") return `Read from ${n} jobs — everything your account can see.`;
+  /* ⛔ AND THIS SENTENCE IS THE ONE THAT WAS FALSE. It now describes `everywhere`
+     as what it is, and the member scope carries the claim it used to make. */
+  if (scope === "everywhere") return `Read from all ${n} jobs in the record, whoever they belong to.`;
   if (scope === "public") return `Read from the ${n} jobs posted in the open. Anything inside a room stayed there.`;
-  const s = SOCIETIES.find((x) => x.id === scope.society);
-  return `Read from the ${n} jobs issued inside ${s?.name ?? scope.society}, and nothing outside it.`;
+  if ("society" in scope) {
+    const s = SOCIETIES.find((x) => x.id === scope.society);
+    return `Read from the ${n} jobs issued inside ${s?.name ?? scope.society}, and nothing outside it.`;
+  }
+  return `Read from ${n} jobs — what is in the open, what is yours, and the rooms you are in. Nothing else.`;
 }
 
 const q = (s: string) => s.toLowerCase();

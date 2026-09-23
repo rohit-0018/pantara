@@ -942,6 +942,19 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   color: var(--color-ink-2); flex: 1 1 260px; min-width: 0;
 }
 
+/* ⛔ ROUND 24 · H4 · THE ANALYST'S ANSWER WHERE THE WORK IS. One block, its own
+   quiet ground, the scope line in mono because it is the denominator and not
+   prose. No hue: `BRIEF-14` — a ground on every member of a set is paint, and
+   this is one block among a dozen on the densest surface in the product. */
+.ah-answer {
+  display: grid; gap: 8px; padding: 14px 16px;
+  border-radius: var(--r-sm); background: var(--color-sunk);
+}
+.ah-answer p { margin: 0; font-size: var(--t-body); line-height: 1.55; color: var(--color-ink); white-space: pre-wrap; }
+.ah-answer em { font-style: normal; font-size: var(--t-meta); line-height: 1.5; color: var(--color-ink-2); }
+.ah-answer i { font-style: normal; font-size: var(--t-meta); color: var(--color-ink-3); }
+.ah-answer a { font-size: var(--t-meta); font-weight: 650; color: var(--color-ink); }
+
 /* ⛔ ROUND 24 · H3 · THE BACK AND FORTH, INSIDE THE FIELD'S OWN CARD.
    `notes/cut-sources.md` H3 ② — Contra's review screen, image opened: the
    correction is offered AT the thing being corrected, not in a revision mode.

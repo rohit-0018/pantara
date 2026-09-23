@@ -276,7 +276,40 @@ that fails it.
   every step.** **Driven to fail first** by correcting and asserting the cut actually changed rather
   than re-rendering.
 
-- [ ] **H4 · THE ANALYST ANSWERS FROM THE RECORD, AND REFUSES BY NAME — EVERYWHERE IT IS TAGGED**
+- [x] **H4 · THE ANALYST ANSWERS FROM THE RECORD, AND REFUSES BY NAME — EVERYWHERE IT IS TAGGED**
+
+  ✅ **CLOSED. `npm run scoped` asks nine rooms four questions each and asserts every answer's own
+  provenance names nothing from outside the room — and it asserts three more things the row implies.**
+  *`npm run walk` is **thirty-six** links.*
+
+  > # ⛔ **DRIVING IT FIRST FOUND THE FAULT, AND IT WAS NOT WHERE THIS ROW POINTS.**
+  > *The tagged case was ALREADY correct: 36 of 36 answers named nothing outside the room, measured
+  > before a line was written — round 15's `§M8` built it and `rowsIn` narrows before a single figure
+  > is computed.* ⛔ **WHAT WAS WRONG WAS THE ANALYST'S OWN TAB.** *`rowsIn("everywhere")` returned
+  > every job in the record — societies the asker had never been admitted to included — under a
+  > sentence reading **"everything your account can see"**.* **`ROUND-15`'s eleventh fault, and its
+  > sharper half: everything about that line reads as rigour.**
+  > ⚑ **AND `ask.ts`'s OWN HEADER HAD ALREADY ARGUED THE CASE** — *"an analyst that reads a room's
+  > jobs and prints the median in the open feed has leaked the room, and it would have done it while
+  > every gate stayed green."* **It was written about the Wire and it was true of the Analyst.**
+
+  ✅ **A SCOPE MAY BE A MEMBER: what is in the open, what is yours, and the rooms you are in.**
+  *`/analyst` passes the session's handle; `everywhere` survives, narrowed to what it always was and
+  described as what it always was, and the gate greps every surface for a caller that still passes
+  it.* ⚑ **Driven: the member scope reads 1,450 of 1,524 jobs — the filter bites.**
+
+  ✅ **AND THE THIRD PLACE IT COULD NOT BE ASKED IS BUILT: inside the Studio.** *`/analyst` and a tag
+  in a post existed; a project — the one place a member is actually looking at work — had no way to
+  ask.* **`AskHere` is a ROW and not a chat** — one field, one answer, the scope line under it, and a
+  door to the full tab carrying the question. ⛔ *Mounting `AnalystChat` would put a second page
+  inside the densest page in the product, and §② says the round adds no new place.*
+
+  ✅ **THE PROPERTY THAT MUST SURVIVE A MODEL IS ASSERTED STRUCTURALLY: `lib/ask.ts` reaches no
+  provider and no `fetch`.** *A model may phrase and may propose; it may never be the source of a
+  figure.*
+
+  ⚑ **DRIVEN TO FAIL BY WIDENING THE SCOPE, exactly as the row asks: the same four questions at
+  `everywhere` against every room, and the check names the leak on 36 of 36.**
 
   **THE END.** The Analyst answers where a member asks it: on its own surface, inside the Studio, and
   tagged in a post or a reply. **It reads only what the asker may see.**
