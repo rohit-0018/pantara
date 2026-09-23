@@ -457,3 +457,34 @@ against it. ⚑ **That last clause is the catch and it is why this is not a five
 drive the RUNNING server, so it is the server's directory that decides, not the gate's.** *It is a
 harness change with a real question in it — round 24's hardening, where the staging environment that
 is not your laptop already lives.*
+
+---
+
+## ROUND 23 · G7 · THE TWENTY-SEVEN CONTROLS THAT STILL SAY "NOTHING HAS MOVED YET"
+
+⛔ **DERIVED, NEVER TYPED — `npm run act` prints this list every time it runs, with the file, the
+label and the row each control names.** *What is below is the ARGUMENT for each one; the inventory is
+the gate's, and a copy of it here would be the second home this repo spends every round deleting.*
+
+**The round opened at 4 writing and 36 declaring, and closes at 13 and 27.** ⚑ *`scripts/act.mjs`
+carries the ceiling. It may be lowered by the commit that wires an act and it may not be raised.*
+
+> # ⛔ **`G7` NAMES THREE FAMILIES AS THE DELIBERATE REMAINDER AND THEY DO NOT ACCOUNT FOR TWENTY-SEVEN.**
+> *"Anything that moves money (`R26`) · anything gated on verification (`R27`) · the flow engine."*
+> **Driven: that is two controls, not twenty-seven.** The brief's premise is refuted here rather than
+> passed over, which is what rule 3 asks for — and the rest are named below with what each needs.
+
+| what | how many | what it actually needs |
+|---|---:|---|
+| **money moves** — `Frozen.tsx` | **2** | ⛔ `R26`, escrow. *"Tick it and release the money" is the one control in the product that moves funds, and the round that owns settlement is not this one.* **This is the family `G7` named and it is two.** |
+| **a call has a time** — the Workroom, the Inbox's `Book a call` | **8** | a `calls` table with a proposed time, an acceptance and a refusal — **and there is no calendar integration**, which `ROUND-15` found as three chips over nothing. *An `Accept` that writes a row nobody can put in a diary is the pill this file exists to stop.* |
+| **a room admits somebody** — `/society/[id]`, `/societies` | **6** | `G4` built `rooms`, `room_members` and `messages` for the record's THREADS. *A society is a different object with a `bar`, an application and an admin trail, and `Consent` governs who may be named in it.* **The membership act is a permission model of its own, not a second `sayToRoom`.** |
+| **a job is re-cut or re-priced** — `Stalled.tsx`, `ClerkDoc`, the Inbox's cut | **4** | ⛔ `R24`, the Analyst and the cutter. *`BRIEF-23` §② says so in its own words: "no money, no KYC, no decomposition."* |
+| **the Engine reads your company** — `/premium`, `/seo` | **2** | credits, an engine account, and the GEO module's `G12`: **no posting step is reachable from a trigger without a hold.** *A button that queues a scan against credits nobody holds is a purchase without a price.* |
+| **a person reads it** — `/trust`, `Verticals`' introduction | **2** | a human queue. *There is no Trust & Safety inbox and no introducer; the act would write a row into a room nobody opens, which is worse than declaring.* |
+| **a job changes hands** — `/brick` `Hand it on` | **1** | a transfer act, and `transferable` is a field the record carries and nothing reads. ⚑ *`ROUND-15`'s eleven, one more time.* |
+| **tell me when it opens** — `/block/[id]` | **1** | a watch list, which is the one thing here that is genuinely small: one table, one act, one read on the project page. **Named as the cheapest next one.** |
+| **your own card** — `LifeCard` | **1** | `R27`. *Closing the personal card is gated on what the platform confirmed about you.* |
+
+⛔ **THE CONDITION ON EVERY ROW: the round named in its last column opens.** *Two of them — the watch
+list and `Hand it on` — name no round, and those two are the ones a future round may simply take.*

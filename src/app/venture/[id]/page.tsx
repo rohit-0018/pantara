@@ -19,6 +19,7 @@ import { BRICK_STATES } from "@/lib/types";
 import { VentureTape } from "@/components/VentureTape";
 import { Acts, } from "@/components/Acts";
 import { firstAct } from "@/lib/acts";
+import { performAct } from "@/components/Acts";
 import { withFrom } from "@/lib/from";
 import { ActBtn } from "@/components/ActBtn";
 import { roomMeta } from "@/lib/surfaces";
@@ -68,7 +69,7 @@ export default async function Venture({ params, searchParams }: {
      brought up here so the hero's figure can name what it is a fraction of */
   const people = new Set(jobs.flatMap((b) => [b.issuer, b.holder].filter(Boolean) as string[])).size;
   const thread = THREADS.find((t) => t.venture === id);
-  const act = firstAct(jobs);
+  const act = firstAct(jobs, you);
   /* ⛔ ROUND 19 · S2 · every door out of a venture carries the way back to it. */
   const home = `/venture/${v.id}`;
   const out = (href: string) => withFrom(href, home);
@@ -141,8 +142,14 @@ export default async function Venture({ params, searchParams }: {
                     perform: `Take one of the 4` was a scroll. */}
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap", paddingTop: 4, alignItems: "center" }}>
                   {act && (
+                    /* ⛔ ROUND 23 · G6 · THE VENTURE WALL'S HERO IS THE SAME
+                       `firstAct` THE STUDIO'S IS, and it declared `records` —
+                       "nothing has moved yet" — for exactly as long. *Two
+                       surfaces, one computation, one wire: `Acts.tsx`
+                       `performAct`.* */
                     <ActBtn kind="decides" tone="brand" size="lg"
-                      label={act.label} ask={act.ask} done={act.done} records={act.records} />
+                      label={act.label} ask={act.ask} done={act.done}
+                      act={performAct.bind(null, act.id, act.moves.map((b) => b.code))} />
                   )}
                   <Btn href="#blocking" size="lg" tone={act ? "ghost" : "brand"}>
                     {blocking.length

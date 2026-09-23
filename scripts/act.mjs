@@ -25,6 +25,32 @@
    a named server action — the ROW moves), `onAct=` (the surface changes) or
    `records=` (nothing moves, and the pill says so). None is a failure.
    Both is a failure too — a control cannot be both.
+
+   ── ⛔ ROUND 23 · G7 · AND THE COUNT ONLY EVER GOES DOWN ────────────────────
+
+   **THE END: every act in the product either writes, or declares that it does
+   not. No third case — and the number declaring is a figure this gate PRINTS,
+   so it can be watched falling.**
+
+   ⛔ **A CENSUS NOBODY READS IS NOT A CENSUS, SO IT IS A RATCHET.** `CEILING`
+   below is how many controls declared they change nothing on the day this was
+   written. *It may be LOWERED by the commit that wires an act — and the diff on
+   that line is the commit saying so. It may not be raised.* **A new control
+   that declares `records` is a new thirty-seventh pill reading "nothing has
+   moved yet", and the whole of round 23 exists because thirty-six of them
+   accumulated without anybody counting.**
+
+   ⚑ **THE ROUND OPENED AT 4 WRITING AND 36 DECLARING.** *The brief's own §⓪,
+   derived the night it was written.*
+
+   ⛔ **AND THE BRIEF'S PREMISE IS REFUTED HERE RATHER THAN QUIETLY PASSED OVER:
+   `G7` names three families as the deliberate remainder — money (`R26`),
+   verification (`R27`), and the flow engine — and they do not account for
+   twenty-nine.** *Rooms, calls, introductions, the Workshop's cut and Trust &
+   Safety are also unwired, and none of them is any of those three.*
+   **`FOUND-NOT-FIXED.md` carries the whole list with what each would take.**
+   A gate that pretended three families covered it would be the stale claim
+   this repo hunts everywhere else.
    ──────────────────────────────────────────────────────────────────────────── */
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -60,11 +86,17 @@ function calls(src) {
   return out;
 }
 
-export function actFindings() {
+/** ⛔ THE CEILING. Lower it in the commit that wires an act; never raise it. */
+export const CEILING = 27;
+
+/** ⛔ THE RULE, OVER ONE SOURCE — so `--selftest` can injure a string rather
+ *  than the working tree. *`npm run red` refuses to start on a dirty tree for
+ *  the same reason: a gate that edits `src` to prove itself is a gate that can
+ *  leave `src` edited.* */
+export function readSource(file, src) {
   const findings = [];
-  for (const file of walk(ROOT)) {
-    const src = readFileSync(file, "utf8");
-    if (!src.includes("<ActBtn")) continue;
+  let writes = 0, declares = 0;
+  if (src.includes("<ActBtn")) {
     for (const c of calls(src)) {
       const line = src.slice(0, c.at).split("\n").length;
       const label = (c.body.match(/label=\{?["'`]([^"'`]{0,44})/) ?? [])[1] ?? "?";
@@ -77,25 +109,87 @@ export function actFindings() {
          database says so, and the pill reads the act's own sentence. *`onAct`
          stays what it always was — the SURFACE changes and nothing else — and
          the two are not the same claim.* */
-      const writes = /\bact=/.test(c.body);
+      const moves = /\bact=/.test(c.body);
       const acts = /\bonAct=/.test(c.body);
       const records = /\brecords=/.test(c.body);
-      const n = [writes, acts, records].filter(Boolean).length;
+      const n = [moves, acts, records].filter(Boolean).length;
       if (n > 1) findings.push({ file, line, label, why: "declares more than one of act, onAct and records — it can only be one of them" });
       else if (n === 0) findings.push({ file, line, label, why: "declares none of act, onAct or records — it cannot say whether it changes anything" });
+      /* ⛔ AND THE CENSUS, WHICH IS THE SAME READ. A second pass over the same
+         files would be a second answer waiting to disagree with the first. */
+      else if (moves || acts) writes += 1;
+      else {
+        declares += 1;
+        const to = (c.body.match(/records=\{?["\x60]([^"\x60]{0,60})/) ?? [])[1] ?? "?";
+        declaring.push({ file, line, label, to });
+      }
     }
   }
-  return findings;
+  return { findings, writes, declares };
 }
 
-/* standalone: `node scripts/act.mjs` */
+/** the inventory, filled by `readSource` as it reads. */
+const declaring = [];
+
+/** ⛔ THE WHOLE TREE, WHICH IS `readSource` OVER EVERY `.tsx` AND NOTHING ELSE. */
+export function census() {
+  declaring.length = 0;
+  const findings = [];
+  let writes = 0, declares = 0;
+  for (const file of walk(ROOT)) {
+    const r = readSource(file, readFileSync(file, "utf8"));
+    findings.push(...r.findings);
+    writes += r.writes; declares += r.declares;
+  }
+  return { findings, writes, declares, declaring: [...declaring] };
+}
+
+/** ⛔ KEPT FOR `walk.mjs` RULE 18, WHICH WANTS THE FAULTS AND NOT THE CENSUS. */
+export function actFindings() { return census().findings; }
+
+/* standalone: `npm run act` */
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const findings = actFindings();
+  /* ⛔ THE INJURY IS A STRING, NOT THE TREE. A control that passes neither, and
+     one that passes both, because "never neither and never both" is two claims
+     and a selftest proving one of them proves half a rule. */
+  if (process.argv.includes("--selftest")) {
+    const neither = readSource("selftest.tsx", `<ActBtn kind="says" label="Do it" done="Done" />`);
+    const both = readSource("selftest.tsx", `<ActBtn label="Do it" done="Done" records="a list" onAct={() => {}} />`);
+    /* the ratchet's own predicate, with the ceiling injured one below today's count */
+    const ceiling = census().declares > CEILING - 1;
+    console.log("\n  SELFTEST — one control declaring nothing, one declaring two, and the ceiling lowered by one.\n");
+    const a = neither.findings.length === 1 && /declares none/.test(neither.findings[0].why);
+    const b = both.findings.length === 1 && /more than one/.test(both.findings[0].why);
+    console.log(`    ${a ? "✓" : "⛔"}  a control that declares nothing is named`);
+    console.log(`    ${b ? "✓" : "⛔"}  a control that declares two is named`);
+    console.log(`    ${ceiling ? "✓" : "⛔"}  the ratchet fires when the ceiling is one below the count\n`);
+    process.exit(a && b && ceiling ? 0 : 1);
+  }
+
+  const { findings, writes, declares, declaring: rows } = census();
+
+  console.log(`\n  ACT — ${writes + declares} controls: ${writes} WRITE · ${declares} DECLARE THEY DO NOT\n`);
+  if (rows.length) {
+    /* ⛔ THE LIST IS THE POINT. A bare count is a number nobody can act on; the
+       file and the row it names are where the next round starts. */
+    const by = new Map();
+    for (const r of rows) by.set(r.file, [...(by.get(r.file) ?? []), r]);
+    for (const [file, rs] of [...by].sort((a, z) => z[1].length - a[1].length))
+      console.log(`    ${String(rs.length).padStart(2)}  ${file.replace(/^src\//, "")}\n${rs.map((r) => `        "${r.label}" → ${r.to}`).join("\n")}`);
+    console.log("");
+  }
+
   if (findings.length) {
-    console.log(`\n  18 · an act that does not declare whether it acts  (${findings.length})\n`);
+    console.log(`  18 · an act that does not declare whether it acts  (${findings.length})\n`);
     for (const f of findings) console.log(`    ${f.file}:${f.line}  "${f.label}"\n        ${f.why}`);
     console.log("");
     process.exit(1);
   }
-  console.log("  18 · every act declares whether it acts.");
+  if (declares > CEILING) {
+    console.log(`  ⛔ THE COUNT WENT UP — ${declares} controls declare they change nothing, against a ceiling of ${CEILING}.`);
+    console.log(`     A new pill reading "nothing has moved yet" is a new one of the thirty-six this round exists to spend.`);
+    console.log(`     Wire it, or lower nothing and raise CEILING in scripts/act.mjs with the argument in the commit.\n`);
+    process.exit(1);
+  }
+  console.log(`  Every act declares whether it acts, and ${declares} of ${writes + declares} say they do not — ceiling ${CEILING}, and it only goes down.\n`);
 }

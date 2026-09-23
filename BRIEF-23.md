@@ -502,7 +502,35 @@ designs without naming its sources, and the queue will not promote one that fail
   it, **asserted by a gate rather than by looking.** The project page and the Studio must print the
   same committed total — *the rule `W6` already established.*
 
-- [ ] **G7 · WHAT STILL CANNOT ACT SAYS SO — AND THE COUNT ONLY EVER GOES DOWN**
+- [x] **G7 · WHAT STILL CANNOT ACT SAYS SO — AND THE COUNT ONLY EVER GOES DOWN**
+
+  ✅ **CLOSED. `npm run act` prints `40 controls: 13 WRITE · 27 DECLARE THEY DO NOT`, names every one
+  of the twenty-seven with the row it points at, and FAILS if that number rises.** *`npm run walk` is
+  **thirty-two** links.* ⚑ **The round opened at 4 and 36.**
+
+  ✅ **THE CENSUS IS A RATCHET, NOT A PRINTOUT.** *A count nobody compares to anything is a number.*
+  `CEILING` in `scripts/act.mjs` may be LOWERED by the commit that wires an act — the diff on that
+  line is the commit saying so — **and may not be raised.** ⛔ *The whole of this round exists because
+  thirty-six controls reading "nothing has moved yet" accumulated without anybody counting.*
+
+  ✅ **DRIVEN TO FAIL THREE WAYS, ON A STRING RATHER THAN ON THE TREE:** a control declaring nothing ·
+  one declaring two · and the ratchet's own predicate with the ceiling one below today's count.
+  ⚑ *"Never neither and never both" is TWO claims, and a selftest proving one proves half a rule.*
+  ⛔ *`npm run red` refuses to start on a dirty tree for the reason this one injures a string: a gate
+  that edits `src` to prove itself is a gate that can leave `src` edited.*
+
+  ✅ **AND THE CENSUS FOUND TWO MORE IN THE WRITING — both were acts this round had already built,
+  still declaring they changed nothing.** *`/venture/[id]`'s hero is the same `firstAct` the Studio's
+  is, and `/brick`'s "Re-scope it outward" is `rescopeJob`, which the Studio had been pressing for an
+  hour.* ⛔ **One act with two answers depending on which door you came through.**
+
+  > # ⛔ **AND THE ROW'S OWN PREMISE IS REFUTED RATHER THAN PASSED OVER.**
+  > *It names three families as the deliberate remainder — money (`R26`), verification (`R27`), the
+  > flow engine.* **Driven: that is two controls, not twenty-seven.** *Calls, society membership,
+  > re-cutting, the Engine's scan, Trust & Safety and an introduction are also unwired and none of
+  > them is any of the three.* ✅ **`FOUND-NOT-FIXED.md` carries all twenty-seven in nine families,
+  > each with what it would actually take and the condition it waits on** — and the two that name no
+  > round at all are marked as the ones a future round may simply take.
 
   **THE END.** Every act in the product either writes, or declares that it does not. **No third
   case** — and the number declaring is a figure a gate prints, so it can be watched falling.

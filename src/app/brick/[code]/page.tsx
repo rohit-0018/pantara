@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { viewer } from "@/lib/db/session";
 import { takeJob } from "@/server/acts/takeJob";
+import { rescopeJob } from "@/server/acts/rescopeJob";
 import { deliverJob } from "@/server/acts/deliverJob";
 import { tickJob } from "@/server/acts/tickJob";
 import { returnJob } from "@/server/acts/returnJob";
@@ -759,7 +760,12 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                       <ActBtn label="Tick that it is done" act={tickJob.bind(null, b.code)} kind="decides" size="sm" full
                         ask="This says the work does what was agreed. It is the second tick, it closes the job, and it is the row that writes their standing."
                         done="Ticked — the job is closed and the money releases" />
-                      <ActBtn label="Re-scope it outward" records="this job's record, for the holder to accept or refuse" kind="decides" size="sm" full
+                      {/* ⛔ ROUND 23 · G7 · `rescopeJob` EXISTS AND THE STUDIO
+                          PRESSES IT. This control said "nothing has moved yet"
+                          about the same act, on the job's own page — one act
+                          with two answers depending on which door you came
+                          through. */}
+                      <ActBtn label="Re-scope it outward" act={rescopeJob.bind(null, b.code)} kind="decides" size="sm" full
                         ask="Nobody inside the room took it. Re-scoping widens the audience and the job carries its history with it."
                         done="Re-scoped — it is visible to the whole market" />
                     </div>
