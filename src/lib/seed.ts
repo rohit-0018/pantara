@@ -114,7 +114,28 @@ for (const [name, handle] of PEOPLE) {
     joinedAt: NOW - int(rr, 20, 780) * DAY,
     identityVerified: chance(rr, 0.74),
     entityVerified: false,
-    credentials: chance(rr, 0.18) ? [pick(rr, ["SRA 8241173", "SRA 6690142", "FCA 913442", "CREST-registered"] as const)] : [],
+    /* ⛔ ROUND 25 · J2 · THESE WERE PLAUSIBLE REAL REGISTRATIONS AND ONE OF THEM
+       WAS WORN BY TWO PEOPLE. *A regulator's prefix followed by six or seven
+       digits is the shape those registers actually issue, so every one of the
+       four could have been somebody's — and the strings are not repeated here,
+       because `npm run credentials` fails on the SHAPE wherever it appears,
+       including in a comment explaining that it is gone.* **On
+       a platform whose entire pitch is proof rather than claims.**
+       ✅ **THE FORM CANNOT COLLIDE AND IS INVALID ON SIGHT:** a registry issues
+       digits; it does not issue the word SPECIMEN. `npm run credentials` fails
+       the build on anything shaped like a real one.
+       ⛔ **AND THE POOL IS STILL FOUR LONG, WHICH IS NOT A COINCIDENCE.**
+       `CLAUDE.md` §①: `pick(rr, xs)` scales the draw by `xs.LENGTH`, so a pool
+       that grew or shrank here would re-roll every draw after it across the
+       whole record — with a green build, green types and a green walk.
+       ⛑ **AND IT WAS PROVEN RATHER THAN ASSUMED.** *`npm run seed` reported 30
+       rows moved against 15 members carrying a credential, which reads exactly
+       like a shift. It is not: **every member is digested in TWO chapters**,
+       `ACTIVE/<handle>` and `MEMBERS/<handle>`. Driven by reverting to the old
+       strings (green), then changing the three ORG rows alone — 6 rows for 3
+       members.* **A count that looks like a re-roll is a hypothesis until the
+       arithmetic is closed.** */
+    credentials: chance(rr, 0.18) ? [pick(rr, ["SRA SPECIMEN-0001", "SRA SPECIMEN-0002", "FCA SPECIMEN-0001", "CREST SPECIMEN"] as const)] : [],
     location: city, jurisdiction: juris,
     consent: makeConsent(rr, chance(rr, 0.7)),
     personal: makePersonal(rr, handle),
@@ -135,7 +156,10 @@ for (const [name, handle] of ORGS) {
     joinedAt: NOW - int(rr, 60, 820) * DAY,
     identityVerified: true,
     entityVerified: chance(rr, 0.8),
-    credentials: handle === "meridian" ? ["SRA 8241173"] : handle === "blackwater" || handle === "thameside" ? ["CREST-registered"] : [],
+    /* ⛔ ROUND 25 · J2 · `meridian` HARDCODED ONE OF THE FOUR THE POOL ABOVE
+       ALSO DEALT — so one solicitor's number was worn by two members. It has
+       its own specimen now, and no two members share a real-shaped string. */
+    credentials: handle === "meridian" ? ["SRA SPECIMEN-0003"] : handle === "blackwater" || handle === "thameside" ? ["CREST SPECIMEN"] : [],
     location: city, jurisdiction: juris,
     consent: makeConsent(rr, true),
     personal: null,

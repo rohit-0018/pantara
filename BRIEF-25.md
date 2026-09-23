@@ -80,7 +80,34 @@ catch, and the product serves the INVENTED world with nothing on screen saying s
 - **The check is driven to FAIL first:** break the database deliberately, confirm the surface says
   it fell back, then repair.
 
-- [ ] **J2 · NO FABRICATED REGULATOR CREDENTIAL SURVIVES**
+- [x] **J2 · NO FABRICATED REGULATOR CREDENTIAL SURVIVES**
+
+✅ **CLOSED. `npm run credentials` reads every credential the product actually holds and fails on
+anything shaped like an issued registration — and no source file holds one as a literal either.**
+*`npm run walk` is **thirty-seven** links.*
+
+✅ **THE FORM CANNOT COLLIDE AND IS INVALID ON SIGHT: `SRA SPECIMEN-0001` and its three siblings.** *A
+registry issues digits; it does not issue the word SPECIMEN.* ⛔ **`meridian`'s hardcoded duplicate is
+gone — no two members share a real-shaped string, and the three orgs have their own.**
+
+> # ⛔ **AND THE POOL IS STILL EXACTLY FOUR LONG, WHICH IS NOT A COINCIDENCE.**
+> *`CLAUDE.md` §①: `pick(rr, xs)` scales the draw by `xs.LENGTH`, so a pool that grew or shrank here
+> would have re-rolled every draw after it across the whole record — with a green build, green types
+> and a green walk.* **Only the values moved.**
+
+⛑ **AND THE COUNT LOOKED LIKE A RE-ROLL UNTIL THE ARITHMETIC WAS CLOSED.** *`npm run seed` reported
+**30 rows moved** against **15 members carrying a credential**.* ⛔ **Driven rather than assumed:
+reverted to the old strings (green), then changed the three ORG rows alone — 6 rows for 3 members.**
+**Every member is digested in TWO chapters, `ACTIVE/<handle>` and `MEMBERS/<handle>`.** *`--accept`
+travels in this commit with `notes/seed.lock.json`.*
+
+⚑ **THE RULE IS ABOUT A REGISTRATION, NOT A REGULATOR'S NAME.** *The Wire quotes "FCA Register" as a
+publisher of news — a real public register named as a source, which is honest and stays.* **What is
+forbidden is a prefix followed by digits, because that is the thing that can belong to a person.**
+
+⛔ **AND THE COMMENTS EXPLAINING THE DELETION DO NOT REPEAT THE STRINGS.** *The first version did, and
+the gate named its own documentation — correctly.* **The shape is described; the digits are in the
+commit and in `ROUND-25.md`, where nobody can copy them out of a source file.**
 
 **THE END:** *no member in this product wears a credential that could belong to a real firm.*
 

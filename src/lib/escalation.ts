@@ -101,9 +101,14 @@ export function canTakeWork(handle: string): TakeBlock {
 export type Refusal = { rule: string; why: string; clears: string; href?: string };
 
 /* ⛔ WHAT SATISFIES EACH REQUIREMENT, IN ONE PLACE. The credentials on a member
-   row are free text a registry issued — "SRA 8241173", "CREST-registered" — so
-   the match is on the ISSUER rather than on the string, and it lives here
-   beside the rule that reads it rather than in three call sites. */
+   row are free text a registry issued — "SRA SPECIMEN-0001", "CREST SPECIMEN"
+   — so the match is on the ISSUER rather than on the string, and it lives here
+   beside the rule that reads it rather than in three call sites.
+   ⚑ ROUND 25 · J2 · THIS COMMENT USED TO ILLUSTRATE ITSELF WITH TWO REAL-SHAPED
+   REGISTRATIONS, which are the strings that row deleted. *`ROUND-17`: when a
+   rule is retracted, grep for its reason.* **The matcher is unchanged — it
+   always matched the issuer — and `npm run credentials` fails on the shape
+   wherever it appears, a comment included.** */
 const CREDENTIAL_MEETS: Record<string, RegExp> = {
   sra: /^SRA\b/i,
   fca: /^FCA\b/i,
