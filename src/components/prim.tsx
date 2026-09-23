@@ -234,11 +234,15 @@ export function Chip({
    is no longer white. Reverse by restoring `color: "#fff"` on both lines; the
    3.31 comes back with it. */
 export function Btn({
-  children, onClick, tone = "ghost", size = "md", href, disabled, title, full, type,
+  children, onClick, tone = "ghost", size = "md", href, disabled, title, full, type, id,
 }: {
   children: React.ReactNode; onClick?: () => void; tone?: "ghost" | "solid" | "brand" | "quiet" | "danger";
   size?: "sm" | "md" | "lg"; href?: string; disabled?: boolean; title?: string; full?: boolean;
   type?: "button" | "submit";
+  /** ⛔ ROUND 25 · J4 · so a control can be named. *The rail's Log out is a
+   *  submit button on every page now, and a gate reaching for "the submit
+   *  button" gets the way out while it is trying to come in.* */
+  id?: string;
 }) {
   const h = size === "sm" ? 32 : size === "lg" ? 48 : 40;
   const style: React.CSSProperties = {
@@ -296,7 +300,7 @@ export function Btn({
       </button>
     );
   }
-  return <button type={type ?? "button"} onClick={onClick} disabled={disabled} style={style} title={title} className="btn">{children}</button>;
+  return <button id={id} type={type ?? "button"} onClick={onClick} disabled={disabled} style={style} title={title} className="btn">{children}</button>;
 }
 
 /* ── Surfaces ────────────────────────────────────────────────────────────── */

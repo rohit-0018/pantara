@@ -23,7 +23,7 @@ import { NOW } from "../taxonomy";
 /* ⛔ RE-EXPORTED FROM `lib/public.ts`, WHERE IT LIVES. Declaring it here made
    the middleware import this module, which imports the spine, which imports
    `node:fs` — and the edge runtime 500s on it. */
-import { COOKIE } from "../public";
+import { COOKIE, isPublic } from "../public";
 export { COOKIE };
 export const TTL_DAYS = 30;
 
@@ -89,6 +89,28 @@ export async function open(handle: string): Promise<string | null> {
   await sql(`insert into sessions (token, member_id, created_at, expires_at) values ($1,$2,$3,$4)`,
     [token, m[0].id, NOW, NOW + TTL_DAYS * 86400000]);
   return token;
+}
+
+/* ─── ROUND 25 · J5 · A COOKIE WITH NO ROW IS NOT A SESSION ────────────────
+   > # ⛔ **THE MIDDLEWARE CHECKS FOR THE COOKIE AND NOT FOR THE ROW, DELIBERATELY** — it runs on the edge and the spine reads `node:fs`.
+   > *That was harmless while nothing ever deleted a row. `J5` deletes one, and
+   > `npm run out` found what it left behind in one press: **a copy of the token
+   > still served a private page.***
+   ⛔ **SO THE SECOND HALF OF THE CHECK LIVES WHERE THE DATABASE IS.** *One read
+   per private request, in the layout, which is the only thing every private
+   page shares.* **`close()`'s own argument — "a cookie-only sign-out leaves a
+   live credential on whatever copied it" — is only true if something asks.** */
+export async function stale(): Promise<boolean> {
+  const { cookies, headers } = await import("next/headers");
+  const jar = await cookies();
+  if (!jar.get(COOKIE)) return false;
+  /* ⛔ NOT ON A PUBLIC ROUTE, OR THE DOOR REDIRECTS TO ITSELF. *Driven:
+     `ERR_TOO_MANY_REDIRECTS` on the first run, because `/welcome` is rendered
+     by the same root layout.* **The path comes from the middleware, which is
+     the only thing that sees it before the layout does.** */
+  const path = (await headers()).get("x-pantara-path") ?? "";
+  if (!path || isPublic(path)) return false;
+  return (await viewer()) === null;
 }
 
 /** ⛔ SIGNING OUT DELETES THE ROW. A cookie-only sign-out leaves a live

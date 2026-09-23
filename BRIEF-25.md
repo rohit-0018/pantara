@@ -217,7 +217,34 @@ into that table, Pantara's own house account included.** *Anyone with the URL ca
 - Invented members **cannot be signed in as at all** — they have no credential, and per the ruled
   design **the absence of a credential row IS the boundary between real and invented.**
 
-- [ ] **J5 · SIGNING OUT SIGNS YOU OUT**
+- [x] **J5 · SIGNING OUT SIGNS YOU OUT**
+
+✅ **CLOSED. `npm run out` presses it and then asks four questions: the private tree is left, the
+cookie is gone, a private page is refused — and ⛔ A COPY OF THE TOKEN IS DEAD.** *`npm run walk` is
+**thirty-seven** links.*
+
+✅ **THE CONTROL WAS A PLAIN LINK TO THE FRONT PAGE, AND THE FUNCTION IT SHOULD HAVE CALLED HAD ZERO
+CALLERS IN THE WHOLE TREE.** *`close(token)`'s own comment has argued the case since round 22: "a
+cookie-only sign-out leaves a live credential on whatever copied it — which is the whole reason this
+is a table and not a JWT."* **Written, and never spent.** ⚑ *It is a `<form>` and not a handler, so
+the way OUT works with scripting off.*
+
+> # ⛔ **AND THE GATE FOUND THE HOLE THE ROW ONLY IMPLIES, ON ITS FIRST RUN: THE ROW WAS DELETED AND A COPY OF THE TOKEN STILL WORKED.**
+> *`src/middleware.ts` checks for the COOKIE and not for the row, deliberately — it runs on the edge
+> and the spine reads `node:fs` — and its own comment says so.* **That was harmless until something
+> deleted a row.** ✅ **`stale()` asks the database once per private request, in the layout, which is
+> the only thing every private page shares.**
+> ⛑ *Two faults found driving it: clearing the cookie in a layout answers **500** (Next allows a
+> cookie write only from an action or a route handler), and checking every path redirected
+> `/welcome` to itself — **`ERR_TOO_MANY_REDIRECTS`**. The path now comes from a header the
+> middleware sets.*
+
+⛑ **AND ONE MORE, FOUND BY A LOG RATHER THAN BY A GATE: the door's first version was a server action
+and the cookie never reached the browser.** *`POST /enter` 200, then `GET /welcome` — the middleware
+turning a cookieless request round.* ✅ **It is a form post to `/api/signin` now**, the shape
+`/api/join` has used since round 22 without ever losing a session. ⚑ *And the door's control has an
+id, because the rail's Log out is a submit button on every page and a gate reaching for "the submit
+button" got the way out while it was trying to come in.*
 
 **THE END:** *pressing Log out ends the session.*
 

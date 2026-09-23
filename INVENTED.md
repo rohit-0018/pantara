@@ -2948,3 +2948,39 @@ because a refusal that looks unhelpful and is not explained reads as a bug.**
 proven could afford to say which.
 **To reverse:** two messages. ⛔ **Then the account-enumeration hole is back and `npm run join`'s
 "the refusal says nothing about the address" goes red.**
+
+## ROUND 25 · J5 · A COOKIE WITH NO ROW IS NOT A SESSION — `db/session.ts` `stale()`
+
+**Functional.** The layout asks, once per private request, whether the cookie names a session that
+still exists — and sends the request to the door when it does not.
+
+⛔ **THE INVENTION IS PUTTING THE SECOND HALF OF THE CHECK WHERE THE DATABASE IS.** *The middleware
+checks the cookie and not the row DELIBERATELY — it runs on the edge and the spine reads `node:fs` —
+and that was harmless while nothing ever deleted a row.* **`J5` deletes one, and `npm run out` found
+what it left behind in a single press: a COPY of the token still served a private page.**
+
+⚑ **AND IT ONLY REDIRECTS.** *Driven: clearing the cookie there answers 500 — Next allows a cookie to
+be written only from a Server Action or a Route Handler.* **A dead cookie is harmless; signing in
+replaces it.** ⛔ *The path comes from a header the middleware sets, because the first version
+redirected `/welcome` to itself: `ERR_TOO_MANY_REDIRECTS`.*
+
+**Bound to:** *sessions being rows.* A signed token would carry its own validity and this would be
+dead weight.
+**To reverse:** trust the cookie. ⛔ **Then `npm run out`'s last line goes red, which is the line
+`close()`'s own comment has been arguing for since round 22.**
+
+## ROUND 25 · J4 · THE DOOR IS A FORM POST TO A ROUTE HANDLER — `api/signin`
+
+**Functional.** `<form method="post" action="/api/signin">`, not a server action.
+
+⛔ **THE INVENTION IS WHERE THE COOKIE IS SET, AND IT WAS FOUND BY READING A LOG.** *The first
+version was a server action: `POST /enter` answered 200, the action set the cookie and redirected to
+`/`, and the very next line of the log is `GET /welcome` — the middleware turning a cookieless
+request round.* **`/api/join` has set a session from a Route Handler since round 22 and has never
+lost one.**
+⚑ **AND IT WORKS WITH SCRIPTING OFF**, which the way IN to a product had better.
+
+**Bound to:** *nothing but Next's own behaviour here.* If an action ever reliably carries a cookie
+through a redirect, the form can go back.
+**To reverse:** a server action. ⛔ **Then signing in appears to work and silently does not, which is
+the failure mode the whole round exists to remove.**

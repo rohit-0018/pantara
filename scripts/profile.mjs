@@ -90,7 +90,7 @@ await settle(p2);
    any other member does; the drive makes one.* */
 await p2.locator("#en-email").fill(`${other}@${CREDENTIAL.domain}`, { timeout: 8000 }).catch(() => {});
 await p2.locator("#en-pass").fill(CREDENTIAL.password, { timeout: 8000 }).catch(() => {});
-await p2.locator('button[type="submit"]').first().click({ timeout: 8000 }).catch(() => {});
+await p2.locator("#en-go").first().click({ timeout: 8000 }).catch(() => {});
 await p2.waitForURL((u) => !u.pathname.startsWith("/enter"), { timeout: 15000 }).catch(() => {});
 await p2.goto(`${BASE}/record/${handle}`, { waitUntil: "domcontentloaded" });
 await settle(p2);

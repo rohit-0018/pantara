@@ -8,6 +8,7 @@ import { creditsOf } from "@/lib/credits";
 import { ME, MEMBER_BY_HANDLE } from "@/lib/seed";
 import { railCounts } from "@/lib/atlas";
 import { findIndex } from "@/lib/find";
+import { logOut } from "@/server/logOut";
 
 /* ─── ROUND 15 · §M1 · THE RAIL, LIFTED OUT OF THE PAGE ──────────────────────
 
@@ -87,9 +88,19 @@ export function Rail() {
           <Avatar handle={ME} size={30} />
           <span style={{ fontSize: 10, fontWeight: 600, color: "var(--color-ink-2)" }}>You</span>
         </Link>
-        {/* G2 · the way out, which is also the only way to the front face. */}
-        <Link href="/welcome" title="Log out" className="rail-item"
-          style={{ display: "grid", justifyItems: "center", gap: 4, padding: "8px 4px 6px", borderRadius: "var(--r-sm)", color: "var(--color-ink-2)", width: "100%" }}>
+        {/* ─── ROUND 25 · J5 · SIGNING OUT SIGNS YOU OUT ──────────────────────
+            > # ⛔ **IT WAS A PLAIN LINK TO THE FRONT PAGE.**
+            > *`lib/db/session.ts` `close(token)` has existed since round 22 and
+            > had ZERO CALLERS in the whole tree — and its own comment argues the
+            > case at length: "a cookie-only sign-out leaves a live credential on
+            > whatever copied it, which is the whole reason this is a table and
+            > not a JWT."* **The argument was written and never spent.**
+            ⛔ **A FORM AND NOT A HANDLER.** *It works with scripting off, which
+            the way OUT of a product had better do* — and `walk`'s no-JavaScript
+            pass is why nothing here is a click. */}
+        <form action={logOut} style={{ width: "100%" }}>
+        <button type="submit" title="Log out" className="rail-item"
+          style={{ display: "grid", justifyItems: "center", gap: 4, padding: "8px 4px 6px", borderRadius: "var(--r-sm)", color: "var(--color-ink-2)", width: "100%", background: "transparent", border: 0, cursor: "pointer", font: "inherit" }}>
           <svg width="19" height="19" viewBox="0 0 20 20" aria-hidden style={{ display: "block" }}>
             <path d="M12.4 14.4v1.4a1.8 1.8 0 01-1.8 1.8H4.8A1.8 1.8 0 013 15.8V4.2a1.8 1.8 0 011.8-1.8h5.8a1.8 1.8 0 011.8 1.8v1.4"
               fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
@@ -97,7 +108,8 @@ export function Rail() {
               fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
           <span style={{ fontSize: 10, fontWeight: 600 }}>Log out</span>
-        </Link>
+        </button>
+        </form>
       </div>
     </aside>
   );

@@ -31,6 +31,10 @@ export const PUBLIC = [
   "/welcome",      // the front door
   "/onboarding",   // the join funnel — four links, all of them on the door
   "/enter",        // the sign-in act
+  /* ⛔ ROUND 25 · J4 · the door POSTS here, cookieless by definition. `E1`:
+     a POST to a route this list has not been told about is redirected to the
+     front door, which returns 200 — so the caller believes it worked. */
+  "/api/signin",   // the credential, checked
   "/api/handle",   // the handle-availability check
   /* ⛔ ROUND 22 · E1 · THE ACT ITSELF, AND IT WAS MISSING BECAUSE IT DID NOT
      EXIST WHEN THIS LIST WAS WRITTEN. `D4` named four routes: the front door,

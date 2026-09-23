@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { stale } from "@/lib/db/session";
 import localFont from "next/font/local";
 import "./globals.css";
 import { Rail } from "@/components/Rail";
@@ -45,7 +47,18 @@ export const metadata: Metadata = {
   description: "State what you want. Take what you can do. Get it confirmed by the other party.",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  /* ⛔ ROUND 25 · J5 · A COOKIE WITH NO ROW IS NOT A SESSION, AND THIS IS THE
+     ONLY PLACE EVERY PRIVATE PAGE SHARES. *The middleware checks the cookie and
+     not the row on purpose — it runs on the edge and the spine reads `node:fs`
+     — and `npm run out` found what that leaves behind the moment something
+     deletes a row: a COPY of the token still served a private page.*
+     ⛔ **AND IT ONLY REDIRECTS — IT DOES NOT CLEAR THE COOKIE, BECAUSE A LAYOUT
+     MAY NOT.** *Driven: `cookies().delete()` here answers **500 · "This page
+     couldn't load"** — Next allows a cookie to be written only from a Server
+     Action or a Route Handler.* **A dead cookie is harmless: `/welcome` is
+     public so there is no loop, and signing in again replaces it.** */
+  if (await stale()) redirect("/welcome");
   return (
     <html lang="en" className={`${inter.variable} ${archivo.variable} ${jbmono.variable}`}>
       {/* ⛔ ROUND 15 · §M1 · THE RAIL LIVES HERE NOW, NOT IN EVERY PAGE.

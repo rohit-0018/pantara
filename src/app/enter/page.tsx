@@ -29,13 +29,9 @@
    asking to be admired, and the one thing a member wants here is to be
    through it.*                                                            */
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { cookies } from "next/headers";
 import { pageMeta } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
 import { Btn } from "@/components/prim";
-import { whoOwns } from "@/lib/db/credentials";
-import { open, COOKIE, TTL_DAYS } from "@/lib/db/session";
 
 export const metadata = pageMeta("welcome");
 export const dynamic = "force-dynamic";
@@ -53,25 +49,6 @@ export default async function Enter({ searchParams }: { searchParams: Promise<SP
      cannot say one thing and the page another. */
   const refused = one(sp, "no") === "1";
 
-  async function signIn(form: FormData) {
-    "use server";
-    const email = String(form.get("email") ?? "");
-    const password = String(form.get("password") ?? "");
-    const where = String(form.get("to") ?? "/");
-    const out = await whoOwns(email, password);
-    if (!out.ok) redirect(`/enter?no=1&to=${encodeURIComponent(where)}`);
-
-    const token = await open(out.who.handle);
-    if (!token) redirect(`/enter?no=1&to=${encodeURIComponent(where)}`);
-    (await cookies()).set(COOKIE, token!, {
-      httpOnly: true, sameSite: "lax", path: "/", maxAge: TTL_DAYS * 86400,
-    });
-    /* ⛔ AN UNVERIFIED ACCOUNT SIGNS IN AND LANDS WHERE IT WAS GOING. *`J3`: it
-       may READ and may not ACT — a check stops an act, never a read — so
-       sending it to `/verify` instead would be a wall.* */
-    redirect(where);
-  }
-
   return (
     <Shell title="Sign in" sub="Pantara">
       <div className="en">
@@ -81,7 +58,12 @@ export default async function Enter({ searchParams }: { searchParams: Promise<SP
           {" "}<Link href="/onboarding">Not a member yet?</Link>
         </p>
 
-        <form action={signIn}>
+        {/* ⛔ A PLAIN FORM POST TO A ROUTE HANDLER, NOT A SERVER ACTION.
+            *The first version was an action and the cookie never reached the
+            browser — `src/app/api/signin/route.ts` carries the log line that
+            found it.* **And it works with scripting off, which the way IN to a
+            product had better.** */}
+        <form method="post" action="/api/signin">
           <input type="hidden" name="to" value={to} />
 
           <label htmlFor="en-email">Email</label>
@@ -102,7 +84,11 @@ export default async function Enter({ searchParams }: { searchParams: Promise<SP
             </i>
           )}
 
-          <span className="en-go"><Btn tone="brand" type="submit">Sign in</Btn></span>
+          {/* ⛔ AN ID, BECAUSE THE RAIL'S LOG OUT IS ALSO A SUBMIT BUTTON ON EVERY
+              PAGE. *Driven: a gate selecting `button[type="submit"]` first got
+              the way OUT while it was trying to come in, and the log said
+              `POST /enter` where `POST /api/signin` should have been.* */}
+          <span className="en-go"><Btn tone="brand" type="submit" id="en-go">Sign in</Btn></span>
         </form>
 
         {/* ⛔ AND THE RECORD'S OWN MEMBERS ARE NAMED AS WHAT THEY ARE, ONCE.
