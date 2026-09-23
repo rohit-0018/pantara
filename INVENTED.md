@@ -2571,3 +2571,40 @@ written by the people you finish work with.**
 narrows to the genuinely-empty case and the real page draws the rest.
 **To reverse:** `notFound()`. ⛔ **Then the funnel ends on a 404 for the member it just made, which is
 what it did before this row.**
+
+
+---
+
+## ROUND 22 · E2 · THE DATABASE TOPS UP THE RECORD'S MAP — `src/lib/db/members.ts`
+
+**Functional.** `hydrate()` reads the members table and writes what it finds into `MEMBER_BY_HANDLE`
+— the same object **205 synchronous call sites across 70 files** already read. A member who joined at
+the door resolves everywhere, and not one of those files is edited.
+
+⛔ **THE INVENTION IS MUTATING A MODULE EXPORT ON PURPOSE**, and it is the only shape that fits: the
+205 reads live inside pure functions called from render (`standingOf`, `mutuals`, `lensFeed`), so
+making the resolver async means rewriting the functions that hold them. *That is a round of its own.*
+
+**Bound to:** *one process, and the record still being generated.* The cache and the joined set live
+on `globalThis` because a route handler and a page are two bundles; behind several workers the answer
+is a TTL or a channel, not a bigger cache.
+**To reverse:** an async `memberOf(handle)` at every site. ⛔ **Price it first: 205 call sites, and
+the forty pure functions above them stop being pure.**
+
+---
+
+## ROUND 22 · E2 · RESOLVABLE, AND NOT IN THE POPULATION — `src/lib/db/members.ts`
+
+**Functional, and the gate taught it.** A member who joined is added to the lookup map and **not** to
+`MEMBERS`, the array every derived population counts. They resolve by handle on every surface; they
+appear in the network, the leaderboards and somebody's followers when something real puts them there.
+
+⛔ **THE INVENTION IS THE SPLIT.** *The obvious move is one list. `npm run job` refused it —
+`/record/bea/followers` declared 53 and rendered 57, because the social graph is derived over
+`MEMBERS` and five strangers became five followers of somebody they have never heard of.* **And the
+member's own consent already said so: `shownInNetwork` is false until they say otherwise.**
+
+**Bound to:** *populations being derived rather than stored.* When following is a row somebody wrote,
+this distinction disappears into the data.
+**To reverse:** push into `MEMBERS` too. ⛔ **Then every derived figure in the product moves whenever
+anybody signs up, and `SCREENS.md`'s declared figures stop being checkable.**

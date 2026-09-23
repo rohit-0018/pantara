@@ -28,7 +28,8 @@ import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
 import { ringFor } from "@/lib/rings";
 import { date, ago, totalGbp, compact , money } from "@/lib/fmt";
 import { namedIn, type NamedIn } from "@/lib/db/mentions";
-import { sql } from "@/lib/db/pg";
+import { hydrate } from "@/lib/db/members";
+import { JOINED } from "@/lib/joined";
 import { viewer } from "@/lib/db/session";
 import { Arrived } from "@/components/Arrived";
 import type { DomainId } from "@/lib/types";
@@ -53,22 +54,21 @@ export const dynamic = "force-dynamic";
 
 export default async function Record({ params }: { params: Promise<{ handle: string }> }) {
   const { handle } = await params;
+  /* ─── ROUND 22 · E2 · THE RESOLVER, BEFORE ANY MEMBER IS READ ─────────────
+     ⛔ **`MEMBER_BY_HANDLE` IS BUILT AT MODULE LOAD FROM THE GENERATED RECORD**
+     and is read at 205 call sites across 70 files — every one of them
+     synchronous. `hydrate()` tops that same map up from the members table, so
+     a member who joined at the door resolves here and in all 205 without one
+     of those files being edited. *`lib/db/members.ts` carries why.* */
+  await hydrate();
   const m = MEMBER_BY_HANDLE[handle];
-  /* ─── ROUND 22 · E1 · A MEMBER THE TABLE KNOWS IS NOT A 404 ───────────────
-     ⛔ **`MEMBER_BY_HANDLE` IS BUILT AT MODULE LOAD FROM THE GENERATED RECORD**,
-     so a member created at the door is in neither it nor any of the 65 files
-     that read it — *and the funnel would have ended on `notFound()`.*
-     ⚑ **The resolver that fixes this properly is `E2`'s first clause and it is
-     the largest piece of work in the round.** This is the branch that keeps the
-     door honest until it lands. */
-  if (!m) {
-    let known = false;
-    try {
-      known = !!(await sql<{ n: number }>(`select count(*)::int as n from members where label = $1`, [handle]))[0]?.n;
-    } catch { known = false; }
-    if (!known) notFound();
+  if (!m) notFound();
+  /* ⛔ A MEMBER WHO WALKED IN GETS THE PAGE THAT SAYS SO. The wall, the standing
+     band and the repeat discount are a formula run over nothing until somebody
+     ticks something — `ROUND-3 §6`, on `/record/greta`, and it was right. */
+  if (JOINED.has(handle)) {
     const who = await viewer();
-    return <Arrived handle={handle} isYou={who?.handle === handle} />;
+    return <Arrived m={m} isYou={who?.handle === handle} />;
   }
   const isMe = handle === ME;
   const followers = followersOf(handle);

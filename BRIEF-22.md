@@ -148,7 +148,63 @@ the rule is that there IS a reference, studied, before the drawing starts.*
   carries no cookie**; assert a member row appears; close the context, reopen, sign in, assert it is
   the same member. **Driven to fail first** by submitting a handle that is already taken.
 
-- [ ] **E2 · THE EIGHT ANSWERS ARE THE PROFILE — ONE STORE, NOT THREE**
+- [x] **E2 · THE EIGHT ANSWERS ARE THE PROFILE — ONE STORE, NOT THREE**
+
+  ✅ **CLOSED. What a member says at the door is what their record says, and a second member reads the
+  same answers.** *`npm run walk` is **twenty-two** links — `answers` and `profile` join it.*
+
+  ✅ **THE ROW'S FIRST ACT, DONE FIRST: THE MAP IS A GATE.** *`npm run answers` reads the fields out of
+  `types.ts` and the answers out of `Onboard.tsx`, and checks the correspondence from three sides —
+  every mapped answer names a real field, no field is claimed twice, and **the map and the funnel
+  agree in both directions**.* ⛔ **Seven of the eight name a field that exists. The eighth — *your
+  first screen* — names `PersonalCard.firstScreen`, and that field does not exist.** *Routed to `E3`,
+  which is the row that decides whether a question nobody can store is asked at all.*
+
+  > # ⛔ **THE RESOLVER, AND THE DECISION THAT MADE THE ROW POSSIBLE AT ALL.**
+  > **DRIVEN: `MEMBER_BY_HANDLE` is read at 205 call sites across 70 files — not the 65 the brief
+  > priced — and every one of them is SYNCHRONOUS.** *`standingOf`, `mutuals`, `lensFeed` and forty
+  > others are pure functions called from inside render; they cannot become awaits without rewriting
+  > the functions that hold them.*
+  > ⛔ **SO THE DATABASE TOPS UP THE RECORD'S OWN MAP INSTEAD OF REPLACING IT.** `hydrate()` writes
+  > what the members table holds into the very object those 205 sites already read. **A member who
+  > joined at the door resolves everywhere and not one of the 70 files is edited.**
+  > ⚑ **AND IT NEVER TOUCHES THE FIXTURE'S HASH** — `npm run seed` imports `seed.ts` under plain Node
+  > with no database, so the record it digests is the generated one. *A hydrate that moved the seed
+  > lock would be the re-roll landmine wearing a feature's clothes.*
+
+  > ⛔ **THREE FAULTS THE GATES CAUGHT, AND EACH IS A DIFFERENT KIND.**
+  > - ⛔ **A TRANSLATION APPLIED TWICE. `toConsent()` turns what a member SAW into what the record
+  >   STORES — and `fromRow` ran it over the stored value a second time**, so the labels matched
+  >   nothing and every member came back `private/private/nobody`. *`profile` found it in one line:
+  >   "the three visibility answers read 0 times, not 3."*
+  > - ⛔ **RESOLVABLE IS NOT THE SAME AS IN THE POPULATION. The first version pushed the new member
+  >   into `MEMBERS` as well** — and `npm run job` failed on `/record/bea/followers`: **declared 53,
+  >   rendered 57.** *The social graph is DERIVED over `MEMBERS`, so five members who joined at a door
+  >   became five followers of somebody they have never heard of.* ⚑ **Their own consent already said
+  >   so: `shownInNetwork` defaults to false, because in this record silence is refusal.**
+  > - ⛔ **A ROUTE HANDLER AND A PAGE ARE TWO BUNDLES AND TWO COPIES OF A MODULE.** *`/api/join` marked
+  >   its own cache invalid and `/record/[handle]` read its own, so the arrival came back a **404 for
+  >   the member it had just made**.* **The cache and the joined set live on `globalThis`** — which is
+  >   `db/pg.ts`'s own lesson one floor down, written in its comments since round 21.
+
+  ⛔ **AND `db-check`'s OWN CLAIM WENT STALE THE DAY `E1` LANDED.** *It asserted that every identity
+  row names something in the generated record — correct in round 21, when nothing else could exist.*
+  **A row the record never had is an orphan only if nobody created it, and a member who walked in
+  carries the instant they did.** ⚑ *Round seventeen's rule, pointed at my own gate: a gate's claim is
+  a claim about the product, and it goes stale like any other.*
+
+  ✅ **AND THE LIE IS GONE. `match.ts:39` told members "You declared {domain} at onboarding" about a
+  field onboarding could not write.** *It can now — and it is **still** not true of the 65 members the
+  platform invented, who never saw a door.* **So the claim names the act only for somebody who
+  performed it, and names the record for everybody else.**
+
+  ✅ **THE BROWSER KEY STOPS BEING THE TRUTH, WHICH IS THIS ROW'S OWN SENTENCE.** *`E1` left it
+  deliberately — it was the only copy of the answers. **They are rows now**, so the key is cleared on
+  a successful join: a second store can only disagree.*
+  ⚑ **THE OTHER TWO STORES ARE NAMED AND NOT TOUCHED:** *`TwoCards.tsx:38`'s cards store and the
+  picture store hold things the door never asks — the personal card and the avatar.* **`E3` decides
+  whether those questions are asked and `E4` is where a member changes them.** *Half-moving a store
+  whose questions do not exist yet is how a third one gets created.*
 
   **THE END.** Everything a member said at the door is on their profile, is editable there, and is
   read from one place. **The browser key, the cards store and the picture store stop being the truth.**

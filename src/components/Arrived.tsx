@@ -1,53 +1,92 @@
 import Link from "next/link";
 import { Shell } from "./Shell";
 import { Avatar } from "./Picture";
-import { Label, Panel, Btn } from "./prim";
-import { SURFACE_HUE } from "@/lib/palette";
+import { Label, Panel, Btn, Chip } from "./prim";
+import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
+import { DOMAIN_BY_ID } from "@/lib/taxonomy";
+import { CAPITAL_BAND_LABEL, type Member } from "@/lib/types";
+import { fromConsent } from "@/lib/answers";
+import { date } from "@/lib/fmt";
 
-/* ─── ROUND 22 · E1 · WHERE A BRAND-NEW MEMBER LANDS ────────────────────────
+/* ─── ROUND 22 · E1 + E2 · THE RECORD OF A MEMBER WHO JUST WALKED IN ────────
 
-   ⛔ **`E2` STATES THE FAULT THIS EXISTS TO STOP: "a member created by `E1`
-   404s on their own profile."** *`record/[handle]/page.tsx` reads
-   `MEMBER_BY_HANDLE`, which is built at module load from the GENERATED record,
-   and a member who joined at the door is in neither.*
+   ⛔ **`E2` STATES THE FAULT THIS EXISTS TO STOP: "a member created by `E1` 404s
+   on their own profile."** *`record/[handle]/page.tsx` reads `MEMBER_BY_HANDLE`,
+   built at module load from the GENERATED record.* **`lib/db/members.ts` tops
+   that map up from the table; this is the page the member lands on.**
 
-   ⚑ **THE RESOLVER IS `E2`'s AND IT IS THE LARGEST PIECE OF WORK IN THE ROUND
-   — 65 call sites.** This is not it. **This is the one branch that stops the
-   funnel ending on a 404 in the meantime**, and it says exactly what is true:
-   you exist, your handle is yours, and nothing else about you is on the record
-   yet.
+   ⛔ **AND IT DRAWS WHAT THEY ANSWERED, WHICH IS `E2`'s OWN CHECKER: "open the
+   profile; assert all eight are there."** *Every answer the door took is on this
+   page, under the name of the field it became — because "moved to the profile"
+   is a claim about a correspondence and this is where a person checks it.*
 
-   ⛔ **AND IT IS NOT AN EMPTY STATE PRETENDING TO BE A PROFILE.** *§FOUR-P: no
-   surface arrives empty. A page that drew the standing dials at zero and the
-   wall with nothing on it would be `ROUND-3 §6`'s fault — a calculation with no
-   inputs is not an explanation of the method, it is the method embarrassing
-   itself.* **It names what it has, what is missing, and where to go.**
+   ⚑ **WHAT IT REFUSES TO DRAW: the standing band, the wall, the ledger, the
+   repeat discount.** *`ROUND-3 §6` killed exactly that on `/record/greta` — a
+   formula run over nothing. **An empty record here is not a gap, it is the
+   product working**: on this platform a record is written by the people you
+   finish work with.*
 
    *Source: refero flow `799` step 17 — the funnel ends on the member's own
-   profile, in a limited state, saying what is not finished. The account banner
-   is the pattern; the sentence is ours.*                                    */
-export function Arrived({ handle, isYou }: { handle: string; isYou: boolean }) {
+   profile, in a limited state, saying what is not finished yet.*           */
+export function Arrived({ m, isYou }: { m: Member; isYou: boolean }) {
+  const seen = fromConsent(m.consent);
+  const said: { k: string; v: React.ReactNode }[] = [
+    { k: "Handle", v: <span className="fig">@{m.handle}</span> },
+    { k: "Person or company", v: m.kind === "organisation" ? "A company" : "A person" },
+    {
+      k: "Fields", v: m.domains.length
+        ? <span style={{ display: "inline-flex", gap: 6, flexWrap: "wrap" }}>
+            {m.domains.map((d) => <Chip key={d} hue={DOMAIN_HUE[d]}>{DOMAIN_BY_ID[d]?.name ?? d}</Chip>)}
+          </span>
+        : "None declared",
+    },
+    { k: "Capital behind you", v: CAPITAL_BAND_LABEL[m.capital] },
+    { k: "Who sees your record", v: seen.record || "Only me" },
+    { k: "Who sees your card", v: seen.card || "Only me" },
+    { k: "Who may contact you", v: seen.contact || "Nobody" },
+    { k: "Joined", v: date(m.joinedAt) },
+  ];
+
   return (
-    <Shell title={`@${handle}`} hue={SURFACE_HUE.record}>
+    <Shell title={`@${m.handle}`} hue={SURFACE_HUE.record}>
       <div style={{ display: "grid", gap: 18, paddingTop: 6, maxWidth: 720 }}>
         <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
-          <Avatar handle={handle} size={56} />
+          <Avatar handle={m.handle} size={56} />
           <div style={{ display: "grid", gap: 4 }}>
-            <span className="display" style={{ fontSize: 32 }}>@{handle}</span>
+            <span className="display" style={{ fontSize: 32 }}>{m.name}</span>
             <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
               {isYou ? "This is you. The row exists and it is yours." : "A member who joined at the door."}
             </span>
           </div>
         </div>
 
+        {/* ⛔ EVERY ANSWER, UNDER THE FIELD IT BECAME. `E2`'s checker reads this
+            panel, and so does the member. */}
+        <Panel pad={false}>
+          <div style={{ padding: "16px 18px 6px" }}>
+            <Label>{isYou ? "What you told us at the door" : "What they told us at the door"}</Label>
+          </div>
+          <div style={{ display: "grid", paddingBottom: 8 }}>
+            {said.map((r) => (
+              <div key={r.k} style={{
+                display: "grid", gridTemplateColumns: "minmax(0,200px) minmax(0,1fr)", gap: 14,
+                padding: "10px 18px", borderTop: "1px solid var(--color-line-2)", alignItems: "baseline",
+              }}>
+                <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{r.k}</span>
+                <span style={{ fontSize: 13, color: "var(--color-ink)" }}>{r.v}</span>
+              </div>
+            ))}
+          </div>
+        </Panel>
+
         <Panel>
           <div style={{ display: "grid", gap: 9 }}>
-            <Label>What the record holds about {isYou ? "you" : "them"}</Label>
+            <Label>What the record holds beyond that</Label>
             <span style={{ fontSize: 13, lineHeight: 1.55, color: "var(--color-ink-2)" }}>
-              A handle and an id, and nothing else.{" "}
-              <b style={{ fontWeight: 700 }}>Nobody has ticked anything{isYou ? " of yours" : ""} yet</b> — on this
-              platform a record is written by the people you finish work with, so it starts empty and stays
-              honest.{isYou ? " The answers you gave at the door are still in this browser and land here next." : ""}
+              Nothing yet.{" "}
+              <b style={{ fontWeight: 700 }}>Nobody has ticked anything{isYou ? " of yours" : ""}</b> — on this platform a
+              record is written by the people you finish work with, so it starts empty and stays honest.
+              {isYou ? " Take a job or post an ask, and the first row here will be somebody else's word for it." : ""}
             </span>
           </div>
         </Panel>

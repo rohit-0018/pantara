@@ -22,7 +22,10 @@ import { sql } from "@/lib/db/pg";
 import { uuidv7 } from "@/lib/db/uuid";
 import { open, COOKIE, TTL_DAYS } from "@/lib/db/session";
 import { readHandle } from "@/lib/handles";
+import { toCapital, toConsent } from "@/lib/answers";
+import { refreshMembers } from "@/lib/db/members";
 import { MEMBER_BY_HANDLE } from "@/lib/seed";
+import { DOMAINS } from "@/lib/taxonomy";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -41,10 +44,28 @@ export async function POST(req: Request) {
   if (MEMBER_BY_HANDLE[handle])
     return NextResponse.json({ error: "Taken by a member who is already here — try another." }, { status: 409 });
 
+  /* ─── ROUND 22 · E2 · THE EIGHT ANSWERS LAND ON THE ROW THAT IS CREATED ───
+     ⛔ **THEY WENT TO ONE BROWSER KEY THAT 1 FILE WROTE AND 0 FILES READ**, and
+     `Onboard.tsx:45` has been telling members what each one feeds for three
+     rounds. *`lib/answers.ts` translates what a member SAW into what the record
+     STORES, and `npm run answers` checks that every answer names a real field.*
+     ⚑ **An answer that is missing is stored as null rather than as a guess** —
+     null means "ask the record", and for a member the record never had it means
+     the honest empty value. */
+  const kind = b.kind === "organisation" ? "organisation" : b.kind === "person" ? "person" : null;
+  const picked = Array.isArray(b.picked)
+    ? (b.picked as unknown[]).map(String).filter((d) => DOMAINS.some((x) => x.id === d))
+    : [];
+  const capital = toCapital(typeof b.capital === "string" ? b.capital : null);
+  const consent = toConsent((b.consent ?? {}) as { record?: string; card?: string; contact?: string });
+
   const at = Date.now();
   const id = uuidv7(at);
   try {
-    await sql(`insert into members (id, label) values ($1,$2)`, [id, handle]);
+    await sql(
+      `insert into members (id, label, kind, domains, capital, consent, joined_at)
+       values ($1,$2,$3,$4,$5,$6,$7)`,
+      [id, handle, kind, JSON.stringify(picked), capital, JSON.stringify(consent), at]);
   } catch (e) {
     /* the unique index is the real guard, and this is what it sounds like */
     console.error("[pantara] /api/join refused a member:", e);
@@ -54,6 +75,11 @@ export async function POST(req: Request) {
   /* ⛔ AND THEY ARE SIGNED IN AS THEMSELVES, IMMEDIATELY. A funnel that creates
      an account and then shows you a sign-in door has asked you to prove you are
      the person you just invented. */
+  /* ⛔ THE NEXT READ SEES THEM. `hydrate()` caches per process and this is the
+     write that invalidates it — without this line the member exists in the
+     table and not in the map every surface reads. */
+  refreshMembers();
+
   const token = await open(handle);
   if (!token) return NextResponse.json({ error: "the member was written but the session was not" }, { status: 500 });
   (await cookies()).set(COOKIE, token, {

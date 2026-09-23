@@ -415,7 +415,11 @@ export function Onboard({
                         setJoining(true); setRefused(null);
                         const r = await fetch("/api/join", {
                           method: "POST", headers: { "content-type": "application/json" },
-                          body: JSON.stringify({ handle }),
+                          /* ⛔ ROUND 22 · E2 · EVERY ANSWER GOES WITH THE ACT.
+                             They were written to a browser key and read by
+                             nothing; the writer maps each one onto the field
+                             `npm run answers` says it feeds. */
+                          body: JSON.stringify({ handle, kind, picked, capital, consent, finishedBy }),
                         }).catch(() => null);
                         /* ⛔ `ok` IS NOT AN ANSWER, IT IS A STATUS. Driven: a
                            cookieless POST to a route the public set had not been
@@ -431,6 +435,14 @@ export function Onboard({
                           setRefused(said ?? "The record could not be reached — nothing was created and nothing you typed is lost.");
                           return;
                         }
+                        /* ⛔ ROUND 22 · E2 · AND THE BROWSER KEY STOPS BEING THE
+                           TRUTH, WHICH IS THIS ROW'S OWN SENTENCE. `E1` left it
+                           deliberately — it was the only copy of the answers
+                           and a write path that deletes the only copy of
+                           something it has not stored is the one unrecoverable
+                           mistake available here. **The answers are rows now**,
+                           so the key is a second store that can only disagree. */
+                        try { window.localStorage.removeItem(KEY); } catch { /* private window */ }
                         /* ⛔ A FULL NAVIGATION, NOT A ROUTER PUSH: the session
                            cookie was set on this response and every surface
                            after it has to be rendered by a request that carries

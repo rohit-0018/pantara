@@ -95,7 +95,7 @@ not how a screen LOOKS but how it is ORDERED and where the action sits.**
 - **first:** Ines Okonkwo-Barreto
 - **second:** 32
 - **onward:** /brick/
-- **facts:** confirmed deliveries as a figure · who accepted each as a named row · earlier work drawn unlike confirmed work · **every job code as a link** · standing as a band, never a badge · ⛔ **the public posts that NAME this member, read back through their id** — a room post is never listed here, because a page a stranger can open may not publish a scoped row.
+- **facts:** ⛔ **a member who joined at the door gets the answers they gave, under the field each became — and NOT the standing band, the wall or the repeat discount**, which are a formula run over nothing until somebody ticks something · confirmed deliveries as a figure · who accepted each as a named row · earlier work drawn unlike confirmed work · **every job code as a link** · standing as a band, never a badge · ⛔ **the public posts that NAME this member, read back through their id** — a room post is never listed here, because a page a stranger can open may not publish a scoped row.
 
 ### `/money`
 - **for:** Owed, owing, held and paid — in cash and in everything else.

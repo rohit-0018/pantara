@@ -44,14 +44,25 @@ if (SELFTEST) {
 const findings = [];
 
 for (const [table, labels] of TABLES) {
-  const rows = await sql(`select id, label from ${table}`);
+  /* ⛔ ROUND 22 · E1/E2 · `joined_at` IS ONLY ON `members` AND IT IS THE
+     DISCRIMINATOR THIS GATE NOW NEEDS. `D1` wrote identity rows for the
+     generated record and nothing else could exist; **`E1` lets a stranger
+     write one**, so "an identity row naming nothing in the record" stopped
+     being an orphan and started being a member. *A gate's claim goes stale
+     like any other claim — round seventeen's rule, pointed at my own gate.* */
+  const rows = table === "members"
+    ? await sql(`select id, label, joined_at from ${table}`)
+    : await sql(`select id, label from ${table}`);
   const inDb = new Set(rows.map((r) => r.label));
   const inRecord = new Set(labels.map(String));
 
   /* ① every entity has a row */
   const missing = [...inRecord].filter((l) => !inDb.has(l));
   /* ② every row has an entity — the direction a single count cannot see */
-  const orphan = [...inDb].filter((l) => !inRecord.has(l));
+  /* a row the record never had is an ORPHAN only if nobody created it: a
+     member who walked in carries the instant they did. */
+  const walkedIn = new Set(rows.filter((r) => r.joined_at != null).map((r) => r.label));
+  const orphan = [...inDb].filter((l) => !inRecord.has(l) && !walkedIn.has(l));
   /* ③ and the label is unique in fact, not only in constraint */
   const seen = new Map();
   for (const r of rows) seen.set(r.label, (seen.get(r.label) ?? 0) + 1);
@@ -60,7 +71,8 @@ for (const [table, labels] of TABLES) {
   const badId = rows.filter((r) => !/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(String(r.id)));
 
   if (missing.length) findings.push(`${table}: ${missing.length} in the record with NO identity row — ${missing.slice(0, 3).join(", ")}`);
-  if (orphan.length) findings.push(`${table}: ${orphan.length} identity row(s) naming nothing in the record — ${orphan.slice(0, 3).join(", ")}`);
+  if (orphan.length) findings.push(`${table}: ${orphan.length} identity row(s) naming nothing in the record and created by nobody — ${orphan.slice(0, 3).join(", ")}`);
+  if (walkedIn.size) console.log(`    ${table.padEnd(13)} ⚑ ${walkedIn.size} member(s) walked in through the door — not in the record, and not orphans`);
   if (dupes.length) findings.push(`${table}: ${dupes.length} duplicate label(s) — ${dupes.slice(0, 3).join(", ")}`);
   if (badId.length) findings.push(`${table}: ${badId.length} id(s) that are not UUIDv7 — ${badId.slice(0, 2).map((r) => r.id).join(", ")}`);
 

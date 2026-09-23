@@ -1,0 +1,149 @@
+/* ─── ROUND 22 · E2 · ONE RESOLVER — THE MEMBER KNOWN BY THIS HANDLE ────────
+
+   ⛔ **THE FAULT THIS EXISTS FOR, IN THE BRIEF'S OWN WORDS: "a member created by
+   `E1` 404s on their own profile, and `E2`, `E4` and `E5` all terminate in
+   `notFound()`."** *`MEMBER_BY_HANDLE` is built at module load from the
+   GENERATED record.* **DRIVEN: it is read at 205 call sites across 70 files,
+   not the 65 the brief priced — and every one of them is SYNCHRONOUS.**
+
+   ── ⛔ THE DECISION, AND IT IS THE ONE THAT MAKES THE ROW POSSIBLE ─────────
+
+   **The database TOPS UP the record's own map instead of replacing it.**
+   `hydrate()` reads the members table and writes what it finds into the very
+   objects those 205 call sites already read — `MEMBER_BY_HANDLE` and `MEMBERS`.
+   **So a member who joined at the door resolves everywhere, and not one of the
+   70 files is edited.**
+
+   ⚑ **WHY NOT AN ASYNC `memberOf(handle)` AT 205 SITES.** *Because 205 sync
+   reads inside components, helpers and pure functions cannot become awaits
+   without rewriting the functions that hold them — `standingOf`, `mutuals`,
+   `lensFeed` and forty others are pure and are called from inside render.*
+   **That is a round of its own and it is not this one.** *The seam closes the
+   day the record stops being generated; until then the fixture is the seed and
+   the table is the truth on top of it.*
+
+   ⛔ **WHAT IT COSTS, NAMED RATHER THAN DISCOVERED.**
+   - **It mutates a module export.** Deliberate, one file does it, and it is
+     idempotent: the same row written twice produces the same member.
+   - **It is per PROCESS.** One dev server is one process and this is exact;
+     behind several workers a member created on one is unseen by another until
+     its next hydrate. ⚑ **`refreshMembers()` is called by every write path in
+     this round, and the day production has more than one process the answer is
+     a TTL or a channel, not a bigger cache.**
+   - ⛔ **IT NEVER TOUCHES THE FIXTURE'S HASH.** `npm run seed` imports
+     `src/lib/seed.ts` under plain Node with no database, so the record it
+     digests is the generated one. *A hydrate that moved the seed lock would be
+     the re-roll landmine wearing a feature's clothes.*                     */
+import { sql } from "./pg";
+import { MEMBER_BY_HANDLE } from "../seed";
+import { hash } from "../rng";
+import { NOW } from "../taxonomy";
+import { toConsent } from "../answers";
+import { JOINED } from "../joined";
+import type { Consent, Member, DomainId, EntityKind } from "../types";
+
+type Row = {
+  label: string; name: string | null; kind: string | null; bio: string | null;
+  domains: DomainId[] | null; capital: string | null;
+  consent: Consent | null; joined_at: string | number | null;
+};
+
+/** ⛔ A MEMBER WHO HAS ONLY EVER ANSWERED THE DOOR. Everything not asked is
+ *  EMPTY or REFUSED — never a flattering default. `identityVerified` false is
+ *  the truthful answer and it is also `E5`'s subject: what is locked, and what
+ *  would unlock it. */
+function fromRow(r: Row): Member {
+  return {
+    handle: r.label,
+    name: r.name ?? `@${r.label}`,
+    kind: (r.kind === "organisation" ? "organisation" : "person") as EntityKind,
+    hue: hash(r.label) % 360,
+    face: hash(r.label + "f") % 12,
+    bio: r.bio ?? "",
+    domains: r.domains ?? [],
+    capital: (r.capital as Member["capital"]) ?? "none",
+    joinedAt: r.joined_at != null ? Number(r.joined_at) : NOW,
+    identityVerified: false,
+    entityVerified: false,
+    credentials: [],
+    location: "",
+    jurisdiction: "",
+    /* ⛔ THE COLUMN HOLDS A `Consent`, NOT THE LABELS A MEMBER PRESSED. The
+       first version of this line ran `toConsent()` over it a second time —
+       `toConsent` reads `{record, card, contact}` LABELS, so the stored enums
+       matched nothing and every member came back private/private/nobody.
+       **The gate found it: "the three visibility answers read 0 times, not 3."**
+       ⚑ *A translation applied twice is not a translation; `lib/answers.ts`
+       turns what a member SAW into what the record STORES, once, at the door.* */
+    consent: r.consent ?? toConsent({}),
+    personal: null,
+    tier: "standard",
+  };
+}
+
+/* ⚑ THE SET LIVES IN `lib/joined.ts`, WHICH IMPORTS NOTHING — `lib/match.ts`
+   needs it and is reached from client components, and this file is the spine.
+   Re-exported so a server caller has one import. */
+export { JOINED };
+
+/* ⛔ THE CACHE IS ON THE PROCESS FOR THE SAME REASON THE SET IS — see
+   `lib/joined.ts`. A route handler and a page are two bundles and two copies of
+   this module; `refreshMembers()` in one must be seen by `hydrate()` in the
+   other, or a member exists in the table and in nobody's map. */
+type Cache = { version: number; done: Promise<void> | null; doneFor: number };
+const G = globalThis as typeof globalThis & { __pantara_members?: Cache };
+const C: Cache = (G.__pantara_members ??= { version: 0, done: null, doneFor: -1 });
+
+/** a write path calls this and the next read sees it. */
+export function refreshMembers(): void { C.version += 1; C.done = null; }
+
+async function load(): Promise<void> {
+  const rows = await sql<Row>(
+    `select label, name, kind, bio, domains, capital, consent, joined_at from members`);
+  for (const r of rows) {
+    const had = MEMBER_BY_HANDLE[r.label];
+    if (!had) {
+      /* ─── ⛔ RESOLVABLE, AND NOT IN THE POPULATION. THE GATE TAUGHT ME THIS ──
+         The first version pushed the new member into `MEMBERS` as well, so
+         "all 66 of them" and the network's census would move together.
+         **`npm run job` failed on `/record/bea/followers`: declared 53,
+         rendered 57.** *The social graph is DERIVED over `MEMBERS`, so five
+         members who joined at a door became five followers of somebody they
+         have never heard of.*
+         ⚑ **AND THEIR OWN CONSENT ALREADY SAID SO: `shownInNetwork` defaults to
+         false, because in this record silence is refusal.** A member who has
+         done nothing is resolvable by handle everywhere and appears in a
+         derived population when something real puts them there. *That is `E5`'s
+         subject — what is not yours yet, and what would make it yours.* */
+      const m = fromRow(r);
+      MEMBER_BY_HANDLE[r.label] = m;
+      JOINED.add(r.label);
+      continue;
+    }
+    /* ⚑ A SEEDED MEMBER WHO HAS CHANGED SOMETHING. Only the columns that are
+       NOT NULL overlay the fixture — a null means "ask the record", which is
+       what makes the 65 invented members keep working while they are here. */
+    if (r.name != null) had.name = r.name;
+    if (r.kind != null) had.kind = (r.kind === "organisation" ? "organisation" : "person");
+    if (r.bio != null) had.bio = r.bio;
+    if (r.domains != null) had.domains = r.domains;
+    if (r.capital != null) had.capital = r.capital as Member["capital"];
+    if (r.consent != null) had.consent = r.consent;
+  }
+}
+
+/** ⛔ AWAIT THIS BEFORE READING A MEMBER YOU DID NOT GENERATE. It is cheap,
+ *  idempotent, and it never throws: if the database cannot be reached the
+ *  generated record stands on its own, which is the ruling `D3` took for the
+ *  Wire and `E1` took for the door. */
+export async function hydrate(): Promise<void> {
+  if (C.done && C.doneFor === C.version) return C.done;
+  C.doneFor = C.version;
+  C.done = load().catch(() => { /* the record stands */ });
+  return C.done;
+}
+
+/** the resolver, for a caller that wants to say what it is doing. */
+export function memberOf(handle: string): Member | undefined {
+  return MEMBER_BY_HANDLE[handle];
+}

@@ -13,6 +13,7 @@ import { H, Panel } from "@/components/prim";
 import { Avatar } from "@/components/Picture";
 import { MEMBERS, MEMBER_BY_HANDLE, ME } from "@/lib/seed";
 import { sql } from "@/lib/db/pg";
+import { hydrate } from "@/lib/db/members";
 import { SURFACE_HUE } from "@/lib/palette";
 import { open, COOKIE, TTL_DAYS } from "@/lib/db/session";
 
@@ -33,6 +34,10 @@ export default async function Enter({ searchParams }: { searchParams: Promise<Re
      is the ruling `D3` took for the Wire and `E2` will take for the resolver:
      a door that 500s because a migration has not run is worse than a door
      listing 65 members it can still name. */
+  /* ⛔ ROUND 22 · E2 · AND THE NAMES COME FROM THE RESOLVER. Without this the
+     door lists a member it cannot name — which `E1` handled by printing the
+     handle and `E2` fixes properly. */
+  await hydrate();
   let roll = MEMBERS.map((m) => m.handle);
   try {
     const rows = await sql<{ label: string }>(`select label from members order by label`);

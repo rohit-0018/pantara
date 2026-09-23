@@ -12,6 +12,7 @@
    Run with the dev server up:  npm run join                                 */
 import { chromium } from "playwright";
 import { BASE, aim, budget } from "./_base.mjs";
+import { fillFunnel, finishFunnel, stepOf } from "./_funnel.mjs";
 await aim();
 
 const SELFTEST = process.argv.includes("--selftest");
@@ -60,41 +61,10 @@ if (!saidFree) findings.push(`a free handle was not confirmed free — the field
 
 /* ─── ④ THE FUNNEL, END TO END ──────────────────────────────────────────── */
 B.spend("the eight answers");
-/* ⛔ A FINDING NAMES THE STEP IT STOPPED ON. The first version printed the
-   first 160 characters of `main`, which is the page's own header on every step
-   — a report that is identical whatever went wrong. */
-const where = async () => ((await p.locator("main").innerText()).match(/Step \d of \d · [^\n]+/) || ["off the funnel"])[0];
-const next = async () => {
-  await p.locator('button:has-text("Next")').first().click({ timeout: 8000 }).catch(() => {});
-  await p.waitForTimeout(500);
-};
-await next();                                                   /* → person or company */
-await p.locator('button:has-text("A person")').first().click({ timeout: 8000 }).catch(() => {});
-await next();                                                   /* → fields */
-await p.locator("main button").filter({ hasText: /Front End/ }).first().click({ timeout: 8000 }).catch(() => {});
-await next();                                                   /* → capital */
-await p.locator("main button").filter({ hasText: /Under £50k/ }).first().click({ timeout: 8000 }).catch(() => {});
-await next();                                                   /* → who sees you */
-/* ⚑ THREE QUESTIONS ON ONE STEP, WHICH IS WHY THE BRIEF COUNTS EIGHT ANSWERS
-   AND THE SCREEN SAYS SIX. Each group offers "Anyone" first. */
-for (const g of [0, 1, 2]) {
-  await p.locator("main button").filter({ hasText: /^Anyone$/ }).nth(g).click({ timeout: 6000 }).catch(() => {});
-  await p.waitForTimeout(150);
-}
-await next();                                                   /* → your first screen */
-await p.locator("main button").filter({ hasText: /Take your first job/ }).first()
-  .click({ timeout: 8000 }).catch(() => {});
-await p.waitForTimeout(400);
+await fillFunnel(p, handle);
+const arrived = await finishFunnel(p);
+if (!arrived) findings.push(`the funnel could not be completed — it stopped on "${await stepOf(p)}" with the last control disabled`);
 
-const finish = p.locator('button:has-text("Finish"), button:has-text("Making you a member")').first();
-const canFinish = await finish.isEnabled().catch(() => false);
-if (!canFinish) {
-  findings.push(`the funnel could not be completed — it stopped on "${await where()}" with the last control disabled`);
-} else {
-  await finish.click({ timeout: 8000 }).catch(() => {});
-  await p.waitForURL((u) => !u.pathname.startsWith("/onboarding"), { timeout: 15000 }).catch(() => {});
-  await settle(p);
-}
 const landed = p.url();
 if (!landed.includes(`/record/${handle}`))
   findings.push(`the funnel did not land on the member's own record — it landed on ${landed}`);

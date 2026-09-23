@@ -1,4 +1,5 @@
 import { NOW } from "./taxonomy";
+import { JOINED } from "./joined";
 import { BRICKS, MEMBER_BY_HANDLE } from "./seed";
 import { standingOf } from "./standing";
 import { neighbours, other, mutuals } from "./network";
@@ -36,7 +37,22 @@ export function matchesFor(handle: string, autonomy: Autonomy = "assisted", limi
 
     if (me.domains.includes(b.domain)) {
       score += 30;
-      reasons.push({ label: "Category", detail: `You declared ${b.domain} at onboarding`, rows: [`member.domains[${handle}]`] });
+      /* ─── ROUND 22 · E2 · THE SENTENCE WAS TRUE OF NOBODY ─────────────────
+         ⛔ **"You declared {domain} at onboarding" — about a field onboarding
+         COULD NOT WRITE.** *Driven for this round's §⓪: 8 questions asked, 0 of
+         them reaching any of the 40 fields.* **A sentence the product said with
+         confidence about an act that had never once happened.**
+         ✅ It happens now — `/api/join` writes `members.domains` — **and it is
+         still not true of the 65 members the platform invented, who never saw
+         a door.** *So the claim names the act only for somebody who performed
+         it, and names the record for everybody else.* */
+      reasons.push({
+        label: "Category",
+        detail: JOINED.has(handle)
+          ? `You declared ${b.domain} at onboarding`
+          : `${b.domain} is on your record`,
+        rows: [`member.domains[${handle}]`],
+      });
     }
     const done = BRICKS.filter(
       (x) => x.holder === handle && x.domain === b.domain && (x.state === "verified" || x.state === "settled"),
