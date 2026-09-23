@@ -59,7 +59,50 @@ designs without naming its sources, and the queue will not promote one that fail
 
 ## ① THE ROWS
 
-- [ ] **G1 · ONE SEAM, BUILT ONCE — AND EXACTLY ONE WAY TO WRITE ANYTHING**
+- [x] **G1 · ONE SEAM, BUILT ONCE — AND EXACTLY ONE WAY TO WRITE ANYTHING**
+
+  ✅ **CLOSED. `src/server/acts/` holds four acts, `npm run acts` is the five rules as a gate, and
+  there are ZERO write paths left outside it.** *`npm run walk` is **twenty-six** links.*
+
+  ⛔ **THE FOUR WRITE PATHS ROUNDS 21 AND 22 BUILT AS ROUTES ARE ACTS NOW, BEHAVIOUR UNCHANGED** —
+  `sayOnWire` · `likePost` · `joinPantara` · `changeAboutYourself`. **Each route is four lines of
+  caller.** *The seam did not exist when they were written; `G1`'s end is that no second way to write
+  exists anywhere, so moving them is the row rather than a tidy-up.* ✅ **Every gate those rounds
+  built — `writes`, `mentions`, `likes`, `join`, `profile`, `edit` — is still green, which is what
+  makes it a move and not a rewrite.**
+
+  ✅ **THE FIVE RULES, EACH CHECKED OVER THE TREE:** *one act = one file = one exported action · the
+  viewer is never an argument · every guard is a `WHERE` clause · an act returns what the surface
+  should now show · named after the member's sentence.* ⛔ **Driven to fail with an act that takes
+  `who`, writes to `members` by that name, and reads the session — the gate names it.**
+
+  > # ⛔ **THE RULE'S ONE EXCEPTION IS A FACT, NOT A DECLARATION.**
+  > **`joinPantara` takes a handle and it is not an impersonation hole:** *the handle is not whose act
+  > this is, it is the name being CLAIMED by somebody who has no identity yet.* **A rule with no room
+  > for that act is a rule the door cannot obey.**
+  > ⚑ **SO THE EXEMPTION IS CHECKED RATHER THAN PROMISED: an act may take an identifier only if it
+  > reads NO viewer at all — there is no session to read — and says so in a `NO VIEWER:` line.** *Both
+  > halves, so an act cannot buy its way out with a comment.*
+
+  ⚑ **AND TWO FILES ARE EXEMPT FROM "NO SQL OUTSIDE THE ACTS", EACH WITH ITS REASON IN THE GATE.**
+  *`db/pg.ts` is the SPINE — an act cannot own the thing that creates the tables acts write to — and
+  `db/session.ts` is the thing that MAKES a viewer, which rule 2 says every act READS.* **A list with
+  no reason beside it is how an exemption becomes a habit.**
+
+  > ⛔ **THE GATE REFUSED A NAME AND IT WAS RIGHT: `setOnProfile` IS A STATEMENT, NOT A SENTENCE.**
+  > *Rule 5 — named after what a member would say — so it is `changeAboutYourself`.* **The names are
+  > the product's vocabulary and this is the round that writes thirty-eight of them.**
+
+  > ⚑ **AND THE SELFTEST WAS PASSING ON A FILE THE GATE COULD NOT SEE.** *The injury was written as
+  > `__selftest_impersonate.ts` — and the loop skips anything starting with `_`, which is how
+  > `_shape.ts` stays out of it.* **A reader reporting an absence as a pass, inside the gate written
+  > to catch exactly that.** *§FOUR-V, one level down.*
+
+  ⚑ **WHAT IS DECLARED AND NOT YET SPENT, SAID PLAINLY: `ActBtn`'s `act` prop.** *The component that
+  40 call sites already use can now perform a named act — the pill reads the act's own sentence, a
+  refusal keeps the member's words in the box — **and no call site passes one yet**. `G3` is the next
+  row and it is where the forty begin.* ⛔ **`npm run act` now demands exactly one of `act`, `onAct`
+  or `records` from every button, so the day a call site claims two is the day it is named.**
 
   **THE END.** `ActBtn` can perform a named act. One act is one file, one exported server action, one
   statement. **No second way to write exists anywhere in the product.**

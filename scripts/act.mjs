@@ -21,8 +21,9 @@
    member to trust a confirmation that means nothing.
 
    So the check is structural rather than linguistic, because a verb list would
-   be a guess: every `<ActBtn>` must pass EITHER `onAct` (the surface changes)
-   OR `records=` (it does not, and the pill says so). Neither is a failure.
+   be a guess: every `<ActBtn>` must pass EXACTLY ONE of `act=` (⛔ round 23:
+   a named server action — the ROW moves), `onAct=` (the surface changes) or
+   `records=` (nothing moves, and the pill says so). None is a failure.
    Both is a failure too — a control cannot be both.
    ──────────────────────────────────────────────────────────────────────────── */
 
@@ -71,10 +72,17 @@ export function actFindings() {
         findings.push({ file, line, label, why: "could not find the end of this tag — the rule read 400 chars and stopped" });
         continue;
       }
+      /* ⛔ ROUND 23 · G1 · A THIRD DECLARATION, AND IT IS THE ONE THAT WRITES.
+         `act=` names a server action in `src/server/acts/`: the row moves, the
+         database says so, and the pill reads the act's own sentence. *`onAct`
+         stays what it always was — the SURFACE changes and nothing else — and
+         the two are not the same claim.* */
+      const writes = /\bact=/.test(c.body);
       const acts = /\bonAct=/.test(c.body);
       const records = /\brecords=/.test(c.body);
-      if (acts && records) findings.push({ file, line, label, why: "declares BOTH onAct and records — it cannot be both" });
-      else if (!acts && !records) findings.push({ file, line, label, why: "declares neither onAct nor records — it cannot say whether it changes anything" });
+      const n = [writes, acts, records].filter(Boolean).length;
+      if (n > 1) findings.push({ file, line, label, why: "declares more than one of act, onAct and records — it can only be one of them" });
+      else if (n === 0) findings.push({ file, line, label, why: "declares none of act, onAct or records — it cannot say whether it changes anything" });
     }
   }
   return findings;

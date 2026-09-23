@@ -55,7 +55,7 @@ type Kind = "says" | "asks" | "decides";
 
 export function ActBtn({
   label, done, kind = "says", tone = "ghost", size = "sm", ask, placeholder, full, doneHref,
-  onAct, records,
+  act, onAct, records,
 }: {
   label: string;
   /** what the surface says afterwards, as a sentence about the row */
@@ -73,6 +73,14 @@ export function ActBtn({
   ask?: string;
   placeholder?: string;
   full?: boolean;
+  /** ⛔ ROUND 23 · G1 · THE SEAM. A named act from `src/server/acts/` — one
+   *  file, one server action, one statement, the viewer read from the session
+   *  and never passed. **The pill reads the act's OWN sentence**, because the
+   *  act returns what the surface should now show; a refusal keeps the member's
+   *  words in the box and renders nothing as if it had happened.
+   *  ⚑ `act`, `onAct` and `records` are three different claims and `npm run
+   *  act` fails a button that makes more than one of them. */
+  act?: (note: string) => Promise<{ ok: boolean; says: string; href?: string }>;
   /** ⛔ the surface changes. Fires with the typed note, or "" for says/decides. */
   onAct?: (note: string) => void;
   /** ⛔ nothing outside this button changes, and the pill says only that the
@@ -83,11 +91,16 @@ export function ActBtn({
   const [open, setOpen] = React.useState(false);
   const [v, setV] = React.useState("");
   const [did, setDid] = React.useState("");
+  /* ⛔ ROUND 23 · G1 · a write that can be refused needs somewhere to say so,
+     and a write that is in flight needs to say that too. */
+  const [busy, setBusy] = React.useState(false);
+  const [refused, setRefused] = React.useState<string | null>(null);
+  const [href, setHref] = React.useState<string | undefined>(undefined);
 
   if (did) {
     /* a recorded request is not a confirmed change, and the two do not get the
        same colour: Confirm green means both parties ticked. */
-    const moved = !!onAct;
+    const moved = !!onAct || !!act;
     return (
       <span style={{
         display: "inline-flex", alignItems: "center", gap: 8, minHeight: 30, padding: "5px 12px",
@@ -97,13 +110,29 @@ export function ActBtn({
         fontSize: 11.5, fontWeight: 650, maxWidth: "100%",
       }}>
         {did}
-        {doneHref && <Link href={doneHref} style={{ textDecoration: "underline", flex: "0 0 auto" }}>Open it</Link>}
+        {(href ?? doneHref) && <Link href={(href ?? doneHref)!} style={{ textDecoration: "underline", flex: "0 0 auto" }}>Open it</Link>}
       </span>
     );
   }
 
-  const commit = () => {
+  const commit = async () => {
     const note = v.trim();
+    /* ⛔ THE ACT IS THE TRUTH AND THE COPY FOLLOWS IT. `done` is what the
+       surface HOPED to say; the act says what actually happened, because it is
+       the thing that knows. */
+    if (act) {
+      setBusy(true); setRefused(null);
+      const out = await act(note).catch(() => null);
+      setBusy(false);
+      if (!out || !out.ok) {
+        setRefused(out?.says ?? "The record could not be reached — nothing moved and your words are still here.");
+        return;   /* the note stays in the box */
+      }
+      setHref(out.href);
+      setDid(out.says);
+      setOpen(false);
+      return;
+    }
     /* ⛔ THE COPY IS BOUND TO WHAT ACTUALLY HAPPENS. A button that only records
        does not get to describe a change it did not make. */
     setDid(
@@ -117,10 +146,11 @@ export function ActBtn({
 
   return (
     <span style={{ display: "grid", gap: 8, width: full ? "100%" : undefined }}>
-      <Btn tone={tone} size={size} full={full}
-        onClick={() => (kind === "says" ? commit() : setOpen((o) => !o))}>
-        {label}
+      <Btn tone={tone} size={size} full={full} disabled={busy}
+        onClick={() => (kind === "says" ? void commit() : setOpen((o) => !o))}>
+        {busy ? "Writing…" : label}
       </Btn>
+      {refused && <span className="cmp-refused">{refused}</span>}
 
       <AnimatePresence initial={false}>
         {open && (
@@ -144,8 +174,9 @@ export function ActBtn({
               )}
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 <Btn size="sm" tone={tone === "ghost" ? "solid" : tone}
-                  disabled={kind === "asks" && v.trim().length < 2}
-                  onClick={commit}>{kind === "decides" ? "Yes, do it" : "Send it"}</Btn>
+                  disabled={busy || (kind === "asks" && v.trim().length < 2)}
+                  onClick={() => void commit()}>
+                  {busy ? "Writing…" : kind === "decides" ? "Yes, do it" : "Send it"}</Btn>
                 <Btn size="sm" onClick={() => setOpen(false)}>Not now</Btn>
               </div>
             </div>
