@@ -89,6 +89,9 @@ export const EXAMPLE = {
   "/life": "/life?preview=1",
   "/life/[handle]": "/life/ines",
   "/make": "/make",
+  /* ⛔ ROUND 25 · J3 · it renders for a member with nothing to prove too,
+     which is why it is loadable at all — that page’s own comment carries why. */
+  "/verify": "/verify",
   "/market": "/market",
   "/market/[lens]": "/market/returned",
   "/money": "/money",

@@ -18,7 +18,7 @@ import { viewer } from "@/lib/db/session";
 import { uuidv7 } from "@/lib/db/uuid";
 import { CODE_RE, HANDLE_RE, plan, type Known } from "@/lib/mentions";
 import { MEMBER_BY_HANDLE } from "@/lib/seed";
-import { did, refused, type Did } from "./_shape";
+import { did, refused, type Did, mustBeVerified } from "./_shape";
 
 const SPEAKS = new Set(["say", "ask"]);
 
@@ -27,6 +27,11 @@ export async function sayOnWire(input: {
 }): Promise<Did> {
   const who = await viewer();
   if (!who) return refused("You are not signed in, so there is nobody to write it under.", "nobody");
+  /* ⛔ ROUND 25 · J3 · AND THE ADDRESS HAS TO HAVE BEEN PROVEN. *A check stops
+     an act, never a read* — `_shape.ts` carries the one sentence and why it is
+     an `if` rather than a fourteenth copy of a `where` clause. */
+  const unproven = mustBeVerified(who);
+  if (unproven) return unproven;
 
   const act = String(input.act ?? "");
   const body = String(input.body ?? "").trim();

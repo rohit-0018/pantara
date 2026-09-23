@@ -942,6 +942,63 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   color: var(--color-ink-2); flex: 1 1 260px; min-width: 0;
 }
 
+/* ⛔ ROUND 25 · J3 · THE CODE SCREEN. `notes/door-credential-sources.md` ②:
+   heading, one line with the address echoed, one full-width field, the answer
+   DIRECTLY UNDER IT, one filled primary and one quiet way out. The modal over a
+   black void is refused — this product's door is a page. */
+.vf { display: grid; gap: 14px; max-width: 52ch; padding: 24px 0 60px; }
+.vf h1 {
+  font-family: var(--font-display); font-size: var(--t-display);
+  letter-spacing: -0.03em; line-height: 1.05; margin: 0; color: var(--color-ink);
+}
+.vf p { margin: 0; font-size: var(--t-body); line-height: 1.55; color: var(--color-ink-2); }
+.vf p b { color: var(--color-ink); font-weight: 700; }
+.vf p span { display: block; margin-top: 6px; color: var(--color-ink-3); }
+.vf form { display: grid; gap: 8px; margin-top: 6px; }
+.vf label {
+  font-size: var(--t-meta); font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--color-ink-3);
+}
+.vf input {
+  height: 60px; padding: 0 20px; border: 0; outline: none;
+  border-radius: var(--r-sm); background: var(--color-sunk);
+  font-size: var(--t-title); letter-spacing: 0.34em; color: var(--color-ink);
+  font-family: var(--font-mono); width: 100%;
+}
+/* the answer, under the field it is about, in ink rather than in a colour —
+   `BRIEF-14`: a ground on a single element distinguishes nothing */
+.vf i {
+  font-style: normal; font-size: var(--t-meta); line-height: 1.5; color: var(--color-ink);
+  border-left: 2px solid var(--color-delivered); padding-left: 9px;
+}
+.vf i[data-ok] { border-left-color: var(--color-verified); color: var(--color-ink-2); }
+.vf-go { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 4px; }
+
+/* ⛔ ROUND 25 · J3 · THE CREDENTIAL FIELDS ON THE JOIN FUNNEL.
+   `notes/door-credential-sources.md` ③ — refero `4fd4d6f2` (Zara, sign in):
+   **small uppercase labels and a strict vertical rhythm**, taken. Its severity
+   refused: this product has radii tokens and a warm ground, and §④ says a
+   reference may never decide what colour it is.
+   ⚑ **EACH REFUSAL SITS UNDER ITS OWN FIELD** — the Bezi screen's rule, which
+   is round sixteen's: the thing that answers sits with the thing you typed. */
+.ob-cred { display: grid; gap: 6px; margin-top: 4px; }
+.ob-cred label {
+  font-size: var(--t-meta); font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--color-ink-3); margin-top: 8px;
+}
+.ob-cred input {
+  height: 52px; padding: 0 20px; border: 0; outline: none;
+  border-radius: var(--r-pill); background: var(--color-sunk);
+  font-size: var(--t-lead); color: var(--color-ink); font-family: inherit; width: 100%;
+}
+.ob-cred i {
+  font-style: normal; font-size: var(--t-meta); line-height: 1.45; color: var(--color-ink);
+  border-left: 2px solid var(--color-delivered); padding-left: 9px;
+}
+.ob-cred em {
+  font-style: normal; font-size: var(--t-meta); line-height: 1.45; color: var(--color-ink-3);
+}
+
 /* ⛔ ROUND 25 · J1 · THE PRODUCT SAYING IT IS READING THE GENERATED RECORD.
    `disputed` is the hue: this is the one state in the product where what is on
    screen is not what has happened, and nothing else wears it on a whole strip.
@@ -954,7 +1011,10 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 }
 .fb b { font-size: var(--t-meta); font-weight: 700; letter-spacing: 0.02em; }
 .fb span { font-size: var(--t-body); line-height: 1.5; }
-.fb i { font-style: normal; font-size: var(--t-meta); opacity: 0.8; }
+/* ⛔ NO `opacity` — `npm run at-rest` fails a faint element at rest and it is
+   right to: a reason nobody can read is a reason nobody has. The quiet comes
+   from the ink ramp, which is what the ramp is for. */
+.fb i { font-style: normal; font-size: var(--t-meta); color: var(--color-disputed); }
 
 /* ⛔ ROUND 24 · H4 · THE ANALYST'S ANSWER WHERE THE WORK IS. One block, its own
    quiet ground, the scope line in mono because it is the denominator and not

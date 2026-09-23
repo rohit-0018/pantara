@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { readEmail, readPassword, MIN_PASSWORD } from "@/lib/credential";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Label, H, Panel, Chip, Btn, Refusal, Seal, Money, DomainMark } from "./prim";
@@ -17,7 +18,15 @@ import type { DomainId } from "@/lib/types";
    what a member is shown and what they may join. Each step persists, so leaving
    returns you to the step you stopped at rather than to the beginning. */
 
-const STEPS = ["Handle", "Person or company", "Fields", "Capital", "Who sees you", "Your first screen"] as const;
+/* ⛔ ROUND 25 · J3 · STEP ONE IS "YOUR ACCOUNT" AND IT IS STILL SIX STEPS.
+   *His words: "Email and password and the email gets a one time code."* **The
+   handle, the address and the password are the three facts that MAKE an account
+   and they belong on one screen** — and adding a seventh step would have
+   shifted every index in `READS` and `done`, which are keyed by position.
+   ⚑ *That is the re-roll landmine's third form — a shifted POSITION — wearing
+   different clothes, and `CLAUDE.md` §① says key it to what it is, not to where
+   it sits. Here the cheapest correct answer was not to move anything.* */
+const STEPS = ["Your account", "Person or company", "Fields", "Capital", "Who sees you", "Your first screen"] as const;
 
 /* ─── ROUND 9V · V-F3 · WHERE THE ANSWER LANDS — Onboarding's signature ───────
 
@@ -121,6 +130,15 @@ export function Onboard({
      ⚑ The rule is `lib/handles.ts` and the writer reads the same file — one
      rule, two readers, so the field cannot say yes to something `/api/join`
      will refuse. */
+  /* ⛔ ROUND 25 · J3 · THE CREDENTIAL, AND NEITHER IS OPTIONAL. *`lib/credential.ts`
+     is the one home of both rules, read here and again inside `joinPantara` —
+     `E1` paid for a handle checked in two places that disagreed about a
+     hyphen.* **These are never written to a browser key**, which every other
+     answer on this funnel was until round 22. */
+  const [email, setEmail] = React.useState("");
+  const [password, setPassword] = React.useState("");
+  const mailSays = email.length ? readEmail(email) : null;
+  const passSays = password.length ? readPassword(password) : null;
   const [verdict, setVerdict] = React.useState<null | { ok: boolean; why?: string }>(null);
   const [asking, setAsking] = React.useState(false);
   React.useEffect(() => {
@@ -141,7 +159,8 @@ export function Onboard({
   const [refused, setRefused] = React.useState<string | null>(null);
 
   const done = [
-    handle.length >= 3 && verdict?.ok === true, kind !== null, picked.length > 0, capital !== null,
+    handle.length >= 3 && verdict?.ok === true && readEmail(email).ok && readPassword(password).ok,
+    kind !== null, picked.length > 0, capital !== null,
     Object.values(consent).every(Boolean), finishedBy !== null,
   ];
   const canNext = done[step];
@@ -209,7 +228,7 @@ export function Onboard({
           <Panel>
             <div style={{ display: "grid", gap: 20 }}>
               {step === 0 && (
-                <Field title="Claim a handle" why="This becomes the key of every row you ever appear on — standing, confirmations, settlements all point at it. You claim it once and it cannot be transferred.">
+                <Field title="Claim a handle and set a password" why="The handle becomes the key of every row you ever appear on — standing, confirmations, settlements all point at it. You claim it once and it cannot be transferred.">
                   <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
                     <span style={{ display: "flex", alignItems: "center", gap: 8, height: 52, padding: "0 20px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", flex: 1, minWidth: 240 }}>
                       <span className="fig" style={{ fontSize: 17.5, color: "var(--color-ink-3)" }}>@</span>
@@ -258,6 +277,29 @@ export function Onboard({
                       Derived from the handle.
                     </span>
                   )}
+
+                  {/* ⛔ ROUND 25 · J3 · THE ADDRESS AND THE PASSWORD, ON THE SAME
+                      SCREEN AS THE HANDLE, because the three of them are what an
+                      account IS. `notes/door-credential-sources.md` ③ — refero
+                      `4fd4d6f2` (Zara, sign in): small uppercase labels and a
+                      strict vertical rhythm, taken; its severity refused.
+                      ⚑ AND EACH REFUSAL SITS UNDER ITS OWN FIELD, which is the
+                      Bezi screen's rule (`notes/…` ②) and round sixteen's. */}
+                  <span className="ob-cred">
+                    <label htmlFor="ob-email">Email</label>
+                    <input id="ob-email" type="email" autoComplete="email" value={email}
+                      onChange={(e) => setEmail(e.target.value.trim())}
+                      placeholder="you@example.com" />
+                    {mailSays && !mailSays.ok && <i>{mailSays.why}</i>}
+
+                    <label htmlFor="ob-pass">Password</label>
+                    <input id="ob-pass" type="password" autoComplete="new-password" value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder={`${MIN_PASSWORD} characters at least`} />
+                    {passSays && !passSays.ok
+                      ? <i>{passSays.why}</i>
+                      : <em>A code goes to that address. Nothing on the account can act until it comes back.</em>}
+                  </span>
                 </Field>
               )}
 
@@ -419,7 +461,7 @@ export function Onboard({
                              They were written to a browser key and read by
                              nothing; the writer maps each one onto the field
                              `npm run answers` says it feeds. */
-                          body: JSON.stringify({ handle, kind, picked, capital, consent, finishedBy }),
+                          body: JSON.stringify({ handle, email, password, kind, picked, capital, consent, finishedBy }),
                         }).catch(() => null);
                         /* ⛔ `ok` IS NOT AN ANSWER, IT IS A STATUS. Driven: a
                            cookieless POST to a route the public set had not been

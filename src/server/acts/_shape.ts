@@ -50,3 +50,23 @@ export const refused = (says: string, why: Why = "refused"): Did => ({ ok: false
 /** every caller maps the kind the same way, in one place */
 export const statusOf = (why: Why | undefined): number =>
   why === "nobody" ? 401 : why === "not-yours" ? 403 : why === "not-here" ? 404 : 400;
+
+/* ─── ROUND 25 · J3 · AN UNVERIFIED ACCOUNT MAY READ AND MAY NOT ACT ────────
+   ⛔ **THE SAME SHAPE AS EVERY OTHER GATE IN THIS PRODUCT: a check stops an
+   ACT, never a READ.** *`J3`'s own words, and it is why this lives beside the
+   refusal and not in the middle-ware.*
+
+   ⚑ **AND WHY IT IS AN `if` WHEN RULE 3 SAYS EVERY GUARD IS A `WHERE`.** *That
+   rule's reason is "a guard in the caller is one a new caller forgets" — and
+   the caller of an act's statement is the ACT.* **There is no second caller: no
+   write path exists outside `src/server/acts/`, which `npm run acts` asserts
+   over the whole tree.** *The alternative — `and exists (select 1 from
+   credentials …)` bolted onto fourteen different statements — is the same rule
+   written fourteen times, which is the fault this file exists to stop.* */
+export function mustBeVerified(who: { handle: string; verified: boolean } | null): Did | null {
+  if (!who) return refused("You are not signed in.", "nobody");
+  if (who.verified) return null;
+  return refused(
+    "The address on this account has not been proven yet, so nothing can be written from it. The code was sent when you joined — ask for another if it has gone.",
+    "not-yours");
+}

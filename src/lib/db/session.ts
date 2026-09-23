@@ -27,7 +27,14 @@ import { COOKIE } from "../public";
 export { COOKIE };
 export const TTL_DAYS = 30;
 
-export interface Viewer { handle: string; id: string }
+export interface Viewer {
+  handle: string;
+  id: string;
+  /** ⛔ ROUND 25 · J3 · has the address on this account been proven. *An
+   *  unverified account may READ and may not ACT, and an INVENTED member has no
+   *  credential row at all — so `false` is the honest answer for all of them.* */
+  verified: boolean;
+}
 
 /** ⛔ THE ONE RESOLVER. Null when there is no live session — which is a real
  *  state this round invents: before it, every request was Ines. */
@@ -47,11 +54,19 @@ export async function viewer(): Promise<Viewer | null> {
      stranger cannot be signed in when the thing that holds sessions is gone —
      that is not an error, it is the honest answer** — and `lib/db/reached.ts`
      is what puts it on screen. */
-  let rows: { handle: string; id: string; expires_at: string }[] = [];
+  let rows: { handle: string; id: string; expires_at: string; verified_at: string | null }[] = [];
   try {
-    rows = await sql<{ handle: string; id: string; expires_at: string }>(
-      `select m.label as handle, m.id::text as id, s.expires_at
-         from sessions s join members m on m.id = s.member_id
+    /* ⛔ ROUND 25 · J3 · AND WHETHER THE ADDRESS HAS BEEN PROVEN, in the same
+       read. *An act needs it before every write — "an unverified account may
+       READ and may not ACT" — and a second round trip per act to learn one
+       boolean is a second round trip per act.* **An invented member has no
+       credential row, so the left join gives them `null`, which is the honest
+       answer for all 160-odd of them.** */
+    rows = await sql<{ handle: string; id: string; expires_at: string; verified_at: string | null }>(
+      `select m.label as handle, m.id::text as id, s.expires_at, c.verified_at
+         from sessions s
+         join members m on m.id = s.member_id
+    left join credentials c on c.member_id = m.id
         where s.token = $1`, [token]);
     noteRead("the session", true);
   } catch (e) {
@@ -63,7 +78,7 @@ export async function viewer(): Promise<Viewer | null> {
   /* ⚑ EXPIRY IS CHECKED ON THE READ, not swept by a job. A session table with
      a cleaner is a second system; a `where` clause is not. */
   if (Number(r.expires_at) < NOW) return null;
-  return { handle: r.handle, id: r.id };
+  return { handle: r.handle, id: r.id, verified: r.verified_at !== null };
 }
 
 /** sign in as a member who exists. Returns the token to set as a cookie. */

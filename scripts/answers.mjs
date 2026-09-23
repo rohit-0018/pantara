@@ -21,7 +21,8 @@
         map does not name is the fault this file exists to catch.
 
      node scripts/answers.mjs                                               */
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 
 /* ⛔ THE MAP. One row per ANSWER, and the field is a path into the shape the
    record already has — `Member.domains`, `Consent.recordVisibility`. Nothing
@@ -35,6 +36,13 @@ const MAP = [
   ["consent.card",   "who sees your card",        "Consent.cardVisibility",       "E2"],
   ["consent.contact","who may contact you",       "Consent.contactable",          "E2"],
   ["finishedBy", "your first screen",             "PersonalCard.firstScreen",     "⛔ E3 — the field does not exist yet"],
+  /* ⛔ ROUND 25 · J3 · TWO DESTINATIONS THAT ARE COLUMNS AND NOT FIELDS, WHICH
+     IS THE WHOLE RULING. *`J4`: the absence of a credential ROW is the boundary
+     between real and invented — so a nullable field on `Member` would have made
+     that boundary a value somebody could set by accident.* **A lowercase path is
+     a table and is checked against the migrations.** */
+  ["email",      "the address a code goes to",    "credentials.email",            "J3"],
+  ["password",   "the password",                  "credentials.password_hash",    "J3 · hashed, never recoverable"],
 ];
 
 const types = readFileSync("src/lib/types.ts", "utf8");
@@ -57,10 +65,31 @@ const findings = [];
 const seenField = new Map();
 let missing = 0;
 
+/* ⛔ ROUND 25 · J3 · A DESTINATION MAY BE A COLUMN. *Every answer before this
+   round landed on a TypeScript interface; the credential deliberately does not
+   — see the map's own note — so a lowercase path is read out of the migrations
+   instead.* **The check is the same question asked of the right file.** */
+const sqlText = readdirSync("db/migrations").filter((f) => f.endsWith(".sql"))
+  .map((f) => readFileSync(join("db/migrations", f), "utf8")).join("\n");
+const columnsOf = (table) => {
+  const m = sqlText.match(new RegExp(`create table if not exists ${table} \\(([\\s\\S]*?)\\n\\);`));
+  const own = new Set();
+  if (m) for (const line of m[1].split("\n")) {
+    const c = line.trim().match(/^([a-z_]+)\s+[a-z]/);
+    if (c) own.add(c[1]);
+  }
+  for (const a of sqlText.matchAll(new RegExp(`alter table ${table} add column if not exists ([a-z_]+)`, "g"))) own.add(a[1]);
+  return own;
+};
+
 for (const [answer, says, path, owner] of MAP) {
   const [shape, field] = path.split(".");
-  const set = SHAPES[shape];
-  if (!set) { findings.push(`${path}: there is no interface ${shape} in types.ts`); continue; }
+  const isTable = /^[a-z]/.test(shape);
+  const set = isTable ? columnsOf(shape) : SHAPES[shape];
+  if (!set || !set.size) {
+    findings.push(isTable ? `${path}: no migration creates a table ${shape}` : `${path}: there is no interface ${shape} in types.ts`);
+    continue;
+  }
   if (!set.has(field)) { missing++; if (!/E3/.test(owner)) findings.push(`${path}: ${shape} has no field ${field}`); }
   if (seenField.has(path)) findings.push(`${path}: claimed by both ${seenField.get(path)} and ${answer}`);
   seenField.set(path, answer);
@@ -78,14 +107,19 @@ for (const c of collected) {
     findings.push(`${c}: the funnel collects it and the map does not name it`);
 }
 
-console.log(`\n  THE EIGHT ANSWERS — ${MAP.length} mapped · ${collected.size - NOT_ANSWERS.size} collected by the funnel\n`);
+console.log(`\n  THE ANSWERS — ${MAP.length} mapped · ${collected.size - NOT_ANSWERS.size} collected by the funnel\n`);
 for (const [answer, says, path, owner] of MAP) {
   const [shape, field] = path.split(".");
-  const ok = SHAPES[shape]?.has(field);
+  /* ⛔ ROUND 25 · J3 · THE SAME TWO SOURCES THE CHECK ABOVE USES. *The first
+     version of this line read `SHAPES` only, so the two destinations that are
+     COLUMNS printed with the mark for "this field does not exist yet" while the
+     check three inches above them passed.* **A report that disagrees with its
+     own gate is worse than no report.** */
+  const ok = /^[a-z]/.test(shape) ? columnsOf(shape).has(field) : SHAPES[shape]?.has(field);
   console.log(`    ${ok ? "✓ " : "⛔"} ${says.padEnd(26)} → ${path.padEnd(30)} ${owner}`);
 }
 console.log(`\n    ⚑ ${missing} answer(s) name a field that does not exist yet, and each says which row owns it.`);
-console.log(`    ⛔ Until E2 lands, all eight go to one browser key that 1 file writes and 0 files read.\n`);
+console.log(`    ⛔ Until E2 lands, the eight go to one browser key that 1 file writes and 0 files read.\n`);
 
 if (findings.length) {
   console.log(`  ⛔ ${findings.length} finding(s)\n${findings.map((f) => "    " + f).join("\n")}\n`);

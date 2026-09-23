@@ -14,8 +14,22 @@
 
    ⚑ **THE SESSION IS NOT ITS JOB.** `src/lib/db/session.ts` mints the token and
    the route sets the cookie — *the act writes the member, and the thing that
-   makes a viewer stays the one file that knows how.*                       */
-import { sql } from "@/lib/db/pg";
+   makes a viewer stays the one file that knows how.*
+
+   ── ⛔ ROUND 25 · J3 · AND IT TAKES A CREDENTIAL NOW ────────────────────────
+
+   **His words, and they are the specification:** *"Email and password and the
+   email gets a one time code for verification of the email."*
+   ⛔ **NEITHER IS OPTIONAL**, and the member, the credential and the first code
+   are ONE transaction with a name of its own: *a member row with no credential
+   is an invented member by this round's own definition, and joining must never
+   make one of those.*
+   ⚑ **THE PASSWORD IS HASHED BEFORE IT REACHES A STATEMENT** and the code is
+   hashed too — `lib/db/secret.ts` carries why.                              */
+import { tx } from "@/lib/db/pg";
+import { hashSecret, mintCode, CODE_TTL_MS } from "@/lib/db/secret";
+import { readEmail, readPassword } from "@/lib/credential";
+import { deliverCode } from "@/lib/db/mail";
 import { uuidv7 } from "@/lib/db/uuid";
 import { readHandle } from "@/lib/handles";
 import { toCapital, toConsent } from "@/lib/answers";
@@ -25,13 +39,24 @@ import { DOMAINS } from "@/lib/taxonomy";
 import { did, refused, type Did } from "./_shape";
 
 export async function joinPantara(answers: {
-  handle: string; kind?: unknown; picked?: unknown; capital?: unknown;
+  handle: string; email?: unknown; password?: unknown;
+  kind?: unknown; picked?: unknown; capital?: unknown;
   consent?: { record?: string; card?: string; contact?: string };
 }): Promise<Did> {
   const handle = String(answers.handle ?? "").trim().toLowerCase();
   const shape = readHandle(handle);
   if (!shape.ok) return refused(shape.why);
   if (MEMBER_BY_HANDLE[handle]) return refused("Taken by a member who is already here — try another.", "not-yours");
+
+  /* ⛔ ROUND 25 · J3 · AND NEITHER OF THESE IS OPTIONAL. *`lib/credential.ts`
+     holds both rules so the FIELD and the ACT read the same one — `E1` paid for
+     a handle checked in two places that disagreed about a hyphen.* */
+  const email = String(answers.email ?? "").trim().toLowerCase();
+  const password = String(answers.password ?? "");
+  const mail = readEmail(email);
+  if (!mail.ok) return refused(mail.why);
+  const pass = readPassword(password);
+  if (!pass.ok) return refused(pass.why);
 
   const kind = answers.kind === "organisation" ? "organisation" : answers.kind === "person" ? "person" : null;
   const picked = Array.isArray(answers.picked)
@@ -42,16 +67,36 @@ export async function joinPantara(answers: {
 
   const at = Date.now();
   const id = uuidv7(at);
+  const code = mintCode();
   try {
-    await sql(
-      `insert into members (id, label, kind, domains, capital, consent, joined_at)
-       values ($1,$2,$3,$4,$5,$6,$7)`,
-      [id, handle, kind, JSON.stringify(picked), capital, JSON.stringify(consent), at]);
+    /* ⛔ ONE TRANSACTION WITH A NAME OF ITS OWN: the member, the credential and
+       the first code, or none of them. *A member row with no credential is an
+       INVENTED member by this round's own definition — the absence of a
+       credential row IS the boundary — so joining must never make one.* */
+    await tx(async (q) => {
+      await q(
+        `insert into members (id, label, kind, domains, capital, consent, joined_at)
+         values ($1,$2,$3,$4,$5,$6,$7)`,
+        [id, handle, kind, JSON.stringify(picked), capital, JSON.stringify(consent), at]);
+      await q(
+        `insert into credentials (member_id, email, password_hash, created_at)
+         values ($1::uuid, $2::text, $3::text, $4::bigint)`,
+        [id, email, hashSecret(password), at]);
+      await q(
+        `insert into email_codes (id, member_id, code_hash, expires_at, created_at)
+         values ($1::uuid, $2::uuid, $3::text, $4::bigint, $5::bigint)`,
+        [uuidv7(at + 1), id, hashSecret(code), at + CODE_TTL_MS, at]);
+    });
   } catch (e) {
     console.error("[pantara] joinPantara refused:", e);
-    return refused("Taken by a member who is already here — try another.", "not-yours");
+    /* ⛔ ONE SENTENCE FOR BOTH COLLISIONS. *A handle that is taken and an address
+       that is already here are two different facts, and saying which is an
+       account-enumeration hole on the one screen a stranger can reach.* */
+    return refused("That handle or that address is already here — try another.", "not-yours");
   }
   /* the next read sees them — `hydrate()` caches per process */
   refreshMembers();
-  return did(`@${handle} exists.`, `members[${handle}]`, { handle, id }, `/record/${handle}`);
+  await deliverCode(email, code);
+  return did(`@${handle} exists. A six-digit code is on its way to ${email}.`,
+    `members[${handle}]`, { handle, id }, `/verify`);
 }

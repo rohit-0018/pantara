@@ -18,7 +18,7 @@ import { viewer } from "@/lib/db/session";
 import { refreshMembers } from "@/lib/db/members";
 import { toCapital, toConsent } from "@/lib/answers";
 import { DOMAINS } from "@/lib/taxonomy";
-import { did, refused, type Did } from "./_shape";
+import { did, refused, type Did, mustBeVerified } from "./_shape";
 
 const text = (v: unknown, max: number) => {
   const s = String(v ?? "").trim();
@@ -41,6 +41,11 @@ const WRITABLE: Record<string, (v: unknown) => unknown> = {
 export async function changeAboutYourself(field: string, value: unknown): Promise<Did> {
   const who = await viewer();
   if (!who) return refused("You are not signed in, so there is no profile to change.", "nobody");
+  /* ⛔ ROUND 25 · J3 · AND THE ADDRESS HAS TO HAVE BEEN PROVEN. *A check stops
+     an act, never a read* — `_shape.ts` carries the one sentence and why it is
+     an `if` rather than a fourteenth copy of a `where` clause. */
+  const unproven = mustBeVerified(who);
+  if (unproven) return unproven;
   if (!Object.prototype.hasOwnProperty.call(WRITABLE, field))
     return refused(`“${field}” is not a field you set. Verification, credentials and your tier are the platform's own — the ruling is on your record.`, "not-yours");
 

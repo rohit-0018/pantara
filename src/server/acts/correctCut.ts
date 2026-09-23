@@ -16,12 +16,17 @@ import { tx } from "@/lib/db/pg";
 import { viewer } from "@/lib/db/session";
 import { uuidv7 } from "@/lib/db/uuid";
 import { correct } from "@/lib/cut/correct";
-import { did, refused, type Did } from "./_shape";
+import { did, refused, type Did, mustBeVerified } from "./_shape";
 import type { DraftBrick } from "@/lib/types";
 
 export async function correctCut(cutId: string, text: string): Promise<Did> {
   const who = await viewer();
   if (!who) return refused("You are not signed in, so there is no conversation to correct.", "nobody");
+  /* ⛔ ROUND 25 · J3 · AND THE ADDRESS HAS TO HAVE BEEN PROVEN. *A check stops
+     an act, never a read* — `_shape.ts` carries the one sentence and why it is
+     an `if` rather than a fourteenth copy of a `where` clause. */
+  const unproven = mustBeVerified(who);
+  if (unproven) return unproven;
   const said = text.trim();
   if (!said) return refused("Say what should change.", "refused");
 

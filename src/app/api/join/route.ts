@@ -20,7 +20,12 @@ export async function POST(req: Request) {
   try { b = await req.json(); } catch { return NextResponse.json({ error: "unreadable" }, { status: 400 }); }
 
   const out = await joinPantara({
-    handle: String(b.handle ?? ""), kind: b.kind, picked: b.picked, capital: b.capital,
+    handle: String(b.handle ?? ""),
+    /* ⛔ ROUND 25 · J3 · AND THE CREDENTIAL. *Neither is optional and both are
+       checked again inside the act — a route is a caller, and a caller's
+       validation is one a new caller forgets.* */
+    email: b.email, password: b.password,
+    kind: b.kind, picked: b.picked, capital: b.capital,
     consent: (b.consent ?? {}) as { record?: string; card?: string; contact?: string },
   });
   if (!out.ok) return NextResponse.json({ error: out.says }, { status: statusOf(out.why) });

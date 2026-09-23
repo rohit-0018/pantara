@@ -52,8 +52,8 @@ not how a screen LOOKS but how it is ORDERED and where the action sits.**
 ### `/`
 - **for:** Where everything is, and what is happening in each of them.
 - **primary:** Browse the market
-- **first:** Every place in Pantara
-- **second:** You name the price. You name the deadline. Nobody else does.
+- **first:** You name the price. You name the deadline. Nobody else does. ⛑ **ROUND 25 · J3 · DECLARED FOR A MEMBER WITH NO HISTORY, WHICH IS WHAT EVERY INSTRUMENT NOW SEES.** *Invented members cannot be signed in as, so a gate joins a fresh account — and the row that used to be true was true of the protagonist.*
+- **second:** Every place in Pantara
 - **onward:** /market
 - **facts:** every place as a name, a live figure and one line saying what it is for — ⛔ **`ROUND 18` S5: a map that shows where things are HAPPENING is navigation; a list of names is a table of contents** · the twelve fields as a navigable bar, each a link · settled-per-week as a line · a standing interval as a band · every figure carried by its own drawing and never restated in the prose beside it.
 
@@ -117,10 +117,10 @@ not how a screen LOOKS but how it is ORDERED and where the action sits.**
 
 ### `/make`
 - **for:** Pantara Studio. Start something new, or open something already running — the bench, your projects, the order they happen in and where the money is.
-- **primary:** Start something new
-- **first:** Finished work nobody has closed
-- **second:** £527k
-- **onward:** /block/
+- **primary:** Make work ⛑ **ROUND 25 · J3 · DECLARED FOR A MEMBER WITH NO HISTORY, WHICH IS WHAT EVERY INSTRUMENT NOW SEES.** *Invented members cannot be signed in as, so a gate joins a fresh account — and the row that used to be true was true of the protagonist.* *A member already running something meets their own first act in its place; the bench is what is there for everybody.*
+- **first:** Make the work
+- **second:** a money figure
+- **onward:** /brick/
 - **facts:** a cut as a plan with a week axis · a price as the record's median for that type · a duration as the median WHOLE JOB, posted to verified, and the figure says so · the difference between three cuts as a figure, not a sentence · ⛔ **`ROUND 20B` B1, THE TWO HALVES JOINED: this is ONE tab and the half with something in it LEADS** — a member running work opens onto what is running and the bench is a door; a member running nothing opens onto the bench at full height. *Nothing is hidden from either; what changes is which half is open on arrival, computed from the member's own record.* ⛔ **AND IT STAYS AT `/make`: `/make` carries 23 inbound references and a `/studio` slug would orphan every one of them. The NAME is his and lives once, in `surfaces.ts`.**
 
 ### `/projects`
@@ -264,7 +264,7 @@ not how a screen LOOKS but how it is ORDERED and where the action sits.**
 
 ### `/block/BL-0104`
 - **for:** The whole piece of work: what blocks what, who is on it, when it lands, and what it is worth.
-- **primary:** Declare 1 job done
+- **primary:** Tell me when a step opens ⛑ **ROUND 25 · J3 · DECLARED FOR A MEMBER WITH NO RELATIONSHIP TO THIS WORK, which is what every instrument now sees** — invented members cannot be signed in as, so a gate joins a fresh account. *`lib/acts.ts` computes the hero from the member's own relationship to each job, so a member holding work here meets THEIR act in its place; this is the one that is there for anybody.*
 - **first:** Delivery layer to mainnet
 - **second:** £949,680
 - **onward:** /brick/
@@ -272,7 +272,7 @@ not how a screen LOOKS but how it is ORDERED and where the action sits.**
 
 ### `/venture/ostium`
 - **for:** Everything one venture is carrying, and what is holding it up.
-- **primary:** Declare 1 job done
+- **primary:** Take the one job that is open ⛑ **ROUND 25 · J3 · DECLARED FOR A MEMBER WITH NO RELATIONSHIP TO THIS WORK, which is what every instrument now sees** — invented members cannot be signed in as, so a gate joins a fresh account. *`lib/acts.ts` computes the hero from the member's own relationship to each job, so a member holding work here meets THEIR act in its place; this is the one that is there for anybody.*
 - **first:** Ostium
 - **second:** 4 jobs are holding it up
 - **onward:** /brick/
@@ -351,6 +351,14 @@ declared.**
 - **second:** Committed, and out of everybody's reach
 - **onward:** /money
 - **facts:** every held sum with the criterion that releases it · the job behind each figure, as a door · ⛔ **the act is the ROW the figure is made of: a money view's subject is a set of jobs, and the thing to do is open the one at the front of it, not read the total again.**
+
+### `/verify`
+- **for:** Prove the address on your account is yours, with the six-digit code that was sent to it.
+- **primary:** none — this surface has one act and it exists only while there is something to prove. ⛔ **An account whose address is already proven has nothing to press here**, which is the state anything driving the product arrives in, and the alternative — bouncing them to `/` — is `ROUND-15`'s silent refusal.
+- **first:** The address on this account
+- **second:** the address the code went to
+- **onward:** /
+- **facts:** ⛔ **the address echoed in the sentence** — refero `32f57b75`, and the one thing a member who mistyped their own email cannot find out any other way · the code as a single field in mono · ⛔ **one sentence for wrong, used and expired**, because saying which leaks whether the address exists · what the account can and cannot do until it comes back · ⛔ **a member with nothing to prove is TOLD so rather than bounced** — the date it was proven, and a way onward.
 
 ### `/pair/lucia`
 - **for:** What is open between you and one other person, and which of you it is waiting on.
