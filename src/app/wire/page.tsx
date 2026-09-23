@@ -99,6 +99,11 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
      row in `post_refs` with your id in it. */
   const who = await viewer();
   const you = who?.handle ?? ME;
+  /* ⛔ ROUND 21 · D8 · ONE PRESENT PER REQUEST, SENT DOWN WITH THE ROWS. Every
+     age on this surface is measured against the same instant — the masthead, the
+     post and the reply row — so the band and the rows can never disagree, and a
+     client re-render cannot land on the other side of a minute boundary. */
+  const served = Date.now();
 
   const full = applyHouseRules(lensFeed(lens, ME, rows));
   const ordered = full.slice(0, FEED);
@@ -185,9 +190,9 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
 
   /* ⛔ ROUND THREE W4 · the day axis, and the head line that makes the headline
      checkable. Both read the feed that is actually on the screen. */
-  const marks = dayMarks(ordered);
-  const today = ordered.filter((p) => dayLabel(p.at) === "Today").length;
-  const reach = ordered.length ? dayLabel(ordered[ordered.length - 1].at) : null;
+  const marks = dayMarks(ordered, served);
+  const today = ordered.filter((p) => dayLabel(p.at, served) === "Today").length;
+  const reach = ordered.length ? dayLabel(ordered[ordered.length - 1].at, served) : null;
 
   return (
     <Shell title="The Wire" hue={SURFACE_HUE.wire} wide>
@@ -219,7 +224,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
           {/* ⛔ ROUND 21 · D6 · THE SERVED INSTANT IS A PROP, NOT A CALL INSIDE
               THE COMPONENT. See `WireClock.tsx` — `Date.now()` in a client
               component's render is two different numbers and React said so. */}
-          <WireClock newestAt={ordered[0]?.at ?? null} served={Date.now()}
+          <WireClock newestAt={ordered[0]?.at ?? null} served={served}
             today={today} reach={reach} tone={SURFACE_HUE.wire.solid} />
         </div>
         <LensTabs hue={SURFACE_HUE.wire} active={lens}
@@ -286,7 +291,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
           ) : feed.slice(0, SPLIT).map((f, i) => (
             <Fragment key={f.post.id}>
               {marks[i] && <DayMark label={marks[i]!.label} n={marks[i]!.n} first={i === 0} />}
-              <PostCard p={f} />
+              <PostCard p={f} served={served} />
             </Fragment>
           ))}
         </section>
@@ -372,7 +377,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
           {feed.slice(SPLIT).map((f, i) => (
             <Fragment key={f.post.id}>
               {marks[i + SPLIT] && <DayMark label={marks[i + SPLIT]!.label} n={marks[i + SPLIT]!.n} first={i === 0} />}
-              <PostCard p={f} />
+              <PostCard p={f} served={served} />
             </Fragment>
           ))}
 

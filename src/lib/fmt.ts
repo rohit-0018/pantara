@@ -39,12 +39,48 @@ export function stamp(ms: number): string {
   return `${date(ms)} ${clock(ms)}`;
 }
 
-/** Relative to the record's present. Deterministic — NOW is a fixture, not a clock. */
-export function ago(ms: number): string {
-  const d = Math.round((NOW - ms) / DAY);
+/* ─── ROUND 21 · D8 · WHAT `NOW` IS, AND WHAT IT NEVER WAS ──────────────────
+
+   ⛔ **THE LAW THIS PULLS AGAINST IS REAL AND IT IS NOT WEAKENED BY ONE WORD.**
+   `CLAUDE.md`: *"Nothing measuring days-ago may call `Date.now()`."* It was
+   earned — four times in round twenty the builder measured the fixture with the
+   wall clock, disagreed with the brief, and was wrong, because every such figure
+   is off by exactly the pin's age while looking for all the world like a stale
+   document.
+
+   ⛔ **THE LAW BINDS MEASURING THE FIXTURE. THIS FUNCTION DISPLAYS AN AGE.**
+   *A gate, a drive, or any figure ABOUT the seeded record still uses `NOW` —
+   and can still get it here, by passing it.* **What retires is the sentence
+   "`NOW` is the present". It never was: it is the instant the FIXTURE WAS
+   GENERATED**, and a seeded row's timestamp is a real instant that has already
+   passed.
+
+   ⚑ **AND THIS IS THE FIRST ROUND WHERE THE TWO CAN DIFFER.** Before `D5` every
+   row in the product was generated, so `NOW` and the present were the same thing
+   and nothing could tell them apart. **The moment a member writes a row the
+   pinned clock did not generate, the present must be the present, or the two
+   kinds of row cannot be ordered against each other at all.**
+
+   ⛔ **THE CONSEQUENCE IS STATED, NOT DENIED: every seeded post reads older by
+   exactly the pin's age** — the record was written relative to an instant that
+   has since passed, and a record that never ages is a record pretending time
+   stopped.
+
+   ⚑ **WHAT IS NOT CHANGED, AND IT IS A BOUNDARY RATHER THAN AN OVERSIGHT:
+   `until()` BELOW.** *A deadline is the fixture's own future. Reading it against
+   the wall clock would retire jobs the record says are open and move every
+   countdown on `/work`, the Gantt and every brick card by the pin's age — which
+   is a change to what the record SAYS, not to how an age is read.* **Round 22
+   owns a deadline that is a real date.** */
+export const present = () => Date.now();
+
+/** How old something is, read against the present — or against any clock the
+ *  caller names. Pass `NOW` for the fixture's own reading. */
+export function ago(ms: number, now: number = present()): string {
+  const d = Math.round((now - ms) / DAY);
   if (d <= 0) {
-    const h = Math.round((NOW - ms) / 3600_000);
-    if (h <= 0) return `${Math.max(1, Math.round((NOW - ms) / 60_000))}m`;
+    const h = Math.round((now - ms) / 3600_000);
+    if (h <= 0) return `${Math.max(1, Math.round((now - ms) / 60_000))}m`;
     return `${h}h`;
   }
   if (d < 7) return `${d}d`;

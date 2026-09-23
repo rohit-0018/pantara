@@ -422,3 +422,38 @@ once and nothing else must be in the diff when it does.
 
 **Reversal of the half-fix that is in:** `Loading` ignores `slug` and returns
 `<Mark>` alone.
+
+---
+
+## ROUND 21 · THE GATES NOW WRITE INTO THE FOUNDER'S WINDOW, AND THEIR POSTS SIT AT THE TOP OF THE FEED
+
+**Found by looking at `/wire` after `npm run walk`, which is rule 2 doing its job.** The masthead
+reads *"26 today"* and the first screen of the feed is drive posts — `drive-…`, `mention-…`,
+`like-…` — because `writes`, `mentions` and `likes` each write real rows through the product, every
+run, into the one database the dev server holds.
+
+⛔ **IT IS NOT A DEFECT IN ANY OF THE THREE. It is the price of `D5`'s own ruling** — the only gate
+that proves a database is one that writes the way a member writes — **and the rows are real member
+speech by every definition the product has.** *Deleting them would be the product breaking its own
+sentence that a member's rows are never deleted, on the first week it had any.*
+
+**What it costs:** the founder's window opens on the harness's output rather than on the record, and
+§⑦'s demonstration — two browsers, one typing, the other seeing it — is read against a feed whose
+first screen is test marks.
+
+**The three ways out, and the third is the one to build:**
+- a `--clean` on each drive that deletes its own post afterwards — ⛔ **no**: it is the delete path
+  the product refuses, written for the harness's convenience, and it would have to reach past
+  `post_refs` and `post_likes`' `restrict` keys to do it;
+- the drives post into a room nobody is in, so the rows exist and the public feed is quiet — **cheap,
+  and it makes `/wire`'s public feed no longer the thing being tested**;
+- ⛔ **a second database for the gates** — `PANTARA_DB_DIR` already exists and `pg.ts` reads it, so
+  this is a env var on the gate chain and a seeded copy, not a code change. **The gates then write to
+  their own record, prove everything they prove today, and never touch the window he looks at.**
+
+**Cost of the one to build:** `scripts/_base.mjs` sets `PANTARA_DB_DIR` for the gates that write, the
+dev server the gates drive must be started with the same directory, and `db:seed` has to be runnable
+against it. ⚑ **That last clause is the catch and it is why this is not a five-minute fix: the gates
+drive the RUNNING server, so it is the server's directory that decides, not the gate's.** *It is a
+harness change with a real question in it — round 24's hardening, where the staging environment that
+is not your laptop already lives.*

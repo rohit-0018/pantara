@@ -1,4 +1,4 @@
-import { money } from "./fmt";
+import { money, present } from "./fmt";
 import { POSTS, POST_BY_ID, DISPUTES } from "./content";
 import { BRICKS, BLOCKS, SOCIETIES, MEMBER_BY_HANDLE, ME, SETTLEMENTS, MEMBERSHIPS } from "./seed";
 import { NOW, DAY } from "./taxonomy";
@@ -473,8 +473,15 @@ export function dayKey(ms: number): number {
   return Math.floor(ms / DAY);
 }
 
-export function dayLabel(ms: number): string {
-  const d = dayKey(NOW) - dayKey(ms);
+/* ─── ROUND 21 · D8 · THE DAY AXIS READS THE SAME CLOCK THE ROWS DO ─────────
+   ⛔ **THIS SAID `dayKey(NOW)` AND IT WOULD HAVE PUT "TODAY" OVER A ROW READING
+   `11d`.** *`ago()` retired the sentence "`NOW` is the present"; a day axis that
+   did not would have been the two-clocks fault `WireClock.tsx:62` wrote down —
+   one screen, two presents, disagreeing by the age of the pin.*
+   ⚑ **The caller passes the instant the page was served**, so the mark, the
+   count beside it and every age under it are one reading. */
+export function dayLabel(ms: number, now: number = present()): string {
+  const d = dayKey(now) - dayKey(ms);
   if (d <= 0) return "Today";
   if (d === 1) return "Yesterday";
   const dt = new Date(ms);
@@ -486,7 +493,7 @@ const MONTHS_LONG = ["January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December"];
 
 /** Marks the first post of each day, with how many posts that day holds. */
-export function dayMarks<T extends { at: number }>(rows: T[]): (null | { label: string; n: number })[] {
+export function dayMarks<T extends { at: number }>(rows: T[], now: number = present()): (null | { label: string; n: number })[] {
   const counts = new Map<number, number>();
   for (const r of rows) counts.set(dayKey(r.at), (counts.get(dayKey(r.at)) ?? 0) + 1);
   let last: number | null = null;
@@ -494,7 +501,7 @@ export function dayMarks<T extends { at: number }>(rows: T[]): (null | { label: 
     const k = dayKey(r.at);
     if (k === last) return null;
     last = k;
-    return { label: dayLabel(r.at), n: counts.get(k) ?? 1 };
+    return { label: dayLabel(r.at, now), n: counts.get(k) ?? 1 };
   });
 }
 

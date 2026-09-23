@@ -1168,7 +1168,61 @@ without its screenshots is incomplete.**
   same three things as `D5`. **And over the seed: the 1,086 pairs survive with no duplicates —
   `(member, post)` unique, driven to fail first by inserting a duplicate.**
 
-- [ ] **D8 · A REAL POST READS ITS REAL AGE — AND THE SEEDED RECORD MOVES TEN DAYS OLDER, WHICH IS CORRECT**
+- [x] **D8 · A REAL POST READS ITS REAL AGE — AND THE SEEDED RECORD MOVES TEN DAYS OLDER, WHICH IS CORRECT**
+
+  ✅ **CLOSED. A post written now reads as written now, and every seeded post reads older by the age
+  of the pin — which today is 11.1 days, not the 10.1 the row measured when it was written.** *That
+  is the pin drifting a day further every day, exactly as `CLAUDE.md` says it does, and it is why the
+  figure is DRIVEN by `npm run clock` and never typed.* **`npm run walk` is nineteen links.**
+
+  ✅ **THE CHECKER IS THE ROW'S OWN: FIVE AGES, EACH ASSERTED TWICE.**
+  *a minute · an hour · a day · a week · a year — **as a real row read against the present** and **as
+  a seeded row read as the fixture**, which is unchanged.* ⛔ **And a third assertion the row did not
+  ask for: the same seeded row read against the PRESENT must MOVE**, because a record that never ages
+  is the defect wearing the fix's clothes.
+
+  ⛔ **DRIVEN TO FAIL, AND THE FAILURE IS STILL RUNNABLE.** *The gate carries the pinned reading as it
+  stood before this row and prints it beside the new one:* **4 of 5 real rows read `1m`** — a minute,
+  an hour, a day and a week, all `1m`; the year reads `12mo`. **A defect whose fix cannot be
+  un-applied is driven to fail by keeping the old answer, not by describing it.**
+
+  > # ⛔ **§FOUR-J — THE LAW IS NOT WEAKENED BY ONE WORD, AND THE BOUNDARY IS IN THE CODE RATHER THAN IN THIS FILE.**
+  > **`CLAUDE.md`: *"Nothing measuring days-ago may call `Date.now()`."*** *Earned honestly: four times
+  > in round twenty the builder measured the fixture with the wall clock, disagreed with the brief, and
+  > was wrong.*
+  > ⛔ **THE LAW BINDS MEASURING THE FIXTURE. THIS ROW CHANGES DISPLAYING AN AGE.** *`ago(ms, now =
+  > present())` — a gate, a drive or any figure about the seeded record still reads `NOW`, **and can
+  > still get it, by passing it**. The gate above asserts both readings of every case, so the law has
+  > a check rather than a promise.*
+  > ⚑ **WHAT RETIRES IS THE SENTENCE "`NOW` IS THE PRESENT". It never was — it is the instant the
+  > FIXTURE WAS GENERATED**, and this is the first round where the two can differ, because it is the
+  > first round with a row the pinned clock did not write.
+
+  > ⛔ **AND THE ROW WOULD HAVE LEFT TWO CLOCKS ON ONE SCREEN IN TWO MORE PLACES. BOTH WERE FOUND BY
+  > FOLLOWING THE CHANGE RATHER THAN BY A GATE.**
+  > - **`wire.ts`'s DAY AXIS read `dayKey(NOW)`** — so a seeded post would have sat under a mark
+  >   reading **TODAY** with `11d` printed on its own row, and the masthead's *"{today} today"* is
+  >   counted from the same function. *`WireClock.tsx:62` wrote this fault down once already: one
+  >   screen, two presents, disagreeing by the age of the pin.*
+  > - **`WireClock` ITSELF still had `D5`'s TWO origins** — the wall clock for a written post and the
+  >   pin for a seeded one. **Right for exactly one round**: once every row reads the present, a
+  >   pinned band over wall-clock rows is the same fault turned around. **One present now, passed down
+  >   from the page as `served`, so the band, the mark, the count and every age under them are one
+  >   reading — and a client re-render cannot land on the other side of a minute boundary.**
+
+  ⚑ **AND ONE BOUNDARY, NAMED RATHER THAN DISCOVERED: `until()` IS NOT TOUCHED.** *A deadline is the
+  fixture's own future. Reading it against the wall clock would retire jobs the record says are open
+  and move every countdown on `/work`, the Gantt and every brick card by the age of the pin* — which
+  is a change to what the record SAYS, not to how an age is READ. **Round 22 owns a deadline that is a
+  real date.** ⚑ *`InboxView.tsx` keeps its own local day label for the same reason: the DM round owns
+  it, and nothing writes a message yet.*
+
+  ⛔ **AND THE CONSEQUENCE THE ROW ORDERED STATED RATHER THAN DENIED: all 149 seeded posts read older
+  by 11.1 days today.** *`/wire` drew it: the masthead reads **"newest 27 seconds ago · 26 today"**,
+  the day axis says TODAY over the rows written today and names the real weekday over the rest, and
+  every seeded row underneath carries its true age. **Revision 1 promised "the seeded record keeps
+  reading exactly as it reads today" while ordering this; both could not be true, and this is the half
+  that is.**
 
   **THE END.** A post written now reads as written now; a post written last week reads as last week;
   **and every seeded post reads ten days older than it does today, because it is.**

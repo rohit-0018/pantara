@@ -163,9 +163,16 @@ export function WireClock({
      the one its subject belongs to — which is not two clocks on one screen,
      it is one clock per fact.** *`D8` is where the pin retires generally; this
      is the one instance `D5` cannot leave for it, because `D5` creates it.* */
-  /* ⚑ `elapsed` is 0 on the server and on the first client render, so both
-     draw the same figure; it ticks from there. */
-  const origin = newestAt > NOW ? served + elapsed : NOW + elapsed;
+  /* ─── ROUND 21 · D8 · ONE PRESENT, FOR BOTH KINDS OF ROW ──────────────────
+     ⛔ **`D5` GAVE THIS LINE TWO ORIGINS — the wall clock for a written post and
+     the pin for a seeded one — and that was right for exactly one round.** *Once
+     `ago()` reads every row against the present, a pinned masthead over
+     wall-clock rows is `WireClock.tsx:62`'s own fault turned around: two clocks
+     on one screen, disagreeing by the age of the pin.* **The band reads the same
+     clock the rows under it read.**
+     ⚑ `elapsed` is 0 on the server and on the first client render, so both draw
+     the same figure; it ticks from there. */
+  const origin = served + elapsed;
   const age = origin - newestAt;
   const { n, word } = split(age);
   const live = age < HOUR;

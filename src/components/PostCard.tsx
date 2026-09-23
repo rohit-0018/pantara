@@ -49,7 +49,7 @@ export interface FeedPost {
   imageHue?: { solid: string; room: string; deep: string };
 }
 
-export function PostCard({ p }: { p: FeedPost }) {
+export function PostCard({ p, served }: { p: FeedPost; served: number }) {
   const [open, setOpen] = React.useState(false);
   /* ─── ROUND 21 · D7 · THE LIKE LEAVES THE BROWSER ─────────────────────────
      ⛔ **THIS WAS `setLiked((l) => !l)` AND THE FIGURE WAS `p.post.likes.length
@@ -125,7 +125,13 @@ export function PostCard({ p }: { p: FeedPost }) {
           <MemberName handle={p.post.author} size={13} bold square={false} />
           <span className="fig" style={{ fontSize: 11.5, color: house ? "var(--color-house)" : "var(--color-ink-3)" }}>@{p.post.author}</span>
           {verb && <Micro as="span" style={{ color: "var(--color-ink-3)" }}>{verb}</Micro>}
-          <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{ago(p.post.at)}</span>
+          {/* ⛔ ROUND 21 · D8 · THE AGE IS READ AGAINST THE INSTANT THE PAGE WAS
+              SERVED, PASSED IN. `ago()` defaults to the present, and the present
+              on the server is not the present on the client — on a post written
+              seconds ago that is a hydration mismatch waiting for a minute
+              boundary to fall between the two renders. One clock, sent down with
+              the rows it measures. */}
+          <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{ago(p.post.at, served)}</span>
           {p.society && <Chip tone="house" title="Posted to one room.">{p.society}</Chip>}
         </div>
 
@@ -286,7 +292,7 @@ export function PostCard({ p }: { p: FeedPost }) {
                 <div style={{ display: "grid", gap: 3, minWidth: 0 }}>
                   <span style={{ display: "flex", alignItems: "baseline", gap: 7, flexWrap: "wrap" }}>
                     <MemberName handle={r.author} size={11.5} bold square={false} />
-                    <span className="fig" style={{ fontSize: 10, color: "var(--color-ink-3)" }}>{ago(r.at)}</span>
+                    <span className="fig" style={{ fontSize: 10, color: "var(--color-ink-3)" }}>{ago(r.at, served)}</span>
                   </span>
                   <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: "var(--color-ink-2)", maxWidth: "62ch" }}>
                     <Named text={r.body} refs={r.refs} />
