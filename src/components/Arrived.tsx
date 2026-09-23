@@ -7,6 +7,7 @@ import { DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { CAPITAL_BAND_LABEL, type Member } from "@/lib/types";
 import { fromConsent } from "@/lib/answers";
 import { ASKED } from "@/lib/asked";
+import { ProfileEdit } from "./ProfileEdit";
 import { date } from "@/lib/fmt";
 
 /* ─── ROUND 22 · E1 + E2 · THE RECORD OF A MEMBER WHO JUST WALKED IN ────────
@@ -69,11 +70,8 @@ export function Arrived({ m, isYou }: { m: Member; isYou: boolean }) {
           </div>
           <div style={{ display: "grid", paddingBottom: 8 }}>
             {said.map((r) => (
-              <div key={r.k} style={{
-                display: "grid", gridTemplateColumns: "minmax(0,200px) minmax(0,1fr)", gap: 14,
-                padding: "10px 18px", borderTop: "1px solid var(--color-line-2)", alignItems: "baseline",
-              }}>
-                <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{r.k}</span>
+              <div key={r.k} className="prow">
+                <span>{r.k}</span>
                 <span style={{ fontSize: 13, color: "var(--color-ink)" }}>{r.v}</span>
               </div>
             ))}
@@ -91,8 +89,8 @@ export function Arrived({ m, isYou }: { m: Member; isYou: boolean }) {
           <div style={{ display: "grid", gap: 10 }}>
             <Label>Decided for {isYou ? "you" : "them"}, until {isYou ? "you" : "they"} say otherwise</Label>
             {ASKED.filter((a) => a.when === "default").map((a) => (
-              <div key={a.path} style={{ display: "grid", gridTemplateColumns: "minmax(0,200px) minmax(0,1fr)", gap: 14, alignItems: "baseline" }}>
-                <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>{a.says}</span>
+              <div key={a.path} className="prow" style={{ padding: 0, borderTop: 0 }}>
+                <span>{a.says}</span>
                 <span style={{ fontSize: 13, color: "var(--color-ink)" }}>{a.where}</span>
               </div>
             ))}
@@ -116,6 +114,12 @@ export function Arrived({ m, isYou }: { m: Member; isYou: boolean }) {
             </span>
           </div>
         </Panel>
+
+        {/* ⛔ ROUND 22 · E4 · AND THE ANSWER SHEET IS THE EDITOR. Every
+            reference sends a member to a separate settings screen; this record
+            already draws each answer as a labelled row, so the row becomes the
+            control and there is no second screen to disagree with the first. */}
+        {isYou && <ProfileEdit m={m} />}
 
         {isYou && (
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>

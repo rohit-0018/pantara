@@ -45,6 +45,13 @@ import type { Consent, Member, DomainId, EntityKind } from "../types";
 type Row = {
   label: string; name: string | null; kind: string | null; bio: string | null;
   domains: DomainId[] | null; capital: string | null;
+  /* ⛔ `0007` ADDED THESE AND THIS ROW TYPE DID NOT KNOW. The write path stored
+     them, the API answered 200, and the reader built the member with
+     `location: ""` — so the edit was accepted and never read back. **The gate
+     said "the edit is gone after a reload" about two fields, and one of them
+     really was gone: a column the resolver does not select is a column the
+     product does not have.** */
+  location: string | null; jurisdiction: string | null;
   consent: Consent | null; joined_at: string | number | null;
 };
 
@@ -66,8 +73,8 @@ function fromRow(r: Row): Member {
     identityVerified: false,
     entityVerified: false,
     credentials: [],
-    location: "",
-    jurisdiction: "",
+    location: r.location ?? "",
+    jurisdiction: r.jurisdiction ?? "",
     /* ⛔ THE COLUMN HOLDS A `Consent`, NOT THE LABELS A MEMBER PRESSED. The
        first version of this line ran `toConsent()` over it a second time —
        `toConsent` reads `{record, card, contact}` LABELS, so the stored enums
@@ -99,7 +106,9 @@ export function refreshMembers(): void { C.version += 1; C.done = null; }
 
 async function load(): Promise<void> {
   const rows = await sql<Row>(
-    `select label, name, kind, bio, domains, capital, consent, joined_at from members`);
+    `select label, name, kind, bio, domains, capital, consent, joined_at,
+            location, jurisdiction
+       from members`);
   for (const r of rows) {
     const had = MEMBER_BY_HANDLE[r.label];
     if (!had) {
@@ -128,6 +137,8 @@ async function load(): Promise<void> {
     if (r.bio != null) had.bio = r.bio;
     if (r.domains != null) had.domains = r.domains;
     if (r.capital != null) had.capital = r.capital as Member["capital"];
+    if (r.location != null) had.location = r.location;
+    if (r.jurisdiction != null) had.jurisdiction = r.jurisdiction;
     if (r.consent != null) had.consent = r.consent;
   }
 }

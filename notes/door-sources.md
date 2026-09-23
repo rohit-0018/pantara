@@ -76,3 +76,33 @@ Nothing new moves until the member exists.*
 deviations are recorded above, each with the reason it beats the reference here: the arrival is the
 member's own record rather than a marketplace, the refusal carries what would clear it, and the
 tinted field loses its wash.
+
+---
+
+# ROUND 22 · E4 — THE EDITOR'S BASE
+
+## SCREENS — searched *"profile settings edit fields inline save confirmation"*
+
+| screen | what it does | what Pantara takes |
+|---|---|---|
+| **`911db660`** · Fingerprint | *"stacked form cards … **save each section independently**"* | ⛔ **the shape of the API**: one field per request, named. A whole-object write would let a caller send a key nobody put on the form |
+| **`c64d43f5`** · Rox | a side sheet listing **labelled profile fields whose values are edit inputs in place** | the row IS the control — which is what lets the editor be the answer sheet rather than a second screen |
+| `d146bb41` Netflix · `c7341752` Kickstarter · `b9b45bd2` HBO Max · `cbdd8b5b` Medium | all four send the member to a separate `/settings/profile` | ⛔ **NOT taken, and this is the deviation worth naming.** *A settings screen is a second place the same facts live, and it can disagree with the first.* **Pantara's record already draws every answer as a labelled row, so the row becomes the control** |
+
+⚑ **AND ONE THING THE REFERENCES ALL HAVE THAT WE REFUSE: a single `Save` for the whole form.**
+*Fingerprint's per-section save is the closer pattern and even that batches.* **Here each row writes
+one column and says which — `Written · members.bio` — because this product has named the rows an act
+writes since round three.**
+
+## MOTION
+
+**`motion://examples/react/animate-presence-modes`, MotionScore S**, already the base for `E1`'s
+handle verdict: `mode="wait"` swaps one child for another and waits for the exit. *A row's state
+moves through **idle → saving → saved**, which is the same shape as a verdict moving through
+**checking → taken → yours**.* **One grammar for both, and it was already in the tree.**
+
+## AND THE ONE THING THE SCREENSHOT FOUND THAT NO GATE DID
+
+⛔ **At 390 the label column was 200px of a 350px column.** *Every input truncated mid-word and the
+twelve field chips stacked one per line down a 130px gutter.* **`.prow` stacks below 560.** *Rule 2:
+look at the rendered screen at 1440 and 390 before calling anything done.*

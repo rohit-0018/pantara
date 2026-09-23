@@ -32,6 +32,7 @@ import { hydrate } from "@/lib/db/members";
 import { JOINED } from "@/lib/joined";
 import { viewer } from "@/lib/db/session";
 import { Arrived } from "@/components/Arrived";
+import { ProfileEdit } from "@/components/ProfileEdit";
 import type { DomainId } from "@/lib/types";
 import { myBlocks, blockRecordOf } from "@/lib/blocks";
 import { defaultAcceptance, designatedCount } from "@/lib/accept";
@@ -827,6 +828,12 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                     </div>
                   </Panel>
                 )}
+
+                {/* ⛔ ROUND 22 · E4 · YOURS TO CHANGE, ON YOUR OWN RECORD.
+                    A member the seed invented has a life drawn above this; the
+                    rows they may actually set are the same rows a member who
+                    walked in gets, and they are the same component. */}
+                {isMe && <ProfileEdit m={m} />}
 
                 {/* ⛔ ROUND 21 · D6 · NAMED IN. Public posts only — a post
                     written into a room is readable by that room, and putting it

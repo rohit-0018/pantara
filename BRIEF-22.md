@@ -294,7 +294,49 @@ the rule is that there IS a reference, studied, before the drawing starts.*
   its moment named, or carries a stated default visible on the profile. **A gate over the type, not a
   reading of the screen** — driven to fail by adding a read of a field nobody sets.
 
-- [ ] **E4 · A PROFILE IS A PLACE YOU CHANGE, AND EVERY CHANGE IS A ROW**
+- [x] **E4 · A PROFILE IS A PLACE YOU CHANGE, AND EVERY CHANGE IS A ROW**
+
+  ✅ **CLOSED. A member edits their own profile, it saves, it survives a reload — and nobody can write
+  to anybody else's.** *`npm run walk` is **twenty-four** links; `edit` is the twenty-fourth.*
+
+  > # ⛔ **THE AUTHORISATION IS THE ROW, AND THE SUBJECT IS NEVER SENT.**
+  > **`/api/profile` HAS NO `handle` PARAMETER TO FORGE.** *The brief: "an edit that accepts *whose
+  > profile* as a parameter is an impersonation hole with a friendly signature."* **The `where` clause
+  > is `id = <the session's member>`, so a request naming somebody else does not fail a check — it
+  > updates nobody**, which is the database refusing it rather than the application deciding to.
+  > ✅ **DRIVEN ON EVERY RUN, NOT BEHIND A FLAG: a signed-in member sends `{ field, value, handle,
+  > member, subject }` naming another member three ways.** *It lands on their own row and nowhere
+  > else.*
+
+  ✅ **AND WHAT A PROFILE MAY NOT BECOME IS ENFORCED BY THE SHAPE OF THE WRITE.** *`E3`'s `platform`
+  class — `identityVerified`, `entityVerified`, `credentials`, `tier`, `restricted`, `removed` — is
+  not in `WRITABLE`, so no branch can reach it.* **A member's own words never wear the clothes of a
+  row somebody else ticked, and `prior` stays where `Prior.tsx` draws it unlike a confirmed row.**
+
+  ⛔ **THE DESIGN: THE ANSWER SHEET IS THE EDITOR.** *Every reference in the set — Netflix, HBO Max,
+  Kickstarter, Medium — sends a member to a separate `/settings/profile`.* **A settings screen is a
+  second place the same facts live and it can disagree with the first.** *Pantara's record already
+  draws every answer as a labelled row (refero `c64d43f5`, Rox), so the row becomes the control.*
+  ⚑ **And each row saves ON ITS OWN and names the column it wrote — `Written · members.bio`** — which
+  is Fingerprint's per-section save (`911db660`) taken one step further, and this product's own
+  grammar for an act since round three.
+
+  > ⛔ **THE FAULT THE GATE FOUND, AND IT IS A ONE-WORD CLASS: A COLUMN THE RESOLVER DOES NOT SELECT
+  > IS A COLUMN THE PRODUCT DOES NOT HAVE.** *`0007` added `location` and `jurisdiction`; the write
+  > path stored them and answered 200; **and `lib/db/members.ts` still built the member with
+  > `location: ""` because its `select` and its row type predated the migration.*** **The edit was
+  > accepted and never read back** — and the gate reported it in the words a person would use: *"the
+  > edit is gone after a reload."*
+
+  > ⚑ **AND THE GATE ITSELF WAS DAMAGING THE RECORD, WHICH IS THE ROUND'S SMALLEST LESSON.** *The
+  > cross-write drive signed in as `ines` — and the forged write correctly lands on the FORGER's own
+  > row, so **every run wrote "FORGED" into the protagonist's bio**.* **A gate that proves a guard by
+  > damaging the founder's own record has not proved it cheaply enough.** *It makes its own forger
+  > now, and `ines`'s row was cleared back to null so the generated bio stands again.*
+
+  ⚑ **AND THE SCREENSHOT FOUND WHAT NO GATE DID: at 390 the label column was 200px of a 350px
+  column** — every input truncated mid-word and the twelve field chips stacked one per line down a
+  130px gutter. **`.prow` stacks below 560.** *Rule 2, doing exactly what it is there for.*
 
   **THE END.** A member edits their own profile and it saves — and nobody can edit anybody else's.
 

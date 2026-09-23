@@ -2608,3 +2608,37 @@ member's own consent already said so: `shownInNetwork` is false until they say o
 this distinction disappears into the data.
 **To reverse:** push into `MEMBERS` too. ⛔ **Then every derived figure in the product moves whenever
 anybody signs up, and `SCREENS.md`'s declared figures stop being checkable.**
+
+
+---
+
+## ROUND 22 · E4 · THE ANSWER SHEET IS THE EDITOR — `src/components/ProfileEdit.tsx`
+
+**Visual and functional.** The record draws every answer as a labelled row; on your own record the
+row becomes the control. There is no `/settings/profile`.
+
+⛔ **THE INVENTION IS REFUSING THE SECOND SCREEN.** *All four references in the base — Netflix,
+Kickstarter, HBO Max, Medium — put editing on a separate settings page.* **A settings screen is a
+second place the same facts live, and the two can disagree.** *Here the thing you read and the thing
+you change are the same rows.*
+
+**Bound to:** *the profile being a list of answers.* When a record carries drawn figures a member
+cannot set, those stay read-only above this panel.
+**To reverse:** a settings route. ⛔ **Then decide which of the two screens is the truth, and write it
+down, because the next person will not guess the same way.**
+
+---
+
+## ROUND 22 · E4 · EACH ROW WRITES ONE COLUMN AND SAYS WHICH — `src/app/api/profile/route.ts`
+
+**Functional.** One field per request, from a named set. The confirmation is `Written · members.bio`.
+
+⛔ **THE INVENTION IS THE ABSENCE OF A SAVE BUTTON**, and the reason is the authorisation: a
+whole-object write would let a caller send a key nobody put on the form, and the writable set is
+`E3`'s ruling rather than whatever the body happens to hold. **The subject is never in the body at
+all** — the `where` clause is the session's member, so a forged request updates nobody.
+
+**Bound to:** *fields that are independently valid.* Two fields that must change together need one
+request, and that request states the pair.
+**To reverse:** a form with a Save. ⛔ **Then the ruling about which fields a member may set has to
+move into the handler, and `npm run asked` stops being able to check it.**

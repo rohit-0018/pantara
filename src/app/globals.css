@@ -4189,6 +4189,21 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 }
 .an-ans-scope { font-size: var(--t-meta); color: var(--color-ink-3); line-height: 1.45; }
 
+/* ⛔ ROUND 22 · E2/E4 · A LABELLED ROW ON A RECORD, AND IT STACKS.
+   refero screen c64d43f5 (Rox): a list of labelled profile fields whose values
+   are edit inputs in place. At 390 the label column was 200px of a 350px
+   column, so every input truncated mid-word and the twelve field chips stacked
+   one per line down a 130px gutter. **Found by looking at 390, which is rule 2
+   and not a gate.** Below 560 the label sits above its value and the value gets
+   the width. */
+.prow {
+  display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
+  gap: 14px; padding: 10px 18px; align-items: baseline;
+  border-top: 1px solid var(--color-line-2);
+}
+.prow > :first-child { font-size: var(--t-meta); color: var(--color-ink-3); }
+@media (max-width: 560px) { .prow { grid-template-columns: minmax(0, 1fr); gap: 6px; } }
+
 /* ⛔ ROUND 21 · D6 · NAMING SOMEBODY IS A CONTROL, NOT A SYNTAX.
    refero screen 76eab7dd-1e39-4dce-9832-4c3b21e4239f (Cushion): the composer's
    footer carries the audience pill, a "Tag someone" button and the primary
