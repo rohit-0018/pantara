@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { hydrateJobs } from "@/lib/db/jobs";
 import { notFound } from "next/navigation";
 import { Shell } from "@/components/Shell";
 import { LayerBar, LayerHead } from "@/components/Layer";
@@ -60,6 +61,8 @@ const FIELD_SHAPED = new Set<string>(["returned", "barter"]);
 export default async function MarketLayer({
   params, searchParams,
 }: { params: Promise<{ lens: string }>; searchParams: Promise<SP> }) {
+  /* ⛔ ROUND 23 · G3 · the jobs a member has moved, read back. */
+  await hydrateJobs();
   const { lens: lensId } = await params;
   const sp = await searchParams;
   const lens = LENS_BY_ID[lensId as LensId];

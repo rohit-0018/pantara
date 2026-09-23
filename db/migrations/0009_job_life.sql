@@ -1,0 +1,11 @@
+-- ─── ROUND 23 · G3 · A JOB MOVES, AND THE RECORD SAYS WHEN IT LAST DID ─────
+--
+-- ⛔ THE FIXTURE IS THE SEED, NOT THE CEILING — `D5` LEARNED THIS ABOUT POSTS
+--    AND IT IS TRUER OF JOBS. `db-jobs` compares every job against the
+--    generated record; the moment a member TAKES one, its state stops matching
+--    and a gate that demands equality forbids the product from working.
+-- ⚑ SO A JOB CARRIES THE INSTANT A MEMBER LAST MOVED IT. Null means the
+--    generator is still the only author and the comparison is exact; a value
+--    means somebody acted, and the gate counts it instead of failing on it.
+--    **It is also a fact the product wants: how long a job has sat where it is.**
+alter table jobs add column if not exists moved_at bigint;

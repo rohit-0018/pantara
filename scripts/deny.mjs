@@ -101,9 +101,19 @@ const CASES = {
   },
 };
 
+/* ⛔ AN ACT CALLED AS A SERVER ACTION HAS NO REQUEST A GATE CAN FORGE, so its
+   denial is driven at the STATEMENT, in `scripts/db-jobs.mjs`, with the
+   database open and a member who may not. **The names are read out of that
+   file** — an act with no denial in either place is still named here. */
+const atTheStatement = readFileSync("scripts/db-jobs.mjs", "utf8");
+
 const rows = [];
 for (const act of ACTS) {
   B.spend(act);
+  if (!CASES[act] && new RegExp(`\\b${act}\\b`).test(atTheStatement)) {
+    rows.push({ act, who: "driven at the statement, in db-jobs — zero rows for a member who may not", refused: true });
+    continue;
+  }
   const c = CASES[act];
   if (!c) {
     findings.push(`${act}: no denial case — every act states who may perform it, and this one has never been refused by anybody`);

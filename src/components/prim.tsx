@@ -70,6 +70,14 @@ export function StateMark({ state, size = "md", showMeaning }: { state: BrickSta
   return (
     <span
       title={showMeaning ? undefined : STATE_MEANS[state]}
+      /* ⛔ ROUND 23 · G3 · THE STATE AS AN ATTRIBUTE, FOR THE SAME REASON
+         `data-figure` EXISTS. *`life.mjs` asked the PAGE whether it contained
+         the word "verified" and got a yes from a legend, a tooltip and a
+         sentence about what verified means — it reported a job closed on one
+         tick when nothing had closed at all.* **An instrument must ask an
+         element what it IS, not what its text says**, and round 21 paid for
+         this lesson once already on a rolling figure. */
+      data-state={state}
       style={{
         /* A nowrap chip in a flex row is the classic overflow: it refuses to
            shrink and hangs out of its card. It may shrink, it may not exceed its

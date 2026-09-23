@@ -1,4 +1,10 @@
 import Link from "next/link";
+import { viewer } from "@/lib/db/session";
+import { takeJob } from "@/server/acts/takeJob";
+import { deliverJob } from "@/server/acts/deliverJob";
+import { tickJob } from "@/server/acts/tickJob";
+import { returnJob } from "@/server/acts/returnJob";
+import { hydrateJobs } from "@/lib/db/jobs";
 import { notFound } from "next/navigation";
 import { Shell } from "@/components/Shell";
 import { SharedJob } from "@/components/SharedJob";
@@ -49,6 +55,12 @@ export const dynamic = "force-dynamic";
 
 export default async function BrickPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
+  /* ⛔ ROUND 23 · G3 · STEP ⑤ — WHERE THE WRITE APPEARS. `BRICK_BY_CODE` is
+     built at module load from the generated record; `hydrateJobs()` overlays
+     the jobs a member has actually moved. **Without it, taking a job changes
+     the table and nothing on any screen**, which the template calls a leak
+     rather than a feature. */
+  await hydrateJobs();
   const b = BRICK_BY_CODE[decodeURIComponent(code)];
   const changes = b ? changesOf(b) : [];
   if (!b) notFound();
@@ -61,7 +73,16 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
   const ticks = APPROVALS.filter((a) => a.brick === b.code);
   const wait = waitingOn(b);
   const gate = gateFor(ME, b);
-  const refusals = takeRefusals(ME, b);
+  /* ⛔ ROUND 23 · G3 · WHOSE JOB THIS IS, READ FROM THE SESSION. *It was `ME`
+     — the record's protagonist — so every member saw Ines's controls: the
+     issuer's tick on somebody else's job, and no Take it on a job they could
+     actually take.* **The acts below are written with a `where` that would have
+     refused them anyway; this is the surface catching up with the statement.**
+     ⚑ `ME` remains the fallback for a request with no session, which the
+     middleware does not allow to reach here. */
+  const who = await viewer();
+  const you = who?.handle ?? ME;
+  const refusals = takeRefusals(you, b);
   const settles = SETTLEMENTS.filter((x) => x.brick === b.code).sort((a, z) => a.at - z.at);
   const dispute = DISPUTES.find((d) => d.brick === b.code);
   const contract = CONTRACTS.find((c) => c.brick === b.code);
@@ -70,7 +91,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
   const deps = b.dependsOn.map((c) => BRICK_BY_CODE[c]).filter(Boolean);
   const blocks = BRICKS.filter((x) => x.dependsOn.includes(b.code));
   const comps = comparables(b.domain, b.typeCode);
-  const mine = b.holder === ME, issuedByMe = b.issuer === ME;
+  const mine = b.holder === you, issuedByMe = b.issuer === you;
   /* §M8 · the offers on this job, derived from the record. Empty for anything
      that is not an open, unheld job. */
   const offers = allOffersOn(b.code);
@@ -714,7 +735,10 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                   {mine ? (
                     <>
                       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                        <ActBtn label="Hand it back" records="this job's record, and the issuer's inbox" kind="decides" size="sm"
+                        {/* ⛔ ROUND 23 · G3 · THE ACT, NOT A PILL. `returnJob`'s
+                            `where` is the guard: only the holder, only while it
+                            is held. */}
+                        <ActBtn label="Hand it back" act={returnJob.bind(null, b.code)} kind="decides" size="sm"
                           ask="The job returns to the Market carrying its history, and the hold is released. Your record keeps the row."
                           done="Handed back — it is on the Market again" />
                         {b.transferable
@@ -723,7 +747,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                               placeholder="Their handle" done="Offered on" />
                           : <Btn size="sm" disabled title="Not marked transferable at issuance">Hand it on</Btn>}
                       </div>
-                      <ActBtn label="Declare it done" records="this job's record — it closes when they tick it too" kind="decides" tone="brand" full
+                      <ActBtn label="Declare it done" act={deliverJob.bind(null, b.code)} kind="decides" tone="brand" full
                         ask="This is your tick. It says the work was handed over as agreed. It releases nothing on its own — the job closes when the issuer ticks it too."
                         done="Ticked — waiting on the issuer" />
                       <span style={{ fontSize: 11.5, color: "var(--room-ink-2)", lineHeight: 1.45 }}>
@@ -732,7 +756,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                     </>
                   ) : (
                     <div style={{ display: "grid", gap: 8 }}>
-                      <ActBtn label="Tick that it is done" records="this job's record — it closes when they tick it too" kind="decides" size="sm" full
+                      <ActBtn label="Tick that it is done" act={tickJob.bind(null, b.code)} kind="decides" size="sm" full
                         ask="This says the work does what was agreed. It is the second tick, it closes the job, and it is the row that writes their standing."
                         done="Ticked — the job is closed and the money releases" />
                       <ActBtn label="Re-scope it outward" records="this job's record, for the holder to accept or refuse" kind="decides" size="sm" full
@@ -775,7 +799,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                       <span style={{ fontSize: 13, lineHeight: 1.5 }}>
                         Taking it holds the money and starts the clock, in one transaction.
                       </span>
-                      <ActBtn label="Take it" records="this job's record, for the issuer's one decision" kind="decides" tone="brand" full
+                      <ActBtn label="Take it" act={takeJob.bind(null, b.code)} kind="decides" tone="brand" full
                         ask="Taking it holds the money and starts the clock, in one transaction. The deadline is binding from that moment."
                         done="Taken — the money is held and the clock is running" />
                     </>

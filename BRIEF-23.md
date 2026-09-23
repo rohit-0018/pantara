@@ -234,7 +234,59 @@ designs without naming its sources, and the queue will not promote one that fail
   assert **the database** refuses it, not the application. **Driven to fail first** by removing one
   `WHERE` clause and watching the cross-write succeed.
 
-- [ ] **G3 · A JOB MOVES THROUGH ITS LIFE, AND EVERY MOVE IS A ROW**
+- [x] **G3 · A JOB MOVES THROUGH ITS LIFE, AND EVERY MOVE IS A ROW**
+
+  ✅ **CLOSED. `npm run life` drives one job end to end in two browser contexts: taken · delivered ·
+  STILL OPEN · and closed only when the other side ticked.** *`npm run walk` is **twenty-eight**
+  links.*
+
+  ✅ **FIVE ACTS, EACH ONE A `WHERE` CLAUSE:** *`takeJob` — open, unheld, and not your own · `deliverJob`
+  — only the holder, only while held · `tickJob` — the side is read from the job, never passed ·
+  `disputeJob` — only the issuer, only against a delivery · `returnJob` — only the holder, only before
+  they claimed one.*
+
+  > # ⛔ **THE GATE CAUGHT THE WORST THING THIS ROUND COULD SHIP, AND THEN THE FAULT TURNED OUT TO BE IN THE GATE.**
+  > *It reported **"ONE TICK CLOSED IT — the job closed on the holder's word alone"**, which is the
+  > product's thesis broken.* **Nothing had closed.** *The reader asked whether the PAGE contained the
+  > word "verified" and got a yes from a legend, a tooltip and a sentence explaining what verified
+  > means.*
+  > ⛔ **AN INSTRUMENT MUST ASK AN ELEMENT WHAT IT IS, NOT WHAT ITS TEXT SAYS.** *Round 21 paid for
+  > this once on a figure that rolls its digits and answered it with `data-figure`; `StateMark` now
+  > carries `data-state` for the same reason.* ✅ **And with a reader that reads, the assertion is
+  > green and the selftest — the holder ticking twice — cannot close it.**
+
+  ⛔ **`deliverJob` WRITES THE HOLDER'S TICK IN THE SAME TRANSACTION, BECAUSE THE PRODUCT ALREADY SAYS
+  IT DOES.** *`/brick`'s own copy on that control: "**This is your tick.** It says the work was handed
+  over as agreed. It releases nothing on its own — the job closes when the issuer ticks it too."*
+  **Two rows, one sentence a member says** — a delivery that landed without its tick would be a job
+  waiting on a tick its holder believes they already gave.
+
+  ⛔ **AND THE CLOSE COUNTS ROWS RATHER THAN TRUSTING A CALLER:** `unique (job_id, by)` means two ticks
+  are two SIDES, so `count = 2` is the product's own sentence expressed as arithmetic the database
+  does. *Nobody ticks twice; nobody ticks for the other.*
+
+  ✅ **STEP ⑤ IS BUILT, WHICH IS WHAT MAKES THESE SLICES AND NOT WRITES.** *`lib/db/jobs.ts` overlays
+  the jobs a member has MOVED onto the map 80 files read — `moved_at is not null`, so the query is
+  small and the other 1,460 are untouched.* **Without it a member takes a job and every surface still
+  says it is open**, which the template calls a leak rather than a feature.
+
+  ⛔ **AND `/brick/[code]` WAS READING `ME`.** *`mine`, `issuedByMe` and the whole refusal list were
+  computed against the record's protagonist, so every member saw Ines's controls: the issuer's tick on
+  somebody else's job, and no **Take it** on a job they could actually take.* **It reads the session
+  now — the acts' own `where` clauses would have refused those presses anyway, and this is the surface
+  catching up with the statement.**
+
+  ⚑ **THE FIXTURE IS THE SEED, NOT THE CEILING — `D5`'s LESSON, ONE TABLE OVER.** *`db-jobs` compared
+  every job against the record, and the moment a member takes one its state stops matching.*
+  **`moved_at` is the discriminator and it is a fact rather than a flag:** null means the generator is
+  still the only author and the comparison is exact; a value means somebody acted, and those are
+  counted instead of failed on.
+
+  ✅ **AND `G2`'s RULE IS HONOURED FOR ACTS THAT HAVE NO REQUEST TO FORGE.** *A server action cannot be
+  called by a gate over HTTP, so all five statements are driven in `db-jobs` with a member who may
+  not — **and each moves ZERO ROWS**, which is the guard being the `where` rather than an `if`.*
+  `npm run deny` reads those names out of that file, so an act with a denial in neither place is
+  still named.
 
   **THE END.** Take a job · deliver it · tick that it is done · dispute it · refuse it. **The eight
   states the record already declares become reachable by a member rather than only by the generator.**

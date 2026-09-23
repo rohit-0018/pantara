@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { hydrateJobs } from "@/lib/db/jobs";
 import { Generated } from "@/components/Generated";
 import { pageMeta } from "@/lib/surfaces";
 import { PLAIN } from "@/lib/surfaces";
@@ -43,6 +44,8 @@ function custody(b: Brick, viewer: string): { hand: string; why: string } | null
 }
 
 export default async function MyWork({ searchParams }: { searchParams: Promise<SP> }) {
+  /* ⛔ ROUND 23 · G3 · the jobs a member has moved, read back. */
+  await hydrateJobs();
   const sp = await searchParams;
   const side = (one(sp, "side") ?? "held") as "held" | "issued";
   const band = one(sp, "band") as BandId | undefined;
