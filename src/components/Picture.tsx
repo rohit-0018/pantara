@@ -54,8 +54,22 @@ export function Avatar({ handle, size = 28, title }: { handle: string; size?: nu
 
   /* A frame on a 16px mark in a table row is noise; frames appear at the sizes
      where somebody is actually being looked at. */
-  if (frame === "none" || size < 26) return inner;
-  return <Framed frame={frame} size={size}>{inner}</Framed>;
+  const face = frame === "none" || size < 26 ? inner : <Framed frame={frame} size={size}>{inner}</Framed>;
+
+  /* ─── ⛔ ROUND 29 · N4 · THE FACE SAYS WHOSE IT IS ─────────────────────────
+     > # ⛔ **THIS PRODUCT DRAWS A PERSON'S FACE AT 53 SITES AND NOTHING IN THE DOM SAID WHO IT WAS.**
+     > *Which is the root of the row AND the reason it could not be measured: a
+     > first attempt to count unpressable faces in the browser matched **zero
+     > elements on ten routes** and would have reported that as a pass —
+     > `ROUND-19` §③, the instrument describing itself.*
+     ⚑ **ONE ATTRIBUTE, AND IT IS NOT DECORATION.** *`npm run reachable` reads
+     it to ask, of every face on every route, whether a member can get from it to
+     the person — and `data-` is the only channel that survives the `<img>` and
+     the `<svg>` branches alike.*
+     ⛔ *It is not `aria-label`: the face is decorative BESIDE a name that already
+     says it, and announcing the handle twice to a screen reader is worse than
+     silence. This is for the instrument and for CSS, not for the reader.* */
+  return <span data-who={handle} style={{ display: "contents" }}>{face}</span>;
 }
 
 /* M2 · THE PREMIUM MARK. A small badge beside the name saying the person pays.

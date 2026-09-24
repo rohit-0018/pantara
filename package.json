@@ -76,7 +76,8 @@
     "real": "node scripts/real.mjs",
     "door": "node scripts/door.mjs",
     "house": "node scripts/house.mjs",
-    "onename": "node scripts/onename.mjs"
+    "onename": "node scripts/onename.mjs",
+    "reachable": "node scripts/reachable.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.8",
