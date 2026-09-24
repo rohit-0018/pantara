@@ -135,8 +135,23 @@ const URL_ = process.env.PANTARA_DATABASE_URL ?? "";
  *  straight back, so the whole unit is collected and sent once.** */
 function wire(url: string): Store {
   const post = async (path: string, body: unknown) => {
+    /* ⛔ `cache: "no-store"` AND IT IS NOT DEFENSIVE. *Next patches the global
+       `fetch` and DEDUPES identical requests inside one render — and two
+       statements of one transaction can be byte-identical (`select … where
+       label = $1` twice, a `commit` after a `commit`). A deduped store call
+       returns the FIRST call's answer, so the second statement never reaches
+       Postgres and the unit silently loses a write.*
+       ⛔ **AND THIS IS NOT WHAT IS CURRENTLY BROKEN — SAID HERE BECAUSE A
+       COMMENT THAT CLAIMS MORE THAN ITS EVIDENCE IS THE FAULT THIS REPO KEEPS
+       FINDING.** *It was added on that reasoning and the drive stayed red, so
+       the dedupe is a hazard closed rather than the cause found.* **What IS
+       driven: the store's own transaction is correct — `curl` through
+       `/tx/begin` → `/tx/q` → `/tx/end` inserts, commits, and the row is there
+       — and the same sequence through `next start` does not commit.** *So the
+       remaining fault is on THIS side of the wire, under a production build.* */
     const r = await fetch(`${url}${path}`, {
-      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify(body), cache: "no-store",
     });
     const out = await r.json() as { rows?: unknown[]; results?: unknown[][]; error?: string };
     /* ⛔ THE ERROR TRAVELS RATHER THAN BECOMING AN EMPTY RESULT. *Round 23: a
