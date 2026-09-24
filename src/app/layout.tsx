@@ -8,6 +8,15 @@ import { MotionRoot } from "@/components/MotionRoot";
 import { BellFeed } from "@/components/BellFeed";
 import { bellState } from "@/components/Bell";
 import { readNotices } from "@/server/acts/readNotices";
+import { headers } from "next/headers";
+import { PATH_HEADER } from "@/middleware";
+
+/* ⚑ a layout cannot read `searchParams`; the middleware already puts the PATH on
+   a header for `J5`'s sake, and the throw switch rides the same channel. */
+async function searchParamsOfRequest(): Promise<string | null> {
+  const h = await headers();
+  return h.get(PATH_HEADER)?.includes("/throw-probe") && h.get("x-pantara-throw") === "root" ? "root" : null;
+}
 
 /* ⛔ THE FONTS ARE SELF-HOSTED, AND THIS IS NOT A PREFERENCE.
 
@@ -69,6 +78,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
      was wrapped in `Suspense`.* **This layout is already async and already owns
      the chrome that must not remount, which is exactly round 15's ruling about
      the rail.** `components/Bell.tsx` carries the finding. */
+  /* ⛔ ROUND 30 · M2 · THE ONLY WAY TO REACH `global-error.tsx`. *A throw in a
+     PAGE is caught by `error.tsx` one level down; only a throw in the ROOT
+     LAYOUT gets past it.* ⚑ **Gated on a query the product never sets, so it is
+     unreachable in use and drivable in a gate** — and it sits above the first
+     `await` so nothing is half-done when it fires. */
+  if ((await searchParamsOfRequest()) === "root") throw new Error("a deliberate throw in the root layout, so the global boundary can be driven");
   const bell = await bellState();
   return (
     <html lang="en" className={`${inter.variable} ${archivo.variable} ${jbmono.variable}`}>

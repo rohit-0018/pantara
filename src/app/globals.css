@@ -5136,3 +5136,33 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
    ⚑ *refero `b64b8515` (Duolingo friend search, image opened) still decided the
    SHAPE — two targets in one row, separated by position rather than nesting —
    and the product already had the mechanism for it.* */
+
+/* ─── ROUND 30 · M2 · WHAT A MEMBER READS WHEN SOMETHING BREAKS ─────────────
+   ⚑ refero `screens` · Medium's 404 `27acaebf`, image opened — *the product's
+   chrome stays, a small eyebrow names the state, the figure is muted, the way
+   on is a quiet link, and REAL CONTENT follows so the page is not a dead end.*
+   ⛔ *Refused: the joke and the monumental status code. `VOICE.md`, and a figure
+   in this product means something a reader can act on.* */
+.broke-main { padding: 6px clamp(13px, 2.4vw, 24px) 80px; max-width: 1280px; width: 100%; }
+.broke { display: grid; gap: 12px; max-width: 62ch; padding: clamp(28px, 6vh, 72px) 0 0; }
+.broke-eyebrow { font-size: 11.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-ink-3); }
+.broke-says { font-size: clamp(24px, 3.4vw, 32px); letter-spacing: -0.03em; line-height: 1.1; margin: 0; }
+.broke-detail { margin: 0; font-size: 15px; line-height: 1.55; color: var(--color-ink-2); }
+.broke-on { display: grid; gap: 22px; padding-top: 10px; justify-items: start; }
+.broke-again {
+  font: inherit; font-size: 13px; font-weight: 650; padding: 10px 20px; border-radius: var(--r-pill);
+  background: var(--color-ink); color: var(--color-paper); border: 0; cursor: pointer;
+}
+/* the places, which are the half that makes this not a dead end */
+.broke-ways { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; width: 100%; max-width: 46ch; }
+.broke-ways li { border-top: 1px solid var(--color-line); }
+.broke-ways li:last-child { border-bottom: 1px solid var(--color-line); }
+.broke-ways a {
+  display: grid; grid-template-columns: minmax(0, 12ch) minmax(0, 1fr); gap: 14px; align-items: baseline;
+  padding: 11px 2px; font-size: 13px;
+  transition: background var(--motion-ui-transition-snap-duration, .15s) var(--motion-ui-transition-snap, ease);
+}
+.broke-ways a:hover { background: var(--color-sunk); }
+.broke-ways b { font-weight: 650; }
+.broke-ways span { color: var(--color-ink-3); }
+.broke-digest { margin: 0; font-size: 11.5px; color: var(--color-ink-3); }

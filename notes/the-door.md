@@ -172,3 +172,59 @@ become the way to hide a face that should have been a door.*
 ⛔ **NOTHING IN `N4` ANIMATES EITHER, AND FOR THE SAME REASON AS `N1`:** *a paint order changes and an
 `href` appears. There is no state change to time.* **`motion.theme.ts` is not opened for a row that
 adds no mechanism.**
+
+---
+
+# ROUND 30 · M2 · WHEN SOMETHING BREAKS, THE MEMBER IS STILL IN PANTARA
+
+### ⓪ DRIVEN FIRST, AGAINST A PRODUCTION BUILD
+
+*`find src -name 'error.tsx' -o -name 'global-error.tsx' -o -name 'not-found.tsx'` → **zero of all
+three**. 13 routes call `notFound()`. 20 of 26 acts have no `catch`.*
+**And in a production build a missing route served the body `404: This page could not be found.` on a
+bare unbranded page** — exactly as the row says.
+
+### ① REFERO — ALL THREE LAYERS, IMAGE OPENED
+
+**SCREENS · Medium's 404 · `27acaebf-1c90-4b68-9dfa-f5c7d7397544`** — https://refero.design/pages/27acaebf-1c90-4b68-9dfa-f5c7d7397544
+
+**What the opened image shows:** the **entire product header stays** — wordmark, search, every control
+— then a small `PAGE NOT FOUND` eyebrow, a muted `404`, a sentence in the product's own voice, a quiet
+underlined `Home`, **and then a grid of real stories**.
+⛔ **THE LESSON IS THE LAST PART: the page is not a dead end. It is the product with one thing
+missing** — which is this row's end in one sentence.
+
+| taken | ⛔ refused, and why |
+|---|---|
+| the chrome survives · an eyebrow names the state · the way on is a quiet link | **the joke** — *"Out of nothing, something."* `VOICE.md`, and it could be on any product |
+| **real content below**, so the page continues | **the monumental `404`** — *a figure in this product means something a reader can act on; a status code is a number nobody can use* |
+
+**STYLES · `imgs.so` `b7df8424`** — *"the primary action is compact and dark charcoal… the surrounding
+text links remain muted."* **FLOWS · Stellate `4417`** — *its second of two steps is a designed EMPTY
+state*, the same reference `N1` used and for the same reason: a state that is usually empty still gets
+designed.
+
+### ② THREE DEPTHS, THREE AMOUNTS OF CHROME, ONE SET OF WORDS
+
+| boundary | chrome it keeps | why it cannot keep more |
+|---|---|---|
+| `app/not-found.tsx` | **all of it** — it uses `Shell` | — |
+| `app/error.tsx` | the root layout: rail, fonts, motion theme | ⛔ **a boundary must be `"use client"`** and `Shell` reaches `lib/db/reached` through `FellBack` |
+| `app/global-error.tsx` | **none — it carries its own `<html>`** | ⛔ **it replaces the root layout, and it imports NOTHING**: a boundary that reaches for a component can throw while reporting that something threw |
+
+⚑ **AND THE ROW'S CORRECTION TO THE DESK IS KEPT:** *the layout's three hydrates are each wrapped by
+`overlay.ts:53-61`, which swallows every rejection.* **A database failure does not take the site down,
+and this is not for that.**
+
+### ③ ⛔ WHAT DRIVING IT AGAINST PRODUCTION ACTUALLY TAUGHT
+
+- ⛔ **A `_`-PREFIXED FOLDER IS OPTED OUT OF ROUTING.** *`src/app/_throw` answered 404 and read exactly
+  like a route that was not public yet.*
+- ⛔ **`curl` CANNOT SEE EITHER BOUNDARY.** *A thrown page answers **200** and a thrown layout **500**,
+  and neither BODY carries a word of it — React attaches an error boundary on the CLIENT.* **A gate
+  reading HTML would have reported that neither exists.**
+- ⛔ **NO GATE THAT SIGNS IN THROUGH THE DOOR CAN RUN AGAINST A PRODUCTION BUILD.** *`mail.ts:38` —
+  `shipping()` is `NODE_ENV === "production"`, and in production nothing is sent and the act refuses by
+  name.* **Driven: `/api/join` answers 200 with a real member id and `.data/last-code.json` is never
+  written.** *Round 27's design working — and it is why every case in `npm run broke` is on a public
+  route.*

@@ -3743,3 +3743,36 @@ the row already past, which is the same question backwards and is what the produ
 *I modelled four attempts at four ages — but `limit.ts` stamped `const at = NOW` on EVERY row, so all
 four carried the same instant.* **Read correctly the test becomes a tautology, and that IS the finding:
 `NOW > NOW - windowMs` is true for every row for ever.**
+
+## ROUND 30 · M2 · THREE BOUNDARIES AT THREE DEPTHS — `not-found.tsx`, `error.tsx`, `global-error.tsx`
+
+**Visual.** ⛔ **THE PAGE IS NOT A DEAD END — IT IS THE PRODUCT WITH ONE THING MISSING.** *refero
+`screens` · Medium's 404 `27acaebf`, image opened: the entire product header stays, then a small
+eyebrow, a sentence in the product's voice, a quiet underlined way on — **and then a grid of real
+stories**.* **Pantara's equivalent is four places as a ruled list, so a member who hits a stale link
+has somewhere to be rather than a button to press.** ⛔ *Refused: the joke (`VOICE.md`) and the
+monumental `404` — a figure in this product means something a reader can act on, and a status code is
+a number nobody can use.*
+
+**Bound to:** *the four places existing and being reachable by everyone.* They are hard-coded in
+`Broke.tsx` **because a boundary that reads the record is a boundary that can throw while reporting
+that something threw.**
+**To reverse:** a bare card. ⛔ **Then a stale link is a dead end, which is what `404: This page could
+not be found.` already was.**
+
+**Functional.** ⛔ **THREE DEPTHS, THREE AMOUNTS OF CHROME, ONE SET OF WORDS.** *`not-found.tsx` is a
+server component and keeps all of it through `Shell`. `error.tsx` must be `"use client"` — React
+attaches a boundary on the client — and `Shell` reaches `lib/db/reached` through `FellBack`, so it
+renders inside the root layout and the rail survives. `global-error.tsx` replaces the layout, carries
+its own `<html>`, and **imports nothing at all**.*
+
+**Bound to:** *`Shell` being server-only.* The day it is client-safe the middle tier can use it.
+**To reverse:** one boundary for all three. ⛔ **Then either the deepest one imports something that can
+throw, or the shallowest one throws away the chrome it could have kept.**
+
+⚑ **AND DRIVING IT AGAINST PRODUCTION TAUGHT THREE THINGS THAT ARE NOT ABOUT THIS ROW:** *a
+`_`-prefixed folder is opted out of routing in Next and reads exactly like a route that is not public
+yet · `curl` cannot see either boundary, because a thrown page answers **200** and a thrown layout
+**500** and neither BODY carries a word of it · and* ⛔ **no gate that signs in through the door can
+run against a production build**, *because `mail.ts`'s `shipping()` refuses to write a code there —
+which is round 27's design working, and is why every case in `npm run broke` is on a public route.*

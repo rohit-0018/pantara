@@ -58,6 +58,12 @@ export const PUBLIC = [
      BEFORE THEY JOIN, NOT AFTER. *A promises page behind a session is a
      promises page for people who have already agreed to it.* */
   "/promises",     // what this platform promises, and what it holds
+  /* ⛔ ROUND 30 · M2 · THE DELIBERATE THROW, PUBLIC SO A GATE CAN REACH IT
+     WITHOUT A SESSION. *It renders nothing and throws only when asked; the
+     alternative is a gate that must sign in before it can prove the error page
+     works, which is one more thing that can fail while proving it.*
+     ⚑ **`scripts/broke.mjs` is its only caller and says so.** */
+  "/throw-probe",
   "/help",         // and how to reach a person
 ] as const;
 

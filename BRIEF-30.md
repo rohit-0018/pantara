@@ -56,7 +56,7 @@ slides, and a session that should be dead is refused.**
 > generated record, which must stay reproducible. Changing it everywhere would move the fixture under
 > every gate in the build.* **Separate the two before touching either.**
 
-- [ ] **M2 · WHEN SOMETHING BREAKS, THE MEMBER IS STILL IN PANTARA**
+- [x] **M2 · WHEN SOMETHING BREAKS, THE MEMBER IS STILL IN PANTARA**
 
 **THE END:** *a member who hits a missing page, a stale link or a server fault sees a Pantara page that
 says what happened and offers a way onward, and one database hiccup does not replace the whole product

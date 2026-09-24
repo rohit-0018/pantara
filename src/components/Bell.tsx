@@ -1,4 +1,4 @@
-import { youAre } from "@/lib/db/session";
+import { viewer } from "@/lib/db/session";
 import { noticesFor, unread, nameOf } from "@/lib/db/notices";
 import { hydrate } from "@/lib/db/members";
 import { hydrateStanding } from "@/lib/db/standing";
@@ -34,10 +34,22 @@ import type { BellNotice } from "./BellPanel";
 export interface BellState { notices: BellNotice[]; unread: number }
 
 export async function bellState(): Promise<BellState | null> {
-  const you = await youAre();
-  /* ⛔ NOT SIGNED IN IS NOT AN EMPTY BELL. *`/welcome` is the signed-out door
-     and nothing has happened to nobody.* */
-  if (!you) return null;
+  /* ─── ⛔ ROUND 30 · M2 · `viewer()` AND NOT `youAre()`, AND THIS WAS A LEAK ──
+     > # ⛔ **`youAre()` FALLS BACK TO THE PROTAGONIST — `handleOf()` IS `v?.handle ?? ME` — SO `if (!you)` NEVER FIRED AND A SIGNED-OUT VISITOR WAS SERVED `ines`'s NOTIFICATIONS.**
+     > *Driven at 1440 on the new 404: the rail said **Sign in** and the bell
+     > beside it said **12**. Two controls on one screen disagreeing about
+     > whether anybody is signed in.*
+     ⛔ **AND `session.ts` ARGUES THE FALLBACK IS SAFE FOR A REASON THAT `L5`
+     ITSELF BROKE:** *"the middleware turns a request with no session round
+     before it reaches a private page, so the `??` fires only where nothing is
+     rendered to anybody."* **True until round 28 put this read in the ROOT
+     LAYOUT, which renders on `/welcome`, `/promises`, `/help` and the boundary
+     pages too.** *`ROUND-26`'s whole subject, reintroduced by the round that had
+     read it — and invisible until `N1` made the signed-out chrome
+     distinguishable from the signed-in one.* */
+  const who = await viewer();
+  if (!who) return null;
+  const you = who.handle;
 
   await hydrate();
   await hydrateStanding();

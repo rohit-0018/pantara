@@ -79,7 +79,8 @@
     "onename": "node scripts/onename.mjs",
     "reachable": "node scripts/reachable.mjs",
     "chain": "node scripts/chain.mjs",
-    "expiry": "node scripts/expiry.mjs"
+    "expiry": "node scripts/expiry.mjs",
+    "broke": "node scripts/broke.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.8",
