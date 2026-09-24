@@ -27,19 +27,40 @@
    Run with the dev server up:  npm run mine                                 */
 import { chromium } from "playwright";
 import { BASE, aim, budget, signIn } from "./_base.mjs";
+import { screens } from "./_screens.mjs";
 import "./_ts.mjs";
 await aim();
 
 const { BLOCKS, BRICKS, ME } = await import("../src/lib/seed.ts");
 const { THREADS, CALLS } = await import("../src/lib/content.ts");
 const SELFTEST = process.argv.includes("--selftest");
-const B = budget({ seconds: 420, label: "mine", every: 20 });
+const B = budget({ seconds: 900, label: "mine", every: 20 });
 const browser = await chromium.launch();
 const findings = [];
 
+/* ─── ROUND 26 · K5 · A READING IS TAKEN WHEN THE TEXT HAS STOPPED MOVING ───
+   > # ⛔ **THE SELFTEST CAUGHT THIS AND NOTHING ELSE WOULD HAVE:** with ONE session in both browsers, `/clerk` still differed — *"Depth is 128"* against *"Depth is 1"*.
+   > **It is not a leak. It is `ClerkDraft`'s `Typewriter` mid-play**, read at
+   > two different characters. *The component is correct — its at-rest fallback
+   > IS the finished clause and it only types once in view — and a gate that
+   > compares two readings of a surface that is still drawing is comparing
+   > noise.*
+   ⛔ **SO `settle` WAITS FOR THE TEXT TO STOP CHANGING, not for a fixed
+   number of milliseconds.** *Two identical samples 320ms apart, up to a
+   ceiling; a typewriter at "fast" changes every frame, so one unequal pair is
+   enough to keep waiting.* ⚑ **This is what makes every OTHER assertion in this
+   file sound** — each one compares two readings and a fixed sleep would have
+   made all of them flaky in exactly this way, silently. */
 const settle = async (p) => {
   await p.waitForFunction(() => !document.querySelector(".ld"), null, { timeout: 12000 }).catch(() => {});
-  await p.waitForTimeout(500);
+  await p.waitForFunction(() => {
+    const t = document.querySelector("main")?.innerText ?? "";
+    const w = window;
+    const same = w.__pantaraLast === t;
+    w.__pantaraLast = t;
+    return same;
+  }, null, { timeout: 9000, polling: 320 }).catch(() => {});
+  await p.evaluate(() => { delete window.__pantaraLast; }).catch(() => {});
 };
 
 /* ─── ⓪ THE SUBJECTS COME OUT OF THE RECORD ─────────────────────────────────
@@ -128,20 +149,6 @@ const inbox = await both("/inbox");
 const byAddress = room ? await both(`/inbox?open=${room.id}`) : null;
 const diary = await both("/workroom");
 const oneCall = call ? await both(`/call/${call.id}`) : null;
-
-/* ⚑ `--look` DUMPS BOTH READINGS RATHER THAN JUDGING THEM. *An assertion that
-   two members differ is only as good as the reason they differ, and a gate
-   written from a guess about that reason is a gate about the guess.* */
-if (process.argv.includes("--look")) {
-  const { writeFileSync, mkdirSync } = await import("node:fs");
-  mkdirSync("/tmp/mine", { recursive: true });
-  for (const [name, r] of Object.entries({ job, desk, market, lens, seeded, block, race, rooms, net, life, inbox, byAddress, diary, oneCall })) {
-    writeFileSync(`/tmp/mine/${name}.a.txt`, r.a);
-    writeFileSync(`/tmp/mine/${name}.b.txt`, r.b);
-    console.log(`  ${name}: ${r.same ? "IDENTICAL" : "differs"}  (${r.a.length} / ${r.b.length} chars)`);
-  }
-  await browser.close(); process.exit(0);
-}
 
 /* ─── ③ WHAT EACH ONE MUST SAY ───────────────────────────────────────────
 
@@ -258,6 +265,88 @@ if (oneCall) for (const [who, txt] of [[aCookies.handle, oneCall.a], [bCookies.h
   if (txt.includes("Ines Okonkwo")) findings.push(`⛔ the refusal on ${call.id} names a party to it — a refusal that leaks what it refuses is not one`);
 }
 
+/* ─── ROUND 26 · K5 · EVERY ROUTE, BOTH MEMBERS, AND ONE OF THEM HAS DONE NOTHING ──
+
+   ⛔ **THE ROW'S OWN SENTENCE: "one of them is a member who has done nothing,
+   and the assertion is that they SEE NOTHING, not that they see something
+   small."**
+
+   > # ⛔ **THE PROBE IS THE PRODUCT'S OWN IDIOLECT.** *This product marks a
+   > figure that belongs to the reader by labelling it with "you" or "your" —
+   > `VOICE.md` and twenty-seven surfaces of it. **So a figure under a "your"
+   > label, read by a member who has done nothing, must be a zero or an absence
+   > — on every route, with no exception that is not written down here.***
+
+   ⚑ **AND THE EXCLUSIONS ARE DECLARED, EACH WITH ITS REASON**, the way
+   `scripts/me.mjs` declares its exemptions — *because a label carrying "you"
+   is not always a claim about the reader's own rows, and an undeclared
+   exception is how a gate quietly stops checking.*
+
+   ⛑ **WHAT IT FOUND ON ITS FIRST RUN, ACROSS 37 ROUTES:** *`/evidence/in` —
+   which had no viewer and no gate at all — said **"Named you 145"**, "where you
+   land" and "the categories you sell in" to a member who sells nothing; and
+   `/seo?preview=1` said **"9 jobs drafted and waiting on you"** under a banner
+   that already read "These are a worked example, not your figures."*        */
+const YOURS = /\b(you|your)\b/i;
+const ZERO = /^(£?0(\.0+)?%?|—|–|0)$/;
+const FIGURE = /^(£?-?[\d][\d.,]*\s*[kmb]?%?|—|–)$/i;
+
+/* ⛔ NOT A CLAIM ABOUT THE READER'S OWN ROWS. Each says why. */
+const NOT_YOURS = [
+  [/^What it cannot tell you$/, "a count of the Consensus's refusals — the room's name, not a figure about the reader"],
+  [/you can read, of \d+ open$/, "a VISIBILITY figure: how much of the market this member may read, which is a fact about the market"],
+  [/^Nothing here matches what you have set$/, "the result of a filter the reader set on this request"],
+  [/^In your rooms$/, "the lens rail renders name-then-count, so the figure above this line belongs to the chip before it"],
+  [/^You$/, "a node label on the network graph, not a figure"],
+  [/^Rooms you cannot see from here$/, "a count of what is WITHHELD — correct precisely when the reader is in none"],
+  [/^Nobody may introduce you\.$/, "a consent reading; its figure is the count it describes"],
+];
+
+const routeSet = screens();
+B.spend(`every route — ${routeSet.routes.length} of ${routeSet.derived}`);
+if (routeSet.missing.length) {
+  console.log(`\n  ⛔ COULD NOT MEASURE — ${routeSet.missing.length} route pattern(s) have no example: ${routeSet.missing.join(", ")}\n`);
+  await browser.close(); process.exit(2);
+}
+
+const sweep = [];
+for (const { route } of routeSet.routes) {
+  B.spend(route);
+  const [ta, tb] = await Promise.all([
+    (async () => { await pA.goto(BASE + route, { waitUntil: "domcontentloaded" }).catch(() => {}); await settle(pA); return pA.locator("main").innerText().catch(() => ""); })(),
+    (async () => { await pB.goto(BASE + route, { waitUntil: "domcontentloaded" }).catch(() => {}); await settle(pB); return pB.locator("main").innerText().catch(() => ""); })(),
+  ]);
+  sweep.push({ route, a: ta, b: tb, same: ta === tb });
+}
+
+/* ⚑ `--look` DUMPS BOTH READINGS RATHER THAN JUDGING THEM. *An assertion that
+   two members differ is only as good as the reason they differ, and a gate
+   written from a guess about that reason is a gate about the guess.* */
+if (process.argv.includes("--look")) {
+  const { writeFileSync, mkdirSync } = await import("node:fs");
+  mkdirSync("/tmp/mine", { recursive: true });
+  for (const r of sweep) { writeFileSync(`/tmp/mine/route${r.route.replace(/[^a-z0-9]/gi, "_")}.a.txt`, r.a); writeFileSync(`/tmp/mine/route${r.route.replace(/[^a-z0-9]/gi, "_")}.b.txt`, r.b); }
+  for (const [name, r] of Object.entries({ job, desk, market, lens, seeded, block, race, rooms, net, life, inbox, byAddress, diary, oneCall })) {
+    writeFileSync(`/tmp/mine/${name}.a.txt`, r.a);
+    writeFileSync(`/tmp/mine/${name}.b.txt`, r.b);
+    console.log(`  ${name}: ${r.same ? "IDENTICAL" : "differs"}  (${r.a.length} / ${r.b.length} chars)`);
+  }
+  await browser.close(); process.exit(0);
+}
+
+/* ⛔ @B HAS DONE NOTHING. EVERY FIGURE LABELLED AS THEIRS MUST SAY SO. */
+let claims = 0;
+for (const { route, b } of sweep) {
+  const L = b.split("\n").map((x) => x.trim());
+  for (let i = 0; i < L.length - 1; i++) {
+    if (!FIGURE.test(L[i]) || !YOURS.test(L[i + 1]) || L[i + 1].length > 70) continue;
+    if (NOT_YOURS.some(([re]) => re.test(L[i + 1]))) continue;
+    claims++;
+    if (!ZERO.test(L[i]))
+      findings.push(`⛔ ${route} tells @${bCookies.handle}, who has done nothing, "${L[i]} ${L[i + 1]}"`);
+  }
+}
+
 /* ⛔ AND NEITHER OF THEM IS THE PROTAGONIST, ON HER OWN WORK. */
 const leaked = [];
 if (PARTY.test(seeded.a)) leaked.push(`@${aCookies.handle} on /brick/${hers.code}`);
@@ -271,11 +360,13 @@ for (const l of leaked) findings.push(`⛔ ${l} — @${ME}'s own side of her wor
 
 if (SELFTEST) {
   /* both browsers carry ONE session, so every "they differ" must now be false */
-  const caught = job.same && market.same;
+  const differed = sweep.filter((r) => !r.same).map((r) => r.route);
+  const caught = job.same && market.same && differed.length === 0;
   console.log(`\n  SELFTEST — @${bCookies.handle}'s browser was given @${aCookies.handle}'s session.`);
   console.log(`  The two routes this gate claims differ BY VIEWER must now be identical.\n`);
   console.log(`    /brick/${code}  ${job.same ? "identical" : "⛔ STILL DIFFERED"}`);
-  console.log(`    /market        ${market.same ? "identical" : "⛔ STILL DIFFERED"}\n`);
+  console.log(`    /market        ${market.same ? "identical" : "⛔ STILL DIFFERED"}`);
+  console.log(`    every route    ${differed.length === 0 ? `all ${sweep.length} identical` : `⛔ ${differed.length} STILL DIFFERED: ${differed.slice(0, 6).join(", ")}`}\n`);
   console.log(`  ${caught ? "✓  one session, one product — the difference is the viewer and nothing else." : "⛔  A ROUTE DIFFERED ON ONE SESSION — the gate is reading noise, not the viewer."}\n`);
   await browser.close();
   process.exit(caught ? 0 : 1);
@@ -299,7 +390,8 @@ console.log(`    ${!findings.some((f) => f.includes("society rooms") || f.includ
 console.log(`    ${!findings.some((f) => f.includes("waiting on them")) ? "✓" : "✗"}  ⛔ and nothing addressed to @${ME} is counted as waiting on them`);
 console.log(`    ${!findings.some((f) => f.includes("Outside mailbox")) ? "✓" : "✗"}  ⛔ no Outside tab — they have connected no account`);
 console.log(`    ${!findings.some((f) => f.includes("Workroom")) ? "✓" : "✗"}  the Workroom is their own day`);
-console.log(`    ${!findings.some((f) => f.includes("call")) ? "✓" : "✗"}  ⛔ a call between two other people refuses them, and names nobody\n`);
+console.log(`    ${!findings.some((f) => f.includes("call")) ? "✓" : "✗"}  ⛔ a call between two other people refuses them, and names nobody`);
+console.log(`    ${!findings.some((f) => f.includes("who has done nothing")) ? "✓" : "✗"}  ⛔ ${sweep.length} routes, ${claims} figures labelled as theirs — every one of them zero or absent\n`);
 
 if (findings.length) {
   console.log(`  ⛔ ${findings.length} finding(s)\n${findings.map((f) => "    " + f).join("\n")}\n`);

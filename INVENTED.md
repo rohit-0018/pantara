@@ -3133,3 +3133,40 @@ nothing"; no meter says "this is not about you", which is what a stranger at the
 it.
 **To reverse:** look it up in the client. ⛔ **Then every screen carries a fetch for a string the
 server rendered the page with.**
+
+## ROUND 26 · K5 · THE IDIOLECT IS THE PROBE — `npm run mine`
+
+**Functional.** The whole-route pass asserts that any figure whose label matches `/\b(you|your)\b/`,
+read by the member who has done nothing, is zero or absent. Seven exceptions are declared in the
+file, each with its reason.
+
+⛔ **THE INVENTION IS USING THE PRODUCT'S OWN VOICE AS THE ORACLE.** *There is no general way to ask a
+rendered page "is this figure about the reader" — but this product already answers it, on every
+surface, in the label: `VOICE.md` and twenty-seven rounds of "you hold", "waiting on you", "you are a
+member".* **A rule that rides on a convention the product already keeps costs nothing to maintain and
+fails loudly the moment a new surface breaks either.**
+⚑ **AND THE EXCEPTIONS ARE DECLARED RATHER THAN PATTERN-MATCHED AWAY** — *"you can read, of 276 open"
+is a fact about the market; "You" on the network graph is a node label.* **An undeclared exception is
+how a gate quietly stops checking.**
+
+**Bound to:** *the second person marking the reader's own rows.* If the product ever says "held by
+this member" instead of "you hold", the probe goes blind and the exception list will not save it.
+**To reverse:** assert only the fourteen named routes. ⛔ **Then a new surface can show a fresh member
+somebody else's figures and nothing asks.**
+
+## ROUND 26 · K5 · A READING IS TAKEN WHEN THE TEXT STOPS MOVING — `scripts/mine.mjs`
+
+**Functional.** `settle()` waits for `main`'s `innerText` to be identical across two samples 320ms
+apart, instead of sleeping a fixed time.
+
+⛔ **THE INVENTION IS TREATING "STILL DRAWING" AS A STATE THE GATE MUST WAIT OUT, not a duration to
+guess.** *Driven: with ONE session in both browsers, 36 of 37 routes went identical and `/clerk` did
+not — "Depth is 128" against "Depth is 1", which is `ClerkDraft`'s `Typewriter` read at two different
+characters.* **The component is correct; the gate was wrong.** ⚑ **And it is the fail-first that found
+it** — the true run had been green for three passes, because two browsers doing the same thing at the
+same moment usually land on the same character.
+
+**Bound to:** *the page settling at all.* A surface that animates for ever would hit the 9s ceiling
+and be read anyway, which is the honest failure — it says so rather than hanging.
+**To reverse:** `waitForTimeout(500)`. ⛔ **Then every comparison in this file is flaky in a way that
+looks exactly like a privacy leak, which is the worst possible thing for a privacy gate to be.**

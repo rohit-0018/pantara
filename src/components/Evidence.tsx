@@ -54,10 +54,17 @@ function useEdgeMask(progress: ReturnType<typeof useScroll>["scrollYProgress"]) 
   return mask;
 }
 
-export function Evidence({ rows, surfaces, brand, prompts }: {
+/* ⛔ ROUND 26 · K5 · THE THREE TABS SAY WHO. *"Did not name you" · "Named you"
+   — `brand` was already a prop and the tabs said "you" beside it, so a member
+   reading a named business's evidence was told 145 answers had named THEM.*
+   ⚑ **`brand` is the answer and it was already here; `yours` picks between the
+   two readings so the House member still reads their own in the second person.** */
+export function Evidence({ rows, surfaces, brand, prompts, yours }: {
   rows: Observation[];
   surfaces: Record<string, EngineSurface>;
   brand: string;
+  /** is this the reader's own record, or a named business's */
+  yours?: boolean;
   /** prompt version id → the exact wording that was asked */
   prompts: Record<string, string>;
 }) {
@@ -89,7 +96,7 @@ export function Evidence({ rows, surfaces, brand, prompts }: {
   return (
     <div className="ev-wrap">
       <div className="ev-lenses" role="tablist" aria-label="Which answers to read">
-        {([["missed", "Did not name you"], ["named", "Named you"], ["failed", "Never came back"]] as const).map(([id, label]) => (
+        {([["missed", `Did not name ${yours ? "you" : brand}`], ["named", `Named ${yours ? "you" : brand}`], ["failed", "Never came back"]] as const).map(([id, label]) => (
           <button
             key={id} type="button" role="tab" aria-selected={lens === id}
             onClick={() => { setLens(id); setOpen(null); ref.current?.scrollTo({ top: 0 }); }}

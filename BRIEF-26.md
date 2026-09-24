@@ -140,7 +140,32 @@ ratchet reads **only its three declared exemptions** — the file that declares 
 fallback, and the ratchet itself — **and the check fails the build if a fourth appears.** *Driven to
 fail first by reintroducing one.*
 
-- [ ] **K5 · A SECOND MEMBER PROVES IT, AND THE PROOF JOINS THE WALK**
+- [x] **K5 · A SECOND MEMBER PROVES IT, AND THE PROOF JOINS THE WALK**
+
+> ✅ **CLOSED — `npm run mine` is 17 assertions over 37 routes, and it is link 39 of `npm run walk`.**
+> *Two members joined through the real front door, signed in, and every route loaded by both inside
+> one `Promise.all` against one server.* ⛔ **THE SAME SECOND IS NOT DECORATION:** every surface here
+> reads a module-level map that `hydrate()` MUTATES, so a drive that signs in as A, reads, signs out
+> and signs in as B cannot tell *"the page answered for the viewer"* from *"the process changed
+> between the two reads"*.
+> ⛔ **THE PROBE IS THE PRODUCT'S OWN IDIOLECT.** *This product marks a figure that belongs to the
+> reader by labelling it "you" or "your". So a figure under a "your" label, read by the member who has
+> done nothing, must be a zero or an absence — on every route, with every exception WRITTEN DOWN and
+> carrying its reason, the way `scripts/me.mjs` declares its exemptions.* **19 such figures across 37
+> routes, all zero.**
+> ⛑ **WHAT IT FOUND ON ITS FIRST RUN:** `/evidence/[market]` **had no viewer and no gate at all** —
+> *"Named you 145", "where you land", "the categories you sell in"*, a named business's whole GEO
+> record addressed to whoever opened it — and `/seo?preview=1` said *"9 jobs drafted and waiting on
+> you"* **under a banner already reading "These are a worked example, not your figures."** *The
+> stale-refusal shape one more time: the caveat in a bar, the claim in every figure under it.*
+> **`geoSubject(handle)` is one helper, so the two surfaces cannot disagree about whose figures they
+> draw, and `/evidence` now carries the banner it never had.**
+> ⛔ **AND THE FAIL-FIRST FOUND A FAULT IN THE GATE ITSELF, WHICH IS WHY IT EXISTS.** *Pointed at one
+> session, 36 of 37 routes went identical and `/clerk` did not — "Depth is 128" against "Depth is 1".*
+> **Not a leak: `ClerkDraft`'s `Typewriter` mid-play, read at two different characters.** *A gate that
+> compares two readings of a surface still drawing is comparing noise — and a fixed `waitForTimeout`
+> would have made **every** assertion in the file flaky in exactly that way, silently.* **`settle` now
+> waits for `main`'s text to stop changing: two identical samples 320ms apart. All 37 identical.**
 
 **THE END:** *two real members, signed in at once, are shown two different products — and it stays
 true.*

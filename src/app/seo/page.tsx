@@ -10,7 +10,7 @@ import { SpringNum, FigText } from "@/components/draw";
 import { GeoFig } from "@/components/GeoFig";
 import { Countersign } from "@/components/Countersign";
 import { ActBtn } from "@/components/ActBtn";
-import { markets, gaps, signedScanBrick, unseenSearches, shortfall, MEDIAN, BUSINESS, isHouse } from "@/lib/house";
+import { markets, gaps, signedScanBrick, unseenSearches, shortfall, MEDIAN, BUSINESS, isHouse, geoSubject } from "@/lib/house";
 import { SCAN, READ_SURFACES, DARK_SURFACES } from "@/lib/geo/observe";
 import { creditsOf, PRICE } from "@/lib/credits";
 import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
@@ -33,6 +33,8 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
   await hydrate();
   const you = await youAre();
 
+  /* ⛔ ROUND 26 · K5 · whose figures these are, in one place. */
+  const S = geoSubject(you);
   const sp = await searchParams;
   const hue = SURFACE_HUE.seo;
   const preview = one(sp, "preview") === "1";
@@ -46,7 +48,7 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
       withheld={{ shape: "rows", note: `${ms0.length} markets, a volume and your share in each.` }}
       behind={[
         { figure: String(ms0.length), label: "markets already measured" },
-        { figure: compact(never), label: "searches a month you miss" },
+        { figure: compact(never), label: `searches a month ${S.who} ${S.verb("miss", "misses")}` },
         { figure: String(gs0.flatMap((g) => g.drafts).filter((d) => !d.posted).length), label: "jobs drafted, not posted" },
       ]} />;
   }
@@ -103,10 +105,10 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
           fact={`Search and answer engines, read against what ${BUSINESS.name} sells. The Analyst looks at this
                  on its own, and what it finds it writes up as work rather than as a chart.`}
           state={[
-            { figure: `${Math.round(worst.visibility * 100)}%`, label: `of ${worst.reading.denominator} answers in ${worst.name} named you — ${worst.reading.numerator} did` },
-            { figure: compact(unseen), label: "searches a month you miss" },
+            { figure: `${Math.round(worst.visibility * 100)}%`, label: `of ${worst.reading.denominator} answers in ${worst.name} named ${S.who} — ${worst.reading.numerator} did` },
+            { figure: compact(unseen), label: `searches a month ${S.who} ${S.verb("miss", "misses")}` },
             { figure: compact(lostTotal), label: `of them recoverable by reaching the ${Math.round(MEDIAN * 100)}% median` },
-            { figure: String(unposted.length), label: "jobs drafted and waiting on you" },
+            { figure: String(unposted.length), label: `jobs drafted and waiting on ${S.yours ? "you" : S.who}` },
           ]}
           /* ⛔ §J1 · ONE PRIMARY, NOT TWO. This door offered `See what House
              opens` and `Ask it about a market` in the same fill, side by side,
@@ -368,7 +370,7 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
                     </span>
                     <span style={{ display: "grid", gap: 1, marginLeft: "auto" }}>
                       <FigText value={compact(g.lost)} size={20} weight={800} className="fig" />
-                      <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>searches a month you miss</span>
+                      <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>searches a month {S.who} {S.verb("miss", "misses")}</span>
                     </span>
                   </div>
 

@@ -115,6 +115,29 @@ export interface DraftJob {
 const BIZ = { name: "Ostium Hydration", sells: "sports drinks" };
 export const BUSINESS = BIZ;
 
+/* ─── ROUND 26 · K5 · THE LABEL NAMES ITS SUBJECT ──────────────────────────
+   > # ⛔ **DRIVEN ACROSS ALL 37 ROUTES AS A MEMBER WHO HAS DONE NOTHING: `/evidence/in` SAID "Named you 145" AND `/seo?preview=1` SAID "9 jobs drafted and waiting on you".**
+   > *The GEO record is measured about ONE business — `BUSINESS` — the way the
+   > rest of the record is generated around one member.* **`/seo` already says
+   > so in a banner: "These are a worked example, not your figures." The LABELS
+   > went on saying "you", and a reader scanning figures reads the label.**
+   ⛔ **THAT IS THE STALE-REFUSAL SHAPE ONE MORE TIME** — a page that states the
+   caveat in a bar and contradicts it in every figure under it. *`ROUND-15`'s
+   eleventh: when a surface REFUSES, check the refusal is still true — and when
+   it refuses in one place and claims in another, the claim is what is read.*
+   ⚑ **ONE HELPER, so the two surfaces cannot disagree about whose figures they
+   are drawing.** */
+export function geoSubject(handle: string): { yours: boolean; who: string; verb: (s: string, pl: string) => string } {
+  const yours = isHouse(handle);
+  return {
+    yours,
+    who: yours ? "you" : BUSINESS.name,
+    /* "you miss" · "Ostium Systems misses" — the label reads as a sentence
+       either way, which a bare name substitution does not. */
+    verb: (s, pl) => (yours ? s : pl),
+  };
+}
+
 const MARKETS: Omit<Market, "visibility" | "versus" | "trend" | "reading" | "change">[] = [
   { id: "uk", name: "United Kingdom", region: "Europe", searches: 412_000 },
   { id: "de", name: "Germany", region: "Europe", searches: 388_000 },

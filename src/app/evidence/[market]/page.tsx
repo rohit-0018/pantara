@@ -5,7 +5,8 @@ import { Doorway } from "@/components/Doorway";
 import { Panel, Label, H, Btn } from "@/components/prim";
 import { GeoFig } from "@/components/GeoFig";
 import { Evidence } from "@/components/Evidence";
-import { markets, BUSINESS, MEDIAN } from "@/lib/house";
+import { markets, BUSINESS, MEDIAN , geoSubject } from "@/lib/house";
+import { youAre } from "@/lib/db/session";
 import {
   observationsFor, promptsFor, bySurfaceFor, failuresFor, citationRateOf, rankOf,
   SURFACE_BY_ID, LANGUAGE, SCAN, READ_SURFACES,
@@ -38,6 +39,13 @@ export async function generateMetadata({ params }: { params: Promise<{ market: s
    `BRIEF-12` G22 — a surface built before its row is a surface typed from the
    data shape again. */
 export default async function EvidencePage({ params }: { params: Promise<{ market: string }> }) {
+  /* ⛔ ROUND 26 · K5 · THIS PAGE HAD NO VIEWER AND NO GATE. *Driven across every
+     route as a member who has done nothing: "Named you 145", "where you land",
+     "the categories you sell in" — the whole of a named business's GEO record,
+     addressed to whoever opened it.* **`/seo` at least carried a banner saying
+     the figures were a worked example; this one carried nothing.** */
+  const you = await youAre();
+  const S = geoSubject(you);
   const { market } = await params;
   const m = markets().find((x) => x.id === market);
   if (!m) notFound();
@@ -54,6 +62,22 @@ export default async function EvidencePage({ params }: { params: Promise<{ marke
   return (
     <Shell title={`${m.name} · the answers`} sub={BUSINESS.name} hue={hue} wide>
       <div style={{ display: "grid", gap: 24, paddingTop: 6 }}>
+        {/* ⛔ ROUND 26 · K5 · AND IT SAYS SO ONCE, AT THE TOP, THE WAY `/seo`
+            DOES. *A label that names its subject is the fix; a reader arriving
+            on this page from a link still needs to be told, in a sentence, that
+            the record is a named business's and not theirs.* */}
+        {!S.yours && (
+          <div style={{
+            display: "flex", justifyContent: "space-between", gap: 14, alignItems: "center", flexWrap: "wrap",
+            padding: "12px 17px", borderRadius: "var(--r-card)", background: hue.room, color: hue.deep,
+          }}>
+            <span style={{ fontSize: 13, fontWeight: 650 }}>
+              These are {BUSINESS.name}&rsquo;s figures, not yours. House measures your own the same way.
+            </span>
+            <Btn href="/premium" size="sm" tone="brand">See what House opens</Btn>
+          </div>
+        )}
+
         <Doorway
           shape="doctrine"
           eyebrow={`${m.name} · ${LANGUAGE[m.id] ?? "en-GB"}`}
@@ -64,8 +88,8 @@ export default async function EvidencePage({ params }: { params: Promise<{ marke
           state={[
             { figure: String(SCAN.calls), label: `questions asked, ${SCAN.prompts} of them against ${SCAN.surfaces} engines` },
             { figure: String(m.reading.failed), label: "never came back, and none of them is a zero" },
-            { figure: place.value === null ? "—" : String(place.value), label: "where you land, averaged over the answers that named you" },
-            { figure: compact(m.searches), label: "monthly searches in the categories you sell in" },
+            { figure: place.value === null ? "—" : String(place.value), label: `where ${S.who} ${S.verb("land", "lands")}, averaged over the answers that named ${S.who}` },
+            { figure: compact(m.searches), label: `monthly searches in the categories ${S.who} ${S.verb("sell", "sells")} in` },
           ]}
           actions={<>
             <Btn href={`/seo?preview=1#gap-${m.id}`} tone="brand">Turn it into work</Btn>
@@ -77,7 +101,7 @@ export default async function EvidencePage({ params }: { params: Promise<{ marke
           <H level={2} sub={`Not one of these questions names a brand. They are drawn from a governed list, frozen with a version, and read again unchanged at the retest — which is the only reason a second reading means anything.`}>
             Every answer, and what it said
           </H>
-          <Evidence rows={rows} surfaces={SURFACE_BY_ID} brand={BUSINESS.name} prompts={prompts} />
+          <Evidence rows={rows} surfaces={SURFACE_BY_ID} brand={BUSINESS.name} prompts={prompts} yours={S.yours} />
         </section>
 
         <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 14 }}>
@@ -106,7 +130,7 @@ export default async function EvidencePage({ params }: { params: Promise<{ marke
             <div style={{ display: "grid", gap: 11 }}>
               <Label>What is not a number here</Label>
               <span style={{ display: "flex", alignItems: "baseline", gap: 10, justifyContent: "space-between" }}>
-                <span style={{ fontSize: 13, fontWeight: 650 }}>Answers that cited you</span>
+                <span style={{ fontSize: 13, fontWeight: 650 }}>Answers that cited {S.who}</span>
                 <GeoFig point={cited} />
               </span>
               <p style={{ fontSize: 11.5, color: "var(--color-ink-2)", lineHeight: 1.5 }}>{cited.why}</p>
