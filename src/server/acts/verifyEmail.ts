@@ -30,8 +30,14 @@ export async function verifyEmail(code: string): Promise<Did> {
   return tx(async (q) => {
     const at = Date.now();
     const live = await q<{ id: string; code_hash: string }>(
+      /* ⛔ ROUND 27 · K1 · `and purpose = 'verify'` IS THE WHOLE OF THIS EDIT
+         AND IT IS THE DIFFERENCE BETWEEN A FEATURE AND A HOLE. *This line read
+         EVERY live code for the member. The moment a reset code lands in the
+         same table, a member holding one could type it here and have an address
+         verified that nobody proved.* */
       `select id::text as id, code_hash from email_codes
-        where member_id = $1::uuid and used_at is null and expires_at > $2::bigint
+        where member_id = $1::uuid and purpose = 'verify'
+          and used_at is null and expires_at > $2::bigint
         order by created_at desc`, [who.id, at]);
 
     const hit = live.find((r) => secretMatches(typed, r.code_hash));

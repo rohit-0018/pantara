@@ -48,6 +48,13 @@ export default async function Enter({ searchParams }: { searchParams: Promise<SP
      flag, not the sentence** — the words live here, in one place, so the act
      cannot say one thing and the page another. */
   const refused = one(sp, "no") === "1";
+  /* ⛔ ROUND 27 · K1 · AND THE OTHER WAY IN. *`reset` carries how many sessions
+     the reset ended, because that is the fact a member needs to see: it is the
+     whole reason a reset is worth doing when somebody else has your password.*
+     ⚑ `at` fills the field, so the last step of getting back in is typing one
+     thing rather than two. */
+  const reset = Number(one(sp, "reset") ?? NaN);
+  const at = one(sp, "at") ?? "";
 
   return (
     <Shell title="Sign in" sub="Pantara">
@@ -57,6 +64,20 @@ export default async function Enter({ searchParams }: { searchParams: Promise<SP
           The address you joined with, and the password you set.
           {" "}<Link href="/onboarding">Not a member yet?</Link>
         </p>
+
+        {/* ⛔ ROUND 27 · K1 · WHAT JUST HAPPENED, IN FIGURES. *Every flow in
+            `notes/reset-sources.md` §① ends back here with a confirmation, and
+            all six are right: the reset does not sign you in, so the page you
+            land on has to say the thing worked.* */}
+        {Number.isFinite(reset) && (
+          <i className="en-ok">
+            The password is changed{reset > 0
+              ? <>, and <b>{reset}</b> {reset === 1 ? "session was" : "sessions were"} signed out — every device that was
+                signed in as you, including one somebody else was holding.</>
+              : <>. There were no other sessions to sign out.</>}
+            {" "}Sign in with the new one.
+          </i>
+        )}
 
         {/* ⛔ A PLAIN FORM POST TO A ROUTE HANDLER, NOT A SERVER ACTION.
             *The first version was an action and the cookie never reached the
@@ -68,7 +89,7 @@ export default async function Enter({ searchParams }: { searchParams: Promise<SP
 
           <label htmlFor="en-email">Email</label>
           <input id="en-email" name="email" type="email" autoComplete="email" required
-            placeholder="you@example.com" />
+            defaultValue={at} placeholder="you@example.com" />
 
           <label htmlFor="en-pass">Password</label>
           <input id="en-pass" name="password" type="password" autoComplete="current-password" required />
@@ -90,6 +111,15 @@ export default async function Enter({ searchParams }: { searchParams: Promise<SP
               `POST /enter` where `POST /api/signin` should have been.* */}
           <span className="en-go"><Btn tone="brand" type="submit" id="en-go">Sign in</Btn></span>
         </form>
+
+        {/* ⛔ ROUND 27 · K1 · AND THE WAY OUT OF BEING LOCKED OUT. *It sits under
+            the act rather than beside the password field: Refero `9ac3167f`
+            puts the recovery affordance at the foot, out of the way of the
+            thing most people came to do.* */}
+        <span className="en-note">
+          <Link href="/forgot">Forgotten your password?</Link> A six-digit code goes to the address on
+          the account, and setting a new one signs out every device.
+        </span>
 
         {/* ⛔ AND THE RECORD'S OWN MEMBERS ARE NAMED AS WHAT THEY ARE, ONCE.
             *Round 21 listed them because there was nothing else to offer; the

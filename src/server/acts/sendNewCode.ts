@@ -28,8 +28,14 @@ export async function sendNewCode(): Promise<Did> {
     /* ⛔ THE OLD ONES ARE SPENT IN THE SAME TRANSACTION. */
     await q(`update email_codes set used_at = $1::bigint where member_id = $2::uuid and used_at is null`, [at, who.id]);
     await q(
-      `insert into email_codes (id, member_id, code_hash, expires_at, created_at)
-       values ($1::uuid, $2::uuid, $3::text, $4::bigint, $5::bigint)`,
+            /* ⛔ ROUND 27 · K1 · THE PURPOSE IS NAMED RATHER THAN DEFAULTED. *`email_codes`
+         now holds two kinds of secret, and a code without a discriminator is an
+         authentication bypass — a reset code would verify an address nobody
+         proved, and a verify code would set a password.* **The column defaults
+         to `verify`; naming it here is what stops the default being
+         load-bearing.** */
+      `insert into email_codes (id, member_id, code_hash, expires_at, created_at, purpose)
+       values ($1::uuid, $2::uuid, $3::text, $4::bigint, $5::bigint, 'verify')`,
       [uuidv7(at), who.id, hashSecret(code), at + CODE_TTL_MS, at]);
     return rows[0].email;
   });

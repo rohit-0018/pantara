@@ -22,7 +22,42 @@
 
 ## THE ROWS
 
-- [ ] **K1 · A MEMBER WHO FORGETS THEIR PASSWORD GETS BACK IN**
+- [x] **K1 · A MEMBER WHO FORGETS THEIR PASSWORD GETS BACK IN**
+
+> ✅ **CLOSED — `npm run reset` is 10 assertions, driven to fail three ways, and it is in `npm run walk`.**
+> *`/forgot`, `/api/forgot`, `/api/reset`, `lib/db/reset.ts`, `lib/db/limit.ts` and
+> `0016_reset.sql`.*
+>
+> ⛔ **THE ROW SAID "THIS IS RE-AIMING WHAT IS THERE, NOT BUILDING IT", AND THAT FRAMING IS EXACTLY
+> HOW THE HOLE WOULD HAVE BEEN MISSED.** *`verifyEmail` read **every** live code for the member.
+> Mint a reset code into the same table and it proves an address nobody proved; mint a verify code
+> and it sets a password.* **Two kinds of secret in one column with no discriminator is the shape of
+> an authentication bypass** — so `0016_reset.sql` adds `email_codes.purpose`, both writers name it,
+> and `verifyEmail` gained one clause. ⚑ *Driven with a second account left **unverified**, which is
+> the one state where a live `verify` code exists.*
+>
+> ⛑ **THE ROW'S FIVE DONE-WHENs, EACH AS A STATE CHANGE RATHER THAN A SENTENCE THE PRODUCT PRINTS:**
+> a known address and an unknown one return byte-identical answers · a wrong code is refused and the
+> refusal covers all three ways a code can be no good without naming which · **a browser signed in
+> BEFORE the reset can no longer read the record afterwards** · the old password stops working and
+> the new one starts · the 6th ask for one address is refused, and the refusal still says nothing
+> about whether an account exists.
+>
+> ⛔ **DRIVEN TO FAIL THREE TIMES, ON THE PRODUCT AND NOT ON THE GATE:** *remove `purpose = 'reset'`
+> and the verify code resets the password · remove the `delete from sessions` and the held browser
+> still reads the record · remove the limiter and eight asks for one address all pass.* **All three
+> fired, and all three were restored.**
+>
+> ⛑ **AND THE GATE CAUGHT ITSELF TWICE.** *`npm run acts` named `reset.ts` and `limit.ts` as write
+> paths outside the one seam on the commit that wrote them — and it was right to; the answer is the
+> declared exemption with its reason, not a suppression.* **And the drive's first `purpose` step was
+> the instrument describing itself: it read `.data/last-code.json` after an earlier step had already
+> asked for a reset, so the "join code" it tried WAS the reset code.** *`ROUND-19` §③ in miniature.*
+>
+> ⚑ **SOURCES: `notes/reset-sources.md`** — three refero layers, two screen images opened, and the
+> one structural decision I would have got wrong: **the form does not go away when the answer
+> arrives** (Wealthsimple `79c3c43d`), so a mistyped address can be SEEN rather than reported. *One
+> movement, `motion://examples/react/exit-animation` (S), on the answer panel only.*
 
 **THE END:** *losing a password is an inconvenience, not the permanent loss of an account with money
 inside it.*

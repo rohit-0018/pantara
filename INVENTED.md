@@ -3170,3 +3170,60 @@ same moment usually land on the same character.
 and be read anyway, which is the honest failure — it says so rather than hanging.
 **To reverse:** `waitForTimeout(500)`. ⛔ **Then every comparison in this file is flaky in a way that
 looks exactly like a privacy leak, which is the worst possible thing for a privacy gate to be.**
+
+## ROUND 27 · K1 · A CODE HAS A PURPOSE — `db/migrations/0016_reset.sql`
+
+**Functional.** `email_codes.purpose` — `verify` or `reset` — named by both writers and required by
+both readers.
+
+⛔ **THE INVENTION IS THAT RE-AIMING THE CODE MACHINERY WITHOUT IT WOULD HAVE BEEN A HOLE, NOT A
+FEATURE.** *`verifyEmail` read EVERY live code for the member. Mint a reset code into the same table
+and it proves an address nobody proved; mint a verify code and it sets a password.* **Two kinds of
+secret in one column with no discriminator is the shape of an authentication bypass** — and the
+brief's own framing ("this is re-aiming what is there, not building it") is exactly the framing under
+which it would have been missed.
+⚑ **DRIVEN BOTH WAYS.** *`npm run reset` joins a second account and leaves it UNVERIFIED — the one
+state where a live `verify` code exists — and tries it at `/api/reset`. With the `purpose` clause
+removed, it resets the password.*
+
+**Bound to:** *one table holding both kinds.* Two tables would make the discriminator structural and
+cost a join nobody needs.
+**To reverse:** drop the clause. ⛔ **Then a code emailed to prove an address sets a password, and
+nothing in the product says so.**
+
+## ROUND 27 · K1 · THE LIMIT IS A ROW AND A `where` CLAUSE — `lib/db/limit.ts`
+
+**Functional.** `within(gate, address, source)` writes one row per attempt and counts the window.
+Two subjects — per address and per source — and the stricter answer wins. The address is SHA-256'd
+before it is stored.
+
+⛔ **THE INVENTION IS REFUSING AN IN-MEMORY BUCKET, and the two reasons are already paid for in this
+repo.** *It is per PROCESS — `lib/db/members.ts` names that cost in its own header — and it is lost
+on every deploy, which is exactly when a limit matters most.* **A row and a `where` clause is the
+same shape as `sessions` and `email_codes`, and it survives a restart.**
+⚑ **AND IT FAILS OPEN, DELIBERATELY, WITH THE REASON WRITTEN DOWN.** *A limiter that refuses every
+request when its own table is unreadable turns one outage into a total one — and the thing it
+protects is itself a database read that fails on the next line anyway.* **`noteRead` records the
+fallback, so it is visible rather than silent.**
+⛑ **THE ADDRESS IS HASHED because a table of addresses typed at a reset door is a list of who tried**
+— including people who have no account here.
+
+**Bound to:** *`attempts` being written on every public door.* `K5` adds callers; it does not add a
+mechanism.
+**To reverse:** a memory map. ⛔ **Then the cap resets on every deploy and differs per worker.**
+
+## ROUND 27 · K1 · THE ACT NAMES ITS OWN CONSEQUENCE — `/forgot`
+
+**Visual.** The primary control reads **"Set it and sign out everywhere"**, and the page says the same
+thing twice more: in the second line, and in the note under the form.
+
+⛔ **THE INVENTION IS `ROUND-15`'s RULE APPLIED TO A DESTRUCTIVE ACT: THE CONSEQUENCE IS THE LABEL.**
+*Not one of the six reference flows says it. All six label the button "Reset password" and end every
+session anyway.* **A control that quietly signs out five devices is a control that states what it
+will take AFTER the press** — and `/enter` then reports the figure, which is the second half of the
+same rule: *a flow ends where it started, changed and visible.*
+
+**Bound to:** *a reset ending every session.* If it ever only ended the current one, the label would
+be a lie in the other direction.
+**To reverse:** "Reset password". ⛔ **Then the most surprising thing this product does to a member's
+other devices happens with no warning at all.**

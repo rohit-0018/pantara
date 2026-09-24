@@ -235,6 +235,14 @@ not how a screen LOOKS but how it is ORDERED and where the action sits.**
 - **onward:** /onboarding
 - **facts:** ⛔ **NO MEMBER IS NAMED ON THIS PAGE.** *Round 21 listed every member in the system with a button beside each name — Pantara's own house account included — and said so out loud because there was no credential to ask for. There is one now.* · an email and a password, and neither is optional · ⛔ **ONE SENTENCE FOR BOTH HALVES OF A REFUSAL** — "no address here" and "wrong password" are two different facts, and telling them apart turns this form into a list of who has an account · **the record's own members named once, as what they are: scenery with no password** · ⚑ *an unverified account signs in and lands where it was going — `J3`: a check stops an ACT, never a READ.*
 
+### `/forgot`
+- **for:** Getting back into an account whose password is gone.
+- **primary:** Set it and sign out everywhere
+- **first:** Check your email
+- **second:** Type the six digits and choose a new password.
+- **onward:** /enter
+- **facts:** an address, and the answer to it says **nothing about whether an account exists** — the same rule `whoOwns` keeps at the door, and the reason two of the six reference flows in `notes/reset-sources.md` were refused · ⛔ **the form does not go away when the answer arrives**, and the address is quoted back, so a mistyped one can be SEEN rather than reported — Refero `79c3c43d` · the code and the new password in **one step**, because the member has the email open — Refero `9ac3167f` · the one password rule stated **under the field it governs**, and it is length, because a list of character classes is theatre · ⛔ **the act names its own consequence: "Set it and sign out everywhere"** — every session on the account ends, including one somebody else is holding · the resend at the foot, out of the way of the act · ⚑ *it works with scripting off: two plain form posts and the state in the address.*
+
 ### `/evidence/in`
 - **for:** The hundred and sixty answers your visibility figure was counted from.
 - **primary:** Turn it into work

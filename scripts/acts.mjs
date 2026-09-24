@@ -119,8 +119,26 @@ try {
      the tables acts write to.
    · `src/lib/db/session.ts` — the thing that MAKES a viewer. Rule 2 says an act
      reads the actor from the session; the session's own creation cannot, or the
-     rule eats itself. */
-const EXEMPT = new Set(["src/lib/db/pg.ts", "src/lib/db/session.ts"]);
+     rule eats itself.
+
+   ⛔ **ROUND 27 · K1 · AND TWO MORE, WHICH ARE THE SAME EXEMPTION ONE STEP OUT:
+   A PERSON WHO HAS FORGOTTEN THEIR PASSWORD HAS NO SESSION AND CANNOT GET ONE.**
+   *`npm run acts` named both on the commit that wrote them and it was right to
+   — this list is the answer, not a suppression.*
+   · `src/lib/db/reset.ts` — **the OTHER thing that makes a viewer possible.**
+     *Round 25 refused `credentials.ts` as an act for the mirror reason ("writes
+     nothing — an act that changes nothing is a read"); this one writes, and
+     still cannot be an act, because rule 2 says an act reads the actor from the
+     session and there is no session to read.* **To this product a person who
+     has lost their password is a stranger.**
+   · `src/lib/db/limit.ts` — **the doors' own counter, and it runs BEFORE
+     anything is known about who is knocking.** *Its writes are `attempts` and
+     nothing else; it is infrastructure in the same class as the spine, and an
+     act that guarded the rate limit would need a rate limit.* */
+const EXEMPT = new Set([
+  "src/lib/db/pg.ts", "src/lib/db/session.ts",
+  "src/lib/db/reset.ts", "src/lib/db/limit.ts",
+]);
 const strays = [];
 (function scan(d) {
   for (const f of readdirSync(d, { withFileTypes: true })) {

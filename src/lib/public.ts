@@ -46,6 +46,14 @@ export const PUBLIC = [
      funnel believed it had made a member, and it navigated to a record that did
      not exist.** *A redirect is not a refusal, and a 200 is not a yes.* */
   "/api/join",     // the act that makes a member — a visitor is the only caller
+  /* ⛔ ROUND 27 · K1 · A PERSON WHO HAS FORGOTTEN THEIR PASSWORD IS, TO THIS
+     PRODUCT, A STRANGER. *They have no session and cannot get one; that is the
+     state the whole row exists for.* **Both halves are public and both are rate
+     limited — `lib/db/limit.ts` — because a public door with no cap on a
+     product holding money is the thing `K5` is named for.** */
+  "/forgot",       // the surface: ask, then type the code and a new password
+  "/api/forgot",   // ask for a code
+  "/api/reset",    // spend it, set the password, end every session
 ] as const;
 
 /** ⛔ PREFIX MATCH, because `/onboarding` carries steps and `/enter` carries a

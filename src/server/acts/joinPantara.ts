@@ -83,8 +83,14 @@ export async function joinPantara(answers: {
          values ($1::uuid, $2::text, $3::text, $4::bigint)`,
         [id, email, hashSecret(password), at]);
       await q(
-        `insert into email_codes (id, member_id, code_hash, expires_at, created_at)
-         values ($1::uuid, $2::uuid, $3::text, $4::bigint, $5::bigint)`,
+              /* ⛔ ROUND 27 · K1 · THE PURPOSE IS NAMED RATHER THAN DEFAULTED. *`email_codes`
+         now holds two kinds of secret, and a code without a discriminator is an
+         authentication bypass — a reset code would verify an address nobody
+         proved, and a verify code would set a password.* **The column defaults
+         to `verify`; naming it here is what stops the default being
+         load-bearing.** */
+      `insert into email_codes (id, member_id, code_hash, expires_at, created_at, purpose)
+         values ($1::uuid, $2::uuid, $3::text, $4::bigint, $5::bigint, 'verify')`,
         [uuidv7(at + 1), id, hashSecret(code), at + CODE_TTL_MS, at]);
     });
   } catch (e) {

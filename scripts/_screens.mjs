@@ -113,6 +113,10 @@ export const EXAMPLE = {
   "/wire": "/wire",
   "/work": "/work",
   "/workroom": "/workroom",
+  /* ⛔ ROUND 27 · K1 · the reset's SECOND step is the one worth loading — an
+     empty `/forgot` is one field, and the screen that holds the code, the new
+     password and the answer panel is what a gate should be reading. */
+  "/forgot": "/forgot?at=nobody%40pantara.test&sent=1",
 };
 
 /** ⛔ THE POPULATION, AND WHAT IT COULD NOT RESOLVE. A caller that ignores
