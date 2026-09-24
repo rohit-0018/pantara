@@ -11,6 +11,7 @@ import { cookies } from "next/headers";
 import { joinPantara } from "@/server/acts/joinPantara";
 import { statusOf } from "@/server/acts/_shape";
 import { open, COOKIE, TTL_DAYS } from "@/lib/db/session";
+import { within, sourceOf } from "@/lib/db/limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,6 +19,13 @@ export const dynamic = "force-dynamic";
 export async function POST(req: Request) {
   let b: Record<string, unknown>;
   try { b = await req.json(); } catch { return NextResponse.json({ error: "unreadable" }, { status: 400 }); }
+
+  /* ⛔ ROUND 27 · K5 · AND THE CAP. *`join` is the one that matters on a
+     forwardable link: a thousand beta members is a thousand joins in total, not
+     a thousand from one machine in an hour.* **`lib/db/limit.ts`'s caps carry
+     the argument for each number.** */
+  const gate = await within("join", String(b.email ?? ""), sourceOf(req));
+  if (!gate.ok) return NextResponse.json({ error: gate.says, after: gate.after }, { status: 429 });
 
   const out = await joinPantara({
     handle: String(b.handle ?? ""),
@@ -27,6 +35,8 @@ export async function POST(req: Request) {
     email: b.email, password: b.password,
     kind: b.kind, picked: b.picked, capital: b.capital,
     consent: (b.consent ?? {}) as { record?: string; card?: string; contact?: string },
+    /* ⛔ ROUND 27 · K5 · the token from the link. */
+    invite: b.invite,
   });
   if (!out.ok) return NextResponse.json({ error: out.says }, { status: statusOf(out.why) });
 

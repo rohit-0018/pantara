@@ -16,6 +16,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { whoOwns } from "@/lib/db/credentials";
 import { open, COOKIE, TTL_DAYS } from "@/lib/db/session";
+import { within, sourceOf } from "@/lib/db/limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,6 +28,13 @@ export async function POST(req: Request) {
   const password = String(form?.get("password") ?? "");
   const to = String(form?.get("to") ?? "/") || "/";
   const back = new URL(`/enter?no=1&to=${encodeURIComponent(to)}`, req.url);
+
+  /* ⛔ ROUND 27 · K5 · THE CAP, AND THE REFUSAL GOES BACK THE SAME WAY EVERY
+     OTHER ONE DOES. *A door with no limit is a password guesser's door, and
+     this one has always answered the same sentence for both halves — which is
+     exactly what makes grinding it worth somebody's time.* */
+  const gate = await within("signin", email, sourceOf(req));
+  if (!gate.ok) return NextResponse.redirect(new URL(`/enter?slow=1&to=${encodeURIComponent(to)}`, req.url), 303);
 
   const out = await whoOwns(email, password);
   /* ⛔ 303, NOT 302. *A 302 after a POST leaves some clients repeating the POST

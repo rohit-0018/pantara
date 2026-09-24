@@ -66,8 +66,12 @@ const READS: Record<number, { to: string; what: string }[]> = {
 };
 
 export function Onboard({
-  domains, societies, openCounts,
+  domains, societies, openCounts, invite,
 }: {
+  /** ⛔ ROUND 27 · K5 · THE TOKEN OUT OF THE LINK HE FORWARDED. *It travels
+   *  with the eight answers rather than being asked for as a ninth question: a
+   *  person who followed a link should not be made to copy a code out of it.* */
+  invite?: string;
   domains: { id: DomainId; name: string; gloss: string; open: boolean }[];
   societies: {
     id: string; name: string; blurb: string; minDelivered: number; minStanding: number;
@@ -461,7 +465,7 @@ export function Onboard({
                              They were written to a browser key and read by
                              nothing; the writer maps each one onto the field
                              `npm run answers` says it feeds. */
-                          body: JSON.stringify({ handle, email, password, kind, picked, capital, consent, finishedBy }),
+                          body: JSON.stringify({ handle, email, password, kind, picked, capital, consent, finishedBy, invite }),
                         }).catch(() => null);
                         /* ⛔ `ok` IS NOT AN ANSWER, IT IS A STATUS. Driven: a
                            cookieless POST to a route the public set had not been

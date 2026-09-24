@@ -121,6 +121,9 @@ export const EXAMPLE = {
      it is the one a gate should load. */
   "/promises": "/promises?d=held",
   "/help": "/help",
+  /* ⛔ ROUND 27 · K5 · house-gated; a gate account sees the gate, which IS the
+     screen for everybody but him. */
+  "/invites": "/invites",
 };
 
 /** ⛔ THE POPULATION, AND WHAT IT COULD NOT RESOLVE. A caller that ignores

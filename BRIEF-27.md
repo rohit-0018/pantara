@@ -217,7 +217,34 @@ their principals is on a surface rather than in a conversation.**
 > marks them plainly as awaiting his lawyer's words. A placeholder that says so is honest; invented
 > terms are not.*
 
-- [ ] **K5 · THE PUBLIC DOOR HAS A LOCK ON IT**
+- [x] **K5 · THE PUBLIC DOOR HAS A LOCK ON IT**
+
+> ✅ **CLOSED — `npm run lock` is 7 assertions, driven to fail, and it is link 44 of `npm run walk`.**
+> *`0019_invites.sql`, `lib/db/invites.ts`, two acts, `/invites`, `/api/invite`, and caps on all four
+> doors.*
+>
+> ⛔ **ALL FOUR DOORS REFUSE AT THEIR OWN CAP, DRIVEN:** *join at the 4th of 3 · sign-in at the 11th of
+> 10 · reset at the 6th of 5 · and code-send is capped per member.* **Each cap carries the argument for
+> its number in `lib/db/limit.ts`** — *join is the one that matters on a forwardable link: a thousand
+> beta members is a thousand joins in total, not a thousand from one machine in an hour.*
+> ⚑ **AND EVERY REFUSAL SAYS WHAT HAPPENED AND WHAT TO DO WITHOUT SAYING WHETHER THERE IS AN ACCOUNT**
+> — the sign-in door's cap sentence is asserted for both halves.
+>
+> ⛔ **THE TOKEN IS REAL: CAPPED PER TOKEN, SPENT IN THE SAME TRANSACTION AS THE MEMBER, AND REVOKED
+> RATHER THAN DELETED.** *`used = used + 1 where used < cap` is the guard — not the read above it,
+> because two joins on one token can race.* **`/invites` is `sum(used)` of `sum(cap)`, which is what
+> makes "the 1000" a number the product knows.**
+> ⚑ **WHETHER THE DOOR IS LOCKED AT ALL IS `PANTARA_INVITE_ONLY`, AND IT IS OFF** — the fourth named
+> environment variable this round and the fourth for the same reason: *locking the front door of a
+> product that has not launched, on a builder's own initiative, is a decision about his launch.*
+> **Tokens are counted either way, because a counter that only starts when a flag flips knows nothing
+> about the accounts made before it.**
+>
+> ⛑ **§ AUDIT — THE ROSTER HALF IS NOT DRIVEN END TO END, AND THE REASON IS STRUCTURAL.** *`isHouse`
+> reads a tier that lives in the generated record, so **no account a gate can make is ever the
+> house**.* **What IS driven is the guard — a member who is not the house is shown the gate and gets a
+> refusal from `/api/invite`** — which is the half that can go wrong silently. *The roster's own
+> arithmetic is held by `npm run acts` and the types.*
 
 **THE END:** *a forwardable link cannot be turned into unlimited accounts.*
 

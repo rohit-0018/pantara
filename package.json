@@ -11,7 +11,7 @@
     "at-rest": "node scripts/at-rest.mjs",
     "seed": "node scripts/seed.mjs",
     "geo": "node scripts/geo.mjs",
-    "walk": "node scripts/seed.mjs && node scripts/credentials.mjs && node scripts/geo.mjs && node scripts/clock.mjs && node scripts/answers.mjs && node scripts/asked.mjs && node scripts/acts.mjs && node scripts/act.mjs && node scripts/me.mjs && node scripts/type.mjs && node scripts/dead.mjs && node scripts/vars.mjs && node scripts/atrest.mjs && node scripts/at-rest.mjs && node scripts/idiolect.mjs && node scripts/runtimes.mjs && node scripts/mechanisms.mjs --gate && node scripts/walk.mjs && node scripts/job.mjs && node scripts/studio.mjs && node scripts/studio-walk.mjs && node scripts/refs.mjs --gate && node scripts/viewer.mjs && node scripts/writes.mjs && node scripts/mentions.mjs && node scripts/likes.mjs && node scripts/join.mjs && node scripts/out.mjs && node scripts/reset.mjs && node scripts/refund.mjs && node scripts/paid.mjs && node scripts/promises.mjs && node scripts/profile.mjs && node scripts/edit.mjs && node scripts/empty.mjs && node scripts/deny.mjs && node scripts/life.mjs && node scripts/post.mjs && node scripts/cut.mjs && node scripts/cutter.mjs && node scripts/talk.mjs && node scripts/scoped.mjs && node scripts/mine.mjs",
+    "walk": "node scripts/seed.mjs && node scripts/credentials.mjs && node scripts/geo.mjs && node scripts/clock.mjs && node scripts/answers.mjs && node scripts/asked.mjs && node scripts/acts.mjs && node scripts/act.mjs && node scripts/me.mjs && node scripts/type.mjs && node scripts/dead.mjs && node scripts/vars.mjs && node scripts/atrest.mjs && node scripts/at-rest.mjs && node scripts/idiolect.mjs && node scripts/runtimes.mjs && node scripts/mechanisms.mjs --gate && node scripts/walk.mjs && node scripts/job.mjs && node scripts/studio.mjs && node scripts/studio-walk.mjs && node scripts/refs.mjs --gate && node scripts/viewer.mjs && node scripts/writes.mjs && node scripts/mentions.mjs && node scripts/likes.mjs && node scripts/join.mjs && node scripts/out.mjs && node scripts/reset.mjs && node scripts/refund.mjs && node scripts/paid.mjs && node scripts/promises.mjs && node scripts/lock.mjs && node scripts/profile.mjs && node scripts/edit.mjs && node scripts/empty.mjs && node scripts/deny.mjs && node scripts/life.mjs && node scripts/post.mjs && node scripts/cut.mjs && node scripts/cutter.mjs && node scripts/talk.mjs && node scripts/scoped.mjs && node scripts/mine.mjs",
     "contrast": "node scripts/contrast.mjs",
     "vars": "node scripts/vars.mjs",
     "voice": "node scripts/voice.mjs",
@@ -68,7 +68,8 @@
     "reset": "node scripts/reset.mjs",
     "refund": "node scripts/refund.mjs",
     "paid": "node scripts/paid.mjs",
-    "promises": "node scripts/promises.mjs"
+    "promises": "node scripts/promises.mjs",
+    "lock": "node scripts/lock.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.8",

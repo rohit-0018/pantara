@@ -32,6 +32,7 @@ import Link from "next/link";
 import { pageMeta } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
 import { Btn } from "@/components/prim";
+import { CAPS } from "@/lib/db/limit";
 
 export const metadata = pageMeta("welcome");
 export const dynamic = "force-dynamic";
@@ -48,6 +49,10 @@ export default async function Enter({ searchParams }: { searchParams: Promise<SP
      flag, not the sentence** — the words live here, in one place, so the act
      cannot say one thing and the page another. */
   const refused = one(sp, "no") === "1";
+  /* ⛔ ROUND 27 · K5 · AND THE OTHER REFUSAL THIS DOOR CAN GIVE. *A cap with no
+     sentence is a form that silently stops working, which reads as the product
+     being broken rather than as the product protecting the account.* */
+  const slow = one(sp, "slow") === "1";
   /* ⛔ ROUND 27 · K1 · AND THE OTHER WAY IN. *`reset` carries how many sessions
      the reset ended, because that is the fact a member needs to see: it is the
      whole reason a reset is worth doing when somebody else has your password.*
@@ -102,6 +107,16 @@ export default async function Enter({ searchParams }: { searchParams: Promise<SP
             <i>
               That address and that password do not go together. Nothing else
               about the account is said here, on purpose.
+            </i>
+          )}
+
+          {/* ⛔ ROUND 27 · K5 · AND IT SAYS NOTHING ABOUT THE ACCOUNT EITHER —
+              the same rule one line up, applied to the cap. */}
+          {slow && (
+            <i>
+              That is {CAPS.signin.address} attempts in {Math.round(CAPS.signin.windowMs / 60_000)} minutes.
+              Wait {Math.round(CAPS.signin.windowMs / 60_000)} minutes and try again. Nothing here says whether
+              there is an account at that address.
             </i>
           )}
 

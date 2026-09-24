@@ -3334,3 +3334,35 @@ nobody can open."**
 one environment variable.
 **To reverse:** a form. ⛔ **Then a member who is stuck writes into a table and waits for a reply that
 was never possible.**
+
+## ROUND 27 · K5 · THE CAP IS PER TOKEN — `0019_invites.sql`
+
+**Functional.** `invites.cap` is a number on each token, not a platform-wide limit. `used = used + 1
+where used < cap` is the guard, inside the same transaction as the member row.
+
+⛔ **THE INVENTION IS THE PER-TOKEN CAP, and it is what makes a forwarded link safe.** *One link for a
+cohort of fifty and another for a single person are the same mechanism at two numbers — and a cohort
+link that has been forwarded on stops at its own edge rather than eating somebody else's allocation.*
+⚑ **AND THE GUARD IS THE `where`, NOT THE READ ABOVE IT.** *Two joins on one token can race; a check
+followed by an update is a check that was true once.*
+
+**Bound to:** *tokens being handed out in cohorts.* If every invitation were one-to-one, `cap` would
+always be 1 and the column would be noise.
+**To reverse:** a platform counter. ⛔ **Then one forwarded link can consume the whole beta.**
+
+## ROUND 27 · K5 · THE LOCK IS OFF AND THE COUNTER IS ON — `lib/db/invites.ts`
+
+**Functional.** `PANTARA_INVITE_ONLY` decides whether a token is *required*. Tokens are spent and
+counted whether or not it is set.
+
+⛔ **THE INVENTION IS SPLITTING THOSE TWO.** *The obvious build makes counting a consequence of
+enforcement. But the row's requirement is that "the 1000" is a number the product KNOWS, and a
+counter that only starts when a flag flips knows nothing about the accounts made before it.*
+⚑ **AND THE SWITCH IS HIS FOR THE FOURTH TIME THIS ROUND** — mail, payouts, support, and now the
+lock. *Locking the front door of a product that has not launched, on a builder's own initiative, is a
+decision about his launch.*
+
+**Bound to:** *the product not having launched.* After launch the flag is on and the split costs
+nothing.
+**To reverse:** count only when locked. ⛔ **Then the first thousand accounts are invisible to the
+thing that exists to count them.**

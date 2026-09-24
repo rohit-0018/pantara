@@ -14,10 +14,19 @@ import { uuidv7 } from "@/lib/db/uuid";
 import { hashSecret, mintCode, CODE_TTL_MS } from "@/lib/db/secret";
 import { deliverCode } from "@/lib/db/mail";
 import { did, refused, type Did } from "./_shape";
+import { within } from "@/lib/db/limit";
 
 export async function sendNewCode(): Promise<Did> {
   const who = await viewer();
   if (!who) return refused("You are not signed in, so there is no address to send to.", "nobody");
+
+  /* ⛔ ROUND 27 · K5 · AND A CAP ON ASKING. *This one is signed in, so the
+     ADDRESS is the subject and the source is the same member's machine — a
+     member who asks for a code five times in fifteen minutes has a problem the
+     sixth code will not solve, and an account somebody else is sitting on is
+     the case the cap is for.* */
+  const gate = await within("code", who.handle, "signed-in");
+  if (!gate.ok) return refused(gate.says, "refused");
 
   const at = Date.now();
   const code = mintCode();

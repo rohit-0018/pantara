@@ -13,7 +13,15 @@ export const metadata = pageMeta("onboarding");
 
 export const dynamic = "force-dynamic";
 
-export default function Onboarding() {
+type SP = Record<string, string | string[] | undefined>;
+
+export default async function Onboarding({ searchParams }: { searchParams: Promise<SP> }) {
+  /* ⛔ ROUND 27 · K5 · THE TOKEN IS THE PART AFTER THE QUESTION MARK. *`?i=` —
+   one letter, because it travels in a link somebody reads out loud.* ⚑ It is
+   carried to the join and never shown as a field: a person who followed a link
+   should not be made to copy a code out of it. */
+  const sp = await searchParams;
+  const invite = ((Array.isArray(sp.i) ? sp.i[0] : sp.i) ?? "").trim();
   const hue = SURFACE_HUE.onboarding;
   const openCounts = Object.fromEntries(DOMAINS.map((d) => [d.id, BRICKS.filter((b) => b.domain === d.id && b.state === "open").length]));
   /* ⛔ ROUND NINE · THIS TAB TOLD A NEW MEMBER THEY CLEAR A ROOM THEY DO NOT.
@@ -72,7 +80,7 @@ export default function Onboarding() {
             the heading above it. */}
         <div id="step" style={{ scrollMarginTop: 76 }}>
           <Onboard domains={DOMAINS.map((d) => ({ id: d.id, name: d.name, gloss: d.gloss, open: d.open }))}
-            societies={societies} openCounts={openCounts} />
+            societies={societies} openCounts={openCounts} invite={invite} />
         </div>
       </div>
     </Shell>

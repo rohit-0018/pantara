@@ -37,11 +37,15 @@ import { refreshMembers } from "@/lib/db/members";
 import { MEMBER_BY_HANDLE } from "@/lib/seed";
 import { DOMAINS } from "@/lib/taxonomy";
 import { did, refused, type Did } from "./_shape";
+import { inviteOnly, inviteState, INVITE_SAYS } from "@/lib/db/invites";
 
 export async function joinPantara(answers: {
   handle: string; email?: unknown; password?: unknown;
   kind?: unknown; picked?: unknown; capital?: unknown;
   consent?: { record?: string; card?: string; contact?: string };
+  /* ⛔ ROUND 27 · K5 · THE TOKEN IN THE LINK HE FORWARDED. *Optional in the
+     signature and required by `inviteOnly()`, which is his switch.* */
+  invite?: unknown;
 }): Promise<Did> {
   const handle = String(answers.handle ?? "").trim().toLowerCase();
   const shape = readHandle(handle);
@@ -64,6 +68,25 @@ export async function joinPantara(answers: {
     : [];
   const capital = toCapital(typeof answers.capital === "string" ? answers.capital : null);
   const consent = toConsent(answers.consent ?? {});
+
+  /* ─── ⛔ ROUND 27 · K5 · THE DOOR ────────────────────────────────────────
+     **"The join and sign-in endpoints are public with no cap, no token and no
+     invite check. The only thing limiting account creation is that mail is not
+     configured — which stops being true the moment he sets the two mail
+     variables."**
+     ⚑ **THE TOKEN IS SPENT WHETHER OR NOT THE LOCK IS ON**, because the row
+     asks for "the 1000" to be a number the product KNOWS, and a counter that
+     only starts when a flag flips knows nothing about the accounts made before
+     it. *`inviteOnly()` decides whether a join may proceed WITHOUT one.* */
+  const token = String(answers.invite ?? "").trim().toLowerCase();
+  const inv = token ? await inviteState(token) : { state: "unknown" as const, invite: null };
+  if (inviteOnly() && inv.state !== "ok") {
+    return refused(
+      token
+        ? INVITE_SAYS[inv.state]
+        : "Pantara is open by invitation at the moment. The link you were sent carries a code; this one does not.",
+      "not-yours");
+  }
 
   const at = Date.now();
   const id = uuidv7(at);
@@ -92,6 +115,19 @@ export async function joinPantara(answers: {
       `insert into email_codes (id, member_id, code_hash, expires_at, created_at, purpose)
          values ($1::uuid, $2::uuid, $3::text, $4::bigint, $5::bigint, 'verify')`,
         [uuidv7(at + 1), id, hashSecret(code), at + CODE_TTL_MS, at]);
+      /* ⛔ AND THE TOKEN IS SPENT IN THE SAME TRANSACTION AS THE MEMBER. *A
+         counter incremented afterwards is a counter that drifts every time a
+         join half-fails — and the `where used < cap` is the guard, not the
+         read above it, because two joins on one token can race.* */
+      if (inv.state === "ok" && inv.invite) {
+        const spent = await q<{ code: string }>(
+          `update invites set used = used + 1
+            where code = $1::text and revoked_at is null and used < cap
+            returning code`, [inv.invite.code]);
+        if (!spent.length) throw new Error("the invitation was spent while this join was in flight");
+        await q(`insert into invite_used (member_id, code, at) values ($1::uuid, $2::text, $3::bigint)`,
+          [id, inv.invite.code, at]);
+      }
     });
   } catch (e) {
     console.error("[pantara] joinPantara refused:", e);
