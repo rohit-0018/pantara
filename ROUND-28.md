@@ -1,6 +1,6 @@
 # ROUND 28 — THE THREE THINGS THAT WRITE NOTHING, AND THE THREE THAT WERE NEVER BUILT
 
-**CLOSED 2026-09-24 — 6 of 6, thirteen commits.**
+**CLOSED 2026-09-24 — 6 of 6, twenty commits.**
 `BRIEF-28.md` · `grep -c '^- \[ \]' BRIEF-28.md` → `0`
 
 ---
