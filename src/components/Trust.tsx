@@ -104,7 +104,7 @@ function Grounds({ part }: { part: Part }) {
               with a green "yes" — including "1 job returned or disputed".* */}
           {g.worth > 0 && (
             <span className="fig" style={{
-              fontSize: 12, fontWeight: 650, whiteSpace: "nowrap",
+              fontSize: 11.5, fontWeight: 650, whiteSpace: "nowrap",
               color: g.held ? "var(--color-verified-deep)" : "var(--color-ink-3)",
             }}>
               {g.held ? `+${g.worth}` : `0 of ${g.worth}`}
@@ -114,7 +114,7 @@ function Grounds({ part }: { part: Part }) {
       ))}
       {part.open && (
         <Link href={part.open} style={{
-          fontSize: 12.5, fontWeight: 650, paddingTop: 10,
+          fontSize: 13, fontWeight: 650, paddingTop: 10,
           textDecoration: "underline", textUnderlineOffset: 3,
         }}>
           {/* ⚑ IT DOES NOT SAY "ALL 33 ROWS". *The count is already in the row
@@ -150,16 +150,16 @@ export function TrustScore({ t, name, isYou = false }: { t: Trust; name: string;
           }}>
             {t.score}
           </span>
-          <span className="fig" style={{ fontSize: 12, color: "var(--color-ink-3)" }}>of 100</span>
+          <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>of 100</span>
         </div>
         <div style={{ display: "grid", gap: 8, minWidth: 0, paddingTop: 4 }}>
           {/* ⛔ THE ONE SENTENCE THE ROW ASKS FOR: "understand in one sentence
               what it is made of". It names the components actually carrying the
               figure, largest first, so it differs between a member who has done
               work and one who has only filled in a form. */}
-          <p style={{ fontSize: 14.5, lineHeight: 1.5, maxWidth: "58ch", color: "var(--color-ink)" }}>{t.made}</p>
+          <p style={{ fontSize: 15, lineHeight: 1.5, maxWidth: "58ch", color: "var(--color-ink)" }}>{t.made}</p>
           {isYou && t.next && (
-            <p style={{ fontSize: 12.5, lineHeight: 1.5, maxWidth: "58ch", color: "var(--color-ink-3)" }}>
+            <p style={{ fontSize: 13, lineHeight: 1.5, maxWidth: "58ch", color: "var(--color-ink-3)" }}>
               <b style={{ fontWeight: 700, color: "var(--color-ink-2)" }}>Next:</b> {t.next}
             </p>
           )}
@@ -179,10 +179,10 @@ export function TrustScore({ t, name, isYou = false }: { t: Trust; name: string;
               <div key={p.key} className="tr-part">
                 <div className="tr-dark">
                   <span style={{ display: "flex", gap: 10, alignItems: "baseline", flexWrap: "wrap" }}>
-                    <span style={{ fontSize: 14.5, fontWeight: 650, color: "var(--color-ink-2)" }}>{p.name}</span>
-                    <span className="fig" style={{ fontSize: 12, fontWeight: 650, color: "var(--color-ink-3)" }}>not yet measured</span>
+                    <span style={{ fontSize: 15, fontWeight: 650, color: "var(--color-ink-2)" }}>{p.name}</span>
+                    <span className="fig" style={{ fontSize: 11.5, fontWeight: 650, color: "var(--color-ink-3)" }}>not yet measured</span>
                   </span>
-                  <span style={{ fontSize: 12, lineHeight: 1.5, maxWidth: "70ch", color: "var(--color-ink-3)" }}>{p.notYet}</span>
+                  <span style={{ fontSize: 11.5, lineHeight: 1.5, maxWidth: "70ch", color: "var(--color-ink-3)" }}>{p.notYet}</span>
                 </div>
               </div>
             );
@@ -192,12 +192,12 @@ export function TrustScore({ t, name, isYou = false }: { t: Trust; name: string;
               <button type="button" className="tr-open" aria-expanded={is} aria-controls={`tr-${p.key}`}
                 onClick={() => setOpen(is ? null : p.key)}>
                 <span style={{ display: "grid", gap: 3, minWidth: 0 }}>
-                  <span style={{ fontSize: 14.5, fontWeight: 650 }}>{p.name}</span>
+                  <span style={{ fontSize: 15, fontWeight: 650 }}>{p.name}</span>
                   <span style={{ fontSize: 11.5, lineHeight: 1.45, color: "var(--color-ink-3)" }}>{p.what}</span>
                 </span>
                 <Ruler part={p} share={p.of ? p.got / p.of : 0} i={i} />
                 <span style={{ display: "grid", gap: 2, justifyItems: "end", whiteSpace: "nowrap" }}>
-                  <span className="fig" style={{ fontSize: 17, fontWeight: 650, letterSpacing: "-0.03em" }}>
+                  <span className="fig" style={{ fontSize: 17.5, fontWeight: 650, letterSpacing: "-0.03em" }}>
                     {p.got}<span style={{ fontSize: 11.5, fontWeight: 400, color: "var(--color-ink-3)" }}> of {p.of}</span>
                   </span>
                   {/* ⛔ THE TEAL PATTERN: the count of what is behind the row, so
@@ -232,7 +232,7 @@ export function TrustScore({ t, name, isYou = false }: { t: Trust; name: string;
           when a surface states a rule, something has to read it — here the rule
           is enforced by there being no control, anywhere, for typing an opinion
           about a member.* */}
-      <p style={{ fontSize: 12, lineHeight: 1.55, color: "var(--color-ink-3)", maxWidth: "76ch" }}>
+      <p style={{ fontSize: 11.5, lineHeight: 1.55, color: "var(--color-ink-3)", maxWidth: "76ch" }}>
         Nobody rates {name}. There is no control anywhere in Pantara for saying what you think of
         somebody, and this figure reads no field that could hold one. Every point above is a row
         somebody had to act to create — an address proven, a check run, a fact filled in, or a job

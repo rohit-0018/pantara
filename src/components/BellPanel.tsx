@@ -138,7 +138,7 @@ export function BellPanel({ notices, unread, mark }: { notices: BellNotice[]; un
             exit={{ opacity: 0, y: reduced ? 0 : -6 }}
             transition={UI}>
             <div className="bell-head">
-              <span style={{ fontSize: 13.5, fontWeight: 700 }}>What happened to you</span>
+              <span style={{ fontSize: 13, fontWeight: 700 }}>What happened to you</span>
               {left > 0 && (
                 <button type="button" className="bell-all" onClick={allRead}>Mark all read</button>
               )}
