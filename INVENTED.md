@@ -3400,3 +3400,40 @@ every account has an address of its own.*
 **Bound to:** *the source cap existing.* Without it the header is ignored.
 **To reverse:** drop the header. ⛔ **Then the eleventh gate account of any hour fails, and the
 failure arrives as a 429 about invitations inside `signIn`, four steps from anything it explains.**
+
+## ROUND 28 · L2 · THE SEEDER FILLS WHAT THE MIGRATION ADDS — `scripts/db-seed.mjs`
+
+**Functional.** `0021_societies.sql` adds fourteen columns with defaults; the seeder writes the
+fixture's values into them and prints what it wrote, row by row.
+
+⛔ **THE INVENTION IS PUTTING THE VALUES IN THE RE-RUNNABLE THING.** *A migration runs once, in order,
+and this repo has already paid for a column appended to one that had run. The nine societies' shapes
+are going to change again — `L4` re-derives their bars — and a value written by a migration is a
+value nobody can correct.*
+⚑ **AND IT REFUSES TO TOUCH A ROOM A MEMBER MADE.** *`owner_id` is the discriminator; a seeder that
+overwrote one would be the fixture eating the record.*
+⛑ **IT PRINTS EVERY ROW BECAUSE A COUNT CANNOT TELL "nine updated" FROM "nine matched and every value
+is still the default"** — which is exactly the fault the line was added to find.
+
+**Bound to:** *the fixture still being the seed.* The day the record stops being generated, this pass
+has nothing to copy from.
+**To reverse:** put the values in the migration. ⛔ **Then correcting a bar means a new migration per
+correction, and the fixture and the table drift apart with nothing to notice.**
+
+## ROUND 28 · L2 · A DOOR THAT DOES NOT GO THROUGH THE SURFACE — `/api/join-room`
+
+**Functional.** A route that calls `joinSociety` directly, so a gate can press the act with the page
+out of the way.
+
+⛔ **THE INVENTION IS ADMITTING THAT A SURFACE-ONLY GATE CANNOT TEST A SERVER-SIDE GUARD.** *Driven:
+removing the bar check from the act changed NOTHING the drive could see, because the page hides the
+join control when the bar is not met.* **The gate was testing the surface's refusal and reporting it
+as the server's** — and the row's words are "checks the bar server-side".
+⚑ *`27 K5` added `/api/invite` for the same reason, and the pattern is now named: when a row claims a
+guard the surface also enforces, the guard needs a door of its own or the claim is untestable by
+construction.*
+
+**Bound to:** *the surface hiding the control.* If it ever offered the control and let the act refuse,
+the drive could press it the ordinary way.
+**To reverse:** delete the route. ⛔ **Then the server-side guard can be removed and every gate stays
+green.**

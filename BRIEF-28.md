@@ -126,7 +126,41 @@ worst for exactly the member this round is about:** `src/lib/accept.ts:29` deriv
 > "nothing is held" wording must not collide with `/money/[view]`'s existing "Held in escrow — out of
 > everybody's reach".** *Name whatever you introduce so the three cannot be confused.*
 
-- [ ] **L2 · A SOCIETY IS A ROW, AND A MEMBER CAN JOIN ONE**
+- [x] **L2 · A SOCIETY IS A ROW, AND A MEMBER CAN JOIN ONE**
+
+> ✅ **CLOSED — `npm run room:join` is 9 assertions, driven to fail, and it is link 46 of `npm run
+> walk`.** *`0021_societies.sql` (14 columns and a roster table), `lib/db/societies.ts`, `lib/bar.ts`,
+> `joinSociety`, `openARoom`, `components/OpenARoom.tsx`, `/api/join-room`.*
+>
+> ⛔ **THE ROW'S NAMED TRAP, ANSWERED: THE MIGRATION ADDS THE COLUMNS AND THE **SEEDER** FILLS THEM.**
+> *A migration runs once; `npm run db:seed` is re-runnable, and `L4`'s later re-derivation of the bars
+> reaches the nine the same way — change the fixture, re-run it.* **It does not touch a room a member
+> made: `owner_id` is the discriminator, and a seeder that overwrote one would be the fixture eating
+> the record.**
+> ⛑ **AND IT COST AN HOUR TO LEARN WHY, WHICH IS WORTH MORE THAN THE ROW:** *the seeder wrote the nine
+> correctly and `/society/assurance` went on saying **"By application"** — its column's DEFAULT —
+> because a running server's `hydrateSocieties` had already cached for a version nothing bumped.*
+> **A seeder writing behind the server's back cannot call `refreshSocieties()`.** *Stop the server,
+> seed, restart; the seeder's header says so now, and it prints what it wrote rather than how many
+> times it tried.*
+>
+> ⛔ **A CAP OF NONE IS `null`, AND IT IS HIS RULING** — *"some societies should not have a cap on
+> members."* **`0` reads as "nobody may join" and a sentinel is a number pretending to be a word; the
+> `where` simply has no comparison to make.** ⚑ *`Society.cap` is a `number` in the type, so the
+> boundary turns `null` into `Infinity` — which every `<` this product already writes compares
+> correctly, while the database holds the honest absence.*
+>
+> ⛔ **`hideMembers` IS A LIVE READ GUARD AND ITS DEFAULT IS THIS ROW'S DECISION: `false`.** *A room
+> that hides its roster is a stronger claim than one that does not, and the stronger claim is the one
+> somebody should have to make on purpose.* **Opening a room does not quietly make a secret one.**
+>
+> ⛑ **AND THE GATE WAS TESTING THE SURFACE AND CALLING IT THE SERVER.** *Removing the bar check from
+> `joinSociety` changed **nothing** the drive could see — because the page hides the control when the
+> bar is not met.* **`/api/join-room` exists so the claim "checks the bar server-side" is testable at
+> all**, which is `27 K5`'s `/api/invite` for the same reason. *With it, the injury fires.*
+>
+> ⚑ *`house` is true on five of nine, so `"A Pantara room"` became **"Pantara curated"** — his word —
+> and the drive asserts a room a member opened does NOT claim it. `npm run me` still reads 0.*
 
 **THE END:** *a member joins a society and is on the roster when they come back tomorrow — and a
 society Pantara curated says so in its own words.*

@@ -14,6 +14,8 @@ import { SpringNum, StackBar, Columns } from "@/components/draw";
 import { SOCIETIES, MEMBERSHIPS, APPLICATIONS, BRICKS, ACTIVE, MEMBER_BY_HANDLE } from "@/lib/seed";
 import { youAre } from "@/lib/db/session";
 import { hydrate } from "@/lib/db/members";
+import { hydrateSocieties } from "@/lib/db/societies";
+import { OpenARoom } from "@/components/OpenARoom";
 import { ADMIN_TRAIL } from "@/lib/content";
 import { standingOf } from "@/lib/standing";
 import { SURFACE_HUE, DOMAIN_HUE, inkOn } from "@/lib/palette";
@@ -72,6 +74,8 @@ export default async function Societies() {
      is in, the door cards read "you are a member", and "In your rooms" counted
      98 jobs behind doors the reader has never been through.* */
   await hydrate();
+  /* ⛔ ROUND 28 · L2 · and the rooms members have made. */
+  await hydrateSocieties();
   const you = await youAre();
   const myIds = MEMBERSHIPS.filter((m) => m.handle === you).map((m) => m.society);
   const mine = SOCIETIES.filter((s) => myIds.includes(s.id));
@@ -187,17 +191,11 @@ export default async function Societies() {
             </H>
             <Panel>
               <div style={{ display: "grid", gap: 20 }}>
-                <div style={{ display: "grid", gap: 10 }}>
-                  <input placeholder="Name the room" style={{ height: 46, padding: "0 18px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", fontSize: 15 }} />
-                  <input placeholder="What is it for?" style={{ height: 46, padding: "0 18px", borderRadius: "var(--r-pill)", background: "var(--color-sunk)", fontSize: 13 }} />
-                </div>
+                {/* ⛔ ROUND 28 · L2 · TWO UNCONTROLLED INPUTS AND A CONTROL THAT
+                    WROTE NOTHING. *`components/OpenARoom.tsx` carries why it is
+                    a client component and what the old line promised.* */}
+                <OpenARoom />
                 <Probe counts={counts} />
-                <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-                  <ActBtn label="Create the room" records="your rooms, unlisted until you open it" tone="brand" size="md" kind="asks" placeholder="What is the room for?" done="Room opened — the bar you set is on it" />
-                  <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
-                    Invitation-only until it holds ten members and one filled job.
-                  </span>
-                </div>
               </div>
             </Panel>
           </section>

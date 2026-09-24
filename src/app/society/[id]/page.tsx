@@ -14,6 +14,9 @@ import { Avatar } from "@/components/Picture";
 import { SOCIETIES, MEMBERSHIPS, APPLICATIONS, BRICKS, MEMBER_BY_HANDLE } from "@/lib/seed";
 import { youAre } from "@/lib/db/session";
 import { hydrate } from "@/lib/db/members";
+import { hydrateSocieties } from "@/lib/db/societies";
+import { barClauses } from "@/lib/bar";
+import { joinSociety } from "@/server/acts/joinSociety";
 import { ADMIN_TRAIL, THREADS } from "@/lib/content";
 import { standingOf, domainsWorked } from "@/lib/standing";
 import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
@@ -43,6 +46,11 @@ export default async function Society({ params }: { params: Promise<{ id: string
      member met somebody else's life on it.* ⚑ `npm run me` is the ledger of
      what is left; this file came off it in `K4`. */
   await hydrate();
+  /* ⛔ ROUND 28 · L2 · AND THE SOCIETIES A MEMBER MADE. *The table was two
+     columns until this round; `hydrateSocieties()` tops up `SOCIETIES` and
+     `MEMBERSHIPS` so a room created through the product resolves here without
+     any of the 60-odd synchronous reads being edited.* */
+  await hydrateSocieties();
   const you = await youAre();
 
   const { id } = await params;
@@ -79,22 +87,14 @@ export default async function Society({ params }: { params: Promise<{ id: string
      claimed to do. */
   const meM = MEMBER_BY_HANDLE[you];
   const myDomains = domainsWorked(you);
-  const clauses = s.bar ? [
-    { ok: mySt.delivered >= s.bar.minDelivered, say: `jobs confirmed ≥ ${s.bar.minDelivered}` },
-    { ok: mySt.score >= s.bar.minStanding, say: `standing ≥ ${s.bar.minStanding}` },
-    {
-      ok: s.bar.domains.length === 0 || s.bar.domains.some((d) => myDomains.includes(d)),
-      say: `confirmed work in ${s.bar.domains.map((d) => DOMAIN_BY_ID[d].name).join(" or ")}`,
-    },
-    {
-      ok: s.bar.capital.length === 0 || (!!meM && s.bar.capital.includes(meM.capital)),
-      say: `capital band ${s.bar.capital.map((c) => CAPITAL_BAND_LABEL[c]).join(" or ")}`,
-    },
-    {
-      ok: !s.bar.entityKind || s.bar.entityKind.length === 0 || (!!meM && s.bar.entityKind.includes(meM.kind)),
-      say: `registered as ${(s.bar.entityKind ?? []).join(" or ")}`,
-    },
-  ] : null;
+  /* ⛔ ROUND 28 · L2 · THE FIVE CLAUSES MOVED TO `lib/bar.ts`, AND THE REASON
+     IS THAT THE JOIN IS AN ACT NOW. *Until this round the control beside them
+     was an `ActBtn` with `records=` and no `act` — so there was nothing for a
+     surface-computed bar to disagree WITH.* **The moment a join writes a row, a
+     bar the page computes and a bar the server checks are two bars.**
+     ⚑ *Every clause is still read, and the refusal still names the FIRST one
+     that failed and nothing else — this file's own round-14 comment above.* */
+  const clauses = barClauses(you, s);
   const clears = clauses ? { delivered: clauses[0].ok, standing: clauses[1].ok } : null;
   const failedClause = clauses?.find((c) => !c.ok)?.say ?? null;
 
@@ -123,7 +123,9 @@ export default async function Society({ params }: { params: Promise<{ id: string
                     s.hideMembers ? "Roster hidden" : null,
                     `Content: ${s.contentWall}`,
                     s.inDirectory ? null : "Not in the directory",
-                    s.house ? "A Pantara room" : null,
+                    /* ⛔ ROUND 28 · L2 · HIS WORD FOR IT. *`house` is true on five of the nine
+                       and false on four, so this is not a label every room gets.* */
+                    s.house ? "Pantara curated" : null,
                   /* the separator is a rule, not a character: a " · " between
                      items is three more tokens in the word count every time */
                   ].filter(Boolean).map((t, i) => (
@@ -225,7 +227,17 @@ export default async function Society({ params }: { params: Promise<{ id: string
                         The clause you did not clear, and nothing else.
                       </span>
                     </div>
-                  ) : <ActBtn label="Join — you clear every clause" records="this room's roster" tone="brand" size="md" kind="decides" ask="Joining puts your handle on the roster, which members can read." done="Joined — you are on the roster" />}
+                  ) : (
+                    /* ⛔ ROUND 28 · L2 · AN ACT, NOT A CLAIM. *This was an
+                       `ActBtn` with `records=` and no `act`: it declared what it
+                       would record and recorded nothing — and it could not have,
+                       because the `societies` table was `id` and `label`, so no
+                       act could check a bar.* */
+                    <ActBtn label="Join — you clear every clause" act={joinSociety.bind(null, s.id)}
+                      tone="brand" size="md" kind="decides"
+                      ask="Joining puts your handle on the roster, which members can read. It is checked again on the way in."
+                      done="Joined — you are on the roster" />
+                  )}
                 </div>
               ) : (
                 <span style={{ fontSize: 15, lineHeight: 1.55 }}>You apply and an admin decides. A refusal names its reason.</span>

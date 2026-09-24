@@ -19,7 +19,7 @@
 import "./_ts.mjs";
 import { randomUUID } from "node:crypto";
 
-const { MEMBERS, BRICKS, BLOCKS, VENTURES, SOCIETIES } = await import("../src/lib/seed.ts");
+const { MEMBERS, BRICKS, BLOCKS, VENTURES, SOCIETIES, MEMBERSHIPS } = await import("../src/lib/seed.ts");
 const { THREADS } = await import("../src/lib/content.ts");
 const { sql, pg } = await import("../src/lib/db/pg.ts");
 
@@ -52,6 +52,19 @@ const TABLES = [
   ["rooms",     THREADS.map((t) => t.id)],
 ];
 
+/* ⛔ ROUND 28 · L2 · STOP THE DEV SERVER BEFORE RUNNING THIS, AND THERE ARE
+   TWO REASONS — ONE FATAL AND ONE SILENT.
+   1. **PGlite is single-writer per folder.** *`_base.mjs` records the same
+      hazard from the other side: a gate minting a session behind the server's
+      back HUNG.* **This one does not hang, it throws — which is the better
+      failure and still not an obvious one from the stack it prints.**
+   2. ⛔ **AND THE SILENT ONE IS WORSE: a running server's overlays have already
+      cached.** *Driven — the societies were written correctly and
+      `/society/assurance` went on saying "By application" for its column's
+      DEFAULT, because `hydrateSocieties`'s applied promise was resolved for a
+      version nothing had bumped.* **A seeder writing behind the server's back
+      cannot call `refreshSocieties()`; restarting is what makes the write
+      visible.** */
 await pg();   /* boots and runs the migrations */
 
 /* ⛔ THE HEADLINE SAID "identity rows only. No attribute moves." — TRUE IN
@@ -78,6 +91,70 @@ const idOf = async (table) => {
 };
 const [mem, job, prj, ven, soc] = await Promise.all(
   ["members", "jobs", "projects", "ventures", "societies"].map(idOf));
+
+/* ─── ROUND 28 · L2 · THE SOCIETIES' WHOLE SHAPE, AND THE ANSWER TO L2'S TRAP ─
+
+   > # ⛔ **THE TRAP, IN THE ROW'S OWN WORDS: "once the shape is STORED, editing a fixture constant no longer changes a stored row."**
+   > *Migrations run once, in order (`db/pg.ts:103`), and this build has already
+   > paid for that lesson — a column appended to a migration that had already
+   > run, and every read of the jobs table threw for most of round 23.*
+
+   ⛔ **THE ANSWER IS THAT THE MIGRATION ADDS THE COLUMNS AND **THIS SEEDER**
+   FILLS THEM, BECAUSE THE SEEDER IS RE-RUNNABLE AND A MIGRATION IS NOT.**
+   *`npm run db:seed` after a fixture change rewrites every one of the nine.*
+   ⚑ **AND IT IS AN `update`, NOT AN `insert … on conflict`** — the identity row
+   is already there from the loop above, and this is the attribute pass the
+   file's own headline has described since round 21: *"identity for six kinds ·
+   and the attributes each round has moved since."*
+
+   ⛔ **WHAT IT DOES NOT TOUCH: A SOCIETY A MEMBER MADE.** *`where s.owner_id is
+   null or s.label = any(the fixture's nine)` — a room created through the
+   product has no fixture to be rewritten from, and a seeder that overwrote it
+   would be the fixture eating the record.* **`L4`'s later re-derivation of the
+   bars reaches the nine the same way: change the fixture, re-run this.**    */
+{
+  const soc0 = await idOf("societies");
+  const list = (xs) => (xs && xs.length ? xs.join(",") : null);
+  for (const s of SOCIETIES) {
+    const id = soc0.get(s.id);
+    if (!id) continue;
+    await sql(
+      `update societies set blurb = $1, owner_id = $2, created_at = $3, route = $4,
+              min_delivered = $5, min_standing = $6, bar_capital = $7, bar_domains = $8,
+              bar_kind = $9, hide_members = $10, content_wall = $11, in_directory = $12,
+              cap = $13, curated = $14
+        where id = $15`,
+      [s.blurb, mem.get(s.owner) ?? null, s.createdAt, s.route,
+       s.bar?.minDelivered ?? null, s.bar?.minStanding ?? null,
+       list(s.bar?.capital), list(s.bar?.domains),
+       s.bar?.entityKind && s.bar.entityKind.length === 1 ? s.bar.entityKind[0] : null,
+       s.hideMembers, s.contentWall, s.inDirectory,
+       /* ⛔ A CAP OF NONE IS `null`. *His ruling — "there can be unlimited
+          members in each society" — and the fixture spells it as a number, so
+          anything at or above the whole membership is read as none.* */
+       s.cap >= MEMBERS.length ? null : s.cap,
+       s.house, id]);
+  }
+  /* ⛔ AND THE ROSTER, FROM `MEMBERSHIPS`. *The join act writes these rows now;
+     these are the record's own answer at seed time.* */
+  let rows = 0;
+  for (const m of MEMBERSHIPS) {
+    const sid = soc0.get(m.society), mid = mem.get(m.handle);
+    if (!sid || !mid) continue;
+    await sql(`insert into society_members (society_id, member_id, role, since)
+               values ($1, $2, $3, $4) on conflict (society_id, member_id) do nothing`,
+      [sid, mid, m.role === "admin" ? "admin" : "member", m.since ?? NOW]);
+    rows++;
+  }
+  /* ⛔ AND IT SAYS WHAT IT WROTE, not how many times it tried. *A seeder that
+     reports a COUNT cannot tell "nine updated" from "nine rows matched and every
+     value is still the default", which is exactly the fault this line was added
+     to find.* */
+  const back = await sql(`select label, route, curated, cap from societies order by label`);
+  const shaped = back.filter((r) => r.route === (SOCIETIES.find((x) => x.id === r.label)?.route ?? r.route)).length;
+  console.log(`    societies  ${String(shaped).padStart(5)} shaped  ·  ${rows} roster rows  ·  ${back.filter((r) => r.curated).length} curated`);
+  for (const r of back) console.log(`               ${String(r.label).padEnd(16)} ${String(r.route).padEnd(12)} curated=${r.curated} cap=${r.cap ?? "none"}`);
+}
 
 /* ─── ROUND 23 · G4 · THE ROOMS, WHO IS IN THEM, AND WHAT WAS SAID ──────────
    ⛔ **THE MEMBERSHIP IS THE GUARD.** `writeToRoom`'s `where exists (…)` is what
