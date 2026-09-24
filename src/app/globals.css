@@ -5125,3 +5125,14 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
   font-weight: 650; color: var(--color-ink); white-space: nowrap;
   text-decoration: underline; text-underline-offset: 3px;
 }
+
+/* ─── ROUND 29 · N4 · AND THE IDIOM FOR THIS ALREADY EXISTED ───────────────
+   ⛔ **I WROTE A `.row-door` RULE HERE AND `.card-link` ABOVE HAD DONE THE JOB
+   SINCE ROUND 16** — a stretched anchor at `z-index: 1` and `.over` for
+   anything inside that is its own door, with the paint-order lesson already
+   paid for in its comment. *`ROUND-20B` §③ is the same fault: a grep that
+   cannot see a template.* **The rule is deleted; `lenses.tsx` and
+   `BrickWall.tsx` use `.card-link` / `.stretch` / `.over`.**
+   ⚑ *refero `b64b8515` (Duolingo friend search, image opened) still decided the
+   SHAPE — two targets in one row, separated by position rather than nesting —
+   and the product already had the mechanism for it.* */

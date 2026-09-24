@@ -99,3 +99,76 @@ this is recorded.*
    and left the doors.* **A visitor gets no member tiles and no `Log out`; they get `Sign in`, in the
    place a member's `Log out` occupies** — the adidas lesson, and the symmetry is the point.
 3. **A SIGNED-IN MEMBER AT `/enter` IS SENT ON RATHER THAN SHOWN THE FORM.**
+
+---
+
+## N4 · A PERSON IS REACHABLE FROM WHERE YOU SEE THEM
+
+### ⓪ WHAT WAS DRIVEN, AND THE INSTRUMENT HAD TO BE BUILT FIRST
+
+⛔ **THIS PRODUCT DREW A PERSON'S FACE AT 53 SITES AND NOTHING IN THE DOM SAID WHO IT WAS** — the
+root of the row and the reason it could not be counted. *A first attempt guessed at the markup, matched
+**zero elements on ten routes**, and printed `TOTAL faces 0 · not pressable 0` — `ROUND-19` §③ exactly,
+and it only read as a fault because the total was printed beside the verdict.*
+
+**`Avatar` stamps `data-who`. `npm run reachable` then measured: 227 faces on eleven routes, 194 of
+them drawing a person nobody could get to.** *`/wire` 53/53 · `/market` 58/58 · `/societies` 78/78 ·
+`/race` 3/36 · six routes clean.*
+
+### ① REFERO — ALL THREE LAYERS, IMAGE OPENED
+
+**SCREENS · Duolingo friend search · `b64b8515-2e4a-441f-8bad-1d4a36d02d0c`**
+https://refero.design/pages/b64b8515-2e4a-441f-8bad-1d4a36d02d0c
+
+**What the opened image shows:** result rows where **the identity cluster — avatar, name, @handle — is
+the left-hand target**, and the row's other act is **a bounded pill at the right edge** (`FOLLOW` /
+`FOLLOWING`). ⛔ **TWO TARGETS IN ONE ROW, SEPARATED BY POSITION RATHER THAN BY NESTING.** *That is the
+whole answer to the row's design question, and it is why the repair is never "wrap the card in the
+person".*
+
+**FLOWS · Meta AI "Followers Search Modal" · `12769`** — *browse a list of people, search it, and open
+one.* **TAKEN: the list is a list OF PEOPLE, so every row's primary target is the person; where a
+Pantara row's primary is a JOB, the person has to be given a target of their own rather than losing
+one.**
+
+**STYLES · Threads · `004f146f-605f-462d-8250-ff199854ca15`** — *"thin hairline separations, compact
+vertical rhythm… controls are understated: tiny outline icons, minimal metadata."* ⛔ **TAKEN AS A
+REFUSAL: the person's target is not DRAWN.** *It is the identity cluster that was already there, raised
+above the row's own cover. Nothing new appears on any surface — which is why `npm run measure`'s word
+counts are untouched.*
+
+### ② ⛔ AND THE IDIOM ALREADY EXISTED, WHICH IS A FINDING ABOUT ME
+
+*I wrote a `.row-door` rule into `globals.css`.* **`.card-link` has been three lines above it since
+round 16** — a stretched anchor at `z-index: 1` and `.over` for *"anything inside the card that is its
+own door"* — with the paint-order lesson already paid for in its own comment. ⛔ **`ROUND-20B` §③ is
+the same fault: a grep that cannot see a template.** *The rule was deleted and every site uses the
+product's own.*
+
+### ③ THE FOUR CAUSES, WHICH ARE NOT THE ONE THE BRIEF NAMED
+
+*The brief: "the desk said the fault was surface-specific. It is not — it is one component."* **It is
+four, and only the second is a component:**
+
+| cause | where | repair |
+|---|---|---|
+| ⛔ **a member who joined at the door does not resolve in a CLIENT bundle** | `PostCard.tsx` is `"use client"`; `hydrate()` tops up the SERVER's `MEMBER_BY_HANDLE`, so `MemberName` fell to its `!m` branch and rendered a linkless span | **not knowing somebody's name is not a reason to hide them** — the branch keeps the handle and keeps the door. `/wire` 53 → 0 **in one line** |
+| **`noLink` that was simply a leftover** | `societies/page.tsx:265,267` — a plain `div` inside no anchor at all | remove it. `/societies` 78 → 0 |
+| **`noLink` inside a card whose door is a COVER** | `brick.tsx:241,307`, `BrickWall.tsx:188`, `lenses.tsx:300` | `.over` — the flag was right while the anchor WRAPPED the content and wrong the moment it became a cover. `/market` 58 → 0 |
+| **a face inside no door at all** | `TheClose.tsx`'s two closing parties · `race/page.tsx:434`'s five | a link each |
+
+### ④ ⛔ THE AVATAR STACK, RULED RATHER THAN PATCHED
+
+*The row names them: "a group of faces standing for a group of people, and not one of them opens."*
+**A constellation of ten members on a society card is not ten portraits — it is one object meaning
+"these people", and what it owes a reader is the LIST of them, which the card already opens onto.**
+⛔ **SO IT IS A DECLARATION, NOT AN EXEMPTION:** *`<Avatar stack />` stamps `data-stack`, the gate
+counts them separately and prints the count (`62 more in a declared stack whose card is the door`),
+and **a declared stack that is inside no door at all is still a finding.*** *A stack can never quietly
+become the way to hide a face that should have been a door.*
+
+### ⑤ MOTION
+
+⛔ **NOTHING IN `N4` ANIMATES EITHER, AND FOR THE SAME REASON AS `N1`:** *a paint order changes and an
+`href` appears. There is no state change to time.* **`motion.theme.ts` is not opened for a row that
+adds no mechanism.**

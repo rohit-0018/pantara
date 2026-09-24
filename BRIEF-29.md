@@ -112,7 +112,7 @@ the product uses for it today, and no second name for the same thing survives an
 > NAMES TWO DIFFERENT THINGS IN CODE:** `components/Studio.tsx` is the project view, a different object
 > from Pantara Studio. *Renaming without settling that makes the confusion worse.*
 
-- [ ] **N4 · A PERSON IS REACHABLE FROM WHERE YOU SEE THEM**
+- [x] **N4 · A PERSON IS REACHABLE FROM WHERE YOU SEE THEM**
 
 **THE END:** *a member who sees a person named or pictured anywhere can reach that person's record from
 where they saw them — and where a row deliberately opens something else, the person is still reachable

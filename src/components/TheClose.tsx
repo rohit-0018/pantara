@@ -212,7 +212,11 @@ function Party({ who, role, on, T, still }: {
 }) {
   return (
     <span className="cl-party" data-on={on ? "true" : "false"}>
-      <span className="cl-face">
+      {/* ⛔ ROUND 29 · N4 · THE TWO PEOPLE CLOSING A JOB ARE REACHABLE FROM IT.
+          *The brief names this one by hand: "the home page names a person and
+          links nobody."* **A close panel is the most concrete place in the
+          product where two members meet, and neither face opened.** */}
+      <Link href={`/record/${who}`} className="cl-face">
         <Avatar handle={who} size={30} />
         <AnimatePresence initial={false}>
           {on && (
@@ -226,7 +230,7 @@ function Party({ who, role, on, T, still }: {
             </motion.span>
           )}
         </AnimatePresence>
-      </span>
+      </Link>
       <span className="cl-role">{role}</span>
     </span>
   );

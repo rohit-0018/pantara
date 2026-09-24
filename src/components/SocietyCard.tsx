@@ -132,7 +132,12 @@ export function SocietyCard({ s }: { s: SocietyView }) {
                       animate={reduced ? {} : { x: lit ? (i - (seats.length - 1) / 2) * 5 : 0, y: lit ? (i % 2 ? -4 : 4) : 0 }}
                       transition={{ type: "spring", stiffness: 300, damping: 22, delay: i * 0.02 }}
                       style={{ marginLeft: i ? -8 : 0, zIndex: seats.length - i, display: "block", borderRadius: "var(--r-xs)", outline: `2px solid ${s.hue.solid}` }}>
-                      <Avatar handle={h} size={34} />
+                      {/* ⛔ ROUND 29 · N4 · ONE OBJECT MEANING "THESE PEOPLE".
+                          *The card opens the society, whose roster names every
+                          one of them — which is the reachability a stack owes.*
+                          **Declared, so `npm run reachable` counts it as a stack
+                          rather than passing over it in silence.** */}
+                      <Avatar handle={h} size={34} stack />
                     </motion.span>
                   ))}
                   {s.counts.members !== null && s.counts.members > seats.length && (

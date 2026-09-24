@@ -185,7 +185,14 @@ export function BrickLead({ b, take, blockedBy }: { b: Brick; take?: boolean; bl
               </div>
             )}
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-              <MemberName handle={b.holder ?? b.issuer} size={13} squareSize={22} noLink />
+              {/* ⛔ ROUND 29 · N4 · THE PERSON IS THEIR OWN DOOR, ABOVE THE
+                  CARD'S STRETCH. *`noLink` was right while the card's anchor
+                  wrapped everything and wrong the moment `.card-link` made the
+                  door a COVER — `globals.css` has carried `.over` for "anything
+                  inside the card that is its own door" since round 16.* */}
+              <span className="over" style={{ minWidth: 0, overflow: "hidden" }}>
+                <MemberName handle={b.holder ?? b.issuer} size={13} squareSize={22} />
+              </span>
               {confirmed ? <Seal size={18} title="Both parties ticked it" /> : <StateMark state={b.state} size="sm" />}
             </div>
             {b.state === "open" && (take || blockedBy) && (

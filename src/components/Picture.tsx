@@ -31,7 +31,17 @@ export function writePicture(handle: string, data: string | null) {
 
 /** The identity square, replaced by a picture once somebody sets one, inside the
     frame they have equipped. Every avatar in the product comes through here. */
-export function Avatar({ handle, size = 28, title }: { handle: string; size?: number; title?: boolean }) {
+export function Avatar({ handle, size = 28, title, stack }: {
+  handle: string; size?: number; title?: boolean;
+  /** ⛔ ROUND 29 · N4 · THIS FACE IS ONE OF A GROUP, AND THE GROUP'S DOOR IS THE
+   *  ROW'S. *A constellation of ten members on a society card is not ten
+   *  portraits — it is one object meaning "these people", and what it owes a
+   *  reader is the LIST of them, which the card already opens onto.*
+   *  ⚑ **IT IS A DECLARATION, NOT AN EXCUSE:** `npm run reachable` counts these
+   *  separately and prints them, so a stack can never quietly become the way to
+   *  hide a face that should have been a door. */
+  stack?: boolean;
+}) {
   const [pic, setPic] = React.useState<string | null>(null);
   const [frame, setFrame] = React.useState<FrameId>("none");
 
@@ -69,13 +79,18 @@ export function Avatar({ handle, size = 28, title }: { handle: string; size?: nu
      ⛔ *It is not `aria-label`: the face is decorative BESIDE a name that already
      says it, and announcing the handle twice to a screen reader is worse than
      silence. This is for the instrument and for CSS, not for the reader.* */
-  return <span data-who={handle} style={{ display: "contents" }}>{face}</span>;
+  return <span data-who={handle} data-stack={stack ? "" : undefined} style={{ display: "contents" }}>{face}</span>;
 }
 
 /* M2 · THE PREMIUM MARK. A small badge beside the name saying the person pays.
    It is deliberately NOT near the standing figure and deliberately not the
    confirm colour: nothing bought may be mistaken for something earned. */
-export function PremiumMark({ handle, size = 14 }: { handle: string; size?: number }) {
+/* ⛔ ROUND 29 · N2/N4 · 14 → 13, AND THE REASON IS WHY NOBODY HAD SEEN IT.
+   *`npm run type` went red on this default the moment `0025_tier.sql` made
+   `tier` real: `lib/db/members.ts` had hardcoded `tier: "standard"` for every
+   member built from a row, so this component returned `null` for everybody and
+   its size was never drawn.* **A dead component keeps its faults perfectly.** */
+export function PremiumMark({ handle, size = 13 }: { handle: string; size?: number }) {
   const tier = MEMBER_BY_HANDLE[handle]?.tier;
   if (tier !== "operator" && tier !== "house") return null;
   const house = tier === "house";

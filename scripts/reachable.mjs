@@ -59,7 +59,7 @@ for (const r of ROUTES) {
   await p.goto(`${BASE}${r}`, { waitUntil: "domcontentloaded" }).catch(() => {});
   await settle(p);
   const got = await p.evaluate(({ REACH, me }) => {
-    const out = { n: 0, lost: [], selfOnly: 0 };
+    const out = { n: 0, lost: [], selfOnly: 0, stacked: 0 };
     for (const f of document.querySelectorAll("[data-who]")) {
       const who = f.getAttribute("data-who");
       if (!who) continue;
@@ -78,6 +78,16 @@ for (const r of ROUTES) {
          this must not turn every control into a name-door.* */
       if (who === me) { out.selfOnly++; out.n--; continue; }
       if (f.closest("button")) { out.n--; continue; }
+      /* ⛔ A DECLARED STACK, AND IT IS COUNTED RATHER THAN PASSED OVER. *A
+         constellation of members on a card is one object meaning "these
+         people"; what it owes a reader is the LIST, which the card opens onto.*
+         **It must still be inside a door — a stack that leads nowhere at all is
+         the original fault wearing a declaration.** */
+      if (f.hasAttribute("data-stack")) {
+        if (f.closest("a[href]")) { out.stacked++; out.n--; continue; }
+        out.lost.push({ who, near: "a declared stack that is inside no door at all" });
+        continue;
+      }
       let el = f, found = false;
       for (let i = 0; i <= REACH && el; i++) {
         if (el.matches?.(`a[href^="/record/${who}"]`)) { found = true; break; }
@@ -98,7 +108,9 @@ await browser.close();
 const faces = rows.reduce((t, x) => t + x.n, 0);
 const lost = rows.reduce((t, x) => t + x.lost.length, 0);
 
-console.log(`\n  REACHABLE — ${faces} faces drawn across ${ROUTES.length} routes\n`);
+const stacked = rows.reduce((t, x) => t + x.stacked, 0);
+console.log(`\n  REACHABLE — ${faces} faces drawn across ${ROUTES.length} routes` +
+  (stacked ? `, and ${stacked} more in a declared stack whose card is the door` : "") + `\n`);
 for (const x of rows) {
   const bad = x.lost.length;
   console.log(`    ${bad === 0 ? "✓" : "⛔"}  ${x.r.padEnd(12)} ${String(x.n).padStart(3)} faces · ${String(bad).padStart(3)} cannot reach the person`);

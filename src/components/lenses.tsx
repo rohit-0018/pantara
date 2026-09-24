@@ -280,7 +280,12 @@ export function Ledger({ bricks }: { bricks: Brick[] }) {
       {bricks.map((b, i) => {
         const s = STATE_HUE[b.state];
         return (
-          <Link key={b.code} href={`/brick/${b.code}`} className="ln-row" style={{ display: "block" }}>
+          /* ⛔ ROUND 29 · N4 · THE ROW'S DOOR IS A COVER, NOT A WRAPPER. *An
+             anchor around the whole row makes every person inside it
+             unreachable, because an anchor inside an anchor is not HTML.*
+             `globals.css`'s `.row-door` carries the idiom and its one cost. */
+          <div key={b.code} className="ln-row card-link" style={{ display: "block" }}>
+            <Link href={`/brick/${b.code}`} className="stretch" aria-label={`${b.code} — ${b.title}`} />
             <div className="ln-grid" style={{
               display: "grid", gridTemplateColumns: "96px minmax(0,1.3fr) minmax(0,1fr) 128px 92px", gap: 14, alignItems: "center",
               padding: "12px 18px", borderTop: i ? "1px solid var(--color-line-2)" : undefined,
@@ -294,10 +299,16 @@ export function Ledger({ bricks }: { bricks: Brick[] }) {
               {/* §AA4 · a 150px cell held names needing 202px, so "Callum
                   Fraser-Mackenzie" clipped mid-word and pushed the pill out of
                   its column. The cell shrinks and the name ellipsises inside it. */}
-              <span style={{ minWidth: 0, overflow: "hidden" }}>
+              {/* ⛔ ROUND 29 · N4 · THE PERSON IS A TARGET OF THEIR OWN, BESIDE
+                  THE ROW'S. *`noLink` was correct for the markup — an anchor
+                  inside an anchor is not HTML — and the markup was the problem:
+                  58 of 58 faces on `/market` led nowhere.* **The row's own door
+                  is now a cover (`.row-door-a`) and this cell sits above it,
+                  which is refero `b64b8515`'s two-targets-by-position.** */}
+              <span className="over" style={{ minWidth: 0, overflow: "hidden" }}>
                 {b.holder
                   ? <span style={{ display: "block", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={MEMBER_NAME(b.holder)}>
-                      <MemberName handle={b.holder} size={13} squareSize={20} noLink />
+                      <MemberName handle={b.holder} size={13} squareSize={20} />
                     </span>
                   : <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>nobody took it</span>}
               </span>
@@ -306,7 +317,7 @@ export function Ledger({ bricks }: { bricks: Brick[] }) {
               </span>
               <span className="fig" style={{ fontSize: 13, fontWeight: 750, textAlign: "right", letterSpacing: "-0.02em" }}>{mfig(totalGbp(b.consideration))}</span>
             </div>
-          </Link>
+          </div>
         );
       })}
     </div>

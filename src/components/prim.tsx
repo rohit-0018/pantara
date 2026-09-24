@@ -126,7 +126,26 @@ export function MemberName({
       name on the dark room must say so. */
   onDark?: boolean }) {
   const m = MEMBER_BY_HANDLE[handle];
-  if (!m) return <span className="fig" style={{ fontSize: size }}>@{handle}</span>;
+  /* ─── ⛔ ROUND 29 · N4 · A MEMBER THIS BUNDLE CANNOT RESOLVE IS STILL A DOOR ──
+     > # ⛔ **THIS BRANCH RENDERED A DEAD SPAN, AND IT IS WHY 53 OF 53 FACES ON `/wire` LED NOWHERE.**
+     > *`lib/db/members.ts`'s `hydrate()` tops up the SERVER's copy of
+     > `MEMBER_BY_HANDLE`. `PostCard.tsx` is `"use client"`, so in the browser
+     > this map is the GENERATED fixture — and every member who joined at the
+     > door falls through here.* **Driven: for those authors there was no link to
+     > their record anywhere on the page.**
+     ⚑ **NOT KNOWING SOMEBODY'S NAME IS NOT A REASON TO HIDE THEM.** *A handle in
+     a post is a member: `/record/<handle>` resolves them on the server and
+     `Arrived.tsx` draws them.* **The component degrades to the handle — which it
+     always did — and keeps the door, which it should never have dropped.**
+     ⛔ *The real repair is that a client bundle should not be reading a
+     server-hydrated map at all; that is the 205-call-site seam `lib/db/members.ts`
+     prices, and it is a round of its own. This is the half that costs one line
+     and is correct on its own terms.* */
+  if (!m) {
+    const bare = <span className="fig" style={{ fontSize: size }}>@{handle}</span>;
+    if (noLink) return bare;
+    return <Link href={withFrom(`/record/${handle}`, from ?? "")} className="hoverable">{bare}</Link>;
+  }
   const face = earnedFace(standingOf(handle).delivered);
   const house = handle === "pantara";
   const inner = (

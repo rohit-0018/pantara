@@ -3660,3 +3660,28 @@ sentence; it is the product's, from a template, and it is now wrong about its ow
 and ZERO contain the word any other way, so a member who typed it is untouched by construction.*
 **To reverse:** nothing to reverse — but the rule generalises, and the next rename should read it here
 before writing an `update`.
+
+## ROUND 29 · N4 · THE FACE SAYS WHOSE IT IS, AND A STACK DECLARES ITSELF — `Picture.tsx`, `scripts/reachable.mjs`
+
+**Functional.** ⛔ **`data-who` ON EVERY FACE.** *The product drew a person at 53 sites and nothing in
+the DOM said who — so the row could not be measured, and the first attempt to measure it matched zero
+elements on ten routes and printed a pass.* **One attribute, and 194 of 227 faces turned out to draw a
+person nobody could reach.** ⚑ *Deliberately `data-` and not `aria-label`: the face sits beside a name
+that already says it, and announcing the handle twice to a screen reader is worse than silence.*
+
+**Bound to:** *`Avatar` being the one component every face comes through, which its own header claims
+and which `grep` confirms.*
+**To reverse:** drop the attribute. ⛔ **Then `npm run reachable` matches nothing and reports a clean
+product, which is precisely how this fault survived.**
+
+**And the ruling.** ⛔ **A STACK OF FACES IS ONE OBJECT MEANING "THESE PEOPLE", AND IT MAY BORROW ITS
+CARD'S DOOR — BUT IT MUST SAY SO.** *`<Avatar stack />` stamps `data-stack`; the gate counts them
+separately, prints the count, and **still fails a declared stack that is inside no door at all.***
+**An exemption nobody can see is how a rule dies; this one is printed on every run.**
+**To reverse:** make every face in a stack its own link. ⛔ **Then a ten-member constellation is ten
+nested anchors inside a card anchor, which is not HTML, and the card stops opening.**
+
+⚑ **AND A THIRD, WHICH IS A CORRECTION RATHER THAN AN INVENTION: I WROTE A `.row-door` RULE AND
+`.card-link` HAD DONE THE JOB SINCE ROUND 16** — *stretched anchor, `.over` for anything inside that is
+its own door, paint-order lesson already paid for in its comment.* **`ROUND-20B` §③: a grep that cannot
+see a template.** *Deleted; every site uses the product's own.*

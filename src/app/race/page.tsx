@@ -431,7 +431,17 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                   Zero confirmed deliveries. Not ranked last.
                 </span>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                  {none.slice(0, 5).map((m) => <Avatar key={m.handle} handle={m.handle} size={24} />)}
+                  {/* ⛔ ROUND 29 · N4 · AND EACH OF THEM OPENS. *A row of five
+                      faces under "no position without a record" is not a
+                      constellation standing for a group — it is five people,
+                      and their records are exactly where the sentence above
+                      them is demonstrated.* **A stack may borrow its card's
+                      door; this had no card and no door.** */}
+                  {none.slice(0, 5).map((m) => (
+                    <Link key={m.handle} href={`/record/${m.handle}`} aria-label={m.name}>
+                      <Avatar handle={m.handle} size={24} />
+                    </Link>
+                  ))}
                 </div>
               </div>
             </Panel>

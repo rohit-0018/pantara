@@ -238,7 +238,12 @@ export function BrickCard({
           </div>
         )}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, paddingLeft: 6 }}>
-          <MemberName handle={who} size={13} squareSize={20} noLink />
+          {/* ⛔ ROUND 29 · N4 · INSIDE A `.card-link`, THE DOOR IS A COVER AND THE
+            PERSON CAN BE THEIR OWN. *`noLink` was correct while a card's
+            anchor WRAPPED its content; `globals.css` has carried `.over`
+            — "anything inside the card that is its own door" — since
+            round 16, and nothing here used it for a person.* */}
+              <span className="over"><MemberName handle={who} size={13} squareSize={20} /></span>
           <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
             <span className="fig">{b.opens}</span> opens
           </span>
@@ -304,7 +309,7 @@ export function BrickRow({ b, counterparty, dense, hideBlock }: { b: Brick; coun
           <span style={{ fontSize: 13, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.title}</span>
           <span style={{ display: "flex", gap: 8, alignItems: "center", minWidth: 0 }}>
             <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)", flex: "0 0 auto" }}>{b.code}</span>
-            <MemberName handle={who} size={11.5} squareSize={16} noLink />
+            <span className="over"><MemberName handle={who} size={11.5} squareSize={16} /></span>
             {!hideBlock && <span className="hide-sm" style={{ minWidth: 0 }}><BlockTag b={b} size={11.5} /></span>}
           </span>
         </span>
