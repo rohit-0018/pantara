@@ -72,8 +72,21 @@ try {
     const crossed = [...bare.matchAll(/from\s+"\.\/(\w+)"/g)].map((m) => m[1]).filter((x) => !x.startsWith("_"));
     if (crossed.length) findings.push(`${f}: imports the act(s) ${crossed.join(", ")} — no act calls another act`);
 
-    /* 1 · one statement, or a transaction with a name of its own */
-    const writes = [...bare.matchAll(/\b(insert\s+into|update\s+\w+\s+set|delete\s+from)\b/gi)].length;
+    /* ─── 1 · ONE STATEMENT, OR A TRANSACTION WITH A NAME OF ITS OWN ──────
+       ⛔ **ROUND 28 · L1 · A STATEMENT IS A CALL, NOT A VERB, AND THE OLD RULE
+       COUNTED VERBS.** *`acceptKind` is one `sql(...)` holding a data-modifying
+       CTE — `with off as (delete …) insert …` — which is ONE statement to the
+       database and was two to this gate.*
+       ⚑ **THE ANSWER WAS NOT TO WRAP IT IN A TRANSACTION.** *That would have
+       satisfied the gate while making a single-branch act look like something
+       it is not — the gate teaching a lie, which is `ROUND-15`'s rule about a
+       rule nothing reads, pointed the other way.*
+       ⛔ **AND THE GUARD IS NOT WEAKER: two sequential `sql(...)` calls still
+       count two**, which is the thing the rule exists to catch. *A CTE is one
+       round trip and one atomic unit; two calls are neither.* */
+    const writeCalls = [...bare.matchAll(/\b(?:sql|q)\s*(?:<[^>]*>)?\s*\(\s*`([^`]*)`/gs)]
+      .filter((m) => /\b(insert\s+into|update\s+\w+\s+set|delete\s+from)\b/i.test(m[1]));
+    const writes = writeCalls.length;
     const inTx = /\btx\s*\(/.test(bare);
     if (writes > 1 && !inTx)
       findings.push(`${f}: ${writes} write statements and no transaction — if it needs two it is two acts, or a transaction with a name of its own`);

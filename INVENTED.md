@@ -3366,3 +3366,37 @@ decision about his launch.*
 nothing.
 **To reverse:** count only when locked. ⛔ **Then the first thousand accounts are invisible to the
 thing that exists to count them.**
+
+## ROUND 28 · L1 · A STATEMENT IS A CALL, NOT A VERB — `npm run acts`
+
+**Functional.** The acts gate counts `sql(...)` / `q(...)` calls that contain a write verb, rather
+than counting write verbs across the file.
+
+⛔ **THE INVENTION IS TEACHING THE GATE A SHAPE IT WAS WRONG ABOUT, rather than bending the code to
+satisfy it.** *`acceptKind` is one `sql(...)` holding a data-modifying CTE — `with off as (delete …)
+insert …` — which is ONE statement to the database and was two to the gate.* **The available fix was
+to wrap a single-branch act in a transaction: that would have satisfied the gate while making the act
+look like something it is not, which is a gate teaching a lie.**
+⚑ **AND THE GUARD IS NOT WEAKER.** *Two sequential `sql(...)` calls still count two — driven, by
+adding one — and that is the thing the rule exists to catch. A CTE is one round trip and one atomic
+unit; two calls are neither.*
+
+**Bound to:** *acts being written as `sql(` / `q(` calls.* A helper that built SQL elsewhere would be
+invisible to this, as it was to the old count.
+**To reverse:** count verbs. ⛔ **Then an honest single statement is refused and the only way past is
+a transaction that means nothing.**
+
+## ROUND 28 · L1 · A GATE DECLARES ITS OWN SOURCE — `scripts/_base.mjs`
+
+**Functional.** `signIn` sends `x-forwarded-for` with a distinct address per account.
+
+⛔ **THE INVENTION IS DECIDING THIS IS NOT A BYPASS.** *`27 K5` capped join at 10 per source per hour,
+and the first thing it locked out was the harness — every gate in the repo joins from one machine.*
+**A gate declaring a distinct source per account is exactly what a per-source cap models, and
+`lib/db/limit.ts`'s own header already says the header is forgeable and that a gate is the one client
+supposed to forge it.** ⚑ *The per-ADDRESS cap is the one a gate cannot forge and it still bites:
+every account has an address of its own.*
+
+**Bound to:** *the source cap existing.* Without it the header is ignored.
+**To reverse:** drop the header. ⛔ **Then the eleventh gate account of any hour fails, and the
+failure arrives as a 429 about invitations inside `signIn`, four steps from anything it explains.**

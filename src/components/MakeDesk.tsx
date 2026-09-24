@@ -13,6 +13,11 @@ import { CutPlan } from "./CutPlan";
 import { Label, Btn, Chip, DomainMark, Money } from "./prim";
 import { DOMAIN_HUE } from "@/lib/palette";
 import { TIMING_LABEL, ASSET_LABEL } from "@/lib/types";
+
+/* ⛔ ROUND 28 · L1 · THE EIGHT, IN THE ORDER `types.ts` DECLARES THEM. *Not
+   sorted by what this member takes — a list that reorders itself is a list a
+   member has to re-read every time.* **The declared ones are marked instead.** */
+const KINDS = Object.keys(ASSET_LABEL) as AssetKind[];
 import type { DraftBlock, DraftBrick, PaymentTiming, AssetKind } from "@/lib/types";
 import { gbp } from "@/lib/fmt";
 
@@ -49,8 +54,12 @@ const TIMINGS: PaymentTiming[] = ["on-signing", "on-delivery", "on-confirmation"
 export interface PriceNote { gbp: number; n: number; thin: boolean; from: string[] }
 
 export function MakeDesk({
-  shapes, prices, objective, typed = false, saved = null, refusals, allowance, hue,
+  shapes, prices, objective, typed = false, saved = null, refusals, allowance, hue, accepts,
 }: {
+  /* ⛔ ROUND 28 · L1 · WHAT THIS MEMBER SAYS THEY TAKE, FROM THE RECORD. *It
+     pre-selects; it does not gate. `accept.ts` says so itself and it is the
+     only way a brand-new member posts anything but cash.* */
+  accepts: string[];
   shapes: DraftBlock[];
   /** typeCode → what the record says it settles at */
   prices: Record<string, PriceNote>;
@@ -85,6 +94,9 @@ export function MakeDesk({
   const [posted, setPosted] = React.useState(false);
   const [codes, setCodes] = React.useState<string[]>([]);
   const [posting, setPosting] = React.useState(false);
+  /* ⛔ ROUND 28 · L1 · the member's first declared kind opens the control, and
+     `accepts` always holds at least `cash`. */
+  const [kind, setKind] = React.useState<AssetKind>((accepts[0] ?? "cash") as AssetKind);
   const [cutting, setCutting] = React.useState(false);
   const [refused, setRefused] = React.useState<string | null>(null);
   /* ⛔ ROUND THREE B1 · THE TAB'S PRIMARY BUTTON WAS A NO-OP FROM THE DEFAULT
@@ -490,6 +502,41 @@ export function MakeDesk({
             )}
           </Section>
 
+          {/* ─── ⛔ ROUND 28 · L1 · WHAT IT PAYS IN ───────────────────────
+              > # ⛔ **`db/jobs.ts:92` STAMPED `kind: "cash"` ON EVERY MEMBER-POSTED ROW, AND THERE ARE EIGHT.**
+              > *A member appeared to declare which kinds they accept — and that
+              > declaration was `localStorage`, one browser-global key not keyed
+              > by member.* **No server act could read it, and `postBrick` is a
+              > server act.**
+              ⚑ **ALL EIGHT ARE OFFERED AND THE DECLARED ONES ARE PRE-SELECTED.**
+              *The declaration is a DEFAULT, not a gate — and a brand-new member
+              holds no fixture bricks, so the old derivation gave them cash and
+              nothing else, for ever.*
+              ⛔ **SINGLE CHOICE THIS ROUND.** *`postBrick` takes one `price` and
+              builds a one-part consideration; a multi-kind brick has nowhere to
+              put the second figure. Several kinds on one brick is the Studio's
+              round.* */}
+          <Section title="What it pays in"
+            note={accepts.length > 1
+              ? "One kind for the whole cut. The dots are what you have said you take."
+              : "One kind for the whole cut. Everybody takes money; the rest is what you say you take, on your record."}>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              {KINDS.map((k) => (
+                <button key={k} type="button" onClick={() => setKind(k)} data-on={kind === k ? "" : undefined}
+                  className="mk-kind" title={accepts.includes(k) ? "On your list" : "Not on your list — you can still post it"}>
+                  {ASSET_LABEL[k]}
+                  {accepts.includes(k) && <i aria-hidden className="mk-mine" />}
+                </button>
+              ))}
+            </div>
+            {kind !== "cash" && (
+              <Callout tone="open">
+                Nothing is committed on either side — no escrow exists yet, for any kind including money.
+                The brick says so on its own page.
+              </Callout>
+            )}
+          </Section>
+
           <div style={{
             display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap",
             padding: "24px 0 8px",
@@ -530,7 +577,7 @@ export function MakeDesk({
                   for (const r of draft) {
                     const out = await postBrick({
                       domain: r.domain, typeCode: r.typeCode, title: r.title,
-                      price: r.openingPrice, timing: r.timing, upfront: r.upfront,
+                      price: r.openingPrice, timing: r.timing, upfront: r.upfront, kind,
                     }).catch(() => null);
                     if (!out || !out.ok) {
                       setRefused(`${out?.says ?? "The record could not be reached."}${made.length ? ` ${made.length} went up: ${made.join(" · ")}.` : " Nothing went up."}`);

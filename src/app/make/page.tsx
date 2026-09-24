@@ -12,6 +12,7 @@ import { shapes, priced } from "@/lib/making";
 import { cutFor } from "@/lib/cut/cutter";
 import { cutFor as savedCutFor } from "@/lib/db/cuts";
 import { hydrate } from "@/lib/db/members";
+import { acceptsOf } from "@/lib/db/accepts";
 import { hydrateTemplates } from "@/lib/db/templates";
 import { defaultAcceptance, designatedFor, designatedCount } from "@/lib/accept";
 import { makeBlockRefusals, type Tier } from "@/lib/escalation";
@@ -55,6 +56,8 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
      either way; this is the surface catching up with the act.** */
   const who = await viewer();
   const you = handleOf(who);
+  /* ⛔ ROUND 28 · L1 · what this member says they take, from the record. */
+  const accepts = await acceptsOf(you);
   /* ⛔ ROUND 26 · K1 · AND THE TIER FALLS BACK TO THE FLOOR, NOT TO THE
      PROTAGONIST. *It read `MEMBER_BY_HANDLE[you] ?? MEMBER_BY_HANDLE[ME]`, so a
      member this process has no record for was given Ines's tier — and the
@@ -227,7 +230,7 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
                     hidden is how a surface ends up with half its state
                     unreachable.* */}
                 {cut.ok ? (
-                  <MakeDesk shapes={cuts} prices={prices} objective={objective} typed={!!typed || !!saved} saved={saved} hue={hue}
+                  <MakeDesk shapes={cuts} prices={prices} objective={objective} typed={!!typed || !!saved} saved={saved} hue={hue} accepts={accepts}
                     refusals={refusals}
                     allowance={{ used: allow.used, limit: allow.limit, atLimit: allow.atLimit }} />
                 ) : (
@@ -248,7 +251,7 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
                     hidden is how a surface ends up with half its state
                     unreachable.* */}
                 {cut.ok ? (
-                  <MakeDesk shapes={cuts} prices={prices} objective={objective} typed={!!typed || !!saved} saved={saved} hue={hue}
+                  <MakeDesk shapes={cuts} prices={prices} objective={objective} typed={!!typed || !!saved} saved={saved} hue={hue} accepts={accepts}
                     refusals={refusals}
                     allowance={{ used: allow.used, limit: allow.limit, atLimit: allow.atLimit }} />
                 ) : (

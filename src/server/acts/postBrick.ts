@@ -22,11 +22,17 @@ import { viewer } from "@/lib/db/session";
 import { uuidv7 } from "@/lib/db/uuid";
 import { refreshJobs } from "@/lib/db/jobs";
 import { DOMAINS } from "@/lib/taxonomy";
+import { ASSET_LABEL } from "@/lib/types";
 import { did, refused, type Did, mustBeVerified } from "./_shape";
 
 export async function postBrick(draft: {
   domain: string; typeCode: string; title: string; price: number;
   timing?: string; upfront?: number; days?: number;
+  /* ⛔ ROUND 28 · L1 · WHAT IT PAYS IN. *One kind per brick this round — the
+     act takes a single `price` and builds a one-part consideration, so a
+     multi-kind brick has nowhere to put the second figure.* **Several kinds on
+     one brick is the Studio's round.** */
+  kind?: string;
 }): Promise<Did> {
   const who = await viewer();
   if (!who) return refused("You are not signed in, so there is nobody to issue it.", "nobody");
@@ -50,6 +56,16 @@ export async function postBrick(draft: {
   const price = Math.round(Number(draft.price) || 0);
   if (price < 0) return refused("A price cannot be less than nothing.", "refused");
 
+  /* ⛔ ROUND 28 · L1 · AND WHAT IT IS PAID IN, CHECKED AGAINST THE EIGHT.
+     *`ASSET_LABEL` is the list and it is the same one the form draws from, so a
+     kind the form cannot offer is a kind this act cannot be told.* ⚑ **The
+     member's declared kinds are a DEFAULT and not a gate** — `accept.ts` says
+     so itself, and it is the only way a brand-new member posts anything but
+     cash. */
+  const kind = String(draft.kind ?? "cash");
+  if (!(kind in ASSET_LABEL))
+    return refused("That is not one of the eight things a job can pay in.", "refused");
+
   const at = Date.now();
   const id = uuidv7(at);
   const deadline = at + (Math.max(1, Math.round(Number(draft.days) || 21)) * 86_400_000);
@@ -58,7 +74,7 @@ export async function postBrick(draft: {
   try {
     wrote = await sql<{ label: string }>(
       `insert into jobs (id, label, issuer, state, domain, type_code, title, brief,
-                         price, timing, upfront, deadline, posted_at, moved_at, transferable)
+                         price, timing, upfront, deadline, posted_at, moved_at, transferable, kind)
        select $1::uuid,
               /* ⛔ THE DASH. PR-0346 is the shape every code in this record
                  has, and the first version concatenated PR with 1305 — which
@@ -69,13 +85,13 @@ export async function postBrick(draft: {
                  the literal — round 21 paid for that once in db/posts.ts. */
               $2::text || '-' || lpad((coalesce(max(substring(j.label from '[0-9]+$')::int), 94) + 7)::text, 4, '0'),
               $3::uuid, 'open', $2::text, $4::text, $5::text, $6::text,
-              $7::bigint, $8::text, $9::double precision, $10::bigint, $11::bigint, $11::bigint, false
+              $7::bigint, $8::text, $9::double precision, $10::bigint, $11::bigint, $11::bigint, false, $12::text
          from jobs j
         where j.label like $2::text || '-%'
        returning label`,
       [id, domain, who.id, String(draft.typeCode ?? ""), title,
        `Posted from the Workshop by @${who.handle}.`,
-       price, String(draft.timing ?? "on-delivery"), Number(draft.upfront ?? 0), deadline, at]);
+       price, String(draft.timing ?? "on-delivery"), Number(draft.upfront ?? 0), deadline, at, kind]);
   } catch (e) {
     console.error("[pantara] postBrick refused:", e);
     return refused("The record refused it — nothing was posted.", "refused");
@@ -85,6 +101,8 @@ export async function postBrick(draft: {
   refreshJobs();
   const code = wrote[0].label;
   return did(
-    price > 0 ? `${code} is on the Market.` : `${code} is on the Market, unpriced — the market prices it.`,
+    price > 0
+      ? `${code} is on the Market, paying in ${ASSET_LABEL[kind as keyof typeof ASSET_LABEL].toLowerCase()}.`
+      : `${code} is on the Market, unpriced — the market prices it.`,
     `jobs[${code}]`, { code }, `/brick/${code}`);
 }

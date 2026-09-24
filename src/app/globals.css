@@ -1042,6 +1042,19 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .foot a:hover { color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 900px) { .pr { grid-template-columns: minmax(0,1fr); } .pr-rail { position: static; } }
 
+/* ⛔ ROUND 28 · L1 · the eight kinds a brick can pay in. One is chosen; the
+   ones on the member's own list carry a dot rather than a different colour —
+   `BRIEF-14`'s rule, a ground on every member of a set distinguishes nothing. */
+.mk-kind {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 14px;
+  border-radius: var(--r-pill); background: var(--color-sunk); color: var(--color-ink-2);
+  font-size: 13px; font-weight: 650; line-height: 1;
+}
+.mk-kind[data-on] { background: var(--color-ink); color: var(--color-paper); }
+.mk-kind:hover { color: var(--color-ink); }
+.mk-kind[data-on]:hover { color: var(--color-paper); }
+.mk-mine { width: 5px; height: 5px; border-radius: 50%; background: var(--color-brand); flex: 0 0 auto; }
+
 .fg-back {
   font-size: var(--t-meta); font-weight: 650; color: var(--color-ink-3);
   text-decoration: none; width: fit-content;

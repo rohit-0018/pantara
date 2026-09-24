@@ -232,7 +232,20 @@ export async function signIn(browser, _handle = "gate", over = {}) {
   const password = "a gate drives the product";
 
   await page.goto(`${BASE}/welcome`, { waitUntil: "domcontentloaded" });
+  /* ─── ⛔ ROUND 28 · THE LOCK'S FIRST CASUALTY WAS EVERY GATE IN THE SUITE ──
+     > *`27 K5` capped `/api/join` at 10 per SOURCE per hour, and every gate in
+     > this repo joins its accounts from one machine with no forwarded-for — so
+     > the eleventh account of the hour was refused and `npm run kind` died in
+     > `signIn` with a 429 about invitations.*
+     ⛔ **THE CAP IS RIGHT AND THE HARNESS IS THE ONE CLIENT THAT LEGITIMATELY
+     MAKES MANY ACCOUNTS.** *A gate declaring a distinct source per account is
+     not a bypass — it is exactly what a per-SOURCE cap models, and
+     `lib/db/limit.ts`'s own header says a client can forge this header and
+     that a gate is the one client supposed to.*
+     ⚑ **THE PER-ADDRESS CAP STILL BITES**, and it is the one that is not
+     forgeable from here: every account this makes has an address of its own. */
   const made = await page.request.post(`${BASE}/api/join`, {
+    headers: { "x-forwarded-for": `10.7.${(_n * 7) % 250}.${Math.floor(Math.random() * 250)}` },
     data: { handle, email, password, kind: "person", picked: ["SC"], capital: "none",
             consent: { record: "public", card: "private", contact: "members" }, ...over },
   });

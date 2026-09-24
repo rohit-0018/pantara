@@ -61,7 +61,40 @@ round's notes file `notes/bell-and-score.md` shows it — the base, not a descri
 > or a line number and getting the seams wrong. You can drive the product; the desk cannot. Where a
 > trap is known it is NAMED below rather than solved.*
 
-- [ ] **L1 · A POSTED BRICK CARRIES WHAT IT PAYS IN**
+- [x] **L1 · A POSTED BRICK CARRIES WHAT IT PAYS IN**
+
+> ✅ **CLOSED — `npm run kind` is 5 assertions, driven to fail twice, and it is link 45 of `npm run
+> walk`.** *`0020_kind.sql`, `lib/db/accepts.ts`, `server/acts/acceptKind.ts`, the Workshop's control,
+> and `postBrick` taking a kind.*
+>
+> ⛔ **THE ASSERTION IS A ROUND TRIP THROUGH STORAGE, NOT A CLICK.** *Post in equity; read the job in a
+> SECOND browser as a different member.* **A control that sets state and a record that keeps it are
+> two different claims, and this row exists because the first was passing for the second.**
+>
+> ⛑ **AND THE DECLARATION IS NOW A ROW THE SERVER CAN READ.** *`accepts`, keyed to the member — the
+> old one was `localStorage` under one browser-global key, so two members on one device shared it, and
+> its fallback derived the kinds from FIXTURE bricks the member holds.* **A brand-new member held
+> none, so their only accepted kind was cash, for ever, whatever they clicked.** ⚑ *All eight are
+> offered; the declared ones carry a dot — `BRIEF-14`'s rule, a ground on every member of a set
+> distinguishes nothing.*
+>
+> ⛔ **THE ROW'S NAMED TRAP, OBEYED:** *`held` already means a `BrickState` AND an escrow figure.* **The
+> third word is "nothing is committed", and the drive fails if "nothing is held" ever appears.**
+>
+> ⛑ **THREE INSTRUMENT FAULTS, EACH FOUND BY THE NEXT ONE:** *the lens probe searched `innerText` for
+> the code, then asked for `a[href="/brick/…"]` — and `lenses.tsx:213` draws `g.rows.slice(0, 8)` per
+> asset group, so whether one job is on the page is a question about sort order.* **The lens's own
+> COUNT is the claim, and it must move by exactly one.**
+> ⛔ **AND THE THIRD WAS A PRODUCT FAULT THE INJURY EXPOSED:** *`db/jobs.ts` read `r.kind` TWICE —
+> once into the field, once into the sentence — so stamping `cash` back into the field left the page
+> saying "in equity" and one assertion still passed.* **A value and the sentence describing it are one
+> read or they are two facts.**
+>
+> ⛔ **AND `27 K5`'S LOCK CLAIMED ITS FIRST CASUALTY: EVERY GATE IN THE SUITE.** *The join cap is 10
+> per SOURCE per hour and every gate joins from one machine with no forwarded-for, so the eleventh
+> account of the hour was refused and `npm run kind` died inside `signIn` with a 429 about
+> invitations.* **`_base.mjs` gives each account a source of its own — which is what a per-source cap
+> models, and the per-ADDRESS cap, the one a gate cannot forge, still bites.**
 
 **THE END:** *a member posts a brick that offers equity, and the record knows it is not cash.*
 

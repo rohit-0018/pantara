@@ -18,7 +18,7 @@ import { sql } from "./pg";
 import { overlay } from "./overlay";
 import { BRICKS, BRICK_BY_CODE } from "../seed";
 import { NOW } from "../taxonomy";
-import type { Brick, DomainId, PaymentTiming } from "../types";
+import { ASSET_LABEL, type AssetKind, type Brick, type DomainId, type PaymentTiming } from "../types";
 
 type Row = {
   label: string; state: string; holder: string | null; moved_at: string | number;
@@ -26,6 +26,8 @@ type Row = {
   brief: string | null; price: string | number | null; timing: string | null;
   upfront: number | null; deadline: string | number | null; posted_at: string | number | null;
   visibility: string | null;
+  /** ⛔ ROUND 28 · L1 · what it pays in — one of the eight, defaulted to cash. */
+  kind: string | null;
 };
 
 /** ⛔ ROUND 23 · G5 · THE JOBS A MEMBER POSTED, WHICH THE RECORD HAS NEVER
@@ -41,7 +43,7 @@ async function load(): Promise<void> {
   const rows = await sql<Row>(`
     select j.label, j.state, m.label as holder, j.moved_at, mi.label as issuer,
            j.domain, j.type_code, j.title, j.brief, j.price, j.timing, j.upfront,
-           j.deadline, j.posted_at, j.visibility
+           j.deadline, j.posted_at, j.visibility, j.kind
       from jobs j
  left join members m  on m.id  = j.holder
  left join members mi on mi.id = j.issuer
@@ -81,6 +83,8 @@ async function load(): Promise<void> {
        is what they decided; everything it does not is empty rather than
        invented. *`ROUND-3 §6`: a figure with no input is not an explanation.* */
     if (!r.domain || !r.issuer) continue;
+    /* ⛔ ROUND 28 · L1 · READ ONCE. See the note below. */
+    const paysIn = (r.kind ?? "cash") as AssetKind;
     const made: Brick = {
       code: r.label, typeCode: r.type_code ?? "", domain: r.domain as DomainId,
       title: r.title ?? r.label, brief: r.brief ?? "",
@@ -88,10 +92,26 @@ async function load(): Promise<void> {
       approvals: {}, venture: null, society: null,
       visibility: (r.visibility ?? "public") as Brick["visibility"],
       postedAt: Number(r.posted_at ?? r.moved_at), deadline: Number(r.deadline ?? 0),
+      /* ⛔ ROUND 28 · L1 · READ BACK FROM STORAGE, NOT STAMPED. *This line was
+         `kind: "cash"` on every member-posted row — so a member could declare
+         exactly one of the eight asset kinds by posting, and the declaration
+         that looked like a record was a browser key.*
+         ⚑ **THE NOTE NAMES THE KIND AND DOES NOT SAY "held".** *`L1`'s own
+         trap: `held` already means two things — a `BrickState` and an escrow
+         figure — and a third on the same table is one typo from a silent wrong
+         number.* **"Nothing is committed" is the third word, and it is not
+         `/money/[view]`'s "Held in escrow" either.** */
+      /* ⛔ ONE SOURCE FOR THE KIND AND FOR THE SENTENCE ABOUT IT. *The first
+         version read `r.kind` twice — once into the field and once into the
+         note — and `npm run kind`'s injury proved the cost: stamping `cash`
+         back into the FIELD left the note still saying "in equity", so the page
+         disagreed with itself and one of the gate's assertions still passed.*
+         **A value and the sentence describing it are one read or they are two
+         facts.** */
       consideration: [{
-        kind: "cash", gbp: Number(r.price ?? 0),
+        kind: paysIn, gbp: Number(r.price ?? 0),
         note: Number(r.price ?? 0) > 0
-          ? "Stated at posting. Nothing is held — escrow is round 26."
+          ? `Stated at posting, in ${ASSET_LABEL[paysIn].toLowerCase()}. Nothing is committed — no escrow exists yet.`
           : "Unpriced at posting: this type has settled under three times, so the market prices it.",
         when: (r.timing ?? "on-delivery") as PaymentTiming,
       }],
