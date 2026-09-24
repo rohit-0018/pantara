@@ -55,6 +55,12 @@ round's notes file `notes/bell-and-score.md` shows it — the base, not a descri
 
 ## THE ROWS — top to bottom
 
+> # ⛔ **HOW TO READ THESE SIX: EACH ONE STATES WHAT MUST BE TRUE WHEN IT CLOSES, AND ALMOST NOTHING ABOUT HOW.**
+> **The evidence above is driven and exact — spend it.** ⚑ **The construction is yours.** *Three cold
+> reads of this brief found eleven faults and SIX of them were the desk prescribing a column, an index
+> or a line number and getting the seams wrong. You can drive the product; the desk cannot. Where a
+> trap is known it is NAMED below rather than solved.*
+
 - [ ] **L1 · A POSTED BRICK CARRIES WHAT IT PAYS IN**
 
 **THE END:** *a member posts a brick that offers equity, and the record knows it is not cash.*
@@ -64,105 +70,79 @@ eight asset kinds (`src/lib/types.ts:32`). A member appears to declare which the
 declaration is `localStorage`**: `src/lib/accept.ts:25` `ACCEPT_KEY = "pantara.accept.v1"`, **one
 browser-global key, not keyed by member**, so two members on one device share one. Its own comment says
 it: *"a preference, not a record."* ⚑ **`grep -rn "readAcceptance\|defaultAcceptance" src/server/acts/`
-returns ZERO — no server act can read it, and `postBrick` is a server act.**
+returns ZERO — no server act can read it, and `postBrick` is a server act.** ⛔ **And the fallback is
+worst for exactly the member this round is about:** `src/lib/accept.ts:29` derives accepted kinds from
+`BRICKS.filter(b => b.holder === handle)` — **fixture** bricks — falling back at `:44` to `["cash"]`.
+**A brand-new member holds zero fixture bricks, so their only accepted kind is cash.**
 
-⛔ **AND THE DEFAULT IS WORSE THAN ABSENT FOR EXACTLY THE MEMBER THIS ROUND IS ABOUT.**
-`src/lib/accept.ts:44` derives accepted kinds from `BRICKS.filter(b => b.holder === handle)` —
-**fixture** bricks — falling back to `["cash"]`. **A brand-new member through the real front door holds
-zero fixture bricks, so their only accepted kind is cash.**
+**TRUE WHEN THIS CLOSES:**
+- ⛔ **ONE KIND PER POSTED BRICK THIS ROUND.** *`postBrick` takes a single `price` and `jobs.ts:91` builds a one-part consideration; a multi-kind brick has nowhere to put the second figure. **The control is single-choice.** Several kinds on one brick is the Studio's round*
+- the kind is **stored at post time and read back from storage**, replacing `src/lib/db/jobs.ts:92`'s `kind: "cash"` literal ⚑ *which sits below `:78`'s `continue`, so it is the member-posted path only — the fixture path keeps its own consideration*
+- **the acceptance is a record the SERVER can read, keyed to the member** — not a browser key shared by everyone on one device. *`src/components/MakeDesk.tsx:531` is the only caller of `postBrick`; `Accept.tsx` is a client component writing `window.localStorage` at `accept.ts:65`*
+- ⛔ **the post form offers ALL EIGHT**, the member's declared kinds merely pre-selected. *The declaration is a DEFAULT, not a gate — `accept.ts` already says so, and it is the only way a brand-new member posts anything but cash*
+- ⛔ **NOTHING IS LOCKED THIS ROUND, FOR ANY KIND INCLUDING CASH**, and a posted brick **says so on its own page**. *Escrow is the money round. **The `/money` surfaces and their wording belong to that round and are not touched here***
+- **no figure sums money across kinds.** ⚑ **`src/lib/fmt.ts:17 totalGbp` is the obvious one — 41 files, 35 imports, 77 call lines — but it is NOT the only accumulator: `src/lib/money.ts:20` and `:167` each carry their own.** *Which of them must change is yours to decide from the served pages; `market/page.tsx:255`'s "Paid in" filter and `money.ts:15 byAsset` already pass and are not to be rebuilt*
 
-**DONE WHEN:**
-- the kind is a **column on `jobs`**, written at post time, and `src/lib/db/jobs.ts:92`'s literal is replaced by the stored value ⚑ *only on the member-posted path — rows matching `BRICK_BY_CODE` `continue` at `:78` with their fixture consideration intact, and that path is not touched*
-- ⛔ **the acceptance becomes a record keyed to the member.** *A table whose primary key is the member and whose columns are the `Acceptance` interface's own fields (`types.ts`), written by a new act, read by `postBrick`. `Accept.tsx` is a client component and `accept.ts:65` writes `window.localStorage` then dispatches a window event — **that write becomes a call to the act**, and any value already in `localStorage` is migrated on first read and then cleared*
-- ⛔ **the post form offers ALL EIGHT KINDS**, with the member's declared kinds pre-selected. *The declaration is a DEFAULT, not a gate — which is what `accept.ts` already says it is, and it is the only way a brand-new member can post anything but cash*
-
-> # ⛔ **THE LOCK FIELD, DEFINED HERE, WITH ITS TWO COLLISIONS NAMED BECAUSE THEY WOULD OTHERWISE BE ONE TYPO FROM A SILENT WRONG FIGURE.**
-> **A `lock_state` column on `jobs`, with values `promise | escrowed`.** ⚑ **The value is `escrowed`, NOT
-> `held`, and that is deliberate:** `types.ts:18` already has a `BrickState` called `"held"` meaning
-> *claimed, delivery clock running*, and `money.ts:13` already has an escrow FIGURE called `held`.
-> **A third `held` on the same table would make `where state='held'` and `where lock_state='held'` both
-> valid and opposite.**
->
-> ⛔ **AND IT FEEDS NO EXISTING FIGURE. `/money/held` MUST READ EXACTLY AS IT DOES TODAY.**
-> *`src/lib/money.ts:36–42` computes `Position.held` from **`BrickState`** — `b.state === "held"` or
-> `"disputed"` — and **not from any lock.*** **`lock_state` is a new column on member-posted rows, it
-> does not enter `money.ts`, and the fixture-matched path is untouched.** ⚑ *The first draft of this
-> row said every job is `promise` and `promise` is refused entry to any held figure — which, read
-> literally, zeroes `/money/[view]`, `/money`, `/brick/[code]`'s "in escrow now" and `Studio.tsx`'s link
-> across the whole fixture. **That contradiction is why this box exists.***
->
-> **Every MEMBER-POSTED job in this round is `promise`, cash included, because escrow is a later round
-> and nothing is locked for any kind yet — and a `promise` job SAYS ON SCREEN that nothing is held.**
-
-- the money figures split by kind and never sum across them — ⛔ **the target is `src/lib/fmt.ts:17 totalGbp`, which does `parts.reduce((s, p) => s + p.gbp, 0)` across kinds.** ⚑ **Scope, counted: 41 files, 35 import lines, 76 call sites.** **The Market's "Paid in" filter (`src/app/market/page.tsx:255`) and `src/lib/money.ts:15 byAsset` ALREADY PASS — do not rebuild them**
-- **driven: post one cash brick and one equity brick as a real member; read both back from the served page with their kinds and their `promise` state**
-
-> ⚑ **THIS ROW BUILDS NO ESCROW AND MOVES NO MONEY.** *It builds the one thing every later money row
-> needs and none of them can add for itself: a record that can tell a pound from a share.*
+> ⛔ **ONE TRAP, NAMED NOT SOLVED: "HELD" ALREADY MEANS TWO DIFFERENT THINGS.** `types.ts:18` has a
+> `BrickState` `"held"` = *claimed, delivery clock running*; `money.ts:13` has an escrow FIGURE called
+> `held`. ⚑ **And a member-posted job reaches that state** — `takeJob.ts:27` writes `state = 'held'`,
+> `jobs.ts:102` pushes member-posted rows into `BRICKS`, and `money.ts:36` bumps the escrow figure off
+> the state. **So a third meaning on the same table is one typo from a silent wrong figure, and any
+> "nothing is held" wording must not collide with `/money/[view]`'s existing "Held in escrow — out of
+> everybody's reach".** *Name whatever you introduce so the three cannot be confused.*
 
 - [ ] **L2 · A SOCIETY IS A ROW, AND A MEMBER CAN JOIN ONE**
 
 **THE END:** *a member joins a society and is on the roster when they come back tomorrow — and a
 society Pantara curated says so in its own words.*
 
-⛔ **THE SOCIETY IS TWO COLUMNS AND A FICTION.** Route, bar, cap, hidden members, content wall,
-directory — **every one is a property of a fixture object, so no act could check a bar even if a join
-act existed.** And the join control is the shape this build has a name for: it declares what it would
-record, and records nothing.
+⛔ **THE SOCIETY IS TWO COLUMNS AND A FICTION.** `db/migrations/0001_identity.sql:47` — `id`, `label`.
+Route, bar, cap, hidden members, content wall, directory: **every one is a property of a fixture
+object, so no act could check a bar even if a join act existed.** And the join control at
+`src/app/society/[id]/page.tsx:219` is the shape this build has a name for — an `ActBtn` with
+`records=` and **no `act`**: it declares what it would record and records nothing.
 
-⛔ **THE CURATED FLAG ALREADY EXISTS UNDER ANOTHER NAME — DO NOT ADD A SECOND ONE.** `src/lib/types.ts:384`
-`house: boolean`. ⚑ **It is `true` on FIVE of the nine societies** — `src/lib/seed.ts:252, 259, 265, 272,
-279` — **and false on the other four, so migrating all nine would label four rooms as curated that are
-not.** `src/app/society/[id]/page.tsx:117` already renders *"A Pantara room"*, and `grep -rni "curated"
-src/` returns one unrelated comment. **Carry `house` into the table and relabel it to his words:
-*Pantara curated*.**
-
-**DONE WHEN:**
-- a society's shape is **stored** — route, bar, content wall, directory, cap, `house`
-- ⛔ **a cap of NONE is a real value**, because he ruled *"some socities should not have a cap on members, there can be unlimited members in each society"*, and a `cap` that is a plain number cannot express it
-- joining is an act that writes a roster row and **checks the bar server-side**, refusing in the member's own language. ⚑ *`bar.minStanding` reads whatever `standingOf()` returns today; **`L4` then rewires it to the trust score and re-derives the seeded bars, so this row's own thresholds are re-tuned in `L4` and not before***
+**TRUE WHEN THIS CLOSES:**
+- the society's **whole shape is stored** — route, bar, content wall, directory, cap, `house`, and ⛔ **`hideMembers`, which is a LIVE READ GUARD** (`society/[id]/page.tsx:55` `canSeeMembers`, also `:114`, `societies/page.tsx:42`, `record/[handle]/page.tsx:93, 826`) **true on three of nine.** *A society a member CREATES must have a value for it, and the default is a decision this row makes and writes down*
+- ⛔ **a cap of NONE is a real value**, because he ruled *"some socities should not have a cap on members, there can be unlimited members in each society"* — and a `cap` that is a plain number cannot express it
+- joining is an act that **writes a roster row and checks the bar server-side**, refusing in the member's own language
 - a member can **create** a society and is its first member
-- ⛔ **the society page reads the VIEWER, not the protagonist.** *Five reads of `ME` at `src/app/society/[id]/page.tsx:14, 45, 57, 71, 72` — `ME = "ines"`. `npm run me` reports 46 files at a ceiling of 46 and **it only goes down**, so this round moves it*
-- **driven: two brand-new members, one clears a bar and one does not.** ⛔ **The drive CREATES its own society with its own bar.** *The four seeded `route: "bar"` societies are at `src/lib/seed.ts:251, 258, 271, 278` with `minDelivered` 6 / 3 / **0** / 12 and `minStanding` 62 / 55 / **0** / 70 — and even the 0/0 one at `:271` gates on domain `CP` plus capital band `1m-10m|over-10m`, which a brand-new member cannot have. **None of them is clearable by anyone this round can make.***
+- ⛔ **THE CURATED FLAG EXISTS — DO NOT ADD A SECOND.** `types.ts:384 house: boolean`, ⚑ **`true` on FIVE of nine** (`seed.ts:252, 259, 265, 272, 279`) **and false on four, so migrating all nine labels four rooms curated that are not.** `society/[id]/page.tsx:117` already renders *"A Pantara room"* — **relabel it to his words, *Pantara curated***
+- ⛔ **the society page reads the VIEWER, not the protagonist** — five reads of `ME` (`= "ines"`) at `society/[id]/page.tsx:14, 45, 57, 71, 72`. ⚑ *`npm run me` reports 46 files at ceiling 46 and **it only goes down**; the ceiling is a constant at `scripts/me.mjs:45` and comes down in the same act*
+- **driven: two brand-new members, one clears a bar and one does not.** ⛔ **The drive CREATES its own society with its own bar** — the four seeded `route: "bar"` societies (`seed.ts:251, 258, 271, 278`) need `minDelivered` 6 / 3 / **0** / 12 and `minStanding` 62 / 55 / **0** / 70, and even the 0/0 one gates on domain `CP` plus capital band `1m-10m|over-10m`. **None is clearable by anyone this round can make**
 
-> ⛔ **THE ROSTER IS THE READ GUARD TOO.** *Round 26 is closing a leak where society rooms bypass the
-> membership check on the read path. A roster nobody writes is why that guard had nothing to check.*
+> ⛔ **A TRAP, NAMED NOT SOLVED: ONCE THE SHAPE IS STORED, EDITING A FIXTURE CONSTANT NO LONGER CHANGES
+> A STORED ROW.** *Migrations run once, in order (`db/pg.ts:103`), and this build has already paid for
+> that lesson once — a column appended to a migration that had already run.* **How the nine existing
+> societies get their stored values, and how `L4`'s later re-derivation of the bars reaches them, is
+> yours to decide and to write down in the round ledger.**
 
 - [ ] **L3 · WORK MOVES YOUR STANDING**
 
 **THE END:** *a real member delivers a real brick, it is verified, and a real number changes — in a row
 that names which brick moved it.*
 
-⛔ **NO ACT WRITES STANDING. NOT ONE.** The model is good — an append-only event log, a Beta posterior
-with `PRIOR_A = 2, PRIOR_B = 2`, the k-th delivery to the same counterparty worth 1/k, and its own
-comment saying *"completions and failures are the only inputs."* **That discipline is exactly right and
-it is aimed at an array the fixture fills.**
+⛔ **NO ACT WRITES STANDING. NOT ONE.** `grep -rn "standing" src/server/acts/` exits 1 with zero output.
+The model is good — an append-only log, a Beta posterior with `PRIOR_A = 2, PRIOR_B = 2`, the k-th
+delivery to the same counterparty worth 1/k — **and it is aimed at an array the fixture fills**
+(`standing.ts:1` imports `STANDING_LOG`; `seed.ts:1395` declares it empty, `:1407` fills it).
 
-> # ⛔ **THE TRIGGERS ARE NAMED ONE BY ONE, BECAUSE `StandingEvent.kind` IS ONLY `completion | failure` AND "DELIVERED" IS THE HOLDER'S OWN OPINION.**
-> `src/lib/types.ts:19` defines `delivered` as **"holder says done, awaiting verification"**. ⚑ **An
-> event on that would be a member moving their own score by asserting they finished — which contradicts
-> this row's whole anti-gaming argument and `L4`'s *"no component may be an opinion".***
->
-> | trigger | appends | to whom |
-> |---|---|---|
-> | **`deliverJob`** | ⛔ **NOTHING.** *The holder's own say-so is not evidence* | — |
-> | **`tickJob` writing `state='verified'`** (`src/server/acts/tickJob.ts:68`) | **one `completion`** | the **holder** |
-> | **`returnJob`** | **one `failure`** | the **holder** |
-> | **`expired`** | ⛔ **NOTHING, and here is why:** `types.ts:23` defines it as *"deadline passed unclaimed"* — **no holder, so nobody's standing can move** — there is no scheduler anywhere in `src/server`, `src/lib/db` or `package.json`, and `seed.ts:1399` already filters it out | — |
-> | ⛔ **the ISSUER side** | ⛔ **NOTHING THIS ROUND, and it is a decision.** `StandingEvent` carries **one `handle`** (`types.ts:404`) and `standing.ts:94` filters on it. *Scoring a buyer needs a payment record, and no act writes one — see `L4`'s dark-component box* | — |
->
-> ⛔ **ONE EVENT PER JOB PER MEMBER, ENFORCED BY A UNIQUE INDEX, NOT BY CONVENTION.** *`deliverJob` then
-> `tickJob` on the same brick must not be able to append twice.*
-
-**DONE WHEN:**
+**TRUE WHEN THIS CLOSES:**
 - the standing event log is a **table**, append-only **in the database, not by convention**
-- **each trigger above appends exactly what the table says, naming the job that caused it**, with `weight` carrying the existing 1/k repeat-counterparty rule
-- the posterior is computed from the **stored** log
-- ⛔ **the fixture's events are MARKED, never deleted** — per his beta ruling the simulated world stays until the last moment. An event carries whether it came from the record or the fixture, and **no consequence is ever written between a real member and an invented one**
-- **driven: a brand-new member's figure before and after one real delivery THAT IS THEN VERIFIED, read off the served page both times**
+- ⛔ **EVERY WAY A JOB'S LIFE ENDS EITHER MOVES THE HOLDER'S STANDING OR IS WRITTEN DOWN AS DELIBERATELY NOT MOVING IT — none is left unmentioned.** ⚑ **THE RECORD ALREADY DEFINES THE RULE AND IT IS THE ONE TO MATCH: `seed.ts:1406` — `const isFailure = b.state === "disputed" || b.state === "returned";`** *So `disputeJob` and `returnJob` are failures, verification is a completion, and if any real act is to differ from the fixture's own rule, the divergence is argued in the ledger rather than left to happen*
+- ⛔ **THE HOLDER'S OWN SAY-SO IS NOT EVIDENCE.** `types.ts:19` defines `delivered` as *"holder says done, awaiting verification"*. **An event on that is a member moving their own score by asserting they finished** — which contradicts this row's anti-gaming argument and `L4`'s *"no component may be an opinion"*. **Verification is what counts** (`tickJob.ts:68` writes `state = 'verified'`)
+- ⛔ **NO MEMBER ACCUMULATES MORE THAN ONE COMPLETION FOR THE SAME JOB.** ⚑ *And the path that makes this real, so the rule is not written against an imaginary scenario: `returnJob.ts:27` sets `state='open', holder=null`, and `takeJob.ts:28` lets any non-issuer retake an open job — **so the same member can fail a job and later complete it.** Whatever enforces the rule must permit that and still refuse a double count*
+- ⛔ **EXPIRY MOVES NOTHING, AND IT IS A DECISION:** `types.ts:23` defines `expired` as *"deadline passed unclaimed"* — **no holder, so nobody's standing can move** — there is no scheduler in `src/server`, `src/lib/db` or `package.json`, and `seed.ts:1399` already filters it out
+- ⛔ **THE ISSUER SIDE MOVES NOTHING THIS ROUND, AND IT IS A DECISION:** `StandingEvent` carries **one `handle`** (`types.ts:404`) and `standing.ts:94` filters on it. *Scoring a buyer needs a payment record and nothing writes one — see `L4`'s dark-component box*
+- ⛔ **the fixture's events are MARKED, never deleted** — the simulated world stays until the last moment, and **no consequence is ever written between a real member and an invented one**
+- **driven: a brand-new member's figure before and after one real delivery THAT IS THEN VERIFIED**
 
-> ⚑ **ONE THING HERE IS ALREADY TRUE AND IS NOT WORK:** `src/lib/standing.ts:125` already returns `0`
-> for a member with no events. *It is listed so nobody rebuilds it.*
+> ⛔ **THE TRAP THAT WILL COST YOU AN HOUR IF NOBODY SAYS IT: `standing.ts:88` CACHES PER HANDLE AND
+> NOTHING EVER CLEARS IT.** *`:91` returns the hit, `:135` sets it, and `grep -n "cache"
+> src/lib/standing.ts` returns only those three lines — while every other overlay in this build has an
+> explicit refresh (`db/jobs.ts:113 refreshJobs`, called by every act).* ⚑ **A drive that reads the
+> figure BEFORE the delivery poisons the process and the second read returns the first value — a false
+> red with nothing wrong underneath.**
 
 - [ ] **L4 · THE TRUST SCORE, DESIGNED FROM SCRATCH, AND PUBLIC**
 
@@ -174,63 +154,63 @@ and you need to think very carefully for how to design it from scratch, think ab
 subjective scores have failed like in uber and the like and how linked in failed. Think about the
 advantage the entire ecosystem of Pantara has and design it."*
 
-⚑ **HE NAMED THE STUDY TARGETS HIMSELF, AND THE STUDY IS THE PRECONDITION OF THE DESIGN.** **Before a
-line is written:** what Uber's rating actually is and why nearly everyone sits above 4.6 · what
-LinkedIn's endorsements became and why nobody reads them · and the one thing neither had — ⛔ **Pantara
-sees the WHOLE transaction: what was asked, what was agreed, what was delivered, whether it was paid,
-who else was in the room, and what happened next.** *A rating is an opinion about a stranger. This is a
-record of a completed deal.*
+⚑ **HE NAMED THE STUDY TARGETS HIMSELF, AND THE STUDY COMES FIRST.** What Uber's rating actually is and
+why nearly everyone sits above 4.6 · what LinkedIn's endorsements became and why nobody reads them ·
+and the one thing neither had — ⛔ **Pantara sees the WHOLE transaction: what was asked, what was
+agreed, what was delivered, whether it was paid, who else was in the room, and what happened next.**
+*A rating is an opinion about a stranger. This is a record of a completed deal.*
 
-**THE SHAPE HE RULED, and it is not open:** ⚑ **`0` at the door · rising toward `50` on identity checks
-and a filled profile · and above that it moves on COMPLETING bricks and on PAYING for them.**
+**THE SHAPE HE RULED:** ⚑ **`0` at the door · rising toward `50` on identity checks and a filled
+profile · and above that it moves on COMPLETING bricks and on PAYING for them.**
 
-> # ⛔ **THE PAYING HALF IS DECLARED AND DARK THIS ROUND, AND SAYS SO ON SCREEN.**
-> **Driven:** `grep -rn "settled" src/server/acts/` finds **one comment** and no write · there is **no
-> settlements or payments table** in `db/migrations/` · `SETTLEMENTS` is a fixture array at
-> `src/lib/seed.ts:1334`. ⚑ **Nothing in this product records that anyone paid anybody**, and `L1`
-> states in its own words that it builds no escrow and moves no money.
+> # ⛔ **TWO THINGS THAT SHAPE LEAVES OPEN, RULED HERE, BECAUSE A COLD READ SHOWED BOTH MAKE THE ROUND UNBUILDABLE.**
+> **ONE — WHAT THE DOOR ALONE IS WORTH, AND WHETHER A COMPLETION COUNTS BELOW 50.** *A member who came
+> through round 25's front door has email, a password and a verified address and **no identity check** —
+> his own words are "if their trust score is 0 and they have not done any kyc that is normal".*
+> ⛔ **A COMPLETION MOVES THE FIGURE FROM WHEREVER IT STANDS. The 50 is a CEILING on what identity and
+> profile alone can reach, never a FLOOR that work has to clear first** — otherwise a real member's
+> first delivered brick moves nothing, which is the exact sentence of his this round exists to make
+> true. **What the door alone is worth is stated on screen in the member's own language.**
 >
-> **SO: the paying component EXISTS in the design, is named on screen, and reads as *not yet measured*
-> — never as zero, and never silently absent.** ⛔ **Its enabling row is the money round (`R26` on the
-> queue), and that row is what turns it on.** *Shipping half the ruled shape while pretending it is
-> whole is the failure this build calls shipped dead; shipping it named and dark is honest.*
+> **TWO — THE DARK HALF RESERVES NO HEADROOM.** *Nothing in this product records that anyone paid
+> anybody: `grep -rn "settled" src/server/acts/` finds one comment, there is no settlements or payments
+> table in `db/migrations/`, and `SETTLEMENTS` is a fixture array at `seed.ts:1334`.* ⛔ **So the paying
+> component is NAMED, reads *not yet measured*, and the scale does not change when the money round
+> fills it — no score falls the day it arrives.** ⚑ **It is the one component excepted from "opens into
+> its rows", because it has none, and the screen says that rather than showing a zero.**
 
-> # ⛔ **TWO SCALES EXIST AND THIS BRIEF RULES THE RELATIONSHIP, BECAUSE LEAVING IT OPEN WOULD SHIP TWO NUMBERS THAT DISAGREE BY FIFTY POINTS.**
-> **`src/lib/standing.ts:125` returns `delivered + failed === 0 ? 0 : Math.round(mean * 100)` on a
-> Beta(2,2) prior — so ONE delivery reads `60`, while under his shape a member with checks and a profile
-> and no deliveries reads `50`.**
+> # ⛔ **TWO SCALES EXIST AND THE RELATIONSHIP IS RULED, NOT LEFT OPEN.**
+> **`standing.ts:125` returns `delivered + failed === 0 ? 0 : Math.round(mean * 100)` on a Beta(2,2)
+> prior — ONE delivery reads `60`.** **THE RULING: ONE PUBLIC NUMBER.** `standingOf()` **survives as the
+> delivery-reliability component** — its 1/k repeat-counterparty discipline is the best thing in the
+> model and killing it loses the anti-gaming argument. **`Society.bar.minStanding` reads the trust
+> score, and the seeded bars are re-derived onto the new scale in the same act** — a bar of `62` must
+> not silently mean two things before and after. ⚑ *Which artefact carries that re-derivation is yours;
+> see `L2`'s migration trap.*
 >
-> **THE RULING: ONE PUBLIC NUMBER.** `standingOf()` **survives as the delivery-reliability component
-> that drives the part ABOVE 50** — its 1/k repeat-counterparty discipline is the best thing in the
-> model and killing it would lose the anti-gaming argument. **`Society.bar.minStanding` reads the trust
-> score, and the four seeded bars (`src/lib/seed.ts:251, 258, 271, 278`) are re-derived onto the new
-> scale IN THE SAME ACT** — a bar of `62` must not silently mean two different things before and after.
->
-> ⛔ **AND THE CALLER POPULATION IS DERIVED, NOT LISTED, BECAUSE THE FIRST DRAFT NAMED FOUR AND
-> UNDERSTATED IT THREEFOLD:**
+> ⛔ **AND THE CALLER POPULATION IS DERIVED, NOT LISTED — the first draft named four and understated it
+> threefold:**
 > ```
 > grep -rn "standingOf([^)]*)[?]*\.score" src --include='*.ts' --include='*.tsx'   # 11 sites, 8 files
 > grep -rln "\.score" src --include='*.ts' --include='*.tsx'                        # 22 files
 > ```
-> **Run both. Every site either moves in the same act or says on screen which number it shows.**
-> ⚑ *Readers the first draft missed entirely: `lib/viewbar.ts:49` · `lib/network.ts:226,270` ·
-> `lib/offers.ts:155,234` · `lib/social.ts:61,135` · `lib/demand.ts:70` · `lib/appeal.ts:176` ·
-> `app/race/page.tsx:451` · `app/record/[handle]/[list]/page.tsx:79,97`.*
+> **Every site either moves in the same act or says on screen which number it shows.** ⚑ *Readers the
+> first draft missed: `lib/viewbar.ts:49` · `lib/network.ts:226,270` · `lib/offers.ts:155,234` ·
+> `lib/social.ts:61,135` · `lib/demand.ts:70` · `lib/appeal.ts:176` · `app/race/page.tsx:451` ·
+> `app/record/[handle]/[list]/page.tsx:79,97`.*
 
-> ⛔ **AND THE ROUTE NAME IS ALREADY TAKEN. `/trust` IS NOT TOUCHED.** `src/app/trust/page.tsx` is
-> **519 lines** — reports, disputes, blocked pairs, rate limits, sanctions, appeals — with its own
-> surface hue and a `SCREENS.md:214` row. ⚑ **The trust score is a COMPONENT on `/record/[handle]`.**
-> *`grep -rni "trust score" src/` returns zero, so nothing is being replaced — but a new surface without
-> a row is a finding, and this row does not create one.*
+> ⛔ **THE ROUTE NAME IS TAKEN. `/trust` IS NOT TOUCHED.** `src/app/trust/page.tsx` is **519 lines** —
+> reports, disputes, blocked pairs, rate limits, sanctions, appeals — with its own `SCREENS.md:214` row.
+> ⚑ **The trust score is a COMPONENT on `/record/[handle]`.** *`grep -rni "trust score" src/` exits 1,
+> so nothing is replaced — and this row creates no new surface.*
 
-**DONE WHEN:** the score is computed from stored rows and nothing else · **every component is nameable
-and every figure opens into the rows behind it** · **the dark paying component is named and says it is
-not yet measured** · it is visible on any member's record to any viewer · a fresh member reads `0` with a
-sentence saying what would move it · ⛔ **the design names, in writing, the three ways it could be gamed
-and what stops each** · ⛔ **no component of it may be an opinion typed by another member** — this is the
-whole departure from Uber and LinkedIn, and it is a constraint, not a preference · **driven by `L6`'s
-script at two members' different stages, and additionally read cold by a person who has not seen this
-file.**
+**ALSO TRUE WHEN THIS CLOSES:** the score is computed from stored rows and nothing else · **every
+component except the dark one is nameable and opens into the rows behind it** · it is visible on any
+member's record to any viewer · a fresh member reads `0` with a sentence saying what would move it · ⛔
+**the design names, in writing, the three ways it could be gamed and what stops each** · ⛔ **no
+component may be an opinion typed by another member** — the whole departure from Uber and LinkedIn, and
+a constraint rather than a preference · **driven by `L6`'s script, and additionally read cold by a
+person who has not seen this file.**
 
 > ⚑ **IT SITS ON `L3`.** *A score over an event log nobody writes is a fixture with a formula on top.*
 
@@ -250,26 +230,30 @@ lcoation."*
 `src/components/Shell.tsx:74`. **The bell sits NEXT TO it — his own correction when the desk asked
 whether anything should move.** The round-18 palette handle is untouched.
 
-⛔ **AND THE LAW THAT SHAPES IT, STATED IN FULL BECAUSE IT IS THE PRODUCT'S WHOLE MOAT:** *the moment a
+⛔ **THE LAW THAT SHAPES IT, IN FULL, BECAUSE IT IS THE PRODUCT'S WHOLE MOAT:** *the moment a
 notification exists to bring someone back rather than because something happened, the record it is
-attached to becomes suspect.* **Every notice names three things: the row with an id that caused it ·
-what it changed for THIS member · and then it stops.** ⚑ **The test is one question: *if nobody opened
-the product for a week, would this still have happened, at this moment, in this order?* A notice that
-cannot name its causing row is REFUSED.**
+attached to becomes suspect.* **Every notice names the row with an id that caused it · what it changed
+for THIS member · and then stops.** ⚑ **One question: *if nobody opened the product for a week, would
+this still have happened, at this moment, in this order?* A notice that cannot name its causing row is
+REFUSED.**
 
-**THE SOURCES THAT EXIST TODAY AND NEED NO INVENTION:** a like on your post (`post_likes`, unique per
-pair, `db/migrations/0005_likes.sql:13`) · a message in a room you are in (`messages`, `room_members`,
-`db/migrations/0010_rooms.sql`) · ⚑ **plus the two this brief creates: a society you now clear the bar
-for (`L2`), and your standing moving (`L3`).**
+**THE FOUR SOURCES, AND THE THIRD ONE'S CAUSE IS RULED BECAUSE IT NEARLY BROKE THE LAW ABOVE:**
 
-**DONE WHEN:** the bell renders beside the prompt button **on every route that mounts `Shell` — 36 of
-38** ⚑ *`/welcome` is the signed-out door and `src/app/record/page.tsx` is a redirect; both are correct
-exclusions* · the count is readable without hovering · **it animates on one of `motion.theme.ts`'s seven
-named transitions, and is still legible with `prefers-reduced-motion`** · the dropdown lists notices
-newest first, each naming what happened and to what · **clicking one navigates to the thing itself, not
-to a list of things** · read state is stored, so a notice read on one device is read on the other · ⛔
-**an empty bell says something honest and is not hidden** · **driven: two members, one acts, the other's
-bell fills, and the click lands on the right row.**
+| notice | its causing row |
+|---|---|
+| **someone liked your post** | the `post_likes` row (`db/migrations/0005_likes.sql:13`, unique per pair) |
+| **a message in a room you are in** | the `messages` row (`db/migrations/0010_rooms.sql`) |
+| ⛔ **you now clear a society's bar** | ⚑ **the STANDING EVENT that took you over it — the society is the DESTINATION, not the cause.** *"You clear a bar" is a comparison, not a row, and `L2` writes a roster row only when you JOIN — which is precisely what you have not done yet.* **So: no standing event, no notice.** *A member who always cleared the bar is never told, and that is the law working rather than a gap* |
+| **your standing moved** | the standing event itself (`L3`) |
+
+**ALSO TRUE WHEN THIS CLOSES:** the bell renders beside the prompt button **on every route that mounts
+`Shell` — 36 of 38** ⚑ *`/welcome` is the signed-out door and `src/app/record/page.tsx` is a redirect;
+both correct exclusions* · the count is readable without hovering · **it animates on one of
+`motion.theme.ts`'s seven named transitions and stays legible with `prefers-reduced-motion`** · the
+dropdown lists notices newest first, each naming what happened and to what · **clicking one navigates to
+the thing itself, not to a list of things** · read state is stored, so a notice read on one device is
+read on the other · ⛔ **an empty bell says something honest and is not hidden** · **and if the dropdown
+needs a surface row, it gets one.**
 
 - [ ] **L6 · THE DRIVE — NOTHING ON THIS SCREEN WAS MANUFACTURED**
 
@@ -280,19 +264,19 @@ anyone can re-run.*
 checking the key exists reports an absence as a pass.** *Every check below is driven to FAIL once,
 deliberately, before its pass is believed.*
 
-**DONE WHEN, wired into `npm run walk`** *(it exists, and already runs `me.mjs`)*:
+**TRUE WHEN THIS CLOSES, wired into `npm run walk`** *(it exists, and already runs `me.mjs`)*:
 - two brand-new members join through the real front door
 - one posts a brick **in a non-cash kind** and it appears in the Market under that kind ⚑ *possible only because `L1` offers all eight regardless of the declaration*
-- ⛔ **`/money/held` reads exactly what it read before the round** — *the regression `L1`'s box exists to prevent*
+- ⛔ **the `/money` figures read exactly what they read before the round — AND THE CHECK IS CAPABLE OF FAILING.** ⚑ *`money/[view]/page.tsx:71` reads the viewer, and `positionOf` sums only bricks where the viewer is holder or issuer — **so a brand-new member reads 0 before and 0 after whatever happens, and a check that cannot fail is the exact false-green class named above.*** **Record the figures as an EXISTING member with holdings, before the round opens, and compare against those**
 - one **creates a society with its own bar**, the other joins it and is on the roster after a reload
-- one delivers a brick, **it is then VERIFIED**, and ⛔ **the DELIVERER's standing figure moves.** ⚑ *The issuer's does not, and that is `L3`'s stated decision rather than a gap — scoring a buyer needs a payment record nothing writes*
-- the other's bell shows the like, the message, the society and the standing change, **each naming its causing row**
-- ⛔ **`npm run me` falls below 46**, because `L2` moved the society page off the protagonist
+- one delivers a brick, **it is then VERIFIED**, and ⛔ **the DELIVERER's standing figure moves — from whatever it stood at, including below 50.** ⚑ *The issuer's does not, and that is `L3`'s stated decision, not a gap*
+- the other's bell shows each notice **naming its causing row**, and ⚑ **the society notice appears only if a standing event caused it** — per `L5`'s table
+- ⛔ **`npm run me` passes at a LOWER ceiling than 46** — *it is a constant at `scripts/me.mjs:45` and passes at `<=`, so it must come down in the same act or the ratchet has not moved*
 - ⛔ **one deliberate fault is introduced — a notice with no causing row — and the check NAMES it rather than passing**
 
-> ⛔ **AND THE SECTION THAT MAKES THIS ROUND HONEST: run every notice type against the question above
-> and write the answer down.** *If any of them would not have happened with nobody looking, it is
-> engagement machinery and it does not ship.*
+> ⛔ **AND THE SECTION THAT MAKES THIS ROUND HONEST: run every notice type against the question above and
+> write the answer down.** *If any of them would not have happened with nobody looking, it is engagement
+> machinery and it does not ship.*
 
 ---
 
