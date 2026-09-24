@@ -66,7 +66,7 @@ export function WhereYouArePaid({ owed, destinations, payouts }: {
               subject is worse than no control.** */}
           {owed > 0
             ? <ActBtn label={`Ask to be paid ${gbp(owed)}`} kind="decides" size="sm"
-                act={askToBePaid.bind(null, owed)}
+                act={askToBePaid}
                 ask={stop
                   ? `This will be refused — ${stop.why} — and the refusal is written as a row you can read.`
                   : "It leaves for the destination above. The row says when."}
@@ -99,7 +99,13 @@ export function WhereYouArePaid({ owed, destinations, payouts }: {
           <div style={{ display: "grid", gap: 7 }}>
             <Label>What you have asked for</Label>
             {payouts.slice(0, 5).map((p) => (
-              <div key={p.id} style={{
+              /* ⛔ ROUND 30 · M5 · THE ROW IS MARKED, SO THE RECORD CAN BE ASKED
+                 RATHER THAN THE PROSE READ. *A gate counting payout rows by
+                 looking for "Asked for" in the page text counted ZERO, because
+                 every row today is a REFUSAL and reads "Not attempted" — the
+                 instrument describing itself again.* ⚑ `Avatar`'s `data-who`,
+                 round 29, for the same reason. */
+              <div key={p.id} data-payout={p.state} style={{
                 display: "grid", gridTemplateColumns: "auto auto minmax(0,1fr)", gap: 10, alignItems: "baseline",
                 paddingBottom: 7, borderBottom: "1px solid var(--color-line-2)",
               }}>

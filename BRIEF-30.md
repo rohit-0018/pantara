@@ -101,7 +101,7 @@ OUT.** *`MobileNav.tsx:70` reads a hue by slug with no fallback, and the slug `p
 
 **DONE WHEN:** the phone navigation opens on every route for every slug · **driven at 390px, signed out and signed in, opening the sheet on any route.**
 
-- [ ] **M5 · PRIVATE THINGS ARE PRIVATE**
+- [x] **M5 · PRIVATE THINGS ARE PRIVATE**
 
 **THE END:** *a stranger cannot read two members' private dispute positions, and no act moves money on a
 figure the browser supplied.*

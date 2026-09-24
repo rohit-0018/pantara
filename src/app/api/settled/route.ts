@@ -7,11 +7,26 @@
    reads the table.* ⚑ **`ROUND-19` §③'s rule from the other side: the
    instrument must ask the product.**
 
-   ⛔ **AND IT IS NOT PUBLIC.** *A settlement names two members and a sum; the
-   middleware turns a request with no session round, and the rows are the ones
-   `/brick/[code]` already draws to whoever can open that page.*         */
+   ⛔ **ROUND 30 · M5 · AND THE PARAGRAPH THAT USED TO BE HERE WAS THE FAULT.**
+   *It said: "AND IT IS NOT PUBLIC. A settlement names two members and a sum;
+   the middleware turns a request with no session round." **Every word true, and
+   not the claim that mattered.*** *The middleware checks that a cookie EXISTS,
+   deliberately — it runs on the edge and the spine reads `node:fs` — so*
+   ⛔ **`curl -H 'cookie: pantara.session=made-up-value-nobody-issued'` ANSWERED
+   200** *with the settlement rows for any job named: kind, cause, who decided,
+   the amount in GBP, and BOTH PARTIES' STATED RESOLUTIONS.*
+   ⚑ **Round fifteen's sharpest finding, exactly: a stale CLAIM is found by
+   driving, a stale REFUSAL is found by nothing, because everything about it
+   reads as rigour.** *When a surface refuses, check the refusal is still true.*
+
+   **IT ANSWERS A PARTY TO THAT JOB AND NOBODY ELSE.** *`lib/db/parties.ts` is
+   the lens, because a job's two parties live in two places — the `jobs` row
+   once somebody has moved it, and the generated record for everything nobody
+   has touched.*                                                          */
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db/pg";
+import { viewer } from "@/lib/db/session";
+import { partiesOf, isParty } from "@/lib/db/parties";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,6 +34,20 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   const job = new URL(req.url).searchParams.get("job") ?? "";
   if (!job) return NextResponse.json({ error: "name a job" }, { status: 400 });
+
+  /* ⛔ THE HALF THE MIDDLEWARE CANNOT RUN. *A cookie with no row is not a
+     session* (`session.ts` §J5), *and this is the only place that can say so.* */
+  const who = await viewer();
+  if (!who) return NextResponse.json({ error: "You are not signed in." }, { status: 401 });
+
+  const parties = await partiesOf(job);
+  /* ⚑ THE SAME ANSWER FOR "NOT A PARTY" AND "NO SUCH JOB". *A different one
+     tells a stranger which job codes are real, which is a smaller leak of the
+     same kind.* */
+  if (!parties.known || !isParty(parties, who.handle))
+    return NextResponse.json(
+      { error: "That job is not yours. A settlement is between the two parties to the work, and this endpoint answers them." },
+      { status: 403 });
   const rows = await sql<{ kind: string; cause: string; decided_by: string; gbp: string }>(
     `select kind, cause, decided_by, gbp::text as gbp from settlements where job = $1::text order by at asc`,
     [job]).catch(() => []);

@@ -3860,3 +3860,45 @@ right, separately from whether anything crashed.**
 is true signed out is that round 29 made the member nav conditional on a session, so a stranger gets
 a reduced public bar and has no 21-tab sheet to open.** *The gate now asserts THAT — a way in and a
 way to look around — rather than the absence of a thing that was never meant to be there.*
+
+---
+
+## ROUND 30 · M5 · PRIVATE THINGS ARE PRIVATE
+
+**Functional.** ⛔ **THE AMOUNT IS NOT CHECKED — IT IS NOT ACCEPTED. `askToBePaid()` TAKES NO
+PARAMETER AT ALL.** *The row asks for "a payout checked against what the record says is owed rather
+than against what the browser sent". A check still has an input, and an input is a thing somebody
+finds a way around; the act reads `positionOf(who.handle).owed` with its own eyes and there is
+nothing to send.* ⚑ **Round twenty-six's shape for the third time this round: what made it wrong was
+that getting it right was OPTIONAL.** *And it `hydrate()`s first, because `positionOf` reads `BRICKS`
+— `/money`'s own page carries that finding, and an act that skipped it would refuse a member money
+they are owed, which is the same fault pointing the other way.*
+
+**Bound to:** *the product offering one payout — all of what is owed.* The day a member may ask for
+PART of it, an amount comes back as a parameter and it is checked against `positionOf` in the same
+statement, never trusted.
+**To reverse:** take `gbp` again. ⛔ **Then a server action is an HTTP endpoint anybody can post any
+number to, and the row says they asked for it.**
+
+**Functional.** ⛔ **THE OUTSTANDING WINDOW IS `asked`, OR A REFUSAL THIS ASK WOULD REPEAT WORD FOR
+WORD.** *The brief's own trap: this product RULES that every ask writes a row INCLUDING the ones it
+refuses itself — a refusal with no row is a member who asked and has nothing to read — so a blanket
+no-duplicate rule would overrule a deliberate decision.* **What is closed is a second ask against the
+same outstanding one: same figure, same reason, nothing changed.** *Add a destination and `why`
+changes, so a new row is written — which is the ruling working rather than being worked around.*
+⚑ **And migration `0027` is the belt the act cannot be: a PARTIAL unique index, `where state =
+'asked'`, so two simultaneous presses cannot both insert.** *Partial, because a member may hold any
+number of refusals and exactly one live request.*
+
+**Bound to:** *`refused` being the only state that exists today.* When a partner is connected and
+rows reach `sent` and `failed`, the window is worth re-reading — a `failed` payout is a state a
+member should be able to ask again from.
+**To reverse:** drop the check and the index. ⛔ **Then two presses are two rows, and the member
+reads two requests for money they asked for once.**
+
+⚑ **AND THE TWO THINGS THE GATE GOT WRONG BEFORE THE PRODUCT DID, BOTH THE SAME FAULT:** *it printed
+✓ on "a second press writes no second row" while a fresh account was owed £0 and the control never
+rendered — passing on nothing happening. And once it did drive the replay, it counted rows by
+splitting the page text on "Asked for" and got 0 → 0 → 0, because* ⛔ **every payout row today is a
+REFUSAL and reads "Not attempted".** *`WhereYouArePaid` now marks each row `data-payout`, which is
+round 29's `data-who` for the same reason: let the instrument ask the record, never read the prose.*
