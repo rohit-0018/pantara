@@ -9,7 +9,8 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { joinPantara } from "@/server/acts/joinPantara";
-import { statusOf } from "@/server/acts/_shape";
+
+import { no } from "@/app/api/_answer";
 import { open, COOKIE, TTL_DAYS } from "@/lib/db/session";
 import { within, sourceOf } from "@/lib/db/limit";
 
@@ -38,7 +39,7 @@ export async function POST(req: Request) {
     /* ⛔ ROUND 27 · K5 · the token from the link. */
     invite: b.invite,
   });
-  if (!out.ok) return NextResponse.json({ error: out.says }, { status: statusOf(out.why) });
+  if (!out.ok) return no(out);
 
   const handle = String((out.shows as { handle: string }).handle);
   const token = await open(handle);
@@ -46,5 +47,10 @@ export async function POST(req: Request) {
   (await cookies()).set(COOKIE, token, {
     httpOnly: true, sameSite: "lax", path: "/", maxAge: TTL_DAYS * 86400,
   });
-  return NextResponse.json(out.shows);
+  /* ⛔ ROUND 30 · M3 · THE SENTENCE AND THE WAY ON TRAVEL WITH IT. *This
+     returned `out.shows` alone — `{handle, id}` — dropping BOTH the act's
+     `says` and its `/verify` href, so the funnel had nothing to show and
+     nowhere to send anybody.* **Rule 4: an act returns what the surface should
+     now show, and a caller that keeps only the ids has thrown that away.** */
+  return NextResponse.json({ ...(out.shows ?? {}), says: out.says, href: out.href });
 }

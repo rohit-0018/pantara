@@ -33,12 +33,15 @@ import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Btn } from "./prim";
 import { verifyEmail } from "@/server/acts/verifyEmail";
 import { sendNewCode } from "@/server/acts/sendNewCode";
+import { changeYourAddress } from "@/server/acts/changeYourAddress";
 
 export function Verify({ email, note }: { email: string; note: string | null }) {
   const router = useRouter();
   const reduced = useReducedMotion();
   const [code, setCode] = React.useState("");
   const [busy, setBusy] = React.useState(false);
+  const [moving, setMoving] = React.useState(false);
+  const [next, setNext] = React.useState("");
   const [said, setSaid] = React.useState<{ ok: boolean; says: string } | null>(
     note ? { ok: true, says: note } : null);
 
@@ -97,6 +100,48 @@ export function Verify({ email, note }: { email: string; note: string | null }) 
             }}>Send another</Btn>
         </span>
       </form>
+
+      {/* ─── ⛔ ROUND 30 · M3 · "I TYPED IT WRONG" ───────────────────────────
+          > # ⛔ **THE ADDRESS WAS WRITTEN ONCE AT JOIN AND UPDATED NOWHERE, AND 23 OF THE 26 ACTS REFUSE UNTIL IT IS PROVEN.**
+          > *So one typo made a member permanently inert: they could not act,
+          > could not prove the address, and could not correct it. The only way
+          > out was a second account — which is the founder's own complaint from
+          > the other direction.*
+          ⚑ **IT IS SHUT UNTIL ASKED FOR**, because the common case is a code in
+          transit and a form that competes with the one above it is a form that
+          gets filled in by mistake. */}
+      {!moving ? (
+        <button type="button" className="vf-wrong" onClick={() => setMoving(true)}>
+          That is not my address
+        </button>
+      ) : (
+        <form className="vf-move" onSubmit={async (e) => {
+          e.preventDefault();
+          setBusy(true);
+          const out = await changeYourAddress(next).catch(() => null);
+          setBusy(false);
+          setSaid({ ok: !!out?.ok, says: out?.says ?? "The record could not be reached, so nothing was changed." });
+          if (out?.ok) { setMoving(false); setNext(""); }
+        }}>
+          <label htmlFor="vf-next">The address to use instead</label>
+          <input id="vf-next" type="email" value={next} autoComplete="email" inputMode="email"
+            onChange={(e) => setNext(e.target.value)} placeholder="you@example.com" required />
+          <span className="vf-go">
+            <Btn tone="brand" type="submit" disabled={busy || !next.includes("@")}>
+              {busy ? "Moving it…" : "Use this one"}
+            </Btn>
+            <Btn size="sm" type="button" disabled={busy} onClick={() => { setMoving(false); setNext(""); }}>
+              Keep {email}
+            </Btn>
+          </span>
+          {/* ⛔ WHAT IT COSTS, BEFORE THE PRESS. *`BRIEF-15`'s rule: the
+              consequence is the label.* */}
+          <span className="vf-cost">
+            Moving it sends a new code to the new address and ends the old one. Nothing else about your
+            account changes.
+          </span>
+        </form>
+      )}
     </div>
   );
 }

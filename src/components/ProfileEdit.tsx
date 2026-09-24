@@ -6,6 +6,8 @@ import { DOMAIN_HUE } from "@/lib/palette";
 import { DOMAINS } from "@/lib/taxonomy";
 import { CAPITAL_BAND_LABEL, type Member, type DomainId } from "@/lib/types";
 import { CAPITAL_OPTIONS, SEEN_BY, REACHED_BY, fromConsent } from "@/lib/answers";
+import { refusalOf, type Refusal } from "@/lib/refusal";
+import { Refused } from "@/components/Refused";
 
 /* ─── ROUND 22 · E4 · THE ANSWER SHEET IS THE EDITOR ────────────────────────
 
@@ -33,7 +35,7 @@ type Saved = "idle" | "saving" | "saved" | "refused";
 
 function useSave() {
   const [state, setState] = React.useState<Record<string, Saved>>({});
-  const [why, setWhy] = React.useState<Record<string, string>>({});
+  const [why, setWhy] = React.useState<Record<string, Refusal>>({});
   const save = React.useCallback(async (field: string, value: unknown) => {
     setState((s) => ({ ...s, [field]: "saving" }));
     const r = await fetch("/api/profile", {
@@ -42,8 +44,8 @@ function useSave() {
     }).catch(() => null);
     const got = r && r.ok ? await r.json().catch(() => null) : null;
     if (!got || got.field !== field) {
-      const said = r ? (await r.json().catch(() => ({}))).error : null;
-      setWhy((w) => ({ ...w, [field]: said ?? "the record could not be reached — nothing changed" }));
+      const said = await refusalOf(r, "the record could not be reached — nothing changed");
+      setWhy((w) => ({ ...w, [field]: said }));
       setState((s) => ({ ...s, [field]: "refused" }));
       return false;
     }
@@ -54,7 +56,7 @@ function useSave() {
 }
 
 function Row({ k, field, state, why, children }: {
-  k: string; field: string; state: Saved | undefined; why?: string; children: React.ReactNode;
+  k: string; field: string; state: Saved | undefined; why?: Refusal; children: React.ReactNode;
 }) {
   const reduced = useReducedMotion();
   return (
@@ -76,7 +78,11 @@ function Row({ k, field, state, why, children }: {
                   since round three. */}
               {state === "saving" ? "Writing…"
                 : state === "saved" ? `Written · members.${field}`
-                : why}
+                /* ⛔ ROUND 30 · M3 · AND THE REFUSAL CARRIES ITS WAY ON. *Every
+                   field on this page refuses with the unproven-address sentence
+                   until the code is entered — eight rows, and not one of them
+                   named the screen that fixes it.* */
+                : <Refused of={why ?? null} />}
             </motion.span>
           )}
         </AnimatePresence>

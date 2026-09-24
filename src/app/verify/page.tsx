@@ -19,7 +19,11 @@ import { pageMeta } from "@/lib/surfaces";
 export const dynamic = "force-dynamic";
 export const metadata = pageMeta("welcome");
 
-export default async function VerifyPage() {
+export default async function VerifyPage({ searchParams }: { searchParams: Promise<{ sent?: string }> }) {
+  /* ⛔ ROUND 30 · M3 · `sent=0` MEANS THE CODE DID NOT GO. *Set by
+     `joinPantara` when `deliverCode` failed — the one case `mailConfigured()`
+     cannot see, because the provider is configured and refused.* */
+  const failed = (await searchParams).sent === "0";
   const who = await viewer();
   if (!who) redirect("/welcome?to=%2Fverify");
 
@@ -66,7 +70,13 @@ export default async function VerifyPage() {
         </div>
       ) : (
         <Verify email={row.email}
-          note={mailConfigured() ? null
+          note={failed
+            /* ⛔ ONE SENTENCE FOR BOTH FAILURES — refused and unreachable. *The
+               member cannot act on the difference, and `J3` is already clear
+               that a door does not narrate the software.* **What they can act
+               on is both of the ways out, and both are on this screen.** */
+            ? "Nothing reached that address — the mail provider did not take it. Ask for another below, or correct the address if it is wrong."
+            : mailConfigured() ? null
             : "No mail provider is configured on this install, so the code was written to the server log rather than sent."} />
       )}
     </Shell>

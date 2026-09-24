@@ -14,6 +14,8 @@ import { ago, date, totalGbp, until } from "@/lib/fmt";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
 import type { AnalystTurn, Post, PostRef, Brick, ChartSpec } from "@/lib/types";
 import { type Scope, answerFor, rowsIn, scopeLine } from "@/lib/ask";
+import { refusalOf, type Refusal } from "@/lib/refusal";
+import { Refused } from "@/components/Refused";
 
 /* MOTION SOURCE · the disclosure collapse.
    An element mounts and unmounts under AnimatePresence, animating height and
@@ -63,7 +65,7 @@ export function PostCard({ p, served, asker }: { p: FeedPost; served: number; as
   const [liked, setLiked] = React.useState(p.liked);
   const [likes, setLikes] = React.useState(p.post.likes.length);
   const [likeSaving, setLikeSaving] = React.useState(false);
-  const [likeRefused, setLikeRefused] = React.useState<string | null>(null);
+  const [likeRefused, setLikeRefused] = React.useState<Refusal | null>(null);
   const [act, setAct] = React.useState<"reply" | "quote" | "offer" | null>(null);
   /* ⛔ ROUND 21 · D7 · WHAT WAS SENT, AND WHETHER IT WAS WRITTEN. The panel used
      to confirm all three acts with one green block reading "Written · under your
@@ -220,8 +222,7 @@ export function PostCard({ p, served, asker }: { p: FeedPost; served: number; as
                 /* ⛔ NOTHING MOVES ON A REFUSAL. A mark that flips and a number
                    that rises while the row was never written is the optimistic
                    lie this row exists to delete. */
-                const said = r ? (await r.json().catch(() => ({}))).error : null;
-                setLikeRefused(said ?? "the record could not be reached — nothing changed");
+                setLikeRefused(await refusalOf(r, "the record could not be reached — nothing changed"));
                 return;
               }
               const got = await r.json();
@@ -249,7 +250,7 @@ export function PostCard({ p, served, asker }: { p: FeedPost; served: number; as
               at a post and will not pretend to. Where a post names a job it
               shows that job's OPENS, which is a row the record actually holds,
               and where it names nothing it shows nothing. */}
-          {likeRefused && <span className="cmp-refused" style={{ marginLeft: 6 }}>{likeRefused}</span>}
+          {likeRefused && <span style={{ marginLeft: 6 }}><Refused of={likeRefused} /></span>}
           {p.brick && (
             <Link href={`/brick/${p.brick.code}`} style={{ marginLeft: "auto" }}>
               <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
@@ -394,7 +395,7 @@ function ActPanel({
   const [price, setPrice] = React.useState(post.brick ? String(post.brick.gbp) : "");
   /* ⛔ ROUND 21 · D7 · A REPLY IS A WRITE AND THE OTHER TWO ARE NOT YET. */
   const [saving, setSaving] = React.useState(false);
-  const [refused, setRefused] = React.useState<string | null>(null);
+  const [refused, setRefused] = React.useState<Refusal | null>(null);
   const ready = act === "offer" ? Number(price) > 0 : v.trim().length > 1;
   /* ⛔ THE SCOPE COMES OFF THE POST, NEVER OFF A SETTING. A reply to a post
      made inside a room is a message in that room, so the Analyst tagged there
@@ -498,8 +499,7 @@ function ActPanel({
               }).catch(() => null);
               setSaving(false);
               if (!r || !r.ok) {
-                const said = r ? (await r.json().catch(() => ({}))).error : null;
-                setRefused(said ?? "the record could not be reached — nothing was written");
+                setRefused(await refusalOf(r, "the record could not be reached — nothing was written"));
                 return;   /* the words stay in the box */
               }
               const got = await r.json().catch(() => ({} as { id?: string }));
@@ -543,7 +543,7 @@ function ActPanel({
             : act === "quote" ? "Not yet: a quote needs the permission model round 23 builds."
             : "Not yet: an offer needs the permission model round 23 builds."}
         </span>
-        {refused && <span className="cmp-refused">{refused}</span>}
+        <Refused of={refused} />
       </div>
     </div>
   );

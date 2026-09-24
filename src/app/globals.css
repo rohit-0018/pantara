@@ -4976,6 +4976,27 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 /* ⛔ ROUND 21 · D5 · a write that was refused, said where the press was */
 .cmp-refused { display: block; font-size: var(--t-meta); color: var(--color-disputed-deep); line-height: 1.45; max-width: 62ch; padding-top: 6px; }
 
+/* ⛔ ROUND 30 · M3 · THE WAY OUT OF A REFUSAL, AND IT IS NOT A SECOND PRIMARY.
+   *`refused()` carries an `href` — the screen that would make the act pass — and
+   the member has to be able to press it.* **It wears the refusal's own hue with
+   an underline, not the brand fill: the fill means "this is the control to
+   press" (round 16) and it is already spent on the control that just refused.**
+   ⚑ *Inline-block with its own top margin so it never sits on the same line as
+   the last word of a sentence that may wrap to any length.* */
+.cmp-refused-way {
+  /* ⛔ `display: block`, AND IT IS THE FIX FOR WHAT RULE 2 SAW. *The first
+     version was `inline-block` with a top margin and a block `::before` — and
+     at 1440 the sentence did not wrap, so the link landed flush against the
+     last word: "ask for another.Prove your address". A margin cannot make a
+     line break, and a block pseudo-element inside an inline-block does not
+     either.* **At 390 it wrapped and looked right, which is why both widths.** */
+  display: block; width: max-content; max-width: 100%;
+  margin-top: 6px; color: inherit;
+  text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px;
+  font-weight: 560; transition: opacity var(--motion-ui-transition-ui, 160ms) ease;
+}
+.cmp-refused-way:hover { opacity: 0.66; }
+
 /* ─── ROUND 28 · L4 · THE TRUST SCORE — A RULED SHEET, AND ITS RULES DRAW ────
 
    ⛔ **MOTION SOURCE: Motion UI's `stats-counters` section, `StatRule`** —
@@ -5166,3 +5187,21 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 .broke-ways b { font-weight: 650; }
 .broke-ways span { color: var(--color-ink-3); }
 .broke-digest { margin: 0; font-size: 11.5px; color: var(--color-ink-3); }
+
+/* ─── ROUND 30 · M3 · "THAT IS NOT MY ADDRESS" ──────────────────────────────
+   ⚑ *Shut until asked for: the common case is a code in transit, and a second
+   form beside the first is a form that gets filled in by mistake.* */
+.vf-wrong {
+  margin-top: 22px; background: none; border: 0; padding: 0; cursor: pointer;
+  font: inherit; font-size: 13px; color: var(--color-ink-2);
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.vf-wrong:hover { color: var(--color-ink); }
+.vf-move { display: grid; gap: 10px; margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--color-line); }
+.vf-move label { font-size: 11.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-ink-3); }
+.vf-move input {
+  font: inherit; font-size: 15px; padding: 11px 13px; border-radius: var(--r-xs);
+  border: 1px solid var(--color-line); background: var(--color-paper); color: var(--color-ink); width: 100%;
+}
+.vf-move input:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 1px; }
+.vf-cost { font-size: 11.5px; line-height: 1.5; color: var(--color-ink-3); max-width: 54ch; }

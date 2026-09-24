@@ -493,7 +493,14 @@ export function Onboard({
                            cookie was set on this response and every surface
                            after it has to be rendered by a request that carries
                            it. */
-                        window.location.href = `/record/${handle}`;
+                        /* ⛔ ROUND 30 · M3 · TO THE SCREEN THAT PROVES THE
+                           ADDRESS, NOT TO THEIR OWN RECORD. *23 of the 26 acts
+                           refuse until an address is proven, and `/verify` had
+                           exactly ONE navigational link in the whole tree —
+                           `lib/promises.ts:88`, two clicks from a footer.* **The
+                           act has returned `/verify` as its href since it was
+                           written; nothing read it.** */
+                        window.location.href = typeof got.href === "string" ? got.href : "/verify";
                       }}>
                       {joining ? "Making you a member…" : "Finish — become a member"}
                     </Btn>

@@ -45,7 +45,12 @@ export const did = (says: string, row?: string, shows?: Record<string, unknown>,
 
 /** ⛔ NOTHING MOVED, AND THE SENTENCE SAYS WHAT WOULD MAKE IT MOVE (§G11) —
  *  with the KIND beside it, so a caller can answer without reading English. */
-export const refused = (says: string, why: Why = "refused"): Did => ({ ok: false, says, why });
+export const refused = (says: string, why: Why = "refused", href?: string): Did =>
+  /* ⚑ ROUND 30 · M3 · A REFUSAL MAY CARRY A WAY ON. *`Did.href` already existed
+     for the SUCCESS side — "where it can be read". A refusal that names the
+     screen which would fix it should be able to hand it over rather than
+     leaving a member to search.* */
+  ({ ok: false, says, why, href });
 
 /** every caller maps the kind the same way, in one place */
 export const statusOf = (why: Why | undefined): number =>
@@ -66,7 +71,13 @@ export const statusOf = (why: Why | undefined): number =>
 export function mustBeVerified(who: { handle: string; verified: boolean } | null): Did | null {
   if (!who) return refused("You are not signed in.", "nobody");
   if (who.verified) return null;
+  /* ⛔ ROUND 30 · M3 · AND THE REFUSAL CARRIES THE WAY TO FIX IT. *This is the
+     sentence 23 of the 26 acts refuse with, and it TOLD a member what was wrong
+     and left them to find `/verify` — which had exactly ONE navigational link
+     in the whole tree, two clicks from a footer.* **`G11`'s rule is that a
+     refusal says what would make it pass; a refusal that names a screen and
+     does not carry it is half of one.** */
   return refused(
-    "The address on this account has not been proven yet, so nothing can be written from it. The code was sent when you joined — ask for another if it has gone.",
-    "not-yours");
+    "The address on this account has not been proven yet, so nothing can be written from it. Prove it and this works — the code was sent when you joined, and you can ask for another.",
+    "not-yours", "/verify");
 }

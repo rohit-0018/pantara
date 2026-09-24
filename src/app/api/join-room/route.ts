@@ -11,7 +11,8 @@
    regardless.*                                                             */
 import { NextResponse } from "next/server";
 import { joinSociety } from "@/server/acts/joinSociety";
-import { statusOf } from "@/server/acts/_shape";
+
+import { no } from "@/app/api/_answer";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,5 +22,5 @@ export async function POST(req: Request) {
   const out = await joinSociety(String(b.society ?? ""));
   return out.ok
     ? NextResponse.json({ ok: true, ...(out.shows ?? {}) })
-    : NextResponse.json({ ok: false, error: out.says }, { status: statusOf(out.why) });
+    : no(out);
 }

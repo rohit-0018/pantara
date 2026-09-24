@@ -3,7 +3,8 @@
    `src/server/acts/changeAboutYourself.ts`. */
 import { NextResponse } from "next/server";
 import { changeAboutYourself } from "@/server/acts/changeAboutYourself";
-import { statusOf } from "@/server/acts/_shape";
+
+import { no } from "@/app/api/_answer";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,6 +15,6 @@ export async function POST(req: Request) {
 
   const out = await changeAboutYourself(String(b.field ?? ""), b.value);
   if (!out.ok)
-    return NextResponse.json({ error: out.says }, { status: statusOf(out.why) });
+    return no(out);
   return NextResponse.json(out.shows);
 }

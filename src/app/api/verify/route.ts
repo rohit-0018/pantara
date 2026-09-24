@@ -6,7 +6,8 @@
    door is the right answer.* */
 import { NextResponse } from "next/server";
 import { verifyEmail } from "@/server/acts/verifyEmail";
-import { statusOf } from "@/server/acts/_shape";
+
+import { no } from "@/app/api/_answer";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,5 +18,5 @@ export async function POST(req: Request) {
   const out = await verifyEmail(String(b.code ?? ""));
   return out.ok
     ? NextResponse.json(out.shows ?? { verified: true })
-    : NextResponse.json({ error: out.says }, { status: statusOf(out.why) });
+    : no(out);
 }

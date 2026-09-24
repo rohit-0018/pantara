@@ -17,7 +17,8 @@
    one and `post_likes_pair` is the first thing that enforces it.           */
 import { NextResponse } from "next/server";
 import { likePost } from "@/server/acts/likePost";
-import { statusOf } from "@/server/acts/_shape";
+
+import { no } from "@/app/api/_answer";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,7 +33,7 @@ export async function POST(req: Request) {
   if (!label) return NextResponse.json({ error: "no post named" }, { status: 400 });
 
   const out = await likePost(label);
-  if (!out.ok) return NextResponse.json({ error: out.says }, { status: statusOf(out.why) });
+  if (!out.ok) return no(out);
   /* the act returns what the surface should now show: the count, and whether
      this member is among it. */
   return NextResponse.json(out.shows);

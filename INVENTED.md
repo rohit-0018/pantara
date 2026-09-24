@@ -3776,3 +3776,42 @@ yet · `curl` cannot see either boundary, because a thrown page answers **200** 
 **500** and neither BODY carries a word of it · and* ⛔ **no gate that signs in through the door can
 run against a production build**, *because `mail.ts`'s `shipping()` refuses to write a code there —
 which is round 27's design working, and is why every case in `npm run broke` is on a public route.*
+
+---
+
+## ROUND 30 · M3 · A MEMBER WHO JOINS CAN ACTUALLY USE THE PRODUCT
+
+**Visual.** ⛔ **A REFUSAL GETS A WAY OUT, AND IT DELIBERATELY DOES NOT WEAR THE BRAND FILL.**
+*`refused()` grew an `href` — the screen that would make the act pass — and the member has to be able
+to press it. `.cmp-refused-way` is an underlined word in the refusal's own hue, on its own line.*
+**Round sixteen's rule is that the brand fill means one thing: this is the control to press. On a
+refusal that signal is already spent — on the control that just refused — so a second filled button
+beside it would be two primaries in one paragraph, which is exactly what `npm run job` calls a
+finding.**
+
+**Bound to:** *the brand fill meaning "the control to press".* The day a refusal becomes the primary
+thing on its screen — a whole page that exists only to say no — that page's way on may wear the fill,
+because nothing else there is competing for it.
+**To reverse:** drop `.cmp-refused-way` and let the sentence name the screen in words. ⛔ **Then the
+member reads the name of a place and has to go and find it, which is the state this row found: the
+act named `/verify` and `/verify` had one navigational link in the whole tree.**
+
+**Functional.** ⛔ **ONE PLACE A ROUTE ANSWERS A REFUSAL — `src/app/api/_answer.ts` — AND THE REASON
+IS THAT SEVEN ROUTES SPELT IT OUT AND ALL SEVEN DROPPED THE SAME FIELD.** *`{ error: out.says }` was
+written seven times, each by somebody who had just read `Did` and taken the two parts they needed.
+The act named the fix and no answer carried it.* **`no(out)` sends `error` (what five client call
+sites already read), `says`, `why` and `href`, and `refusalOf()` is the one reader — so a refusal is
+an object in the browser too, and a component draws it.**
+
+**Bound to:** *`Did` having more than a sentence on it.* While a refusal was only prose, spelling it
+out per route cost nothing.
+**To reverse:** inline it again. ⛔ **Then the next field added to `Did` is dropped seven times, and
+nothing fails — which is how this one survived from the day `href` was added until a gate looked at
+an answer body.**
+
+⚑ **AND THE HALF THAT IS NOT AN INVENTION BUT IS WHY THE ROW IS DRIVEN AT ALL:** *`npm run inert`
+drives the provider ABSENT against the founder's own dev server, and* ⛔ **`npm run mails` boots its
+own server, on its own port, on its own `PANTARA_DB_DIR`, pointed at a listener it starts itself** —
+*so the PRESENT branch is driven three ways (accepted · refused · unreachable) and* ⛔ **the builder
+still reads no key of his.** *The stand-in it places authorises nothing anywhere; what it proves is
+the branch, never a vendor.*

@@ -3,7 +3,8 @@
    in `src/server/acts/sayOnWire.ts`. One seam, and exactly one way to write. */
 import { NextResponse } from "next/server";
 import { sayOnWire } from "@/server/acts/sayOnWire";
-import { statusOf } from "@/server/acts/_shape";
+
+import { no } from "@/app/api/_answer";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,6 +23,6 @@ export async function POST(req: Request) {
      403 and a refusal about the record is a 400 — the sentence decides, because
      the sentence is the thing the member reads. */
   if (!out.ok)
-    return NextResponse.json({ error: out.says }, { status: statusOf(out.why) });
+    return no(out);
   return NextResponse.json(out.shows);
 }

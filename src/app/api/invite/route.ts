@@ -8,7 +8,8 @@
    nothing for a gate to press.*                                            */
 import { NextResponse } from "next/server";
 import { makeInvite } from "@/server/acts/makeInvite";
-import { statusOf } from "@/server/acts/_shape";
+
+import { no } from "@/app/api/_answer";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -25,5 +26,5 @@ export async function POST(req: Request) {
        away, so a caller could tell a refusal from a success and could not tell a
        refusal from a CRASH.* **`npm run lock` was reading one as the other and
        printing a tick.** */
-    : NextResponse.json({ ok: false, why: out.why, error: out.says }, { status: statusOf(out.why) });
+    : no(out);
 }

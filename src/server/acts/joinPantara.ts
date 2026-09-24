@@ -138,7 +138,26 @@ export async function joinPantara(answers: {
   }
   /* the next read sees them — `hydrate()` caches per process */
   refreshMembers();
-  await deliverCode(email, code);
-  return did(`@${handle} exists. A six-digit code is on its way to ${email}.`,
-    `members[${handle}]`, { handle, id }, `/verify`);
+  /* ─── ⛔ ROUND 30 · M3 · WHAT THE MAIL LAYER SAID, NOT WHAT THIS ACT HOPED ──
+     > # ⛔ **THIS AWAITED `deliverCode` WITHOUT BINDING THE RESULT AND THEN ASSERTED "A six-digit code is on its way".**
+     > *Both branches of `lib/db/mail.ts` are honest and neither reached the
+     > member: outside production an absent provider returns `ok:true` saying the
+     > code **"was written to the server log rather than sent"**, and in
+     > production it returns `ok:false` saying it **could not be sent at all**.*
+     > **The member was told delivery either way — including the one case where
+     > nothing left the building.**
+     ⚑ **THE SENTENCE IS THE MAIL LAYER'S NOW.** *It already reads well in both
+     states and it is the layer that knows; an act that paraphrases a layer it
+     called is an act that will disagree with it.* */
+  const sent = await deliverCode(email, code);
+  /* ⛔ ROUND 30 · M3 · AND THE HREF CARRIES WHETHER THE CODE WENT — AS A FLAG,
+     NEVER AS THE SENTENCE. *`/verify` computed its own note from
+     `mailConfigured()` alone, so a send that FAILED with a provider present
+     landed the member on a screen that said nothing at all: the act knew and
+     nothing carried it across the navigation.*
+     ⚑ **A flag and not prose, because prose in a query string is prose the
+     product did not write** — `/verify/page.tsx` owns the words, which is where
+     `VOICE.md` can see them. */
+  return did(`@${handle} exists. ${sent.says}`,
+    `members[${handle}]`, { handle, id, sent: sent.ok }, sent.ok ? `/verify` : `/verify?sent=0`);
 }

@@ -6,6 +6,8 @@ import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Micro, Fig, Money, Panel, Btn, Chip, MemberName, Seal } from "./prim";
 import { FOLD_WORDS } from "@/lib/wire";
 import { plan, refRow, type Known, type Ref, type Words } from "@/lib/mentions";
+import { refusalOf, type Refusal } from "@/lib/refusal";
+import { Refused } from "@/components/Refused";
 
 /* MOTION SOURCE · the disclosure collapse.
    An element mounts and unmounts under AnimatePresence, animating height and
@@ -164,7 +166,7 @@ export function Composer({ me, openBricks, people, codes, blocks }: {
   const current = ACTS.find((a) => a.id === act)!;
   /* ⛔ ROUND 21 · D5 · a write that can be refused needs somewhere to say so. */
   const [saving, setSaving] = React.useState(false);
-  const [refused, setRefused] = React.useState<string | null>(null);
+  const [refused, setRefused] = React.useState<Refusal | null>(null);
   const needsObject = current.bound !== null;
   const firstPara = body.split("\n\n")[0] ?? "";
   const words = firstPara.trim() ? firstPara.trim().split(/\s+/).length : 0;
@@ -405,8 +407,7 @@ export function Composer({ me, openBricks, people, codes, blocks }: {
                 }).catch(() => null);
                 setSaving(false);
                 if (!r || !r.ok) {
-                  const said = r ? (await r.json().catch(() => ({}))).error : null;
-                  setRefused(said ?? "the record could not be reached — nothing was written");
+                  setRefused(await refusalOf(r, "the record could not be reached — nothing was written"));
                   return;   /* the words stay in the box */
                 }
                 /* ⚑ THE CARD REPORTS THE WRITER'S ANSWER, NOT THE PREVIEW'S.
@@ -434,7 +435,7 @@ export function Composer({ me, openBricks, people, codes, blocks }: {
                 acts that do not write yet say so HERE rather than by doing
                 nothing — an act that silently ignores a press is how an act
                 comes back as a bug report. */}
-            {refused && <span className="cmp-refused">{refused}</span>}
+            <Refused of={refused} />
           </div>
         </div>
       </div>
