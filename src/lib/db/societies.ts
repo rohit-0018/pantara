@@ -1,7 +1,7 @@
 /* ─── ROUND 28 · L2 · A SOCIETY, READ FROM STORAGE ──────────────────────────
 
    ⛔ **BEFORE THIS ROUND THE `societies` TABLE WAS `id` AND `label`.** *Route,
-   bar, cap, hidden members, content wall, directory, curated: every one was a
+   bar, cap, hidden members, content wall, directory, the house flag: every one was
    property of a fixture object,* **so no act could check a bar even if a join
    act existed.**
 
@@ -27,11 +27,11 @@ type Row = {
   route: string; min_delivered: number | null; min_standing: number | null;
   bar_capital: string | null; bar_domains: string | null; bar_kind: string | null;
   hide_members: boolean; content_wall: string; in_directory: boolean;
-  cap: number | null; curated: boolean;
+  cap: number | null; house: boolean;
 };
 
 /** ⛔ WHICH SOCIETIES CAME OUT OF THE TABLE RATHER THAN THE FIXTURE. *A member
- *  reading "Pantara curated" wants to know which; a gate wants to know which
+ *  reading the house badge wants to know which; a gate wants to know which
  *  rows it made.* */
 export const FROM_TABLE = new Set<string>();
 
@@ -43,7 +43,7 @@ async function load(): Promise<void> {
   const rows = await sql<Row>(
     `select s.label, s.blurb, m.label as owner, s.created_at::text as created_at, s.route,
             s.min_delivered, s.min_standing, s.bar_capital, s.bar_domains, s.bar_kind,
-            s.hide_members, s.content_wall, s.in_directory, s.cap, s.curated
+            s.hide_members, s.content_wall, s.in_directory, s.cap, s.house
        from societies s left join members m on m.id = s.owner_id`);
 
   const list = (v: string | null) => (v ? v.split(",").filter(Boolean) : []);
@@ -69,7 +69,7 @@ async function load(): Promise<void> {
          sites; `Infinity` compares correctly in every `<` this product
          already writes, and the DATABASE holds the honest `null`.* */
       cap: r.cap === null ? Number.POSITIVE_INFINITY : r.cap,
-      house: !!r.curated,
+      house: !!r.house,
     };
     const seeded = SOCIETIES.find((s) => s.id === r.label);
     if (seeded) {

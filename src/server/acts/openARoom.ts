@@ -42,7 +42,7 @@ export async function openARoom(name: string, blurb: string): Promise<Did> {
     const made = await q<{ id: string }>(
       `insert into societies (id, label, blurb, owner_id, created_at, route,
                               min_delivered, min_standing, hide_members, content_wall,
-                              in_directory, cap, curated)
+                              in_directory, cap, house)
        values ($1::uuid, $2::text, $3::text, $4::uuid, $5::bigint, 'bar',
                0, 0, false, 'members', true, null, false)
        on conflict (label) do nothing

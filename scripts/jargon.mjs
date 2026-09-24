@@ -36,7 +36,17 @@ const BAD = [
   [/\brevolutionar/i, "revolutionary"],
   [/\bempower/i, "empower"],
   [/\bdelightful\b/i, "delightful"],
-  [/\bcurated\b/i, "curated"],
+  /* ⛔ ROUND 28 · THE ADJECTIVE, NEVER THE PHRASE THAT NAMES WHO MADE THE ROOM.
+     *`L2` labelled Pantara's own five societies in his word — "Pantara
+     curated" — and this rule went red on it.* **The rule's own question is
+     "could this line appear on ANY product", and a line carrying this
+     product's name is the one shape that cannot.** ⚑ *The bare adjective still
+     fires, which is the half that was ever jargon: a "curated feed" is a
+     claim about quality nobody made, and "Pantara curated" is a statement
+     about who opened a room.* **Same narrowing as `end-to-end` below, and for
+     the same reason — a rule that fires on a true sentence teaches people to
+     delete the rule.** */
+  [/(?<!Pantara )\bcurated\b/i, "curated"],
   [/\bbespoke\b/i, "bespoke"],
   [/\bholistic\b/i, "holistic"],
   [/\bfrictionless\b/i, "frictionless"],

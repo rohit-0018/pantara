@@ -122,7 +122,7 @@ const [mem, job, prj, ven, soc] = await Promise.all(
       `update societies set blurb = $1, owner_id = $2, created_at = $3, route = $4,
               min_delivered = $5, min_standing = $6, bar_capital = $7, bar_domains = $8,
               bar_kind = $9, hide_members = $10, content_wall = $11, in_directory = $12,
-              cap = $13, curated = $14
+              cap = $13, house = $14
         where id = $15`,
       [s.blurb, mem.get(s.owner) ?? null, s.createdAt, s.route,
        s.bar?.minDelivered ?? null, s.bar?.minStanding ?? null,
@@ -150,10 +150,10 @@ const [mem, job, prj, ven, soc] = await Promise.all(
      reports a COUNT cannot tell "nine updated" from "nine rows matched and every
      value is still the default", which is exactly the fault this line was added
      to find.* */
-  const back = await sql(`select label, route, curated, cap from societies order by label`);
+  const back = await sql(`select label, route, house, cap from societies order by label`);
   const shaped = back.filter((r) => r.route === (SOCIETIES.find((x) => x.id === r.label)?.route ?? r.route)).length;
-  console.log(`    societies  ${String(shaped).padStart(5)} shaped  ·  ${rows} roster rows  ·  ${back.filter((r) => r.curated).length} curated`);
-  for (const r of back) console.log(`               ${String(r.label).padEnd(16)} ${String(r.route).padEnd(12)} curated=${r.curated} cap=${r.cap ?? "none"}`);
+  console.log(`    societies  ${String(shaped).padStart(5)} shaped  ·  ${rows} roster rows  ·  ${back.filter((r) => r.house).length} Pantara's own`);
+  for (const r of back) console.log(`               ${String(r.label).padEnd(16)} ${String(r.route).padEnd(12)} house=${r.house} cap=${r.cap ?? "none"}`);
 }
 
 /* ─── ROUND 23 · G4 · THE ROOMS, WHO IS IN THEM, AND WHAT WAS SAID ──────────
