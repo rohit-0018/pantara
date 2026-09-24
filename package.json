@@ -72,7 +72,8 @@
     "lock": "node scripts/lock.mjs",
     "kind": "node scripts/kind.mjs",
     "room:join": "node scripts/room.join.mjs",
-    "standing": "node scripts/standing.mjs"
+    "standing": "node scripts/standing.mjs",
+    "real": "node scripts/real.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.8",

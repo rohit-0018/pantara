@@ -33,6 +33,7 @@
 import { sql } from "./pg";
 import { SOCIETIES, MEMBER_BY_HANDLE } from "../seed";
 import { firstFail } from "../bar";
+import { trustOf, deliveryPoints } from "../trust";
 
 export type NoticeKind = "like" | "message" | "bar" | "standing";
 
@@ -107,8 +108,8 @@ export async function noticesFor(handle: string): Promise<Notice[]> {
 
   /* ── ③ your standing moved ──────────────────────────────────────────────
      the causing row IS the standing event, which is the cleanest of the four. */
-  const evs = await sql<{ id: string; job: string; kind: string; counterparty: string; at: string }>(
-    `select id::text as id, job, kind, counterparty, at::text as at
+  const evs = await sql<{ id: string; job: string; kind: string; counterparty: string; at: string; weight: string }>(
+    `select id::text as id, job, kind, counterparty, at::text as at, weight::text as weight
        from standing_events where handle_id = $1::uuid
       order by at desc limit $2::int`, [me.id, HOW_MANY]).catch(() => []);
   for (const e of evs) {
@@ -135,13 +136,43 @@ export async function noticesFor(handle: string): Promise<Notice[]> {
         `select s.label from society_members x join societies s on s.id = x.society_id
           where x.member_id = $1::uuid`, [me.id]).catch(() => []))
         .map((r) => r.label));
+
+    /* ─── ⛔ AND THE EVENT HAS TO HAVE TAKEN THEM OVER IT ───────────────────
+       > # ⛔ **DRIVEN AT 1440, AND THE SCREENSHOT IS THE FINDING: ONE DELIVERED BRICK PRODUCED SIX NOTICES.**
+       > *One standing event and FIVE rooms — every open room in the directory
+       > with a bar of zero — each saying* **"PR-2327 took you over
+       > drive-mufp8nxf's bar."** *Which is false: nothing took them over a bar
+       > of zero. They always cleared it.*
+       ⛔ **THE LAW ALREADY SAID SO AND THE CODE DID NOT: "a member who always
+       cleared the bar is never told."** *A room a member could have walked into
+       yesterday is not news, and a bell that lists the directory the moment
+       anything happens is the engagement machinery this round exists to refuse.*
+
+       ⚑ **SO THE TEST IS "NOT CLEARED BEFORE THE EVENT", COMPUTED EXACTLY.**
+       *`deliveryPoints` is a pure function of the posterior, so subtracting this
+       event's own weight gives the figure as it stood one row ago — no replay,
+       no second model, and the same arithmetic the surface prints.* **Only the
+       two NUMERIC clauses can move on a standing event; domains, capital and
+       entity kind are unchanged by it, which is why only those two are asked
+       about the earlier state.** */
+    const tr = trustOf(handle);
+    const st = tr.standing;
+    const w = Number(latest.weight ?? 1);
+    const wasScore = tr.score
+      - (deliveryPoints(st.alpha, st.beta)
+         - deliveryPoints(latest.kind === "completion" ? st.alpha - w : st.alpha,
+                          latest.kind === "completion" ? st.beta : st.beta - w));
+    const wasDelivered = st.delivered - (latest.kind === "completion" ? 1 : 0);
+
     for (const s of SOCIETIES) {
-      if (s.route !== "bar" || mine.has(s.id)) continue;
+      if (s.route !== "bar" || mine.has(s.id) || !s.bar) continue;
       /* ⛔ ONE HOME FOR THE BAR, AND IT IS `L2`'s. *`firstFail` returns the
          first clause that failed or `null`; a society with no bar returns
          `null` too, which is why `route === "bar"` is checked above rather
          than inferred from an empty list.* */
       if (firstFail(handle, s) !== null) continue;
+      const clearedBefore = wasScore >= s.bar.minStanding && wasDelivered >= s.bar.minDelivered;
+      if (clearedBefore) continue;
       out.push({
         /* ⛔ THE ID NAMES THE EVENT, NOT THE SOCIETY. *Two rooms opened by one
            delivery are two notices with one cause, and each one is read
