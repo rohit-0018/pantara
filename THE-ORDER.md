@@ -19,7 +19,31 @@ that disagrees with itself.**
 
 ## ① WHERE IT IS RIGHT NOW
 
-> # ⛔ **NO BRIEF IS LIVE. TWO QUESTIONS ARE WAITING ON THE FOUNDER — AND 24 TICK LINES ARE STILL OPEN ON DISK.**
+> # ⛔ **NO BRIEF IS LIVE. SIX THINGS ARE WAITING ON THE FOUNDER — AND TICK LINES ARE STILL OPEN ON DISK.**
+>
+> ### ⛔ **ROUND 27 ADDED FOUR OF THEM AND EVERY ONE IS A NAMED VARIABLE THE PRODUCT ALREADY READS.**
+> *The mechanism is built in each case; the value is his. Nothing here is a feature request — each is
+> a decision about what this company is, and `ROUND-27.md` §④ is the argument.*
+>
+> | what | where it is read | what it turns on |
+> |---|---|---|
+> | `PANTARA_PAYOUT_URL` · `PANTARA_PAYOUT_KEY` | `lib/money/payout.ts` | **money can leave.** *Paying out to third parties is a different regulated product from taking money in — a different partner and different onboarding.* |
+> | `PANTARA_SUPPORT_ADDRESS` | `lib/promises-contact.ts` | **`/help` reaches a person.** *An address is a commitment somebody has to answer.* |
+> | `PANTARA_INVITE_ONLY` | `lib/db/invites.ts` | **the front door locks.** *Tokens are counted either way; this decides whether one is REQUIRED.* |
+> | `PANTARA_MAIL_URL` · `PANTARA_MAIL_KEY` | `lib/db/mail.ts` | **a code can be sent at all** — round 25's, still unplaced. |
+>
+> ### ⛔ **AND TWO THAT ARE NOT VARIABLES, BECAUSE A BUILDER MAY NOT WRITE THEM.**
+> 1. **WHO DECIDES A DISPUTED HOLD.** *His money design's governing sentence is that Pantara is never
+>    the release authority, for any kind, ever. `lib/money/resolve.ts`'s `AUTHORITIES` has one member
+>    — both parties agreeing — and `UNDECIDED` is rendered on every disputed job saying what is
+>    missing. **An arbitrator, a panel, or a term in the Clerk's contract: all three are decisions
+>    about what this company is.***
+> 2. **HIS LIABILITY SENTENCE ABOUT AGENTS ACTING FOR THEIR PRINCIPALS.** *`BRIEF-27` K4 asked for it
+>    to be on a surface. It is not in this tree and it is not in the desk's files.* **`/promises`
+>    carries the SECTION, marked unwritten and naming whose words are missing — and `npm run promises`
+>    FAILS if a builder ever writes law there.**
+>
+> ### ⛑ **THE TWO OLDER ONES STILL STAND, UNCHANGED:**
 > **Nothing is blocked on the desk and there is no live round, so a session arriving now has NO NEXT
 > LINE TO WRITE.** *The correct first action is to say that out loud and stop — not to pick a brief
 > off the table below. Every row in it is a closed round kept for its finding.*
@@ -37,7 +61,7 @@ that disagrees with itself.**
 >     for f in BRIEF*.md; do o=$(grep -c '^- \[ \]' "$f"); [ "$o" -gt 0 ] && echo "$f: $o OPEN"; done
 >     cat BRIEF*.md | grep -c '^- \[ \]'      # the total
 >
-> **THE TWO, in plain language:**
+> **THEM, in plain language:**
 > 1. **THE WORKROOM — does it disappear, or stay?** *The cross-project diary of calls; nothing has
 >    been deleted pending his word.* **`S13`, and the row near the bottom of this table carries the
 >    measurement that makes it his rather than a measurement problem.**
