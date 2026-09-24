@@ -11,6 +11,7 @@ import { hydrate } from "@/lib/db/members";
 import { railCounts } from "@/lib/atlas";
 import { findIndex } from "@/lib/find";
 import { logOut } from "@/server/logOut";
+import { isHouse } from "@/lib/house";
 
 /* ─── ROUND 15 · §M1 · THE RAIL, LIFTED OUT OF THE PAGE ──────────────────────
 
@@ -155,6 +156,31 @@ export async function Rail() {
             ⛔ **A FORM AND NOT A HANDLER.** *It works with scripting off, which
             the way OUT of a product had better do* — and `walk`'s no-JavaScript
             pass is why nothing here is a click. */}
+        {/* ─── ⛔ ROUND 32 · P6 · THE WAY INTO THE INVITATION ROSTER ──────────
+            > # ⛔ **`/invites` HAD NO INBOUND LINK IN THE WHOLE TREE.**
+            > *Driven: three hits outside its own folder and not one is a link —
+            > two `did()` hrefs and an import. Zero rail tiles, zero switcher
+            > rows; it is not in `SURFACES`, so it is not in `findIndex()` and
+            > not in the mobile sheet.* **A page reachable only by knowing it is
+            > there — and it is the page his own ruling rests on: a thousand
+            > beta members on a forwardable invite link.**
+            ⛔ **AND IT IS NOT A TWENTY-SECOND PLACE.** *`G15`: House is one
+            extra FIELD on an account, never a route. Adding `invites` to
+            `SURFACES` gives it a rail tile for everybody, a switcher row, a
+            live figure on the front page's map and a line in
+            `TOTAL_OBJECTIVES`.* **So it hangs off the field — `isHouse(handle)`
+            — in the rail's foot, beside the other two controls that are about
+            the account rather than about the product.** */}
+        {handle && isHouse(handle) && (
+          <Link href="/invites" className="rail-item" title="Invitations"
+            style={{ display: "grid", justifyItems: "center", gap: 4, padding: "8px 4px 6px", borderRadius: "var(--r-sm)", color: "var(--color-ink-2)", width: "100%" }}>
+            <svg width="19" height="19" viewBox="0 0 20 20" aria-hidden style={{ display: "block" }}>
+              <path d="M2.6 5.6h14.8v8.8H2.6z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+              <path d="M2.6 6.2L10 11l7.4-4.8" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span style={{ fontSize: 10, fontWeight: 600 }}>Invites</span>
+          </Link>
+        )}
         {handle ? (
           <form action={logOut} style={{ width: "100%" }}>
           <button type="submit" title="Log out" className="rail-item"

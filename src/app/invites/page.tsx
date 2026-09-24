@@ -28,6 +28,7 @@ import { youAre } from "@/lib/db/session";
 import { hydrate } from "@/lib/db/members";
 import { SURFACE_HUE } from "@/lib/palette";
 import { date } from "@/lib/fmt";
+import { InviteLink } from "@/components/InviteLink";
 
 export const metadata = pageMeta("premium");
 export const dynamic = "force-dynamic";
@@ -97,9 +98,11 @@ export default async function Invites() {
                       <b className="fig">{r.used}</b> of <b className="fig">{r.cap}</b> used · made {date(r.madeAt)}
                       {dead ? <> · withdrawn {date(r.revokedAt!)}</> : null}
                     </span>
-                    <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
-                      The link is <span className="fig">/onboarding?i={r.code}</span>
-                    </span>
+                    {/* ⛔ ROUND 32 · P6 · A LINK, NOT A SENTENCE ABOUT A LINK.
+                        *This read "The link is /onboarding?i=CODE" — a relative
+                        path in a span. Nothing to press, nothing to copy, and
+                        not a URL anybody could paste into a message.* */}
+                    <InviteLink code={r.code} />
                     {!dead && (
                       <ActBtn label="Withdraw it" kind="decides" size="sm"
                         act={revokeInvite.bind(null, r.code)}

@@ -4133,3 +4133,47 @@ preview has no cookie by definition, so the image would never have rendered for 
 platform — and the forwarded invite link his ruling rests on would still have previewed as one word.*
 ⚑ *One `PUBLIC` entry, not two: Next derives `twitter:image` from the same file when `twitter.card`
 is declared, and `npm run front` caught the second entry as a path nothing serves.*
+
+---
+
+## ROUND 32 · P6 · THE INVITATION IS REACHABLE
+
+**Visual.** ⛔ **THE WAY IN HANGS OFF THE FIELD, IN THE RAIL'S FOOT, BESIDE THE OTHER TWO CONTROLS THAT
+ARE ABOUT THE ACCOUNT RATHER THAN THE PRODUCT.** *`/invites` had no inbound link in the whole tree —
+three hits outside its own folder and not one is a link.* ⛔ **`G15` forbids the obvious answer:
+House is one extra FIELD on an account, never a route. Adding `invites` to `SURFACES` gives it a rail
+tile for everybody, a switcher row, a live figure on the front page's map and a line in
+`TOTAL_OBJECTIVES`.** *So the control is `handle && isHouse(handle)` — the same shape round 29 used
+for the member nav, one floor down.*
+
+**Bound to:** *House being a tier on a row.* If the roster ever belongs to more than House, the
+predicate changes and nothing else does.
+**To reverse:** drop the control. ⛔ **Then the page his own ruling rests on — a thousand beta members
+on a forwardable invite link — is reachable only by somebody who already knows the URL.**
+
+**Functional.** ⛔ **THE ABSOLUTE URL IS COMPUTED IN THE BROWSER, AND THE RELATIVE ONE IS WHAT IT
+SHOWS AT REST.** *The server cannot know the origin: behind a proxy `host` is whatever the last hop
+set, and a preview URL, a staging URL and the local dev server are three different origins for the
+same row.* **The one machine that always knows where a page was served from is the one displaying
+it.** ⚑ *Rule 1 decides the rest: before the effect fires it renders `/onboarding?i=CODE`, which is
+true and merely shorter — never a blank, never a placeholder.* ⛑ *And copy is progressive:
+`navigator.clipboard` needs a secure context, so where there is none the control says so rather than
+reporting a success it did not have.*
+
+**Bound to:** *the page being served from the origin a member should forward.* A dedicated invite
+domain would make the server the authority again and the component would take it as a prop.
+**To reverse:** print the path as text. ⛔ **Then the row's own requirement — "a link somebody
+forwards" — is a sentence about a link.**
+
+⛑ **AND WHAT THE GATE DOES NOT DRIVE, SAID IN ITS OWN HEADER RATHER THAN IMPLIED BY A GREEN:** *PGlite
+is single-writer per folder, so nothing can grant a tier in the founder's record while his server
+holds it — `scripts/house.mjs` says "the server must be stopped" for that reason and a gate in the
+walk may not stop it (rule 6).* **So `npm run invite` drives the ORDINARY half against the live
+product, drives `isHouse` in-process against a real `tier = 'house'` row, and READS the rail's JSX and
+the link component.** *A render for a tier this process cannot grant is the one thing here that
+cannot be driven.*
+
+⛑ **THREE TRAPS NAMED AND NOT TAKEN:** *the `HouseGate` is correct and stays · `inviteOnly()` was not
+flipped — round 27 `K5` wrote down why, and locking the front door of a product that has not launched
+is a decision about his launch · and the page's own refusal when the lock is off stays, because a
+roster of tokens on a door that is not locked is a list of keys to an open room.*

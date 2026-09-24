@@ -403,7 +403,7 @@ fetching the served HTML of each and reading the tags, not the source.**
 
 ---
 
-- [ ] **P6 · THE INVITATION IS REACHABLE, AND "THE THOUSAND" IS A NUMBER HE CAN SEE WITHOUT TYPING A URL**
+- [x] **P6 · THE INVITATION IS REACHABLE, AND "THE THOUSAND" IS A NUMBER HE CAN SEE WITHOUT TYPING A URL**
 
 **THE END:** *the person who runs this platform can reach the invitation roster from inside the product,
 and the page hands over something that can actually be forwarded.*
