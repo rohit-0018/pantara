@@ -4177,3 +4177,52 @@ cannot be driven.*
 flipped — round 27 `K5` wrote down why, and locking the front door of a product that has not launched
 is a decision about his launch · and the page's own refusal when the lock is off stays, because a
 roster of tokens on a door that is not locked is a list of keys to an open room.*
+
+---
+
+## ROUND 31 · P1 · THE STORE OUTLIVES THE PROCESS
+
+**Functional.** ⛔ **`PANTARA_DATABASE_URL` DECIDES WHICH STORE, AND UNSET IS THE FOLDER.** *Nothing
+here is an architecture choice — this file's own header ruled it and priced it: "Production is
+`@neondatabase/serverless` and is this file, replaced", and `arch/BACKEND.md`: "moving from PGlite to
+Neon, or from Neon to RDS, is one file."* **`Store` is the shape every store answers in — `query`,
+`transaction`, `close` — which is the shape PGlite already had, so nothing above that line knows
+which one it got.** ⚑ *`npm run dev` stays one command that installs no daemon, which `BACKEND.md`
+names as the precondition for five of the twelve gates.*
+
+**Bound to:** *the wire speaking Postgres semantics.* A hosted Postgres is the other thing this
+switch points at, and **the connection string and the account are his** — nothing in this tree
+creates either.
+**To reverse:** delete the branch. ⛔ **Then `mkdirSync(DIR)` is the first line of `boot()` again, and
+that is where a deploy dies on a read-only filesystem, before PGlite is ever constructed.**
+
+**Functional.** ⛔ **A TRANSACTION IS HELD OPEN ON THE STORE, WHERE THE MUTEX IS — AND THE FIRST
+DESIGN COULD NOT WORK.** *It collected the whole unit and sent it once, running the callback twice:
+a recording pass answering empty rows, then a replay. **A unit whose statements depend on earlier
+RESULTS cannot be recorded blind** — the recording pass takes a different branch, and the replay
+reads back the rows the real pass just wrote.* **The store owns `db.transaction()`, which takes
+PGlite's own mutex, and feeds it one caller's statements until that caller commits** — *so the
+property the ablation wanted holds, because that fault was about callers SHARING a connection, not
+about a unit spanning requests.* ⚑ *And `TX_IDLE` rolls back a caller that stops feeding: a store
+that can be wedged by a dropped socket is a store that stops the product.*
+
+**Bound to:** *one store process owning the folder.* Against a real Postgres, a pooled connection
+holds the unit instead and this layer goes away.
+**To reverse:** one request per unit. ⛔ **Then joining answers 403 "already here" against a store
+with no members in it — driven.**
+
+⛔ **AND THE ROUND'S OWN LESSON IS A REGRESSION I CAUSED AND THEN SPENT FOUR CYCLES BLAMING THE WIRE
+FOR.** *`transaction()` returns `T | undefined`, and `undefined` means **two** things: the unit rolled
+back without throwing, and the callback returned nothing.* ⛔ **Most write-only units return nothing
+— `joinPantara.ts:99` is `await tx(async (q) => { await q(…) ×3 })` — so the guard added to catch the
+first case caught the second as well and broke joining on BOTH stores.** ⛑ **A box tells them apart:
+a rollback never reaches the `return`, so the box is missing; a void callback gives `{ v: undefined }`.**
+⚑ *The wire log said `/tx/end -> {"ok":true}` the whole time. **The evidence was right in front of me
+and I kept re-reading it as the wire's fault, because I had just written the wire.** A guard that
+cannot distinguish two meanings of one value is not a guard, it is a coin toss with a message
+attached.*
+
+⛑ **AND TWO OF THE FOUR FAILURES WERE THE INSTRUMENT, AS USUAL:** *`twostore` accepted 302/303 as a
+successful sign-in — and a FAILED sign-in redirects too, so it passed on an account that had never
+been created — and it posted JSON at a door that reads a FORM, because the way in works with
+scripting off (round 25) and `walk`'s no-JavaScript pass is why.*

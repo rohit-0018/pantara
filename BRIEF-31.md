@@ -139,7 +139,7 @@ content, not the announcement of its absence.
 
 ---
 
-- [ ] **P1 · THE STORE OUTLIVES THE PROCESS**
+- [x] **P1 · THE STORE OUTLIVES THE PROCESS**
 
 **THE END:** *Which store the product reads is decided by the environment and by nothing in the tree —
 and against one store that two processes can both hold, two server processes started at the same time

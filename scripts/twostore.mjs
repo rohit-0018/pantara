@@ -82,9 +82,14 @@ const madeOnA = joined.status === 200;
 if (!madeOnA) findings.push(`⛔ the account could not be made on the first server — ${joined.status}`);
 
 /* the SECOND server must be able to sign that account in: it reads the same rows */
+/* ⛔ THE DOOR IS A FORM, NOT A JSON ENDPOINT. *Driven: it answered 200 with no
+   cookie because `form?.get("email")` found nothing in a JSON body — round 25's
+   rule that the way IN works with scripting off, and `walk`'s no-JavaScript
+   pass is why. The gate was posting the wrong shape at the right route.* */
 const signed = await fetch(`http://127.0.0.1:${B}/api/signin`, {
-  method: "POST", headers: { "content-type": "application/json" },
-  body: JSON.stringify({ at: `${h}@pantara.test`, password: "a gate drives the product" }),
+  method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
+  redirect: "manual",
+  body: new URLSearchParams({ email: `${h}@pantara.test`, password: "a gate drives the product", to: "/" }),
 });
 /* ⛔ A REDIRECT IS NOT A SIGN-IN. *The first version accepted 302/303 — and a
    FAILED sign-in redirects too, to `/enter?no=1`. It passed on an account that

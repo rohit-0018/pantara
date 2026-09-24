@@ -321,12 +321,25 @@ export async function tx<T>(fn: (q: typeof sql) => Promise<T>): Promise<T> {
 
        `transaction()` takes PGlite's transaction mutex, so the sequence is atomic against other
        callers rather than merely against itself. */
-    const out = await db.transaction(async (t) => {
+    /* ⛔ ROUND 31 · P1 · THE RESULT IS BOXED, AND THE REASON IS A REGRESSION THIS
+       ROUND CAUSED AND THEN SPENT FOUR CYCLES CHASING.
+       *`transaction()` returns `T | undefined`, and `undefined` means TWO
+       different things: the unit rolled back without throwing, **and** the
+       callback simply returned nothing.* ⛔ **Most write-only units return
+       nothing — `joinPantara.ts:99` is `await tx(async (q) => { await q(…) ×3
+       })`, and `undefined` is its correct answer.** *So the guard added below
+       to catch the first case caught the second as well, and broke joining on
+       BOTH stores.*
+       ⚑ **A box tells them apart: a rollback never reaches the `return`, so the
+       box is missing; a callback that returns nothing gives `{ v: undefined }`.**
+       ⛑ *Four cycles of blaming the wire, and the wire log was right all along —
+       `/tx/end -> {"ok":true}`. The store had committed every time.* */
+    const box = await db.transaction(async (t) => {
       /* the callback still receives `sql`'s exact signature, so no call site changes — but the
          queries now run on the TRANSACTION handle instead of the shared connection. */
       const q = (async <R = Record<string, unknown>>(text: string, params: unknown[] = []) =>
         (await t.query<R>(text, params)).rows) as typeof sql;
-      return fn(q);
+      return { v: await fn(q) };
     });
     /* ⛔ ROUND 31 · P1 · `undefined` MEANS THE TRANSACTION DID NOT COMMIT, AND
        IT IS NOT A RESULT. *PGlite's `transaction()` types its return as
@@ -334,18 +347,15 @@ export async function tx<T>(fn: (q: typeof sql) => Promise<T>): Promise<T> {
        **Returning it would hand every caller of `tx` a silent empty answer for
        a unit of work that did not happen** — which is exactly the orphan the
        ablation above exists to prevent, arriving by a different door. */
-    if (out === undefined) {
-      /* ⛔ ROUND 31 · P1 · AND WHEN IT FIRES ON THE WIRE, SAY WHICH SIDE. *Driven
-         2026-09-25: the wire log shows `/tx/begin` → three `/tx/q` → `/tx/end
-         -> {"ok":true}` — the whole unit succeeding — and this guard fires
-         anyway. **So the store committed and the value did not come back**,
-         which is a fault in how `transaction()` returns, not in the store and
-         not in the network.* */
+    if (box === undefined) {
+      /* ⛔ NO BOX MEANS THE UNIT DID NOT REACH ITS RETURN — a rollback that did
+         not throw. *Handing that back as a result is the orphan the ablation
+         above exists to prevent, arriving by a different door.* */
       throw new Error(URL_
-        ? `the store committed but the unit returned nothing — the wire's transaction() lost the value (store at ${URL_})`
+        ? `the unit rolled back on the store and nothing was written (store at ${URL_})`
         : "the transaction did not commit, and nothing was written");
     }
-    return out;
+    return box.v;
   } finally {
     ledger.txInFlight -= 1;
   }
