@@ -81,7 +81,9 @@ worst for exactly the member this round is about:** `src/lib/accept.ts:29` deriv
 - **the acceptance is a record the SERVER can read, keyed to the member** — not a browser key shared by everyone on one device. *`src/components/MakeDesk.tsx:531` is the only caller of `postBrick`; `Accept.tsx` is a client component writing `window.localStorage` at `accept.ts:65`*
 - ⛔ **the post form offers ALL EIGHT**, the member's declared kinds merely pre-selected. *The declaration is a DEFAULT, not a gate — `accept.ts` already says so, and it is the only way a brand-new member posts anything but cash*
 - ⛔ **NOTHING IS LOCKED THIS ROUND, FOR ANY KIND INCLUDING CASH**, and a posted brick **says so on its own page**. *Escrow is the money round. **The `/money` surfaces and their wording belong to that round and are not touched here***
-- **no figure sums money across kinds.** ⚑ **`src/lib/fmt.ts:17 totalGbp` is the obvious one — 41 files, 35 imports, 77 call lines — but it is NOT the only accumulator: `src/lib/money.ts:20` and `:167` each carry their own.** *Which of them must change is yours to decide from the served pages; `market/page.tsx:255`'s "Paid in" filter and `money.ts:15 byAsset` already pass and are not to be rebuilt*
+- **no figure sums money across kinds — ON THE SURFACES THIS ROUND TOUCHES: the Market and the brick page.** ⚑ *`src/lib/fmt.ts:17 totalGbp` is the accumulator that reaches them — 41 files, 35 imports, 77 call lines — and `market/page.tsx:255`'s "Paid in" filter and `money.ts:15 byAsset` already pass and are not to be rebuilt*
+
+> ⛔ **AND `/money`'s OWN TOP LINE IS DELIBERATELY OUT OF SCOPE, WHICH IS WHY `L6` PINS IT.** *`money.ts:20`'s `positionOf` and `:167`'s `linesFor` each sum across kinds by construction, and **`grep -rn "positionOf(\|linesFor(" src/ | grep -v money.ts` returns four lines, all under `src/app/money/`.*** ⚑ **The record deliberately makes this bite — `seed.ts:474` emits mixed-kind considerations on one brick and `:1326` selects the protagonist's bricks on `consideration.length >= 2`.** **Splitting those figures is the money round's, and changing them here would turn `L6`'s unchanged-figures check red on a CORRECT build.**
 
 > ⛔ **ONE TRAP, NAMED NOT SOLVED: "HELD" ALREADY MEANS TWO DIFFERENT THINGS.** `types.ts:18` has a
 > `BrickState` `"held"` = *claimed, delivery clock running*; `money.ts:13` has an escrow FIGURE called
@@ -108,8 +110,8 @@ object, so no act could check a bar even if a join act existed.** And the join c
 - joining is an act that **writes a roster row and checks the bar server-side**, refusing in the member's own language
 - a member can **create** a society and is its first member
 - ⛔ **THE CURATED FLAG EXISTS — DO NOT ADD A SECOND.** `types.ts:384 house: boolean`, ⚑ **`true` on FIVE of nine** (`seed.ts:252, 259, 265, 272, 279`) **and false on four, so migrating all nine labels four rooms curated that are not.** `society/[id]/page.tsx:117` already renders *"A Pantara room"* — **relabel it to his words, *Pantara curated***
-- ⛔ **the society page reads the VIEWER, not the protagonist** — five reads of `ME` (`= "ines"`) at `society/[id]/page.tsx:14, 45, 57, 71, 72`. ⚑ *`npm run me` reports 46 files at ceiling 46 and **it only goes down**; the ceiling is a constant at `scripts/me.mjs:45` and comes down in the same act*
-- **driven: two brand-new members, one clears a bar and one does not.** ⛔ **The drive CREATES its own society with its own bar** — the four seeded `route: "bar"` societies (`seed.ts:251, 258, 271, 278`) need `minDelivered` 6 / 3 / **0** / 12 and `minStanding` 62 / 55 / **0** / 70, and even the 0/0 one gates on domain `CP` plus capital band `1m-10m|over-10m`. **None is clearable by anyone this round can make**
+- ⛔ **the society page reads the VIEWER, not the protagonist** — `ME` (`= "ines"`) imported at `society/[id]/page.tsx:14` and read four times at `:45, 57, 71, 72`. ⚑ *`npm run me` reports 46 files at ceiling 46 and **it only goes down**; the ceiling is a constant at `scripts/me.mjs:45` and comes down in the same act*
+- **driven: two brand-new members, one clears a bar and one does not.** ⛔ **The drive CREATES its own society with its own bar** — the four seeded `route: "bar"` societies (`route` at `seed.ts:250, 257, 270, 277`, their `bar` blocks at `:251, 258, 271, 278`) need `minDelivered` 6 / 3 / **0** / 12 and `minStanding` 62 / 55 / **0** / 70, and even the 0/0 one gates on domain `CP` plus capital band `1m-10m|over-10m`. **None is clearable by anyone this round can make**
 
 > ⛔ **A TRAP, NAMED NOT SOLVED: ONCE THE SHAPE IS STORED, EDITING A FIXTURE CONSTANT NO LONGER CHANGES
 > A STORED ROW.** *Migrations run once, in order (`db/pg.ts:103`), and this build has already paid for
@@ -188,6 +190,12 @@ profile · and above that it moves on COMPLETING bricks and on PAYING for them.*
 > not silently mean two things before and after. ⚑ *Which artefact carries that re-derivation is yours;
 > see `L2`'s migration trap.*
 >
+> ⛔ **AND THERE IS A SECOND POPULATION ON THE SAME SCALE — NAMED HERE BECAUSE THE FIRST ONE WAS.**
+> `src/lib/seed.ts:77` seeds `minStanding: pick(rr, [0, 0, 0, 40, 55, 65, 72])` on **every member's**
+> `personal.bars`, compared against `standingOf(...).score` at `src/app/life/[handle]/page.tsx:194` and
+> rendered at `src/components/Attachments.tsx:170`. **It moves with the society bars or says which
+> number it shows.**
+>
 > ⛔ **AND THE CALLER POPULATION IS DERIVED, NOT LISTED — the first draft named four and understated it
 > threefold:**
 > ```
@@ -209,8 +217,9 @@ component except the dark one is nameable and opens into the rows behind it** ·
 member's record to any viewer · a fresh member reads `0` with a sentence saying what would move it · ⛔
 **the design names, in writing, the three ways it could be gamed and what stops each** · ⛔ **no
 component may be an opinion typed by another member** — the whole departure from Uber and LinkedIn, and
-a constraint rather than a preference · **driven by `L6`'s script, and additionally read cold by a
-person who has not seen this file.**
+a constraint rather than a preference · **driven by `L6`'s script.**
+> ⚑ **THE COLD READ IS THE DESK'S GATE AFTER THE ROUND REPORTS, NOT A LINE THE BUILDER ARRANGES.** *A
+> reader who has never seen this file is commissioned by the desk; it does not block this close.*
 
 > ⚑ **IT SITS ON `L3`.** *A score over an event log nobody writes is a fixture with a formula on top.*
 
