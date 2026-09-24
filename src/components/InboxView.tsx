@@ -238,6 +238,17 @@ export function InboxView({
             {keys}
           </div>
           <div style={{ display: "grid", gap: 8, maxHeight: "calc(100dvh - var(--topbar) - 300px)", overflowY: "auto", overscrollBehavior: "contain" }} className="noscroll">
+            {/* ⛔ ROUND 26 · K3 · A BLANK COLUMN IS NOT AN ANSWER. *With the
+                protagonist's threads it never happened; with the reader's it is
+                the normal case for anybody who joined this week, and the right
+                pane's "Pick a thread on the left" then points at nothing.* */}
+            {list.length === 0 && (
+              <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.5, padding: "10px 2px" }}>
+                {lens === "societies"
+                  ? "You are in no rooms. A society room appears here the moment you are let into one."
+                  : "Nobody has written to you. A thread appears here when somebody does, or when you take a job and its room builds itself."}
+              </span>
+            )}
             {list.map((t) => {
               const on = open?.id === t.id;
               const other = t.members.find((m) => m !== me) ?? t.members[0];

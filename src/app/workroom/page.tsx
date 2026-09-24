@@ -12,7 +12,9 @@ import { ClerkDoor } from "@/components/ClerkDoor";
 import { isOperator } from "@/lib/house";
 import { SpringNum, Deplete, StackBar } from "@/components/draw";
 import { CALLS, CALL_NOTES , CLERK_PRICE } from "@/lib/content";
-import { BRICKS, BRICK_BY_CODE, ME, MEMBER_BY_HANDLE, VENTURES, SOCIETIES } from "@/lib/seed";
+import { BRICKS, BRICK_BY_CODE, MEMBER_BY_HANDLE, VENTURES, SOCIETIES } from "@/lib/seed";
+import { youAre } from "@/lib/db/session";
+import { hydrate } from "@/lib/db/members";
 import { NOW, DAY } from "@/lib/taxonomy";
 import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
 import { date, dateLong, clock, TZ, totalGbp, until, ago } from "@/lib/fmt";
@@ -28,9 +30,15 @@ const RELATIONS = [
   "jobs you both hold in one venture", "a standing offer to hand something on",
 ];
 
-export default function Workroom() {
+export default async function Workroom() {
   const hue = SURFACE_HUE.workroom;
-  const mine = CALLS.filter((c) => c.requester === ME || c.recipient === ME);
+  /* ⛔ ROUND 26 · K3 · WHOSE DIARY THIS IS. *Every call, every deadline, every
+     clerk mark and the time zone the clock is drawn in were the protagonist's —
+     so the Workroom showed each member somebody else's day, down to "Call with
+     …" naming two people neither of whom is the reader.* */
+  await hydrate();
+  const you = await youAre();
+  const mine = CALLS.filter((c) => c.requester === you || c.recipient === you);
   const upcoming = mine.filter((c) => c.start > NOW && ["accepted", "requested", "proposed"].includes(c.state)).sort((a, z) => a.start - z.start);
   const pending = mine.filter((c) => c.state === "requested" || c.state === "proposed");
   const past = mine.filter((c) => c.state === "done").sort((a, z) => z.start - a.start);
@@ -56,7 +64,7 @@ export default function Workroom() {
     : null;
 
   /* One list in time order: accepted calls and job deadlines interleaved. */
-  const deadlines = BRICKS.filter((b) => b.holder === ME && ["held", "delivered"].includes(b.state) && b.deadline > NOW - 3 * DAY)
+  const deadlines = BRICKS.filter((b) => b.holder === you && ["held", "delivered"].includes(b.state) && b.deadline > NOW - 3 * DAY)
     .map((b) => ({ kind: "deadline" as const, at: b.deadline, brick: b }));
   const callItems = upcoming.filter((c) => c.state === "accepted").map((c) => ({ kind: "call" as const, at: c.start, call: c }));
   const diary = [...deadlines, ...callItems].sort((a, z) => a.at - z.at).slice(0, 12);
@@ -64,14 +72,16 @@ export default function Workroom() {
 
   const liveCall = upcoming[0] ?? mine[0];
   const liveBrick = liveCall?.subjectKind === "brick" ? BRICK_BY_CODE[liveCall.subject] : undefined;
-  const myTz = TZ[MEMBER_BY_HANDLE[ME].jurisdiction] ?? TZ.GB;
+  /* ⛔ ROUND 26 · K3 · optional, because a member who joined at the door has
+     no jurisdiction on their row and the protagonist always did. */
+  const myTz = TZ[MEMBER_BY_HANDLE[you]?.jurisdiction] ?? TZ.GB;
 
   const notes = CALL_NOTES.filter((n) => mine.some((c) => c.id === n.call));
   /* ⛔ ROUND 17 · §Q1 · THIS COUNTED THE CALLS WHERE BOTH SIDES SAID YES.
      Nobody is asked now, so the honest figure is how many were WRITTEN DOWN —
      and the panel says who turned each on rather than who agreed to it. */
   const written = mine.filter((c) => c.clerk.on).length;
-  const byMe = mine.filter((c) => c.clerk.by === ME).length;
+  const byMe = mine.filter((c) => c.clerk.by === you).length;
 
   return (
     <Shell title="The Workroom" hue={hue} wide>
@@ -124,7 +134,7 @@ export default function Workroom() {
                   {next.kind === "call" ? (
                     <>
                       <span style={{ fontSize: 17.5, fontWeight: 700, letterSpacing: "-0.024em" }}>
-                        Call with {MEMBER_BY_HANDLE[next.call.requester === ME ? next.call.recipient : next.call.requester]?.name}
+                        Call with {MEMBER_BY_HANDLE[next.call.requester === you ? next.call.recipient : next.call.requester]?.name}
                       </span>
                       <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
                         About {next.call.subjectKind} {next.call.subject} · {dateLong(next.at)}
@@ -142,7 +152,7 @@ export default function Workroom() {
                       zone being handed in twice. A deadline is not a meeting:
                       it has one time, and it is yours. */}
                   <TwoClocks at={next.at} a={myTz} deadline={next.kind !== "call"}
-                    b={next.kind === "call" ? (TZ[MEMBER_BY_HANDLE[next.call.requester === ME ? next.call.recipient : next.call.requester]?.jurisdiction] ?? TZ.US) : myTz} />
+                    b={next.kind === "call" ? (TZ[MEMBER_BY_HANDLE[next.call.requester === you ? next.call.recipient : next.call.requester]?.jurisdiction] ?? TZ.US) : myTz} />
                   {next.kind === "call" ? <Btn tone="brand">Join</Btn> : <Btn href={`/brick/${next.brick.code}`}>Open the job</Btn>}
                 </div>
               </div>
@@ -156,7 +166,7 @@ export default function Workroom() {
                   minutes={Math.max(1, Math.round((next.call.end - next.call.start) / 60_000))}
                   perCall={CLERK_PRICE.perCall}
                   perMinute={CLERK_PRICE.perMinute}
-                  them={MEMBER_BY_HANDLE[next.call.requester === ME ? next.call.recipient : next.call.requester]?.name.split(" ")[0] ?? "them"}
+                  them={MEMBER_BY_HANDLE[next.call.requester === you ? next.call.recipient : next.call.requester]?.name.split(" ")[0] ?? "them"}
                   startedBy={next.call.clerk.by}
                   initial={next.call.clerk.on}
                   paid={isOperator()}
@@ -171,8 +181,8 @@ export default function Workroom() {
             <H level={2} >In the room</H>
             <CallRoom
               participants={[
-                { handle: ME, name: MEMBER_BY_HANDLE[ME].name },
-                { handle: liveCall.requester === ME ? liveCall.recipient : liveCall.requester, name: MEMBER_BY_HANDLE[liveCall.requester === ME ? liveCall.recipient : liveCall.requester]?.name ?? "" },
+                { handle: you, name: MEMBER_BY_HANDLE[you]?.name ?? you },
+                { handle: liveCall.requester === you ? liveCall.recipient : liveCall.requester, name: MEMBER_BY_HANDLE[liveCall.requester === you ? liveCall.recipient : liveCall.requester]?.name ?? "" },
               ]}
               subject={liveCall.subject} subjectKind={liveCall.subjectKind}
               brickTitle={liveBrick?.title} brickCode={liveBrick?.code}
@@ -244,7 +254,7 @@ export default function Workroom() {
                       <span style={{ display: "grid", gap: 3, minWidth: 0 }}>
                         <span style={{ fontSize: 13, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                           {d.kind === "call"
-                            ? `Call with ${MEMBER_BY_HANDLE[d.call.requester === ME ? d.call.recipient : d.call.requester]?.name}`
+                            ? `Call with ${MEMBER_BY_HANDLE[d.call.requester === you ? d.call.recipient : d.call.requester]?.name}`
                             : d.brick.title}
                         </span>
                         <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
@@ -271,7 +281,7 @@ export default function Workroom() {
                         minutes={Math.max(1, Math.round((d.call.end - d.call.start) / 60_000))}
                         perCall={CLERK_PRICE.perCall}
                         perMinute={CLERK_PRICE.perMinute}
-                        them={MEMBER_BY_HANDLE[d.call.requester === ME ? d.call.recipient : d.call.requester]?.name.split(" ")[0] ?? "them"}
+                        them={MEMBER_BY_HANDLE[d.call.requester === you ? d.call.recipient : d.call.requester]?.name.split(" ")[0] ?? "them"}
                         startedBy={d.call.clerk.by}
                         initial={d.call.clerk.on}
                         paid={isOperator()}
@@ -290,9 +300,9 @@ export default function Workroom() {
                 <div style={{ display: "grid", gap: 14 }}>
                   <Label>Waiting on an answer</Label>
                   {pending.slice(0, 3).map((c) => {
-                    const them = c.requester === ME ? c.recipient : c.requester;
+                    const them = c.requester === you ? c.recipient : c.requester;
                     const theirTz = TZ[MEMBER_BY_HANDLE[them]?.jurisdiction] ?? TZ.US;
-                    const iAsked = c.requester === ME;
+                    const iAsked = c.requester === you;
                     return (
                       <div key={c.id} style={{ display: "grid", gap: 10, padding: 16, borderRadius: "var(--r-sm)", background: "var(--color-sunk)" }}>
                         <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
@@ -434,7 +444,7 @@ export default function Workroom() {
           <Panel>
             <Calendars now={NOW} slots={upcoming.map((c) => ({
               id: c.id, start: c.start, end: c.end, state: c.state,
-              who: MEMBER_BY_HANDLE[c.requester === ME ? c.recipient : c.requester]?.name ?? "them",
+              who: MEMBER_BY_HANDLE[c.requester === you ? c.recipient : c.requester]?.name ?? "them",
             }))} />
           </Panel>
           <Panel hue={SURFACE_HUE.premium}>

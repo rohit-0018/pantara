@@ -58,12 +58,19 @@ export async function Generated({ what, does, yours }: { what: string; does: str
         <span style={{ fontSize: 13, lineHeight: 1.55, color: "var(--room-ink-2)" }}>
           {yours
             ? <>{yours} are already yours, and read as they do because you have done nothing yet.{" "}
-               What is {name}&rsquo;s is the record underneath — the prices, the examples and the work on it.</>
+               What is {name}&rsquo;s is the record underneath — the work on it, the people on it and the
+               prices it was priced from.</>
             : mine
             ? <>You joined minutes ago and have no rows yet, so there is nothing of yours to draw here.{" "}
                The figures below belong to the member this record was written around.</>
             : <>The record was written around one member, and this page reads it. The figures below are theirs.</>}
-          {" "}<b style={{ fontWeight: 700 }}>Yours appear here the moment you {does}.</b>
+          {/* ⛔ ROUND 26 · K3 · `does` COMPLETES A SENTENCE AND ONE CALLER'S DID
+              NOT. *The Inbox passed "somebody writes to you" into "the moment
+              you {does}", which served "Yours appear here the moment you
+              somebody writes to you." to every member who opened the tab.*
+              **The subject moves into the prop, so a caller whose event has
+              its own subject can say so.** */}
+          {" "}<b style={{ fontWeight: 700 }}>Yours appear here the moment {does}.</b>
         </span>
         <span style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <Btn href="/market" size="sm" tone="solid">Find work</Btn>

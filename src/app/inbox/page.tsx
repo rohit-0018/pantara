@@ -1,6 +1,6 @@
 import { pageMeta } from "@/lib/surfaces";
 import { roomsFor } from "@/lib/db/rooms";
-import { viewer } from "@/lib/db/session";
+import { handleOf, viewer } from "@/lib/db/session";
 import { Generated } from "@/components/Generated";
 import { PLAIN } from "@/lib/surfaces";
 import { CALLS } from "@/lib/content";
@@ -13,7 +13,8 @@ import { services, outsideMessages, dailyBrief, contactsOnPantara } from "@/lib/
 import { InboxView, type ThreadLite, type RequestLite } from "@/components/InboxView";
 import { openPairs } from "@/lib/pair";
 import { THREADS, REQUESTS } from "@/lib/content";
-import { ME, MEMBER_BY_HANDLE, MEMBERS, MEMBERSHIPS, BLOCK_BY_ID } from "@/lib/seed";
+import { MEMBER_BY_HANDLE, MEMBERS, MEMBERSHIPS, BLOCK_BY_ID } from "@/lib/seed";
+import { hydrate } from "@/lib/db/members";
 import { mutuals } from "@/lib/network";
 import { SURFACE_HUE } from "@/lib/palette";
 import { ago } from "@/lib/fmt";
@@ -37,19 +38,26 @@ const INTRO_LABEL: Record<string, string> = {
 type SP = Record<string, string | string[] | undefined>;
 
 export default async function Inbox({ searchParams }: { searchParams: Promise<SP> }) {
-  const me = MEMBER_BY_HANDLE[ME];
+  /* ⛔ ROUND 26 · K3 · WHOSE CONSENT THESE FIGURES DESCRIBE. *Every one of them
+     — who may contact you, who may introduce you, which rooms you are in — was
+     read off the protagonist's consent rows, so the panel told each member how
+     reachable somebody else is.* */
+  await hydrate();
+  const who = await viewer();
+  const you = handleOf(who);
+  const me = MEMBER_BY_HANDLE[you];
   /* how many people the consent rows actually let through, counted rather than
      described — the panel used to say the layer did not read them */
-  const active = MEMBERS.filter((x) => !x.removed && x.handle !== ME);
-  const myRoomIds = MEMBERSHIPS.filter((x) => x.handle === ME).map((x) => x.society);
+  const active = MEMBERS.filter((x) => !x.removed && x.handle !== you);
+  const myRoomIds = MEMBERSHIPS.filter((x) => x.handle === you).map((x) => x.society);
   const reachable =
-    me.consent.contactable === "anyone" ? active.length
-    : me.consent.contactable === "mutuals" ? active.filter((x) => mutuals(ME, x.handle).length > 0).length
-    : me.consent.contactable === "society" ? new Set(MEMBERSHIPS.filter((x) => myRoomIds.includes(x.society) && x.handle !== ME).map((x) => x.handle)).size
+    me?.consent.contactable === "anyone" ? active.length
+    : me?.consent.contactable === "mutuals" ? active.filter((x) => mutuals(you, x.handle).length > 0).length
+    : me?.consent.contactable === "society" ? new Set(MEMBERSHIPS.filter((x) => myRoomIds.includes(x.society) && x.handle !== you).map((x) => x.handle)).size
     : 0;
   const introducers =
-    me.consent.mayIntroduce === "anyone" ? active.length
-    : me.consent.mayIntroduce === "mutuals" ? active.filter((x) => mutuals(ME, x.handle).length > 0).length
+    me?.consent.mayIntroduce === "anyone" ? active.length
+    : me?.consent.mayIntroduce === "mutuals" ? active.filter((x) => mutuals(you, x.handle).length > 0).length
     : 0;
   const sp = await searchParams;
   /* ⛔ ROUND 19 · S2 · the cast was the whole bug. `open` carried a thread id
@@ -67,16 +75,28 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<SP
      nothing of it.**
      ⚑ **It falls back to the record rather than failing** — the ruling `D3`
      took for the Wire and `E1` took for the door. */
-  const who = await viewer();
-  const you = who?.handle ?? ME;
   let rooms = THREADS;
   try {
     const mine = await roomsFor(you);
     if (mine.length) rooms = mine;
   } catch { /* the record stands */ }
 
+  /* ─── ROUND 26 · K3 · ⛔ THE READ LEAK, AND IT IS THE ONE THE BRIEF NAMED ──
+     > # ⛔ **THIS LINE WAS `t.members.includes(you) || t.kind === "society"`, AND THE SECOND HALF IS NOT A FILTER — IT IS A HOLE.**
+     > *`G4` guarded the WRITE path with a `where exists` against `room_members`
+     > and left the READ path a predicate over a list. **Any member could read
+     > every society room's whole history by opening their Inbox**, and the
+     > privacy test never saw it because it only ever drove a two-person direct
+     > room.*
+     ⛔ **A ROOM IS A MEMBERSHIP, NOT A KIND.** *A society room is visible when
+     you are in the society, which is exactly what its own door already says:
+     "Scoped to a society you belong to. Nobody outside it can see these."*
+     ⚑ **`myRoomIds` IS THE READER'S, computed sixty lines up from the same
+     `MEMBERSHIPS` rows the Societies tab counts** — so the two surfaces cannot
+     disagree about which rooms you are through. */
   const threads: ThreadLite[] = rooms
-    .filter((t) => t.members.includes(you) || t.kind === "society")
+    .filter((t) => t.members.includes(you)
+      || (t.kind === "society" && !!t.society && myRoomIds.includes(t.society)))
     .map((t) => {
       const last = t.messages[t.messages.length - 1];
       return {
@@ -89,14 +109,21 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<SP
     })
     .sort((a, z) => z.lastAt - a.lastAt);
 
-  const requests: RequestLite[] = REQUESTS.filter((r) => r.state === "open")
+  /* ⛔ ROUND 26 · K3 · AND THE SAME FAULT ONE LIST DOWN. *Every row in
+     `REQUESTS` carries `to: ME` — `content.ts:777` writes it — and this read
+     every open one. So "waiting on you" was a count of things waiting on
+     somebody else, and the headline dated the oldest of them.* */
+  const requests: RequestLite[] = REQUESTS.filter((r) => r.state === "open" && r.to === you)
     .map((r) => ({ id: r.id, kind: r.kind, from: r.from, subject: r.subject, body: r.body, brick: r.brick, society: r.society }));
 
   const unread = threads.filter((t) => t.unread).length;
   const derived = threads.filter((t) => t.kind === "venture").length;
   /* the one figure the topbar does not carry: how long the oldest unanswered
      thing has been waiting — the question the headline asks */
-  const openReqs = REQUESTS.filter((r) => r.state === "open");
+  const openReqs = REQUESTS.filter((r) => r.state === "open" && r.to === you);
+  /* ⛔ ROUND 26 · K3 · read once, because three props asked for it. */
+  const mail = outsideMessages(you);
+  const brief = dailyBrief(you);
   const oldest = openReqs.length ? ago(Math.min(...openReqs.map((r) => r.at))) : null;
 
   return (
@@ -106,7 +133,8 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<SP
           moved — so a member who is not them reads somebody else's figures
           here. Saying so is the only honest thing this round can do, and the
           sentence names what puts their own rows on it. */}
-      <Generated what="inbox" does="somebody writes to you" />
+      <Generated what="inbox" does="somebody writes to you"
+        yours="Who may reach you, who may introduce you, the rooms you are in and anything waiting on you" />
       <div style={{ display: "grid", gap: 26, paddingTop: 6 }}>
         {/* D3 · the conversation is the subject, so it is what you land on. This
             surface does NOT get the full-height doorway the others do: a place
@@ -172,13 +200,18 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<SP
           </div>
         </div>
 
+        {/* ⛔ ROUND 26 · K3 · THE THIRD TAB IS A CONNECTED ACCOUNT, AND NOBODY
+            WHO JOINED AT THE DOOR HAS ONE. *`InboxView` already renders the
+            chip only when `outside` is passed — `{outside && …}` — so the
+            honest answer needs no new branch on the surface: it is `undefined`,
+            and the tab is not there.* */}
         <InboxView
-          outside={<Outside services={services()} messages={outsideMessages()} brief={dailyBrief()} contacts={contactsOnPantara()} />}
-          outsideUnread={outsideMessages().filter((m) => m.unread).length}
+          outside={brief ? <Outside services={services(you)} messages={mail} brief={brief} contacts={contactsOnPantara(you)} /> : undefined}
+          outsideUnread={mail.filter((m) => m.unread).length}
           loops={Object.fromEntries(openPairs().map((x) => [x.handle, x.n]))}
-          calls={CALLS.filter((c) => c.requester === ME || c.recipient === ME)
+          calls={CALLS.filter((c) => c.requester === you || c.recipient === you)
             .map((c) => ({ id: c.id, requester: c.requester, recipient: c.recipient, start: c.start }))}
-          threads={threads} requests={requests} me={ME} open={openOn} />
+          threads={threads} requests={requests} me={you} open={openOn} />
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 16 }}>
           <Panel>
@@ -204,7 +237,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<SP
                   Read from the consent rows on your record, which is also where you change them. A message
                   from outside these rules never reaches this inbox.
                 </span>
-                <Btn href={`/life/${ME}`} size="sm">Change who may reach you</Btn>
+                <Btn href={`/life/${you}`} size="sm">Change who may reach you</Btn>
               </div>
             </div>
           </Panel>

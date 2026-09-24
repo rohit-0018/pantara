@@ -9,7 +9,9 @@ import { SpringNum, StackBar } from "@/components/draw";
 import { CALL_NOTES, CONTRACTS, FORMS, INTAKE_QUESTIONS } from "@/lib/content";
 import { HouseGate } from "@/components/HouseGate";
 import { isOperator } from "@/lib/house";
-import { BRICK_BY_CODE, ME, MEMBER_BY_HANDLE } from "@/lib/seed";
+import { BRICK_BY_CODE, MEMBER_BY_HANDLE } from "@/lib/seed";
+import { youAre } from "@/lib/db/session";
+import { hydrate } from "@/lib/db/members";
 import { SURFACE_HUE, STATE_HUE, DOMAIN_HUE } from "@/lib/palette";
 import { date, dateLong, totalGbp } from "@/lib/fmt";
 import { NOW } from "@/lib/taxonomy";
@@ -44,6 +46,11 @@ export default async function Clerk({ searchParams }: { searchParams: Promise<SP
   const c = wanted || CONTRACTS[0];
   const form = FORMS.find((f) => f.id === c.form)!;
   const brick = BRICK_BY_CODE[c.brick];
+  /* ⛔ ROUND 26 · K3 · WHICH SIDE OF THE CONTRACT THE READER IS ON. *"The other
+     party" was computed against the protagonist, so a member reading their own
+     contract was shown their own name as the counterparty.* */
+  await hydrate();
+  const you = await youAre();
   const expired = FORMS.filter((f) => f.reviewExpiry < NOW);
   const usable = FORMS.filter((f) => f.reviewExpiry >= NOW);
 
@@ -171,7 +178,7 @@ export default async function Clerk({ searchParams }: { searchParams: Promise<SP
             criteria: brick.criteria.map((x) => x.text), issuer: MEMBER_BY_HANDLE[brick.issuer]?.name ?? brick.issuer,
             holder: brick.holder ? MEMBER_BY_HANDLE[brick.holder]?.name ?? brick.holder : "—" }}
           intake={INTAKE_QUESTIONS}
-          otherParty={MEMBER_BY_HANDLE[brick.holder === ME ? brick.issuer : brick.holder ?? brick.issuer]?.name ?? ""}
+          otherParty={MEMBER_BY_HANDLE[brick.holder === you ? brick.issuer : brick.holder ?? brick.issuer]?.name ?? ""}
         />
 
         <div id="history" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 16, scrollMarginTop: 76 }}>

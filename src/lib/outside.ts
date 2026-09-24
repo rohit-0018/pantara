@@ -141,7 +141,27 @@ const OUTSIDERS: { name: string; address: string; service: ServiceId; subject: s
   },
 ];
 
-export function outsideMessages(): OutsideMsg[] {
+/* ─── ROUND 26 · K3 · WHOSE MAILBOX THIS IS ────────────────────────────────
+
+   > # ⛔ **THIS WHOLE MODULE IS ONE MEMBER'S INBOX, AND IT WAS SERVED TO EVERYBODY AS THEIRS.**
+   > *Four strangers' emails with their bodies written out, four Pantara members
+   > "who happened to use another app", a daily brief reading them, and a
+   > contacts list built from the protagonist's confirmed lines.* **Driven: a
+   > member who joined minutes ago opened their Inbox and found "Outside 4".**
+
+   ⛔ **A MAILBOX IS A CONNECTED ACCOUNT, AND NOTHING CONNECTS ONE YET.** *There
+   is no `connections` table and this row does not add one — so the honest
+   answer is the one the record can actually give: the generated mailbox belongs
+   to the member the record was generated around, and nobody else has connected
+   anything.* **`BRIEF-26`: a fresh member seeing nothing is the correct answer.**
+   ⚑ **AND IT IS ONE PREDICATE, HERE, NOT A BRANCH ON THE SURFACE** — the day a
+   `connections` table exists, `connected()` reads it and no caller changes. */
+export function connected(handle: string): boolean {
+  return handle === ME;
+}
+
+export function outsideMessages(handle: string): OutsideMsg[] {
+  if (!connected(handle)) return [];
   const r = mulberry(hash("outside"));
   const out: OutsideMsg[] = [];
 
@@ -173,8 +193,9 @@ export function outsideMessages(): OutsideMsg[] {
   return out.sort((a, z) => z.at - a.at);
 }
 
-export function services(): Service[] {
-  const msgs = outsideMessages();
+export function services(handle: string): Service[] {
+  if (!connected(handle)) return [];
+  const msgs = outsideMessages(handle);
   return SERVICES.map((s) => ({ ...s, count: msgs.filter((m) => m.service === s.id && !m.handle).length }));
 }
 
@@ -186,8 +207,9 @@ export interface Brief {
   on: boolean;
 }
 
-export function dailyBrief(): Brief {
-  const msgs = outsideMessages();
+export function dailyBrief(handle: string): Brief | null {
+  if (!connected(handle)) return null;
+  const msgs = outsideMessages(handle);
   const outsiders = msgs.filter((m) => !m.handle);
   const known = msgs.filter((m) => m.handle);
   const acts = outsiders.filter((m) => m.found && m.found.act !== "watch").length;
@@ -206,8 +228,8 @@ export function dailyBrief(): Brief {
 }
 
 /* §Z3 · who from the outside is already here — read from the other end */
-export function contactsOnPantara(): { handle: string; name: string; why: string; delivered: number }[] {
-  return outsideMessages()
+export function contactsOnPantara(handle: string): { handle: string; name: string; why: string; delivered: number }[] {
+  return outsideMessages(handle)
     .filter((m) => m.handle)
     .map((m) => {
       const s = standingOf(m.handle!);

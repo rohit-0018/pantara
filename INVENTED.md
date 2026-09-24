@@ -3059,3 +3059,39 @@ word.*
 passes `yours` and the default branch is dead — **delete it then, and not before.**
 **To reverse:** drop the prop. ⛔ **Then the Studio tells a member that the controls they are about to
 press belong to somebody else.**
+
+## ROUND 26 · K3 · A ROOM IS A MEMBERSHIP, NOT A KIND — `/inbox`
+
+**Functional.** The Inbox's thread filter is `t.members.includes(you) || (t.kind === "society" &&
+!!t.society && myRoomIds.includes(t.society))`. `REQUESTS` is filtered by `r.to === you`.
+
+⛔ **THE INVENTION IS READING THE MEMBERSHIP THE SOCIETIES TAB ALREADY COUNTS, rather than adding a
+second guard.** *`myRoomIds` is computed sixty lines up from the same `MEMBERSHIPS` rows — so the two
+surfaces cannot disagree about which rooms you are through.* **`G4` guarded the WRITE path with a
+`where exists` against `room_members` and left the READ path a predicate over a list; the privacy
+test only ever drove a two-person direct room, so nothing saw it.**
+
+**Bound to:** *`MEMBERSHIPS` being the membership of record.* When `room_members` becomes the only
+answer, this reads that instead — and the fallback above it (`if (mine.length) rooms = mine`) is
+where that already happens.
+**To reverse:** `|| t.kind === "society"`. ⛔ **Then any member reads every society room's history by
+opening their Inbox, and no gate in this repo says so.**
+
+## ROUND 26 · K3 · A MAILBOX IS A CONNECTED ACCOUNT — `lib/outside.ts`
+
+**Functional.** `connected(handle)`, and all four exports take a handle and answer nothing for
+anybody it says no to. The Inbox passes `outside={brief ? … : undefined}`, so the tab is absent
+rather than empty.
+
+⛔ **THE INVENTION IS THAT "NOT CONNECTED" IS A REAL STATE AND NOT AN EMPTY ONE.** *An Outside tab
+holding nothing says "you have no mail"; no tab says "you have connected nothing", which is what is
+true. `InboxView` already rendered the chip as `{outside && …}` — the honest answer needed no new
+branch on the surface.*
+⚑ **AND THE PREDICATE IS ONE FUNCTION, IN THE MODULE, NOT A BRANCH ON THE PAGE.** *There is no
+`connections` table and this row does not add one; the day there is, `connected()` reads it and no
+caller changes.*
+
+**Bound to:** *the outside mailbox being generated rather than connected.* It stops being true the
+first time a member links an account.
+**To reverse:** drop the argument. ⛔ **Then every member's Inbox offers them four strangers' emails,
+with the bodies written out, as their own.**

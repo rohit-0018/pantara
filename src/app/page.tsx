@@ -122,7 +122,7 @@ export default function Home() {
           moved — so a member who is not them reads somebody else's figures
           here. Saying so is the only honest thing this round can do, and the
           sentence names what puts their own rows on it. */}
-      <Generated what="home" does="have a row of your own" />
+      <Generated what="home" does="you have a row of your own" />
       <div style={{ display: "grid", gap: "var(--room-y)", paddingTop: 6 }}>
 
         {/* ── The hero room ─────────────────────────────────────────────── */}

@@ -72,7 +72,29 @@ viewer.*
 highlights nobody. **DONE WHEN:** each reads the viewer · where the honest answer for a fresh member is
 *nothing*, **that is what it says** · the ratchet falls again.
 
-- [ ] **K3 · THE ROOMS AND THE DIARY ARE THEIRS**
+- [x] **K3 · THE ROOMS AND THE DIARY ARE THEIRS**
+
+> ✅ **CLOSED — the ratchet reads `37`, down from `41`, and five new lines are in `npm run mine`.**
+> ⛔ **THE LEAK IS SHUT.** *`t.members.includes(you) || t.kind === "society"` is now
+> `|| (t.kind === "society" && !!t.society && myRoomIds.includes(t.society))`.* **A room is a
+> membership, not a kind** — which is what the lens's own door already said: *"Scoped to a society you
+> belong to. Nobody outside it can see these."* ⚑ **Driven with a member in no room, both in the list
+> and by asking for `th-s-assurance` by its address.**
+> ⛑ **AND THE SAME FAULT ONE LIST DOWN, FOUND BY DRIVING RATHER THAN BY READING:** every row in
+> `REQUESTS` carries `to: ME` and the Inbox read every open one — **"7 waiting on you", all seven
+> addressed to somebody else**, and the headline dated the oldest of them.
+> ⛑ **AND A THIRD: `lib/outside.ts` IS ONE MEMBER'S CONNECTED MAILBOX AND HAD NO OWNER AT ALL.**
+> *Four strangers' emails with their bodies written out, a daily brief reading them, a contacts list
+> built from her confirmed lines — offered to every member as "Outside 4".* **`connected(handle)` is
+> the one predicate; with no account connected the tab is not there, which `InboxView` already
+> supported.**
+> ⛑ **THE CALL'S REFUSAL WAS ALREADY WRITTEN AND WAS TESTING THE WRONG PERSON** — *"a viewer who is
+> neither party gets a refusal that says so", measured against the protagonist, so every member read
+> her calls and none could open their own.*
+> ⚑ *Two empty states owed and paid: the thread list says why it is empty, and `Generated`'s `does`
+> prop was serving **"Yours appear here the moment you somebody writes to you."***
+> ⚑ *Driven to fail by restoring both halves of the filter: the tab read `4` society rooms and `7`
+> waiting.*
 
 **THE END:** *the Inbox, the Workroom, the Clerk and a call answer for the viewer.*
 

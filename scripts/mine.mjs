@@ -31,6 +31,7 @@ import "./_ts.mjs";
 await aim();
 
 const { BLOCKS, BRICKS, ME } = await import("../src/lib/seed.ts");
+const { THREADS, CALLS } = await import("../src/lib/content.ts");
 const SELFTEST = process.argv.includes("--selftest");
 const B = budget({ seconds: 420, label: "mine", every: 20 });
 const browser = await chromium.launch();
@@ -47,6 +48,11 @@ const settle = async (p) => {
    gate is a code that goes stale on the next re-roll.** */
 const hers = BRICKS.find((b) => b.holder === ME && b.state !== "settled");
 const herBlock = BLOCKS.find((bl) => BRICKS.some((b) => b.block === bl.id && b.holder === ME));
+/* ⛔ ROUND 26 · K3 · A SOCIETY ROOM WITH SOMETHING IN IT, AND ONE OF HER CALLS.
+   *The room is the leak the brief named; the call is a refusal that was written
+   correctly and tested against the wrong person.* */
+const room = THREADS.find((t) => t.kind === "society" && t.messages.length > 0);
+const call = CALLS.find((c) => c.requester === ME || c.recipient === ME);
 if (!hers || !herBlock) {
   console.log(`\n  ⛔ COULD NOT MEASURE — the record holds no live job for @${ME}${herBlock ? "" : " and no block of hers"}.\n`);
   await browser.close(); process.exit(2);
@@ -117,13 +123,19 @@ const rooms = await both("/societies");
 const net = await both("/network");
 const life = await both("/life");
 
+/* ─── ROUND 26 · K3 · THE ROOMS AND THE DIARY ─────────────────────────────── */
+const inbox = await both("/inbox");
+const byAddress = room ? await both(`/inbox?open=${room.id}`) : null;
+const diary = await both("/workroom");
+const oneCall = call ? await both(`/call/${call.id}`) : null;
+
 /* ⚑ `--look` DUMPS BOTH READINGS RATHER THAN JUDGING THEM. *An assertion that
    two members differ is only as good as the reason they differ, and a gate
    written from a guess about that reason is a gate about the guess.* */
 if (process.argv.includes("--look")) {
   const { writeFileSync, mkdirSync } = await import("node:fs");
   mkdirSync("/tmp/mine", { recursive: true });
-  for (const [name, r] of Object.entries({ job, desk, market, lens, seeded, block, race, rooms, net, life })) {
+  for (const [name, r] of Object.entries({ job, desk, market, lens, seeded, block, race, rooms, net, life, inbox, byAddress, diary, oneCall })) {
     writeFileSync(`/tmp/mine/${name}.a.txt`, r.a);
     writeFileSync(`/tmp/mine/${name}.b.txt`, r.b);
     console.log(`  ${name}: ${r.same ? "IDENTICAL" : "differs"}  (${r.a.length} / ${r.b.length} chars)`);
@@ -201,6 +213,51 @@ for (const [who, txt] of [[aCookies.handle, net.a], [bCookies.handle, net.b]])
 for (const [who, txt] of [[aCookies.handle, life.a], [bCookies.handle, life.b]])
   if (/people fit|listed as wanting/.test(txt)) findings.push(`⛔ Pantara Life let @${who} past a gate on somebody else's plan`);
 
+/* ⛔ K3 · THE READ LEAK, DRIVEN WITH A MEMBER WHO IS NOT IN THE ROOM. *The
+   filter was `t.members.includes(you) || t.kind === "society"`, and the second
+   half let anybody read every society room's whole history.* **Both members are
+   a third member here: neither is in any society.** */
+if (room) {
+  /* ⛔ THE COUNT ON THE TAB IS THE PROBE, AND FINDING THAT OUT COST A PASS.
+     *The first version looked for the room's title and its last message in
+     `main`'s text; neither is there, because the left column renders under a
+     tab and the right pane says "Nothing open" until one is picked.* **What the
+     surface DOES state, at rest, in a figure, is how many society rooms it is
+     offering — and for a member in no society that is the leak, exact.** */
+  const said = room.messages[room.messages.length - 1].body.slice(0, 40);
+  for (const [who, list, direct] of [[aCookies.handle, inbox.a, byAddress.a], [bCookies.handle, inbox.b, byAddress.b]]) {
+    /* ⚑ THE TAB CARRIES A COUNT ONLY WHEN THERE IS ONE TO CARRY — `count={n ||
+       undefined}` — so "Societies" with a figure after it IS the leak, and
+       "Societies" bare is the correct answer. */
+    const tab = list.match(/Societies\s*\n\s*([0-9,]+)/);
+    if (tab) findings.push(`⛔ the Inbox offers @${who} ${tab[1]} society rooms — they are in none`);
+    if (list.includes(room.title) || list.includes(said))
+      findings.push(`⛔ @${who} sees ${room.id} in their Inbox — a room they are not in`);
+    if (direct.includes(said))
+      findings.push(`⛔ @${who} opened ${room.id} by its address and READ it — the guard is a kind, not a membership`);
+    /* ⛔ AND THE THIRD TAB. *`lib/outside.ts` is one member's connected mailbox
+       — four strangers' emails with their bodies written out — and it had no
+       owner at all, so every member's Inbox offered it as theirs.* */
+    if (/\bOutside\b/.test(list))
+      findings.push(`⛔ the Inbox offers @${who} an Outside mailbox — they have connected no account`);
+  }
+}
+
+/* ⛔ K3 · AND THE REQUESTS. *Every row in `REQUESTS` is addressed to the
+   protagonist, and the Inbox counted every open one as "waiting on you".* */
+for (const [who, txt] of [[aCookies.handle, inbox.a], [bCookies.handle, inbox.b]]) {
+  const wait = txt.match(/([0-9,]+)\s*\n\s*waiting on you/);
+  if (wait && wait[1] !== "0") findings.push(`⛔ the Inbox tells @${who} that ${wait[1]} things are waiting on them, addressed to @${ME}`);
+}
+
+/* ⛔ K3 · THE DIARY AND ONE CALL. */
+for (const [who, txt] of [[aCookies.handle, diary.a], [bCookies.handle, diary.b]])
+  if (txt.includes("Ines Okonkwo")) findings.push(`⛔ the Workroom puts @${ME}'s day in front of @${who}`);
+if (oneCall) for (const [who, txt] of [[aCookies.handle, oneCall.a], [bCookies.handle, oneCall.b]]) {
+  if (!/This call is not yours to read/.test(txt)) findings.push(`⛔ @${who} read a call between two other people`);
+  if (txt.includes("Ines Okonkwo")) findings.push(`⛔ the refusal on ${call.id} names a party to it — a refusal that leaks what it refuses is not one`);
+}
+
 /* ⛔ AND NEITHER OF THEM IS THE PROTAGONIST, ON HER OWN WORK. */
 const leaked = [];
 if (PARTY.test(seeded.a)) leaked.push(`@${aCookies.handle} on /brick/${hers.code}`);
@@ -235,9 +292,14 @@ console.log(`    ${aRuns === "0" && bRuns === "0" ? "✓" : "✗"}  the Workshop
 console.log(`    ${aRooms === "0" && bRooms === "0" ? "✓" : "✗"}  ⛔ the lens rail offers them ${aRooms} and ${bRooms} jobs “in your rooms” — they are in none`);
 console.log(`    ${!leaked.length ? "✓" : "✗"}  ⛔ neither of them is @${ME} — her live job and her block show them nothing of hers`);
 console.log(`    ${!findings.some((f) => f.includes("Race")) ? "✓" : "✗"}  the Race calls them unranked and draws no standing they have not earned`);
-console.log(`    ${!findings.some((f) => f.includes("Societies") || f.includes("room")) ? "✓" : "✗"}  the Societies says they are in no room, and counts nothing behind one`);
+console.log(`    ${!findings.some((f) => f.startsWith("⛔ the Societies") || f.includes("shown rooms as theirs")) ? "✓" : "✗"}  the Societies says they are in no room, and counts nothing behind one`);
 console.log(`    ${!findings.some((f) => f.includes("Network")) ? "✓" : "✗"}  the Network draws their graph and not hers`);
-console.log(`    ${!findings.some((f) => f.includes("Pantara Life")) ? "✓" : "✗"}  Pantara Life prices its gate off their own tier\n`);
+console.log(`    ${!findings.some((f) => f.includes("Pantara Life")) ? "✓" : "✗"}  Pantara Life prices its gate off their own tier`);
+console.log(`    ${!findings.some((f) => f.includes("society rooms") || f.includes("by its address") || f.includes("a room they are not in")) ? "✓" : "✗"}  ⛔ neither reads ${room ? room.id : "a society room"} — not on the tab, not in the list, not by address`);
+console.log(`    ${!findings.some((f) => f.includes("waiting on them")) ? "✓" : "✗"}  ⛔ and nothing addressed to @${ME} is counted as waiting on them`);
+console.log(`    ${!findings.some((f) => f.includes("Outside mailbox")) ? "✓" : "✗"}  ⛔ no Outside tab — they have connected no account`);
+console.log(`    ${!findings.some((f) => f.includes("Workroom")) ? "✓" : "✗"}  the Workroom is their own day`);
+console.log(`    ${!findings.some((f) => f.includes("call")) ? "✓" : "✗"}  ⛔ a call between two other people refuses them, and names nobody\n`);
 
 if (findings.length) {
   console.log(`  ⛔ ${findings.length} finding(s)\n${findings.map((f) => "    " + f).join("\n")}\n`);

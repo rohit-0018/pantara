@@ -7,7 +7,9 @@ import { ClerkDoor } from "@/components/ClerkDoor";
 import { CallRoom } from "@/components/CallRoom";
 import { JoinCall } from "@/components/JoinCall";
 import { CALLS, CLERK_PRICE } from "@/lib/content";
-import { BRICK_BY_CODE, MEMBER_BY_HANDLE, ME, VENTURES, SOCIETIES } from "@/lib/seed";
+import { BRICK_BY_CODE, MEMBER_BY_HANDLE, VENTURES, SOCIETIES } from "@/lib/seed";
+import { youAre } from "@/lib/db/session";
+import { hydrate } from "@/lib/db/members";
 import { isOperator } from "@/lib/house";
 import { SURFACE_HUE } from "@/lib/palette";
 import { dateLong, TZ, totalGbp, until } from "@/lib/fmt";
@@ -54,7 +56,14 @@ export default async function CallPage({ params }: { params: Promise<{ id: strin
   if (!call) notFound();
 
   const hue = SURFACE_HUE.workroom;
-  const mine = call.requester === ME || call.recipient === ME;
+  /* ⛔ ROUND 26 · K3 · THE REFUSAL BELOW WAS ALREADY WRITTEN AND WAS TESTING
+     THE WRONG PERSON. *"A viewer who is neither party gets a refusal that says
+     so" — tested against the protagonist, so every member read HER calls and
+     not one could open their own.* **The guard is the same line; it is now
+     about the reader.** */
+  await hydrate();
+  const you = await youAre();
+  const mine = call.requester === you || call.recipient === you;
 
   if (!mine) {
     return (
@@ -70,9 +79,9 @@ export default async function CallPage({ params }: { params: Promise<{ id: strin
     );
   }
 
-  const them = call.requester === ME ? call.recipient : call.requester;
+  const them = call.requester === you ? call.recipient : call.requester;
   const theirName = MEMBER_BY_HANDLE[them]?.name ?? them;
-  const myTz = TZ[MEMBER_BY_HANDLE[ME]?.jurisdiction] ?? TZ.GB;
+  const myTz = TZ[MEMBER_BY_HANDLE[you]?.jurisdiction] ?? TZ.GB;
   const theirTz = TZ[MEMBER_BY_HANDLE[them]?.jurisdiction] ?? TZ.US;
   const minutes = Math.max(1, Math.round((call.end - call.start) / 60_000));
   const brick = call.subjectKind === "brick" ? BRICK_BY_CODE[call.subject] : undefined;
@@ -157,13 +166,13 @@ export default async function CallPage({ params }: { params: Promise<{ id: strin
         {(live || upcoming) && (
           upcoming && !live ? (
             <JoinCall
-              participants={[{ handle: ME, name: MEMBER_BY_HANDLE[ME]?.name ?? ME }, { handle: them, name: theirName }]}
+              participants={[{ handle: you, name: MEMBER_BY_HANDLE[you]?.name ?? you }, { handle: them, name: theirName }]}
               subject={call.subject} subjectKind={call.subjectKind}
               brickTitle={brick?.title} brickCode={brick?.code}
               brickPrice={brick ? totalGbp(brick.consideration) : undefined} />
           ) : (
           <CallRoom
-            participants={[{ handle: ME, name: MEMBER_BY_HANDLE[ME]?.name ?? ME }, { handle: them, name: theirName }]}
+            participants={[{ handle: you, name: MEMBER_BY_HANDLE[you]?.name ?? you }, { handle: them, name: theirName }]}
             subject={call.subject} subjectKind={call.subjectKind}
             brickTitle={brick?.title} brickCode={brick?.code}
             brickPrice={brick ? totalGbp(brick.consideration) : undefined} />

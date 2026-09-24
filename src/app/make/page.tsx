@@ -157,7 +157,7 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
           moved — so a member who is not them reads somebody else's figures
           here. Saying so is the only honest thing this round can do, and the
           sentence names what puts their own rows on it. */}
-      <Generated what="studio" does="start something" yours="Your plan limit, your refusals and anything of yours held up" />
+      <Generated what="studio" does="you start something" yours="Your plan limit, your refusals and anything of yours held up" />
       <div style={{ display: "grid", gap: 26, paddingTop: 6 }}>
 
         {/* ⛔ ROUND 16 · §J1 · THE WORKSHOP'S ACT WAS EIGHT HUNDRED PIXELS DOWN,

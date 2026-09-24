@@ -139,8 +139,10 @@ const DERIVED = [
   ["attach", "attachmentsOn(brick)",  (M) => Object.fromEntries(M.seed.BRICKS.map((b) => [b.code, M.attach.attachmentsOn("brick", b.code)]).filter(([, v]) => v.length))],
   ["attach", "attachmentsOn(block)",  (M) => Object.fromEntries(M.seed.BLOCKS.map((b) => [b.id, M.attach.attachmentsOn("block", b.id)]).filter(([, v]) => v.length))],
   ["social", "followingOf(:member)",  (M) => Object.fromEntries(M.seed.MEMBERS.map((m) => [m.handle, M.social.followingOf(m.handle)]))],
-  ["outside", "outsideMessages()",    (M) => M.outside.outsideMessages()],
-  ["outside", "dailyBrief()",         (M) => M.outside.dailyBrief()],
+  /* ⛔ ROUND 26 · K3 · named, and the record's own member is the subject —
+     these take a handle now and answer nothing for anybody else. */
+  ["outside", "outsideMessages()",    (M) => M.outside.outsideMessages(M.seed.ME)],
+  ["outside", "dailyBrief()",         (M) => M.outside.dailyBrief(M.seed.ME)],
   ["life",   "lifeProfile(:member)",  (M) => Object.fromEntries(M.seed.MEMBERS.map((m) => [m.handle, M.life.lifeProfile(m.handle)]).filter(([, v]) => v))],
   ["life",   "matchesFor(me)",        (M) => M.life.matchesFor(M.seed.ME)],
   ["life",   "intentSupply()",        (M) => M.life.intentSupply()],

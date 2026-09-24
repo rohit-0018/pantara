@@ -49,8 +49,14 @@ const SELFTEST = process.argv.includes("--selftest");
    Race was the sharp one and needed no new empty state at all** — `meRank`
    already falls to `-1`, the doorway already reads "unranked", and the standing
    dial was already behind `meRank >= 0`. *The structure was right and the
-   subject was wrong.* */
-export const CEILING = 41;
+   subject was wrong.*
+   ⛔ **ROUND 26 · K3 · 41 → 37.** *The Inbox, the Workroom, the Clerk, a call —
+   and `lib/outside.ts`, which is one member's connected mailbox and had no
+   owner at all.* ⛑ **AND THE ROW'S REAL FIND WAS NOT A COUNT:** the Inbox
+   filtered threads with `t.members.includes(you) || t.kind === "society"`, and
+   that second half is not a filter — **it is a hole, on the READ path, that let
+   any member read every society room's whole history.** */
+export const CEILING = 37;
 
 const EXEMPT = {
   "src/lib/seed.ts": "declares it — the record is generated around one member and this is where that is said",
