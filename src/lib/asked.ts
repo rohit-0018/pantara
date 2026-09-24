@@ -93,6 +93,14 @@ export const ASKED: Asked[] = [
   { path: "Member.hue",  says: "Your identity square's colour", when: "platform", where: "derived from your handle, so it is yours and nobody chose it" },
   { path: "Member.face", says: "Your identity square's face",   when: "platform", where: "derived from your handle" },
   { path: "Member.joinedAt", says: "When you joined", when: "platform", where: "the instant the row was written" },
+  /* ⛔ ROUND 28 · L4 · THE DOOR ASKS FOR IT AND THE PLATFORM DECIDES IT. *A
+     member types a code out of their own inbox on the door's last step, and
+     what gets stored is `credentials.verified_at` — nobody is asked "may we
+     record that you proved this".* **`platform`, and the record says so on the
+     member's own page: the trust score's first ground reads "The address on the
+     account is proven" with the date, or the honest reason it is not.** */
+  { path: "Member.addressProven", says: "When you proved the address on your account", when: "platform",
+    where: "the door's last step, when you enter the code sent to it" },
   { path: "Member.identityVerified", says: "Whether your identity is checked", when: "platform",
     where: "the first time money moves — the door says so on its last step" },
   { path: "Member.entityVerified", says: "Whether your company is checked", when: "platform",

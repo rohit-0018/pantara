@@ -246,7 +246,7 @@ delivery to the same counterparty worth 1/k — **and it is aimed at an array th
 > figure BEFORE the delivery poisons the process and the second read returns the first value — a false
 > red with nothing wrong underneath.**
 
-- [ ] **L4 · THE TRUST SCORE, DESIGNED FROM SCRATCH, AND PUBLIC**
+- [x] **L4 · THE TRUST SCORE, DESIGNED FROM SCRATCH, AND PUBLIC**
 
 **THE END:** *a stranger can look at any member's trust score, understand in one sentence what it is
 made of, and open it into the rows that made it.*
