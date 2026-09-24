@@ -18,7 +18,7 @@
    generated around one protagonist keeps using `ME` and says so.           */
 import { sql } from "./pg";
 import { noteRead } from "./reached";
-import { NOW } from "../taxonomy";
+import { now } from "../clock";
 import { ME } from "../seed";
 
 /* ⛔ RE-EXPORTED FROM `lib/public.ts`, WHERE IT LIVES. Declaring it here made
@@ -78,7 +78,11 @@ export async function viewer(): Promise<Viewer | null> {
   if (!r) return null;
   /* ⚑ EXPIRY IS CHECKED ON THE READ, not swept by a job. A session table with
      a cleaner is a second system; a `where` clause is not. */
-  if (Number(r.expires_at) < NOW) return null;
+  /* ⛔ ROUND 30 · M1 · AGAINST THE REAL CLOCK. *This read `NOW`, the fixture
+     pin, while `open()` below wrote `NOW + 30 days` — so the comparison was a
+     constant false and **no session has ever expired**. A copied cookie was a
+     permanent key to that account.* `lib/clock.ts` carries the whole finding. */
+  if (Number(r.expires_at) < now()) return null;
   return { handle: r.handle, id: r.id, verified: r.verified_at !== null };
 }
 
@@ -112,7 +116,9 @@ export async function open(handle: string): Promise<string | null> {
   if (!m[0]) return null;
   const token = crypto.randomUUID() + crypto.randomUUID().replace(/-/g, "");
   await sql(`insert into sessions (token, member_id, created_at, expires_at) values ($1,$2,$3,$4)`,
-    [token, m[0].id, NOW, NOW + TTL_DAYS * 86400000]);
+    /* ⛔ ROUND 30 · M1 · and the row is stamped with the real clock too, so
+       the thirty days the product promises are thirty real days. */
+    [token, m[0].id, now(), now() + TTL_DAYS * 86400000]);
   return token;
 }
 

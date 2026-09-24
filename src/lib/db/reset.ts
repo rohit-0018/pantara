@@ -36,7 +36,7 @@ import { sql, tx } from "./pg";
 import { uuidv7 } from "./uuid";
 import { hashSecret, secretMatches, mintCode, CODE_TTL_MS } from "./secret";
 import { deliverCode } from "./mail";
-import { NOW } from "../taxonomy";
+import { now as wallNow } from "../clock";
 
 /** ⛔ THE ONE SENTENCE, WHATEVER HAPPENED. It is returned for an address with an
  *  account, for an address without one, and for an address that is not an
@@ -56,7 +56,12 @@ export async function askForReset(email: string): Promise<Asked> {
   const row = rows[0];
   if (!row) return { says: SAID, minted: false };
 
-  const now = NOW;
+  /* ⛔ ROUND 30 · M1 · THE SCREEN SAYS TEN MINUTES AND IT NOW MEANS IT. *This
+     minted `expires_at = NOW + 10 minutes` and `spend()` below accepted any code
+     whose `expires_at > NOW` — the same frozen fixture pin on both sides, so the
+     test was a constant and a code that reached an inbox once worked for ever.*
+     `lib/clock.ts` carries the whole finding. */
+  const now = wallNow();
   const code = mintCode();
   await tx(async (q) => {
     /* ⛔ THE OLD RESET CODES ARE SPENT IN THE SAME TRANSACTION, and ONLY the
@@ -108,7 +113,9 @@ export async function resetWith(email: string, code: string, password: string): 
   if (pw.length < 10) return { ok: false, says: "A password of at least ten characters. Nothing else is required of it, and length is the only rule that reliably helps." };
 
   return tx(async (q) => {
-    const now = NOW;
+    /* ⛔ ROUND 30 · M1 · and the spend side reads the same real clock, which is
+       what makes the ten minutes above enforceable. */
+    const now = wallNow();
     const rows = await q<{ member_id: string; handle: string; id: string; code_hash: string }>(
       `select c.member_id::text as member_id, m.label as handle, e.id::text as id, e.code_hash
          from credentials c

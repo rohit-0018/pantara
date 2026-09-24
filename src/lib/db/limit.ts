@@ -33,7 +33,7 @@ import { createHash } from "node:crypto";
 import { sql } from "./pg";
 import { uuidv7 } from "./uuid";
 import { noteRead } from "./reached";
-import { NOW } from "../taxonomy";
+import { now } from "../clock";
 
 /** ⛔ EVERY DOOR THAT IS PUBLIC. `K5` adds its callers to this union, not a
  *  second mechanism. */
@@ -82,7 +82,11 @@ export interface Verdict {
  */
 export async function within(gate: Gate, address: string, source: string): Promise<Verdict> {
   const cap = CAPS[gate];
-  const at = NOW;
+  /* ⛔ ROUND 30 · M1 · A WINDOW THAT SLIDES. *Every attempt was stamped with
+     the fixture pin and counted against `NOW - windowMs`, so the test was always
+     true and **every cap was a LIFETIME cap** — three joins per address ever,
+     and an office, a VPN or a mobile network is one source.* */
+  const at = now();
   const from = at - cap.windowMs;
   const who = subjectOf(address);
   const where = subjectOf(source);

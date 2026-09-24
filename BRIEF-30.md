@@ -27,7 +27,7 @@ holds seven named transitions, six on one curve. **Use one of the seven.**
 > ⛔ **EACH ROW STATES WHAT MUST BE TRUE WHEN IT CLOSES, AND ALMOST NOTHING ABOUT HOW.** *Traps are
 > NAMED, not solved. The construction is yours.*
 
-- [ ] **M1 · THE PRODUCT KNOWS WHAT TIME IT IS**
+- [x] **M1 · THE PRODUCT KNOWS WHAT TIME IT IS**
 
 **THE END:** *a password-reset code is dead ten minutes after it was sent, a session is dead thirty days
 after sign-in, and a rate-limit window slides — so an office that hit a cap this morning can sign in

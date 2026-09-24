@@ -1,4 +1,5 @@
 import { NOW, DAY } from "./taxonomy";
+import { now as clockNow } from "./clock";
 import type { ConsiderationPart } from "./types";
 
 /** Figures are monospace and split from their unit. Coinbase Trending anatomy. */
@@ -72,7 +73,12 @@ export function stamp(ms: number): string {
    countdown on `/work`, the Gantt and every brick card by the pin's age — which
    is a change to what the record SAYS, not to how an age is read.* **Round 22
    owns a deadline that is a real date.** */
-export const present = () => Date.now();
+/* ⛔ ROUND 30 · M1 · ONE HOME. *Round 21's `D8` created this function and three
+   security paths in the spine went on reading the fixture pin instead; `M1`
+   separated the two clocks properly, and `lib/clock.ts` is now the only place
+   this product asks the world what time it is.* **Kept as a name because thirty
+   files call it and it reads better in a figure than `now()` does.** */
+export const present = () => clockNow();
 
 /** How old something is, read against the present — or against any clock the
  *  caller names. Pass `NOW` for the fixture's own reading. */

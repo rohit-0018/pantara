@@ -3710,3 +3710,36 @@ routes share one design"**, as could-not-measure.* ⛔ **A fault reported as a b
 pattern matched product copy.** **The heuristic is deleted: the exit code is the only evidence, and a
 gate stopped by the cap that reports `1` is a bug in that gate rather than something this runner may
 paper over.**
+
+## ROUND 30 · M1 · TWO CLOCKS, SEPARATED RATHER THAN RECONCILED — `lib/clock.ts`, `scripts/expiry.mjs`
+
+**Functional.** ⛔ **`taxonomy.ts`'s `NOW` IS A FIXTURE PIN AND THREE SECURITY PATHS USED IT AS
+WALL-CLOCK TIME.** *Each wrote `NOW + n` and tested it against the same frozen `NOW`, so every
+comparison was a constant:* **no session ever expired** *(a copied cookie was a permanent key to that
+account)*, **no reset code ever expired** *(the screen says ten minutes)*, and **every rate limit was a
+LIFETIME cap** *(three joins per address ever — and an office, a VPN or a mobile network is one
+source)*.
+
+⛔ **THE TRAP THE ROW NAMES IS THAT `NOW` DOES TWO JOBS AND ONLY ONE IS WRONG.** *It also dates the
+generated record, which must stay reproducible.* **So they are separated, not reconciled: `NOW` stays
+the RECORD's clock and `lib/clock.ts` is the WORLD's.** ⚑ *Round 21's `D8` made exactly this separation
+for `ago()` and nothing carried it into the spine — `fmt.ts`'s `present()` now delegates, so there is
+one home rather than two spellings of `Date.now()`.* **`lib/clock.ts` imports nothing, for the same
+reason `lib/joined.ts` and `lib/public.ts` do.**
+
+**Bound to:** *the fixture remaining pinned.* The day the record is generated live, the two clocks
+converge and this file becomes one line of indirection.
+**To reverse:** point the three paths back at `NOW`. ⛔ **Then sessions, codes and caps are all
+permanent again, and `npm run seed` still passes — which is how it survived thirty rounds.**
+
+**And the gate.** ⛔ **`npm run expiry` OWNS ITS OWN DATABASE, AND THAT IS WHAT LETS IT RUN IN THE
+CHAIN.** *These facts can only be driven by writing rows whose timestamps are in the past, and PGlite
+is single-writer per folder — a gate writing to `.data/pantara` would have to stop the dev server,
+which is why `db-seed` is not a link.* **`PANTARA_DB_DIR` points the spine at a temporary folder.**
+⚑ **And it does not wait ten minutes:** *a gate that sleeps for a TTL is a gate nobody runs.* It writes
+the row already past, which is the same question backwards and is what the product will meet.
+
+⚑ **ITS SELFTEST RUNS THE OLD ARITHMETIC BESIDE THE NEW, AND I GOT THE OLD ARITHMETIC WRONG FIRST.**
+*I modelled four attempts at four ages — but `limit.ts` stamped `const at = NOW` on EVERY row, so all
+four carried the same instant.* **Read correctly the test becomes a tautology, and that IS the finding:
+`NOW > NOW - windowMs` is true for every row for ever.**
