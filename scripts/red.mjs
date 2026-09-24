@@ -90,9 +90,20 @@ const CASES = [
     why: "the member navigation sheet offered to a signed-out visitor",
     hurt: () => swap("src/components/MobileNav.tsx",
       "  if (!signedIn) return null;\n\n  return (", "  return (") },
+  /* ⛔ ROUND 31 · P2 · THE MIGRATIONS NOT TRAVELLING. *An EXCLUDE rather than a
+     removed include, because this Next traces them anyway — `@vercel/nft`
+     analyses `fs` usage and `pg.ts` does `readdirSync(join(process.cwd(), …))`.
+     Driven: exclude alone ships ZERO of the 27 and the shipped product boots
+     with an empty schema.* ⚑ **It needs a build, so it is named here and run by
+     hand rather than in the harness** — `npm run red` must stay something a
+     builder runs between commits. */
 ];
 
-/* ⛔ AND THE THREE THAT ARE NOT HERE, NAMED RATHER THAN QUIETLY OMITTED:
+/* ⛔ AND THE FOUR THAT ARE NOT HERE, NAMED RATHER THAN QUIETLY OMITTED:
+     `travel`    — its injury is a config change plus a two-minute `next build`,
+                   and this harness runs between commits. **Driven by hand
+                   2026-09-25: `outputFileTracingExcludes` alone ships 0 of 27
+                   and the gate goes red on every one.**
      `idiolect`  — it fails on the VARIANCE of how members write. Injuring it
                    means writing fake posts into the seeded record, which
                    `npm run seed` would then correctly report as a re-roll.

@@ -4226,3 +4226,43 @@ attached.*
 successful sign-in — and a FAILED sign-in redirects too, so it passed on an account that had never
 been created — and it posted JSON at a door that reads a FORM, because the way in works with
 scripting off (round 25) and `walk`'s no-JavaScript pass is why.*
+
+---
+
+## ROUND 31 · P2 · THE MIGRATIONS TRAVEL WITH WHATEVER SHIPS
+
+**Functional.** ⛔ **`output: "standalone"` — THERE WAS NO SELF-CONTAINED DIRECTORY AT ALL.** *Driven:
+`next.config.ts` declared no `output` mode and `.next/standalone` was "No such file or directory", so
+`next build` produced nothing that could be started away from this repo — **which is the only place
+the row's fault is visible**.* ⚑ *`next start` from the repo root is unaffected and every existing
+gate still works: this adds an output, it does not replace one.*
+
+**Bound to:** *nothing. It is Next's own mode and the row's end asks for the directory by name.*
+**To reverse:** drop it. ⛔ **Then `npm run ships` is the only deploy check again, and it starts the
+built product from the repo root — where `process.cwd()` happens to contain `db/migrations`, which is
+why it has passed over this the whole time.**
+
+⛔ **AND THE ROW'S PREMISE IS FALSE ON THIS NEXT, WHICH I FOUND BY DRIVING IT RATHER THAN BUILDING
+AGAINST IT.** *`BRIEF-31` `P2` says the tracer follows imports, that nothing imports a `.sql`, and
+therefore "every file in that directory, and zero of them traced".* **Driven with no include at all
+and the standalone directory moved aside so nothing was stale: all 27 travelled.** ⛑ *And this
+version's own docs say why, in a sentence I had already read and read past — `@vercel/nft` analyses
+`import`, `require`, **and `fs` usage**, and `pg.ts` does `readdirSync(join(process.cwd(),
+"db/migrations"))`.* **Round 17, applied to a brief instead of a blocker: drive the premise before you
+build against it.**
+
+**`outputFileTracingIncludes` STAYS ANYWAY, AND THAT IS A DECISION.** *What the tracer picks up by
+reading an `fs` call on a computed path is incidental — exactly the kind of thing that stops being
+true when somebody refactors the path or nft tightens its analysis.* **Declared, the guarantee belongs
+to the config; incidental, it belongs to a bundler's inference about a string.**
+
+**Bound to:** *the path being computed at runtime.* If a migration is ever `import`ed, the tracer sees
+it directly and this is redundant.
+**To reverse:** delete it. ⛔ **Then the product ships correctly until the day it does not, and nothing
+says which day that was.**
+
+⚑ **AND THE FIRST INJURY PROVED NOTHING — WHICH IS THE ROUND'S REFRAIN.** *Removing the include left
+27 files in `.next/standalone`, and I read that as "the include is not what makes it pass". It was
+half true: `next build` does not clean `standalone`, so the first run was reading the PREVIOUS
+build's files.* **An injury on a directory a build appends to is not an injury.** *Moved aside, the
+answer was clear — and the honest injury turned out to be an EXCLUDE, which ships 0 of 27.*

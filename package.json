@@ -90,7 +90,8 @@
     "funnel": "node scripts/funnel.mjs",
     "invite": "node scripts/invite.mjs",
     "store": "node scripts/store.mjs",
-    "twostore": "node scripts/twostore.mjs"
+    "twostore": "node scripts/twostore.mjs",
+    "travel": "node scripts/travel.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.8",

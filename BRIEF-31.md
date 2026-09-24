@@ -196,7 +196,7 @@ read-only, so `:97` is where a deploy dies before PGlite is ever constructed.
 
 ---
 
-- [ ] **P2 · THE MIGRATIONS TRAVEL WITH WHATEVER SHIPS**
+- [x] **P2 · THE MIGRATIONS TRAVEL WITH WHATEVER SHIPS**
 
 **THE END:** *A production build, started from a directory that contains only what the build produced,
 boots and applies **every `.sql` file in `db/migrations` at the moment of the build** against an empty
