@@ -5233,3 +5233,36 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 }
 .iv-copy:hover { border-color: var(--color-ink-3); }
 .iv-said { font-size: 11.5px; color: var(--color-ink-3); }
+
+/* ─── ROUND 31 · P3 · A FRESH RECORD LOOKS FRESH ───────────────────────────
+   *refero `pages/830fe238`: one sentence, then the act in the brand fill beside
+   a quiet way to see the fixture. Round 16's rule decides which is which — the
+   brand fill means "this is the control to press", and on an empty surface that
+   is the act that fills it, never the one that shows a sample.* */
+.fr-acts { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; padding-bottom: 8px; }
+.fr-show {
+  font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  padding: 8px 15px; border-radius: var(--r-pill);
+  border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-ink-2);
+}
+.fr-show:hover { border-color: var(--color-ink-3); }
+
+/* ⛔ THE LABEL ON A SAMPLE IS NOT DECORATION AND DOES NOT SCROLL AWAY. *A member
+   who asked to see the fixture must still be able to tell it from their own
+   record a minute later.* */
+.fr-sample-bar {
+  position: sticky; top: 0; z-index: 3;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 9px 14px; margin-bottom: 12px;
+  border-radius: var(--r-sm);
+  background: var(--color-delivered-room); color: var(--color-delivered-deep);
+  font-size: var(--t-meta); line-height: 1.45; font-weight: 560;
+}
+.fr-hide {
+  font: inherit; font-size: var(--t-meta); font-weight: 650; cursor: pointer;
+  padding: 3px 10px; border-radius: var(--r-pill);
+  border: 1px solid currentColor; background: transparent; color: inherit;
+}
+/* ⚑ the sample is dimmed a touch so it never reads as the reader's own at a
+   glance — the one visual difference, and it is legible rather than decorative. */
+.fr-sample { opacity: 0.82; }

@@ -91,7 +91,8 @@
     "invite": "node scripts/invite.mjs",
     "store": "node scripts/store.mjs",
     "twostore": "node scripts/twostore.mjs",
-    "travel": "node scripts/travel.mjs"
+    "travel": "node scripts/travel.mjs",
+    "fresh": "node scripts/fresh.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.8",
