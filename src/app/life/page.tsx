@@ -11,6 +11,7 @@ import { mayReach } from "@/lib/reach";
 import { INTENTS, intentSupply, INTENT_BY_ID, lifeProfile, matchesFor, reasonFor, type IntentId } from "@/lib/life";
 import { MEMBER_BY_HANDLE } from "@/lib/seed";
 import { youAre } from "@/lib/db/session";
+import { hydrateStanding } from "@/lib/db/standing";
 import { hydrate } from "@/lib/db/members";
 import { standingOf } from "@/lib/standing";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
@@ -53,6 +54,9 @@ export default async function Life({ searchParams }: { searchParams: Promise<SP>
      `standard` and meets the gate, which is the honest answer and is already
      written.** */
   await hydrate();
+  /* ⛔ ROUND 28 · L3 · THE STANDING EVENTS A MEMBER CAUSED. *Step ⑤: without
+     it an act writes a row and every figure on this page is unchanged.* */
+  await hydrateStanding();
   const you = await youAre();
   const me = MEMBER_BY_HANDLE[you];
   const paid = PAID.includes((me?.tier ?? "standard") as never);

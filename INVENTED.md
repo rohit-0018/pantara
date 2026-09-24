@@ -3437,3 +3437,38 @@ construction.*
 the drive could press it the ordinary way.
 **To reverse:** delete the route. ⛔ **Then the server-side guard can be removed and every gate stays
 green.**
+
+## ROUND 28 · L3 · A FAILURE WEIGHS 1, A COMPLETION WEIGHS 1/k — `0022_standing.sql`
+
+**Functional.** A completion's weight is `1/k` where k counts prior completions with that
+counterparty. A failure's weight is 1, always, and `k` is still recorded.
+
+⛔ **THE INVENTION IS NOT DISCOUNTING FAILURES, and the record's own model made it tempting to.** *The
+1/k discount exists so eleven deliveries to one counterparty are not eleven independent pieces of
+evidence that you deliver.* **A failure is not evidence that accumulates — it is a thing that
+happened — and discounting the second one would mean failing the same buyer twice costs less than
+failing two buyers once.**
+⚑ *`k` is recorded on a failure anyway, because the ledger replays these rows and a zero would read
+as a missing field rather than as a rule.*
+
+**Bound to:** *the Beta model treating weight as evidence.* Under a different model the asymmetry
+would need restating.
+**To reverse:** `1/k` on both. ⛔ **Then the cheapest way to fail is to fail the same person
+repeatedly.**
+
+## ROUND 28 · L3 · THE ARRIVAL RECORD STOPS SAYING "NOTHING YET" — `components/Arrived.tsx`
+
+**Visual.** The panel's sentence is a condition on `st.events.length`, and when there are events it
+names each job, who accepted it, and what the k-th delivery to that counterparty was worth.
+
+⛔ **THE INVENTION IS THAT THE EMPTY STATE BECAME A BRANCH RATHER THAN A CONSTANT.** *`BRIEF-26`
+ruled that a fresh member seeing nothing is correct, not a gap to fill — and this panel took that as
+licence to say it always.* **`L3` is the round that makes it false: a member delivered real work, it
+was verified, and their own record went on saying nothing had happened.**
+⚑ **AND EVERY ROW NAMES THE JOB.** *The row's words: "a row that names which brick moved it." A score
+that cannot be taken apart on screen is what `L4` is about, one round early.*
+
+**Bound to:** *standing being written by acts.* Before this round the branch could never have been
+reached.
+**To reverse:** the constant. ⛔ **Then the product tells a member who has just been paid that nobody
+has ticked anything of theirs.**

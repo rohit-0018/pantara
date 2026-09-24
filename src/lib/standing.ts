@@ -87,6 +87,18 @@ export interface Standing {
 
 const cache = new Map<string, Standing>();
 
+/* ─── ⛔ ROUND 28 · L3 · THE CACHE HAD NO WAY OUT, AND THE BRIEF NAMED IT ────
+   > *"`standing.ts:88` caches per handle and nothing ever clears it — while
+   > every other overlay in this build has an explicit refresh."*
+   ⛔ **IT IS WORSE THAN A STALE READ: `standingOf` IS CALLED DURING RENDER**, so
+   a figure read once is frozen for the life of the process — and `L3` makes
+   these figures MOVE. *An overlay that tops up the array this was computed from
+   has to invalidate it in the same breath; `lib/db/standing.ts` does.* */
+export function forgetStanding(handle?: string): void {
+  if (handle) cache.delete(handle);
+  else cache.clear();
+}
+
 export function standingOf(handle: string): Standing {
   const hit = cache.get(handle);
   if (hit) return hit;
@@ -100,10 +112,20 @@ export function standingOf(handle: string): Standing {
     else { b += e.weight; failed++; }
   }
   /* Who has ACCEPTED this member's work. One person accepting eleven jobs is one
-     counterparty, not eleven — which is the whole reason the column exists. */
-  const accepters = new Set(
-    APPROVALS.filter((a) => a.by === "issuer" && a.counterparty === handle).map((a) => a.handle),
-  );
+     counterparty, not eleven — which is the whole reason the column exists.
+
+     ⛔ **ROUND 28 · L3 · AND IT IS READ FROM THE EVENTS TOO, NOT ONLY FROM
+     `APPROVALS`.** *Driven at 1440: a member whose first real delivery had just
+     been verified read* **"1 delivery accepted by 0 counterparties"** *— a
+     sentence that contradicts itself in eight words.* **`APPROVALS` is the
+     generated record's approvals array; a real tick writes the `ticks` table,
+     and a real completion event already carries the one fact this set is
+     for.** ⚑ *A union, because a seeded member's history is in `APPROVALS` and
+     a real member's is in their events, and both are true.* */
+  const accepters = new Set([
+    ...APPROVALS.filter((a) => a.by === "issuer" && a.counterparty === handle).map((a) => a.handle),
+    ...events.filter((e) => e.kind === "completion").map((e) => e.counterparty),
+  ]);
 
   const mean = a / (a + b);
   const lo = betaQuantile(0.05, a, b) * 100;

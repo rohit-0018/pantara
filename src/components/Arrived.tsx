@@ -10,6 +10,7 @@ import { fromConsent } from "@/lib/answers";
 import { ASKED } from "@/lib/asked";
 import { ProfileEdit } from "./ProfileEdit";
 import { date } from "@/lib/fmt";
+import { standingOf } from "@/lib/standing";
 
 /* ─── ROUND 22 · E1 + E2 · THE RECORD OF A MEMBER WHO JUST WALKED IN ────────
 
@@ -38,6 +39,8 @@ export function Arrived({ m, isYou, named = [] }: {
    *  seeded — and it is the first thing a real member would look for.* */
   named?: NamedIn[];
 }) {
+  /* ⛔ ROUND 28 · L3 · the member's own standing, from the log the acts write. */
+  const st = standingOf(m.handle);
   const seen = fromConsent(m.consent);
   const said: { k: string; v: React.ReactNode }[] = [
     { k: "Handle", v: <span className="fig">@{m.handle}</span> },
@@ -110,15 +113,62 @@ export function Arrived({ m, isYou, named = [] }: {
           </div>
         </Panel>
 
+        {/* ─── ⛔ ROUND 28 · L3 · AND IT STOPS SAYING "NOTHING YET" THE MOMENT SOMETHING HAPPENS ──
+            > # ⛔ **THIS PANEL SAID "Nobody has ticked anything of yours" UNCONDITIONALLY, AND `L3` IS THE ROUND THAT MAKES IT FALSE.**
+            > *Driven: a member joined, took a real job, delivered it, the issuer
+            > ticked it — and their own record went on saying nothing had
+            > happened.* **His sentence is the whole point: "as they use their
+            > account things will fall into place."**
+            ⚑ **THE EMPTY STATE IS STILL THE HONEST ANSWER WHEN IT IS TRUE**, and
+            `BRIEF-26`'s ruling stands: a fresh member seeing nothing is correct,
+            not a gap to fill. *What is new is that it is now a CONDITION rather
+            than a constant.* */}
         <Panel>
           <div style={{ display: "grid", gap: 9 }}>
             <Label>What the record holds beyond that</Label>
-            <span style={{ fontSize: 13, lineHeight: 1.55, color: "var(--color-ink-2)" }}>
-              Nothing yet.{" "}
-              <b style={{ fontWeight: 700 }}>Nobody has ticked anything{isYou ? " of yours" : ""}</b> — on this platform a
-              record is written by the people you finish work with, so it starts empty and stays honest.
-              {isYou ? " Take a job or post an ask, and the first row here will be somebody else's word for it." : ""}
-            </span>
+            {st.events.length === 0 ? (
+              <span style={{ fontSize: 13, lineHeight: 1.55, color: "var(--color-ink-2)" }}>
+                Nothing yet.{" "}
+                <b style={{ fontWeight: 700 }}>Nobody has ticked anything{isYou ? " of yours" : ""}</b> — on this platform a
+                record is written by the people you finish work with, so it starts empty and stays honest.
+                {isYou ? " Take a job or post an ask, and the first row here will be somebody else's word for it." : ""}
+              </span>
+            ) : (
+              <>
+                <span style={{ fontSize: 13, lineHeight: 1.55, color: "var(--color-ink-2)" }}>
+                  <b style={{ fontWeight: 700 }}>{st.delivered}</b>{" "}
+                  {st.delivered === 1 ? "delivery accepted" : "deliveries accepted"} by{" "}
+                  <b style={{ fontWeight: 700 }}>{st.acceptedBy}</b>{" "}
+                  {st.acceptedBy === 1 ? "counterparty" : "counterparties"}
+                  {st.failed > 0 ? <>, and <b style={{ fontWeight: 700 }}>{st.failed}</b> that did not land</> : null}.
+                  {" "}Standing <b className="fig" style={{ fontWeight: 700 }}>{st.score}</b>, between{" "}
+                  <span className="fig">{st.lo}</span> and <span className="fig">{st.hi}</span> — the band is how sure the
+                  record is, and it narrows as more people tick.
+                </span>
+                {/* ⛔ AND EVERY ROW NAMES THE JOB THAT MOVED IT. *The row's own
+                    words: "a row that names which brick moved it."* */}
+                <div style={{ display: "grid", gap: 6, marginTop: 2 }}>
+                  {st.events.slice(-6).reverse().map((e) => (
+                    <div key={e.id} style={{
+                      display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto", gap: 10, alignItems: "baseline",
+                      paddingBottom: 6, borderBottom: "1px solid var(--color-line-2)",
+                    }}>
+                      <Link href={`/brick/${e.brick}`} className="fig"
+                        style={{ fontSize: 13, fontWeight: 700, textDecoration: "underline", textUnderlineOffset: 3 }}>
+                        {e.brick}
+                      </Link>
+                      <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
+                        {e.kind === "completion" ? "accepted by" : "did not land with"} @{e.counterparty}
+                        {e.k > 1 ? ` · their ${e.k}${e.k === 2 ? "nd" : e.k === 3 ? "rd" : "th"} with you, worth ${e.weight.toFixed(2)}` : ""}
+                      </span>
+                      <span style={{ fontSize: 11.5, color: e.kind === "completion" ? "var(--color-verified-deep)" : "var(--color-disputed-deep)", fontWeight: 650 }}>
+                        {e.kind === "completion" ? "accepted" : "failed"}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
         </Panel>
 

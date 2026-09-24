@@ -7,6 +7,7 @@ import { FollowRow } from "@/components/Follow";
 import { followersOf, followingOf, isFollowing, suggestions } from "@/lib/social";
 import { MEMBER_BY_HANDLE, BRICKS } from "@/lib/seed";
 import { youAre } from "@/lib/db/session";
+import { hydrateStanding } from "@/lib/db/standing";
 import { hydrate } from "@/lib/db/members";
 import { standingOf } from "@/lib/standing";
 import { SURFACE_HUE } from "@/lib/palette";
@@ -41,6 +42,9 @@ export default async function RecordList({ params }: { params: Promise<{ handle:
      member met somebody else's life on it.* ⚑ `npm run me` is the ledger of
      what is left; this file came off it in `K4`. */
   await hydrate();
+  /* ⛔ ROUND 28 · L3 · THE STANDING EVENTS A MEMBER CAUSED. *Step ⑤: without
+     it an act writes a row and every figure on this page is unchanged.* */
+  await hydrateStanding();
   const you = await youAre();
 
   const { handle, list } = await params;

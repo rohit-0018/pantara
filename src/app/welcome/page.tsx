@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { FellBack } from "@/components/FellBack";
 import { reachable } from "@/lib/db/pg";
+import { hydrateStanding } from "@/lib/db/standing";
 import { MarkGrid } from "@/components/Mark";
 import { Canvas } from "@/components/Canvas";
 import { Arrival } from "@/components/Arrival";
@@ -71,6 +72,10 @@ const mfig = (v: number) => { const m = money(v); return `£${m.figure}${m.unit}
 type SP = Record<string, string | string[] | undefined>;
 
 export default async function Welcome({ searchParams }: { searchParams: Promise<SP> }) {
+  /* ⛔ ROUND 28 · L3 · the front door quotes standing too, and a figure built
+     from a fixture-only log on the one page a stranger reads first is the
+     oldest fault in this product wearing a new number. */
+  await hydrateStanding();
   const sp = await searchParams;
   /* ⛔ ROUND THREE · INVENTION ② · WHICH SIDE ARE YOU ON.
      `CLAUDE.md`'s first line is "anyone can ask for anything and anyone can

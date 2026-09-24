@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { youAre } from "@/lib/db/session";
+import { hydrateStanding } from "@/lib/db/standing";
 import { takeJob } from "@/server/acts/takeJob";
 import { disputeJob } from "@/server/acts/disputeJob";
 import { rescopeJob } from "@/server/acts/rescopeJob";
@@ -68,6 +69,9 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
      the table and nothing on any screen**, which the template calls a leak
      rather than a feature. */
   await hydrateJobs();
+  /* ⛔ ROUND 28 · L3 · THE STANDING EVENTS A MEMBER CAUSED. *Step ⑤: without
+     it an act writes a row and every figure on this page is unchanged.* */
+  await hydrateStanding();
   /* ⛔ ROUND 27 · K2 · AND THE SETTLEMENTS A MEMBER CAUSED. *Step ⑤: without
      this, two members agree how a dispute ends, the money moves in the
      database, and this page — the one they agreed it on — says nothing.* */

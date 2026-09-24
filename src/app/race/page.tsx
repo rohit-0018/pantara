@@ -17,6 +17,7 @@ import { compact, ordinal, money } from "@/lib/fmt";
 import { standingOf } from "@/lib/standing";
 import { MEMBER_BY_HANDLE } from "@/lib/seed";
 import { youAre } from "@/lib/db/session";
+import { hydrateStanding } from "@/lib/db/standing";
 import { hydrate } from "@/lib/db/members";
 
 export const metadata = pageMeta("race");
@@ -89,6 +90,9 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
      the standing panel is already behind `meRank >= 0`. **The structure was
      right and the subject was wrong**, which is the whole of this row. */
   await hydrate();
+  /* ⛔ ROUND 28 · L3 · THE STANDING EVENTS A MEMBER CAUSED. *Step ⑤: without
+     it an act writes a row and every figure on this page is unchanged.* */
+  await hydrateStanding();
   const you = await youAre();
   const meRank = list.findIndex((e) => e.handle === you);
 

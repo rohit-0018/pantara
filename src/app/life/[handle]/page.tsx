@@ -15,6 +15,7 @@ import { SpringNum, Dial, StackBar } from "@/components/draw";
 import { Avatar } from "@/components/Picture";
 import { MEMBER_BY_HANDLE, BRICKS, ACTIVE } from "@/lib/seed";
 import { youAre } from "@/lib/db/session";
+import { hydrateStanding } from "@/lib/db/standing";
 import { hydrate } from "@/lib/db/members";
 import { standingOf } from "@/lib/standing";
 import { mutuals, neighbours, other } from "@/lib/network";
@@ -47,6 +48,9 @@ export default async function LifePage({ params }: { params: Promise<{ handle: s
      `ines`'s Life page said it to every reader, nobody could see their own, and
      the mutuals strip counted her connections into somebody else's profile.* */
   await hydrate();
+  /* ⛔ ROUND 28 · L3 · THE STANDING EVENTS A MEMBER CAUSED. *Step ⑤: without
+     it an act writes a row and every figure on this page is unchanged.* */
+  await hydrateStanding();
   const you = await youAre();
   const isMe = handle === you;
   const s = standingOf(handle);

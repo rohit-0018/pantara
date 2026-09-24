@@ -13,6 +13,7 @@ import { Probe } from "@/components/Probe";
 import { SpringNum, StackBar, Columns } from "@/components/draw";
 import { SOCIETIES, MEMBERSHIPS, APPLICATIONS, BRICKS, ACTIVE, MEMBER_BY_HANDLE } from "@/lib/seed";
 import { youAre } from "@/lib/db/session";
+import { hydrateStanding } from "@/lib/db/standing";
 import { hydrate } from "@/lib/db/members";
 import { hydrateSocieties } from "@/lib/db/societies";
 import { OpenARoom } from "@/components/OpenARoom";
@@ -74,6 +75,9 @@ export default async function Societies() {
      is in, the door cards read "you are a member", and "In your rooms" counted
      98 jobs behind doors the reader has never been through.* */
   await hydrate();
+  /* ⛔ ROUND 28 · L3 · THE STANDING EVENTS A MEMBER CAUSED. *Step ⑤: without
+     it an act writes a row and every figure on this page is unchanged.* */
+  await hydrateStanding();
   /* ⛔ ROUND 28 · L2 · and the rooms members have made. */
   await hydrateSocieties();
   const you = await youAre();

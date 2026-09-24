@@ -12,6 +12,7 @@ import { BrickCard } from "@/components/brick";
 import { graphFor, type GraphMode, edges, neighbours, other, reach, capabilityInventory, concentration, reachableCapitalAndPermissions, blockedVentures, stalledBlocks, unblock, verticals, myRooms, sharesRoom, formationSeries, route } from "@/lib/network";
 import { BRICKS, BRICK_BY_CODE, MEMBER_BY_HANDLE, ACTIVE, VENTURES, SOCIETIES } from "@/lib/seed";
 import { youAre } from "@/lib/db/session";
+import { hydrateStanding } from "@/lib/db/standing";
 import { hydrate } from "@/lib/db/members";
 import { ExportSubgraph } from "@/components/ExportSubgraph";
 import { Verticals } from "@/components/Verticals";
@@ -46,6 +47,9 @@ export default async function Network({ searchParams }: { searchParams: Promise<
      her relationships as a file.* **Every function here already took a handle;
      not one of them was being given the reader's.** */
   await hydrate();
+  /* ⛔ ROUND 28 · L3 · THE STANDING EVENTS A MEMBER CAUSED. *Step ⑤: without
+     it an act writes a row and every figure on this page is unchanged.* */
+  await hydrateStanding();
   const you = await youAre();
   const myEdges = neighbours(you);
   const r = reach(you);

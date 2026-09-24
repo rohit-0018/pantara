@@ -186,7 +186,40 @@ object, so no act could check a bar even if a join act existed.** And the join c
 > societies get their stored values, and how `L4`'s later re-derivation of the bars reaches them, is
 > yours to decide and to write down in the round ledger.**
 
-- [ ] **L3 · WORK MOVES YOUR STANDING**
+- [x] **L3 · WORK MOVES YOUR STANDING**
+
+> ✅ **CLOSED — `npm run standing` is 6 assertions, driven to fail, and it is link 47 of `npm run
+> walk`.** *`0022_standing.sql`, `lib/db/standing.ts`, and three acts that had never touched a score.*
+>
+> ⛔ **VERIFICATION IS WHAT COUNTS, AND THE DRIVE ASSERTS THE NEGATIVE FIRST.** *`types.ts:19` defines
+> `delivered` as "holder says done, awaiting verification" — an event on that is a member moving their
+> own score by asserting they finished.* **So the holder takes it, declares it done, and NOTHING moves;
+> the issuer ticks, and it does.**
+>
+> ⛔ **THE RECORD'S OWN RULE IS THE ONE MATCHED — `seed.ts:1406` — so `disputeJob` and `returnJob` write
+> failures.** ⚑ **AND A FAILURE'S WEIGHT IS 1, NOT 1/k, WHICH IS A DECISION:** *the 1/k discount exists
+> so eleven deliveries to one counterparty are not eleven independent pieces of evidence that you
+> deliver. A failure is not evidence that accumulates — and discounting the second would mean failing
+> the same buyer twice costs less than failing two buyers once.*
+> ⛑ *Expiry moves nothing and the issuer side moves nothing — both are the row's own decisions and
+> both are unchanged.*
+>
+> ⛔ **THE KEY IS `(handle_id, job, kind)`, NOT `(handle_id, job)`, AND THE ROW EXPLAINS WHY:**
+> *`returnJob` reopens a job and `takeJob` lets any non-issuer retake it — **so the same member can
+> fail a job and later complete it**.* **One failure and one completion on one job is a real history;
+> two completions is the double count the rule forbids.**
+>
+> ⛑ **THE TRAP THE BRIEF NAMED COST NOTHING BECAUSE IT WAS NAMED.** *`standing.ts` cached per handle
+> and nothing cleared it — worse than a stale read, because `standingOf` is called during render, so a
+> figure read once was frozen for the life of the process.* **`forgetStanding()` exists and the overlay
+> calls it in the same breath as the top-up.**
+>
+> ⛔ **AND TWO PRODUCT FAULTS THE DRIVE FOUND THAT THE ROW DID NOT ASK ABOUT.** *`components/Arrived.tsx`
+> said **"Nobody has ticked anything of yours"** unconditionally — so a member who had just had real
+> work verified read that their record held nothing.* **And when it was fixed, the 1440 render said
+> "1 delivery accepted by 0 counterparties"** — `acceptedBy` counted `APPROVALS`, the generated array,
+> and a real tick writes the `ticks` table. *A figure and the figure beside it are one read or they are
+> two facts, which is `L1`'s lesson one surface over.*
 
 **THE END:** *a real member delivers a real brick, it is verified, and a real number changes — in a row
 that names which brick moved it.*

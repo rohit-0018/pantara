@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import { noteRead } from "@/lib/db/reached";
+import { hydrateStanding } from "@/lib/db/standing";
 import Link from "next/link";
 import { pageMeta } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
@@ -59,6 +60,9 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
      member met somebody else's life on it.* ⚑ `npm run me` is the ledger of
      what is left; this file came off it in `K4`. */
   await hydrate();
+  /* ⛔ ROUND 28 · L3 · THE STANDING EVENTS A MEMBER CAUSED. *Step ⑤: without
+     it an act writes a row and every figure on this page is unchanged.* */
+  await hydrateStanding();
   const you = await youAre();
 
   const sp = await searchParams;

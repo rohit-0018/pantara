@@ -23,6 +23,8 @@
 import { tx } from "@/lib/db/pg";
 import { viewer } from "@/lib/db/session";
 import { refreshJobs } from "@/lib/db/jobs";
+import { refreshStanding } from "@/lib/db/standing";
+import { uuidv7 } from "@/lib/db/uuid";
 import { did, refused, type Did, mustBeVerified } from "./_shape";
 
 export async function tickJob(code: string): Promise<Did> {
@@ -64,12 +66,43 @@ export async function tickJob(code: string): Promise<Did> {
     }
 
     /* ⛔ BOTH, OR NOTHING MOVES. */
+    const at = Date.now();
     const closed = await q<{ state: string }>(
       `update jobs set state = 'verified', moved_at = $1
         where label = $2
           and (select count(*) from ticks t join jobs j2 on j2.id = t.job_id where j2.label = $2) = 2
         returning state`,
-      [Date.now(), code]);
+      [at, code]);
+
+    /* ─── ⛔ ROUND 28 · L3 · AND THE HOLDER'S STANDING MOVES ─────────────────
+       > # ⛔ **`grep -rn "standing" src/server/acts/` USED TO EXIT 1 WITH ZERO OUTPUT.**
+       > *His own sentence is why: "as they use their account things will fall
+       > into place." A real member could deliver a real brick and every figure
+       > about them stayed where the fixture left it.*
+       ⛔ **VERIFICATION IS WHAT COUNTS, NOT DELIVERY.** *`types.ts:19` defines
+       `delivered` as "holder says done, awaiting verification" — an event on
+       that is a member moving their own score by asserting they finished.*
+       **This runs only on the transition that needs both ticks.**
+       ⛔ **AND THE k-TH DELIVERY TO ONE COUNTERPARTY IS WORTH 1/k**, counted in
+       the statement from the rows already there, so two ticks racing cannot
+       both read k=1. *The `unique (handle_id, job, kind)` is the second guard:
+       an act that runs twice writes one row.* */
+    if (closed.length) {
+      await q(
+        `insert into standing_events (id, handle_id, job, kind, counterparty, weight, k, at)
+         select $1::uuid, j.holder, j.label, 'completion', mi.label,
+                1.0 / (1 + (select count(*) from standing_events e2
+                             where e2.handle_id = j.holder and e2.counterparty = mi.label
+                               and e2.kind = 'completion')),
+                1 + (select count(*) from standing_events e3
+                      where e3.handle_id = j.holder and e3.counterparty = mi.label
+                        and e3.kind = 'completion'),
+                $2::bigint
+           from jobs j join members mi on mi.id = j.issuer
+          where j.label = $3::text and j.holder is not null
+         on conflict (handle_id, job, kind) do nothing`,
+        [uuidv7(at), at, code]);
+    }
     return { side, closed: closed.length > 0 };
   });
 
@@ -78,6 +111,7 @@ export async function tickJob(code: string): Promise<Did> {
       "Only the two parties tick, only once each, and only after it is delivered.",
       "not-yours");
   /* ⛔ STEP ⑤: the next read sees it. A write nobody can see is a leak. */
+  refreshStanding();
   refreshJobs();
   return did(
     out.closed

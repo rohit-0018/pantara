@@ -13,6 +13,7 @@ import { atlas } from "@/lib/atlas";
 import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE, STATE_MEANS, inkOn } from "@/lib/palette";
 import { BRICKS, MEMBER_BY_HANDLE, ACTIVE } from "@/lib/seed";
 import { youAre } from "@/lib/db/session";
+import { hydrateStanding } from "@/lib/db/standing";
 import { hydrate } from "@/lib/db/members";
 import { NOW, DAY, DOMAIN_BY_ID, DOMAINS } from "@/lib/taxonomy";
 import { standingOf } from "@/lib/standing";
@@ -52,6 +53,9 @@ const LOOP: { state: BrickState; who: string }[] = [
    normal, as they use their account things will fall into place" — his.*     */
 export default async function Home() {
   await hydrate();
+  /* ⛔ ROUND 28 · L3 · THE STANDING EVENTS A MEMBER CAUSED. *Step ⑤: without
+     it an act writes a row and every figure on this page is unchanged.* */
+  await hydrateStanding();
   const you = await youAre();
 
   const s = standingOf(you);

@@ -28,6 +28,7 @@ import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
 import { ringFor } from "@/lib/rings";
 import { date, ago, totalGbp, compact , money } from "@/lib/fmt";
 import { namedIn, type NamedIn } from "@/lib/db/mentions";
+import { hydrateStanding } from "@/lib/db/standing";
 import { hydrate } from "@/lib/db/members";
 import { JOINED } from "@/lib/joined";
 import { youAre, viewer } from "@/lib/db/session";
@@ -61,6 +62,9 @@ export default async function Record({ params }: { params: Promise<{ handle: str
      member met somebody else's life on it.* ⚑ `npm run me` is the ledger of
      what is left; this file came off it in `K4`. */
   await hydrate();
+  /* ⛔ ROUND 28 · L3 · THE STANDING EVENTS A MEMBER CAUSED. *Step ⑤: without
+     it an act writes a row and every figure on this page is unchanged.* */
+  await hydrateStanding();
   const you = await youAre();
 
   const { handle } = await params;

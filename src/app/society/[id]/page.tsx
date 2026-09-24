@@ -13,6 +13,7 @@ import { SpringNum, StackBar, Columns } from "@/components/draw";
 import { Avatar } from "@/components/Picture";
 import { SOCIETIES, MEMBERSHIPS, APPLICATIONS, BRICKS, MEMBER_BY_HANDLE } from "@/lib/seed";
 import { youAre } from "@/lib/db/session";
+import { hydrateStanding } from "@/lib/db/standing";
 import { hydrate } from "@/lib/db/members";
 import { hydrateSocieties } from "@/lib/db/societies";
 import { barClauses } from "@/lib/bar";
@@ -46,6 +47,9 @@ export default async function Society({ params }: { params: Promise<{ id: string
      member met somebody else's life on it.* ⚑ `npm run me` is the ledger of
      what is left; this file came off it in `K4`. */
   await hydrate();
+  /* ⛔ ROUND 28 · L3 · THE STANDING EVENTS A MEMBER CAUSED. *Step ⑤: without
+     it an act writes a row and every figure on this page is unchanged.* */
+  await hydrateStanding();
   /* ⛔ ROUND 28 · L2 · AND THE SOCIETIES A MEMBER MADE. *The table was two
      columns until this round; `hydrateSocieties()` tops up `SOCIETIES` and
      `MEMBERSHIPS` so a room created through the product resolves here without
