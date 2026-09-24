@@ -3299,3 +3299,38 @@ enforce.*
 can never receive — and the product says exactly that rather than pretending.
 **To reverse:** a `reference` column. ⛔ **Then this platform holds bank details, and that is a
 different company with different obligations.**
+
+## ROUND 27 · K4 · A SECTION IS STATED OR AWAITING, AND SAYS WHICH — `lib/promises.ts`
+
+**Functional.** Every clause carries `standing: "stated" | "awaiting"`. A stated one describes a
+mechanism from the code that implements it and links to the surface where it runs. An awaiting one
+renders as a `Refusal` naming what is missing and whose it is.
+
+⛔ **THE INVENTION IS THAT A TERMS PAGE CAN BE HALF-WRITTEN AND STILL BE HONEST, IF THE HALVES LOOK
+DIFFERENT.** *The row's rule was "a placeholder that says so is honest; invented terms are not". The
+failure mode it does not name is the one in between: real sections and placeholder sections set in
+the same type, which reads as a finished document with vague bits.* **So the difference is rendered —
+a refusal panel, an amber rule in the contents, and a count before any section is opened.**
+⚑ **AND A `stated` SECTION IS NOT LEGAL TEXT EITHER.** *It is a description of a mechanism, which is
+the thing a lawyer would be asked to write terms ABOUT.*
+
+**Bound to:** *there being no lawyer's words yet.* When there are, the awaiting sections become
+stated and the distinction stops doing any work.
+**To reverse:** one list, one type. ⛔ **Then the page reads as a finished document and the holes in
+it are invisible.**
+
+## ROUND 27 · K4 · `/help` HAS NO FORM, AND THAT IS THE DECISION
+
+**Functional.** Four self-answerable questions, each with a door to the surface that answers it, and
+one address from `PANTARA_SUPPORT_ADDRESS` — or an honest refusal when it is not set.
+
+⛔ **THE INVENTION IS REFUSING TO BUILD THE CONTACT FORM.** *There is no ticket table, no inbox for a
+message to land in, and nobody staffing one — `lib/db/mail.ts` cannot even send.* **A form that
+swallows a message into a table nobody reads is worse than no form, and this repo has paid for that
+twice: `ROUND-15`'s dismissal control that stored nothing, and round 11's "`Book a call` writes a row
+nobody can open."**
+
+**Bound to:** *nobody answering.* The day somebody does, the address is set and the page changes by
+one environment variable.
+**To reverse:** a form. ⛔ **Then a member who is stuck writes into a table and waits for a reply that
+was never possible.**

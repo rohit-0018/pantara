@@ -175,7 +175,35 @@ they finish it.
 > one that pays money out to third parties are different regulated products, with different partners
 > and different onboarding.* **This row is why the integrations list must reach him this week.**
 
-- [ ] **K4 · THE PRODUCT SAYS WHAT IT IS AND WHAT IT PROMISES**
+- [x] **K4 · THE PRODUCT SAYS WHAT IT IS AND WHAT IT PROMISES**
+
+> ✅ **CLOSED — `npm run promises` is 8 assertions, driven to fail, and it is in `npm run walk`.**
+> *`/promises` (two documents on one route), `/help`, `lib/promises.ts`, a footer in the `Shell`.*
+>
+> ⛔ **EVERY SECTION IS ONE OF TWO KINDS AND SAYS WHICH.** *A `stated` section describes something the
+> product ALREADY DOES, from the code that does it, with a door to the surface where it can be seen —
+> four of them. An `awaiting` section is a hole with a name on it — three.* **A page where half the
+> sections are real and half are placeholders, all in the same type, is worse than one with no
+> sections at all**, so an unwritten section is a `Refusal` and is marked in the contents rail too.
+>
+> ⛔ **§ AUDIT — HIS LIABILITY SENTENCE IS NOT IN THIS TREE AND NOT IN THE DESK'S FILES.** *`grep` for
+> `on behalf`, `principal` and `liability` across `FOUNDER-REQUIREMENTS.md` and `MARKET-KNOWLEDGE.md`
+> returns nothing that is his sentence.* **`CLAUDE.md`: "the founder's words are the input and a guess
+> is a forgery."** *So the SECTION exists, it is marked unwritten, and it names exactly whose words
+> are missing — and `npm run promises` asserts in the opposite direction from the row: it fails if a
+> builder has written law.* ⚑ **Driven: turning that one section into invented legalese fires two
+> findings.**
+>
+> ⛑ **AND `/help` DOES NOT INVENT A SUPPORT DESK.** *There is no ticket table, no inbox for it to land
+> in and nobody staffing one — `lib/db/mail.ts` cannot send an email.* **A form that swallows a
+> message into a table nobody reads is worse than no form, and this product has learned that twice
+> already** (`ROUND-15`'s dismissal control that stored nothing; round 11's "`Book a call` writes a
+> row nobody can open"). *It answers the four things a stuck member is usually asking, each with a
+> door, and names an address that is an environment variable he sets.*
+>
+> ⚑ *The footer is in the `Shell`, not in twenty-one pages — `Rail.tsx` paid for that lesson in round
+> 15. Sources: `notes/promises-sources.md`, Refero `52c2dd8e` (Shopify) with the image opened; the
+> third column of Twitch `07a5ea39` refused, because a document switcher is a menu for a list of two.*
 
 **THE END:** *terms, privacy and a way to reach a human exist as surfaces, and the liability position
 he stated in his own words appears somewhere a member can read it.*

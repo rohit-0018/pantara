@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ActBtn } from "./ActBtn";
 import { Label, Panel, Refusal, Money } from "./prim";
 import { namePayoutDestination } from "@/server/acts/namePayoutDestination";
@@ -81,6 +82,17 @@ export function WhereYouArePaid({ owed, destinations, payouts }: {
             {NO_PARTNER.needs} Waiting on {NO_PARTNER.waitingOn}.
           </Refusal>
         )}
+
+        {/* ⛔ ROUND 27 · K4 · THE DOOR OUT, AND THE ROW NAMES THIS SCREEN BY
+            NAME: *"a member who is stuck on money has a door out of the money
+            surface — today the one screen where money can be visibly wrong
+            offers no way to reach anybody."* ⚑ It sits under the acts rather
+            than at the foot of the page, because the moment a member needs it
+            is the moment an act did not do what they expected. */}
+        <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
+          If a figure here is wrong, or money has not arrived,{" "}
+          <Link href="/help" style={{ textDecoration: "underline", textUnderlineOffset: 3 }}>this is how you reach a person</Link>.
+        </span>
 
         {/* ⛔ EVERY ASK, INCLUDING THE REFUSED ONES — the row is the point. */}
         {payouts.length > 0 && (

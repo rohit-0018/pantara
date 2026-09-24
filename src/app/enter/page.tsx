@@ -127,7 +127,9 @@ export default async function Enter({ searchParams }: { searchParams: Promise<SP
             cannot be entered.* */}
         <span className="en-note">
           The members the platform wrote are scenery: they have no password and
-          nobody can sign in as them. <Link href="/welcome">What Pantara is</Link>.
+          nobody can sign in as them. <Link href="/welcome">What Pantara is</Link>,{" "}
+          {/* ⛔ ROUND 27 · K4 · and what it promises, before you agree to it. */}
+          <Link href="/promises">what it promises</Link>.
         </span>
       </div>
     </Shell>

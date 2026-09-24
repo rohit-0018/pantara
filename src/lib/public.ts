@@ -54,6 +54,11 @@ export const PUBLIC = [
   "/forgot",       // the surface: ask, then type the code and a new password
   "/api/forgot",   // ask for a code
   "/api/reset",    // spend it, set the password, end every session
+  /* ⛔ ROUND 27 · K4 · A PERSON DECIDING WHETHER TO JOIN READS THE TERMS
+     BEFORE THEY JOIN, NOT AFTER. *A promises page behind a session is a
+     promises page for people who have already agreed to it.* */
+  "/promises",     // what this platform promises, and what it holds
+  "/help",         // and how to reach a person
 ] as const;
 
 /** ⛔ PREFIX MATCH, because `/onboarding` carries steps and `/enter` carries a

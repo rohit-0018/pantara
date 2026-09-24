@@ -117,6 +117,10 @@ export const EXAMPLE = {
      empty `/forgot` is one field, and the screen that holds the code, the new
      password and the answer panel is what a gate should be reading. */
   "/forgot": "/forgot?at=nobody%40pantara.test&sent=1",
+  /* ⛔ ROUND 27 · K4 · the second document is the one with more holes in it, so
+     it is the one a gate should load. */
+  "/promises": "/promises?d=held",
+  "/help": "/help",
 };
 
 /** ⛔ THE POPULATION, AND WHAT IT COULD NOT RESOLVE. A caller that ignores

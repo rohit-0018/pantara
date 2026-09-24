@@ -85,6 +85,23 @@ export function Shell({
               claim is about all of what follows.* */}
           <FellBack />
           <PageIn>{children}</PageIn>
+          {/* ─── ROUND 27 · K4 · THE FOOT OF EVERY SCREEN ──────────────────
+              ⛔ **THE ROW: "terms and privacy are routes, REACHABLE FROM THE
+              DOOR AND THE FOOTER."** *There was no footer. Twenty-one places
+              and not one of them said what this platform promises or how to
+              reach a person.*
+              ⚑ **IT IS THREE LINKS AND A SENTENCE, and it is in the `Shell`
+              rather than in twenty-one pages** — the lesson `Rail.tsx` paid for
+              in round 15: chrome that each page renders for itself is chrome
+              that disagrees with itself. */}
+          <footer className="foot">
+            <span>Pantara is a record. Nothing moves until both sides say so.</span>
+            <nav>
+              <Link href="/promises">What we promise</Link>
+              <Link href="/promises?d=held">What we hold</Link>
+              <Link href="/help">Reach a person</Link>
+            </nav>
+          </footer>
         </main>
     </div>
   );

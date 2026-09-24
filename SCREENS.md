@@ -243,6 +243,22 @@ not how a screen LOOKS but how it is ORDERED and where the action sits.**
 - **onward:** /enter
 - **facts:** an address, and the answer to it says **nothing about whether an account exists** — the same rule `whoOwns` keeps at the door, and the reason two of the six reference flows in `notes/reset-sources.md` were refused · ⛔ **the form does not go away when the answer arrives**, and the address is quoted back, so a mistyped one can be SEEN rather than reported — Refero `79c3c43d` · the code and the new password in **one step**, because the member has the email open — Refero `9ac3167f` · the one password rule stated **under the field it governs**, and it is length, because a list of character classes is theatre · ⛔ **the act names its own consequence: "Set it and sign out everywhere"** — every session on the account ends, including one somebody else is holding · the resend at the foot, out of the way of the act · ⚑ *it works with scripting off: two plain form posts and the state in the address.*
 
+### `/promises`
+- **for:** What this platform promises, and what it holds about you.
+- **primary:** none — **this is the second pure record case after `/race`.** A document is read, not acted on; the acts it points at live on the surfaces it names, and the way out at the foot is a door to a person rather than a control on the document.
+- **first:** What this platform knows about you, and who else sees it
+- **second:** Last changed
+- **onward:** /help
+- **facts:** ⛔ **every section is one of two kinds and says which** — something the product already does, described from the code that does it, or a hole with a name on it · a `stated` section carries a door to the surface where it can be seen · ⛔ **an `awaiting` section is a refusal, not body text**, and it is marked in the contents rail before a single section is opened · the contents says how many are unwritten · ⛔ **no legal text is written here by a builder, and `npm run promises` fails if any appears** · two documents, two chips, one route — a switcher is a menu for a list of two.
+
+### `/help`
+- **for:** Reaching a person when the product cannot explain itself.
+- **primary:** Your money
+- **first:** Something is wrong
+- **second:** Most of what looks like a fault on this platform is a state it can already explain.
+- **onward:** /money
+- **facts:** four things a stuck member is usually asking, each with a door to the surface that answers it · ⛔ **no form, and that is the decision**: there is no ticket table, no inbox for one to land in and nobody staffing it, and a form that swallows a message is worse than none · the address is an environment variable he sets, and until he does the page says so rather than implying a person is there.
+
 ### `/evidence/in`
 - **for:** The hundred and sixty answers your visibility figure was counted from.
 - **primary:** Turn it into work
