@@ -137,8 +137,26 @@ const refusedMake = await pH.evaluate(async () => {
     body: JSON.stringify({ note: "a gate trying it on", cap: "5" }) });
   return { status: r.status, body: await r.json().catch(() => ({})) };
 }).catch(() => null);
-const houseOnly = !!refusedMake && refusedMake.body?.ok !== true;
-if (!houseOnly) findings.push("⛔ an account that is not the house made an invitation");
+/* ─── ⛔ ROUND 29 · N2 · A 500 USED TO PRINT A TICK HERE ────────────────────
+   > # ⛔ **THIS ASKED ONLY `body.ok !== true`, WHICH IS TRUE OF A CRASH.**
+   > *And the act WAS crashing: `makeInvite.ts:42` filtered on `m.tier` against
+   > a column that did not exist — Postgres `42703`, HTTP 500 — so this line
+   > printed `✓ only the house makes an invitation` about a guard that had never
+   > once run.* **The strongest possible false green: the check was reading the
+   > product's failure as the product's refusal.**
+   ⚑ **SO IT ASKS FOR THE REFUSAL AND NOT FOR THE ABSENCE OF A SUCCESS:** the
+   status the product uses for "not yours" (`_shape.ts` `statusOf`), the KIND
+   rather than the prose (`G2`'s ruling — a permission model legible only as
+   English is not a model), and a sentence to show a person. */
+const houseOnly = !!refusedMake
+  && refusedMake.body?.ok === false
+  && refusedMake.body?.why === "not-yours"
+  && refusedMake.status === 403;
+if (!houseOnly) {
+  findings.push(refusedMake && refusedMake.body?.ok === true
+    ? "⛔ an account that is not the house made an invitation"
+    : `⛔ the guard did not REFUSE — it answered ${refusedMake ? `${refusedMake.status} why=${refusedMake.body?.why ?? "—"}` : "nothing at all"}. A crash is not a refusal, and this check used to read one as the other`);
+}
 
 /* ─── ④ ⛔ A TOKEN THIS PLATFORM DID NOT ISSUE IS NOT COUNTED AS ONE ──────
    *With the lock off, a join carrying a made-up code must still work — it is

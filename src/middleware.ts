@@ -57,7 +57,19 @@ export function middleware(req: NextRequest) {
      ⛔ *`to` is read from the query and must be a path on this site — the same
      test `/enter` and `/api/signin` apply, because this is the third place the
      destination is handled and the first two would never see it.* */
-  if (pathname === "/enter" && req.cookies.get(COOKIE)) {
+  /* ⛔ AND IT DOES NOT FIRE WHEN THE DOOR HAS SOMETHING TO SAY. *Driven: `npm
+     run lock` went RED on the commit that added this guard — "the sign-in door
+     does not say what the cap did".* **`/enter` is where three refusals are
+     rendered — `no=1` a wrong pair, `slow=1` the per-address cap, `reset=<n>`
+     the password changed — and a caller who still holds a cookie was being
+     redirected away before they could read any of them.**
+     ⚑ *A live cookie does not make "that address and that password do not go
+     together" irrelevant: the person at the keyboard may be signing in as
+     somebody else on a shared machine, and the cap fires on the ADDRESS, not on
+     the session.* **The guard is for a member who wandered to the door with
+     nothing to read, and only for them.** */
+  const saying = ["no", "slow", "reset"].some((k) => req.nextUrl.searchParams.has(k));
+  if (pathname === "/enter" && !saying && req.cookies.get(COOKIE)) {
     const asked = req.nextUrl.searchParams.get("to") ?? "/";
     const on_ = req.nextUrl.clone();
     on_.pathname = /^\/(?![/\\])/.test(asked) ? asked : "/";

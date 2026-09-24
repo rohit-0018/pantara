@@ -92,6 +92,32 @@ const idOf = async (table) => {
 const [mem, job, prj, ven, soc] = await Promise.all(
   ["members", "jobs", "projects", "ventures", "societies"].map(idOf));
 
+/* ─── ⛔ ROUND 29 · N2 · THE TIER, WHICH `0025_tier.sql` GAVE A COLUMN ───────
+   > # ⛔ **TWO ACTS FILTERED ON `m.tier` AGAINST A COLUMN THAT HAD NEVER EXISTED — POSTGRES `42703`, HTTP 500.**
+   > *And `isHouse()` read the in-memory fixture, so the invitations PAGE and
+   > the invitations ACTS asked two different questions with one word: a member
+   > could be shown the page and be unable to use it.*
+   ⚑ **THE FIXTURE IS THE SEED AND THE TABLE IS THE TRUTH ON TOP OF IT**, which
+   is `lib/db/members.ts`'s ruling — so the record's own three values are
+   written here and the resolver reads them back.
+   ⛔ **IT WRITES ONLY THE 65 THE RECORD DESCRIBES.** *A member who walked in
+   through the door keeps the column's default, `standard`, which is what the
+   resolver has asserted in code since round 22.* */
+{
+  let moved = 0;
+  for (const m of MEMBERS) {
+    const id = mem.get(m.handle);
+    if (!id) continue;
+    await sql(`update members set tier = $1 where id = $2`, [m.tier ?? "standard", id]);
+    moved++;
+  }
+  const back = await sql(`select tier, count(*)::int as n from members group by tier order by n desc`);
+  /* ⛔ AND IT SAYS WHAT IT WROTE, not how many times it tried. *`L2` paid for
+     this line: a COUNT cannot tell "65 updated" from "65 rows matched and every
+     value is still the default".* */
+  console.log(`    tiers      ${String(moved).padStart(5)} of the record written  ·  ${back.map((r) => `${r.tier}=${r.n}`).join("  ")}`);
+}
+
 /* ─── ROUND 28 · L2 · THE SOCIETIES' WHOLE SHAPE, AND THE ANSWER TO L2'S TRAP ─
 
    > # ⛔ **THE TRAP, IN THE ROW'S OWN WORDS: "once the shape is STORED, editing a fixture constant no longer changes a stored row."**

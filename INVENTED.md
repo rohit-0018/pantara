@@ -3595,3 +3595,36 @@ THAT HANDLE IT.** *`api/signin/route.ts:52` resolved it with `new URL(to, req.ur
 `https://evil.test/x` — and `//evil.test/x` — to somebody else's host.* **It was unreachable until this
 row gave `/enter` its first inbound link from the public front page, and that is not a defence: the
 row that makes a hole reachable is the row that closes it.**
+
+## ROUND 29 · N2 · THE TIER IS A COLUMN, AND WHO IS HOUSE IS NOT A CONTROL — `0025_tier.sql`, `scripts/house.mjs`
+
+**Functional.** ⛔ **`members` HAD NO `tier`, SO EVERY GUARD WRITTEN AS A TIER CHECK CRASHED INSTEAD OF
+REFUSING.** *Driven: `makeInvite.ts:42` and `revokeInvite.ts:26` filter on `m.tier = 'house'`; Postgres
+answers `42703` and the route answers **500**.* **`makeInvite`'s refusal — *"Only the house makes
+invitations"* — was unreachable code, and a token could never be withdrawn.** ⚑ *And the page gated on
+`isHouse()`, which reads the in-memory fixture: one word, two questions, so a member could be shown the
+page and be unable to use it.* **One column, `not null default 'standard'`, with a check constraint
+naming the three values — because `isOperator()` reads `t === "operator" || t === "house"`, so a typo'd
+fourth value would not throw, it would quietly refuse for ever.**
+
+**Bound to:** *the fixture's three tiers being the whole set.* A fourth needs the constraint changed,
+which is the point of having one.
+**To reverse:** drop the column. ⛔ **Then two acts 500 again and the sentence explaining why is
+unreachable.**
+
+**And the decision inside it.** ⛔ **GRANTING `house` IS A SPANNER, NOT A PRODUCT CONTROL, AND THAT IS
+BECAUSE THE QUESTION IS HIS.** *`BRIEF-29`'s cut `N5` asks whether issuing invitations stays something a
+member can BUY at £320 a month or becomes Pantara's own control that no money opens — `M-LOCK`,
+BLOCKED.* **A control in the product for granting the tier would answer that by building it.**
+*`npm run house -- <handle> [tier]` writes the value, refuses an unknown one, prints the whole census
+rather than the row it wrote — a tool that grants the top tier and reports one row cannot tell you that
+you have just made a fourth house account by accident — and it says in its own header that it is a
+spanner.* ⚑ **Evidence for him rather than a decision here: `house` is true of ONE member out of 65,
+and that member is `pantara` itself.**
+
+**And a third, which the gate forced.** ⛔ **`scripts/lock.mjs:140` ASKED ONLY `body.ok !== true`, WHICH
+IS TRUE OF A CRASH** — *so it printed `✓ only the house makes an invitation` about a guard that had
+never once run.* **The strongest false green there is: a check reading the product's failure as the
+product's refusal.** *It now asks for the refusal — `403`, `why === "not-yours"`, and a sentence — and
+`api/invite/route.ts` returns the KIND rather than only the prose, which is `G2`'s ruling applied one
+level out: the route was spending `why` on the status code and throwing it away.*

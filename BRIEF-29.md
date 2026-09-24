@@ -71,7 +71,7 @@ real credential answers 303 with a session cookie that then opens `/`, `/market`
 > that also bites a real visitor in production is a DIFFERENT POPULATION and is NOT established — behind
 > a proxy that sets the header it is per-visitor. **Do not "fix" it without establishing which.***
 
-- [ ] **N2 · AN INVITATION CAN BE ISSUED, AND THE DOOR IT OPENS CAN BE SHUT AGAIN**
+- [x] **N2 · AN INVITATION CAN BE ISSUED, AND THE DOOR IT OPENS CAN BE SHUT AGAIN**
 
 **THE END:** *a real person can be handed a link this product issued and make an account with it, a
 visitor without one is turned away in words that tell them what to do, and whoever runs Pantara can

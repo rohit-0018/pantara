@@ -18,5 +18,12 @@ export async function POST(req: Request) {
   const out = await makeInvite(String(b.note ?? ""), String(b.cap ?? ""));
   return out.ok
     ? NextResponse.json({ ok: true, ...(out.shows ?? {}) })
-    : NextResponse.json({ ok: false, error: out.says }, { status: statusOf(out.why) });
+    /* ⛔ ROUND 29 · N2 · AND THE KIND COMES BACK, NOT ONLY THE PROSE. *`_shape.ts`
+       `Why` exists because `G2` found a route deciding its status by grepping a
+       refusal's ENGLISH — "a permission model that is legible only as English is
+       not a model". This route spent the kind on the status code and threw it
+       away, so a caller could tell a refusal from a success and could not tell a
+       refusal from a CRASH.* **`npm run lock` was reading one as the other and
+       printing a tick.** */
+    : NextResponse.json({ ok: false, why: out.why, error: out.says }, { status: statusOf(out.why) });
 }

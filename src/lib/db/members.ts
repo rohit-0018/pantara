@@ -63,6 +63,12 @@ type Row = {
      which is every one of the 160-odd generated members, and `null` is their
      honest answer. */
   address_proven: string | number | null;
+  /* ⛔ ROUND 29 · N2 · AND THE TIER, WHICH `0025_tier.sql` FINALLY GAVE A HOME.
+     *Two acts filtered on `m.tier` against a column that did not exist —
+     Postgres `42703`, HTTP 500 — while `isHouse()` read the fixture map. One
+     word, two questions.* **Selected here so the page's gate and the act's
+     gate read the same fact.** */
+  tier: string | null;
 };
 
 /** ⛔ A MEMBER WHO HAS ONLY EVER ANSWERED THE DOOR. Everything not asked is
@@ -99,7 +105,10 @@ function fromRow(r: Row): Member {
        turns what a member SAW into what the record STORES, once, at the door.* */
     consent: r.consent ?? toConsent({}),
     personal: null,
-    tier: "standard",
+    /* ⛔ ROUND 29 · N2 · FROM THE COLUMN, AND `standard` ONLY WHEN IT IS NULL.
+       *This line was the literal `"standard"` — correct for a member who had
+       just walked in, and wrong for every seeded member the table describes.* */
+    tier: (r.tier === "operator" || r.tier === "house" ? r.tier : "standard") as Member["tier"],
   };
 }
 
@@ -120,6 +129,7 @@ async function load(): Promise<void> {
   const rows = await sql<Row>(
     `select m.label, m.name, m.kind, m.bio, m.domains, m.capital, m.consent,
             m.joined_at, m.location, m.jurisdiction,
+            m.tier,
             c.verified_at::text as address_proven
        from members m left join credentials c on c.member_id = m.id`);
   for (const r of rows) {
@@ -158,6 +168,11 @@ async function load(): Promise<void> {
        Assigned unconditionally so a revoked verification is read back as one
        rather than lingering from an earlier hydrate.* */
     had.addressProven = r.address_proven != null ? Number(r.address_proven) : undefined;
+    /* ⛔ ROUND 29 · N2 · AND THE TIER, WHICH IS THE POINT OF THE COLUMN. *The
+       fixture is the seed and the table is the truth on top of it — so a tier
+       changed in the database is the tier every `isHouse()` in the product
+       reads.* */
+    if (r.tier != null) had.tier = (r.tier === "operator" || r.tier === "house" ? r.tier : "standard") as Member["tier"];
   }
 }
 

@@ -74,7 +74,8 @@
     "room:join": "node scripts/room.join.mjs",
     "standing": "node scripts/standing.mjs",
     "real": "node scripts/real.mjs",
-    "door": "node scripts/door.mjs"
+    "door": "node scripts/door.mjs",
+    "house": "node scripts/house.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.8",
