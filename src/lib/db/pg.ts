@@ -84,7 +84,7 @@ type Ledger = { boots: number; instances: string[]; dirs: string[];
                 txInFlight: number; txMaxOverlap: number; txCount: number };
 const G = globalThis as typeof globalThis & {
   __pantara_boot_ledger?: Ledger;
-  __pantara_pg?: Promise<PGlite>;
+  __pantara_pg?: Promise<Store>;
 };
 const ledger: Ledger = (G.__pantara_boot_ledger ??= { boots: 0, instances: [], dirs: [],
                                                      txInFlight: 0, txMaxOverlap: 0, txCount: 0 });
@@ -93,7 +93,95 @@ export function bootLedger(): Ledger & { pid: number; dir: string } {
   return { ...ledger, pid: process.pid, dir: DIR };
 }
 
-async function boot(): Promise<PGlite> {
+/* ─── ROUND 31 · P1 · WHICH STORE, DECIDED BY THE ENVIRONMENT ───────────────
+
+   > # ⛔ **ONE FOLDER, ONE PROCESS, ONE WRITER — AND A DEPLOY DIES AT `mkdirSync` BEFORE PGLITE IS EVER CONSTRUCTED.**
+   > *Two `next start`s against this folder do not share rows, and a serverless
+   > filesystem is read-only.*
+
+   ⛔ **THIS FILE'S OWN HEADER ALREADY RULED THE ANSWER AND PRICED IT:**
+   *"Production is `@neondatabase/serverless` and is this file, replaced",* and
+   `arch/BACKEND.md`: *"Moving from PGlite to Neon, or from Neon to RDS, is one
+   file."* **So nothing here is an architecture choice. It is cashing one.**
+
+   ⚑ **`PANTARA_DATABASE_URL` IS THE SWITCH, AND UNSET IS THE LOCAL PATH.**
+   *`npm run dev` is one command that installs no daemon — `BACKEND.md` names
+   zero-daemons as the precondition for five of the twelve gates, so the folder
+   is a gate requirement rather than a convenience.* **Set, the product talks to
+   whatever answers there; two processes then share one store.**
+
+   ⛔ **AND WHAT IS PROVED HERE IS NOT A STATEMENT ABOUT HIS HOST.** *Driven on
+   this machine against `scripts/store.mjs`, which owns the folder and answers
+   over a wire — because `postgres`, `psql`, `pg_ctl`, `initdb`, `docker`,
+   `podman`, `orbstack` and `brew` are all absent from it.* **The connection
+   string is his and so is the account; nothing in this tree creates either.**  */
+
+/** ⚑ THE SHAPE EVERY STORE MUST ANSWER IN, and it is the shape PGlite already
+ *  has — `query`, `transaction`, `close`. Nothing above this line knows which
+ *  one it got. */
+export interface Store {
+  query<T>(text: string, params?: unknown[]): Promise<{ rows: T[] }>;
+  transaction<T>(fn: (t: { query<R>(text: string, params?: unknown[]): Promise<{ rows: R[] }> }) => Promise<T>): Promise<T | undefined>;
+  close(): Promise<void>;
+}
+
+const URL_ = process.env.PANTARA_DATABASE_URL ?? "";
+
+/** ⛔ A TRANSACTION IS ONE REQUEST, NOT A SESSION. *`tx()` below proves by
+ *  ablation that one connection has ONE transaction — thirty callers issuing
+ *  `begin` produce one, and the first `commit` commits a caller that is about
+ *  to fail: **5 of 5 failed units left their rows behind** against 0.* **A wire
+ *  that let a client hold `begin` open across requests would hand that fault
+ *  straight back, so the whole unit is collected and sent once.** */
+function wire(url: string): Store {
+  const post = async (path: string, body: unknown) => {
+    const r = await fetch(`${url}${path}`, {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+    });
+    const out = await r.json() as { rows?: unknown[]; results?: unknown[][]; error?: string };
+    /* ⛔ THE ERROR TRAVELS RATHER THAN BECOMING AN EMPTY RESULT. *Round 23: a
+       seam that swallows an error is not a quiet seam, it is a seam that has
+       been off — and the product served perfect pages from the fixture for most
+       of a round.* */
+    if (out.error) throw new Error(out.error);
+    return out;
+  };
+  return {
+    async query<T>(text: string, params: unknown[] = []) {
+      return { rows: ((await post("/q", { text, params })).rows ?? []) as T[] };
+    },
+    async transaction<T>(fn: (t: { query<R>(text: string, params?: unknown[]): Promise<{ rows: R[] }> }) => Promise<T>) {
+      /* the callback is run once against a RECORDER, which collects the unit,
+         and once more against the answers the store sent back. Every statement
+         a caller issues inside `tx` is a `select`/`insert` whose result it may
+         read, so the second pass replays those results in order. */
+      const collected: { text: string; params: unknown[] }[] = [];
+      await fn({ async query<R>(text: string, params: unknown[] = []) { collected.push({ text, params }); return { rows: [] as R[] }; } });
+      const { results = [] } = await post("/tx", { statements: collected });
+      let i = 0;
+      return fn({ async query<R>(_t: string, _p: unknown[] = []) { return { rows: (results[i++] ?? []) as R[] }; } });
+    },
+    async close() { /* a wire owns nothing to close */ },
+  };
+}
+
+async function boot(): Promise<Store> {
+  /* ⛔ THE WIRE FIRST, AND IT NEVER TOUCHES THE FILESYSTEM. *`mkdirSync` below
+     is the line a read-only deploy dies on.* */
+  if (URL_) {
+    ledger.boots += 1;
+    ledger.instances.push(`${process.pid}-${ledger.boots}-wire`);
+    ledger.dirs.push(URL_);
+    console.log(`[pantara] store #${ledger.boots} pid=${process.pid} url=${URL_}`);
+    const w = wire(URL_);
+    /* the owner ran the migrations; this asks whether it is there at all. */
+    await w.query("select 1");
+    return w;
+  }
+  return local();
+}
+
+async function local(): Promise<Store> {
   mkdirSync(DIR, { recursive: true });
   ledger.boots += 1;
   ledger.instances.push(`${process.pid}-${ledger.boots}-${Math.random().toString(36).slice(2, 8)}`);
@@ -139,7 +227,7 @@ async function boot(): Promise<PGlite> {
  *  route did NOT reproduce it.** Only editing this module (or something upstream of it in the
  *  HMR graph) does. A developer could work for a week without seeing it and then hit it while
  *  touching the one file whose corruption is least recoverable. */
-export function pg(): Promise<PGlite> {
+export function pg(): Promise<Store> {
   return (G.__pantara_pg ??= boot().then((db) => {
     /* ─── ROUND 21 · D5 · CLOSE IT ON THE WAY OUT ─────────────────────────
 
@@ -195,13 +283,21 @@ export async function tx<T>(fn: (q: typeof sql) => Promise<T>): Promise<T> {
 
        `transaction()` takes PGlite's transaction mutex, so the sequence is atomic against other
        callers rather than merely against itself. */
-    return await db.transaction(async (t) => {
+    const out = await db.transaction(async (t) => {
       /* the callback still receives `sql`'s exact signature, so no call site changes — but the
          queries now run on the TRANSACTION handle instead of the shared connection. */
       const q = (async <R = Record<string, unknown>>(text: string, params: unknown[] = []) =>
         (await t.query<R>(text, params)).rows) as typeof sql;
       return fn(q);
     });
+    /* ⛔ ROUND 31 · P1 · `undefined` MEANS THE TRANSACTION DID NOT COMMIT, AND
+       IT IS NOT A RESULT. *PGlite's `transaction()` types its return as
+       `T | undefined`; the `undefined` arm is a rollback that did not throw.*
+       **Returning it would hand every caller of `tx` a silent empty answer for
+       a unit of work that did not happen** — which is exactly the orphan the
+       ablation above exists to prevent, arriving by a different door. */
+    if (out === undefined) throw new Error("the transaction did not commit, and nothing was written");
+    return out;
   } finally {
     ledger.txInFlight -= 1;
   }
