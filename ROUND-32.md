@@ -131,6 +131,22 @@ gate, or shipping a bad graphic to satisfy it, were the two wrong answers.*
 catching a file this round added.** *Run the walk before the ledger — twice now, it has been the last
 thing to find something.*
 
+### ⛔ AND WHAT THE FULL WALK SAYS AT THE CLOSE, READ FROM THE RUN AND NOT ASSUMED
+
+**It runs to the END now and stops on ONE finding, and that finding is not this round's:**
+
+    WALK — 1 findings
+    11 · too many routes share one design  (1)
+      /call/call-15 /clerk /inbox /invites /pair/lucia /promises @1440
+
+⛑ **Red on rule 11 since round 27, recorded in `FOUND-NOT-FIXED.md` with what it would take.** *Every
+other link is green: `seed` · `geo` · `me` · `type` · `dead` · `vars` · `atrest` · `at-rest` (42 of
+42 patterns, 42 × 2 widths, clean) · `one name` · `idiolect` · `runtimes` · `mechanisms` (31 distinct
+of a floor of 25) · `job` · and the three this round added.*
+
+⚑ *`/invites` and `/promises` are in that six and this round touched both — the fingerprint is
+`hero·1·some·charts·none·…·2-col·few-panels`, which is about composition and predates the edits.*
+
 ---
 
 ## ⑨ WHAT THE NEXT ROUND INHERITS
