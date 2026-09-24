@@ -118,7 +118,7 @@ check for an outstanding request. ⚑ **A REPLAYED DISPUTE RESOLUTION IS ALREADY
 
 > ⛔ **THE TRAP, AND IT IS WHY THIS ROW DOES NOT SAY "ONE ROW, NOT TWO".** *The product RULES that every ask writes a row **including the ones it refuses itself** — `askToBePaid.ts:9` and migration `0018` both say so, because a refusal with no row is a member who asked and has nothing to read.* ⚑ **And today every payout row IS a refusal**, because nothing in the tree ever writes the proof a destination needs. **So a blanket no-duplicate rule would overrule a deliberate decision.** *The duplicate this row closes is a second ask against the same outstanding one.*
 
-- [ ] **M6 · A JOB IS POSTED AT THE PRICE THE MEMBER WAS SHOWN**
+- [x] **M6 · A JOB IS POSTED AT THE PRICE THE MEMBER WAS SHOWN**
 
 **THE END:** *the price on the screen when a member agrees a cut is the price the job carries in the
 record.*

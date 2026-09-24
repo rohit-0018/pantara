@@ -3902,3 +3902,46 @@ rendered — passing on nothing happening. And once it did drive the replay, it 
 splitting the page text on "Asked for" and got 0 → 0 → 0, because* ⛔ **every payout row today is a
 REFUSAL and reads "Not attempted".** *`WhereYouArePaid` now marks each row `data-payout`, which is
 round 29's `data-who` for the same reason: let the instrument ask the record, never read the prose.*
+
+---
+
+## ROUND 30 · M6 · A JOB IS POSTED AT THE PRICE THE MEMBER WAS SHOWN
+
+**Functional.** ⛔ **A CUT IS PRICED WHERE IT IS STORED, NOT WHERE IT IS DRAWN.** *`price()` lived
+inside `shapes()`, and `shapes()` renders a screen. `startCut` stored the cutter's RAW rows, so the
+figure a member agreed to existed only on the render and `agreeCut` posted `r.openingPrice || 0` from
+the stored row — **zero, 120 times out of 120**.* **The price the member saw and the price the record
+held were computed by the same function and only one of them was ever written down.** *`price()` is
+exported now and both `startCut` and `correctCut` call it before `JSON.stringify` — a correction
+otherwise undoes the first store on the first edit.*
+
+**Bound to:** *`price()` being deterministic on domain and type.* It is — the median of settled
+comparables — so pricing at the write and pricing again in `shapes()` give the same answer, and this
+persists a decision rather than duplicating one. The day a price depends on WHEN it is asked, the
+stored figure becomes the only true one and `shapes()` must read it instead of recomputing.
+**To reverse:** store `cut.rows` again. ⛔ **Then every job agreed out of the Studio goes onto the
+Market at zero, while the Studio shows the member a real figure — which is what `npm run cut` now
+fails on.**
+
+**Functional.** ⛔ **`scripts/cutprice.mjs` REPAIRS ONLY WHAT THE RECORD CAN PRICE, AND COUNTS THE
+REST RATHER THAN SETTING A NUMBER.** *The row's trap: a zero price is also a LEGITIMATE state — the
+product deliberately allows posting without one where a type has settled fewer than three times, and
+says so on screen.* **Driven at execution, not quoted: 120 of 120 cut-posted jobs were at zero; 103
+could be priced from settled comparables of their own type and were; 17 are legitimately unpriced and
+were left alone. The whole table went 142 zeros → 39.**
+
+**Bound to:** *`priced().thin` being the product's own bar for "no figure to state".* It is the same
+three the Studio shows "unpriced" from.
+**To reverse:** price all 120. ⛔ **Then seventeen jobs carry a median of fewer than three
+comparables, which is a number the record cannot stand behind — the exact thing `thin` exists to
+refuse.**
+
+⛔ **AND THE GATE WAS WRONG THREE TIMES BEFORE THE PRODUCT WAS ONCE, THE LAST ONE BADLY:** *it asked
+for controls labelled `Cut it` and `Agree it` where the product says "Cut it into jobs" and "Post the
+block · 9 jobs" · it then scraped every `XX-0000` out of `main` and read prices off TWENTY-FIVE jobs
+it had not posted, reporting £5 and £33 on work worth tens of thousands, because it took the first
+`£n` on each page · and* ⛔ **it stayed GREEN on a tree injured at `startCut`, because "Post the
+block" is `postBrick` — a different act, one per row, with the price the BROWSER holds — so
+`startCut` was never called.** *`data-price` on the brick page's headline figure and `data-payout` on
+a payout row are the same answer as round 29's `data-who`: let the instrument ask the record, never
+read the prose.*

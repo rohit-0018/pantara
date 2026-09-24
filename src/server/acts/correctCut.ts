@@ -16,6 +16,7 @@ import { tx } from "@/lib/db/pg";
 import { viewer } from "@/lib/db/session";
 import { uuidv7 } from "@/lib/db/uuid";
 import { correct } from "@/lib/cut/correct";
+import { price } from "@/lib/making";
 import { did, refused, type Did, mustBeVerified } from "./_shape";
 import type { DraftBrick } from "@/lib/types";
 
@@ -50,7 +51,10 @@ export async function correctCut(cutId: string, text: string): Promise<Did> {
     await q(
       `update cuts set rows = $1::jsonb, moved_at = $2::bigint
         where id = $3::uuid and member_id = $4::uuid and agreed_at is null`,
-      [JSON.stringify(out.rows), at, cutId, who.id]);
+      /* ⛔ ROUND 30 · M6 · AND A CORRECTION IS PRICED TOO. *`startCut` storing
+         priced rows would be undone by the first correction if this did not —
+         `correct()` returns rows the same shape the cutter does.* */
+      [JSON.stringify(price(out.rows)), at, cutId, who.id]);
 
     return did(out.says, `cuts.rows[${cutId}]`, { jobs: out.rows.length }, `/make?cut=${cutId}`);
   });

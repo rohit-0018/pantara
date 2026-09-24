@@ -84,7 +84,8 @@
     "inert": "node scripts/inert.mjs",
     "mails": "node scripts/mails.mjs",
     "phone": "node scripts/phone.mjs",
-    "private": "node scripts/private.mjs"
+    "private": "node scripts/private.mjs",
+    "cutprice": "node scripts/cutprice.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.8",

@@ -248,7 +248,14 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                   </Btn>
                 </div>
               </div>
-              <div style={{ display: "grid", gap: 12, justifyItems: "end" }}>
+              {/* ⛔ ROUND 30 · M6 · THE HEADLINE FIGURE IS MARKED. *A gate that
+                  reads the first `£n` on this page reads whatever happens to be
+                  first — and one did, and passed on £5 where the job is worth
+                  £32,800.* **`data-price` is the number, in pence-free GBP, so
+                  the record can be asked rather than the prose read** — the
+                  same reason `Avatar` carries `data-who` (round 29) and a
+                  payout row carries `data-payout` (`M5`). */}
+              <div data-price={totalGbp(b.consideration)} style={{ display: "grid", gap: 12, justifyItems: "end" }}>
                 <SpringNum value={totalGbp(b.consideration)} prefix="£" compact size={44} weight={800} display tone={hue.solid} />
                 <span style={{ fontSize: 13, color: "var(--room-ink-2)" }}>{b.consideration.length === 1 ? ASSET_LABEL[b.consideration[0].kind] : `${b.consideration.length} instruments`}</span>
                 {/* §AF2 · WHAT YOU GET UP FRONT AND WHAT YOU GET LATER, without

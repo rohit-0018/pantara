@@ -105,7 +105,17 @@ export function priced(domain: DomainId, typeCode: string): { gbp: number; n: nu
    may never return a price; every figure on this surface is the median of
    settled comparables of the same type, computed from the same rows the
    refusal counts.* */
-function price(rows: DraftBrick[]): DraftBrick[] {
+/* ⛔ ROUND 30 · M6 · EXPORTED, BECAUSE IT WAS ONLY EVER REACHED AT RENDER.
+   *`shapes()` called it and `shapes()` draws a screen. `startCut` stored the
+   cutter's RAW rows — unpriced — and `agreeCut` posted `r.openingPrice || 0`
+   from them, so every job ever agreed out of the Studio went onto the Market at
+   **zero** while the same objective rendered at its real figure.*
+   ⛔ **THE PRICE A MEMBER SAW AND THE PRICE THE RECORD HELD WERE COMPUTED BY THE
+   SAME FUNCTION AND ONLY ONE OF THEM WAS EVER WRITTEN DOWN.**
+   ⚑ *It stays HERE — the split's own comment says why: a provider may never
+   return a price, and every figure on this surface is the median of settled
+   comparables. What changed is that the WRITE reaches it too.* */
+export function price(rows: DraftBrick[]): DraftBrick[] {
   return rows.map((d) => {
     const p = priced(d.domain, d.typeCode);
     return { ...d, openingPrice: d.gap ? 0 : p.thin ? 0 : p.gbp, timing: d.timing ?? "on-confirmation" as const, upfront: d.upfront ?? 0 };

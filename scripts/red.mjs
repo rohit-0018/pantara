@@ -72,6 +72,15 @@ const CASES = [
   { gate: "phone", args: [],
     why: "a surface with no hue of its own",
     hurt: () => swap("src/lib/palette.ts", "  projects:   SURFACE_HUE_MAKE,\n", "") },
+  /* ⛔ ROUND 30 · M6 · THE FAULT THAT PUT 120 OF 120 AGREED JOBS ON THE MARKET
+     AT ZERO. *`startCut` storing the cutter's raw rows, so the price the member
+     agreed to lived only on the render.* ⚑ **A browser version of this gate
+     stayed GREEN on this exact injury, because it pressed `Post the block` —
+     the `postBrick` path — and never called `startCut` at all.** */
+  { gate: "cut", args: [],
+    why: "a cut stored unpriced, so the agreed figure is never written down",
+    hurt: () => swap("src/server/acts/startCut.ts",
+      "JSON.stringify(price(cut.rows))", "JSON.stringify(cut.rows)") },
 ];
 
 /* ⛔ AND THE THREE THAT ARE NOT HERE, NAMED RATHER THAN QUIETLY OMITTED:
