@@ -97,7 +97,15 @@ export async function Rail() {
         <Link href="/" style={{ display: "grid", placeItems: "center", height: "var(--topbar)" }} aria-label="Pantara home">
           <MarkLoop />
         </Link>
-        <Nav counts={counts(handle)} me={handle} index={findIndex()} />
+        {/* ⛔ ROUND 29 · N1 · AND THE NAV IS A MEMBER'S. *Round 25 wrote the rule
+            twelve lines above — "a visitor at the door gets no You and no
+            counts" — and gated the FIGURES on `handle` while leaving the DOORS
+            ungated.* **Driven: `/welcome` served a signed-out visitor links to
+            `/work`, `/wire`, `/inbox` and `/make`, every one of which answers
+            307 back to the page they are standing on.** ⚑ *refero `86abca2b`,
+            image opened: the anonymous header carries exactly the acts a
+            stranger can perform and nothing else.* */}
+        {handle && <Nav counts={counts(handle)} me={handle} index={findIndex()} />}
       </div>
       <div style={{ display: "grid", justifyItems: "center", gap: 2, padding: "12px 6px 14px" }}>
         {/* §X1 · what you have left, bottom left, on every screen
@@ -112,6 +120,18 @@ export async function Rail() {
             <span style={{ fontSize: 10, fontWeight: 600, color: "var(--color-ink-2)" }}>You</span>
           </Link>
         )}
+        {/* ─── ⛔ ROUND 29 · N1 · THE WAY OUT, OR THE WAY IN ──────────────────
+            > # ⛔ **A SIGNED-OUT VISITOR WAS SHOWN A "LOG OUT" BUTTON.** *Driven:
+            > `/welcome`'s own HTML carried it twice, and `href="/enter"` zero
+            > times.*
+            ⚑ **THE SYMMETRY IS THE POINT, AND IT IS refero `86abca2b`'s LESSON:**
+            *the anonymous header offers the one act a stranger can perform.*
+            **A member's way out and a visitor's way in occupy the same corner,
+            so the place that ends a session is the place that starts one.**
+            ⛔ *Round 25's comment below stays OUTSIDE this branch: a JSX comment
+            inside a ternary arm is a parse error, which is how the first draft of
+            this edit broke the file — and writing that sentence with the comment
+            delimiters IN it closed this one early, which is how the second did.* */}
         {/* ─── ROUND 25 · J5 · SIGNING OUT SIGNS YOU OUT ──────────────────────
             > # ⛔ **IT WAS A PLAIN LINK TO THE FRONT PAGE.**
             > *`lib/db/session.ts` `close(token)` has existed since round 22 and
@@ -122,18 +142,33 @@ export async function Rail() {
             ⛔ **A FORM AND NOT A HANDLER.** *It works with scripting off, which
             the way OUT of a product had better do* — and `walk`'s no-JavaScript
             pass is why nothing here is a click. */}
-        <form action={logOut} style={{ width: "100%" }}>
-        <button type="submit" title="Log out" className="rail-item"
-          style={{ display: "grid", justifyItems: "center", gap: 4, padding: "8px 4px 6px", borderRadius: "var(--r-sm)", color: "var(--color-ink-2)", width: "100%", background: "transparent", border: 0, cursor: "pointer", font: "inherit" }}>
-          <svg width="19" height="19" viewBox="0 0 20 20" aria-hidden style={{ display: "block" }}>
-            <path d="M12.4 14.4v1.4a1.8 1.8 0 01-1.8 1.8H4.8A1.8 1.8 0 013 15.8V4.2a1.8 1.8 0 011.8-1.8h5.8a1.8 1.8 0 011.8 1.8v1.4"
-              fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M8.6 10h8.4M17 10l-2.6-2.6M17 10l-2.6 2.6"
-              fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          <span style={{ fontSize: 10, fontWeight: 600 }}>Log out</span>
-        </button>
-        </form>
+        {handle ? (
+          <form action={logOut} style={{ width: "100%" }}>
+          <button type="submit" title="Log out" className="rail-item"
+            style={{ display: "grid", justifyItems: "center", gap: 4, padding: "8px 4px 6px", borderRadius: "var(--r-sm)", color: "var(--color-ink-2)", width: "100%", background: "transparent", border: 0, cursor: "pointer", font: "inherit" }}>
+            <svg width="19" height="19" viewBox="0 0 20 20" aria-hidden style={{ display: "block" }}>
+              <path d="M12.4 14.4v1.4a1.8 1.8 0 01-1.8 1.8H4.8A1.8 1.8 0 013 15.8V4.2a1.8 1.8 0 011.8-1.8h5.8a1.8 1.8 0 011.8 1.8v1.4"
+                fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M8.6 10h8.4M17 10l-2.6-2.6M17 10l-2.6 2.6"
+                fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span style={{ fontSize: 10, fontWeight: 600 }}>Log out</span>
+          </button>
+          </form>
+        ) : (
+          <Link href="/enter" className="rail-item" title="Sign in"
+            style={{ display: "grid", justifyItems: "center", gap: 4, padding: "8px 4px 6px", borderRadius: "var(--r-sm)", color: "var(--color-ink-2)", width: "100%" }}>
+            {/* the same door glyph, turned around: a member leaves through it,
+                a visitor comes in through it. */}
+            <svg width="19" height="19" viewBox="0 0 20 20" aria-hidden style={{ display: "block" }}>
+              <path d="M7.6 14.4v1.4a1.8 1.8 0 001.8 1.8h5.8a1.8 1.8 0 001.8-1.8V4.2a1.8 1.8 0 00-1.8-1.8H9.4a1.8 1.8 0 00-1.8 1.8v1.4"
+                fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M11.4 10H3M3 10l2.6-2.6M3 10l2.6 2.6"
+                fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span style={{ fontSize: 10, fontWeight: 600 }}>Sign in</span>
+          </Link>
+        )}
       </div>
     </aside>
   );

@@ -77,6 +77,18 @@ export const ELSEWHERE = BASE !== D.base;
    spell it differently.* */
 export const CANNOT_MEASURE = 2;
 
+/* ─── ⛔ ROUND 29 · N1 · THE GATE CREDENTIAL, AND IT HAD TWO HOMES ──────────
+   *`_funnel.mjs:19` declared `CREDENTIAL = { domain, password }` and `signIn`
+   below typed the same two strings again.* **Two homes for one fact is a fact
+   that will disagree with itself** — and the day somebody changes the funnel's
+   password, every gate that signs in through the DOOR stops working while
+   every gate that keeps the join's cookie carries on, which is the hardest
+   possible shape to debug.
+   ⚑ **IT LIVES HERE BECAUSE `_funnel.mjs` IMPORTS THIS FILE AND NOT THE OTHER
+   WAY ROUND** — this is the lower layer, and it already owns the address, the
+   exit codes and the bound for the same reason. */
+export const CREDENTIAL = { domain: "pantara.test", password: "a gate drives the product" };
+
 /** ⛔ PRINT THIS BEFORE ANY VERDICT, AND PROVE THE TARGET IS THERE.
  *  A gate aimed elsewhere that reports in silence is indistinguishable from
  *  one reporting on this tree — the exact confusion two servers at once would
@@ -228,8 +240,8 @@ export async function signIn(browser, _handle = "gate", over = {}) {
   const page = await ctx.newPage();
   /* a handle nobody generated and nobody else will draw */
   const handle = `gate${Date.now().toString(36)}${_n++}`.slice(0, 22).toLowerCase();
-  const email = `${handle}@pantara.test`;
-  const password = "a gate drives the product";
+  const email = `${handle}@${CREDENTIAL.domain}`;
+  const password = CREDENTIAL.password;
 
   await page.goto(`${BASE}/welcome`, { waitUntil: "domcontentloaded" });
   /* ─── ⛔ ROUND 28 · THE LOCK'S FIRST CASUALTY WAS EVERY GATE IN THE SUITE ──

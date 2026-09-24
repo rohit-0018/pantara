@@ -38,7 +38,7 @@ rather than from a default.*
 > reads of the last brief found six faults that were the desk prescribing construction. The evidence
 > below is driven and exact — spend it. The construction is yours. Known traps are NAMED, not solved.*
 
-- [ ] **N1 · A PERSON WHO HAS AN ACCOUNT CAN GET BACK INTO IT**
+- [x] **N1 · A PERSON WHO HAS AN ACCOUNT CAN GET BACK INTO IT**
 
 **THE END:** *someone with an account and no session reaches the sign-in door from the places they
 actually land on — the public front page, and wherever signing out leaves them — gives their email and

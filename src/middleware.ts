@@ -36,6 +36,34 @@ export function middleware(req: NextRequest) {
     h.set(PATH_HEADER, pathname);
     return NextResponse.next({ request: { headers: h } });
   };
+  /* ─── ⛔ ROUND 29 · N1 · AND THE DOOR TURNS AWAY SOMEBODY ALREADY INSIDE ───
+     > # ⛔ **THE PAGE-LEVEL GUARD WAS WRITTEN FIRST AND THE PRODUCT ANSWERED 200 WITH THE SIGN-IN FORM ON IT.**
+     > *Driven: `redirect()` inside `app/enter/page.tsx` emitted*
+     > `<meta http-equiv="refresh" content="1;url=/market">` *inside a **200** —
+     > because `redirect` in a STREAMING context emits a client-side meta tag
+     > rather than an HTTP status.* **`node_modules/next/dist/docs/01-app/
+     > 03-api-reference/04-functions/redirect.md` says so in its second
+     > paragraph, and names this fix in its last: "if you'd like to redirect
+     > before the render process, use Proxy".**
+     > ⛔ **AND THE ONE-SECOND DELAY IS THE REAL FAULT, NOT THE STATUS CODE:** a
+     > member already signed in was shown a form asking them to prove what the
+     > cookie in the request already proves, for a second, before it jumped.
+     > *`CLAUDE.md` rule 1 — every surface is complete and correct AT REST.*
+
+     ⚑ **AND IT IS THE SYMMETRY THIS FILE ALREADY HAD HALF OF.** *A request with
+     no cookie is turned away from a private route, here, before any render. A
+     request WITH one was walked into the sign-in form.* **Same rule, other
+     direction, same place.**
+     ⛔ *`to` is read from the query and must be a path on this site — the same
+     test `/enter` and `/api/signin` apply, because this is the third place the
+     destination is handled and the first two would never see it.* */
+  if (pathname === "/enter" && req.cookies.get(COOKIE)) {
+    const asked = req.nextUrl.searchParams.get("to") ?? "/";
+    const on_ = req.nextUrl.clone();
+    on_.pathname = /^\/(?![/\\])/.test(asked) ? asked : "/";
+    on_.search = "";
+    return NextResponse.redirect(on_);
+  }
   if (isPublic(pathname)) return on();
   if (req.cookies.get(COOKIE)) return on();
 

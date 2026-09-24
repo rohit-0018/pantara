@@ -3557,3 +3557,41 @@ event's own weight gives the figure as it stood one row ago: a bar is news only
 if it was not already cleared.**
 **To reverse:** drop the comparison. ⛔ **Then one delivery lists the whole
 directory, and the bell is the engagement machinery this round refuses.**
+
+## ROUND 29 · N1 · THE WAY BACK IN — `welcome/page.tsx`, `Rail.tsx`, `middleware.ts`
+
+**Visual.** ⛔ **A STRIP THAT EXISTS ONLY WHEN SOMEBODY WAS BOUNCED, AND NAMES THE PLACE IN THE
+PRODUCT'S OWN WORDS.** *The twenty tiles on the front door point at private routes, so pressing one
+answered 307 to `/welcome?to=/work` — **the page they were standing on, rendered identically**. The
+destination was in the address bar and nowhere on the screen.* **It reads "You were going to **My
+Work**. It is inside Pantara." — the name from `SURFACES`, not the path**, and a route with no entry
+there (a dynamic segment like `/brick/PR-0108`) gets the shorter sentence rather than a guessed name.
+⚑ *refero `86abca2b`, image opened: the anonymous page carries a thin utility strip above its nav.
+This is that slot, spent on the one thing a bounced visitor needs.*
+
+**Bound to:** *the middleware preserving `?to=`.* Without it there is nothing to name and the strip
+never renders, which is also how it behaves on the ordinary front door.
+**To reverse:** drop the `backTo` branch. ⛔ **Then pressing any of the twenty tiles returns a stranger
+to the page they were on with no explanation, which is what it did.**
+
+**Functional.** ⛔ **THE "ALREADY SIGNED IN" GUARD LIVES IN THE ROUTER, NOT IN THE PAGE, AND THE
+PRODUCT TAUGHT ME THAT.** *Written first as `if (await viewer()) redirect(to)` in `app/enter/page.tsx`
+— and the product answered **200 with the sign-in form on it** plus*
+`<meta http-equiv="refresh" content="1;url=/market">`. **`redirect()` in a STREAMING context emits a
+client-side tag rather than an HTTP status**, which this Next's own
+`docs/01-app/03-api-reference/04-functions/redirect.md` says in its second paragraph and whose last
+line names the fix: *"if you'd like to redirect before the render process, use Proxy."*
+⛔ **AND THE REAL FAULT WAS THE ONE SECOND, NOT THE STATUS CODE:** a member already signed in was shown
+a form asking them to prove what the cookie in the request already proves, for a second, before it
+jumped — `CLAUDE.md` rule 1. ⚑ **It is also the symmetry `middleware.ts` already had half of: a request
+with no cookie is turned away from a private route there; a request with one was walked into the door.**
+
+**Bound to:** *`/enter` being public, so the middleware sees the request at all.*
+**To reverse:** put it back in the page. ⛔ **Then the sign-in form is served to people who are signed
+in, and `at-rest` is right to call that a surface that is not correct at rest.**
+
+⚑ **AND A THIRD, SMALL AND NOT OPTIONAL: THE DESTINATION IS A PATH ON THIS SITE IN ALL THREE PLACES
+THAT HANDLE IT.** *`api/signin/route.ts:52` resolved it with `new URL(to, req.url)`, which resolves
+`https://evil.test/x` — and `//evil.test/x` — to somebody else's host.* **It was unreachable until this
+row gave `/enter` its first inbound link from the public front page, and that is not a defence: the
+row that makes a hole reachable is the row that closes it.**

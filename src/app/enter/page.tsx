@@ -42,7 +42,13 @@ const one = (sp: SP, k: string) => (Array.isArray(sp[k]) ? sp[k]![0] : sp[k]) as
 
 export default async function Enter({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
-  const to = one(sp, "to") ?? "/";
+  /* ⛔ ROUND 29 · N1 · A PATH ON THIS SITE, OR THE FRONT. *`api/signin/route.ts`
+     resolves this with `new URL(to, req.url)`, which happily resolves an
+     absolute or protocol-relative address to somebody else’s host.* **The act
+     guards it too — this is the surface half, so the address bar cannot put a
+     foreign destination into the form in the first place.** */
+  const asked = one(sp, "to") ?? "/";
+  const to = /^\/(?![/\\])/.test(asked) ? asked : "/";
   /* ⛔ THE REFUSAL COMES BACK IN THE ADDRESS, NOT IN A COOKIE OR A STORE. *A
      server action that redirects loses its state; the alternative is a client
      component holding a form this page does not need to be.* ⚑ **And it is a
@@ -60,6 +66,14 @@ export default async function Enter({ searchParams }: { searchParams: Promise<SP
      thing rather than two. */
   const reset = Number(one(sp, "reset") ?? NaN);
   const at = one(sp, "at") ?? "";
+
+  /* ⚑ ROUND 29 · N1 · AND THE "ALREADY SIGNED IN" GUARD IS NOT HERE. *It was,
+     and it answered 200 with this form on it plus a one-second meta refresh,
+     because `redirect()` in a streaming context is a client-side tag rather
+     than an HTTP status.* **`src/middleware.ts` turns them round before the
+     render, which is what this Next's own `redirect.md` says to do and is the
+     same place and the same rule that turns a stranger away from a private
+     route.** */
 
   return (
     <Shell title="Sign in" sub="Pantara">

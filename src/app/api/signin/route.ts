@@ -26,7 +26,21 @@ export async function POST(req: Request) {
   const form = await req.formData().catch(() => null);
   const email = String(form?.get("email") ?? "");
   const password = String(form?.get("password") ?? "");
-  const to = String(form?.get("to") ?? "/") || "/";
+  /* ─── ⛔ ROUND 29 · N1 · THE DESTINATION IS A PATH ON THIS SITE OR IT IS "/" ──
+     > # ⛔ **`:52` RESOLVES THIS WITH `new URL(to, req.url)`, AND THAT IS AN OPEN REDIRECT FOR ANY `to` THAT IS ABSOLUTE.**
+     > *`https://evil.test/x` resolves to itself; so does the protocol-relative
+     > `//evil.test/x`, because `new URL("//evil.test/x", "http://host")` keeps
+     > only the scheme.* **A sign-in door that forwards to anywhere is how a
+     > credential page ends up hosted on somebody else's domain.**
+     ⚑ **IT WAS UNREACHABLE UNTIL THIS ROW AND THAT IS NOT A DEFENCE.** *`N1`
+     gives `/enter` its first inbound link from the public front page and hands
+     it a `to` from the address bar — this round is the one that makes the hole
+     reachable, so this round closes it.*
+     ⛔ **THE TEST IS THE SHAPE, NOT A HOST LIST:** one leading slash, and the
+     second character may not be another slash or a backslash. *A host allow-list
+     is a second home for the address `scripts/_base.mjs` already derives.* */
+  const asked = String(form?.get("to") ?? "/") || "/";
+  const to = /^\/(?![/\\])/.test(asked) ? asked : "/";
   const back = new URL(`/enter?no=1&to=${encodeURIComponent(to)}`, req.url);
 
   /* ⛔ ROUND 27 · K5 · THE CAP, AND THE REFUSAL GOES BACK THE SAME WAY EVERY

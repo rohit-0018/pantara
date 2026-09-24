@@ -14,9 +14,13 @@
    a funnel driver that fills only the handle stops on step one with the control
    disabled** — which is what `npm run join` reported the moment the row landed,
    correctly. */
-import { BASE } from "./_base.mjs";
+import { BASE, CREDENTIAL } from "./_base.mjs";
 
-export const CREDENTIAL = { domain: "pantara.test", password: "a gate drives the product" };
+/* ⛔ ROUND 29 · N1 · MOVED TO `_base.mjs`, WHICH `signIn` ALSO READS. *This
+   file declared it and `_base.mjs` typed the same two strings again; that file
+   is the lower layer and already owns every other shared fact.* **Re-exported
+   so no caller had to change.** */
+export { CREDENTIAL };
 
 export const ANSWERS = {
   kind: "A person",

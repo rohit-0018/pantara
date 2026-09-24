@@ -77,6 +77,19 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
      oldest fault in this product wearing a new number. */
   await hydrateStanding();
   const sp = await searchParams;
+  /* ⛔ ROUND 29 · N1 · WHERE THEY WERE GOING, KEPT. *The middleware sends a
+     signed-out visitor here with `?to=<the private route>`; this page is the
+     only thing between that and `/enter`, which reads it.* ⚑ **Relative paths
+     only — a `to` that is an absolute URL is an open redirect, and the one
+     character that makes it one is a `/` or a `\\` in second position.** */
+  const rawTo = Array.isArray(sp.to) ? sp.to[0] : sp.to;
+  const backTo = typeof rawTo === "string" && /^\/(?![/\\])/.test(rawTo) ? rawTo : null;
+  /* the place's own name, from the one list that holds it. ⚑ A route with no
+     entry — a dynamic segment like `/brick/PR-0108` — gets the shorter
+     sentence rather than a guessed name. */
+  const backName = backTo
+    ? SURFACES.find((s) => backTo === `/${s.slug}` || backTo.startsWith(`/${s.slug}/`))?.name ?? null
+    : null;
   /* ⛔ ROUND THREE · INVENTION ② · WHICH SIDE ARE YOU ON.
      `CLAUDE.md`'s first line is "anyone can ask for anything and anyone can
      offer anything in return", and the front door had ONE door: "Get started"
@@ -208,7 +221,29 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
         <nav style={{ display: "flex", gap: "clamp(11.5px, 1.8vw, 24px)", alignItems: "center" }}>
           <Link href="/market" className="nav-wide" style={{ fontSize: 13, fontWeight: 500, color: "var(--color-ink-2)" }}>Market</Link>
           <Link href="/trust" className="nav-wide" style={{ fontSize: 13, fontWeight: 500, color: "var(--color-ink-2)" }}>How it holds</Link>
-          <Link href="/" style={{ fontSize: 13, fontWeight: 500, color: "var(--color-ink-2)" }}>Sign in</Link>
+          {/* ─── ⛔ ROUND 29 · N1 · THE ONE CONTROL ON THE FRONT DOOR THAT WAS A LOOP ──
+              > # ⛔ **IT WAS `href="/"`, AND `/` IS NOT PUBLIC.**
+              > *Driven: `GET /` cookieless answers **307 back to `/welcome`** —
+              > the page you are standing on. So the only `Sign in` on the public
+              > front page was a round trip, and the only control that answered
+              > was **Join**.* **His sentence, exactly: *"evry time i click log
+              > out i must make a new accoutn."***
+
+              ⚑ **WHEN IT BROKE, AND WHY NOBODY NOTICED:** *the link was written
+              2026-09-18 when every route was open and `Sign in` honestly meant
+              "go to the app". The rule that made routes private landed
+              2026-09-23.* **The link never changed; the ground under it did.**
+
+              ⛔ **AND IT CARRIES WHERE THEY WERE GOING.** *`middleware.ts:46`
+              preserves the destination as `?to=` on every one of the 35 private
+              routes, `/enter` reads it and returns them there — and this page,
+              the only thing between them, threw it away.* **Connecting those two
+              facts makes the whole surface behave rather than one link: a
+              visitor who pressed `Market`, got bounced here, and signs in lands
+              on `/market`.** *refero flow `10233` is the same shape — the
+              journey ends where it was going, not at the door.* */}
+          <Link href={backTo ? `/enter?to=${encodeURIComponent(backTo)}` : "/enter"}
+            style={{ fontSize: 13, fontWeight: 500, color: "var(--color-ink-2)" }}>Sign in</Link>
           <Link href="/onboarding" style={{
             display: "inline-flex", alignItems: "center", height: 40, padding: "0 22px",
             borderRadius: "var(--r-pill)", background: "var(--color-ink)", color: "var(--color-paper)",
@@ -216,6 +251,32 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
           }}>Join</Link>
         </nav>
       </header>
+
+      {/* ─── ⛔ ROUND 29 · N1 · WHY YOU ARE BACK HERE, AND THE WAY ON ──────────
+          > # ⛔ **A VISITOR WHO PRESSED A PRIVATE PLACE LANDED BACK ON THIS PAGE WITH NOTHING SAID.**
+          > *Driven: the twenty tiles below point at private routes, so pressing
+          > one answers 307 to `/welcome?to=<where they were going>` — **the page
+          > they were standing on, rendered identically**. The destination was in
+          > the address bar and on no part of the screen.*
+          ⚑ **IT RENDERS ONLY WHEN THERE IS A DESTINATION**, so the ordinary
+          front door is unchanged — `BRIEF-14`'s rule that a thing shown on every
+          member of a set distinguishes nothing.
+          ⛔ **AND IT NAMES THE PLACE IN THE PRODUCT'S OWN WORDS**, from
+          `SURFACES`, rather than echoing the path back at them. *A visitor who
+          pressed "My Work" is told "My Work", not "/work".*
+          ⚑ *refero `86abca2b`, image opened: the anonymous page carries a thin
+          utility strip above its nav. This is that slot, spent on the one thing
+          a bounced visitor needs.* */}
+      {backTo && (
+        <aside className="wl-back">
+          <span>
+            {backName
+              ? <>You were going to <b>{backName}</b>. It is inside Pantara.</>
+              : <>That place is inside Pantara.</>}
+          </span>
+          <Link href={`/enter?to=${encodeURIComponent(backTo)}`}>Sign in and carry on →</Link>
+        </aside>
+      )}
 
       {/* ── the algorithmic canvas ───────────────────────────────────────── */}
       <Canvas

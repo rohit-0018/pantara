@@ -5105,3 +5105,23 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
      it is pinned to the viewport's right gutter instead of the button's. */
   .bell-panel { right: -6px; width: calc(100vw - 26px); }
 }
+
+/* ─── ROUND 29 · N1 · WHY YOU ARE BACK ON THE FRONT DOOR ────────────────────
+   ⚑ refero `86abca2b` (adidas, anonymous homepage, image opened) — *a thin
+   utility strip sits above the nav carrying one line and nothing else.* **This
+   is that slot, and it renders only when a visitor was bounced**, so the
+   ordinary front door is unchanged.
+   ⛔ *No ground of its own beyond a hairline: `BRIEF-14`'s rule is that a
+   ground on every member of a set is paint. This is a set of one, and the rule
+   under it is what separates it from the header.* */
+.wl-back {
+  display: flex; align-items: center; justify-content: space-between; gap: 15px; flex-wrap: wrap;
+  padding: 11px clamp(13px, 2.4vw, 24px);
+  border-bottom: 1px solid var(--color-line);
+  font-size: 13px; color: var(--color-ink-2);
+}
+.wl-back b { font-weight: 700; color: var(--color-ink); }
+.wl-back a {
+  font-weight: 650; color: var(--color-ink); white-space: nowrap;
+  text-decoration: underline; text-underline-offset: 3px;
+}
