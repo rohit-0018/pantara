@@ -8,6 +8,8 @@ import { Arrival } from "@/components/Arrival";
 import { TheWay } from "@/components/TheWay";
 import { Places } from "@/components/Places";
 import { SURFACES } from "@/lib/surfaces";
+import { viewer } from "@/lib/db/session";
+import { wayTo } from "@/lib/way";
 
 import { BRICKS, MEMBERS } from "@/lib/seed";
 import { edges } from "@/lib/network";
@@ -62,20 +64,46 @@ const mfig = (v: number) => { const m = money(v); return `£${m.figure}${m.unit}
      · the hero blocks are not decoration. Each one IS a field, and its AREA is
        set by that field's real open volume, so the colour composition is a
        live treemap of the market. The biggest block is the busiest field.
-     · the door is navigable without an account. Every block and every rail tile
-       is a link into that field, so a stranger can enter at Security & Audit
-       rather than at the top.
-   Both reversible in one commit: drop `area` from the block map for the first,
-   and swap the Link for a span for the second.
+     · ⛔ ROUND 32 · P1 · THIS SECOND CLAIM WAS TRUE WHEN IT WAS WRITTEN AND IS
+       NOT NOW, AND IT SAT HERE UNREVISITED FOR A ROUND. It said: "the door is
+       navigable without an account. Every block and every rail tile is a link
+       into that field, so a stranger can enter at Security & Audit rather than
+       at the top." `lib/public.ts` landed on 2026-09-23 and killed it — driven
+       2026-09-24, 78 of the 91 anchors on the cookieless door answered 307 back
+       to this page. ⚑ Round 29 `N1` recorded the identical failure mode for the
+       `Sign in` link: "the link never changed; the ground under it did."
+       WHAT IS TRUE NOW: every block and every place is a link into `/enter?to=`
+       — the press does something, it says what is behind it, and signing in
+       CONTINUES the journey rather than restarting it. `lib/way.ts` is the one
+       home for that decision and carries the two answers it refused.
+   Reversible in one commit: drop `area` from the block map for the first, and
+   have `wayTo` return its argument for the second.
    ────────────────────────────────────────────────────────────────────────── */
 
 type SP = Record<string, string | string[] | undefined>;
+
+/* ⛔ ROUND 32 · P1 · THE HEADING COUNTS THE LIST IT SITS ABOVE. *It read
+   "Twenty places" against a `SURFACES` holding twenty-one, and went stale the
+   moment a surface was appended — the same class of fault as a route count in a
+   law file.* ⚑ **Words rather than digits because `VOICE.md` wants a headline
+   read aloud; a length with no word here falls back to the digit rather than
+   going wrong.** */
+const PLACE_WORD: Record<number, string> = {
+  18: "Eighteen", 19: "Nineteen", 20: "Twenty", 21: "Twenty-one",
+  22: "Twenty-two", 23: "Twenty-three", 24: "Twenty-four", 25: "Twenty-five",
+};
 
 export default async function Welcome({ searchParams }: { searchParams: Promise<SP> }) {
   /* ⛔ ROUND 28 · L3 · the front door quotes standing too, and a figure built
      from a fixture-only log on the one page a stranger reads first is the
      oldest fault in this product wearing a new number. */
   await hydrateStanding();
+  /* ⛔ ROUND 32 · P1 · WHETHER THE PERSON READING THIS HAS AN ACCOUNT, because
+     every link on this page depends on it. *A member who opens `/welcome` goes
+     straight to the place; a stranger goes to the door carrying it.*
+     ⚑ **This page is PUBLIC, so there may be nobody — that is the normal case
+     and not a refusal.** `lib/way.ts` is the one home for the decision. */
+  const signedIn = !!(await viewer());
   const sp = await searchParams;
   /* ⛔ ROUND 29 · N1 · WHERE THEY WERE GOING, KEPT. *The middleware sends a
      signed-out visitor here with `?to=<the private route>`; this page is the
@@ -219,8 +247,8 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
           <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.02em" }}>Pantara</span>
         </Link>
         <nav style={{ display: "flex", gap: "clamp(11.5px, 1.8vw, 24px)", alignItems: "center" }}>
-          <Link href="/market" className="nav-wide" style={{ fontSize: 13, fontWeight: 500, color: "var(--color-ink-2)" }}>Market</Link>
-          <Link href="/trust" className="nav-wide" style={{ fontSize: 13, fontWeight: 500, color: "var(--color-ink-2)" }}>How it holds</Link>
+          <Link href={wayTo("/market", signedIn)} className="nav-wide" style={{ fontSize: 13, fontWeight: 500, color: "var(--color-ink-2)" }}>Market</Link>
+          <Link href={wayTo("/trust", signedIn)} className="nav-wide" style={{ fontSize: 13, fontWeight: 500, color: "var(--color-ink-2)" }}>How it holds</Link>
           {/* ─── ⛔ ROUND 29 · N1 · THE ONE CONTROL ON THE FRONT DOOR THAT WAS A LOOP ──
               > # ⛔ **IT WAS `href="/"`, AND `/` IS NOT PUBLIC.**
               > *Driven: `GET /` cookieless answers **307 back to `/welcome`** —
@@ -282,6 +310,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
       <Canvas
         fields={fields}
         stats={{ paid: mfig(paid), open: open.length, people, edges: E.length, settled: settled.length }}
+        signedIn={signedIn}
       />
 
       {/* ⛔ ROUND 13 · §② · THE 125vh `Statement` IS GONE, AND SO IS THE THING
@@ -315,7 +344,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
             </span>
           </div>
         </div>
-        <SettledStrip items={strip} total={settled.length} />
+        <SettledStrip items={strip} total={settled.length} signedIn={signedIn} />
 
         {/* ⛔ ROUND 13 · §② D1 · THE EIGHT-ROW JOBS TABLE IS DELETED, AND IT
             IS THE SINGLE BIGGEST THING THIS ROUND TOOK OFF THE DOOR.
@@ -330,7 +359,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
             inventory. */}
         <div style={{ padding: "clamp(14px, 2vw, 22px) clamp(15px, 3.4vw, 44px) 0" }}>
           <div style={{ maxWidth: 1280, margin: "0 auto" }}>
-            <Link href="/market" style={{ fontSize: 13, fontWeight: 650 }}>All {open.length} open jobs →</Link>
+            <Link href={wayTo("/market", signedIn)} style={{ fontSize: 13, fontWeight: 650 }}>All {open.length} open jobs →</Link>
           </div>
         </div>
       </section>
@@ -378,9 +407,9 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(188px, 1fr))", gap: 12 }}>
             {fields.map((f, i) => (
               <Link key={f.id}
-                href={side === "need"
+                href={wayTo(side === "need"
                   ? (f.people === 0 ? `/make?t=make&d=${f.id}` : `/network?m=fields`)
-                  : (f.n === 0 ? `/make?t=make&d=${f.id}` : `/market?d=${f.id}`)}
+                  : (f.n === 0 ? `/make?t=make&d=${f.id}` : `/market?d=${f.id}`), signedIn)}
                 aria-label={side === "need"
                   ? (f.people === 0
                       ? `${f.name} — nobody has finished work here yet, post the first job`
@@ -538,7 +567,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
               they are true. */}
           <TheWay stations={flow.slice(0, 5).map(({ st, hue }) => ({
             id: st, label: hue.label, hue: hue.solid, ink: hue.deep, line: STATE_MEANS[st],
-          }))} refusals={refusals as [string, string][]} />
+          }))} refusals={refusals as [string, string][]} signedIn={signedIn} />
         </div>
       </section>
 
@@ -549,7 +578,11 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
         <div style={{ maxWidth: 1280, margin: "0 auto", display: "grid", gap: "clamp(24px, 3.4vw, 44px)" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 24, flexWrap: "wrap" }}>
             <h2 className="display" style={{ fontSize: "clamp(28px, 4.6vw, 62px)", letterSpacing: "-0.035em", lineHeight: 1, maxWidth: "14ch" }}>
-              Twenty places. Walk into any of them.
+              {/* ⛔ ROUND 32 · P1 · DERIVED. *It read "Twenty places" against a
+                  `SURFACES` holding twenty-one — a number typed into a heading
+                  is the same stale fact as a number typed into a law file, and
+                  this one went stale the moment a surface was appended.* */}
+              {PLACE_WORD[SURFACES.length] ?? SURFACES.length} places. Walk into any of them.
             </h2>
             <span style={{ fontSize: 13, color: "var(--color-ink-2)", maxWidth: "30ch", lineHeight: 1.5 }}>
               No account, no form. Point at one and it tells you whose job it does.
@@ -558,7 +591,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
           <Places places={SURFACES.map((x) => ({
             slug: x.slug, name: x.name, plain: x.plain, job: x.job,
             hue: surfaceHue(x.slug).solid,
-          }))} />
+          }))} signedIn={signedIn} />
         </div>
       </section>
 
@@ -578,7 +611,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
               borderRadius: "var(--r-pill)", background: "var(--color-ink)", color: "var(--color-paper)",
               fontSize: 15, fontWeight: 650,
             }}>Start with six answers <span aria-hidden>→</span></Link>
-            <Link href="/market" style={{
+            <Link href={wayTo("/market", signedIn)} style={{
               display: "inline-flex", alignItems: "center", height: 52, padding: "0 28px",
               borderRadius: "var(--r-pill)", background: "var(--color-surface)", color: "var(--color-ink)",
               fontSize: 15, fontWeight: 650,

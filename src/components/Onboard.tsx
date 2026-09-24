@@ -8,6 +8,7 @@ import { SpringNum, StackBar, Dial } from "./draw";
 import { Avatar } from "./Picture";
 import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
 import type { DomainId } from "@/lib/types";
+import { wayTo } from "@/lib/way";
 
 /* MOTION SOURCE · a tick landing on a step.
    Scale-and-fade in on mount, Motion's exit-animation pattern
@@ -202,7 +203,7 @@ export function Onboard({
               answers that are not decoration; this is the promise kept. */}
           <div className="ob-lands">
             {STEPS.map((_, i) => (READS[i] ?? []).map((r) => (
-              <Link key={`${i}-${r.to}`} href={r.to} className="ob-land" data-lit={done[i] ? "true" : undefined}>
+              <Link key={`${i}-${r.to}`} href={wayTo(r.to, false)} className="ob-land" data-lit={done[i] ? "true" : undefined}>
                 <span className="ob-land-mark" aria-hidden />
                 <span className="ob-land-what">{r.what}</span>
               </Link>
@@ -519,7 +520,7 @@ export function Onboard({
           <div style={{ display: "grid", gap: 10 }}>
             <Label tone={SURFACE_HUE.societies.deep}>Rooms whose door you already clear</Label>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              {clearsFor.map((sid) => <Chip key={sid} href={`/society/${sid}`}>{societies.find((x) => x.id === sid)?.name ?? sid}</Chip>)}
+              {clearsFor.map((sid) => <Chip key={sid} href={wayTo(`/society/${sid}`, false)}>{societies.find((x) => x.id === sid)?.name ?? sid}</Chip>)}
             </div>
             <span style={{ fontSize: 13, lineHeight: 1.45 }}>
               Every clause of their bar, against what you have answered so far — including the capital band and

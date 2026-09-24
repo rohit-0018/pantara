@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { StaggerReveal, StaggerRevealHeadline, StaggerRevealItem } from "./motion-ui/stagger-reveal";
 import { inkOn } from "@/lib/palette";
+import { wayTo } from "@/lib/way";
 
 /* THE ALGORITHMIC CANVAS — the front face's hero.
 
@@ -88,10 +89,16 @@ const underWord = (s: { x: number; y: number; w: number; h: number }) => {
 };
 
 export function Canvas({
-  fields, stats,
+  fields, stats, signedIn,
 }: {
   fields: Field[];
   stats: { paid: string; open: number; people: number; edges: number; settled: number };
+  /* ⛔ ROUND 32 · P1 · REQUIRED, NOT DEFAULTED. *Round 26: an optional viewer is
+     a viewer somebody forgets, and this component serves BOTH faces of the
+     canvas into the HTML — `.cv-wide` and `.cv-narrow` — so a fix applied to
+     the one you can see at your own window width leaves twelve live links
+     behind.* */
+  signedIn: boolean;
 }) {
   /* §12 · biggest field, biggest block — the claim the header makes, made true */
   const RANKED = [...SLOT].sort((a, z) => z.w * z.h - a.w * a.h);
@@ -118,9 +125,14 @@ export function Canvas({
               content box, so the spectrum wraps to two rows of six — 55px each,
               46px tall, which is a target rather than a hairline. It also reads
               better: two ranks of colour under the word instead of a barcode. */}
+          {/* ⛔ ROUND 32 · P1 · BOTH FACES CARRY `wayTo`. *`globals.css` hides
+              `.cv-wide` and `.cv-narrow` from each other below 900px and BOTH
+              are in the served HTML — driven, 12 `cv-block` AND 12 `cv-bar`.
+              The brief's fourth trap: fixing only the face you can see at your
+              own window width leaves twelve live links behind.* */}
           <div style={{ display: "flex", flexWrap: "wrap", gap: 3 }}>
             {placed.map(({ f, i }) => (
-              <Link key={f.id} href={f.n === 0 ? `/make?t=make&d=${f.id}` : `/market?d=${f.id}`}
+              <Link key={f.id} href={wayTo(f.n === 0 ? `/make?t=make&d=${f.id}` : `/market?d=${f.id}`, signedIn)}
                 aria-label={f.n === 0 ? `${f.name} — nothing open yet, post the first job` : `${f.name} — ${f.n} jobs open`}
                 className="cv-bar" style={{
                   /* ⛔ §8 · OPERATOR PRECEDENCE. `${1 + i === 1 ? 2 : 1}` parses
@@ -161,7 +173,7 @@ export function Canvas({
                  whole job is to be entered, this is it. */
               borderRadius: "var(--r-pill)", background: "var(--color-brand)", color: "var(--color-ink)", fontSize: 15, fontWeight: 650,
             }}>Get started <span aria-hidden>→</span></Link>
-            <Link href="/market" style={{
+            <Link href={wayTo("/market", signedIn)} style={{
               display: "inline-flex", alignItems: "center", justifyContent: "center", height: 50, padding: "0 26px",
               borderRadius: "var(--r-pill)", background: "var(--color-surface)", color: "var(--color-ink)", fontSize: 15, fontWeight: 650,
             }}>Look around first</Link>
@@ -194,7 +206,7 @@ export function Canvas({
             box={{ left: `${s.x}%`, top: `${s.y}%`, width: `${s.w}%`, height: `${s.h}%` }}>
           {(counter) => (
           <Link
-            href={f.n === 0 ? `/make?t=make&d=${f.id}` : `/market?d=${f.id}`}
+            href={wayTo(f.n === 0 ? `/make?t=make&d=${f.id}` : `/market?d=${f.id}`, signedIn)}
             aria-label={f.n === 0 ? `${f.name} — nothing open yet, post the first job` : `${f.name} — ${f.n} jobs open`}
             className="cv-block"
             style={{
@@ -318,7 +330,7 @@ export function Canvas({
               borderRadius: "var(--r-pill)", background: "var(--color-brand)", color: "var(--color-ink)",
               fontSize: 15, fontWeight: 650,
             }}>Get started <span aria-hidden>→</span></Link>
-            <Link href="/market" style={{
+            <Link href={wayTo("/market", signedIn)} style={{
               display: "inline-flex", alignItems: "center", height: 52, padding: "0 28px",
               borderRadius: "var(--r-pill)", background: "var(--color-surface)", color: "var(--color-ink)",
               fontSize: 15, fontWeight: 650,

@@ -3945,3 +3945,45 @@ block" is `postBrick` — a different act, one per row, with the price the BROWS
 `startCut` was never called.** *`data-price` on the brick page's headline figure and `data-payout` on
 a payout row are the same answer as round 29's `data-who`: let the instrument ask the record, never
 read the prose.*
+
+---
+
+## ROUND 32 · P1 · NOTHING ON THE FRONT DOOR SENDS A STRANGER BACK TO THE FRONT DOOR
+
+**Functional.** ⛔ **THE ROW NAMED THREE ANSWERS AND SAID THE DESK WAS NOT MAKING THE CHOICE. THE ONE
+TAKEN IS THE HONEST DOOR, AND `lib/way.ts` CARRIES BOTH REFUSALS BESIDE IT.** *Removing the links was
+refused: the door's whole argument is that this is a real market with real work in it, and twenty
+inert tiles argue the opposite. A read-only public view of every place was refused **not on merit** —
+it is a different product and a round of its own, the same reason `BRIEF-30` parks the generated
+population.* **`wayTo(href, signedIn)` sends a member straight there and a stranger to `/enter?to=`:
+the press does something, it says what is behind it, and signing in CONTINUES the journey rather than
+restarting it.**
+
+**Bound to:** *`?to=` working, which round 29 paid for and this round drives.* The day a public
+read-only view of a place exists, `wayTo` returns that instead and nothing else changes.
+**To reverse:** have `wayTo` return its argument. ⛔ **Then 78 of the 91 anchors on the cookieless
+door answer 307 back to the page the stranger is standing on.**
+
+**Visual.** ⛔ **THE RAIL'S PANTARA MARK GOES `/welcome` FOR A VISITOR, AND IT IS NOT `wayTo`.** *A
+home mark should go HOME; sending somebody to a sign-in to read the front door is a worse answer than
+the bug.* **It was the worst of the seventy-eight: `app/layout.tsx` mounts the rail on all forty
+routes, so `href="/"` was in the visitor chrome of six public pages — and `middleware.ts` is
+`pathname === "/" ? ""`, so `/` redirects with NO `?to=`, the bounced strip never renders, and the
+press was COMPLETELY SILENT.** *Round 29 `N1` found this exact `href="/"` on a different control and
+fixed it only there.*
+
+**Bound to:** *`/welcome` being what a visitor's home IS.* If the front door ever moves, this moves
+with it.
+**To reverse:** `href="/"` for everyone. ⛔ **Then the mark is a control that visibly does nothing, on
+every public page.**
+
+⛔ **AND THE GATE PRINTED A PERFECT SCORE ON A PRODUCT THAT WOULD NOT COMPILE.** *A JSX comment placed
+inside a `.map(… => (` broke the build; every public page served an error with no links in it; and
+`npm run front` reported **"0 of 0 anchors land"** with a ✓ on all twelve.* ⛑ **The check was keyed to
+a RATIO, and 0/0 is not a ratio.** *A public page with no anchors is now a finding in its own right —
+and `/api/*` is skipped, because `PUBLIC` is the right list to walk and the wrong list to hold to a
+page's standard.*
+
+⚑ *Also corrected: `welcome/page.tsx`'s `§INVENTED` block claimed "the door is navigable without an
+account" — true when written, killed by `lib/public.ts` on 2026-09-23, unrevisited for a round. And
+the heading read "Twenty places" over a list of twenty-one; it counts the list now.*

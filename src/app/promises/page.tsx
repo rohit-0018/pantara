@@ -31,6 +31,8 @@ import { H, Label, Panel, Btn, Refusal } from "@/components/prim";
 import { TERMS, HELD, type Clause } from "@/lib/promises";
 import { NOW } from "@/lib/taxonomy";
 import { date } from "@/lib/fmt";
+import { wayTo } from "@/lib/way";
+import { viewer } from "@/lib/db/session";
 
 export const metadata = pageMeta("welcome");
 export const dynamic = "force-dynamic";
@@ -43,7 +45,7 @@ const DOCS = [
   { id: "held", name: "What we hold", sub: "What this platform knows about you, and who else sees it", rows: HELD },
 ];
 
-function Section({ c }: { c: Clause }) {
+function Section({ c, signedIn }: { c: Clause; signedIn: boolean }) {
   return (
     <section id={c.id} style={{ display: "grid", gap: 8, scrollMarginTop: 84 }}>
       <H level={3}>{c.name}</H>
@@ -51,7 +53,7 @@ function Section({ c }: { c: Clause }) {
         <>
           <p style={{ margin: 0, fontSize: 13, lineHeight: 1.6, color: "var(--color-ink-2)", maxWidth: "68ch" }}>{c.says}</p>
           {c.seen && (
-            <Link href={c.seen.href} className="pr-seen">
+            <Link href={wayTo(c.seen.href, signedIn)} className="pr-seen">
               It is on {c.seen.at} — go and look
             </Link>
           )}
@@ -67,6 +69,10 @@ function Section({ c }: { c: Clause }) {
 }
 
 export default async function Promises({ searchParams }: { searchParams: Promise<SP> }) {
+  /* ⛔ ROUND 32 · P1 · THIS PAGE IS PUBLIC, SO THERE MAY BE NOBODY. *A member
+     goes straight to the place; a stranger goes to the door carrying it.*
+     `lib/way.ts` is the one home for the decision. */
+  const signedIn = !!(await viewer());
   const sp = await searchParams;
   const which = one(sp, "d") === "held" ? "held" : "terms";
   const doc = DOCS.find((d) => d.id === which)!;
@@ -113,7 +119,7 @@ export default async function Promises({ searchParams }: { searchParams: Promise
                   <b> Nothing here was written to look like a legal document.</b>
                 </p>
               </div>
-              {doc.rows.map((r) => <Section key={r.id} c={r} />)}
+              {doc.rows.map((r) => <Section key={r.id} c={r} signedIn={signedIn} />)}
             </div>
           </Panel>
 

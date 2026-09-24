@@ -109,7 +109,7 @@ the Motion+ source by URL (`motion://examples/react/cursor-custom-content`), the
 
 ---
 
-- [ ] **P1 · NOTHING ON THE FRONT DOOR SENDS A STRANGER BACK TO THE FRONT DOOR**
+- [x] **P1 · NOTHING ON THE FRONT DOOR SENDS A STRANGER BACK TO THE FRONT DOOR**
 
 **THE END:** *a person with no account can press anything on `/welcome` and something happens. No
 control on that page answers `307` back to the page they are standing on.*

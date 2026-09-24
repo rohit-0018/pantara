@@ -3,6 +3,7 @@ import * as React from "react";
 import Link from "next/link";
 import { Cursor, useCursorState } from "motion-plus/react";
 import { motion } from "motion/react";
+import { wayTo } from "@/lib/way";
 
 /* ─── ROUND 13 · §② D1 + D4 · THE PLACES, AND WHAT EACH ONE IS FOR ───────────
 
@@ -50,7 +51,7 @@ import { motion } from "motion/react";
 
 export type Place = { slug: string; name: string; plain: string; job: string; hue: string };
 
-export function Places({ places }: { places: Place[] }) {
+export function Places({ places, signedIn }: { places: Place[]; signedIn: boolean }) {
   const { zone } = useCursorState();
 
   return (
@@ -81,7 +82,7 @@ export function Places({ places }: { places: Place[] }) {
       <ul className="places">
         {places.map((p) => (
           <li key={p.slug}>
-            <Link href={`/${p.slug}`} data-cursor-zone={p.job} style={{ ["--ph" as string]: p.hue }}>
+            <Link href={wayTo(`/${p.slug}`, signedIn)} data-cursor-zone={p.job} style={{ ["--ph" as string]: p.hue }}>
               <span className="places-name">{p.name}</span>
               <span className="places-line">{p.plain}</span>
             </Link>

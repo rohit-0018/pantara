@@ -2,6 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { motion, useScroll, useTransform, useMotionValueEvent, useSpring, type MotionValue } from "motion/react";
+import { wayTo } from "@/lib/way";
 
 /* ─── ROUND 13 · §② D2 + D4 · THE WAY A JOB TRAVELS, DRAWN AND SCROLL-DRIVEN ──
 
@@ -147,9 +148,10 @@ function Route({
   );
 }
 
-export function TheWay({ stations, refusals }: {
+export function TheWay({ stations, refusals, signedIn }: {
   stations: Station[];
   refusals: [string, string][];
+  signedIn: boolean;
 }) {
   const ref = React.useRef<HTMLDivElement>(null);
   const pathRef = React.useRef<SVGPathElement>(null);
@@ -241,7 +243,7 @@ export function TheWay({ stations, refusals }: {
               </li>
             ))}
             <li style={{ paddingTop: 6 }}>
-              <Link href="/trust" style={{ fontSize: 13, fontWeight: 650 }}>What else it will not do →</Link>
+              <Link href={wayTo("/trust", signedIn)} style={{ fontSize: 13, fontWeight: 650 }}>What else it will not do →</Link>
             </li>
           </ul>
         </div>

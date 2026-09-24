@@ -22,6 +22,8 @@ import { pageMeta } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
 import { H, Label, Panel, Btn, Refusal } from "@/components/prim";
 import { SUPPORT_ADDRESS, supportAddress } from "@/lib/promises-contact";
+import { wayTo } from "@/lib/way";
+import { viewer } from "@/lib/db/session";
 
 export const metadata = pageMeta("welcome");
 export const dynamic = "force-dynamic";
@@ -36,6 +38,10 @@ const FIRST = [
 ];
 
 export default async function Help() {
+  /* ⛔ ROUND 32 · P1 · THIS PAGE IS PUBLIC, SO THERE MAY BE NOBODY. *A member
+     goes straight to the place; a stranger goes to the door carrying it.*
+     `lib/way.ts` is the one home for the decision. */
+  const signedIn = !!(await viewer());
   const to = supportAddress();
   return (
     <Shell title="Reaching a person" sub="Pantara">
@@ -53,7 +59,7 @@ export default async function Help() {
               <div style={{ display: "grid", gap: 8 }}>
                 <Label>{f.q}</Label>
                 <span style={{ fontSize: 13, lineHeight: 1.55, color: "var(--color-ink-2)" }}>{f.a}</span>
-                <Btn href={f.href} size="sm">{f.go}</Btn>
+                <Btn href={wayTo(f.href, signedIn)} size="sm">{f.go}</Btn>
               </div>
             </Panel>
           ))}

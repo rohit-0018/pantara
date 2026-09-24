@@ -3,6 +3,7 @@ import * as React from "react";
 import Link from "next/link";
 import { Ticker as MotionTicker } from "motion-plus/react";
 import { useReducedMotion } from "motion/react";
+import { wayTo } from "@/lib/way";
 
 /* ⛔ THE STRIP — WHAT CLOSED, ALWAYS RUNNING.
 
@@ -48,7 +49,7 @@ export interface SettledItem {
   gbp: number; label: string; who: string; when: string;
 }
 
-export function SettledStrip({ items, total }: { items: SettledItem[]; total: number }) {
+export function SettledStrip({ items, total, signedIn }: { items: SettledItem[]; total: number; signedIn: boolean }) {
   const reduced = useReducedMotion();
   /* the widest bar is the biggest settlement; everything else is drawn against
      it, so the strip is a proportion and not a list of boxes the same size */
@@ -64,7 +65,7 @@ export function SettledStrip({ items, total }: { items: SettledItem[]; total: nu
   }
 
   const rendered = items.map((it) => (
-    <Link key={it.code} href={`/brick/${it.code}`} className="ws-item" style={{
+    <Link key={it.code} href={wayTo(`/brick/${it.code}`, signedIn)} className="ws-item" style={{
       ["--it-hue" as string]: it.hue,
       ["--it-deep" as string]: it.deep,
       ["--it-room" as string]: it.room,

@@ -94,7 +94,20 @@ export async function Rail() {
       overflowY: "auto", overscrollBehavior: "contain",
     }}>
       <div>
-        <Link href="/" style={{ display: "grid", placeItems: "center", height: "var(--topbar)" }} aria-label="Pantara home">
+        {/* ⛔ ROUND 32 · P1 · THE WORST OF THE SEVENTY-EIGHT, AND IT WAS ON
+            EVERY PUBLIC PAGE. *`app/layout.tsx` mounts this rail on all forty
+            routes, so `href="/"` was in the visitor chrome of `/welcome`,
+            `/enter`, `/forgot`, `/promises`, `/help` and `/onboarding` — and
+            `/` is not public.* ⛔ **`middleware.ts` is `pathname === "/" ? ""`,
+            so `/` redirects with NO `?to=`: the bounced strip does not render
+            and the press is COMPLETELY SILENT — you land on the page you were
+            already on with nothing saying why.**
+            ⚑ **It is not `wayTo` either: a home mark should go HOME, and a
+            visitor's home is `/welcome`.** *Sending them to a sign-in to read
+            the front door would be a worse answer than the bug.*
+            ⛑ *`welcome/page.tsx` records round 29 `N1` finding this exact
+            `href="/"` on a different control and fixing it only there.* */}
+        <Link href={handle ? "/" : "/welcome"} style={{ display: "grid", placeItems: "center", height: "var(--topbar)" }} aria-label="Pantara home">
           <MarkLoop />
         </Link>
         {/* ⛔ ROUND 29 · N1 · AND THE NAV IS A MEMBER'S. *Round 25 wrote the rule
