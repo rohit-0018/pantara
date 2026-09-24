@@ -145,8 +145,11 @@ export default async function Societies() {
               that changes it — the rooms below that take applications.** */}
           {mine.length === 0 ? (
             <Empty title="You are not in any room yet" hue={hue}>
-              A room is a door somebody has to open for you — by invitation, by application, or by a
-              bar you clear. {directory.length} of them are taking applications right now, below.
+              {/* ⛔ ROUND 26 · K5 · `npm run walk` rule 20 caught the first draft of this line:
+                  "by invitation, by application, or by a bar you clear" is a schema recital — the
+                  three doors are already a labelled pill on every card below. */}
+              Somebody has to let you in. {directory.length} rooms are taking applications now, and each
+              one says below what it tests.
             </Empty>
           ) : (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(304px, 1fr))", gap: 14 }}>
