@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { youAre } from "@/lib/db/session";
 import { takeJob } from "@/server/acts/takeJob";
+import { disputeJob } from "@/server/acts/disputeJob";
 import { rescopeJob } from "@/server/acts/rescopeJob";
 import { deliverJob } from "@/server/acts/deliverJob";
 import { tickJob } from "@/server/acts/tickJob";
@@ -26,6 +27,9 @@ import { standingOf } from "@/lib/standing";
 import { gateFor, waitingOn, takeRefusals } from "@/lib/escalation";
 import { Approve } from "@/components/Approve";
 import { ActBtn } from "@/components/ActBtn";
+import { HowItEnds } from "@/components/HowItEnds";
+import { hydrateSettlements } from "@/lib/db/settled";
+import { endingSaidBy } from "@/lib/db/endings";
 import { OfferDesk } from "@/components/OfferDesk";
 import { allOffersOn } from "@/lib/offers";
 import { fieldsFor, placesSays } from "@/lib/places";
@@ -62,6 +66,10 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
      the table and nothing on any screen**, which the template calls a leak
      rather than a feature. */
   await hydrateJobs();
+  /* ⛔ ROUND 27 · K2 · AND THE SETTLEMENTS A MEMBER CAUSED. *Step ⑤: without
+     this, two members agree how a dispute ends, the money moves in the
+     database, and this page — the one they agreed it on — says nothing.* */
+  await hydrateSettlements();
   const b = BRICK_BY_CODE[decodeURIComponent(code)];
   const changes = b ? changesOf(b) : [];
   if (!b) notFound();
@@ -82,6 +90,9 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
      middleware does not allow to reach here. */
   const you = await youAre();
   const gate = gateFor(you, b);
+  /* ⛔ ROUND 27 · K2 · what this member already said about how it ends, so the
+     panel shows them their own sentence rather than asking again. */
+  const myEnding = b.state === "disputed" ? await endingSaidBy(b.code, you) : null;
   const refusals = takeRefusals(you, b);
   const settles = SETTLEMENTS.filter((x) => x.brick === b.code).sort((a, z) => a.at - z.at);
   const dispute = DISPUTES.find((d) => d.brick === b.code);
@@ -513,11 +524,19 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
               )}
             </section>
 
-            {dispute && (
+            {/* ⛔ ROUND 27 · K2 · THIS SECTION WAS GATED ON A FIXTURE ROW, AND
+                THE DRIVE FOUND IT IN ONE PASS. *`dispute` is
+                `DISPUTES.find(...)` — the GENERATED record — so a job two real
+                members disputed through the product had `state = 'disputed'`
+                and **no disagreement section at all**, which means no way to
+                end it.* **The section is about the STATE; the generated detail
+                is one thing inside it.** */}
+            {(dispute || b.state === "disputed") && (
               <section style={{ display: "grid", gap: 14 }}>
                 <H level={2} >The disagreement</H>
                 <Panel hue={STATE_HUE.disputed}>
                   <div style={{ display: "grid", gap: 16 }}>
+                    {dispute && (
                     <div style={{ display: "flex", gap: 22, flexWrap: "wrap" }}>
                       <Party label="Raised by" handle={dispute.raisedBy} />
                       <Party label="Against" handle={dispute.against} />
@@ -526,7 +545,8 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                         {dispute.arbitrator ? <MemberName handle={dispute.arbitrator} size={13} /> : <span style={{ fontSize: 13 }}>Not yet routed</span>}
                       </div>
                     </div>
-                    {dispute.criteria.slice(0, 3).map((c) => (
+                    )}
+                    {(dispute?.criteria ?? []).slice(0, 3).map((c) => (
                       <div key={c.id} style={{ display: "grid", gap: 5, padding: "13px 15px", borderRadius: "var(--r-sm)", background: "var(--color-surface)" }}>
                         <span style={{ fontSize: 13, fontWeight: 650 }}>{c.claim}</span>
                         <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.45 }}>{c.evidence}</span>
@@ -536,6 +556,16 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                     <Refusal label="Never decided automatically">
                       A person decides. Automatic checks may restrict, flag and queue.
                     </Refusal>
+
+                    {/* ⛔ ROUND 27 · K2 · AND UNTIL THIS ROUND THAT WAS THE END
+                        OF THE PAGE. *A dispute was a state change and nothing
+                        else: `refund` is a settlement kind no act wrote, so a
+                        buyer who rejected the work had their money sitting
+                        still with no mechanism to return it.* **`HowItEnds`
+                        carries the three endings and the authority this product
+                        does not have.** */}
+                    <HowItEnds code={b.code} price={totalGbp(b.consideration)}
+                      mine={mine || issuedByMe} said={myEnding} />
                   </div>
                 </Panel>
               </section>
@@ -767,6 +797,19 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                       <ActBtn label="Re-scope it outward" act={rescopeJob.bind(null, b.code)} kind="decides" size="sm" full
                         ask="Nobody inside the room took it. Re-scoping widens the audience and the job carries its history with it."
                         done="Re-scoped — it is visible to the whole market" />
+                      {/* ⛔ ROUND 27 · K2 · AND THE OTHER ANSWER TO A DELIVERY,
+                          WHICH HAD NO CONTROL AT ALL. *`disputeJob` has existed
+                          since round 23 — one statement, guarded, tested — and
+                          **nothing in the product pressed it.** Driven: the
+                          issuer's panel offered "Tick that it is done" and
+                          "Re-scope it outward" and no way to say no.* **A tick
+                          with no refusal beside it is a form with one button,
+                          and `K2` cannot resolve a dispute nobody can raise.** */}
+                      {b.state === "delivered" && (
+                        <ActBtn label="It is not what I asked for" act={disputeJob.bind(null, b.code)} kind="decides" size="sm" full
+                          ask="This says the work does not do what was agreed. It holds the money where it is — it does not move it — and the two of you then say how it should end."
+                          done="Disputed — it is on the record as unfinished" />
+                      )}
                     </div>
                   )}
                 </div>

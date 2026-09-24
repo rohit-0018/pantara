@@ -3227,3 +3227,40 @@ same rule: *a flow ends where it started, changed and visible.*
 be a lie in the other direction.
 **To reverse:** "Reset password". ⛔ **Then the most surprising thing this product does to a member's
 other devices happens with no warning at all.**
+
+## ROUND 27 · K2 · THE AUTHORITY IS A VALUE, AND IT IS EMPTY — `lib/money/resolve.ts`
+
+**Functional.** `AUTHORITIES` is a declared list with one member. `UNDECIDED` is an exported object
+carrying what cannot happen, what would make it happen, and who it waits on. `settlements.decided_by`
+is `not null` with no platform value.
+
+⛔ **THE INVENTION IS THAT THE HOLE IS A VALUE THE PRODUCT RENDERS, NOT A COMMENT.** *His ruling was
+"build the mechanism with the authority as a parameter; leave the parameter empty and say so on
+screen." A `TODO` is a note; a default of `"pantara"` is the product quietly appointing itself as the
+thing his own money design says it may never be.* **A declared list with a sentence beside it is the
+shape `lib/asked.ts` uses for the questions the door does not ask and `scripts/me.mjs` for its
+exemptions, and it is the only one of the three that a surface can print.**
+⚑ **AND BOTH PARTIES AGREEING IS NOT A CHEAT.** *It appoints nobody — the money moves because the two
+people whose money it is say the same thing about it — and it is most disputes.*
+
+**Bound to:** *there being no named decider.* The day he names one, `AUTHORITIES` grows a second entry
+and `UNDECIDED` is deleted.
+**To reverse:** default `decided_by` to the platform. ⛔ **Then Pantara is the release authority, which
+is the one thing the money design says it is never.**
+
+## ROUND 27 · K2 · A PARTIAL RESOLUTION IS TWO ROWS — `server/acts/sayHowItEnds.ts`
+
+**Functional.** A split writes a `refund` leg and a `release` leg, each with its own cause and its own
+`uuidv7` from `at + i`. A zero-value leg is not written at all.
+
+⛔ **THE INVENTION IS REFUSING THE ADJUSTED FIGURE, and the row asked for it in those words.** *An
+adjusted figure is a number somebody changed. Two rows are two movements, each with a direction, an
+amount and a cause `/money` can trace to the test it turned on.*
+⚑ **AND A MOVEMENT OF NOTHING DID NOT HAPPEN** — an outcome that sends everything one way writes one
+row, not one row and a zero.
+
+**Bound to:** *`cause` being `not null` on the table.* The rule is enforced by the schema, not by this
+act, so a second writer cannot skip it.
+**To reverse:** one row with a net figure. ⛔ **Then the ledger holds a number nobody can explain, and
+`/money`'s whole argument — that every figure walks back to a test somebody passed — stops being
+true.**

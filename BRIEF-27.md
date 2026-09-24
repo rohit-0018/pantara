@@ -72,7 +72,42 @@ new password invalidates **every existing session for that member** · ⛔ **the
 limited, because a reset path is the cheapest account-takeover surface on a product holding money** ·
 **driven: forget, reset, sign in, and confirm the old session is dead.**
 
-- [ ] **K2 · A BUYER WHO REJECTS THE WORK GETS THEIR MONEY BACK**
+- [x] **K2 · A BUYER WHO REJECTS THE WORK GETS THEIR MONEY BACK**
+
+> ✅ **CLOSED — `npm run refund` is 8 assertions over a job built from nothing, driven to fail twice,
+> and it is in `npm run walk`.** *`0017_settlements.sql`, `lib/money/resolve.ts`,
+> `server/acts/sayHowItEnds.ts`, `lib/db/settled.ts`, `lib/db/endings.ts`, `components/HowItEnds.tsx`.*
+>
+> ⛔ **THE AUTHORITY IS A PARAMETER AND IT IS EMPTY, AS HE RULED.** *`AUTHORITIES` has one member —
+> both parties agreeing — and it appoints nobody: the money moves because the two people whose money
+> it is have said the same thing about it.* **`UNDECIDED` is the hole as a VALUE rather than a
+> comment, and `/brick/[code]` prints it: what cannot happen, what would make it happen, and that it
+> waits on the founder.** *`decided_by` is `not null` with no platform value — not a default of
+> `'pantara'`, which would be the product quietly appointing itself.*
+>
+> ⛑ **AND THE ROW WAS RIGHT THAT A DISPUTE WAS A STATE CHANGE AND NOTHING ELSE — IT WAS WORSE THAN
+> THAT. NOTHING IN THE PRODUCT COULD RAISE ONE.** *`disputeJob` has existed since round 23 — one
+> statement, guarded, tested — and no surface pressed it: the issuer's panel offered "Tick that it is
+> done" and "Re-scope it outward" and no way to say no.* **A tick with no refusal beside it is a form
+> with one button.**
+> ⛑ **AND THE DISAGREEMENT SECTION WAS GATED ON A FIXTURE ROW.** *`DISPUTES.find(...)` is the
+> generated record, so a job two real members disputed through the product reached `disputed` and
+> rendered **no disagreement section at all** — no way to end what they had just started.*
+>
+> ⚑ **DRIVEN TO FAIL TWICE, ON THE PRODUCT:** *stop `agreed()` comparing and two DIFFERENT answers
+> settle the job · make the split push one leg and it writes one adjusted row instead of two.* **Both
+> fired; both restored.**
+>
+> ⛔ **AND THE DRIVE WAS WRONG FOUR TIMES BEFORE THE PRODUCT WAS WRONG ONCE**, which is the round's
+> own lesson repeating: it asserted on `/Settled|Paid/i` in the page text — **and the job page has
+> always carried a timeline row labelled "Paid"** — it clicked a `decides` act without its confirm,
+> it filled an `input` where `ActBtn` renders a `textarea`, and it slept 500ms into an `AnimatePresence`
+> instead of waiting for the control. *`ROUND-19` §③, four times in one afternoon.*
+>
+> ⛑ **TWO HONESTY FAULTS THE 1440 RENDER CAUGHT AND NO GATE WOULD HAVE:** the panel said *"£705k is
+> held on this job"* eight inches under the page's own **Held £0** and *"Nothing is held — escrow is
+> round 26"*; and it printed **"pantara decides nothing"**, the product's own name lower-cased, on the
+> panel about who decides its money.
 
 **THE END:** *the refusal path moves money, and it is built with the release rather than after it.*
 
