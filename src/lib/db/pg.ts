@@ -158,6 +158,7 @@ function wire(url: string): Store {
        seam that swallows an error is not a quiet seam, it is a seam that has
        been off — and the product served perfect pages from the fixture for most
        of a round.* */
+    if (process.env.PANTARA_WIRE_LOG) console.error(`[wire] ${path} -> ${JSON.stringify(out).slice(0, 160)}`);
     if (out.error) throw new Error(out.error);
     return out;
   };
@@ -193,6 +194,7 @@ function wire(url: string): Store {
         if (end && end.ok === false) throw new Error(end.error ?? "the transaction did not commit");
         return out;
       } catch (e) {
+        if (process.env.PANTARA_WIRE_LOG) console.error(`[wire] tx ${id} THREW: ${String((e as Error)?.message ?? e)}`);
         await post("/tx/end", { id, commit: false }).catch(() => {});
         throw e;
       }
@@ -332,7 +334,17 @@ export async function tx<T>(fn: (q: typeof sql) => Promise<T>): Promise<T> {
        **Returning it would hand every caller of `tx` a silent empty answer for
        a unit of work that did not happen** — which is exactly the orphan the
        ablation above exists to prevent, arriving by a different door. */
-    if (out === undefined) throw new Error("the transaction did not commit, and nothing was written");
+    if (out === undefined) {
+      /* ⛔ ROUND 31 · P1 · AND WHEN IT FIRES ON THE WIRE, SAY WHICH SIDE. *Driven
+         2026-09-25: the wire log shows `/tx/begin` → three `/tx/q` → `/tx/end
+         -> {"ok":true}` — the whole unit succeeding — and this guard fires
+         anyway. **So the store committed and the value did not come back**,
+         which is a fault in how `transaction()` returns, not in the store and
+         not in the network.* */
+      throw new Error(URL_
+        ? `the store committed but the unit returned nothing — the wire's transaction() lost the value (store at ${URL_})`
+        : "the transaction did not commit, and nothing was written");
+    }
     return out;
   } finally {
     ledger.txInFlight -= 1;
