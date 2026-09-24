@@ -1,0 +1,90 @@
+# BRIEF-26 — TWO PEOPLE, TWO PRODUCTS
+
+> **LIFT:** *Round 25 gave every member a real account. This round makes the account mean something
+> — today two people sign in as themselves and still see one seeded character's life on most of the
+> product.*
+
+⛔ **THE RATCHET ROUND 25 BUILT SAYS `52 files still read the protagonist, ceiling 52`.** It only goes
+down. **This round is the descent, and its end is a drive rather than a count.**
+
+**WHY NOW, AND IT IS HIS RULING:** *"No oeveryone msut have their own accounts, seeing it though
+someone elses lense is not useful."* ⚑ **And the relief that comes with it, also his:** *"if they sign
+on and they have some gaps becasue they ahve a fresh account that is normal. If their trust score is 0
+and they have not done any kyc that is normal, as they use their account things will fall into place."*
+
+> ⛔ **NO ROW HERE OWES A DESIGNED EMPTY STATE.** *A fresh member seeing nothing is the correct answer,
+> not a gap to fill. Say what is true and stop.* **With 1000 beta members on a forwardable link, every
+> one of them landing in the same life is the single largest defect in the product.**
+
+---
+
+## THE ROWS
+
+- [ ] **K1 · THE PLACES A MEMBER ACTS FROM ARE THEIRS**
+
+**THE END:** *the Market, a job page, a block, and the Studio answer for the person looking at them.*
+
+These are where a member **does** things, so a wrong subject here is not cosmetic — it offers you
+someone else's work and hides your own. **DONE WHEN:** each reads the viewer · the ratchet has fallen
+by at least these files and its new number is published · **a drive signs in as two different real
+members and reads a different set back from the same route in the same second.**
+
+- [ ] **K2 · THE PLACES A MEMBER READS ABOUT THEMSELVES ARE THEIRS**
+
+**THE END:** *the Consensus, the Race, the Societies, the Network and Pantara Life answer for the
+viewer.*
+
+⚑ **THE RACE IS THE SHARP ONE:** a leaderboard that highlights the wrong person is worse than one that
+highlights nobody. **DONE WHEN:** each reads the viewer · where the honest answer for a fresh member is
+*nothing*, **that is what it says** · the ratchet falls again.
+
+- [ ] **K3 · THE ROOMS AND THE DIARY ARE THEIRS**
+
+**THE END:** *the Inbox, the Workroom, the Clerk and a call answer for the viewer.*
+
+⛔ **AND ONE REAL LEAK, FOUND IN THE RESEARCH AND NOT YET FIXED: the inbox filters threads with "you are
+a member OR the room is a society room", and that second half bypasses the membership check on the READ
+path.** *The write path is guarded; the read path is not, and the privacy test only ever drove a
+two-person direct room.* **DONE WHEN:** the leak is closed and **driven with a third member who is not
+in the room** · each surface reads the viewer · the ratchet falls again.
+
+- [ ] **K4 · THE FRONT PAGE AND WHAT REMAINS**
+
+**THE END:** *nothing outside the exempt three reads the hardcoded protagonist.*
+
+The home page computes standing, workload, overdue and money owed from the constant. **DONE WHEN:** the
+ratchet reads **only its three declared exemptions** — the file that declares the constant, the session
+fallback, and the ratchet itself — **and the check fails the build if a fourth appears.** *Driven to
+fail first by reintroducing one.*
+
+- [ ] **K5 · A SECOND MEMBER PROVES IT, AND THE PROOF JOINS THE WALK**
+
+**THE END:** *two real members, signed in at once, are shown two different products — and it stays
+true.*
+
+⚑ **THIS IS THE ROW THE OTHERS EXIST FOR.** **DONE WHEN:** a drive joins **two** brand-new members
+through the real front door · signs both in · loads **every** route as each · and asserts that **no
+figure, name, list or count shown to one is shown to the other unless the record says both are in it** ·
+**one of them is a member who has done nothing, and the assertion is that they see nothing, not that they
+see something small** · it is **driven to fail first** by pointing one browser at the other's session ·
+**and it is wired into `npm run walk`** so the next round cannot undo this one.
+
+---
+
+## HOW THIS ROUND IS JUDGED
+
+- **Every row is DRIVEN. Every gate is driven to FAIL once before its pass is believed.**
+- **The ratchet's number is published at the end of each row.** ⛔ *It may only go down.*
+- ⛔ **THE SOURCES RULE BINDS ANY ROW THAT DRAWS.** Anything drawn names its **refero** source with the
+  image opened; anything that moves names its **motion.dev / Motion+** example, its condition and its
+  minimum amplitude **on the product's own served ground — warm paper `#fbf9f7`, not near-black.**
+- **Commit by pathspec. Never `git add -A`.** ⛔ **Nothing is deployed, pushed or published — he deploys.**
+- **A row that cannot be finished is marked `§ AUDIT` with what blocks it, and the round continues.**
+
+## CARRIED FORWARD FROM ROUND 25 — HIS, AND NO TICK IN THIS REPO STANDS FOR EITHER
+
+1. ⛔ **`PANTARA_MAIL_URL` and `PANTARA_MAIL_KEY`.** With neither set, production refuses to send a code
+   and says so; outside production the code goes to the server log. **The values are his to place.**
+2. ⛔ **Whether the host installs what `package-lock.json` says.** `npm run build && npm run ships` proves
+   the dependency, the lock, the client/server boundary and a production-mode read of a real row.
+   **It cannot prove the deploy, because the builder does not deploy.**
