@@ -3515,3 +3515,45 @@ instead, as a CSS keyframe rather than a `motion.span`, because `initial={{ scal
 into the SERVED markup and would leave every bar a permanent zero with JavaScript off.*
 **To reverse:** the roll. ⛔ **Then `at-rest` goes red on a figure showing its animation start value,
 and it goes red on the one number this round exists to make honest.**
+
+## ROUND 28 · L5 · THE BELL — `lib/db/notices.ts`, `components/BellPanel.tsx`
+
+**Visual.** ⛔ **THE COUNT IS A FIGURE AND NOT A DOT.** *Every reference in the
+set draws an unread badge as a dot or a dot with a number hidden until hover;
+the row asks that "the count is readable without hovering".* **A dot says
+something happened and a figure says how much, and the difference decides
+whether a member opens the panel now or later.** ⚑ *The dot survives where it
+belongs — at the right edge of each ROW, from Hashnode `d9643a97`, where it is a
+per-notice fact and not a summary.*
+
+**Bound to:** *the list being short by construction — twelve, one window.* At a
+hundred, a figure is noise and a dot is the honest signal.
+**To reverse:** a dot on the bell. ⛔ **Then a member cannot tell one message
+from eleven without opening it, which is the thing the panel is for.**
+
+**Functional.** ⛔ **THERE IS NO `notices` TABLE AND NOTHING WRITES A NOTICE.**
+*Every notice is DERIVED, in one query each, from the row that caused it; the
+only thing stored is which of them this member has read.* **A table of notices
+is a table somebody can insert into for a reason that is not a row — "we miss
+you", "5 people viewed your profile", "your standing could be higher" — and the
+only defence that holds against that is that there is nowhere to put one.**
+⚑ **And the id is built by `causedBy()`, which THROWS on an empty part**, so an
+orphan notice is not filtered out at the end of the pipeline — it is
+unconstructible. *A filter is a filter somebody can forget to apply, and round
+15 found eleven rules in the record that nothing read.*
+
+**Bound to:** *the four sources each having a row with an id.* A fifth source
+with no row cannot be added without breaking `causedBy`, which is the point.
+**To reverse:** a table. ⛔ **Then the first growth experiment writes "somebody
+viewed your profile" and the record it is attached to becomes suspect — which is
+the sentence the row opens with.**
+
+⚑ **AND THE THIRD, FOUND BY LOOKING AT THE SCREEN RATHER THAN AT THE CHECKS: A
+BAR NOTICE REQUIRES THAT THE EVENT ACTUALLY TOOK THEM OVER IT.** *Fifteen green
+checks and a screenshot showing SIX notices from one delivered brick — five of
+them rooms with a bar of zero, each claiming the brick "took you over" it.*
+**`deliveryPoints` is a pure function of the posterior, so subtracting the
+event's own weight gives the figure as it stood one row ago: a bar is news only
+if it was not already cleared.**
+**To reverse:** drop the comparison. ⛔ **Then one delivery lists the whole
+directory, and the bell is the engagement machinery this round refuses.**

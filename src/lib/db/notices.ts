@@ -52,6 +52,30 @@ export interface Notice {
   read: boolean;
 }
 
+
+/* ─── ⛔ THE LAW, ENFORCED BY CONSTRUCTION RATHER THAN BY A FILTER ──────────
+
+   > **The row: "a notice that cannot name its causing row is REFUSED."**
+
+   *A filter at the end of the pipeline is a filter somebody can forget to
+   apply, and `ROUND-15` found eleven rules in the record that nothing read.*
+   ⛔ **So there is no other way to make an id: every notice below is built
+   here, and an empty part THROWS.** *An orphan notice is not dropped — it is
+   unconstructible, which is the only version of this rule that cannot rot.*
+
+   ⚑ *Driven by `npm run real --selftest`, which calls it with an empty part and
+   requires the throw.* */
+export function causedBy(kind: NoticeKind, ...parts: (string | number | null | undefined)[]): string {
+  const said = parts.map((p) => (p === null || p === undefined ? "" : String(p).trim()));
+  const bad = said.findIndex((p) => p === "");
+  if (bad !== -1) {
+    throw new Error(
+      `[pantara] a ${kind} notice named no causing row at part ${bad + 1} of ${said.length}. `
+      + "Every notice names the row that caused it; there is no other kind.");
+  }
+  return [kind, ...said].join(":");
+}
+
 /* one window. A bell is about what happened lately and not about the archive —
    and an unbounded list in a 380px panel is a scroll, which is what `BRIEF-19`
    §① called a hero control that was a scroll. */
@@ -77,7 +101,7 @@ export async function noticesFor(handle: string): Promise<Notice[]> {
       order by l.at desc limit $2::int`, [me.id, HOW_MANY]).catch(() => []);
   for (const l of likes) {
     out.push({
-      id: `like:${l.post}:${l.who}`, kind: "like", at: Number(l.at),
+      id: causedBy("like", l.post, l.who), kind: "like", at: Number(l.at),
       says: `@${l.who} liked your post`,
       href: `/wire#${l.post}`, who: l.who, read: false,
     });
@@ -97,7 +121,7 @@ export async function noticesFor(handle: string): Promise<Notice[]> {
       order by g.at desc limit $2::int`, [me.id, HOW_MANY]).catch(() => []);
   for (const g of msgs) {
     out.push({
-      id: `message:${g.id}`, kind: "message", at: Number(g.at),
+      id: causedBy("message", g.id), kind: "message", at: Number(g.at),
       /* the body is NOT quoted here. A room message is scoped, and a panel that
          is open on a shared screen is not the room. The sentence says a message
          arrived and where; reading it is one press away, inside the room. */
@@ -114,7 +138,7 @@ export async function noticesFor(handle: string): Promise<Notice[]> {
       order by at desc limit $2::int`, [me.id, HOW_MANY]).catch(() => []);
   for (const e of evs) {
     out.push({
-      id: `standing:${e.id}`, kind: "standing", at: Number(e.at),
+      id: causedBy("standing", e.id), kind: "standing", at: Number(e.at),
       says: e.kind === "completion"
         ? `@${e.counterparty} ticked ${e.job} — it counts on your record now`
         : `${e.job} was handed back by @${e.counterparty}`,
@@ -177,7 +201,7 @@ export async function noticesFor(handle: string): Promise<Notice[]> {
         /* ⛔ THE ID NAMES THE EVENT, NOT THE SOCIETY. *Two rooms opened by one
            delivery are two notices with one cause, and each one is read
            separately — which is why the society is in the key as well.* */
-        id: `bar:${latest.id}:${s.id}`, kind: "bar", at: Number(latest.at),
+        id: causedBy("bar", latest.id, s.id), kind: "bar", at: Number(latest.at),
         says: `${latest.job} took you over ${s.name}'s bar — you can walk in`,
         href: `/society/${s.id}`, read: false,
       });

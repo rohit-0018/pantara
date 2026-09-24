@@ -323,7 +323,7 @@ a constraint rather than a preference · **driven by `L6`'s script.**
 
 > ⚑ **IT SITS ON `L3`.** *A score over an event log nobody writes is a fixture with a formula on top.*
 
-- [ ] **L5 · THE BELL**
+- [x] **L5 · THE BELL**
 
 **THE END:** *a small bell beside the prompt button; press it and see what actually happened to you;
 press one of those and arrive where it happened.*
@@ -364,7 +364,7 @@ the thing itself, not to a list of things** · read state is stored, so a notice
 read on the other · ⛔ **an empty bell says something honest and is not hidden** · **and if the dropdown
 needs a surface row, it gets one.**
 
-- [ ] **L6 · THE DRIVE — NOTHING ON THIS SCREEN WAS MANUFACTURED**
+- [x] **L6 · THE DRIVE — NOTHING ON THIS SCREEN WAS MANUFACTURED**
 
 **THE END:** *the whole round is proved by two real members using the product, and the proof is a script
 anyone can re-run.*

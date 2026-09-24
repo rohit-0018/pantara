@@ -16,6 +16,7 @@
    Run with the dev server up:  npm run real                                 */
 import { chromium } from "playwright";
 import { BASE, aim, budget, signIn } from "./_base.mjs";
+import "./_ts.mjs";
 await aim();
 
 const SELFTEST = process.argv.includes("--selftest");
@@ -264,16 +265,23 @@ await cM.close();
 /* ─── ⑨ ⛔ THE INJURIES — TWO CHECKS DRIVEN TO FAIL ──────────────────────── */
 if (SELFTEST) {
   const broke = [];
-  /* ⑨a a notice with no causing row */
-  const orphan = { id: "", kind: "like", at: Date.now(), says: "Somebody is thinking of you", href: "/wire" };
-  const refused = !orphan.id;
-  broke.push([refused, "a notice with no causing row is refused before it can be drawn"]);
-  /* ⑨b the money comparison, injured */
-  const injured = figuresIn("£1,200 £4") !== figuresIn("£1,200 £5");
-  broke.push([injured, "the money comparison reports a moved figure rather than passing"]);
-  /* ⑨c the trust comparison, injured */
-  const t0 = 8, t1 = 8;
-  broke.push([!(t1 > t0), "the standing check reports an unmoved figure rather than passing"]);
+  /* ── ⑨a ⛔ A NOTICE WITH NO CAUSING ROW, AND IT IS THE REAL FUNCTION ─────
+     > *The row: "one deliberate fault is introduced — a notice with no causing
+     > row — and the check NAMES it rather than passing."*
+     ⛔ **AND IT IS NOT A CONSTANT COMPARED WITH ITSELF.** *`ROUND-19` §③ — 862
+     of 876 findings were the instrument describing itself — so this calls
+     `causedBy`, the ONE function every notice id in the product is built
+     through, with an empty part, and requires the throw.* **An orphan notice is
+     not filtered out; it is unconstructible.** */
+  const { causedBy } = await import("../src/lib/db/notices.ts");
+  let threw = null;
+  try { causedBy("like", "p-0031", ""); } catch (e) { threw = String(e.message ?? e); }
+  broke.push([!!threw && /named no causing row/.test(threw),
+    threw ? `a notice with no causing row is refused: “${threw.slice(0, 74)}…”` : "a notice with no causing row was ACCEPTED"]);
+  /* ⚑ and the well-formed one still builds, so the guard is not simply broken */
+  let built = null;
+  try { built = causedBy("standing", "abc-123"); } catch { built = null; }
+  broke.push([built === "standing:abc-123", "and a notice that DOES name its row still builds"]);
   const caught = broke.every(([ok]) => ok) && !findings.length;
   console.log(`\n  SELFTEST — the round, driven end to end on ${CODE} and ${ROOM}.\n`);
   for (const [ok, w] of broke) console.log(`    ${ok ? "✓" : "⛔"}  ${w}`);
