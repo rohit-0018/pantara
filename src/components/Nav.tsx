@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { SURFACES } from "@/lib/surfaces";
-import { SURFACE_HUE, inkOn } from "@/lib/palette";
+import { inkOn, SURFACE_HUE, surfaceHue } from "@/lib/palette";
 import { Icon, type IconName } from "./icons";
 import { Switcher } from "./Switcher";
 import { PALETTE_EVENT } from "./PaletteHandle";
@@ -96,7 +96,7 @@ export function Nav({ counts, me, index }: { counts: Record<string, number>; me?
              it and fell back to white, which is the 3.31:1 the lens kept
              reporting. `SURFACE_HUE.home` is real hex, stated in `palette.ts`
              beside the other twenty. */
-          const hue = SURFACE_HUE[r.slug || "home"] ?? SURFACE_HUE.home;
+          const hue = surfaceHue(r.slug || "home");
           const n = counts[r.slug];
           return (
             <motion.div key={r.slug} layout

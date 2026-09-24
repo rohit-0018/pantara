@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { SURFACES, JOBS } from "@/lib/surfaces";
-import { SURFACE_HUE } from "@/lib/palette";
+import { surfaceHue } from "@/lib/palette";
 import { Icon, type IconName } from "./icons";
 import { Label } from "./prim";
 import { Mark } from "./Mark";
@@ -67,7 +67,7 @@ export function MobileNav() {
               <div key={g} style={{ display: "grid", gap: 6, marginBottom: 18 }}>
                 <Label style={{ padding: "0 18px" }}>{g}</Label>
                 {SURFACES.filter((s) => s.job === g).map((s) => {
-                  const h = SURFACE_HUE[s.slug];
+                  const h = surfaceHue(s.slug);
                   const on = path === `/${s.slug}`;
                   return (
                     <Link key={s.slug} href={`/${s.slug}`}

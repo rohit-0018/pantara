@@ -10,7 +10,7 @@ import { Label, Btn, Chip, H, StateMark, DomainMark } from "@/components/prim";
 import { SURFACES, JOBS, TOTAL_OBJECTIVES } from "@/lib/surfaces";
 import { SURFACE_STATUS } from "@/lib/manifest";
 import { atlas } from "@/lib/atlas";
-import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE, STATE_MEANS, inkOn } from "@/lib/palette";
+import { DOMAIN_HUE, STATE_HUE, STATE_MEANS, inkOn, SURFACE_HUE, surfaceHue } from "@/lib/palette";
 import { BRICKS, MEMBER_BY_HANDLE, ACTIVE } from "@/lib/seed";
 import { youAre } from "@/lib/db/session";
 import { hydrateStanding } from "@/lib/db/standing";
@@ -339,7 +339,7 @@ export default async function Home() {
                   <Label>{job}</Label>
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                     {items.map((x) => {
-                      const h = SURFACE_HUE[x.slug] ?? SURFACE_HUE.home;
+                      const h = surfaceHue(x.slug);
                       const state = live[x.slug];
                       return (
                         <Link key={x.slug} href={`/${x.slug}`} className="idx-chip" style={{

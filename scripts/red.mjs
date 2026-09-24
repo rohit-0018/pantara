@@ -64,6 +64,14 @@ const CASES = [
     hurt: () => swap("src/lib/db/mail.ts",
       `      : { ok: false, says: "The mail provider refused it, so nothing was sent to that address." };`,
       "      : { ok: true, says: `A six-digit code is on its way to ${email}.` };") },
+  /* ⛔ ROUND 30 · M4 · THE FAULT THAT TOOK THE WHOLE PHONE DOWN. *A surface
+     with no hue of its own — which is how `projects` shipped, and below 900px
+     the sheet is the only way to reach any tab.* ⚑ **Driven both ways when it
+     was written: with the bare lookup restored it also empties the sheet on
+     every route.** */
+  { gate: "phone", args: [],
+    why: "a surface with no hue of its own",
+    hurt: () => swap("src/lib/palette.ts", "  projects:   SURFACE_HUE_MAKE,\n", "") },
 ];
 
 /* ⛔ AND THE THREE THAT ARE NOT HERE, NAMED RATHER THAN QUIETLY OMITTED:

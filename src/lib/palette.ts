@@ -49,6 +49,9 @@ export const BRAND = {
 };
 
 /** Surface identity: each of the seventeen places gets a hue and a mark. */
+/* §AE1's Umber, named so `projects` can READ it rather than repeat it. */
+const SURFACE_HUE_MAKE: Hue = { solid: "#8a5a2b", room: "#f4e8dc", deep: "#4f3117", name: "Umber" };
+
 export const SURFACE_HUE: Record<string, Hue> = {
   market:     DOMAIN_HUE.PR,
   work:       { solid: "#ff4d2e", room: "#ffe9e3", deep: "#a32c17", name: "Persimmon" },
@@ -83,7 +86,7 @@ export const SURFACE_HUE: Record<string, Hue> = {
   /* §AE1 · the workshop. Nothing else on the platform is brown, and the place
      where work is MADE should not be mistaken at a glance for the place where
      it is found (azure) or the place where it is done (persimmon). */
-  make:       { solid: "#8a5a2b", room: "#f4e8dc", deep: "#4f3117", name: "Umber" },
+  make:       SURFACE_HUE_MAKE,
   /* §W · the two House places. Both take hues nothing else on the platform
      uses, because a House place should not be mistaken for a free one at a
      glance in the rail. */
@@ -98,9 +101,35 @@ export const SURFACE_HUE: Record<string, Hue> = {
      is exactly what a hold is. It is read from the state table rather than typed
      again, so the two can never drift. */
   hold:       STATE_HUE.delivered,
+  /* ⛔ ROUND 30 · M4 · `projects` HAD NO KEY HERE AND IT CRASHED THE PHONE.
+     *It was appended to `SURFACES` as the twenty-first surface and nobody added
+     a hue. Eleven of the twelve call sites indexing this map carry their own
+     `?? SURFACE_HUE.something` — eleven people knew a lookup could miss — and
+     the twelfth, `MobileNav.tsx:70`, did not. Below 900px the rail is hidden,
+     so the sheet is the ONLY way to reach any tab: opening it threw on every
+     route, signed in or out.*
+     ⚑ **AND IT TAKES `make`'s UMBER RATHER THAN A HUE OF ITS OWN, READ FROM IT
+     AND NOT TYPED AGAIN.** *`/projects` is not a place beside Pantara Studio,
+     it is the Studio's own list — `make`'s blurb says so in its own words:
+     "open something already running: the bench, your projects…".* **Two tiles
+     in one hue because they are one room is the same ruling as
+     `welcome = home` and `hold = STATE_HUE.delivered`.** */
+  projects:   SURFACE_HUE_MAKE,
 };
 
 export const hueOf = (d: DomainId) => DOMAIN_HUE[d];
+
+/* ─── ROUND 30 · M4 · THE LOOKUP THAT CANNOT MISS ───────────────────────────
+   ⛔ **THE GUARD BELONGED IN THE LOOKUP, NOT IN TWELVE CALL SITES.** *Round
+   twenty-six found the same shape in a default parameter: something optional
+   that everybody remembered to handle until one person did not.* **A surface
+   hue is never `undefined` from here, and a slug with no key of its own is a
+   finding for `npm run phone` rather than a thrown page.**
+   ⚑ *The default is the index's own Persimmon — the brand — because a surface
+   with no colour of its own belongs to no field, which is exactly what `home`
+   means and why it was given the brand in round three.* */
+export const surfaceHue = (slug: string | null | undefined): Hue =>
+  (slug ? SURFACE_HUE[slug] : undefined) ?? SURFACE_HUE.home;
 
 /* ⛔ WHICH INK A GROUND CAN CARRY, ANSWERED BY MEASUREMENT AND STATED ONCE.
    The twelve field hues and the surface hues run from Growth's #7bc618 to

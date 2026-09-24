@@ -13,7 +13,7 @@ import { BRICKS, MEMBERS } from "@/lib/seed";
 import { edges } from "@/lib/network";
 import { standingOf } from "@/lib/standing";
 import { DOMAINS, DOMAIN_BY_ID } from "@/lib/taxonomy";
-import { DOMAIN_HUE, STATE_HUE, STATE_MEANS, SURFACE_HUE } from "@/lib/palette";
+import { DOMAIN_HUE, STATE_HUE, STATE_MEANS, surfaceHue } from "@/lib/palette";
 import { totalGbp, money, ago, until } from "@/lib/fmt";
 import { SettledStrip } from "@/components/SettledStrip";
 import { BRICK_STATES } from "@/lib/types";
@@ -557,7 +557,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
           </div>
           <Places places={SURFACES.map((x) => ({
             slug: x.slug, name: x.name, plain: x.plain, job: x.job,
-            hue: SURFACE_HUE[x.slug]?.solid ?? "var(--color-brand)",
+            hue: surfaceHue(x.slug).solid,
           }))} />
         </div>
       </section>

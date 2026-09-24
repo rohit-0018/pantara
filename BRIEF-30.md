@@ -91,7 +91,7 @@ corrected and re-proven · **driven end to end with the mail provider absent AND
 > ⚑ **THE PROVIDER VALUES ARE HIS AND THE BUILDER NEVER READS ONE.** *This row must work correctly in
 > both states, because the state at launch is his to set.*
 
-- [ ] **M4 · THE PRODUCT WORKS ON A PHONE**
+- [x] **M4 · THE PRODUCT WORKS ON A PHONE**
 
 **THE END:** *a member on a phone can open the navigation and move around the product.*
 

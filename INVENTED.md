@@ -3815,3 +3815,48 @@ own server, on its own port, on its own `PANTARA_DB_DIR`, pointed at a listener 
 *so the PRESENT branch is driven three ways (accepted · refused · unreachable) and* ⛔ **the builder
 still reads no key of his.** *The stand-in it places authorises nothing anywhere; what it proves is
 the branch, never a vendor.*
+
+---
+
+## ROUND 30 · M4 · THE PRODUCT WORKS ON A PHONE
+
+**Visual.** ⛔ **`projects` TAKES `make`'s UMBER RATHER THAN A HUE OF ITS OWN, AND READS IT RATHER
+THAN REPEATING IT.** *`/projects` is not a place beside Pantara Studio, it is the Studio's own list —
+`make`'s blurb says so in its own words: "open something already running: the bench, **your
+projects**, the order they happen in and where the money is."* **Two tiles in one hue because they
+are one room is the same ruling the palette already made twice: `welcome = home`, and `hold =
+STATE_HUE.delivered` with its own paragraph saying a hold is not a surface and should not borrow
+one.** ⚑ *The literal is named `SURFACE_HUE_MAKE` so neither can drift from the other.*
+
+**Bound to:** *the Studio containing projects.* The day `/projects` becomes a place a member reaches
+without going through the Studio — its own section, its own front door — it has earned a hue, and
+§AE1's argument for Umber says exactly which ones it must clear.
+**To reverse:** give it a thirteenth colour. ⛔ **Then the rail says these are two different places,
+which is not what the Studio's own blurb says.**
+
+**Functional.** ⛔ **`surfaceHue(slug)` — THE LOOKUP THAT CANNOT MISS, AND IT IS THERE BECAUSE ELEVEN
+OF TWELVE CALL SITES ALREADY CARRIED THE GUARD.** *`SURFACE_HUE[…] ?? SURFACE_HUE.home`,
+`?? SURFACE_HUE.flows`, `?? { solid: stage.hue … }` — eleven people knew the lookup could miss, and
+the twelfth was `MobileNav.tsx:70`.* **Round twenty-six found this exact shape in a default
+parameter: something optional that everybody remembers to handle until one person does not, and the
+compiler cannot see it because `Record<string, Hue>` types every string as present.** *The four sites
+whose fallback was the GENERIC one now call it; the seven whose fallback is meaningful — `flows` for
+a flow step, the stage hue for a switcher — keep theirs, because those are decisions and not guards.*
+
+**Bound to:** *`SURFACE_HUE` being keyed by `string` rather than by a union of the real slugs.* The
+day the two files can be typed against each other without an import cycle, `tsc` takes this job and
+the function is a convenience.
+**To reverse:** index the map directly. ⛔ **Then the next surface appended to `SURFACES` without a
+hue throws on every route again — which is what happened, and nothing failed until a person opened
+the sheet on a phone.**
+
+⚑ **AND THE HALF THE FIX MADE WORSE BEFORE THE GATE MADE IT BETTER:** *a total lookup means a missing
+hue is now SILENT — a place quietly wearing the brand, which is round fifteen's stale rule exactly.*
+⛔ **So `npm run phone` names every `SURFACES` slug with no key of its own as a finding in its own
+right, separately from whether anything crashed.**
+
+⛔ **AND ONE THING THE GATE GOT WRONG FIRST, WHICH IS THE ROUND'S OWN LESSON AGAIN:** *it printed
+"no opener (public chrome)" with a ✓ on four signed-out routes — a blind spot wearing a tick.* **What
+is true signed out is that round 29 made the member nav conditional on a session, so a stranger gets
+a reduced public bar and has no 21-tab sheet to open.** *The gate now asserts THAT — a way in and a
+way to look around — rather than the absence of a thing that was never meant to be there.*
