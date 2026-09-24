@@ -287,3 +287,44 @@ action and deliberately took neither half of the other's job. **There is no mome
 NOTICE AT ALL** — a generated like has no moment, and inventing one would be a notice that cannot
 answer *"would this still have happened, at this moment, in this order?"* **That is the law working
 rather than a gap.**
+
+---
+
+## ⑥ ⛔ EVERY NOTICE TYPE, RUN AGAINST THE QUESTION, AND THE ANSWER WRITTEN DOWN
+
+> *The row: "run every notice type against the question above and write the answer down. If any of
+> them would not have happened with nobody looking, it is engagement machinery and it does not ship."*
+
+**THE QUESTION:** *if nobody opened the product for a week, would this still have happened, at this
+moment, in this order?*
+
+| notice | its causing row | would it still have happened? |
+|---|---|---|
+| **`@x` liked your post** | the `post_likes` pair, and ⛔ **its `at`** | **YES.** *Another member pressed a control and a row was written. The moment is theirs, not ours.* ⚑ **And a like with no `at` — all 1,086 generated ones — produces NO NOTICE**, because it cannot answer this question at all. |
+| **`@x` wrote in `<room>`** | the `messages` row | **YES.** *Somebody typed and sent it. The order is the order the messages table holds.* ⚑ *The body is not quoted in the panel: a room message is scoped, and a panel open on a shared screen is not the room.* |
+| **`@x` ticked `PR-1234`** | the `standing_events` row | **YES.** *Two people independently ticked a job. It is the strongest of the four: the row exists only because a counterparty acted.* |
+| ⛔ **`PR-1234` took you over `<room>`'s bar** | ⛔ **the standing event, never the society** | **YES, AND ONLY BECAUSE OF THE RULING.** *"You clear a bar" is a comparison, not a row — a comparison is true at every moment after it becomes true, so a notice on the comparison alone would fire whenever somebody happened to look.* **The event is the moment.** |
+
+### ⛔ AND THE FOURTH ONE SHIPPED WRONG ONCE, WHICH IS WHY THIS TABLE IS WORTH WRITING
+
+*Driven at 1440 with fifteen green checks on the screen: **one delivered brick produced SIX
+notices** — the standing event, and five rooms with a bar of ZERO, each reading "PR-2327 took you
+over drive-mufp8nxf's bar."*
+
+⛔ **Those five fail the question.** *Nothing took the member over a bar of zero; they cleared it the
+minute they joined Pantara, and the notice fired because somebody looked.* **The law had already said
+so — "a member who always cleared the bar is never told" — and the code had not.**
+
+**THE FIX IS A COMPARISON AGAINST THE STATE ONE ROW AGO, COMPUTED EXACTLY:** *`deliveryPoints` is a
+pure function of the posterior, so subtracting the event's own weight gives the figure as it stood
+before it.* **A bar is news only if it was not already cleared.** *Only the two numeric clauses are
+asked about the earlier state, because a standing event cannot change a domain, a capital band or an
+entity kind.*
+
+### ⛔ NOTHING ELSE IS A NOTICE, AND THE ABSENCES ARE DELIBERATE
+
+*No "somebody viewed your profile" (no row, and a view is not an act). No "your standing could be
+higher" (a comparison against nothing, addressed to the member about themselves). No "N members joined
+this week" (true whether or not it concerns you). No digest, no streak, no reminder.* **There is
+nowhere to put any of them: there is no `notices` table, every id is built by `causedBy()` from a real
+row, and an empty part throws.**
