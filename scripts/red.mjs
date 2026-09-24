@@ -24,6 +24,16 @@ if (dirty && !process.argv.includes("--force")) {
 }
 
 const append = (file, text) => { const s = readFileSync(file, "utf8"); writeFileSync(file, s + text); return file; };
+/* ⛔ AN INJURY THAT REPLACES RATHER THAN APPENDS. *Some faults cannot be added
+   to the end of a file — a branch that tells the truth has to be made to lie
+   where it stands.* **It throws if the anchor has moved, so an injury that
+   silently stopped injuring is impossible.** */
+const swap = (file, from, to) => {
+  const s = readFileSync(file, "utf8");
+  if (!s.includes(from)) throw new Error(`red: the anchor in ${file} has moved — this injury no longer injures`);
+  writeFileSync(file, s.replace(from, to));
+  return file;
+};
 
 /* ⛔ ONE INJURY PER GATE, each shaped like the real fault it was written for. */
 const CASES = [
@@ -44,6 +54,16 @@ const CASES = [
   { gate: "mechanisms", args: ["--gate", "--floor", "999"],
     why: "the Motion+ floor raised past what the product holds",
     hurt: () => null },
+  /* ⛔ ROUND 30 · M3 · AND THIS ONE IS THE LIE THE ROW EXISTS TO CATCH. *A
+     provider that refuses, reported as a delivery — the single sentence "a
+     failed send says so rather than claiming delivery" is about.* ⚑ **It needs
+     no server and touches no seeded row: `mails` runs the act against its own
+     temp `PANTARA_DB_DIR`.** */
+  { gate: "mails", args: [],
+    why: "a refused send reported as a delivery",
+    hurt: () => swap("src/lib/db/mail.ts",
+      `      : { ok: false, says: "The mail provider refused it, so nothing was sent to that address." };`,
+      "      : { ok: true, says: `A six-digit code is on its way to ${email}.` };") },
 ];
 
 /* ⛔ AND THE THREE THAT ARE NOT HERE, NAMED RATHER THAN QUIETLY OMITTED:
