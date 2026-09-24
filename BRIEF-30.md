@@ -1,7 +1,8 @@
 # BRIEF-30 — THE THINGS THAT WOULD END A LAUNCH ON DAY ONE
 
-> **LIFT:** *Six faults that a real member hits within their first hour. One line of code causes three
-> of them. None is a feature — every one is something already built that does not work.*
+> **LIFT:** *Six faults that a real member hits within their first hour. One line of code causes all
+> three faults inside the first row. None is a feature — every one is something already built that
+> does not work.*
 
 ⛔ **DRIVEN BY THE DESK, 2026-09-24, IN A TWELVE-DIMENSION LAUNCH SWEEP THAT FOUND 95 BLOCKERS.** *These
 six are the ones a person meets first. The remainder are on the queue, blockers first.*
@@ -64,13 +65,12 @@ with a grey error screen.*
 ⛔ **THERE IS NO ERROR BOUNDARY ANYWHERE.** *`find src -name 'error.tsx' -o -name 'global-error.tsx' -o
 -name 'not-found.tsx'` returns **zero of all three**.*
 
-- ⛔ **THIRTEEN ROUTES CALL `notFound()`** — a stale brick link, a handle that left, a forwarded society URL. **Driven: the body is literally *"404 This page could not be found"* on a bare unbranded page.**
+- ⛔ **THIRTEEN ROUTES CALL `notFound()`** — a stale brick link, a handle that left, a forwarded society URL. **Driven: the body is literally *"404: This page could not be found."* on a bare unbranded page.**
 - ⛑ **THE ROOT LAYOUT'S DATABASE READS ARE ALREADY SAFE, AND THE DESK GOT THIS WRONG.** *The three hydrate functions carry no `catch` of their own — but they are each wrapped by `src/lib/db/overlay.ts:53-61`, which swallows every rejection and lets the generated record stand, and `components/Shell.tsx:110` already renders `FellBack` to say so.* ⛔ **So a database failure does NOT take the site down, and a row written against that belief would have an acceptance check that cannot fail.** ⚑ *What is missing is a boundary for anything that DOES throw — and it is driven against a deliberate throw, never against a database failure.*
 - **Nineteen of the twenty-six acts have no error handling at all**, including every act that moves money.
 
 **DONE WHEN:** a missing page, a thrown page and a thrown root layout each render a Pantara page naming
-what happened and a way on · the root layout cannot take the site down · **driven: force each of the
-three and read what the member sees.**
+what happened and a way on · the root layout cannot take the site down · **driven against a production build (`npm run build && npm start`), because the dev overlay masks a boundary — force a missing page, a thrown page and a thrown root layout, and read what the member sees.**
 
 - [ ] **M3 · A MEMBER WHO JOINS CAN ACTUALLY USE THE PRODUCT**
 
@@ -80,7 +80,7 @@ whether a code was sent, and every refusal caused by an unproven address carries
 ⛔ **THIS IS THE ONE THAT WOULD MAKE EVERY BETA MEMBER INERT.** **23 of the 26 acts refuse until an
 address is proven** ⚑ *(`_shape.ts` is not an act — its own header says so)* — and:
 
-- ⛔ **ONE NAVIGATIONAL LINK TO `/verify` EXISTS AND IT IS IN THE WRONG PLACE.** *`grep -rn '/verify' src/ | grep -v '^src/app/verify/'` returns seven hits; exactly one is a link — `lib/promises.ts:88`, rendered on `/promises?d=held`, **two clicks from a footer.*** ⛔ **Nothing in the join funnel and no refusal points at it:** `api/join/route.ts:49` returns only the act's sentence and drops its `/verify` href, and `Onboard.tsx:496` sends the member to their own record instead.
+- ⛔ **ONE NAVIGATIONAL LINK TO `/verify` EXISTS AND IT IS IN THE WRONG PLACE.** *`grep -rn '/verify' src/ | grep -v '^src/app/verify/'` returns seven hits; exactly one is a link — `lib/promises.ts:88`, rendered on `/promises?d=held`, **two clicks from a footer.*** ⛔ **Nothing in the join funnel and no refusal points at it:** `api/join/route.ts:49` returns only `{handle, id}` — dropping **both** the act's sentence and its `/verify` href, and `Onboard.tsx:496` sends the member to their own record instead.
 - ⛔ **AND THE JOIN ACT DISCARDS WHAT THE MAIL LAYER SAID AND SUBSTITUTES ITS OWN CLAIM.** *`joinPantara.ts:141` awaits `deliverCode` without binding the result, then asserts **"A six-digit code is on its way"**.* ⚑ **BOTH BRANCHES OF `mail.ts` ARE HONEST AND NEITHER REACHES THE MEMBER:** outside production an absent provider returns `ok:true` saying the code *"was written to the server log rather than sent"*; **in production it returns `ok:false` saying it could not be sent at all.** ⛔ *The member is told delivery either way.*
 - **A member who mistyped their address can never correct it** — the address is written once at join and updated nowhere.
 
@@ -114,21 +114,20 @@ made-up cookie value.*
 member is owed.* ⚑ **Two presses write two payout rows** — no unique constraint, no idempotency key, no
 check for an outstanding request. ⚑ **A REPLAYED DISPUTE RESOLUTION IS ALREADY SAFE and the desk got this wrong: `sayHowItEnds` inserts `where j.state = 'disputed'` and moves the job out of that state in the same transaction, so a second press finds nothing. Only a genuine concurrency race can double it — which is a different fault and is named here rather than claimed.**
 
-**DONE WHEN:** the settlement endpoint answers only a party to that job · a payout is checked against
-the record rather than the request · **repeating any money act writes one row, not two** · **driven by
-replaying each request twice and by requesting another member's job.**
+**DONE WHEN:** the settlement endpoint answers only a party to that job · **a payout is checked against what the record says is owed rather than against what the browser sent** · **a second press within one outstanding window returns the request already recorded rather than writing another** · **driven by replaying each request twice and by requesting another member's job.**
+
+> ⛔ **THE TRAP, AND IT IS WHY THIS ROW DOES NOT SAY "ONE ROW, NOT TWO".** *The product RULES that every ask writes a row **including the ones it refuses itself** — `askToBePaid.ts:9` and migration `0018` both say so, because a refusal with no row is a member who asked and has nothing to read.* ⚑ **And today every payout row IS a refusal**, because nothing in the tree ever writes the proof a destination needs. **So a blanket no-duplicate rule would overrule a deliberate decision.** *The duplicate this row closes is a second ask against the same outstanding one.*
 
 - [ ] **M6 · A JOB IS POSTED AT THE PRICE THE MEMBER WAS SHOWN**
 
 **THE END:** *the price on the screen when a member agrees a cut is the price the job carries in the
 record.*
 
-⛔ **113 OF 113 JOBS EVER AGREED OUT OF THE STUDIO SIT IN THE DATABASE AT ZERO.** *The cutter stamps
+⛔ **EVERY JOB EVER AGREED OUT OF THE STUDIO SITS IN THE DATABASE AT ZERO — 120 OF 120 WHEN THIS WAS WRITTEN, AND THE COUNT IS TAKEN AT EXECUTION, NOT FROM THIS SENTENCE.** *The cutter stamps
 `openingPrice: 0` on every row; the real price is computed at render time and never written back; the
-agree act posts the stored zero.* ⚑ **Driven: the same objective renders at £281,000 and stores £0.**
+agree act posts the stored zero.* ⚑ **Driven: the same objective renders at £281,000 and stores £0.** ⛑ *And the trap below is measurable: the database also holds zero-priced jobs that are LEGITIMATE — at the last count 142 jobs sit at zero and 120 of them came from a cut.*
 
-**DONE WHEN:** an agreed cut carries the price the member saw · **the 113 existing rows are dealt with
-and what was done to them is written down** · **driven: agree a cut, read the row back.**
+**DONE WHEN:** an agreed cut carries the price the member saw · **every job posted from a cut that carries a zero price is dealt with — counted when the row is taken, not quoted from here — and what was done to them is written down** · **driven: agree a cut, read the row back.**
 
 > ⚑ **THE TRAP: A ZERO PRICE IS ALSO A LEGITIMATE STATE.** *The product deliberately allows posting
 > without a price where a type has settled fewer than three times, and says so on screen.* **That is why
