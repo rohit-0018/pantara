@@ -228,5 +228,62 @@ a counterparty behind it, and it opens like everything else.**
 `src/components/Shell.tsx:74`. The bell sits NEXT TO it — his own correction — and the round-18 palette
 handle is untouched.*
 
-*Reference base for `L5` is assembled when `L4` closes and is appended here, under this heading, before
-a line of the bell is written.*
+### REFERO — ALL THREE LAYERS, AND THE SCREEN'S IMAGE WAS OPENED
+
+**SCREENS · Hashnode `d9643a97-a2d3-4dc0-9890-bd93d23ba4db`** — https://refero.design/pages/d9643a97-a2d3-4dc0-9890-bd93d23ba4db
+*UX pattern: "Activity & Notification Feed".*
+
+**What the opened image actually shows:** a popover anchored under a round control in the top bar,
+titled `Notifications`; a row of tabs `All · Comments · Likes · Mentions`; then rows, each an avatar,
+a sentence naming the person AND the object in quotes — *"Lidiya and 1 other liked your article
+'Phrase #1'"* — a relative time beneath it, and **an unread dot at the right edge of the row**; and a
+footer with `Mark all as read` on the left and `See all notifications` on the right.
+
+| taken | refused, and why |
+|---|---|
+| ⛔ **the anchored popover under the bar control**, not a page and not a drawer | ⛔ **THE FOUR TABS.** *Four kinds split across four tabs, with typically one or two notices in each, is round 18's finding exactly: a tidy room you cannot get to. **The list is short by construction — it is what happened to you — and a filter over a short list spends a control to hide three rows.*** |
+| ⛔ **the row IS a sentence naming the object**, so a reader knows what it is about before pressing | ⛔ **"SEE ALL NOTIFICATIONS".** *The row's own end: "clicking one navigates to the THING ITSELF, not to a list of things." A second surface that is a longer list of the same rows is the door this product has too many of already.* **`SUBTRACT BEFORE YOU ADD`.** |
+| **the unread dot at the right edge**, and **`Mark all as read` in the footer** | **the "and 1 other" collapse.** *Two likes on one post are two rows here, because each one names a different causing row and the law is that a notice names its row.* |
+| **a relative time under each row** | |
+
+**STYLES · Cushion `25168057`** (https://app.cushion.so) — *"a floating dropdown overlay at top
+right… clean workspace, narrow borders, no shadow theatrics."* **TAKEN: the overlay is a panel with
+one hairline and the product's own `--r-card` radius, not a floating card with a drop shadow.**
+⚑ *And the identity square stays Pantara's: `Avatar` draws the member's own hue and face, which is
+this product's signature and not the reference's circular photo.*
+
+**FLOWS · Stellate `4417` "Product Updates Feed", 2 steps** — https://refero.design/flows/4417
+*Step 1 is the feed with entries; **step 2 is the EMPTY state, given a screen of its own in the
+flow.*** ⛔ **TAKEN, and it is the reason this flow was chosen over three richer ones: the row demands
+"an empty bell says something honest and is not hidden", and this is the reference that treats an
+empty feed as a designed state rather than a missing one.**
+
+### MOTION+ — SEARCHED BEFORE A LINE OF ANIMATION WAS WRITTEN
+
+`search-motion-source` · react · "notification popover" →
+
+| source | what was taken |
+|---|---|
+| **Example: iOS Notifications stack** · `motion://examples/react/notifications-stack` (MotionScore A) | ⛔ **THE PARENT-VARIANTS-DRIVE-CHILDREN SHAPE, with a per-index `delay: index * 0.04` and `initial={false}` on the parent.** *`initial={false}` is why the closed state is the RESTING state and nothing animates on mount — rule 1.* ⚑ **And `0.04` is `motion.theme.ts`'s `stagger.tight` to the digit**, so the codex and this product's own theme agree without being reconciled. |
+| — | ⛔ **REFUSED: the stacked-card collapse itself.** *Its closed state piles the notices behind each other at `scale: 1 - index * 0.1` and `opacity: 1 - index * 0.4`. **A pile hides rows behind rows, which is the opposite of "see what they are"** — and under rule 1 a row at `opacity: 0.2` at rest is a row that is not legible at rest.* |
+| `motion://examples/react/exit-animation` (MotionScore S) | the panel's own open and close, as everywhere else in this product. |
+
+⛔ **AND THE TRANSITION IS ONE OF `motion.theme.ts`'s NAMED FIVE** — the row asks for that by name.
+`snap` for the bell itself (*"instant feedback: toggles, tabs, hovers"*), `ui` for the panel.
+
+### ⛔ THE LAW, AND WHAT IT COSTS IN PRACTICE
+
+> *"The moment a notification exists to bring someone back rather than because something happened, the
+> record it is attached to becomes suspect. Every notice names the row with an id that caused it · what
+> it changed for THIS member · and then stops."*
+
+**FOUR SOURCES, AND THE THIRD ONE'S CAUSE IS THE STANDING EVENT, NOT THE SOCIETY** — *"you clear a
+bar" is a comparison, not a row.*
+
+⛔ **AND THE ONE THING DRIVING THE SCHEMA FOUND: `post_likes` HAS NO `at` COLUMN.**
+*`0002_posts.sql` created it as two uuids; `0005_likes.sql` added the unique pair and the referential
+action and deliberately took neither half of the other's job. **There is no moment on a like.***
+⚑ **So `0024` adds `at`, nullable, and the answer for the 1,086 seeded pairs is that they produce NO
+NOTICE AT ALL** — a generated like has no moment, and inventing one would be a notice that cannot
+answer *"would this still have happened, at this moment, in this order?"* **That is the law working
+rather than a gap.**
