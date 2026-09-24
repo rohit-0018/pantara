@@ -3628,3 +3628,35 @@ never once run.* **The strongest false green there is: a check reading the produ
 product's refusal.** *It now asks for the refusal — `403`, `why === "not-yours"`, and a sentence — and
 `api/invite/route.ts` returns the KIND rather than only the prose, which is `G2`'s ruling applied one
 level out: the route was spending `why` on the status code and throwing it away.*
+
+## ROUND 29 · N3 · A RETIRED NAME CANNOT COME BACK — `scripts/onename.mjs`, `0026_one_name.sql`
+
+**Functional.** ⛔ **A RENAME IS NOT DONE WHEN THE LITERALS ARE CHANGED. IT IS DONE WHEN NOTHING CAN
+TYPE THE OLD ONE AGAIN.** *Six surfaces had TYPED `/make`'s name instead of reading it, and `SURFACES`
+— the list the place's own page draws from — has said `Pantara Studio` the whole time.* **So the repair
+is that nothing spells it any more: every site reads `SURFACE_BY_SLUG.make.name`, and
+`lib/house.ts`'s `SURFACE_NAME` — a SECOND map of the same fact, and the stale one — now reads it
+too.** ⚑ *`npm run onename` is the reader that makes the retirement real; `BRIEF-14` subtracted words
+from twenty-seven surfaces and they came back, and `ROUND-15` found eleven rules that nothing read.*
+
+**Bound to:** *`SURFACES` being the one list that names a place.*
+**To reverse:** delete the gate. ⛔ **Then the name returns on the next surface somebody writes, which
+is exactly how it got to six.**
+
+⚑ **AND THE GATE'S OWN FIRST VERSION WAS WRONG IN THE WAY THIS REPO IS ALWAYS WRONG:** *it tested
+whether a line STARTS like a comment, and this repo's comments are paragraphs — so it reported eight
+continuation lines inside block comments as product copy.* **A line test cannot see a block it is in
+the middle of.** *It scans the file now, tracking block comments, line comments and strings, and blanks
+only the comment spans — strings are kept on purpose, because a string is the rendered text.*
+**Driven to fail once and restored.**
+
+**And the ruling inside the migration, which is the part that touches the record.**
+> # ⛔ **A SENTENCE THE PRODUCT WROTE ABOUT ITSELF MAY BE CORRECTED. A SENTENCE A MEMBER WROTE MAY NOT.**
+*`postBrick.ts:93` wrote the name into `jobs.brief` on every job posted — **197 rows of the 310 that
+have a brief**. Rewriting a member's own words would be the product editing the record, the one thing
+`/record` tells every member it cannot do.* **`Posted from the Workshop by @x.` is not a member's
+sentence; it is the product's, from a template, and it is now wrong about its own name.**
+⛔ **So the `where` is the TEMPLATE, not the word** — *driven first: 197 rows match the template exactly
+and ZERO contain the word any other way, so a member who typed it is untouched by construction.*
+**To reverse:** nothing to reverse — but the rule generalises, and the next rename should read it here
+before writing an `update`.

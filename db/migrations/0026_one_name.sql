@@ -1,0 +1,31 @@
+-- ─── ROUND 29 · N3 · ONE PLACE HAS ONE NAME, INCLUDING IN WHAT IS STORED ───
+--
+-- ⛔ **HIS WORDS:** *"we had the studio replace the workshop but the workshop is
+--    still onthe front page."*
+--
+-- ⚑ **THE FRONT PAGE IS THE ONE PLACE IT IS NOT.** *Driven: `/welcome` contains
+--    the word ZERO times.* **The rename reached the rail and the front page and
+--    stopped there, so every survivor is BEHIND the door, where a member meets
+--    it in use rather than while deciding whether to join.**
+--
+-- ── ⛔ THE TRAP THIS FILE EXISTS FOR: CHANGING A LITERAL DOES NOT CHANGE HISTORY
+--
+-- *`server/acts/postBrick.ts:93` wrote the name into `jobs.brief` on every job
+-- posted through the product.* **Driven: 197 rows of the 310 that have a brief.**
+--
+-- > # ⛔ **AND THE LINE THIS ROW RULES, BECAUSE IT DECIDES WHETHER A MIGRATION MAY TOUCH THE RECORD AT ALL:**
+-- > # **A SENTENCE THE PRODUCT WROTE ABOUT ITSELF MAY BE CORRECTED. A SENTENCE A MEMBER WROTE MAY NOT.**
+-- > *Rewriting a member's own words would be the product editing the record —
+-- > the one thing `/record` tells every member it cannot do.* **`Posted from the
+-- > Workshop by @x.` is not a member's sentence: it is the product's, generated
+-- > from a template, and it is now wrong about its own name.**
+--
+-- ⛔ **SO THE `where` IS THE TEMPLATE AND NOT THE WORD.** *Driven before writing
+--    this: 197 rows match the template exactly and **ZERO** rows contain the word
+--    any other way — so a member who typed "Workshop" in their own brief is
+--    untouched by construction, and would be even if one existed.*
+-- ⚑ *`replace()` rather than a rewrite of the whole column, so the handle and
+--    the full stop the template carries survive whatever they are.*
+update jobs
+   set brief = replace(brief, 'Posted from the Workshop by @', 'Posted from Pantara Studio by @')
+ where brief like 'Posted from the Workshop by @%';

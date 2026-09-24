@@ -12,6 +12,15 @@ import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
 import { NOW, DAY } from "@/lib/taxonomy";
 import { money } from "@/lib/fmt";
 
+import { SURFACE_BY_SLUG } from "@/lib/surfaces";
+
+/* ⛔ ROUND 29 · N3 · THE PLACE'S NAME COMES FROM THE ONE LIST THAT HOLDS IT.
+   *His words: "we had the studio replace the workshop but the workshop is still
+   onthe front page." Six surfaces had TYPED the old name rather than read it,
+   and a seventh wrote it into the stored record.* **`SURFACES` is where a place
+   is named; nothing else may spell it.** */
+const MAKE = SURFACE_BY_SLUG.make?.name ?? "Pantara Studio";
+
 export const metadata = pageMeta("projects");
 export const dynamic = "force-dynamic";
 
@@ -101,7 +110,7 @@ export default async function ProjectsPage() {
 
         {!mine.length ? (
           <Empty title="You are not in a project yet" hue={hue}>
-            A project finds you: take a job that belongs to one, or make one in the Workshop.
+            A project finds you: take a job that belongs to one, or make one in {MAKE}.
           </Empty>
         ) : (
           <section style={{ display: "grid", gap: 16 }}>

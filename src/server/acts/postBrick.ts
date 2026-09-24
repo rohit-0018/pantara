@@ -25,6 +25,7 @@ import { DOMAINS } from "@/lib/taxonomy";
 import { ASSET_LABEL } from "@/lib/types";
 import { did, refused, type Did, mustBeVerified } from "./_shape";
 
+import { SURFACE_BY_SLUG } from "@/lib/surfaces";
 export async function postBrick(draft: {
   domain: string; typeCode: string; title: string; price: number;
   timing?: string; upfront?: number; days?: number;
@@ -90,7 +91,12 @@ export async function postBrick(draft: {
         where j.label like $2::text || '-%'
        returning label`,
       [id, domain, who.id, String(draft.typeCode ?? ""), title,
-       `Posted from the Workshop by @${who.handle}.`,
+       /* ⛔ ROUND 29 · N3 · THE ONE NAME, AND THIS SENTENCE ENTERS THE RECORD.
+          *It is why `0026_one_name.sql` exists: 197 stored rows already carried
+          the old one, and a literal changed here would have left them behind.*
+          ⚑ **`SURFACES`'s own name for `/make`, not a second copy of it** — the
+          six sites this row repaired were six places that typed it. */
+       `Posted from ${SURFACE_BY_SLUG.make?.name ?? "Pantara Studio"} by @${who.handle}.`,
        price, String(draft.timing ?? "on-delivery"), Number(draft.upfront ?? 0), deadline, at, kind]);
   } catch (e) {
     console.error("[pantara] postBrick refused:", e);

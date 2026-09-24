@@ -10,6 +10,15 @@ import { type Scope, answerFor } from "@/lib/ask";
 import type { AnalystTurn, DraftBrick } from "@/lib/types";
 import { gbp } from "@/lib/fmt";
 
+import { SURFACE_BY_SLUG } from "@/lib/surfaces";
+
+/* ⛔ ROUND 29 · N3 · THE PLACE'S NAME COMES FROM THE ONE LIST THAT HOLDS IT.
+   *His words: "we had the studio replace the workshop but the workshop is still
+   onthe front page." Six surfaces had TYPED the old name rather than read it,
+   and a seventh wrote it into the stored record.* **`SURFACES` is where a place
+   is named; nothing else may spell it.** */
+const MAKE = SURFACE_BY_SLUG.make?.name ?? "Pantara Studio";
+
 /* MOTION SOURCE · the Analyst answering.
    ONE mechanism: the turn fades in under AnimatePresence — Motion's
    exit-animation pattern, motion://examples/react/exit-animation (MotionScore S).
@@ -286,7 +295,7 @@ function Drafts({ drafts, authorised, setAuthorised, posted, setPosted }: {
           Posting all of them keeps the order; posting some of them posts solo bricks.
         </span>
         <span style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <Btn href="/make">Open it in the workshop</Btn>
+          <Btn href="/make">Open it in {MAKE}</Btn>
           {/* ⛔ ROUND NINE · `onClick={() => setAuthorised(authorised)}` — the
               button set the state to ITSELF. Tick any row, press it: the URL,
               the DOM and the aria state were all unchanged. The commit two

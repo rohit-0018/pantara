@@ -27,6 +27,15 @@ import type { Brick } from "@/lib/types";
 import { blockRoll, unlocks, readiness, isClosed } from "@/lib/blocks";
 import { BlockTag, Waits, Holding } from "@/components/block";
 
+import { SURFACE_BY_SLUG } from "@/lib/surfaces";
+
+/* ⛔ ROUND 29 · N3 · THE PLACE'S NAME COMES FROM THE ONE LIST THAT HOLDS IT.
+   *His words: "we had the studio replace the workshop but the workshop is still
+   onthe front page." Six surfaces had TYPED the old name rather than read it,
+   and a seventh wrote it into the stored record.* **`SURFACES` is where a place
+   is named; nothing else may spell it.** */
+const MAKE = SURFACE_BY_SLUG.make?.name ?? "Pantara Studio";
+
 export const metadata = pageMeta("work");
 
 export const dynamic = "force-dynamic";
@@ -319,7 +328,7 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
           <Panel><Empty title={side === "held" ? "You are not holding anything" : "You have not issued anything open"} hue={hue}>
             {side === "held"
               ? "Standing is written by deliveries somebody else ticked, so nothing here moves until you take a job. The Market has what is open."
-              : "A job you post is money committed the moment somebody takes it, and nothing before that. The Workshop cuts one for you from a sentence."}
+              : `A job you post is money committed the moment somebody takes it, and nothing before that. ${MAKE} cuts one for you from a sentence.`}
             {/* ⛔ ROUND 25 · J6 · AND THE WAY FORWARD WEARS THE BRAND. *Once this
                 page reads the VIEWER, a member with no work sees a surface with
                 no primary action on it at all — `npm run job` said so the run

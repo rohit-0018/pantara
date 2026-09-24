@@ -15,6 +15,15 @@ import { money } from "@/lib/fmt";
 import { withFrom } from "@/lib/from";
 import { isRefused, REFUSED_AT, type Stalled } from "@/lib/stalled";
 
+import { SURFACE_BY_SLUG } from "@/lib/surfaces";
+
+/* ⛔ ROUND 29 · N3 · THE PLACE'S NAME COMES FROM THE ONE LIST THAT HOLDS IT.
+   *His words: "we had the studio replace the workshop but the workshop is still
+   onthe front page." Six surfaces had TYPED the old name rather than read it,
+   and a seventh wrote it into the stored record.* **`SURFACES` is where a place
+   is named; nothing else may spell it.** */
+const MAKE = SURFACE_BY_SLUG.make?.name ?? "Pantara Studio";
+
 const gbp = (v: number) => { const m = money(v); return `£${m.figure}${m.unit}`; };
 
 export function StalledJobs({ rows, home }: { rows: Stalled[]; home: string }) {
@@ -72,7 +81,7 @@ export function StalledJobs({ rows, home }: { rows: Stalled[]; home: string }) {
                     ask="Say what you would change. The analyst re-cuts it against the record and returns priced shapes; nothing is posted until you say so."
                     placeholder="What would you change"
                     done="Sent — it is on the job's record"
-                    records="this job's record, and the Workshop" />
+                    records={`this job's record, and ${MAKE}`} />
                 </span>
               </span>
             );

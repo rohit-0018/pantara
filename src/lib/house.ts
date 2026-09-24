@@ -13,6 +13,7 @@ import type { Countersignature, Verdict } from "./geo/clerk";
 import { PRICE } from "./credits";
 import type { DomainId } from "./types";
 
+import { SURFACE_BY_SLUG } from "./surfaces";
 /* ⛔ §W · THE TWO HOUSE PLACES.
 
    ⛔ ROUND NINE SUPERSEDES §AA4 ON THE FLOWS' ARITHMETIC. §AA4 shrank the
@@ -377,7 +378,11 @@ export const STEP_BY_KIND = Object.fromEntries(STEPS.map((b) => [b.kind, b])) as
    "reads from seo" does not get read out loud to anybody. */
 export const SURFACE_NAME: Record<string, string> = {
   seo: "SEO & GEO", market: "the Market", inbox: "the Inbox", analyst: "the Analyst",
-  network: "the Network", make: "the Workshop", flows: "Pantara Flows", trust: "Trust & Safety",
+  /* ⛔ ROUND 29 · N3 · READ FROM `SURFACES`, NOT TYPED AGAIN. *This map said
+     "the Workshop" while `SURFACES` — the list `/make`'s own page draws from —
+     said "Pantara Studio". Two homes for one name, and this was the stale one.* */
+  network: "the Network", make: SURFACE_BY_SLUG.make?.name ?? "Pantara Studio",
+  flows: "Pantara Flows", trust: "Trust & Safety",
   clerk: "the Clerk", money: "Money", work: "My Work", record: "your record",
   hold: "nothing — it stops here", onboarding: "your setup",
 };

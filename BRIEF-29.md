@@ -93,7 +93,7 @@ token could not be withdrawn either.
 > it lives; the other reads it.** *They are separable and must not be merged.* ⛔ **AND `N5` NAMES THIS
 > GATE AS `HOUSE` AND LEAVES IT STANDING** — *so nothing here is built to be deleted by the row after it.*
 
-- [ ] **N3 · ONE PLACE HAS ONE NAME**
+- [x] **N3 · ONE PLACE HAS ONE NAME**
 
 **THE END:** *every sentence, label and confirmation a member can reach names each place by the one name
 the product uses for it today, and no second name for the same thing survives anywhere a member can read.*
