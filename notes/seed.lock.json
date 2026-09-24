@@ -1,6 +1,6 @@
 {
   "what": "The seeded record, hashed. `npm run seed` fails when any of this moves. If you MEANT it to move, this file's diff is the commit saying so.",
-  "record": "7feea41d1910a34d",
+  "record": "6690fc37698a8d63",
   "chapters": [
     {
       "chapter": "taxonomy",
@@ -36,7 +36,7 @@
       "chapter": "house",
       "what": "the markets, the gaps, the flows and their run ledgers",
       "rows": 81,
-      "hash": "04e088a0350d5b44"
+      "hash": "62471b953b395600"
     },
     {
       "chapter": "places",

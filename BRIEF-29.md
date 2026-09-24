@@ -153,7 +153,7 @@ pressable.
 > row named: `consensus/page.tsx:176`, `ClerkDoor.tsx:114` at three call sites, and a ninth tier-keyed cap
 > at `places.ts:41`. *Recorded here so the round that does this work starts from seven, not four.*
 
-- [ ] **N6 · THE GATE CHAIN REPORTS ALL 48 LINKS**
+- [x] **N6 · THE GATE CHAIN REPORTS ALL 48 LINKS**
 
 **THE END:** *one invocation produces a verdict for all 48 links; each verdict says which of
 measured-clean, measured-faulty or could-not-measure it is; every link behind the old stop has a

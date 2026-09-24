@@ -594,7 +594,7 @@ the round continues" — applied to a gate rather than a row.*
 
 ## ⛔ ROUND 28 · THE CHAIN EXITS ON THE FIRST FAILURE, AND RULE 11 HAS BEEN RED FOR ROUNDS
 
-**`npm run walk` is 48 links and `&&` stops at the first non-zero.** *`scripts/walk.mjs` is link 18.
+**`npm run walk` is a chain joined by `&&`, which stops at the first non-zero.** ⚑ *How many links — `npm run chain -- --count`. Round 29 `N6` made that the one home; the figure was typed as 48 here and read 51 a day later.* *`scripts/walk.mjs` is link 18.
 It has been red on rule 11 — the six routes sharing one fingerprint, recorded above — since round 27.*
 
 > # ⛔ **SO LINKS 19 THROUGH 48 HAVE NOT RUN IN THE CHAIN FOR SEVERAL ROUNDS.**

@@ -50,7 +50,7 @@ they had JOINED appeared. The rooms that appeared were five they had NOT joined,
 | **L3 · work moves your standing** | `standing_events`, written by `tickJob` on the both-ticked transition with `1/(1+k)` per repeat counterparty, and by `returnJob`/`disputeJob` as failures. ⛔ *`standing.ts` cached per handle and nothing ever cleared it; `forgetStanding()` exists and the overlay calls it.* |
 | **L4 · the trust score** | `lib/trust.ts`, `components/Trust.tsx`, and **every `minStanding` in the product re-derived onto one scale in one act.** |
 | **L5 · the bell** | `lib/db/notices.ts`, `readNotices`, `components/Bell{,Panel}.tsx`, `0024_notices.sql`. ⛔ **No notices table, and an orphan notice is unconstructible.** |
-| **L6 · the drive** | `npm run real` — fifteen checks, two members, one run. The chain is **48 links**. |
+| **L6 · the drive** | `npm run real` — fifteen checks, two members, one run. ⚑ *The chain's length was typed here as 48 and is now derived — `npm run chain -- --count`, round 29 `N6`.* |
 
 ---
 

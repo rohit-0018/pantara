@@ -3685,3 +3685,28 @@ nested anchors inside a card anchor, which is not HTML, and the card stops openi
 `.card-link` HAD DONE THE JOB SINCE ROUND 16** — *stretched anchor, `.over` for anything inside that is
 its own door, paint-order lesson already paid for in its comment.* **`ROUND-20B` §③: a grep that cannot
 see a template.** *Deleted; every site uses the product's own.*
+
+## ROUND 29 · N6 · THE CHAIN REPORTS EVERY LINK AND STILL FAILS THE ROUND — `scripts/chain.mjs`
+
+**Functional.** ⛔ **`&&` CONFLATES "STOP" WITH "FAIL", AND THOSE ARE TWO DECISIONS.** *The row's trap:
+"anything that lets the run continue past a failure turns gates that must PASS into gates that
+REPORT — **whatever runs end to end must still be able to fail the round**."* **So the runner runs
+every link, prints a verdict for each, and exits non-zero on any faulty one exactly as `&&` did. A
+fault no longer takes the other thirty links down with it.**
+⚑ **AND IT RESTORES A DISTINCTION THE REPO BUILT AND `&&` ERASED:** *`_base.mjs:78` exports
+`CANNOT_MEASURE = 2` and `OVER_BUDGET = 3`; `&&` collapsed both into the same silence as a fault.*
+**Driven on the first full run: 40 clean · 9 faulty · 2 could not measure.**
+⛔ **The length is DERIVED from `package.json` — `npm run chain -- --count` — because `CLAUDE.md`,
+`ROUND-28.md` and `FOUND-NOT-FIXED.md` all typed 48 and it read 51 a day later.**
+
+**Bound to:** *every gate reporting its own kind through `_base.mjs`'s codes.*
+**To reverse:** go back to `&&`. ⛔ **Then one finding hides thirty links again, which is the condition
+this round found: nine links behind the stop were red and eight had no baseline at all.**
+
+⚑ **AND THE FIRST VERSION OF THIS RUNNER COMMITTED THE FAULT IT WAS BUILT AGAINST.** *It also grepped
+each gate's OUTPUT for the door's rate limit, so that a cap would read as "could not measure" rather
+than as a fault — and on the first full run it classified `walk`, whose one finding is **"too many
+routes share one design"**, as could-not-measure.* ⛔ **A fault reported as a blind spot, because a
+pattern matched product copy.** **The heuristic is deleted: the exit code is the only evidence, and a
+gate stopped by the cap that reports `1` is a bug in that gate rather than something this runner may
+paper over.**
