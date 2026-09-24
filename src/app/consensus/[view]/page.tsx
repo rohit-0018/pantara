@@ -34,7 +34,7 @@ const one = (sp: SP, k: string) => (Array.isArray(sp[k]) ? sp[k]![0] : sp[k]) as
 const VIEWS = [
   { id: "prices", name: "What a field pays", icon: "money" as IconName,
     title: "What a field actually pays", fact: "The median of what settled, per field, with the spread around it. Never an asking price." },
-  { id: "views", name: "Your saved views", icon: "eye" as IconName,
+  { id: "views", name: "Watch a field", icon: "eye" as IconName,
     /* §AA4 · this promised a pin control the page does not have. What it has is
        saved CONDITIONS — "Security & Audit median above £60k" — which either hold
        or do not, every time you open it. */
@@ -82,7 +82,8 @@ export default async function ConsensusLayer({ params, searchParams }: { params:
      page about where the record runs out, whose whole content is six refusals */
   const figure = meta.id === "prices" ? String(priced) : meta.id === "views" ? String(priced) : String(refusals().length + 1);
   const label = meta.id === "prices" ? "fields with enough settlements to price"
-    : meta.id === "views" ? "fields you can pin" : "questions it refuses to answer";
+    /* ⛔ ROUND 26 · K2 · it counted fields and called them yours */
+    : meta.id === "views" ? "fields a condition can be set on" : "questions it refuses to answer";
 
   return (
     <Shell title="The Consensus" sub={meta.name} hue={hue} wide>

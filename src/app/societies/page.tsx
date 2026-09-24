@@ -11,7 +11,9 @@ import { TheDoors } from "@/components/TheDoors";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal, Money } from "@/components/prim";
 import { Probe } from "@/components/Probe";
 import { SpringNum, StackBar, Columns } from "@/components/draw";
-import { SOCIETIES, MEMBERSHIPS, APPLICATIONS, ME, BRICKS, ACTIVE, MEMBER_BY_HANDLE } from "@/lib/seed";
+import { SOCIETIES, MEMBERSHIPS, APPLICATIONS, BRICKS, ACTIVE, MEMBER_BY_HANDLE } from "@/lib/seed";
+import { youAre } from "@/lib/db/session";
+import { hydrate } from "@/lib/db/members";
 import { ADMIN_TRAIL } from "@/lib/content";
 import { standingOf } from "@/lib/standing";
 import { SURFACE_HUE, DOMAIN_HUE, inkOn } from "@/lib/palette";
@@ -63,9 +65,15 @@ const ROUTES: Record<string, { label: string; how: string }> = {
   bar: { label: "By a stated bar", how: "Clear the numbers and you are in. The bar is built from columns the product already writes." },
 };
 
-export default function Societies() {
+export default async function Societies() {
   const hue = SURFACE_HUE.societies;
-  const myIds = MEMBERSHIPS.filter((m) => m.handle === ME).map((m) => m.society);
+  /* ⛔ ROUND 26 · K2 · WHICH ROOMS ARE YOURS. *It was the protagonist's nine, so
+     every member arrived already inside them — the directory hid the rooms Ines
+     is in, the door cards read "you are a member", and "In your rooms" counted
+     98 jobs behind doors the reader has never been through.* */
+  await hydrate();
+  const you = await youAre();
+  const myIds = MEMBERSHIPS.filter((m) => m.handle === you).map((m) => m.society);
   const mine = SOCIETIES.filter((s) => myIds.includes(s.id));
   const directory = SOCIETIES.filter((s) => s.inDirectory && !myIds.includes(s.id));
   const hidden = SOCIETIES.filter((s) => !s.inDirectory && !myIds.includes(s.id));
@@ -129,6 +137,18 @@ export default function Societies() {
 
         <section id="mine" style={{ display: "grid", gap: 14, scrollMarginTop: 76 }}>
           <H level={2} >Your rooms</H>
+          {/* ⛔ ROUND 26 · K2 · A HEADING OVER AN EMPTY GRID IS NOT AN ANSWER.
+              *With the protagonist's memberships it never happened; with the
+              reader's it is the normal case, and `BRIEF-26` rules it so: "a
+              fresh member seeing nothing is the correct answer, not a gap to
+              fill".* **So it says what is true and points at the one control
+              that changes it — the rooms below that take applications.** */}
+          {mine.length === 0 ? (
+            <Empty title="You are not in any room yet" hue={hue}>
+              A room is a door somebody has to open for you — by invitation, by application, or by a
+              bar you clear. {directory.length} of them are taking applications right now, below.
+            </Empty>
+          ) : (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(304px, 1fr))", gap: 14 }}>
             {mine.map((s, i) => (
               <div key={s.id} className="arrive" style={{ ["--delay" as string]: `${Math.min(i * 40, 220)}ms` }}>
@@ -136,6 +156,7 @@ export default function Societies() {
               </div>
             ))}
           </div>
+          )}
         </section>
 
         <section id="work" style={{ display: "grid", gap: 16, scrollMarginTop: 76 }}>

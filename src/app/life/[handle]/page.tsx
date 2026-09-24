@@ -13,7 +13,9 @@ import { Attachments } from "@/components/Attachments";
 import { attachmentsOn, mayOpen } from "@/lib/attach";
 import { SpringNum, Dial, StackBar } from "@/components/draw";
 import { Avatar } from "@/components/Picture";
-import { MEMBER_BY_HANDLE, ME, BRICKS, ACTIVE } from "@/lib/seed";
+import { MEMBER_BY_HANDLE, BRICKS, ACTIVE } from "@/lib/seed";
+import { youAre } from "@/lib/db/session";
+import { hydrate } from "@/lib/db/members";
 import { standingOf } from "@/lib/standing";
 import { mutuals, neighbours, other } from "@/lib/network";
 import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
@@ -41,9 +43,14 @@ export default async function LifePage({ params }: { params: Promise<{ handle: s
   const m = MEMBER_BY_HANDLE[handle];
   if (!m) notFound();
   const hue = SURFACE_HUE.life;
-  const isMe = handle === ME;
+  /* ⛔ ROUND 26 · K2 · "THIS IS YOU" WAS A CLAIM ABOUT THE PROTAGONIST. *So
+     `ines`'s Life page said it to every reader, nobody could see their own, and
+     the mutuals strip counted her connections into somebody else's profile.* */
+  await hydrate();
+  const you = await youAre();
+  const isMe = handle === you;
   const s = standingOf(handle);
-  const shared = isMe ? [] : mutuals(ME, handle);
+  const shared = isMe ? [] : mutuals(you, handle);
 
   /* ⛔ ROUND THREE · THE PRIVACY FIX I CLAIMED IN ROUND TWO DID NOT HOLD, AND
      I VERIFIED THAT MYSELF WITH `curl` BEFORE CHANGING ANYTHING.
@@ -91,7 +98,7 @@ export default async function LifePage({ params }: { params: Promise<{ handle: s
   const workedWith = workedAll.slice(0, 12);
   const introBricks = BRICKS.filter((b) => b.domain === "IT").slice(0, 3);
   const lp = lifeProfile(handle);
-  const lifeAttach = attachmentsOn("member", handle, "life").map((a) => ({ a, ...mayOpen(a, ME) }));
+  const lifeAttach = attachmentsOn("member", handle, "life").map((a) => ({ a, ...mayOpen(a, you) }));
 
   return (
     <Shell title={isMe ? "Pantara Life" : `${m.name} · personal`} sub="declared, not confirmed" hue={hue} wide>

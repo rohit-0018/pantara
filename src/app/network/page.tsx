@@ -10,7 +10,9 @@ import { SpringNum, Columns, StackBar, Deplete } from "@/components/draw";
 import { Avatar } from "@/components/Picture";
 import { BrickCard } from "@/components/brick";
 import { graphFor, type GraphMode, edges, neighbours, other, reach, capabilityInventory, concentration, reachableCapitalAndPermissions, blockedVentures, stalledBlocks, unblock, verticals, myRooms, sharesRoom, formationSeries, route } from "@/lib/network";
-import { BRICKS, BRICK_BY_CODE, MEMBER_BY_HANDLE, ME, ACTIVE, VENTURES, SOCIETIES } from "@/lib/seed";
+import { BRICKS, BRICK_BY_CODE, MEMBER_BY_HANDLE, ACTIVE, VENTURES, SOCIETIES } from "@/lib/seed";
+import { youAre } from "@/lib/db/session";
+import { hydrate } from "@/lib/db/members";
 import { ExportSubgraph } from "@/components/ExportSubgraph";
 import { Verticals } from "@/components/Verticals";
 import { Waiting } from "@/components/Waiting";
@@ -37,41 +39,49 @@ export default async function Network({ searchParams }: { searchParams: Promise<
   const depth = Math.min(3, Math.max(1, Number(one(sp, "d") ?? 2) || 2));
   const hue = SURFACE_HUE.network;
   const E = edges();
-  const myEdges = neighbours(ME);
-  const r = reach(ME);
-  const cap = capabilityInventory(ME);
-  const conc = concentration(ME);
-  const reachable = reachableCapitalAndPermissions(ME);
-  const blocked = blockedVentures(ME);
-  const stalls = stalledBlocks(ME);
-  const verts = verticals(ME);
-  const rooms = myRooms(ME);
-  const formation = formationSeries(ME);
+  /* ⛔ ROUND 26 · K2 · WHOSE NETWORK THIS IS. *Twenty-six reads of the
+     protagonist on one page — the graph is centred on her, "You" is her node,
+     every reach figure, capability inventory, concentration warning, blocked
+     venture and stalled block is hers, and the export subgraph hands the reader
+     her relationships as a file.* **Every function here already took a handle;
+     not one of them was being given the reader's.** */
+  await hydrate();
+  const you = await youAre();
+  const myEdges = neighbours(you);
+  const r = reach(you);
+  const cap = capabilityInventory(you);
+  const conc = concentration(you);
+  const reachable = reachableCapitalAndPermissions(you);
+  const blocked = blockedVentures(you);
+  const stalls = stalledBlocks(you);
+  const verts = verticals(you);
+  const rooms = myRooms(you);
+  const formation = formationSeries(you);
 
   /* The graph, arranged. graphFor() computes positions for the mode and depth
      asked for; every mode puts the same confirmed lines somewhere different, so
      switching mode is a real move rather than a re-colour. */
-  const g = graphFor(ME, mode, depth);
+  const g = graphFor(you, mode, depth);
 
   const firstOf = (h: string) => {
-    const e = myEdges.find((x) => other(x, ME) === h);
+    const e = myEdges.find((x) => other(x, you) === h);
     if (!e) return "—";
     return date(Math.min(...e.bricks.map((b) => b.at)));
   };
 
   const details: Record<string, Detail> = Object.fromEntries(g.nodes.map((n) => {
     const st = standingOf(n.h);
-    const e = myEdges.find((x) => other(x, ME) === n.h);
-    const rt = n.h === ME || e ? null : route(ME, n.h);
+    const e = myEdges.find((x) => other(x, you) === n.h);
+    const rt = n.h === you || e ? null : route(you, n.h);
     return [n.h, {
-      h: n.h, name: n.h === ME ? "You" : n.name, handle: n.h,
+      h: n.h, name: n.h === you ? "You" : n.name, handle: n.h,
       standing: st && st.delivered > 0 ? String(st.score) : "no record",
       confirmed: BRICKS.filter((b) => b.holder === n.h && ["verified", "settled"].includes(b.state)).length,
-      together: n.h === ME ? myEdges.length : e ? e.bricks.length : 0,
+      together: n.h === you ? myEdges.length : e ? e.bricks.length : 0,
       gbpTogether: e ? e.volume : 0,
-      firstAt: n.h === ME ? (formation[0] ? date(formation[0].at) : "—") : firstOf(n.h),
+      firstAt: n.h === you ? (formation[0] ? date(formation[0].at) : "—") : firstOf(n.h),
       fields: [...new Set((e ? e.domains : n.domains as DomainId[]))].slice(0, 4).map((x) => DOMAIN_BY_ID[x as DomainId]?.name ?? String(x)),
-      rooms: (n.h === ME ? rooms : (sharesRoom(ME, n.h) ? [sharesRoom(ME, n.h)!] : [])).map((id) => SOCIETIES.find((x) => x.id === id)?.name ?? id),
+      rooms: (n.h === you ? rooms : (sharesRoom(you, n.h) ? [sharesRoom(you, n.h)!] : [])).map((id) => SOCIETIES.find((x) => x.id === id)?.name ?? id),
       route: rt ? rt.slice(0, 3).map((step) => ({ via: step.to, name: MEMBER_BY_HANDLE[step.to]?.name ?? step.to })) : null,
       ring: n.ring,
     }];
@@ -123,7 +133,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
         />
 
         <div id="map" style={{ scrollMarginTop: 76 }}>
-          <NetworkMap nodes={g.nodes} links={g.links} me={ME} mode={mode} depth={depth}
+          <NetworkMap nodes={g.nodes} links={g.links} me={you} mode={mode} depth={depth}
             details={details} hueOf={hueOf}
             counts={{ people: g.nodes.length, lines: g.totalLinks, reach: r.second.size }}
             reachAt={g.reachAt}
@@ -167,7 +177,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
                               <span style={{ fontSize: 13, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: "block" }}>{x.brick.title}</span>
                             </Link>
                             <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
-                              {x.why}{x.who && x.who !== ME ? "" : x.who === ME ? " You are holding it." : ""}
+                              {x.why}{x.who && x.who !== you ? "" : x.who === you ? " You are holding it." : ""}
                             </span>
                           </span>
                           <span style={{
@@ -210,7 +220,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
                     </div>
                     <div style={{ display: "grid", gap: 10 }}>
                       {bv.blocking.slice(0, 3).map(({ brick, waitingOn }) => {
-                        const un = unblock(ME, brick.domain);
+                        const un = unblock(you, brick.domain);
                         return (
                           <div key={brick.code} style={{ display: "grid", gap: 10, padding: 16, borderRadius: "var(--r-sm)", background: "var(--color-sunk)" }}>
                             <div style={{ display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
@@ -231,7 +241,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
                                 one is not a gap. `lib/demand.ts` holds why the
                                 waiter publishes rather than the issuer. */}
                             {brick.state === "open" && !brick.holder && (
-                              <Waiting brick={brick} me={ME} />
+                              <Waiting brick={brick} me={you} />
                             )}
                             {un.absent ? (
                               <Refusal label="Nothing in your network can unblock this">
@@ -428,8 +438,8 @@ export default async function Network({ searchParams }: { searchParams: Promise<
                   in the browser from the rows this page already holds, because
                   there is no server and an export that round-tripped would be a
                   lie about where the data lives. */}
-              <ExportSubgraph who={ME} rows={myEdges.flatMap((e) => {
-                const them = other(e, ME);
+              <ExportSubgraph who={you} rows={myEdges.flatMap((e) => {
+                const them = other(e, you);
                 return e.bricks.map((br) => ({
                   with: them,
                   name: MEMBER_BY_HANDLE[them]?.name ?? them,
@@ -437,7 +447,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
                   field: DOMAIN_BY_ID[br.domain].name,
                   at: date(br.at),
                   gbp: br.gbp,
-                  role: (BRICK_BY_CODE[br.code]?.holder === ME ? "you delivered" : "they delivered") as "you delivered" | "they delivered",
+                  role: (BRICK_BY_CODE[br.code]?.holder === you ? "you delivered" : "they delivered") as "you delivered" | "they delivered",
                 }));
               })} />
             </div>

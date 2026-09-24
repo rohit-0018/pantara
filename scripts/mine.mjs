@@ -107,13 +107,23 @@ const lens = await both("/market/open");
 const seeded = await both(`/brick/${hers.code}`);
 const block = await both(`/block/${herBlock.id}`);
 
+/* ─── ROUND 26 · K2 · THE PLACES A MEMBER READS ABOUT THEMSELVES ──────────
+   ⛔ *These do not all differ between two fresh members and MUST NOT be
+   asserted to — `BRIEF-26` rules that a fresh member seeing nothing is the
+   correct answer. **What is asserted is that the answer is about the reader**,
+   which on every one of them has an exact, falsifiable form.* */
+const race = await both("/race");
+const rooms = await both("/societies");
+const net = await both("/network");
+const life = await both("/life");
+
 /* ⚑ `--look` DUMPS BOTH READINGS RATHER THAN JUDGING THEM. *An assertion that
    two members differ is only as good as the reason they differ, and a gate
    written from a guess about that reason is a gate about the guess.* */
 if (process.argv.includes("--look")) {
   const { writeFileSync, mkdirSync } = await import("node:fs");
   mkdirSync("/tmp/mine", { recursive: true });
-  for (const [name, r] of Object.entries({ job, desk, market, lens, seeded, block })) {
+  for (const [name, r] of Object.entries({ job, desk, market, lens, seeded, block, race, rooms, net, life })) {
     writeFileSync(`/tmp/mine/${name}.a.txt`, r.a);
     writeFileSync(`/tmp/mine/${name}.b.txt`, r.b);
     console.log(`  ${name}: ${r.same ? "IDENTICAL" : "differs"}  (${r.a.length} / ${r.b.length} chars)`);
@@ -163,6 +173,34 @@ if (aRooms === null || bRooms === null) findings.push("the lens rail has no “I
 else for (const [who, n] of [[aCookies.handle, aRooms], [bCookies.handle, bRooms]])
   if (n !== "0") findings.push(`⛔ the lens rail offers @${who}, who is in no rooms, ${n} jobs “in your rooms”`);
 
+/* ⛔ K2 · THE RACE IS THE SHARP ONE — *"a leaderboard that highlights the wrong
+   person is worse than one that highlights nobody."* **A member who has
+   finished nothing is unranked, and the doorway says the word.** */
+for (const [who, txt] of [[aCookies.handle, race.a], [bCookies.handle, race.b]]) {
+  const place = txt.match(/\n([0-9]+(?:st|nd|rd|th)|unranked)\n\s*you, on /);
+  if (!place) findings.push(`the Race does not say where @${who} stands — the doorway figure could not be read`);
+  else if (place[1] !== "unranked") findings.push(`⛔ the Race puts @${who}, who has finished nothing, at ${place[1]}`);
+  if (/Your standing, not your place/.test(txt)) findings.push(`⛔ the Race draws a standing dial for @${who}, who has no standing`);
+}
+
+/* ⛔ K2 · THE ROOMS. *Nine rooms were the protagonist's; a member who joined
+   minutes ago is in none, and the page says so rather than heading an empty
+   grid.* */
+for (const [who, txt] of [[aCookies.handle, rooms.a], [bCookies.handle, rooms.b]]) {
+  if (!/You are not in any room yet/.test(txt)) findings.push(`⛔ @${who} is shown rooms as theirs, or an empty grid under a heading`);
+  const scoped = txt.match(/In your rooms\s*\n\s*([\d,]+)/);
+  if (scoped && scoped[1] !== "0") findings.push(`⛔ the Societies counts ${scoped[1]} jobs in @${who}'s rooms, and they are in none`);
+}
+
+/* ⛔ K2 · THE NETWORK. *Twenty-six reads of the protagonist on one page. A
+   member with no confirmed work has no graph, and "You" must be them.* */
+for (const [who, txt] of [[aCookies.handle, net.a], [bCookies.handle, net.b]])
+  if (txt.includes("Ines Okonkwo")) findings.push(`⛔ the Network draws @${ME} into @${who}'s own graph`);
+
+/* ⛔ K2 · PANTARA LIFE. *The gate is priced off a tier, and it was hers.* */
+for (const [who, txt] of [[aCookies.handle, life.a], [bCookies.handle, life.b]])
+  if (/people fit|listed as wanting/.test(txt)) findings.push(`⛔ Pantara Life let @${who} past a gate on somebody else's plan`);
+
 /* ⛔ AND NEITHER OF THEM IS THE PROTAGONIST, ON HER OWN WORK. */
 const leaked = [];
 if (PARTY.test(seeded.a)) leaked.push(`@${aCookies.handle} on /brick/${hers.code}`);
@@ -195,7 +233,11 @@ console.log(`    ${bIsNotParty ? "✓" : "✗"}  ⛔ and the other member is not
 console.log(`    ${!market.same ? "✓" : "✗"}  the Market answers for the field each of them declared`);
 console.log(`    ${aRuns === "0" && bRuns === "0" ? "✓" : "✗"}  the Workshop's plan limit is theirs — running ${aRuns} and ${bRuns}, not @${ME}'s`);
 console.log(`    ${aRooms === "0" && bRooms === "0" ? "✓" : "✗"}  ⛔ the lens rail offers them ${aRooms} and ${bRooms} jobs “in your rooms” — they are in none`);
-console.log(`    ${!leaked.length ? "✓" : "✗"}  ⛔ neither of them is @${ME} — her live job and her block show them nothing of hers\n`);
+console.log(`    ${!leaked.length ? "✓" : "✗"}  ⛔ neither of them is @${ME} — her live job and her block show them nothing of hers`);
+console.log(`    ${!findings.some((f) => f.includes("Race")) ? "✓" : "✗"}  the Race calls them unranked and draws no standing they have not earned`);
+console.log(`    ${!findings.some((f) => f.includes("Societies") || f.includes("room")) ? "✓" : "✗"}  the Societies says they are in no room, and counts nothing behind one`);
+console.log(`    ${!findings.some((f) => f.includes("Network")) ? "✓" : "✗"}  the Network draws their graph and not hers`);
+console.log(`    ${!findings.some((f) => f.includes("Pantara Life")) ? "✓" : "✗"}  Pantara Life prices its gate off their own tier\n`);
 
 if (findings.length) {
   console.log(`  ⛔ ${findings.length} finding(s)\n${findings.map((f) => "    " + f).join("\n")}\n`);

@@ -128,7 +128,12 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
           ways={[
             { href: "/consensus/prices", name: "What a field pays", icon: "money", figure: `${price.filter((p) => !p.thin && !p.closed).length} of ${price.length}`, label: "fields with a distribution", accent: "var(--color-brand)" },
             { href: "/consensus/prices", name: "How fast it gets taken", icon: "clock", figure: String(velocity.length), label: "fields timed" },
-            { href: "/consensus/views", name: "Your saved views", icon: "eye", figure: String(price.filter((p) => !p.thin && !p.closed).length), label: "you can pin" },
+            /* ⛔ ROUND 26 · K2 · THIS TILE PUT A PERSONAL LABEL ON A MARKET
+               COUNT. *"Your saved views · 11 · you can pin" — eleven is the
+               number of fields with a distribution, which is the tile ABOVE
+               it, and nothing here was ever read off the reader.* **The figure
+               is now what it counts, and the name is what the room is.** */
+            { href: "/consensus/views", name: "Watch a field", icon: "eye", figure: String(price.filter((p) => !p.thin && !p.closed).length), label: "fields a condition can be set on" },
             { href: "/consensus/limits", name: "What it cannot tell you", icon: "close", figure: String(refs.length + 1), label: "questions it refuses to answer", accent: "var(--color-delivered)" },
           ]}
         />

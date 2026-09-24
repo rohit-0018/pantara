@@ -15,7 +15,9 @@ import { DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { DOMAIN_HUE, SURFACE_HUE, STATE_HUE, inkOn } from "@/lib/palette";
 import { compact, ordinal, money } from "@/lib/fmt";
 import { standingOf } from "@/lib/standing";
-import { ME, MEMBER_BY_HANDLE } from "@/lib/seed";
+import { MEMBER_BY_HANDLE } from "@/lib/seed";
+import { youAre } from "@/lib/db/session";
+import { hydrate } from "@/lib/db/members";
 
 export const metadata = pageMeta("race");
 
@@ -77,7 +79,18 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
   const shown = list.slice(0, FIELD);
   const bs = bands(shown, which, weighting);
   const none = unranked();
-  const meRank = list.findIndex((e) => e.handle === ME);
+  /* ⛔ ROUND 26 · K2 · WHOSE PLACE THIS IS. *The brief calls this the sharp one
+     and it is right: **a leaderboard that highlights the wrong person is worse
+     than one that highlights nobody.** Four boards, a tinted row in a field of
+     thirty, a four-places strip and a standing dial all said `ines`, to every
+     member who opened the page.*
+     ⚑ **NOTHING HERE OWES A NEW EMPTY STATE** — `meRank` already falls to `-1`,
+     the doorway already reads "unranked", `FourPlaces` already takes `null`, and
+     the standing panel is already behind `meRank >= 0`. **The structure was
+     right and the subject was wrong**, which is the whole of this row. */
+  await hydrate();
+  const you = await youAre();
+  const meRank = list.findIndex((e) => e.handle === you);
 
   const val = (e: typeof list[number]) =>
     which === "height" ? (weighting ? Number(e.weightedHeight.toFixed(1)) : e.height)
@@ -131,7 +144,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
             <FourPlaces total={all.length}
               rows={BOARDS.map((b) => {
                 const list = board(b.id, b.id === "height" && weighted);
-                const i = list.findIndex((e) => e.handle === ME);
+                const i = list.findIndex((e) => e.handle === you);
                 const lead = list[0];
                 return {
                   id: b.id, name: b.name, hue: b.hue.solid,
@@ -327,9 +340,9 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                            separated by a hairline under each, which is what a
                            table has always used. */
                         padding: "12px 18px",
-                        borderRadius: e.handle === ME ? "var(--r-sm)" : 0,
-                        background: e.handle === ME ? hue.room : "transparent",
-                        boxShadow: e.handle === ME ? "none" : "inset 0 -1px 0 var(--color-line-2)",
+                        borderRadius: e.handle === you ? "var(--r-sm)" : 0,
+                        background: e.handle === you ? hue.room : "transparent",
+                        boxShadow: e.handle === you ? "none" : "inset 0 -1px 0 var(--color-line-2)",
                       }}>
                         <span className="fig" style={{ fontSize: 13, fontWeight: 700, color: "var(--color-ink-3)" }}>{i + 1}</span>
                         <Avatar handle={e.handle} size={26} />
@@ -448,7 +461,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                       quantity from rank and has an interval on it. That is all
                       it says now. */}
                   <Label tone={hue.deep}>Your standing, not your place</Label>
-                  <Dial score={standingOf(ME).score} lo={standingOf(ME).lo} hi={standingOf(ME).hi} size={110} tone={hue.solid} label="standing" />
+                  <Dial score={standingOf(you).score} lo={standingOf(you).lo} hi={standingOf(you).hi} size={110} tone={hue.solid} label="standing" />
                   <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.45 }}>
                     How sure the record is of {ordinal(meRank + 1)}.
                   </span>

@@ -46,7 +46,24 @@ someone else's work and hides your own. **DONE WHEN:** each reads the viewer · 
 by at least these files and its new number is published · **a drive signs in as two different real
 members and reads a different set back from the same route in the same second.**
 
-- [ ] **K2 · THE PLACES A MEMBER READS ABOUT THEMSELVES ARE THEIRS**
+- [x] **K2 · THE PLACES A MEMBER READS ABOUT THEMSELVES ARE THEIRS**
+
+> ✅ **CLOSED — the ratchet reads `41`, down from `46`, and the four new lines are in `npm run mine`.**
+> ⛔ **THE RACE NEEDED NO NEW EMPTY STATE AT ALL, AND THAT IS THE ROW'S FINDING.** *`meRank` already
+> falls to `-1`, the doorway already reads **unranked**, `FourPlaces` already takes `null`, and the
+> standing dial was already behind `meRank >= 0`.* **The structure was right and the subject was
+> wrong** — the tinted row in a field of thirty, the four-places strip and the dial all said `ines`.
+> ⛔ **THE NETWORK WAS TWENTY-SIX READS ON ONE PAGE**, and every function it calls — `neighbours`,
+> `reach`, `graphFor`, `route`, `unblock`, `ExportSubgraph` — **already took a handle. Not one was
+> being given the reader's**, so the export handed a member somebody else's relationships as a file.
+> ⛑ **THE SOCIETIES OWED THE ONE EMPTY STATE IN THE ROW:** "Your rooms" was a heading over an empty
+> grid. It now says *"You are not in any room yet"* and names the five taking applications.
+> ⛑ **AND THE CONSENSUS READ NO VIEWER AND CLAIMED ONE ANYWAY.** *"Your saved views · 11 · you can
+> pin" was the count of fields with a distribution wearing a personal label, and `SavedViews` opened
+> with two conditions **nobody set** — two literals in the file, shown to everybody, described as
+> theirs.* **The room is "Watch a field", the figure counts fields, the panel starts empty with the
+> two offered as worked examples, and it says a condition lives in the tab and not in the record.**
+> ⚑ *Driven to fail by pinning the Race and the Societies back to `ines`: 8 findings, `10th` and `98`.*
 
 **THE END:** *the Consensus, the Race, the Societies, the Network and Pantara Life answer for the
 viewer.*

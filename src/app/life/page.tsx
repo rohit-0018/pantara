@@ -9,7 +9,9 @@ import { Icon, type IconName } from "@/components/icons";
 import { LifeSwipe } from "@/components/LifeSwipe";
 import { mayReach } from "@/lib/reach";
 import { INTENTS, intentSupply, INTENT_BY_ID, lifeProfile, matchesFor, reasonFor, type IntentId } from "@/lib/life";
-import { ME, MEMBER_BY_HANDLE } from "@/lib/seed";
+import { MEMBER_BY_HANDLE } from "@/lib/seed";
+import { youAre } from "@/lib/db/session";
+import { hydrate } from "@/lib/db/members";
 import { standingOf } from "@/lib/standing";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { SURFACE_HUE } from "@/lib/palette";
@@ -43,9 +45,18 @@ export default async function Life({ searchParams }: { searchParams: Promise<SP>
      showing it honestly. Nothing here is actionable in preview. */
   const preview = (Array.isArray(sp.preview) ? sp.preview[0] : sp.preview) === "1";
   const hue = SURFACE_HUE.life;
-  const me = MEMBER_BY_HANDLE[ME];
+  /* ⛔ ROUND 26 · K2 · WHOSE TIER, WHOSE MATCHES, WHOSE LISTING. *The gate on
+     this tab is priced off a tier — and it was the protagonist's, so a standard
+     member could be let through on somebody else's plan and an operator could
+     be turned away on it. The 24 people below were matched to her, and the line
+     "You are listed as wanting …" read her listing.* ⚑ **A fresh member is
+     `standard` and meets the gate, which is the honest answer and is already
+     written.** */
+  await hydrate();
+  const you = await youAre();
+  const me = MEMBER_BY_HANDLE[you];
   const paid = PAID.includes((me?.tier ?? "standard") as never);
-  const mine = lifeProfile(ME);
+  const mine = lifeProfile(you);
 
   if (!paid && !preview) {
     return (
@@ -130,7 +141,7 @@ export default async function Life({ searchParams }: { searchParams: Promise<SP>
     );
   }
 
-  const rows = matchesFor(ME, want).slice(0, 24).map((m) => {
+  const rows = matchesFor(you, want).slice(0, 24).map((m) => {
     const p = lifeProfile(m.handle)!;
     const mem = MEMBER_BY_HANDLE[m.handle]!;
     const st = standingOf(m.handle);
@@ -147,7 +158,7 @@ export default async function Life({ searchParams }: { searchParams: Promise<SP>
       via: m.via.slice(0, 3).map((h) => ({ handle: h, name: MEMBER_BY_HANDLE[h]?.name.split(" ")[0] ?? h })),
       direct: m.direct,
       confirmed: st?.delivered ?? 0,
-      reach: mayReach(ME, m.handle),
+      reach: mayReach(you, m.handle),
     };
   });
 
@@ -213,7 +224,7 @@ export default async function Life({ searchParams }: { searchParams: Promise<SP>
           {mine && (
             <span className="arrive" style={{ fontSize: 13, color: "#7a6a55", ["--delay" as string]: "170ms" }}>
               You are listed as wanting {mine.wants.map((w) => INTENT_BY_ID[w].want.toLowerCase()).join(" and ")} ·{" "}
-              <Link href={`/life/${ME}`} style={{ textDecoration: "underline" }}>change it</Link>
+              <Link href={`/life/${you}`} style={{ textDecoration: "underline" }}>change it</Link>
             </span>
           )}
         </div>

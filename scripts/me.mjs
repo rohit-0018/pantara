@@ -41,8 +41,16 @@ const SELFTEST = process.argv.includes("--selftest");
    lenses, and a lens took no viewer.* **`visibleBricks`, `lensRows` and
    `lensCount` now take `who` as a REQUIRED argument**, which is how the two
    callers that still pass the constant — `app/page.tsx` and `lib/atlas.ts` —
-   came to say so in writing instead of by default. */
-export const CEILING = 46;
+   came to say so in writing instead of by default.
+   ⛔ **ROUND 26 · K2 · 46 → 41.** *The Race, the Societies, the Network and
+   Pantara Life's two routes — the places a member READS about themselves.*
+   ⚑ **THE NETWORK ALONE WAS TWENTY-SIX READS ON ONE PAGE**, and every function
+   it calls already took a handle; not one was being given the reader's. **The
+   Race was the sharp one and needed no new empty state at all** — `meRank`
+   already falls to `-1`, the doorway already reads "unranked", and the standing
+   dial was already behind `meRank >= 0`. *The structure was right and the
+   subject was wrong.* */
+export const CEILING = 41;
 
 const EXEMPT = {
   "src/lib/seed.ts": "declares it — the record is generated around one member and this is where that is said",

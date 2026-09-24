@@ -19,11 +19,27 @@ import { gbp } from "@/lib/fmt";
 
 interface Row { domain: string; name: string; median: number; fill: number }
 
+/* ─── ROUND 26 · K2 · THE TWO CONDITIONS WERE NOBODY'S ──────────────────────
+
+   > # ⛔ **THIS PANEL OPENED WITH "Security & Audit median above £60k" AND "Front End fill above 12 days" ALREADY IN IT, UNDER THE HEADING "Your saved views".**
+   > *Nobody set them. They are two literals in this file, shown to every member
+   > who opens the tab, described as theirs.* **`BRIEF-26`: a fresh member
+   > seeing nothing is the correct answer, not a gap to fill.**
+
+   ⛔ **SO IT STARTS EMPTY, AND THE EMPTY STATE CARRIES THE EXAMPLE AS AN
+   EXAMPLE** — *one press puts it in, labelled as a worked one, which is the
+   `ROUND-3 §6` rule: an example that says it is an example is not a lie.*
+   ⚑ **AND THE PANEL NOW SAYS WHERE A CONDITION LIVES.** *It is React state: it
+   is gone when the tab is. That is `ROUND-15`'s "a dismissal control that
+   stored nothing" — the fix this round can honestly make is to stop the product
+   implying otherwise, and the table it would need is not this row's.*     */
+const WORKED: { domain: string; metric: "price" | "fill"; op: ">" | "<"; value: number }[] = [
+  { domain: "SC", metric: "price", op: ">", value: 60000 },
+  { domain: "FE", metric: "fill", op: ">", value: 12 },
+];
+
 export function SavedViews({ rows }: { rows: Row[] }) {
-  const [views, setViews] = React.useState<{ domain: string; metric: "price" | "fill"; op: ">" | "<"; value: number }[]>([
-    { domain: "SC", metric: "price", op: ">", value: 60000 },
-    { domain: "FE", metric: "fill", op: ">", value: 12 },
-  ]);
+  const [views, setViews] = React.useState<{ domain: string; metric: "price" | "fill"; op: ">" | "<"; value: number }[]>([]);
   const [domain, setDomain] = React.useState(rows[0]?.domain ?? "");
   const [metric, setMetric] = React.useState<"price" | "fill">("price");
   const [op, setOp] = React.useState<">" | "<">(">");
@@ -40,8 +56,10 @@ export function SavedViews({ rows }: { rows: Row[] }) {
 
   return (
     <section style={{ display: "grid", gap: 10 }}>
+      {/* ⛔ ROUND 26 · K2 · the room is "Watch a field" now, and "Saved views"
+          under its own headline was the third naming of one thing. */}
       <H level={3} >
-        Saved views
+        Your conditions
       </H>
       <Panel pad={false}>
         <div style={{ padding: "10px 12px", display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", borderBottom: "1px solid var(--color-line-2)", background: "var(--color-sunk)" }}>
@@ -94,7 +112,24 @@ export function SavedViews({ rows }: { rows: Row[] }) {
               </motion.div>
             );
           })}
+          {views.length === 0 && (
+            <div style={{ padding: "18px 14px", display: "grid", gap: 9, justifyItems: "start" }}>
+              <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.55, maxWidth: "58ch" }}>
+                You have not set a condition. Write one above — a field, a measure and a number — and it is
+                answered against the record every time you open this.
+              </span>
+              <Btn size="sm" onClick={() => setViews(WORKED.filter((w) => rows.some((r) => r.domain === w.domain)))}>
+                Put two worked examples in
+              </Btn>
+            </div>
+          )}
         </AnimatePresence>
+        {views.length > 0 && (
+          <div style={{ padding: "9px 12px", fontSize: 11.5, color: "var(--color-ink-4)" }}>
+            {views.length} {views.length === 1 ? "condition" : "conditions"}, held in this tab. Nothing is stored against
+            your record yet, so they are gone when you close it.
+          </div>
+        )}
       </Panel>
     </section>
   );
