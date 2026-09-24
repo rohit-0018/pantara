@@ -194,6 +194,14 @@ the header of every page in the product.*
 
 ## ⑧ WHAT THE NEXT ROUND INHERITS
 
+- ⛔ **NINE LINKS BEHIND THE CHAIN'S STOP ARE RED, AND EIGHT OF THEM HAVE NO BASELINE.** *`walk.mjs`
+  is link 18 and `&&` stops there, so links 19–48 have not run in the chain for rounds. Driven one at
+  a time: `job` (34 findings), `studio-walk`, `join`, `reset`, `profile`, `edit` (could not measure),
+  `empty`, `deny`, `scoped` — twenty of twenty-nine green.* ⚑ **The one most likely to be this round's
+  was driven to its own cause rather than assumed:** `profile.mjs` dies on `/record/<door member>`,
+  **which answers 200 to another member and draws the trust figure** — its failure is one step earlier,
+  at its own `/enter` sign-in. ⛔ *`FOUND-NOT-FIXED.md` says what the other seven would take and
+  explicitly does not claim they share a cause.*
 - ⛔ **`npm run walk` rule 11 is still red on six routes** — `/call/call-15`, `/clerk`, `/inbox`,
   `/invites`, `/pair/lucia`, `/promises` share one fingerprint. *Recorded in `FOUND-NOT-FIXED.md`; it
   needs a sourced design pass and all three refero layers, because rule 11 is about composition.*

@@ -619,3 +619,21 @@ who is looking.* ⛔ **Not a patch, and not this round's row.**
 ⚑ **AND THE THING WORTH CARRYING FORWARD IS ABOUT THE INSTRUMENT, NOT THE FINDINGS:** *a chain that
 stops at its first failure reports ONE fault and hides thirty links.* **Whoever closes rule 11 should
 expect the next thirty links to have opinions nobody has heard yet.**
+
+### ⛔ AND IT IS NOT ONE LINK BEHIND THE STOP. IT IS NINE.
+
+**Driven 2026-09-24, running links 20–48 one at a time past `job`:** `studio-walk` · `join` · `reset`
+· `profile` · **`edit` (exit 2 — COULD NOT MEASURE)** · `empty` · `deny` · `scoped` are red, alongside
+`job`. *Twenty of the twenty-nine are green.*
+
+⚑ **THE ONE MOST LIKELY TO BE ROUND 28'S WAS DRIVEN TO ITS OWN CAUSE, NOT ASSUMED.** *`profile.mjs`
+fails at `main` on `/record/<a member who joined at the door>` — the surface this round put the trust
+score on.* **Driven directly: that page answers `200` to a DIFFERENT signed-in member and draws the
+figure.** *The gate's failure is one step earlier, at its `/enter` sign-in, which is the shape
+`27 K5`'s per-source cap already produced once — `_base.mjs` forges a source per account for exactly
+this reason and `profile.mjs` signs in through the form instead.*
+
+⛔ **WHAT IS NOT CLAIMED: that the other seven are the same cause.** *Nobody has a baseline for them —
+they have not run in the chain for rounds, so "were they green before?" has no answer in this repo.*
+**WHAT IT WOULD TAKE:** *run each one on a clean `.data`, which is the only way to tell a real fault
+from a tree that four hundred gate accounts have been driven through.*
