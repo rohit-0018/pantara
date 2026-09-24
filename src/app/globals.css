@@ -4975,3 +4975,69 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 
 /* ⛔ ROUND 21 · D5 · a write that was refused, said where the press was */
 .cmp-refused { display: block; font-size: var(--t-meta); color: var(--color-disputed-deep); line-height: 1.45; max-width: 62ch; padding-top: 6px; }
+
+/* ─── ROUND 28 · L4 · THE TRUST SCORE — A RULED SHEET, AND ITS RULES DRAW ────
+
+   ⛔ **MOTION SOURCE: Motion UI's `stats-counters` section, `StatRule`** —
+   `motion://ui/react/stats-counters`: a rule with `origin-left` animating
+   `scaleX` from `0` to `1` as the figure arrives, timed by the theme's `ui`
+   transition. **The curve here is `--motion-ui-transition-ui-spring`, which
+   `components/MotionRoot.tsx` emits from `motion.theme.ts` through Motion's own
+   spring generator — so this CSS and every JS spring in the product share one
+   feel rather than two hand-matched approximations.**
+
+   ⛔ **IT IS A KEYFRAME AND NOT A `motion.span`, AND THE REASON IS RULE 1.**
+   *`initial={{ scaleX: 0 }}` is rendered into the SERVED markup by
+   `motion/react`, so with no JavaScript the bar would be a permanent zero —
+   `at-rest`'s no-JavaScript pass is exactly the instrument for that, and
+   `@keyframes rise` twelve hundred lines above carries the scar of the same
+   fault.* **No fill mode: the element's resting state is the `to` frame, so it
+   is correct before the animation, after it, and when it never runs.**
+
+   ⚑ AND THE REFERO HALF: `operate.so` (`a0f473eb`) — *"a ledger-like sheet with
+   fine ruled lines… borders thin and inset, shadows minimal, like printed
+   matter."* A sheet whose rules draw themselves is the style layer and the
+   motion layer agreeing rather than being reconciled.                       */
+@keyframes draw-rule {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+.tr-fill {
+  transform-origin: left center;
+  animation: draw-rule var(--motion-ui-transition-ui-spring-duration, 0.42s)
+             var(--motion-ui-transition-ui-spring, cubic-bezier(0.16, 1, 0.3, 1));
+  animation-delay: var(--delay, 0ms);
+}
+@media (prefers-reduced-motion: reduce) { .tr-fill { animation: none; } }
+
+/* the ruled sheet itself. No ground, no card, no shadow — `BRIEF-14`'s rule
+   that a ground on every member of a set distinguishes nothing, and the
+   reference's own printed-matter discipline. Only the row under the pointer
+   takes a tint, because that one IS a distinction. */
+.tr-part { border-top: 1px solid var(--color-line); }
+.tr-part:first-child { border-top: 1px solid var(--color-ink); }
+.tr-open { width: 100%; text-align: left; background: none; border: 0; padding: 14px 0 15px; cursor: pointer;
+  /* the bar is CAPPED rather than elastic: at 1440 an `0.85fr` track ran to
+     520px and left the figure stranded at the far edge of the sheet, which is
+     the opposite of the reference's tight tabular alignment. */
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(80px, 240px) auto; gap: 20px; align-items: center;
+  transition: background var(--motion-ui-transition-snap-duration, .15s) var(--motion-ui-transition-snap, ease); }
+.tr-open:hover { background: var(--color-sunk); }
+.tr-open[aria-expanded="true"] { background: var(--color-sunk); }
+.tr-dark { padding: 14px 0 15px; display: grid; gap: 6px; }
+@media (max-width: 720px) {
+  /* ⛔ AT 390 THE THREE COLUMNS CANNOT SHARE A LINE, AND THE FIRST ARRANGEMENT
+     WAS WORSE THAN NO BAR. *Auto-placement put the full-width track BETWEEN the
+     name and the figure, so a component at its ceiling drew a solid black rule
+     hard against the row boundary and read as a divider rather than a bar.*
+     **Named row, named column: the name and the figure share line one and the
+     track spans line two.** */
+  .tr-open { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 14px; align-items: start; }
+  .tr-open > :first-child { grid-column: 1; grid-row: 1; }
+  .tr-open > :last-child  { grid-column: 2; grid-row: 1; }
+  /* ⛔ AND IT IS INSET RATHER THAN FULL-WIDTH. *Driven at 390: a component at
+     its ceiling drew a 3px black rule the whole width of the sheet, sitting a
+     few pixels above the row's own border — two horizontal rules with different
+     meanings, touching.* **A bar that stops short of the edge is a bar.** */
+  .tr-open > .tr-track    { grid-column: 1 / 2; grid-row: 2; max-width: 62%; }
+}

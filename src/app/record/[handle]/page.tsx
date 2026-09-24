@@ -33,6 +33,8 @@ import { hydrate } from "@/lib/db/members";
 import { JOINED } from "@/lib/joined";
 import { youAre, viewer } from "@/lib/db/session";
 import { Arrived } from "@/components/Arrived";
+import { TrustScore } from "@/components/Trust";
+import { trustOf } from "@/lib/trust";
 import { ProfileEdit } from "@/components/ProfileEdit";
 import type { DomainId } from "@/lib/types";
 import { myBlocks, blockRecordOf } from "@/lib/blocks";
@@ -326,12 +328,34 @@ export default async function Record({ params }: { params: Promise<{ handle: str
           </div>
         </Room>
 
+        {/* ─── ⛔ ROUND 28 · L4 · THE TRUST SCORE, AND IT IS PUBLIC ─────────────
+            > **His brief: "The trust score is available to everyone… design it
+            > from scratch."** *The study, the refero base and the three gaming
+            > vectors are in `notes/bell-and-score.md`; `lib/trust.ts` is the
+            > arithmetic; `components/Trust.tsx` is the sheet.*
+
+            ⛔ **IT SITS HERE AND NOT IN THE HERO, AND THAT IS A DECISION.** *The
+            hero already carries the Ledger — the posterior being EARNED over its
+            own event log — and putting a second composite figure beside it would
+            be two numbers about the same member eighteen pixels apart, which is
+            the fault round 13 removed twenty times.* **The trust figure is the
+            first thing under the hero, full width, where a stranger scrolling
+            reaches it before anything else on the page.**
+
+            ⚑ *`/trust` is NOT touched: it is 519 lines of reports, disputes,
+            blocked pairs and sanctions with its own `SCREENS.md` row. The row's
+            own words — "the trust score is a COMPONENT on `/record/[handle]`".* */}
+        <TrustScore t={trustOf(handle)} name={m.name} isYou={isMe} />
+
         {/* ⛔ ROUND ELEVEN · N3 · R1 · THE COUNTERSIGNATURE INDEX, DIRECTLY
             UNDER THE SENTENCE IT EXPLAINS. The band line above reads "32
             deliveries accepted by 24 different counterparties" — two numbers
             a reader has to divide in their head to learn whether this is a
-            market record or a retainer. */}
-        <section style={{ display: "grid", gap: 12 }}>
+            market record or a retainer.
+            ⚑ **ROUND 28 · L4 · AND IT CARRIES `id="accepted"`,** which is where
+            the trust figure's delivery component points. *One list, pointed at,
+            rather than a second copy inside a disclosure.* */}
+        <section id="accepted" style={{ display: "grid", gap: 12, scrollMarginTop: 76 }}>
           <H level={3}>Who accepted it</H>
           <Panel>
             <Countersigned data={countersigned(handle)}

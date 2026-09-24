@@ -54,6 +54,15 @@ type Row = {
      product does not have.** */
   location: string | null; jurisdiction: string | null;
   consent: Consent | null; joined_at: string | number | null;
+  /* ⛔ ROUND 28 · L4 · FROM `credentials`, NOT FROM `members`. *A proven address
+     is the trust score's first ground and there is no column for it here —
+     `0015_credentials.sql`'s own ruling is that the ABSENCE of that row is the
+     boundary between real and invented, so a nullable column on `members` would
+     have made the boundary a value somebody could set by accident.*
+     ⚑ **A LEFT JOIN, so a member with no credential row still resolves** —
+     which is every one of the 160-odd generated members, and `null` is their
+     honest answer. */
+  address_proven: string | number | null;
 };
 
 /** ⛔ A MEMBER WHO HAS ONLY EVER ANSWERED THE DOOR. Everything not asked is
@@ -73,6 +82,11 @@ function fromRow(r: Row): Member {
     joinedAt: r.joined_at != null ? Number(r.joined_at) : NOW,
     identityVerified: false,
     entityVerified: false,
+    /* ⛔ ROUND 28 · L4 · THE ONE PROOF A MEMBER AT THE DOOR CAN HAVE. *Undefined
+       until the code from their inbox is entered — which is why the trust score
+       of an account that has only just joined is `0`, with nothing subtracted
+       to make it so.* */
+    addressProven: r.address_proven != null ? Number(r.address_proven) : undefined,
     credentials: [],
     location: r.location ?? "",
     jurisdiction: r.jurisdiction ?? "",
@@ -104,9 +118,10 @@ export { JOINED };
 
 async function load(): Promise<void> {
   const rows = await sql<Row>(
-    `select label, name, kind, bio, domains, capital, consent, joined_at,
-            location, jurisdiction
-       from members`);
+    `select m.label, m.name, m.kind, m.bio, m.domains, m.capital, m.consent,
+            m.joined_at, m.location, m.jurisdiction,
+            c.verified_at::text as address_proven
+       from members m left join credentials c on c.member_id = m.id`);
   for (const r of rows) {
     const had = MEMBER_BY_HANDLE[r.label];
     if (!had) {
@@ -138,6 +153,11 @@ async function load(): Promise<void> {
     if (r.location != null) had.location = r.location;
     if (r.jurisdiction != null) had.jurisdiction = r.jurisdiction;
     if (r.consent != null) had.consent = r.consent;
+    /* ⛔ AND THE PROOF, WHICH A SEEDED MEMBER CAN NEVER HAVE. *A `null` here is
+       not "ask the record" — the record has no such field — it is the answer.
+       Assigned unconditionally so a revoked verification is read back as one
+       rather than lingering from an earlier hydrate.* */
+    had.addressProven = r.address_proven != null ? Number(r.address_proven) : undefined;
   }
 }
 

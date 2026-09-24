@@ -11,6 +11,8 @@ import { ASKED } from "@/lib/asked";
 import { ProfileEdit } from "./ProfileEdit";
 import { date } from "@/lib/fmt";
 import { standingOf } from "@/lib/standing";
+import { TrustScore } from "./Trust";
+import { trustOf } from "@/lib/trust";
 
 /* ─── ROUND 22 · E1 + E2 · THE RECORD OF A MEMBER WHO JUST WALKED IN ────────
 
@@ -72,6 +74,18 @@ export function Arrived({ m, isYou, named = [] }: {
           </div>
         </div>
 
+        {/* ─── ⛔ ROUND 28 · L4 · AND A STRANGER CAN READ WHAT THIS ACCOUNT IS WORTH ──
+            > **The row: "a fresh member reads `0` with a sentence saying what
+            > would move it."** *This is the surface a fresh member HAS — the
+            > full record page is the generated branch — so the sentence has to
+            > be here or it is nowhere.*
+            ⛔ **AND IT READS `0` WITHOUT ANYTHING BEING SUBTRACTED TO MAKE IT
+            SO.** *`joinPantara.ts:101` writes kind, domains, capital, consent
+            and joined_at; the address is unproven until the code is entered; and
+            the profile component counts only facts the door does not ask.*
+            **Four components at zero is four true statements, not a penalty.** */}
+        <TrustScore t={trustOf(m.handle)} name={m.name} isYou={isYou} />
+
         {/* ⛔ EVERY ANSWER, UNDER THE FIELD IT BECAME. `E2`'s checker reads this
             panel, and so does the member. */}
         <Panel pad={false}>
@@ -123,8 +137,13 @@ export function Arrived({ m, isYou, named = [] }: {
             `BRIEF-26`'s ruling stands: a fresh member seeing nothing is correct,
             not a gap to fill. *What is new is that it is now a CONDITION rather
             than a constant.* */}
+        {/* ⚑ ROUND 28 · L4 · `id="accepted"` — where the trust figure's delivery
+            component points. *One list, pointed at, rather than a second copy
+            inside a disclosure; and `scripts/standing.mjs` reads these rows out
+            of `innerText`, which a closed disclosure would have taken them out
+            of.* */}
         <Panel>
-          <div style={{ display: "grid", gap: 9 }}>
+          <div id="accepted" style={{ display: "grid", gap: 9, scrollMarginTop: 76 }}>
             <Label>What the record holds beyond that</Label>
             {st.events.length === 0 ? (
               <span style={{ fontSize: 13, lineHeight: 1.55, color: "var(--color-ink-2)" }}>

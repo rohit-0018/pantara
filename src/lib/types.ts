@@ -201,6 +201,16 @@ export interface Member {
   joinedAt: number;
   identityVerified: boolean;
   entityVerified: boolean;
+  /** ⛔ ROUND 28 · L4 · WHEN THE ADDRESS ON THIS ACCOUNT WAS PROVEN, OR ABSENT.
+   *  *The trust score's first ground, and the only thing at the door that is not
+   *  free: one address, one account (`credentials.email` is `unique`).*
+   *  ⚑ **OPTIONAL, AND ABSENT ON EVERY GENERATED MEMBER, WHICH IS THE HONEST
+   *  ANSWER** — none of them has a `credentials` row and none of them can be
+   *  signed in as (`0015_credentials.sql`'s own ruling: the absence of that row
+   *  IS the boundary between real and invented). `lib/db/members.ts` is the one
+   *  file that sets it, from that table, and nothing in `seed.ts` writes it —
+   *  so no draw moves and the seed lock does not shift. */
+  addressProven?: number;
   credentials: string[];
   location: string;
   jurisdiction: string;
