@@ -86,8 +86,12 @@ const signed = await fetch(`http://127.0.0.1:${B}/api/signin`, {
   method: "POST", headers: { "content-type": "application/json" },
   body: JSON.stringify({ at: `${h}@pantara.test`, password: "a gate drives the product" }),
 });
-const readOnB = signed.status === 200 || signed.status === 303 || signed.status === 302;
-if (!readOnB) findings.push(`⛔ the second server cannot sign in an account the first one created — ${signed.status}. The two do not share a store.`);
+/* ⛔ A REDIRECT IS NOT A SIGN-IN. *The first version accepted 302/303 — and a
+   FAILED sign-in redirects too, to `/enter?no=1`. It passed on an account that
+   had never been created.* **What proves it is the cookie the door sets.** */
+const setCookie = signed.headers.get("set-cookie") ?? "";
+const readOnB = setCookie.includes("pantara.session=") && !/pantara\.session=;|Max-Age=0/.test(setCookie);
+if (!readOnB) findings.push(`⛔ the second server cannot sign in an account the first one created — ${signed.status}, set-cookie ${JSON.stringify(setCookie.slice(0, 60))}. The two do not share a store.`);
 
 /* and WRITABLE: a second account, made on B, read back through A */
 const h2 = `two${Date.now().toString(36)}b`;

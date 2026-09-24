@@ -59,13 +59,87 @@ for (const f of readdirSync(mdir).filter((x) => x.endsWith(".sql")).sort()) {
   } catch (e) { await db.exec("rollback"); throw e; }
 }
 
-/* ⛔ AND A TRANSACTION IS ONE REQUEST, NOT A SESSION. *`pg.ts` proved by
-   ablation that one connection has ONE transaction: thirty callers issuing
-   `begin` produce one transaction and the first `commit` commits everybody's
-   work, including a caller about to fail — **5 of 5 failed units left their
-   rows behind** against 0 for `db.transaction()`.* **So a client sends the
-   whole unit and this takes PGlite's transaction mutex around it.** A wire that
-   let a client hold `begin` open across requests would hand that fault back. */
+/* ─── ⛔ A TRANSACTION IS HELD OPEN, AND THE FIRST DESIGN WAS WRONG ─────────
+
+   > # ⛔ **THE FIRST VERSION COLLECTED THE WHOLE UNIT AND SENT IT ONCE, AND IT CANNOT WORK.**
+   > *Driven: joining through the real door answered **403 — "That handle or that
+   > address is already here"**, on a store with no members in it.* **A
+   > transaction whose statements depend on earlier RESULTS cannot be recorded
+   > blind:** *the recording pass sees empty rows, takes a different branch, and
+   > the replay then reads back the rows the real pass had just written and
+   > refuses on them.*
+   > ⛑ **And what caught it was this round's own `undefined` throw** — *`pg.ts`
+   > now refuses to return a rollback as a result, so the failure arrived as
+   > "the transaction did not commit, and nothing was written" instead of as a
+   > silent empty answer.*
+
+   ⛔ **SO THE UNIT IS HELD OPEN HERE, WHERE THE MUTEX IS.** *`pg.ts` proved by
+   ablation that one CONNECTION has one transaction — thirty callers issuing
+   bare `begin` produce one, and the first `commit` commits a caller about to
+   fail: **5 of 5 failed units left their rows behind** against 0.* **That fault
+   is about callers SHARING a connection. Here the store owns
+   `db.transaction()`, which takes PGlite's own mutex, and feeds it one client's
+   statements until that client commits — so the property the ablation wanted is
+   the property this has.**
+
+   ⚑ **AND A CLIENT THAT DIES DOES NOT HOLD THE MUTEX FOR EVER.** *`TX_IDLE`
+   rolls one back and lets the next caller in; a store that can be wedged by a
+   dropped socket is a store that stops the product.* */
+const TX_IDLE = 15_000;
+let txSeq = 0;
+const live = new Map();
+
+const openTx = () => {
+  const id = `t${++txSeq}`;
+  let feed, finish;
+  /* ⛔ THE QUEUE BUFFERS, AND THE FIRST VERSION DROPPED. *`send` tested `if
+     (feed)` and threw the message away otherwise — and `openTx()` returns
+     BEFORE the async `db.transaction` callback reaches its first `await
+     next()`, so the very first statement of every transaction raced it and
+     lost.* ⛑ **Driven end to end: zero members in the store, and joining
+     answered 403 "already here" — because `joinPantara` maps any throw to that
+     refusal, so the message on the screen was about the wrong thing entirely.**
+     ⚑ *The failure that reached the log was this round's own `undefined` throw:
+     "the transaction did not commit, and nothing was written."* */
+  const waiting = [];
+  const next = () => (waiting.length
+    ? Promise.resolve(waiting.shift())
+    : new Promise((r) => (feed = r)));
+  const entry = { id, send: null, done: new Promise((r) => (finish = r)), timer: null };
+  entry.send = (msg) => {
+    if (feed) { const f = feed; feed = null; f(msg); return; }
+    waiting.push(msg);
+  };
+  const arm = () => {
+    clearTimeout(entry.timer);
+    entry.timer = setTimeout(() => { live.delete(id); entry.send({ op: "rollback", why: "idle" }); }, TX_IDLE);
+  };
+  live.set(id, entry);
+  arm();
+  /* the transaction runs for as long as the client keeps feeding it */
+  db.transaction(async (t) => {
+    for (;;) {
+      const msg = await next();
+      if (msg.op === "q") {
+        try { msg.reply({ rows: (await t.query(msg.text, msg.params ?? [])).rows }); }
+        catch (e) { msg.reply({ error: String(e?.message ?? e) }); }
+        arm();
+        continue;
+      }
+      clearTimeout(entry.timer);
+      if (msg.op === "commit") { msg.reply?.({ ok: true }); return; }
+      /* ⛔ A ROLLBACK IS A THROW, because that is how `db.transaction()` is told
+         not to commit — returning normally commits. */
+      msg.reply?.({ ok: true, rolledBack: true });
+      throw new Error(msg.why === "idle" ? "the client stopped feeding this transaction" : "rolled back");
+    }
+  }).then(() => finish({ ok: true })).catch((e) => finish({ ok: false, error: String(e?.message ?? e) }))
+    .finally(() => { clearTimeout(entry.timer); live.delete(id); });
+  return entry;
+};
+
+const ask = (entry, msg) => new Promise((reply) => entry.send({ ...msg, reply }));
+
 const server = createServer((req, res) => {
   let body = "";
   req.on("data", (c) => (body += c));
@@ -78,13 +152,24 @@ const server = createServer((req, res) => {
         const r = await db.query(b.text, b.params ?? []);
         return send(200, { rows: r.rows });
       }
-      if (req.url === "/tx") {
-        const out = await db.transaction(async (t) => {
-          const rows = [];
-          for (const s of b.statements ?? []) rows.push((await t.query(s.text, s.params ?? [])).rows);
-          return rows;
-        });
-        return send(200, { results: out });
+      if (req.url === "/tx/begin") {
+        const e = openTx();
+        return send(200, { id: e.id });
+      }
+      if (req.url === "/tx/q") {
+        const e = live.get(b.id);
+        if (!e) return send(200, { error: "that transaction is not open — it was committed, rolled back, or left idle" });
+        return send(200, await ask(e, { op: "q", text: b.text, params: b.params ?? [] }));
+      }
+      if (req.url === "/tx/end") {
+        const e = live.get(b.id);
+        if (!e) return send(200, { error: "that transaction is not open" });
+        await ask(e, { op: b.commit ? "commit" : "rollback" });
+        const r = await e.done;
+        /* ⛔ THE COMMIT'S OWN VERDICT TRAVELS. *A client told "committed" for a
+           transaction the store rolled back is the orphan this whole design is
+           about, one layer up.* */
+        return send(200, b.commit ? r : { ok: true, rolledBack: true });
       }
       if (req.url === "/ping") return send(200, { ok: true, dir: DIR, pid: process.pid });
       return send(404, { error: "no such route" });

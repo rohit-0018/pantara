@@ -151,15 +151,36 @@ function wire(url: string): Store {
       return { rows: ((await post("/q", { text, params })).rows ?? []) as T[] };
     },
     async transaction<T>(fn: (t: { query<R>(text: string, params?: unknown[]): Promise<{ rows: R[] }> }) => Promise<T>) {
-      /* the callback is run once against a RECORDER, which collects the unit,
-         and once more against the answers the store sent back. Every statement
-         a caller issues inside `tx` is a `select`/`insert` whose result it may
-         read, so the second pass replays those results in order. */
-      const collected: { text: string; params: unknown[] }[] = [];
-      await fn({ async query<R>(text: string, params: unknown[] = []) { collected.push({ text, params }); return { rows: [] as R[] }; } });
-      const { results = [] } = await post("/tx", { statements: collected });
-      let i = 0;
-      return fn({ async query<R>(_t: string, _p: unknown[] = []) { return { rows: (results[i++] ?? []) as R[] }; } });
+      /* ⛔ THE UNIT IS HELD OPEN ON THE STORE, AND THE FIRST DESIGN WAS WRONG.
+         *It ran the callback twice — once against a recorder that answered
+         empty rows, once against the replay. **A transaction whose statements
+         depend on earlier RESULTS cannot be recorded blind:** the recording
+         pass took a different branch, and the replay then read back the rows the
+         real pass had just written.* ⛔ **Driven: joining through the real door
+         answered 403 — "That handle or that address is already here" — against a
+         store with no members in it.**
+         ⛑ *What caught it was this round's own `undefined` throw, three lines
+         from here: the failure arrived as "the transaction did not commit"
+         instead of as a silent empty answer.*
+         ⚑ **The store owns `db.transaction()`, which takes PGlite's own mutex,
+         and feeds it this caller's statements until this caller commits — so
+         the property the ablation below wanted is the property this has.** */
+      const { id } = await post("/tx/begin", {}) as unknown as { id: string };
+      try {
+        const out = await fn({
+          async query<R>(text: string, params: unknown[] = []) {
+            const r = await post("/tx/q", { id, text, params });
+            return { rows: (r.rows ?? []) as R[] };
+          },
+        });
+        const end = await post("/tx/end", { id, commit: true }) as unknown as { ok?: boolean; error?: string };
+        /* ⛔ THE COMMIT'S OWN VERDICT DECIDES, NOT THE FACT THAT NOTHING THREW. */
+        if (end && end.ok === false) throw new Error(end.error ?? "the transaction did not commit");
+        return out;
+      } catch (e) {
+        await post("/tx/end", { id, commit: false }).catch(() => {});
+        throw e;
+      }
     },
     async close() { /* a wire owns nothing to close */ },
   };
