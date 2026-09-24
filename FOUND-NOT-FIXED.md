@@ -589,3 +589,33 @@ design pass this entry has asked for since round 27.**
 credentials and the public door, and none of them is this. The brief's own rule
 — "a row that cannot be finished is marked `§ AUDIT` with what blocks it, and
 the round continues" — applied to a gate rather than a row.*
+
+---
+
+## ⛔ ROUND 28 · THE CHAIN EXITS ON THE FIRST FAILURE, AND RULE 11 HAS BEEN RED FOR ROUNDS
+
+**`npm run walk` is 48 links and `&&` stops at the first non-zero.** *`scripts/walk.mjs` is link 18.
+It has been red on rule 11 — the six routes sharing one fingerprint, recorded above — since round 27.*
+
+> # ⛔ **SO LINKS 19 THROUGH 48 HAVE NOT RUN IN THE CHAIN FOR SEVERAL ROUNDS.**
+> *Every one of them has been run BY NAME when its own row was built — that is how `kind`, `room:join`,
+> `standing` and `real` were driven this round — but nobody has seen the chain reach them.*
+
+**DRIVEN 2026-09-24, by running the tail by hand past the stop:**
+
+- ⛔ **`npm run job` — 34 findings.** *Three surfaces with no `SCREENS.md` row (`/forgot`, `/invites`,
+  `/promises?d=held`, all round 27's) · `/verify` declaring no primary and rendering one · two primaries
+  above the fold on `/evidence/in` · eight surfaces with none · and seven where the declared primary is
+  not the rendered one, `/record/ines` among them:* **declared "Make a credential from this", rendered
+  "Follow"** — *which is structural and predates this round: the credential control is behind `isMe`,
+  so on anybody else's record the rendered primary is the follow button.*
+- ⚑ **NONE of the 34 is on a surface round 28 created**, and the trust score adds no brand-filled
+  control to `/record/[handle]` — it has no control at all beyond opening a component.
+
+**WHAT IT WOULD TAKE:** *`SCREENS.md` rows for the three, and a ruling per surface on whether the
+DECLARED primary or the RENDERED one is right — seven separate judgements, several of which are about
+who is looking.* ⛔ **Not a patch, and not this round's row.**
+
+⚑ **AND THE THING WORTH CARRYING FORWARD IS ABOUT THE INSTRUMENT, NOT THE FINDINGS:** *a chain that
+stops at its first failure reports ONE fault and hides thirty links.* **Whoever closes rule 11 should
+expect the next thirty links to have opinions nobody has heard yet.**
