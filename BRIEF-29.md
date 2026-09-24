@@ -16,8 +16,9 @@ the desk's premise was wrong, the corrected fact is below and the wrong one is n
 
 ## ⛔ THE REFERENCE BASE — NOTHING IS DESIGNED COLD
 
-**Only `N3` and `N4` change what a member reads or presses, and they are repairs to existing surfaces
-rather than new ones.** *Where a repair changes a layout, the base is **`refero`, all three layers with
+**`N1`, `N2`, `N3`, `N4` and `N5` all change what a member reads or presses — a door appearing, a refusal
+reworded, a name becoming pressable — and every one is a repair to an existing surface rather than a new
+one.** *Where a repair changes a layout, the base is **`refero`, all three layers with
 the images opened**, and this round's notes file shows it.*
 
 ⛔ **AND ANYTHING THAT MOVES NAMES `motion.dev` / Motion+ FOR ITS MECHANISM AND `motion.theme.ts` FOR ITS
@@ -51,8 +52,8 @@ real credential answers 303 with a session cookie that then opens `/`, `/market`
 
 **WHAT IS TRUE, ALL DRIVEN:**
 - `app/welcome/page.tsx:211` renders the only *Sign in* on the public front page as `href="/"`. **`/` is not public** (`lib/public.ts:30-62` lists eleven entries) — so it answers **307 back to `/welcome`**. *The one sign-in control on the front door is a round trip to the page you are standing on.*
-- ⛔ **`/enter` has exactly ONE inbound link in the entire tree** — `app/forgot/page.tsx:83` — and `/forgot`'s only public inbound link is on `/enter` itself. **The two sign-in surfaces reference only each other.** No `redirect("/enter")` exists anywhere.
-- ⛔ **47 of the 51 in-app links the signed-out front page renders answer 307 back to itself.** *Only `/welcome`, its two side variants, and `/onboarding` answer 200 — and `/onboarding` makes a NEW account rather than opening an existing one.*
+- ⛔ **`/enter` has exactly ONE inbound link in the entire tree** — `app/forgot/page.tsx:83` — and `/forgot`'s only public inbound link is on `/enter` itself. **The two sign-in surfaces reference only each other.** Nothing sends a signed-out visitor there — the only redirects to `/enter` are after a password reset and from the sign-in route itself, both reached only by someone already at the door.
+- ⛔ **The signed-out front page renders links to 37 distinct routes and only TWO of them answer — `/welcome` and `/onboarding`. The other 35 send the visitor back to the page they are on.** *Only `/welcome`, its two side variants, and `/onboarding` answer 200 — and `/onboarding` makes a NEW account rather than opening an existing one.*
 - **The destination is preserved and then discarded.** `middleware.ts:44-46` keeps where the visitor was going as `?to=`; `/welcome` never reads it. *Only `/enter` and the sign-in route do.*
 - `server/logOut.ts:22-29` redirects to `/welcome` — **the one page whose sign-in link loops.**
 - **A signed-out visitor is shown a "Log out" button.** `layout.tsx:90` mounts the rail on public routes and the log-out form at `Rail.tsx:125` is not gated on a viewer. *The rail also shows them `/work`, `/wire`, `/inbox`, `/make` and `/market` — all 307.*
@@ -62,7 +63,7 @@ real credential answers 303 with a session cookie that then opens `/`, `/market`
 > ⛔ **TWO TRAPS, NAMED NOT SOLVED.**
 > **ONE — THE INSTRUMENT DOES NOT COVER THIS AND ITS OWN COMMENT SAYS IT DOES.** `scripts/_base.mjs:185`
 > states every gate *"opens the sign-in door"*; the code at `:247` posts `/api/join` and keeps the
-> cookie the JOIN set. **No gate drives `/enter`.** And `scripts/out.mjs:53` accepts `/welcome` **or**
+> cookie the JOIN set. **the SHARED HELPER does not** — though FIVE gates drive `/enter` directly (`join.mjs:111`, `reset.mjs:85`, `profile.mjs:86`, `promises.mjs:57`, `lock.mjs:105`), so the door is covered and the helper every OTHER gate uses is not. And `scripts/out.mjs:53` accepts `/welcome` **or**
 > `/enter`, so the sign-out gate is green whichever happens.
 > **TWO — THE JOIN CAP WILL BITE WHOEVER DRIVES THIS BY HAND.** A browser-side join carries no
 > `x-forwarded-for`, so `limit.ts:128` buckets every such request under the literal `"unknown-source"`,
@@ -85,11 +86,12 @@ token could not be withdrawn either.
 **WHAT IS TRUE, ALL DRIVEN:**
 - ⛔ **ZERO TOKENS HAVE EVER EXISTED.** `invites` holds 0 rows and `invite_used` holds 0 rows. *The counter the invites page was built around has never had anything to count.*
 - ⚑ **TWO GATES, TWO DIFFERENT FACTS, ONE WORD.** `app/invites/page.tsx:40` gates the PAGE on the in-memory fixture map; the two acts gate on a database column that does not exist. **A member can therefore be shown the page and be unable to use it.**
-- **No migration, seed or script anywhere writes a tier.** The word appears zero times under `db/` and zero times in the product scripts.
+- **No migration writes a tier: the word appears ZERO times under `db/`.** ⚑ *It appears 27 times under `scripts/`, including one gate that posts `{field:"tier",value:"house"}` — so the gates assume a column the database has never had.*
 - ⛔ **AND THE GATE GOES GREEN ON THE FAULT.** `scripts/lock.mjs:140` treats any non-ok answer as proof the guard held, **so a 500 prints a tick.** *It has never driven the success path, and says so in its own words.*
 
 > ⚑ **THIS ROW AND `N5` SHARE THE MISSING COLUMN. Whichever lands first settles what a tier IS and where
-> it lives; the other reads it.** *They are separable and must not be merged.*
+> it lives; the other reads it.** *They are separable and must not be merged.* ⛔ **AND `N5` NAMES THIS
+> GATE AS `HOUSE` AND LEAVES IT STANDING** — *so nothing here is built to be deleted by the row after it.*
 
 - [ ] **N3 · ONE PLACE HAS ONE NAME**
 
@@ -97,12 +99,12 @@ token could not be withdrawn either.
 the product uses for it today, and no second name for the same thing survives anywhere a member can read.*
 
 ⛔ **THE FOUNDER: *"we had the studio replace the workshop but the workshop is still onthe front page."***
-**He is right, and there are SIX user-facing sites, not the two the desk found:**
+**He is right that it survives, and there are SIX user-facing sites rather than the two the desk found.** ⚑ *Driven: `/welcome` itself contains zero "Workshop" and six "Studio" — the rename reached the rail and the front page and stopped there, so every surviving site is BEHIND the door where a member meets it in use.*
 - `app/projects/page.tsx:104` — *"make one in the Workshop"*, in the empty state a new member meets
 - `app/work/page.tsx:322` — *"The Workshop cuts one for you from a sentence"*
 - `components/AnalystChat.tsx:289` — a button reading *"Open it in the workshop"*
 - `components/Stalled.tsx:75` — *"this job's record, and the Workshop"*
-- `lib/house.ts:380` — `SURFACE_NAME` maps the route to *"the Workshop"*, read as visible text in two components
+- `lib/house.ts:380` — `SURFACE_NAME` maps the route to *"the Workshop"*, read as visible text in `FlowCanvas.tsx:427`
 - ⛔ **`server/acts/postBrick.ts:93` — AND THIS ONE ENTERS THE STORED RECORD**, written into a column on every job posted
 
 > ⛔ **TWO TRAPS.** **ONE — CHANGING THE LITERAL DOES NOT CHANGE HISTORY:** every job already posted keeps
@@ -117,9 +119,8 @@ where they saw them — and where a row deliberately opens something else, the p
 without leaving it.*
 
 ⛔ **THE DESK SAID THE FAULT WAS SURFACE-SPECIFIC. IT IS NOT — IT IS ONE COMPONENT.**
-⚑ **A NAME is a door by default** (`prim.tsx:147`), used at **53 sites across 25 files**, 15 of which
-deliberately pass `noLink`. ⛔ **A FACE IS NEVER A DOOR: `components/Picture.tsx` imports no link at
-all**, and **33 of its 53 uses sit inside no anchor** — so a member's picture is, almost everywhere, not
+⚑ **A NAME is a door by default** (`prim.tsx:148`), used at **53 sites across 25 files**, 15 of which
+deliberately pass `noLink`. ⛔ **THE FACE COMPONENT ITSELF IMPORTS NO LINK** — *it is a door only when a name wraps it, which `prim.tsx:134` does at the 38 non-`noLink` sites* — **and 33 of its 53 uses sit inside no anchor at all** — so a member's picture is, almost everywhere, not
 pressable.
 
 **THE PLACES A MEMBER WOULD MOST EXPECT TO PRESS AND CANNOT:**
@@ -128,28 +129,29 @@ pressable.
 - **the Workroom names the counterparty six times and links them once** — including the headline of *Next thing to happen*
 
 > ⛔ **THREE TRAPS, AND THE THIRD IS THE ONE THAT MATTERS.** **NESTED ANCHORS:** six `noLink` sites exist
-> only because they already sit inside another link. **STRETCHED CARDS:** three components paint an
+> only because they already sit inside another link. **STRETCHED CARDS:** three sites in two components paint an
 > invisible link over a whole card, so a name inside is unreachable however it is marked up. ⛔ **AND THE
 > WHOLE-ROW DOOR IS OFTEN CORRECT:** on a project row the faces sit inside a link to the project, and
 > that is right. **This row must not turn every card into a name-door.**
 
-- [ ] **N5 · A LOCK STATES WHY IT IS THERE**
-
-**THE END:** *every place and every act that refuses a member states which of the product's own named
-reasons it refuses for, that reason is one the founder has ruled on, and the refusal is produced by the
-same code that would have stopped the write — so no surface can draw a lock the record does not hold.*
-
-⛔ **HIS RULING IS THE SPECIFICATION:** *"premium is premium but the others need to be done where legally
-it is necesary to do kyc etc"* — **two kinds of lock, PAYMENT and LAW, and nothing else.**
-
-⚑ **THE DESK EXPECTED TO FIND LOCKS THAT WERE NEITHER. THE REAL FINDING IS DIFFERENT AND SHARPER:**
-- ⛔ **`?preview=1` IS A FULL BYPASS** on the Clerk, the market figures and the flows — *the paid surface renders live below the gate that was supposed to stop it*
-- ⛔ **THE TIER THE LOCKS TEST DOES NOT EXIST IN THE DATABASE** (see `N2`), so a lock written as a tier check answers 500 rather than refusing
-- ⚑ **TWO SOURCES DISAGREE ABOUT WHAT TIER A MEMBER IS** — the seeded map and the database overlay — *so the same member can be one tier to a page and another to an act*
-- **Eight quantities are capped per tier and only some are enforced**
-
-> **This row does not invent a gate. It makes every existing one say which of his two reasons it is, and
-> removes the ones that can say neither.**
+> # ⛔ **N5 WAS CUT FROM THIS ROUND ON ITS SECOND COLD READ, AND THE REASON IS A QUESTION ONLY HE CAN ANSWER.**
+> **The row asked every tier lock to say whether it exists for PAYMENT or for LAW. His ruling names those
+> two.** ⚑ **But issuing invitations is gated on the `house` tier — and `house` is the TOP PAID PLAN, sold
+> at £320 a month, whose own gate screen quotes the price and links to the upgrade page.**
+>
+> **So the desk ruled a third reason, HOUSE, for Pantara's own controls — and the test it wrote to stop
+> that becoming a loophole (*a gate may claim HOUSE only if buying the top plan would not open it*)
+> answers against it: buying the top plan DOES open it.** ⛔ **The category was incoherent, and it was the
+> desk's invention rather than his ruling.**
+>
+> **THE QUESTION THAT HAS TO REACH HIM, and it is one sentence:** *does the ability to issue invitations
+> stay something a member can BUY at £320 a month, or does it become Pantara's own control that no money
+> opens?* ⚑ **It is on the queue as `M-LOCK`, BLOCKED.** *The answer changes the paid ladder, the upgrade
+> page and the tier the gate reads, so it is not a detail.*
+>
+> ⚑ **AND THE POPULATION WAS NOT CLOSED EITHER** — three further tier refusals sit outside the list the
+> row named: `consensus/page.tsx:176`, `ClerkDoor.tsx:114` at three call sites, and a ninth tier-keyed cap
+> at `places.ts:41`. *Recorded here so the round that does this work starts from seven, not four.*
 
 - [ ] **N6 · THE GATE CHAIN REPORTS ALL 48 LINKS**
 
@@ -163,8 +165,8 @@ disagrees with `package.json`.*
 - ⛔ **THIRTY links sit behind the stop, not twenty-nine** — *and the round record's tally does not reconcile with its own population*
 - ⛔ **ANY finding on ANY rule halts the chain**, not only the composition rule
 - ⛔ **NOTHING AUTOMATED RUNS IT.** No git hook, no CI, nothing under `scripts/` invokes it. *It runs when a person types it.*
-- ⛔ **EVERY GATE WRITTEN IN ROUNDS 27 AND 28 WAS APPENDED BEHIND THE STOP** — six of them, which have therefore never run in the chain
-- ⚑ **AND THE CHAIN ERASED A DISTINCTION THE REPO BUILT ON PURPOSE:** `_base.mjs:60` exports a third exit code meaning *could not measure*, **and `&&` collapses it into the same silence as a fault.**
+- ⛔ **EVERY GATE WRITTEN IN ROUNDS 27 AND 28 WAS APPENDED BEHIND THE STOP** — **nine of them**, which have therefore never run in the chain
+- ⚑ **AND THE CHAIN ERASED A DISTINCTION THE REPO BUILT ON PURPOSE:** `_base.mjs:78` exports a third exit code meaning *could not measure*, **and `&&` collapses it into the same silence as a fault.**
 
 > ⛔ **THE TRAP, AND IT IS THE WHOLE DESIGN QUESTION: THE OBVIOUS FIX DEMOTES THE CHAIN.** *Anything that
 > lets the run continue past a failure turns 48 gates that must PASS into 48 gates that REPORT.*
