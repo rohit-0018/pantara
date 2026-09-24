@@ -29,6 +29,6 @@ export async function revokeInvite(code: string): Promise<Did> {
 
   if (!rows.length) return refused("Only the house withdraws an invitation, and only one that is still live.", "not-yours");
   const used = Number(rows[0].used);
-  return did(`Withdrawn. It made ${used} ${used === 1 ? "account" : "accounts"} and will make no more.`,
+  return did(`Withdrawn. It made ${used} ${used === 1 ? "account" : "accounts"} and stops there.`,
     `invites[${c}]`, { code: c, used }, "/invites");
 }

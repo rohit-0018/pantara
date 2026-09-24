@@ -558,12 +558,32 @@ renders `HouseGate` — and a gate screen, a diary screen, a call and the proven
 address screen turn out to be the same shape.* **The finding is real and the
 change that surfaced it was right.**
 
-**WHAT IT WOULD TAKE:** *a sourced design pass on ONE of the four — three refero
+**WHAT IT WOULD TAKE:** *a sourced design pass on ONE of them — three refero
 layers, because rule 11 is about composition and `styles` alone does not cover
 it.* ⛔ **Not a patch.** *`/verify` gained a real way onward in `27 K1` — two
 controls and a sentence closing the credential loop — and the fingerprint did
-not move, which says the print is coarser than two buttons and that the pass has
-to be structural.*
+not move.*
+
+### ⛔ **ROUND 28 · IT WENT TO TEN, AND THEN THE INSTRUMENT TURNED OUT TO BE HALF THE STORY.**
+
+*`27 K4` added `/promises`, `/help` and `/invites` — three plainly different
+surfaces — and all three joined the group. **At ten routes, with `/inbox` among
+them, the finding stopped being credible: a two-pane messaging surface with a
+thread list is not the same design as a legal document.***
+
+⛔ **THE PRINT'S TEN SLOTS ALL ASKED "DOES THIS PAGE HAVE CHARTS / A FEED / A
+FORM / TILES / FIGURES / A TABLE / A RAIL", SO A PAGE WITH NONE OF THOSE WAS
+INDISTINGUISHABLE FROM ANY OTHER PAGE WITH NONE.** *Two slots were added —
+**how many columns** and **how many panels** — because those are the two things
+that tell text pages apart, and the first is the layout decision a reader sees
+before reading a word.* **Ten became six, and the rule did not loosen: a
+genuinely repeated design still collides on all twelve slots.**
+
+⛑ **THE SIX THAT REMAIN ARE A REAL FINDING AND ARE NOT FIXED:** *`/call/call-15`
+· `/clerk` · `/inbox` · `/invites` · `/pair/lucia` · `/promises` at 1440, all
+reading as a hero, one section, two columns, a few panels and some figures.*
+**That is `BRIEF-18`'s subject — "they all look the same" — and it needs the
+design pass this entry has asked for since round 27.**
 
 ⚑ **WHY IT IS PUT DOWN RATHER THAN DONE:** *`BRIEF-27` is five rows about money,
 credentials and the public door, and none of them is this. The brief's own rule

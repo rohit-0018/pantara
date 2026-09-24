@@ -395,6 +395,50 @@ for (const route of ROUTES) {
           figures: figures > 24 ? "figures" : figures > 6 ? "some-figures" : "none",
           table: table >= 6 ? "table" : "none",
           rail: timeline > 0 ? "rail" : "none",
+          /* ─── ⛔ ROUND 28 · TWO SLOTS THE FINGERPRINT WAS BLIND WITHOUT ────
+             > # ⛔ **IT REPORTED TEN ROUTES SHARING ONE DESIGN, AND `/inbox` WAS ONE OF THEM.**
+             > *A two-pane messaging surface with a thread list is not the same
+             > design as a legal document, and the print said it was.* **Every
+             > slot above answers "does this page have charts / a feed / a form
+             > / tiles / figures / a table / a rail", so a page with NONE of
+             > those is indistinguishable from any other page with none.**
+             ⚑ **THE TWO THINGS THAT ACTUALLY TELL TEXT PAGES APART ARE HOW MANY
+             COLUMNS THEY HAVE AND HOW MANY PANELS ARE IN THEM** — the first is
+             the layout decision a reader sees before reading a word, and the
+             second is whether the content is one run or a set of cards.
+             ⛔ *This does NOT loosen the rule: a genuinely repeated design still
+             collides on all twelve slots. It stops the rule firing on pages
+             whose only shared property is having prose in them.* */
+          cols: (() => {
+            /* the widest grid on the page, by its declared template */
+            let most = 1;
+            for (const el of all) {
+              const cs = getComputedStyle(el);
+              if (cs.display !== "grid" && cs.display !== "flex") continue;
+              const r2 = el.getBoundingClientRect();
+              if (r2.width < 500) continue;
+              const t = cs.gridTemplateColumns;
+              if (!t || t === "none") continue;
+              const n2 = t.split(" ").filter((x) => parseFloat(x) > 40).length;
+              if (n2 > most) most = n2;
+            }
+            return most >= 3 ? "3-col" : most === 2 ? "2-col" : "1-col";
+          })(),
+          panels: (() => {
+            /* a panel is a rounded block with its own ground, which is this
+               product's one way of saying "a thing apart from the page" */
+            let n2 = 0;
+            for (const el of all) {
+              const cs = getComputedStyle(el);
+              const r2 = el.getBoundingClientRect();
+              if (r2.width < 180 || r2.height < 48) continue;
+              if ((parseFloat(cs.borderTopLeftRadius) || 0) < 10) continue;
+              const bg = cs.backgroundColor;
+              if (!bg || bg === "rgba(0, 0, 0, 0)" || bg === "transparent") continue;
+              n2++;
+            }
+            return n2 > 12 ? "many-panels" : n2 > 4 ? "panels" : n2 > 0 ? "few-panels" : "none";
+          })(),
         };
       }
 

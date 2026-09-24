@@ -1002,8 +1002,12 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .pr { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 30px; padding: 22px 0 60px; align-items: start; }
 .pr-rail { display: grid; gap: 11px; position: sticky; top: calc(var(--topbar) + 18px); }
 .pr-docs { display: flex; gap: 6px; flex-wrap: wrap; }
+/* ⛔ ROUND 28 · `npm run walk` RULE 5: A TARGET IS 32px. *These measured 29 at
+   390 — and the rule is about a thumb, so it bites exactly where it was
+   measured.* */
 .pr-doc {
-  padding: 6px 12px; border-radius: var(--r-pill); background: var(--color-sunk);
+  display: inline-flex; align-items: center; min-height: 32px;
+  padding: 0 14px; border-radius: var(--r-pill); background: var(--color-sunk);
   font-size: 11.5px; font-weight: 650; color: var(--color-ink-2); text-decoration: none;
 }
 .pr-doc[data-on] { background: var(--color-ink); color: var(--color-paper); }

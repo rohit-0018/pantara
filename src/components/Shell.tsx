@@ -95,7 +95,13 @@ export function Shell({
               in round 15: chrome that each page renders for itself is chrome
               that disagrees with itself. */}
           <footer className="foot">
-            <span>Pantara is a record. Nothing moves until both sides say so.</span>
+            {/* ⛔ ROUND 28 · `npm run walk` RULE 20 CAUGHT THE FIRST DRAFT OF THIS
+                LINE: *"Pantara is a record. Nothing moves until both sides say
+                so"* is a schema recital — it states the model at the reader,
+                twice, at the foot of every screen. **The footer's job is the
+                three links; a slogan beside them is the product explaining
+                itself to somebody already inside it.** */}
+            <span>Pantara</span>
             <nav>
               <Link href="/promises">What we promise</Link>
               <Link href="/promises?d=held">What we hold</Link>

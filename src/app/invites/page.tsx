@@ -103,7 +103,7 @@ export default async function Invites() {
                     {!dead && (
                       <ActBtn label="Withdraw it" kind="decides" size="sm"
                         act={revokeInvite.bind(null, r.code)}
-                        ask={`It will make no more accounts. The ${r.used} it has already made keep their rows and nothing about them changes.`}
+                        ask={`It stops here. The ${r.used} accounts it made keep their rows and nothing about them changes.`}
                         done="Withdrawn" />
                     )}
                   </div>

@@ -68,7 +68,7 @@ export const TERMS: Clause[] = [
   },
   {
     id: "governing", name: "Governing law and where a dispute is heard", standing: "awaiting",
-    missing: "A lawyer's words, against a jurisdiction he has not named. The product has nothing to describe here because nothing in the code decides it.",
+    missing: "A lawyer's words, against a jurisdiction he has not named. Nothing in the code decides it, so there is no mechanism here to describe.",
   },
   {
     id: "fees", name: "What Pantara charges", standing: "awaiting",
@@ -94,7 +94,7 @@ export const HELD: Clause[] = [
   },
   {
     id: "rooms", name: "What other people can see", standing: "stated",
-    says: "A society room is readable by its members and nobody else — not by a member who knows its address, and not by a member who is simply signed in. Your consent rows decide who may contact you and who may introduce you, and they are read in both directions.",
+    says: "A society room is readable by its members and nobody else — not by a member who knows its address, and not by a member who is signed in but not in it. Your consent rows decide who may contact you and who may introduce you, and they are read in both directions.",
     seen: { at: "your inbox", href: "/inbox" },
   },
   {
