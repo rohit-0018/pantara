@@ -96,3 +96,21 @@ export function MarkRule({ tone }: { tone?: string }) {
     </span>
   );
 }
+
+/* ⛔ ROUND 28 · L5 · THE APP MARK, MOVED HERE OUT OF `Shell.tsx`.
+   *Two client components import it, and a module a client component imports one
+   symbol from is a module whose whole graph goes to the browser — which is how
+   `Shell` importing the bell put PGlite in the browser chunk.* **This file
+   imports nothing but React, which is why it is a safe home.** */
+export function Mark({ size = 30 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden style={{ display: "block" }}>
+      <rect width="32" height="32" rx="10" fill="var(--color-brand-deep)" />
+      <rect x="7" y="7" width="8.5" height="8.5" rx="2.6" fill="var(--color-brand)" />
+      <rect x="16.5" y="16.5" width="8.5" height="8.5" rx="2.6" fill="var(--color-verified)" />
+      <rect x="16.5" y="7" width="8.5" height="8.5" rx="2.6" fill="#fff" opacity="0.24" />
+      <rect x="7" y="16.5" width="8.5" height="8.5" rx="2.6" fill="#fff" opacity="0.24" />
+    </svg>
+  );
+}
+

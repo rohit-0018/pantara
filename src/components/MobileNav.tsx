@@ -8,7 +8,7 @@ import { SURFACES, JOBS } from "@/lib/surfaces";
 import { SURFACE_HUE } from "@/lib/palette";
 import { Icon, type IconName } from "./icons";
 import { Label } from "./prim";
-import { Mark } from "./Shell";
+import { Mark } from "./Mark";
 
 /* MOTION SOURCE · the overlay, opened.
    A scrim fades and a panel arrives behind it, both mounted and unmounted under

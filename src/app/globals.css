@@ -5041,3 +5041,62 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
      meanings, touching.* **A bar that stops short of the edge is a bar.** */
   .tr-open > .tr-track    { grid-column: 1 / 2; grid-row: 2; max-width: 62%; }
 }
+
+/* ─── ROUND 28 · L5 · THE BELL, BESIDE THE PROMPT BUTTON ────────────────────
+
+   ⛔ **HIS OWN CORRECTION WHEN THE DESK ASKED WHETHER ANYTHING SHOULD MOVE: the
+   bell sits NEXT TO the prompt button.** *The round-18 palette handle is
+   untouched — same size, same place, same weight.*
+
+   ⚑ refero `styles` · Cushion `25168057` — *"a floating dropdown overlay at top
+   right… narrow borders, no shadow theatrics."* **One hairline and the
+   product's own `--r-card`, not a card floating on a drop shadow.**        */
+.bell-btn {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  width: 34px; height: 34px; border-radius: var(--r-pill);
+  background: none; border: 1px solid var(--color-line); color: var(--color-ink-2); cursor: pointer;
+  transition: background var(--motion-ui-transition-snap-duration, .15s) var(--motion-ui-transition-snap, ease),
+              color var(--motion-ui-transition-snap-duration, .15s) var(--motion-ui-transition-snap, ease);
+}
+.bell-btn:hover, .bell-btn[aria-expanded="true"] { background: var(--color-sunk); color: var(--color-ink); }
+/* ⛔ A FIGURE, NOT A DOT. *The row: "the count is readable without hovering" —
+   a dot says something happened and a figure says how much.* */
+.bell-n {
+  position: absolute; top: -5px; right: -5px; min-width: 17px; height: 17px; padding: 0 4px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 10.5px; font-weight: 700; line-height: 1; border-radius: var(--r-pill);
+  background: var(--color-brand); color: #fff; border: 2px solid var(--color-paper);
+}
+.bell-panel {
+  position: absolute; top: calc(100% + 9px); right: 0; z-index: 60;
+  width: min(380px, calc(100vw - 26px));
+  background: var(--color-paper); border: 1px solid var(--color-line);
+  border-radius: var(--r-card); overflow: hidden;
+}
+.bell-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 14px 10px; border-bottom: 1px solid var(--color-line);
+}
+.bell-all { background: none; border: 0; padding: 0; cursor: pointer;
+  font-size: 12px; font-weight: 650; color: var(--color-ink-2); text-decoration: underline; text-underline-offset: 3px; }
+.bell-all:hover { color: var(--color-ink); }
+.bell-none { margin: 0; padding: 16px 14px 18px; font-size: 12.5px; line-height: 1.55; color: var(--color-ink-2); }
+.bell-list { list-style: none; margin: 0; padding: 0; max-height: min(58vh, 430px); overflow-y: auto; }
+.bell-row {
+  width: 100%; text-align: left; background: none; border: 0; cursor: pointer;
+  border-bottom: 1px solid var(--color-line-2);
+  padding: 11px 14px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 11px; align-items: center;
+  transition: background var(--motion-ui-transition-snap-duration, .15s) var(--motion-ui-transition-snap, ease);
+}
+.bell-row:hover { background: var(--color-sunk); }
+.bell-list > li:last-child .bell-row { border-bottom: 0; }
+.bell-mark { display: inline-flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; border-radius: var(--r-xs); background: var(--color-sunk); color: var(--color-ink-2); }
+.bell-said { display: grid; gap: 2px; min-width: 0; font-size: 12.5px; line-height: 1.4; color: var(--color-ink); }
+.bell-ago { font-size: 10.5px; color: var(--color-ink-3); }
+.bell-dot { width: 7px; height: 7px; border-radius: var(--r-pill); background: var(--color-brand); }
+@media (max-width: 720px) {
+  /* the topbar is tight at 390 and the panel would overflow its own anchor, so
+     it is pinned to the viewport's right gutter instead of the button's. */
+  .bell-panel { right: -6px; width: calc(100vw - 26px); }
+}

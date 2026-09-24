@@ -4,7 +4,9 @@ import Link from "next/link";
 import { MobileNav } from "./MobileNav";
 import { PageIn } from "./PageIn";
 import { PaletteHandle } from "./PaletteHandle";
+import { Bell } from "./Bell";
 import { FromLink } from "./FromLink";
+import { Mark } from "./Mark";
 
 export function Shell({
   children, title, sub, wide, flush, hue,
@@ -71,7 +73,21 @@ export function Shell({
                the map with a live figure of its own, it is a rail tile anybody
                can pin, and typing its name into this palette finds it — which
                is more doors than it had when this pill was its only one. */}
-          <PaletteHandle />
+          {/* ─── ⛔ ROUND 28 · L5 · THE BELL, AND IT SITS NEXT TO THE PROMPT BUTTON ──
+               > **His words: "Next to the prompt button in the top right iw ant
+               > there to be a bell… just a small bell and a dro pdown menu for
+               > the notificaitons so you can see what they are and then click on
+               > them and it takes you to the respective lcoation."**
+               ⚑ **NOTHING IS DISPLACED — his own correction when the desk asked
+               whether anything should move.** *The round-18 palette handle keeps
+               its size, its place and its weight, and the bell goes beside it.*
+               ⛔ *It is in the `Shell` and not in sixty-three pages, which is the
+               lesson `Rail.tsx` paid for in round 15: chrome each page renders
+               for itself is chrome that disagrees with itself.* */}
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flex: "0 0 auto" }}>
+            <PaletteHandle />
+            <Bell />
+          </div>
         </header>
         <main style={{
           flex: 1, minWidth: 0,
@@ -113,18 +129,18 @@ export function Shell({
   );
 }
 
-export function Mark({ size = 30 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden style={{ display: "block" }}>
-      <rect width="32" height="32" rx="10" fill="var(--color-brand-deep)" />
-      <rect x="7" y="7" width="8.5" height="8.5" rx="2.6" fill="var(--color-brand)" />
-      <rect x="16.5" y="16.5" width="8.5" height="8.5" rx="2.6" fill="var(--color-verified)" />
-      <rect x="16.5" y="7" width="8.5" height="8.5" rx="2.6" fill="#fff" opacity="0.24" />
-      <rect x="7" y="16.5" width="8.5" height="8.5" rx="2.6" fill="#fff" opacity="0.24" />
-    </svg>
-  );
-}
-
+/* ⛔ ROUND 28 · L5 · `Mark` MOVED TO `components/Mark.tsx`, AND IT IS NOT A
+   TIDY-UP. *Two `"use client"` files imported one symbol from this module —
+   `AnalystChat.tsx` and `MobileNav.tsx`, both `import { Mark } from "./Shell"`
+   — and **a module a client component imports ONE symbol from is a module whose
+   WHOLE GRAPH goes to the browser**.* The moment this file imported `Bell`,
+   which reads the record, Turbopack panicked: **"the chunking context does not
+   support external modules (request: node:fs)"**, `/welcome` served 500 and so
+   did every other route. ⚑ *`lib/joined.ts` and `lib/public.ts` both exist for
+   this exact reason and say so in their headers; this is the third time.*
+   ⛔ **AND A RE-EXPORT HERE WOULD HAVE FIXED NOTHING: a client file importing
+   `Mark` THROUGH this module still pulls this module's graph.** *Both callers
+   point at `./Mark` directly.* */
 export function Wordmark({ size = 17.5 }: { size?: number }) {
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>

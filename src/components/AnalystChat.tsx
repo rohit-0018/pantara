@@ -4,7 +4,7 @@ import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Label, Btn, Chip, Panel, Money, Fig, DomainMark, Seal, MemberName } from "./prim";
 import { SpringNum, Columns, StackBar } from "./draw";
-import { Mark } from "./Shell";
+import { Mark } from "./Mark";
 import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
 import { type Scope, answerFor } from "@/lib/ask";
 import type { AnalystTurn, DraftBrick } from "@/lib/types";

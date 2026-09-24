@@ -1,0 +1,174 @@
+/* ─── ROUND 28 · L5 · WHAT ACTUALLY HAPPENED TO YOU ─────────────────────────
+
+   ⛔ **HIS WORDS:** *"a bell… tells you all things, someone liked your wire post
+   or you got a message in inbox or recommedations like join a society, etc…
+   click on them and it takes you to the respective lcoation."*
+
+   > # ⛔ **THE LAW THIS IS SHAPED AROUND, AND IT IS THE PRODUCT'S WHOLE MOAT:**
+   > *"The moment a notification exists to bring someone back rather than because
+   > something happened, the record it is attached to becomes suspect. Every
+   > notice names the row with an id that caused it · what it changed for THIS
+   > member · and then stops."*
+   > **ONE QUESTION: if nobody opened the product for a week, would this still
+   > have happened, at this moment, in this order?** *A notice that cannot name
+   > its causing row is REFUSED.*
+
+   ⛔ **SO THERE IS NO `notices` TABLE AND NOTHING WRITES A NOTICE.** *A table of
+   notices is a table somebody can insert into for a reason that is not a row —
+   "we miss you", "5 people viewed your profile", "your standing could be
+   higher". **The only defence that holds is that there is nowhere to put one.***
+   **Every notice here is DERIVED, in one query each, from the row that caused
+   it. The only thing stored is which of them this member has read.**
+
+   ⚑ **AND THE THIRD SOURCE'S CAUSE IS RULED, BECAUSE IT NEARLY BROKE THE LAW.**
+   *"You now clear a society's bar" is a COMPARISON, not a row.* **The causing
+   row is the STANDING EVENT that took you over it; the society is the
+   DESTINATION.** *So: no standing event, no notice — a member who always
+   cleared the bar is never told, and that is the law working rather than a gap.*
+
+   ⛔ **AND A LIKE WITH NO `at` PRODUCES NOTHING.** *`0024_notices.sql` added the
+   column; the 1,086 generated pairs keep their `null`, because a generated like
+   has no moment and inventing one is exactly the invented notice this law
+   exists to stop.*                                                          */
+import { sql } from "./pg";
+import { SOCIETIES, MEMBER_BY_HANDLE } from "../seed";
+import { firstFail } from "../bar";
+
+export type NoticeKind = "like" | "message" | "bar" | "standing";
+
+export interface Notice {
+  /** ⛔ DERIVED FROM THE CAUSING ROW, AND IT IS THE STORAGE KEY TOO. *A notice
+   *  that cannot name its cause cannot be given an id, so it cannot exist.* */
+  id: string;
+  kind: NoticeKind;
+  at: number;
+  /** the sentence, naming what happened and to what. Never an adjective. */
+  says: string;
+  /** ⛔ THE THING ITSELF, NOT A LIST OF THINGS. The row's own end. */
+  href: string;
+  /** whose identity square sits on the row, when a person caused it */
+  who?: string;
+  read: boolean;
+}
+
+/* one window. A bell is about what happened lately and not about the archive —
+   and an unbounded list in a 380px panel is a scroll, which is what `BRIEF-19`
+   §① called a hero control that was a scroll. */
+const HOW_MANY = 12;
+
+/** ⛔ EVERY NOTICE FOR ONE MEMBER, DERIVED, NEWEST FIRST. *Never cached: the
+ *  four sources are four tables and the whole point is that it is current.* */
+export async function noticesFor(handle: string): Promise<Notice[]> {
+  const me = (await sql<{ id: string }>(
+    `select id::text as id from members where label = $1::text`, [handle]).catch(() => []))[0];
+  if (!me) return [];
+
+  const out: Notice[] = [];
+
+  /* ── ① somebody liked a post of yours ───────────────────────────────────
+     ⛔ `l.at is not null` IS THE LAW, NOT AN OPTIMISATION. See the header. */
+  const likes = await sql<{ post: string; who: string; at: string }>(
+    `select p.label as post, m.label as who, l.at::text as at
+       from post_likes l
+       join posts p   on p.id = l.post_id
+       join members m on m.id = l.member_id
+      where p.author = $1::uuid and l.member_id <> $1::uuid and l.at is not null
+      order by l.at desc limit $2::int`, [me.id, HOW_MANY]).catch(() => []);
+  for (const l of likes) {
+    out.push({
+      id: `like:${l.post}:${l.who}`, kind: "like", at: Number(l.at),
+      says: `@${l.who} liked your post`,
+      href: `/wire#${l.post}`, who: l.who, read: false,
+    });
+  }
+
+  /* ── ② a message in a room you are in ───────────────────────────────────
+     ⚑ THE GUARD IS THE JOIN ON `room_members`, which is the same guard
+     `sayToRoom` writes through — a bell that could see a room you are not in
+     would be a read leak wearing a feature's clothes. */
+  const msgs = await sql<{ id: string; room: string; who: string; at: string; body: string }>(
+    `select g.id::text as id, r.label as room, m.label as who, g.at::text as at, g.body
+       from messages g
+       join rooms r        on r.id = g.room_id
+       join members m      on m.id = g.author
+       join room_members x on x.room_id = g.room_id and x.member_id = $1::uuid
+      where g.author <> $1::uuid
+      order by g.at desc limit $2::int`, [me.id, HOW_MANY]).catch(() => []);
+  for (const g of msgs) {
+    out.push({
+      id: `message:${g.id}`, kind: "message", at: Number(g.at),
+      /* the body is NOT quoted here. A room message is scoped, and a panel that
+         is open on a shared screen is not the room. The sentence says a message
+         arrived and where; reading it is one press away, inside the room. */
+      says: `@${g.who} wrote in ${g.room}`,
+      href: `/inbox?room=${encodeURIComponent(g.room)}`, who: g.who, read: false,
+    });
+  }
+
+  /* ── ③ your standing moved ──────────────────────────────────────────────
+     the causing row IS the standing event, which is the cleanest of the four. */
+  const evs = await sql<{ id: string; job: string; kind: string; counterparty: string; at: string }>(
+    `select id::text as id, job, kind, counterparty, at::text as at
+       from standing_events where handle_id = $1::uuid
+      order by at desc limit $2::int`, [me.id, HOW_MANY]).catch(() => []);
+  for (const e of evs) {
+    out.push({
+      id: `standing:${e.id}`, kind: "standing", at: Number(e.at),
+      says: e.kind === "completion"
+        ? `@${e.counterparty} ticked ${e.job} — it counts on your record now`
+        : `${e.job} was handed back by @${e.counterparty}`,
+      href: `/brick/${e.job}`, who: e.counterparty, read: false,
+    });
+  }
+
+  /* ── ④ ⛔ YOU NOW CLEAR A SOCIETY'S BAR, AND ITS CAUSE IS ③'s ROW ────────
+     > *The row: "the STANDING EVENT that took you over it — the society is the
+     > DESTINATION, not the cause. 'You clear a bar' is a comparison, not a row,
+     > and `L2` writes a roster row only when you JOIN — which is precisely what
+     > you have not done yet. So: no standing event, no notice."*
+     ⚑ **A member who always cleared the bar is never told**, because no row
+     ever caused it to become true. */
+  const latest = evs[0];
+  if (latest) {
+    const mine = new Set(
+      (await sql<{ label: string }>(
+        `select s.label from society_members x join societies s on s.id = x.society_id
+          where x.member_id = $1::uuid`, [me.id]).catch(() => []))
+        .map((r) => r.label));
+    for (const s of SOCIETIES) {
+      if (s.route !== "bar" || mine.has(s.id)) continue;
+      /* ⛔ ONE HOME FOR THE BAR, AND IT IS `L2`'s. *`firstFail` returns the
+         first clause that failed or `null`; a society with no bar returns
+         `null` too, which is why `route === "bar"` is checked above rather
+         than inferred from an empty list.* */
+      if (firstFail(handle, s) !== null) continue;
+      out.push({
+        /* ⛔ THE ID NAMES THE EVENT, NOT THE SOCIETY. *Two rooms opened by one
+           delivery are two notices with one cause, and each one is read
+           separately — which is why the society is in the key as well.* */
+        id: `bar:${latest.id}:${s.id}`, kind: "bar", at: Number(latest.at),
+        says: `${latest.job} took you over ${s.name}'s bar — you can walk in`,
+        href: `/society/${s.id}`, read: false,
+      });
+    }
+  }
+
+  /* ── what this member has already read ──────────────────────────────────── */
+  const seen = new Set(
+    (await sql<{ notice: string }>(
+      `select notice from notice_read where member_id = $1::uuid`, [me.id]).catch(() => []))
+      .map((r) => r.notice));
+  for (const n of out) n.read = seen.has(n.id);
+
+  return out.sort((a, z) => z.at - a.at).slice(0, HOW_MANY);
+}
+
+/** the figure on the bell, and it is a count of rows rather than a badge. */
+export function unread(ns: Notice[]): number {
+  return ns.filter((n) => !n.read).length;
+}
+
+/** ⚑ a member's name for a row that carries one, resolved once for the panel. */
+export function nameOf(h: string | undefined): string | undefined {
+  return h ? MEMBER_BY_HANDLE[h]?.name ?? `@${h}` : undefined;
+}

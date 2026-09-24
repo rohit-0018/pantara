@@ -8,7 +8,9 @@ export type IconName =
   | "consensus" | "network" | "race" | "wire" | "societies" | "life"
   | "analyst" | "clerk" | "trust" | "premium" | "onboarding" | "grid" | "search"
   | "request" | "offer" | "discount" | "filter" | "history" | "escrow"
-  | "flame" | "clock" | "pin" | "close" | "split" | "box" | "eye" | "spark";
+  | "flame" | "clock" | "pin" | "close" | "split" | "box" | "eye" | "spark"
+  /* ⛔ ROUND 28 · L5 · the bell, in the same 20×20 stroke grammar as the rest */
+  | "bell";
 
 export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   return (
@@ -19,6 +21,7 @@ export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
 }
 
 const PATHS: Record<IconName, React.ReactNode> = {
+  bell: <><path d="M10 3.2a4.4 4.4 0 014.4 4.4c0 3.6 1.2 4.6 1.2 4.6H4.4s1.2-1 1.2-4.6A4.4 4.4 0 0110 3.2z" {...S} /><path d="M8.4 14.8a1.7 1.7 0 003.2 0" {...S} /></>,
   home: <><path d="M3 8.6L10 3l7 5.6" {...S} /><path d="M5 8.4V16a1 1 0 001 1h8a1 1 0 001-1V8.4" {...S} /></>,
   /* market — a stall of blocks, some taken */
   market: <><rect x="2.6" y="3" width="6" height="6" rx="1.6" {...S} /><rect x="11.4" y="3" width="6" height="6" rx="1.6" {...S} /><rect x="2.6" y="11" width="6" height="6" rx="1.6" {...S} /><rect x="11.4" y="11" width="6" height="6" rx="1.6" fill="currentColor" stroke="none" /></>,

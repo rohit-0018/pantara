@@ -35,7 +35,11 @@ export async function likePost(postLabel: string): Promise<Did> {
         await q(`delete from post_likes where post_id = $1 and member_id = $2`, [post.id, who.id]);
         return false;
       }
-      await q(`insert into post_likes (post_id, member_id) values ($1,$2)`, [post.id, who.id]);
+      /* ⛔ ROUND 28 · L5 · AND IT CARRIES ITS MOMENT. *`0024_notices.sql`: this
+         table had no `at` at all, so no like could ever answer the bell's one
+         question — "would this still have happened, at this moment?"* **The
+         1,086 generated pairs keep their `null` and produce no notice.** */
+      await q(`insert into post_likes (post_id, member_id, at) values ($1,$2,$3::bigint)`, [post.id, who.id, Date.now()]);
       return true;
     });
     const n = (await sql<{ n: number }>(`select count(*)::int as n from post_likes where post_id = $1`, [post.id]))[0].n;
