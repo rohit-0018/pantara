@@ -285,6 +285,18 @@ export function pg(): Promise<Store> {
       process.once(sig, () => { void shut().then(() => process.exit(0)); });
     process.once("beforeExit", shut);
     return db;
+  }).then(async (db) => {
+    /* ⛔ ROUND 31 · P3 · AND BEFORE ANY SURFACE READS ANYTHING. *The generated
+       population enters through `lib/seed.ts`'s module-level arrays, which every
+       lens holds a reference to — so a fresh store has to be found BEFORE the
+       first read, not after.* **This is the one place every path that touches
+       the record passes through.** ⚑ *Its own module decides; this only makes
+       sure the question is asked early enough.* */
+    try {
+      const { unseedIfFresh } = await import("./unseed");
+      await unseedIfFresh(db);
+    } catch { /* a fresh check that fails leaves the fixture standing, which is `D3` */ }
+    return db;
   }));
 }
 

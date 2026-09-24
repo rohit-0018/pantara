@@ -4266,3 +4266,48 @@ says which day that was.**
 half true: `next build` does not clean `standalone`, so the first run was reading the PREVIOUS
 build's files.* **An injury on a directory a build appends to is not an injury.** *Moved aside, the
 answer was clear — and the honest injury turned out to be an EXCLUDE, which ships 0 of 27.*
+
+---
+
+## ROUND 31 · P3 · A FRESH RECORD LOOKS FRESH
+
+**Functional.** ⛔ **THE FIXTURE IS CUT OFF WHERE IT ENTERS, NOT WHERE IT IS READ.** *The row forbids
+the obvious fix and is right to: dozens of files read `MEMBER_BY_HANDLE` and `BRICK_BY_CODE`, and a
+row that tries to edit them all is a round.* **`lib/seed.ts` builds its populations as mutable arrays
+at module load, so emptying them in place is one place — and every one of the dozens of readers sees
+an empty population and takes the path it already has for one.** ⚑ *Measured: 24 of 43 routes already
+said "there is nothing yet" in the product's own words before a line was written.*
+
+**Bound to:** *`isFresh()` answering FALSE on an unreachable store.* `D3` and `E1` ruled that the
+fixture stands when the database cannot be REACHED, and that ruling is untouched — **this is a store
+that is EMPTY, and the product had one word for both.**
+**To reverse:** delete `unseed.ts`. ⛔ **Then a deploy carries no rows, the member loader merges
+nothing and never throws, `noteRead(name, true)` clears the ledger, `FellBack` stays silent — and
+every surface renders invented members with their settlements and their standing, to a real stranger,
+identically to a healthy product.**
+
+**Visual.** ⛔ **`components/Fresh.tsx` — THE ACT IN THE BRAND FILL, AND THE FIXTURE OFFERED BESIDE IT,
+QUIET.** *Taken from refero `pages/830fe238` (Linktree), image opened: an empty earnings dashboard
+with "Pick a product to share" beside "Show sample data".* **Sample data is a thing you ask for, never
+a thing you are handed and left to assume is yours** — which is `BRIEF-31` `P3`'s own ruling that this
+removes a lie and not a fixture. ⚑ *The label travels with the sample and is sticky: a member who
+asked for it must still be able to tell it from their own record a minute later.*
+⛔ *Refused from the same references: GoFundMe's and DoorDash's centred illustration — this product
+has no illustration vocabulary and `Empty` already draws the mark's own grid, unfilled — and
+Linktree's upgrade bar, because a product with nothing in it yet is the worst moment to sell.*
+
+**Bound to:** *the brand fill meaning "this is the control to press" (round 16).* On an empty surface
+that is the act that fills it, never the one that shows a sample.
+**To reverse:** show the fixture unasked. ⛔ **Then the row is back and the product cannot be told from
+one with real people in it.**
+
+⛔ **AND THE ROW COST TWO FAULTS OF MY OWN, BOTH INSTRUCTIVE.**
+*① **A DEADLOCK.** The first `unseedIfFresh()` called `isFresh()`, which calls `sql()`, which awaits
+`pg()` — **the very promise it was running inside**. The server hung for ever and `npm run fresh`
+reported "never came up", which reads exactly like a build fault and is not one. **Round 20's lesson
+one layer down: `tsc` passes clean on an initialisation order.** The store is handed in now.*
+*② **A COSMETIC RENAME THAT MOVED 2,566 ROWS.** `/seo` was the last route naming the fixture, and the
+obvious fix was to rename the worked example. `npm run seed` caught it on the commit that made it:
+2,483 GEO observations and 78 control readings, because the display name feeds a stream key.* ⛑ **The
+rename was reverted and `/seo` fixed the correct way — a fresh account is not told it owns the
+example — and the landmine is filed in `FOUND-NOT-FIXED.md` with what it would take.**

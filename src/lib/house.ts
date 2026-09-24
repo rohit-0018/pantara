@@ -128,11 +128,18 @@ export const BUSINESS = BIZ;
    it refuses in one place and claims in another, the claim is what is read.*
    ⚑ **ONE HELPER, so the two surfaces cannot disagree about whose figures they
    are drawing.** */
-export function geoSubject(handle: string): { yours: boolean; who: string; verb: (s: string, pl: string) => string } {
+/* ⛔ ROUND 31 · P3 · AND ON A FRESH STORE IT NAMES NOBODY. *`who` was
+   `BUSINESS.name` for every member who is not House — so a stranger read
+   "12,000 searches a month Ostium Hydration misses", about a company they have
+   never heard of, in a figure's own label.* **Round 26 `K5`'s comment sits
+   directly above this and is about exactly this shape: the label names its
+   subject.** ⚑ *`fresh` is passed rather than read, because this is synchronous
+   and `isFresh()` is not — and `/seo` already awaits it.* */
+export function geoSubject(handle: string, fresh = false): { yours: boolean; who: string; verb: (s: string, pl: string) => string } {
   const yours = isHouse(handle);
   return {
     yours,
-    who: yours ? "you" : BUSINESS.name,
+    who: yours ? "you" : fresh ? "a business this size" : BUSINESS.name,
     /* "you miss" · "Ostium Systems misses" — the label reads as a sentence
        either way, which a bare name substitution does not. */
     verb: (s, pl) => (yours ? s : pl),

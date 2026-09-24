@@ -637,3 +637,27 @@ this reason and `profile.mjs` signs in through the form instead.*
 they have not run in the chain for rounds, so "were they green before?" has no answer in this repo.*
 **WHAT IT WOULD TAKE:** *run each one on a clean `.data`, which is the only way to tell a real fault
 from a tree that four hundred gate accounts have been driven through.*
+
+---
+
+## ⛔ A DISPLAY NAME IS A GEO STREAM KEY — 2,566 ROWS MOVE IF YOU RENAME IT
+
+**Found 2026-09-25, round 31 `P3`, by driving rather than by reading.**
+
+*`lib/house.ts`'s `BUSINESS = { name: "Ostium Hydration", … }` is a hard-coded worked example. Renaming
+it — a purely cosmetic change, one string — moved* **2,566 seeded rows: 2,483 GEO observations and 78
+control readings**, *plus the four `gaps()` entries. `npm run seed` caught it on the commit that made
+it, which is the gate working exactly as `CLAUDE.md` §① says it should.*
+
+⛔ **THIS IS THE RE-ROLL LANDMINE IN ITS FOURTH FORM — A SHIFTED KEY.** *§① names a shifted draw, a
+shifted pool, a shifted position and a removed draw. This is a stream keyed to a VALUE that a person
+would reasonably change, which is the same fault: **key it to what it is, not to what it is called.***
+
+**WHAT IT WOULD TAKE:** *give the GEO stream a stable key of its own — a slug that is not the display
+name — and leave `BUSINESS.name` free to be edited. One `geoStream(kind, key)` call site, and an
+`--accept` for the one deliberate move it causes.*
+
+⛑ **WHY IT WAS NOT DONE IN ROUND 31 `P3`:** *that row is about what a member sees on an empty store,
+and its own trap says a row that edits every reader is a round and not a row. **The rename was
+reverted the moment the gate reported it** and `/seo` was fixed the correct way instead — by not
+telling a fresh account it owns the example. **Nothing about the fixture moved.***

@@ -91,6 +91,12 @@ if (joined.status() !== 200) {
 /* the invented names this store has never heard of */
 const { default: ts } = await import("./_ts.mjs").then((m) => ({ default: m })).catch(() => ({ default: null }));
 void ts;
+/* ⛔ THESE ARE NAMES THE GENERATED RECORD MINTED. *A store that has only just
+   been created has never heard of any of them, so any one of them on a screen
+   is the row's fault by definition.* ⚑ **`Ostium` is kept even though `/seo`
+   also uses it inside a hard-coded worked example** — *the example is fine; what
+   was not is that the example was on the Shell's `sub` line, where every other
+   surface puts the subject the reader is looking at.* */
 const INVENTED = ["Ines", "Okonkwo", "Blackwater", "Meridian", "Saltmarsh", "Ostium", "Lucía", "Fernández"];
 const JUNK = /\bundefined\b|\bNaN\b|\bInfinity\b|\[object Object\]/;
 const SAYS_NOTHING = /nothing (yet|here|in this|to )|nobody (has|yet)|no (rows|jobs|work|posts|record|one|body)|there (is|are) (no|nothing)|starts empty|not yet|none yet|cannot say|appears here when|fills from|when you|first row|no such/i;

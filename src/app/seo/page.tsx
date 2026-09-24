@@ -16,6 +16,7 @@ import { creditsOf, PRICE } from "@/lib/credits";
 import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { money, ago, compact } from "@/lib/fmt";
+import { isFresh } from "@/lib/db/fresh";
 
 export const metadata = pageMeta("seo");
 
@@ -34,7 +35,7 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
   const you = await youAre();
 
   /* ⛔ ROUND 26 · K5 · whose figures these are, in one place. */
-  const S = geoSubject(you);
+  const S = geoSubject(you, await isFresh());
   const sp = await searchParams;
   const hue = SURFACE_HUE.seo;
   const preview = one(sp, "preview") === "1";
@@ -82,9 +83,24 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
      engine's own per-call price. Change a surface's price and this follows. */
   const scanCalls = SCAN.calls * ms.length;
   const scanPounds = ((SCAN.pencePerMarket * ms.length) / 100).toFixed(2);
+  /* ⛔ ROUND 31 · P3 · THE SUBTITLE WAS A CLAIM, NOT PROSE. *`BUSINESS.name` is
+     a hard-coded worked example — "Ostium Hydration" — and this page put it on
+     the Shell's `sub` line, where every other surface puts the subject the
+     reader is looking at. On an empty store it was the last surface naming
+     something this product had never heard of, and it named it in the one place
+     a reader reads as "this is yours".*
+     ⛔ **AND RENAMING THE EXAMPLE IS NOT THE FIX — IT IS THE RE-ROLL LANDMINE.**
+     *Driven: changing that one string moved **2,566 rows** — 2,483 GEO
+     observations and 78 control readings — because the name feeds a stream key.
+     `CLAUDE.md` §①: anything keyed to a value that can change is a re-roll
+     waiting for a commit.* **The example stays exactly as it is; what changes is
+     that a fresh store is not told it owns it.** ⛑ *That a display name is a
+     GEO stream key is a real landmine and is filed in `FOUND-NOT-FIXED.md`.* */
+  const fresh = await isFresh();
+  const subject = fresh ? "Nothing scanned yet" : BUSINESS.name;
 
   return (
-    <Shell title="SEO & GEO" sub={BUSINESS.name} hue={hue} wide>
+    <Shell title="SEO & GEO" sub={subject} hue={hue} wide>
       <div style={{ display: "grid", gap: 26, paddingTop: 6 }}>
         {preview && !isHouse(you) && (
           <div style={{
@@ -102,8 +118,11 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
           icon="consensus"
           hue={hue}
           job="Where nobody can find you"
-          fact={`Search and answer engines, read against what ${BUSINESS.name} sells. The Analyst looks at this
-                 on its own, and what it finds it writes up as work rather than as a chart.`}
+          fact={fresh
+            ? `Search and answer engines, read against what a business sells. Nothing has been scanned for this
+               account yet — the figures below are a worked example, and the name in them is not yours.`
+            : `Search and answer engines, read against what ${BUSINESS.name} sells. The Analyst looks at this
+               on its own, and what it finds it writes up as work rather than as a chart.`}
           state={[
             { figure: `${Math.round(worst.visibility * 100)}%`, label: `of ${worst.reading.denominator} answers in ${worst.name} named ${S.who} — ${worst.reading.numerator} did` },
             { figure: compact(unseen), label: `searches a month ${S.who} ${S.verb("miss", "misses")}` },

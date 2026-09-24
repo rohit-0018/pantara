@@ -244,7 +244,7 @@ the end asserts is only that the migrations arrive without a human copying them.
 
 ---
 
-- [ ] **P3 · A FRESH RECORD LOOKS FRESH**
+- [x] **P3 · A FRESH RECORD LOOKS FRESH**
 
 **THE END:** *On a store whose migrations have run and which holds nothing but the one member who just
 signed up, **a member walking the product is never shown a person, job, society, settlement or money
