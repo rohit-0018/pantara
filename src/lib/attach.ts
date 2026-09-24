@@ -1,7 +1,7 @@
 import { mulberry, hash, pick, int, chance } from "./rng";
 import { MEMBERS, MEMBER_BY_HANDLE, BRICKS, BLOCKS, MEMBERSHIPS, ME } from "./seed";
 import { NOW, DAY } from "./taxonomy";
-import { standingOf } from "./standing";
+import { trustOf } from "./trust";
 import { seatsOf } from "./company";
 
 /* ─── ROUND 10 · §AK · ATTACHMENTS, AND WHO MAY SEE EACH ONE ─────────────────
@@ -139,7 +139,9 @@ function build(): Attachment[] {
         owner: m.handle, on: { kind: "member", id: m.handle }, half: "work",
         kind: "document", name, claim, at: NOW - int(rr, 20, 700) * DAY,
         reach,
-        bar: reach === "bar" ? { minDelivered: int(rr, 3, 12), minStanding: int(rr, 60, 85) } : undefined,
+        /* ⛔ ROUND 28 · L4 · 60–85 ON THE OLD SCALE IS 30–62 ON THE TRUST ONE.
+           The derivation and the whole map are in `seed.ts`, above `SOCIETIES`. */
+        bar: reach === "bar" ? { minDelivered: int(rr, 3, 12), minStanding: int(rr, 30, 62) } : undefined,
       });
     }
     /* a person's LIFE half gets its own, and they are a different kind of
@@ -151,7 +153,8 @@ function build(): Attachment[] {
         owner: m.handle, on: { kind: "member", id: m.handle }, half: "life",
         kind: "document", name, claim, at: NOW - int(rr, 20, 500) * DAY,
         reach,
-        bar: reach === "bar" ? { minDelivered: int(rr, 2, 8), minStanding: int(rr, 55, 80) } : undefined,
+        /* ⛔ and 55–80 is 28–51. */
+        bar: reach === "bar" ? { minDelivered: int(rr, 2, 8), minStanding: int(rr, 28, 51) } : undefined,
       });
     }
   }
@@ -259,15 +262,19 @@ export function mayOpen(a: Attachment, reader: string): { ok: boolean; why: stri
       return { ok, why: ok ? "a room you are both in" : "Only inside a room you are both in" };
     }
     case "bar": {
-      const s = standingOf(reader);
+      /* ⛔ ROUND 28 · L4 · THE BAR IS AGAINST THE TRUST SCORE. *Every
+         `minStanding` in this product moved onto one scale in one act, and the
+         seeded ranges above moved with it — `BRIEF-28`: "a bar of 62 must not
+         silently mean two things before and after."* */
+      const tr = trustOf(reader);
       const delivered = BRICKS.filter((b) => b.holder === reader && (b.state === "verified" || b.state === "settled")).length;
       const need = a.bar ?? { minDelivered: 0, minStanding: 0 };
-      const ok = delivered >= need.minDelivered && s.score >= need.minStanding;
+      const ok = delivered >= need.minDelivered && tr.score >= need.minStanding;
       return {
         ok,
         why: ok
           ? "you clear the bar"
-          : `${need.minDelivered} confirmed and standing ${need.minStanding}`,
+          : `${need.minDelivered} confirmed and a trust score of ${need.minStanding}`,
       };
     }
   }

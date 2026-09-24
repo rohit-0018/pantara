@@ -19,6 +19,7 @@ import { hydrateSocieties } from "@/lib/db/societies";
 import { OpenARoom } from "@/components/OpenARoom";
 import { ADMIN_TRAIL } from "@/lib/content";
 import { standingOf } from "@/lib/standing";
+import { trustOf } from "@/lib/trust";
 import { SURFACE_HUE, DOMAIN_HUE, inkOn } from "@/lib/palette";
 import { CAPITAL_BAND_LABEL } from "@/lib/types";
 import { DOMAIN_BY_ID, DOMAINS } from "@/lib/taxonomy";
@@ -86,9 +87,13 @@ export default async function Societies() {
   const directory = SOCIETIES.filter((s) => s.inDirectory && !myIds.includes(s.id));
   const hidden = SOCIETIES.filter((s) => !s.inDirectory && !myIds.includes(s.id));
 
+  /* ⛔ ROUND 28 · L4 · THE PROBE ANSWERS ON THE SCALE THE BAR IS ACTUALLY
+     COMPARED AGAINST. *"Try a bar before you set it" computed over
+     `standingOf().score` while `barClauses` compares `trustOf().score` would be
+     a preview of a different question — the precise fault the row names.* */
   const counts = ACTIVE.map((m) => {
     const s = standingOf(m.handle);
-    return { delivered: s.delivered, standing: s.score, n: 1 };
+    return { delivered: s.delivered, standing: trustOf(m.handle).score, n: 1 };
   });
 
   const trail = ADMIN_TRAIL.filter((e) => e.scope !== "platform").slice(0, 8);

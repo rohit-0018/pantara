@@ -166,8 +166,11 @@ export function Attachments({ rows, mine, note, hue }: {
                   is the one reach that shows its arithmetic */}
               {reach === "bar" && a.bar && (
                 <span className="att-bar">
+                  {/* ⛔ ROUND 28 · L4 · IT SAYS WHICH NUMBER IT IS. *The bar now
+                      compares the trust score; the word "standing" beside it
+                      named a different figure on a different scale.* */}
                   <span className="fig">{a.bar.minDelivered}</span> confirmed
-                  <span className="fig">{a.bar.minStanding}</span> standing
+                  <span className="fig">{a.bar.minStanding}</span> trust
                 </span>
               )}
 

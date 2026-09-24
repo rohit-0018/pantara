@@ -16,6 +16,7 @@
    has used since round nine.*                                              */
 import { MEMBER_BY_HANDLE } from "./seed";
 import { standingOf, domainsWorked } from "./standing";
+import { trustOf } from "./trust";
 import { DOMAIN_BY_ID } from "./taxonomy";
 import { CAPITAL_BAND_LABEL, type Society } from "./types";
 
@@ -27,10 +28,16 @@ export function barClauses(handle: string, s: Society): Clause[] | null {
   if (!s.bar) return null;
   const m = MEMBER_BY_HANDLE[handle];
   const st = standingOf(handle);
+  /* ⛔ ROUND 28 · L4 · THE BAR IS AGAINST THE TRUST SCORE, AND THE SEEDED VALUES
+     MOVED WITH IT IN THE SAME ACT. *`BRIEF-28`: "a bar of `62` must not silently
+     mean two things before and after."* **`seed.ts` carries the derivation and
+     the map, above `SOCIETIES`.** ⚑ *`st.delivered` below is still the
+     standing's own count, which is a different question and says so.* */
+  const tr = trustOf(handle);
   const worked = domainsWorked(handle);
   return [
     { ok: st.delivered >= s.bar.minDelivered, say: `jobs confirmed ≥ ${s.bar.minDelivered}` },
-    { ok: st.score >= s.bar.minStanding, say: `standing ≥ ${s.bar.minStanding}` },
+    { ok: tr.score >= s.bar.minStanding, say: `trust score ≥ ${s.bar.minStanding}` },
     {
       ok: s.bar.domains.length === 0 || s.bar.domains.some((d) => worked.includes(d)),
       say: `confirmed work in ${s.bar.domains.map((d) => DOMAIN_BY_ID[d]?.name ?? d).join(" or ")}`,

@@ -20,7 +20,10 @@ const BANDS = [
 export function Probe({ counts }: { counts: { delivered: number; standing: number; n: number }[] }) {
   const hue = SURFACE_HUE.societies;
   const [delivered, setDelivered] = React.useState(6);
-  const [standing, setStanding] = React.useState(62);
+  /* ⛔ ROUND 28 · L4 · 36, WHICH IS WHAT 62 BECAME. *The default was the
+     `assurance` room's own bar on the posterior-mean scale; it is re-derived
+     with every other `minStanding` in `seed.ts`, above `SOCIETIES`.* */
+  const [standing, setStanding] = React.useState(36);
   const [asked, setAsked] = React.useState(0);
   const [answer, setAnswer] = React.useState<string | null>(null);
   const reduced = useReducedMotion();
@@ -38,7 +41,7 @@ export function Probe({ counts }: { counts: { delivered: number; standing: numbe
       <Label>Try a bar before you set it</Label>
       <div style={{ display: "grid", gap: 12 }}>
         <Slider label="Jobs confirmed, at least" value={delivered} min={0} max={40} onChange={setDelivered} hue={hue.solid} />
-        <Slider label="Standing, at least" value={standing} min={0} max={99} onChange={setStanding} hue={hue.solid} />
+        <Slider label="Trust score, at least" value={standing} min={0} max={100} onChange={setStanding} hue={hue.solid} />
       </div>
       <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
         <Btn tone="brand" onClick={ask} disabled={asked >= LIMIT}>

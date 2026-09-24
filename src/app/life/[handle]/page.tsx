@@ -17,6 +17,7 @@ import { MEMBER_BY_HANDLE, BRICKS, ACTIVE } from "@/lib/seed";
 import { youAre } from "@/lib/db/session";
 import { hydrateStanding } from "@/lib/db/standing";
 import { hydrate } from "@/lib/db/members";
+import { trustOf } from "@/lib/trust";
 import { standingOf } from "@/lib/standing";
 import { mutuals, neighbours, other } from "@/lib/network";
 import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
@@ -202,7 +203,13 @@ export default async function LifePage({ params }: { params: Promise<{ handle: s
             workedWithTotal={workedAll.length}
             mutualNames={shared.map((h) => ({ handle: h, name: MEMBER_BY_HANDLE[h]?.name ?? h }))}
             mutualCount={shared.length}
-            clearing={ACTIVE.filter((x) => standingOf(x.handle).score >= m.personal!.bars.minStanding && standingOf(x.handle).delivered >= m.personal!.bars.minRungs).length}
+            /* ⛔ ROUND 28 · L4 · THE PERSONAL BAR IS AGAINST THE TRUST SCORE TOO, AND
+                ITS SEEDED POOL MOVED IN THE SAME ACT. *`seed.ts:77`'s
+                `[0, 0, 0, 40, 55, 65, 72]` is now `[0, 0, 0, 28, 30, 39, 48]` —
+                the derivation is above `SOCIETIES` in that file.* **`minRungs`
+                is still the standing's own delivery count, which is a different
+                question and is labelled as one.** */
+            clearing={ACTIVE.filter((x) => trustOf(x.handle).score >= m.personal!.bars.minStanding && standingOf(x.handle).delivered >= m.personal!.bars.minRungs).length}
           />
         ) : (
           <Panel>

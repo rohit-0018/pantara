@@ -156,7 +156,10 @@ export function LifeCard({
             <div style={{ display: "grid", gap: 16 }}>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 14 }}>
                 <Bar l="Jobs confirmed" v={personal.bars.minRungs} />
-                <Bar l="Standing" v={personal.bars.minStanding} />
+                {/* ⛔ ROUND 28 · L4 · IT SAYS WHICH NUMBER IT IS. *This bar is compared
+                    against the trust score now, and "Standing" named a different
+                    figure on a different scale.* */}
+                <Bar l="Trust score" v={personal.bars.minStanding} />
                 <div style={{ display: "grid", gap: 4 }}>
                   <span style={{ fontSize: 11.5, fontWeight: 700, color: "var(--color-ink-3)" }}>Entity</span>
                   <span style={{ fontSize: 15, fontWeight: 650 }}>{personal.bars.entityKind ? personal.bars.entityKind.join(" or ") : "Either"}</span>

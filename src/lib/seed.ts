@@ -74,7 +74,8 @@ function makePersonal(rr: () => number, handle: string): PersonalCard | null {
       capital: some(rr, CAPS, 0, 3),
       entityKind: chance(rr, 0.3) ? [pick(rr, ["person", "organisation"] as const)] : null,
       domains: some(rr, DOMAINS.map((d) => d.id), 0, 3),
-      minStanding: pick(rr, [0, 0, 0, 40, 55, 65, 72] as const),
+      /* ⛔ RE-DERIVED ONTO THE TRUST SCALE — the map is above `SOCIETIES`. */
+      minStanding: pick(rr, [0, 0, 0, 28, 30, 39, 48] as const),
     },
     reasonLines: {},
   };
@@ -243,19 +244,54 @@ export const VENTURES: Venture[] = VENTURE_SEED.map(([id, name, blurb], i) => {
 
 /* ── Societies ───────────────────────────────────────────────────────────── */
 
+/* ─── ⛔ ROUND 28 · L4 · EVERY `minStanding` IS RE-DERIVED ONTO THE TRUST SCALE ──
+
+   > **`BRIEF-28` L4: "`Society.bar.minStanding` reads the trust score, and the
+   > seeded bars are re-derived onto the new scale in the same act — a bar of
+   > `62` must not silently mean two things before and after."**
+
+   *The old bars were written against `standingOf().score`, the Beta posterior
+   MEAN, whose population runs 0–95 with a median of 85. The trust score runs
+   20–80 with a median of 62 over the same 64 members.* **A number carried
+   across unchanged would not be a stricter or a looser bar — it would be a
+   different question.**
+
+   ⛔ **THE MAP, AND IT IS DERIVED RATHER THAN CHOSEN: each new bar is the value
+   that keeps the SAME NUMBER OF MEMBERS CLEARING IT.** *Driven over all 64 with
+   `trustOf` and `standingOf` side by side:*
+
+       old →  new    who cleared it, before → after
+        0  →   0     ⛔ NO BAR STAYS NO BAR. *A room with no standing bar must
+                        not acquire one; `0` is an absence, not a value.*
+       40  →  28     61 → 61
+       55  →  30     61 → 60   ⚑ *the exact preserving value is 28, the same as
+                        40's — the old scale did not distinguish them. One step
+                        up keeps the two tiers apart and costs one member.*
+       62  →  36     58 → 58
+       65  →  39     57 → 57
+       70  →  46     52 → 52
+       72  →  48     52 → 51   ⚑ *same one-step separation, from 70's 46.*
+       84  →  59     36 → 36
+       94  →  75      4 →  4
+
+   ⛔ **AND NOT ONE DRAW MOVED.** *`pick(rr, [...])` scales by the pool's LENGTH
+   and `int(rr, a, b)` consumes one draw whatever its range — the landmine in
+   `CLAUDE.md` §① is about a draw added, removed or repositioned, and this
+   changes VALUES only.* **`npm run seed --accept` blessed it and the diff is
+   the commit saying so.**                                                    */
 export const SOCIETIES: Society[] = [
   {
     id: "assurance", name: "The Assurance Room",
     blurb: "Audit firms and independent reviewers. Work priced before scope is shared.",
     owner: "blackwater", createdAt: NOW - 520 * DAY, route: "bar",
-    bar: { minDelivered: 6, capital: [], entityKind: null, domains: ["SC"], minStanding: 62 },
+    bar: { minDelivered: 6, capital: [], entityKind: null, domains: ["SC"], minStanding: 36 },
     hideMembers: false, contentWall: "members", inDirectory: true, cap: 50, house: true,
   },
   {
     id: "ew-counsel", name: "England & Wales Counsel",
     blurb: "Solicitors on the roll. Instructions arrive as bricks with a jurisdiction field.",
     owner: "meridian", createdAt: NOW - 470 * DAY, route: "bar",
-    bar: { minDelivered: 3, capital: [], entityKind: null, domains: ["LE"], minStanding: 55 },
+    bar: { minDelivered: 3, capital: [], entityKind: null, domains: ["LE"], minStanding: 30 },
     hideMembers: false, contentWall: "members", inDirectory: true, cap: 50, house: true,
   },
   {
@@ -275,7 +311,7 @@ export const SOCIETIES: Society[] = [
     id: "the-bench", name: "The Bench",
     blurb: "Members who have verified work for at least eight distinct counterparties.",
     owner: "pantara", createdAt: NOW - 600 * DAY, route: "bar",
-    bar: { minDelivered: 12, capital: [], entityKind: null, domains: [], minStanding: 70 },
+    bar: { minDelivered: 12, capital: [], entityKind: null, domains: [], minStanding: 46 },
     hideMembers: false, contentWall: "public", inDirectory: true, cap: 50, house: true,
   },
   {
@@ -1029,7 +1065,9 @@ const BLOCK_SEED: [string, string, string][] = [
   for (const b of big) {
     const rr = mulberry(hash(b.code + "vbar"));
     if (!chance(rr, 0.42)) continue;
-    b.viewBar = { minDelivered: int(rr, 4, 14), minStanding: int(rr, 62, 84) };
+    /* ⛔ 62–84 ON THE OLD SCALE IS 36–59 ON THIS ONE — see the map above
+       `SOCIETIES`. `int` consumes one draw whatever its range, so nothing moved. */
+    b.viewBar = { minDelivered: int(rr, 4, 14), minStanding: int(rr, 36, 59) };
   }
   /* ⛔ AND SOME OF THEM ARE ABOVE THE SIGNED-IN ACCOUNT, WHICH IS NOT A FUDGE.
      `ME` is `ines` with 32 confirmed and standing 92, so every bar in the range
@@ -1043,7 +1081,8 @@ const BLOCK_SEED: [string, string, string][] = [
      numbers are still the issuer's — they are simply set where an issuer of a
      six-figure job plausibly sets them. */
   const dearest = [...big].sort((a, b) => worth(b) - worth(a)).slice(0, 3);
-  dearest.forEach((b, i) => { b.viewBar = { minDelivered: 38 + i * 6, minStanding: 94 }; });
+  /* ⛔ 94 → 75: four of the 64 cleared it before and four clear it now. */
+  dearest.forEach((b, i) => { b.viewBar = { minDelivered: 38 + i * 6, minStanding: 75 }; });
 }
 
 export const BLOCKS: Block[] = [];

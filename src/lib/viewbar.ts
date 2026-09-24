@@ -1,5 +1,5 @@
 import { BRICKS } from "./seed";
-import { standingOf } from "./standing";
+import { trustOf } from "./trust";
 import type { Brick } from "./types";
 
 /* ─── ROUND 10 · §AL · THE MARKET READS YOUR TRACK RECORD ────────────────────
@@ -46,7 +46,11 @@ export function canView(b: Brick, reader: string): Verdict {
   if (!b.viewBar) return { ok: true, needDelivered: 0, needStanding: 0 };
   if (b.issuer === reader || b.holder === reader) return { ok: true, needDelivered: 0, needStanding: 0 };
   const delivered = BRICKS.filter((x) => x.holder === reader && (x.state === "verified" || x.state === "settled")).length;
-  const standing = standingOf(reader).score;
+  /* ⛔ ROUND 28 · L4 · THE TRUST SCORE, NOT THE POSTERIOR MEAN. *The seeded
+     `viewBar.minStanding` range moved from 62–84 to 36–59 in the same act —
+     `seed.ts`'s map, above `SOCIETIES`.* **Two scales and one column is how a
+     bar comes to mean two things.** */
+  const standing = trustOf(reader).score;
   const needDelivered = Math.max(0, b.viewBar.minDelivered - delivered);
   const needStanding = Math.max(0, b.viewBar.minStanding - standing);
   return { ok: needDelivered === 0 && needStanding === 0, needDelivered, needStanding };
