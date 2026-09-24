@@ -9,6 +9,7 @@ import { Avatar } from "./Picture";
 import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
 import type { DomainId } from "@/lib/types";
 import { wayTo } from "@/lib/way";
+import { toCapital } from "@/lib/answers";
 
 /* MOTION SOURCE · a tick landing on a step.
    Scale-and-fade in on mount, Motion's exit-animation pattern
@@ -179,7 +180,32 @@ export function Onboard({
   const clearsFor = societies.filter((s) => {
     if (s.route !== "bar" || !s.bar) return false;
     if (s.minDelivered > 0 || s.minStanding > 0) return false;      /* no record yet */
-    if (s.bar.capital.length && (!capital || !s.bar.capital.includes(capital))) return false;
+    /* ⛔ ROUND 32 · P3 · A BAR WITH NO CLAUSES IS NOT A BAR. *Found by driving
+       this row's own fix: with the capital comparison corrected, the panel came
+       back naming TWENTY rooms — `drive-…`, `probe-…`, `wall-…` — societies
+       whose bar has an empty capital list, an empty domain list and no entity
+       kind. Every one of them passes every clause, for everybody, because there
+       are no clauses.*
+       ⛔ **"Rooms whose door you already clear" is a claim about having
+       ANSWERED something. A room with nothing to clear is not one you cleared**
+       — and round nine's finding, which this code already paid for, is exactly
+       that shape: a member told they had passed a bar they had not been
+       measured against. *It came back wearing the opposite sign.* */
+    if (!s.bar.capital.length && !s.bar.domains.length && !s.bar.entityKind?.length) return false;
+    /* ⛔ ROUND 32 · P3 · TWO VOCABULARIES, AND THIS LINE COMPARED THEM RAW.
+       *`capital` holds what the picker SHOWS — "£1m – £10m" — and `s.bar.capital`
+       holds the record's band CODES — `["1m-10m", "over-10m"]`. They are never
+       equal, so `clearsFor` was structurally `[]` for everybody, forever: the
+       `<Stat>` below printed **0** under a promise, and the whole "Rooms whose
+       door you already clear" panel was unreachable code.*
+       ⚑ **`toCapital` has existed in `lib/answers.ts` since round 22 and the
+       SERVER already uses it** — `joinPantara` runs the same answer through it
+       before storing, so what is STORED was always right and only this screen
+       was wrong. *A map with one reader is half a map.* */
+    if (s.bar.capital.length) {
+      const band = toCapital(capital);
+      if (!band || !s.bar.capital.includes(band)) return false;
+    }
     if (s.bar.domains.length && !s.bar.domains.some((d) => (picked as string[]).includes(d))) return false;
     if (s.bar.entityKind?.length && (!kind || !s.bar.entityKind.includes(kind))) return false;
     return true;
@@ -398,7 +424,25 @@ export function Onboard({
                   <div style={{ display: "grid", gap: 16 }}>
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12 }}>
                       <Stat v={picked.reduce((t, d) => t + (openCounts[d] ?? 0), 0)} l="jobs waiting in your fields" hue={hue.solid} />
-                      <Stat v={clearsFor.length} l={clearsFor.length === 1 ? "room you already clear" : "rooms you already clear"} hue={SURFACE_HUE.societies.solid} />
+                      {/* ⛔ ROUND 32 · P3 · AND A ZERO HERE IS A SENTENCE, NOT A
+                          FIGURE. *The panel's promise is "your first screen is
+                          already full"; a bare `0` under it is the promise being
+                          contradicted by the thing meant to evidence it.*
+                          ⚑ **His standing ruling: a fresh empty account is
+                          NORMAL** — so the honest answer is not a manufactured
+                          number, it is what a member can do about it. *Round
+                          nine's finding is the OPPOSITE fault and this code
+                          already paid for it: an earlier version told a member
+                          they cleared a room they did not, by reading two of the
+                          five legs of the bar.* */}
+                      {clearsFor.length > 0
+                        ? <Stat v={clearsFor.length} l={clearsFor.length === 1 ? "room you already clear" : "rooms you already clear"} hue={SURFACE_HUE.societies.solid} />
+                        : <div style={{ display: "grid", gap: 5, alignContent: "start" }}>
+                            <Label tone={SURFACE_HUE.societies.deep}>Rooms</Label>
+                            <span style={{ fontSize: 13, lineHeight: 1.5, color: "var(--color-ink-2)" }}>
+                              None yet. A room opens on what you have delivered here, and nobody has delivered anything on their first day.
+                            </span>
+                          </div>}
                       <Stat v={0} l="confirmed deliveries" hue="var(--color-ink-4)" empty />
                     </div>
 

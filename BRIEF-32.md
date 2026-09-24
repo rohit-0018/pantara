@@ -238,7 +238,7 @@ sheet actually OPENED at 390.**
 
 ---
 
-- [ ] **P3 · THE LAST SCREEN OF THE JOIN FUNNEL TELLS THE TRUTH ABOUT WHICH ROOMS YOU CLEAR**
+- [x] **P3 · THE LAST SCREEN OF THE JOIN FUNNEL TELLS THE TRUTH ABOUT WHICH ROOMS YOU CLEAR**
 
 **THE END:** *a person finishing the six answers sees the real number of rooms their answers open — and
 if that number is zero, the screen says something true instead of printing a zero under a promise. The

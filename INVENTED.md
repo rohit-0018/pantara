@@ -4026,3 +4026,42 @@ wearing a different hat.**
 `aside.rail` only, for three hrefs, in one context at 1440 — where the hamburger is `display:none`
 and the sheet never opens. `door.mjs` now says so in its own header rather than letting its green be
 read as an answer.* ⚑ **Driven both ways: the injury fires at 390 and is silent at 1440.**
+
+---
+
+## ROUND 32 · P3 · THE LAST SCREEN OF THE JOIN FUNNEL TELLS THE TRUTH
+
+**Functional.** ⛔ **A BAR WITH NO CLAUSES IS NOT A BAR, AND THIS WAS FOUND BY DRIVING THE ROW'S OWN
+FIX.** *With the capital comparison corrected, the panel came back naming **twenty** rooms —
+`drive-…`, `probe-…`, `wall-…`, societies left behind by earlier gate runs — whose bar has an empty
+capital list, an empty domain list and no entity kind.* **Every one passes every clause, for
+everybody, because there are no clauses.** ⛔ *"Rooms whose door you already clear" is a claim about
+having ANSWERED something; a room with nothing to clear is not one you cleared.* ⚑ **Round nine's
+finding, which this exact code already paid for, came back wearing the opposite sign** — *that
+version told a member they had passed a bar they had not been measured against.*
+
+**Bound to:** *the panel's own sentence.* A different panel — "rooms you could walk into today" —
+would want the opposite rule, and would be a different claim.
+**To reverse:** drop the clause test. ⛔ **Then the last screen of the funnel names every society
+anybody ever created with an empty bar, as rooms the new member has cleared.**
+
+**Visual.** ⛔ **A ZERO HERE IS A SENTENCE, NOT A FIGURE.** *The panel promises "your first screen is
+already full"; a bare `0` under it is the promise being contradicted by the thing meant to evidence
+it.* **His standing ruling is that a fresh empty account is NORMAL, so the honest answer is not a
+manufactured number** — *the tile becomes "None yet. A room opens on what you have delivered here,
+and nobody has delivered anything on their first day."* ⚑ *`BRIEF-32`'s own trap says it: a funnel
+that has to manufacture a non-zero figure to feel finished is arguing against him.*
+
+**Bound to:** *rooms being earned rather than granted.* If a room ever opens on an answer alone, the
+figure is real on day one and the `<Stat>` comes back.
+**To reverse:** always render the `<Stat>`. ⛔ **Then everybody who is not a £1m–£10m capital
+declarant reads "0 rooms you already clear" directly under a sentence promising the opposite.**
+
+⚑ **AND THE ONE-LINE CAUSE, WHICH IS THE ROW'S OWN:** *`Onboard.tsx` stored the capital picker's
+DISPLAY LABEL and compared it against the record's band CODES. `toCapital` has existed in
+`lib/answers.ts` since round 22 and `joinPantara` already used it — so what was STORED was always
+right and only this screen was wrong.* ⛔ **A map with one reader is half a map.**
+
+⛑ **THE THIRD TRAP, NAMED AND NOT TAKEN:** *`first-cheque`'s bar asks a person joining a marketplace
+on day one to declare £1m–£10m of capital behind them. That may simply be wrong for a beta — **it is
+his call, not the builder's**, and it is filed rather than changed.*
