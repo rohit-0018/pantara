@@ -81,6 +81,15 @@ const CASES = [
     why: "a cut stored unpriced, so the agreed figure is never written down",
     hurt: () => swap("src/server/acts/startCut.ts",
       "JSON.stringify(price(cut.rows))", "JSON.stringify(cut.rows)") },
+  /* ⛔ ROUND 32 · P2 · THE MEMBER NAVIGATION OFFERED TO A STRANGER. *Twenty of
+     its twenty-one places bounce, and it is INVISIBLE to a static read — the
+     sheet is `<AnimatePresence>{open && …}`, so it has to be pressed. Driven:
+     the injury fires at 390 and not at 1440, which is exactly the blind spot
+     `npm run door` has.* */
+  { gate: "front", args: [],
+    why: "the member navigation sheet offered to a signed-out visitor",
+    hurt: () => swap("src/components/MobileNav.tsx",
+      "  if (!signedIn) return null;\n\n  return (", "  return (") },
 ];
 
 /* ⛔ AND THE THREE THAT ARE NOT HERE, NAMED RATHER THAN QUIETLY OMITTED:

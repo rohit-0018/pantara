@@ -9,6 +9,7 @@ import { surfaceHue } from "@/lib/palette";
 import { Icon, type IconName } from "./icons";
 import { Label } from "./prim";
 import { Mark } from "./Mark";
+import { useSignedIn } from "./Who";
 
 /* MOTION SOURCE · the overlay, opened.
    A scrim fades and a panel arrives behind it, both mounted and unmounted under
@@ -18,6 +19,19 @@ import { Mark } from "./Mark";
    travel and keeps the fade, so nothing moves and nothing disappears. */
 
 export function MobileNav() {
+  /* ⛔ ROUND 32 · P2 · THE SHEET IS THE MEMBER NAV'S PHONE FORM, SO IT GATES THE
+     SAME WAY THE WIDE ONE DOES. *Round 29 `N1` put `{handle && <Nav …/>}` in
+     `Rail`: the member nav belongs to a member. This mapped all 21 `SURFACES`
+     with NO reference to a session, and twenty of the twenty-one bounce a
+     visitor straight back — below 900px, which is how most strangers arrive.*
+     ⛔ **AND IT IS INVISIBLE TO A STATIC READ:** *the sheet is
+     `<AnimatePresence>{open && …}`, so a cookieless `GET /enter` contains zero
+     `href="/work"`. It has to be PRESSED, not fetched.*
+     ⚑ **Not `wayTo` here.** *Twenty-one tiles that each lead to a sign-in is a
+     nav that has become a form. A visitor already has the public bar —
+     Pantara · Market · How it holds · Sign in · Join — and that is the chrome
+     that belongs to them.* */
+  const signedIn = useSignedIn();
   const [open, setOpen] = React.useState(false);
   const [mounted, setMounted] = React.useState(false);
   const path = usePathname();
@@ -90,6 +104,10 @@ export function MobileNav() {
       )}
     </AnimatePresence>
   );
+
+  /* ⛔ NOT ON THE SCREEN FOR A VISITOR — hook order first, so the early return
+     sits below every `useState` and `useEffect` this component holds. */
+  if (!signedIn) return null;
 
   return (
     <>

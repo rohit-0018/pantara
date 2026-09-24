@@ -16,6 +16,19 @@
    that.* **This gate keeps the credential and signs in as a person would.**
 
    Run with the dev server up:  npm run door                                 */
+
+/* ⛔ ROUND 32 · P2 · WHAT THIS GATE CANNOT SEE, SAID HERE SO NOBODY READS ITS
+   GREEN AS AN ANSWER TO A QUESTION IT NEVER ASKED.
+   · it looks at `aside.rail` only, for three hrefs — so the rail's own brand
+     mark passed it for two rounds;
+   · the mobile sheet is a PORTAL into `document.body` and is not inside
+     `aside.rail`;
+   · it runs in one context at 1440, where the hamburger is `display:none` and
+     the sheet never opens at all.
+   ⚑ **`npm run front` asks the wider question — every anchor on every public
+   page BY STATUS, and the chrome PRESSED at 1440 and 390.** *This one stays as
+   it is: it is a narrow, fast, well-understood check and widening it would make
+   it a second copy of `front`.* */
 import { chromium } from "playwright";
 import { BASE, aim, budget, signIn, CREDENTIAL } from "./_base.mjs";
 await aim();

@@ -61,6 +61,47 @@ for (const page of PUBLIC) {
   if (bounced) findings.push(`⛔ \`${page}\` — ${bounced} of ${hrefs.length} anchors answer a redirect to a stranger: ${worst.slice(0, 6).join(" · ")}${worst.length > 6 ? ` … and ${worst.length - 6} more` : ""}`);
 }
 
+/* ─── ⛔ AND THE CHROME, PRESSED, AT BOTH WIDTHS ────────────────────────────
+   *`P2`'s trap, verbatim: `npm run door` looks at `aside.rail` only, for three
+   hrefs, in one context at 1440 — where the hamburger is `display:none` and the
+   sheet never opens. **A green `door` is not evidence for this row.***
+   ⛔ **THE SHEET IS `<AnimatePresence>{open && …}`, SO A COOKIELESS FETCH SHOWS
+   ZERO OF ITS LINKS.** *It has to be PRESSED.* ⚑ *And `PaletteHandle` carries
+   `hide-sm`, hidden at ≤700px — a 1440 fault, absent at 390, so its absence on
+   a phone was never evidence.* */
+B.spend("the chrome, pressed");
+const { chromium } = await import("playwright");
+const browser = await chromium.launch();
+const chrome = [];
+for (const w of [1440, 390]) {
+  const c = await browser.newContext({ viewport: { width: w, height: w === 1440 ? 1000 : 844 }, isMobile: w === 390, hasTouch: w === 390 });
+  const pg = await c.newPage();
+  for (const page of ["/welcome", "/enter", "/forgot", "/promises", "/help", "/onboarding"]) {
+    await pg.goto(`${BASE}${page}`, { waitUntil: "domcontentloaded" }).catch(() => {});
+    await pg.waitForTimeout(1800);
+    /* the hamburger: present at all is the fault, but press it if it is */
+    const burger = pg.locator('button[aria-label="Open navigation"]').first();
+    const hasBurger = (await burger.count()) > 0 && await burger.isVisible().catch(() => false);
+    let sheetLinks = 0;
+    if (hasBurger) {
+      await burger.click({ timeout: 6000 }).catch(() => {});
+      await pg.waitForTimeout(900);
+      sheetLinks = await pg.evaluate(() => document.querySelectorAll('a[href^="/"]').length);
+    }
+    const palette = await pg.locator('button', { hasText: /Find anywhere, anyone, any job/ }).count();
+    const railHome = await pg.evaluate(() => {
+      const a = document.querySelector('aside.rail a[href]');
+      return a ? a.getAttribute("href") : null;
+    });
+    chrome.push({ w, page, hasBurger, sheetLinks, palette, railHome });
+    if (hasBurger) findings.push(`⛔ ${w}px signed out · \`${page}\` offers the member navigation sheet — ${sheetLinks} links, twenty of twenty-one of which bounce`);
+    if (palette) findings.push(`⛔ ${w}px signed out · \`${page}\` shows the command pill, whose only listener is mounted behind a session — pressing it does nothing at all`);
+    if (railHome && railHome !== "/welcome") findings.push(`⛔ ${w}px signed out · \`${page}\` — the rail's first control points at ${railHome}`);
+  }
+  await c.close();
+}
+await browser.close();
+
 /* ⛔ AND `?to=` MUST STILL WORK — round 29 paid for that chain and this row must
    not break it while removing what fed it. */
 B.spend("the ?to= chain");
@@ -71,6 +112,11 @@ if (!keptTo) findings.push(`⛔ the ?to= chain is broken — GET /work redirecte
 const t = (b) => (b ? "✓" : "✗");
 console.log(`\n  FRONT — every anchor a stranger can press, by STATUS\n`);
 for (const r of rows) console.log(`    ${t(!r.bounced && (r.anchors > 0 || r.note))}  ${r.page.padEnd(13)} ${r.note ?? `${r.anchors - r.bounced} of ${r.anchors} anchors land`}`);
+for (const w of [1440, 390]) {
+  const rs = chrome.filter((x) => x.w === w);
+  const bad = rs.filter((x) => x.hasBurger || x.palette || (x.railHome && x.railHome !== "/welcome"));
+  console.log(`    ${t(!bad.length)}  ⛔ ${String(w).padEnd(4)}px signed out · the chrome on all ${rs.length} public pages belongs to a visitor${bad.length ? ` — ${bad.map((x) => x.page).join(", ")}` : ""}`);
+}
 console.log(`    ${t(keptTo)}  ⛔ and \`?to=\` still carries the destination — GET /work → ${bounce.headers.get("location")}\n`);
 
 if (findings.length) {

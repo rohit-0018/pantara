@@ -182,7 +182,7 @@ number* · **driven in a browser with no session, not by grep.**
 
 ---
 
-- [ ] **P2 · THE CHROME ON A PUBLIC PAGE BELONGS TO A VISITOR**
+- [x] **P2 · THE CHROME ON A PUBLIC PAGE BELONGS TO A VISITOR**
 
 **THE END:** *on all six public pages — `/welcome`, `/enter`, `/forgot`, `/promises`, `/help`,
 `/onboarding` — every control in the shared chrome either does something for a person with no account,

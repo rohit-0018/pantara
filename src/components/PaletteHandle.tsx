@@ -31,6 +31,7 @@
 
 import * as React from "react";
 import { Icon } from "./icons";
+import { useSignedIn } from "./Who";
 
 export const PALETTE_EVENT = "pantara:palette";
 
@@ -40,6 +41,20 @@ export function openPalette() {
 }
 
 export function PaletteHandle() {
+  /* ⛔ ROUND 32 · P2 · IT IS DEAD FOR A VISITOR AND THE CHAIN IS THREE FILES
+     LONG. *`openPalette()` dispatches `PALETTE_EVENT`; the event has exactly ONE
+     listener in the tree, in `Nav`; and `Nav` is mounted only by `Rail`, behind
+     `handle` (round 29 `N1`).* **A stranger pressed a pill reading "Find
+     anywhere, anyone, any job ⌘K" and nothing at all happened.**
+     ⚑ **`P2`'s END gives two answers and this takes the second: it is not on the
+     screen.** *The first — make it work — means a public search over places a
+     visitor may not open, which is `P1`'s refused read-only view wearing a
+     different hat.*
+     ⛔ *It carries `hide-sm` and `globals.css` hides that class at ≤700px, so
+     this was a 1440 fault and ABSENT at 390 — its absence on a phone was never
+     evidence that it was fixed.* */
+  const signedIn = useSignedIn();
+  if (!signedIn) return null;
   return (
     <button
       type="button"

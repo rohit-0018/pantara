@@ -3987,3 +3987,42 @@ page's standard.*
 ⚑ *Also corrected: `welcome/page.tsx`'s `§INVENTED` block claimed "the door is navigable without an
 account" — true when written, killed by `lib/public.ts` on 2026-09-23, unrevisited for a round. And
 the heading read "Twenty places" over a list of twenty-one; it counts the list now.*
+
+---
+
+## ROUND 32 · P2 · THE CHROME ON A PUBLIC PAGE BELONGS TO A VISITOR
+
+**Functional.** ⛔ **`components/Who.tsx` — ONE BOOLEAN, PROVIDED WHERE THE READ ALREADY HAPPENS.**
+*The chrome had to know who is looking and `Shell` may not be the one to ask: round 28 `L5` proved an
+async child of that synchronous shell is a streaming boundary in the header of **every** route, and
+it moved `walk` rule 7 between runs.* **`app/layout.tsx` is already async, already awaits
+`bellState()`, and already wraps the tree in one client provider — so a second one costs nothing and
+`Shell` is untouched.** ⚑ *A second provider rather than a field on the bell's: the bell's value is
+notices and this is who is looking, and two facts with one home is how a fact disagrees with itself.*
+⚑ *And a boolean, not a member — nothing in the chrome needs a handle, and handing a client provider
+the member would put the member in every page's chunk for no reader.*
+
+**Bound to:** *`Shell` being synchronous.* The day it can be async safely, it reads for itself.
+**To reverse:** drop the provider and pass `signedIn` into `Shell` from forty call sites. ⛔ **Then it
+is a prop somebody forgets — which is round 26's whole lesson and the reason `useSignedIn()` defaults
+to FALSE: the failure that leaks nothing.**
+
+**Functional.** ⛔ **THE PHONE SHEET IS THE MEMBER NAV'S PHONE FORM, SO IT GATES THE SAME WAY THE WIDE
+ONE DOES — AND `wayTo` WAS DELIBERATELY NOT USED.** *Round 29 `N1` put `{handle && <Nav …/>}` in
+`Rail`. `MobileNav` mapped all 21 `SURFACES` with no reference to a session, twenty of them bouncing,
+below 900px — which is how most strangers arrive.* **Twenty-one tiles that each lead to a sign-in is
+a navigation that has become a form.** *A visitor already has the public bar — Pantara · Market · How
+it holds · Sign in · Join — and that is the chrome that belongs to them.* **`PaletteHandle` goes for
+the same reason and a stronger one: its only listener is mounted behind a session, so a stranger
+pressed it and NOTHING happened.**
+
+**Bound to:** *the public bar carrying a way in and a way to look around,* which `npm run front`
+asserts on all six pages.
+**To reverse:** wrap both in `wayTo`. ⛔ **Then the phone chrome is twenty-one sign-in prompts and the
+command pill is a search over places the searcher may not open — `P1`'s refused read-only view
+wearing a different hat.**
+
+⛑ **AND THE ROW'S TRAP WAS EXACTLY RIGHT: `npm run door` WOULD HAVE PASSED THIS.** *It looks at
+`aside.rail` only, for three hrefs, in one context at 1440 — where the hamburger is `display:none`
+and the sheet never opens. `door.mjs` now says so in its own header rather than letting its green be
+read as an answer.* ⚑ **Driven both ways: the injury fires at 390 and is silent at 1440.**

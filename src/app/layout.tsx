@@ -7,6 +7,8 @@ import { Rail } from "@/components/Rail";
 import { MotionRoot } from "@/components/MotionRoot";
 import { BellFeed } from "@/components/BellFeed";
 import { bellState } from "@/components/Bell";
+import { Who } from "@/components/Who";
+import { viewer } from "@/lib/db/session";
 import { readNotices } from "@/server/acts/readNotices";
 import { headers } from "next/headers";
 import { PATH_HEADER } from "@/middleware";
@@ -85,6 +87,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
      `await` so nothing is half-done when it fires. */
   if ((await searchParamsOfRequest()) === "root") throw new Error("a deliberate throw in the root layout, so the global boundary can be driven");
   const bell = await bellState();
+  /* ⛔ ROUND 32 · P2 · AND WHO IS LOOKING, READ ONCE, HERE. *The topbar's
+     `MobileNav` and `PaletteHandle` both need it and `Shell` is synchronous on
+     purpose (`L5`). This layout is already async and already wraps the tree in
+     one provider; a second boolean costs nothing and keeps `Shell` untouched.* */
+  const signedIn = !!(await viewer());
   return (
     <html lang="en" className={`${inter.variable} ${archivo.variable} ${jbmono.variable}`}>
       {/* ⛔ ROUND 15 · §M1 · THE RAIL LIVES HERE NOW, NOT IN EVERY PAGE.
@@ -100,12 +107,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           carries the count. */}
       <body>
         <MotionRoot>
+          <Who signedIn={signedIn}>
           <BellFeed value={bell} mark={readNotices}>
           <div className="shell" style={{ minHeight: "100dvh", display: "grid", gridTemplateColumns: "var(--rail) minmax(0,1fr)" }}>
             <Rail />
             {children}
           </div>
           </BellFeed>
+          </Who>
         </MotionRoot>
       </body>
     </html>
