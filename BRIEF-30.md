@@ -72,7 +72,7 @@ with a grey error screen.*
 **DONE WHEN:** a missing page, a thrown page and a thrown root layout each render a Pantara page naming
 what happened and a way on · the root layout cannot take the site down · **driven against a production build (`npm run build && npm start`), because the dev overlay masks a boundary — force a missing page, a thrown page and a thrown root layout, and read what the member sees.**
 
-- [ ] **M3 · A MEMBER WHO JOINS CAN ACTUALLY USE THE PRODUCT**
+- [x] **M3 · A MEMBER WHO JOINS CAN ACTUALLY USE THE PRODUCT**
 
 **THE END:** *a person who joins reaches the screen that proves their address, is told the truth about
 whether a code was sent, and every refusal caused by an unproven address carries the way to fix it.*
