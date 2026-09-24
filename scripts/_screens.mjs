@@ -92,6 +92,13 @@ export const EXAMPLE = {
   /* ⛔ ROUND 25 · J3 · it renders for a member with nothing to prove too,
      which is why it is loadable at all — that page’s own comment carries why. */
   "/verify": "/verify",
+  /* ⛔ ROUND 30 · M2/M6 · THE PROBE IS A REAL ROUTE AND THE TREE SERVES IT.
+     *`app/throw-probe/page.tsx` exists so `error.tsx` and `not-found.tsx` can be
+     driven; with no query it renders an ordinary page and throws nothing, which
+     is the frame every at-rest rule applies to.* ⚑ **`npm run walk` was right to
+     stop on it: a route pattern no gate can load is a route pattern nobody has
+     checked, and it was added in this round without one.** */
+  "/throw-probe": "/throw-probe",
   "/market": "/market",
   "/market/[lens]": "/market/returned",
   "/money": "/money",
