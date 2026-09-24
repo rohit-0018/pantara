@@ -1,6 +1,6 @@
 import { money, present } from "./fmt";
 import { POSTS, POST_BY_ID, DISPUTES } from "./content";
-import { BRICKS, BLOCKS, SOCIETIES, MEMBER_BY_HANDLE, ME, SETTLEMENTS, MEMBERSHIPS } from "./seed";
+import { BRICKS, BLOCKS, SOCIETIES, MEMBER_BY_HANDLE, SETTLEMENTS, MEMBERSHIPS } from "./seed";
 import { NOW, DAY } from "./taxonomy";
 import { neighbours, other } from "./network";
 import type { Post } from "./types";
@@ -24,7 +24,7 @@ export type Lens = "following" | "trending" | "global";
    already accepts its rows the moment the array becomes an argument, and the
    day the default is deleted is the day the seam closes — which is Stage 3 and
    is not this round.**                                                       */
-export function lensFeed(lens: Lens, viewer = ME, posts: Post[] = POSTS): Post[] {
+export function lensFeed(lens: Lens, viewer: string, posts: Post[] = POSTS): Post[] {
   const rooms = MEMBERSHIPS.filter((m) => m.handle === viewer).map((m) => m.society);
   /* objective 18: a post's audience is set on the post. Same object either way. */
   /* ⛔ ROUND THREE W9 · a reply is not a post in the feed. It was appearing at
@@ -221,7 +221,7 @@ export function joinOutsideEvent(instrument: string): string[] {
 /* Wire objective 14: a notification names the row that caused it and stops. */
 export interface Notice { id: string; kind: "like" | "verify" | "offer" | "quote" | "mention"; row: string; at: number; who: string; post?: string }
 
-export function notices(viewer = ME, posts: Post[] = POSTS): Notice[] {
+export function notices(viewer: string, posts: Post[] = POSTS): Notice[] {
   const out: Notice[] = [];
   for (const p of posts) {
     if (p.author === viewer) {

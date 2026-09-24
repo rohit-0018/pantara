@@ -3095,3 +3095,41 @@ caller changes.*
 first time a member links an account.
 **To reverse:** drop the argument. ⛔ **Then every member's Inbox offers them four strangers' emails,
 with the bodies written out, as their own.**
+
+## ROUND 26 · K4 · THE RATCHET BECOMES A RULE — `npm run me`
+
+**Functional.** The gate no longer compares a count to a ceiling. It classes every file as a READER
+or a declared exemption, and **one reader is a failure**.
+
+⛔ **THE INVENTION IS THE FOURTH CLASS: A GENERATOR.** *`BRIEF-26` K4 asks for three exemptions.
+Four files do not read the protagonist the way a surface does — they build the record around her,
+which is `seed.ts`'s class and `seed.ts`'s own stated reason for being exempt.* **Declaring them, each
+naming what it generates, is what lets the reader count reach zero and stay there.** ⚑ *An exemption
+with no reason beside it is how an exemption becomes a habit — the gate said so at the top before
+this row, and every new row obeys it.*
+
+⚑ **AND THE SELFTEST CHANGED SHAPE WITH IT.** *Lowering the ceiling by one tested arithmetic. The
+injury now WRITES A FILE into `src/` that reads the constant, re-runs the gate's own walk — not a
+second copy of the predicate — asserts the file is named, and deletes it in a `finally`.*
+
+**Bound to:** *the record being generated around one member.* When it is not, the four generators
+lose their reason and the list goes back to three.
+**To reverse:** a ceiling. ⛔ **Then a new surface reading the constant passes as long as an older one
+was fixed in the same commit, which is how 56 files became 52 and stayed there for a round.**
+
+## ROUND 26 · K4 · THE HANDLE TRAVELS DOWN THE CLIENT CHAIN — `Rail → Nav → Switcher`
+
+**Functional.** `Nav` takes `me`, passes it to `Switcher`, and `Switcher` draws the progression from
+it — `me ? progressFor(me) : []`. The Rail's credit meter renders only when there is a handle.
+
+⛔ **THE INVENTION IS PASSING IT RATHER THAN LOOKING IT UP.** *`Switcher` is a client component: it
+cannot ask the session, and the obvious fix — an API route for "who am I" — is a network round trip
+on every render of the command palette for a fact the server already had.* **The Rail is a server
+component, it already resolved the viewer for its badges, and the handle is one more prop.**
+⚑ **AND A VISITOR GETS NO METER, by the same rule `J6` set for the badges:** *a zero says "you have
+nothing"; no meter says "this is not about you", which is what a stranger at the door is owed.*
+
+**Bound to:** *the Rail resolving the viewer.* It has since `J6`; if that ever moves, this moves with
+it.
+**To reverse:** look it up in the client. ⛔ **Then every screen carries a fetch for a string the
+server rendered the page with.**

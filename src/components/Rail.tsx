@@ -97,11 +97,15 @@ export async function Rail() {
         <Link href="/" style={{ display: "grid", placeItems: "center", height: "var(--topbar)" }} aria-label="Pantara home">
           <MarkLoop />
         </Link>
-        <Nav counts={counts(handle)} index={findIndex()} />
+        <Nav counts={counts(handle)} me={handle} index={findIndex()} />
       </div>
       <div style={{ display: "grid", justifyItems: "center", gap: 2, padding: "12px 6px 14px" }}>
-        {/* §X1 · what you have left, bottom left, on every screen */}
-        <CreditMeter c={creditsOf()} />
+        {/* §X1 · what you have left, bottom left, on every screen
+            ⛔ ROUND 26 · K4 · and it is the READER's balance. *It read the
+            protagonist's, on every screen, for every member.* ⚑ A visitor with
+            no session gets no meter, by the same rule as the badges above: no
+            figure says "this is not about you", and a zero does not. */}
+        {handle && <CreditMeter c={creditsOf(handle)} />}
         {handle && me && (
           <Link href={`/record/${handle}`} style={{ display: "grid", justifyItems: "center", gap: 5, padding: "6px 4px" }} title={me.name}>
             <Avatar handle={handle} size={30} />

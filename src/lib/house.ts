@@ -1,4 +1,4 @@
-import { BRICKS, MEMBER_BY_HANDLE, ME } from "./seed";
+import { BRICKS, MEMBER_BY_HANDLE } from "./seed";
 import { DOMAINS, DOMAIN_BY_ID, NOW, DAY } from "./taxonomy";
 import { mulberry, hash, int, pick, chance } from "./rng";
 import { visibilityOf, trendOf, observationsFor, LANGUAGE } from "./geo/observe";
@@ -811,7 +811,7 @@ export function flowCost(flow: Flow): number {
   return flow.nodes.reduce((t, n) => t + STEP_BY_KIND[n.kind].cost, 0);
 }
 
-export function isHouse(handle = ME): boolean {
+export function isHouse(handle: string): boolean {
   return MEMBER_BY_HANDLE[handle]?.tier === "house";
 }
 
@@ -819,7 +819,7 @@ export function isHouse(handle = ME): boolean {
    sells it by name, and /clerk loaded for a Standard account with no gate at
    all — full document, working tabs, a live Sign button. The mechanism existed
    for House and was simply never applied to what Operator is sold on. */
-export function isOperator(handle = ME): boolean {
+export function isOperator(handle: string): boolean {
   const t = MEMBER_BY_HANDLE[handle]?.tier;
   return t === "operator" || t === "house";
 }

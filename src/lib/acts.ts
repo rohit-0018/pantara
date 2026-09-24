@@ -27,7 +27,7 @@
    question — what can this person do here — and a second answer would be that
    fault again.** One function, two callers.                                  */
 
-import { ME } from "./seed";
+
 import { MEMBER_BY_HANDLE } from "./seed";
 import type { Brick } from "./types";
 
@@ -68,7 +68,7 @@ export interface Act {
 
 /** ⛔ every act is gated on the member's OWN relationship to the job, which is
  *  the same gate `/brick` uses: `mine`, `issuedByMe`, or neither. */
-export function actsOn(bricks: Brick[], me: string = ME): Act[] {
+export function actsOn(bricks: Brick[], me: string): Act[] {
   const live = bricks.filter(isLive);
   const mine = live.filter((b) => b.holder === me);
   const issued = live.filter((b) => b.issuer === me);
@@ -158,7 +158,7 @@ export interface Waiting {
   why: string;
 }
 
-export function waitingOn(bricks: Brick[], me: string = ME): Waiting[] {
+export function waitingOn(bricks: Brick[], me: string): Waiting[] {
   const by = new Map<string, { n: number; why: Set<string> }>();
   const put = (h: string, why: string) => {
     const r = by.get(h) ?? { n: 0, why: new Set<string>() };
@@ -185,4 +185,4 @@ export function waitingOn(bricks: Brick[], me: string = ME): Waiting[] {
 
 /** ⛔ THE ONE ACT A HERO CARRIES, or null. The same sort, so the hero and the
  *  panel can never disagree about which act is the consequential one. */
-export const firstAct = (bricks: Brick[], me: string = ME): Act | null => actsOn(bricks, me)[0] ?? null;
+export const firstAct = (bricks: Brick[], me: string): Act | null => actsOn(bricks, me)[0] ?? null;

@@ -104,7 +104,34 @@ path.** *The write path is guarded; the read path is not, and the privacy test o
 two-person direct room.* **DONE WHEN:** the leak is closed and **driven with a third member who is not
 in the room** · each surface reads the viewer · the ratchet falls again.
 
-- [ ] **K4 · THE FRONT PAGE AND WHAT REMAINS**
+- [x] **K4 · THE FRONT PAGE AND WHAT REMAINS**
+
+> ✅ **CLOSED — `npm run me` reads `0 file(s) outside the declared list`, down from 37, and ONE is now
+> a failure rather than "more than last time".** *The gate stopped being a ratchet and became a rule:
+> a new surface reading the constant fails the build on the commit that writes it.*
+>
+> ⛔ **§ AUDIT — THIS ROW'S TARGET OF "ONLY ITS THREE DECLARED EXEMPTIONS" IS REFUTED, AND NOT BY WORK
+> LEFT UNDONE.** *Four files do not READ the protagonist the way a surface does — they **GENERATE the
+> record around her**, which is `seed.ts`'s class and `seed.ts`'s own stated reason for being exempt
+> since the gate was written.* **`content.ts` builds every room as `parties = [ME, other]` and every
+> request as `to: ME`; `attach.ts` seeds her four attachments so the owner's control is reachable at
+> all; `outside.ts` is one member's connected mailbox; `Generated.tsx` exists to SAY the record is
+> hers and returns null when the reader IS her.** ⛔ *Round 21 `D4` ruled the boundary and it has not
+> moved: "generating a second life for a second member is not a session change." Emptying those four
+> is emptying the record, which is a round of its own.* ⚑ **So the gate declares a FOURTH CLASS —
+> generators — each naming what it generates, and fails on anything else.**
+>
+> ⚑ **THE METHOD WAS `K1`'s, AND IT PAID FOUR TIMES OVER: REMOVE THE DEFAULT.** *Eleven libraries
+> took `me: string = ME`, and the default is what kept them wrong — `myWork()` with no argument reads
+> as "my work" and compiles for ever.* **Making the parameter required turned one edit into twenty-four
+> compiler errors, every one of them a real call site**, including three in client components that
+> could not ask the session at all: `Rail → Nav → Switcher` now carries the handle down.
+> ⛑ *Found on the way: the tab title said **"My Record"** on the protagonist's record in every
+> member's browser · the rail drew HER credit meter on every screen · `BrickWall` asked `canView` on
+> her behalf, so sixty cards showed every member exactly what she may read · and `answerFor`'s
+> "where your network is thin" counted her confirmed fields and called them yours.*
+> ⚑ *`npm run seed` moved by exactly one row — `attach`'s dead `export { ME }` — and the lock's diff
+> is this commit saying so.*
 
 **THE END:** *nothing outside the exempt three reads the hardcoded protagonist.*
 

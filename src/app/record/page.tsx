@@ -17,14 +17,14 @@ export const metadata = pageMeta("record");
    **That is the cosmetic-versus-real distinction the row asks for: the rail
    already showed two different names.**                                     */
 import { redirect } from "next/navigation";
-import { ME } from "@/lib/seed";
-import { viewer } from "@/lib/db/session";
+import { youAre } from "@/lib/db/session";
 
 export const dynamic = "force-dynamic";
 
 export default async function MyRecord() {
   /* ⛔ THE VIEWER'S OWN RECORD. `ME` remains the fallback and not the answer —
-     it is the record's protagonist, not this request's subject. */
-  const who = await viewer();
-  redirect(`/record/${who?.handle ?? ME}`);
+     it is the record's protagonist, not this request's subject.
+     ⚑ ROUND 26 · K4 · and the fallback is spelled in `db/session.ts`, which is
+     the one file `npm run me` lets name it. */
+  redirect(`/record/${await youAre()}`);
 }

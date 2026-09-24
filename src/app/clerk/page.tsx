@@ -62,7 +62,7 @@ export default async function Clerk({ searchParams }: { searchParams: Promise<SP
   const demoClause = CONTRACTS[0]?.schedule?.find((x) => /depth/i.test(x))
     ?? CONTRACTS[0]?.schedule?.[0];
 
-  if (!isOperator() && !preview) {
+  if (!isOperator(you) && !preview) {
     /* ⛔ 9V V-F3 · WHAT IS BEHIND IT. The gate promised, in its own words,
        that "nothing about what it does is a secret, and you can read all of it
        before you decide" — and kept that promise with a paragraph and three

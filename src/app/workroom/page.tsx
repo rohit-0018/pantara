@@ -169,7 +169,7 @@ export default async function Workroom() {
                   them={MEMBER_BY_HANDLE[next.call.requester === you ? next.call.recipient : next.call.requester]?.name.split(" ")[0] ?? "them"}
                   startedBy={next.call.clerk.by}
                   initial={next.call.clerk.on}
-                  paid={isOperator()}
+                  paid={isOperator(you)}
                 />
               </div>
             )}
@@ -284,7 +284,7 @@ export default async function Workroom() {
                         them={MEMBER_BY_HANDLE[d.call.requester === you ? d.call.recipient : d.call.requester]?.name.split(" ")[0] ?? "them"}
                         startedBy={d.call.clerk.by}
                         initial={d.call.clerk.on}
-                        paid={isOperator()}
+                        paid={isOperator(you)}
                       />
                     )}
                   </React.Fragment>

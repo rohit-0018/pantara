@@ -11,7 +11,7 @@ import type { Brick } from "@/lib/types";
 import { readiness, paySplit } from "@/lib/blocks";
 import { BlockCard } from "./block";
 import { canView } from "@/lib/viewbar";
-import { ME } from "@/lib/seed";
+
 import type { BlockRoll } from "@/lib/blocks";
 
 /* THE WALL — three kinds of object, not one tile in twelve colours.
@@ -271,8 +271,12 @@ function Barred({ b, v }: { b: Brick; v: { needDelivered: number; needStanding: 
   );
 }
 
-export function BrickWall({ bricks, take = false, blocks = [], blockedBy }: {
-  bricks: Brick[]; take?: boolean; blocks?: BlockRoll[]; blockedBy?: string;
+/* ⛔ ROUND 26 · K4 · `canView` DECIDES WHETHER A ROW'S TERMS ARE READABLE, and
+   it was asked on the protagonist's behalf — so a wall of sixty cards showed
+   every member exactly what SHE may read, which is both a leak and a refusal in
+   the same line. */
+export function BrickWall({ bricks, take = false, blocks = [], blockedBy, me }: {
+  bricks: Brick[]; take?: boolean; blocks?: BlockRoll[]; blockedBy?: string; me: string;
 }) {
   const topOpens = bricks.length ? Math.max(...bricks.map((x) => x.opens)) : 0;
   const shaped = bricks.map((b) => ({ b, s: shapeOf(b, topOpens) }));
@@ -326,7 +330,7 @@ export function BrickWall({ bricks, take = false, blocks = [], blockedBy }: {
              first version gave a four-line locked card the 2×3 lead slot and
              drew 400px of empty dashes. A tile is sized by what it SAYS, and a
              barred one says a quarter as much. */
-          const v = canView(b, ME);
+          const v = canView(b, me);
           const c = v.ok ? s.c : 1, r = v.ok ? s.r : 2;
           return (
             <div key={b.code} className={c > 1 ? "bw-cell span2" : "bw-cell"} style={{

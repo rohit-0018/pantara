@@ -3,12 +3,15 @@ import * as React from "react";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Btn } from "./prim";
-import { MEMBER_BY_HANDLE, ACTIVE, ME } from "@/lib/seed";
+import { MEMBER_BY_HANDLE, ACTIVE } from "@/lib/seed";
 import { ago, date } from "@/lib/fmt";
 import type { BrickState } from "@/lib/types";
 
 /** Who a job may be handed to: anybody active who is not you. */
-const CANDIDATES = ACTIVE.map((m) => m.handle).filter((h) => h !== ME).slice(0, 40);
+/* ⛔ ROUND 26 · K4 · the pool a job can be handed to is "anybody but the
+   holder", and the holder is filtered at the point of use below — this list is
+   just the active members. */
+const CANDIDATES = ACTIVE.map((m) => m.handle).slice(0, 40);
 
 /* MOTION SOURCE · the disclosure collapse.
    An element mounts and unmounts under AnimatePresence, animating height and
@@ -333,13 +336,13 @@ function Acts({ code, acts, note, holder }: { code: string; acts: Act[]; note: s
 }
 
 export function WorkActs({
-  code, state, transferable, issuer, at,
-}: { code: string; state: BrickState; transferable: boolean; issuer: string; at?: number }) {
+  code, state, transferable, issuer, at, holder,
+}: { code: string; state: BrickState; transferable: boolean; issuer: string; at?: number; holder: string }) {
   /* `Hand on` is only an act where the job was marked transferable when it was
      issued. Elsewhere it is not disabled — it is absent, for the same reason
      every other illegal act is. */
   const acts = HELD_ACTS[state].filter((a) => a !== "on" || transferable);
-  return <Acts code={code} acts={acts} note={standing(state, "held", issuer, at)} holder={ME} />;
+  return <Acts code={code} acts={acts} note={standing(state, "held", issuer, at)} holder={holder} />;
 }
 
 export function IssuerActs({

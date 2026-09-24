@@ -355,7 +355,7 @@ export default async function MarketLayer({
             })}
           </div>
         ) : (
-          <BrickWall bricks={rows.slice(0, 60)} take={!block.blocked}
+          <BrickWall me={you} bricks={rows.slice(0, 60)} take={!block.blocked}
             blockedBy={block.blocked ? block.overdue[0]?.code : undefined} />
         )}
 

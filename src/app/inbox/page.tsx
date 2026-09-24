@@ -208,7 +208,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<SP
         <InboxView
           outside={brief ? <Outside services={services(you)} messages={mail} brief={brief} contacts={contactsOnPantara(you)} /> : undefined}
           outsideUnread={mail.filter((m) => m.unread).length}
-          loops={Object.fromEntries(openPairs().map((x) => [x.handle, x.n]))}
+          loops={Object.fromEntries(openPairs(you).map((x) => [x.handle, x.n]))}
           calls={CALLS.filter((c) => c.requester === you || c.recipient === you)
             .map((c) => ({ id: c.id, requester: c.requester, recipient: c.recipient, start: c.start }))}
           threads={threads} requests={requests} me={you} open={openOn} />

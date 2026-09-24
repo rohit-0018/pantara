@@ -49,7 +49,9 @@ export interface FeedPost {
   imageHue?: { solid: string; room: string; deep: string };
 }
 
-export function PostCard({ p, served }: { p: FeedPost; served: number }) {
+/* ⛔ ROUND 26 · K4 · `asker` travels from the Wire rather than being looked up
+   here — a card is a client component and cannot ask the session. */
+export function PostCard({ p, served, asker }: { p: FeedPost; served: number; asker: string }) {
   const [open, setOpen] = React.useState(false);
   /* ─── ROUND 21 · D7 · THE LIKE LEAVES THE BROWSER ─────────────────────────
      ⛔ **THIS WAS `setLiked((l) => !l)` AND THE FIGURE WAS `p.post.likes.length
@@ -267,6 +269,7 @@ export function PostCard({ p, served }: { p: FeedPost; served: number }) {
               style={{ overflow: "hidden" }}
             >
               <ActPanel
+                asker={asker}
                 act={act} post={p}
                 onSend={(v, a, sc) => {
                   setSent(v); setAnswer(a ?? null); setAnswerScope(sc ?? ""); setAct(null);
@@ -381,9 +384,10 @@ const isTagged = (s: string) => /(^|\s)@(analyst|pantara)\b/i.test(s);
 type Sent = { line: string; row?: string; written: boolean; why?: string };
 
 function ActPanel({
+  asker,
   act, post, onSend, onCancel,
 }: {
-  act: "reply" | "quote" | "offer"; post: FeedPost;
+  act: "reply" | "quote" | "offer"; post: FeedPost; asker: string;
   onSend: (v: Sent, answer?: AnalystTurn, scope?: string) => void; onCancel: () => void;
 }) {
   const [v, setV] = React.useState(act === "offer" ? "" : "");
@@ -502,7 +506,7 @@ function ActPanel({
               /* the question is what is left once the handle is taken out of it */
               if (tagged) {
                 const ask = v.replace(/(^|\s)@(analyst|pantara)\b/gi, " ").trim();
-                const turn = answerFor(ask, `wire-${post.post.id}`, scope);
+                const turn = answerFor(ask, asker, `wire-${post.post.id}`, scope);
                 onSend({ line, row: got.id, written: true }, turn, scopeLine(scope, rowsIn(scope).length));
               } else onSend({ line, row: got.id, written: true });
               return;

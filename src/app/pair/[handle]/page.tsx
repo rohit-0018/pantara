@@ -4,7 +4,9 @@ import { Shell } from "@/components/Shell";
 import { Label, Panel, Btn, MemberName, StateMark, Empty, Refusal } from "@/components/prim";
 import { Avatar } from "@/components/Picture";
 import { pairWith, openPairs } from "@/lib/pair";
-import { MEMBER_BY_HANDLE, ME } from "@/lib/seed";
+import { MEMBER_BY_HANDLE } from "@/lib/seed";
+import { youAre } from "@/lib/db/session";
+import { hydrate } from "@/lib/db/members";
 import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
 import { totalGbp, money, ago, date } from "@/lib/fmt";
 import { roomMeta } from "@/lib/surfaces";
@@ -42,6 +44,13 @@ const gbp = (v: number) => { const m = money(v); return `£${m.figure}${m.unit}`
    `approvals` — which has always stored the two ticks separately — is what
    makes "who is waiting on whom" readable exactly rather than guessed. */
 export default async function Pair({ params }: { params: Promise<{ handle: string }> }) {
+  /* ⛔ ROUND 26 · K4 · WHOSE THIS IS, READ FROM THE SESSION. *Every figure,
+     list and control below answered for the record's protagonist, so every
+     member met somebody else's life on it.* ⚑ `npm run me` is the ledger of
+     what is left; this file came off it in `K4`. */
+  await hydrate();
+  const you = await youAre();
+
   const { handle } = await params;
   const m = MEMBER_BY_HANDLE[handle];
   if (!m) notFound();
@@ -50,8 +59,8 @@ export default async function Pair({ params }: { params: Promise<{ handle: strin
      then does the useful thing: every counterparty you actually have an open
      loop with, biggest first, each one a real pair. A refusal that leaves you
      on a dead page is only half a refusal. */
-  if (handle === ME) {
-    const mine = openPairs();
+  if (handle === you) {
+    const mine = openPairs(you);
     return (
       <Shell title="You and you" sub="A pair needs two people" hue={SURFACE_HUE.inbox} wide>
         <div style={{ display: "grid", gap: 20, paddingTop: 6 }}>
@@ -86,8 +95,8 @@ export default async function Pair({ params }: { params: Promise<{ handle: strin
     );
   }
 
-  const p = pairWith(handle);
-  const others = openPairs().filter((x) => x.handle !== handle).slice(0, 6);
+  const p = pairWith(handle, you);
+  const others = openPairs(you).filter((x) => x.handle !== handle).slice(0, 6);
   const hue = SURFACE_HUE.inbox;
 
   return (
@@ -165,7 +174,7 @@ export default async function Pair({ params }: { params: Promise<{ handle: strin
                 <Link key={r.id} href={r.brick ? `/brick/${r.brick}` : "/inbox"}>
                   <div className="row-hover pr-row">
                     <span className="fig" style={{ fontSize: 11.5, fontWeight: 700, color: "var(--color-ink-3)", whiteSpace: "nowrap" }}>
-                      {r.from === ME ? "you asked" : "they asked"}
+                      {r.from === you ? "you asked" : "they asked"}
                     </span>
                     <span style={{ fontSize: 13, lineHeight: 1.45 }}>{r.body}</span>
                     <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)", whiteSpace: "nowrap" }}>{ago(r.at)}</span>
@@ -188,7 +197,7 @@ export default async function Pair({ params }: { params: Promise<{ handle: strin
                     <span className="fig" style={{ fontSize: 11.5, fontWeight: 650, color: DOMAIN_HUE[b.domain].deep, whiteSpace: "nowrap" }}>{b.code}</span>
                     <span style={{ fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.title}</span>
                     <span className="fig" style={{ fontSize: 11.5, color: "var(--color-ink-3)", whiteSpace: "nowrap" }}>
-                      {b.issuer === ME ? "you issued" : "you hold"}
+                      {b.issuer === you ? "you issued" : "you hold"}
                     </span>
                     {/* ⛔ THE TWO TICKS, SEPARATELY. `approvals` has always stored
                         them apart and no surface in the product had ever drawn

@@ -15,10 +15,11 @@ import { LensTabs } from "@/components/LensTabs";
 import { WireClock } from "@/components/WireClock";
 import { SpringNum } from "@/components/draw";
 import { Avatar } from "@/components/Picture";
-import { BLOCKS, BRICKS, BRICK_BY_CODE, ME, MEMBERS, MEMBER_BY_HANDLE, SOCIETIES } from "@/lib/seed";
+import { BLOCKS, BRICKS, BRICK_BY_CODE, MEMBERS, MEMBER_BY_HANDLE, SOCIETIES } from "@/lib/seed";
 import { POSTS } from "@/lib/content";
 import { postsFromDb } from "@/lib/db/posts";
-import { viewer } from "@/lib/db/session";
+import { youAre, viewer } from "@/lib/db/session";
+import { hydrate } from "@/lib/db/members";
 import type { Post } from "@/lib/types";
 import { blockRoll } from "@/lib/blocks";
 import { standingOf } from "@/lib/standing";
@@ -53,6 +54,13 @@ function rowWords(row: string): string {
 }
 
 export default async function Wire({ searchParams }: { searchParams: Promise<SP> }) {
+  /* ⛔ ROUND 26 · K4 · WHOSE THIS IS, READ FROM THE SESSION. *Every figure,
+     list and control below answered for the record's protagonist, so every
+     member met somebody else's life on it.* ⚑ `npm run me` is the ledger of
+     what is left; this file came off it in `K4`. */
+  await hydrate();
+  const you = await youAre();
+
   const sp = await searchParams;
   /* ⛔ ROUND THREE W8 · `as Lens` IS NOT VALIDATION. /wire?lens=nonsense
      returned 200, the Everything feed, the Everything tab lit, and no word
@@ -110,14 +118,13 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
      is written by you, and a notice that somebody named you is a fact about a
      row in `post_refs` with your id in it. */
   const who = await viewer();
-  const you = who?.handle ?? ME;
   /* ⛔ ROUND 21 · D8 · ONE PRESENT PER REQUEST, SENT DOWN WITH THE ROWS. Every
      age on this surface is measured against the same instant — the masthead, the
      post and the reply row — so the band and the rows can never disagree, and a
      client re-render cannot land on the other side of a minute boundary. */
   const served = Date.now();
 
-  const full = applyHouseRules(lensFeed(lens, ME, rows));
+  const full = applyHouseRules(lensFeed(lens, you, rows));
   const ordered = full.slice(0, FEED);
   const feed: FeedPost[] = ordered.map((post, i) => {
     const aboveFold = i < FOLD;
@@ -173,7 +180,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
     newest: breakItems.length ? ago(breakItems[0].at) : null,
     window: "last 30 days",
   };
-  const follow = worthFollowing(ME, 4).map((x) => ({
+  const follow = worthFollowing(you, 4).map((x) => ({
     handle: x.handle, name: MEMBER_BY_HANDLE[x.handle]?.name ?? x.handle, why: x.why, short: x.short, s: standingOf(x.handle),
   }));
   const tick = ticker();
@@ -240,7 +247,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
             today={today} reach={reach} tone={SURFACE_HUE.wire.solid} />
         </div>
         <LensTabs hue={SURFACE_HUE.wire} active={lens}
-          lenses={LENSES.map((l) => ({ id: l.id, name: l.name, icon: l.icon, count: applyHouseRules(lensFeed(l.id, ME, rows)).length }))} />
+          lenses={LENSES.map((l) => ({ id: l.id, name: l.name, icon: l.icon, count: applyHouseRules(lensFeed(l.id, you, rows)).length }))} />
       </div>
 
       {/* ⛔ ROUND THREE W15 · THE TAPE WAS 1 300px OVER 972px OF COLUMNS —
@@ -303,7 +310,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
           ) : feed.slice(0, SPLIT).map((f, i) => (
             <Fragment key={f.post.id}>
               {marks[i] && <DayMark label={marks[i]!.label} n={marks[i]!.n} first={i === 0} />}
-              <PostCard p={f} served={served} />
+              <PostCard p={f} served={served} asker={you} />
             </Fragment>
           ))}
         </section>
@@ -389,7 +396,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
           {feed.slice(SPLIT).map((f, i) => (
             <Fragment key={f.post.id}>
               {marks[i + SPLIT] && <DayMark label={marks[i + SPLIT]!.label} n={marks[i + SPLIT]!.n} first={i === 0} />}
-              <PostCard p={f} served={served} />
+              <PostCard p={f} served={served} asker={you} />
             </Fragment>
           ))}
 

@@ -1,4 +1,4 @@
-import { BRICKS, MEMBERS, MEMBER_BY_HANDLE, MEMBERSHIPS, ME } from "./seed";
+import { BRICKS, MEMBERS, MEMBER_BY_HANDLE, MEMBERSHIPS } from "./seed";
 import { edges, other, neighbours } from "./network";
 import { standingOf } from "./standing";
 import { NOW, DAY } from "./taxonomy";

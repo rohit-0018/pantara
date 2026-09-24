@@ -15,8 +15,8 @@ import { Label, Panel, Chip, Btn, Refusal, Empty, MemberName, StateMark, DomainM
 import { Consideration } from "@/components/brick";
 import { SpringNum, Deplete, Stagger, StaggerItem } from "@/components/draw";
 import { Committed } from "@/components/Authored";
-import { BRICKS, ME } from "@/lib/seed";
-import { viewer } from "@/lib/db/session";
+import { BRICKS } from "@/lib/seed";
+import { youAre, viewer } from "@/lib/db/session";
 import { hydrate } from "@/lib/db/members";
 import { NOW, DAY } from "@/lib/taxonomy";
 import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
@@ -45,12 +45,18 @@ function custody(b: Brick, viewer: string): { hand: string; why: string } | null
 }
 
 export default async function MyWork({ searchParams }: { searchParams: Promise<SP> }) {
+  /* ⛔ ROUND 26 · K4 · WHOSE THIS IS, READ FROM THE SESSION. *Every figure,
+     list and control below answered for the record's protagonist, so every
+     member met somebody else's life on it.* ⚑ `npm run me` is the ledger of
+     what is left; this file came off it in `K4`. */
+  await hydrate();
+  const you = await youAre();
+
   /* ⛔ ROUND 23 · G3 · the jobs a member has moved, read back. */
   await hydrateJobs();
   /* ⛔ ROUND 25 · J6 · WHOSE WORK THIS IS. *It was the protagonist's, on the tab
      called My Work, for everybody.* `ME` is the fallback and not the answer. */
   await hydrate();
-  const you = (await viewer())?.handle ?? ME;
   const sp = await searchParams;
   const side = (one(sp, "side") ?? "held") as "held" | "issued";
   const band = one(sp, "band") as BandId | undefined;
@@ -423,7 +429,7 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
                               press — and it has its own set now. */}
                           <span style={{ position: "relative" }}>
                           {b.holder === you ? (
-                            <WorkActs code={b.code} state={b.state} transferable={!!b.transferable}
+                            <WorkActs code={b.code} state={b.state} transferable={!!b.transferable} holder={you}
                               issuer={b.issuer} at={b.deliveredAt ?? b.verifiedAt ?? b.claimedAt} />
                           ) : b.issuer === you ? (
                             <IssuerActs code={b.code} state={b.state} holder={b.holder}

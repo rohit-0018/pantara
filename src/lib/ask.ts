@@ -1,4 +1,4 @@
-import { BRICKS, MEMBER_BY_HANDLE, MEMBERS, MEMBERSHIPS, VENTURES, SOCIETIES, ME } from "./seed";
+import { BRICKS, MEMBER_BY_HANDLE, MEMBERS, MEMBERSHIPS, VENTURES, SOCIETIES } from "./seed";
 import { DOMAINS, DOMAIN_BY_ID } from "./taxonomy";
 import { comparables, typePrice, typeSettlements, THIN } from "./consensus";
 import { PRICE } from "./credits";
@@ -146,7 +146,12 @@ function refusalLine(extra?: string): string {
  * The Analyst's answer to one typed question, read out of the record.
  * Returns a turn ready to render — or a refusal turn, which is also an answer.
  */
-export function answerFor(question: string, id = "a-live", scope: Scope = "everywhere"): AnalystTurn {
+/* ⛔ ROUND 26 · K4 · `asker` IS REQUIRED, AND ONE ANSWER IN THIS FILE NEEDED
+   IT. *"Where your network is thin" counted the fields with confirmed work of
+   the protagonist's, and told whoever asked that those were THEIRS.* **The
+   other answers are about the record and rightly the same for everybody; this
+   one is about the reader, and now says so in its signature.** */
+export function answerFor(question: string, asker: string, id = "a-live", scope: Scope = "everywhere"): AnalystTurn {
   const text = question.trim();
   const t = q(text);
   /* ⛔ THE ROWS ARE NARROWED BEFORE A SINGLE FIGURE IS COMPUTED. Filtering the
@@ -223,7 +228,7 @@ export function answerFor(question: string, id = "a-live", scope: Scope = "every
 
   /* ── where your network is thin ────────────────────────────────────────── */
   if (/\b(missing|gap|gaps|thin|weak|short|nobody|no one)\b/.test(t)) {
-    const mine = new Set(ROWS.filter((b) => (b.holder === ME || b.issuer === ME) && (b.state === "settled" || b.state === "verified")).map((b) => b.domain));
+    const mine = new Set(ROWS.filter((b) => (b.holder === asker || b.issuer === asker) && (b.state === "settled" || b.state === "verified")).map((b) => b.domain));
     const gaps = DOMAINS.filter((d) => !mine.has(d.id));
     if (!gaps.length) return { ...base, body: "You have a confirmed line in every field. There is no gap to name." };
     return {

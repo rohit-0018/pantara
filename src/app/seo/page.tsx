@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { pageMeta } from "@/lib/surfaces";
+import { youAre } from "@/lib/db/session";
+import { hydrate } from "@/lib/db/members";
 import { Shell } from "@/components/Shell";
 import { Doorway } from "@/components/Doorway";
 import { Panel, Label, H, Btn, Refusal, DomainMark } from "@/components/prim";
@@ -24,13 +26,20 @@ const one = (sp: SP, k: string) => (Array.isArray(sp[k]) ? sp[k]![0] : sp[k]) as
 const mfig = (v: number) => { const m = money(v); return `£${m.figure}${m.unit}`; };
 
 export default async function SeoPage({ searchParams }: { searchParams: Promise<SP> }) {
+  /* ⛔ ROUND 26 · K4 · WHOSE THIS IS, READ FROM THE SESSION. *Every figure,
+     list and control below answered for the record's protagonist, so every
+     member met somebody else's life on it.* ⚑ `npm run me` is the ledger of
+     what is left; this file came off it in `K4`. */
+  await hydrate();
+  const you = await youAre();
+
   const sp = await searchParams;
   const hue = SURFACE_HUE.seo;
   const preview = one(sp, "preview") === "1";
   /* ⛔ 9V · WHAT IS BEHIND THE GATE, COUNTED. Figures, never content: how many
      markets are measured, how much search this member never appears in, and how
      many drafts are already waiting — none of which gives away the work. */
-  if (!isHouse() && !preview) {
+  if (!isHouse(you) && !preview) {
     const ms0 = markets(), gs0 = gaps();
     const never = ms0.reduce((t, m) => t + Math.round(m.searches * (1 - m.visibility)), 0);
     return <HouseGate name="SEO & GEO" hue={hue} what="read your own figures and turn the gaps into work" preview="/seo?preview=1"
@@ -44,7 +53,7 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
 
   const ms = markets();
   const gs = gaps();
-  const cr = creditsOf();
+  const cr = creditsOf(you);
   const drafts = gs.flatMap((g) => g.drafts);
   const unposted = drafts.filter((d) => !d.posted);
   const worst = ms[0];
@@ -75,7 +84,7 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
   return (
     <Shell title="SEO & GEO" sub={BUSINESS.name} hue={hue} wide>
       <div style={{ display: "grid", gap: 26, paddingTop: 6 }}>
-        {preview && !isHouse() && (
+        {preview && !isHouse(you) && (
           <div style={{
             display: "flex", justifyContent: "space-between", gap: 14, alignItems: "center", flexWrap: "wrap",
             padding: "12px 17px", borderRadius: "var(--r-card)", background: hue.room, color: hue.deep,

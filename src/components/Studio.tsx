@@ -44,7 +44,7 @@ import { stalledIn, holdingUp, owesElsewhere } from "@/lib/stalled";
 import { Holding } from "./Holding";
 import { AskHere } from "./AskHere";
 import { withFrom } from "@/lib/from";
-import { MEMBER_BY_HANDLE, ME } from "@/lib/seed";
+import { MEMBER_BY_HANDLE } from "@/lib/seed";
 import { projectMoney } from "@/lib/money";
 import { THREADS } from "@/lib/content";
 import { standingOf } from "@/lib/standing";
@@ -108,7 +108,7 @@ export function Studio({ block, bricks, me }: { block: Block; bricks: Brick[]; m
           ACTS, AND THEY ARE THE VIEWER'S. *Round 18 built the reads — the most
           connected thing in the product — and its whole stack carried 0 onAct
           callbacks, 0 API routes and 0 server actions.* */}
-      <Acts bricks={bricks} what="project" primary={false} home={home} me={me} />
+      <Acts bricks={bricks} what="project" primary={false} home={home} me={me ?? ""} />
 
       {/* ⛔ ROUND 20 · W7 · DIRECTLY UNDER WHAT YOU CAN DO, because a job the
           market is refusing IS something you can do — and it is the one thing
@@ -234,7 +234,7 @@ export function Studio({ block, bricks, me }: { block: Block; bricks: Brick[]; m
                       and 32 is the right size beside a 116px band anyway. */}
                   <Avatar handle={p.handle} size={32} />
                   <span>
-                    <b>{m?.name ?? p.handle}{p.handle === ME ? " · you" : ""}</b>
+                    <b>{m?.name ?? p.handle}{p.handle === me ? " · you" : ""}</b>
                     {/* ⛔ ROUND 20 · W10 · CONFIDENCE IS A WIDTH, NOT A SCORE.
                         `standingOf` has always returned a 5–95% credible
                         interval and this line rendered `Math.round(st.score)`
@@ -306,7 +306,8 @@ export function Studio({ block, bricks, me }: { block: Block; bricks: Brick[]; m
           the room this project sits in, or to what the asker can see when it
           sits in none**, and the answer says which. */}
       <AskHere
-        scope={block.society ? { society: block.society } : { member: me ?? ME }}
+        asker={me ?? ""}
+        scope={block.society ? { society: block.society } : { member: me ?? "" }}
         about={block.society ? "the work in this room" : "this project"} />
 
       {/* ── the room ─────────────────────────────────────────────────── */}

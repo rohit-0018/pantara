@@ -1,6 +1,6 @@
 {
   "what": "The seeded record, hashed. `npm run seed` fails when any of this moves. If you MEANT it to move, this file's diff is the commit saying so.",
-  "record": "27840c84a517ab19",
+  "record": "a722d01a4dfc222d",
   "chapters": [
     {
       "chapter": "taxonomy",
@@ -47,8 +47,8 @@
     {
       "chapter": "attach",
       "what": "the attachments on members, bricks and blocks",
-      "rows": 364,
-      "hash": "85266473eda0ac02"
+      "rows": 363,
+      "hash": "b854ad97cf0cb060"
     },
     {
       "chapter": "offers",

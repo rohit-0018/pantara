@@ -11,7 +11,9 @@ import { SURFACES, JOBS, TOTAL_OBJECTIVES } from "@/lib/surfaces";
 import { SURFACE_STATUS } from "@/lib/manifest";
 import { atlas } from "@/lib/atlas";
 import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE, STATE_MEANS, inkOn } from "@/lib/palette";
-import { BRICKS, ME, MEMBER_BY_HANDLE, ACTIVE } from "@/lib/seed";
+import { BRICKS, MEMBER_BY_HANDLE, ACTIVE } from "@/lib/seed";
+import { youAre } from "@/lib/db/session";
+import { hydrate } from "@/lib/db/members";
 import { NOW, DAY, DOMAIN_BY_ID, DOMAINS } from "@/lib/taxonomy";
 import { standingOf } from "@/lib/standing";
 import { edges } from "@/lib/network";
@@ -40,9 +42,20 @@ const LOOP: { state: BrickState; who: string }[] = [
   { state: "settled", who: "The money moves" },
 ];
 
-export default function Home() {
-  const s = standingOf(ME);
-  const mine = BRICKS.filter((b) => b.holder === ME && ["held", "delivered", "disputed"].includes(b.state))
+/* ─── ROUND 26 · K4 · THE FRONT PAGE ───────────────────────────────────────
+   > # ⛔ **THE FIRST SURFACE A MEMBER SEES COMPUTED THEIR STANDING, THEIR WORKLOAD, THEIR OVERDUE JOBS AND THE MONEY OWED TO THEM FROM A CONSTANT.**
+   > *It even greeted them by the protagonist's first name.* **`BRIEF-26`: with
+   > 1000 beta members on a forwardable link, every one of them landing in the
+   > same life is the single largest defect in the product.**
+   ⚑ **AND A FRESH MEMBER'S ANSWER HERE IS ZERO ON EVERY FIGURE, WHICH IS
+   CORRECT.** *"If their trust score is 0 and they have not done any kyc that is
+   normal, as they use their account things will fall into place" — his.*     */
+export default async function Home() {
+  await hydrate();
+  const you = await youAre();
+
+  const s = standingOf(you);
+  const mine = BRICKS.filter((b) => b.holder === you && ["held", "delivered", "disputed"].includes(b.state))
     .sort((a, z) => a.deadline - z.deadline);
   /* ⛔ ROUND THREE ③ · THE INDEX AND THE MARKET COUNTED DIFFERENT THINGS AND
      BOTH CALLED IT "OPEN". `/` read `BRICKS` raw and said 75; `/market` reads
@@ -57,19 +70,19 @@ export default function Home() {
      sitting under a line that will eventually take a `slice`. */
   /* the same definition the rail badge uses, read once: everything you hold
      that has not finished */
-  const heldByMe = BRICKS.filter((b) => b.holder === ME && !["settled", "returned", "expired"].includes(b.state)).length;
-  const overdue = BRICKS.filter((b) => b.holder === ME && ["held", "delivered"].includes(b.state) && b.deadline < NOW).length;
+  const heldByMe = BRICKS.filter((b) => b.holder === you && !["settled", "returned", "expired"].includes(b.state)).length;
+  const overdue = BRICKS.filter((b) => b.holder === you && ["held", "delivered"].includes(b.state) && b.deadline < NOW).length;
   /* delivered by you and not yet settled — the member's own money, which is the
      figure `/work` opens on and the index never carried */
-  const owedToMe = BRICKS.filter((b) => b.holder === ME && ["delivered", "verified"].includes(b.state))
+  const owedToMe = BRICKS.filter((b) => b.holder === you && ["delivered", "verified"].includes(b.state))
     .reduce((t, b) => t + totalGbp(b.consideration), 0);
   /* ⛔ ROUND 26 · K1 · `visibleBricks` NOW TAKES THE VIEWER, AND THIS CALLER
      STILL NAMES THE PROTAGONIST ON PURPOSE. *The front page computes standing,
      workload, overdue and money owed from the constant — all of it, not this
-     one line — and `K4` is the row that owns it.* **Passing `ME` here is the
+     one line — and `K4` is the row that owns it.* **Passing `you` here is the
      honest reading of what this page is today; a default parameter would have
      hidden it.** */
-  const open = visibleBricks(ME).filter((b) => b.state === "open");
+  const open = visibleBricks(you).filter((b) => b.state === "open");
   const openNow = [...open].sort((a, z) => z.opens - a.opens).slice(0, 10);
   const settled = BRICKS.filter((b) => b.state === "settled");
   const settledValue = settled.reduce((t, b) => t + totalGbp(b.consideration), 0);
@@ -111,7 +124,7 @@ export default function Home() {
 
   /* ⛔ ROUND 18 · S5 · one live fact per place, from the one file that defines
      them. Keyed here so the map does not walk a twenty-row array per chip. */
-  const live = Object.fromEntries(atlas().map((a) => [a.slug, a]));
+  const live = Object.fromEntries(atlas(you).map((a) => [a.slug, a]));
   const built = SURFACES.filter((x) => SURFACE_STATUS[x.slug].status === "built").length;
   const partial = SURFACES.filter((x) => SURFACE_STATUS[x.slug].status === "partial").length;
 
@@ -122,7 +135,8 @@ export default function Home() {
           moved — so a member who is not them reads somebody else's figures
           here. Saying so is the only honest thing this round can do, and the
           sentence names what puts their own rows on it. */}
-      <Generated what="home" does="you have a row of your own" />
+      <Generated what="home" does="you have a row of your own"
+        yours="Your standing, your workload, what you are owed and every figure on the map below" />
       <div style={{ display: "grid", gap: "var(--room-y)", paddingTop: 6 }}>
 
         {/* ── The hero room ─────────────────────────────────────────────── */}
@@ -216,7 +230,7 @@ export default function Home() {
                         `SpringNum` wraps `AnimateNumber` and keeps this product's
                         compact formatter, so £418,000 reads "£418k" and not
                         "418K". */}
-                    <b>{MEMBER_BY_HANDLE[ME]?.name?.split(" ")[0] ?? "You"}</b>
+                    <b>{MEMBER_BY_HANDLE[you]?.name?.split(" ")[0] ?? "You"}</b>
                     {overdue > 0 && (
                       <em><SpringNum value={overdue} size={13} weight={700} tone="var(--color-delivered)" /> overdue</em>
                     )}

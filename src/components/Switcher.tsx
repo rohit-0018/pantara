@@ -34,12 +34,14 @@ import { Icon, type IconName } from "./icons";
    see is a wall. */
 
 export function Switcher({
-  open, onClose, rail = [], onRail, index = [],
-}: { open: boolean; onClose: () => void; rail?: string[]; onRail?: (v: string[]) => void; index?: Hit[] }) {
+  open, onClose, rail = [], onRail, index = [], me,
+}: { open: boolean; onClose: () => void; rail?: string[]; onRail?: (v: string[]) => void; index?: Hit[]; me?: string | null }) {
   const reduced = useReducedMotion();
   const [q, setQ] = React.useState("");
   const [mounted, setMounted] = React.useState(false);
-  const prog = React.useMemo(() => progressFor(), []);
+  /* ⛔ ROUND 26 · K4 · the progression is the READER's, and a visitor has none
+     — every stage then draws as not reached, which is the truth. */
+  const prog = React.useMemo(() => (me ? progressFor(me) : []), [me]);
   React.useEffect(() => setMounted(true), []);
 
   React.useEffect(() => {

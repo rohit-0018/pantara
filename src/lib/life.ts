@@ -1,4 +1,4 @@
-import { MEMBERS, MEMBER_BY_HANDLE, BRICKS, ME } from "./seed";
+import { MEMBERS, MEMBER_BY_HANDLE, BRICKS } from "./seed";
 import { neighbours, other } from "./network";
 import { standingOf } from "./standing";
 import { mulberry, hash, some, pick } from "./rng";

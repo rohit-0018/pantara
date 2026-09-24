@@ -1,4 +1,4 @@
-import { BRICKS, SETTLEMENTS, ME, MEMBER_BY_HANDLE } from "./seed";
+import { BRICKS, SETTLEMENTS, MEMBER_BY_HANDLE } from "./seed";
 import { DISPUTES } from "./content";
 import { NOW, DAY } from "./taxonomy";
 import type { AssetKind, Brick, ConsiderationPart } from "./types";

@@ -1,6 +1,6 @@
 import { METERING } from "./content";
 import { CAPS, tierOf } from "./escalation";
-import { ME } from "./seed";
+
 import { NOW, DAY } from "./taxonomy";
 import { SURFACE_HUE } from "./palette";
 import type { Meter, MeteringRow } from "./types";
@@ -67,7 +67,7 @@ const HUE: Record<Meter, string> = {
   flows: SURFACE_HUE.flows.solid,
 };
 
-export function creditsOf(handle = ME, days = 30): Credits {
+export function creditsOf(handle: string, days = 30): Credits {
   const since = NOW - days * DAY;
   const mine = METERING.filter((m) => m.handle === handle && m.at > since);
   const spent = mine.reduce((t, m) => t + m.cost, 0);

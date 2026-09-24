@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { pageMeta, PLAIN } from "@/lib/surfaces";
+import { youAre } from "@/lib/db/session";
+import { hydrate } from "@/lib/db/members";
 import { Shell } from "@/components/Shell";
 import { Doorway } from "@/components/Doorway";
 import { Room, Shelf } from "@/components/Room";
@@ -31,6 +33,11 @@ type SP = Record<string, string | string[] | undefined>;
 const one = (sp: SP, k: string) => (Array.isArray(sp[k]) ? sp[k]![0] : sp[k]) as string | undefined;
 
 export default async function Consensus({ searchParams }: { searchParams: Promise<SP> }) {
+  /* ⛔ ROUND 26 · K4 · the board itself is the whole market and rightly the same
+     for everybody; what is NOT the same is whether the reader is an operator,
+     and that gate read the protagonist's tier. */
+  await hydrate();
+  const you = await youAre();
   const sp = await searchParams;
   const focus = one(sp, "d") as DomainId | undefined;
   const hue = focus ? DOMAIN_HUE[focus] : SURFACE_HUE.consensus;
@@ -166,7 +173,7 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
             Where the money goes against where the work goes
           </H>
           <Panel>
-            {isOperator() ? (
+            {isOperator(you) ? (
               <div style={{ display: "grid", gap: 12 }}>
                 {valueAgainstWork().map((r) => (
                   <Link key={r.domain} href={`/market?d=${r.domain}`} className="hoverable"

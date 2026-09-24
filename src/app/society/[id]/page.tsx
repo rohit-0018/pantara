@@ -11,7 +11,9 @@ import { BlockCard } from "@/components/block";
 import { blockRoll } from "@/lib/blocks";
 import { SpringNum, StackBar, Columns } from "@/components/draw";
 import { Avatar } from "@/components/Picture";
-import { SOCIETIES, MEMBERSHIPS, APPLICATIONS, ME, BRICKS, MEMBER_BY_HANDLE } from "@/lib/seed";
+import { SOCIETIES, MEMBERSHIPS, APPLICATIONS, BRICKS, MEMBER_BY_HANDLE } from "@/lib/seed";
+import { youAre } from "@/lib/db/session";
+import { hydrate } from "@/lib/db/members";
 import { ADMIN_TRAIL, THREADS } from "@/lib/content";
 import { standingOf, domainsWorked } from "@/lib/standing";
 import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
@@ -36,13 +38,20 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 export const dynamic = "force-dynamic";
 
 export default async function Society({ params }: { params: Promise<{ id: string }> }) {
+  /* ⛔ ROUND 26 · K4 · WHOSE THIS IS, READ FROM THE SESSION. *Every figure,
+     list and control below answered for the record's protagonist, so every
+     member met somebody else's life on it.* ⚑ `npm run me` is the ledger of
+     what is left; this file came off it in `K4`. */
+  await hydrate();
+  const you = await youAre();
+
   const { id } = await params;
   const s = SOCIETIES.find((x) => x.id === id);
   if (!s) notFound();
   const hue = SURFACE_HUE.societies;
 
   const roster = MEMBERSHIPS.filter((m) => m.society === id);
-  const meIn = roster.find((m) => m.handle === ME);
+  const meIn = roster.find((m) => m.handle === you);
   const isAdmin = meIn?.role === "admin" || meIn?.role === "owner";
   const apps = APPLICATIONS.filter((a) => a.society === id);
   const jobs = BRICKS.filter((b) => b.society === id);
@@ -54,7 +63,7 @@ export default async function Society({ params }: { params: Promise<{ id: string
   /* Both walls are conditions on the read. An outsider gets null, not zero. */
   const canSeeMembers = !s.hideMembers || !!meIn;
   const canSeeContent = s.contentWall === "public" || (s.contentWall === "members" && !!meIn) || (s.contentWall === "admins" && isAdmin);
-  const mySt = standingOf(ME);
+  const mySt = standingOf(you);
   /* ⛔ ROUND NINE · THE DOOR ASSERTED A CLAUSE IT NEVER EVALUATED.
      A bar has FIVE clauses — `minDelivered`, `minStanding`, `domains`,
      `capital`, `entityKind` — and two were tested. The other three were
@@ -68,8 +77,8 @@ export default async function Society({ params }: { params: Promise<{ id: string
      anybody. Every clause is read now, and a refusal names the FIRST one that
      failed and nothing else — which is what the panel beneath it has always
      claimed to do. */
-  const meM = MEMBER_BY_HANDLE[ME];
-  const myDomains = domainsWorked(ME);
+  const meM = MEMBER_BY_HANDLE[you];
+  const myDomains = domainsWorked(you);
   const clauses = s.bar ? [
     { ok: mySt.delivered >= s.bar.minDelivered, say: `jobs confirmed ≥ ${s.bar.minDelivered}` },
     { ok: mySt.score >= s.bar.minStanding, say: `standing ≥ ${s.bar.minStanding}` },

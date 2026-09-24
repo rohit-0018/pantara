@@ -5,7 +5,9 @@ import { LayerBar, LayerHead } from "@/components/Layer";
 import { Panel, Empty, Btn } from "@/components/prim";
 import { FollowRow } from "@/components/Follow";
 import { followersOf, followingOf, isFollowing, suggestions } from "@/lib/social";
-import { ME, MEMBER_BY_HANDLE, BRICKS } from "@/lib/seed";
+import { MEMBER_BY_HANDLE, BRICKS } from "@/lib/seed";
+import { youAre } from "@/lib/db/session";
+import { hydrate } from "@/lib/db/members";
 import { standingOf } from "@/lib/standing";
 import { SURFACE_HUE } from "@/lib/palette";
 import { roomMeta } from "@/lib/surfaces";
@@ -34,6 +36,13 @@ export function generateStaticParams() { return []; }
 const LIST_CAP = 48;
 
 export default async function RecordList({ params }: { params: Promise<{ handle: string; list: string }> }) {
+  /* ⛔ ROUND 26 · K4 · WHOSE THIS IS, READ FROM THE SESSION. *Every figure,
+     list and control below answered for the record's protagonist, so every
+     member met somebody else's life on it.* ⚑ `npm run me` is the ledger of
+     what is left; this file came off it in `K4`. */
+  await hydrate();
+  const you = await youAre();
+
   const { handle, list } = await params;
   const meta = LISTS.find((l) => l.id === list);
   const m = MEMBER_BY_HANDLE[handle];
@@ -41,7 +50,7 @@ export default async function RecordList({ params }: { params: Promise<{ handle:
 
   const hue = SURFACE_HUE.record;
   const rows = meta.id === "followers" ? followersOf(handle) : followingOf(handle);
-  const alsoNew = meta.id === "followers" ? suggestions(ME, 4) : [];
+  const alsoNew = meta.id === "followers" ? suggestions(you, 4) : [];
 
   return (
     <Shell title={m.name} sub={meta.name} hue={hue} wide>
@@ -73,7 +82,7 @@ export default async function RecordList({ params }: { params: Promise<{ handle:
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(290px, 1fr))", gap: 12 }}>
             {rows.slice(0, LIST_CAP).map((h, i) => (
               <div key={h} className="arrive" style={{ ["--delay" as string]: `${Math.min(i * 18, 220)}ms` }}>
-                <FollowRow handle={h} me={ME} initial={isFollowing(ME, h)}
+                <FollowRow handle={h} me={you} initial={isFollowing(you, h)}
                   name={MEMBER_BY_HANDLE[h]?.name ?? h}
                   bio={MEMBER_BY_HANDLE[h]?.bio ?? ""}
                   standing={standingOf(h)?.delivered ? String(standingOf(h)!.score) : "no record"}
@@ -91,7 +100,7 @@ export default async function RecordList({ params }: { params: Promise<{ handle:
             </span>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(290px, 1fr))", gap: 12 }}>
               {alsoNew.map((h) => (
-                <FollowRow key={h} handle={h} me={ME} initial={false}
+                <FollowRow key={h} handle={h} me={you} initial={false}
                   name={MEMBER_BY_HANDLE[h]?.name ?? h}
                   bio={MEMBER_BY_HANDLE[h]?.bio ?? ""}
                   standing={standingOf(h)?.delivered ? String(standingOf(h)!.score) : "no record"}

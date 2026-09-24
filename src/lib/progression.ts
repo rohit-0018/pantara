@@ -1,4 +1,4 @@
-import { MEMBER_BY_HANDLE, BRICKS, ME } from "./seed";
+import { MEMBER_BY_HANDLE, BRICKS } from "./seed";
 import { standingOf } from "./standing";
 import type { Tier } from "./escalation";
 import { PRICE_OF } from "./pricing";
@@ -102,7 +102,7 @@ export interface Reached {
   detail: string;
 }
 
-export function progressFor(handle = ME): Reached[] {
+export function progressFor(handle: string): Reached[] {
   const m = MEMBER_BY_HANDLE[handle];
   const s = standingOf(handle);
   const holds = BRICKS.some((b) => b.holder === handle);

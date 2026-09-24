@@ -16,7 +16,7 @@
    verify. The seeded default is read from what this member has actually
    delivered, so the form is never blank and never invented. */
 
-import { BRICKS, MEMBER_BY_HANDLE, ME } from "./seed";
+import { BRICKS, MEMBER_BY_HANDLE } from "./seed";
 import { NOW, DAY } from "./taxonomy";
 import { paySplit, readiness } from "./blocks";
 import { totalGbp } from "./fmt";
@@ -25,7 +25,7 @@ import type { Acceptance, AssetKind, Brick, DomainId, PaymentTiming } from "./ty
 export const ACCEPT_KEY = "pantara.accept.v1";
 
 /** What the record already says this member takes. The form opens on the truth. */
-export function defaultAcceptance(handle = ME): Acceptance {
+export function defaultAcceptance(handle: string): Acceptance {
   const held = BRICKS.filter((b) => b.holder === handle);
   const closed = held.filter((b) => b.state === "settled" || b.state === "verified");
   const from = closed.length >= 3 ? closed : held;
@@ -52,7 +52,7 @@ export function defaultAcceptance(handle = ME): Acceptance {
   };
 }
 
-export function readAcceptance(handle = ME): Acceptance {
+export function readAcceptance(handle: string): Acceptance {
   if (typeof window === "undefined") return defaultAcceptance(handle);
   try {
     const raw = window.localStorage.getItem(ACCEPT_KEY);

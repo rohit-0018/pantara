@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { hydrateJobs } from "@/lib/db/jobs";
-import { viewer } from "@/lib/db/session";
+import { youAre, viewer } from "@/lib/db/session";
+import { hydrate } from "@/lib/db/members";
 import { notFound } from "next/navigation";
 import { Shell } from "@/components/Shell";
 import { KeyLine } from "@/components/Follow";
@@ -10,7 +11,7 @@ import { Label, H, Panel, Chip, Btn, MemberName, Money, StateMark, DomainMark } 
 import { BrickCard } from "@/components/brick";
 import { SpringNum, StackBar } from "@/components/draw";
 import { Avatar } from "@/components/Picture";
-import { VENTURES, BRICKS, ME } from "@/lib/seed";
+import { VENTURES, BRICKS } from "@/lib/seed";
 import { THREADS } from "@/lib/content";
 import { JURISDICTION_NAME } from "@/lib/taxonomy";
 import { DOMAIN_HUE, STATE_HUE, SURFACE_HUE } from "@/lib/palette";
@@ -42,10 +43,15 @@ export default async function Venture({ params, searchParams }: {
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  /* ⛔ ROUND 26 · K4 · WHOSE THIS IS, READ FROM THE SESSION. *Every figure,
+     list and control below answered for the record's protagonist, so every
+     member met somebody else's life on it.* ⚑ `npm run me` is the ledger of
+     what is left; this file came off it in `K4`. */
+  await hydrate();
+  const you = await youAre();
+
   /* ⛔ ROUND 23 · G6 · the acts on this wall are the viewer's. */
   await hydrateJobs();
-  const whoV = await viewer();
-  const you = whoV?.handle ?? ME;
   const { id } = await params;
   /* ⛔ ROUND 14 · S2 · THE PAGE HAD NO CONTROL ON IT AT ALL.
      `npm run measure` drives the first pressable thing on every route and
@@ -264,9 +270,9 @@ export default async function Venture({ params, searchParams }: {
                        separated by a hairline, which is what a list has always
                        used. */
                     gap: 14, alignItems: "center", padding: "13px 18px",
-                    borderRadius: b.issuer === ME || b.holder === ME ? "var(--r-sm)" : 0,
-                    background: b.issuer === ME || b.holder === ME ? "var(--color-sunk)" : "transparent",
-                    boxShadow: b.issuer === ME || b.holder === ME ? "none" : "inset 0 -1px 0 var(--color-line-2)",
+                    borderRadius: b.issuer === you || b.holder === you ? "var(--r-sm)" : 0,
+                    background: b.issuer === you || b.holder === you ? "var(--color-sunk)" : "transparent",
+                    boxShadow: b.issuer === you || b.holder === you ? "none" : "inset 0 -1px 0 var(--color-line-2)",
                   }}>
                     {/* ⛔ ROUND 13 · F3 · THE 26px STATE SQUARE IS GONE AND
                         NOTHING TOOK ITS PLACE, WHICH IS THE POINT. It drew a

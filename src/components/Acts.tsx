@@ -29,7 +29,7 @@ import { ActBtn } from "./ActBtn";
 import { Label, H, Panel, StateMark } from "./prim";
 import { Avatar } from "./Picture";
 import { type Act, actsOn, waitingOn, isLive } from "@/lib/acts";
-import { ME } from "@/lib/seed";
+
 import { until } from "@/lib/fmt";
 import { withFrom } from "@/lib/from";
 import type { Brick } from "@/lib/types";
@@ -72,7 +72,7 @@ export async function performAct(id: Act["id"], codes: string[]): Promise<{ ok: 
   return { ok: true, says: done.length === 1 ? `Done — ${done[0]}.` : `Done — ${done.length} jobs: ${done.slice(0, 3).join(" · ")}${done.length > 3 ? " …" : ""}.` };
 }
 
-export function Acts({ bricks, what, primary = true, home, me }: { bricks: Brick[]; what: "project" | "venture"; primary?: boolean; home?: string; me?: string }) {
+export function Acts({ bricks, what, primary = true, home, me }: { bricks: Brick[]; what: "project" | "venture"; primary?: boolean; home?: string; me: string }) {
   /* ⛔ ROUND 19 · S2 · the jobs and the people this panel opens carry the way
      back to the surface that opened them. */
   const out = (href: string) => (home ? withFrom(href, home) : href);
@@ -81,7 +81,7 @@ export function Acts({ bricks, what, primary = true, home, me }: { bricks: Brick
      the protagonist's controls, which is the third surface in this round to
      have done it. */
   const acts = actsOn(bricks, me);
-  const waits = waitingOn(bricks);
+  const waits = waitingOn(bricks, me);
   const live = bricks.filter(isLive).length;
   const [first, ...rest] = acts;
 
@@ -165,7 +165,7 @@ export function Acts({ bricks, what, primary = true, home, me }: { bricks: Brick
                   <Link key={w.handle} href={out(`/record/${w.handle}`)} className="ac-wait">
                     <Avatar handle={w.handle} size={30} />
                     <span>
-                      <b>{w.name}{w.handle === ME ? " · you" : ""}</b>
+                      <b>{w.name}{w.handle === me ? " · you" : ""}</b>
                       <i><b className="fig">{w.n}</b> {w.n === 1 ? "job" : "jobs"} — {w.why}</i>
                     </span>
                   </Link>

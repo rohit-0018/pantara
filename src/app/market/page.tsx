@@ -636,13 +636,13 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
             rows.length > 24 ? (
               <MoreWall
                 count={Math.min(rows.length, 60) - 24}
-                first={<BrickWall key="first" bricks={rows.slice(0, 24)} take={!block.blocked}
+                first={<BrickWall key="first" me={you} bricks={rows.slice(0, 24)} take={!block.blocked}
                   blockedBy={block.blocked ? block.overdue[0]?.code : undefined} blocks={wallBlocks} />}
-                rest={<BrickWall key="rest" bricks={rows.slice(24, 60)} take={!block.blocked}
+                rest={<BrickWall key="rest" me={you} bricks={rows.slice(24, 60)} take={!block.blocked}
                   blockedBy={block.blocked ? block.overdue[0]?.code : undefined} />}
               />
             ) : (
-            <BrickWall bricks={rows.slice(0, 60)} take={!block.blocked}
+            <BrickWall me={you} bricks={rows.slice(0, 60)} take={!block.blocked}
               blockedBy={block.blocked ? block.overdue[0]?.code : undefined} blocks={wallBlocks} />
             )
           )}

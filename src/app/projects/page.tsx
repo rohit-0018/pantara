@@ -4,7 +4,9 @@ import { Shell } from "@/components/Shell";
 import { Doorway } from "@/components/Doorway";
 import { Label, H, Btn, Empty, DomainMark } from "@/components/prim";
 import { Avatar } from "@/components/Picture";
-import { BLOCKS, BRICKS, ME, MEMBER_BY_HANDLE } from "@/lib/seed";
+import { BLOCKS, BRICKS, MEMBER_BY_HANDLE } from "@/lib/seed";
+import { youAre } from "@/lib/db/session";
+import { hydrate } from "@/lib/db/members";
 import { blockRoll } from "@/lib/blocks";
 import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
 import { NOW, DAY } from "@/lib/taxonomy";
@@ -39,19 +41,26 @@ const day = (t: number) => new Date(t).toISOString().slice(0, 10);
    answers neither**, and an index that sorted by size would bury the one job
    that is actually stuck on you under sixteen that are not. */
 export default async function ProjectsPage() {
+  /* ⛔ ROUND 26 · K4 · WHOSE THIS IS, READ FROM THE SESSION. *Every figure,
+     list and control below answered for the record's protagonist, so every
+     member met somebody else's life on it.* ⚑ `npm run me` is the ledger of
+     what is left; this file came off it in `K4`. */
+  await hydrate();
+  const you = await youAre();
+
   const hue = SURFACE_HUE.make;
 
   const mine = BLOCKS
     .map((b) => blockRoll(b.id))
     .filter((r): r is NonNullable<typeof r> => !!r)
-    .filter((r) => r.block.owner === ME || r.bricks.some((x) => x.holder === ME || x.issuer === ME))
+    .filter((r) => r.block.owner === you || r.bricks.some((x) => x.holder === you || x.issuer === you))
     .map((r) => {
       /* ⛔ WAITING ON YOU: a job you hold that the clock is on, or a job you
          issued whose holder has handed it over and is waiting for your tick.
          Both are acts only you can perform. */
       const yoursToDo = r.bricks.filter((b) =>
-        (b.holder === ME && (b.state === "held" || b.state === "open"))
-        || (b.issuer === ME && b.state === "delivered" && !b.approvals.issuer));
+        (b.holder === you && (b.state === "held" || b.state === "open"))
+        || (b.issuer === you && b.state === "delivered" && !b.approvals.issuer));
       const theirs = r.bricks.filter((b) =>
         !yoursToDo.includes(b) && !["settled", "verified", "expired", "returned"].includes(b.state));
       const open = r.bricks.filter((b) => !["settled", "verified", "expired", "returned"].includes(b.state));
@@ -142,7 +151,7 @@ export default async function ProjectsPage() {
                       {r.people.length
                         ? `${r.people.length} ${r.people.length === 1 ? "person holds" : "people hold"} work in it`
                         : "nobody has taken anything yet"}
-                      {r.block.owner !== ME && ` · ${MEMBER_BY_HANDLE[r.block.owner]?.name?.split(" ")[0] ?? r.block.owner} runs it`}
+                      {r.block.owner !== you && ` · ${MEMBER_BY_HANDLE[r.block.owner]?.name?.split(" ")[0] ?? r.block.owner} runs it`}
                     </i>
                   </span>
                 </Link>

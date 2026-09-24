@@ -8,7 +8,9 @@ import { TheLine } from "@/components/TheLine";
 import { Label, H, Panel, Chip, Btn, Refusal, Seal, Money, MemberName, StateMark, DomainMark } from "@/components/prim";
 import { SpringNum, Columns, StackBar } from "@/components/draw";
 import { REPORTS, DISPUTES, BLOCKED_PAIRS, RATE_LIMITS, ADMIN_TRAIL } from "@/lib/content";
-import { BRICKS, BRICK_BY_CODE, MEMBER_BY_HANDLE, ME, APPROVALS } from "@/lib/seed";
+import { BRICKS, BRICK_BY_CODE, MEMBER_BY_HANDLE, APPROVALS } from "@/lib/seed";
+import { youAre } from "@/lib/db/session";
+import { hydrate } from "@/lib/db/members";
 import { SURFACE_HUE, STATE_HUE, DOMAIN_HUE } from "@/lib/palette";
 import { ringPairs } from "@/lib/rings";
 import { date, dateLong, totalGbp , money } from "@/lib/fmt";
@@ -57,13 +59,20 @@ function Reports({ of }: { of: string }) {
   );
 }
 
-export default function Trust() {
+export default async function Trust() {
+  /* ⛔ ROUND 26 · K4 · WHOSE THIS IS, READ FROM THE SESSION. *Every figure,
+     list and control below answered for the record's protagonist, so every
+     member met somebody else's life on it.* ⚑ `npm run me` is the ledger of
+     what is left; this file came off it in `K4`. */
+  await hydrate();
+  const you = await youAre();
+
   /* §M8 · the appeal, computed on the server so the resting page already holds
      every window and every verdict. */
   const decisionRows = decisions();
   const seeded = seededAppeals();
   const verdicts: Record<string, Verdict> = Object.fromEntries(
-    decisionRows.map((d) => [d.id, mayAppeal(d, ME, seeded)]),
+    decisionRows.map((d) => [d.id, mayAppeal(d, you, seeded)]),
   );
   const hue = SURFACE_HUE.trust;
   /* ⛔ ROUND THREE T6 · THE MOST COLOURFUL OBJECT ON THE TAB WAS THE ONE PLACE
@@ -117,7 +126,7 @@ export default function Trust() {
   /* T1 · the reader's own disputes lead, then the live ones, then the decided */
   const isMine = (d: (typeof DISPUTES)[number]) => {
     const b = BRICK_BY_CODE[d.brick];
-    return d.raisedBy === ME || d.against === ME || b?.holder === ME || b?.issuer === ME;
+    return d.raisedBy === you || d.against === you || b?.holder === you || b?.issuer === you;
   };
   const mine = DISPUTES.filter(isMine);
   const shownDisputes = [...DISPUTES]
@@ -322,7 +331,7 @@ export default function Trust() {
                 still applies to them. `lib/appeal.ts` holds why it could not be
                 built until the appeal came out of the report's outcome enum. */}
             <Panel>
-              <Appeals decisions={decisionRows} verdicts={verdicts} seeded={seeded} me={ME} />
+              <Appeals decisions={decisionRows} verdicts={verdicts} seeded={seeded} me={you} />
             </Panel>
 
             <section id="restricted" style={{ display: "grid", gap: 14, scrollMarginTop: 76 }}>

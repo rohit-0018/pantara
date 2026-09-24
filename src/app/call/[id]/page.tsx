@@ -186,7 +186,7 @@ export default async function CallPage({ params }: { params: Promise<{ id: strin
             them={theirName.split(" ")[0]}
             startedBy={call.clerk.by}
             initial={call.clerk.on}
-            paid={isOperator()} />
+            paid={isOperator(you)} />
         )}
 
         {/* ⛔ WHAT WAS SETTLED, IF ANYTHING. The Workroom's headline is

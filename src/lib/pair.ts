@@ -1,4 +1,4 @@
-import { BRICKS, MEMBER_BY_HANDLE, ME } from "./seed";
+import { BRICKS, MEMBER_BY_HANDLE } from "./seed";
 import { REQUESTS, THREADS } from "./content";
 import { totalGbp } from "./fmt";
 import type { Brick, RequestRow, Thread } from "./types";
@@ -18,7 +18,7 @@ import type { Brick, RequestRow, Thread } from "./types";
 
 export type PairSide = { n: number; gbp: number; what: string[] };
 
-export function pairWith(them: string, me = ME) {
+export function pairWith(them: string, me: string) {
   const both = (a?: string | null, b?: string | null) =>
     (a === me && b === them) || (a === them && b === me);
 
@@ -76,7 +76,7 @@ export function pairWith(them: string, me = ME) {
 }
 
 /** Everybody this member has an OPEN loop with, biggest first. */
-export function openPairs(me = ME): { handle: string; n: number; gbp: number }[] {
+export function openPairs(me: string): { handle: string; n: number; gbp: number }[] {
   const by = new Map<string, { n: number; gbp: number }>();
   const add = (h: string, gbp: number) => {
     const x = by.get(h) ?? { n: 0, gbp: 0 };

@@ -29,7 +29,9 @@ const gbpShort = (v: number) => { const m = money(v); return `£${m.figure}${m.u
 const day = (t: number) => new Date(t).toISOString().slice(0, 10);
 const since = (t: number) => Math.max(0, Math.round((NOW - t) / DAY));
 
-export function Floor({ rows }: { rows: FloorRow[] }) {
+/* ⛔ ROUND 26 · K4 · the one project branch mounts `Acts`, and an act belongs
+   to somebody. The Workshop knows who; it says so. */
+export function Floor({ rows, me }: { rows: FloorRow[]; me: string }) {
   const yours = rows.filter((r) => r.yours > 0);
 
   /* ⛔ ONE PROJECT IS NOT AN INDEX. Open it, here, with its acts. */
@@ -40,7 +42,7 @@ export function Floor({ rows }: { rows: FloorRow[] }) {
         <H level={2} sub={`The one project you are in${r.owner ? ", and you run it" : ""}. ${r.lastAt ? `Last moved ${day(r.lastAt)}, ${since(r.lastAt)} days ago.` : "Nothing in it has moved."}`}>
           <Link href={`/block/${r.block.id}`} className="hoverable">{r.block.name}</Link>
         </H>
-        <Acts bricks={r.bricks} what="project" home={`/block/${r.block.id}`} />
+        <Acts bricks={r.bricks} what="project" home={`/block/${r.block.id}`} me={me} />
       </section>
     );
   }

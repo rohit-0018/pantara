@@ -296,4 +296,5 @@ export const MY_REACH_WORD: Record<Reach, string> = {
   bar: "Anyone over the bar",
 };
 
-export { ME };
+/* ⛔ ROUND 26 · K4 · the re-export is gone — nothing imported it, and a second
+   home for the constant is a second place for it to be read from. */

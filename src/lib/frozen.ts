@@ -38,7 +38,7 @@
    > she can do is ASK, and the record settles that: it writes a row into the
    > issuer's inbox.                                                          */
 
-import { BRICKS, SETTLEMENTS, ME, MEMBER_BY_HANDLE } from "./seed";
+import { BRICKS, SETTLEMENTS, MEMBER_BY_HANDLE } from "./seed";
 import { NOW, DAY } from "./taxonomy";
 import type { Brick } from "./types";
 
@@ -66,7 +66,7 @@ export interface Frozen {
   inProject: boolean;
 }
 
-export function frozen(me: string = ME): Frozen[] {
+export function frozen(me: string): Frozen[] {
   return BRICKS
     .filter((b) => b.state === "delivered" && !b.approvals.issuer)
     .map((b) => ({
@@ -92,7 +92,7 @@ export interface FrozenSum {
   inProject: number; inProjectGbp: number;
 }
 
-export function frozenSum(me: string = ME): FrozenSum {
+export function frozenSum(me: string): FrozenSum {
   const rows = frozen(me);
   const yours = rows.filter((r) => r.yoursToWaitFor);
   const inP = rows.filter((r) => r.inProject);

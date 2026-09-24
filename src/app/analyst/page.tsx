@@ -10,8 +10,9 @@ import { ANALYST_OPENING, METERING, CLERK_PRICE } from "@/lib/content";
 import { working, evidenceCount } from "@/lib/working";
 import { defaultAcceptance, designatedCount, draftAccepted } from "@/lib/accept";
 import { creditsOf } from "@/lib/credits";
-import { ME, MEMBER_BY_HANDLE, BRICKS } from "@/lib/seed";
-import { viewer } from "@/lib/db/session";
+import { MEMBER_BY_HANDLE, BRICKS } from "@/lib/seed";
+import { youAre, viewer } from "@/lib/db/session";
+import { hydrate } from "@/lib/db/members";
 import { REGISTRY } from "@/lib/taxonomy";
 import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
 import { NOW, DAY } from "@/lib/taxonomy";
@@ -39,21 +40,28 @@ const WONT = [
 type SP = Record<string, string | string[] | undefined>;
 
 export default async function AnalystPage({ searchParams }: { searchParams: Promise<SP> }) {
+  /* ⛔ ROUND 26 · K4 · WHOSE THIS IS, READ FROM THE SESSION. *Every figure,
+     list and control below answered for the record's protagonist, so every
+     member met somebody else's life on it.* ⚑ `npm run me` is the ledger of
+     what is left; this file came off it in `K4`. */
+  await hydrate();
+  const you = await youAre();
+
   const sp = await searchParams;
   const q = (Array.isArray(sp.q) ? sp.q[0] : sp.q) ?? "";
   /* ⛔ ROUND 24 · H4 · THE ANALYST READS WHAT THIS ACCOUNT CAN SEE, AND THAT IS
      A CHANGE. *It read every job in the record — societies the asker had never
      been admitted to included — under a line saying "everything your account
      can see".* `lib/ask.ts` carries the ruling. */
-  const askingAs = (await viewer())?.handle ?? ME;
+  const askingAs = (await viewer())?.handle ?? you;
   const hue = SURFACE_HUE.analyst;
-  const mine = METERING.filter((m) => m.handle === ME);
+  const mine = METERING.filter((m) => m.handle === you);
   const last30 = mine.filter((m) => m.at > NOW - 30 * DAY);
   /* ⛔ §X2 SUPERSEDES BRIEF-3 §I4. That line said the two meters are never
      pooled; this one says they are one pool. Both still write their own rows —
      which half you spent is the point of showing a breakdown — but there is one
      balance and one allowance, and it is the same number the rail shows. */
-  const cr = creditsOf();
+  const cr = creditsOf(you);
   const spent = cr.spent;
   const clerkSpent = cr.byMeter.find((m) => m.meter === "clerk")?.spent ?? 0;
   const analystSpent = cr.byMeter.find((m) => m.meter === "analyst")?.spent ?? 0;
@@ -61,7 +69,7 @@ export default async function AnalystPage({ searchParams }: { searchParams: Prom
   const allowance = cr.allowance;
   const gaps = REGISTRY.filter((t) => t.gap);
   const drafts = (ANALYST_OPENING.find((t) => t.drafts)?.drafts) ?? [];
-  const accept = defaultAcceptance(ME);
+  const accept = defaultAcceptance(you);
   const mineCount = drafts.filter((d) => draftAccepted(d, accept)).length;
   const acceptCount = designatedCount(accept);
 
@@ -106,7 +114,7 @@ export default async function AnalystPage({ searchParams }: { searchParams: Prom
         <div id="ask" style={{ scrollMarginTop: 76 }} />
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.6fr) minmax(0,1fr)", gap: 22, alignItems: "start" }} className="an-grid">
           <div style={{ minWidth: 0 }}>
-            <AnalystChat turns={ANALYST_OPENING} drafts={drafts} asked={q} scope={{ member: askingAs }} />
+            <AnalystChat turns={ANALYST_OPENING} drafts={drafts} asked={q} asker={askingAs} scope={{ member: askingAs }} />
           </div>
 
           <aside style={{ display: "grid", gap: 16, alignContent: "start" }}>

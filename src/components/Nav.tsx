@@ -42,7 +42,11 @@ function entry(slug: string): { slug: string; name: string; icon: IconName } {
   return { slug, name: s?.name.replace(/^The /, "") ?? slug, icon: (s?.icon ?? "grid") as IconName };
 }
 
-export function Nav({ counts, index }: { counts: Record<string, number>; index?: Hit[] }) {
+/* ⛔ ROUND 26 · K4 · `me` TRAVELS DOWN THE CLIENT CHAIN RATHER THAN BEING
+   LOOKED UP IN IT. *`Switcher` draws the progression — which places you have
+   reached — and it is a client component: it cannot ask the session. The Rail
+   is a server component and already knows; the handle is passed.* */
+export function Nav({ counts, me, index }: { counts: Record<string, number>; me?: string | null; index?: Hit[] }) {
   const path = usePathname();
   const [open, setOpen] = React.useState(false);
   const reduced = useReducedMotion();
@@ -189,7 +193,7 @@ export function Nav({ counts, index }: { counts: Record<string, number>; index?:
           <span style={{ fontSize: 10, fontWeight: 600 }}>All {SURFACES.length}</span>
         </button>
       </nav>
-      <Switcher open={open} onClose={() => setOpen(false)} rail={rail} onRail={(v) => { setRail(v); writeRail(v); }} index={index} />
+      <Switcher open={open} me={me} onClose={() => setOpen(false)} rail={rail} onRail={(v) => { setRail(v); writeRail(v); }} index={index} />
       <style>{`.rail-item:hover { color: var(--color-ink); } .rail-item:hover > span:last-child { opacity: 1 !important; width: 4px; }`}</style>
     </>
   );

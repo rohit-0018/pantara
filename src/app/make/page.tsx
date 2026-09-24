@@ -210,7 +210,7 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
                     every project at once, so it precedes the one-row-per-
                     project floor. */}
                 <FrozenMoney sum={stuck} home="/make" />
-                <Floor rows={floor} />
+                <Floor rows={floor} me={you} />
 
                 {/* ⛔ AND THE BENCH IS A DOOR, NOT A SECTION. A member with
                     eleven projects running did not open this tab to type a new
@@ -255,7 +255,7 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
                   <CutRefused objective={objective} says={cut.says} wouldPass={cut.wouldPass} hue={hue} />
                 )}
                 <FrozenMoney sum={stuck} home="/make" />
-                <Floor rows={floor} />
+                <Floor rows={floor} me={you} />
               </>
             )}
 

@@ -17,7 +17,7 @@ import { Attachments } from "@/components/Attachments";
 import { attachmentsOn, mayOpen } from "@/lib/attach";
 import { lifeProfile } from "@/lib/life";
 import { Credential } from "@/components/Credential";
-import { BRICKS, MEMBER_BY_HANDLE, ME, APPROVALS, MEMBERSHIPS, SOCIETIES } from "@/lib/seed";
+import { BRICKS, MEMBER_BY_HANDLE, APPROVALS, MEMBERSHIPS, SOCIETIES } from "@/lib/seed";
 import { countersigned, standingOf, standingSeries, settledTo, domainsWorked, earnedFace } from "@/lib/standing";
 import { Ledger } from "@/components/Ledger";
 import { Countersigned } from "@/components/Countersigned";
@@ -30,7 +30,7 @@ import { date, ago, totalGbp, compact , money } from "@/lib/fmt";
 import { namedIn, type NamedIn } from "@/lib/db/mentions";
 import { hydrate } from "@/lib/db/members";
 import { JOINED } from "@/lib/joined";
-import { viewer } from "@/lib/db/session";
+import { youAre, viewer } from "@/lib/db/session";
 import { Arrived } from "@/components/Arrived";
 import { ProfileEdit } from "@/components/ProfileEdit";
 import type { DomainId } from "@/lib/types";
@@ -47,13 +47,22 @@ import { roomMeta } from "@/lib/surfaces";
 export async function generateMetadata({ params }: { params: Promise<{ handle: string }> }) {
   const { handle } = await params;
   const h = decodeURIComponent(handle);
-  return roomMeta(MEMBER_BY_HANDLE[h]?.name, "record", h === ME ? "My Record" : "A record");
+  /* ⛔ ROUND 26 · K4 · the tab title said "My Record" on the protagonist's
+     record, in every member's browser. */
+  return roomMeta(MEMBER_BY_HANDLE[h]?.name, "record", h === (await youAre()) ? "My Record" : "A record");
 }
 
 
 export const dynamic = "force-dynamic";
 
 export default async function Record({ params }: { params: Promise<{ handle: string }> }) {
+  /* ⛔ ROUND 26 · K4 · WHOSE THIS IS, READ FROM THE SESSION. *Every figure,
+     list and control below answered for the record's protagonist, so every
+     member met somebody else's life on it.* ⚑ `npm run me` is the ledger of
+     what is left; this file came off it in `K4`. */
+  await hydrate();
+  const you = await youAre();
+
   const { handle } = await params;
   /* ─── ROUND 22 · E2 · THE RESOLVER, BEFORE ANY MEMBER IS READ ─────────────
      ⛔ **`MEMBER_BY_HANDLE` IS BUILT AT MODULE LOAD FROM THE GENERATED RECORD**
@@ -80,16 +89,16 @@ export default async function Record({ params }: { params: Promise<{ handle: str
     try { theirs = await namedIn(handle); } catch { theirs = []; }
     return <Arrived m={m} isYou={who?.handle === handle} named={theirs} />;
   }
-  const isMe = handle === ME;
+  const isMe = handle === you;
   const followers = followersOf(handle);
   const s = standingOf(handle);
   const settled = settledTo(handle);
   const face = earnedFace(s.delivered);
-  const shared = isMe ? [] : mutuals(ME, handle);
+  const shared = isMe ? [] : mutuals(you, handle);
   const rec = blockRecordOf(handle);
-  const path = isMe ? null : route(ME, handle);
+  const path = isMe ? null : route(you, handle);
   const rooms = MEMBERSHIPS.filter((x) => x.handle === handle).map((x) => SOCIETIES.find((y) => y.id === x.society)!).filter(Boolean);
-  const myRooms = MEMBERSHIPS.filter((x) => x.handle === ME).map((x) => x.society);
+  const myRooms = MEMBERSHIPS.filter((x) => x.handle === you).map((x) => x.society);
   const hiddenRooms = rooms.filter((r) => r.hideMembers && !myRooms.includes(r.id)).length;
   const domains = domainsWorked(handle) as DomainId[];
   const verified = BRICKS.filter((b) => b.holder === handle && (b.state === "verified" || b.state === "settled"));
@@ -102,7 +111,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
   const tree = co ? treeOf(handle) : null;
   /* §AK1–3 · what this member has attached to their WORK half, with the one
      function in `lib/attach.ts` deciding each row for this reader */
-  const attach = attachmentsOn("member", handle, "work").map((a) => ({ a, ...mayOpen(a, ME) }));
+  const attach = attachmentsOn("member", handle, "work").map((a) => ({ a, ...mayOpen(a, you) }));
   /* What they have ACCEPTED from other people. Under the new model this is the
      other half of somebody's record: not only what they delivered, but what they
      signed off — and a signature carries weight because it closes a job. */
@@ -295,7 +304,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
               )}
               {isMe
                 ? <SetPicture handle={handle} />
-                : <Follow handle={handle} me={ME} initial={isFollowing(ME, handle)}
+                : <Follow handle={handle} me={you} initial={isFollowing(you, handle)}
                     count={followers.length} followers={followers} />}
             </div>
 
@@ -354,8 +363,8 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                   Priced from what the same type has settled at.
                 </span>
                 <span style={{ fontSize: 13, fontWeight: 650, paddingTop: 4 }}>
-                  {myBlocks(ME).owned.length
-                    ? `${myBlocks(ME).owned.length} ${myBlocks(ME).owned.length === 1 ? "block" : "blocks"} running →`
+                  {myBlocks(you).owned.length
+                    ? `${myBlocks(you).owned.length} ${myBlocks(you).owned.length === 1 ? "block" : "blocks"} running →`
                     : "Nothing up yet →"}
                 </span>
               </Link>
@@ -370,7 +379,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                   designated to you instead of found by searching.
                 </span>
                 <span style={{ fontSize: 13, fontWeight: 650, paddingTop: 4 }}>
-                  {designatedCount(defaultAcceptance(ME))} open jobs match it now →
+                  {designatedCount(defaultAcceptance(you))} open jobs match it now →
                 </span>
               </Link>
             </div>

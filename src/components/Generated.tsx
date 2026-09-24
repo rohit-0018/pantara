@@ -2,7 +2,6 @@ import { Panel, Label, Btn } from "./prim";
 import { ME } from "@/lib/seed";
 import { MEMBER_BY_HANDLE } from "@/lib/seed";
 import { viewer } from "@/lib/db/session";
-import { JOINED } from "@/lib/joined";
 import { STATE_HUE } from "@/lib/palette";
 
 /* ─── ROUND 22 · E5 · WHOSE LIFE THIS PAGE IS SHOWING ───────────────────────
@@ -38,11 +37,16 @@ import { STATE_HUE } from "@/lib/palette";
    does not own — `/` and `/inbox`, which are `K4` and `K3` — pass nothing and
    keep today's sentence word for word.** *A prop with a default is how a
    correction reaches one surface without silently rewording two others.*     */
-export async function Generated({ what, does, yours }: { what: string; does: string; yours?: string }) {
+/* ⛔ ROUND 26 · K4 · `yours` IS REQUIRED NOW, AND THE DEFAULT BRANCH IS DELETED.
+   *The comment added to this file in `K1` said so in advance: "when `K3` and
+   `K4` finish, every caller passes `yours` and the default branch is dead —
+   delete it then, and not before."* **All three callers pass it, so the
+   sentence that said the figures below belong to somebody else is gone rather
+   than left standing as an unreachable else.** */
+export async function Generated({ what, does, yours }: { what: string; does: string; yours: string }) {
   const who = await viewer();
   /* the protagonist sees their own life and needs no sentence about it */
   if (!who || who.handle === ME) return null;
-  const mine = JOINED.has(who.handle);
   const name = MEMBER_BY_HANDLE[ME]?.name ?? ME;
 
   return (
@@ -52,18 +56,11 @@ export async function Generated({ what, does, yours }: { what: string; does: str
             Ines's studio, not yours" over controls that are the reader's own is
             the same stale refusal one line up, in the size a reader actually
             reads.* */}
-        <Label tone="var(--color-delivered-deep)">
-          {yours ? <>Part of this {what} is {name}&rsquo;s record, not yours</> : <>This is {name}&rsquo;s {what}, not yours</>}
-        </Label>
+        <Label tone="var(--color-delivered-deep)">Part of this {what} is {name}&rsquo;s record, not yours</Label>
         <span style={{ fontSize: 13, lineHeight: 1.55, color: "var(--room-ink-2)" }}>
-          {yours
-            ? <>{yours} are already yours, and read as they do because you have done nothing yet.{" "}
-               What is {name}&rsquo;s is the record underneath — the work on it, the people on it and the
-               prices it was priced from.</>
-            : mine
-            ? <>You joined minutes ago and have no rows yet, so there is nothing of yours to draw here.{" "}
-               The figures below belong to the member this record was written around.</>
-            : <>The record was written around one member, and this page reads it. The figures below are theirs.</>}
+          {yours} are already yours, and read as they do because you have done nothing yet.{" "}
+          What is {name}&rsquo;s is the record underneath — the work on it, the people on it and the
+          prices it was priced from.
           {/* ⛔ ROUND 26 · K3 · `does` COMPLETES A SENTENCE AND ONE CALLER'S DID
               NOT. *The Inbox passed "somebody writes to you" into "the moment
               you {does}", which served "Yours appear here the moment you

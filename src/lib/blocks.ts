@@ -15,7 +15,7 @@
    WAITING when one has not. Nothing else gates it: a waiting brick is not a
    worse job, it is a job whose turn has not come, and the market says which.  */
 
-import { BLOCKS, BLOCK_BY_ID, BRICKS, BRICK_BY_CODE, SETTLEMENTS, ME } from "./seed";
+import { BLOCKS, BLOCK_BY_ID, BRICKS, BRICK_BY_CODE, SETTLEMENTS } from "./seed";
 import type { Block, BlockState, Brick, ConsiderationPart, PaymentTiming } from "./types";
 import { CAPS, type Tier } from "./escalation";
 
@@ -206,7 +206,7 @@ export function blockAllowance(handle: string, tier: Tier): BlockAllowance {
 
 /* ─── What the reader holds ──────────────────────────────────────────────── */
 
-export function myBlocks(handle = ME): { owned: BlockRoll[]; holding: BlockRoll[] } {
+export function myBlocks(handle: string): { owned: BlockRoll[]; holding: BlockRoll[] } {
   const owned = BLOCKS.filter((b) => b.owner === handle).map((b) => blockRoll(b.id)!).filter(Boolean);
   const inIds = [...new Set(BRICKS.filter((b) => b.holder === handle && b.block).map((b) => b.block!))];
   const holding = inIds.filter((id) => !owned.some((o) => o.block.id === id)).map((id) => blockRoll(id)!).filter(Boolean);
@@ -318,7 +318,7 @@ export interface FloorRow extends BlockRoll {
 /** ⛔ EVERY PROJECT YOU ARE IN — owned AND holding — sorted by whose move it is.
  *  The act computation is `lib/acts.ts`'s and is not repeated: round eighteen's
  *  lesson was that a second idea of "what is waiting on me" is the fault. */
-export function floorFor(handle = ME, actsOn: (rows: Brick[], me: string) => { id: string; bricks: Brick[] }[]): FloorRow[] {
+export function floorFor(handle: string, actsOn: (rows: Brick[], me: string) => { id: string; bricks: Brick[] }[]): FloorRow[] {
   const { owned, holding } = myBlocks(handle);
   return [...owned, ...holding]
     .map((r) => {

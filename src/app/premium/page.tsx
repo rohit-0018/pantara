@@ -10,7 +10,9 @@ import { Doorway } from "@/components/Doorway";
 import type { IconName } from "@/components/icons";
 import { Label, H, Panel, Chip, Btn } from "@/components/prim";
 import { SpringNum, StackBar } from "@/components/draw";
-import { BRICKS, ME, MEMBER_BY_HANDLE, MEMBERSHIPS } from "@/lib/seed";
+import { BRICKS, MEMBER_BY_HANDLE, MEMBERSHIPS } from "@/lib/seed";
+import { youAre } from "@/lib/db/session";
+import { hydrate } from "@/lib/db/members";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { SURFACE_HUE, STATE_HUE, DOMAIN_HUE } from "@/lib/palette";
 import { priceReference } from "@/lib/consensus";
@@ -92,12 +94,19 @@ const FREE_FOREVER = [
 ];
 
 export default async function Premium({ searchParams }: { searchParams: Promise<{ frame?: string }> }) {
+  /* ⛔ ROUND 26 · K4 · WHOSE THIS IS, READ FROM THE SESSION. *Every figure,
+     list and control below answered for the record's protagonist, so every
+     member met somebody else's life on it.* ⚑ `npm run me` is the ledger of
+     what is left; this file came off it in `K4`. */
+  await hydrate();
+  const you = await youAre();
+
   /* A locked frame links here naming itself. The card it lands on says what you
      came for — the other half of the chain `Frames.tsx` starts. */
   const wanted = (await searchParams).frame;
   const came = FRAMES.find((f) => f.id === wanted) ?? null;
   const hue = SURFACE_HUE.premium;
-  const me = MEMBER_BY_HANDLE[ME];
+  const me = MEMBER_BY_HANDLE[you];
   /* ⛔ ROUND NINE · `const tier = TIERS[0]` — the plan you are on was
      HARDCODED to Standard, two lines above a `me?.tier` read that was correct.
      So the page had two answers to "which plan am I on": every member was
@@ -105,19 +114,19 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
      `losing` was computed against TIERS[0] no downgrade was ever detected —
      the switcher's entire "what you lose" branch was dead code for everybody.
      An Operator member was being sold Operator. */
-  const myTier = tierOf(ME);
+  const myTier = tierOf(you);
   const tier = TIERS.find((t) => t.id === myTier) ?? TIERS[0];
   const next: PaidTier | null = myTier === "standard" ? "operator" : myTier === "operator" ? "house" : null;
-  const openJobs = BRICKS.filter((b) => b.issuer === ME && b.state === "open").length;
-  const myVentures = [...new Set(BRICKS.filter((b) => b.holder === ME || b.issuer === ME).map((b) => b.venture).filter(Boolean))].length;
-  const myRooms = MEMBERSHIPS.filter((m) => m.handle === ME).length;
+  const openJobs = BRICKS.filter((b) => b.issuer === you && b.state === "open").length;
+  const myVentures = [...new Set(BRICKS.filter((b) => b.holder === you || b.issuer === you).map((b) => b.venture).filter(Boolean))].length;
+  const myRooms = MEMBERSHIPS.filter((m) => m.handle === you).length;
   /* §X2 · one pool. The tier cards were still selling "Analyst units" and a
      different number from the one the rail shows. */
-  const cr = creditsOf();
+  const cr = creditsOf(you);
 
   /* §AD4/§AG6 · the block limit is read from the one cap table, not restated. */
-  const allow = blockAllowance(ME, myTier);
-  const mineBlocks = myBlocks(ME).owned.filter((r) => !r.block.closedAt);
+  const allow = blockAllowance(you, myTier);
+  const mineBlocks = myBlocks(you).owned.filter((r) => !r.block.closedAt);
   /* ⛔ AND THE CAPS WERE READ OFF THE WRONG TIER. Five literal
      `CAPS.standard.*` reads measured an Operator member against a Standard
      member's allowance and told them they were over a limit they were nowhere
@@ -500,7 +509,7 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
           <H level={2} sub="A frame is paint. It says nothing about your record — that is exactly why we are willing to sell it.">
             Frames you can equip
           </H>
-          <Frames handle={ME} tier={(me?.tier ?? "standard") as "standard" | "operator" | "house"} />
+          <Frames handle={you} tier={(me?.tier ?? "standard") as "standard" | "operator" | "house"} />
         </section>
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 16 }}>

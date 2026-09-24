@@ -6,8 +6,8 @@ import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Money as M, Fig
 import { Consideration } from "@/components/brick";
 import { SpringNum, StackBar, Columns, Area, Deplete, Stagger, StaggerItem } from "@/components/draw";
 import { Export } from "@/components/Export";
-import { BRICKS, ME, SETTLEMENTS, MEMBER_BY_HANDLE } from "@/lib/seed";
-import { viewer } from "@/lib/db/session";
+import { BRICKS, SETTLEMENTS, MEMBER_BY_HANDLE } from "@/lib/seed";
+import { youAre, viewer } from "@/lib/db/session";
 import { hydrate } from "@/lib/db/members";
 import { positionOf, cascadeOf, unwindings, deferredPositions, exportRows, disputeHolds, linesFor, type Bucket } from "@/lib/money";
 import { SURFACE_HUE, STATE_HUE, DOMAIN_HUE, ASSET_TONE } from "@/lib/palette";
@@ -58,6 +58,13 @@ const VIEWS = [
 export function generateStaticParams() { return VIEWS.map((v) => ({ view: v.id })); }
 
 export default async function MoneyLayer({ params }: { params: Promise<{ view: string }> }) {
+  /* ⛔ ROUND 26 · K4 · WHOSE THIS IS, READ FROM THE SESSION. *Every figure,
+     list and control below answered for the record's protagonist, so every
+     member met somebody else's life on it.* ⚑ `npm run me` is the ledger of
+     what is left; this file came off it in `K4`. */
+  await hydrate();
+  const you = await youAre();
+
   const { view } = await params;
   const meta = VIEWS.find((v) => v.id === view);
   if (!meta) notFound();
@@ -68,7 +75,6 @@ export default async function MoneyLayer({ params }: { params: Promise<{ view: s
      ⚑ `you` is the fallback and not the answer: with no session the middleware
      has already turned the request round. */
   await hydrate();
-  const you = (await viewer())?.handle ?? ME;
   const hue = SURFACE_HUE.money;
   const p = positionOf(you);
   const lines = linesFor(you);

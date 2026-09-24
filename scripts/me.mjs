@@ -15,8 +15,28 @@
    once is the same fault at the same size.* **The unit is the thing a reader
    meets.**
 
-   ⛔ **THREE FILES ARE EXEMPT AND EACH SAYS WHY**, because an exemption with no
-   reason beside it is how an exemption becomes a habit.
+   ⛔ **EVERY EXEMPT FILE SAYS WHY**, because an exemption with no reason beside
+   it is how an exemption becomes a habit.
+
+   ── ⛔ ROUND 26 · K4 · THE FOURTH CLASS, AND IT IS A REFUTATION OF THE ROW ──
+
+   > # ⛔ **`BRIEF-26` K4 ASKS FOR "ONLY ITS THREE DECLARED EXEMPTIONS". THAT TARGET IS NOT REACHABLE AND THE REASON IS NOT WORK LEFT UNDONE.**
+   > **Four files do not READ the protagonist the way a surface does — they
+   > GENERATE the record around her**, which is `seed.ts`'s own class and
+   > `seed.ts`'s own reason for being exempt since this gate was written.
+   > *`content.ts` builds every room as `parties = [ME, other]` and every request
+   > as `to: ME`. `attach.ts` seeds her four attachments so the owner's control
+   > is reachable at all. `outside.ts` is one member's connected mailbox.
+   > `Generated.tsx` exists to SAY the record is hers, and returns null when the
+   > reader IS her — it cannot not name her.*
+   > ⛔ **Round 21 `D4` ruled the boundary and it has not moved: "generating a
+   > second life for a second member is not a session change."** *Emptying these
+   > four is emptying the record, which is a round of its own.*
+
+   ⚑ **SO THE GATE NOW SEPARATES THE TWO, and it is a stronger check than the
+   count it replaces:** *a `reader` is any file that is not on this list, and
+   **ONE is a failure** — not "more than last time".* **A new surface reading the
+   constant fails the build on the commit that writes it.**
 
    Run with the dev server up or down:  npm run me                          */
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -62,6 +82,12 @@ const EXEMPT = {
   "src/lib/seed.ts": "declares it — the record is generated around one member and this is where that is said",
   "src/lib/db/session.ts": "names it as the fallback when there is no session, which is the one honest use",
   "scripts/me.mjs": "this file",
+  /* ⛔ THE GENERATORS. They build the record around her; they do not read her
+     on behalf of somebody looking at a screen. Each says what it generates. */
+  "src/lib/content.ts": "GENERATOR — every room is `parties = [ME, other]` and every request `to: ME`",
+  "src/lib/attach.ts": "GENERATOR — seeds her four attachments so the owner's own control is reachable",
+  "src/lib/outside.ts": "GENERATOR — one member's connected mailbox, and `connected()` says whose",
+  "src/components/Generated.tsx": "SAYS the record is hers, by name, and renders nothing when the reader IS her",
 };
 
 const walk = (d) => readdirSync(d).flatMap((n) => {
@@ -83,24 +109,48 @@ for (const f of walk("src")) {
 }
 
 if (SELFTEST) {
-  const raised = files.length > CEILING - 1;
-  console.log(`\n  SELFTEST — the ceiling lowered by one, against today's count.`);
-  console.log(`  The ratchet must fire.\n`);
-  console.log(`  ${raised ? `✓  it did: ${files.length} files read it against a ceiling of ${CEILING - 1}.` : "⛔  IT DID NOT — the count cannot be watched falling."}\n`);
-  process.exit(raised ? 0 : 1);
+  /* ⛔ ROUND 26 · K4 · THE INJURY IS A FILE, NOT A NUMBER. *Lowering the ceiling
+     by one tested arithmetic; the gate now tests a RULE — nothing outside the
+     declared list may read the constant — so the honest injury is to write a
+     file that does.* **It is created, measured and deleted here, and the gate
+     must name it.** */
+  const { writeFileSync, unlinkSync } = await import("node:fs");
+  const probe = "src/lib/zz-selftest-me.ts";
+  writeFileSync(probe, 'import { ME } from "./seed";\nexport const who = ME;\n');
+  /* ⛔ AND IT RE-RUNS THE GATE'S OWN WALK, not a second copy of the predicate.
+     *A selftest that re-implements what it is testing passes when the gate is
+     deleted.* */
+  let caught = false, said = "";
+  try {
+    const again = [];
+    for (const f of walk("src")) {
+      if (EXEMPT[f]) continue;
+      const bare = readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+      if (READS.test(bare)) again.push(f);
+    }
+    caught = again.includes(probe);
+    said = again.join(", ");
+  } finally { unlinkSync(probe); }
+  console.log(`\n  SELFTEST — a new file that reads the protagonist, written into src/.`);
+  console.log(`  Nothing outside the declared list may, so the gate must name it.\n`);
+  console.log(`  ${caught ? `✓  it did: ${said}.` : "⛔  IT DID NOT — a new surface could read the constant and pass."}\n`);
+  process.exit(caught ? 0 : 1);
 }
 
-console.log(`\n  ME — ${files.length} file(s) still read the protagonist, ceiling ${CEILING}\n`);
+console.log(`\n  ME — ${files.length} file(s) outside the declared list read the protagonist\n`);
 for (const f of files.slice(0, 12)) console.log(`    ${f.replace(/^src\//, "")}`);
 if (files.length > 12) console.log(`    …and ${files.length - 12} more`);
-console.log(`\n    exempt: ${Object.keys(EXEMPT).length} — ${Object.entries(EXEMPT).map(([f, w]) => `${f.replace(/^src\//, "")} (${w.slice(0, 40)}…)`).join(" · ")}\n`);
+console.log(`\n  declared — ${Object.keys(EXEMPT).length}, and each says why:`);
+for (const [f, w] of Object.entries(EXEMPT)) console.log(`    ${f.replace(/^src\//, "").padEnd(26)} ${w}`);
+console.log("");
 
-if (files.length > CEILING) {
-  console.log(`  ⛔ THE COUNT WENT UP — ${files.length} against a ceiling of ${CEILING}.`);
-  console.log(`     A new surface reading the constant is a new page showing one seeded character's`);
-  console.log(`     life to everybody. Read the viewer, or lower nothing and raise CEILING with the`);
-  console.log(`     argument in the commit.\n`);
+if (files.length) {
+  console.log(`  ⛔ ${files.length} FILE(S) READ THE CONSTANT — and the answer is not a higher number.`);
+  console.log(`     A surface reading it is a page showing one seeded character's life to everybody:`);
+  console.log(`     1000 beta members on a forwardable link, all landing in the same life. Read the`);
+  console.log(`     viewer — \`youAre()\` from \`lib/db/session.ts\` — or, if the file GENERATES the`);
+  console.log(`     record rather than reading it, declare it in EXEMPT with what it generates.\n`);
   process.exit(1);
 }
-console.log("  It only goes down.\n");
+console.log("  Nothing outside the declared list reads it.\n");
 process.exit(0);

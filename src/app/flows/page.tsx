@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { pageMeta } from "@/lib/surfaces";
+import { youAre } from "@/lib/db/session";
+import { hydrate } from "@/lib/db/members";
 import { Shell } from "@/components/Shell";
 import { Doorway } from "@/components/Doorway";
 import { Panel, Label, H, Btn, Refusal } from "@/components/prim";
@@ -20,6 +22,13 @@ type SP = Record<string, string | string[] | undefined>;
 const one = (sp: SP, k: string) => (Array.isArray(sp[k]) ? sp[k]![0] : sp[k]) as string | undefined;
 
 export default async function FlowsPage({ searchParams }: { searchParams: Promise<SP> }) {
+  /* ⛔ ROUND 26 · K4 · WHOSE THIS IS, READ FROM THE SESSION. *Every figure,
+     list and control below answered for the record's protagonist, so every
+     member met somebody else's life on it.* ⚑ `npm run me` is the ledger of
+     what is left; this file came off it in `K4`. */
+  await hydrate();
+  const you = await youAre();
+
   const sp = await searchParams;
   const hue = SURFACE_HUE.flows;
 
@@ -31,7 +40,7 @@ export default async function FlowsPage({ searchParams }: { searchParams: Promis
      Figures, never content: how many runs have happened, how many flows are
      switched on out of how many exist, and what they have spent. A run's STEPS
      are the work; the count of runs is not. */
-  if (!isHouse() && !preview) {
+  if (!isHouse(you) && !preview) {
     const runs0 = FLOWS.flatMap((f) => runsFor(f));
     const on0 = FLOWS.filter((f) => f.on).length;
     return <HouseGate name="Pantara Flows" hue={hue} what="build a run once and watch it execute" preview="/flows?preview=1"
@@ -45,7 +54,7 @@ export default async function FlowsPage({ searchParams }: { searchParams: Promis
 
   const id = one(sp, "f") ?? FLOWS[0].id;
   const flow = FLOWS.find((f) => f.id === id) ?? FLOWS[0];
-  const cr = creditsOf();
+  const cr = creditsOf(you);
   const cost = flowCost(flow);
   const totalRuns = FLOWS.reduce((t, f) => t + f.runs, 0);
   const totalSpent = FLOWS.reduce((t, f) => t + f.spent, 0);
@@ -55,7 +64,7 @@ export default async function FlowsPage({ searchParams }: { searchParams: Promis
   return (
     <Shell title="Pantara Flows" sub={flow.name} hue={hue} wide>
       <div style={{ display: "grid", gap: 26, paddingTop: 6 }}>
-        {preview && !isHouse() && (
+        {preview && !isHouse(you) && (
           <div style={{
             display: "flex", justifyContent: "space-between", gap: 14, alignItems: "center", flexWrap: "wrap",
             padding: "12px 17px", borderRadius: "var(--r-card)", background: hue.room, color: hue.deep,
@@ -141,7 +150,7 @@ export default async function FlowsPage({ searchParams }: { searchParams: Promis
               canvas kept the FIRST flow's steps when you switched flows. It was
               unreachable while §B4 ejected every switch; it is reachable now. */}
           <FlowCanvas key={flow.id} flow={flow} trace={traceFor(flow)} cost={cost}
-            runs={runsFor(flow)} spentAll={totalSpent} houseAllowance={CAPS.house.credits} preview={preview && !isHouse()} />
+            runs={runsFor(flow)} spentAll={totalSpent} houseAllowance={CAPS.house.credits} preview={preview && !isHouse(you)} />
         </section>
 
         {/* ⛔ R2-18 · TWO LISTS OF THE SAME THIRTEEN THINGS, 500px APART. This

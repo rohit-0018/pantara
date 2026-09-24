@@ -39,13 +39,15 @@ const SUGGESTIONS = [
   "What is my network missing?",
 ];
 
-export function AnalystChat({ turns, drafts, asked, scope = "everywhere" }: {
+export function AnalystChat({ turns, drafts, asked, scope = "everywhere", asker }: {
   turns: AnalystTurn[]; drafts: DraftBrick[]; asked?: string;
   /* ⛔ ROUND 24 · H4 · WHOSE RECORD THIS IS READING. *It was `everywhere` —
      every job in the product, rooms the asker has never been admitted to
      included — under a sentence reading "everything your account can see".*
      **`lib/ask.ts` carries the ruling; this is the caller catching up.** */
   scope?: Scope;
+  /** ⛔ ROUND 26 · K4 · who is asking — one answer is about them. */
+  asker: string;
 }) {
   const hue = SURFACE_HUE.analyst;
   const [input, setInput] = React.useState("");
@@ -76,7 +78,7 @@ export function AnalystChat({ turns, drafts, asked, scope = "everywhere" }: {
      The question from the URL is not state. It is a prop, and it is derived
      every render. Only what somebody types here is state. */
   const fromUrl = React.useMemo(
-    () => (asked ? { q: asked, a: answerFor(asked, "a-asked", scope) } : null),
+    () => (asked ? { q: asked, a: answerFor(asked, asker, "a-asked", scope) } : null),
     [asked],
   );
   const [typed, setTyped] = React.useState<{ q: string; a: AnalystTurn }[]>([]);
@@ -198,7 +200,7 @@ export function AnalystChat({ turns, drafts, asked, scope = "everywhere" }: {
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {SUGGESTIONS.map((s) => <Chip key={s} wrap onClick={() => setInput(s)}>{s}</Chip>)}
         </div>
-        <form onSubmit={(e) => { e.preventDefault(); const v = input.trim(); if (v) { setSent((x) => [...x, { q: v, a: answerFor(v, `a-${x.length}`, scope) }]); setInput(""); } }}
+        <form onSubmit={(e) => { e.preventDefault(); const v = input.trim(); if (v) { setSent((x) => [...x, { q: v, a: answerFor(v, asker, `a-${x.length}`, scope) }]); setInput(""); } }}
           style={{ display: "flex", gap: 10, alignItems: "center", padding: 8, borderRadius: "var(--r-pill)", background: "var(--color-surface)" }}>
           <input value={input} onChange={(e) => setInput(e.target.value)}
             placeholder="Ask anything, or state an objective"

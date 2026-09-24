@@ -25,7 +25,7 @@ import { Label, Btn } from "./prim";
 import { type Scope, answerFor, rowsIn, scopeLine } from "@/lib/ask";
 import type { AnalystTurn } from "@/lib/types";
 
-export function AskHere({ scope, about }: { scope: Scope; about: string }) {
+export function AskHere({ scope, about, asker }: { scope: Scope; about: string; asker: string }) {
   const [q, setQ] = React.useState("");
   const [turn, setTurn] = React.useState<{ q: string; a: AnalystTurn } | null>(null);
   const n = React.useMemo(() => rowsIn(scope).length, [scope]);
@@ -34,7 +34,7 @@ export function AskHere({ scope, about }: { scope: Scope; about: string }) {
     <section style={{ display: "grid", gap: 12 }} data-ask-here="">
       <Label>Ask the Analyst about {about}</Label>
       <form
-        onSubmit={(e) => { e.preventDefault(); const v = q.trim(); if (v.length > 3) setTurn({ q: v, a: answerFor(v, "here", scope) }); }}
+        onSubmit={(e) => { e.preventDefault(); const v = q.trim(); if (v.length > 3) setTurn({ q: v, a: answerFor(v, asker, "here", scope) }); }}
         style={{
           display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center",
           background: "var(--color-surface)", borderRadius: "var(--r-sm)",
