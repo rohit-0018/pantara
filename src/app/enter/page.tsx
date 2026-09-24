@@ -34,7 +34,7 @@ import { Shell } from "@/components/Shell";
 import { Btn } from "@/components/prim";
 import { CAPS } from "@/lib/db/limit";
 
-export const metadata = pageMeta("welcome");
+export const metadata = pageMeta("enter");
 export const dynamic = "force-dynamic";
 
 type SP = Record<string, string | string[] | undefined>;

@@ -340,7 +340,7 @@ contradicts* · **driven by reading the two screens in sequence, signed out, as 
 
 ---
 
-- [ ] **P5 · EVERY PUBLIC PAGE HAS ITS OWN NAME, AND A FORWARDED LINK LOOKS LIKE PANTARA BEFORE IT IS OPENED**
+- [x] **P5 · EVERY PUBLIC PAGE HAS ITS OWN NAME, AND A FORWARDED LINK LOOKS LIKE PANTARA BEFORE IT IS OPENED**
 
 **THE END:** *each of the six public pages carries a title and a description that name **that page**, and
 a Pantara link pasted into a message, an email or a chat renders as Pantara rather than as a bare URL.*

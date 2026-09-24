@@ -56,9 +56,31 @@ const jbmono = localFont({
   fallback: ["ui-monospace", "SFMono-Regular", "monospace"],
 });
 
+/* ⛔ ROUND 32 · P5 · AND A FORWARDED LINK LOOKS LIKE PANTARA BEFORE IT IS
+   OPENED. *Driven: `openGraph` and `twitter:` appeared ZERO times in `src/`, and
+   there was no `opengraph-image` anywhere in the route tree.* **His own ruling
+   rests on this: a thousand beta members on a FORWARDABLE invite link —
+   `/onboarding?i=<code>` — and `invites/page.tsx` says "a link forwarded to a
+   thousand people is forwarded again by some of them". Today that link previews
+   as the word `Pantara` and nothing else, on whatever platform it lands in.**
+   ⚑ **Every page's own `metadata` overrides the title and description field by
+   field; what is declared HERE is the shape every preview inherits** — so a
+   page that names itself gets a preview that names it, with no second table. */
 export const metadata: Metadata = {
   title: "Pantara",
   description: "State what you want. Take what you can do. Get it confirmed by the other party.",
+  applicationName: "Pantara",
+  openGraph: {
+    type: "website",
+    siteName: "Pantara",
+    title: "Pantara",
+    description: "State what you want. Take what you can do. Get it confirmed by the other party.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Pantara",
+    description: "State what you want. Take what you can do. Get it confirmed by the other party.",
+  },
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

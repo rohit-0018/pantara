@@ -7,7 +7,7 @@ import { Canvas } from "@/components/Canvas";
 import { Arrival } from "@/components/Arrival";
 import { TheWay } from "@/components/TheWay";
 import { Places } from "@/components/Places";
-import { SURFACES } from "@/lib/surfaces";
+import { SURFACES, pageMeta } from "@/lib/surfaces";
 import { viewer } from "@/lib/db/session";
 import { wayTo } from "@/lib/way";
 
@@ -22,6 +22,10 @@ import { BRICK_STATES } from "@/lib/types";
 import { THIN, DISTRIBUTION_FLOOR } from "@/lib/consensus";
 
 export const dynamic = "force-dynamic";
+/* ⛔ ROUND 32 · P5 · THE FRONT DOOR EXPORTED NO `metadata` AT ALL, so it
+   inherited the root layout's "Pantara" — the same tab as four other public
+   pages. `DOORS` in `lib/surfaces.ts` holds its name and its one line. */
+export const metadata = pageMeta("welcome");
 const mfig = (v: number) => { const m = money(v); return `£${m.figure}${m.unit}`; };
 
 /* ── THE FRONT FACE, THIRD BUILD ────────────────────────────────────────────

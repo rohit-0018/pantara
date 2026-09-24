@@ -55,7 +55,7 @@ import { Btn } from "@/components/prim";
 import { Said } from "@/components/Said";
 import { CAPS } from "@/lib/db/limit";
 
-export const metadata = pageMeta("welcome");
+export const metadata = pageMeta("forgot");
 export const dynamic = "force-dynamic";
 
 type SP = Record<string, string | string[] | undefined>;

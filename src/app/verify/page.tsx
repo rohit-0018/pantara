@@ -17,7 +17,7 @@ import { mailConfigured } from "@/lib/db/mail";
 import { pageMeta } from "@/lib/surfaces";
 
 export const dynamic = "force-dynamic";
-export const metadata = pageMeta("welcome");
+export const metadata = pageMeta("verify");
 
 export default async function VerifyPage({ searchParams }: { searchParams: Promise<{ sent?: string }> }) {
   /* ⛔ ROUND 30 · M3 · `sent=0` MEANS THE CODE DID NOT GO. *Set by

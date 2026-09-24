@@ -92,7 +92,41 @@ export const TOTAL_OBJECTIVES = SURFACES.reduce((s, x) => s + x.objectives, 0) +
    eighteenth-and-nineteenth string would have made a fourth set.** `plain` is
    the line this table already calls the one a stranger gets, so it is the one
    the tab carries. */
+/* ─── ROUND 32 · P5 · THE DOORS, WHICH ARE NOT PLACES ───────────────────────
+
+   ⛔ **FIVE PUBLIC PAGES ASKED FOR `pageMeta("welcome")` AND `welcome` IS NOT A
+   SLUG IN `SURFACES`.** *So `pageMeta` took its `if (!s)` branch and returned
+   `{ title: "Pantara" }` — five pages sharing one tab, and, because Next merges
+   metadata field by field, all five inheriting the root layout's one
+   description as well.* ⚑ **It failed SILENTLY by design, which is why nobody
+   noticed for eleven rounds.**
+
+   ⛔ **AND THE FIX IS NOT TO ADD THEM TO `SURFACES`.** *That table feeds the
+   rail, the switcher, `findIndex()`, `MobileNav`, the map's live figures and
+   `TOTAL_OBJECTIVES` — four new rows there is four new tiles in the member
+   rail.* **A door is a page a stranger meets, not a place a member navigates
+   to, and the two want different tables.**
+
+   ⚑ **ONE HOME FOR THE STRINGS, WHICH IS ROUND ELEVEN'S WHOLE RULING.** *`FB6`
+   found the human description of each place already existed three times and the
+   three disagreed; writing new title strings per page would have made a fourth
+   set. These are written ONCE, here, beside the places.*                    */
+export interface Door { slug: string; name: string; plain: string }
+
+export const DOORS: Door[] = [
+  { slug: "welcome",  name: "Meet Pantara",       plain: "Ask anyone for anything. Do anything for anyone. Everyone sees how it went." },
+  { slug: "enter",    name: "Sign in",            plain: "Your address and your password. A code comes back if you have lost either." },
+  { slug: "forgot",   name: "Reset your password", plain: "A six-digit code goes to the address on the account, and a new password signs out every device." },
+  { slug: "verify",   name: "Prove your address", plain: "The six-digit code that was sent when you joined. It is good for ten minutes and once." },
+  { slug: "promises", name: "What Pantara promises", plain: "The terms this platform is used under, and what it holds about you." },
+  { slug: "help",     name: "Get help",           plain: "The four things that go wrong most, and where each one is answered." },
+];
+
 export function pageMeta(slug: string) {
+  /* ⛔ A DOOR FIRST, because a door's slug can never collide with a place's:
+     `npm run front` asserts the six titles are distinguishable. */
+  const d = DOORS.find((x) => x.slug === slug);
+  if (d) return { title: `${d.name} · Pantara`, description: d.plain };
   const s = SURFACES.find((x) => x.slug === slug);
   if (!s) return { title: "Pantara" };
   /* ⚑ "Pantara Life · Pantara" is a tab that says the word twice. Three of the

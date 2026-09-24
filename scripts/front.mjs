@@ -32,6 +32,9 @@ for (const page of PUBLIC) {
      list of paths the middleware lets through, which is the right list to walk
      and the wrong list to hold to a page's standard.* */
   if (page.startsWith("/api/")) continue;
+  /* ⚑ NOR IS A GENERATED IMAGE. *It is asserted below, by content type — a
+     route that answers `image/png` has no anchors and is not meant to.* */
+  if (page.endsWith("-image")) continue;
   B.spend(page);
   const r = await fetch(`${BASE}${page}`, { redirect: "manual" });
   if (r.status >= 300 && r.status < 400) { rows.push({ page, anchors: 0, bounced: 0, note: `the page itself answers ${r.status}` }); continue; }
@@ -119,6 +122,42 @@ if (!doorSays) findings.push("⛔ `/welcome` prints a settlement total, a member
 if (!enterSays) findings.push("⛔ `/enter` does not say the same thing the door says, so the two screens are two statements");
 if (stillScenery) findings.push("⛔ `/enter` still calls the record scenery, which reads as “none of this is real” about rows that are real");
 
+/* ─── ⛔ EVERY PUBLIC PAGE HAS ITS OWN NAME, READ FROM THE SERVED HTML ──────
+   *`P5`: five of six public pages served the tab `Pantara` and, because Next
+   merges metadata field by field, all five inherited the root layout's ONE
+   description as well.* ⛔ **And `pageMeta("welcome")` failed silently — an
+   unknown slug returns a valid object rather than throwing, which is why nobody
+   noticed for eleven rounds.** ⚑ *So this reads the TAGS, not the source.* */
+B.spend("six names, six descriptions");
+const named = [];
+for (const page of ["/welcome", "/enter", "/forgot", "/promises", "/help", "/onboarding"]) {
+  const h = await (await fetch(`${BASE}${page}`)).text();
+  const title = (h.match(/<title>([^<]*)<\/title>/i) ?? [])[1] ?? null;
+  const desc = (h.match(/<meta name="description" content="([^"]*)"/i) ?? [])[1] ?? null;
+  const og = /property="og:image"|name="twitter:image"/i.test(h);
+  named.push({ page, title, desc, og });
+}
+const titles = named.map((x) => x.title);
+const descs = named.map((x) => x.desc);
+const uniqueT = new Set(titles).size === titles.length && !titles.includes(null);
+const uniqueD = new Set(descs).size === descs.length && !descs.includes(null);
+if (!uniqueT) findings.push(`⛔ the six public pages do not have six distinguishable titles: ${JSON.stringify(titles)}`);
+if (!uniqueD) findings.push(`⛔ the six public pages do not have six descriptions about those pages: ${JSON.stringify(descs.map((d) => (d ?? "").slice(0, 40)))}`);
+const noPreview = named.filter((x) => !x.og).map((x) => x.page);
+if (noPreview.length) findings.push(`⛔ no link preview on ${noPreview.join(", ")} — a forwarded Pantara link renders as a bare URL`);
+
+/* ⛔ AND THE PREVIEW IMAGE MUST ANSWER A CALLER WITH NO COOKIE. *A chat client
+   fetching one has none by definition — driven before the fix, it answered
+   307, so the image would never have rendered for anybody.* */
+const ogRes = await fetch(`${BASE}/opengraph-image`, { redirect: "manual" });
+const ogOk = ogRes.status === 200 && (ogRes.headers.get("content-type") ?? "").startsWith("image/");
+if (!ogOk) findings.push(`⛔ the preview image answers ${ogRes.status} to a caller with no cookie — no platform could ever fetch it`);
+
+/* ⛔ AND THE FORWARDABLE INVITE LINK, WHICH IS WHAT HIS RULING RESTS ON. */
+const inv = await (await fetch(`${BASE}/onboarding?i=probe-code`)).text();
+const invPreview = /property="og:image"/i.test(inv) && /<title>[^<]+<\/title>/i.test(inv);
+if (!invPreview) findings.push("⛔ `/onboarding?i=<code>` — the forwardable invite link — has no preview");
+
 /* ⛔ AND `?to=` MUST STILL WORK — round 29 paid for that chain and this row must
    not break it while removing what fed it. */
 B.spend("the ?to= chain");
@@ -134,6 +173,9 @@ for (const w of [1440, 390]) {
   const bad = rs.filter((x) => x.hasBurger || x.palette || (x.railHome && x.railHome !== "/welcome"));
   console.log(`    ${t(!bad.length)}  ⛔ ${String(w).padEnd(4)}px signed out · the chrome on all ${rs.length} public pages belongs to a visitor${bad.length ? ` — ${bad.map((x) => x.page).join(", ")}` : ""}`);
 }
+console.log(`    ${t(uniqueT && uniqueD)}  ⛔ six public pages, six names and six descriptions`);
+for (const x of named) console.log(`       ${x.page.padEnd(13)} ${JSON.stringify(x.title)}`);
+console.log(`    ${t(ogOk && !noPreview.length && invPreview)}  ⛔ and a forwarded link previews as Pantara — image ${ogRes.status} ${ogRes.headers.get("content-type")}`);
 console.log(`    ${t(doorSays && enterSays && !stillScenery)}  ⛔ the door says what its figures are, and \`/enter\` says the same thing`);
 console.log(`    ${t(keptTo)}  ⛔ and \`?to=\` still carries the destination — GET /work → ${bounce.headers.get("location")}\n`);
 

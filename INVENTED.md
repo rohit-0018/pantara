@@ -4097,3 +4097,39 @@ where a person is deciding whether to trust it.**
 `lib/db/overlay.ts` already says when a read fell back and `FellBack` renders it on every surface —
 and the door was not emptied, because round three's recorded finding is the opposite fault: a
 stranger could read the entire front door and never see one job.*
+
+---
+
+## ROUND 32 · P5 · EVERY PUBLIC PAGE HAS ITS OWN NAME
+
+**Functional.** ⛔ **`DOORS` — A SECOND TABLE BESIDE `SURFACES`, BECAUSE A DOOR IS NOT A PLACE.** *Five
+public pages asked for `pageMeta("welcome")` and `welcome` is not a slug in `SURFACES`, so `pageMeta`
+took its `if (!s)` branch and returned `{ title: "Pantara" }` — five pages sharing one tab, and,
+because Next merges metadata field by field, all five inheriting the root layout's ONE description.*
+⛔ **The row forbade the obvious fix and was right: `SURFACES` feeds the rail, the switcher,
+`findIndex()`, `MobileNav`, the map's live figures and `TOTAL_OBJECTIVES` — four rows there is four
+new tiles in the member rail.** ⚑ *And the strings are written ONCE, which is round eleven's whole
+ruling: `FB6` found each place's human description already existed three times and the three
+disagreed, and writing per-page title strings would have made a fourth set.*
+
+**Bound to:** *a door being a page a stranger meets rather than a place a member navigates to.* If
+`/help` ever becomes a rail tile it moves table.
+**To reverse:** one table. ⛔ **Then either the doors are rail tiles, or they share one tab again.**
+
+**Visual.** ⛔ **THE PREVIEW IMAGE IS DRAWN FROM `lib/palette.ts`, NOT UPLOADED.** *There was no
+preview anywhere in the tree — `openGraph` and `twitter:` appeared **zero** times in `src/`, and the
+only image asset was `icon.svg`.* **The twelve domain hues are the product's signature and the front
+door's treemap is composed from them, so the preview is that signature rather than a picture of it.**
+⚑ *No font file is loaded: `ImageResponse` renders at request time and a missing font is a 500 on a
+URL a chat client fetches unattended.*
+
+**Bound to:** *the twelve hues being the settled palette,* which `CLAUDE.md` §② marks as not the
+builder's to change.
+**To reverse:** a static file. ⛔ **Then the preview drifts from the palette the day a hue moves, and
+nothing notices.**
+
+⛔ **AND THE PREVIEW ANSWERED 307, WHICH IS `P1`'s FAULT ONE LAYER DOWN.** *A chat client fetching a
+preview has no cookie by definition, so the image would never have rendered for anybody, on any
+platform — and the forwarded invite link his ruling rests on would still have previewed as one word.*
+⚑ *One `PUBLIC` entry, not two: Next derives `twitter:image` from the same file when `twitter.card`
+is declared, and `npm run front` caught the second entry as a path nothing serves.*

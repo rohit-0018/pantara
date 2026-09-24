@@ -34,7 +34,7 @@ import { date } from "@/lib/fmt";
 import { wayTo } from "@/lib/way";
 import { viewer } from "@/lib/db/session";
 
-export const metadata = pageMeta("welcome");
+export const metadata = pageMeta("promises");
 export const dynamic = "force-dynamic";
 
 type SP = Record<string, string | string[] | undefined>;

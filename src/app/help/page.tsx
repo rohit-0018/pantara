@@ -25,7 +25,7 @@ import { SUPPORT_ADDRESS, supportAddress } from "@/lib/promises-contact";
 import { wayTo } from "@/lib/way";
 import { viewer } from "@/lib/db/session";
 
-export const metadata = pageMeta("welcome");
+export const metadata = pageMeta("help");
 export const dynamic = "force-dynamic";
 
 /* ⛔ WHAT A MEMBER CAN ANSWER THEMSELVES, AND WHERE. *Every one of these is a

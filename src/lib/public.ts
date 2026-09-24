@@ -28,6 +28,17 @@ export const COOKIE = "pantara.session";
 
 /** reachable by a person who is not yet anybody. */
 export const PUBLIC = [
+  /* ⛔ ROUND 32 · P5 · THE LINK PREVIEW, AND IT IS THE SAME FAULT AS THE DOOR'S
+     SEVENTY-EIGHT ANCHORS POINTING AT A REDIRECT. *A chat client fetching a
+     preview has no cookie by definition — driven,
+     `GET /opengraph-image` answered **307** — so the image would never have
+     rendered for anybody, on any platform, and the forwarded invite link his
+     ruling rests on would still have previewed as one word.*
+     ⚑ **ONE ENTRY, NOT TWO.** *Next derives `twitter:image` from this same file
+     when `twitter.card` is declared — driven, the served HTML carries both tags
+     from one route. A `/twitter-image` entry here was a path nothing serves,
+     and `npm run front` said so.* */
+  "/opengraph-image",
   "/welcome",      // the front door
   "/onboarding",   // the join funnel — four links, all of them on the door
   "/enter",        // the sign-in act
