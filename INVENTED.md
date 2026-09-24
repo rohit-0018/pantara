@@ -3472,3 +3472,46 @@ that cannot be taken apart on screen is what `L4` is about, one round early.*
 reached.
 **To reverse:** the constant. ⛔ **Then the product tells a member who has just been paid that nobody
 has ticked anything of theirs.**
+
+## ROUND 28 · L4 · THE TRUST SCORE — `lib/trust.ts`, `components/Trust.tsx`
+
+**Visual.** ⛔ **THE COMPOSITE FIGURE IS A TYPOGRAPHIC MONUMENT OVER A RULED SHEET, AND THE DONUT THE
+REFERENCE OFFERED WAS REFUSED.** *refero `screens` — Teal "Final Resume Check" `43037b5d`, image
+opened — draws `58% Overall Score` as a ring with its components beside it.* **What was taken is the
+components-beside-the-figure arrangement and, critically, the count of what is behind each row.**
+*What was refused is the ring, because refero's `styles` layer had already decided this surface:
+`operate.so` `a0f473eb`, "printed matter… fine ruled lines… borders thin and inset", and `19-86.fr`
+`7a8c99db`, "an oversized figure as a typographic monument over 1px rules". A ring is a chart of one
+number against nothing.* ⚑ **And it is the reference FURTHEST from this page**, which is rule 5: the
+record is rounded hue rooms at `--r-room 40px`, and an archival sheet with no ground at all is the
+opposite of it.
+
+**Bound to:** *the figure having named components with ceilings.* A single number with no parts would
+have nothing to rule.
+**To reverse:** a dial, which this page already has one of in its hero. ⛔ **Then there are two
+composite figures about one member within 400px, which is the fault round 13 removed twenty times.**
+
+**Functional.** ⛔ **THE DELIVERY COMPONENT IS THE FIFTH PERCENTILE OF THE POSTERIOR, SHIFTED BY THE
+PRIOR — NOT ITS MEAN.** *`standingOf().score` is the mean: it reads `60` after one delivery and would
+read `50` on a Beta(2,2) prior with no evidence at all.* **A component built on it hands a brand-new
+account half the range for nothing, which is Uber's compression wearing our colours.** *Subtracting
+`betaQuantile(0.05, 2, 2) = 0.135350` and rescaling puts the no-evidence state at exactly `0`, so
+every point above it is bought with evidence:* nothing `0` · one clean `7` · ten `32` · a hundred
+`47` · **a hundred to ONE counterparty `23`, because the `1/k` weight makes them worth `5.19`, not
+`100`.**
+
+**Bound to:** *`standingOf` keeping its `1/k` repeat-counterparty discipline.* Without it the fifth
+percentile is just a stricter mean and the farming attack comes back.
+**To reverse:** `s.score / 2`. ⛔ **Then one accepted delivery is worth 30 of 50, a forged account
+with one friendly counterparty outranks a real record, and the anti-gaming argument in
+`notes/bell-and-score.md` §④ is gone.**
+
+⚑ **AND THE THIRD, WHICH IS A REFUSAL RATHER THAN AN ADDITION: `AnimateNumber` WAS FOUND IN THE
+CODEX AND NOT USED.** *`motion://examples/react/number-counter`, MotionScore A, is the obvious thing
+to put on a big number.* **A counter rolling up from `0` displays `0` — the value this product uses
+to mean "nothing has happened on this account" — on the first frame a stranger reads, which is
+`CLAUDE.md` rule 1 exactly.** *The bars take `stats-counters`'s `origin-left` `scaleX` growth
+instead, as a CSS keyframe rather than a `motion.span`, because `initial={{ scaleX: 0 }}` is rendered
+into the SERVED markup and would leave every bar a permanent zero with JavaScript off.*
+**To reverse:** the roll. ⛔ **Then `at-rest` goes red on a figure showing its animation start value,
+and it goes red on the one number this round exists to make honest.**
