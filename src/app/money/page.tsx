@@ -6,6 +6,9 @@ import { Waterfall } from "@/components/Waterfall";
 import { MoneyMap } from "@/components/MoneyMap";
 import { Room } from "@/components/Room";
 import { Doorway } from "@/components/Doorway";
+import { WhereYouArePaid } from "@/components/WhereYouArePaid";
+import { destinationsOf, payoutsOf } from "@/lib/db/paid";
+import { hydrateJobs } from "@/lib/db/jobs";
 import type { IconName } from "@/components/icons";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Money as M, Fig, StateMark, DomainMark, Seal } from "@/components/prim";
 import { Consideration, BrickRow } from "@/components/brick";
@@ -49,7 +52,18 @@ export default async function MoneyPage() {
      has already turned the request round. */
   await hydrate();
   const hue = SURFACE_HUE.money;
+  /* ⛔ ROUND 27 · K3 · THE JOBS A MEMBER HAS ACTUALLY MOVED. *Driven: a member
+     took a job through the product and delivered it, and this page showed them
+     owed £0 — because `positionOf` reads `BRICKS`, which is built at module
+     load from the generated record, and nothing here had overlaid it.*
+     **Step ⑤ again, on the surface whose whole subject is what a member is
+     owed.** */
+  await hydrateJobs();
   const p = positionOf(you);
+  /* ⛔ ROUND 27 · K3 · AND WHERE IT GOES WHEN IT LEAVES. *Every figure on this
+     page described money arriving and being held; there was no destination, no
+     payout act and no failed-payout state anywhere in the product.* */
+  const [dests, asks] = await Promise.all([destinationsOf(you), payoutsOf(you)]);
   /* §AF3 · the three states a payment timing introduces, which the four
      positions above cannot express: locked, moved, and merely promised. */
   const t = timingOf(you);
@@ -177,6 +191,11 @@ export default async function MoneyPage() {
             which is the wrong shape for it: this is one quantity in four states,
             and the only interesting thing about it is what moves between them.
             The movement goes first. */}
+        {/* ⛔ ROUND 27 · K3 · IT SITS ABOVE THE MAP, because a member who cannot
+            be paid needs to know that before they read four states of a number
+            that cannot reach them. */}
+        <WhereYouArePaid owed={p.owed} destinations={dests} payouts={asks} />
+
         <section style={{ display: "grid", gap: 14 }}>
           <H level={2} sub="One quantity in four states. Each band is as wide as its share of everything in play.">
             Where it all is

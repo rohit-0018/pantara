@@ -125,7 +125,39 @@ ways, and driven to fail on a resolution nobody is authorised to make.**
 > therefore needs a named decider, and the desk will not invent one.** *Build the mechanism with the
 > authority as a parameter; leave the parameter empty and say so on screen.*
 
-- [ ] **K3 · MONEY CAN LEAVE — A MEMBER HAS SOMEWHERE TO BE PAID**
+- [x] **K3 · MONEY CAN LEAVE — A MEMBER HAS SOMEWHERE TO BE PAID**
+
+> ✅ **CLOSED — `npm run paid` is 9 assertions, driven to fail twice, and it is in `npm run walk`.**
+> *`0018_payouts.sql`, `lib/money/payout.ts`, `lib/db/paid.ts`, two acts, `components/WhereYouArePaid.tsx`.*
+>
+> ⛔ **THE PARTNER IS A NAMED ENVIRONMENT VARIABLE AND IT IS NOT SET — `PANTARA_PAYOUT_URL` and
+> `PANTARA_PAYOUT_KEY`, HIS TO PLACE.** *The row itself says why this is not a library choice: "a
+> marketplace that only takes card payments and one that pays money out to third parties are different
+> regulated products."* **So the whole outbound mechanism exists and the product says at every point a
+> member would otherwise be misled.**
+>
+> ⛔ **"PROVED, NOT TYPED" IS A COLUMN, NOT A VALIDATOR.** *No checksum turns a typed account number
+> into a proved one — a valid IBAN for somebody else's account is valid.* **`proved_at` is nullable,
+> an unproved destination can never receive, and only a partner can set it.** ⚑ **And the platform
+> stores FOUR CHARACTERS of the reference and nothing else** — the rest belongs to the partner that
+> proved it, which is a regulatory position as much as a design one, and the drive asserts the full
+> string is nowhere on the page.
+>
+> ⛑ **THE ROW'S FOURTH LINE IS THE ONE THAT ARRIVES IN TIME TO BE USEFUL, AND THE FIRST DRAFT GOT IT
+> EXACTLY WRONG.** *"A member with no destination is **TOLD** before they take paid work" — I appended
+> it to `takeRefusals`, which is the list that **DISABLES** the control.* **With no payments partner
+> connected that stops every member taking every paid job: the product not working rather than the
+> product being honest.** *It is a warning above the act now, and the drive asserts both halves — that
+> they are told, and that being told does not block them.*
+>
+> ⛑ **AND `/money` SHOWED A MEMBER WHO HAD JUST DELIVERED A JOB THAT THEY WERE OWED £0** — `positionOf`
+> reads `BRICKS`, built at module load, and the surface whose whole subject is what a member is owed
+> had never called `hydrateJobs()`. *Step ⑤, on the page it matters most on, found by the drive
+> needing a real figure to ask for.*
+>
+> ⚑ *Driven to fail twice: make a refused payout return without writing its row, and the silent
+> failure the row forbids appears · remove the warning and a member finds out after finishing the
+> work. Both fired; both restored.*
 
 **THE END:** *the outbound half of the escrow exists, so "released to the other side" has a side to
 be released to.*

@@ -3264,3 +3264,38 @@ act, so a second writer cannot skip it.
 **To reverse:** one row with a net figure. ⛔ **Then the ledger holds a number nobody can explain, and
 `/money`'s whole argument — that every figure walks back to a test somebody passed — stops being
 true.**
+
+## ROUND 27 · K3 · TOLD, NOT BLOCKED — `/brick/[code]`
+
+**Functional.** A member with nowhere to be paid gets a warning above the take control. The control
+stays live.
+
+⛔ **THE INVENTION IS THE DISTINCTION, AND THE FIRST DRAFT GOT IT WRONG IN THE MOST INSTRUCTIVE WAY.**
+*The row says "told BEFORE they take paid work, not after they finish it", and I appended it to
+`takeRefusals` — the list that disables the control.* **With no payments partner connected that stops
+every member taking every paid job, which is the product not working rather than the product being
+honest.** ⚑ *A refusal is for what the record forbids. A warning is for what the member should know.
+`takeRefusals` is the first and this is the second, and they are not the same list.*
+
+**Bound to:** *the platform not yet being able to pay anybody.* When a partner is connected the
+warning only appears for a member who has not named a destination, which is a much narrower case.
+**To reverse:** append it to `takeRefusals`. ⛔ **Then nobody can take paid work until he signs a
+payments partner.**
+
+## ROUND 27 · K3 · FOUR CHARACTERS, AND THE REST IS THE PARTNER'S — `0018_payouts.sql`
+
+**Functional.** `payout_destinations.tail` holds the last four characters of the reference. There is
+no column for the rest.
+
+⛔ **THE INVENTION IS NOT STORING IT AT ALL, rather than storing it encrypted.** *Encryption is a
+promise about a key; not holding the string is a fact about the table.* **Four characters is enough
+for a member to tell two destinations apart and useless to anybody who reads the table** — and the
+reference belongs to the partner that proved it, which is a regulatory position as much as a design
+one.
+⚑ *The drive asserts the full string is nowhere on the page, which is the half a schema cannot
+enforce.*
+
+**Bound to:** *a partner holding the reference.* Until one exists, a member names a destination that
+can never receive — and the product says exactly that rather than pretending.
+**To reverse:** a `reference` column. ⛔ **Then this platform holds bank details, and that is a
+different company with different obligations.**

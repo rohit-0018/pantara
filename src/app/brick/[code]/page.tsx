@@ -28,6 +28,8 @@ import { gateFor, waitingOn, takeRefusals } from "@/lib/escalation";
 import { Approve } from "@/components/Approve";
 import { ActBtn } from "@/components/ActBtn";
 import { HowItEnds } from "@/components/HowItEnds";
+import { destinationsOf } from "@/lib/db/paid";
+import { canBePaid } from "@/lib/money/payout";
 import { hydrateSettlements } from "@/lib/db/settled";
 import { endingSaidBy } from "@/lib/db/endings";
 import { OfferDesk } from "@/components/OfferDesk";
@@ -93,6 +95,13 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
   /* ⛔ ROUND 27 · K2 · what this member already said about how it ends, so the
      panel shows them their own sentence rather than asking again. */
   const myEnding = b.state === "disputed" ? await endingSaidBy(b.code, you) : null;
+  /* ⛔ ROUND 27 · K3 · AND THE ONE THE ROW ASKS FOR BY NAME: *"a member with no
+     destination is told BEFORE they take paid work, not after they finish
+     it."* **`takeRefusals` is pure and reads the generated record; this is a
+     database read, so it is appended here rather than made async 40 call sites
+     deep.** ⚑ *The SENTENCE comes from `canBePaid`, which the Money tab and the
+     payout act also read — one function, so the three cannot disagree.* */
+  const payStop = totalGbp(b.consideration) > 0 ? canBePaid((await destinationsOf(you))[0] ?? null) : null;
   const refusals = takeRefusals(you, b);
   const settles = SETTLEMENTS.filter((x) => x.brick === b.code).sort((a, z) => a.at - z.at);
   const dispute = DISPUTES.find((d) => d.brick === b.code);
@@ -847,6 +856,27 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                       <span style={{ fontSize: 13, lineHeight: 1.5 }}>
                         Taking it holds the money and starts the clock, in one transaction.
                       </span>
+                      {/* ⛔ ROUND 27 · K3 · TOLD, NOT BLOCKED, AND THE DISTINCTION
+                          IS THE WHOLE OF IT. *The row says "a member with no
+                          destination is TOLD before they take paid work, not
+                          after they finish it." The first draft appended it to
+                          `refusals`, which is the list that DISABLES the
+                          control — and with no payments partner connected that
+                          stops every member taking every paid job, which is the
+                          product not working rather than the product being
+                          honest.* **A warning above the act; the act stays.**
+                          ⚑ The sentence is `canBePaid`'s, which the Money tab
+                          and the payout act also read. */}
+                      {payStop && (
+                        <span style={{
+                          display: "grid", gap: 3, padding: "10px 12px", borderRadius: "var(--r-sm)",
+                          background: "var(--color-delivered-room)", color: "var(--color-delivered-deep)",
+                          fontSize: 11.5, lineHeight: 1.45,
+                        }}>
+                          <b style={{ fontWeight: 700 }}>Before you take this: {payStop.rule.toLowerCase()}</b>
+                          <span>{payStop.why} {payStop.clears}.</span>
+                        </span>
+                      )}
                       <ActBtn label="Take it" act={takeJob.bind(null, b.code)} kind="decides" tone="brand" full
                         ask="Taking it holds the money and starts the clock, in one transaction. The deadline is binding from that moment."
                         done="Taken — the money is held and the clock is running" />
