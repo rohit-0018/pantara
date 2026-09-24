@@ -4065,3 +4065,35 @@ right and only this screen was wrong.* ⛔ **A map with one reader is half a map
 ⛑ **THE THIRD TRAP, NAMED AND NOT TAKEN:** *`first-cheque`'s bar asks a person joining a marketplace
 on day one to declare £1m–£10m of capital behind them. That may simply be wrong for a beta — **it is
 his call, not the builder's**, and it is filed rather than changed.*
+
+---
+
+## ROUND 32 · P4 · WHAT THE DOOR CLAIMS AND WHAT THE NEXT SCREEN ADMITS
+
+**Visual.** ⛔ **ONE LINE, WITH THE FIGURES, IN THE SAME WORD THE NEXT SCREEN USES — AND IT WEARS NO
+GROUND.** *A stranger read £67.3m settled, 374 open, 60 with a record, 807 confirmed lines and twelve
+field valuations on `/welcome`, and one click later `/enter` told them "the members the platform
+wrote are scenery". Two screens, one person, a minute apart, contradicting each other.* **The door now
+says what its figures are, beside them, in the door's own voice.** ⚑ *Round 14's rule decides the
+styling: a ground on a caption makes the caption the thing the eye goes to, and the figures are what
+the eye should go to.*
+
+**Bound to:** *the record being written rather than accumulated.* The day the figures come from real
+settlements, the line is false and comes out — which is the one edit that closes it.
+**To reverse:** delete the line. ⛔ **Then the contradiction is back, and it is a contradiction a
+stranger meets in the first minute.**
+
+**Functional.** ⛔ **"SCENERY" IS GONE FROM `/enter`, AND THAT IS A CORRECTION RATHER THAN A SOFTENING.**
+*It read as "none of this is real" about rows that ARE real — the work, the prices and the lines
+between them are rows this product computes over.* **What is true is narrower and is now what both
+screens say: the record is real and the members holding it are the platform's own, with no password.**
+
+**Bound to:** *nobody being able to sign in as a written member,* which round 25 made true and
+`lib/public.ts` defends.
+**To reverse:** the old sentence. ⛔ **Then the product calls its own record scenery on the screen
+where a person is deciding whether to trust it.**
+
+⛑ **TWO THINGS DELIBERATELY NOT DONE, both named by the row:** *no third "is this real" mechanism —
+`lib/db/overlay.ts` already says when a read fell back and `FellBack` renders it on every surface —
+and the door was not emptied, because round three's recorded finding is the opposite fault: a
+stranger could read the entire front door and never see one job.*

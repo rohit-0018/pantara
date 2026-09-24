@@ -296,7 +296,7 @@ sentence they can act on* · **driven through the funnel twice, once each way.**
 
 ---
 
-- [ ] **P4 · WHAT THE DOOR CLAIMS AND WHAT THE NEXT SCREEN ADMITS DO NOT CONTRADICT EACH OTHER**
+- [x] **P4 · WHAT THE DOOR CLAIMS AND WHAT THE NEXT SCREEN ADMITS DO NOT CONTRADICT EACH OTHER**
 
 **THE END:** *a stranger cannot read a settlement total, a member count and twelve field valuations on
 `/welcome` and then be told, one click later on `/enter`, that the people behind them are scenery.*

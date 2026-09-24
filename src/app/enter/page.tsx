@@ -155,8 +155,18 @@ export default async function Enter({ searchParams }: { searchParams: Promise<SP
             honest version of that disclosure is one line saying they exist and
             cannot be entered.* */}
         <span className="en-note">
-          The members the platform wrote are scenery: they have no password and
-          nobody can sign in as them. <Link href="/welcome">What Pantara is</Link>,{" "}
+          {/* ⛔ ROUND 32 · P4 · THE SAME STATEMENT AS THE DOOR'S, NOT A SECOND
+              ONE. *This line said "the members the platform wrote are scenery"
+              to a person who had, one click earlier, read a settlement total, a
+              member count and twelve field valuations on `/welcome` — and
+              nothing there said what those figures were.* **The door now says
+              it with its own figures, in this word; this says it again in the
+              place it matters, and neither contradicts the other.**
+              ⚑ *"scenery" is dropped: it reads as "none of this is real", and
+              the rows ARE real — what is true is narrower and is said.* */}
+          The record Pantara wrote to build on is real rows, and the members holding
+          them are the platform&rsquo;s own: they have no password and nobody can sign
+          in as them. <Link href="/welcome">What Pantara is</Link>,{" "}
           {/* ⛔ ROUND 27 · K4 · and what it promises, before you agree to it. */}
           <Link href="/promises">what it promises</Link>.
         </span>

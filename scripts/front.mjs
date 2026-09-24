@@ -102,6 +102,23 @@ for (const w of [1440, 390]) {
 }
 await browser.close();
 
+/* ─── ⛔ AND THE TWO SCREENS A STRANGER READS IN SEQUENCE AGREE ─────────────
+   *`P4`: a stranger read a settlement total, a member count and twelve field
+   valuations on `/welcome`, and one click later `/enter` called the people
+   behind them scenery.* **The test is that the door says what its figures are,
+   in the same word the next screen uses.** */
+B.spend("the door and the next screen");
+const doorText = await (await fetch(`${BASE}/welcome`)).text();
+const enterText = await (await fetch(`${BASE}/enter`)).text();
+const strip = (h) => h.replace(/<[^>]+>/g, " ").replace(/&[a-z]+;/g, "'").replace(/\s+/g, " ");
+const door = strip(doorText), enter = strip(enterText);
+const doorSays = /record Pantara wrote to build on/i.test(door);
+const enterSays = /record Pantara wrote to build on/i.test(enter);
+const stillScenery = /are scenery/i.test(enter);
+if (!doorSays) findings.push("⛔ `/welcome` prints a settlement total, a member count and twelve field valuations and never says what they are");
+if (!enterSays) findings.push("⛔ `/enter` does not say the same thing the door says, so the two screens are two statements");
+if (stillScenery) findings.push("⛔ `/enter` still calls the record scenery, which reads as “none of this is real” about rows that are real");
+
 /* ⛔ AND `?to=` MUST STILL WORK — round 29 paid for that chain and this row must
    not break it while removing what fed it. */
 B.spend("the ?to= chain");
@@ -117,6 +134,7 @@ for (const w of [1440, 390]) {
   const bad = rs.filter((x) => x.hasBurger || x.palette || (x.railHome && x.railHome !== "/welcome"));
   console.log(`    ${t(!bad.length)}  ⛔ ${String(w).padEnd(4)}px signed out · the chrome on all ${rs.length} public pages belongs to a visitor${bad.length ? ` — ${bad.map((x) => x.page).join(", ")}` : ""}`);
 }
+console.log(`    ${t(doorSays && enterSays && !stillScenery)}  ⛔ the door says what its figures are, and \`/enter\` says the same thing`);
 console.log(`    ${t(keptTo)}  ⛔ and \`?to=\` still carries the destination — GET /work → ${bounce.headers.get("location")}\n`);
 
 if (findings.length) {

@@ -190,6 +190,25 @@ export function Canvas({
               </span>
             ))}
           </div>
+          {/* ⛔ ROUND 32 · P4 · WHAT THESE FOUR FIGURES ARE, IN THE SAME WORD
+              `/enter` USES. *A stranger read a settlement total, a member count
+              and twelve field valuations here, and one click later `/enter`
+              told them "the members the platform wrote are scenery".* **Two
+              screens, one person, one minute apart, contradicting each other.**
+              ⚑ **NOT A THIRD "is this real" MECHANISM** — the brief's second
+              trap: `lib/db/overlay.ts` says when a read fell back and
+              `FellBack` renders it on every surface. *This is the CLAIM, and a
+              claim is fixed by saying what it is.*
+              ⛔ **AND NOT BY EMPTYING THE DOOR** — round three's finding is the
+              opposite fault and is recorded in `welcome/page.tsx`: a stranger
+              could read the entire front door and never see one job. *The
+              figures stay; what changes is that they no longer assert something
+              the next screen denies.* */}
+          <span className="cv-written">
+            Every figure here is the record Pantara wrote to build on. Nobody can sign in as the
+            people in it — the work, the prices and the lines between them are real rows, and the
+            members holding them are the platform&rsquo;s own.
+          </span>
         </div>
       </div>
 
@@ -354,6 +373,25 @@ export function Canvas({
               <span style={{ fontSize: 11.5, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>{l}</span>
             </span>
           ))}
+        {/* ⛔ ROUND 32 · P4 · WHAT THESE FOUR FIGURES ARE, IN THE SAME WORD
+            `/enter` USES. *A stranger read a settlement total, a member count
+            and twelve field valuations here, and one click later `/enter`
+            told them "the members the platform wrote are scenery".* **Two
+            screens, one person, one minute apart, contradicting each other.**
+            ⚑ **NOT A THIRD "is this real" MECHANISM** — the brief's second
+            trap: `lib/db/overlay.ts` says when a read fell back and
+            `FellBack` renders it on every surface. *This is the CLAIM, and a
+            claim is fixed by saying what it is.*
+            ⛔ **AND NOT BY EMPTYING THE DOOR** — round three's finding is the
+            opposite fault and is recorded in `welcome/page.tsx`: a stranger
+            could read the entire front door and never see one job. *The
+            figures stay; what changes is that they no longer assert something
+            the next screen denies.* */}
+        <span className="cv-written">
+          Every figure here is the record Pantara wrote to build on. Nobody can sign in as the
+          people in it — the work, the prices and the lines between them are real rows, and the
+          members holding them are the platform&rsquo;s own.
+        </span>
         </div>
       </div>
     </section>

@@ -5205,3 +5205,14 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 }
 .vf-move input:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 1px; }
 .vf-cost { font-size: 11.5px; line-height: 1.5; color: var(--color-ink-3); max-width: 54ch; }
+
+/* ⛔ ROUND 32 · P4 · WHAT THE DOOR'S FIGURES ARE. *One line, with the figures,
+   in the same word `/enter` uses — so a stranger reading both screens in
+   sequence meets one statement rather than two that disagree.*
+   ⚑ **Quiet on purpose: it is a caption on a set of figures, not a warning.**
+   *Round 14's rule — no ground, because a ground on a caption makes it the
+   thing the eye goes to, and the figures are what the eye should go to.* */
+.cv-written {
+  display: block; max-width: 56ch; padding-top: 10px;
+  font-size: var(--t-meta); line-height: 1.5; color: var(--color-ink-3);
+}
