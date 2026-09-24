@@ -27,8 +27,22 @@ const SELFTEST = process.argv.includes("--selftest");
 /* ⛔ THE CEILING, AND IT IS TODAY'S COUNT RATHER THAN A ROUND NUMBER. *Before
    `J6`: 56 files. After the rail, My Work and the two Money surfaces: 52.*
    **Lower it in the commit that moves a surface onto the viewer; never raise
-   it.** */
-export const CEILING = 52;
+   it.**
+   ⛔ **ROUND 26 · K1 · 52 → 46.** *The Market, the lens, a job page, a block and
+   the Studio — the five places a member ACTS from.* ⚑ **AND THE FIVE ONLY FELL
+   BECAUSE THE FALLBACK MOVED.** *Four of them had read the session since round
+   23 and still counted here, because `(await viewer())?.handle ?? ME` imports
+   the constant to spell one `??`. `db/session.ts` now exports `youAre()` and
+   `handleOf()` — the exemption below already said this file "names it as the
+   fallback", and that is now the only file that does.*
+   ⚑ **AND THE FORTY-SEVENTH WAS `lib/market.ts`.** *The two market pages were
+   already on the session and `/market/open` STILL read byte-identical to two
+   different members — because every figure on both comes through the nine
+   lenses, and a lens took no viewer.* **`visibleBricks`, `lensRows` and
+   `lensCount` now take `who` as a REQUIRED argument**, which is how the two
+   callers that still pass the constant — `app/page.tsx` and `lib/atlas.ts` —
+   came to say so in writing instead of by default. */
+export const CEILING = 46;
 
 const EXEMPT = {
   "src/lib/seed.ts": "declares it — the record is generated around one member and this is where that is said",

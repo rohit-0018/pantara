@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { viewer } from "@/lib/db/session";
+import { handleOf, viewer } from "@/lib/db/session";
 import { Generated } from "@/components/Generated";
 import { pageMeta } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
@@ -11,6 +11,7 @@ import { BrickRow } from "@/components/brick";
 import { shapes, priced } from "@/lib/making";
 import { cutFor } from "@/lib/cut/cutter";
 import { cutFor as savedCutFor } from "@/lib/db/cuts";
+import { hydrate } from "@/lib/db/members";
 import { hydrateTemplates } from "@/lib/db/templates";
 import { defaultAcceptance, designatedFor, designatedCount } from "@/lib/accept";
 import { makeBlockRefusals, type Tier } from "@/lib/escalation";
@@ -19,7 +20,7 @@ import { actsOn } from "@/lib/acts";
 import { Floor } from "@/components/Floor";
 import { FrozenMoney } from "@/components/Frozen";
 import { frozenSum } from "@/lib/frozen";
-import { ME, MEMBER_BY_HANDLE } from "@/lib/seed";
+import { MEMBER_BY_HANDLE } from "@/lib/seed";
 import { DOMAINS } from "@/lib/taxonomy";
 import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
 import { ASSET_LABEL } from "@/lib/types";
@@ -53,8 +54,17 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
      member's cap on their own Workshop.* **`postBrick` writes under the session
      either way; this is the surface catching up with the act.** */
   const who = await viewer();
-  const you = who?.handle ?? ME;
-  const me = MEMBER_BY_HANDLE[you] ?? MEMBER_BY_HANDLE[ME];
+  const you = handleOf(who);
+  /* ⛔ ROUND 26 · K1 · AND THE TIER FALLS BACK TO THE FLOOR, NOT TO THE
+     PROTAGONIST. *It read `MEMBER_BY_HANDLE[you] ?? MEMBER_BY_HANDLE[ME]`, so a
+     member this process has no record for was given Ines's tier — and the
+     Workshop's plan limit, its refusals and its acceptance defaults are all
+     priced off that one word.* **A member we cannot find is `standard`, which
+     is what the next line already said for a member we can.** ⚑ `hydrate()` is
+     why the miss is now rare rather than routine: a member who joined at the
+     door is in the map before it is read. */
+  await hydrate();
+  const me = MEMBER_BY_HANDLE[you];
   const tier = (me?.tier ?? "standard") as Tier;
 
   /* ⛔ ROUND 24 · H1 · THE SENTENCE IS IN THE ADDRESS, AND THAT IS THE WHOLE
@@ -147,7 +157,7 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
           moved — so a member who is not them reads somebody else's figures
           here. Saying so is the only honest thing this round can do, and the
           sentence names what puts their own rows on it. */}
-      <Generated what="studio" does="start something" />
+      <Generated what="studio" does="start something" yours="Your plan limit, your refusals and anything of yours held up" />
       <div style={{ display: "grid", gap: 26, paddingTop: 6 }}>
 
         {/* ⛔ ROUND 16 · §J1 · THE WORKSHOP'S ACT WAS EIGHT HUNDRED PIXELS DOWN,

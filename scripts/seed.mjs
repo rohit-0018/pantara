@@ -124,8 +124,15 @@ const DERIVED = [
   ["house", "flowCost(:flow)",    (M) => Object.fromEntries(M.house.FLOWS.map((f) => [f.id, M.house.flowCost(f)]))],
   ["house", "traceFor(:flow)",    (M) => Object.fromEntries(M.house.FLOWS.map((f) => [f.id, M.house.traceFor(f)]))],
   ["house", "runsFor(:flow)",     (M) => Object.fromEntries(M.house.FLOWS.map((f) => [f.id, M.house.runsFor(f)]))],
-  ["market", "visibleBricks()",   (M) => M.market.visibleBricks().map((b) => b.code)],
-  ["market", "lensRows(:lens)",   (M) => Object.fromEntries(M.market.LENSES.map((l) => [l.id, M.market.lensRows(l.id).map((b) => b.code)]))],
+  /* ⛔ ROUND 26 · K1 · THE VIEWER IS NAMED, AND IT IS THE PROTAGONIST ON PURPOSE.
+     *`visibleBricks` and `lensRows` took no viewer and answered for `ME`; they
+     now REQUIRE one. This lock is a census of THE RECORD — "is the record where
+     it was left" — and the record's own member is its honest subject.* **Passed
+     with `undefined` it would have kept reading and quietly locked a DIFFERENT
+     set: eight rows moved on the first run after the change, which is what this
+     gate is for.** */
+  ["market", "visibleBricks()",   (M) => M.market.visibleBricks(M.seed.ME).map((b) => b.code)],
+  ["market", "lensRows(:lens)",   (M) => Object.fromEntries(M.market.LENSES.map((l) => [l.id, M.market.lensRows(l.id, M.seed.ME).map((b) => b.code)]))],
   ["market", "repriceOf(:brick)", (M) => Object.fromEntries(M.seed.BRICKS.map((b) => [b.code, M.market.repriceOf(b)]).filter(([, v]) => v))],
   ["offers", "allOffersOn(:brick)", (M) => Object.fromEntries(M.seed.BRICKS.map((b) => [b.code, M.offers.allOffersOn(b.code)]).filter(([, v]) => v.length))],
   ["attach", "attachmentsOn(member)", (M) => Object.fromEntries(M.seed.MEMBERS.map((m) => [m.handle, M.attach.attachmentsOn("member", m.handle)]).filter(([, v]) => v.length))],

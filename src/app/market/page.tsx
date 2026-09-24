@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { youAre } from "@/lib/db/session";
+import { hydrate } from "@/lib/db/members";
 import { hydrateJobs } from "@/lib/db/jobs";
 import { pageMeta } from "@/lib/surfaces";
 import { PLAIN } from "@/lib/surfaces";
@@ -17,7 +19,7 @@ import { canTakeWork } from "@/lib/escalation";
 import { Label, H, Panel, Chip, Btn, Refusal, Empty, MemberName, Seal } from "@/components/prim";
 import { BrickCard, Consideration } from "@/components/brick";
 import { SpringNum, Area, Stagger, StaggerItem } from "@/components/draw";
-import { BRICKS, ME, SOCIETIES, MEMBERSHIPS } from "@/lib/seed";
+import { BRICKS, SOCIETIES, MEMBERSHIPS } from "@/lib/seed";
 import { DOMAINS, DOMAIN_BY_ID, NOW, DAY } from "@/lib/taxonomy";
 import { DOMAIN_HUE, STATE_HUE, SURFACE_HUE } from "@/lib/palette";
 import { demandSignal, priceReference, settledSeries } from "@/lib/consensus";
@@ -43,6 +45,14 @@ const one = (sp: SP, k: string) => (Array.isArray(sp[k]) ? sp[k]![0] : sp[k]) as
 export default async function Market({ searchParams }: { searchParams: Promise<SP> }) {
   /* ⛔ ROUND 23 · G5 · the jobs a member posted are in the counts too. */
   await hydrateJobs();
+  /* ⛔ ROUND 26 · K1 · WHOSE MARKET THIS IS. *The bar a member clears, the jobs
+     they match, the rooms they are in and the work withheld from them were all
+     the protagonist's — so two members signing in as themselves were offered
+     one person's work and told one person's refusals.* ⚑ `ME` is the fallback
+     and not the answer: with no session the middleware has turned the request
+     round already. */
+  await hydrate();
+  const you = await youAre();
   const sp = await searchParams;
   /* ⛔ ROUND THREE · THE THIRD INSTANCE, AND RULE 19 FOUND THIS ONE ITSELF.
      `?d=` was cast to a DomainId and then indexed into `DOMAIN_BY_ID`, so
@@ -63,13 +73,13 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
   const autonomy = (one(sp, "auto") ?? "assisted") as "manual" | "assisted" | "automatic";
 
   const WEEK = 7 * 864e5;
-  const block = canTakeWork(ME);
-  const matches = matchesFor(ME, autonomy, 8);
-  const myRooms = MEMBERSHIPS.filter((m) => m.handle === ME).map((m) => m.society);
+  const block = canTakeWork(you);
+  const matches = matchesFor(you, autonomy, 8);
+  const myRooms = MEMBERSHIPS.filter((m) => m.handle === you).map((m) => m.society);
   const visible = BRICKS.filter((b) =>
-    b.visibility === "public" || (b.society && myRooms.includes(b.society)) || b.issuer === ME || b.holder === ME);
+    b.visibility === "public" || (b.society && myRooms.includes(b.society)) || b.issuer === you || b.holder === you);
   const withheld = BRICKS.length - visible.length;
-  const barred = visible.filter((b) => b.viewBar && !canView(b, ME).ok).length;
+  const barred = visible.filter((b) => b.viewBar && !canView(b, you).ok).length;
 
   /* §6 · whether anything has actually been narrowed — the only condition
      under which the door's two figures can differ, and the condition under
@@ -370,7 +380,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
                 counts — Matched to you, Open now, Nobody has looked, Closing
                 soon — so the two that say something the name cannot keep their
                 label and the rest carry the figure alone. */
-            figure: String(lensCount(l.id, fDomain)), label: l.id === "cut" ? "cut after nobody took them" : l.id === "fields" ? "fields open" : undefined,
+            figure: String(lensCount(l.id, you, fDomain)), label: l.id === "cut" ? "cut after nobody took them" : l.id === "fields" ? "fields open" : undefined,
             accent: l.accent,
           }))}
           aside={<div style={{ display: "grid", gap: 20, width: "100%" }}>

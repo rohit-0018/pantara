@@ -3017,3 +3017,45 @@ with the fact that motivates it, and the fact is the three zeros.**
 member could never be empty this branch never renders.
 **To reverse:** show the filters and nothing else. ⛔ **Then the first surface a new member opens has
 no primary action on it, which is `BRIEF-16`'s whole subject.**
+
+## ROUND 26 · K1 · A LENS TAKES THE VIEWER, AND IT IS A REQUIRED ARGUMENT — `lib/market.ts`
+
+**Functional.** `visibleBricks(who)`, `lensRows(id, who, d?)` and `lensCount(id, who, d?)` all take
+the member as a positional argument with **no default**. The nine lenses' own `rows(who)` do too.
+
+⛔ **THE INVENTION IS THE ABSENCE OF THE DEFAULT, AND IT IS THE WHOLE POINT.** *A default is how this
+fault was born: nine lenses, none of which had to say whose market it was, so none of them did.*
+**Driven before it: two members who joined minutes apart read `/market/open` byte-identical, with a
+rail offering them "In your rooms 98" — Ines's ninety-eight.** ⚑ **And the required argument is what
+FOUND the other three call sites** — `app/page.tsx`, `lib/atlas.ts` and the seed census — *two of
+which still pass the protagonist and now say in writing which row owns them.*
+
+⛑ **IT ALSO CAUGHT ITSELF.** *`scripts/seed.mjs` called `lensRows(l.id)` and would have gone on
+calling it: `undefined` is a member in no rooms, so eight chapters of the lock quietly moved. The
+gate reported it on the first run after the change, which is the one job that gate has.*
+
+**Bound to:** *the market being read by more than one member.* If the product ever went back to one
+protagonist, a default would cost nothing and save four arguments.
+**To reverse:** `who = ME`. ⛔ **Then every future lens is born reading one person's market and
+nothing fails.**
+
+## ROUND 26 · K1 · A BANNER THAT NAMES WHICH HALF IS ALREADY YOURS — `components/Generated.tsx`
+
+**Visual.** `Generated` gains an optional `yours`. Given one, the heading reads *"Part of this studio
+is Ines Okonkwo-Barreto's record, not yours"* and the sentence names what the reader already owns
+before naming what they do not.
+
+⛔ **THE INVENTION IS CORRECTING A REFUSAL RATHER THAN A CLAIM.** *`ROUND-15`'s eleventh and sharpest:
+a stale CLAIM is found by driving; a stale REFUSAL is found by nothing, because everything about it
+reads as rigour.* **`K1` moved the Studio's plan limit, refusals, acceptance defaults and frozen sum
+onto the viewer, and the panel above them went on saying the figures below were somebody else's —
+over "Running 0 of 1 blocks", which is the reader's own allowance reading zero because they have done
+nothing.**
+⚑ **THE PROP IS OPTIONAL SO THE CORRECTION REACHES ONE SURFACE.** *`/` and `/inbox` are `K4` and `K3`
+and their figures really are the protagonist's; they pass nothing and keep today's sentence word for
+word.*
+
+**Bound to:** *a surface being half moved onto the viewer.* When `K3` and `K4` finish, every caller
+passes `yours` and the default branch is dead — **delete it then, and not before.**
+**To reverse:** drop the prop. ⛔ **Then the Studio tells a member that the controls they are about to
+press belong to somebody else.**

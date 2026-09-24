@@ -19,6 +19,7 @@
 import { sql } from "./pg";
 import { noteRead } from "./reached";
 import { NOW } from "../taxonomy";
+import { ME } from "../seed";
 
 /* ⛔ RE-EXPORTED FROM `lib/public.ts`, WHERE IT LIVES. Declaring it here made
    the middleware import this module, which imports the spine, which imports
@@ -79,6 +80,30 @@ export async function viewer(): Promise<Viewer | null> {
      a cleaner is a second system; a `where` clause is not. */
   if (Number(r.expires_at) < NOW) return null;
   return { handle: r.handle, id: r.id, verified: r.verified_at !== null };
+}
+
+/* ─── ROUND 26 · K1 · THE HANDLE, AND THE FALLBACK HAS ONE HOME ────────────
+   ⛔ **EVERY SURFACE WROTE `(await viewer())?.handle ?? ME`, WHICH IS CORRECT
+   AND IS ALSO FIFTY FILES IMPORTING THE PROTAGONIST TO SPELL ONE FALLBACK.**
+   *The ratchet counts FILES, so each of those reads as a surface still showing
+   one seeded character's life — and the count could not fall on a page that had
+   already been moved onto the session.*
+   ⚑ **THE EXEMPTION ABOVE ALREADY SAYS THIS FILE "names it as the fallback when
+   there is no session, which is the one honest use". THIS IS THAT SENTENCE MADE
+   INTO A FUNCTION.** *A surface asks who is looking; it never learns the
+   record's own answer, and it cannot accidentally use one for the other.*
+   ⛔ *It is a fallback and not an answer: the middleware turns a request with no
+   session round before it reaches a private page, so the `??` fires only where
+   nothing is rendered to anybody.* */
+export async function youAre(): Promise<string> {
+  return handleOf(await viewer());
+}
+
+/** ⚑ THE SAME FALLBACK FOR A SURFACE THAT ALREADY HOLDS THE VIEWER — `/make`
+ *  needs `who.id` to find a saved cut, and a second `viewer()` would be a
+ *  second cookie read and a second query to learn a string it already has. */
+export function handleOf(v: Viewer | null): string {
+  return v?.handle ?? ME;
 }
 
 /** sign in as a member who exists. Returns the token to set as a cookie. */

@@ -63,7 +63,13 @@ export default function Home() {
      figure `/work` opens on and the index never carried */
   const owedToMe = BRICKS.filter((b) => b.holder === ME && ["delivered", "verified"].includes(b.state))
     .reduce((t, b) => t + totalGbp(b.consideration), 0);
-  const open = visibleBricks().filter((b) => b.state === "open");
+  /* ⛔ ROUND 26 · K1 · `visibleBricks` NOW TAKES THE VIEWER, AND THIS CALLER
+     STILL NAMES THE PROTAGONIST ON PURPOSE. *The front page computes standing,
+     workload, overdue and money owed from the constant — all of it, not this
+     one line — and `K4` is the row that owns it.* **Passing `ME` here is the
+     honest reading of what this page is today; a default parameter would have
+     hidden it.** */
+  const open = visibleBricks(ME).filter((b) => b.state === "open");
   const openNow = [...open].sort((a, z) => z.opens - a.opens).slice(0, 10);
   const settled = BRICKS.filter((b) => b.state === "settled");
   const settledValue = settled.reduce((t, b) => t + totalGbp(b.consideration), 0);

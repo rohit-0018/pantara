@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { viewer } from "@/lib/db/session";
+import { youAre } from "@/lib/db/session";
 import { takeJob } from "@/server/acts/takeJob";
 import { rescopeJob } from "@/server/acts/rescopeJob";
 import { deliverJob } from "@/server/acts/deliverJob";
@@ -17,7 +17,7 @@ import { changesOf } from "@/lib/market";
 import { SpringNum, Deplete, StackBar, Reveal, Stagger, StaggerItem } from "@/components/draw";
 import { Committed, VerifyStrike } from "@/components/Authored";
 import { Dial } from "@/components/draw";
-import { BRICKS, BRICK_BY_CODE, APPROVALS, SETTLEMENTS, VENTURES, SOCIETIES, ME, MEMBER_BY_HANDLE } from "@/lib/seed";
+import { BRICKS, BRICK_BY_CODE, APPROVALS, SETTLEMENTS, VENTURES, SOCIETIES, MEMBER_BY_HANDLE } from "@/lib/seed";
 import { DISPUTES, CONTRACTS, CALLS, THREADS } from "@/lib/content";
 import { DOMAIN_BY_ID, TYPE_BY_CODE, JURISDICTION_NAME, NOW, DAY } from "@/lib/taxonomy";
 import { DOMAIN_HUE, STATE_HUE, STATE_MEANS, SURFACE_HUE } from "@/lib/palette";
@@ -73,7 +73,6 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
   const society = b.society ? SOCIETIES.find((x) => x.id === b.society) : null;
   const ticks = APPROVALS.filter((a) => a.brick === b.code);
   const wait = waitingOn(b);
-  const gate = gateFor(ME, b);
   /* ⛔ ROUND 23 · G3 · WHOSE JOB THIS IS, READ FROM THE SESSION. *It was `ME`
      — the record's protagonist — so every member saw Ines's controls: the
      issuer's tick on somebody else's job, and no Take it on a job they could
@@ -81,8 +80,8 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
      refused them anyway; this is the surface catching up with the statement.**
      ⚑ `ME` remains the fallback for a request with no session, which the
      middleware does not allow to reach here. */
-  const who = await viewer();
-  const you = who?.handle ?? ME;
+  const you = await youAre();
+  const gate = gateFor(you, b);
   const refusals = takeRefusals(you, b);
   const settles = SETTLEMENTS.filter((x) => x.brick === b.code).sort((a, z) => a.at - z.at);
   const dispute = DISPUTES.find((d) => d.brick === b.code);
@@ -102,7 +101,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
   const totalDays = Math.max(1, Math.round((b.deadline - b.postedAt) / DAY));
   const live = b.state === "open" || b.state === "held";
   const escrowRows = SETTLEMENTS.filter((r) => r.brick === b.code).sort((x, y) => x.at - y.at);
-  const bAttach = attachmentsOn("brick", b.code).map((a) => ({ a, ...mayOpen(a, ME) }));
+  const bAttach = attachmentsOn("brick", b.code).map((a) => ({ a, ...mayOpen(a, you) }));
   const pay = paySplit(b.consideration);
   const jm = jobMoney(b);
   const ready = readiness(b);
@@ -316,7 +315,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
             {bAttach.length > 0 && (
               <section style={{ display: "grid", gap: 14 }}>
                 <H level={2}>What the issuer attached</H>
-                <Attachments mine={b.issuer === ME} rows={bAttach} hue={hue.solid}
+                <Attachments mine={b.issuer === you} rows={bAttach} hue={hue.solid}
                   note="Read before you take it. Nothing here changes the criteria below — those are the whole test." />
               </section>
             )}
@@ -599,7 +598,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                 waiting={wait}
                 holder={b.holder ? { handle: b.holder, name: MEMBER_BY_HANDLE[b.holder]?.name ?? b.holder, at: b.approvals.holder ? date(b.approvals.holder) : null, note: ticks.find((a) => a.by === "holder")?.note ?? null } : null}
                 issuer={{ handle: b.issuer, name: MEMBER_BY_HANDLE[b.issuer]?.name ?? b.issuer, at: b.approvals.issuer ? date(b.approvals.issuer) : null, note: ticks.find((a) => a.by === "issuer")?.note ?? null }}
-                me={ME}
+                me={you}
                 gate={{ ...gate, tierLabel: gate.tier === "standard" ? "Standard" : gate.tier === "operator" ? "Operator" : "House" }}
               />
             </section>
@@ -712,7 +711,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
             <Panel>
               <div style={{ display: "grid", gap: 10 }}>
                 <Label>If nothing happens</Label>
-                <Committed brick={b} viewer={ME} alwaysOpen />
+                <Committed brick={b} viewer={you} alwaysOpen />
               </div>
             </Panel>
 

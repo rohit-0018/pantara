@@ -217,8 +217,13 @@ export function budget({ seconds = 300, label = "", every = 15 } = {}) {
    *A gate asserting what `ines` can see was asserting a fact about scenery. A
    gate that joins and then acts is asserting a fact about the product.*      */
 let _n = 0;
-/** join, prove the address, and return the cookies the product set. */
-export async function signIn(browser, _handle = "gate") {
+/** join, prove the address, and return the cookies the product set.
+ *  ⛔ ROUND 26 · K1 · `over` OVERRIDES THE ANSWERS AT THE DOOR. *A gate that
+ *  needs TWO members needs two DIFFERENT members — eight identical answers
+ *  make two accounts that should legitimately read the same market, and an
+ *  assertion that they differ would then be testing the join and not the
+ *  session.* **Defaulted, so every existing caller is unchanged.** */
+export async function signIn(browser, _handle = "gate", over = {}) {
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
   /* a handle nobody generated and nobody else will draw */
@@ -229,7 +234,7 @@ export async function signIn(browser, _handle = "gate") {
   await page.goto(`${BASE}/welcome`, { waitUntil: "domcontentloaded" });
   const made = await page.request.post(`${BASE}/api/join`, {
     data: { handle, email, password, kind: "person", picked: ["SC"], capital: "none",
-            consent: { record: "public", card: "private", contact: "members" } },
+            consent: { record: "public", card: "private", contact: "members" }, ...over },
   });
   if (!made.ok()) throw new Error(`joining as ${handle} was refused: ${made.status()} ${(await made.text()).slice(0, 120)}`);
 

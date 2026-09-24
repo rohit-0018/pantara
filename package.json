@@ -63,7 +63,8 @@
     "credentials": "node scripts/credentials.mjs",
     "db:codes": "node scripts/db-codes.mjs",
     "out": "node scripts/out.mjs",
-    "me": "node scripts/me.mjs"
+    "me": "node scripts/me.mjs",
+    "mine": "node scripts/mine.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.8",

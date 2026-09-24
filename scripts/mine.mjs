@@ -1,0 +1,205 @@
+/* ─── ROUND 26 · K1 · TWO MEMBERS, ONE ROUTE, THE SAME SECOND ───────────────
+
+   ⛔ **THE ROW'S OWN CHECKER, VERBATIM: "a drive signs in as two different real
+   members and reads a different set back from the same route in the same
+   second."**
+
+   > # ⛔ **THE SAME SECOND IS NOT DECORATION, AND IT IS WHY THIS GATE EXISTS RATHER THAN A SECOND ASSERTION INSIDE AN EXISTING ONE.**
+   > *Every surface here reads a module-level map that `hydrate()` MUTATES —
+   > `MEMBER_BY_HANDLE`, `BRICK_BY_CODE`. **A drive that signs in as A, reads,
+   > signs out, signs in as B and reads cannot tell "the page answered for the
+   > viewer" from "the process changed between the two reads".*** **So both
+   > readings are taken from one `Promise.all` against one server.**
+
+   ⚑ **AND THE TWO MEMBERS ARE DIFFERENT PEOPLE, NOT TWO COPIES.** *Eight
+   identical answers at the door make two accounts that SHOULD read the same
+   market, and an assertion that they differ would then be measuring the join.*
+   **A picks one field and posts a job; B picks another and has done nothing.**
+
+   ── ⛔ THE HALF THAT WOULD HAVE BEEN GREEN BEFORE THE ROW, AND IS THE POINT ──
+
+   **A fresh member reading a SEEDED job that the protagonist holds must not be
+   offered the holder's controls.** *That is the fault `K1` is named for: the
+   page read `ME`, so it showed Ines's side of somebody else's work to whoever
+   opened it.* ⚑ **Both members are asserted, because a leak that reaches one
+   member reaches every member.**
+
+   Run with the dev server up:  npm run mine                                 */
+import { chromium } from "playwright";
+import { BASE, aim, budget, signIn } from "./_base.mjs";
+import "./_ts.mjs";
+await aim();
+
+const { BLOCKS, BRICKS, ME } = await import("../src/lib/seed.ts");
+const SELFTEST = process.argv.includes("--selftest");
+const B = budget({ seconds: 420, label: "mine", every: 20 });
+const browser = await chromium.launch();
+const findings = [];
+
+const settle = async (p) => {
+  await p.waitForFunction(() => !document.querySelector(".ld"), null, { timeout: 12000 }).catch(() => {});
+  await p.waitForTimeout(500);
+};
+
+/* ─── ⓪ THE SUBJECTS COME OUT OF THE RECORD ─────────────────────────────────
+   ⛔ *A job the protagonist HOLDS and a block she has work in — the two places
+   the constant used to answer for everybody.* **Named, never typed: a code in a
+   gate is a code that goes stale on the next re-roll.** */
+const hers = BRICKS.find((b) => b.holder === ME && b.state !== "settled");
+const herBlock = BLOCKS.find((bl) => BRICKS.some((b) => b.block === bl.id && b.holder === ME));
+if (!hers || !herBlock) {
+  console.log(`\n  ⛔ COULD NOT MEASURE — the record holds no live job for @${ME}${herBlock ? "" : " and no block of hers"}.\n`);
+  await browser.close(); process.exit(2);
+}
+
+/* ─── ① TWO MEMBERS WHO ARE NOT THE SAME PERSON ─────────────────────────── */
+B.spend("A joins and posts a job");
+const aCookies = await signIn(browser, "A", { picked: ["SC"], capital: "5-25k" });
+const ctxA = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+await ctxA.addCookies(aCookies);
+const pA = await ctxA.newPage();
+
+/* A posts one job, through the Workshop, which is the only way a member can. */
+await pA.goto(`${BASE}/make`, { waitUntil: "domcontentloaded" });
+await settle(pA);
+const oneBrick = pA.locator("button").filter({ hasText: /^One brick/ }).first();
+if (await oneBrick.count()) { await oneBrick.click({ timeout: 8000 }).catch(() => {}); await pA.waitForTimeout(700); }
+const post = pA.locator("button").filter({ hasText: /^(Post the brick|Agree it · .*)$/ }).first();
+if (await post.count() && !(await post.isDisabled().catch(() => true))) {
+  await post.click({ timeout: 8000 }).catch(() => {});
+  await pA.waitForTimeout(3500);
+}
+const said = await pA.locator("main").innerText();
+const at = said.indexOf("Posted —");
+const code = at === -1 ? null : ([...said.slice(at).matchAll(/\b([A-Z]{2}-\d{4})\b/g)].map((m) => m[1])[0] ?? null);
+if (!code) {
+  console.log(`\n  ⛔ COULD NOT MEASURE — @${aCookies.handle} could not post a job, so there is nothing that is theirs and not B's.\n`);
+  await browser.close(); process.exit(2);
+}
+
+B.spend("B joins, a different person");
+const bCookies = await signIn(browser, "B", { picked: ["CI"], capital: "none" });
+const ctxB = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+await ctxB.addCookies(bCookies);
+const pB = await ctxB.newPage();
+
+/* ⛔ ROUND 26 · K1 · SELFTEST: POINT B'S BROWSER AT A'S SESSION. *A gate that
+   has only ever seen two different readings cannot tell "the page answers for
+   the viewer" from "the two browsers happen to differ".* **Given one session,
+   every assertion below must go the other way.** */
+if (SELFTEST) { await ctxB.clearCookies(); await ctxB.addCookies(aCookies); }
+
+/* ─── ② THE SAME ROUTE, THE SAME SECOND ─────────────────────────────────── */
+const both = async (path) => {
+  B.spend(path);
+  const [a, b] = await Promise.all([
+    (async () => { await pA.goto(BASE + path, { waitUntil: "domcontentloaded" }); await settle(pA); return pA.locator("main").innerText(); })(),
+    (async () => { await pB.goto(BASE + path, { waitUntil: "domcontentloaded" }); await settle(pB); return pB.locator("main").innerText(); })(),
+  ]);
+  return { a, b, same: a === b };
+};
+
+const job = await both(`/brick/${code}`);
+const desk = await both("/make");
+const market = await both("/market");
+const lens = await both("/market/open");
+/* the two reads that would have been Ines's */
+const seeded = await both(`/brick/${hers.code}`);
+const block = await both(`/block/${herBlock.id}`);
+
+/* ⚑ `--look` DUMPS BOTH READINGS RATHER THAN JUDGING THEM. *An assertion that
+   two members differ is only as good as the reason they differ, and a gate
+   written from a guess about that reason is a gate about the guess.* */
+if (process.argv.includes("--look")) {
+  const { writeFileSync, mkdirSync } = await import("node:fs");
+  mkdirSync("/tmp/mine", { recursive: true });
+  for (const [name, r] of Object.entries({ job, desk, market, lens, seeded, block })) {
+    writeFileSync(`/tmp/mine/${name}.a.txt`, r.a);
+    writeFileSync(`/tmp/mine/${name}.b.txt`, r.b);
+    console.log(`  ${name}: ${r.same ? "IDENTICAL" : "differs"}  (${r.a.length} / ${r.b.length} chars)`);
+  }
+  await browser.close(); process.exit(0);
+}
+
+/* ─── ③ WHAT EACH ONE MUST SAY ───────────────────────────────────────────
+
+   ⛔ **THREE OF THE FIRST DRAFT'S ASSERTIONS WERE THE GATE'S FAULT AND NOT THE
+   PRODUCT'S, AND THEY ARE WRITTEN DOWN HERE RATHER THAN QUIETLY DELETED.**
+   - *"the Workshop must read differently to the two of them"* — **it must not.**
+     Both are fresh, neither is running anything, and `BRIEF-26`'s own ruling is
+     that **a fresh member seeing nothing is the correct answer**. What is
+     asserted instead is whose ALLOWANCE it is.
+   - *"the lens must read differently"* — **also no.** Two members in no rooms
+     see the same open market, and that is the market working. **What is
+     asserted is the figure that was Ines's: "In your rooms".**
+   - *`/Yours on this|You hold/`* on the block — **matched the sentence "You
+     hold none of these", which is the page answering correctly.** A regex that
+     fires on the right answer is the instrument describing itself.           */
+const PARTY = /Your side|Your options/;
+const aIsParty = PARTY.test(job.a);
+const bIsNotParty = !PARTY.test(job.b);
+if (!aIsParty) findings.push(`@${aCookies.handle} posted ${code} and is not shown their side of it`);
+if (!bIsNotParty) findings.push(`⛔ @${bCookies.handle} is shown the issuer's side of ${code}, which is @${aCookies.handle}'s job`);
+if (job.same) findings.push(`⛔ /brick/${code} reads identically to its issuer and to a stranger`);
+
+/* ⛔ THE DOOR. *Two members who declared different fields are offered different
+   work — `matchesFor(you, …)` is the whole of it.* */
+if (market.same) findings.push("⛔ the Market reads identically to two members who declared different fields");
+
+/* ⛔ THE WORKSHOP — WHOSE PLAN LIMIT IS ON IT. *The protagonist runs blocks in
+   this record; a member who joined minutes ago runs none, and the Workshop's
+   own line is the figure that says which of the two it is answering for.* */
+const RUN = /Running\s+(\d+) of/;
+const aRuns = desk.a.match(RUN)?.[1] ?? null, bRuns = desk.b.match(RUN)?.[1] ?? null;
+if (aRuns === null || bRuns === null) findings.push("the Workshop does not say how many blocks the member is running");
+else for (const [who, n] of [[aCookies.handle, aRuns], [bCookies.handle, bRuns]])
+  if (n !== "0") findings.push(`⛔ the Workshop tells @${who}, who joined minutes ago, that they are running ${n} blocks`);
+
+/* ⛔ THE LENS RAIL — THE FIGURE THAT WAS THE PROTAGONIST'S. *Driven before the
+   fix: "In your rooms 98", on a rail read by a member who is in none.* */
+const ROOMS = /In your rooms\s*\n\s*([\d,]+)/;
+const aRooms = lens.a.match(ROOMS)?.[1] ?? null, bRooms = lens.b.match(ROOMS)?.[1] ?? null;
+if (aRooms === null || bRooms === null) findings.push("the lens rail has no “In your rooms” figure to read");
+else for (const [who, n] of [[aCookies.handle, aRooms], [bCookies.handle, bRooms]])
+  if (n !== "0") findings.push(`⛔ the lens rail offers @${who}, who is in no rooms, ${n} jobs “in your rooms”`);
+
+/* ⛔ AND NEITHER OF THEM IS THE PROTAGONIST, ON HER OWN WORK. */
+const leaked = [];
+if (PARTY.test(seeded.a)) leaked.push(`@${aCookies.handle} on /brick/${hers.code}`);
+if (PARTY.test(seeded.b)) leaked.push(`@${bCookies.handle} on /brick/${hers.code}`);
+for (const [who, txt] of [[aCookies.handle, block.a], [bCookies.handle, block.b]]) {
+  const held = txt.match(/You hold\s*\n?\s*(\d+)\s*\n?\s*of these/);
+  if (held) leaked.push(`@${who} on /block/${herBlock.id} — told they hold ${held[1]} of its jobs`);
+  else if (!/You hold none of these/.test(txt)) leaked.push(`@${who} on /block/${herBlock.id} — the page will not say what is theirs`);
+}
+for (const l of leaked) findings.push(`⛔ ${l} — @${ME}'s own side of her work, shown to somebody who is not her`);
+
+if (SELFTEST) {
+  /* both browsers carry ONE session, so every "they differ" must now be false */
+  const caught = job.same && market.same;
+  console.log(`\n  SELFTEST — @${bCookies.handle}'s browser was given @${aCookies.handle}'s session.`);
+  console.log(`  The two routes this gate claims differ BY VIEWER must now be identical.\n`);
+  console.log(`    /brick/${code}  ${job.same ? "identical" : "⛔ STILL DIFFERED"}`);
+  console.log(`    /market        ${market.same ? "identical" : "⛔ STILL DIFFERED"}\n`);
+  console.log(`  ${caught ? "✓  one session, one product — the difference is the viewer and nothing else." : "⛔  A ROUTE DIFFERED ON ONE SESSION — the gate is reading noise, not the viewer."}\n`);
+  await browser.close();
+  process.exit(caught ? 0 : 1);
+}
+
+await browser.close();
+
+console.log(`\n  MINE — @${aCookies.handle}, who posted ${code}, and @${bCookies.handle}, who has done nothing\n`);
+console.log(`    ${!job.same ? "✓" : "✗"}  /brick/${code} reads differently to the two of them, in the same second`);
+console.log(`    ${aIsParty ? "✓" : "✗"}  its issuer is shown their side of it`);
+console.log(`    ${bIsNotParty ? "✓" : "✗"}  ⛔ and the other member is not`);
+console.log(`    ${!market.same ? "✓" : "✗"}  the Market answers for the field each of them declared`);
+console.log(`    ${aRuns === "0" && bRuns === "0" ? "✓" : "✗"}  the Workshop's plan limit is theirs — running ${aRuns} and ${bRuns}, not @${ME}'s`);
+console.log(`    ${aRooms === "0" && bRooms === "0" ? "✓" : "✗"}  ⛔ the lens rail offers them ${aRooms} and ${bRooms} jobs “in your rooms” — they are in none`);
+console.log(`    ${!leaked.length ? "✓" : "✗"}  ⛔ neither of them is @${ME} — her live job and her block show them nothing of hers\n`);
+
+if (findings.length) {
+  console.log(`  ⛔ ${findings.length} finding(s)\n${findings.map((f) => "    " + f).join("\n")}\n`);
+  process.exit(1);
+}
+console.log("  Two people, two products, one server, one second.\n");
+process.exit(0);

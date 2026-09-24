@@ -135,7 +135,8 @@ function context() {
     notYours: M.clerk.notYours,
     flows: M.house.FLOWS,
     bricks: M.seed.BRICKS,
-    visible: M.market.visibleBricks(),
+    /* ⛔ ROUND 26 · K1 · named, and the record's own member is the subject */
+    visible: M.market.visibleBricks(M.seed.ME),
     retests: M.house.retests(),
     fieldsFor: M.places.fieldsFor,
     placesSays: M.places.placesSays,

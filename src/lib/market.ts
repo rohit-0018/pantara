@@ -1,4 +1,4 @@
-import { BRICKS, MEMBERSHIPS, ME } from "./seed";
+import { BRICKS, MEMBERSHIPS } from "./seed";
 import { NOW, DAY } from "./taxonomy";
 import { totalGbp, money } from "./fmt";
 import { hash, mulberry, int } from "./rng";
@@ -31,12 +31,23 @@ export function repriceOf(b: Brick): Reprice | null {
    filter chip, because a page can say what it holds and why it is worth a look. */
 export type LensId = "for-you" | "open" | "cut" | "quiet" | "soon" | "barter" | "returned" | "rooms" | "fields";
 
-const myRooms = () => MEMBERSHIPS.filter((m) => m.handle === ME).map((m) => m.society);
+/* ─── ROUND 26 · K1 · THE LENSES TAKE THE VIEWER, AND IT IS NOT OPTIONAL ────
+   > # ⛔ **DRIVEN, TWO FRESH MEMBERS, ONE SECOND: `/market/open` READ BYTE-IDENTICAL TO BOTH, AND ITS RAIL SAID "In your rooms 98" TO PEOPLE WHO ARE IN NONE.**
+   > *The two market PAGES were moved onto the session earlier in this row and
+   > still served one person's market, because every figure on them comes
+   > through here — and here was the protagonist.* **"Matched to you 40" was
+   > matched to Ines. `visibleBricks()` admitted the society jobs Ines can see.**
+   ⛔ **SO `who` IS A REQUIRED FIRST-CLASS ARGUMENT AND NOT AN OPTION WITH A
+   DEFAULT.** *A default is how this happened: nine lenses, none of which had to
+   say whose market it was, so none of them did.* **Every caller now names the
+   member, and the two that still name the protagonist say which row owns
+   them.** */
+const roomsOf = (who: string) => MEMBERSHIPS.filter((m) => m.handle === who).map((m) => m.society);
 
-export function visibleBricks(): Brick[] {
-  const rooms = myRooms();
+export function visibleBricks(who: string): Brick[] {
+  const rooms = roomsOf(who);
   return BRICKS.filter((b) =>
-    b.visibility === "public" || (b.society && rooms.includes(b.society)) || b.issuer === ME || b.holder === ME);
+    b.visibility === "public" || (b.society && rooms.includes(b.society)) || b.issuer === who || b.holder === who);
 }
 
 /* ⛔ ROUND THREE §5 · EVERY LENS DECLARES ITS OWN RULE, AND FOUR OF THEM ARE
@@ -53,27 +64,27 @@ export function visibleBricks(): Brick[] {
    this product spends on everything that is neither. */
 export const LENSES: {
   id: LensId; name: string; question: string; fact: string; icon: string; accent?: string;
-  rows: () => Brick[];
+  rows: (who: string) => Brick[];
 }[] = [
   {
     id: "for-you", name: "Matched to you", question: "What fits what you have already finished",
     accent: "var(--color-ink)",
     fact: "Matched on the fields you have confirmed work in, not on what you say you can do.",
     icon: "spark",
-    rows: () => matchesFor(ME, "assisted", 40).map((m) => m.brick),
+    rows: (who) => matchesFor(who, "assisted", 40).map((m) => m.brick),
   },
   {
     id: "open", name: "Open now", question: "Everything nobody has taken",
     accent: "var(--color-open)",
     fact: "Unclaimed, money already committed, criteria already written.",
     icon: "request",
-    rows: () => visibleBricks().filter((b) => b.state === "open"),
+    rows: (who) => visibleBricks(who).filter((b) => b.state === "open"),
   },
   {
     id: "cut", name: "Marked down", question: "Cut after nobody took them",
     fact: "The issuer has moved the price at least once. What came off is on every card.",
     icon: "discount", accent: "var(--color-disputed)",
-    rows: () => visibleBricks().filter((b) => repriceOf(b))
+    rows: (who) => visibleBricks(who).filter((b) => repriceOf(b))
       .sort((a, z) => (repriceOf(z)!.pct - repriceOf(a)!.pct)),
   },
   {
@@ -81,14 +92,14 @@ export const LENSES: {
     accent: "var(--color-ink)",
     fact: "Posted more than a fortnight ago and opened fewer than twenty times.",
     icon: "eye",
-    rows: () => visibleBricks().filter((b) => b.state === "open" && NOW - b.postedAt > 14 * DAY && b.opens < 20)
+    rows: (who) => visibleBricks(who).filter((b) => b.state === "open" && NOW - b.postedAt > 14 * DAY && b.opens < 20)
       .sort((a, z) => a.opens - z.opens),
   },
   {
     id: "soon", name: "Closing soon", question: "The deadline is inside a week",
     fact: "Still unclaimed. Whoever takes one of these has seven days or fewer.",
     icon: "clock", accent: "var(--color-delivered)",
-    rows: () => visibleBricks().filter((b) => b.state === "open" && b.deadline > NOW && b.deadline - NOW < 7 * DAY)
+    rows: (who) => visibleBricks(who).filter((b) => b.state === "open" && b.deadline > NOW && b.deadline - NOW < 7 * DAY)
       .sort((a, z) => a.deadline - z.deadline),
   },
   {
@@ -96,13 +107,13 @@ export const LENSES: {
     accent: "var(--color-ink)",
     fact: "Part or all of the consideration is something other than money.",
     icon: "offer",
-    rows: () => visibleBricks().filter((b) => b.state === "open" && b.consideration.some((c) => c.kind !== "cash")),
+    rows: (who) => visibleBricks(who).filter((b) => b.state === "open" && b.consideration.some((c) => c.kind !== "cash")),
   },
   {
     id: "returned", name: "Came back", question: "Handed back, or nobody came",
     fact: "Returned or expired. The record says who held them and what happened.",
     icon: "history", accent: "var(--color-expired)",   /* now a real token — it never was */
-    rows: () => visibleBricks().filter((b) => ["returned", "expired"].includes(b.state))
+    rows: (who) => visibleBricks(who).filter((b) => ["returned", "expired"].includes(b.state))
       .sort((a, z) => z.postedAt - a.postedAt),
   },
   {
@@ -110,14 +121,14 @@ export const LENSES: {
     accent: "var(--color-ink)",
     fact: "Scoped to a society you belong to. Nobody outside it can see these.",
     icon: "societies",
-    rows: () => { const rooms = myRooms(); return visibleBricks().filter((b) => b.society && rooms.includes(b.society)); },
+    rows: (who) => { const rooms = roomsOf(who); return visibleBricks(who).filter((b) => b.society && rooms.includes(b.society)); },
   },
   {
     id: "fields", name: "By field", question: "Twelve fields, each priced on its own record",
     accent: "var(--color-ink)",
     fact: "A field is a separate market with its own reference price and its own fill speed.",
     icon: "grid",
-    rows: () => visibleBricks().filter((b) => b.state === "open"),
+    rows: (who) => visibleBricks(who).filter((b) => b.state === "open"),
   },
 ];
 
@@ -134,8 +145,8 @@ export const LENS_BY_ID = Object.fromEntries(LENSES.map((l) => [l.id, l])) as Re
 
    Every count on the door now goes through here, and the field is not optional
    to pass — it is the first argument. */
-export function lensRows(id: LensId, d?: DomainId): Brick[] {
-  const rows = LENS_BY_ID[id].rows();
+export function lensRows(id: LensId, who: string, d?: DomainId): Brick[] {
+  const rows = LENS_BY_ID[id].rows(who);
   return d ? rows.filter((b) => b.domain === d) : rows;
 }
 
@@ -150,10 +161,10 @@ export function lensRows(id: LensId, d?: DomainId): Brick[] {
 
    The correction lives HERE rather than at the two call sites, for the same
    reason the function exists: a count that can be computed two ways will be. */
-export function lensCount(id: LensId, d?: DomainId): number {
-  const rows = lensRows(id, d);
+export function lensCount(id: LensId, who: string, d?: DomainId): number {
+  const rows = lensRows(id, who, d);
   if (id === "soon") {
-    const overdue = visibleBricks().filter((b) =>
+    const overdue = visibleBricks(who).filter((b) =>
       b.state === "open" && b.deadline < NOW && (!d || b.domain === d));
     return rows.length + overdue.length;
   }

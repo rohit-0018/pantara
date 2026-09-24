@@ -73,7 +73,10 @@ export const myInbox = (me: string = ME) => {
 };
 
 export function atlas(): PlaceState[] {
-  const open = visibleBricks().filter((b) => b.state === "open" && !b.holder && b.issuer !== ME);
+  /* ⛔ ROUND 26 · K1 · SAME SEAM, SAME ROW. *`atlas.ts` reads the constant on
+     four more lines below; it is one surface's worth of work and `K2` owns
+     it.* **Named here rather than defaulted away.** */
+  const open = visibleBricks(ME).filter((b) => b.state === "open" && !b.holder && b.issuer !== ME);
   const mine = myWork();
   /* ⛔ YOURS, NOT THE PLATFORM'S. The first version summed every release on the
      record — £205.9k — under a line on YOUR money door. A figure on a map is an

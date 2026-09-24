@@ -25,7 +25,20 @@ import { STATE_HUE } from "@/lib/palette";
    control goes to the place that does it. *`HouseGate.tsx` is the same idea one
    tier over — "a paywall that will not say how much is behind it is asking to
    be trusted on exactly the point it is being paid for".*                   */
-export async function Generated({ what, does }: { what: string; does: string }) {
+/* ─── ROUND 26 · K1 · AND THE SENTENCE HAS TO MOVE WHEN THE PAGE DOES ───────
+
+   > # ⛔ **A REFUSAL GOES STALE EXACTLY THE WAY A CLAIM DOES, AND NOTHING FINDS IT, BECAUSE EVERYTHING ABOUT IT READS AS RIGOUR.** *`ROUND-15`'s eleventh and sharpest.*
+   > **`K1` moved the Studio's plan limit, its refusals, its acceptance defaults
+   > and its frozen sum onto the viewer — and the panel above them went on
+   > saying "The figures below belong to the member this record was written
+   > around".** *Driven: it says that over "Running 0 of 1 blocks", which is the
+   > reader's own allowance and reads zero because they have done nothing.*
+
+   ⚑ **`yours` NAMES THE HALF THAT IS THE READER'S, and the two callers this row
+   does not own — `/` and `/inbox`, which are `K4` and `K3` — pass nothing and
+   keep today's sentence word for word.** *A prop with a default is how a
+   correction reaches one surface without silently rewording two others.*     */
+export async function Generated({ what, does, yours }: { what: string; does: string; yours?: string }) {
   const who = await viewer();
   /* the protagonist sees their own life and needs no sentence about it */
   if (!who || who.handle === ME) return null;
@@ -35,9 +48,18 @@ export async function Generated({ what, does }: { what: string; does: string }) 
   return (
     <Panel hue={STATE_HUE.delivered}>
       <div style={{ display: "grid", gap: 9 }}>
-        <Label tone="var(--color-delivered-deep)">This is {name}&rsquo;s {what}, not yours</Label>
+        {/* ⛔ ROUND 26 · K1 · THE HEADING MOVES WITH THE SENTENCE. *"This is
+            Ines's studio, not yours" over controls that are the reader's own is
+            the same stale refusal one line up, in the size a reader actually
+            reads.* */}
+        <Label tone="var(--color-delivered-deep)">
+          {yours ? <>Part of this {what} is {name}&rsquo;s record, not yours</> : <>This is {name}&rsquo;s {what}, not yours</>}
+        </Label>
         <span style={{ fontSize: 13, lineHeight: 1.55, color: "var(--room-ink-2)" }}>
-          {mine
+          {yours
+            ? <>{yours} are already yours, and read as they do because you have done nothing yet.{" "}
+               What is {name}&rsquo;s is the record underneath — the prices, the examples and the work on it.</>
+            : mine
             ? <>You joined minutes ago and have no rows yet, so there is nothing of yours to draw here.{" "}
                The figures below belong to the member this record was written around.</>
             : <>The record was written around one member, and this page reads it. The figures below are theirs.</>}

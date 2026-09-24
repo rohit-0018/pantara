@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { youAre } from "@/lib/db/session";
+import { hydrate } from "@/lib/db/members";
 import { hydrateJobs } from "@/lib/db/jobs";
 import { notFound } from "next/navigation";
 import { Shell } from "@/components/Shell";
@@ -11,7 +13,7 @@ import { readMarketState, applyMarketState, tetherBlocks, marketQuery } from "@/
 import { readiness, paySplit } from "@/lib/blocks";
 import { Deadlines, Ignored, Banded, Ledger, Ranked } from "@/components/lenses";
 import { canTakeWork } from "@/lib/escalation";
-import { ME, BRICKS } from "@/lib/seed";
+import { BRICKS } from "@/lib/seed";
 import { LENSES, LENS_BY_ID, lensCount, repriceOf, type LensId } from "@/lib/market";
 import { matchesFor } from "@/lib/match";
 import { DOMAINS, DOMAIN_BY_ID, NOW, DAY } from "@/lib/taxonomy";
@@ -63,6 +65,14 @@ export default async function MarketLayer({
 }: { params: Promise<{ lens: string }>; searchParams: Promise<SP> }) {
   /* ⛔ ROUND 23 · G3 · the jobs a member has moved, read back. */
   await hydrateJobs();
+  /* ⛔ ROUND 26 · K1 · WHOSE MARKET THIS IS. *The bar a member clears, the jobs
+     they match, the rooms they are in and the work withheld from them were all
+     the protagonist's — so two members signing in as themselves were offered
+     one person's work and told one person's refusals.* ⚑ `ME` is the fallback
+     and not the answer: with no session the middleware has turned the request
+     round already. */
+  await hydrate();
+  const you = await youAre();
   const { lens: lensId } = await params;
   const sp = await searchParams;
   const lens = LENS_BY_ID[lensId as LensId];
@@ -79,7 +89,7 @@ export default async function MarketLayer({
      is the next commit and it can be trusted because this one landed. */
   const st = readMarketState(sp);
   const fDomain = st.d;
-  const all = lens.rows();
+  const all = lens.rows(you);
   const rows = tetherBlocks(applyMarketState(all, st,
     (b) => readiness(b).state !== "waiting",
     (b) => paySplit(b.consideration).upfront > 0));
@@ -89,7 +99,7 @@ export default async function MarketLayer({
     href: `/market/${l.id}`, name: l.name, icon: l.icon as IconName,
     /* ⛔ §7 · the rail's own figure is what the lens DRAWS, not what it
        filtered — `lensCount` is the one place that arithmetic lives. */
-    count: lensCount(l.id), active: l.id === lens.id,
+    count: lensCount(l.id, you), active: l.id === lens.id,
   }));
 
   const committed = rows.reduce((t, b) => t + totalGbp(b.consideration), 0);
@@ -98,7 +108,7 @@ export default async function MarketLayer({
   /* Marked down carries its own figure: what the issuers have taken off in total. */
   const cutTotal = lens.id === "cut" ? rows.reduce((t, b) => t + (repriceOf(b)?.off ?? 0), 0) : 0;
   const prices = lens.id === "fields" ? priceReference() : [];
-  const block = canTakeWork(ME);
+  const block = canTakeWork(you);
   /* how many rows the branch below will actually draw */
   const overdueOpen = (fDomain
     ? BRICKS.filter((b) => b.domain === fDomain)
@@ -121,8 +131,8 @@ export default async function MarketLayer({
      draws has to change this line in the same edit. */
   const FIGURE: Record<string, (n: number) => string> = {
     cut: () => mfig(cutTotal),
-    soon: () => String(lensCount("soon", fDomain)),
-    fields: () => String(lensCount("fields", fDomain)),
+    soon: () => String(lensCount("soon", you, fDomain)),
+    fields: () => String(lensCount("fields", you, fDomain)),
   };
   const LABEL: Record<string, (n: number) => string> = {
     cut: () => "taken off these listings",
@@ -298,7 +308,7 @@ export default async function MarketLayer({
           </Panel>
         ) : lens.id === "for-you" ? (
           /* the question is WHY, so the reasons are in the row rather than under it */
-          <Ranked matches={matchesFor(ME, "assisted", 40).filter((m) => rows.some((b) => b.code === m.brick.code)).slice(0, 24)}
+          <Ranked matches={matchesFor(you, "assisted", 40).filter((m) => rows.some((b) => b.code === m.brick.code)).slice(0, 24)}
             take={!block.blocked} blockedBy={block.blocked ? block.overdue[0]?.code : undefined} />
         ) : lens.id === "soon" ? (
           /* a deadline set belongs on a time axis (Rise Calendar 220cb346).

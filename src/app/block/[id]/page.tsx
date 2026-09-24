@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { hydrateJobs } from "@/lib/db/jobs";
-import { viewer } from "@/lib/db/session";
+import { youAre } from "@/lib/db/session";
 import { notFound } from "next/navigation";
 import { Shell } from "@/components/Shell";
 import { Label, H, Panel, Chip, Btn, MemberName, Empty, DomainMark } from "@/components/prim";
@@ -13,7 +13,7 @@ import { performAct } from "@/components/Acts";
 import { withFrom } from "@/lib/from";
 import { Stagger, StaggerItem, SpringNum } from "@/components/draw";
 import { blockRoll, readiness, isClosed, paySplit, depth, unlocks } from "@/lib/blocks";
-import { BLOCKS, VENTURES, SOCIETIES, ME } from "@/lib/seed";
+import { BLOCKS, VENTURES, SOCIETIES } from "@/lib/seed";
 import { DOMAIN_HUE } from "@/lib/palette";
 import { Attachments } from "@/components/Attachments";
 import { attachmentsOn, mayOpen } from "@/lib/attach";
@@ -59,8 +59,7 @@ export async function generateStaticParams() { return BLOCKS.map((b) => ({ id: b
 export default async function BlockPage({ params }: { params: Promise<{ id: string }> }) {
   /* ⛔ ROUND 23 · G6 · whose acts these are, and the jobs a member has moved. */
   await hydrateJobs();
-  const who = await viewer();
-  const you = who?.handle ?? ME;
+  const you = await youAre();
   const { id } = await params;
   const roll = blockRoll(decodeURIComponent(id));
   if (!roll) notFound();
@@ -72,12 +71,17 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
   const home = `/block/${block.id}`;
   const out = (href: string) => withFrom(href, home);
   const hue = DOMAIN_HUE[block.domain];
-  const blAttach = attachmentsOn("block", block.id).map((a) => ({ a, ...mayOpen(a, ME) }));
+  /* ⛔ ROUND 26 · K1 · WHAT THIS MEMBER MAY OPEN, AND WHAT IS THEIRS. *The page
+     read the session for its hero act in round 23 and then went back to the
+     protagonist for three answers below — so an attachment's lock, the jobs
+     counted as "yours", and the ownership of the block's own files were all
+     Ines's, on a page every member reaches.* */
+  const blAttach = attachmentsOn("block", block.id).map((a) => ({ a, ...mayOpen(a, you) }));
   const venture = block.venture ? VENTURES.find((v) => v.id === block.venture) : null;
   const society = block.society ? SOCIETIES.find((s) => s.id === block.society) : null;
   const allParts = bricks.flatMap((b) => b.consideration);
   const split = paySplit(allParts);
-  const mine = bricks.filter((b) => b.holder === ME);
+  const mine = bricks.filter((b) => b.holder === you);
 
   /* the steps: one group per rank in the chain */
   const steps: Brick[][] = [];
@@ -242,7 +246,7 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
             {/* the note's second sentence said "readable by anyone who can see
                 the block", which is what every row's own reach already says in
                 one word. */}
-            <Attachments mine={block.owner === ME} rows={blAttach} hue={hue.solid}
+            <Attachments mine={block.owner === you} rows={blAttach} hue={hue.solid}
               note="Attached by whoever holds the block." />
           </section>
         )}

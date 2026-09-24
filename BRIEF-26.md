@@ -20,7 +20,24 @@ and they have not done any kyc that is normal, as they use their account things 
 
 ## THE ROWS
 
-- [ ] **K1 · THE PLACES A MEMBER ACTS FROM ARE THEIRS**
+- [x] **K1 · THE PLACES A MEMBER ACTS FROM ARE THEIRS**
+
+> ✅ **CLOSED — the ratchet reads `46`, down from `52`, and `npm run mine` is the drive.**
+> *The Market, the lens, a job page, a block and the Studio.* ⛔ **AND THE FIVE ONLY FELL BECAUSE THE
+> FALLBACK MOVED:** four of them had read the session since round 23 and still counted, because
+> `(await viewer())?.handle ?? ME` imports the protagonist to spell one `??`. `db/session.ts` now
+> exports `youAre()` and `handleOf()`, and it is the only file that names the constant as a fallback.
+> ⛔ **THE FINDING THE DRIVE MADE, AND THE PAGES COULD NOT HAVE:** `/market/open` read **byte-identical
+> to two members in the same second**, with a rail offering them *"In your rooms 98"* — because every
+> figure on both market pages comes through `lib/market.ts`'s nine lenses, and **a lens took no
+> viewer**. `visibleBricks`, `lensRows` and `lensCount` now REQUIRE `who`, which is what found the
+> other three call sites; two still pass the protagonist and say which row owns them.
+> ⛑ **AND THE STALE REFUSAL ABOVE IT:** the Studio's banner went on saying *"the figures below belong
+> to the member this record was written around"* over **Running 0 of 1 blocks**, which is the reader's
+> own allowance. `ROUND-15`'s eleventh, one more time. `Generated` now names the half that is theirs.
+> ⚑ *Driven to fail three ways: `me --selftest` (the ceiling lowered by one) · `mine --selftest` (one
+> session in both browsers — every difference must collapse) · and an injury to the lens rail, which
+> reproduced `98` exactly.*
 
 **THE END:** *the Market, a job page, a block, and the Studio answer for the person looking at them.*
 
