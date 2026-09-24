@@ -4,7 +4,7 @@ import Link from "next/link";
 import { MobileNav } from "./MobileNav";
 import { PageIn } from "./PageIn";
 import { PaletteHandle } from "./PaletteHandle";
-import { Bell } from "./Bell";
+import { BellSlot } from "./BellFeed";
 import { FromLink } from "./FromLink";
 import { Mark } from "./Mark";
 
@@ -86,7 +86,15 @@ export function Shell({
                for itself is chrome that disagrees with itself.* */}
           <div style={{ display: "flex", alignItems: "center", gap: 10, flex: "0 0 auto" }}>
             <PaletteHandle />
-            <Bell />
+            {/* ⛔ AND THE READ IS NOT HERE. *An async child of this
+                synchronous shell is a streaming boundary in the header of every
+                route, and it put "Can't perform a React state update on a
+                component that hasn't mounted yet" on the console of whichever
+                page was compiling — one route in one run, fifteen once it was
+                wrapped in `Suspense`.* **`app/layout.tsx` does the read, which
+                is round 15's ruling about the rail spent a second time, and
+                `components/Bell.tsx` carries the whole finding.** */}
+            <BellSlot />
           </div>
         </header>
         <main style={{

@@ -5,6 +5,9 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { Rail } from "@/components/Rail";
 import { MotionRoot } from "@/components/MotionRoot";
+import { BellFeed } from "@/components/BellFeed";
+import { bellState } from "@/components/Bell";
+import { readNotices } from "@/server/acts/readNotices";
 
 /* ⛔ THE FONTS ARE SELF-HOSTED, AND THIS IS NOT A PREFERENCE.
 
@@ -59,6 +62,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
      Action or a Route Handler.* **A dead cookie is harmless: `/welcome` is
      public so there is no loop, and signing in again replaces it.** */
   if (await stale()) redirect("/welcome");
+  /* ⛔ ROUND 28 · L5 · THE BELL'S READ HAPPENS HERE AND NOWHERE ELSE.
+     *`Shell` is synchronous and all forty routes mount it, so an async bell
+     inside it is a streaming boundary in every header in the product — driven:
+     rule 7 red on whichever route was compiling, and on fifteen of them once it
+     was wrapped in `Suspense`.* **This layout is already async and already owns
+     the chrome that must not remount, which is exactly round 15's ruling about
+     the rail.** `components/Bell.tsx` carries the finding. */
+  const bell = await bellState();
   return (
     <html lang="en" className={`${inter.variable} ${archivo.variable} ${jbmono.variable}`}>
       {/* ⛔ ROUND 15 · §M1 · THE RAIL LIVES HERE NOW, NOT IN EVERY PAGE.
@@ -74,10 +85,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           carries the count. */}
       <body>
         <MotionRoot>
+          <BellFeed value={bell} mark={readNotices}>
           <div className="shell" style={{ minHeight: "100dvh", display: "grid", gridTemplateColumns: "var(--rail) minmax(0,1fr)" }}>
             <Rail />
             {children}
           </div>
+          </BellFeed>
         </MotionRoot>
       </body>
     </html>

@@ -5053,7 +5053,12 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
    product's own `--r-card`, not a card floating on a drop shadow.**        */
 .bell-btn {
   position: relative; display: inline-flex; align-items: center; justify-content: center;
-  width: 34px; height: 34px; border-radius: var(--r-pill);
+  /* ⛔ A ROUNDED SQUARE, NOT A CIRCLE. *`npm run walk` rule 6 — "a circle where
+     a rounded square belongs" — fired on this control on all 40 routes at both
+     widths, 80 findings from one line.* **A 34px square control in this product
+     wears `--r-xs`, which is what the rail tiles beside it wear**; a pill is for
+     something wider than it is tall, like the handle next to it. */
+  width: 34px; height: 34px; border-radius: var(--r-xs);
   background: none; border: 1px solid var(--color-line); color: var(--color-ink-2); cursor: pointer;
   transition: background var(--motion-ui-transition-snap-duration, .15s) var(--motion-ui-transition-snap, ease),
               color var(--motion-ui-transition-snap-duration, .15s) var(--motion-ui-transition-snap, ease);
