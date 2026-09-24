@@ -536,3 +536,36 @@ social graph keeps reading `MEMBERS`. ⚑ *Two populations with two readers, whi
 actually decided; what is missing is the second reader.*
 
 **The condition: `J6`, which is where the product stops reading the protagonist.**
+
+## ⛔ ROUND 27 · `npm run walk` RULE 11 IS RED, AND ROUND 26's K4 IS WHY
+
+**`4 routes — hero·1·some·charts·none·none·none·some-figures·none·none` at 1440:
+`/call/call-15` · `/clerk` · `/verify` · `/workroom`.** *The rule fires above
+three, so one differentiated surface clears it.*
+
+> # ⛔ **I REPORTED ROUND 26's POST-K4 WALK AS GREEN AND IT WAS NOT. THE EXIT CODE I READ WAS `tail`'s.**
+> *`npm run walk 2>&1 | tail -40` returns the exit status of the last command in
+> the pipeline.* **`ROUND-19` §④ is a green that could not go red; this is a red
+> that could not be seen, and the same class of instrument fault.** ⚑ *The two
+> commits that say "npm run walk green" about round 26 K4 and K5 are wrong on
+> that line; everything else in them was driven directly.*
+
+**WHAT ACTUALLY CHANGED, AND IT IS THE PRODUCT BECOMING HONEST.** *Before `K4`,
+`/clerk` read `isOperator(ME)` — the protagonist is an operator, so the walk saw
+the full document, which is a rich and distinctive print. `K4` made it
+`isOperator(you)`, and the gate account is not an operator, so `/clerk` now
+renders `HouseGate` — and a gate screen, a diary screen, a call and the proven-
+address screen turn out to be the same shape.* **The finding is real and the
+change that surfaced it was right.**
+
+**WHAT IT WOULD TAKE:** *a sourced design pass on ONE of the four — three refero
+layers, because rule 11 is about composition and `styles` alone does not cover
+it.* ⛔ **Not a patch.** *`/verify` gained a real way onward in `27 K1` — two
+controls and a sentence closing the credential loop — and the fingerprint did
+not move, which says the print is coarser than two buttons and that the pass has
+to be structural.*
+
+⚑ **WHY IT IS PUT DOWN RATHER THAN DONE:** *`BRIEF-27` is five rows about money,
+credentials and the public door, and none of them is this. The brief's own rule
+— "a row that cannot be finished is marked `§ AUDIT` with what blocks it, and
+the round continues" — applied to a gate rather than a row.*

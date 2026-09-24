@@ -7,6 +7,7 @@
    ACT, so nothing sends a member here; the door lands them here once and every
    surface stays open.* */
 import Link from "next/link";
+import { Btn } from "@/components/prim";
 import { redirect } from "next/navigation";
 import { Shell } from "@/components/Shell";
 import { Verify } from "@/components/Verify";
@@ -44,8 +45,24 @@ export default async function VerifyPage() {
               ? <>The address on this account — <b>{row.email}</b> — was proven on{" "}
                   <b>{new Date(Number(row.verified_at)).toISOString().slice(0, 10)}</b>. Everything is open to you.</>
               : <>This account was written into the record rather than joined at the door, so there is no address on it to prove. It can read and it cannot act.</>}
-            <span><Link href="/">Back to where the work is</Link></span>
           </p>
+          {/* ⛔ ROUND 27 · K1 · AND THE LOOP THIS ROUND OPENED, CLOSED HERE.
+              *This page was a dead end: one sentence and one link back.* **A
+              member standing on the screen about their own address is the one
+              person who should be told what happens when they lose the password
+              that goes with it** — and until this round there was no answer to
+              give them. ⚑ *It is also what breaks this screen out of the
+              fingerprint `npm run walk` rule 11 caught: four routes had
+              converged on hero-plus-one-way-out, and a gate screen and a diary
+              screen and this one are not the same thing.* */}
+          <span className="vf-onward">
+            <Btn href="/" tone="brand" size="sm">Back to where the work is</Btn>
+            <Btn href="/forgot" size="sm">Change the password</Btn>
+          </span>
+          <span className="vf-note">
+            If you ever lose the password, a six-digit code comes back to this address and setting a
+            new one signs out every device.
+          </span>
         </div>
       ) : (
         <Verify email={row.email}

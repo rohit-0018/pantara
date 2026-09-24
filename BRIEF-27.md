@@ -137,6 +137,18 @@ exceeding each limit.**
 
 ---
 
+## § AUDIT
+
+⛔ **`npm run walk` RULE 11 IS RED AND IT IS ROUND 26's K4 THAT MADE IT SO.** *Four routes share one
+design — `/call/call-15`, `/clerk`, `/verify`, `/workroom` — because `K4` changed `/clerk` from
+`isOperator(ME)` to `isOperator(you)`, and the gate account is not an operator, so it now renders
+`HouseGate` instead of the document.* **The finding is real and the change that surfaced it was
+right.** ⛔ **AND I REPORTED THAT ROUND'S WALK AS GREEN WHEN IT WAS NOT: the exit code I read was
+`tail`'s, through a pipe.** *`FOUND-NOT-FIXED.md` carries the diagnosis and what a fix would take —
+a sourced design pass on one of the four, which is not any of this brief's five rows.*
+
+---
+
 ## HOW THIS ROUND IS JUDGED
 
 - **Every row is DRIVEN. Every gate is driven to FAIL once before its pass is believed.**
