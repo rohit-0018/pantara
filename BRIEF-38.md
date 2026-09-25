@@ -338,7 +338,7 @@ production build, not the dev server.** The precedent is in the same file and it
 `grep -n "edge\|PGlite" src/middleware.ts` says why.*
 · *This is an **operator** surface. ⑰ and ⑲ are about members, and `N5` owns those.*
 
-- [ ] **N4 · THE PRODUCT IS KNOWN TO BUILD IN THE MODE THAT SHIPS, AND STAYS KNOWN**
+- [x] **N4 · THE PRODUCT IS KNOWN TO BUILD IN THE MODE THAT SHIPS, AND STAYS KNOWN**
 
 **THE END:** *At any moment, without running anything for two minutes first, a person can tell whether
 every route in the source — the edge middleware with them — has been through a real production build, and

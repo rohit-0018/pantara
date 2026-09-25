@@ -5104,3 +5104,31 @@ rows.*
 four saying "column m.handle does not exist" — a fault this builder introduced and fixed hours
 earlier, with route, phase and handle, outliving several restarts.* **It was written down exactly
 where nobody looked, which is this row's title read as a diagnosis.**
+
+---
+
+## ROUND 38 · N4 · KNOWN TO BUILD, AND STILL KNOWN
+
+**Functional.** ⛔ **STALENESS IS SAID, NEVER FAILED ON — AND THAT IS THE DECISION.** *The row's own
+trap: a build writes `.next/`, another session works in this tree, and whatever is added must not make
+an ordinary edit expensive.* **A stale build is the normal state of a tree somebody is working in, and
+failing on it would turn every edit red until somebody spent two minutes — which is how a gate teaches
+people to ignore it.**
+⛒ **WHAT FAILS IS NARROWER AND IS NOT UNTIDINESS:** *a route in the source that the last build did not
+see, WHILE that build is otherwise current.* **That is a route nobody has ever proved can ship.**
+
+**Bound to:** *`npm run ships` remaining the thing that builds, outside the walk.* ⛔ **`npm run built`
+runs nothing** — it reads `.next/BUILD_ID` for when, `app-path-routes-manifest.json` for which routes
+and `middleware-manifest.json` for the edge, and answers instantly.
+**To reverse:** make it build. ⛔ *Then every edit costs two minutes and the answer stops being one
+anybody bothers to ask.*
+
+**Visual.** ⛔ **THE THREE ANSWERS ARE THREE LINES, AND THE AGE IS THE FIRST THING.** *"the build is 11
+hours old · 60 routes · edge middleware recorded" reads before any tick, because every tick below it is
+a claim about THAT build and not about the code in front of you.*
+
+⛑ **AND THE FINDING IS ABOUT `ships`, NOT ABOUT THE PRODUCT:** *driven 2026-09-25, `npm run ships`
+passed green on a build **eleven hours old containing none of that day's work** — it runs `next start`
+and never `next build`, which is the right division, and it said nothing at all about the age of what
+it was starting.* **Three true claims read as claims about the code in front of you.** *It names its
+build now, in one line, before its first tick.*

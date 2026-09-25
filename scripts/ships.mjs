@@ -99,6 +99,33 @@ if (!existsSync(".next/BUILD_ID")) {
   console.log("\n  ⛔ NO PRODUCTION BUILD — run `npm run build` first. This gate drives the mode that ships and will not build it for you.\n");
   process.exit(2);
 }
+/* ─── ⛔ ROUND 38 · N4 · AND IT SAYS WHICH BUILD IT IS CERTIFYING ───────────
+
+   > # ⛔ **DRIVEN 2026-09-25: THIS GATE PASSED GREEN ON A BUILD ELEVEN HOURS OLD, CONTAINING NONE OF THAT DAY'S WORK.**
+   > *It runs `next start` and never `next build` — which is the right division,
+   > because a gate that rebuilds makes an ordinary edit expensive and another
+   > session works in this tree. **What was wrong is that it said nothing about
+   > the age of what it was starting**, so three true claims read as claims about
+   > the code in front of you.*
+
+   ⚑ **STALENESS IS NOT A FAILURE HERE EITHER** — *it is the normal state of a
+   working tree, and `npm run built` says so at any moment for nothing.* **But a
+   certificate has to name what it certifies.**                              */
+{
+  const built = statSync(".next/BUILD_ID").mtimeMs;
+  let newer = 0;
+  (function walk(d) {
+    for (const e of readdirSync(d)) {
+      const f = join(d, e);
+      const st = statSync(f);
+      if (st.isDirectory()) walk(f); else if (st.mtimeMs > built) newer++;
+    }
+  })("src");
+  const hrs = Math.floor((Date.now() - built) / 3_600_000);
+  console.log(`\n  ⚑ THE BUILD BEING STARTED IS ${hrs < 1 ? "under an hour" : `${hrs} hour${hrs === 1 ? "" : "s"}`} OLD`
+    + (newer ? ` AND ${newer} SOURCE FILE(S) HAVE CHANGED SINCE — what follows is about THAT build, not about the code in front of you.` : " and no source file is newer than it."));
+}
+
 /* a job that exists ONLY in the database — posted through the product, never
    generated — so rendering it proves the read, not the fixture */
 const { sql } = await import("../src/lib/db/pg.ts");
