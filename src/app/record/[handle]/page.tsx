@@ -28,6 +28,7 @@ import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
 import { ringFor } from "@/lib/rings";
 import { date, ago, totalGbp, compact , money } from "@/lib/fmt";
 import { namedIn, type NamedIn } from "@/lib/db/mentions";
+import { hydrateProjects } from "@/lib/db/projects";
 import { hydrateStanding } from "@/lib/db/standing";
 import { hydrate } from "@/lib/db/members";
 import { JOINED } from "@/lib/joined";
@@ -67,6 +68,11 @@ export default async function Record({ params }: { params: Promise<{ handle: str
   /* ⛔ ROUND 28 · L3 · THE STANDING EVENTS A MEMBER CAUSED. *Step ⑤: without
      it an act writes a row and every figure on this page is unchanged.* */
   await hydrateStanding();
+  /* ⛔ ROUND 36 · N3 · AND A MEMBER'S OWN PROJECTS COUNT. *`blocksOwnedBy`
+     filters `BLOCKS` by owner and `blockAllowance` counts that — and the only
+     `BLOCKS.push` in the product was `seed.ts`, so a member's own project could
+     never count toward the limit they meet on this page, in either direction.* */
+  await hydrateProjects();
   const you = await youAre();
 
   const { handle } = await params;

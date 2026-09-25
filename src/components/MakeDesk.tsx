@@ -83,6 +83,9 @@ export function MakeDesk({
   /* ⛔ EVERY HOOK RUNS WHETHER OR NOT THERE IS A CUT. *A refusal is a state of
      this surface, not a different component, and an early return above a hook
      is the one thing React will not have.* */
+  /* ⛔ ROUND 36 · N3 · WHAT THE POST ACTUALLY MADE, SO THE PILL CAN SAY IT.
+     *It said "as one block" whether or not one existed.* */
+  const [project, setProject] = React.useState<string | null>(null);
   const [pick, setPick] = React.useState(shapes[2]?.id ?? shapes[0]?.id ?? "");
   const [rows, setRows] = React.useState<Record<string, DraftBrick[]>>(
     () => Object.fromEntries(shapes.map((s) => [s.id, s.bricks])));
@@ -547,7 +550,13 @@ export function MakeDesk({
                 borderRadius: "var(--r-pill)", background: "var(--color-verified-room)", color: "var(--color-verified-deep)",
                 fontSize: 13, fontWeight: 650,
               }}>
-                Posted — {codes.length} {codes.length === 1 ? "job" : "jobs"}{isBlock ? " as one block" : ""}, {gbp(total)} stated
+                {/* ⛔ ROUND 36 · N3 · ONLY WHAT IS TRUE. *`isBlock` is a React
+                    variable: it said "as one block" when `agreeCut` had written
+                    five independent job rows and no block existed at all. The
+                    act returns the project it made, or nothing — and the pill
+                    says whichever happened.* */}
+                Posted — {codes.length} {codes.length === 1 ? "job" : "jobs"}
+                {project ? <> as <span className="fig">{project}</span></> : null}, {gbp(total)} stated
                 {codes.length > 0 && <span className="fig" style={{ fontWeight: 700 }}>{codes.slice(0, 4).join(" · ")}{codes.length > 4 ? " …" : ""}</span>}
               </span>
             ) : (
@@ -561,10 +570,21 @@ export function MakeDesk({
                      can mean** — and the loop below is what an unkept preview
                      still does, because it has no conversation to close. */
                   if (saved && !saved.agreedAt) {
-                    const out = await agreeCut(saved.id).catch(() => null);
+                    /* ⛔ ROUND 36 · N3 · THE CHOICE TRAVELS, AND IT IS `cut` AND NOT `pick`.
+                       *Driven: `pick` holds a CARD id — `one`, `seq`, `par` — and the shape
+                       is `one`, `sequence`, `parallel`. Passing `pick` type-checked, ran
+                       clean, and stored `parallel` on every post but the single-brick one,
+                       because the act validates an unknown shape down to its default.*
+                       ⛔ **A DEFAULT IS WHAT MADE IT SILENT, WHICH IS ROUND 26'S LESSON IN
+                       ANOTHER FILE.** *Only reading the value back off the page caught it.*
+                       *It lived in `pick` and died here —
+                       `making.ts` calls it "the decision a person is actually making",
+                       and the act now stores it on the project.* */
+                    const out = await agreeCut(saved.id, shape.cut).catch(() => null);
                     setPosting(false);
                     if (!out || !out.ok) { setRefused(out?.says ?? "The record could not be reached — nothing was agreed."); return; }
                     setCodes(((out.shows as { jobs?: string[] })?.jobs ?? []));
+                    setProject(((out.shows as { project?: string })?.project ?? null));
                     setPosted(true);
                     return;
                   }
@@ -591,7 +611,11 @@ export function MakeDesk({
                 }}>
                 {posting ? (saved ? "Agreeing…" : "Posting…")
                   : saved && !saved.agreedAt ? `Agree it · ${draft.filter((r) => !r.gap).length} jobs`
-                  : isBlock ? `Post the block · ${draft.length} jobs` : "Post the brick"}
+                  /* ⛔ ROUND 36 · N3 · THE SAME COUNT AS THE LINE ABOVE. *One
+                     filtered gap rows out and one did not, so the two labels
+                     said different numbers for the same draft — and the path
+                     this one takes now refuses a gap row anyway.* */
+                  : isBlock ? `Post the block · ${draft.filter((r) => !r.gap).length} jobs` : "Post the brick"}
               </Btn>
             )}
             {refused && <span className="cmp-refused">{refused}</span>}

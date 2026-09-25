@@ -152,6 +152,38 @@ const widthOf = (rows: DraftBrick[]) => {
 
 const sum = (rows: DraftBrick[]) => rows.reduce((t, r) => t + r.openingPrice, 0);
 
+/* ─── ⛔ ROUND 36 · N3 · HOW A SHAPE IS SAID, AND IT HAS ONE HOME ────────────
+
+   *The three shapes are defined here, so the words for them are here too.* **A
+   card's `name` is a title — "One brick", "A block of 5, in order" — and this is
+   the phrase that goes INTO a sentence**, which is what `/block/[id]` needs when
+   it says what a member chose months ago.
+   ⚑ *The two `mk` names below read it, so a rename cannot leave the Studio and
+   the project page describing the same choice with different words.*        */
+/* ⛔ ROUND 36 · N3 · THE TITLE A SENTENCE BECOMES, AND IT HAS ONE HOME.
+
+   *Driven at 1440 and at 390: a member's own project drew its objective as the
+   `h1` AND as the line directly beneath it — the same sentence twice, because
+   the overlay had no name to give it and used the objective for both.*
+   ⛔ **A BLOCK'S `name` IS A TITLE AND ITS `objective` IS THE SENTENCE IT CAME
+   FROM; the fixture's 24 have always carried two different strings.**
+   ⚑ *The `one` shape below did half of this inline — `/^I want to /` only — so
+   "I want **a** settlement layer" kept its opener. One home, both callers.* */
+export function titleOf(objective: string): string {
+  const t = objective
+    .replace(/^\s*(i (?:want|need|would like)(?: to)?|we (?:want|need)(?: to)?|can somebody|please)\s+/i, "")
+    .replace(/^(a|an|the|some)\s+/i, "")
+    .replace(/[.!?]+\s*$/, "")
+    .trim();
+  return t ? t[0].toUpperCase() + t.slice(1) : objective;
+}
+
+export const SHAPE_SAID: Record<DraftBlock["cut"], string> = {
+  one: "as one brick",
+  sequence: "in order",
+  parallel: "run wide",
+};
+
 /** The three cuts, computed from one objective and the rows a cutter produced.
  *  ⛔ ROUND 24 · H2 · IT TAKES THE ROWS NOW. *The three shapes are a way of
  *  arranging work, and they were never the thing that decided what the work
@@ -167,7 +199,7 @@ export function shapes(objective: string, cut: { rows: DraftBrick[]; path: CutPa
     seq: 1,
     typeCode: rows[0]?.typeCode ?? "PROTO.SOL.CORE",
     domain: rows[0]?.domain ?? ("PR" as DomainId),
-    title: objective.replace(/^I want to /i, "").replace(/\.$/, ""),
+    title: titleOf(objective),
     openingPrice: Math.round(sum(rows) * 1.1 / 500) * 500,
     dependsOn: [],
     timing: "on-confirmation",
@@ -199,9 +231,9 @@ export function shapes(objective: string, cut: { rows: DraftBrick[]; path: CutPa
   return [
     mk("one", "one", "One brick", "One person, the whole thing",
        "One contract and one record to check. The smallest pool of people who can take it, and no way to start any part of it early.", one),
-    mk("seq", "sequence", `A block of ${rows.length}, in order`, "Every job waits on the one before it",
+    mk("seq", "sequence", `A block of ${rows.length}, ${SHAPE_SAID.sequence}`, "Every job waits on the one before it",
        "Easiest to check: each job waits for the one it rests on. It takes as long as the chain is deep.", sequence),
-    mk("par", "parallel", `A block of ${rows.length}, run wide`, "Only the dependencies that are real",
+    mk("par", "parallel", `A block of ${rows.length}, ${SHAPE_SAID.parallel}`, "Only the dependencies that are real",
        "Fastest, and it needs several people free at once. Two jobs can be wrong at the same time before either is caught.", parallel),
   ];
 }

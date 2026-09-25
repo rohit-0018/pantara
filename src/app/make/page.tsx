@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { handleOf, viewer } from "@/lib/db/session";
+import { hydrateProjects } from "@/lib/db/projects";
 import { Generated } from "@/components/Generated";
 import { pageMeta } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
@@ -83,6 +84,11 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
      his ruling, and `lib/cut/cutter.ts` carries why the ORDER is the ruling
      rather than an implementation detail.* */
   await hydrateTemplates();
+  /* ⛔ ROUND 36 · N3 · AND A MEMBER'S OWN PROJECTS COUNT. *`blocksOwnedBy`
+     filters `BLOCKS` by owner and `blockAllowance` counts that — and the only
+     `BLOCKS.push` in the product was `seed.ts`, so a member's own project could
+     never count toward the limit they meet on this page, in either direction.* */
+  await hydrateProjects();
   /* ⛔ ROUND 24 · H3 · A SAVED CONVERSATION OUTRANKS A PREVIEW. *`?ask=` is a
      cut nobody kept — `H1`'s address, a preview a link can carry. `?cut=` is a
      row: it has turns, it has corrections applied, and it is still there

@@ -173,7 +173,7 @@ on time is.*
 > auto-decomposition floods the market with unfillable asks and poisons supply — the single largest
 > saturation risk; human-in-the-loop until 50 fill."*
 
-- [ ] **N3 · THE PROJECT SURVIVES THE POST**
+- [x] **N3 · THE PROJECT SURVIVES THE POST**
 
 **THE END:** *a member cuts a block, chooses how it is posted, presses Post — and afterwards there is a
 project in the record that has their objective, their shape and their jobs in it. **`/projects` shows it

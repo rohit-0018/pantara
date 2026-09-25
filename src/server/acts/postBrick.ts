@@ -48,6 +48,22 @@ export async function postBrick(draft: {
     return refused("That is not one of the twelve fields — a job lives in a field the Market filters on.", "refused");
   const title = String(draft.title ?? "").trim();
   if (title.length < 4) return refused("Give it a title somebody could search for.", "refused");
+
+  /* ⛔ ROUND 36 · N3 · AND THE TYPE CODE, WHICH THIS ACT HAS NEVER CHECKED.
+     > # ⛔ **THE TWO POSTING PATHS DISAGREED ABOUT GAP ROWS AND THE MARKET GOT THE ANSWER.**
+     > *`agreeCut` skips every `gap` row — the Analyst writes one when NO registry
+     > type fits, and posting it would put a job on the Market that nobody can
+     > price and nobody can match — while the `postBrick` loop posted them, and
+     > this act checked the domain, the title, the price and the kind but **never
+     > the type code**.*
+     ⚑ **The Studio's own two button labels already said different numbers for
+     the same draft**, one filtering gaps out and one not. *Now both paths answer
+     the same, and the refusal says what the row is.* */
+  const typeCode = String(draft.typeCode ?? "");
+  if (typeCode.startsWith("GAP."))
+    return refused(
+      "That row is a gap the Analyst wrote because no registry type fits it. Posting it would put a job on the Market nobody can price and nobody can match — say what the work IS and it becomes a job.",
+      "refused");
   /* ⛔ A PRICE OF ZERO IS NOT A MISSING PRICE, AND THE WORKSHOP ALREADY SAYS
      SO: *"N rows have no price, because their type has settled under three
      times. They can still be posted — **the market will price them** — but the

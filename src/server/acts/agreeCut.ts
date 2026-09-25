@@ -23,10 +23,23 @@ import { tx } from "@/lib/db/pg";
 import { viewer } from "@/lib/db/session";
 import { uuidv7 } from "@/lib/db/uuid";
 import { refreshJobs } from "@/lib/db/jobs";
+import { refreshProjects } from "@/lib/db/projects";
 import { did, refused, type Did, mustBeVerified } from "./_shape";
 import type { DraftBrick } from "@/lib/types";
 
-export async function agreeCut(cutId: string): Promise<Did> {
+/* ⛔ ROUND 36 · N3 · THE SHAPE IS AN ARGUMENT NOW, AND IT IS STORED. *It lived
+   in `MakeDesk.tsx`'s `pick` and died here: the act wrote five independent job
+   rows and the pill said "as one block" about a thing that did not exist.*
+   **`making.ts` calls this "the decision a person is actually making here" —
+   the three shapes are three different graphs and the Studio prices them apart,
+   the same five jobs being 31 weeks in sequence and 25 in parallel.**
+   ⚑ *It defaults to `parallel` so an older caller keeps working, and the value
+   is checked rather than trusted: a shape this product does not have is not a
+   shape a member chose.* */
+export type Shape = "one" | "sequence" | "parallel";
+const SHAPES: Shape[] = ["one", "sequence", "parallel"];
+
+export async function agreeCut(cutId: string, shape: string = "parallel"): Promise<Did> {
   const who = await viewer();
   if (!who) return refused("You are not signed in, so there is nobody to issue these jobs.", "nobody");
   /* ⛔ ROUND 25 · J3 · AND THE ADDRESS HAS TO HAVE BEEN PROVEN. *A check stops
@@ -50,6 +63,22 @@ export async function agreeCut(cutId: string): Promise<Did> {
 
     const at = Date.now();
     const made: string[] = [];
+
+    /* ⛔ THE PROJECT, FIRST AND IN THE SAME TRANSACTION. *A partial project is
+       not a thing a member can mean — the project, its shape and all of its
+       jobs move together or none of them do.* ⚑ **`BL-` keeps the label shape
+       `/block/[id]` and every reader already expects.** */
+    const kept: Shape = (SHAPES as string[]).includes(shape) ? shape as Shape : "parallel";
+    const project = await q<{ id: string; label: string }>(
+      `insert into projects (id, label, owner, objective, shape, created_at)
+       select $1::uuid,
+              'BL-' || lpad((coalesce(max(substring(p.label from '[0-9]+$')::int), 99) + 7)::text, 4, '0'),
+              $2::uuid, $3::text, $4::text, $5::bigint
+         from projects p
+        where p.label like 'BL-%'
+       returning id::text as id, label`,
+      [uuidv7(at), who.id, found[0].objective, kept, at]);
+    if (!project.length) return refused("The record refused the project — nothing was posted.", "refused");
     for (const r of rows) {
       /* ⛔ A GAP ROW IS NOT POSTED. *The Analyst wrote it because no registry
          type fits; posting it would put a job on the Market that nobody can
@@ -57,26 +86,32 @@ export async function agreeCut(cutId: string): Promise<Did> {
       if (r.gap) continue;
       const wrote = await q<{ label: string }>(
         `insert into jobs (id, label, issuer, state, domain, type_code, title, brief,
-                           price, timing, upfront, deadline, posted_at, moved_at, transferable)
+                           price, timing, upfront, deadline, posted_at, moved_at, transferable, block)
          select $1::uuid,
                 $2::text || '-' || lpad((coalesce(max(substring(j.label from '[0-9]+$')::int), 94) + 7)::text, 4, '0'),
                 $3::uuid, 'open', $2::text, $4::text, $5::text, $6::text,
-                $7::bigint, $8::text, $9::double precision, $10::bigint, $11::bigint, $11::bigint, false
+                $7::bigint, $8::text, $9::double precision, $10::bigint, $11::bigint, $11::bigint, false,
+                $12::uuid
            from jobs j
           where j.label like $2::text || '-%'
          returning label`,
         [uuidv7(at + made.length), r.domain, who.id, r.typeCode, r.title,
          `Agreed from a cut of "${found[0].objective}".`,
          Math.max(0, Math.round(r.openingPrice || 0)), r.timing ?? "on-confirmation",
-         Number(r.upfront ?? 0), at + 21 * 86_400_000, at]);
+         Number(r.upfront ?? 0), at + 21 * 86_400_000, at, project[0].id]);
       if (!wrote.length) return refused("The record refused one of the jobs — nothing was posted.", "refused");
       made.push(wrote[0].label);
     }
 
     await q(`update cuts set agreed_at = $1::bigint, moved_at = $1::bigint where id = $2::uuid`, [at, cutId]);
     refreshJobs();
+    refreshProjects();
+    /* ⛔ AND THE SENTENCE SAYS ONLY WHAT IS TRUE. *It said "as one block" about
+       a thing that did not exist; there IS one now, and it is named.* */
     return did(
-      `Agreed — ${made.length} ${made.length === 1 ? "job is" : "jobs are"} on the Market, issued by @${who.handle}, and they are yours to answer for.`,
-      `jobs[${made.join(" ")}]`, { jobs: made }, `/market?q=${encodeURIComponent(made[0] ?? "")}`);
+      `Agreed — ${made.length} ${made.length === 1 ? "job is" : "jobs are"} on the Market as ${project[0].label}, issued by @${who.handle}, and they are yours to answer for.`,
+      `projects[${project[0].label}] jobs[${made.join(" ")}]`,
+      { jobs: made, project: project[0].label, shape: kept },
+      `/block/${project[0].label}`);
   });
 }

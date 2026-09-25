@@ -4723,3 +4723,42 @@ priced case against a store with a record in it.*
 
 ⛑ **AND THE SHIPPING STATE IS UNTOUCHED, DRIVEN:** *`providers` is empty, `npm run cutter` and
 `npm run cut` are green, and with the table empty the Studio refuses word for word as before.*
+
+---
+
+## ROUND 36 · N3 · THE PROJECT SURVIVES THE POST
+
+**Functional.** ⛔ **A PROJECT MADE FROM A SENTENCE GETS A TITLE THE PRODUCT DERIVES, AND THE SENTENCE
+STAYS BESIDE IT.** *`making.ts`'s `titleOf()` strips the ask's opener — "I want a settlement layer for
+perps clearing on mainnet" becomes "Settlement layer for perps clearing on mainnet" — because `Block`
+has always carried a `name` AND an `objective` and the fixture's 24 have always held two different
+strings.* ⚑ **The alternative was to print the objective for both, and it was driven and rejected AT
+1440 AND 390: the `h1` and the line directly under it were byte-identical, on the first screen a
+member sees after posting.**
+
+**Bound to:** *a block whose objective is a sentence a member typed.* **The generated record's blocks
+are not touched — they were authored with names and never go through this.**
+**To reverse:** `name: r.objective` in `lib/db/projects.ts`. ⛔ *Then every member-made project reads
+its own sentence twice, and nothing in the tree fails — `npm run project` is the only instrument that
+can see it.*
+
+**Visual.** ⛔ **THE BAND SAYS WHICH OF THE THREE ITS OWNER CHOSE — *"posted in order"* — AND SAYS
+NOTHING WHERE NOBODY CHOSE.** *One phrase on the line that already carries the code, the state and the
+date; no new block, no new row, three words.* ⚑ **`SHAPE_SAID` lives in `making.ts` beside the three
+shapes, and the Studio's own two card names read it**, so the choice and the record of the choice
+cannot drift into different words.
+⛔ **AND THE ABSENT CASE IS SILENT RATHER THAN DEFAULTED.** *The fixture's 24 blocks were never asked
+how to post; printing "run wide" for them would be this product inventing a decision on a member's
+behalf, which is `G3b`'s rule about an `absent` figure in the one place it was never applied.*
+
+**Bound to:** *`projects.shape` being written by the act that posts.* `agreeCut` writes it in the same
+transaction as the project and its jobs.
+**To reverse:** delete the `block.shape &&` span. ⛔ *Then the column is stored and unread, which is
+`ROUND-15`'s rule and the reason it is rendered at all.*
+
+⛑ **AND THE SHARPEST THING THIS ROW FOUND IS NOT IN EITHER DECISION.** *`MakeDesk` passed `pick` — a
+CARD id, `one` · `seq` · `par` — where the act wanted a SHAPE, `one` · `sequence` · `parallel`. It
+type-checked, it ran clean, and the act's own default validated the unknown value down to `parallel`,
+so every post in this product stored a shape its member had not chosen.* ⛔ **A default parameter made
+it silent, which is round 26's lesson in another file — and only reading the value back off the
+rendered page caught it.**

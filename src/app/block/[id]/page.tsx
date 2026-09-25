@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { hydrateJobs } from "@/lib/db/jobs";
+import { hydrateProjects } from "@/lib/db/projects";
+import { SHAPE_SAID } from "@/lib/making";
 import { youAre } from "@/lib/db/session";
 import { notFound } from "next/navigation";
 import { Shell } from "@/components/Shell";
@@ -59,6 +61,11 @@ export async function generateStaticParams() { return BLOCKS.map((b) => ({ id: b
 export default async function BlockPage({ params }: { params: Promise<{ id: string }> }) {
   /* ⛔ ROUND 23 · G6 · whose acts these are, and the jobs a member has moved. */
   await hydrateJobs();
+  /* ⛔ ROUND 36 · N3 · AND THE PROJECTS, OR A MEMBER'S OWN BLOCK IS A 404 AT ITS
+     OWN ADDRESS. *`agreeCut` returns `/block/BL-xxxx` as the way onward — the
+     one link the act itself hands the member — and this page knew only the
+     fixture's blocks.* */
+  await hydrateProjects();
   const you = await youAre();
   const { id } = await params;
   const roll = blockRoll(decodeURIComponent(id));
@@ -114,6 +121,19 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
                     three headings. What only this line has is the date. */}
                 opened {date(block.openedAt)}
               </span>
+              {/* ⛔ ROUND 36 · N3 · WHAT ITS OWNER CHOSE, WHERE THEY CHOSE IT.
+                  *The Studio asks for one brick, in order, or run wide, prices
+                  the three apart, and the answer reached no column and no
+                  surface.* ⚑ **ABSENT ON THE GENERATED RECORD AND SILENT WHEN
+                  ABSENT** — the fixture's 24 blocks were never asked, and a
+                  default printed here would be this product inventing a
+                  decision on a member's behalf. `SHAPE_SAID` is `making.ts`'s,
+                  beside the three shapes themselves. */}
+              {block.shape && (
+                <span style={{ fontSize: 13, color: "var(--color-oink-2)" }}>
+                  posted {SHAPE_SAID[block.shape]}
+                </span>
+              )}
             </div>
             <h1 style={{
               fontFamily: "var(--font-display)", fontSize: "clamp(24px, 4.2vw, 46px)",
@@ -227,7 +247,14 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
                 they have not looked at yet. The dashes are legible without it.
                 What is left is the only sentence here that is a FACT about this
                 project rather than about how to read one. */
-            sub={`Nothing closes this block faster than ${roll.critical} jobs in sequence.`}>
+            sub={roll.critical === 1
+              /* ⛔ ROUND 36 · N3 · "1 jobs in sequence". *Every block in the
+                 generated record carries dependencies, so the singular case had
+                 never rendered — and the first project a member made has no
+                 chain at all until `N4` writes one.* **A sentence about a chain
+                 is not a sentence when there is no chain.** */
+              ? "Nothing in it waits on anything else — every job can start today."
+              : `Nothing closes this block faster than ${roll.critical} jobs in sequence.`}>
             The order
           </H>
           <Panel><DepGraph id={block.id} /></Panel>

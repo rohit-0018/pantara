@@ -339,6 +339,12 @@ export interface Block {
   targetAt: number;
   /** §AD3 · set when the Analyst produced this block from an ask. */
   fromAsk?: string;
+  /** ⛔ ROUND 36 · N3 · HOW ITS OWNER CHOSE TO POST IT. *The decision
+   *  `making.ts` calls "the decision a person is actually making here" — and it
+   *  lived in a React variable and died at the act.* **Absent on the generated
+   *  record, which never made the choice: an absent shape is a block nobody
+   *  chose a shape for, not a `parallel` one.** */
+  shape?: DraftBlock["cut"];
   closedAt?: number;
 }
 

@@ -12,6 +12,7 @@ import { Label, H, Panel, Chip, Btn } from "@/components/prim";
 import { SpringNum, StackBar } from "@/components/draw";
 import { BRICKS, MEMBER_BY_HANDLE, MEMBERSHIPS } from "@/lib/seed";
 import { youAre } from "@/lib/db/session";
+import { hydrateProjects } from "@/lib/db/projects";
 import { hydrate } from "@/lib/db/members";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { SURFACE_HUE, STATE_HUE, DOMAIN_HUE } from "@/lib/palette";
@@ -99,6 +100,11 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
      member met somebody else's life on it.* ⚑ `npm run me` is the ledger of
      what is left; this file came off it in `K4`. */
   await hydrate();
+  /* ⛔ ROUND 36 · N3 · AND A MEMBER'S OWN PROJECTS COUNT. *`blocksOwnedBy`
+     filters `BLOCKS` by owner and `blockAllowance` counts that — and the only
+     `BLOCKS.push` in the product was `seed.ts`, so a member's own project could
+     never count toward the limit they meet on this page, in either direction.* */
+  await hydrateProjects();
   const you = await youAre();
 
   /* A locked frame links here naming itself. The card it lands on says what you

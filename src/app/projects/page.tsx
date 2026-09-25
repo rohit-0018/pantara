@@ -13,6 +13,8 @@ import { NOW, DAY } from "@/lib/taxonomy";
 import { money } from "@/lib/fmt";
 
 import { SURFACE_BY_SLUG } from "@/lib/surfaces";
+import { hydrateProjects } from "@/lib/db/projects";
+import { hydrateJobs } from "@/lib/db/jobs";
 
 /* ⛔ ROUND 29 · N3 · THE PLACE'S NAME COMES FROM THE ONE LIST THAT HOLDS IT.
    *His words: "we had the studio replace the workshop but the workshop is still
@@ -55,6 +57,11 @@ export default async function ProjectsPage() {
      member met somebody else's life on it.* ⚑ `npm run me` is the ledger of
      what is left; this file came off it in `K4`. */
   await hydrate();
+  /* ⛔ ROUND 36 · N3 · A MEMBER'S OWN PROJECTS, BESIDE THE FIXTURE'S. *This page
+     read `BLOCKS` and the only writer of that array was `seed.ts`, so the work a
+     member made this minute was invisible on the page built to index it.* */
+  await hydrateJobs();
+  await hydrateProjects();
   const you = await youAre();
 
   const hue = SURFACE_HUE.make;
