@@ -20,6 +20,8 @@ import { hydrate } from "@/lib/db/members";
 import { positionOf, cascadeOf, unwindings, deferredPositions, exportRows, disputeHolds, linesFor, timingOf, upfrontMarket, type Bucket, cascadeFor } from "@/lib/money";
 import { SURFACE_HUE, STATE_HUE, DOMAIN_HUE, ASSET_TONE } from "@/lib/palette";
 import { date, gbp, totalGbp, compact, money } from "@/lib/fmt";
+import { past } from "@/lib/past";
+import { PastEnd } from "@/components/PastEnd";
 
 const WAY_ICON: Record<string, IconName> = { owed: "request", owing: "offer", held: "escrow", settled: "history" };
 
@@ -37,7 +39,13 @@ export const dynamic = "force-dynamic";
    which borrows no meaning from anything. See `palette.ts`. */
 const KIND_HUE = ASSET_TONE;
 
-export default async function MoneyPage() {
+/* ⛔ ROUND 38 · N2 · THE LISTS ON THIS PAGE ENDED AT A NUMBER SOMEBODY TYPED.
+   *Each gets its own rung, because they are different questions and opening one
+   is not asking to open the others.* */
+export default async function MoneyPage(
+  { searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> },
+) {
+  const sp = await searchParams;
   /* ⛔ ROUND 26 · K4 · WHOSE THIS IS, READ FROM THE SESSION. *Every figure,
      list and control below answered for the record's protagonist, so every
      member met somebody else's life on it.* ⚑ `npm run me` is the ledger of
@@ -109,6 +117,9 @@ export default async function MoneyPage() {
     { k: "settled", label: "Settled", v: p.settled, why: "Actually moved, netted both ways", hue: "var(--color-verified-deep)" },
   ];
 
+  /* ⛔ ROUND 38 · N2 · a rung per list, each with its own total */
+  const open_deferred = past(sp['deferred'], 6, (deferred).length);
+  const open_unwound = past(sp['unwound'], 4, (unwound).length);
   return (
     <Shell title="Money" hue={hue} wide>
       <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
@@ -303,6 +314,10 @@ export default async function MoneyPage() {
         <div style={{ display: "grid", gap: 16 }}>
           {figures.map((f) => {
             const rows = lines[f.k as Bucket];
+            /* ⛔ ROUND 38 · N2 · a rung per position — owed, owing, held and
+               settled are four different questions about a member's money, and
+               opening one is not asking to open the others. */
+            const open_owed = past(sp[`rows-${f.k}`], 6, rows.length);
             return (
               <section key={f.k} id={f.k} style={{ display: "grid", gap: 12, scrollMarginTop: 76 }}>
                 <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 14, flexWrap: "wrap" }}>
@@ -317,7 +332,7 @@ export default async function MoneyPage() {
                 </div>
                 {rows.length === 0 ? <Panel><Empty title={`Nothing ${f.label.toLowerCase()}`} hue={hue}>{f.why}</Empty></Panel> : (
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 10 }}>
-                    {rows.slice(0, 6).map((r) => (
+                    {rows.slice(0, open_owed.cap).map((r) => (
                       <Link key={r.brick.code} href={`/brick/${r.brick.code}`}>
                         <div className="hoverable" style={{ padding: 15, borderRadius: "var(--r-sm)", background: "var(--color-surface)", display: "grid", gap: 8 }}>
                           <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
@@ -331,6 +346,8 @@ export default async function MoneyPage() {
                         </div>
                       </Link>
                     ))}
+                    <PastEnd shown={Math.min(open_owed.cap, (rows).length)} total={(rows).length}
+                      what={`${f.label.toLowerCase()} rows`} past={open_owed} param={`rows-${f.k}`} href="/money" />
                   </div>
                 )}
                 {rows.length > 6 && (
@@ -444,7 +461,7 @@ export default async function MoneyPage() {
               <H level={3} >Still to come</H>
               {deferred.length === 0 ? <Panel><Empty title="Nothing deferred" hue={hue}>Every part of every price you hold is payable now or already paid. Vesting, cliffs and revenue shares would sit here.</Empty></Panel> : (
                 <div style={{ display: "grid", gap: 10 }}>
-                  {deferred.slice(0, 6).map((d) => {
+                  {deferred.slice(0, open_deferred.cap).map((d) => {
                     /* ⛔ ROUND NINE · EVERY BAR HERE DREW ITS OWN OPPOSITE.
                        `pct` is the fraction VESTED, and `Deplete` draws what
                        REMAINS (`1 - elapsed/total`), so the bar rendered
@@ -496,6 +513,8 @@ export default async function MoneyPage() {
                       </Link>
                     );
                   })}
+                  <PastEnd shown={Math.min(open_deferred.cap, (deferred).length)} total={(deferred).length}
+                    what="deferred parts" past={open_deferred} param="deferred" href="/money" />
                   {deferred.length > 6 && (
                     /* ⛔ ROUND NINE · the rail promised 18 rows and 11 were drawn,
                        with nothing saying where the others went. Every other
@@ -537,7 +556,7 @@ export default async function MoneyPage() {
               <section style={{ display: "grid", gap: 12 }}>
                 <H level={3} >Unwound</H>
                 <div style={{ display: "grid", gap: 10 }}>
-                  {unwound.slice(0, 4).map((u) => (
+                  {unwound.slice(0, open_unwound.cap).map((u) => (
                     <Panel key={u.brick.code}>
                       <div style={{ display: "grid", gap: 7 }}>
                         <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
@@ -548,6 +567,8 @@ export default async function MoneyPage() {
                       </div>
                     </Panel>
                   ))}
+                  <PastEnd shown={Math.min(open_unwound.cap, (unwound).length)} total={(unwound).length}
+                    what="unwound settlements" past={open_unwound} param="unwound" href="/money" />
                   {unwound.length > 4 && (
                     <span style={{ fontSize: 11.5, color: "var(--color-ink-2)" }}>
                       and <span className="fig" style={{ fontWeight: 650 }}>{unwound.length - 4}</span> more that came back,{" "}

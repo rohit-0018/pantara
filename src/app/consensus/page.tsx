@@ -15,6 +15,8 @@ import { SavedViews } from "@/components/SavedViews";
 import { demandTemperature, priceReference, fillVelocity, regulatoryReach, refusals, settledSeries, spread, blockMarket, fillByShape, THIN } from "@/lib/consensus";
 import { Spread } from "@/components/Spread";
 import { Board } from "@/components/Board";
+import { past } from "@/lib/past";
+import { PastEnd } from "@/components/PastEnd";
 /* §Q5 · the board reads from its own module now, not from the feed's. */
 import { board, boardCell, boardRow, boardCol, valueAgainstWork, ubiquitous, fieldName } from "@/lib/board";
 import { Withheld } from "@/components/Withheld";
@@ -96,6 +98,8 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
      the definition. */
   const settled = BRICKS.filter((b) => b.state === "settled" && DOMAIN_BY_ID[b.domain]?.open);
 
+  /* ⛔ ROUND 38 · N2 · a rung per list, each with its own total */
+  const open_drill = past(sp['drill'], 12, drill?.rows.length ?? 0);
   return (
     <Shell title="The Consensus" hue={hue} wide>
       <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
@@ -262,7 +266,7 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
               </p>
             ) : (
               <div style={{ display: "grid", gap: 0 }}>
-                {drill.rows.slice(0, 12).map((b) => (
+                {drill.rows.slice(0, open_drill.cap).map((b) => (
                   <Link key={b.code} href={`/brick/${b.code}`}>
                     <div className="row-hover" style={{
                       display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto auto", gap: 12, alignItems: "baseline",
@@ -275,6 +279,8 @@ export default async function Consensus({ searchParams }: { searchParams: Promis
                     </div>
                   </Link>
                 ))}
+                <PastEnd shown={Math.min(open_drill.cap, drill?.rows.length ?? 0)} total={drill?.rows.length ?? 0}
+                  what="jobs behind this figure" past={open_drill} param="drill" href={`/consensus`} />
                 {drill.rows.length > 12 && (
                   <span style={{ fontSize: 11.5, color: "var(--color-ink-3)", padding: "10px 6px" }}>
                     The first 12 of {drill.rows.length}, newest first. The rest are on the field&rsquo;s own page.

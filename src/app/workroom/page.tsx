@@ -20,6 +20,12 @@ import { SURFACE_HUE, DOMAIN_HUE, STATE_HUE } from "@/lib/palette";
 import { date, dateLong, clock, TZ, totalGbp, until, ago } from "@/lib/fmt";
 import { Countdown } from "@/components/Countdown";
 import { Calendars } from "@/components/Calendars";
+/* ⛔ ALIASED, BECAUSE THIS PAGE ALREADY HAS A `past` — its list of calls that
+   have been held. *The import shadowed it and the type checker caught it as
+   "Type 'Call[]' has no call signatures", which is the same fault the other way
+   round.* */
+import { past as rungFor } from "@/lib/past";
+import { PastEnd } from "@/components/PastEnd";
 
 export const metadata = pageMeta("workroom");
 
@@ -30,7 +36,12 @@ const RELATIONS = [
   "jobs you both hold in one venture", "a standing offer to hand something on",
 ];
 
-export default async function Workroom() {
+/* ⛔ ROUND 38 · N2 · THE LISTS ON THIS PAGE ENDED AT A NUMBER SOMEBODY TYPED.
+   *Each gets its own rung, with its own total.* */
+export default async function Workroom(
+  { searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> },
+) {
+  const sp = await searchParams;
   const hue = SURFACE_HUE.workroom;
   /* ⛔ ROUND 26 · K3 · WHOSE DIARY THIS IS. *Every call, every deadline, every
      clerk mark and the time zone the clock is drawn in were the protagonist's —
@@ -83,6 +94,9 @@ export default async function Workroom() {
   const written = mine.filter((c) => c.clerk.on).length;
   const byMe = mine.filter((c) => c.clerk.by === you).length;
 
+  /* ⛔ ROUND 38 · N2 · a rung per list, each with its own total */
+  const open_pending = rungFor(sp['pending'], 3, (pending).length);
+  const open_notes = rungFor(sp['notes'], 6, (notes).length);
   return (
     <Shell title="The Workroom" hue={hue} wide>
       <div style={{ display: "grid", gap: 30, paddingTop: 6 }}>
@@ -299,7 +313,7 @@ export default async function Workroom() {
               <Panel>
                 <div style={{ display: "grid", gap: 14 }}>
                   <Label>Waiting on an answer</Label>
-                  {pending.slice(0, 3).map((c) => {
+                  {pending.slice(0, open_pending.cap).map((c) => {
                     const them = c.requester === you ? c.recipient : c.requester;
                     const theirTz = TZ[MEMBER_BY_HANDLE[them]?.jurisdiction] ?? TZ.US;
                     const iAsked = c.requester === you;
@@ -348,6 +362,8 @@ export default async function Workroom() {
                       </div>
                     );
                   })}
+                  <PastEnd shown={Math.min(open_pending.cap, (pending).length)} total={(pending).length}
+                    what="waiting on a person" past={open_pending} param="pending" href={`/workroom`} />
                 </div>
               </Panel>
               </div>
@@ -400,7 +416,7 @@ export default async function Workroom() {
         <section id="past" style={{ display: "grid", gap: 14, scrollMarginTop: 76 }}>
           <H level={2} >What came out of the calls</H>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 14 }}>
-            {notes.slice(0, 6).map((n) => (
+            {notes.slice(0, open_notes.cap).map((n) => (
               <Panel key={n.id} hue={n.kind === "summary" ? SURFACE_HUE.analyst : n.kind === "transcript" ? { room: "var(--color-sunk)" } : undefined}>
                 <div style={{ display: "grid", gap: 9 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
@@ -414,6 +430,8 @@ export default async function Workroom() {
                 </div>
               </Panel>
             ))}
+            <PastEnd shown={Math.min(open_notes.cap, (notes).length)} total={(notes).length}
+              what="notes" past={open_notes} param="notes" href={`/workroom`} />
           </div>
         </section>
 

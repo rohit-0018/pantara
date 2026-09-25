@@ -31,6 +31,17 @@ export function PastEnd({ shown, total, what, past, param = "more", href }: {
   /* ⛔ A LIST THAT HOLDS EVERYTHING IT HAS SAYS SO AND OFFERS NOTHING. *A
      control that would change nothing is the fault `ROUND-15` names: the
      consequence is the label, and "show more" with nothing more is a lie.* */
+  /* ⛔ ROUND 37 · N4's RULE, APPLIED TO THIS COMPONENT: NOTHING IS DRAWN OF AN
+     EMPTY SET. *Driven on `/workroom`, which held no notes: the bottom edge
+     read "All 0 notes." — a total about a list that is not there, under an
+     `Empty` that had already said so properly.* ⚑ **The refusal still renders,
+     because an address that asked for something impossible is worth answering
+     even when the list is empty.** */
+  if (!total) return past.refused ? (
+    <Refusal label="There is no such step">
+      The address asked to show <b style={{ fontWeight: 650 }}>“{past.refused}”</b> of a list that is empty.
+    </Refusal>
+  ) : null;
   const more = past.next !== null && shown < total;
   const join = href.includes("?") ? "&" : "?";
   /* ─── ⛔ THE REFUSAL LIVES HERE, BECAUSE THREE TIMES IT DID NOT ────────────

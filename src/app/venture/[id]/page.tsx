@@ -24,6 +24,8 @@ import { performAct } from "@/components/Acts";
 import { withFrom } from "@/lib/from";
 import { ActBtn } from "@/components/ActBtn";
 import { roomMeta } from "@/lib/surfaces";
+import { past } from "@/lib/past";
+import { PastEnd } from "@/components/PastEnd";
 
 /* ⛔ ROUND 20 · W1 · THIS ROOM HAD NO NAME. Driven before: every dynamic route
    in the tree served `<title>Pantara</title>`, so four open projects were four
@@ -107,6 +109,8 @@ export default async function Venture({ params, searchParams }: {
   const onlyLabel = only ? byState.find((x) => x.st === only)?.label ?? null : null;
   const barSum = byState.reduce((t, x) => t + x.value, 0);
 
+  /* ⛔ ROUND 38 · N2 · a rung per list, each with its own total */
+  const open_blocking = past(sp['blocking'], 6, (blocking).length);
   return (
     <Shell title={v.name} hue={hue} wide>
       {/* ⛔ ROUND 14 · S3 · AIR. 4,592px of wall and the bands cleared each
@@ -239,7 +243,7 @@ export default async function Venture({ params, searchParams }: {
               {blocking.length} {blocking.length === 1 ? "job is" : "jobs are"} holding it up
             </H>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(268px, 1fr))", gap: 14 }}>
-              {blocking.slice(0, 6).map((b) => <BrickCard key={b.code} b={b} />)}
+              {blocking.slice(0, open_blocking.cap).map((b) => <BrickCard key={b.code} b={b} />)}
             </div>
           </section>
         )}
@@ -326,6 +330,8 @@ export default async function Venture({ params, searchParams }: {
                 </Link>
               );
             })}
+            <PastEnd shown={Math.min(open_blocking.cap, (blocking).length)} total={(blocking).length}
+              what="jobs holding this up" past={open_blocking} param="blocking" href={`/venture/${id}`} />
           </div>
         </section>
 
