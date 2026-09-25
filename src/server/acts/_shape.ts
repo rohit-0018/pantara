@@ -113,6 +113,23 @@ export function mustBeVerified(who: { handle: string; verified: boolean } | null
 
    ⚑ **IT TAKES THE COLUMN THAT HOLDS THE COUNTERPARTY, so one act can ask it of
    an issuer and another of a member it is about to open a room with.**        */
+/* ─── ⛔ THE ENUMERATION THE ROW ASKS FOR, AND WHERE THIS CLAUSE GOES ────────
+
+   **The row makes the enumeration part of the work and refuses to list it, so
+   this is that list, driven over `ls src/server/acts` (29 acts on 2026-09-25)
+   rather than reasoned from names.**
+
+   ⛔ **THE TEST IS NOT "does it mention another member". It is: does pressing it
+   CREATE an obligation whose other side has to act for it to close?**
+
+   | act | verdict |
+   |---|---|
+   | **`takeJob`** | ⛔ **GUARDED.** It is the one. A take binds the member to deliver and binds the issuer to tick, and an issuer who cannot sign in never ticks. |
+   | `deliverJob` · `tickJob` · `disputeJob` · `sayHowItEnds` · `rescopeJob` | **MOVE an obligation that already exists.** *They cannot begin without a take, so the clause above is where the population is closed.* |
+   | ⛑ **`returnJob`** | ⛔ **DELIBERATELY NOT GUARDED, AND THIS IS THE SHARPEST LINE HERE.** *Driven 2026-09-25: EIGHT jobs are already held by real members whose issuer can never tick.* **The guard goes on the act that ENTERS a commitment and never on the act that LEAVES one** — guarding the exit would seal those eight in for good. |
+   | `askToBePaid` · `openARoom` | **single-party.** *One writes a payout row for the viewer to the viewer's own destination; the other creates a society the viewer owns.* |
+   | `reachAMember` · `joinSociety` | **an expectation, not an obligation** — nothing can be owed. ⚑ *Both are real problems and both belong to `N2`: driven, **9 of the 32 societies in the store have an owner who can never sign in**, and a member should be able to SEE that before joining rather than be refused at the door.* |
+   | the rest | touch one member: their own account, their own words, their own draft. |                                                                            */
 export const isReal = (col: string) =>
   `exists (select 1 from credentials c where c.member_id = ${col})`;
 
