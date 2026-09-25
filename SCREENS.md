@@ -410,6 +410,14 @@ declared.**
 - **onward:** /market
 - **facts:** the figure says what it IS the count of, never a bare number · the lens's own accent, declared in `market.ts` · ⛔ **`Clear the filters` LOST the brand fill — it undoes a choice, it does not act, and the screen's act is already in the head.**
 
+### `/throw-probe`
+- **for:** ⛔ **NOT A PRODUCT SURFACE.** *It exists so the two client error boundaries can be driven: `?go=1` throws and `?missing=1` calls `notFound()`. With no query it renders an ordinary page and throws nothing.* ⚑ **ROUND 31 · P3's own lesson applies to this file too: a route the tree serves with no row here is a route nobody has checked** — `npm run job` said so and it was right. *`ROUND-30.md` records why it is `throw-probe` and not `_throw`: a `_`-prefixed folder is opted out of routing in Next and reads exactly like a route that is not public yet.*
+- **primary:** none — **a probe has no act.** *It is reached by a gate with a query string, never by a member from a link, and giving it a control would make it a surface.*
+- **first:** What this page is
+- **second:** what each query does
+- **onward:** / — ⛑ *the way back, because a member who lands here by accident has landed nowhere.*
+- **facts:** the two queries named with what each does · ⛔ **and no figure at all** — *a probe that carried a number would be a surface asserting something about the record.*
+
 ### `/life/ines`
 - **for:** One person's life side — the half of a profile that is not their work.
 - **primary:** The matching place

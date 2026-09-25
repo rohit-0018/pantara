@@ -28,5 +28,28 @@ export default async function Throw({ searchParams }: { searchParams: Promise<Re
      ⚑ *It calls the same `notFound()` the thirteen real routes call.* */
   if (sp.missing === "1") notFound();
   if (sp.go === "1") throw new Error("a deliberate throw, so the page boundary can be driven");
-  return <main style={{ padding: 40 }}>Nothing thrown. Add <code>?go=1</code>.</main>;
+  /* ⛔ ROUND 33 · IT HAS A ROW IN `SCREENS.md` NOW, AND THE ROW IS A CLAIM.
+     *`npm run job` listed this route under "no row in SCREENS.md" — a route the
+     tree serves that has never declared its job — and round 30 added the route
+     without one. `scripts/_screens.mjs` exists because `job` held 29 routes and
+     `SCREENS.md` held 29 rows against a tree of 35: **they agreed, and their
+     agreement hid every screen they both left out**.*
+     ⚑ **So the page now says what the row says: what it is, what each query
+     does, and a way back** — and no figure, because a probe carrying a number
+     would be a surface asserting something about the record. */
+  return (
+    <main style={{ padding: 40, display: "grid", gap: 14, maxWidth: "60ch" }}>
+      <h1 style={{ fontSize: 24, fontWeight: 800, margin: 0 }}>What this page is</h1>
+      <p style={{ margin: 0, fontSize: 15, lineHeight: 1.55 }}>
+        Not a product surface. It exists so the two error boundaries can be driven, and it is
+        reached by a gate with a query string rather than by anybody from a link.
+      </p>
+      <ul style={{ margin: 0, paddingLeft: 20, fontSize: 13, lineHeight: 1.7 }}>
+        <li><code>?go=1</code> throws, so <code>error.tsx</code> catches it</li>
+        <li><code>?missing=1</code> calls <code>notFound()</code>, so <code>not-found.tsx</code> renders</li>
+        <li>no query — this page, which throws nothing</li>
+      </ul>
+      <a href="/" style={{ fontSize: 13, fontWeight: 600 }}>Back to where the work is</a>
+    </main>
+  );
 }
