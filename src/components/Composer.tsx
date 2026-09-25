@@ -31,7 +31,7 @@ const ACTS = [
   { id: "quote", label: "Quote a brick", bound: "brick", hint: "A priced statement about work the reader can see. Stores the code, never a copy.",
     lands: "On the wire, holding the code and not a copy — when the brick moves, every quote of it moves with it." },
   { id: "offer", label: "Offer to fill", bound: "brick", hint: "Against an open brick. The issuer gets one terminal decision.",
-    lands: "In the issuer's inbox with one decision on it. They take it or they do not; there is no third state and no negotiation loop." },
+    lands: "On the job, with one decision on it. They take it or they do not; there is no third state and no negotiation loop." },
   { id: "verify", label: "Tick a delivery", bound: "brick", hint: "Against a job you issued and somebody has delivered. Your tick is half of what closes it.",
     lands: "Your half of the close is recorded. The other party ticks or the job stands delivered and unconfirmed — nobody outside the two of you decides it." },
 ] as const;
@@ -102,7 +102,7 @@ function rowsFor(act: ActId, object: string | null, audience: string, hasTail: b
     case "offer":
       return [{
         table: "requests", key: `subject=${object ?? "—"}, kind=offer`,
-        what: "In the issuer's inbox with one terminal decision on it. No negotiation loop and no third state",
+        what: "On the job, with one terminal decision on it. No negotiation loop and no third state",
         href: "/inbox",
       }];
     case "verify":

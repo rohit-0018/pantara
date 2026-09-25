@@ -315,9 +315,9 @@ export default async function Workroom() {
                         </span>
                         {!iAsked ? (
                           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                            <ActBtn label="Accept" records="the call, and they are told" tone="brand" kind="decides" ask="It goes in both calendars and the room opens at that time." done="Accepted — it is in both calendars" />
+                            <ActBtn label="Accept" records="the call" tone="brand" kind="decides" ask="It goes in both calendars and the room opens at that time." done="Accepted — it is in both calendars" />
                             <ActBtn label="Propose another time" records="the call, for them to accept or refuse" kind="asks" placeholder="Which time suits you?" done="Proposed — the request stays open until they answer" />
-                            <ActBtn label="Decline" records="the call, and they are told" kind="decides" ask="They see that you declined. Nothing is written against either record." done="Declined" />
+                            <ActBtn label="Decline" records="the call" kind="decides" ask="They see that you declined. Nothing is written against either record." done="Declined" />
                           </div>
                         ) : (
                           /* ⛔ ROUND THREE N9 · THREE IDENTICAL CARDS, EACH ENDING
@@ -337,9 +337,9 @@ export default async function Workroom() {
                               accept, decline or propose another time — nothing here moves until they do.
                             </span>
                             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                              <ActBtn label="Ask again" records="their inbox, once" kind="asks"
-                                placeholder="Anything to add?" done="Sent — they have it" />
-                              <ActBtn label="Withdraw it" records="the request, and they are told" kind="decides"
+                              <ActBtn label="Ask again" records="the request" kind="asks"
+                                placeholder="Anything to add?" done="Asked again — it is on the request" />
+                              <ActBtn label="Withdraw it" records="the request" kind="decides"
                                 ask="The request disappears from both sides. Nothing is written against either record."
                                 done="Withdrawn" />
                             </div>

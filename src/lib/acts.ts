@@ -94,7 +94,7 @@ export function actsOn(bricks: Brick[], me: string): Act[] {
     label: `Declare ${toDeclare.length} ${toDeclare.length === 1 ? "job" : "jobs"} done`,
     ask: "This is your tick. It says the work was handed over as agreed. It releases nothing on its own — the job closes when the issuer ticks it too.",
     done: "Ticked — waiting on the issuer",
-    records: "each job's record, and the issuer's inbox",
+    records: "each job's record",
   });
 
   /* ③ NOBODY TOOK IT. `/brick` offers this to the issuer of an open job with no
@@ -115,7 +115,7 @@ export function actsOn(bricks: Brick[], me: string): Act[] {
     label: `Hand back ${mine.length === 1 ? "the job you hold" : `one of the ${mine.length} you hold`}`,
     ask: "The job returns to the Market carrying its history, and the hold is released. Your record keeps the row.",
     done: "Handed back — it is on the Market again",
-    records: "each job's record, and the issuer's inbox",
+    records: "each job's record",
   });
 
   /* ⑤ TAKE ONE. The outsider's act, and the one the block page already had. */

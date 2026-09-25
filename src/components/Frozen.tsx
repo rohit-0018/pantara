@@ -75,7 +75,7 @@ export function FrozenMoney({ sum, home }: { sum: FrozenSum; home?: string }) {
                       ask={`${r.signerName} has had this for ${r.days} days. Say what you need — the note goes on the job's record, where they and anybody auditing it can read it.`}
                       placeholder="Why you are asking"
                       done="Asked — it is on the job's record"
-                      records={`this job's record, and ${r.signerName.split(" ")[0]}'s inbox`} />
+                      records={`this job's record`} />
                   )}
                 </span>
               </span>

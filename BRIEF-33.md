@@ -363,7 +363,7 @@ spoken** — four reads, not one.
 
 ---
 
-- [ ] **R-INBOX-TRUTH · NO CONTROL PROMISES A TELLING THAT DOES NOT HAPPEN**
+- [x] **R-INBOX-TRUTH · NO CONTROL PROMISES A TELLING THAT DOES NOT HAPPEN**
 
 **THE END:** *each of the ten controls enumerated below either tells the person it names, or stops
 saying it will.* ⛔ **Both are honest closes. A sentence on one of those ten that is false is not.**

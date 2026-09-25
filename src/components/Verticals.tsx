@@ -189,9 +189,9 @@ function Card({
             ))}
           </div>
           <div style={{ display: "flex", gap: 8, marginTop: "auto" }}>
-            <ActBtn label="Ask for an introduction" records="the introducer's inbox" kind="asks" tone="brand"
+            <ActBtn label="Ask for an introduction" records="your ask, on your record" kind="asks" tone="brand"
               placeholder="Why you want it, in one line"
-              done="Asked — it is in their inbox at their stated price" />
+              done="Asked — it is on your record at their stated price" />
             <Btn size="sm" onClick={() => setAsking(true)}>Not relevant</Btn>
           </div>
         </Face>

@@ -4606,3 +4606,37 @@ NOT spoken is handed 1 resolution row(s)".**
 stranger and a non-party are refused 401/403 through `lib/db/parties.ts`, and `npm run private` is in
 the walk.* **That half was not rebuilt — an acceptance that cannot fail is not an acceptance, and the
 row said so.**
+
+---
+
+## ROUND 33 · R-INBOX-TRUTH · NO CONTROL PROMISES A TELLING THAT DOES NOT HAPPEN
+
+**Functional.** ⛔ **THE CLOSE TAKEN IS THE SECOND ONE THE ROW OFFERS, AND IT PUT THAT ONE FIRST IN ITS
+OWN SENTENCE: "either tells the person it names, OR STOPS SAYING IT WILL. Both are honest closes."**
+*Wiring ten controls to acts that do not exist is a round, not a row.* **Every one of the fourteen now
+says what actually happens** — *"the admin trail" rather than "the admin trail, and the applicant is
+told"; "the call" rather than "the call, and they are told"; "this job's record" rather than "this
+job's record, and the issuer's inbox".*
+
+**Bound to:** *those controls having no `act=`.* The day one is wired, its copy can promise the
+telling again — and should.
+**To reverse:** put the sentences back. ⛔ **Then a member presses Refuse believing the applicant is
+told why, and nobody is told anything.**
+
+**Functional.** ⛔ **`npm run promise` — SO NOBODY WRITES THE ELEVENTH, AND IT IS CHECKABLE WITHOUT A
+BROWSER.** *A control with no `act=` writes nothing, so a control with no `act=` whose copy says a
+second person is told is **false by construction**.* ⚑ **It reads the ELEMENT, never the line** —
+*`BRIEF-33` warned that its own line numbers moved twice while it was being written, and two of the
+ten share one line.*
+
+**Bound to:** *`ActBtn`'s `act=` being what makes a control write.* That is `lib/acts.ts`'s own seam.
+**To reverse:** drop the gate. ⛔ **Then the next false promise is written by somebody who never saw
+this row, and nothing says so until a member believes it.**
+
+⛑ **AND THE GATE CAUGHT ONE I HAD LEFT:** *`block/[id]` still said "This asks to be told when one
+opens" — a promise about the READER rather than a second person, which my own eye had skipped and the
+regex did not.* **It says what is true now: "nothing here watches for you yet".**
+
+⚑ **FIVE act-less controls DO name a second person and are deliberately OUT of the check** — *two rows
+of `FOUND-NOT-FIXED.md` own them as a `calls` table and a human queue.* **They name a person without
+claiming that person is TOLD, which is the distinction the gate is keyed to.**

@@ -207,9 +207,9 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
                 kind="decides"
                 tone="brand"
                 label="Tell me when a step opens"
-                ask={`Nothing here is takeable yet — ${roll.waiting.length} ${roll.waiting.length === 1 ? "job is" : "jobs are"} waiting on something else and ${roll.held.length} ${roll.held.length === 1 ? "is" : "are"} in hand. This asks to be told when one opens.`}
-                done="Written"
-                records="this project's watch list"
+                ask={`Nothing here is takeable yet — ${roll.waiting.length} ${roll.waiting.length === 1 ? "job is" : "jobs are"} waiting on something else and ${roll.held.length} ${roll.held.length === 1 ? "is" : "are"} in hand. Nothing here watches for you yet — this notes that you looked, and the jobs are here when they open.`}
+                done="Noted here"
+                records="nothing yet — this project has no watch list"
               />
             )}
             <Btn href={out(`/record/${block.owner}`)} size="sm">Who is running it</Btn>

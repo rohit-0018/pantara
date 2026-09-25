@@ -384,7 +384,7 @@ export default async function Society({ params }: { params: Promise<{ id: string
                       {a.stage === "refused" && <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>Failed: {a.refusedClause}</span>}
                       {a.stage === "waiting" && (
                         <div style={{ display: "flex", gap: 8 }}>
-                          <ActBtn label="Admit" records="the admin trail, and the applicant is told" tone="brand" kind="decides" ask="They go on the roster and can read the room." done="Admitted" /><ActBtn label="Refuse" records="the admin trail, and the applicant is told why" kind="decides" ask="They are told, and may apply again." done="Refused" />
+                          <ActBtn label="Admit" records="the admin trail" tone="brand" kind="decides" ask="They go on the roster and can read the room. Nothing is sent to them — they find it here." done="Admitted" /><ActBtn label="Refuse" records="the admin trail, with your reason" kind="decides" ask="It goes on the trail with your reason, and they may apply again. Nothing is sent to them." done="Refused" />
                         </div>
                       )}
                     </div>

@@ -792,7 +792,7 @@ export default async function BrickPage({ params }: { params: Promise<{ code: st
                           ask="The job returns to the Market carrying its history, and the hold is released. Your record keeps the row."
                           done="Handed back — it is on the Market again" />
                         {b.transferable
-                          ? <ActBtn label="Hand it on" records="this job's record, and the issuer's inbox" kind="asks" size="sm"
+                          ? <ActBtn label="Hand it on" records="this job's record" kind="asks" size="sm"
                               ask="Name who you are offering it to. They have to accept; nothing moves until they do."
                               placeholder="Their handle" done="Offered on" />
                           : <Btn size="sm" disabled title="Not marked transferable at issuance">Hand it on</Btn>}
