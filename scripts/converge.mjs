@@ -120,6 +120,47 @@ if (!bTold) findings.push("⛔ the party who answered is not told the money move
 const howMany = (aAfter.match(new RegExp(`${code}[^\\n]*money moved`, "g")) ?? []).length;
 if (howMany > 1) findings.push(`⛔ one ending produced ${howMany} notices — a split writes two rows and "both learn it" is about MEMBERS, not rows`);
 
+/* ─── ③ ⛔ R-BOTH-SIDES · FOUR READS, NOT ONE ──────────────────────────────
+   *The row: "driven by calling it as BOTH parties, before and after each has
+   spoken".* ⛔ **The surface already obeyed `endings.ts`; the ENDPOINT handed
+   either party every row for the job.** */
+B.spend("four reads of the endpoint");
+const asksSettled = async (m, job) => m.page.evaluate(async (c) => {
+  const r = await fetch(`/api/settled?job=${c}`);
+  return r.ok ? ((await r.json()).said ?? []) : null;
+}, job);
+/* by this point BOTH have spoken on `code`, so each may see both — and that is
+   the half `npm run refund` depends on. The BEFORE case is the new job: */
+const bothAfterA = (await asksSettled(A, code)) ?? [];
+const bothAfterB = (await asksSettled(Bm, code)) ?? [];
+if (bothAfterA.length < 2) findings.push(`⛔ a party who HAS spoken cannot see both sides — ${bothAfterA.length} row(s); \`npm run refund\` cannot tell "they disagreed" from "the agreement did not write"`);
+if (bothAfterB.length < 2) findings.push(`⛔ the other party who has spoken cannot see both sides — ${bothAfterB.length} row(s)`);
+
+/* a fresh dispute where only ONE has spoken */
+const A2 = await member(); const B2 = await member();
+await A2.page.goto(`${BASE}/make`, { waitUntil: "domcontentloaded" }); await settle(A2.page);
+const o3 = A2.page.locator("button").filter({ hasText: /^One brick/ }).first();
+if (await o3.count()) { await o3.click({ timeout: 8000 }).catch(() => {}); await A2.page.waitForTimeout(700); }
+const p3 = A2.page.locator("button").filter({ hasText: /^Post the (brick|block)( · .*)?$/ }).first();
+if ((await p3.count()) && !(await p3.isDisabled().catch(() => true))) { await p3.click({ timeout: 8000 }).catch(() => {}); await A2.page.waitForTimeout(3600); }
+const t3 = await A2.page.locator("main").innerText().catch(() => "");
+const k3 = t3.indexOf("Posted —");
+const job2 = k3 === -1 ? null : ([...t3.slice(k3).matchAll(/\b([A-Z]{2}-\d{4})\b/g)].map((x) => x[1])[0] ?? null);
+let beforeSpoken = null, afterOwn = null;
+if (job2) {
+  for (const [m, label] of [[B2, /^Take it$/], [B2, /^Declare it done$/], [A2, /It is not what I asked for/i]]) {
+    await m.page.goto(`${BASE}/brick/${job2}`, { waitUntil: "domcontentloaded" }); await settle(m.page);
+    await say(m.page, label, label.source.includes("not what") ? "Not what I asked for." : "");
+  }
+  await A2.page.goto(`${BASE}/brick/${job2}`, { waitUntil: "domcontentloaded" }); await settle(A2.page);
+  await say(A2.page, /Split it/i, "Half of it works.");
+  /* ⛔ B HAS NOT SPOKEN. B MUST SEE NOTHING OF A'S POSITION. */
+  beforeSpoken = (await asksSettled(B2, job2)) ?? [];
+  afterOwn = (await asksSettled(A2, job2)) ?? [];
+  if (beforeSpoken.length) findings.push(`⛔ a party who has NOT spoken is handed ${beforeSpoken.length} resolution row(s) — the endpoint hands over the other side's outcome and figure before they answer`);
+  if (!afterOwn.length) findings.push("⛔ the party who HAS spoken cannot read their own back");
+}
+
 await browser.close();
 
 const t = (b) => (b ? "✓" : "✗");
@@ -128,7 +169,9 @@ console.log(`    ${t(told)}  ⛔ the other side learns a proposal is waiting`);
 console.log(`    ${t(!leaks)}  ⛔ and learns NOTHING of what it is — “${line.trim().slice(0, 76)}”`);
 console.log(`    ${t(aTold)}  ⛔ the party who spoke FIRST learns the money moved`);
 console.log(`    ${t(bTold)}  and so does the one who answered`);
-console.log(`    ${t(howMany <= 1)}  ⛔ and a two-row split is one notice, not two\n`);
+console.log(`    ${t(howMany <= 1)}  ⛔ and a two-row split is one notice, not two`);
+console.log(`    ${t(beforeSpoken !== null && beforeSpoken.length === 0)}  ⛔ /api/settled hands a party who has NOT spoken ${beforeSpoken?.length ?? "—"} rows of the other side`);
+console.log(`    ${t((afterOwn?.length ?? 0) > 0 && bothAfterA.length >= 2)}  ⛔ and a party who HAS spoken reads their own, and both once both have\n`);
 
 if (findings.length) { console.log(`  ⛔ ${findings.length} finding(s)\n${findings.map((f) => "    " + f).join("\n")}\n`); process.exit(1); }
 console.log("  Both sides learn a proposal is waiting, and both learn when the money moved.\n");

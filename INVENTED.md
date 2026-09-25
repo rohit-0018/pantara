@@ -4578,3 +4578,31 @@ twice, and a member who was refunded and released reads it as two endings.**
 ⛑ **AND THE HOLE THIS CLOSES HAD REAL MONEY IN IT:** *the settlements landed, the job left `disputed`,
 and the only sentence produced was the `did()` returned to whoever PRESSED.* **The party who spoke
 first was told nothing, ever — a member whose funds had moved, finding out by reloading a page.**
+
+---
+
+## ROUND 33 · R-BOTH-SIDES · TWO DOORS ONTO ONE TABLE, AND ONLY ONE WAS RULED
+
+**Functional.** ⛔ **`/api/settled` GIVES YOU YOUR OWN SIDE UNTIL YOU HAVE SPOKEN, AND BOTH ONCE YOU
+HAVE.** *`lib/db/endings.ts` restricted its read to `said_by = case when j.issuer = m.id then
+'issuer-side' else 'holder-side' end` — your own side and no other — because "a surface that could
+read the other party's position before saying its own would turn a resolution into a negotiation with
+one side holding the cards."* **This route selected every row for the job and handed them to either
+party.** *The surface obeyed the ruling; the endpoint did not.*
+
+⚑ **AND ONCE YOU HAVE SPOKEN YOU SEE BOTH, WHICH IS A DECISION.** *The risk the ruling names is gone:
+you cannot tailor an answer you have already given, and a member who has said their piece is entitled
+to know whether it was met.* ⛑ **It is also what keeps `npm run refund` provable** — *its own note: "a
+gate that can see only the rows cannot tell 'they disagreed' from 'the agreement did not write'." It
+reads as a party who HAS spoken, so it still gets both halves.* **Closing the leak by returning one
+row always would have traded one silent failure for another, which the row warned about in as many
+words.**
+
+**Bound to:** *the ruling in `endings.ts`,* which this now matches rather than contradicts.
+**To reverse:** select every row again. ⛔ **Driven: the gate goes red immediately — "a party who has
+NOT spoken is handed 1 resolution row(s)".**
+
+⛑ **AND HALF THIS ROW WAS ALREADY CLOSED BY `BRIEF-30` `M5`, WHICH THE BRIEF SAYS AND RE-DROVE.** *A
+stranger and a non-party are refused 401/403 through `lib/db/parties.ts`, and `npm run private` is in
+the walk.* **That half was not rebuilt — an acceptance that cannot fail is not an acceptance, and the
+row said so.**

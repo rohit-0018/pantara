@@ -54,9 +54,31 @@ export async function GET(req: Request) {
   /* ⛔ AND WHAT EACH SIDE SAID, because "two people agreed" is the claim the
      rows are evidence FOR, and a gate that can see only the rows cannot tell
      "they disagreed" from "the agreement did not write". */
+  /* ⛔ ROUND 33 · R-BOTH-SIDES · YOUR OWN SIDE UNTIL YOU HAVE SAID IT.
+     > # ⛔ **THE SURFACE ALREADY OBEYED THE RULING AND THIS ENDPOINT DID NOT.**
+     > *`lib/db/endings.ts` restricts its read to `said_by = case when j.issuer =
+     > m.id then 'issuer-side' else 'holder-side' end` — your own side and no
+     > other — because "a surface that could read the other party's position
+     > before saying its own would turn a resolution into a negotiation with one
+     > side holding the cards."* **This route selected every row for the job and
+     > handed them to either party: two doors onto one table, one ruled and one
+     > not.**
+     ⚑ **AND ONCE YOU HAVE SPOKEN, YOU SEE BOTH — because the risk the ruling
+     names is gone.** *You cannot tailor an answer you have already given, and a
+     member who has said their piece is entitled to know whether it was met.*
+     ⛔ **THIS IS WHAT KEEPS `npm run refund` PROVABLE.** *Its own note: "a gate
+     that can see only the rows cannot tell 'they disagreed' from 'the agreement
+     did not write'." It reads as a party who HAS spoken, so it still gets both
+     halves — breaking that would trade one silent failure for another.* */
+  const mine = parties.issuer === who.handle ? "issuer-side" : "holder-side";
   const said = await sql<{ said_by: string; outcome: string; back_gbp: string }>(
-    `select said_by, outcome, back_gbp::text as back_gbp from resolutions where job = $1::text`,
-    [job]).catch(() => []);
+    `select said_by, outcome, back_gbp::text as back_gbp
+       from resolutions
+      where job = $1::text
+        and (said_by = $2::text
+             or exists (select 1 from resolutions own
+                         where own.job = $1::text and own.said_by = $2::text))`,
+    [job, mine]).catch(() => []);
   return NextResponse.json({
     job,
     rows: rows.map((r) => ({ ...r, gbp: Number(r.gbp) })),

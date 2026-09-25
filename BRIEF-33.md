@@ -312,7 +312,7 @@ of A's position before B has said their own · agreement moves the money and **b
 
 ---
 
-- [ ] **R-BOTH-SIDES · NOBODY READS THE OTHER PARTY'S POSITION BEFORE SAYING THEIR OWN**
+- [x] **R-BOTH-SIDES · NOBODY READS THE OTHER PARTY'S POSITION BEFORE SAYING THEIR OWN**
 
 **THE END:** *no route, page or endpoint hands a member the other party's proposed ending before that
 member has said their own — and the gates that depend on that data still prove what they were written
