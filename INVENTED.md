@@ -5254,3 +5254,49 @@ GENERATED branch: a member who walked in through the door reaches `Arrived` and 
 control existed and no real account could press it — an instruction pointing at something nobody can do,
 which is exactly what this row was fixing.** ⚑ *It is on both now, and the gate signs in as a real account
 precisely so it cannot be built on the wrong one again.*
+
+---
+
+## ROUND 40 · N1 · N2 · A MEMBER'S OWN SURFACES ARE HIS
+
+**Functional.** ⛔ **`WORKED_EXAMPLE` IS DELETED RATHER THAN DEMOTED TO A PLACEHOLDER, AND THAT IS THE
+DECISION.** *The obvious softer move was to keep the sentence greyed out in the box — it would still
+teach the shape of an objective, and a placeholder is visibly not content.* ⛒ **It is still somebody
+else's trade sitting in his box**, and his ruling was taken on the cause three separate times. *Round
+24's comment kept the constant as "the sentence the Workshop opens on when nobody has typed one",
+written when a blank surface was the fault; his ruling is that a borrowed one is worse.*
+
+**Bound to:** *`typed` — the address carrying `?ask=` or `?cut=` — remaining the whole test of whether
+a member has asked for anything.* ⛑ **The cutter is not run on an empty sentence either**, so a fresh
+account spends no credit on a question it did not ask. **To reverse:** *put a string back in
+`typedObjective` and the Studio opens on it again for everybody at once* — ⛔ *which is exactly how this
+happened, so the constant is gone rather than emptied.*
+
+⚑ **AND `frozenSum` NOW FILTERS TO THE MEMBER'S OWN ROWS.** *`frozen(me)` returns every
+delivered-unapproved brick in the record and only MARKS which are the member's — so "£527k locked
+behind a signature" was the whole fixture's money on a new account's Studio.* **`frozen()` is untouched:
+a surface that genuinely wants the market's figure can still ask for it.**
+
+**Visual.** ⛔ **THE EMPTY STATE IS A STATEMENT AND A SINGLE CONTROL, AND THE SPACE BELOW IT IS LEFT
+ALONE.** *Both references were opened 2026-09-25.* **adidas** —
+`refero.design/pages/fb442954-53e3-4238-9ea3-05c7548bc77a` — *sets "YOUR BAG IS EMPTY" at the largest
+type on the page, one quiet line, one control, and then a wide expanse of untouched page: it does not
+apologise and it does not suggest.* **FlutterFlow** —
+`refero.design/pages/22c5d90d-1a1d-4a0c-8f27-590b1d4a971d` — *keeps the section's title, its two
+explanatory lines and its single action in the header, and puts the statement of absence in the body.*
+⛑ **Ours is FlutterFlow's shape because his ruling is "just the ask box": the box keeps its place and
+its explanation, and the body says plainly there is nothing yet.**
+
+⛒ **AND THE STATE IS MARKED STRUCTURALLY — `data-asked="nothing"`.** *`ROUND-37`: a check legible only
+as English is not a check, and the acceptance's last line is that a page must not merely re-word a
+heading while the borrowed content stays.* **`npm run yours` reads the attribute, not the prose.**
+
+⛔ **THE NOTICE DID NOT SURVIVE ITS CAUSE, WHICH IS THE POINT.** *`Generated.tsx` is deleted, not
+disabled* — **a component that prints "Part of this home is <name>'s record, not yours" is unmountable
+now rather than one prop away** — *and `SEEDED_SHORT` no longer renders from `Doorway`, on any of the
+seven route patterns it reached.* ⚑ **The constant itself stays in `trust.ts`, unrendered there, because
+`N5` still has to say something true about an invented member's record and will need its own words.**
+
+⛑ **AND THE GATE FOUND A MISS AFTER THE ROW WAS TICKED:** *the empty Inbox said plainly that a thread
+appears when somebody writes or when you take a job — and offered a control for neither.* **The way in
+is the one its own sentence already names.**

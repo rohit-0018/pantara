@@ -118,7 +118,7 @@ near-black ground is measured on a ground this product does not serve.*
     previous member's code in it, and posting that code anyway succeeds on **somebody else's account**.*
     **Check the address inside the file matches the one you just used.**
 
-- [ ] **N2 · THE BORROWED CONTENT GOES, AND SO DO THE NOTICES THAT EXISTED TO EXCUSE IT**
+- [x] **N2 · THE BORROWED CONTENT GOES, AND SO DO THE NOTICES THAT EXISTED TO EXCUSE IT**
 
   **THE END.** No surface whose subject is the reader tells them that part of what they see belongs to
   somebody else, **because no part of it does.** No notice on those surfaces names an invented person.

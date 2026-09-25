@@ -3,7 +3,6 @@ import Link from "next/link";
 import { Room } from "./Room";
 import { Icon, type IconName } from "./icons";
 import { SpringNum, FigText } from "./draw";
-import { SEEDED_SHORT } from "@/lib/trust";
 
 /* THE DOORWAY — the first screen of every surface.
    Research: Netflix Tudum (9a2c4b14) puts the mark, one line of purpose and one
@@ -417,21 +416,28 @@ function DoctrineDoor({ eyebrow, icon, job, fact, hue, state, actions, ways, asi
             copy — a washed-out string cannot be contrast-checked. On a dark
             ground the quiet is carried by size and letter-spacing, which is the
             same decision the room inks take one level up. */}
-        {/* ⛔ ROUND 37 · N2 · IT SAID "read from the record, live" AND THAT WAS
-            THE ONE CLAIM IN THIS PRODUCT ABOUT LIVENESS — on the seven surfaces
-            that pass `shape="doctrine"`, over a record of 1,470 jobs and 65
-            members that were generated. *A member had no way to tell, and the
-            product asserted the opposite of the truth in the one place it said
-            anything at all.*
-            ⛔ **THE DISCLOSURE GOES WHERE THE CLAIM ALREADY WAS** — one line, on
-            the surfaces that make the claim, and not a badge on forty-two
-            cards, which is the row's own trap: decoration claiming to be a
-            disclosure is worse than none.
-            ⚑ *The wording is `trust.ts`'s, beside the long form it abbreviates;
-            `FB6`'s rule is pick one, delete two.* */}
-        <span className="fig" style={{ fontSize: 11.5, letterSpacing: "0.04em", color: "#fff" }}>
-          {SEEDED_SHORT}
-        </span>
+        {/* ─── ⛔ ROUND 40 · N2 · THE PROVENANCE CAPTION IS GONE ─────────────
+
+            > # ⛔ **HE REFUSED THE QUESTION ITSELF, 2026-09-25: *"Why is this necessary and its ai jargon"*.**
+            > **Both halves land, and the brief says so.**
+
+            *It rendered `SEEDED_SHORT` — "read from the record — most of it
+            seeded" — from this one line onto seven route patterns.* ⛔ **AND ON
+            `/projects`, WHERE EVERY FIGURE DRIVEN IS 0, £0 AND "You are not in a
+            project yet", IT TOLD A PAYING MEMBER MOST OF WHAT THEY SEE IS
+            INVENTED WHEN NONE OF IT WAS.**
+
+            ⛑ **ROUND 37 `N2` WAS RIGHT ABOUT THE FAULT IT FOUND** — the strip
+            used to claim "live" over a generated record, which was the opposite
+            of the truth — *and the answer it chose was a caption.* **His answer
+            is that a member's own surface should not be describing where the
+            product's data came from at all.** ⚑ *Re-wording it is explicitly
+            not the fix; the acceptance fails if it renders on any of them.*
+
+            ⛒ **AND IT IS NOT N5's ANSWER EITHER.** *On an INVENTED member's
+            record, saying the platform wrote it is correct and is `N5` — but the
+            constant uses the word he called jargon, so that row needs its own
+            sentence rather than this one moved.* */}
       </div>
 
       {/* ⛔ ROUND 14 · S3 · THE DOCTRINE DOOR GETS THE SAME AIR AS THE MAIN ONE

@@ -243,11 +243,25 @@ export function InboxView({
                 the normal case for anybody who joined this week, and the right
                 pane's "Pick a thread on the left" then points at nothing.* */}
             {list.length === 0 && (
-              <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.5, padding: "10px 2px" }}>
-                {lens === "societies"
-                  ? "You are in no rooms. A society room appears here the moment you are let into one."
-                  : "Nobody has written to you. A thread appears here when somebody does, or when you take a job and its room builds itself."}
-              </span>
+              /* ⛔ ROUND 40 · N1 · IT SAID SO PLAINLY AND OFFERED NOTHING.
+                 *`npm run yours` found it after the row was ticked: the sentence
+                 names the two things that would start a thread — somebody
+                 writing, or taking a job — and the whole column carried no
+                 control for either. The five links in `main` went to the Clerk,
+                 the promises and help.* ⛑ **The way in is the one the sentence
+                 already names**, so the control says what the sentence says
+                 rather than introducing a third idea. ⚑ *`ROUND-16`: the
+                 primary action sits with the fact that motivates it.* */
+              <div style={{ display: "grid", gap: 10, padding: "10px 2px", justifyItems: "start" }}>
+                <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
+                  {lens === "societies"
+                    ? "You are in no rooms. A society room appears here the moment you are let into one."
+                    : "Nobody has written to you. A thread appears here when somebody does, or when you take a job and its room builds itself."}
+                </span>
+                <Btn size="sm" href={lens === "societies" ? "/societies" : "/market/open"} tone="brand">
+                  {lens === "societies" ? "Find a room" : "Find work"}
+                </Btn>
+              </div>
             )}
             {list.map((t) => {
               const on = open?.id === t.id;

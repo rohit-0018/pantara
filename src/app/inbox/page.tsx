@@ -1,7 +1,6 @@
 import { pageMeta } from "@/lib/surfaces";
 import { roomsFor } from "@/lib/db/rooms";
 import { handleOf, viewer } from "@/lib/db/session";
-import { Generated } from "@/components/Generated";
 import { PLAIN } from "@/lib/surfaces";
 import { CALLS } from "@/lib/content";
 import { Shell } from "@/components/Shell";
@@ -133,8 +132,16 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<SP
           moved — so a member who is not them reads somebody else's figures
           here. Saying so is the only honest thing this round can do, and the
           sentence names what puts their own rows on it. */}
-      <Generated what="inbox" does="somebody writes to you"
-        yours="Who may reach you, who may introduce you, the rooms you are in and anything waiting on you" />
+      {/* ⛔ ROUND 40 · N2 · THE BANNER IS GONE BECAUSE ITS CAUSE IS.
+          > **HIS RULING, 2026-09-25: "Remove the borrowed content instead"** —
+          > *he was offered a better disclaimer and took the cause.*
+          ⛔ **IT PRINTED A FICTIONAL PERSON'S NAME TO HIS FACE** — *"Part of
+          this home is Ines Okonkwo-Barreto's record, not yours"* — *and round 22
+          chose a real-sounding name deliberately, in order to be honest; that
+          reasoning was put to him and he ruled against it.*
+          ⛑ **N1 REMOVED WHAT IT DESCRIBED, SO KEEPING IT WOULD BE THE PRODUCT
+          APOLOGISING FOR SOMETHING NO LONGER TRUE** — which is `BRIEF-40`'s own
+          trap: the same fault in reverse. */}
       <div style={{ display: "grid", gap: 26, paddingTop: 6 }}>
         {/* D3 · the conversation is the subject, so it is what you land on. This
             surface does NOT get the full-height doorway the others do: a place
