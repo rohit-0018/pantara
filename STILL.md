@@ -230,3 +230,20 @@ do and this would be the same refusal broken.*
 **What would change this:** the correction updating the draft in place from the act's return value —
 `correctCut` already returns the new row count — so the list mutates client-side and `layout` has
 something to interpolate. **It is one state lift and it is not this row's.**
+
+---
+
+## ⛔ ROUND 37 · N2 · THE SEEDED-RECORD DISCLOSURE NEVER ANIMATES
+
+**Searched the Motion codex for `notification` (react) and every result was the attention-demanding
+family:** *iOS Notifications stack · Toast: Stacked notifications · Toast: Notifications list · Clerk
+card stack · Motion UI list-notifications-stack.*
+
+⛔ **A DISCLOSURE THAT ARRIVES LIKE A TOAST IS ONE A MEMBER WAITS OUT AND THEN IGNORES.** *The row's own
+trap is that decoration claiming to be a disclosure is worse than none, and an entrance is the most
+decorative thing a line of text can do.* **It is correct and complete on the first frame, before
+anything fires** — which is `CLAUDE.md` rule 1 read from the other side.
+
+**To reverse:** *nothing to reverse; there is no animation to remove.* ⛔ **If one is ever added, the
+thing to ask is whether it would still be legible with JavaScript off, because `npm run at-rest`
+drives exactly that.**
