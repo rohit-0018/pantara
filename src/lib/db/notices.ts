@@ -35,7 +35,14 @@ import { SOCIETIES, MEMBER_BY_HANDLE } from "../seed";
 import { firstFail } from "../bar";
 import { trustOf, deliveryPoints } from "../trust";
 
-export type NoticeKind = "like" | "message" | "bar" | "standing";
+/* ⛔ ROUND 33 · R-TELL · TWO KINDS THE ISSUER'S SIDE NEEDED. *`delivered` and
+   `handed-back`, and they are DISTINCT because they are different events with
+   different next acts — one asks the issuer to tick, the other asks them to
+   decide what happens to a job nobody is holding.* ⚑ **Named so no two sources
+   can mint the same string in `notice_read`'s shared text key** (`0024`: the
+   causes live on different tables, so there is no foreign key to catch a
+   collision). */
+export type NoticeKind = "like" | "message" | "bar" | "standing" | "delivered" | "handed-back";
 
 export interface Notice {
   /** ⛔ DERIVED FROM THE CAUSING ROW, AND IT IS THE STORAGE KEY TOO. *A notice
@@ -206,6 +213,62 @@ export async function noticesFor(handle: string): Promise<Notice[]> {
         href: `/society/${s.id}`, read: false,
       });
     }
+  }
+
+  /* ── ⑤ ⛔ A JOB YOU ISSUED WAS DELIVERED ────────────────────────────────
+
+     > # ⛔ **THE JOB COULD NOT CLOSE, AND THIS IS WHY.**
+     > *`deliverJob` sets `state='delivered'` and writes the holder's tick. **The
+     > money releases on the ISSUER's tick** — and nothing anywhere told the
+     > issuer there was one waiting. The product's own copy on that control says
+     > "waiting on the issuer", and the issuer was not waiting, because the
+     > issuer did not know.*
+
+     ⛔ **DERIVED FROM THE `ticks` ROW, WHICH IS THE ROW THAT CAUSED IT.** *The
+     law in this file's header: every notice names the row with an id that
+     caused it, says what it changed for THIS member, and stops. There is no
+     notices table and nothing writes a notice.*
+     ⚑ *`unique (job_id, by)` on `ticks` means this cannot fire twice for one
+     delivery, without a `distinct` anywhere.* */
+  const delivered = await sql<{ job: string; who: string; at: string }>(
+    `select j.label as job, m.label as who, t.at::text as at
+       from ticks t
+       join jobs j    on j.id = t.job_id
+       join members m on m.id = t.member_id
+      where j.issuer = $1::uuid
+        and t.by = 'holder'
+        and not exists (select 1 from ticks o where o.job_id = t.job_id and o.by = 'issuer')
+      order by t.at desc limit $2::int`, [me.id, HOW_MANY]).catch(() => []);
+  for (const d of delivered) {
+    out.push({
+      /* the job and the ticker: one delivery, one notice, read once */
+      id: causedBy("delivered", d.job, d.who), kind: "delivered", at: Number(d.at),
+      says: `@${d.who} delivered ${d.job} — the money releases when you tick it`,
+      href: `/brick/${d.job}`, who: d.who, read: false,
+    });
+  }
+
+  /* ── ⑥ ⛔ AND A JOB YOU ISSUED WAS HANDED BACK ──────────────────────────
+     *`returnJob` sets `holder = null, state = 'open'` and writes a
+     `standing_events` row for the member who handed it back — which is the row
+     that caused this, and the one the issuer has to act on: a job nobody is
+     holding is the issuer's to decide about.* ⚑ **Source ③ already tells the
+     HOLDER about their own standing; this is the issuer's side of the same
+     row, and the two ids differ by kind so `notice_read` cannot confuse them.** */
+  const handed = await sql<{ id: string; job: string; who: string; at: string }>(
+    `select e.id::text as id, e.job, m.label as who, e.at::text as at
+       from standing_events e
+       join jobs j    on j.label = e.job
+       join members m on m.id = e.handle_id
+      where j.issuer = $1::uuid and e.kind = 'failure' and e.handle_id <> $1::uuid
+        and j.state = 'open' and j.holder is null
+      order by e.at desc limit $2::int`, [me.id, HOW_MANY]).catch(() => []);
+  for (const h of handed) {
+    out.push({
+      id: causedBy("handed-back", h.id), kind: "handed-back", at: Number(h.at),
+      says: `@${h.who} handed ${h.job} back — it is open again and nobody is holding it`,
+      href: `/brick/${h.job}`, who: h.who, read: false,
+    });
   }
 
   /* ── what this member has already read ──────────────────────────────────── */

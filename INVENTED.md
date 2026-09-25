@@ -4478,3 +4478,41 @@ session read — "an impersonation hole with a friendly signature" — and it wa
 the OTHER person and is called `to` now.* ⛑ *And `npm run vars` caught `--color-confirm-deep`, which
 is the NAME `lib/palette.ts` gives a hue in JS and is not a CSS token at all — **a token invented from
 a hue's name resolves to nothing, and only that gate would have said so.***
+
+---
+
+## ROUND 33 · R-TELL · AN ISSUER LEARNS WHAT HAPPENED TO THEIR JOB
+
+**Functional.** ⛔ **TWO NEW SOURCES, BOTH DERIVED, BECAUSE THERE IS DELIBERATELY NO NOTICES TABLE.**
+*`notices.ts`'s own law, carried from his ruling: "the moment a notification exists to bring someone
+back rather than because something happened, the record it is attached to becomes suspect."* **A
+delivery derives from the `ticks` row; a hand-back derives from the `standing_events` row.** ⚑ *`unique
+(job_id, by)` on `ticks` means the delivery notice cannot fire twice for one delivery, without a
+`distinct` anywhere — the schema is the guard.*
+
+**Bound to:** *there being no notices table.* If one is ever written, every source in this file is a
+migration and this is the smallest of them.
+**To reverse:** drop the two sources. ⛔ **Then `deliverJob` writes the holder's tick, the money
+releases on the ISSUER's tick, and nothing tells the issuer — while the control's own copy says
+"waiting on the issuer", who is not waiting because they do not know.**
+
+**Functional.** ⛔ **`delivered` AND `handed-back` ARE TWO KINDS, NOT ONE.** *They are different events
+with different next acts: one asks the issuer to tick, the other asks them to decide what happens to a
+job nobody is holding.* ⚑ **And they are named so no two sources can mint the same string** — *`0024`
+keys `notice_read` on the derived id as TEXT with no foreign key, because the causes live on different
+tables, so a collision has nothing to catch it.*
+
+**Bound to:** *a tick and a hand-back being different things to a person.* They are.
+**To reverse:** one kind. ⛔ **Then a member marks one read and the other vanishes with it.**
+
+⛔ **AND I GUESSED A COLUMN VALUE — DRIVING CAUGHT IT BEFORE IT SHIPPED.** *I wrote
+`e.kind = 'returned'`. `returnJob` writes `'failure'`, the same kind `disputeJob` writes, so the query
+matched nothing and would have shipped as a **silent no-op** — the worst shape, because a source that
+never fires looks identical to a source with nothing to say.* ⛑ **What separates a hand-back from a
+dispute is the JOB: a hand-back leaves it `open` with no holder; a dispute leaves it `disputed`.**
+
+⚑ **AND THE GATE WAS WRONG TWICE BEFORE THE PRODUCT WAS ONCE, BOTH THE SAME SHAPE — GUESSED SELECTORS
+AGAINST A PRODUCT THAT WAS WORKING:** *it asked for a bell labelled `*"otice"` when `BellPanel.tsx`
+says **"What happened to you"**, and then for `a[href="/brick/…"]` in a panel that calls
+`router.push(n.href)` on press and renders **no anchor at all**.* **Both reported a product fault that
+did not exist.**

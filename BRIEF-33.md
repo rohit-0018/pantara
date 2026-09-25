@@ -185,7 +185,7 @@ inside the walk chain and can fail.
 
 ---
 
-- [ ] **R-TELL · AN ISSUER LEARNS WHAT HAPPENED TO A JOB THEY ISSUED**
+- [x] **R-TELL · AN ISSUER LEARNS WHAT HAPPENED TO A JOB THEY ISSUED**
 
 **THE END:** *a holder declares a job delivered and the issuer learns it — without the holder having to
 message them — and a holder hands a job back and the issuer learns that too. The notice names the row
