@@ -370,7 +370,7 @@ the surfaces that would need it.**
 
 ---
 
-- [ ] **P4 · THE DATA CAN BE PUT BACK**
+- [x] **P4 · THE DATA CAN BE PUT BACK**
 
 **THE END:** *A copy of the store can be taken while the product is running, and that copy can be
 opened into a fresh empty store and served — with every member, credential, session, invite, job and

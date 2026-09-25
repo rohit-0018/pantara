@@ -38,7 +38,18 @@ const PORT = Number(arg("--port", "5544"));
 const DIR = arg("--dir", ".data/pantara-shared");
 
 mkdirSync(DIR, { recursive: true });
-const db = new PGlite(DIR);
+
+/* ⛔ ROUND 31 · P4 · AND IT CAN BE STARTED FROM A COPY. *`--load <file>` opens a
+   `dumpDataDir()` tarball into this folder as the store's initial contents,
+   which is the other half of "the data can be put back" — a copy nobody has
+   restored is a folder, not a backup.* ⚑ **It is a FRESH folder by
+   construction: `loadDataDir` is only read when the directory has nothing in
+   it, so this never silently overwrites a live store.** */
+const LOAD = arg("--load", null);
+const db = LOAD
+  ? new PGlite(DIR, { loadDataDir: new Blob([readFileSync(LOAD)]) })
+  : new PGlite(DIR);
+if (LOAD) console.log(`[store] opened from a copy: ${LOAD}`);
 
 /* ⛔ THE MIGRATIONS RUN HERE AND NOWHERE ELSE, WHICH IS THE POINT OF A SINGLE
    OWNER. *Two processes each running them against one store is the race
@@ -172,6 +183,17 @@ const server = createServer((req, res) => {
         return send(200, b.commit ? r : { ok: true, rolledBack: true });
       }
       if (req.url === "/ping") return send(200, { ok: true, dir: DIR, pid: process.pid });
+      /* ⛔ ROUND 31 · P4 · A COPY, TAKEN WHILE THE PRODUCT IS RUNNING. *The row's
+         end says "while the product is running", and only the process holding
+         the folder can take one — `dumpDataDir()` is PGlite's own, and
+         `pg_dump` is not on this machine (driven: `command -v pg_dump` exits
+         1).* **So the store serves it, and nothing has to be stopped.** */
+      if (req.url === "/copy") {
+        const blob = await db.dumpDataDir("gzip");
+        const buf = Buffer.from(await blob.arrayBuffer());
+        res.writeHead(200, { "content-type": "application/gzip", "content-length": buf.length });
+        return res.end(buf);
+      }
       return send(404, { error: "no such route" });
     } catch (e) {
       /* ⛔ THE ERROR TRAVELS. *A wire that swallows a constraint violation is a

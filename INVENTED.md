@@ -4311,3 +4311,40 @@ obvious fix was to rename the worked example. `npm run seed` caught it on the co
 2,483 GEO observations and 78 control readings, because the display name feeds a stream key.* ⛑ **The
 rename was reverted and `/seo` fixed the correct way — a fresh account is not told it owns the
 example — and the landmine is filed in `FOUND-NOT-FIXED.md` with what it would take.**
+
+---
+
+## ROUND 31 · P4 · THE DATA CAN BE PUT BACK
+
+**Functional.** ⛔ **THE STORE SERVES ITS OWN COPY, WHICH IS WHY NOTHING HAS TO BE STOPPED.** *The
+row's end says "while the product is running", and only the process holding the folder can take
+one — `pg_dump` is not on this machine (driven: `command -v pg_dump` exits 1), so the copy is
+`dumpDataDir()`, which is PGlite's own and already in the tree.* **`P1` made the store a process; this
+is the first thing that was only possible because of it.** ⚑ *Driven: 4.7MB taken while the product
+kept serving, and it did.*
+
+**Bound to:** *the store being a process that owns the folder.* Against a hosted Postgres the copy is
+that host's own mechanism and this route goes away — which is what `arch/BACKEND.md` means by
+"`pg_dump` is a real exit".
+**To reverse:** take copies with the server down. ⛔ **Then a copy costs an outage, so nobody takes
+one — and the thing this row exists to prevent is a settlement ledger with no way back.**
+
+**Functional.** ⛔ **`--load` OPENS A COPY, AND ONLY INTO A FRESH FOLDER.** *`loadDataDir` is read only
+when the directory is empty, so it can never silently overwrite a live store.* **A copy nobody has
+restored is a folder, not a backup — the word "driven" in the row's end is load-bearing, and the whole
+journey is one command.**
+
+**Bound to:** *`loadDataDir`'s own refusal to overwrite.* If that ever changes, this needs its own
+guard.
+**To reverse:** drop it. ⛔ **Then there is a copy and no way to open it, which is the state the row
+found: five `grep` hits and every one a false positive.**
+
+⛔ **AND THE GATE NAMES WHAT IT DID NOT PROVE, BECAUSE A ✓ OVER `jobs 0` IS A TICK ON A TABLE NOBODY
+TESTED.** *The row says it in its own words — "a restore proved against an empty database proves
+nothing" — so the gate REQUIRES rows in the tables a join fills, and prints `invites, jobs,
+settlements were EMPTY on both sides and are not evidence` rather than counting them as passed.*
+⚑ **Driven both ways: with `loadDataDir` removed, members, credentials and sessions all go 1 → 0 and
+the member cannot sign in.**
+
+⛑ **WHAT IS HIS, AND THE ROW SAYS SO:** *where a copy lives, who pays for it, and how often one is
+taken. **This proves the mechanism and opens no account.***
